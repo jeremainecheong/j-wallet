@@ -46,6 +46,21 @@ module Ledger
     id
   end
 
+  # Returns the account for (owner, purpose, currency), opening it with a zero
+  # balance the first time. Claims with INSERT ... ON CONFLICT DO NOTHING, so
+  # concurrent first uses do not abort each other's transactions. Must run
+  # inside Db.transaction.
+  def account_for(db, owner_type:, owner_id:, purpose:, currency:, non_negative: true)
+    Jwallet::Shared::Db.require_transaction!(db)
+    key = { owner_type:, owner_id:, purpose:, currency: }
+    created = db[ACCOUNTS].insert_conflict(target: %i[owner_type owner_id purpose currency]).returning(:id)
+                          .insert(**key, non_negative:)
+    return db[ACCOUNTS].where(key).get(:id) if created.empty?
+
+    db[BALANCES].insert(ledger_account_id: created.first[:id])
+    created.first[:id]
+  end
+
   # A platform account from the seed data, for example "test_funding".
   def platform_account(db, purpose, currency)
     db[ACCOUNTS].where(owner_type: "platform", owner_id: nil, purpose:, currency:).get(:id) or
