@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 RSpec.describe Onboarding, :db do
-  let(:merchant_id) { new_merchant }
+  let(:merchant_id) { new_merchant(verified: false) }
   let(:account_id) { "acct_#{SecureRandom.hex(8)}" }
 
   def application(**overrides)
@@ -147,5 +147,30 @@ RSpec.describe Onboarding, :db do
 
   it "has no payout destination before an account exists" do
     expect(Merchants.payout_destination(db, merchant_id)).to be_nil
+  end
+
+  describe "taking payments" do
+    def create_order(merchant)
+      Orders.create(db, actor: "spec", key: SecureRandom.uuid, merchant_id: merchant, intent: "CAPTURE", amount: usd(500))
+    end
+
+    it "refuses orders until the merchant is verified" do
+      expect { create_order(merchant_id) }.to raise_error(Onboarding::NotEligible, /no_connected_account/)
+      onboard!
+      expect { create_order(merchant_id) }.to raise_error(Onboarding::NotEligible, /capability_transfers_inactive/)
+      described_class.apply_account(db, snapshot: snapshot, observed_at: Time.now.utc.iso8601(6))
+      expect(create_order(merchant_id)).to include("status" => "CREATED")
+    end
+
+    it "refuses payment of an existing order once payments are restricted" do
+      merchant = new_merchant
+      order_id = create_order(merchant).fetch("id")
+      described_class.restrict(db, actor: "ops:amy", key: SecureRandom.uuid, merchant_id: merchant,
+                                   product: "accept_payments", reason: "kyb_review")
+      expect do
+        Payments.pay_with_wallet(db, actor: "spec", key: SecureRandom.uuid, order_id:, wallet_id: new_wallet(balance: 1_000))
+      end
+        .to raise_error(Onboarding::NotEligible, /restricted:kyb_review/)
+    end
   end
 end
