@@ -38,7 +38,9 @@ module PayoutFakes
       .merge(fields)
   end
 
-  def self.reject(type) = raise(Temporalio::Error::ApplicationError.new("refused", type:, non_retryable: true))
+  def self.reject(type, details = {})
+    raise Temporalio::Error::ApplicationError.new("refused", details, type:, non_retryable: true)
+  end
 
   CORE = [
     fake("CoreCreatePayout") { |_| CONFIG[:skip] ? { "skipped_reason" => "below the minimum" } : PayoutFakes.payout },
@@ -60,7 +62,7 @@ module PayoutFakes
 
   STRIPE = [
     fake("StripeCreateTransfer") do |_|
-      CONFIG[:reject_transfer] ? PayoutFakes.reject("StripeInvalidRequest") : { "id" => "tr_1" }
+      CONFIG[:reject_transfer] ? PayoutFakes.reject("StripeInvalidRequest", CONFIG[:reject_details] || {}) : { "id" => "tr_1" }
     end,
     fake("StripeCreatePayout") { |_| { "id" => "po_1", "status" => CONFIG.fetch(:created_status, "pending") } },
     fake("StripeRetrievePayout") { |_| { "id" => "po_1", "status" => CONFIG.fetch(:retrieved_status, "pending") } },
@@ -112,8 +114,16 @@ RSpec.describe Jwallet::Orchestrator::Payouts::PayoutWorkflow do
   it "releases without a reversal when Stripe refuses the transfer" do
     result = run_payout(reject_transfer: true)
 
-    expect(result).to include("status" => "RELEASED", "reason" => "StripeInvalidRequest")
-    expect(called).to eq(%w[CoreCreatePayout StripeCreateTransfer CoreReleasePayout])
+    expect(result).to include("status" => "RELEASED", "reason" => "StripeInvalidRequest",
+                              "failure_code" => "stripe_invalid_request")
+    expect(called).to eq(%w[CoreCreatePayout StripeCreateTransfer CoreMarkPayoutFailed CoreReleasePayout])
+  end
+
+  it "records Stripe's error code when it refuses the transfer" do
+    result = run_payout(reject_transfer: true, reject_details: { "code" => "balance_insufficient" })
+
+    expect(result).to include("failure_code" => "balance_insufficient")
+    expect(PayoutFakes.calls.to_h["CoreMarkPayoutFailed"]).to include("failure_code" => "balance_insufficient")
   end
 
   it "marks failed, reverses the transfer and releases on payout.failed" do
