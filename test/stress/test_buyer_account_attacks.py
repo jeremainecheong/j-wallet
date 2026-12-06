@@ -235,6 +235,36 @@ def test_sends_cannot_push_a_recipient_past_their_balance_cap():
 # --- Stripe Identity webhooks --------------------------------------------------------------
 
 
+def send_by_email(token, i):
+    return mutate(token, "sendMoney", "SendMoneyInput", "transferId", {"amountMinor": 10_000, **i})
+
+
+def test_sending_by_email_reaches_only_a_real_other_account():
+    me = email()
+    token, my_id = sign_in(me)
+    basic(token)
+    fund(token, 100_000)
+    their_email = email()
+    recipient, _ = sign_in(their_email)
+    basic(recipient)
+
+    def key():
+        return {"idempotencyKey": str(uuid.uuid4())}
+
+    assert not send_by_email(token, {"toEmail": f" {me.upper()} ", **key()})["transferId"]  # myself
+    assert codes(send_by_email(token, {"toEmail": email(), **key()})) == ["NOT_FOUND"]
+    assert not send_by_email(token, {"toEmail": "not-an-email", **key()})["transferId"]
+    assert not send_by_email(token, {"toEmail": their_email, "toBuyerId": my_id, **key()})["transferId"]
+    assert balance(token) == 100_000
+
+    # One key raced from many tabs moves the money once.
+    replay = {"toEmail": their_email.upper(), **key()}
+    results = race(8, lambda i: send_by_email(token, replay))
+    assert len({r["transferId"] for r in results if r["transferId"]}) == 1, results
+    assert balance(token) == 90_000
+    assert balance(recipient) == 10_000
+
+
 def test_forged_identity_webhooks_change_nothing(fake):
     token, _ = sign_in()
     import json
