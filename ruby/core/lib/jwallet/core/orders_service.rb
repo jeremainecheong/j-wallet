@@ -18,8 +18,9 @@ module Jwallet
       def create_order(request, _call)
         handle do
           intent = INTENTS.fetch(request.intent) { raise ArgumentError, "intent is required" }
-          order = Orders.create(@db, **idempotency(request), merchant_id: request.merchant_id, intent:,
-                                     amount: money(request.amount), merchant_reference: request.merchant_reference)
+          attributes = { intent:, merchant_id: request.merchant_id, amount: money(request.amount),
+                         merchant_reference: request.merchant_reference }
+          order = Orders.create(@db, **idempotency(request), **attributes)
           V1::CreateOrderResponse.new(order: order_proto(order))
         end
       end
