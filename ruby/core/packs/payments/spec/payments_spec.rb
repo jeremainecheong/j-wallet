@@ -43,7 +43,8 @@ RSpec.describe Payments, :db do
     it "replays a retried request instead of paying twice" do
       order_id = new_order(merchant, 1_000)
       key = SecureRandom.uuid
-      expect(pay(order_id, key:)).to eq(pay(order_id, key:))
+      first = pay(order_id, key:)
+      expect(pay(order_id, key:)).to eq(first)
       expect(balance_of(buyer)).to eq(9_000)
     end
 
