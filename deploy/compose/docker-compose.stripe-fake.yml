@@ -1,0 +1,17 @@
+# Optional: run the offline Stripe fake instead of the sandbox.
+# docker compose -f docker-compose.yml -f docker-compose.stripe-fake.yml up
+# Then point the Ruby apps at STRIPE_API_BASE=http://localhost:12111 with any sk_test_ key.
+services:
+  stripe-fake:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.python
+    command: ["stripe-fake", "--host", "0.0.0.0", "--port", "12111"]
+    environment:
+      STRIPE_FAKE_WEBHOOK_URL: http://host.docker.internal:4010/stripe/webhooks
+      STRIPE_FAKE_PUBLIC_URL: http://localhost:12111
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_jwallet_fake}
+    ports:
+      - "12111:12111"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

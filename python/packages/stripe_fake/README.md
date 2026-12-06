@@ -1,5 +1,86 @@
 # stripe_fake
 
-A stateful fake of the Stripe endpoints J-Wallet uses (PaymentIntents, Refunds, Transfers, Payouts,
-Accounts, Events) with scripted faults: commit-then-drop, out-of-order events, late settlement.
-Added in phase 3.
+An offline, stateful fake of the Stripe API surface J-Wallet uses, so tests and load tests run
+repeatably without the sandbox, and fail on demand in ways the sandbox cannot. Standard library only,
+on purpose: a C extension without free-threading support would switch the GIL back on.
+
+```sh
+cd python
+uv run stripe-fake                       # http://127.0.0.1:12111, webhooks to http://localhost:4010/stripe/webhooks
+STRIPE_API_BASE=http://127.0.0.1:12111 STRIPE_SECRET_KEY=sk_test_x STRIPE_WEBHOOK_SECRET=whsec_jwallet_fake ...
+```
+
+Flags (or env): `--port` (`STRIPE_FAKE_PORT`), `--webhook-url` (`STRIPE_FAKE_WEBHOOK_URL`, empty to turn
+off), `--webhook-secret` (`STRIPE_WEBHOOK_SECRET`), `--connect-webhook-url`, `--seed`, `--settlement-days`
+(default 2), `--payout-days` (default 2), `--rate-limit` (requests/s; the sandbox allows 25), `--lenient`.
+
+In pytest, start it in-process: `with FakeStripe(port=0, webhook_url=...) as fake:` and talk to it with
+`FakeClient(fake.url)`. See `python/tests/stripe_fake/` for examples of every feature.
+
+## Stripe API (real paths, form-encoded, Stripe-shaped JSON and errors)
+
+| Area | Endpoints |
+| --- | --- |
+| PaymentIntents | create (with `confirm`), retrieve, update, confirm, capture (`amount_to_capture`), cancel, list, search (`metadata['k']:'v'`, `status:'x'`, joined by AND) |
+| Charges | retrieve, list |
+| Refunds | create (`payment_intent` or `charge`, partial), retrieve, list |
+| Connect | accounts create/retrieve/update/list, account_links, transfers (`source_transaction`, `transfer_group`), transfer reversals, payouts (with `Stripe-Account`) and cancel |
+| Disputes | retrieve, list, update (evidence, `submit`), close |
+| Balance | balance, balance_transactions (list with `type`, `created[...]`, `expand[]=data.source`) |
+| Events | list, retrieve |
+
+Behaviour that matters for J-Wallet:
+
+- `Idempotency-Key` is honoured per `Stripe-Account`, kept 24 h of fake time. A replay returns the saved
+  response with `Idempotent-Replayed: true`; the same key with other params is a 400 `idempotency_error`.
+  Declines (402) are saved and replayed, validation errors are not, as in Stripe.
+- Unknown parameters are rejected (`parameter_unknown`), as Stripe does. `--lenient` turns that off.
+- Only `sk_test_`/`rk_test_` keys are accepted.
+- Card funds are pending for `settlement_days`, then available; fees are 2.9% + 30. Transfers need
+  available funds or a `source_transaction`, and the destination's `transfers` capability.
+- Uncaptured authorisations are cancelled after 7 days; an unanswered dispute is lost at `due_by`.
+- Test cards are Stripe's own tokens, so a test runs the same against the sandbox:
+  `pm_card_visa`, `pm_card_mastercard`, `pm_card_amex`, `pm_card_bypassPending` (available at once),
+  `pm_card_createDispute`, `pm_card_refundFail`, `pm_card_threeDSecure2Required`, and declines
+  `pm_card_chargeDeclined`, `...InsufficientFunds`, `...Fraudulent`, `...ExpiredCard`, `...IncorrectCvc`.
+- Dispute evidence `uncategorized_text` of `winning_evidence` / `losing_evidence` decides the outcome, as in
+  the sandbox.
+- Webhooks are signed exactly like Stripe's (`Stripe-Signature: t=..,v1=..`), so
+  `Stripe::Webhook.construct_event` verifies them. Connect events carry the top-level `account`. Failed
+  deliveries are retried. Object timestamps use fake time; signatures use real time.
+
+## Test controls (`/_fake`, JSON)
+
+| Control | What it does |
+| --- | --- |
+| `POST /_fake/faults` `{"match": {"method", "path_prefix"}, "action", "status", "delay_ms", "count", "probability"}` | Fault on API calls. Actions: `commit_then_drop` (takes effect, connection closes with no answer), `fail_before_commit` (answers `status`: 500, 429, 409 `lock_timeout`), `drop_before_commit`, `delay`. Returns `{"id"}`. `GET` lists, `DELETE` clears, `DELETE /_fake/faults/{id}` removes one. |
+| `POST /_fake/webhooks/faults` `{"drop_rate", "duplicate_rate", "delay_ms", "jitter_ms", "reorder_window"}` | Webhook faults, seeded so runs repeat. |
+| `POST /_fake/webhooks/hold`, `/release` `{"order": "reverse"\|"shuffle"\|"fifo"}` | Queue events, then let them go out of order. |
+| `POST /_fake/webhooks/replay` `{"event_id", "times", "delay_ms", "shuffle"}` | Redeliver an event. |
+| `POST /_fake/webhooks/flush`, `GET /_fake/webhooks/deliveries`, `POST /_fake/webhooks/config` | Wait for delivery, inspect attempts, change URL or secret. |
+| `POST /_fake/clock/advance` `{"days", "seconds"}` | Move fake time; settles funds, lands payouts, expires authorisations. |
+| `POST /_fake/accounts/{id}/verify`, `/restrict` `{"disabled_reason", "past_due"}`; `GET /_fake/onboard/{id}` | Finish or block onboarding; sends `account.updated` and `capability.updated`. Account links point at `onboard`. |
+| `POST /_fake/payment_intents/{id}/authenticate` `{"outcome": "succeed"\|"fail"}` | Complete or fail 3D Secure. |
+| `POST /_fake/charges/{id}/dispute`, `POST /_fake/disputes/{id}/resolve` `{"outcome": "won"\|"lost"}` | Open or decide a dispute. |
+| `POST /_fake/payouts/{id}/fail` `{"failure_code"}` | Bank rejects a payout, before or after it was paid. |
+| `POST /_fake/balance_transactions`, `POST`/`DELETE /_fake/balance_transactions/{id}` | Recon faults: add an unexpected transaction (or a test top-up), change an amount, hide one. |
+| `GET /_fake/objects/{type}/{id}`, `GET /_fake/effects?idempotency_key=..&account=..` | Inspect state; how many times a keyed request took effect. |
+| `POST /_fake/config`, `POST /_fake/reset`, `GET /_fake/state` | Change settings (rate limits, `search_lag_seconds` ...), clear everything, runtime facts including GIL state. |
+
+## Free-threaded Python
+
+Each connection gets a thread (`ThreadingHTTPServer`). Request parsing, JSON encoding, signing and
+delivery run in parallel; state changes take one lock. `GET /_fake/state` and the startup log report
+whether the GIL is on. `python -m stripe_fake.bench` measures confirmed PaymentIntents per second with
+clients and server in one process. On a 4-core cloud VM (2026-12-06, 4,000 requests per run):
+
+| Client threads | 3.14t (GIL off) | 3.14 (GIL on) |
+| ---: | ---: | ---: |
+| 1 | 1,151 | 1,317 |
+| 2 | 2,357 | 989 |
+| 4 | 2,686 | 949 |
+| 8 | 2,719 | 905 |
+| 16 | 2,577 | 858 |
+
+One thread is about 10% slower without the GIL; with parallel clients the free-threaded build does
+about 2.8x the work, and the GIL build gets slower as threads contend for it.
