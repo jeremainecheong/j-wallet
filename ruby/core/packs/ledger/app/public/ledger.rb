@@ -1,0 +1,58 @@
+# frozen_string_literal: true
+
+# The double-entry ledger: the only place money is recorded.
+#
+# Every movement is a journal whose postings sum to zero. Postings are never
+# changed after commit (UPDATE and DELETE are revoked in the database), and a
+# correction is a new journal. Each ledger account has a materialised balance,
+# updated in the same transaction as its postings.
+module Ledger
+  ACCOUNTS = Sequel[:ledger][:ledger_accounts]
+  BALANCES = Sequel[:ledger][:balances]
+  JOURNALS = Sequel[:ledger][:journals]
+  POSTINGS = Sequel[:ledger][:postings]
+
+  class Error < StandardError; end
+  class UnbalancedJournal < Error; end
+  class UnknownAccount < Error; end
+  class CurrencyMismatch < Error; end
+
+  # A posting would take an account that may not go negative below zero.
+  class InsufficientFunds < Error
+    attr_reader :ledger_account_id
+
+    def initialize(ledger_account_id)
+      @ledger_account_id = ledger_account_id
+      super("insufficient funds in ledger account #{ledger_account_id}")
+    end
+  end
+
+  module_function
+
+  # Records one journal and updates the balances it touches. Must run inside
+  # Db.transaction, so it commits or rolls back with the caller's work.
+  #
+  # entries: [[ledger_account_id, signed_amount_minor], ...], summing to zero.
+  # Returns the journal id.
+  def post(db, kind:, reference_type:, reference_id:, currency:, entries:)
+    Poster.new(db).post(kind:, reference_type:, reference_id:, currency:, entries:)
+  end
+
+  # Opens a ledger account with a zero balance. Must run inside Db.transaction.
+  def open_account(db, owner_type:, owner_id:, purpose:, currency:, non_negative: true)
+    Jwallet::Shared::Db.require_transaction!(db)
+    id = db[ACCOUNTS].returning(:id).insert(owner_type:, owner_id:, purpose:, currency:, non_negative:).first[:id]
+    db[BALANCES].insert(ledger_account_id: id)
+    id
+  end
+
+  # A platform account from the seed data, for example "test_funding".
+  def platform_account(db, purpose, currency)
+    db[ACCOUNTS].where(owner_type: "platform", owner_id: nil, purpose:, currency:).get(:id) or
+      raise UnknownAccount, "no platform account #{purpose} in #{currency}"
+  end
+
+  def balance(db, ledger_account_id)
+    db[BALANCES].where(ledger_account_id:).get(:amount) or raise UnknownAccount, ledger_account_id
+  end
+end

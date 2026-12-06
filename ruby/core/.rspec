@@ -1,0 +1,4 @@
+-I lib
+--default-path .
+--pattern {spec,packs/*/spec}/**/*_spec.rb
+--require ./spec/spec_helper

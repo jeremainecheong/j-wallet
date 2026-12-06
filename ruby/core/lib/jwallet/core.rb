@@ -1,0 +1,31 @@
+# frozen_string_literal: true
+
+require "zeitwerk"
+require "jwallet/shared"
+
+module Jwallet
+  # Core is the single writer of money tables. Its domain code lives in packs/:
+  # each pack's app/public folder is its API for other packs, and app/services
+  # holds its internals (packwerk enforces both, see packwerk.yml).
+  module Core
+    ROOT = File.expand_path("../..", __dir__)
+
+    class << self
+      def loader
+        @loader ||= Zeitwerk::Loader.new.tap do |loader|
+          Dir[File.join(ROOT, "packs/*/app/{public,services}")].sort.each { |dir| loader.push_dir(dir) }
+          loader.setup
+        end
+      end
+
+      # The process-wide Sequel database (thread-safe connection pool).
+      def db
+        @db ||= Jwallet::Shared::Db.connect
+      end
+
+      attr_writer :db
+    end
+  end
+end
+
+Jwallet::Core.loader

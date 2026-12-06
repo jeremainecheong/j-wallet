@@ -5,4 +5,8 @@ include:
 exclude:
   - "{bin,spec,vendor}/**/*"
 package_paths:
+  - "."
   - "packs/*"
+# Privacy checks (enforce_privacy, app/public) live in packwerk-extensions.
+require:
+  - packwerk/privacy/checker
