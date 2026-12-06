@@ -190,6 +190,17 @@ class FakeStripe:
                 if target:
                     return 302, {"redirect": target}, {"Location": target}
                 return 200, {"onboarded": acct_id}, {}
+            case "GET", ["identity", vs_id]:
+                # The hosted verification page: submits at once with ?outcome=
+                # (default verified), then returns to the session's return_url.
+                outcome = query.get("outcome") or "verified"
+                session = self._locked(api.finish_verification, vs_id, outcome)
+                target = (session.get("return_url") or "").strip()
+                if target:
+                    return 302, {"redirect": target}, {"Location": target}
+                return 200, session, {}
+            case "POST", ["identity", vs_id, "finish"]:
+                return 200, self._locked(api.finish_verification, vs_id, body.get("outcome", "verified")), {}
             case "POST", ["accounts", acct_id, "verify"]:
                 return 200, self._locked(api.set_account_status, acct_id, verified=True), {}
             case "POST", ["accounts", acct_id, "restrict"]:

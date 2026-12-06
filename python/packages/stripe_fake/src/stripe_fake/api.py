@@ -141,6 +141,9 @@ class StripeApi:
         r("GET", r"/v1/balance", self.get_balance)
         r("GET", r"/v1/balance_transactions", self.list_balance_transactions)
         r("GET", r"/v1/balance_transactions/(txn_\w+)", self.get_balance_transaction)
+        r("POST", r"/v1/identity/verification_sessions", self.create_verification_session)
+        r("GET", r"/v1/identity/verification_sessions/(vs_\w+)", self.get_verification_session)
+        r("POST", r"/v1/identity/verification_sessions/(vs_\w+)/cancel", self.cancel_verification_session)
         r("GET", r"/v1/events", self.list_events)
         r("GET", r"/v1/events/(evt_\w+)", self.get_event)
 
@@ -1031,6 +1034,100 @@ class StripeApi:
             capability = {"id": name, "object": "capability", "account": acct_id, "requested": True, "status": status}
             self._event("capability.updated", capability, account=acct_id)
         return account
+
+    # ---- identity ----------------------------------------------------------------------------
+
+    VERIFICATION_SESSION_PARAMS = {
+        "type", "metadata", "options", "return_url", "client_reference_id", "provided_details", "related_customer",
+    }  # fmt: skip
+    # Stripe Identity's last_error codes the fake can produce, with Stripe's wording.
+    VERIFICATION_ERRORS = {
+        "consent_declined": "The user declined to be verified by Stripe.",
+        "document_expired": "The provided identity document has expired.",
+        "document_type_not_supported": "The provided identity document isn't one of the session's allowed types.",
+        "document_unverified_other": "Stripe couldn't verify the provided identity document.",
+        "selfie_face_mismatch": "The captured face image doesn't match with the document's face.",
+        "selfie_unverified_other": "Stripe couldn't verify the provided selfie.",
+        "under_supported_age": "Stripe does not verify users under the age of majority.",
+    }
+
+    def create_verification_session(self, req: Request):
+        """A Stripe Identity session. The fake keeps no documents: its hosted page
+        (/_fake/identity/{id}) passes or fails the check on request."""
+        p = self._params(req, self.VERIFICATION_SESSION_PARAMS)
+        type_ = p.get("type", "document")
+        if type_ not in ("document", "id_number"):
+            raise invalid(f"Invalid type: {type_}", "type")
+        vs_id = self.store.new_id("vs")
+        session = self.store.add(
+            "identity.verification_session",
+            {
+                "id": vs_id,
+                "object": "identity.verification_session",
+                "client_reference_id": p.get("client_reference_id"),
+                "client_secret": f"{vs_id}_secret_{self.store.new_id('sec')[4:]}",
+                "created": self.clock.now(),
+                "last_error": None,
+                "last_verification_report": None,
+                "livemode": False,
+                "metadata": self._metadata(p),
+                "options": p.get("options") or {},
+                "redaction": None,
+                "return_url": p.get("return_url"),
+                "status": "requires_input",
+                "type": type_,
+                "url": None,
+                "verified_outputs": None,
+                "_account": req.account,
+            },
+        )
+        session["url"] = self._verification_url(session)
+        self._event("identity.verification_session.created", session, account=req.account)
+        return session
+
+    def _verification_url(self, session: dict) -> str | None:
+        if session["status"] != "requires_input":
+            return None
+        return f"{self.config.base_url}/_fake/identity/{session['id']}"
+
+    def get_verification_session(self, req: Request, vs_id: str):
+        return self._get(req, "identity.verification_session", vs_id, "identity.verification_session")
+
+    def cancel_verification_session(self, req: Request, vs_id: str):
+        session = self.get_verification_session(req, vs_id)
+        if session["status"] != "requires_input":
+            raise invalid(
+                f"You can only cancel a VerificationSession with status requires_input; it is {session['status']}."
+            )
+        session["status"] = "canceled"
+        session["url"] = None
+        self._event("identity.verification_session.canceled", session, account=session["_account"])
+        return session
+
+    def finish_verification(self, vs_id: str, outcome: str = "verified") -> dict:
+        """Test control: the person submits on the hosted page. "verified" passes;
+        an error code from VERIFICATION_ERRORS fails and asks for input again."""
+        session = self.store.get(vs_id, "identity.verification_session")
+        if session is None:
+            raise missing("identity.verification_session", vs_id)
+        if outcome != "verified" and outcome not in self.VERIFICATION_ERRORS:
+            raise invalid(f"outcome must be verified or one of {sorted(self.VERIFICATION_ERRORS)}", "outcome")
+        if session["status"] != "requires_input":
+            raise invalid(f"This VerificationSession is {session['status']}, not requires_input.")
+        self._current = None
+        account = session["_account"]
+        session.update(status="processing", url=None, last_error=None)
+        self._event("identity.verification_session.processing", session, account=account)
+        if outcome == "verified":
+            session["status"] = "verified"
+            session["last_verification_report"] = self.store.new_id("vr")
+            self._event("identity.verification_session.verified", session, account=account)
+        else:
+            session["status"] = "requires_input"
+            session["last_error"] = {"code": outcome, "reason": self.VERIFICATION_ERRORS[outcome]}
+            session["url"] = self._verification_url(session)
+            self._event("identity.verification_session.requires_input", session, account=account)
+        return session
 
     # ---- transfers -------------------------------------------------------------------------
 
