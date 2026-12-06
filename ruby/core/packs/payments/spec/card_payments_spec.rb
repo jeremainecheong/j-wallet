@@ -277,10 +277,14 @@ RSpec.describe Payments::CardPayments, :db do
         def captured(_db, attempt, capture) = @calls << [:captured, attempt[:id], capture[:amount_minor]]
         def failed(_db, attempt) = @calls << [:failed, attempt[:id]]
       end.new
+      registered = described_class.settlement_for({ funding_plan_id: "any" })
       described_class.register_settlement("funding_plan", handler)
       order_id = new_order(merchant, 5_000)
+      plan_id = SecureRandom.uuid
+      db[Sequel[:orders][:funding_plans]].insert(id: plan_id, order_id:, buyer_id: SecureRandom.uuid, currency: "USD",
+                                                 stripe_payment_method_id: "pm_card_visa", card_amount: 5_000)
       attempt_id = Jwallet::Shared::Db.transaction(db) do
-        described_class.insert_attempt!(db, kind: "ORDER", order_id:, funding_plan_id: SecureRandom.uuid, amount: 2_000,
+        described_class.insert_attempt!(db, kind: "ORDER", order_id:, funding_plan_id: plan_id, amount: 2_000,
                                             currency: "USD", capture_method: "automatic",
                                             stripe_payment_method_id: "pm_card_visa")
       end
@@ -289,6 +293,8 @@ RSpec.describe Payments::CardPayments, :db do
 
       expect(handler.calls).to eq([[:captured, attempt_id, 2_000]])
       expect(card_payments(order_id)).to be_empty
+    ensure
+      described_class.register_settlement("funding_plan", registered)
     end
   end
 end

@@ -31,7 +31,3 @@ Specs need CockroachDB: fixtures are written as root, queries run as `ops_reader
 ADMIN_DATABASE_URL=postgresql://root@localhost:26257/jwallet?sslmode=disable \
 OPS_DATABASE_URL=postgresql://ops_reader@localhost:26257/jwallet?sslmode=disable bundle exec rspec
 ```
-
-`spec/support/contract_tables.sql` creates the `cases` tables that the dispute workflow PR adds, with
-`IF NOT EXISTS`, so the specs run before that migration lands and against the real tables after.
-Delete it once the dispute workflow has merged.

@@ -7,6 +7,11 @@ Python 3.14t workers that claim `recon.runs` rows (ADR 0004) and write only to `
   connected-account payouts, by reference, amount, currency and window. See
   `docs/runbooks/stripe-reconciliation-exception.md`.
 
+## Schedule
+
+The orchestrator's `stripe-match` Temporal schedule queues a run every `STRIPE_MATCH_EVERY_SECONDS`
+(default 3600) through `ruby/orchestrator` (`Workflows::StripeMatch`).
+
 ## Enqueue a run by hand
 
 ```sql

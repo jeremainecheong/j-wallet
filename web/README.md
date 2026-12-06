@@ -10,6 +10,9 @@ npm run dev     # http://localhost:3000; /graphql is proxied to EDGE_API_URL (de
 npm test        # vitest
 ```
 
+Set `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (a `pk_test_` key) to take card details with Stripe Elements.
+Without it, checkout offers Stripe's test PaymentMethods (`pm_card_visa`, declines), which the Stripe fake accepts.
+
 | Route | Who | Lands in |
 | --- | --- | --- |
 | `/checkout/[orderId]` | Buyer | Phase 2 |

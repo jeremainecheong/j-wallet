@@ -1,0 +1,160 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "jwallet/core/v1/common.proto";
+
+// Merchant onboarding through Stripe Connect. Merchants (through edge_api)
+// submit an application and read their status; the MerchantOnboarding
+// workflow reports what Stripe says; ops place and lift restrictions.
+// Eligibility is J-Wallet's decision, not Stripe's.
+service OnboardingService {
+  rpc SubmitApplication(SubmitApplicationRequest) returns (SubmitApplicationResponse);
+  rpc GetOnboarding(GetOnboardingRequest) returns (GetOnboardingResponse);
+  // For the workflow: what to send to Stripe to create the account.
+  rpc GetConnectedAccountRequest(GetConnectedAccountRequestRequest) returns (GetConnectedAccountRequestResponse);
+  rpc RecordConnectedAccount(RecordConnectedAccountRequest) returns (RecordConnectedAccountResponse);
+  rpc ApplyAccountSnapshot(ApplyAccountSnapshotRequest) returns (ApplyAccountSnapshotResponse);
+  rpc FindMerchantByAccount(FindMerchantByAccountRequest) returns (FindMerchantByAccountResponse);
+  rpc RestrictProduct(RestrictProductRequest) returns (RestrictProductResponse);
+  rpc LiftRestriction(LiftRestrictionRequest) returns (LiftRestrictionResponse);
+}
+
+message Person {
+  // "representative" for the application's representative; otherwise
+  // "owner", "director" or "executive".
+  string relationship = 1;
+  string first_name = 2;
+  string last_name = 3;
+  string email = 4;
+}
+
+message SubmitApplicationRequest {
+  IdempotencyContext idempotency = 1;
+  string merchant_id = 2;
+  // individual, company, non_profit or government_entity.
+  string business_type = 3;
+  string legal_name = 4;
+  // ISO 3166-1 alpha-2, for example "US".
+  string country = 5;
+  string support_email = 6;
+  Person representative = 7;
+  repeated Person people = 8;
+  // card_payments and/or transfers; transfers is always added.
+  repeated string capabilities = 9;
+}
+
+message SubmitApplicationResponse {
+  string merchant_id = 1;
+  string status = 2;
+}
+
+message ProductEligibility {
+  // accept_payments or receive_payouts.
+  string product = 1;
+  bool eligible = 2;
+  repeated string reasons = 3;
+}
+
+message Restriction {
+  string restriction_id = 1;
+  string product = 2;
+  string reason = 3;
+  string created_by = 4;
+  bool lifted = 5;
+}
+
+message Onboarding {
+  string merchant_id = 1;
+  bool submitted = 2;
+  string stripe_account_id = 3;
+  // NOT_SUBMITTED, ACCOUNT_PENDING, ACTION_REQUIRED, VERIFICATION_PENDING,
+  // VERIFIED, RESTRICTED or REJECTED.
+  string verification_status = 4;
+  bool charges_enabled = 5;
+  bool payouts_enabled = 6;
+  map<string, string> capabilities = 7;
+  // Stripe requirement names the merchant must provide; never the evidence.
+  repeated string next_actions = 8;
+  // Unix seconds, 0 when there is no deadline.
+  int64 current_deadline = 9;
+  repeated ProductEligibility eligibility = 10;
+  repeated Restriction restrictions = 11;
+}
+
+message GetOnboardingRequest {
+  string merchant_id = 1;
+}
+
+message GetOnboardingResponse {
+  Onboarding onboarding = 1;
+}
+
+message GetConnectedAccountRequestRequest {
+  string merchant_id = 1;
+}
+
+message GetConnectedAccountRequestResponse {
+  string merchant_id = 1;
+  string idempotency_key = 2;
+  // Empty until the account exists.
+  string stripe_account_id = 3;
+  string business_name = 4;
+  string legal_name = 5;
+  string business_type = 6;
+  string country = 7;
+  string email = 8;
+  repeated string requested_capabilities = 9;
+}
+
+message RecordConnectedAccountRequest {
+  string merchant_id = 1;
+  string stripe_account_id = 2;
+}
+
+message RecordConnectedAccountResponse {
+  Onboarding onboarding = 1;
+}
+
+message ApplyAccountSnapshotRequest {
+  // The normalized account read from Stripe, as a JSON object: id,
+  // charges_enabled, payouts_enabled, details_submitted, capabilities,
+  // requirements.
+  string snapshot_json = 1;
+  // RFC 3339 time the account was read; older snapshots are ignored.
+  string observed_at = 2;
+}
+
+message ApplyAccountSnapshotResponse {
+  Onboarding onboarding = 1;
+}
+
+message FindMerchantByAccountRequest {
+  string stripe_account_id = 1;
+}
+
+message FindMerchantByAccountResponse {
+  // Empty when no merchant has this account.
+  string merchant_id = 1;
+}
+
+message RestrictProductRequest {
+  IdempotencyContext idempotency = 1;
+  string merchant_id = 2;
+  string product = 3;
+  string reason = 4;
+}
+
+message RestrictProductResponse {
+  Restriction restriction = 1;
+}
+
+message LiftRestrictionRequest {
+  // actor is recorded as who lifted it.
+  IdempotencyContext idempotency = 1;
+  string restriction_id = 2;
+}
+
+message LiftRestrictionResponse {
+  Restriction restriction = 1;
+}

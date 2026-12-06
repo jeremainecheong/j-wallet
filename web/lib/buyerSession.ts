@@ -29,3 +29,17 @@ export function attemptKey(orderId: string): string {
 export function clearAttemptKey(orderId: string): void {
   window.sessionStorage.removeItem(`jwallet.checkout.${orderId}`);
 }
+
+// The card payment attempt in flight for an order, so a reload can resume
+// following it instead of showing a stuck order.
+export function rememberAttempt(orderId: string, attemptId: string): void {
+  window.sessionStorage.setItem(`jwallet.checkout.${orderId}.attempt`, attemptId);
+}
+
+export function rememberedAttempt(orderId: string): string | null {
+  return window.sessionStorage.getItem(`jwallet.checkout.${orderId}.attempt`);
+}
+
+export function forgetAttempt(orderId: string): void {
+  window.sessionStorage.removeItem(`jwallet.checkout.${orderId}.attempt`);
+}

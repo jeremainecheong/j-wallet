@@ -13,9 +13,10 @@ dependencies in each `package.yml` and that privacy. Zeitwerk loads the packs (`
 | integration | `Idempotency.run` (claim key and effect in one transaction, replay stored response) |
 | wallet | `Wallet.open`, `Wallet.balance`, `Wallet.transfer`, `Wallet.fund_for_test`, `Wallet.lock_for_movement!` |
 | onboarding | `Merchants.create`, `Merchants.find!`, `Merchants.lock_active!` |
-| orders | `Orders.create`, `Orders.find!`, `Orders.lock_for_payment!`, `Orders.complete!`, `Orders.approve!`, `Orders.reopen!`, `Orders.void!` |
+| orders | `Orders.create`, `Orders.find!`, `Orders.lock_for_payment!`, `Orders.complete!`, `Orders.approve!`, `Orders.reopen!`, `Orders.void!`, `Orders.lock!`, `Orders.transition!` |
 | funds | `Funds.merchant_pending_account`, `Funds.merchant_pending_balance` |
 | payments | `Payments.pay_with_wallet`, `Payments.fee_for`; card payments in `Payments::CardPayments` (`start`, `apply_payment_intent`, `mark_unknown`, `fail`, `request_capture`, `request_void`, `apply_stripe_event`, `insert_attempt!`, `register_settlement`, `card_payment_for_intent`); `Payments::StripeSettlements.post_available` |
+| funding | `FundingPlans.options`, `FundingPlans.approve`, `FundingPlans.execute`, `FundingPlans.find!`, `FundingPlans.latest_for_order`; `Topups.start`, `Topups.find!`; `Funding.register_settlements!` (boot) |
 
 ## Card payments
 
@@ -32,6 +33,21 @@ it sees to `CardPaymentsService` (proto `jwallet/core/v1/card_payments.proto`):
   platform `fee_revenue` +fee, and writes a `payments.payments` row with method CARD.
 - `bin/stripe-settlements` moves captured money from `stripe_pending` to `stripe_available` (booking Stripe's fee
   to `stripe_fees`) once a mirrored balance transaction's `available_on` has passed, once per Stripe txn id.
+
+## Top-ups and split funding
+
+`FundingService` (proto `jwallet/core/v1/funding.proto`) adds card top-ups and funding plans on top of card payments:
+
+- A top-up creates a TOPUP card attempt and a `wallet.topups` row and moves no money. On capture the wallet is
+  credited from platform `stripe_pending`, so stored value is always backed by money Stripe reports it holds.
+- Planning (`PlanFunding`) offers wallet, card and split plans from the current balance and reserves nothing.
+  Approval records the buyer's choice (`orders.funding_plans`) and marks the order APPROVED.
+- Execution follows the approved plan only. A wallet-only plan pays at once. Otherwise the wallet leg moves to the
+  wallet's `held` ledger account and the card leg becomes a card attempt. If the balance no longer covers the wallet
+  leg, execution fails; it never shifts the amount onto the card.
+- On capture each leg is paid by its own journal and `payments.payments` row (CARD books like a plain capture);
+  the fee is the fee on the whole order. On decline the hold is released, the plan FAILS and the order reopens so
+  the buyer can choose again. UNKNOWN keeps the hold until Stripe's answer is known.
 
 ## Concurrency rules
 

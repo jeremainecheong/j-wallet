@@ -1,0 +1,71 @@
+# frozen_string_literal: true
+
+require "securerandom"
+
+module FundingPlans
+  # Records the plan a buyer approved. Approval checks that the plan is well
+  # formed (legs add up to the order amount, the wallet is the buyer's and in
+  # the order's currency) but claims no money: the balance may change before
+  # execution, which then fails rather than changing the plan.
+  class Approval
+    OPERATION = "funding_plans.approve"
+
+    def initialize(db)
+      @db = db
+    end
+
+    def call(actor:, key:, order_id:, buyer_id:, wallet_id:, wallet_amount:, stripe_payment_method_id:, card_amount:)
+      params = { order_id:, buyer_id:, wallet_id:, wallet_amount:, stripe_payment_method_id:, card_amount: }
+      validate_shape!(params)
+      Jwallet::Shared::Db.transaction(@db) do
+        Idempotency.run(@db, actor:, operation: OPERATION, key:, params:) { approve(**params) }
+      end
+    end
+
+    private
+
+    def approve(order_id:, buyer_id:, wallet_id:, wallet_amount:, stripe_payment_method_id:, card_amount:)
+      order = Orders.lock!(@db, order_id)
+      validate_order!(order, wallet_amount + card_amount)
+      validate_wallet!(wallet_id, buyer_id, order[:currency]) if wallet_amount.positive?
+
+      @db[TABLE].where(order_id:, status: "APPROVED").update(status: "SUPERSEDED")
+      plan_id = SecureRandom.uuid
+      @db[TABLE].insert(id: plan_id, order_id:, buyer_id:, currency: order[:currency],
+                        wallet_id: wallet_amount.positive? ? wallet_id : nil, wallet_amount:,
+                        stripe_payment_method_id: card_amount.positive? ? stripe_payment_method_id : nil, card_amount:)
+      Orders.transition!(@db, order_id, from: %w[CREATED APPROVED], to: "APPROVED")
+      FundingPlans.to_h(FundingPlans.find!(@db, plan_id))
+    end
+
+    def validate_shape!(params)
+      raise InvalidRequest, "buyer_id must be a UUID" unless Jwallet::Shared::Ids.uuid?(params[:buyer_id])
+
+      wallet_amount = params[:wallet_amount]
+      card_amount = params[:card_amount]
+      unless [wallet_amount, card_amount].all? { |amount| amount.is_a?(Integer) && !amount.negative? }
+        raise InvalidRequest, "leg amounts must be non-negative integers in minor units"
+      end
+      raise InvalidRequest, "a plan needs at least one leg" if (wallet_amount + card_amount).zero?
+      raise InvalidRequest, "the wallet leg needs a wallet_id" if wallet_amount.positive? && params[:wallet_id].to_s.empty?
+      return unless card_amount.positive? && params[:stripe_payment_method_id].to_s.empty?
+
+      raise InvalidRequest, "the card leg needs a stripe_payment_method_id"
+    end
+
+    def validate_order!(order, total)
+      raise Orders::NotPayable, "order #{order[:id]} is #{order[:status]}" unless %w[CREATED APPROVED].include?(order[:status])
+      unless SUPPORTED_INTENTS.include?(order[:intent])
+        raise InvalidRequest,
+              "funding plans support #{SUPPORTED_INTENTS.join(', ')} orders"
+      end
+      raise InvalidRequest, "legs add up to #{total}, the order is for #{order[:amount]}" unless total == order[:amount]
+    end
+
+    def validate_wallet!(wallet_id, buyer_id, currency)
+      wallet = Wallet.find!(@db, wallet_id)
+      raise InvalidRequest, "wallet #{wallet_id} does not belong to the buyer" unless wallet[:owner_id] == buyer_id
+      raise InvalidRequest, "wallet holds #{wallet[:currency]}, the order is in #{currency}" unless wallet[:currency] == currency
+    end
+  end
+end

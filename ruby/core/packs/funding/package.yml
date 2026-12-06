@@ -1,0 +1,10 @@
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/orders
+  - packs/onboarding
+  - packs/payments
+  - packs/wallet
+  - packs/funds
+  - packs/ledger
+  - packs/integration

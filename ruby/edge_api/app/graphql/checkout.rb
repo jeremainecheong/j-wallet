@@ -4,7 +4,6 @@
 # and mutation resolvers so both see the same funding rules.
 module Checkout
   V1 = Jwallet::Core::V1
-  CARD_PENDING_REASON = "Card payments arrive with Stripe"
 
   module_function
 
@@ -22,24 +21,37 @@ module Checkout
   end
 
   def funding_options(core, buyer_id:, order:, deadline:)
-    [wallet_option(core, buyer_id:, order:, deadline:), card_option]
+    [wallet_option(core, buyer_id:, order:, deadline:), card_option(order)]
   end
 
+  # The attempt, or nil when core has none with this id.
+  def find_attempt(core, attempt_id, deadline:)
+    core.card_payments.get_card_payment(V1::GetCardPaymentRequest.new(attempt_id:), deadline:).attempt
+  rescue GRPC::NotFound, GRPC::InvalidArgument
+    nil
+  end
+
+  # Wallet payments take the money at once, so they suit CAPTURE orders only.
   def payable?(order)
     order.status == :ORDER_STATUS_CREATED && order.intent == :ORDER_INTENT_CAPTURE
   end
+
+  # Cards can also authorize now and let the merchant capture later.
+  def card_payable?(order) = order.status == :ORDER_STATUS_CREATED
 
   def wallet_option(core, buyer_id:, order:, deadline:)
     wallet_id = wallet_id(core, buyer_id:, currency: order.amount.currency, deadline:)
     available = core.wallet.get_balance(V1::GetBalanceRequest.new(wallet_id:), deadline:).available
     enabled = payable?(order) && available.amount_minor >= order.amount.amount_minor
-    reason = if !payable?(order) then "This order cannot be paid"
+    reason = if !card_payable?(order) then "This order cannot be paid"
+             elsif !payable?(order) then "This order needs a card"
              elsif !enabled then "Your balance does not cover this order"
              end
     { kind: "WALLET", wallet_id:, available:, enabled:, disabled_reason: reason }
   end
 
-  def card_option
-    { kind: "CARD", wallet_id: nil, available: nil, enabled: false, disabled_reason: CARD_PENDING_REASON }
+  def card_option(order)
+    enabled = card_payable?(order)
+    { kind: "CARD", wallet_id: nil, available: nil, enabled:, disabled_reason: enabled ? nil : "This order cannot be paid" }
   end
 end
