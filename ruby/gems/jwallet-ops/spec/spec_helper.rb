@@ -9,19 +9,8 @@ require "jwallet/ops"
 # ops_reader, so the specs also prove the role can read what the console needs.
 # CI sets both; locally the specs are skipped with a notice when they are unset.
 module DbHelpers
-  SCHEMA_SQL = File.read(File.join(__dir__, "support/contract_tables.sql"))
-
   def self.admin = @admin ||= Sequel.connect(ENV.fetch("ADMIN_DATABASE_URL")).tap { |db| db.extension(:pg_json) }
   def self.ops = @ops ||= Jwallet::Ops::ReadDb.connect
-
-  def self.prepare!
-    return if @prepared
-
-    SCHEMA_SQL.split(/;\s*$/).map(&:strip).reject(&:empty?).each do |statement|
-      admin.run(statement.lines.grep_v(/\A\s*--/).join)
-    end
-    @prepared = true
-  end
 
   def admin = DbHelpers.admin
   def ops_db = DbHelpers.ops
@@ -43,10 +32,15 @@ module DbHelpers
     admin[Sequel[schema][table]].where(Sequel.like(column, pattern)).select(:id)
   end
 
+  # cases.disputes.merchant_id references onboarding.merchants, so a
+  # merchant id given here gets a merchant row first.
   def dispute(**attrs)
+    if attrs[:merchant_id]
+      admin[Sequel[:onboarding][:merchants]].insert_conflict.insert(id: attrs[:merchant_id], name: "Ops spec merchant")
+    end
     admin[Sequel[:cases][:disputes]].insert_select(
-      { stripe_dispute_id: "du_opsspec_#{uuid[0, 12]}", amount: 5_000, currency: "USD", reason: "fraudulent",
-        status: "NEEDS_RESPONSE" }.merge(attrs)
+      { stripe_dispute_id: "du_opsspec_#{uuid[0, 12]}", stripe_charge_id: "ch_opsspec_#{uuid[0, 12]}", amount: 5_000,
+        currency: "USD", reason: "fraudulent", status: "NEEDS_RESPONSE" }.merge(attrs)
     )
   end
 
@@ -86,7 +80,6 @@ RSpec.configure do |config|
     if ENV["ADMIN_DATABASE_URL"].to_s.empty? || ENV["OPS_DATABASE_URL"].to_s.empty?
       skip "ADMIN_DATABASE_URL and OPS_DATABASE_URL are not set; run make up migrate and export them"
     end
-    DbHelpers.prepare!
     clean!
   end
   config.after(:each, :db) { clean! unless ENV["ADMIN_DATABASE_URL"].to_s.empty? }
