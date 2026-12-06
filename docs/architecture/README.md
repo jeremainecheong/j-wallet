@@ -35,6 +35,7 @@ Mermaid sources in [`diagrams/`](diagrams/) render on GitHub:
 | [0004](0004-ruby-to-python-job-handoff.md) | Ruby workflows hand jobs to Python through `recon.runs` and `SKIP LOCKED` |
 | [0005](0005-temporal-own-postgres.md) | Temporal keeps its own Postgres |
 | [0006](0006-stripe-connect-funds-flow.md) | Stripe Connect separate charges and transfers, manual payouts |
+| [0007](0007-sequel-for-ruby-data-access.md) | Sequel for Ruby data access, with whole-transaction retries |
 
 ## Build phases
 

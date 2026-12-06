@@ -2,6 +2,7 @@
 # frozen_string_literal: true
 
 require "bundler/setup"
-require_relative "../lib/jwallet/core/server"
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+require "jwallet/core/server"
 
 Jwallet::Core::Server.new.start

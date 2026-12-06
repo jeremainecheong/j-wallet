@@ -2,17 +2,19 @@
 
 require "grpc"
 require "grpc/health/checker"
+require_relative "wallet_service"
 
 module Jwallet
   module Core
-    # Boots the core gRPC server. Domain services register here as each phase
-    # lands; phase 0 serves only the standard gRPC health service.
+    # Boots the core gRPC server: the standard health service plus one
+    # service per domain as each phase lands.
     class Server
       SERVICE_NAME = "jwallet.core.v1"
 
-      def initialize(port: Integer(ENV.fetch("CORE_GRPC_PORT", "50051")))
+      def initialize(port: Integer(ENV.fetch("CORE_GRPC_PORT", "50051")), services: nil)
         @port = port
-        @server = GRPC::RpcServer.new
+        @services = services
+        @server = GRPC::RpcServer.new(pool_size: Integer(ENV.fetch("CORE_GRPC_THREADS", "10")))
         @health = Grpc::Health::Checker.new
       end
 
@@ -21,6 +23,7 @@ module Jwallet
       def start
         @server.add_http2_port("0.0.0.0:#{@port}", :this_port_is_insecure)
         @server.handle(@health)
+        (@services || [WalletService.new]).each { |service| @server.handle(service) }
         @health.set_status_for_services(Grpc::Health::V1::HealthCheckResponse::ServingStatus::SERVING, "", SERVICE_NAME)
         mark_not_serving_on_exit
         warn "core listening on :#{@port}"

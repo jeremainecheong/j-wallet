@@ -4,9 +4,26 @@ package jwallet.core.v1;
 
 import "jwallet/core/v1/common.proto";
 
+// Buyer wallets: stored value that lives only in J-Wallet's ledger (ADR 0006).
 service WalletService {
+  // Opens the owner's wallet in a currency, or returns the one already open.
+  rpc OpenWallet(OpenWalletRequest) returns (OpenWalletResponse);
   rpc GetBalance(GetBalanceRequest) returns (GetBalanceResponse);
+  // Moves money between two wallets. A ledger transaction only; never touches Stripe.
   rpc Transfer(TransferRequest) returns (TransferResponse);
+  // Credits a wallet from the platform's test funding account. Sandbox only;
+  // disabled unless the server sets JWALLET_ALLOW_TEST_FUNDING=1.
+  rpc FundForTest(FundForTestRequest) returns (FundForTestResponse);
+}
+
+message OpenWalletRequest {
+  string owner_id = 1;
+  // ISO 4217 code, for example "USD".
+  string currency = 2;
+}
+
+message OpenWalletResponse {
+  string wallet_id = 1;
 }
 
 message GetBalanceRequest {
@@ -18,7 +35,6 @@ message GetBalanceResponse {
   Money reserved = 2;
 }
 
-// A P2P transfer between two wallets. A ledger transaction only; never touches Stripe.
 message TransferRequest {
   IdempotencyContext idempotency = 1;
   string from_wallet_id = 2;
@@ -29,4 +45,14 @@ message TransferRequest {
 message TransferResponse {
   string transfer_id = 1;
   string journal_id = 2;
+}
+
+message FundForTestRequest {
+  IdempotencyContext idempotency = 1;
+  string wallet_id = 2;
+  Money amount = 3;
+}
+
+message FundForTestResponse {
+  string journal_id = 1;
 }

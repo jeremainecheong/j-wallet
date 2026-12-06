@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths: ["ruby/**", ".ruby-version", ".github/workflows/ci-ruby.yml"]
+    paths: ["ruby/**", "db/**", ".ruby-version", ".github/workflows/ci-ruby.yml"]
 
 jobs:
   rspec:
@@ -26,4 +26,15 @@ jobs:
           ruby-version: ${{ steps.ruby.outputs.version }}
           bundler-cache: true
           working-directory: ruby/${{ matrix.app }}
+      # core's specs run against a real CockroachDB, as the ruby_core role.
+      - name: Start CockroachDB and apply migrations and seeds
+        if: matrix.app == 'core'
+        working-directory: .
+        run: |
+          docker compose -f deploy/compose/docker-compose.yml up -d --wait cockroach
+          make migrate seed
+          echo "DATABASE_URL=postgresql://ruby_core@localhost:26257/jwallet?sslmode=disable" >> "$GITHUB_ENV"
+      - name: Check pack boundaries
+        if: matrix.app == 'core'
+        run: bundle exec packwerk check
       - run: bundle exec rspec

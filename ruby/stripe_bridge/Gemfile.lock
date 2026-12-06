@@ -3,6 +3,7 @@ PATH
   specs:
     jwallet-shared (0.1.0)
       pg (~> 1.7)
+      sequel (~> 5.111)
 
 GEM
   remote: https://rubygems.org/
@@ -65,6 +66,8 @@ GEM
       diff-lcs (>= 1.2.0, < 2.0)
       rspec-support (~> 3.13.0)
     rspec-support (3.13.8)
+    sequel (5.111.0)
+      bigdecimal
     stripe (21.1.0)
       bigdecimal
       logger
@@ -150,6 +153,7 @@ CHECKSUMS
   rspec-expectations (3.13.6) sha256=bf538ca6d367ff5b0d85a87fdb5c0c6038f2cd1308a0eeba07476caa02d22f35
   rspec-mocks (3.13.9) sha256=ea5c7ff3054a6098ca6039aacef80aec69d5a8a3ef80be8fc88337359b672a30
   rspec-support (3.13.8) sha256=e4160030309b7e3e9d9863dfe720a35dfcc577162f5402cd68fc8c5258a0ffd6
+  sequel (5.111.0) sha256=ecb5490d8d79f630bf95ee8ce6d1bb0b5a276adcbd7b23e038ac53ce4235890e
   stripe (21.1.0) sha256=6186d4621b054621f418cf8e51fc222938ed4b0dd0bd1e61af460c6d412d423d
   temporalio (1.12.0) sha256=041e210b44cdd2326e726c530826a1ba3ddacf21db2e708386995bdbdcdab831
   temporalio (1.12.0-aarch64-linux) sha256=9ec9b8be1310b755ba62146ddee2a8e6415310fecf582faba700c6f7b8184d08

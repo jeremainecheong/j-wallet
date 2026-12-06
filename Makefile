@@ -25,8 +25,9 @@ changefeeds:   ## create the outbox -> Kafka changefeeds once
 sql:           ## open a SQL shell as root
 	$(COMPOSE) exec cockroach ./cockroach sql --insecure -d jwallet
 
-proto:         ## lint protos and generate Ruby and Python code
-	cd proto && buf lint && buf generate
+proto:         ## lint protos and regenerate the committed Ruby code
+	cd proto && buf lint && buf format --diff --exit-code
+	proto/generate.sh
 
 test: test-ruby test-python test-web
 
