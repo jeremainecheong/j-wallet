@@ -19,7 +19,8 @@ module Wallet
 
       Jwallet::Shared::Db.transaction(@db) do
         Idempotency.run(@db, actor:, operation: OPERATION, key:, params:) do
-          move(Wallet.find!(@db, from_wallet_id), Wallet.find!(@db, to_wallet_id), amount)
+          from, to = Wallet.lock_for_movement!(@db, [from_wallet_id, to_wallet_id], amount.currency)
+          move(from, to, amount)
         end
       end
     end
@@ -32,11 +33,6 @@ module Wallet
     end
 
     def move(from, to, amount)
-      [from, to].each do |wallet|
-        raise InvalidRequest, "wallet #{wallet[:id]} is #{wallet[:status]}" unless wallet[:status] == "ACTIVE"
-        raise InvalidRequest, "wallet #{wallet[:id]} holds #{wallet[:currency]}, not #{amount.currency}" unless wallet[:currency] == amount.currency
-      end
-
       transfer_id = SecureRandom.uuid
       journal_id = Ledger.post(@db, kind: "p2p_transfer", reference_type: OPERATION, reference_id: transfer_id,
                                     currency: amount.currency,
