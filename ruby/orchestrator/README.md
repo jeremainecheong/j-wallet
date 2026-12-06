@@ -1,0 +1,26 @@
+# orchestrator
+
+Temporal workflows and activities for core, on the `jwallet-core` task queue. Plain Ruby; database
+activities use Sequel through `jwallet-shared`.
+
+| Workflow | What it does |
+| --- | --- |
+| `Ping` | Smoke test that the worker and Temporal are wired |
+| `LedgerIntegrity` | Queues a `ledger_integrity` run in `recon.runs` (once per workflow id), waits for the Python recon worker to finish it, and returns how many `recon.exceptions` it raised. Fails if the run fails or is not finished in 30 minutes. |
+
+Schedules live in `lib/jwallet/orchestrator/schedules.rb`. `bin/schedules` creates or updates them and is
+safe to re-run. The ledger integrity check runs every `LEDGER_INTEGRITY_EVERY_SECONDS` (default 3600) and
+never overlaps itself.
+
+## Running locally
+
+```sh
+make up migrate seed                                     # from the repo root
+cd python && uv run jwallet-recon                        # Python worker that does the check
+cd ruby/orchestrator && bin/worker                       # Ruby worker
+cd ruby/orchestrator && bin/schedules                    # create the schedule
+temporal schedule trigger --schedule-id ledger-integrity # run one now (or use the UI on :8233)
+```
+
+Specs: `bundle exec rspec`. Activity specs need `DATABASE_URL`; workflow specs use Temporal's
+time-skipping test server, which the SDK downloads on first use.
