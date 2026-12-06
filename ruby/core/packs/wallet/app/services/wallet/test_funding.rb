@@ -18,13 +18,12 @@ module Wallet
       params = { wallet_id:, amount_minor: amount.amount_minor, currency: amount.currency }
       Jwallet::Shared::Db.transaction(@db) do
         Idempotency.run(@db, actor:, operation: OPERATION, key:, params:) do
-          wallet = Wallet.find!(@db, wallet_id)
-          raise InvalidRequest, "wallet holds #{wallet[:currency]}, not #{amount.currency}" unless wallet[:currency] == amount.currency
+          wallet, = Wallet.lock_for_movement!(@db, [wallet_id], amount.currency)
 
           source = Ledger.platform_account(@db, "test_funding", amount.currency)
+          entries = [[source, -amount.amount_minor], [wallet[:ledger_account_id], amount.amount_minor]]
           journal_id = Ledger.post(@db, kind: "test_funding", reference_type: OPERATION, reference_id: SecureRandom.uuid,
-                                        currency: amount.currency,
-                                        entries: [[source, -amount.amount_minor], [wallet[:ledger_account_id], amount.amount_minor]])
+                                        currency: amount.currency, entries:)
           { "journal_id" => journal_id }
         end
       end

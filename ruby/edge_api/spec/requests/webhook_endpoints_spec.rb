@@ -1,0 +1,93 @@
+# frozen_string_literal: true
+
+RSpec.describe "Webhook endpoints API", type: :request do
+  let(:endpoint_id) { "44444444-4444-4444-8444-444444444444" }
+  let(:event_id) { "55555555-5555-4555-8555-555555555555" }
+
+  def grpc_endpoint(status: "enabled")
+    PB::WebhookEndpoint.new(id: endpoint_id, merchant_id:, url: "https://shop.example/hooks",
+                            enabled_events: ["payment.succeeded"], status:,
+                            created_at: Google::Protobuf::Timestamp.new(seconds: 1_796_000_000))
+  end
+
+  def grpc_delivery(status: "pending")
+    PB::WebhookDelivery.new(event_id:, endpoint_id:, event_type: "payment.succeeded", status:, attempts: 2,
+                            last_response_status: 500, last_error: "HTTP 500",
+                            next_attempt_at: Google::Protobuf::Timestamp.new(seconds: 1_796_000_600),
+                            created_at: Google::Protobuf::Timestamp.new(seconds: 1_796_000_000))
+  end
+
+  it "creates an endpoint with the merchant-scoped Idempotency-Key and returns its secret" do
+    allow(webhooks_stub).to receive(:create_webhook_endpoint)
+      .and_return(PB::CreateWebhookEndpointResponse.new(endpoint: grpc_endpoint, secret: "whsec_abc"))
+
+    post "/v1/webhook_endpoints", params: { url: "https://shop.example/hooks", enabled_events: ["payment.succeeded"] },
+                                  headers: auth_headers("Idempotency-Key" => "hook-1")
+
+    expect(response).to have_http_status(:ok)
+    expect(json).to eq("id" => endpoint_id, "object" => "webhook_endpoint", "url" => "https://shop.example/hooks",
+                       "enabled_events" => ["payment.succeeded"], "status" => "enabled", "created" => 1_796_000_000,
+                       "secret" => "whsec_abc")
+    expect(webhooks_stub).to have_received(:create_webhook_endpoint) do |request, **|
+      expect(request.idempotency.to_h).to eq(actor: "merchant:#{merchant_id}", key: "hook-1")
+      expect(request.to_h).to include(merchant_id:, url: "https://shop.example/hooks", enabled_events: ["payment.succeeded"])
+    end
+  end
+
+  it "subscribes to every event by default and requires a url" do
+    allow(webhooks_stub).to receive(:create_webhook_endpoint)
+      .and_return(PB::CreateWebhookEndpointResponse.new(endpoint: grpc_endpoint, secret: "whsec_abc"))
+    post "/v1/webhook_endpoints", params: { url: "https://shop.example/hooks" }, headers: auth_headers
+    expect(webhooks_stub).to have_received(:create_webhook_endpoint) do |request, **|
+      expect(request.enabled_events.to_a).to eq(["*"])
+    end
+
+    post "/v1/webhook_endpoints", headers: auth_headers
+    expect(response).to have_http_status(:bad_request)
+    expect(json["error"]).to include("code" => "parameter_missing", "param" => "url")
+  end
+
+  it "lists endpoints without their secrets" do
+    allow(webhooks_stub).to receive(:list_webhook_endpoints)
+      .and_return(PB::ListWebhookEndpointsResponse.new(endpoints: [grpc_endpoint]))
+    get "/v1/webhook_endpoints", headers: auth_headers
+    expect(json).to include("object" => "list", "url" => "/v1/webhook_endpoints", "has_more" => false)
+    expect(json["data"].sole).not_to have_key("secret")
+  end
+
+  it "disables an endpoint" do
+    allow(webhooks_stub).to receive(:disable_webhook_endpoint)
+      .and_return(PB::DisableWebhookEndpointResponse.new(endpoint: grpc_endpoint(status: "disabled")))
+    post "/v1/webhook_endpoints/#{endpoint_id}/disable", headers: auth_headers
+    expect(json["status"]).to eq("disabled")
+    expect(webhooks_stub).to have_received(:disable_webhook_endpoint) do |request, **|
+      expect(request.to_h).to eq(merchant_id:, endpoint_id:)
+    end
+  end
+
+  it "lists deliveries and resends an event" do
+    allow(webhooks_stub).to receive_messages(
+      list_webhook_deliveries: PB::ListWebhookDeliveriesResponse.new(deliveries: [grpc_delivery]),
+      resend_webhook_event: PB::ResendWebhookEventResponse.new(delivery: grpc_delivery)
+    )
+
+    get "/v1/webhook_endpoints/#{endpoint_id}/deliveries?limit=5", headers: auth_headers
+    expect(json["data"].sole).to include("event" => event_id, "status" => "pending", "attempts" => 2,
+                                         "last_response_status" => 500, "next_attempt" => 1_796_000_600, "delivered" => nil)
+    expect(webhooks_stub).to have_received(:list_webhook_deliveries) { |request, **| expect(request.limit).to eq(5) }
+
+    post "/v1/webhook_endpoints/#{endpoint_id}/resend", params: { event_id: }, headers: auth_headers
+    expect(json).to include("object" => "webhook_delivery", "event" => event_id)
+    expect(webhooks_stub).to have_received(:resend_webhook_event) do |request, **|
+      expect(request.to_h).to eq(merchant_id:, endpoint_id:, event_id:)
+    end
+  end
+
+  it "reports another merchant's endpoint as missing" do
+    allow(webhooks_stub).to receive(:resend_webhook_event)
+      .and_raise(GRPC::NotFound.new("endpoint not found", { "error-code" => "resource_missing" }))
+    post "/v1/webhook_endpoints/#{endpoint_id}/resend", params: { event_id: }, headers: auth_headers
+    expect(response).to have_http_status(:not_found)
+    expect(json["error"]["code"]).to eq("resource_missing")
+  end
+end

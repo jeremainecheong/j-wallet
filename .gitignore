@@ -7,7 +7,7 @@ tmp/
 vendor/bundle/
 # Python
 __pycache__/
-.venv/
+.venv*/
 *.egg-info/
 .pytest_cache/
 # Web

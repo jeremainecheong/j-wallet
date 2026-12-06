@@ -1,0 +1,11 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Sends due webhook deliveries until SIGINT or SIGTERM.
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+require "jwallet/webhook_dispatcher"
+
+worker = Jwallet::WebhookDispatcher::DeliveryWorker.new
+%w[INT TERM].each { |sig| Signal.trap(sig) { worker.stop } }
+Jwallet::WebhookDispatcher.logger.info("delivering with #{Jwallet::WebhookDispatcher.config.concurrency} threads")
+worker.run

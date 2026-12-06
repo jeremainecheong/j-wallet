@@ -1,0 +1,137 @@
+# frozen_string_literal: true
+
+require "securerandom"
+
+# Orders: what a merchant asked a buyer to pay. Payments execute them; this
+# pack owns their state (CREATED -> COMPLETED, or VOIDED).
+module Orders
+  TABLE = Sequel[:orders][:orders]
+  EVENTS_TOPIC = "jwallet.payments.v1"
+  INTENTS = %w[CAPTURE AUTHORIZE].freeze
+
+  class NotFound < StandardError; end
+  class InvalidRequest < StandardError; end
+  # The order is not in a state that can be paid (already paid, voided).
+  class NotPayable < StandardError; end
+
+  module_function
+
+  # Creates an order once per idempotency key. Returns the order as a Hash
+  # with string keys.
+  def create(db, actor:, key:, merchant_id:, intent:, amount:, merchant_reference: "")
+    raise InvalidRequest, "intent must be one of #{INTENTS.join(', ')}" unless INTENTS.include?(intent)
+    raise InvalidRequest, "amount must be positive" unless amount.positive?
+
+    params = { merchant_id:, intent:, amount_minor: amount.amount_minor, currency: amount.currency, merchant_reference: }
+    Jwallet::Shared::Db.transaction(db) do
+      Idempotency.run(db, actor:, operation: "orders.create", key:, params:) do
+        merchant = Merchants.lock_active!(db, Merchants.find!(db, merchant_id)[:id])
+        order_id = SecureRandom.uuid
+        db[TABLE].insert(id: order_id, merchant_id: merchant[:id], intent:, amount: amount.amount_minor,
+                         currency: amount.currency, merchant_reference:)
+        order = find!(db, order_id)
+        publish(db, "order.created", order)
+        to_h(order)
+      end
+    end
+  end
+
+  def find!(db, order_id)
+    raise NotFound, "order #{order_id} not found" unless Jwallet::Shared::Ids.uuid?(order_id)
+
+    db[TABLE].where(id: order_id).first or raise NotFound, "order #{order_id} not found"
+  end
+
+  # For use inside the transaction that pays the order. Takes an exclusive
+  # lock on the order row, so two payments for one order queue and the second
+  # sees COMPLETED, then checks the order can be paid. Returns the row.
+  def lock_for_payment!(db, order_id)
+    Jwallet::Shared::Db.require_transaction!(db)
+    raise NotFound, "order #{order_id} not found" unless Jwallet::Shared::Ids.uuid?(order_id)
+
+    order = db[TABLE].where(id: order_id).for_update.first or raise NotFound, "order #{order_id} not found"
+    raise NotPayable, "order #{order_id} is #{order[:status]}" unless order[:status] == "CREATED"
+
+    order
+  end
+
+  # Marks a locked order paid. Must run in the same transaction as the payment.
+  # A card payment completes an APPROVED order (see approve!).
+  def complete!(db, order_id, payment_id:)
+    Jwallet::Shared::Db.require_transaction!(db)
+    db[TABLE].where(id: order_id, status: %w[CREATED APPROVED])
+             .update(status: "COMPLETED", completed_at: Sequel::CURRENT_TIMESTAMP) == 1 or
+      raise NotPayable, "order #{order_id} changed while being paid"
+    publish(db, "order.completed", find!(db, order_id), payment_id:)
+  end
+
+  # One merchant's orders, newest first. starting_after is the last order id
+  # of the previous page. Returns [rows, has_more].
+  def list(db, merchant_id:, limit: 10, starting_after: nil)
+    limit = 10 if limit.to_i.zero?
+    raise InvalidRequest, "limit must be between 1 and 100" unless limit.between?(1, 100)
+
+    merchant = Merchants.find!(db, merchant_id)
+    scope = db[TABLE].where(merchant_id: merchant[:id])
+    if starting_after && !starting_after.empty?
+      cursor = find!(db, starting_after)
+      raise InvalidRequest, "starting_after must be one of this merchant's orders" unless cursor[:merchant_id] == merchant[:id]
+
+      # Row-value comparison keeps the page stable when two orders share a timestamp.
+      scope = scope.where(Sequel.lit("(created_at, id) < (?, ?)", cursor[:created_at], cursor[:id]))
+    end
+    rows = scope.reverse(:created_at, :id).limit(limit + 1).all
+    [rows.first(limit), rows.length > limit]
+  end
+
+  # Marks a CREATED order APPROVED: a card payment for it is in flight, so no
+  # other payment may start. Must run in the transaction that starts it.
+  def approve!(db, order_id)
+    Jwallet::Shared::Db.require_transaction!(db)
+    db[TABLE].where(id: order_id, status: "CREATED").update(status: "APPROVED") == 1 or
+      raise NotPayable, "order #{order_id} changed while being approved"
+  end
+
+  # Returns an APPROVED order to CREATED after its card payment was declined
+  # or canceled, so the buyer may pay again. A no-op in any other state.
+  def reopen!(db, order_id)
+    Jwallet::Shared::Db.require_transaction!(db)
+    db[TABLE].where(id: order_id, status: "APPROVED").update(status: "CREATED")
+  end
+
+  # Voids an order whose authorization was released. A no-op if already voided.
+  def void!(db, order_id, reason:)
+    Jwallet::Shared::Db.require_transaction!(db)
+    return if db[TABLE].where(id: order_id, status: %w[CREATED APPROVED]).update(status: "VOIDED").zero?
+
+    publish(db, "order.voided", find!(db, order_id), reason:)
+  end
+
+  def merchant_id_of(db, order_id) = db[TABLE].where(id: order_id).get(:merchant_id)
+
+  def to_h(row)
+    {
+      "id" => row[:id], "merchant_id" => row[:merchant_id], "intent" => row[:intent], "amount_minor" => row[:amount],
+      "currency" => row[:currency], "status" => row[:status], "merchant_reference" => row[:merchant_reference],
+      "created_at" => row[:created_at]&.utc&.iso8601(6)
+    }
+  end
+
+  # The merchant-facing order object carried in events. It has the same shape
+  # as the REST API's order resource, so webhooks can embed it unchanged.
+  def event_object(row)
+    {
+      "id" => row[:id], "object" => "order", "amount" => row[:amount], "currency" => row[:currency].downcase,
+      "intent" => row[:intent].downcase, "status" => row[:status].downcase,
+      "merchant_reference" => row[:merchant_reference], "created" => row[:created_at].to_i
+    }
+  end
+
+  # Every merchant-visible order event goes to EVENTS_TOPIC keyed by order id,
+  # with merchant_id at the top level for routing (webhook_dispatcher).
+  def publish(db, event_type, row, **extra)
+    Jwallet::Shared::Outbox.append(db, topic: EVENTS_TOPIC, partition_key: row[:id], event_type:,
+                                       payload: { merchant_id: row[:merchant_id], order: event_object(row), **extra })
+  end
+  private_class_method :publish
+end

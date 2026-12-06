@@ -1,0 +1,103 @@
+# frozen_string_literal: true
+
+require "securerandom"
+
+module Jwallet
+  module WebhookDispatcher
+    # A merchant's webhook endpoints: where to send events, which types, and
+    # the secret that signs them.
+    module Endpoints
+      class NotFound < StandardError; end
+      class InvalidRequest < StandardError; end
+
+      EVENT_TYPE = /\A(\*|[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+)\z/
+
+      module_function
+
+      # Registers an endpoint. Returns it as a Hash including the signing
+      # secret, which is the only time the secret is returned.
+      def create(db, merchant_id:, url:, enabled_events: ["*"], config: WebhookDispatcher.config)
+        raise InvalidRequest, "merchant_id must be a UUID" unless Event.uuid?(merchant_id)
+
+        uri = UrlGuard.parse!(url, allow_http: config.allow_http)
+        events = validate_events!(enabled_events)
+        secret = "whsec_#{SecureRandom.hex(32)}"
+        id = db[Tables::ENDPOINTS].returning(:id).insert(
+          merchant_id:, url: uri.to_s, secret:, enabled_events: Sequel.pg_array(events, :text)
+        ).first.fetch(:id)
+        to_h(find!(db, id)).merge("secret" => secret)
+      rescue UrlGuard::Rejected => e
+        raise InvalidRequest, e.message
+      rescue Sequel::ForeignKeyConstraintViolation
+        raise NotFound, "merchant #{merchant_id} not found"
+      end
+
+      def find!(db, endpoint_id)
+        raise NotFound, "endpoint #{endpoint_id} not found" unless Event.uuid?(endpoint_id)
+
+        db[Tables::ENDPOINTS].where(id: endpoint_id).first or raise NotFound, "endpoint #{endpoint_id} not found"
+      end
+
+      # Like find!, but another merchant's endpoint is reported as missing, so
+      # ids cannot be probed.
+      def find_owned!(db, merchant_id:, endpoint_id:)
+        endpoint = find!(db, endpoint_id)
+        raise NotFound, "endpoint #{endpoint_id} not found" unless endpoint[:merchant_id] == merchant_id.to_s.downcase
+
+        endpoint
+      end
+
+      # The endpoint's most recent deliveries, newest first.
+      def deliveries(db, endpoint_id, limit: 20)
+        db[Tables::DELIVERIES].where(endpoint_id:).reverse(:created_at).limit(limit.clamp(1, 100)).all
+      end
+
+      def list(db, merchant_id:)
+        db[Tables::ENDPOINTS].where(merchant_id:).order(:created_at).map { |row| to_h(row) }
+      end
+
+      # Stops new deliveries to the endpoint and cancels pending ones. Past
+      # deliveries and attempts are kept.
+      def disable(db, endpoint_id)
+        Jwallet::Shared::Db.transaction(db) do
+          find!(db, endpoint_id)
+          db[Tables::ENDPOINTS].where(id: endpoint_id)
+                               .update(status: "DISABLED", updated_at: Sequel::CURRENT_TIMESTAMP)
+          db[Tables::DELIVERIES].where(endpoint_id:, status: "PENDING")
+                                .update(status: "CANCELLED", last_error: "endpoint disabled")
+        end
+        to_h(find!(db, endpoint_id))
+      end
+
+      # Active endpoints of a merchant that want this event type.
+      def subscribed(db, merchant_id:, event_type:)
+        db[Tables::ENDPOINTS]
+          .where(merchant_id:, status: "ENABLED")
+          .where(Sequel.lit("enabled_events && ARRAY['*', ?]::STRING[]", event_type))
+          .all
+      end
+
+      def wants?(endpoint, event_type)
+        events = endpoint[:enabled_events].to_a
+        events.include?("*") || events.include?(event_type)
+      end
+
+      def validate_events!(events)
+        events = Array(events).map(&:to_s).uniq
+        raise InvalidRequest, "enabled_events must not be empty" if events.empty?
+
+        bad = events.grep_v(EVENT_TYPE)
+        raise InvalidRequest, "invalid event types: #{bad.join(', ')}" unless bad.empty?
+
+        events
+      end
+
+      def to_h(row)
+        {
+          "id" => row[:id], "merchant_id" => row[:merchant_id], "url" => row[:url],
+          "enabled_events" => row[:enabled_events].to_a, "status" => row[:status], "created_at" => row[:created_at]
+        }
+      end
+    end
+  end
+end

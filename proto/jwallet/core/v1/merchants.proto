@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "jwallet/core/v1/common.proto";
+
+// Merchants who sell through J-Wallet. Stripe Connect onboarding joins in phase 4.
+service MerchantsService {
+  rpc CreateMerchant(CreateMerchantRequest) returns (CreateMerchantResponse);
+  // Issues a secret API key for the REST API. The secret is in this response
+  // only and is never stored, so this call takes no idempotency key: a replay
+  // could not return it. A lost response leaves an unused key to revoke.
+  rpc CreateApiKey(CreateApiKeyRequest) returns (CreateApiKeyResponse);
+  // Resolves a secret to its merchant. UNAUTHENTICATED if the secret is
+  // unknown or revoked, or the merchant is not ACTIVE.
+  rpc AuthenticateApiKey(AuthenticateApiKeyRequest) returns (AuthenticateApiKeyResponse);
+  rpc RevokeApiKey(RevokeApiKeyRequest) returns (RevokeApiKeyResponse);
+}
+
+message CreateMerchantRequest {
+  IdempotencyContext idempotency = 1;
+  string name = 2;
+  // Platform fee in basis points taken from each payment (290 = 2.90%).
+  int32 fee_bps = 3;
+}
+
+message CreateMerchantResponse {
+  string merchant_id = 1;
+}
+
+message CreateApiKeyRequest {
+  string merchant_id = 1;
+}
+
+message CreateApiKeyResponse {
+  string api_key_id = 1;
+  // For example "sk_test_3kTf...". Shown once.
+  string secret = 2;
+}
+
+message AuthenticateApiKeyRequest {
+  string secret = 1;
+}
+
+message AuthenticateApiKeyResponse {
+  string merchant_id = 1;
+  string api_key_id = 2;
+}
+
+message RevokeApiKeyRequest {
+  string merchant_id = 1;
+  string api_key_id = 2;
+}
+
+message RevokeApiKeyResponse {}

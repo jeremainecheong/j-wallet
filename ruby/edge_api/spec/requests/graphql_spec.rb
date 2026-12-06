@@ -1,0 +1,50 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe GraphqlController, type: :request do
+  let(:wallet_stub) { instance_double(PB::WalletService::Stub) }
+  let(:buyer_id) { "7d5c1a2e-3f4b-4c5d-8e9f-0a1b2c3d4e5f" }
+
+  def post_graphql(query, headers: {}, variables: {})
+    post "/graphql", params: { query:, variables: }.to_json, headers: { "Content-Type" => "application/json" }.merge(headers)
+  end
+
+  it "identifies the buyer from a bearer token" do
+    token = BuyerToken.default.issue(buyer_id)
+
+    post_graphql("{ viewer { id } }", headers: { "Authorization" => "Bearer #{token}" })
+
+    expect(response).to have_http_status(:ok)
+    expect(json).to eq("data" => { "viewer" => { "id" => buyer_id } })
+  end
+
+  it "treats a bad token as signed out" do
+    post_graphql("{ viewer { id } }", headers: { "Authorization" => "Bearer nope" })
+
+    expect(json).to eq("data" => { "viewer" => nil })
+  end
+
+  it "does not require a merchant API key" do
+    post_graphql("{ viewer { id } }")
+
+    expect(response).to have_http_status(:ok)
+  end
+
+  it "serves checkout through core" do
+    CoreClient.stub!(wallet: wallet_stub)
+    allow(orders_stub).to receive(:get_order).and_return(PB::GetOrderResponse.new(order: grpc_order))
+    allow(wallet_stub).to receive_messages(
+      open_wallet: PB::OpenWalletResponse.new(wallet_id: "w-1"),
+      get_balance: PB::GetBalanceResponse.new(available: PB::Money.new(amount_minor: 5_000, currency: "USD"))
+    )
+    token = BuyerToken.default.issue(buyer_id)
+
+    post_graphql("query($id: ID!) { checkout(orderId: $id) { fundingOptions { kind enabled } } }",
+                 headers: { "Authorization" => "Bearer #{token}" }, variables: { id: grpc_order.id })
+
+    expect(json.dig("data", "checkout", "fundingOptions")).to eq(
+      [{ "kind" => "WALLET", "enabled" => true }, { "kind" => "CARD", "enabled" => false }]
+    )
+  end
+end

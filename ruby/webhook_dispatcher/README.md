@@ -1,4 +1,103 @@
 # webhook_dispatcher
 
-Karafka consumer, added in phase 2. Reads outbox topics from Kafka and delivers signed webhooks to
-merchants, with retries and a delivery record per attempt. Merchants deduplicate on `event_id`.
+Delivers outbox events to merchants as signed webhooks. Plain Ruby with Sequel and Karafka.
+
+```
+core txn ──> integration.outbox ──changefeed──> Kafka jwallet.payments.v1
+                                                   │
+                         karafka server (OutboxConsumer + Fanout)
+                                                   │ one row per (event, endpoint)
+                                                   v
+                       integration.merchant_webhook_deliveries
+                                                   │ claim with SKIP LOCKED + lease
+                         bin/deliver (DeliveryWorker) ──POST──> merchant URL
+                                                   │
+                       integration.merchant_webhook_attempts (one row per request)
+```
+
+A delivery is a separate fact from the business event. The event is final when core's transaction
+commits; its deliveries can fail, repeat or be resent without changing it.
+
+## Event contract for producers
+
+A merchant hears about an outbox event when:
+
+- it is on a consumed topic (`WEBHOOK_TOPICS`, default `jwallet.payments.v1`), and
+- its payload has a top-level `"merchant_id"` (UUID string). Events without one are skipped.
+
+Use a dotted `event_type` (`payment.succeeded`, `order.completed`, `refund.succeeded`) and set
+`partition_key` to the main resource id, so one resource's events stay in order on one partition.
+
+## What the merchant receives
+
+```
+POST <endpoint url>
+Content-Type: application/json
+JWallet-Signature: t=1733475600,v1=<hex HMAC-SHA256 of "1733475600.<body>" with the endpoint secret>
+JWallet-Event-Id: <event id>
+JWallet-Event-Type: payment.succeeded
+JWallet-Delivery-Attempt: 1
+
+{"id":"<event id>","object":"event","type":"payment.succeeded","schema_version":1,
+ "created":1733475600,"data":{ ...the outbox payload... }}
+```
+
+- Any 2xx is success. Anything else (including 3xx: redirects are not followed), a timeout or a
+  connection error is a failed attempt.
+- Merchants verify with `Jwallet::WebhookDispatcher::Signature.verify!` (or the same few lines in any
+  language) and reject timestamps older than 5 minutes.
+- Delivery is at least once. Merchants deduplicate on the event `id`, and protect the business effect
+  (shipping an order) by the resource id, because the same fact can also arrive through an API
+  response (MaplePay guide, chapter 04).
+
+## Retries, leases and resend
+
+- Failed attempts retry with exponential backoff: 1 minute doubling to a 6 hour cap, jittered to
+  50-100% of the delay, 20 attempts (about 3 days). Then the delivery is `FAILED`.
+- A worker claims a batch with `FOR UPDATE SKIP LOCKED`, increments the attempt number, pushes
+  `next_attempt_at` forward by a lease (60 s), and commits before sending. If it dies, another worker
+  sends again after the lease. The attempt number is a fencing token: a late worker cannot overwrite
+  a newer attempt's outcome.
+- Resend (`Resend.call` or `bin/webhooks resend`) works on any delivery, including succeeded and
+  failed ones, and on an endpoint created after the event (the body is rebuilt from the outbox row).
+  It is recorded as a `RESEND` attempt.
+- Disabling an endpoint cancels its pending deliveries.
+
+## Safety
+
+- Endpoint URLs must be `https` and must resolve to public addresses: loopback, private, link-local
+  (cloud metadata) and similar ranges are refused, and the request goes to the address that was
+  checked. `WEBHOOK_ALLOW_HTTP=1` and `WEBHOOK_ALLOW_PRIVATE_HOSTS=1` relax this for local work only.
+- The dispatcher connects as its own `webhook_dispatcher` role, which can read the outbox and write
+  only the three webhook tables.
+- Signing secrets are stored in the endpoints table for this local demo; a real deployment would
+  keep a reference to a secrets manager instead.
+
+## Running
+
+```sh
+make up migrate changefeeds                # from the repo root
+export DATABASE_URL=postgresql://webhook_dispatcher@localhost:26257/jwallet?sslmode=disable
+export WEBHOOK_ALLOW_HTTP=1 WEBHOOK_ALLOW_PRIVATE_HOSTS=1   # to deliver to a local test server
+bundle install
+bin/webhooks add <merchant_id> http://localhost:4242/hooks   # prints the secret once
+bundle exec karafka server                 # outbox -> deliveries
+bin/deliver                                # deliveries -> merchants
+bin/webhooks stats                         # counts by status, oldest pending age
+```
+
+Specs: `ADMIN_DATABASE_URL=postgresql://root@localhost:26257/jwallet?sslmode=disable bundle exec rspec`
+(database specs are skipped unless both URLs are set; CI sets them).
+
+| Setting | Default |
+| --- | --- |
+| `KAFKA_BROKERS` | `localhost:9092` |
+| `WEBHOOK_TOPICS` | `jwallet.payments.v1` (comma separated) |
+| `WEBHOOK_MAX_ATTEMPTS` | `20` |
+| `WEBHOOK_RETRY_BASE_SECONDS` / `WEBHOOK_RETRY_MAX_SECONDS` | `60` / `21600` |
+| `WEBHOOK_LEASE_SECONDS` | `60` |
+| `WEBHOOK_CONCURRENCY` / `WEBHOOK_BATCH_SIZE` / `WEBHOOK_POLL_SECONDS` | `4` / `20` / `1` |
+
+Merchants manage endpoints through edge_api (`/v1/webhook_endpoints`), which calls core's
+`WebhookEndpointsService`; core uses this library as a gem. Not built yet:
+Compose/Kubernetes service definitions.

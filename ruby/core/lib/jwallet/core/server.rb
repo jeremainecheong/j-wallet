@@ -3,6 +3,14 @@
 require "grpc"
 require "grpc/health/checker"
 require_relative "wallet_service"
+require_relative "orders_service"
+require_relative "merchants_service"
+require_relative "card_payments_service"
+require_relative "funds_service"
+require_relative "disputes_service"
+require_relative "payouts_service"
+require_relative "refunds_service"
+require_relative "webhooks_service"
 
 module Jwallet
   module Core
@@ -14,7 +22,7 @@ module Jwallet
       def initialize(port: Integer(ENV.fetch("CORE_GRPC_PORT", "50051")), services: nil)
         @port = port
         @services = services
-        @server = GRPC::RpcServer.new(pool_size: Integer(ENV.fetch("CORE_GRPC_THREADS", "10")))
+        @server = GRPC::RpcServer.new(pool_size: Core.threads)
         @health = Grpc::Health::Checker.new
       end
 
@@ -23,7 +31,10 @@ module Jwallet
       def start
         @server.add_http2_port("0.0.0.0:#{@port}", :this_port_is_insecure)
         @server.handle(@health)
-        (@services || [WalletService.new]).each { |service| @server.handle(service) }
+        services = @services || [WalletService.new, OrdersService.new, MerchantsService.new, FundsService.new,
+                                 PayoutsService.new, CardPaymentsService.new, RefundsService.new, WebhooksService.new,
+                                 DisputesService.new]
+        services.each { |service| @server.handle(service) }
         @health.set_status_for_services(Grpc::Health::V1::HealthCheckResponse::ServingStatus::SERVING, "", SERVICE_NAME)
         mark_not_serving_on_exit
         warn "core listening on :#{@port}"

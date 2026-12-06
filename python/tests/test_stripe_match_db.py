@@ -1,0 +1,117 @@
+"""stripe_match end to end against a real CockroachDB and the in-process Stripe stub.
+
+Skipped unless RECON_DATABASE_URL and ADMIN_DATABASE_URL are set (CI sets both).
+Our money tables for cards, refunds and payouts arrive in other pull requests, so
+here only Stripe's side has items: they must become missing_internal exceptions,
+and be refreshed (not duplicated) by a second run that reads nothing new from Stripe.
+"""
+
+import os
+import uuid
+from datetime import UTC, datetime, timedelta
+
+import psycopg
+import pytest
+from jwallet_common import db
+from jwallet_recon import stripe_match
+from jwallet_recon.stripe_client import StripeClient
+
+pytestmark = pytest.mark.skipif(
+    not (os.environ.get("RECON_DATABASE_URL") and os.environ.get("ADMIN_DATABASE_URL")),
+    reason="needs a running CockroachDB",
+)
+
+
+@pytest.fixture
+def admin():
+    with psycopg.connect(os.environ["ADMIN_DATABASE_URL"], autocommit=True) as conn:
+        yield conn
+
+
+@pytest.fixture(scope="module")
+def pool():
+    p = db.pool()
+    yield p
+    p.close()
+
+
+def enqueue(admin, start, end) -> str:
+    return admin.execute(
+        "INSERT INTO recon.runs (run_type, window_start, window_end, idempotency_key, status, claimed_by) "
+        "VALUES ('stripe_match', %s, %s, %s, 'CLAIMED', 'pytest') RETURNING id::STRING",
+        (start, end, f"test-{uuid.uuid4()}"),
+    ).fetchone()[0]
+
+
+def test_unknown_stripe_charge_becomes_one_open_exception(admin, pool, stripe_stub):
+    now = datetime.now(UTC)
+    # Fresh window far in the past so other tests' rows and cursors do not interfere.
+    start = datetime(2020, 1, 1, tzinfo=UTC) + timedelta(days=uuid.uuid4().int % 1000)
+    end = start + timedelta(days=1)
+    created = int((start + timedelta(hours=2)).timestamp())
+    pi = f"pi_{uuid.uuid4().hex[:12]}"
+    txn = f"txn_{uuid.uuid4().hex[:12]}"
+    stripe_stub.balance_txns["platform"] = [
+        {
+            "id": txn,
+            "type": "charge",
+            "amount": 2500,
+            "fee": 103,
+            "net": 2397,
+            "currency": "usd",
+            "status": "available",
+            "created": created,
+            "available_on": created + 172800,
+            "reporting_category": "charge",
+            "source": {"id": f"ch_{pi[3:]}", "payment_intent": pi, "metadata": {}},
+        },
+        {
+            "id": f"txn_{uuid.uuid4().hex[:12]}",
+            "type": "topup",
+            "amount": 100000,
+            "fee": 0,
+            "currency": "usd",
+            "created": created,
+            "source": "tu_1",
+        },
+    ]
+    client = StripeClient("sk_test_recon", stripe_stub.base, requests_per_second=1000)
+
+    run1 = enqueue(admin, start, end)
+    assert stripe_match.run(pool, run1, client=client, now=now) == 1
+    first_requests = len(stripe_stub.requests)
+    assert first_requests >= 1
+
+    mirrored = admin.execute(
+        "SELECT payment_intent_id, amount, fee, net, status FROM recon.stripe_balance_txns WHERE stripe_txn_id = %s",
+        (txn,),
+    ).fetchone()
+    assert mirrored == (pi, 2500, 103, 2397, "available")
+
+    rows = admin.execute(
+        "SELECT kind, source, stripe_id, amount_minor, currency, owner, last_seen_run_id::STRING "
+        "FROM recon.exceptions WHERE reference = %s AND resolved_at IS NULL",
+        (f"capture:{pi}",),
+    ).fetchall()
+    assert rows == [("missing_internal", "capture", pi, 2500, "usd", "unassigned", run1)]
+
+    # Second run over the same window: served from the mirror, same exception refreshed.
+    run2 = enqueue(admin, start, end)
+    assert stripe_match.run(pool, run2, client=client, now=now) == 1
+    assert len(stripe_stub.requests) == first_requests
+    rows = admin.execute(
+        "SELECT last_seen_run_id::STRING FROM recon.exceptions WHERE reference = %s AND resolved_at IS NULL",
+        (f"capture:{pi}",),
+    ).fetchall()
+    assert rows == [(run2,)]
+
+    stats = admin.execute("SELECT stats FROM recon.runs WHERE id = %s", (run2,)).fetchone()[0]
+    assert stats["cache_hits"] >= 1 and stats["missing_internal"] == 1 and stats["ignored"] == 1
+    assert "gil_enabled" in stats
+
+
+def test_python_role_still_cannot_write_money(pool):
+    with pool.connection() as conn, pytest.raises(psycopg.errors.InsufficientPrivilege):
+        conn.execute(
+            "INSERT INTO ledger.journals (kind, reference_type, reference_id) VALUES ('x', 'x', gen_random_uuid())"
+        )
