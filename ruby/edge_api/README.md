@@ -1,9 +1,55 @@
 # edge_api
 
-Rails (API mode) front door, generated in phase 2 with `rails new edge_api --api --skip-active-record`.
+Rails 8.1 in API mode (no Active Record): the HTTP front door. It holds no money state; every read
+and change goes to `core` over gRPC (`app/lib/core_client.rb`).
 
-- `app/controllers/v1/`: merchant REST Orders API (orders, captures, refunds), documented in `openapi/orders.v1.yaml`.
-- `app/graphql/`: buyer checkout schema (`graphql-ruby`).
-- `app/middleware/`: `Idempotency-Key` handling, API versioning, Redis rate limits.
+| Path | Owner | Auth |
+| --- | --- | --- |
+| `/v1/*` merchant REST API (`app/controllers/v1/`) | this README | secret API key |
+| `POST /graphql` buyer checkout (`app/graphql/`) | buyer checkout | buyer token |
+| `POST /ops/graphql` ops console (`app/graphql/ops/`) | ops console | ops |
 
-It calls `core` over gRPC and never writes money tables.
+## Merchant REST API
+
+Documented in [`openapi/orders.v1.yaml`](openapi/orders.v1.yaml).
+
+```sh
+# Terminal 1: core (needs make up migrate seed)
+cd ruby/core && DATABASE_URL=postgresql://ruby_core@localhost:26257/jwallet?sslmode=disable bundle exec bin/core
+# Terminal 2: edge_api on :3001
+cd ruby/edge_api && bin/rails server
+# Create a merchant and a secret key (printed once)
+bin/rails jwallet:merchant NAME="Demo Shop" FEE_BPS=290
+
+curl localhost:3001/v1/orders -u sk_test_...: -H "Idempotency-Key: inv-1001" \
+  -d amount=1500 -d currency=usd -d merchant_reference=inv-1001
+curl localhost:3001/v1/orders?limit=10 -u sk_test_...:
+```
+
+Conventions (`V1::BaseController`):
+
+- **Authentication.** `Authorization: Bearer sk_test_...`, or the key as the basic-auth username. core
+  stores only a SHA-256 of each key. Lookups are cached for 60 seconds, so a revoked key can work for
+  up to a minute.
+- **Idempotency.** Send `Idempotency-Key` (up to 255 characters) on every POST. core claims
+  `(merchant, operation, key)` in the same transaction as the effect: a retry with the same key and
+  parameters returns the original result, and the same key with different parameters gets
+  `400 idempotency_error`. Failed requests store nothing, so they can be retried with the same key.
+  Without the header each POST gets a random key, which protects nothing.
+- **Timeouts.** A `503 service_unavailable` means the outcome is unknown: retry with the same key.
+- **Versioning.** `JWallet-Version: 2026-12-06` (date-named, latest by default, echoed in the
+  response). A breaking change is added to `ApiVersion::CHANGES` with a `downgrade` from the new shape
+  to the old one; controllers only build the latest shape.
+- **Errors.** `{"error": {"type", "code", "message", "param"}}`. core sends a stable `error-code`
+  trailer with each gRPC error, which becomes `code`.
+- **Rate limits.** `RATE_LIMIT_PER_SECOND` (default 25) per merchant, counted in Redis when
+  `REDIS_URL` is set so all processes share it; `429 rate_limit_error` beyond it.
+
+Order events (`order.created`, `order.completed`, `payment.succeeded`) are written by core to the
+outbox and delivered to merchants by `webhook_dispatcher`; the order inside them has the same shape
+as `GET /v1/orders/:id`.
+
+## Tests
+
+`bundle exec rspec`. Request specs replace core with doubles, so they need no database. The
+end-to-end path is covered by core's specs plus a manual run as above.
