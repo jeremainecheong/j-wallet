@@ -13,20 +13,35 @@ module Jwallet
 
       private
 
+      # Maps domain errors to gRPC status codes. Each status also carries a
+      # stable machine-readable reason in the "error-code" trailer, which
+      # edge_api turns into the error code of its REST response.
       def handle
         yield
       rescue Wallet::NotFound, Merchants::NotFound, Orders::NotFound, Payments::NotFound, Refunds::NotFound => e
-        raise GRPC::NotFound, e.message
+        fail_with GRPC::NotFound, e.message, "resource_missing"
+      rescue Idempotency::KeyReused => e
+        fail_with GRPC::InvalidArgument, e.message, "idempotency_key_reused"
       rescue Wallet::InvalidRequest, Merchants::InvalidRequest, Orders::InvalidRequest, Payments::InvalidRequest,
-             Refunds::InvalidRequest, Idempotency::KeyReused, ArgumentError => e
-        raise GRPC::InvalidArgument, e.message
-      rescue Orders::NotPayable, Refunds::NotRefundable, Refunds::Conflict => e
-        raise GRPC::FailedPrecondition, e.message
+             Refunds::InvalidRequest, ArgumentError => e
+        fail_with GRPC::InvalidArgument, e.message, "parameter_invalid"
+      rescue Merchants::Unauthenticated => e
+        fail_with GRPC::Unauthenticated, e.message, "api_key_invalid"
+      rescue Orders::NotPayable => e
+        fail_with GRPC::FailedPrecondition, e.message, "order_not_payable"
+      rescue Refunds::NotRefundable => e
+        fail_with GRPC::FailedPrecondition, e.message, "payment_not_refundable"
+      rescue Refunds::Conflict => e
+        fail_with GRPC::FailedPrecondition, e.message, "refund_state_conflict"
       rescue Ledger::InsufficientFunds
-        raise GRPC::FailedPrecondition, "insufficient funds"
+        fail_with GRPC::FailedPrecondition, "insufficient funds", "insufficient_funds"
       rescue Jwallet::Shared::Db::RetriesExhausted
         # Nothing committed; the client may retry with the same idempotency key.
-        raise GRPC::Aborted, "too much contention, retry with the same idempotency key"
+        fail_with GRPC::Aborted, "too much contention, retry with the same idempotency key", "contention"
+      end
+
+      def fail_with(status_class, message, code)
+        raise status_class.new(message, { "error-code" => code })
       end
 
       def idempotency(request)

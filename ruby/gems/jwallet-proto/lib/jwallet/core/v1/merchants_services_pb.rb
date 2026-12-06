@@ -18,6 +18,14 @@ module Jwallet
           self.service_name = 'jwallet.core.v1.MerchantsService'
 
           rpc :CreateMerchant, ::Jwallet::Core::V1::CreateMerchantRequest, ::Jwallet::Core::V1::CreateMerchantResponse
+          # Issues a secret API key for the REST API. The secret is in this response
+          # only and is never stored, so this call takes no idempotency key: a replay
+          # could not return it. A lost response leaves an unused key to revoke.
+          rpc :CreateApiKey, ::Jwallet::Core::V1::CreateApiKeyRequest, ::Jwallet::Core::V1::CreateApiKeyResponse
+          # Resolves a secret to its merchant. UNAUTHENTICATED if the secret is
+          # unknown or revoked, or the merchant is not ACTIVE.
+          rpc :AuthenticateApiKey, ::Jwallet::Core::V1::AuthenticateApiKeyRequest, ::Jwallet::Core::V1::AuthenticateApiKeyResponse
+          rpc :RevokeApiKey, ::Jwallet::Core::V1::RevokeApiKeyRequest, ::Jwallet::Core::V1::RevokeApiKeyResponse
         end
 
         Stub = Service.rpc_stub_class
