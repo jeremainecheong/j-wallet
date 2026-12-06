@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlertCircle, ArrowRight, CheckCircle2, CreditCard, Loader2, RotateCcw, SearchX, ShieldCheck, Wallet } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2, CreditCard, Layers, Loader2, RotateCcw, SearchX, ShieldCheck, Wallet } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ import {
   type ApproveOrderVariables,
   type CheckoutData,
   type FundingOption,
+  type FundingPlan,
   type Order,
   type PaymentAttempt,
   type PaymentAttemptData,
@@ -34,7 +35,7 @@ import {
 import { GraphQLRequestError, graphql } from "@/lib/graphql";
 import { formatMoney } from "@/lib/money";
 import { SignInCard } from "@/components/buyer/SignInCard";
-import { CardEntry, type CardEntryHandle } from "./CardEntry";
+import { CardEntry, type CardEntryHandle } from "@/components/buyer/CardEntry";
 import { attemptEnded, checkoutReducer, payable } from "./checkoutState";
 
 const STATUS_LABEL = { CREATED: "Awaiting payment", APPROVED: "Processing", COMPLETED: "Paid", VOIDED: "Cancelled" } as const;
@@ -120,7 +121,8 @@ export function Checkout({ orderId }: { orderId: string }) {
     if (state.kind !== "ready" || !state.selected) return;
     const fundingKind = state.selected;
     let stripePaymentMethodId: string | undefined;
-    if (fundingKind === "CARD") {
+    const option = state.options.find((o) => o.kind === fundingKind);
+    if (fundingKind === "CARD" || fundingKind === "SPLIT") {
       const method = await card.current?.paymentMethod();
       if (!method || "error" in method) {
         dispatch({ type: "submit" });
@@ -132,7 +134,15 @@ export function Checkout({ orderId }: { orderId: string }) {
     dispatch({ type: "submit" });
     try {
       const { approveOrder } = await graphql<ApproveOrderData, ApproveOrderVariables>(APPROVE_ORDER_MUTATION, {
-        input: { orderId, fundingKind, idempotencyKey: attemptKey(orderId), stripePaymentMethodId },
+        input: {
+          orderId,
+          fundingKind,
+          idempotencyKey: attemptKey(orderId),
+          stripePaymentMethodId,
+          // Pin the wallet leg shown to the buyer, so a balance change in between
+          // cannot silently move more onto the card.
+          walletAmountMinor: fundingKind === "SPLIT" ? option?.walletAmount?.amountMinor : undefined,
+        },
       });
       const [error] = approveOrder.errors;
       if (error || !approveOrder.order) {
@@ -144,7 +154,12 @@ export function Checkout({ orderId }: { orderId: string }) {
       clearAttemptKey(orderId);
       if (approveOrder.paymentAttempt) {
         rememberAttempt(orderId, approveOrder.paymentAttempt.id);
-        dispatch({ type: "attemptStarted", order: approveOrder.order, attempt: approveOrder.paymentAttempt });
+        dispatch({
+          type: "attemptStarted",
+          order: approveOrder.order,
+          attempt: approveOrder.paymentAttempt,
+          plan: approveOrder.fundingPlan,
+        });
       } else if (approveOrder.payment) {
         dispatch({ type: "approved", order: approveOrder.order, payment: approveOrder.payment });
       }
@@ -219,7 +234,7 @@ export function Checkout({ orderId }: { orderId: string }) {
               {state.attempt?.status === "AUTHORIZED" ? "Payment authorized" : "Payment complete"}
             </CardTitle>
             <CardDescription>
-              <Receipt payment={state.payment} attempt={state.attempt} />
+              <Receipt payment={state.payment} attempt={state.attempt} plan={state.plan ?? null} />
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -267,7 +282,7 @@ export function Checkout({ orderId }: { orderId: string }) {
                     ))}
                   </RadioGroup>
                 </fieldset>
-                {state.selected === "CARD" && <CardEntry ref={card} disabled={busy} />}
+                {(state.selected === "CARD" || state.selected === "SPLIT") && <CardEntry ref={card} disabled={busy} />}
                 {state.kind === "ready" && state.error && (
                   <Alert variant="destructive">
                     <AlertCircle />
@@ -340,7 +355,26 @@ function StatusCard({
   );
 }
 
-function Receipt({ payment, attempt }: { payment: { id: string; amount: Order["amount"] } | null; attempt: PaymentAttempt | null }) {
+function Receipt({
+  payment,
+  attempt,
+  plan,
+}: {
+  payment: { id: string; amount: Order["amount"] } | null;
+  attempt: PaymentAttempt | null;
+  plan: FundingPlan | null;
+}) {
+  if (plan && attempt) {
+    const verb = attempt.status === "AUTHORIZED" ? "Authorized" : "Paid";
+    return (
+      <>
+        {verb} {formatMoney(plan.walletAmount)} from your J-Wallet balance and {formatMoney(plan.cardAmount)} by card.
+        <span className="mt-2 block">
+          Reference <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">{attempt.id}</code>
+        </span>
+      </>
+    );
+  }
   if (payment) {
     return (
       <>
@@ -392,7 +426,15 @@ function OrderSummary({ order }: { order: Order }) {
 function FundingOptionRow({ option, checked }: { option: FundingOption; checked: boolean }) {
   const id = `funding-${option.kind.toLowerCase()}`;
   const wallet = option.kind === "WALLET";
-  const Icon = wallet ? Wallet : CreditCard;
+  const split = option.kind === "SPLIT";
+  const Icon = wallet ? Wallet : split ? Layers : CreditCard;
+  const label = wallet ? "J-Wallet balance" : split ? "Balance + card" : "Card";
+  const hint =
+    split && option.walletAmount && option.cardAmount
+      ? `${formatMoney(option.walletAmount)} from your balance, ${formatMoney(option.cardAmount)} on a card`
+      : wallet
+        ? null
+        : "Visa, Mastercard and more";
   return (
     <Label
       htmlFor={id}
@@ -402,17 +444,17 @@ function FundingOptionRow({ option, checked }: { option: FundingOption; checked:
         !option.enabled && "cursor-not-allowed opacity-60 hover:bg-transparent",
       )}
     >
-      <RadioGroupItem id={id} value={option.kind} disabled={!option.enabled} aria-label={wallet ? "J-Wallet balance" : "Card"} />
+      <RadioGroupItem id={id} value={option.kind} disabled={!option.enabled} aria-label={label} />
       <Icon className="text-muted-foreground size-5" aria-hidden />
       <span className="flex flex-1 flex-col gap-0.5">
-        <span className="font-medium">{wallet ? "J-Wallet balance" : "Card"}</span>
+        <span className="font-medium">{label}</span>
         {!option.enabled && option.disabledReason ? (
           <span className="text-muted-foreground text-xs">{option.disabledReason}</span>
         ) : (
-          !wallet && <span className="text-muted-foreground text-xs">Visa, Mastercard and more</span>
+          hint && <span className="text-muted-foreground text-xs">{hint}</span>
         )}
       </span>
-      {option.available && <span className="tabular text-muted-foreground text-sm">{formatMoney(option.available)}</span>}
+      {wallet && option.available && <span className="tabular text-muted-foreground text-sm">{formatMoney(option.available)}</span>}
     </Label>
   );
 }

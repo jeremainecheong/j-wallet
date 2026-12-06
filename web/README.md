@@ -17,8 +17,8 @@ accepts, and Stripe.js is never loaded.
 
 | Route | Who | Talks to |
 | --- | --- | --- |
-| `/checkout/[orderId]` | Buyer | GraphQL (`approveOrder`, `paymentAttempt`) |
-| `/wallet` | Buyer | GraphQL (`viewer.wallet`, `addTestFunds`, `sendMoney`) |
+| `/checkout/[orderId]` | Buyer | GraphQL (`approveOrder` with WALLET, CARD or SPLIT, `paymentAttempt`) |
+| `/wallet` | Buyer | GraphQL (`viewer.wallet`, `addTestFunds`, `topUpWallet` + `topup`, `sendMoney`) |
 | `/dashboard`, `/dashboard/orders/[id]`, `/dashboard/webhooks` | Merchant | REST `/v1` from the server |
 | `/recon`, `/disputes`, `/disputes/[id]`, `/ledger` | Ops (read-only) | ops GraphQL from the server |
 

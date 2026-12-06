@@ -4,7 +4,7 @@ import type { Money } from "./money";
 
 export type Activity = {
   id: string;
-  kind: "funded" | "sent" | "paid";
+  kind: "funded" | "sent" | "paid" | "topup";
   amount: Money;
   at: string;
   counterparty?: string;
