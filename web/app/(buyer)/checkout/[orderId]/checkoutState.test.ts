@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { FundingOption, Order } from "@/graphql/checkout";
+import type { FundingOption, Order, PaymentAttempt } from "@/graphql/checkout";
 import { checkoutReducer, type CheckoutState } from "./checkoutState";
 
 const order: Order = {
@@ -17,6 +17,15 @@ const wallet: FundingOption = {
   disabledReason: null,
 };
 const card: FundingOption = { kind: "CARD", walletId: null, available: null, enabled: false, disabledReason: "Later" };
+const cardOn: FundingOption = { ...card, enabled: true, disabledReason: null };
+const attempt = (status: PaymentAttempt["status"], extra: Partial<PaymentAttempt> = {}): PaymentAttempt => ({
+  id: "att_1",
+  status,
+  amount: order.amount,
+  clientSecret: null,
+  failureMessage: null,
+  ...extra,
+});
 
 const ready = (): CheckoutState => checkoutReducer({ kind: "loading" }, { type: "loaded", order, options: [card, wallet] });
 
@@ -27,7 +36,7 @@ describe("checkoutReducer", () => {
 
   it("shows an already completed order as paid", () => {
     const state = checkoutReducer({ kind: "loading" }, { type: "loaded", order: { ...order, status: "COMPLETED" }, options: [] });
-    expect(state).toEqual({ kind: "paid", order: { ...order, status: "COMPLETED" }, payment: null });
+    expect(state).toEqual({ kind: "paid", order: { ...order, status: "COMPLETED" }, payment: null, attempt: null });
   });
 
   it("ignores selecting a disabled option", () => {
@@ -63,5 +72,48 @@ describe("checkoutReducer", () => {
     const error = { code: "NOT_PAYABLE", message: "Already paid" };
     const state = checkoutReducer(paying, { type: "rejected", error, order: { ...order, status: "COMPLETED" } });
     expect(state.kind).toBe("paid");
+  });
+
+  describe("card payments", () => {
+    const payingByCard = () => {
+      const loaded = checkoutReducer({ kind: "loading" }, { type: "loaded", order, options: [wallet, cardOn] });
+      return checkoutReducer(checkoutReducer(loaded, { type: "select", kind: "CARD" }), { type: "submit" });
+    };
+    const approved = { ...order, status: "APPROVED" as const };
+
+    it("follows a pending attempt", () => {
+      const state = checkoutReducer(payingByCard(), { type: "attemptStarted", order: approved, attempt: attempt("PENDING") });
+      expect(state).toMatchObject({ kind: "processing", attempt: { status: "PENDING" }, slow: false });
+    });
+
+    it("is paid once the card is captured", () => {
+      const processing = checkoutReducer(payingByCard(), { type: "attemptStarted", order: approved, attempt: attempt("PENDING") });
+      const state = checkoutReducer(processing, { type: "attemptUpdated", attempt: attempt("CAPTURED") });
+      expect(state).toMatchObject({ kind: "paid", order: { status: "COMPLETED" }, attempt: { status: "CAPTURED" } });
+    });
+
+    it("returns to the form with the reason after a decline", () => {
+      const processing = checkoutReducer(payingByCard(), { type: "attemptStarted", order: approved, attempt: attempt("PENDING") });
+      const declined = attempt("DECLINED", { failureMessage: "Your card has insufficient funds" });
+      const state = checkoutReducer(processing, { type: "attemptUpdated", attempt: declined });
+      expect(state).toMatchObject({ kind: "ready", order: { status: "CREATED" }, selected: "CARD", error: { code: "DECLINED" } });
+      expect(state.kind === "ready" && state.error?.message).toContain("insufficient funds");
+    });
+
+    it("keeps waiting on an unknown outcome instead of failing", () => {
+      const processing = checkoutReducer(payingByCard(), { type: "attemptStarted", order: approved, attempt: attempt("PENDING") });
+      const state = checkoutReducer(processing, { type: "attemptUpdated", attempt: attempt("UNKNOWN") });
+      expect(state).toMatchObject({ kind: "processing", attempt: { status: "UNKNOWN" } });
+    });
+
+    it("ignores updates for another attempt", () => {
+      const processing = checkoutReducer(payingByCard(), { type: "attemptStarted", order: approved, attempt: attempt("PENDING") });
+      expect(checkoutReducer(processing, { type: "attemptUpdated", attempt: { ...attempt("CAPTURED"), id: "other" } })).toBe(processing);
+    });
+
+    it("resumes an attempt in flight after a reload", () => {
+      const state = checkoutReducer({ kind: "loading" }, { type: "loaded", order: approved, options: [cardOn], attempt: attempt("REQUIRES_ACTION") });
+      expect(state.kind).toBe("processing");
+    });
   });
 });
