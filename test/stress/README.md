@@ -28,17 +28,22 @@ both in `.github/workflows/ci-stress.yml`.
 
 ## Load ramp (December 2026, 4 vCPU, everything on one machine)
 
-`jwallet-loadgen run --scenarios spread --duration 30 --wallets 2000`, core with 32 gRPC threads:
+`jwallet-loadgen run --scenarios spread --wallets 2000`, payments per second (p99):
 
-| Client threads | Committed/s | p50 | p99 | Shed (RESOURCE_EXHAUSTED) |
-| ---: | ---: | ---: | ---: | ---: |
-| 8 | 142 | 53 ms | 110 ms | 0 |
-| 32 | **167** | 182 ms | 359 ms | 165 |
-| 64 | 133 | 256 ms | 1.08 s | 14,756 |
-| 128 | 108 | 357 ms | 1.25 s | 38,357 |
-| 256 | 83 | 644 ms | 1.82 s | 63,672 |
+| Client threads | Before: 32 handler threads | After: queue in core |
+| ---: | ---: | ---: |
+| 8 | 142 (110 ms) | 143 (118 ms) |
+| 32 | 167 (359 ms) | 166 (415 ms) |
+| 64 | 133 (1.08 s) | 161 (1.18 s) |
+| 128 | 108 (1.25 s) | 150 (2.73 s) |
+| 256 | 83 (1.82 s) | 152 (6.09 s) |
 
-Throughput peaks at about 167 payments/s once core's 32 gRPC threads are all
-busy. Past that core sheds requests with RESOURCE_EXHAUSTED and clients retry,
-so goodput falls instead of holding flat. The ledger reconciled after every
-run and every retried request resolved to one outcome.
+Before, core ran 32 gRPC handler threads, and the Ruby gRPC server answers
+RESOURCE_EXHAUSTED the moment none is free. Past 32 clients the retries
+crowded out real work and throughput fell by half. Now core keeps 256 cheap
+handler threads that wait in line for 16 database connections (up to 4 s,
+then UNAVAILABLE), so throughput holds at the ceiling and only latency grows
+with load. The ceiling itself (~150-165/s here) is CockroachDB on a shared
+4-vCPU box: in-process, without gRPC, core reaches the same rate, and two
+core processes split it rather than doubling it. Each ledger posting now
+takes two statements instead of five (14 to 10 per transfer).

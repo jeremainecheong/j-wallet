@@ -18,7 +18,7 @@ module Jwallet
       def request_response(method: nil, **)
         yield
       rescue *ERRORS => e
-        warn "database unavailable in #{method&.owner&.name}##{method&.name}: #{e.class}: #{e.message.lines.first&.strip}"
+        warn "database unavailable in #{method&.name}: #{e.class}: #{e.message.lines.first&.strip}"
         raise GRPC::Unavailable.new("database unavailable, retry with the same idempotency key",
                                     { "error-code" => "database_unavailable" })
       end
