@@ -7,6 +7,7 @@ require_relative "stripe_events/dispute"
 require_relative "stripe_events/refund"
 require_relative "stripe_events/by_workflow_metadata"
 require_relative "stripe_events/connected_account"
+require_relative "stripe_events/identity_session"
 
 module Jwallet
   module Orchestrator
@@ -26,7 +27,8 @@ module Jwallet
         "charge.dispute." => Dispute,
         "refund." => Refund,
         "account." => ConnectedAccount,
-        "capability." => ConnectedAccount
+        "capability." => ConnectedAccount,
+        "identity.verification_session." => IdentitySession
       }.freeze
 
       def self.handler_for(type)

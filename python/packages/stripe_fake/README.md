@@ -60,6 +60,7 @@ Behaviour that matters for J-Wallet:
 | `POST /_fake/webhooks/flush`, `GET /_fake/webhooks/deliveries`, `POST /_fake/webhooks/config` | Wait for delivery, inspect attempts, change URL or secret. |
 | `POST /_fake/clock/advance` `{"days", "seconds"}` | Move fake time; settles funds, lands payouts, expires authorisations. |
 | `POST /_fake/accounts/{id}/verify`, `/restrict` `{"disabled_reason", "past_due"}`; `GET /_fake/onboard/{id}` | Finish or block onboarding; sends `account.updated` and `capability.updated`. Account links point at `onboard`. |
+| `GET /_fake/identity/{vs_id}?outcome=`; `POST /_fake/identity/{vs_id}/finish` `{"outcome"}` | Submit a Stripe Identity session: `verified` (default) passes, an error code such as `document_expired` or `selfie_face_mismatch` fails it back to `requires_input`. Sends `identity.verification_session.processing` then `.verified` or `.requires_input`. Session URLs point at the `GET`, which then redirects to the session's `return_url`. |
 | `POST /_fake/payment_intents/{id}/authenticate` `{"outcome": "succeed"\|"fail"}` | Complete or fail 3D Secure. |
 | `POST /_fake/charges/{id}/dispute`, `POST /_fake/disputes/{id}/resolve` `{"outcome": "won"\|"lost"}` | Open or decide a dispute. |
 | `POST /_fake/payouts/{id}/fail` `{"failure_code"}` | Bank rejects a payout, before or after it was paid. |
