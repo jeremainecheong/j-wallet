@@ -1,0 +1,56 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+// Buyer accounts: email sign-in with a one-time code, like a consumer wallet.
+// The session token itself is issued by edge_api once VerifySignIn succeeds.
+service BuyersService {
+  // Creates a six-digit code for an email address. The code is in this
+  // response for the caller to deliver (J-Wallet has no mail sender yet, so
+  // edge_api shows it in sandbox mode). RESOURCE_EXHAUSTED
+  // (error-code too_many_codes) after 5 codes for one address in 15 minutes.
+  rpc StartSignIn(StartSignInRequest) returns (StartSignInResponse);
+  // Checks a code. On success, returns the buyer, creating their account on
+  // first sign-in. UNAUTHENTICATED (error-code code_invalid) for a wrong code,
+  // code_expired once it is used, expired or out of guesses.
+  rpc VerifySignIn(VerifySignInRequest) returns (VerifySignInResponse);
+  // NOT_FOUND for buyers without an account (sandbox demo buyers).
+  rpc GetBuyerAccount(GetBuyerAccountRequest) returns (GetBuyerAccountResponse);
+}
+
+message StartSignInRequest {
+  string email = 1;
+}
+
+message StartSignInResponse {
+  string sign_in_id = 1;
+  string code = 2;
+  // True when the address already has an account.
+  bool existing_account = 3;
+  int64 expires_at_unix = 4;
+}
+
+message VerifySignInRequest {
+  string sign_in_id = 1;
+  string code = 2;
+}
+
+message VerifySignInResponse {
+  BuyerAccount account = 1;
+  // True when this sign-in created the account.
+  bool created = 2;
+}
+
+message GetBuyerAccountRequest {
+  string buyer_id = 1;
+}
+
+message GetBuyerAccountResponse {
+  BuyerAccount account = 1;
+}
+
+message BuyerAccount {
+  string buyer_id = 1;
+  string email = 2;
+  int64 created_at_unix = 3;
+}

@@ -18,6 +18,7 @@ x-ruby-env: &ruby-env
   # Test money and local merchant endpoints only.
   JWALLET_ALLOW_TEST_FUNDING: "1"
   JWALLET_ALLOW_DEMO_SIGNIN: "1"
+  JWALLET_SHOW_SIGN_IN_CODES: "1"
   JWALLET_ALLOW_TEST_ONBOARDING: "1"
   WEBHOOK_ALLOW_HTTP: "1"
   WEBHOOK_ALLOW_PRIVATE_HOSTS: "1"

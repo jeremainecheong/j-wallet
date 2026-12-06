@@ -10,6 +10,9 @@ module Types
     value "NOT_FOUND", "No such order"
     value "INVALID", "The request was malformed, or the idempotency key was reused for another request"
     value "NOT_ALLOWED", "This server does not allow the action"
+    value "CODE_INVALID", "The sign-in code is wrong; the buyer may try again"
+    value "CODE_EXPIRED", "The sign-in code is used, expired or out of guesses; request a new one"
+    value "RATE_LIMITED", "Too many requests; wait and try again"
     value "RETRY", "The outcome is unknown; retry with the same idempotency key"
   end
 end
