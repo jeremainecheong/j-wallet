@@ -4,6 +4,7 @@ require "temporalio/workflow"
 require_relative "stripe_events/helpers"
 require_relative "stripe_events/payment_intent"
 require_relative "stripe_events/dispute"
+require_relative "stripe_events/refund"
 require_relative "stripe_events/by_workflow_metadata"
 
 module Jwallet
@@ -21,7 +22,8 @@ module Jwallet
     module StripeEvents
       ROUTES = {
         "payment_intent." => PaymentIntent,
-        "charge.dispute." => Dispute
+        "charge.dispute." => Dispute,
+        "refund." => Refund
       }.freeze
 
       def self.handler_for(type)
