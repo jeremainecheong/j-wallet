@@ -77,15 +77,18 @@ module FundingPlans
     # The order stays APPROVED until the attempt settles.
     def start_card_leg(plan, wallet)
       hold_journal_id = Books.hold!(@db, plan, wallet) if wallet
+      stripe_customer_id = SavedPaymentMethods.customer_for(@db, buyer_id: plan[:buyer_id],
+                                                                 stripe_payment_method_id: plan[:stripe_payment_method_id])
       attempt_id = Payments::CardPayments.insert_attempt!(
         @db, kind: "ORDER", order_id: plan[:order_id], wallet_id: nil, funding_plan_id: plan[:id], amount: plan[:card_amount],
-             currency: plan[:currency], capture_method: "automatic", stripe_payment_method_id: plan[:stripe_payment_method_id]
+             currency: plan[:currency], capture_method: "automatic", stripe_payment_method_id: plan[:stripe_payment_method_id],
+             stripe_customer_id:
       )
       @db[TABLE].where(id: plan[:id]).update(status: "EXECUTING", payment_attempt_id: attempt_id, hold_journal_id:)
       {
         "attempt_id" => attempt_id, "kind" => "capture", "order_id" => plan[:order_id], "amount_minor" => plan[:card_amount],
         "currency" => plan[:currency], "capture_method" => "automatic",
-        "stripe_payment_method_id" => plan[:stripe_payment_method_id]
+        "stripe_payment_method_id" => plan[:stripe_payment_method_id], "stripe_customer_id" => stripe_customer_id
       }
     end
   end

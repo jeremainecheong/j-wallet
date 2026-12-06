@@ -1,78 +1,340 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
-import { useState } from "react";
+import { ArrowLeft, Loader2, Mail, Sparkles } from "lucide-react";
+import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { DEMO_SIGN_IN_MUTATION, type DemoSignInData, type DemoSignInVariables } from "@/graphql/checkout";
-import { saveBuyerToken } from "@/lib/buyerSession";
+import { OtpInput } from "@/components/ui/otp-input";
+import { Separator } from "@/components/ui/separator";
+import {
+  START_SIGN_IN_MUTATION,
+  VERIFY_SIGN_IN_MUTATION,
+  type StartSignInData,
+  type StartSignInVariables,
+  type VerifySignInData,
+  type VerifySignInVariables,
+} from "@/graphql/auth";
+import {
+  DEMO_SIGN_IN_MUTATION,
+  type DemoSignInData,
+  type DemoSignInVariables,
+} from "@/graphql/checkout";
+import {
+  rememberEmail,
+  rememberedEmail,
+  saveBuyerToken,
+} from "@/lib/buyerSession";
 import { graphql } from "@/lib/graphql";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const EMAIL = /^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/;
+const RESEND_AFTER_MS = 30_000;
 
-// Sandbox sign-in through edge_api's demoSignIn. A real deployment would use
-// a login flow that sets an httpOnly cookie.
-export function SignInCard({ title, onSignedIn }: { title: string; onSignedIn: () => void }) {
-  const [buyerId, setBuyerId] = useState("");
+type Step =
+  | { kind: "email" }
+  | {
+      kind: "code";
+      email: string;
+      signInId: string;
+      existing: boolean;
+      devCode: string | null;
+      resendAt: number;
+    };
+
+// Passwordless sign-in: email, then a six-digit code. The first sign-in for
+// an address creates the account. The last address used on this device is
+// filled in, so a returning buyer only types the code.
+export function SignInCard({
+  title,
+  onSignedIn,
+}: {
+  title: string;
+  onSignedIn: () => void;
+}) {
+  const [step, setStep] = useState<Step>({ kind: "email" });
+  const [email, setEmail] = useState(() => rememberedEmail());
+  const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"start" | "verify" | "guest" | null>(null);
+  const errorId = useId();
 
-  async function signIn(event: React.FormEvent) {
-    event.preventDefault();
-    const id = buyerId.trim();
-    if (id && !UUID.test(id)) {
-      setError("A buyer id looks like 00000000-0000-0000-0000-000000000000. Leave it blank for a new buyer.");
+  async function start(address: string) {
+    const normalized = address.trim().toLowerCase();
+    if (!EMAIL.test(normalized)) {
+      setError("Enter a valid email address.");
       return;
     }
-    setBusy(true);
+    setBusy("start");
     setError(null);
     try {
-      const { demoSignIn } = await graphql<DemoSignInData, DemoSignInVariables>(DEMO_SIGN_IN_MUTATION, {
-        input: id ? { buyerId: id } : {},
+      const { startSignIn } = await graphql<
+        StartSignInData,
+        StartSignInVariables
+      >(START_SIGN_IN_MUTATION, {
+        input: { email: normalized },
       });
+      if (startSignIn.errors.length > 0 || !startSignIn.signInId) {
+        setError(startSignIn.errors[0]?.message ?? "Could not send a code.");
+        return;
+      }
+      setCode("");
+      setStep({
+        kind: "code",
+        email: normalized,
+        signInId: startSignIn.signInId,
+        existing: startSignIn.existingAccount,
+        devCode: startSignIn.devCode,
+        resendAt: Date.now() + RESEND_AFTER_MS,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send a code.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function verify(value: string) {
+    if (step.kind !== "code" || busy) return;
+    if (value.length !== 6) {
+      setError("Enter the six-digit code.");
+      return;
+    }
+    setBusy("verify");
+    setError(null);
+    try {
+      const { verifySignIn } = await graphql<
+        VerifySignInData,
+        VerifySignInVariables
+      >(VERIFY_SIGN_IN_MUTATION, {
+        input: { signInId: step.signInId, code: value },
+      });
+      if (!verifySignIn.token) {
+        const first = verifySignIn.errors[0];
+        setError(first?.message ?? "Could not sign in.");
+        setCode("");
+        if (first?.code === "CODE_EXPIRED") setStep({ ...step, resendAt: 0 });
+        setBusy(null);
+        return;
+      }
+      saveBuyerToken(verifySignIn.token);
+      rememberEmail(step.email);
+      onSignedIn();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not sign in.");
+      setBusy(null);
+    }
+  }
+
+  async function guest() {
+    setBusy("guest");
+    setError(null);
+    try {
+      const { demoSignIn } = await graphql<DemoSignInData, DemoSignInVariables>(
+        DEMO_SIGN_IN_MUTATION,
+        { input: {} },
+      );
       saveBuyerToken(demoSignIn.token);
       onSignedIn();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not sign in.");
-      setBusy(false);
+      setBusy(null);
     }
+  }
+
+  if (step.kind === "code") {
+    return (
+      <Card>
+        <CardHeader>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground -ml-2 w-fit"
+            onClick={() => {
+              setStep({ kind: "email" });
+              setError(null);
+            }}
+          >
+            <ArrowLeft /> Use another email
+          </Button>
+          <CardTitle className="text-xl">
+            {step.existing ? "Welcome back" : "Check your email"}
+          </CardTitle>
+          <CardDescription>
+            Enter the code we sent to{" "}
+            <span className="text-foreground font-medium">{step.email}</span>.
+            {!step.existing &&
+              " Your J-Wallet account is created when you sign in."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {step.devCode && (
+            <div className="bg-warning/10 text-warning-foreground dark:text-warning flex items-center gap-3 rounded-lg border border-dashed p-3 text-sm">
+              <Sparkles className="size-4 shrink-0" aria-hidden />
+              <span className="flex-1">
+                Sandbox: no email is sent. Your code is{" "}
+                <span className="tabular font-semibold" data-testid="dev-code">
+                  {step.devCode}
+                </span>
+                .
+              </span>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy !== null}
+                onClick={() => {
+                  setCode(step.devCode!);
+                  void verify(step.devCode!);
+                }}
+              >
+                Fill in
+              </Button>
+            </div>
+          )}
+          <Label htmlFor="sign-in-code" className="sr-only">
+            Six-digit code
+          </Label>
+          <OtpInput
+            id="sign-in-code"
+            value={code}
+            onChange={(value) => {
+              setCode(value);
+              if (error) setError(null);
+            }}
+            onComplete={(value) => void verify(value)}
+            disabled={busy === "verify"}
+            invalid={Boolean(error)}
+            autoFocus
+            aria-describedby={error ? errorId : undefined}
+          />
+          {error && (
+            <p id={errorId} className="text-destructive text-sm" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground flex items-center gap-2">
+              {busy === "verify" && <Loader2 className="size-4 animate-spin" />}
+              {busy === "verify"
+                ? "Checking…"
+                : "The code works for 10 minutes."}
+            </span>
+            <ResendButton
+              resendAt={step.resendAt}
+              busy={busy === "start"}
+              onResend={() => void start(step.email)}
+            />
+          </div>
+        </CardContent>
+      </Card>
+    );
   }
 
   return (
     <Card>
       <CardHeader>
+        <div className="bg-primary/10 text-primary mb-2 grid size-10 place-items-center rounded-full">
+          <Mail className="size-5" aria-hidden />
+        </div>
         <CardTitle className="text-xl">{title}</CardTitle>
-        <CardDescription>Sandbox sign-in: enter a buyer id to reuse a wallet, or leave it blank for a new buyer.</CardDescription>
+        <CardDescription>
+          Use your email. We&apos;ll send a one-time code, so there&apos;s no
+          password to remember.
+        </CardDescription>
       </CardHeader>
-      <form onSubmit={signIn} noValidate>
-        <CardContent className="space-y-2">
-          <Label htmlFor="buyer-id">Buyer id (optional)</Label>
+      <CardContent>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void start(email);
+          }}
+          noValidate
+          className="space-y-3"
+        >
+          <Label htmlFor="sign-in-email">Email</Label>
           <Input
-            id="buyer-id"
-            value={buyerId}
-            onChange={(event) => setBuyerId(event.target.value)}
-            placeholder="00000000-0000-0000-0000-000000000000"
-            autoComplete="off"
-            spellCheck={false}
-            className="font-mono"
+            id="sign-in-email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            autoFocus
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="you@example.com"
+            className="h-11"
             aria-invalid={error ? true : undefined}
-            aria-describedby={error ? "buyer-id-error" : undefined}
+            aria-describedby={error ? errorId : undefined}
           />
           {error && (
-            <p id="buyer-id-error" className="text-destructive text-sm" role="alert">
+            <p id={errorId} className="text-destructive text-sm" role="alert">
               {error}
             </p>
           )}
-        </CardContent>
-        <CardFooter className="mt-6">
-          <Button type="submit" className="w-full" disabled={busy}>
-            {busy && <Loader2 className="animate-spin" />}
-            {busy ? "Signing in…" : "Continue"}
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            disabled={busy !== null}
+          >
+            {busy === "start" && <Loader2 className="animate-spin" />}
+            {busy === "start" ? "Sending code…" : "Continue"}
           </Button>
-        </CardFooter>
-      </form>
+        </form>
+        <div className="my-5 flex items-center gap-3">
+          <Separator className="flex-1" />
+          <span className="text-muted-foreground text-xs">or</span>
+          <Separator className="flex-1" />
+        </div>
+        <Button
+          variant="ghost"
+          className="text-muted-foreground w-full"
+          disabled={busy !== null}
+          onClick={() => void guest()}
+        >
+          {busy === "guest" && <Loader2 className="animate-spin" />}
+          Try it as a sandbox guest
+        </Button>
+      </CardContent>
     </Card>
+  );
+}
+
+function ResendButton({
+  resendAt,
+  busy,
+  onResend,
+}: {
+  resendAt: number;
+  busy: boolean;
+  onResend: () => void;
+}) {
+  const [now, setNow] = useState(() => Date.now());
+  const waiting = resendAt > now;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [waiting]);
+
+  return (
+    <Button
+      variant="link"
+      size="sm"
+      className="h-auto p-0"
+      disabled={waiting || busy}
+      onClick={onResend}
+    >
+      {busy
+        ? "Sending…"
+        : waiting
+          ? `Resend in ${Math.ceil((resendAt - now) / 1000)}s`
+          : "Send a new code"}
+    </Button>
   );
 }

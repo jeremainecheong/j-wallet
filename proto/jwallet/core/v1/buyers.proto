@@ -1,0 +1,132 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+// Buyer accounts: email sign-in with a one-time code, like a consumer wallet.
+// The session token itself is issued by edge_api once VerifySignIn succeeds.
+service BuyersService {
+  // Creates a six-digit code for an email address. The code is in this
+  // response for the caller to deliver (J-Wallet has no mail sender yet, so
+  // edge_api shows it in sandbox mode). RESOURCE_EXHAUSTED
+  // (error-code too_many_codes) after 5 codes for one address in 15 minutes.
+  rpc StartSignIn(StartSignInRequest) returns (StartSignInResponse);
+  // Checks a code. On success, returns the buyer, creating their account on
+  // first sign-in. UNAUTHENTICATED (error-code code_invalid) for a wrong code,
+  // code_expired once it is used, expired or out of guesses.
+  rpc VerifySignIn(VerifySignInRequest) returns (VerifySignInResponse);
+  // NOT_FOUND for buyers without an account (sandbox demo buyers).
+  rpc GetBuyerAccount(GetBuyerAccountRequest) returns (GetBuyerAccountResponse);
+
+  // Saved cards. Saving runs in the SaveCard workflow (orchestrator), which
+  // calls GetCardSetup, creates the Stripe Customer once, RecordStripeCustomer,
+  // attaches the card in Stripe, then RecordSavedPaymentMethod.
+  rpc GetCardSetup(GetCardSetupRequest) returns (GetCardSetupResponse);
+  rpc RecordStripeCustomer(RecordStripeCustomerRequest) returns (RecordStripeCustomerResponse);
+  rpc RecordSavedPaymentMethod(RecordSavedPaymentMethodRequest) returns (SavedPaymentMethodResponse);
+  rpc ListSavedPaymentMethods(ListSavedPaymentMethodsRequest) returns (ListSavedPaymentMethodsResponse);
+  // NOT_FOUND unless the card is the buyer's and not removed.
+  rpc GetSavedPaymentMethod(SavedPaymentMethodRef) returns (SavedPaymentMethodResponse);
+  rpc SetDefaultPaymentMethod(SavedPaymentMethodRef) returns (SavedPaymentMethodResponse);
+  // The caller then detaches the card in Stripe.
+  rpc RemoveSavedPaymentMethod(SavedPaymentMethodRef) returns (SavedPaymentMethodResponse);
+}
+
+message StartSignInRequest {
+  string email = 1;
+}
+
+message StartSignInResponse {
+  string sign_in_id = 1;
+  string code = 2;
+  // True when the address already has an account.
+  bool existing_account = 3;
+  int64 expires_at_unix = 4;
+}
+
+message VerifySignInRequest {
+  string sign_in_id = 1;
+  string code = 2;
+}
+
+message VerifySignInResponse {
+  BuyerAccount account = 1;
+  // True when this sign-in created the account.
+  bool created = 2;
+}
+
+message GetBuyerAccountRequest {
+  string buyer_id = 1;
+}
+
+message GetBuyerAccountResponse {
+  BuyerAccount account = 1;
+}
+
+message BuyerAccount {
+  string buyer_id = 1;
+  string email = 2;
+  int64 created_at_unix = 3;
+}
+
+message GetCardSetupRequest {
+  string buyer_id = 1;
+}
+
+message GetCardSetupResponse {
+  string buyer_id = 1;
+  string email = 2;
+  // Empty until the first card is saved.
+  string stripe_customer_id = 3;
+  // Stripe idempotency key for creating the Customer.
+  string customer_idempotency_key = 4;
+}
+
+message RecordStripeCustomerRequest {
+  string buyer_id = 1;
+  string stripe_customer_id = 2;
+}
+
+message RecordStripeCustomerResponse {
+  // The buyer's Customer: the first one recorded wins.
+  string stripe_customer_id = 1;
+}
+
+message RecordSavedPaymentMethodRequest {
+  string buyer_id = 1;
+  string stripe_payment_method_id = 2;
+  string brand = 3;
+  string last4 = 4;
+  int32 exp_month = 5;
+  int32 exp_year = 6;
+}
+
+message ListSavedPaymentMethodsRequest {
+  string buyer_id = 1;
+}
+
+message ListSavedPaymentMethodsResponse {
+  repeated SavedPaymentMethod payment_methods = 1;
+}
+
+message SavedPaymentMethodRef {
+  string buyer_id = 1;
+  string saved_payment_method_id = 2;
+}
+
+message SavedPaymentMethodResponse {
+  SavedPaymentMethod payment_method = 1;
+  // The buyer's Stripe Customer, for paying with the card.
+  string stripe_customer_id = 2;
+}
+
+message SavedPaymentMethod {
+  string id = 1;
+  string stripe_payment_method_id = 2;
+  // Stripe's card brand, lowercase: "visa", "mastercard", "amex", ...
+  string brand = 3;
+  string last4 = 4;
+  int32 exp_month = 5;
+  int32 exp_year = 6;
+  bool is_default = 7;
+  int64 created_at_unix = 8;
+}

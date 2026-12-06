@@ -11,7 +11,9 @@ RSpec.describe Jwallet::Core::WalletService, :db do
   def money(amount) = v1::Money.new(amount_minor: amount, currency: "USD")
 
   def open_wallet
-    service.open_wallet(v1::OpenWalletRequest.new(owner_id: SecureRandom.uuid, currency: "USD"), nil).wallet_id
+    owner_id = SecureRandom.uuid
+    Identity.verify_for_test(db, actor: "spec", key: SecureRandom.uuid, buyer_id: owner_id)
+    service.open_wallet(v1::OpenWalletRequest.new(owner_id:, currency: "USD"), nil).wallet_id
   end
 
   it "opens, funds, transfers and reports balances" do

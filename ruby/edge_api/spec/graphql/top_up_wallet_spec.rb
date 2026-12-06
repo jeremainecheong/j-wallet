@@ -42,6 +42,12 @@ RSpec.describe Mutations::TopUpWallet do
     allow(card_payments_stub).to receive(:get_card_payment).and_return(v1::GetCardPaymentResponse.new(attempt:))
   end
 
+  it "passes on a KYC limit refusal without starting a payment" do
+    allow(funding_stub).to receive(:start_topup).and_raise(refused("topup_limit_exceeded", "USD 0.00 is left"))
+    expect(top_up.dig("data", "topUpWallet", "errors")).to eq([{ "code" => "LIMIT_EXCEEDED", "message" => "USD 0.00 is left" }])
+    expect(workflows).not_to have_received(:start)
+  end
+
   it "starts a top-up of the buyer's own wallet and its PaymentWorkflow" do
     payload = top_up.dig("data", "topUpWallet")
 

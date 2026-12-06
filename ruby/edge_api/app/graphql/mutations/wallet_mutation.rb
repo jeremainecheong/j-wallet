@@ -38,6 +38,9 @@ module Mutations
     end
 
     def core_refusal(error)
+      kyc = Kyc.refusal(error)
+      return failure(*kyc) if kyc
+
       case error
       when GRPC::FailedPrecondition
         failure(:INSUFFICIENT_FUNDS, "Your J-Wallet balance does not cover this amount")

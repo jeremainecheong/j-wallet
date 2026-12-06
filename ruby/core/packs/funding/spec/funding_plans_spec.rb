@@ -6,7 +6,10 @@ RSpec.describe FundingPlans, :db do
   let(:wallet) { Wallet.open(db, owner_id: buyer_id, currency: "USD") }
   let(:card) { "pm_card_visa" }
 
-  before { Wallet.fund_for_test(db, actor: "spec", key: SecureRandom.uuid, wallet_id: wallet, amount: usd(6_000)) }
+  before do
+    verify_buyer(buyer_id)
+    Wallet.fund_for_test(db, actor: "spec", key: SecureRandom.uuid, wallet_id: wallet, amount: usd(6_000))
+  end
 
   def approve(order_id, wallet_amount:, card_amount:, key: SecureRandom.uuid, wallet_id: wallet, payment_method: card)
     described_class.approve(db, actor: "spec", key:, order_id:, buyer_id:,

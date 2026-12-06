@@ -83,10 +83,7 @@ module Jwallet
 
           @payout = created
           transfer = stripe_or_rejection("StripeCreateTransfer", stripe_input)
-          if transfer[:rejected]
-            return finish(core("CoreReleasePayout", "payout_id" => payout_id)["status"],
-                          "reason" => transfer[:rejected])
-          end
+          return release_rejected(transfer) if transfer[:rejected]
 
           @payout = core("CoreRecordPayoutTransfer", "payout_id" => payout_id, "stripe_transfer_id" => transfer.fetch("id"))
           pay_out
@@ -131,6 +128,16 @@ module Jwallet
           nil
         end
 
+        # Stripe refused the transfer, so no money moved: record Stripe's
+        # reason on the payout, then put the money back.
+        def release_rejected(transfer)
+          if Temporalio::Workflow.patched("record-transfer-rejection")
+            @payout = core("CoreMarkPayoutFailed", "payout_id" => payout_id, "failure_code" => transfer[:code])
+          end
+          finish(core("CoreReleasePayout", "payout_id" => payout_id)["status"], "reason" => transfer[:rejected],
+                                                                                "failure_code" => transfer[:code])
+        end
+
         def fail_and_release(failure_code)
           @payout = core("CoreMarkPayoutFailed", "payout_id" => payout_id, "failure_code" => failure_code.to_s)
           reversal = stripe("StripeCreateTransferReversal",
@@ -169,7 +176,15 @@ module Jwallet
 
         def stripe(activity, input) = Temporalio::Workflow.execute_activity(activity, input, **STRIPE_OPTIONS)
 
-        # Returns the activity's result, or {rejected: type} when Stripe
+        # Stripe's error code ("balance_insufficient"), or the error type
+        # when Stripe gave none.
+        def rejection_code(cause)
+          details = cause.details.first
+          code = details.is_a?(Hash) ? details["code"] : nil
+          code.to_s.empty? ? cause.type.gsub(/(?<!^)([A-Z])/, '_\\1').downcase : code
+        end
+
+        # Returns the activity's result, or {rejected: type, code:} when Stripe
         # definitely refused, so nothing was created.
         def stripe_or_rejection(activity, input)
           stripe(activity, input)
@@ -177,7 +192,7 @@ module Jwallet
           cause = e.cause
           raise unless cause.is_a?(Temporalio::Error::ApplicationError) && STRIPE_REJECTIONS.include?(cause.type)
 
-          { rejected: cause.type }
+          { rejected: cause.type, code: rejection_code(cause) }
         end
       end
     end

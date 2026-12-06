@@ -6,8 +6,31 @@ module Types
     graphql_name "Buyer"
 
     field :id, ID, null: false
+    field :email, String, description: "Null for sandbox demo buyers, who have no account"
     field :wallet, WalletType, null: false, description: "The buyer's wallet in a currency, opened on first use" do
       argument :currency, String, required: false, default_value: "USD", description: "ISO 4217 code"
+    end
+
+    field :payment_methods, [SavedPaymentMethodType], null: false,
+                                                      description: "Saved cards, default first; empty for sandbox guests"
+    field :identity, BuyerIdentityType, null: false, description: "KYC tier, wallet limits and what to do next"
+
+    def email
+      return object[:email] if object.key?(:email)
+
+      context.fetch(:core).buyers.get_buyer_account(
+        Jwallet::Core::V1::GetBuyerAccountRequest.new(buyer_id: object.fetch(:id)), deadline: CoreClient.deadline
+      ).account.email
+    rescue GRPC::NotFound
+      nil
+    end
+
+    def payment_methods
+      SavedCards.list(context.fetch(:core), buyer_id: object.fetch(:id), deadline: CoreClient.deadline)
+    end
+
+    def identity
+      Kyc.find(context.fetch(:core), buyer_id: object.fetch(:id), deadline: CoreClient.deadline)
     end
 
     def wallet(currency:)

@@ -33,6 +33,17 @@ export const TEST_CARDS = [
   { id: "pm_card_createDispute", label: "Visa that the buyer later disputes" },
 ] as const;
 
+// Shows Stripe's 3-D Secure challenge for a PaymentIntent. Needs only
+// Stripe.js, not the card form, so it works for saved and new cards alike.
+// False when this page cannot show it (no publishable key).
+export async function handleCardAction(clientSecret: string): Promise<boolean> {
+  if (!publishableKey) return false;
+  const stripe = await getStripe();
+  if (!stripe) return false;
+  await stripe.handleNextAction({ clientSecret });
+  return true;
+}
+
 export function CardEntry({ ref, disabled }: { ref: Ref<CardEntryHandle>; disabled: boolean }) {
   if (publishableKey) {
     return (

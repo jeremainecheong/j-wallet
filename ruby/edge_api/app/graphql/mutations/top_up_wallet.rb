@@ -11,8 +11,9 @@ module Mutations
     argument :amount_minor, GraphQL::Types::BigInt, required: true, description: "In minor units, at most 1,000,000"
     argument :currency, String, required: false, default_value: "USD"
     argument :stripe_payment_method_id, String,
-             required: true,
+             required: false,
              description: "A PaymentMethod from Stripe.js, or a Stripe test id such as pm_card_visa"
+    argument :saved_payment_method_id, ID, required: false, description: "One of the buyer's saved cards, instead"
     argument :idempotency_key, String,
              required: true,
              description: "One per top-up; reuse it when retrying a top-up whose outcome is unknown"
@@ -21,10 +22,13 @@ module Mutations
     field :payment_attempt, Types::PaymentAttemptType
     field :errors, [Types::UserErrorType], null: false
 
-    def resolve(amount_minor:, currency:, stripe_payment_method_id:, idempotency_key:)
+    def resolve(amount_minor:, currency:, idempotency_key:, stripe_payment_method_id: "", saved_payment_method_id: nil)
       buyer_id = buyer_id!
       return failure(:INVALID, "idempotency_key must be 1 to 255 characters") unless idempotency_key.length.between?(1, 255)
-      return failure(:INVALID, "stripePaymentMethodId is required") if stripe_payment_method_id.empty?
+
+      stripe_payment_method_id = card_for(buyer_id, saved_payment_method_id) if saved_payment_method_id
+      refusal = card_refusal(stripe_payment_method_id)
+      return refusal if refusal
 
       currency = currency.upcase
       wallet_id = Checkout.wallet_id(core, buyer_id:, currency:, deadline: core_deadline)
@@ -39,11 +43,26 @@ module Mutations
       { topup: started.topup, payment_attempt: attempt, errors: [] }
     rescue GRPC::InvalidArgument => e
       failure(:INVALID, e.details)
+    rescue GRPC::FailedPrecondition => e
+      kyc = Kyc.refusal(e) or raise
+      failure(*kyc)
     rescue GRPC::Aborted, GRPC::Unavailable, GRPC::DeadlineExceeded, Temporalio::Error
       failure(:RETRY, "We could not start the top-up. Try again with the same key; you will not be charged twice.")
     end
 
     private
+
+    def card_refusal(stripe_payment_method_id)
+      return failure(:NOT_FOUND, "That card is not on your account") unless stripe_payment_method_id
+      return failure(:INVALID, "stripePaymentMethodId or savedPaymentMethodId is required") if stripe_payment_method_id.empty?
+
+      nil
+    end
+
+    # Core charges a saved card to the wallet owner's Stripe Customer.
+    def card_for(buyer_id, id)
+      SavedCards.resolve(core, buyer_id:, id:, deadline: core_deadline)&.fetch(:stripe_payment_method_id)
+    end
 
     def failure(code, message) = { topup: nil, payment_attempt: nil, errors: [user_error(code.to_s, message)] }
   end

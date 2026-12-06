@@ -9,11 +9,11 @@ const WALLET_FIELDS = `id currency available { amountMinor currency }`;
 
 export const WALLET_QUERY = `
   query Wallet($currency: String) {
-    viewer { id wallet(currency: $currency) { ${WALLET_FIELDS} } }
+    viewer { id email wallet(currency: $currency) { ${WALLET_FIELDS} } }
   }
 `;
 
-export type WalletData = { viewer: { id: string; wallet: Wallet } | null };
+export type WalletData = { viewer: { id: string; email: string | null; wallet: Wallet } | null };
 
 export const ADD_TEST_FUNDS_MUTATION = `
   mutation AddTestFunds($input: AddTestFundsInput!) {
@@ -55,7 +55,9 @@ export const TOP_UP_WALLET_MUTATION = `
   }
 `;
 
-export type TopUpWalletVariables = { input: WalletMove & { stripePaymentMethodId: string } };
+export type TopUpWalletVariables = {
+  input: WalletMove & ({ stripePaymentMethodId: string } | { savedPaymentMethodId: string });
+};
 export type TopUpWalletData = { topUpWallet: { topup: Topup | null; errors: UserError[] } };
 
 export const TOPUP_QUERY = `

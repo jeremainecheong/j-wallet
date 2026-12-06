@@ -5,7 +5,8 @@ require "securerandom"
 module Wallet
   # A P2P transfer: one journal moving money between two wallets' ledger
   # accounts, recorded once per idempotency key, in one transaction that also
-  # writes the transfer row and its outbox event.
+  # writes the transfer row and its outbox event. The sender's and the
+  # recipient's KYC limits are checked in the same transaction.
   class Transfer
     OPERATION = "wallet.transfer"
 
@@ -20,6 +21,7 @@ module Wallet
       Jwallet::Shared::Db.transaction(@db) do
         Idempotency.run(@db, actor:, operation: OPERATION, key:, params:) do
           from, to = Wallet.lock_for_movement!(@db, [from_wallet_id, to_wallet_id], amount.currency)
+          Limits.check_transfer!(@db, from, to, amount)
           move(from, to, amount)
         end
       end

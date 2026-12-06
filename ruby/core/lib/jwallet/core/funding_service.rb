@@ -105,7 +105,8 @@ module Jwallet
         V1::CardAttemptToRun.new(attempt_id: attempt["attempt_id"], kind: attempt["kind"], order_id: attempt["order_id"].to_s,
                                  amount: minor(attempt["amount_minor"], attempt["currency"]),
                                  capture_method: attempt["capture_method"],
-                                 stripe_payment_method_id: attempt["stripe_payment_method_id"])
+                                 stripe_payment_method_id: attempt["stripe_payment_method_id"],
+                                 stripe_customer_id: attempt["stripe_customer_id"].to_s)
       end
 
       def topup_proto(topup)
