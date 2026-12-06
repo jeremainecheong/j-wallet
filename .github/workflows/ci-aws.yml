@@ -1,0 +1,34 @@
+name: aws
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ["deploy/aws/**", ".github/workflows/ci-aws.yml"]
+
+jobs:
+  tofu:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: deploy/aws/tofu
+    steps:
+      - uses: actions/checkout@v5
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: 1.10.7
+      - run: tofu fmt -check -recursive -diff
+      - run: tofu init -backend=false -input=false
+      - run: tofu validate
+      # Plans against a mocked AWS provider: no credentials, nothing created.
+      - run: tofu test
+
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Render the user-data template with sample values
+        run: |
+          sed -e 's/\${k3s_channel}/stable/' -e 's/\${auto_stop_hours}/4/g' -e 's/\$\${/${/g' \
+            deploy/aws/tofu/user-data.sh.tftpl > "$RUNNER_TEMP/user-data.sh"
+      - run: shellcheck deploy/aws/bin/jw-aws "$RUNNER_TEMP/user-data.sh"

@@ -1,0 +1,36 @@
+# Base for every cluster: the data stores plus one Deployment per service role.
+# Overlays (overlays/kind, overlays/k3s, overlays/k3s-aws) only change how the
+# cluster is reached, image tags and per-environment config.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: jwallet
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: jwallet
+    includeSelectors: false
+
+resources:
+  - namespace.yaml
+  - infra
+  - apps
+
+# Shared, non-secret settings. Every app role loads it with envFrom, so the
+# names match .env.example. Stripe keys live in the jwallet-stripe Secret,
+# created out of band by scripts/secrets.sh.
+configMapGenerator:
+  - name: jwallet-config
+    literals:
+      - DATABASE_URL=postgresql://ruby_core@cockroach:26257/jwallet?sslmode=disable
+      - RECON_DATABASE_URL=postgresql://python_recon@cockroach:26257/jwallet?sslmode=disable
+      - KAFKA_BROKERS=kafka:19092
+      - REDIS_URL=redis://redis:6379/0
+      - TEMPORAL_ADDRESS=temporal:7233
+      - CORE_GRPC_ADDRESS=core:50051
+      - CORE_GRPC_ADDR=core:50051
+      - LOG_LEVEL=INFO
+      # Ops console: edge-api serves the read-only API, web calls it server-side.
+      - OPS_DATABASE_URL=postgresql://ops_reader@cockroach:26257/jwallet?sslmode=disable
+      - OPS_API_URL=http://edge-api:3001/ops/graphql
+      # Stripe sandbox and test money only (see .env.example).
+      - JWALLET_ALLOW_TEST_FUNDING=1

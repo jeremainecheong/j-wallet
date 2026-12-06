@@ -22,6 +22,8 @@ RSpec.describe Jwallet::Core::RefundsService, :db do
   it "refunds part of a payment, then the rest, and lists both with nothing remaining" do
     first = create(5_000)
     expect(first.status).to eq(:REFUND_STATUS_SUCCEEDED)
+    expect(first).to have_attributes(payment_type: "WALLET", merchant_id: Payments.find!(db, payment_id)[:merchant_id],
+                                     stripe_payment_intent_id: "")
     expect(refunds.get_refund(v1::GetRefundRequest.new(id: first.id), nil).refund).to eq(first)
     expect(create.amount).to eq(money(3_000))
 

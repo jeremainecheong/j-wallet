@@ -23,6 +23,18 @@ Architecture decisions live in [`docs/architecture/`](docs/architecture/).
 
 ## Quick start
 
+The whole platform, every service included, in one command. Stripe calls go to the offline Stripe fake, so
+no keys are needed:
+
+```sh
+make stack                  # build and start everything (STRIPE=sandbox to use the Stripe sandbox)
+make stack-down
+make kind                   # the same stack on a local kind cluster (deploy/k8s), make kind-down
+```
+
+Web http://localhost:3000, edge-api http://localhost:3001, Stripe fake http://localhost:12111. To work on
+one service at a time, start only the infrastructure:
+
 ```sh
 make up        # start CockroachDB, Kafka, Redis, Temporal and the UIs
 make migrate   # create schemas, roles and tables

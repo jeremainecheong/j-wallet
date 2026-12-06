@@ -9,7 +9,10 @@ COPY python/ ./
 RUN uv sync --frozen --no-dev --python ${PY}
 
 FROM debian:trixie-slim
-RUN useradd --create-home --uid 10001 app
+# psycopg has no binary wheel for free-threaded CPython, so it loads the
+# system libpq at runtime.
+RUN apt-get update && apt-get install -y --no-install-recommends libpq5 && rm -rf /var/lib/apt/lists/* \
+ && useradd --create-home --uid 10001 app
 COPY --from=build /opt/python /opt/python
 COPY --from=build --chown=app /app /app
 ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1

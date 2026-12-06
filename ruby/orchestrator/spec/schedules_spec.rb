@@ -41,4 +41,13 @@ RSpec.describe Jwallet::Orchestrator::Schedules do
     expect(schedule.action.workflow).to eq("CardPaymentSweepWorkflow")
     expect(schedule.policy.overlap).to eq(Temporalio::Client::Schedule::OverlapPolicy::SKIP)
   end
+
+  it "sweeps for refund workflows whose start was lost every five minutes by default, never overlapping" do
+    schedule = described_class.refund_sweeper(every: 120)
+    expect(described_class.definitions.fetch("refund-sweeper").spec.intervals.map(&:every)).to eq([300])
+    expect(schedule.spec.intervals.map(&:every)).to eq([120])
+    expect(schedule.action.workflow).to eq("RefundSweepWorkflow")
+    expect(schedule.action.args).to eq([{ "min_age_seconds" => 300 }])
+    expect(schedule.policy.overlap).to eq(Temporalio::Client::Schedule::OverlapPolicy::SKIP)
+  end
 end

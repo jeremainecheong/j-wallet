@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: stripe-bridge
+  labels:
+    app.kubernetes.io/name: stripe-bridge
+spec:
+  selector:
+    app.kubernetes.io/name: stripe-bridge
+  ports:
+    - name: http
+      port: 4010
+      targetPort: http

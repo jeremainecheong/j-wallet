@@ -1,13 +1,33 @@
 COMPOSE := docker compose -f deploy/compose/docker-compose.yml
 SQL     := $(COMPOSE) exec -T cockroach ./cockroach sql --insecure
+# Every process on top of the infrastructure. Stripe goes to the offline fake
+# unless STRIPE=sandbox (then sk_test_ keys come from .env).
+STACK   := docker compose $(if $(wildcard .env),--env-file .env) -f deploy/compose/docker-compose.yml \
+           -f deploy/compose/docker-compose.apps.yml \
+           $(if $(filter sandbox,$(STRIPE)),-f deploy/compose/docker-compose.sandbox.yml)
 
-.PHONY: up down reset migrate seed changefeeds sql proto test test-ruby test-python test-web lint
+.PHONY: up down reset stack stack-down kind kind-down migrate seed changefeeds sql proto test test-ruby test-python test-web lint
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
 
 down:          ## stop everything, keep data
 	$(COMPOSE) down
+
+stack:         ## build and start every service with the Stripe fake (STRIPE=sandbox for the sandbox)
+	$(MAKE) up migrate seed changefeeds
+	$(STACK) up -d --build --wait
+	$(STACK) exec -T orchestrator bin/schedules
+	@echo "web http://localhost:3000  edge-api http://localhost:3001  stripe-fake http://localhost:12111"
+
+stack-down:    ## stop every service, keep data
+	$(STACK) down
+
+kind:          ## the same stack on a local kind cluster (deploy/k8s)
+	deploy/k8s/scripts/up-kind.sh
+
+kind-down:     ## delete the kind cluster
+	kind delete cluster --name jwallet
 
 reset:         ## stop everything and delete all data
 	$(COMPOSE) down -v

@@ -7,7 +7,14 @@ set -euo pipefail
 kind="${1:-migrations}"
 dir="$(cd "$(dirname "$0")" && pwd)/${kind}"
 compose=(docker compose -f "$(dirname "$0")/../deploy/compose/docker-compose.yml")
-sql() { "${compose[@]}" exec -T cockroach ./cockroach sql --insecure "$@"; }
+sql() {
+  if [[ -n "${COCKROACH_EXEC:-}" ]]; then
+    # shellcheck disable=SC2086 # a command prefix, split on purpose
+    ${COCKROACH_EXEC} ./cockroach sql --insecure "$@"
+  else
+    "${compose[@]}" exec -T cockroach ./cockroach sql --insecure "$@"
+  fi
+}
 
 sql -e "CREATE DATABASE IF NOT EXISTS jwallet;
         CREATE TABLE IF NOT EXISTS jwallet.public.schema_migrations (

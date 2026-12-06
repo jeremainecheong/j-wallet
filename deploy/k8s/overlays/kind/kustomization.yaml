@@ -1,0 +1,30 @@
+# The default local cluster: kind with the offline Stripe fake, so it works
+# without any Stripe keys. deploy/k8s/scripts/up-kind.sh (or make kind)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../kind-sandbox
+
+components:
+  - ../../components/stripe-fake
+
+patches:
+  - patch: |-
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: stripe-fake
+      spec:
+        type: NodePort
+        ports:
+          - name: http
+            port: 12111
+            nodePort: 30111
+  - target:
+      kind: Deployment
+      name: stripe-fake
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/cpu
+        value: 10m
