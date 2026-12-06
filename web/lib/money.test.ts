@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { covers, formatMoney } from "./money";
+import { covers, formatMoney, parseMoney } from "./money";
 
 describe("formatMoney", () => {
   it("formats minor units without floats", () => {
@@ -21,5 +21,21 @@ describe("covers", () => {
     expect(covers({ amountMinor: "1000", currency: "USD" }, { amountMinor: "1000", currency: "USD" })).toBe(true);
     expect(covers({ amountMinor: "999", currency: "USD" }, { amountMinor: "1000", currency: "USD" })).toBe(false);
     expect(covers({ amountMinor: "5000", currency: "EUR" }, { amountMinor: "1000", currency: "USD" })).toBe(false);
+  });
+});
+
+describe("parseMoney", () => {
+  it("parses whole and decimal amounts into minor units", () => {
+    expect(parseMoney("12", "USD")).toEqual({ amountMinor: "1200", currency: "USD" });
+    expect(parseMoney(" 1,234.5 ", "USD")).toEqual({ amountMinor: "123450", currency: "USD" });
+    expect(parseMoney("0.01", "USD")).toEqual({ amountMinor: "1", currency: "USD" });
+    expect(parseMoney("500", "JPY")).toEqual({ amountMinor: "500", currency: "JPY" });
+  });
+
+  it("rejects zero, negatives, junk and extra decimals", () => {
+    for (const bad of ["", "0", "0.00", "-1", "1e3", "abc", "1.234", "1.2.3", "Infinity", "NaN"]) {
+      expect(parseMoney(bad, "USD")).toBeNull();
+    }
+    expect(parseMoney("1.5", "JPY")).toBeNull();
   });
 });

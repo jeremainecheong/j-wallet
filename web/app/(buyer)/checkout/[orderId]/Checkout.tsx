@@ -1,17 +1,23 @@
 "use client";
 
 import Link from "next/link";
+import { AlertCircle, ArrowRight, CheckCircle2, CreditCard, Loader2, RotateCcw, SearchX, ShieldCheck, Wallet } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import {
   APPROVE_ORDER_MUTATION,
   CHECKOUT_QUERY,
-  DEMO_SIGN_IN_MUTATION,
   PAYMENT_ATTEMPT_QUERY,
   type ApproveOrderData,
   type ApproveOrderVariables,
   type CheckoutData,
-  type DemoSignInData,
-  type DemoSignInVariables,
   type FundingOption,
   type Order,
   type PaymentAttempt,
@@ -24,13 +30,12 @@ import {
   forgetAttempt,
   rememberAttempt,
   rememberedAttempt,
-  saveBuyerToken,
 } from "@/lib/buyerSession";
 import { GraphQLRequestError, graphql } from "@/lib/graphql";
 import { formatMoney } from "@/lib/money";
+import { SignInCard } from "@/components/buyer/SignInCard";
 import { CardEntry, type CardEntryHandle } from "./CardEntry";
 import { attemptEnded, checkoutReducer, payable } from "./checkoutState";
-import styles from "./checkout.module.css";
 
 const STATUS_LABEL = { CREATED: "Awaiting payment", APPROVED: "Processing", COMPLETED: "Paid", VOIDED: "Cancelled" } as const;
 const POLL_MS = 1500;
@@ -153,203 +158,261 @@ export function Checkout({ orderId }: { orderId: string }) {
 
   switch (state.kind) {
     case "loading":
-      return <p className={styles.muted}>Loading order…</p>;
+      return <CheckoutSkeleton />;
     case "signedOut":
-      return <SignIn onSignedIn={() => dispatch({ type: "reload" })} />;
+      return <SignInCard title="Sign in to pay" onSignedIn={() => dispatch({ type: "reload" })} />;
     case "notFound":
       return (
-        <section className={styles.card}>
-          <h1 className={styles.title}>Order not found</h1>
-          <p className={styles.muted}>Check the link from the merchant, or ask them for a new one.</p>
-        </section>
+        <StatusCard icon={<SearchX className="text-muted-foreground size-6" />} title="Order not found">
+          Check the link from the merchant, or ask them for a new one.
+        </StatusCard>
       );
     case "loadFailed":
       return (
-        <section className={styles.card} role="alert">
-          <h1 className={styles.title}>Could not load this order</h1>
-          <p className={styles.muted}>{state.message}</p>
-          <button className={styles.secondary} onClick={() => dispatch({ type: "reload" })}>
-            Try again
-          </button>
-        </section>
+        <StatusCard
+          icon={<AlertCircle className="text-destructive size-6" />}
+          title="Could not load this order"
+          role="alert"
+          action={
+            <Button variant="outline" onClick={() => dispatch({ type: "reload" })}>
+              <RotateCcw /> Try again
+            </Button>
+          }
+        >
+          {state.message}
+        </StatusCard>
       );
     case "processing":
       return (
-        <section className={styles.card} aria-live="polite">
-          <div className={styles.spinner} aria-hidden />
-          <h1 className={styles.title}>
-            {state.attempt.status === "REQUIRES_ACTION" ? "Confirm with your bank" : "Processing your card"}
-          </h1>
-          <OrderSummary order={state.order} />
-          <p className={styles.muted}>
-            {actionNote ??
-              (slow
-                ? "This is taking longer than usual. Your card will not be charged twice; you can leave this page and come back."
-                : "This usually takes a few seconds.")}
-          </p>
-          {/* Hidden card entry keeps Stripe.js mounted for 3-D Secure. */}
-          <div hidden>
-            <CardEntry ref={card} disabled />
-          </div>
-        </section>
+        <Card aria-live="polite">
+          <CardHeader className="items-center text-center">
+            <div className="bg-primary/10 text-primary mx-auto grid size-12 place-items-center rounded-full">
+              <Loader2 className="size-6 animate-spin" aria-hidden />
+            </div>
+            <CardTitle className="text-xl">
+              {state.attempt.status === "REQUIRES_ACTION" ? "Confirm with your bank" : "Processing your card"}
+            </CardTitle>
+            <CardDescription>
+              {actionNote ??
+                (slow
+                  ? "This is taking longer than usual. Your card will not be charged twice; you can leave this page and come back."
+                  : "This usually takes a few seconds.")}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <OrderSummary order={state.order} />
+            {/* Hidden card entry keeps Stripe.js mounted for 3-D Secure. */}
+            <div hidden>
+              <CardEntry ref={card} disabled />
+            </div>
+          </CardContent>
+        </Card>
       );
     case "paid":
       return (
-        <section className={styles.card}>
-          <p className={styles.success} aria-hidden>
-            ✓
-          </p>
-          <h1 className={styles.title}>{state.attempt?.status === "AUTHORIZED" ? "Payment authorized" : "Payment complete"}</h1>
-          <OrderSummary order={state.order} />
-          <Receipt payment={state.payment} attempt={state.attempt} />
-          <Link href="/wallet">View your wallet</Link>
-        </section>
+        <Card>
+          <CardHeader className="items-center text-center">
+            <div className="bg-success/15 text-success mx-auto grid size-12 place-items-center rounded-full">
+              <CheckCircle2 className="size-7" aria-hidden />
+            </div>
+            <CardTitle className="text-xl">
+              {state.attempt?.status === "AUTHORIZED" ? "Payment authorized" : "Payment complete"}
+            </CardTitle>
+            <CardDescription>
+              <Receipt payment={state.payment} attempt={state.attempt} />
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <OrderSummary order={state.order} />
+          </CardContent>
+          <CardFooter>
+            <Button asChild variant="outline" className="w-full">
+              <Link href="/wallet">
+                View your wallet <ArrowRight />
+              </Link>
+            </Button>
+          </CardFooter>
+        </Card>
       );
     case "ready":
     case "paying": {
       const busy = state.kind === "paying";
       const canPay = payable(state.order) && state.selected !== null;
       return (
-        <section className={styles.card}>
-          <h1 className={styles.title}>Pay {formatMoney(state.order.amount)}</h1>
-          <OrderSummary order={state.order} />
-          {payable(state.order) ? (
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                void pay();
-              }}
-            >
-              <fieldset className={styles.options} disabled={busy}>
-                <legend className={styles.legend}>Pay with</legend>
-                {state.options.map((option) => (
-                  <FundingOptionRow
-                    key={option.kind}
-                    option={option}
-                    checked={state.selected === option.kind}
-                    onSelect={() => dispatch({ type: "select", kind: option.kind })}
-                  />
-                ))}
-              </fieldset>
-              {state.selected === "CARD" && <CardEntry ref={card} disabled={busy} />}
-              {state.kind === "ready" && state.error && (
-                <p className={styles.error} role="alert">
-                  {state.error.message}
-                </p>
-              )}
-              <button className={styles.primary} type="submit" disabled={busy || !canPay} aria-busy={busy}>
+        <Card>
+          <CardHeader>
+            <CardDescription>Amount due</CardDescription>
+            <CardTitle className="tabular text-3xl font-semibold tracking-tight">{formatMoney(state.order.amount)}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <OrderSummary order={state.order} />
+            {payable(state.order) ? (
+              <form
+                id="checkout-form"
+                className="space-y-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void pay();
+                }}
+              >
+                <fieldset disabled={busy} className="space-y-3">
+                  <legend className="mb-3 text-sm font-medium">Pay with</legend>
+                  <RadioGroup
+                    value={state.selected ?? ""}
+                    onValueChange={(value) => dispatch({ type: "select", kind: value as FundingOption["kind"] })}
+                    className="gap-3"
+                  >
+                    {state.options.map((option) => (
+                      <FundingOptionRow key={option.kind} option={option} checked={state.selected === option.kind} />
+                    ))}
+                  </RadioGroup>
+                </fieldset>
+                {state.selected === "CARD" && <CardEntry ref={card} disabled={busy} />}
+                {state.kind === "ready" && state.error && (
+                  <Alert variant="destructive">
+                    <AlertCircle />
+                    <AlertTitle>{state.error.code === "RETRY" ? "We could not confirm the payment" : "Payment not completed"}</AlertTitle>
+                    <AlertDescription>{state.error.message}</AlertDescription>
+                  </Alert>
+                )}
+              </form>
+            ) : (
+              <Alert>
+                <AlertCircle />
+                <AlertTitle>This order cannot be paid here</AlertTitle>
+                <AlertDescription>It is {STATUS_LABEL[state.order.status].toLowerCase()}.</AlertDescription>
+              </Alert>
+            )}
+          </CardContent>
+          {payable(state.order) && (
+            <CardFooter className="flex-col gap-3">
+              <Button form="checkout-form" type="submit" size="lg" className="w-full" disabled={busy || !canPay} aria-busy={busy}>
+                {busy ? <Loader2 className="animate-spin" /> : <ShieldCheck />}
                 {busy ? "Paying…" : `Pay ${formatMoney(state.order.amount)}`}
-              </button>
-            </form>
-          ) : (
-            <p className={styles.muted}>This order cannot be paid here ({STATUS_LABEL[state.order.status].toLowerCase()}).</p>
+              </Button>
+              <p className="text-muted-foreground text-center text-xs">Sandbox payment. No real money moves.</p>
+            </CardFooter>
           )}
-        </section>
+        </Card>
       );
     }
   }
 }
 
+function CheckoutSkeleton() {
+  return (
+    <Card aria-busy="true" aria-label="Loading order">
+      <CardHeader>
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="h-9 w-40" />
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <Skeleton className="h-20 w-full" />
+        <Skeleton className="h-14 w-full" />
+        <Skeleton className="h-14 w-full" />
+      </CardContent>
+    </Card>
+  );
+}
+
+function StatusCard({
+  icon,
+  title,
+  children,
+  action,
+  role,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  children: React.ReactNode;
+  action?: React.ReactNode;
+  role?: string;
+}) {
+  return (
+    <Card role={role}>
+      <CardHeader className="items-center text-center">
+        <div className="bg-muted mx-auto grid size-12 place-items-center rounded-full">{icon}</div>
+        <CardTitle className="text-xl">{title}</CardTitle>
+        <CardDescription>{children}</CardDescription>
+      </CardHeader>
+      {action && <CardFooter className="justify-center">{action}</CardFooter>}
+    </Card>
+  );
+}
+
 function Receipt({ payment, attempt }: { payment: { id: string; amount: Order["amount"] } | null; attempt: PaymentAttempt | null }) {
   if (payment) {
     return (
-      <p className={styles.muted}>
-        Paid {formatMoney(payment.amount)} from your J-Wallet balance. Reference <code className={styles.code}>{payment.id}</code>
-      </p>
+      <>
+        Paid {formatMoney(payment.amount)} from your J-Wallet balance.
+        <span className="mt-2 block">
+          Reference <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">{payment.id}</code>
+        </span>
+      </>
     );
   }
   if (attempt) {
     const verb = attempt.status === "AUTHORIZED" ? "Authorized" : "Paid";
     const tail = attempt.status === "AUTHORIZED" ? " The merchant takes the payment when they ship." : "";
     return (
-      <p className={styles.muted}>
-        {verb} {formatMoney(attempt.amount)} by card.{tail} Reference <code className={styles.code}>{attempt.id}</code>
-      </p>
+      <>
+        {verb} {formatMoney(attempt.amount)} by card.{tail}
+        <span className="mt-2 block">
+          Reference <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">{attempt.id}</code>
+        </span>
+      </>
     );
   }
   return null;
 }
 
+const STATUS_VARIANT = { CREATED: "secondary", APPROVED: "info", COMPLETED: "success", VOIDED: "outline" } as const;
+
 function OrderSummary({ order }: { order: Order }) {
   return (
-    <dl className={styles.summary}>
-      <div>
-        <dt>Order</dt>
-        <dd>{order.merchantReference || order.id}</dd>
+    <dl className="bg-muted/40 divide-y rounded-lg border text-sm">
+      <div className="flex items-center justify-between gap-4 px-4 py-2.5">
+        <dt className="text-muted-foreground">Order</dt>
+        <dd className="truncate font-medium">{order.merchantReference || order.id}</dd>
       </div>
-      <div>
-        <dt>Amount</dt>
-        <dd>{formatMoney(order.amount)}</dd>
+      <div className="flex items-center justify-between gap-4 px-4 py-2.5">
+        <dt className="text-muted-foreground">Amount</dt>
+        <dd className="tabular font-medium">{formatMoney(order.amount)}</dd>
       </div>
-      <div>
-        <dt>Status</dt>
-        <dd>{STATUS_LABEL[order.status]}</dd>
+      <div className="flex items-center justify-between gap-4 px-4 py-2.5">
+        <dt className="text-muted-foreground">Status</dt>
+        <dd>
+          <Badge variant={STATUS_VARIANT[order.status]}>{STATUS_LABEL[order.status]}</Badge>
+        </dd>
       </div>
     </dl>
   );
 }
 
-function FundingOptionRow({ option, checked, onSelect }: { option: FundingOption; checked: boolean; onSelect: () => void }) {
+function FundingOptionRow({ option, checked }: { option: FundingOption; checked: boolean }) {
   const id = `funding-${option.kind.toLowerCase()}`;
-  const label = option.kind === "WALLET" ? "J-Wallet balance" : "Card";
+  const wallet = option.kind === "WALLET";
+  const Icon = wallet ? Wallet : CreditCard;
   return (
-    <label htmlFor={id} className={styles.option} data-disabled={!option.enabled || undefined}>
-      <input id={id} type="radio" name="funding" value={option.kind} checked={checked} disabled={!option.enabled} onChange={onSelect} />
-      <span className={styles.optionText}>
-        <span>{label}</span>
-        {option.available && <span className={styles.muted}>Available {formatMoney(option.available)}</span>}
-        {!option.enabled && option.disabledReason && <span className={styles.muted}>{option.disabledReason}</span>}
-      </span>
-    </label>
-  );
-}
-
-function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
-  const [buyerId, setBuyerId] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function signIn(event: React.FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      const { demoSignIn } = await graphql<DemoSignInData, DemoSignInVariables>(DEMO_SIGN_IN_MUTATION, {
-        input: buyerId.trim() ? { buyerId: buyerId.trim() } : {},
-      });
-      saveBuyerToken(demoSignIn.token);
-      onSignedIn();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not sign in.");
-      setBusy(false);
-    }
-  }
-
-  return (
-    <section className={styles.card}>
-      <h1 className={styles.title}>Sign in to pay</h1>
-      <p className={styles.muted}>Sandbox sign-in: enter a buyer id to reuse a wallet, or leave it blank for a new buyer.</p>
-      <form onSubmit={signIn} className={styles.signIn}>
-        <label htmlFor="buyer-id" className={styles.legend}>
-          Buyer id (optional)
-        </label>
-        <input
-          id="buyer-id"
-          className={styles.input}
-          value={buyerId}
-          onChange={(event) => setBuyerId(event.target.value)}
-          placeholder="00000000-0000-0000-0000-000000000000"
-          autoComplete="off"
-        />
-        {error && (
-          <p className={styles.error} role="alert">
-            {error}
-          </p>
+    <Label
+      htmlFor={id}
+      className={cn(
+        "hover:bg-accent/50 flex cursor-pointer items-center gap-3 rounded-lg border p-4 font-normal transition-colors",
+        checked && "border-primary bg-primary/5 ring-primary/20 ring-2",
+        !option.enabled && "cursor-not-allowed opacity-60 hover:bg-transparent",
+      )}
+    >
+      <RadioGroupItem id={id} value={option.kind} disabled={!option.enabled} aria-label={wallet ? "J-Wallet balance" : "Card"} />
+      <Icon className="text-muted-foreground size-5" aria-hidden />
+      <span className="flex flex-1 flex-col gap-0.5">
+        <span className="font-medium">{wallet ? "J-Wallet balance" : "Card"}</span>
+        {!option.enabled && option.disabledReason ? (
+          <span className="text-muted-foreground text-xs">{option.disabledReason}</span>
+        ) : (
+          !wallet && <span className="text-muted-foreground text-xs">Visa, Mastercard and more</span>
         )}
-        <button className={styles.primary} type="submit" disabled={busy}>
-          {busy ? "Signing in…" : "Continue"}
-        </button>
-      </form>
-    </section>
+      </span>
+      {option.available && <span className="tabular text-muted-foreground text-sm">{formatMoney(option.available)}</span>}
+    </Label>
   );
 }
