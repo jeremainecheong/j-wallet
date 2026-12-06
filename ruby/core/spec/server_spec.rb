@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../lib/jwallet/core/server"
+require "jwallet/core/server"
 
 RSpec.describe Jwallet::Core::Server do
   it "reports SERVING for core once started" do
