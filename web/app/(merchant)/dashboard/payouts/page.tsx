@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { StatusBadge, statusLabel } from "@/components/StatusBadge";

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft } from "@/components/icons";
 import { CheckoutLink, OrderActions, RefundDialog } from "@/components/merchant/forms";
 import { WithMerchant } from "@/components/merchant/guard";
 import { StatusBadge } from "@/components/StatusBadge";

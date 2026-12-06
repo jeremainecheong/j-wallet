@@ -3,7 +3,7 @@
 // Choose how to pay by card: one of the buyer's saved cards (the default is
 // preselected, so a returning buyer pays in one tap) or a new card, which a
 // signed-in buyer can save for next time.
-import { Plus } from "lucide-react";
+import { Plus } from "@/components/icons";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";

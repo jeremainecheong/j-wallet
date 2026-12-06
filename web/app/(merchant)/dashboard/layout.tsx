@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LogOut } from "lucide-react";
+import { LogOut } from "@/components/icons";
 import { ConsoleShell } from "@/components/shell/ConsoleShell";
 import type { NavItem } from "@/components/shell/ConsoleNav";
 import { Button } from "@/components/ui/button";

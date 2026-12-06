@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlertCircle, ArrowRight, CheckCircle2, CreditCard, Layers, Loader2, RotateCcw, SearchX, ShieldCheck, Wallet } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2, CreditCard, Layers, Loader2, RotateCcw, SearchX, ShieldCheck, Wallet } from "@/components/icons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

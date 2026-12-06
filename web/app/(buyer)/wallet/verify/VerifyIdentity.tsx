@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, ArrowLeft, Check, FlaskConical, Loader2, Lock, RefreshCw, ScanFace } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, FlaskConical, Loader2, Lock, RefreshCw, ScanFace } from "@/components/icons";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";

@@ -2,12 +2,12 @@ import { cn } from "@/lib/utils";
 
 // Merchants get a stable colour from their name, so a shop looks the same everywhere.
 const MERCHANT_TINTS = [
-  "bg-indigo-500 text-white",
+  "bg-emerald-700 text-white",
   "bg-rose-500 text-white",
   "bg-teal-500 text-white",
   "bg-orange-500 text-white",
-  "bg-fuchsia-500 text-white",
-  "bg-cyan-600 text-white",
+  "bg-amber-600 text-white",
+  "bg-cyan-700 text-white",
 ];
 
 export function merchantTint(name: string) {

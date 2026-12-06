@@ -9,12 +9,12 @@ Direction for the web app, written before the oil-ui pass (2026-12-06). Read thi
 3. **Baseline and deviation.** Consumer pay apps (a pocket wallet with a tab bar, cards beside the balance, one-tap checkout).
    The first pass was too quiet, so the brand now carries the hero moments.
 4. **Direction.** "Bright pocket wallet": near-neutral base with a faint brand wash at the top, white surfaces separated by
-   space rather than borders, and the indigo-to-violet brand gradient (`bg-brand`) on the hero only: the balance card, the
+   space rather than borders, and the deep green brand gradient with a warm gold glow (`bg-brand`) on the hero only: the balance card, the
    sign-in welcome and the checkout preview. Quick actions and activity icons get their own soft tints; merchants get a stable
    colour from their name (`MerchantAvatar`). Console screens keep faint lines because they are dense tables.
 5. **Type, colour, key visual.** Geist for everything, Geist Mono only for ids. Amounts use tabular figures: 46 px balance,
    42 px amount due, 14-16 px body, nothing under 12 px. Colours: `bg-brand` for hero surfaces, `--primary` for actions,
-   `--success` / `--warning` / `--destructive` for money states only. Logo: `LogoMark`, a lowercase j whose dot is a coin, on
-   the brand gradient (also `app/icon.svg`). Icons: lucide, always with a text label on navigation.
+   `--success` / `--warning` / `--destructive` for money states only. Logo: `LogoMark`, a heavy white j whose square dot is flat gold, as in the wordmark, on flat
+   deep green, no gradients (also `app/icon.svg`). Icons: our own set in `components/icons.tsx`, built with the icon-designer workflow: 24 grid with 2 px padding, keylines (circle r9, square 18, landscape 18 x 14, portrait 14 x 18), one 2 px stroke with round caps and joins, outline only, corner radius 2, straight strokes on whole pixels. Render them at 16, 20 or 24 px only, with no per-use stroke changes. Always with a text label on navigation. No stock icon packs and no emoji anywhere in the UI. App icons: `app/favicon.ico` (16/32/48), `app/apple-icon.png`, `public/brand/` (192, 512, maskable 512), all exported from `app/icon.svg`.
 6. **Motion and states.** Pressable surfaces scale to 0.98 on press, sections rise in one after another (`rise-in`, `--i`),
    the balance counts up to a new value, and all of it stops under reduced motion. Tab changes are instant. Every buyer view has loading, empty, error and signed-out states.

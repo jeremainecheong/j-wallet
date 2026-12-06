@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, ArrowRight, Loader2 } from "lucide-react";
+import { AlertCircle, ArrowRight, Loader2 } from "@/components/icons";
 import { useActionState, useState } from "react";
 import { startOnboarding } from "@/app/(merchant)/dashboard/actions";
 import { Alert, AlertDescription } from "@/components/ui/alert";

@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Check, Copy, ExternalLink, Loader2, Plus, RotateCcw, Send, Undo2, X } from "lucide-react";
+import { AlertCircle, Check, Copy, ExternalLink, Loader2, Plus, RotateCcw, Send, Undo2, X } from "@/components/icons";
 import Link from "next/link";
 import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
 

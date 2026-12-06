@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Loader2, Mail, Sparkles } from "lucide-react";
+import { ArrowLeft, Loader2, Mail, Sparkles } from "@/components/icons";
 import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {

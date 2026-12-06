@@ -1,4 +1,4 @@
-import { BadgeCheck, ShieldAlert, ShieldCheck } from "lucide-react";
+import { BadgeCheck, ShieldAlert, ShieldCheck } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import type { BuyerTier } from "@/graphql/identity";
 import { TIER_LABEL } from "@/lib/identity";

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Eye } from "lucide-react";
+import { Eye } from "@/components/icons";
 import { ConsoleShell } from "@/components/shell/ConsoleShell";
 import type { NavItem } from "@/components/shell/ConsoleNav";
 

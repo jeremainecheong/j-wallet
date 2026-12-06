@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Flag, Loader2, Save, Send } from "lucide-react";
+import { AlertCircle, Flag, Loader2, Save, Send } from "@/components/icons";
 import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { acceptDispute, saveDisputeEvidence, type ActionResult } from "@/app/(merchant)/dashboard/actions";

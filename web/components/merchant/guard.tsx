@@ -1,4 +1,4 @@
-import { AlertCircle } from "lucide-react";
+import { AlertCircle } from "@/components/icons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { MerchantApiError, merchantKey } from "@/lib/merchant/api";
 import { MerchantSignIn, RetryLink } from "./forms";

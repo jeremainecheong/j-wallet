@@ -2,7 +2,7 @@
 
 // The buyer's saved cards, next to the wallet balance: add one, choose the
 // default that checkout offers first, remove one.
-import { Loader2, MoreHorizontal, Plus } from "lucide-react";
+import { Loader2, MoreHorizontal, Plus } from "@/components/icons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";

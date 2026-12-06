@@ -13,7 +13,7 @@ import {
   Send,
   ShieldAlert,
   ShieldCheck,
-} from "lucide-react";
+} from "@/components/icons";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -181,7 +181,7 @@ function HomeView({
             <QuickAction icon={CreditCard} label="Card top-up" tint="sky" />
           </TopUpDialog>
           <SendMoneyDialog buyerId={buyerId} wallet={wallet} onDone={onDone}>
-            <QuickAction icon={Send} label="Send" tint="violet" />
+            <QuickAction icon={Send} label="Send" tint="teal" />
           </SendMoneyDialog>
           <ReceiveDialog buyerId={buyerId}>
             <QuickAction icon={QrCode} label="Receive" tint="amber" />
@@ -233,7 +233,7 @@ function BalanceCard({
 }) {
   const shown = useCountUp(Number(wallet.available.amountMinor));
   return (
-    <div className="bg-brand relative isolate overflow-hidden rounded-[1.75rem] px-6 pt-5 pb-6 text-white shadow-[0_18px_40px_-18px_oklch(0.4_0.22_280/0.7)]">
+    <div className="bg-brand relative isolate overflow-hidden rounded-[1.75rem] px-6 pt-5 pb-6 text-white shadow-[0_18px_40px_-18px_oklch(0.3_0.08_160/0.6)]">
       <svg viewBox="0 0 200 200" className="absolute -top-16 -right-14 -z-10 size-64 opacity-30" aria-hidden>
         <circle cx="100" cy="100" r="60" fill="none" stroke="white" strokeWidth="1" />
         <circle cx="100" cy="100" r="80" fill="none" stroke="white" strokeWidth="0.75" />
@@ -458,7 +458,7 @@ function TextButton({ onClick, children }: { onClick: () => void; children: Reac
 const ACTION_TINTS = {
   emerald: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
   sky: "bg-sky-500/12 text-sky-600 dark:text-sky-400",
-  violet: "bg-violet-500/12 text-violet-600 dark:text-violet-400",
+  teal: "bg-teal-500/12 text-teal-700 dark:text-teal-300",
   amber: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
 } as const;
 
@@ -480,7 +480,7 @@ function QuickAction({
           ACTION_TINTS[tint],
         )}
       >
-        <Icon className="size-[22px]" strokeWidth={2} aria-hidden />
+        <Icon className="size-6" aria-hidden />
       </span>
       {label}
     </button>
