@@ -5,7 +5,7 @@ require "temporalio/client"
 require "temporalio/testing"
 require "temporalio/worker"
 require_relative "../lib/jwallet/orchestrator/onboarding"
-require_relative "../lib/jwallet/orchestrator/stripe_events/connected_account"
+require_relative "../lib/jwallet/orchestrator/stripe_events"
 
 # Runs the onboarding workflow against fake Stripe and core activities that
 # share an in-memory world: a Stripe account and core's last applied state.
@@ -132,6 +132,12 @@ RSpec.describe Jwallet::Orchestrator::Workflows::MerchantOnboarding do
       client.execute_workflow(OnboardingFakes::DeliverEvent, capability_event,
                               id: "stripe-event-#{SecureRandom.uuid}", task_queue: Jwallet::Orchestrator::TASK_QUEUE)
       expect(world.calls).to eq(%w[CoreFindMerchantByAccount StripeRetrieveAccount CoreApplyAccountSnapshot])
+    end
+  end
+
+  it "routes Connect account and capability events to the onboarding handler" do
+    %w[account.updated account.application.deauthorized capability.updated].each do |type|
+      expect(Jwallet::Orchestrator::StripeEvents.handler_for(type)).to eq(Jwallet::Orchestrator::StripeEvents::ConnectedAccount)
     end
   end
 end

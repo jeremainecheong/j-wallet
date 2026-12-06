@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "temporalio/workflow"
+require_relative "helpers"
 require_relative "../workflows/merchant_onboarding"
 
 module Jwallet
@@ -21,13 +22,9 @@ module Jwallet
           merchant_id = merchant_id(event, account_id) or return
 
           workflow_id = Workflows::MerchantOnboarding.workflow_id(merchant_id)
-          begin
-            Temporalio::Workflow.external_workflow_handle(workflow_id)
-                                .signal(:stripe_event, event.slice("stripe_event_id", "type"))
-          rescue Temporalio::Error => e
-            Temporalio::Workflow.logger.info("#{workflow_id} not running (#{e.class}), applying the account directly")
-            apply_directly(account_id)
-          end
+          return if Helpers.signal(workflow_id, event.slice("stripe_event_id", "type"))
+
+          apply_directly(account_id)
         end
 
         def account_id(event)
