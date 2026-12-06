@@ -2,13 +2,19 @@ syntax = "proto3";
 
 package jwallet.core.v1;
 
+import "google/protobuf/timestamp.proto";
 import "jwallet/core/v1/common.proto";
 
 // Orders are created by merchants through edge_api and executed by core.
 service OrdersService {
   rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
   rpc GetOrder(GetOrderRequest) returns (GetOrderResponse);
+  // One merchant's orders, newest first, paged with a cursor.
+  rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse);
+  // Card capture through Stripe. Not implemented until phase 3.
   rpc CaptureOrder(CaptureOrderRequest) returns (CaptureOrderResponse);
+  // Pays a CREATED order with intent CAPTURE in full from a buyer's wallet.
+  rpc PayWithWallet(PayWithWalletRequest) returns (PayWithWalletResponse);
 }
 
 enum OrderIntent {
@@ -32,6 +38,7 @@ message Order {
   Money amount = 4;
   OrderStatus status = 5;
   string merchant_reference = 6;
+  google.protobuf.Timestamp created_at = 7;
 }
 
 message CreateOrderRequest {
@@ -54,6 +61,19 @@ message GetOrderResponse {
   Order order = 1;
 }
 
+message ListOrdersRequest {
+  string merchant_id = 1;
+  // 1 to 100; 0 means 10.
+  int32 limit = 2;
+  // Return orders created before this order (the last id of the previous page).
+  string starting_after = 3;
+}
+
+message ListOrdersResponse {
+  repeated Order orders = 1;
+  bool has_more = 2;
+}
+
 message CaptureOrderRequest {
   IdempotencyContext idempotency = 1;
   string order_id = 2;
@@ -64,4 +84,18 @@ message CaptureOrderResponse {
   // PENDING until the payment workflow has an outcome. UNKNOWN is never
   // reported as FAILED.
   string status = 2;
+}
+
+message PayWithWalletRequest {
+  IdempotencyContext idempotency = 1;
+  string order_id = 2;
+  string wallet_id = 3;
+}
+
+message PayWithWalletResponse {
+  string payment_id = 1;
+  string journal_id = 2;
+  // The platform fee kept from the amount; the merchant receives the rest.
+  Money fee = 3;
+  Order order = 4;
 }
