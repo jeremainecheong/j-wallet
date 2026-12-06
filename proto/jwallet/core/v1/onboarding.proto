@@ -18,6 +18,10 @@ service OnboardingService {
   rpc FindMerchantByAccount(FindMerchantByAccountRequest) returns (FindMerchantByAccountResponse);
   rpc RestrictProduct(RestrictProductRequest) returns (RestrictProductResponse);
   rpc LiftRestriction(LiftRestrictionRequest) returns (LiftRestrictionResponse);
+  // Sandbox only: verifies a merchant with a synthetic Stripe account (no
+  // Stripe call) so tests and load runs can take payments. Payouts to that
+  // account fail. Disabled unless the server sets JWALLET_ALLOW_TEST_ONBOARDING=1.
+  rpc VerifyForTest(VerifyForTestRequest) returns (VerifyForTestResponse);
 }
 
 message Person {
@@ -157,4 +161,13 @@ message LiftRestrictionRequest {
 
 message LiftRestrictionResponse {
   Restriction restriction = 1;
+}
+
+message VerifyForTestRequest {
+  IdempotencyContext idempotency = 1;
+  string merchant_id = 2;
+}
+
+message VerifyForTestResponse {
+  Onboarding onboarding = 1;
 }
