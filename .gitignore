@@ -19,3 +19,10 @@ python/packages/*/src/**/gen/
 web/graphql/generated/
 ruby/gems/*/Gemfile.lock
 ruby/gems/*/Gemfile.lock
+# OpenTofu / AWS demo box (state is local and holds resource ids; keep it out of git)
+deploy/aws/.state/
+deploy/aws/tofu/.terraform/
+deploy/aws/tofu/*.tfstate
+deploy/aws/tofu/*.tfstate.*
+deploy/aws/tofu/terraform.tfvars
+deploy/aws/tofu/*.tfplan

@@ -1,0 +1,15 @@
+# The AWS demo box: the generic single-node k3s overlay, run on one EC2 instance.
+# Images are not pulled from a registry: deploy/aws/bin/jw-aws deploy builds jwallet/*:dev for
+# the box's architecture and imports them into k3s's containerd (imagePullPolicy IfNotPresent).
+# Ingress hosts (*.jwallet.localhost) are reached through the SSH-over-SSM tunnel on
+# http://<host>:8080, so nothing on the box listens publicly.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../k3s
+
+labels:
+  - pairs:
+      jwallet.dev/environment: aws-demo
+    includeSelectors: false
