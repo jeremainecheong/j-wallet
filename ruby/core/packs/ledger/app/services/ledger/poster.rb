@@ -14,7 +14,8 @@ module Ledger
   # Db.transaction runs the whole transaction again.
   #
   # Round trips: one statement locks the balances and reads the accounts,
-  # one writes the journal, its postings and every balance change. Every
+  # one writes the journal, its postings, every balance change and any rows
+  # the caller writes with it (post's block). Every
   # money movement posts at least one journal, so each round trip saved here
   # is saved on every payment.
   class Poster
@@ -32,7 +33,8 @@ module Ledger
       check_funds!(deltas, accounts, balances)
 
       journal_id = SecureRandom.uuid
-      write(journal_id, { kind:, reference_type:, reference_id: }, entries, currency, deltas)
+      also = block_given? ? Array(yield(journal_id)) : []
+      write({ id: journal_id, kind:, reference_type:, reference_id: }, entries, currency, deltas, also)
       journal_id
     end
 
@@ -79,16 +81,18 @@ module Ledger
 
     # The journal, its postings and the balance changes in one statement:
     # data-modifying CTEs run once each, whether or not the rest reads them.
-    def write(journal_id, journal, entries, currency, deltas)
+    def write(journal, entries, currency, deltas, also)
+      journal_id = journal.fetch(:id)
       changed = deltas.reject { |_, delta| delta.zero? }
-      journal_sql = @db[JOURNALS].insert_sql(id: journal_id, **journal)
+      journal_sql = @db[JOURNALS].insert_sql(journal)
       postings_sql = @db[POSTINGS].multi_insert_sql(
         %i[journal_id ledger_account_id amount currency],
         entries.map { |account, amount| [journal_id, account, amount, currency] }
       ).first
+      extra = also.each_with_index.map { |sql, i| ",\n     also_#{i} AS (#{sql} RETURNING 1)" }.join
       @db.run(<<~SQL)
         WITH journal AS (#{journal_sql} RETURNING id),
-             postings AS (#{postings_sql} RETURNING id)
+             postings AS (#{postings_sql} RETURNING id)#{extra}
         #{balances_sql(changed)}
       SQL
     end

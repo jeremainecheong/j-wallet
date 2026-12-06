@@ -15,11 +15,21 @@ module Jwallet
 
       def append(db, topic:, partition_key:, event_type:, payload:, schema_version: 1)
         Db.require_transaction!(db)
-        db[TABLE].returning(:event_id).insert(
-          topic:, partition_key: partition_key.to_s, event_type:, schema_version:,
-          payload: Sequel.cast(JSON.generate(payload), :jsonb)
-        ).first.fetch(:event_id)
+        db[TABLE].returning(:event_id).insert(row(topic:, partition_key:, event_type:, payload:, schema_version:))
+                 .first.fetch(:event_id)
       end
+
+      # The INSERT for one event, for a caller that writes it in the same
+      # statement as other rows (Ledger.post's with:). Same transaction rule.
+      def insert_sql(db, topic:, partition_key:, event_type:, payload:, schema_version: 1)
+        db[TABLE].insert_sql(row(topic:, partition_key:, event_type:, payload:, schema_version:))
+      end
+
+      def row(topic:, partition_key:, event_type:, payload:, schema_version:)
+        { topic:, partition_key: partition_key.to_s, event_type:, schema_version:,
+          payload: Sequel.cast(JSON.generate(payload), :jsonb) }
+      end
+      private_class_method :row
     end
   end
 end

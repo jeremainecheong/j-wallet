@@ -144,6 +144,17 @@ RSpec.describe Identity, :db do
       expect(described_class.policy(db, buyer).restricted?("send_money")).to be(false)
     end
 
+    it "reads several buyers' policies in one statement" do
+      other = SecureRandom.uuid
+      described_class.verify_for_test(db, actor: "spec", key: SecureRandom.uuid, buyer_id: buyer)
+      described_class.restrict(db, actor: "ops:ann", key: SecureRandom.uuid, buyer_id: other,
+                                   product: "top_up", reason: "unusual activity")
+      policies = described_class.policies(db, [buyer, other.upcase])
+      expect(policies[buyer]).to have_attributes(tier: "VERIFIED", restricted: [])
+      expect(policies[other.upcase]).to have_attributes(tier: "UNVERIFIED")
+      expect(policies[other.upcase].restricted?("top_up")).to be(true)
+    end
+
     it "rejects unknown products and missing reasons" do
       expect do
         described_class.restrict(db, actor: "ops", key: SecureRandom.uuid, buyer_id: buyer, product: "pay", reason: "x")

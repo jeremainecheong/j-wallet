@@ -37,13 +37,17 @@ module Wallet
     def move(from, to, amount)
       transfer_id = SecureRandom.uuid
       entries = [[from[:ledger_account_id], -amount.amount_minor], [to[:ledger_account_id], amount.amount_minor]]
+      # The transfer row and its event go in the journal's own statement.
       journal_id = Ledger.post(@db, kind: "p2p_transfer", reference_type: OPERATION, reference_id: transfer_id,
-                                    currency: amount.currency, entries:)
-      @db[TRANSFERS].insert(id: transfer_id, from_wallet_id: from[:id], to_wallet_id: to[:id],
-                            amount: amount.amount_minor, currency: amount.currency, journal_id:)
-      Jwallet::Shared::Outbox.append(@db, topic: EVENTS_TOPIC, partition_key: from[:id], event_type: "wallet.transfer.completed",
-                                          payload: { transfer_id:, journal_id:, from_wallet_id: from[:id], to_wallet_id: to[:id],
-                                                     amount_minor: amount.amount_minor, currency: amount.currency })
+                                    currency: amount.currency, entries:) do |id|
+        [@db[TRANSFERS].insert_sql(id: transfer_id, from_wallet_id: from[:id], to_wallet_id: to[:id],
+                                   amount: amount.amount_minor, currency: amount.currency, journal_id: id),
+         Jwallet::Shared::Outbox.insert_sql(@db, topic: EVENTS_TOPIC, partition_key: from[:id],
+                                                 event_type: "wallet.transfer.completed",
+                                                 payload: { transfer_id:, journal_id: id, from_wallet_id: from[:id],
+                                                            to_wallet_id: to[:id], amount_minor: amount.amount_minor,
+                                                            currency: amount.currency })]
+      end
       { "transfer_id" => transfer_id, "journal_id" => journal_id }
     end
   end

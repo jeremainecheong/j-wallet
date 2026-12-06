@@ -17,6 +17,27 @@ RSpec.describe Ledger, :db do
   let(:source) { open_account(non_negative: false) }
   let(:wallet) { open_account }
 
+  describe ".account_for" do
+    def open_for(owner_id)
+      Ledger.account_for(db, owner_type: "merchant", owner_id:, purpose: "pending", currency: "USD", non_negative: false)
+    end
+
+    it "remembers an account only once the transaction that opened it commits" do
+      owner = SecureRandom.uuid
+      rolled_back = nil
+      Jwallet::Shared::Db.transaction(db) do
+        rolled_back = open_for(owner)
+        raise Sequel::Rollback
+      end
+      expect(db[Ledger::ACCOUNTS].where(id: rolled_back).count).to eq(0)
+
+      opened = Jwallet::Shared::Db.transaction(db) { open_for(owner) }
+      expect(opened).not_to eq(rolled_back)
+      expect(db[Ledger::ACCOUNTS].where(id: opened).count).to eq(1)
+      expect(Jwallet::Shared::Db.transaction(db) { open_for(owner) }).to eq(opened)
+    end
+  end
+
   it "records balanced postings and updates both balances" do
     journal_id = post([[source, -500], [wallet, 500]])
     expect(described_class.balance(db, wallet)).to eq(500)
