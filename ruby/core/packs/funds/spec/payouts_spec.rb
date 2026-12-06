@@ -169,6 +169,15 @@ RSpec.describe Payouts, :db do
       expect(in_transit).to eq(0)
     end
 
+    it "records why Stripe rejected the transfer, then releases without a reversal" do
+      described_class.mark_failed(db, payout_id: id, failure_code: "balance_insufficient")
+      released = described_class.release(db, payout_id: id)
+      expect(released).to include("status" => "RELEASED", "failure_code" => "balance_insufficient")
+      expect(available).to eq(5_000)
+      expect(in_transit).to eq(0)
+      expect(outbox_types(id)).to eq(%w[payout.created payout.failed payout.released])
+    end
+
     it "returns, reverses and releases a payout that failed after it was paid" do
       stripe_before = platform_balance("stripe_available")
       connect_before = platform_balance("connect_balances")

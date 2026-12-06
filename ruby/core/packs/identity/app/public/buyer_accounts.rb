@@ -1,0 +1,132 @@
+# frozen_string_literal: true
+
+require "digest"
+require "openssl"
+require "securerandom"
+
+# Buyer accounts and passwordless sign-in: the buyer types their email, gets a
+# six-digit code, and types it back. Like a consumer wallet, there is no
+# password to leak or reset.
+#
+# Codes are stored hashed, expire after ten minutes, allow five guesses and
+# work once. Five codes per address per fifteen minutes stops a caller from
+# rotating codes to get unlimited guesses.
+module BuyerAccounts
+  ACCOUNTS = Sequel[:identity][:buyer_accounts]
+  CODES = Sequel[:identity][:sign_in_codes]
+
+  CODE_TTL = 10 * 60
+  MAX_ATTEMPTS = 5
+  MAX_CODES = 5
+  CODE_WINDOW = 15 * 60
+  EMAIL = /\A[^@\s]+@[^@\s.]+(\.[^@\s.]+)+\z/
+
+  class InvalidRequest < StandardError; end
+  class NotFound < StandardError; end
+  class TooManyCodes < StandardError; end
+
+  # A wrong code. The buyer may try again while attempts remain.
+  class CodeInvalid < StandardError
+    attr_reader :attempts_left
+
+    def initialize(message = "That code is not right", attempts_left: nil)
+      super(message)
+      @attempts_left = attempts_left
+    end
+  end
+
+  # Used, expired or out of guesses: the buyer needs a new code.
+  class CodeExpired < StandardError; end
+
+  module_function
+
+  def normalize_email(email)
+    email = email.to_s.strip.downcase
+    raise InvalidRequest, "enter a valid email address" unless email.length <= 254 && EMAIL.match?(email)
+
+    email
+  end
+
+  # Returns {"sign_in_id", "code", "existing_account", "expires_at"}.
+  def start_sign_in(db, email:)
+    email = normalize_email(email)
+    id = SecureRandom.uuid
+    code = format("%06d", SecureRandom.random_number(1_000_000))
+    Jwallet::Shared::Db.transaction(db) do
+      recent = db[CODES].where(email:).where(Sequel.lit("created_at > now() - ?::INTERVAL", "#{CODE_WINDOW} seconds")).count
+      raise TooManyCodes, "too many codes for this address; wait a few minutes" if recent >= MAX_CODES
+
+      db[CODES].insert(id:, email:, code_hash: Sequel.blob(code_hash(id, code)),
+                       expires_at: Sequel.lit("now() + ?::INTERVAL", "#{CODE_TTL} seconds"))
+      expires_at = db[CODES].where(id:).get(:expires_at)
+      { "sign_in_id" => id, "code" => code, "existing_account" => !db[ACCOUNTS].where(email:).empty?,
+        "expires_at" => expires_at }
+    end
+  end
+
+  # Returns {"account" => {...}, "created" => bool}. A wrong guess is
+  # committed before CodeInvalid is raised, so guesses count even though the
+  # call fails.
+  def verify_sign_in(db, sign_in_id:, code:)
+    raise CodeExpired, "this code has expired; request a new one" unless Jwallet::Shared::Ids.uuid?(sign_in_id)
+    raise CodeInvalid, "enter the six-digit code" unless code.is_a?(String) && code.match?(/\A\d{6}\z/)
+
+    outcome, *rest = Jwallet::Shared::Db.transaction(db) { check_code(db, sign_in_id, code) }
+    case outcome
+    when :expired then raise CodeExpired, "this code has expired; request a new one"
+    when :invalid then wrong_code!(rest.first)
+    else { "account" => rest[0], "created" => rest[1] }
+    end
+  end
+
+  def check_code(db, sign_in_id, code)
+    row = db[CODES].where(id: sign_in_id).select_append(Sequel.lit("expires_at <= now()").as(:expired)).for_update.first
+    return [:expired] if row.nil? || row[:consumed_at] || row[:expired] || row[:attempts] >= MAX_ATTEMPTS
+
+    unless OpenSSL.fixed_length_secure_compare(row[:code_hash].to_s, code_hash(sign_in_id, code))
+      db[CODES].where(id: sign_in_id).update(attempts: Sequel[:attempts] + 1)
+      return [:invalid, MAX_ATTEMPTS - row[:attempts] - 1]
+    end
+
+    # This code and any older ones for the address stop working.
+    db[CODES].where(email: row[:email], consumed_at: nil).update(consumed_at: Sequel.function(:now))
+    [:ok, *sign_in(db, row[:email])]
+  end
+
+  def wrong_code!(left)
+    raise CodeExpired, "too many wrong codes; request a new one" if left <= 0
+
+    raise CodeInvalid.new("That code is not right. #{left} #{left == 1 ? 'try' : 'tries'} left.", attempts_left: left)
+  end
+
+  def find!(db, buyer_id)
+    raise NotFound, "buyer #{buyer_id} has no account" unless Jwallet::Shared::Ids.uuid?(buyer_id)
+
+    row = db[ACCOUNTS].where(buyer_id:).first or raise NotFound, "buyer #{buyer_id} has no account"
+    to_hash(row)
+  end
+
+  # For later packs (saved cards): the account row, locked.
+  def lock!(db, buyer_id)
+    Jwallet::Shared::Db.require_transaction!(db)
+    raise NotFound, "buyer #{buyer_id} has no account" unless Jwallet::Shared::Ids.uuid?(buyer_id)
+
+    db[ACCOUNTS].where(buyer_id:).for_update.first or raise NotFound, "buyer #{buyer_id} has no account"
+  end
+
+  def sign_in(db, email)
+    new_id = SecureRandom.uuid
+    db[ACCOUNTS].insert_conflict(target: :email).insert(buyer_id: new_id, email:)
+    db[ACCOUNTS].where(email:).update(last_sign_in_at: Sequel.function(:now))
+    row = db[ACCOUNTS].where(email:).first
+    [to_hash(row), row[:buyer_id] == new_id]
+  end
+
+  def to_hash(row)
+    { "buyer_id" => row[:buyer_id], "email" => row[:email], "created_at" => row[:created_at] }
+  end
+
+  def code_hash(id, code) = Digest::SHA256.digest("jwallet-sign-in:#{id}:#{code}")
+
+  private_class_method :check_code, :wrong_code!, :sign_in, :to_hash, :code_hash
+end
