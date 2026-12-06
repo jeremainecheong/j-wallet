@@ -1,0 +1,20 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Posts card money that Stripe has made available (pending -> available) from
+# the balance transactions recon mirrors. Runs forever; safe to run several.
+# Usage: bin/stripe-settlements [interval_seconds]
+
+require "bundler/setup"
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+require "jwallet/core"
+
+interval = Float(ARGV.fetch(0, ENV.fetch("STRIPE_SETTLEMENT_INTERVAL", "60")))
+stop = false
+%w[INT TERM].each { |signal| trap(signal) { stop = true } }
+
+until stop
+  posted = Payments::StripeSettlements.post_available(Jwallet::Core.db)
+  warn "posted #{posted} stripe settlements" if posted.positive?
+  sleep(interval) unless stop
+end
