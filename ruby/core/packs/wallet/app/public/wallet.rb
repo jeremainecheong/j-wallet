@@ -19,15 +19,19 @@ module Wallet
   module_function
 
   # Returns the id of the owner's wallet in this currency, opening it first if
-  # needed. Safe to call repeatedly and concurrently.
+  # needed. Safe to call repeatedly and concurrently: the wallet row is claimed
+  # with INSERT ... ON CONFLICT DO NOTHING on (owner_id, currency), and a
+  # request that loses the claim rolls back its unused ledger account and
+  # returns the winner's wallet.
   def open(db, owner_id:, currency:)
     validate_currency!(currency)
-    Jwallet::Shared::Db.transaction(db) do
-      db[WALLETS].where(owner_id:, currency:).get(:id) || create(db, owner_id:, currency:)
-    end
-  rescue Sequel::UniqueConstraintViolation
-    # Another request opened it between our read and our insert.
-    db[WALLETS].where(owner_id:, currency:).get(:id)
+    raise InvalidRequest, "owner_id must be a UUID" unless Jwallet::Shared::Ids.uuid?(owner_id)
+
+    existing = db[WALLETS].where(owner_id:, currency:).get(:id)
+    return existing if existing
+
+    created = Jwallet::Shared::Db.transaction(db) { create(db, owner_id:, currency:) || raise(Sequel::Rollback) }
+    created || db[WALLETS].where(owner_id:, currency:).get(:id)
   end
 
   # Returns a Money for the wallet's available balance.
@@ -50,25 +54,41 @@ module Wallet
   end
 
   def find!(db, wallet_id)
-    raise NotFound, "wallet #{wallet_id} not found" unless uuid?(wallet_id)
+    raise NotFound, "wallet #{wallet_id} not found" unless Jwallet::Shared::Ids.uuid?(wallet_id)
 
     db[WALLETS].where(id: wallet_id).first or raise NotFound, "wallet #{wallet_id} not found"
   end
 
-  def uuid?(value)
-    value.is_a?(String) && value.match?(/\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/)
+  # For use inside a transaction that moves money out of or into wallets.
+  # Takes a shared lock on each wallet row, in id order, and checks that each
+  # is ACTIVE and holds the currency. A freeze or close needs an exclusive
+  # lock, so it waits for in-flight payments instead of racing their checks.
+  # Returns the wallet rows in the order given.
+  def lock_for_movement!(db, wallet_ids, currency)
+    Jwallet::Shared::Db.require_transaction!(db)
+    wallet_ids.each { |id| raise NotFound, "wallet #{id} not found" unless Jwallet::Shared::Ids.uuid?(id) }
+    rows = db[WALLETS].where(id: wallet_ids).order(:id).for_share.to_hash(:id)
+    wallet_ids.map do |id|
+      wallet = rows[id] or raise NotFound, "wallet #{id} not found"
+      raise InvalidRequest, "wallet #{id} is #{wallet[:status]}" unless wallet[:status] == "ACTIVE"
+      raise InvalidRequest, "wallet #{id} holds #{wallet[:currency]}, not #{currency}" unless wallet[:currency] == currency
+
+      wallet
+    end
   end
 
   def validate_currency!(currency)
     raise InvalidRequest, "currency must be a 3-letter ISO code" unless currency.is_a?(String) && currency.match?(/\A[A-Z]{3}\z/)
   end
 
+  # Returns the new wallet's id, or nil if the owner already has one.
   def create(db, owner_id:, currency:)
-    raise InvalidRequest, "owner_id must be a UUID" unless uuid?(owner_id)
-
     wallet_id = SecureRandom.uuid
     account_id = Ledger.open_account(db, owner_type: "wallet", owner_id: wallet_id, purpose: "available", currency:)
-    db[WALLETS].insert(id: wallet_id, owner_id:, currency:, ledger_account_id: account_id)
+    claimed = db[WALLETS].insert_conflict(target: %i[owner_id currency]).returning(:id)
+                         .insert(id: wallet_id, owner_id:, currency:, ledger_account_id: account_id)
+    return nil if claimed.empty?
+
     Jwallet::Shared::Outbox.append(db, topic: EVENTS_TOPIC, partition_key: wallet_id, event_type: "wallet.opened",
                                        payload: { wallet_id:, owner_id:, currency: })
     wallet_id

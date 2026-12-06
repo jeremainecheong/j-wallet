@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "jwallet/core/v1/common.proto";
+
+// Merchants who sell through J-Wallet. Stripe Connect onboarding joins in phase 4.
+service MerchantsService {
+  rpc CreateMerchant(CreateMerchantRequest) returns (CreateMerchantResponse);
+}
+
+message CreateMerchantRequest {
+  IdempotencyContext idempotency = 1;
+  string name = 2;
+  // Platform fee in basis points taken from each payment (290 = 2.90%).
+  int32 fee_bps = 3;
+}
+
+message CreateMerchantResponse {
+  string merchant_id = 1;
+}

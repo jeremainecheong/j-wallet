@@ -7,6 +7,23 @@ on:
     paths: ["ruby/**", "db/**", ".ruby-version", ".github/workflows/ci-ruby.yml"]
 
 jobs:
+  rubocop:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ruby
+    steps:
+      - uses: actions/checkout@v5
+      - id: ruby
+        working-directory: .
+        run: echo "version=$(cat .ruby-version)" >> "$GITHUB_OUTPUT"
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ steps.ruby.outputs.version }}
+          bundler-cache: true
+          working-directory: ruby
+      - run: bundle exec rubocop --format github
+
   rspec:
     runs-on: ubuntu-latest
     strategy:
@@ -26,9 +43,9 @@ jobs:
           ruby-version: ${{ steps.ruby.outputs.version }}
           bundler-cache: true
           working-directory: ruby/${{ matrix.app }}
-      # core's specs run against a real CockroachDB, as the ruby_core role.
+      # core's and stripe_bridge's specs run against a real CockroachDB, as the ruby_core role.
       - name: Start CockroachDB and apply migrations and seeds
-        if: matrix.app == 'core'
+        if: matrix.app == 'core' || matrix.app == 'stripe_bridge'
         working-directory: .
         run: |
           docker compose -f deploy/compose/docker-compose.yml up -d --wait cockroach

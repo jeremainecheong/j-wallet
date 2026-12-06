@@ -19,7 +19,10 @@ module Jwallet
 
           rpc :CreateOrder, ::Jwallet::Core::V1::CreateOrderRequest, ::Jwallet::Core::V1::CreateOrderResponse
           rpc :GetOrder, ::Jwallet::Core::V1::GetOrderRequest, ::Jwallet::Core::V1::GetOrderResponse
+          # Card capture through Stripe. Not implemented until phase 3.
           rpc :CaptureOrder, ::Jwallet::Core::V1::CaptureOrderRequest, ::Jwallet::Core::V1::CaptureOrderResponse
+          # Pays a CREATED order with intent CAPTURE in full from a buyer's wallet.
+          rpc :PayWithWallet, ::Jwallet::Core::V1::PayWithWalletRequest, ::Jwallet::Core::V1::PayWithWalletResponse
         end
 
         Stub = Service.rpc_stub_class
