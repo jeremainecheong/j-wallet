@@ -34,4 +34,11 @@ RSpec.describe Jwallet::Orchestrator::Schedules do
     expect(schedule.action.workflow).to eq("FundReleases")
     expect(schedule.action.args).to eq([{ "currency" => "USD", "settle_delay_seconds" => 86_400 }])
   end
+
+  it "sweeps stuck card payments every five minutes by default, never overlapping" do
+    schedule = described_class.definitions.fetch("card-payment-sweeper")
+    expect(schedule.spec.intervals.map(&:every)).to eq([300])
+    expect(schedule.action.workflow).to eq("CardPaymentSweepWorkflow")
+    expect(schedule.policy.overlap).to eq(Temporalio::Client::Schedule::OverlapPolicy::SKIP)
+  end
 end

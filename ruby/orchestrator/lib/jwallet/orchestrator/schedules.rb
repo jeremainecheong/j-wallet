@@ -6,6 +6,7 @@ require_relative "../orchestrator"
 require_relative "workflows/ledger_integrity"
 require_relative "funds"
 require_relative "workflows/stripe_match"
+require_relative "workflows/card_payment_sweep"
 require_relative "payouts/schedule_workflow"
 
 module Jwallet
@@ -44,7 +45,13 @@ module Jwallet
           # External reconciliation against Stripe; reads are cached in recon.*,
           # so an hourly run costs few of the sandbox's Stripe reads.
           "stripe-match" => interval(Workflows::StripeMatch, stripe_match_every, id: "stripe-match")
-        }
+        }.merge("card-payment-sweeper" => card_payment_sweeper)
+      end
+
+      # Restarts or re-signals card payment workflows whose start or signal
+      # was lost after core committed (Activities::SweepCardPayments).
+      def card_payment_sweeper(every: Float(ENV.fetch("CARD_PAYMENT_SWEEP_EVERY_SECONDS", "300")))
+        interval(Workflows::CardPaymentSweep, every, id: "card-payment-sweep", args: [{ "min_age_seconds" => 300 }])
       end
 
       # A schedule that starts the workflow every `every` seconds and skips a
