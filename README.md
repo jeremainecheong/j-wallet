@@ -1,1 +1,50 @@
-# j-wallet
+# J-Wallet
+
+A marketplace payments platform with a stored-value wallet. It is built to learn how a real payments
+company separates orders, payment execution, a double-entry ledger, merchant balances, payouts,
+disputes and reconciliation. **Stripe in sandbox mode is the only external rail. No real money moves.**
+
+| Layer | Technology |
+| --- | --- |
+| Money core and every service that moves money | Ruby (gRPC `core`, Temporal `orchestrator`, `stripe_bridge`, Rails API `edge_api`, Karafka `webhook_dispatcher`) |
+| Read-and-compute services | Free-threaded Python 3.14t (`recon`, `projector`, `loadgen`, `stripe_fake`) |
+| Frontend | Next.js (App Router, CSS Modules) |
+| Data | CockroachDB, Kafka (KRaft), Redis, Temporal |
+| Runtime | Docker Compose locally, kind or k3s for Kubernetes |
+
+Architecture decisions live in [`docs/architecture/`](docs/architecture/).
+
+## Ground rules
+
+1. **Money is decided in Ruby only.** `core` is the single writer of balances, journals and payment state.
+2. **Python never issues a financial command.** It reads the ledger and writes only the `recon` and `reporting` schemas, enforced by database roles.
+3. **Nothing waits on a network call inside a database transaction.** Anything that touches Stripe runs in a Temporal activity.
+4. **Idempotency, concurrency control and double-entry are three separate guarantees.** Each has its own mechanism and its own tests.
+
+## Quick start
+
+```sh
+make up        # start CockroachDB, Kafka, Redis, Temporal and the UIs
+make migrate   # create schemas, roles and tables
+make seed      # platform ledger accounts and test data
+make test      # run every test suite
+make down
+```
+
+| UI | URL |
+| --- | --- |
+| CockroachDB console | http://localhost:8080 |
+| Temporal UI | http://localhost:8233 |
+| Kafka UI | http://localhost:8081 |
+
+Stripe sandbox keys go in `.env` (copy `.env.example`). Never commit real keys.
+
+## Layout
+
+```
+proto/     shared contracts (buf)              db/        SQL migrations, roles, seeds
+ruby/      core, orchestrator, stripe_bridge,   python/    free-threaded recon, projector,
+           edge_api, webhook_dispatcher                    loadgen, stripe_fake
+web/       Next.js                              deploy/    compose, docker, k8s, aws
+test/      acceptance, chaos, load              docs/      ADRs, diagrams, runbooks
+```
