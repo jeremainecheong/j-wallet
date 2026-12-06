@@ -2,6 +2,7 @@
 
 require "grpc"
 require "jwallet_proto"
+require "jwallet/webhook_dispatcher"
 require_relative "../core"
 
 module Jwallet
@@ -19,15 +20,17 @@ module Jwallet
       def handle
         yield
       rescue Wallet::NotFound, Merchants::NotFound, Orders::NotFound, Funds::NotFound, Payments::NotFound,
-             Refunds::NotFound => e
+             Refunds::NotFound, WebhookDispatcher::Endpoints::NotFound => e
         fail_with GRPC::NotFound, e.message, "resource_missing"
       rescue Idempotency::KeyReused => e
         fail_with GRPC::InvalidArgument, e.message, "idempotency_key_reused"
       rescue Wallet::InvalidRequest, Merchants::InvalidRequest, Orders::InvalidRequest, Payments::InvalidRequest,
-             Funds::InvalidRequest, Refunds::InvalidRequest, ArgumentError => e
+             Funds::InvalidRequest, Refunds::InvalidRequest, WebhookDispatcher::Endpoints::InvalidRequest, ArgumentError => e
         fail_with GRPC::InvalidArgument, e.message, "parameter_invalid"
       rescue Merchants::Unauthenticated => e
         fail_with GRPC::Unauthenticated, e.message, "api_key_invalid"
+      rescue WebhookDispatcher::Resend::NotAllowed => e
+        fail_with GRPC::FailedPrecondition, e.message, "resend_not_allowed"
       rescue Orders::NotPayable => e
         fail_with GRPC::FailedPrecondition, e.message, "order_not_payable"
       rescue Funds::InvalidState => e
