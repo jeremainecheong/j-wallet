@@ -29,7 +29,9 @@ module Orders
         order_id = SecureRandom.uuid
         db[TABLE].insert(id: order_id, merchant_id: merchant[:id], intent:, amount: amount.amount_minor,
                          currency: amount.currency, merchant_reference:)
-        to_h(find!(db, order_id))
+        order = find!(db, order_id)
+        publish(db, "order.created", order)
+        to_h(order)
       end
     end
   end
@@ -79,8 +81,26 @@ module Orders
     db[TABLE].where(id: order_id, status: %w[CREATED APPROVED])
              .update(status: "COMPLETED", completed_at: Sequel::CURRENT_TIMESTAMP) == 1 or
       raise NotPayable, "order #{order_id} changed while being paid"
-    Jwallet::Shared::Outbox.append(db, topic: EVENTS_TOPIC, partition_key: order_id, event_type: "order.completed",
-                                       payload: { order_id:, payment_id:, merchant_id: merchant_id_of(db, order_id) })
+    publish(db, "order.completed", find!(db, order_id), payment_id:)
+  end
+
+  # One merchant's orders, newest first. starting_after is the last order id
+  # of the previous page. Returns [rows, has_more].
+  def list(db, merchant_id:, limit: 10, starting_after: nil)
+    limit = 10 if limit.to_i.zero?
+    raise InvalidRequest, "limit must be between 1 and 100" unless limit.between?(1, 100)
+
+    merchant = Merchants.find!(db, merchant_id)
+    scope = db[TABLE].where(merchant_id: merchant[:id])
+    if starting_after && !starting_after.empty?
+      cursor = find!(db, starting_after)
+      raise InvalidRequest, "starting_after must be one of this merchant's orders" unless cursor[:merchant_id] == merchant[:id]
+
+      # Row-value comparison keeps the page stable when two orders share a timestamp.
+      scope = scope.where(Sequel.lit("(created_at, id) < (?, ?)", cursor[:created_at], cursor[:id]))
+    end
+    rows = scope.reverse(:created_at, :id).limit(limit + 1).all
+    [rows.first(limit), rows.length > limit]
   end
 
   # Marks a CREATED order APPROVED: a card payment for it is in flight, so no
@@ -103,8 +123,7 @@ module Orders
     Jwallet::Shared::Db.require_transaction!(db)
     return if db[TABLE].where(id: order_id, status: %w[CREATED APPROVED]).update(status: "VOIDED").zero?
 
-    Jwallet::Shared::Outbox.append(db, topic: EVENTS_TOPIC, partition_key: order_id, event_type: "order.voided",
-                                       payload: { order_id:, reason:, merchant_id: merchant_id_of(db, order_id) })
+    publish(db, "order.voided", find!(db, order_id), reason:)
   end
 
   def merchant_id_of(db, order_id) = db[TABLE].where(id: order_id).get(:merchant_id)
@@ -112,7 +131,26 @@ module Orders
   def to_h(row)
     {
       "id" => row[:id], "merchant_id" => row[:merchant_id], "intent" => row[:intent], "amount_minor" => row[:amount],
-      "currency" => row[:currency], "status" => row[:status], "merchant_reference" => row[:merchant_reference]
+      "currency" => row[:currency], "status" => row[:status], "merchant_reference" => row[:merchant_reference],
+      "created_at" => row[:created_at]&.utc&.iso8601(6)
     }
   end
+
+  # The merchant-facing order object carried in events. It has the same shape
+  # as the REST API's order resource, so webhooks can embed it unchanged.
+  def event_object(row)
+    {
+      "id" => row[:id], "object" => "order", "amount" => row[:amount], "currency" => row[:currency].downcase,
+      "intent" => row[:intent].downcase, "status" => row[:status].downcase,
+      "merchant_reference" => row[:merchant_reference], "created" => row[:created_at].to_i
+    }
+  end
+
+  # Every merchant-visible order event goes to EVENTS_TOPIC keyed by order id,
+  # with merchant_id at the top level for routing (webhook_dispatcher).
+  def publish(db, event_type, row, **extra)
+    Jwallet::Shared::Outbox.append(db, topic: EVENTS_TOPIC, partition_key: row[:id], event_type:,
+                                       payload: { merchant_id: row[:merchant_id], order: event_object(row), **extra })
+  end
+  private_class_method :publish
 end

@@ -19,6 +19,27 @@ module Jwallet
           V1::CreateMerchantResponse.new(merchant_id: result.fetch("merchant_id"))
         end
       end
+
+      def create_api_key(request, _call)
+        handle do
+          result = Merchants.create_api_key(@db, merchant_id: request.merchant_id)
+          V1::CreateApiKeyResponse.new(api_key_id: result.fetch("api_key_id"), secret: result.fetch("secret"))
+        end
+      end
+
+      def authenticate_api_key(request, _call)
+        handle do
+          result = Merchants.authenticate(@db, secret: request.secret)
+          V1::AuthenticateApiKeyResponse.new(merchant_id: result.fetch("merchant_id"), api_key_id: result.fetch("api_key_id"))
+        end
+      end
+
+      def revoke_api_key(request, _call)
+        handle do
+          Merchants.revoke_api_key(@db, merchant_id: request.merchant_id, api_key_id: request.api_key_id)
+          V1::RevokeApiKeyResponse.new
+        end
+      end
     end
   end
 end
