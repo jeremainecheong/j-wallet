@@ -66,6 +66,27 @@ RSpec.describe Wallet::History, :db do
     expect(balance_of(alice)).to eq(10_000)
   end
 
+  it "lists refunds of the owner's card payments, pending until Stripe confirms" do
+    order_id = pay_by_card(4_200, buyer_id: owner_of(alice))
+    Refunds.create_for_order(db, actor: "spec", key: SecureRandom.uuid, order_id:, amount: usd(1_200))
+
+    first = Wallet.activity(db, wallet_id: alice).entries.first
+    expect(first).to have_attributes(kind: :card_refund, order_id:, merchant_name: "Spec Shop", pending: true, journal_id: nil)
+    expect(first.amount).to eq(usd(1_200))
+    expect(balance_of(alice)).to eq(10_000)
+  end
+
+  it "names the other buyer by email when they have an account" do
+    address = "bob-#{SecureRandom.hex(4)}@example.com"
+    db[Sequel[:identity][:buyer_accounts]].insert(buyer_id: owner_of(bob), email: address)
+    send_money(250)
+
+    expect(Wallet.activity(db, wallet_id: alice).entries.first).to have_attributes(kind: :transfer_sent,
+                                                                                   counterparty_email: address)
+    expect(service.list_activity(v1::ListActivityRequest.new(wallet_id: alice), nil).entries.first.counterparty_email)
+      .to eq(address)
+  end
+
   it "pages with a cursor without gaps or repeats" do
     4.times { send_money(100) }
     first = Wallet.activity(db, wallet_id: alice, limit: 2)

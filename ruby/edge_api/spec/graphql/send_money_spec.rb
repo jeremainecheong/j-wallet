@@ -38,6 +38,33 @@ RSpec.describe Mutations::SendMoney do
     expect(send_money(to: "bob").dig("errors", 0, "code")).to eq("INVALID")
   end
 
+  it "sends to the account with an email" do
+    allow(buyers_stub).to receive(:find_buyer_by_email).with(having_attributes(email: "Bob@Example.com"), anything)
+                                                       .and_return(PB::GetBuyerAccountResponse.new(
+                                                                     account: PB::BuyerAccount.new(buyer_id: recipient)
+                                                                   ))
+    allow(wallet_stub).to receive(:transfer).with(having_attributes(to_wallet_id: recipient_wallet), anything)
+                                            .and_return(PB::TransferResponse.new(transfer_id: "t-2"))
+    result = run_graphql(mutation, variables: { "input" => { "toEmail" => "Bob@Example.com", "amountMinor" => "100",
+                                                             "idempotencyKey" => "send-2" } }).dig("data", "sendMoney")
+    expect(result).to include("transferId" => "t-2", "errors" => [])
+  end
+
+  it "says when nobody has the email, and refuses an email plus an id" do
+    allow(buyers_stub).to receive(:find_buyer_by_email).and_raise(GRPC::NotFound.new("no account"))
+    input = { "toEmail" => "nobody@example.com", "amountMinor" => "100", "idempotencyKey" => "send-3" }
+    error = run_graphql(mutation, variables: { "input" => input }).dig("data", "sendMoney", "errors", 0)
+    expect(error).to eq("code" => "NOT_FOUND", "message" => "Nobody has a J-Wallet account with that email yet")
+
+    both = run_graphql(mutation, variables: { "input" => input.merge("toBuyerId" => recipient) })
+    expect(both.dig("data", "sendMoney", "errors", 0, "code")).to eq("INVALID")
+  end
+
+  it "needs a recipient" do
+    input = { "amountMinor" => "100", "idempotencyKey" => "send-4" }
+    expect(run_graphql(mutation, variables: { "input" => input }).dig("data", "sendMoney", "errors", 0, "code")).to eq("INVALID")
+  end
+
   it "reports insufficient funds" do
     allow(wallet_stub).to receive(:transfer).and_raise(GRPC::FailedPrecondition.new("insufficient funds"))
     expect(send_money.dig("errors", 0, "code")).to eq("INSUFFICIENT_FUNDS")

@@ -108,6 +108,13 @@ module BuyerAccounts
 
   def find!(db, buyer_id) = to_hash(find_row!(db, buyer_id))
 
+  # For sending money by email. Raises NotFound when nobody has that address.
+  def find_by_email!(db, email)
+    email = normalize_email(email)
+    row = db[ACCOUNTS].where(email:).first or raise NotFound, "no J-Wallet account uses #{email}"
+    to_hash(row)
+  end
+
   def find_row!(db, buyer_id)
     raise NotFound, "buyer #{buyer_id} has no account" unless Jwallet::Shared::Ids.uuid?(buyer_id)
 

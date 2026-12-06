@@ -29,6 +29,9 @@ module Jwallet
           rpc :VerifySignIn, ::Jwallet::Core::V1::VerifySignInRequest, ::Jwallet::Core::V1::VerifySignInResponse
           # NOT_FOUND for buyers without an account (sandbox demo buyers).
           rpc :GetBuyerAccount, ::Jwallet::Core::V1::GetBuyerAccountRequest, ::Jwallet::Core::V1::GetBuyerAccountResponse
+          # The account with this email (any case, surrounding spaces ignored), for
+          # sending money by email. NOT_FOUND when nobody has signed up with it.
+          rpc :FindBuyerByEmail, ::Jwallet::Core::V1::FindBuyerByEmailRequest, ::Jwallet::Core::V1::GetBuyerAccountResponse
           # Saved cards. Saving runs in the SaveCard workflow (orchestrator), which
           # calls GetCardSetup, creates the Stripe Customer once, RecordStripeCustomer,
           # attaches the card in Stripe, then RecordSavedPaymentMethod.
