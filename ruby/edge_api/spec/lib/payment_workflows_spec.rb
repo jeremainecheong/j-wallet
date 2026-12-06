@@ -31,4 +31,26 @@ RSpec.describe PaymentWorkflows do
 
     expect(described_class.start(attempt)).to be(false)
   end
+
+  describe ".signal" do
+    it "signals with start, never restarting a finished workflow" do
+      allow(client).to receive(:signal_with_start_workflow)
+
+      expect(described_class.signal(attempt, :capture)).to be(true)
+      expect(client).to have_received(:signal_with_start_workflow) do |name, payload, start_workflow_operation:|
+        expect([name, payload]).to eq(["capture", {}])
+        expect(start_workflow_operation.options).to have_attributes(
+          workflow: "PaymentWorkflow", id: "card-payment-a-1", task_queue: "jwallet-core",
+          id_reuse_policy: Temporalio::WorkflowIDReusePolicy::REJECT_DUPLICATE
+        )
+      end
+    end
+
+    it "returns false when the workflow has already finished" do
+      allow(client).to receive(:signal_with_start_workflow)
+        .and_raise(Temporalio::Error::WorkflowAlreadyStartedError.new(workflow_id: "card-payment-a-1",
+                                                                      workflow_type: "PaymentWorkflow", run_id: "r"))
+      expect(described_class.signal(attempt, :cancel, { "reason" => "requested_by_customer" })).to be(false)
+    end
+  end
 end

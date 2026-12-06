@@ -60,16 +60,52 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/Order" }
         "404": { $ref: "#/components/responses/Error" }
+  /v1/orders/{id}/confirm:
+    post:
+      summary: Pay the order by card (Stripe test payment method, e.g. pm_card_visa)
+      description: The outcome is asynchronous. Poll card_payment or listen for order.completed.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: { type: object, required: [payment_method], properties: { payment_method: { type: string } } }
+      responses:
+        "200": { $ref: "#/components/responses/CardPayment" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
   /v1/orders/{id}/capture:
     post:
-      summary: Capture an order by card (501 until card payments land)
+      summary: Capture an authorized order (intent authorize)
       parameters:
         - { name: id, in: path, required: true, schema: { type: string } }
         - $ref: "#/components/parameters/IdempotencyKey"
       responses:
-        "200": { $ref: "#/components/responses/Order" }
+        "200": { $ref: "#/components/responses/CardPayment" }
         "404": { $ref: "#/components/responses/Error" }
-        "501": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /v1/orders/{id}/void:
+    post:
+      summary: Release an authorization and void the order
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200": { $ref: "#/components/responses/CardPayment" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/orders/{id}/card_payment:
+    get:
+      summary: The order's latest card payment
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { $ref: "#/components/responses/CardPayment" }
+        "404": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     bearerKey: { type: http, scheme: bearer, description: "Secret key, sk_test_..." }
@@ -100,6 +136,24 @@ components:
         status: { type: string, enum: [created, approved, completed, voided] }
         merchant_reference: { type: string }
         created: { type: integer, description: Unix seconds }
+    CardPayment:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        object: { const: card_payment }
+        order: { type: string, format: uuid }
+        amount: { type: integer }
+        currency: { type: string }
+        status:
+          type: string
+          description: unknown means a Stripe call was lost and is being resolved; it is not a failure.
+          enum: [pending, requires_action, authorized, capture_requested, cancel_requested, captured, declined, canceled,
+                 unknown, failed]
+        capture_method: { type: string, enum: [automatic, manual] }
+        payment_intent: { type: [string, "null"] }
+        client_secret: { type: [string, "null"], description: Set only while requires_action }
+        failure_code: { type: [string, "null"] }
+        failure_message: { type: [string, "null"] }
     Error:
       type: object
       properties:
@@ -121,6 +175,11 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Order" }
+    CardPayment:
+      description: The card payment
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/CardPayment" }
     Error:
       description: An error
       content:

@@ -65,4 +65,13 @@ RSpec.describe Jwallet::Core::CardPaymentsService, :db do
     event_id = db[Payments::CardPayments::STRIPE_EVENTS].where(type: "payout.paid").get(:stripe_event_id)
     expect(cards.apply_stripe_event(v1::ApplyStripeEventRequest.new(stripe_event_id: event_id), nil).attempt).to be_nil
   end
+
+  it "finds an order's latest attempt by order id" do
+    lookup = ->(id) { cards.get_card_payment(v1::GetCardPaymentRequest.new(order_id: id), nil).attempt }
+    expect { lookup.call(order_id) }.to raise_error(GRPC::NotFound)
+
+    attempt = cards.start_card_payment(v1::StartCardPaymentRequest.new(idempotency: idem, order_id:,
+                                                                       stripe_payment_method_id: "pm_card_visa"), nil).attempt
+    expect(lookup.call(order_id).attempt_id).to eq(attempt.attempt_id)
+  end
 end
