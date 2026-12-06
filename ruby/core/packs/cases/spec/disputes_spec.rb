@@ -34,6 +34,23 @@ RSpec.describe Disputes, :db do
   def held = Funds.bucket_balance(db, merchant_id, :held, "USD")
   def pending = Funds.merchant_pending_balance(db, merchant_id, "USD")
 
+  describe ".list" do
+    it "pages through one merchant's cases newest first" do
+      first = apply("needs_response")
+      later = stripe_dispute(status: "needs_response").merge("id" => "dp_#{SecureRandom.hex(8)}", "created" => 1_796_560_000)
+      second = described_class.apply_stripe_dispute(db, dispute: later)
+
+      page, has_more = described_class.list(db, merchant_id:, limit: 1)
+      expect(page.map { it["dispute_id"] }).to eq([second["dispute_id"]])
+      expect(has_more).to be(true)
+      rest, more = described_class.list(db, merchant_id:, starting_after: second["dispute_id"])
+      expect(rest.map { it["dispute_id"] }).to eq([first["dispute_id"]])
+      expect(more).to be(false)
+      expect(described_class.list(db, merchant_id: new_merchant).first).to eq([])
+      expect { described_class.list(db, merchant_id:, limit: 101) }.to raise_error(Disputes::InvalidRequest)
+    end
+  end
+
   it "opens a case on a withdrawn chargeback, holds the merchant's funds and charges the fee" do
     outstanding = platform_balance("disputes_outstanding")
     stripe = platform_balance("stripe_available")
@@ -94,6 +111,24 @@ RSpec.describe Disputes, :db do
     expect(dispute["movements"]).to be_empty
     expect(closed).to include("status" => "WARNING_CLOSED", "disposition" => "WARNING_CLOSED")
     expect(closed["movements"]).to be_empty
+  end
+
+  it "matches a dispute that arrived before its capture once the capture is known" do
+    unmatched = described_class.apply_stripe_dispute(db, dispute: stripe_dispute(status: "needs_response",
+                                                                                 payment_intent: "pi_not_yet_recorded"))
+    expect(unmatched).to include("merchant_id" => nil)
+    expect(held).to eq(0)
+
+    allow(Payments::CardPayments).to receive(:card_payment_for_intent)
+      .and_return({ "payment_id" => payment_id, "merchant_id" => merchant_id, "amount_minor" => 10_000, "currency" => "USD" })
+    matched = described_class.apply_stripe_dispute(db, dispute: stripe_dispute(status: "under_review",
+                                                                               payment_intent: "pi_not_yet_recorded"))
+
+    expect(matched).to include("merchant_id" => merchant_id, "payment_id" => payment_id)
+    expect(kinds(matched)).to eq(%w[FEE HOLD WITHDRAWAL])
+    expect(held).to eq(10_000)
+    events = db[Jwallet::Shared::Outbox::TABLE].where(partition_key: matched["dispute_id"]).select_map(:event_type)
+    expect(events).to include("dispute.created")
   end
 
   it "lets the platform bear a dispute it cannot match to a merchant" do
