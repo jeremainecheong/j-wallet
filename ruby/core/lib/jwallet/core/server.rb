@@ -13,6 +13,7 @@ require_relative "payouts_service"
 require_relative "refunds_service"
 require_relative "webhooks_service"
 require_relative "funding_service"
+require_relative "database_errors"
 
 module Jwallet
   module Core
@@ -24,7 +25,7 @@ module Jwallet
       def initialize(port: Integer(ENV.fetch("CORE_GRPC_PORT", "50051")), services: nil)
         @port = port
         @services = services
-        @server = GRPC::RpcServer.new(pool_size: Core.threads)
+        @server = GRPC::RpcServer.new(pool_size: Core.threads, interceptors: [DatabaseErrors.new])
         @health = Grpc::Health::Checker.new
       end
 

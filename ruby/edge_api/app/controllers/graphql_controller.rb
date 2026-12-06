@@ -5,9 +5,14 @@
 # apply here.
 class GraphqlController < ApplicationController
   def execute
-    result = JwalletSchema.execute(params[:query], variables: variables, operation_name: params[:operationName],
-                                                   context: graphql_context)
+    query = params[:query]
+    return bad_request("query must be a string") unless query.is_a?(String)
+
+    result = JwalletSchema.execute(query, variables: variables, operation_name: params[:operationName],
+                                          context: graphql_context)
     render json: result
+  rescue JSON::ParserError
+    bad_request("variables must be a JSON object")
   end
 
   private
@@ -23,9 +28,15 @@ class GraphqlController < ApplicationController
     }
   end
 
+  def bad_request(message)
+    render json: { errors: [{ message: }] }, status: :bad_request
+  end
+
   def variables
     case (raw = params[:variables])
-    when String then raw.empty? ? {} : JSON.parse(raw)
+    when String
+      parsed = raw.empty? ? {} : JSON.parse(raw)
+      parsed.is_a?(Hash) ? parsed : raise(JSON::ParserError, "variables must be an object")
     when ActionController::Parameters then raw.to_unsafe_h
     when Hash then raw
     else {}

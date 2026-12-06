@@ -25,6 +25,16 @@ RSpec.describe GraphqlController, type: :request do
     expect(json).to eq("data" => { "viewer" => nil })
   end
 
+  it "answers 400, not 500, for a query that is not a string or variables that are not an object" do
+    post "/graphql", params: { query: 5 }.to_json, headers: { "Content-Type" => "application/json" }
+    expect(response).to have_http_status(:bad_request)
+
+    post "/graphql", params: { query: "{ viewer { id } }", variables: "[[" }.to_json,
+                     headers: { "Content-Type" => "application/json" }
+    expect(response).to have_http_status(:bad_request)
+    expect(json["errors"].first["message"]).to include("variables")
+  end
+
   it "does not require a merchant API key" do
     post_graphql("{ viewer { id } }")
 

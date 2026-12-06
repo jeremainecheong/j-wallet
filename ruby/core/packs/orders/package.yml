@@ -4,3 +4,4 @@ dependencies:
   - packs/identity
   - packs/onboarding
   - packs/integration
+  - packs/ledger
