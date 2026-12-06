@@ -1,0 +1,8 @@
+# Each folder under packs/ is a module with its own public API. A pack may only
+# use another pack's code through that pack's app/public folder.
+include:
+  - "packs/**/*.rb"
+exclude:
+  - "{bin,spec,vendor}/**/*"
+package_paths:
+  - "packs/*"
