@@ -6,6 +6,7 @@ require_relative "activities/payouts"
 require_relative "activities/disputes"
 require_relative "activities/refunds"
 require_relative "activities/connect_accounts"
+require_relative "activities/identity_sessions"
 require_relative "activities/customers"
 
 module Jwallet
@@ -31,6 +32,8 @@ module Jwallet
         CreateConnectedAccount,
         CreateAccountLink,
         RetrieveAccount,
+        CreateVerificationSession,
+        RetrieveVerificationSession,
         CreateCustomer,
         AttachPaymentMethod,
         DetachPaymentMethod
