@@ -32,6 +32,22 @@ module Refunds
     Create.new(db).call(actor:, key:, payment_id:, amount:, reason:)
   end
 
+  # Refunds part or all of an order, once per idempotency key, across its
+  # captured payments: a split order's card leg first (back to the card the
+  # buyer paid with), then its wallet leg. One refund per payment touched,
+  # each with its own journal. amount nil refunds everything that remains.
+  # Returns an Array of refund Hashes.
+  def create_for_order(db, actor:, key:, order_id:, amount: nil, reason: "")
+    Create.new(db).for_order(actor:, key:, order_id:, amount:, reason:)
+  end
+
+  # Every refund of an order, oldest first.
+  def for_order(db, order_id)
+    return [] unless Jwallet::Shared::Ids.uuid?(order_id)
+
+    db[TABLE].where(order_id:).order(:created_at, :id).map { |row| to_h(row) }
+  end
+
   # Stores Stripe's re_ id on a PENDING card refund as soon as Stripe returns
   # it, before the outcome is known. Repeating it returns the refund unchanged.
   def attach_stripe_refund(db, refund_id:, stripe_refund_id:)

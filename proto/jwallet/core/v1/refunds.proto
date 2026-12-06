@@ -10,7 +10,9 @@ import "jwallet/core/v1/common.proto";
 service RefundsService {
   // Refunds part or all of a captured payment, once per idempotency key.
   // Wallet payments are refunded at once (SUCCEEDED); card payments start
-  // PENDING until Stripe reports the outcome.
+  // PENDING until Stripe reports the outcome. With order_id instead of
+  // payment_id it refunds the order across its payments (a split order's
+  // card leg first, then its wallet leg), one refund per payment touched.
   rpc CreateRefund(CreateRefundRequest) returns (CreateRefundResponse);
   rpc GetRefund(GetRefundRequest) returns (GetRefundResponse);
   rpc ListRefunds(ListRefundsRequest) returns (ListRefundsResponse);
@@ -58,10 +60,15 @@ message CreateRefundRequest {
   // Omit to refund everything that remains.
   Money amount = 3;
   string reason = 4;
+  // Instead of payment_id: refund the order across all its captured payments.
+  string order_id = 5;
 }
 
 message CreateRefundResponse {
+  // The first refund created (the only one unless order_id spanned legs).
   Refund refund = 1;
+  // Every refund created by this request, refund included.
+  repeated Refund refunds = 2;
 }
 
 message GetRefundRequest {
@@ -73,12 +80,14 @@ message GetRefundResponse {
 }
 
 message ListRefundsRequest {
+  // One of the two: a payment's refunds, or all refunds of an order.
   string payment_id = 1;
+  string order_id = 2;
 }
 
 message ListRefundsResponse {
   repeated Refund refunds = 1;
-  // What can still be refunded on the payment.
+  // What can still be refunded on the payment (or across the order).
   Money remaining = 2;
 }
 
