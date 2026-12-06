@@ -52,7 +52,11 @@ module Jwallet
       end
 
       def get_card_payment(request, _call)
-        respond(V1::GetCardPaymentResponse) { CARD.find(@db, request.attempt_id) }
+        respond(V1::GetCardPaymentResponse) do
+          next CARD.find(@db, request.attempt_id) unless request.attempt_id.empty?
+
+          CARD.latest_for_order(@db, request.order_id) or raise CARD::NotFound, "order #{request.order_id} has no card payment"
+        end
       end
 
       private
