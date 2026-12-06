@@ -1,4 +1,11 @@
 PATH
+  remote: ../gems/jwallet-proto
+  specs:
+    jwallet-proto (0.1.0)
+      google-protobuf (~> 4.0)
+      grpc (~> 1.86)
+
+PATH
   remote: ../gems/jwallet-shared
   specs:
     jwallet-shared (0.1.0)
@@ -37,6 +44,35 @@ GEM
     google-protobuf (4.36.2-x86_64-linux-musl)
       bigdecimal
       rake (~> 13.3)
+    googleapis-common-protos-types (1.25.0)
+      google-protobuf (~> 4.26)
+    grpc (1.86.0)
+      google-protobuf (>= 3.25, < 5.0)
+      googleapis-common-protos-types (~> 1.0)
+    grpc (1.86.0-aarch64-linux-gnu)
+      google-protobuf (>= 3.25, < 5.0)
+      googleapis-common-protos-types (~> 1.0)
+    grpc (1.86.0-aarch64-linux-musl)
+      google-protobuf (>= 3.25, < 5.0)
+      googleapis-common-protos-types (~> 1.0)
+    grpc (1.86.0-arm64-darwin)
+      google-protobuf (>= 3.25, < 5.0)
+      googleapis-common-protos-types (~> 1.0)
+    grpc (1.86.0-x86-linux-gnu)
+      google-protobuf (>= 3.25, < 5.0)
+      googleapis-common-protos-types (~> 1.0)
+    grpc (1.86.0-x86-linux-musl)
+      google-protobuf (>= 3.25, < 5.0)
+      googleapis-common-protos-types (~> 1.0)
+    grpc (1.86.0-x86_64-darwin)
+      google-protobuf (>= 3.25, < 5.0)
+      googleapis-common-protos-types (~> 1.0)
+    grpc (1.86.0-x86_64-linux-gnu)
+      google-protobuf (>= 3.25, < 5.0)
+      googleapis-common-protos-types (~> 1.0)
+    grpc (1.86.0-x86_64-linux-musl)
+      google-protobuf (>= 3.25, < 5.0)
+      googleapis-common-protos-types (~> 1.0)
     json (2.21.2)
     logger (1.7.0)
     pg (1.7.0)
@@ -104,6 +140,8 @@ PLATFORMS
   x86_64-linux-musl
 
 DEPENDENCIES
+  grpc (~> 1.86)
+  jwallet-proto!
   jwallet-shared!
   rspec (~> 3.13)
   temporalio (~> 1.12)
@@ -120,7 +158,18 @@ CHECKSUMS
   google-protobuf (4.36.2-x86_64-darwin) sha256=8d1bd2a344f7f589703b202ad2ee4cca8ef731b4ced45782ef92d385967384ba
   google-protobuf (4.36.2-x86_64-linux-gnu) sha256=d25a820873e423f1d209ae8c672a4a28b019e2429debd0901d26670a0b4e14db
   google-protobuf (4.36.2-x86_64-linux-musl) sha256=0fa17686c896da96a60a705e56ddc7d4ff56413f52787c655bd4c9fb33ffe14f
+  googleapis-common-protos-types (1.25.0) sha256=3eac7998e9e52f506d5a68d944284b8d2f6d65d744ab92a0cdd269198a009d15
+  grpc (1.86.0) sha256=cb71692a66c10086ba6909ee910620aa9154cf38352a9b03585f748234a1e8ee
+  grpc (1.86.0-aarch64-linux-gnu) sha256=cae79eb3f728b4ecdbdec8662ee425852f9bafe8ee96c3b2f65be3fc40762b93
+  grpc (1.86.0-aarch64-linux-musl) sha256=8247d355ae1b78af5fa8094b6068e1fbd60a0c75495003c06826aaeb5c3c5fda
+  grpc (1.86.0-arm64-darwin) sha256=4a04fa26820e0514c1b94688f7e7f832c2cfc1f8836dd5624a2afc5c140e5e2b
+  grpc (1.86.0-x86-linux-gnu) sha256=82025407a4d831ed89cc82ae6fed762a4f8fde2009dbaeb4d04f18aeac040fec
+  grpc (1.86.0-x86-linux-musl) sha256=f6e54a34306f3359a3ad89fce981a3be250b9242116cb0fa3fe0bc62f2cff023
+  grpc (1.86.0-x86_64-darwin) sha256=6491bb7918c8719f13e5c807666a4a7a4f8a8d320130f5ebd0566a76585044ef
+  grpc (1.86.0-x86_64-linux-gnu) sha256=b6089aa9c38370f36ace6350fb80ca71659ad730badbdd9d1b09d34d20a2aaba
+  grpc (1.86.0-x86_64-linux-musl) sha256=d8db1c9b485ca5e9fe93b75a46e7f133c309c1fc93c4ed9885f9a89438eb5d14
   json (2.21.2) sha256=1f1d3b7cf2b3ba1a69beca0bb6db13d5438b80bff3cd54cdaaa620b9b07c1c6a
+  jwallet-proto (0.1.0)
   jwallet-shared (0.1.0)
   logger (1.7.0) sha256=196edec7cc44b66cfb40f9755ce11b392f21f7967696af15d274dde7edff0203
   pg (1.7.0) sha256=f7b536501284e883d4c9ef86dbde0313063e4aaafc23575b0017b0d572a26afb
