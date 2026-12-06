@@ -1,0 +1,41 @@
+# frozen_string_literal: true
+
+require "jwallet/core/orders_service"
+require "jwallet/core/merchants_service"
+require "jwallet/core/wallet_service"
+
+RSpec.describe Jwallet::Core::OrdersService, :db do
+  def v1 = Jwallet::Core::V1
+  def idem = v1::IdempotencyContext.new(actor: "spec", key: SecureRandom.uuid)
+  def money(amount) = v1::Money.new(amount_minor: amount, currency: "USD")
+
+  subject(:orders) { described_class.new(db:) }
+
+  let(:merchants) { Jwallet::Core::MerchantsService.new(db:) }
+
+  it "creates a merchant and an order, pays it from a wallet and reports it COMPLETED" do
+    merchant_id = merchants.create_merchant(v1::CreateMerchantRequest.new(idempotency: idem, name: "Shop", fee_bps: 250), nil).merchant_id
+    created = orders.create_order(v1::CreateOrderRequest.new(idempotency: idem, merchant_id:, intent: :ORDER_INTENT_CAPTURE,
+                                                             amount: money(2_000), merchant_reference: "inv-7"), nil).order
+    expect(created.status).to eq(:ORDER_STATUS_CREATED)
+
+    paid = orders.pay_with_wallet(v1::PayWithWalletRequest.new(idempotency: idem, order_id: created.id, wallet_id: new_wallet(balance: 5_000)), nil)
+
+    expect(paid.fee).to eq(money(50))
+    expect(paid.order.status).to eq(:ORDER_STATUS_COMPLETED)
+    expect(orders.get_order(v1::GetOrderRequest.new(id: created.id), nil).order.merchant_reference).to eq("inv-7")
+  end
+
+  it "maps a second payment of the same order to FAILED_PRECONDITION" do
+    order_id = new_order(new_merchant, 100)
+    pay = -> { orders.pay_with_wallet(v1::PayWithWalletRequest.new(idempotency: idem, order_id:, wallet_id: new_wallet(balance: 500)), nil) }
+    pay.call
+    expect { pay.call }.to raise_error(GRPC::FailedPrecondition, /COMPLETED/)
+  end
+
+  it "requires an intent and leaves card capture unimplemented until phase 3" do
+    request = v1::CreateOrderRequest.new(idempotency: idem, merchant_id: new_merchant, amount: money(100))
+    expect { orders.create_order(request, nil) }.to raise_error(GRPC::InvalidArgument, /intent/)
+    expect { orders.capture_order(v1::CaptureOrderRequest.new, nil) }.to raise_error(GRPC::Unimplemented)
+  end
+end
