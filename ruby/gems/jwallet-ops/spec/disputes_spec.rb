@@ -32,7 +32,8 @@ RSpec.describe Jwallet::Ops::Queries::Disputes, :db do
                                                   actor: "stripe", created_at: Time.now - 60)
     admin[Sequel[:cases][:dispute_events]].insert(dispute_id: d[:id], kind: "evidence_submitted", from_status: "NEEDS_RESPONSE",
                                                   to_status: "UNDER_REVIEW", actor: "ops:jc")
-    journal_id = uuid
+    journal_id = journal(reference_type: "dispute", reference_id: d[:id],
+                         entries: [[ledger_account, -5_000], [ledger_account, 5_000]])
     admin[Sequel[:cases][:dispute_movements]].insert(dispute_id: d[:id], kind: "WITHDRAWAL", amount: 5_000, currency: "USD",
                                                      journal_id:)
 
