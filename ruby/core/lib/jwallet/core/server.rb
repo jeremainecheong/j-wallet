@@ -6,6 +6,7 @@ require_relative "wallet_service"
 require_relative "orders_service"
 require_relative "merchants_service"
 require_relative "payouts_service"
+require_relative "webhooks_service"
 
 module Jwallet
   module Core
@@ -26,7 +27,8 @@ module Jwallet
       def start
         @server.add_http2_port("0.0.0.0:#{@port}", :this_port_is_insecure)
         @server.handle(@health)
-        (@services || [WalletService.new, OrdersService.new, MerchantsService.new, PayoutsService.new]).each do |service|
+        (@services || [WalletService.new, OrdersService.new, MerchantsService.new, PayoutsService.new,
+                       WebhooksService.new]).each do |service|
           @server.handle(service)
         end
         @health.set_status_for_services(Grpc::Health::V1::HealthCheckResponse::ServingStatus::SERVING, "", SERVICE_NAME)
