@@ -29,7 +29,9 @@ module Jwallet
       def get_order(request, _call)
         handle do
           order = Orders.to_h(Orders.find!(@db, request.id))
-          V1::GetOrderResponse.new(order: order_proto(order, payment_ids: payment_ids([order])))
+          proto = order_proto(order, payment_ids: payment_ids([order]))
+          proto.merchant_name = Merchants.find!(@db, order["merchant_id"])[:name].to_s
+          V1::GetOrderResponse.new(order: proto)
         end
       end
 

@@ -36,6 +36,14 @@ module Jwallet
         end
       end
 
+      def list_activity(request, _call)
+        handle do
+          page = Wallet.activity(@db, wallet_id: request.wallet_id, limit: request.limit, cursor: request.cursor)
+          V1::ListActivityResponse.new(entries: page.entries.map { |entry| activity_proto(entry) },
+                                       next_cursor: page.next_cursor.to_s)
+        end
+      end
+
       def fund_for_test(request, _call)
         raise GRPC::PermissionDenied, "test funding is disabled on this server" unless @allow_test_funding
 
@@ -43,6 +51,18 @@ module Jwallet
           result = Wallet.fund_for_test(@db, **idempotency(request), wallet_id: request.wallet_id, amount: money(request.amount))
           V1::FundForTestResponse.new(journal_id: result.fetch("journal_id"))
         end
+      end
+
+      private
+
+      def activity_proto(entry)
+        V1::ActivityEntry.new(
+          id: entry.id, kind: :"ACTIVITY_KIND_#{entry.kind.upcase}", amount: to_proto(entry.amount),
+          created_at: Google::Protobuf::Timestamp.new(seconds: entry.created_at.to_i, nanos: entry.created_at.nsec),
+          order_id: entry.order_id.to_s, order_reference: entry.order_reference.to_s,
+          merchant_name: entry.merchant_name.to_s, counterparty_owner_id: entry.counterparty_owner_id.to_s,
+          journal_id: entry.journal_id
+        )
       end
     end
   end
