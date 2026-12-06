@@ -4,6 +4,7 @@ import { ArrowDownLeft, ArrowUpRight, Check, Copy, CreditCard, LogOut, Plus, Ref
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { SignInCard } from "@/components/buyer/SignInCard";
+import { VerifyCallout } from "@/components/identity/VerifyCallout";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -142,6 +143,7 @@ export function WalletHome() {
       </div>
 
       <div className="space-y-6">
+        <VerifyCallout />
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Your buyer id</CardTitle>
