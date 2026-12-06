@@ -59,11 +59,22 @@ module Jwallet
             object: JSON.parse(JSON.generate(object.to_hash)))
       end
 
-      def self.from_payload(payload)
-        event = JSON.parse(payload.is_a?(String) ? payload : JSON.generate(payload.to_hash))
-        object = event.dig("data", "object") || {}
-        new(stripe_event_id: event.fetch("id"), type: event.fetch("type"), stripe_object_id: object["id"].to_s,
+      # A stored row: the stripe_event_id and type columns are authoritative
+      # (NOT NULL), so a payload missing them, or not a JSON object at all,
+      # still yields a dispatchable event instead of stopping the sweep.
+      def self.from_row(row)
+        event = parse(row[:payload])
+        object = event.dig("data", "object")
+        object = {} unless object.is_a?(Hash)
+        new(stripe_event_id: row[:stripe_event_id], type: row[:type], stripe_object_id: object["id"].to_s,
             account: event["account"], object:)
+      end
+
+      def self.parse(payload)
+        event = payload.is_a?(String) ? JSON.parse(payload) : JSON.parse(JSON.generate(payload.to_hash))
+        event.is_a?(Hash) ? event : {}
+      rescue JSON::ParserError, NoMethodError
+        {}
       end
 
       # Workflow input, plain JSON.
@@ -90,8 +101,8 @@ module Jwallet
       # marked applied, oldest first.
       def unapplied(older_than:, limit: 100)
         table.where(applied_at: nil).where { received_at < Sequel.lit("now() - ?::INTERVAL", "#{older_than} seconds") }
-             .order(:received_at).limit(limit).select(:payload)
-             .map { |row| StoredEvent.from_payload(row[:payload]) }
+             .order(:received_at).limit(limit).select(:stripe_event_id, :type, :payload)
+             .map { |row| StoredEvent.from_row(row) }
       end
 
       private
