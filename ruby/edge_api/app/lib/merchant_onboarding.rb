@@ -65,8 +65,22 @@ module MerchantOnboarding
   # merchant is back so it re-reads the account (Stripe's advice for
   # return_url) rather than waiting only for the webhook.
   def complete(merchant_id, url)
-    Net::HTTP.get_response(URI(url))
+    Net::HTTP.get_response(reachable(URI(url)))
     client.workflow_handle(workflow_id(merchant_id)).signal("stripe_event", { "type" => "onboarding.returned" })
+  end
+
+  # The Stripe fake's links use its browser-facing address (localhost in
+  # Compose), which this process may not reach; follow them at the API base.
+  def reachable(uri)
+    base = ENV.fetch("STRIPE_API_BASE", "")
+    return uri if base.empty?
+
+    api = URI(base)
+    uri.dup.tap do |u|
+      u.scheme = api.scheme
+      u.host = api.host
+      u.port = api.port
+    end
   end
 
   def wait_until_eligible(merchant_id, timeout)

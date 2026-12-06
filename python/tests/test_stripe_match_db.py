@@ -38,7 +38,7 @@ def pool():
 def enqueue(admin, start, end) -> str:
     return admin.execute(
         "INSERT INTO recon.runs (run_type, window_start, window_end, idempotency_key, status, claimed_by) "
-        "VALUES ('stripe_match', %s, %s, %s, 'CLAIMED', 'pytest') RETURNING id::STRING",
+        "VALUES ('stripe_match', %s, %s, %s, 'DONE', 'pytest') RETURNING id::STRING",
         (start, end, f"test-{uuid.uuid4()}"),
     ).fetchone()[0]
 

@@ -22,14 +22,21 @@ module Refunds
   class NotRefundable < StandardError; end
   # A card refund's outcome contradicts the outcome already recorded.
   class Conflict < StandardError; end
+  # The payment is under dispute, or was charged back: the card network, not
+  # a refund, decides where that money goes.
+  class Disputed < NotRefundable; end
 
   module_function
 
   # Refunds part or all of a payment, once per idempotency key. amount is a
   # Money; nil refunds whatever remains. Returns the refund as a Hash with
   # string keys.
-  def create(db, actor:, key:, payment_id:, amount: nil, reason: "")
-    Create.new(db).call(actor:, key:, payment_id:, amount:, reason:)
+  #
+  # dispute_check, when given, is called with the locked payment ids inside
+  # the transaction and returns a message when a dispute rules the refund
+  # out (Disputes.refund_blocker; this pack cannot depend on cases).
+  def create(db, actor:, key:, payment_id:, amount: nil, reason: "", dispute_check: nil)
+    Create.new(db, dispute_check:).call(actor:, key:, payment_id:, amount:, reason:)
   end
 
   # Refunds part or all of an order, once per idempotency key, across its
@@ -37,8 +44,8 @@ module Refunds
   # buyer paid with), then its wallet leg. One refund per payment touched,
   # each with its own journal. amount nil refunds everything that remains.
   # Returns an Array of refund Hashes.
-  def create_for_order(db, actor:, key:, order_id:, amount: nil, reason: "")
-    Create.new(db).for_order(actor:, key:, order_id:, amount:, reason:)
+  def create_for_order(db, actor:, key:, order_id:, amount: nil, reason: "", dispute_check: nil)
+    Create.new(db, dispute_check:).for_order(actor:, key:, order_id:, amount:, reason:)
   end
 
   # Every refund of an order, oldest first.

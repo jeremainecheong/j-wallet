@@ -41,17 +41,32 @@ def test_drift_and_unbalanced_journal_become_exceptions(admin):
         (journal, acct),
     )
     key = f"test-{uuid.uuid4()}"
-    admin.execute("INSERT INTO recon.runs (run_type, idempotency_key) VALUES ('ledger_integrity', %s)", (key,))
+    # Queued as the oldest run, so this test claims its own run and never
+    # one a running stack queued.
+    admin.execute(
+        "INSERT INTO recon.runs (run_type, idempotency_key, created_at) VALUES ('ledger_integrity', %s, '2000-01-01')",
+        (key,),
+    )
 
     pool = db.pool()
     with pool.connection() as conn:
-        run = None
-        while run is None or run.run_type != "ledger_integrity":
-            run = jobs.claim(conn, "pytest", ["ledger_integrity"])
+        run = jobs.claim(conn, "pytest", ["ledger_integrity"])
+    assert run is not None
     ledger_integrity.run(pool, run.id)
+    with pool.connection() as conn:
+        jobs.finish(conn, run.id, "pytest")
 
-    refs = {
-        r[0] for r in admin.execute("SELECT reference FROM recon.exceptions WHERE run_id = %s", (run.id,)).fetchall()
-    }
-    assert f"ledger_account:{acct}" in refs
-    assert f"journal:{journal}" in refs
+    try:
+        refs = {
+            r[0]
+            for r in admin.execute("SELECT reference FROM recon.exceptions WHERE run_id = %s", (run.id,)).fetchall()
+        }
+        assert f"ledger_account:{acct}" in refs
+        assert f"journal:{journal}" in refs
+    finally:
+        # Take the broken books out again, or every later integrity run on this
+        # database (the stack shares it) reports them.
+        admin.execute("DELETE FROM ledger.postings WHERE journal_id = %s", (journal,))
+        admin.execute("DELETE FROM ledger.journals WHERE id = %s", (journal,))
+        admin.execute("DELETE FROM ledger.balances WHERE ledger_account_id = %s", (acct,))
+        admin.execute("DELETE FROM ledger.ledger_accounts WHERE id = %s", (acct,))
