@@ -11,7 +11,9 @@ module Types
     field :amount, MoneyType, null: false
     field :status, OrderStatusEnum, null: false
     field :intent, OrderIntentEnum, null: false
+    field :merchant_name, String, description: "Who the buyer is paying"
 
     def merchant_reference = object.merchant_reference.presence
+    def merchant_name = object.merchant_name.presence
   end
 end

@@ -11,6 +11,11 @@ module Types
       argument :order_id, ID, required: true
     end
 
+    field :order_preview, OrderType,
+          description: "An order by id, readable before sign-in so a buyer sees what and whom they pay; null if no such order" do
+      argument :order_id, ID, required: true
+    end
+
     field :payment_attempt, PaymentAttemptType, description: "A card payment attempt; null if no such attempt" do
       argument :id, ID, required: true
     end
@@ -31,6 +36,12 @@ module Types
       return unless order
 
       { order:, funding_options: Checkout.funding_options(core, buyer_id:, order:, deadline: core_deadline) }
+    end
+
+    # The checkout link itself is the capability: the same order id that
+    # opens checkout shows the amount and merchant, nothing about any buyer.
+    def order_preview(order_id:)
+      Checkout.find_order(core, order_id, deadline: core_deadline)
     end
 
     # Attempt ids are random UUIDs returned only to the buyer who started the

@@ -1,0 +1,17 @@
+# frozen_string_literal: true
+
+module Types
+  # What moved a wallet's balance.
+  class WalletActivityKindEnum < BaseEnum
+    graphql_name "WalletActivityKind"
+
+    value "TEST_FUNDS", "Sandbox money from the platform's test account"
+    value "CARD_TOP_UP", "Money added from a card"
+    value "TRANSFER_SENT", "Sent to another buyer"
+    value "TRANSFER_RECEIVED", "Received from another buyer"
+    value "ORDER_PAYMENT", "Paid an order, or held the balance part of a split payment"
+    value "PAYMENT_RELEASED", "A held split-payment amount came back because the card part failed"
+    value "REFUND", "A merchant refunded an order"
+    value "OTHER", "A movement this API does not name yet"
+  end
+end
