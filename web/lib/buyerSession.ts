@@ -1,0 +1,31 @@
+// The buyer's session token from edge_api's demoSignIn mutation. Sandbox
+// only: a real deployment would use an httpOnly cookie from a login flow.
+const TOKEN_KEY = "jwallet.buyerToken";
+
+export function readBuyerToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(TOKEN_KEY);
+}
+
+export function saveBuyerToken(token: string): void {
+  window.localStorage.setItem(TOKEN_KEY, token);
+}
+
+export function clearBuyerToken(): void {
+  window.localStorage.removeItem(TOKEN_KEY);
+}
+
+// One idempotency key per checkout attempt, kept across reloads in this tab so
+// a retry after a timeout cannot pay twice. Cleared once the payment is known.
+export function attemptKey(orderId: string): string {
+  const name = `jwallet.checkout.${orderId}`;
+  const existing = window.sessionStorage.getItem(name);
+  if (existing) return existing;
+  const key = crypto.randomUUID();
+  window.sessionStorage.setItem(name, key);
+  return key;
+}
+
+export function clearAttemptKey(orderId: string): void {
+  window.sessionStorage.removeItem(`jwallet.checkout.${orderId}`);
+}
