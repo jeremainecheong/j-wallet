@@ -88,6 +88,11 @@ web client is written against; a spec fails when it drifts.
   `BuyersService`) and waits up to 20 s; a refused card is `CARD_DECLINED`. `approveOrder` and `topUpWallet`
   take `savedPaymentMethodId` instead of a PaymentMethod; only the buyer's own cards resolve, and the
   PaymentIntent carries the buyer's Customer. Removing a card starts `RemoveCard` to detach it in Stripe.
+- Wallet statement: `Wallet.activity(first, after)` pages core's `WalletService.ListActivity`, which reads the
+  wallet's ledger postings newest first (funding, top-ups, transfers, order payments and holds, releases, refunds)
+  with the order, merchant or other buyer behind each. `nextCursor` is opaque.
+- `orderPreview(orderId)` needs no sign-in: the checkout link shows the amount, status and merchant name
+  (`Order.merchantName`, filled by `GetOrder`) before the buyer signs in. Nothing about any buyer is exposed.
 - `approveOrder` with `WALLET` calls core's `PayWithWallet` with idempotency actor `buyer:<id>` and the
   client's key, so a retry never pays twice. Expected refusals (`INSUFFICIENT_FUNDS`, `NOT_PAYABLE`,
   `RETRY`, ...) come back in `errors`.

@@ -7,13 +7,50 @@ export type Wallet = { id: string; currency: string; available: Money };
 
 const WALLET_FIELDS = `id currency available { amountMinor currency }`;
 
+export type ActivityKind =
+  | "TEST_FUNDS"
+  | "CARD_TOP_UP"
+  | "TRANSFER_SENT"
+  | "TRANSFER_RECEIVED"
+  | "ORDER_PAYMENT"
+  | "PAYMENT_RELEASED"
+  | "REFUND"
+  | "OTHER";
+
+// One movement of the balance, from the ledger. amount is signed.
+export type ActivityEntry = {
+  id: string;
+  kind: ActivityKind;
+  amount: Money;
+  createdAt: string;
+  orderId: string | null;
+  orderReference: string | null;
+  merchantName: string | null;
+  counterpartyId: string | null;
+};
+
+export type ActivityPage = { entries: ActivityEntry[]; nextCursor: string | null };
+
+const ACTIVITY_FIELDS = `entries { id kind amount { amountMinor currency } createdAt orderId orderReference merchantName counterpartyId } nextCursor`;
+
 export const WALLET_QUERY = `
   query Wallet($currency: String) {
-    viewer { id email wallet(currency: $currency) { ${WALLET_FIELDS} } }
+    viewer { id email wallet(currency: $currency) { ${WALLET_FIELDS} activity(first: 5) { ${ACTIVITY_FIELDS} } } }
   }
 `;
 
-export type WalletData = { viewer: { id: string; email: string | null; wallet: Wallet } | null };
+export type WalletData = {
+  viewer: { id: string; email: string | null; wallet: Wallet & { activity: ActivityPage } } | null;
+};
+
+export const ACTIVITY_QUERY = `
+  query WalletActivity($currency: String, $first: Int, $after: String) {
+    viewer { id wallet(currency: $currency) { id activity(first: $first, after: $after) { ${ACTIVITY_FIELDS} } } }
+  }
+`;
+
+export type ActivityData = { viewer: { id: string; wallet: { id: string; activity: ActivityPage } } | null };
+export type ActivityVariables = { currency: string; first: number; after?: string | null };
 
 export const ADD_TEST_FUNDS_MUTATION = `
   mutation AddTestFunds($input: AddTestFundsInput!) {

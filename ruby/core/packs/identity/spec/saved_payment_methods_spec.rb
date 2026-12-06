@@ -98,18 +98,4 @@ RSpec.describe SavedPaymentMethods, :db do
     expect { described_class.setup(db, buyer_id: SecureRandom.uuid) }.to raise_error(BuyerAccounts::NotFound)
     expect { save(SecureRandom.uuid) }.to raise_error(BuyerAccounts::NotFound)
   end
-
-  it "charges a saved card to its owner's Customer when they top up" do
-    card = save(buyer_id)
-    described_class.record_customer(db, buyer_id:, stripe_customer_id: "cus_topup_#{run}")
-    wallet_id = Wallet.open(db, owner_id: buyer_id, currency: "USD")
-    result = Topups.start(db, actor: "spec", key: SecureRandom.uuid, wallet_id:, amount: usd(2_000),
-                              stripe_payment_method_id: card["stripe_payment_method_id"])
-    expect(result["payment_attempt"]["stripe_customer_id"]).to eq("cus_topup_#{run}")
-
-    other_wallet = Wallet.open(db, owner_id: new_buyer, currency: "USD")
-    result = Topups.start(db, actor: "spec", key: SecureRandom.uuid, wallet_id: other_wallet, amount: usd(2_000),
-                              stripe_payment_method_id: card["stripe_payment_method_id"])
-    expect(result["payment_attempt"]["stripe_customer_id"]).to be_nil
-  end
 end

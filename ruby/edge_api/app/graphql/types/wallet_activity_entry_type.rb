@@ -1,0 +1,24 @@
+# frozen_string_literal: true
+
+module Types
+  # One movement of the wallet's balance. Backed by a core ActivityEntry.
+  class WalletActivityEntryType < BaseObject
+    graphql_name "WalletActivityEntry"
+
+    field :id, ID, null: false
+    field :kind, WalletActivityKindEnum, null: false
+    field :amount, MoneyType, null: false, description: "Signed: positive adds to the balance, negative takes from it"
+    field :created_at, GraphQL::Types::ISO8601DateTime, null: false
+    field :order_id, ID, description: "The order paid, released or refunded"
+    field :order_reference, String, description: "The merchant's own reference for that order"
+    field :merchant_name, String
+    field :counterparty_id, ID, description: "The other buyer in a transfer"
+
+    def kind = object.kind.to_s.delete_prefix("ACTIVITY_KIND_").then { |name| name == "UNSPECIFIED" ? "OTHER" : name }
+    def created_at = Time.at(object.created_at.seconds, object.created_at.nanos, :nsec).utc
+    def order_id = object.order_id.presence
+    def order_reference = object.order_reference.presence
+    def merchant_name = object.merchant_name.presence
+    def counterparty_id = object.counterparty_owner_id.presence
+  end
+end

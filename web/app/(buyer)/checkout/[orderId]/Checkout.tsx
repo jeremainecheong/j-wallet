@@ -14,6 +14,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import {
   APPROVE_ORDER_MUTATION,
   CHECKOUT_QUERY,
+  ORDER_PREVIEW_QUERY,
   PAYMENT_ATTEMPT_QUERY,
   type ApproveOrderData,
   type ApproveOrderVariables,
@@ -21,6 +22,7 @@ import {
   type FundingOption,
   type FundingPlan,
   type Order,
+  type OrderPreviewData,
   type PaymentAttempt,
   type PaymentAttemptData,
 } from "@/graphql/checkout";
@@ -34,8 +36,8 @@ import {
 } from "@/lib/buyerSession";
 import { GraphQLRequestError, graphql } from "@/lib/graphql";
 import { formatMoney } from "@/lib/money";
-import { readActivity, recordActivity } from "@/lib/walletActivity";
 import { SignInCard } from "@/components/buyer/SignInCard";
+import { MerchantAvatar } from "@/components/buyer/MerchantAvatar";
 import { handleCardAction } from "@/components/buyer/CardEntry";
 import { PaymentMethodPicker, discardCard, type PaymentMethodPickerHandle } from "@/components/buyer/PaymentMethodPicker";
 import { attemptEnded, attemptSucceeded, checkoutReducer, payable } from "./checkoutState";
@@ -61,10 +63,11 @@ export function Checkout({ orderId }: { orderId: string }) {
   const [state, dispatch] = useReducer(checkoutReducer, { kind: "loading" });
   const card = useRef<PaymentMethodPickerHandle>(null);
   const [actionNote, setActionNote] = useState<string | null>(null);
-  const buyerId = useRef<string | null>(null);
   // The card used by the attempt in flight, so a failure can reselect it, or
   // drop it again when this attempt is what saved it.
   const lastCard = useRef<{ id: string; fresh: boolean } | null>(null);
+  // Mutation results may leave the merchant out; keep the name from the first read.
+  const [payee, setPayee] = useState<string | null>(null);
   const [cardPrefs, setCardPrefs] = useState<{ prefer?: string; hide: string[] }>({ hide: [] });
   const cardFailed = useCallback(() => {
     const used = lastCard.current;
@@ -83,9 +86,9 @@ export function Checkout({ orderId }: { orderId: string }) {
     (async () => {
       const data = await graphql<CheckoutData, { orderId: string }>(CHECKOUT_QUERY, { orderId }, { signal: controller.signal });
       if (!data.viewer) return dispatch({ type: "signedOut" });
-      buyerId.current = data.viewer.id;
       if (!data.checkout) return dispatch({ type: "notFound" });
       const { order, fundingOptions } = data.checkout;
+      setPayee(order.merchantName ?? null);
       // A reload while a card payment is in flight picks it back up.
       const remembered = order.status !== "CREATED" ? rememberedAttempt(orderId) : null;
       const attempt = remembered ? await loadAttempt(remembered, controller.signal) : null;
@@ -103,20 +106,6 @@ export function Checkout({ orderId }: { orderId: string }) {
     });
     return () => controller.abort();
   }, [state.kind, orderId]);
-
-  // Paid orders show up in the wallet's activity on this browser (once per order).
-  const paidOrder = state.kind === "paid" ? state.order : null;
-  useEffect(() => {
-    const buyer = buyerId.current;
-    if (!paidOrder || !buyer || readActivity(buyer).some((entry) => entry.id === paidOrder.id)) return;
-    recordActivity(buyer, {
-      id: paidOrder.id,
-      kind: "paid",
-      amount: paidOrder.amount,
-      at: new Date().toISOString(),
-      counterparty: orderRef(paidOrder),
-    });
-  }, [paidOrder]);
 
   // Follow a card attempt until it settles. The browser never decides the
   // outcome: J-Wallet's record (fed by Stripe) does.
@@ -230,7 +219,12 @@ export function Checkout({ orderId }: { orderId: string }) {
     case "loading":
       return <CheckoutSkeleton />;
     case "signedOut":
-      return <SignInCard title="Sign in to pay" onSignedIn={() => dispatch({ type: "reload" })} />;
+      return (
+        <div className="space-y-4">
+          <OrderPreview orderId={orderId} />
+          <SignInCard title="Sign in to pay" onSignedIn={() => dispatch({ type: "reload" })} />
+        </div>
+      );
     case "notFound":
       return (
         <StatusCard icon={<SearchX className="text-muted-foreground size-6" />} title="Order not found">
@@ -306,9 +300,14 @@ export function Checkout({ orderId }: { orderId: string }) {
       const canPay = payable(state.order) && state.selected !== null;
       return (
         <Card className={cn(SURFACE, payable(state.order) && "pb-0")}>
-          <CardHeader className="gap-2">
-            <CardDescription className="truncate">Amount due · Order {orderRef(state.order)}</CardDescription>
-            <CardTitle className="tabular text-4xl font-semibold tracking-tight">{formatMoney(state.order.amount)}</CardTitle>
+          <CardHeader className="gap-4">
+            <Payee name={state.order.merchantName ?? payee} order={state.order} />
+            <div className="space-y-1">
+              <CardDescription>Amount due</CardDescription>
+              <CardTitle className="tabular text-[2.6rem] leading-none font-semibold tracking-tight">
+                {formatMoney(state.order.amount)}
+              </CardTitle>
+            </div>
           </CardHeader>
           <CardContent className="space-y-6">
             {payable(state.order) ? (
@@ -367,6 +366,50 @@ export function Checkout({ orderId }: { orderId: string }) {
       );
     }
   }
+}
+
+function Payee({ name, order }: { name: string | null; order: Order }) {
+  return (
+    <div className="flex items-center gap-3">
+      <MerchantAvatar name={name} />
+      <div className="min-w-0">
+        <p className="truncate font-medium">{name ? `Pay ${name}` : "Pay this order"}</p>
+        <p className="text-muted-foreground truncate text-sm">Order {orderRef(order)}</p>
+      </div>
+    </div>
+  );
+}
+
+// Before sign-in: what is being paid and to whom, from the checkout link alone.
+function OrderPreview({ orderId }: { orderId: string }) {
+  const [order, setOrder] = useState<Order | null | undefined>(undefined);
+  useEffect(() => {
+    const controller = new AbortController();
+    graphql<OrderPreviewData, { orderId: string }>(ORDER_PREVIEW_QUERY, { orderId }, { signal: controller.signal })
+      .then(({ orderPreview }) => setOrder(orderPreview))
+      .catch(() => {
+        if (!controller.signal.aborted) setOrder(null);
+      });
+    return () => controller.abort();
+  }, [orderId]);
+
+  if (order === undefined) return <Skeleton className="h-36 rounded-2xl" />;
+  if (order === null) return null;
+  return (
+    <div className="bg-brand rise-in relative isolate overflow-hidden rounded-[1.75rem] p-6 text-white" data-testid="order-preview">
+      <div className="flex items-center gap-3">
+        <MerchantAvatar name={order.merchantName} className="ring-2 ring-white/40" />
+        <div className="min-w-0">
+          <p className="truncate font-medium">{order.merchantName ? `Pay ${order.merchantName}` : "Pay this order"}</p>
+          <p className="truncate text-sm text-white/75">Order {orderRef(order)}</p>
+        </div>
+      </div>
+      <p className="tabular mt-5 text-[2.6rem] leading-none font-semibold tracking-tight">{formatMoney(order.amount)}</p>
+      <p className="mt-2 text-sm text-white/75">
+        {payable(order) ? "Sign in below and pay in one tap." : `This order is ${STATUS_LABEL[order.status].toLowerCase()}.`}
+      </p>
+    </div>
+  );
 }
 
 function CheckoutSkeleton() {

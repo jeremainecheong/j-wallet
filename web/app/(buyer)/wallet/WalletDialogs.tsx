@@ -27,13 +27,12 @@ import {
 } from "@/graphql/wallet";
 import { graphql } from "@/lib/graphql";
 import { formatMoney, parseMoney } from "@/lib/money";
-import { recordActivity, type Activity } from "@/lib/walletActivity";
 import { useIdempotencyKey } from "./useIdempotencyKey";
 
 type DialogProps = {
   buyerId: string;
   wallet: Wallet;
-  onDone: (wallet: Wallet, activity: Activity[]) => void;
+  onDone: (wallet: Wallet) => void;
   children: React.ReactNode;
 };
 
@@ -70,7 +69,7 @@ function useWalletMove() {
   return { busy, error, setError, run };
 }
 
-export function AddFundsDialog({ buyerId, wallet, onDone, children }: DialogProps) {
+export function AddFundsDialog({ wallet, onDone, children }: DialogProps) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("50");
   const move = useWalletMove();
@@ -84,8 +83,7 @@ export function AddFundsDialog({ buyerId, wallet, onDone, children }: DialogProp
       return (await graphql<AddTestFundsData, { input: WalletMove }>(ADD_TEST_FUNDS_MUTATION, { input })).addTestFunds;
     });
     if (!result?.wallet) return;
-    const entries = recordActivity(buyerId, { id: crypto.randomUUID(), kind: "funded", amount: parsed, at: new Date().toISOString() });
-    onDone(result.wallet, entries);
+    onDone(result.wallet);
     toast.success(`Added ${formatMoney(parsed)} of test money`);
     setOpen(false);
   }
@@ -141,14 +139,7 @@ export function SendMoneyDialog({ buyerId, wallet, onDone, children }: DialogPro
       return (await graphql<SendMoneyData, { input: typeof input }>(SEND_MONEY_MUTATION, { input })).sendMoney;
     });
     if (!result?.wallet) return;
-    const entries = recordActivity(buyerId, {
-      id: result.transferId ?? crypto.randomUUID(),
-      kind: "sent",
-      amount: parsed,
-      at: new Date().toISOString(),
-      counterparty: `${recipient.slice(0, 8)}…`,
-    });
-    onDone(result.wallet, entries);
+    onDone(result.wallet);
     toast.success(`Sent ${formatMoney(parsed)}`);
     setOpen(false);
     setAmount("");

@@ -152,7 +152,7 @@ function Filters({ status, kind, owner, currency }: { status: ReconStatus; kind?
     <form className={styles.filters} method="get">
       <label className={styles.field}>
         Status
-        <select name="status" defaultValue={status} className={styles.input}>
+        <select name="status" defaultValue={status} className={styles.select}>
           {STATUSES.map((s) => (
             <option key={s} value={s}>
               {humanize(s)}
@@ -162,7 +162,7 @@ function Filters({ status, kind, owner, currency }: { status: ReconStatus; kind?
       </label>
       <label className={styles.field}>
         Kind
-        <select name="kind" defaultValue={kind ?? ""} className={styles.input}>
+        <select name="kind" defaultValue={kind ?? ""} className={styles.select}>
           <option value="">Any</option>
           {KINDS.map((k) => (
             <option key={k} value={k}>

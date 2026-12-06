@@ -529,6 +529,11 @@ type Order {
   id: ID!
   intent: OrderIntent!
   merchantId: ID!
+
+  """
+  Who the buyer is paying
+  """
+  merchantName: String
   merchantReference: String
   status: OrderStatus!
 }
@@ -595,6 +600,11 @@ type Query {
   An order and the ways the buyer can pay it; null if no such order
   """
   checkout(orderId: ID!): Checkout
+
+  """
+  An order by id, readable before sign-in so a buyer sees what and whom they pay; null if no such order
+  """
+  orderPreview(orderId: ID!): Order
 
   """
   A card payment attempt; null if no such attempt
@@ -1056,11 +1066,103 @@ type VerifySignInPayload {
 
 type Wallet {
   """
+  Every movement of the balance, newest first, from the ledger
+  """
+  activity(
+    """
+    nextCursor from the previous page
+    """
+    after: String
+
+    """
+    1 to 100
+    """
+    first: Int = 20
+  ): WalletActivityPage!
+
+  """
   What the buyer can spend now
   """
   available: Money!
   currency: String!
   id: ID!
+}
+
+type WalletActivityEntry {
+  """
+  Signed: positive adds to the balance, negative takes from it
+  """
+  amount: Money!
+
+  """
+  The other buyer in a transfer
+  """
+  counterpartyId: ID
+  createdAt: ISO8601DateTime!
+  id: ID!
+  kind: WalletActivityKind!
+  merchantName: String
+
+  """
+  The order paid, released or refunded
+  """
+  orderId: ID
+
+  """
+  The merchant's own reference for that order
+  """
+  orderReference: String
+}
+
+enum WalletActivityKind {
+  """
+  Money added from a card
+  """
+  CARD_TOP_UP
+
+  """
+  Paid an order, or held the balance part of a split payment
+  """
+  ORDER_PAYMENT
+
+  """
+  A movement this API does not name yet
+  """
+  OTHER
+
+  """
+  A held split-payment amount came back because the card part failed
+  """
+  PAYMENT_RELEASED
+
+  """
+  A merchant refunded an order
+  """
+  REFUND
+
+  """
+  Sandbox money from the platform's test account
+  """
+  TEST_FUNDS
+
+  """
+  Received from another buyer
+  """
+  TRANSFER_RECEIVED
+
+  """
+  Sent to another buyer
+  """
+  TRANSFER_SENT
+}
+
+type WalletActivityPage {
+  entries: [WalletActivityEntry!]!
+
+  """
+  Pass as 'after' for older entries; null on the last page
+  """
+  nextCursor: String
 }
 
 type WalletLimits {

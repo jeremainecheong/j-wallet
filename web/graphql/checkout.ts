@@ -8,6 +8,8 @@ export type FundingKind = "WALLET" | "CARD" | "SPLIT";
 export type Order = {
   id: string;
   merchantReference: string | null;
+  // Who the buyer pays. Only order reads fill it; mutation results may not.
+  merchantName?: string | null;
   amount: Money;
   status: OrderStatus;
   intent: "CAPTURE" | "AUTHORIZE";
@@ -75,10 +77,20 @@ export type PaymentAttemptData = { paymentAttempt: PaymentAttempt | null };
 const ORDER_FIELDS = `
   id
   merchantReference
+  merchantName
   status
   intent
   amount { amountMinor currency }
 `;
+
+// Readable before sign-in: the checkout link shows what and whom you pay.
+export const ORDER_PREVIEW_QUERY = `
+  query OrderPreview($orderId: ID!) {
+    orderPreview(orderId: $orderId) { ${ORDER_FIELDS} }
+  }
+`;
+
+export type OrderPreviewData = { orderPreview: Order | null };
 
 export const CHECKOUT_QUERY = `
   query Checkout($orderId: ID!) {

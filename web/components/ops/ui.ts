@@ -26,6 +26,9 @@ export const ui = {
   field: "grid gap-1.5 text-sm font-medium [&>span]:text-muted-foreground [&>span]:text-xs",
   input:
     "border-input dark:bg-input/30 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-9 min-w-0 rounded-md border bg-transparent px-3 py-1 text-sm font-normal shadow-xs outline-none focus-visible:ring-[3px]",
+  // A native select (filters submit as a plain GET form) drawn like the shadcn Select trigger.
+  select:
+    "border-input dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 h-9 min-w-32 appearance-none rounded-md border bg-transparent select-chevron py-1 pr-9 pl-3 text-sm font-normal shadow-xs outline-none focus-visible:ring-[3px]",
   inputWide:
     "border-input dark:bg-input/30 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full min-w-72 flex-1 rounded-md border bg-transparent px-3 py-1 font-mono text-sm font-normal shadow-xs outline-none focus-visible:ring-[3px]",
   button:

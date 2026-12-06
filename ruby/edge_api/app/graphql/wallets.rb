@@ -20,6 +20,16 @@ module Wallets
     { id: wallet_id, currency:, available: }
   end
 
+  # A page of the wallet's statement: { entries:, next_cursor: }.
+  def activity(core, wallet_id:, first:, after:, deadline:)
+    raise GraphQL::ExecutionError, "first must be between 1 and 100" unless first.between?(1, 100)
+
+    response = core.wallet.list_activity(V1::ListActivityRequest.new(wallet_id:, limit: first, cursor: after.to_s), deadline:)
+    { entries: response.entries.to_a, next_cursor: response.next_cursor.presence }
+  rescue GRPC::InvalidArgument
+    raise GraphQL::ExecutionError, "after is not a cursor from this list"
+  end
+
   # Validates an amount from a mutation and returns it as core Money.
   def money!(amount_minor, currency, limit: nil)
     raise Invalid, "currency must be an ISO 4217 code such as USD" unless CURRENCY.match?(currency.to_s)

@@ -53,6 +53,11 @@ module Wallet
     TestFunding.new(db).call(actor:, key:, wallet_id:, amount:)
   end
 
+  # The wallet's statement, newest first. Returns a History::Page.
+  def activity(db, wallet_id:, limit: History::DEFAULT_LIMIT, cursor: nil)
+    History.list(db, wallet_id:, limit:, cursor:)
+  end
+
   def find!(db, wallet_id)
     raise NotFound, "wallet #{wallet_id} not found" unless Jwallet::Shared::Ids.uuid?(wallet_id)
 
