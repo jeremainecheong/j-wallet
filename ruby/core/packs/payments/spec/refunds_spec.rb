@@ -1,0 +1,168 @@
+# frozen_string_literal: true
+
+RSpec.describe Refunds, :db do
+  let(:merchant) { new_merchant(fee_bps: 290) }
+  let(:buyer) { new_wallet(balance: 10_000) }
+
+  def paid(amount, wallet_id = buyer)
+    Payments.pay_with_wallet(db, actor: "spec", key: SecureRandom.uuid, order_id: new_order(merchant, amount),
+                                 wallet_id:).fetch("payment_id")
+  end
+
+  def refund(payment_id, amount = nil, key: SecureRandom.uuid, reason: "")
+    described_class.create(db, actor: "spec", key:, payment_id:, amount: amount && usd(amount), reason:)
+  end
+
+  def pending_balance = Funds.merchant_pending_balance(db, merchant, "USD")
+
+  describe ".create for a wallet payment" do
+    it "returns the money to the buyer's wallet from the merchant, in its own balanced journal" do
+      payment_id = paid(4_000)
+      fee_revenue = platform_balance("fee_revenue")
+
+      result = refund(payment_id, 1_500, reason: "damaged")
+
+      expect(result).to include("payment_id" => payment_id, "amount_minor" => 1_500, "status" => "SUCCEEDED",
+                                "reason" => "damaged")
+      expect(balance_of(buyer)).to eq(7_500)
+      expect(pending_balance).to eq(3_884 - 1_500)
+      expect(platform_balance("fee_revenue")).to eq(fee_revenue)
+      expect(journal_sums([result["journal_id"]])).to eq([0])
+      expect(db[Ledger::JOURNALS].where(id: result["journal_id"]).get(:reference_id)).to eq(result["id"])
+      expect(Payments.find!(db, payment_id)).to include(status: "SUCCEEDED")
+    end
+
+    it "allows partial refunds until nothing remains, and refunds the rest when no amount is given" do
+      payment_id = paid(8_000)
+      refund(payment_id, 5_000)
+      expect(described_class.remaining(db, Payments.find!(db, payment_id))).to eq(3_000)
+
+      expect(refund(payment_id)).to include("amount_minor" => 3_000)
+      expect(balance_of(buyer)).to eq(10_000)
+      expect { refund(payment_id, 1) }.to raise_error(Refunds::NotRefundable, /fully refunded/)
+      expect(described_class.for_payment(db, payment_id).map { |r| r["amount_minor"] }).to eq([5_000, 3_000])
+    end
+
+    it "rejects a refund larger than what remains and records nothing" do
+      payment_id = paid(8_000)
+      refund(payment_id, 5_000)
+      journals = db[Ledger::JOURNALS].count
+
+      expect { refund(payment_id, 5_000) }.to raise_error(Refunds::NotRefundable, /exceeds the 3000 remaining/)
+      expect(db[Ledger::JOURNALS].count).to eq(journals)
+      expect(balance_of(buyer)).to eq(7_000)
+    end
+
+    it "replays a retried request instead of refunding twice, and rejects the key with other parameters" do
+      payment_id = paid(1_000)
+      key = SecureRandom.uuid
+      first = refund(payment_id, 400, key:)
+      expect(refund(payment_id, 400, key:)).to eq(first)
+      expect(balance_of(buyer)).to eq(9_400)
+      expect { refund(payment_id, 500, key:) }.to raise_error(Idempotency::KeyReused)
+    end
+
+    it "validates the amount, currency, reason and payment" do
+      payment_id = paid(1_000)
+      expect { refund(payment_id, 0) }.to raise_error(Refunds::InvalidRequest, /positive/)
+      expect do
+        described_class.create(db, actor: "spec", key: SecureRandom.uuid, payment_id:,
+                                   amount: Jwallet::Shared::Money.new(amount_minor: 100, currency: "EUR"))
+      end.to raise_error(Refunds::InvalidRequest, /EUR/)
+      expect { refund(payment_id, 100, reason: "x" * 501) }.to raise_error(Refunds::InvalidRequest, /reason/)
+      expect { refund(SecureRandom.uuid) }.to raise_error(Payments::NotFound)
+      expect { refund("not-a-uuid") }.to raise_error(Payments::NotFound)
+    end
+
+    it "lets the merchant's pending balance go negative when it has already been drawn down" do
+      payment_id = paid(1_000)
+      other = paid(1_000, new_wallet(balance: 1_000))
+      refund(payment_id)
+      refund(other)
+      expect(pending_balance).to eq(-2 * 29)
+    end
+
+    it "emits a merchant-visible refund.succeeded event" do
+      result = refund(paid(1_000), 250)
+      event = db[Jwallet::Shared::Outbox::TABLE].where(event_type: "refund.succeeded")
+                                                .where(Sequel.lit("payload->>'refund_id' = ?", result["id"])).first
+      expect(JSON.parse(event[:payload])).to include("merchant_id" => merchant, "amount_minor" => 250, "method" => "WALLET")
+    end
+  end
+
+  describe "card refunds" do
+    # Card payments arrive with the card capture migration; until then a
+    # CARD payment row cannot be stored and these examples are skipped.
+    def card_payment(amount)
+      order_id = new_order(merchant, amount)
+      payment_id = SecureRandom.uuid
+      Jwallet::Shared::Db.transaction(db) do
+        journal_id = Ledger.post(db, kind: "spec_card_capture", reference_type: "payments.payment", reference_id: payment_id,
+                                     currency: "USD",
+                                     entries: [[Ledger.platform_account(db, "stripe_pending", "USD"), -amount],
+                                               [Funds.merchant_pending_account(db, merchant, "USD"), amount]])
+        db[Payments::TABLE].insert(id: payment_id, order_id:, method: "CARD", wallet_id: nil, amount:, fee: 0,
+                                   currency: "USD", status: "SUCCEEDED", journal_id:, stripe_payment_intent_id: "pi_spec")
+      end
+      payment_id
+    rescue Sequel::DatabaseError => e
+      skip "card payments are not in the schema yet (#{e.class})"
+    end
+
+    it "holds the amount in refund_in_transit until Stripe confirms, then sends it to stripe_pending" do
+      payment_id = card_payment(5_000)
+      in_transit = platform_balance("refund_in_transit")
+      stripe_pending = platform_balance("stripe_pending")
+
+      pending = refund(payment_id, 2_000)
+      expect(pending).to include("status" => "PENDING", "resolution_journal_id" => nil)
+      expect(platform_balance("refund_in_transit") - in_transit).to eq(2_000)
+      expect(described_class.remaining(db, Payments.find!(db, payment_id))).to eq(3_000)
+
+      re_id = "re_#{SecureRandom.hex(8)}"
+      done = described_class.complete_card_refund(db, refund_id: pending["id"], stripe_refund_id: re_id)
+      expect(done).to include("status" => "SUCCEEDED", "stripe_refund_id" => re_id)
+      expect(platform_balance("refund_in_transit")).to eq(in_transit)
+      expect(platform_balance("stripe_pending") - stripe_pending).to eq(2_000)
+      expect(journal_sums([done["journal_id"], done["resolution_journal_id"]])).to eq([0, 0])
+
+      expect(described_class.complete_card_refund(db, refund_id: pending["id"], stripe_refund_id: re_id)).to eq(done)
+      other = refund(payment_id, 100)
+      expect { described_class.complete_card_refund(db, refund_id: other["id"], stripe_refund_id: re_id) }
+        .to raise_error(Refunds::Conflict, /another refund/)
+      expect { described_class.fail_card_refund(db, refund_id: pending["id"], failure_reason: "late") }
+        .to raise_error(Refunds::Conflict, /SUCCEEDED/)
+    end
+
+    it "returns the money to the merchant when Stripe rejects the refund, and makes it refundable again" do
+      payment_id = card_payment(5_000)
+      before = pending_balance
+
+      pending = refund(payment_id)
+      expect(pending_balance).to eq(before - 5_000)
+      failed = described_class.fail_card_refund(db, refund_id: pending["id"], failure_reason: "charge_disputed")
+
+      expect(failed).to include("status" => "FAILED", "failure_reason" => "charge_disputed")
+      expect(pending_balance).to eq(before)
+      expect(described_class.remaining(db, Payments.find!(db, payment_id))).to eq(5_000)
+      expect(described_class.fail_card_refund(db, refund_id: pending["id"], failure_reason: "again")).to eq(failed)
+      expect { described_class.complete_card_refund(db, refund_id: pending["id"], stripe_refund_id: "re_#{SecureRandom.hex(8)}") }
+        .to raise_error(Refunds::Conflict, /FAILED/)
+    end
+
+    it "emits refund.requested with the PaymentIntent for the refund workflow" do
+      result = refund(card_payment(1_000))
+      event = db[Jwallet::Shared::Outbox::TABLE].where(event_type: "refund.requested")
+                                                .where(Sequel.lit("payload->>'refund_id' = ?", result["id"])).first
+      expect(JSON.parse(event[:payload])).to include("stripe_payment_intent_id" => "pi_spec", "merchant_id" => merchant)
+    end
+  end
+
+  describe "resolving" do
+    it "rejects unknown refunds" do
+      expect { described_class.complete_card_refund(db, refund_id: SecureRandom.uuid, stripe_refund_id: "re_x") }
+        .to raise_error(Refunds::NotFound)
+      expect { described_class.find!(db, "nope") }.to raise_error(Refunds::NotFound)
+    end
+  end
+end
