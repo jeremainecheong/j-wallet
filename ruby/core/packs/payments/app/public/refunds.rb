@@ -1,0 +1,73 @@
+# frozen_string_literal: true
+
+# Refunds: money returned against a captured payment. A refund is its own
+# record and ledger journal, linked to the payment; a payment may be refunded
+# in parts until nothing is left. An authorization that was never captured is
+# voided, not refunded.
+#
+# Wallet payments are refunded to the buyer's wallet at once. Card payments
+# are refunded through Stripe: the refund starts PENDING, a workflow asks
+# Stripe, then reports the outcome with complete_card_refund or
+# fail_card_refund.
+#
+# The platform keeps its fee: the merchant bears the whole refunded amount.
+module Refunds
+  TABLE = Sequel[:payments][:refunds]
+  EVENTS_TOPIC = "jwallet.payments.v1"
+  REASON_MAX = 500
+
+  class NotFound < StandardError; end
+  class InvalidRequest < StandardError; end
+  # The payment cannot be refunded (not captured, or nothing left to refund).
+  class NotRefundable < StandardError; end
+  # A card refund's outcome contradicts the outcome already recorded.
+  class Conflict < StandardError; end
+
+  module_function
+
+  # Refunds part or all of a payment, once per idempotency key. amount is a
+  # Money; nil refunds whatever remains. Returns the refund as a Hash with
+  # string keys.
+  def create(db, actor:, key:, payment_id:, amount: nil, reason: "")
+    Create.new(db).call(actor:, key:, payment_id:, amount:, reason:)
+  end
+
+  # Records Stripe's confirmation of a PENDING card refund. Repeating it with
+  # the same Stripe refund id returns the refund unchanged.
+  def complete_card_refund(db, refund_id:, stripe_refund_id:)
+    Resolve.new(db).succeed(refund_id:, stripe_refund_id:)
+  end
+
+  # Records that Stripe rejected a PENDING card refund and returns the money
+  # to the merchant. Repeating it returns the refund unchanged.
+  def fail_card_refund(db, refund_id:, failure_reason:)
+    Resolve.new(db).fail(refund_id:, failure_reason:)
+  end
+
+  def find!(db, refund_id)
+    raise NotFound, "refund #{refund_id} not found" unless Jwallet::Shared::Ids.uuid?(refund_id)
+
+    to_h(db[TABLE].where(id: refund_id).first || raise(NotFound, "refund #{refund_id} not found"))
+  end
+
+  def for_payment(db, payment_id)
+    return [] unless Jwallet::Shared::Ids.uuid?(payment_id)
+
+    db[TABLE].where(payment_id:).order(:created_at, :id).map { |row| to_h(row) }
+  end
+
+  # What is still refundable on a payment, in minor units. PENDING card
+  # refunds count as refunded until they fail.
+  def remaining(db, payment)
+    payment[:amount] - db[TABLE].where(payment_id: payment[:id], status: %w[PENDING SUCCEEDED]).sum(:amount).to_i
+  end
+
+  def to_h(row)
+    {
+      "id" => row[:id], "payment_id" => row[:payment_id], "order_id" => row[:order_id],
+      "amount_minor" => row[:amount], "currency" => row[:currency], "status" => row[:status],
+      "reason" => row[:reason], "failure_reason" => row[:failure_reason], "journal_id" => row[:journal_id],
+      "resolution_journal_id" => row[:resolution_journal_id], "stripe_refund_id" => row[:stripe_refund_id]
+    }
+  end
+end
