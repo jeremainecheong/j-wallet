@@ -1,0 +1,33 @@
+# frozen_string_literal: true
+
+require "grpc"
+require "jwallet_proto"
+
+# gRPC stubs for core, the single writer of money. edge_api reads and changes
+# data only through these. Stubs are thread-safe and shared by all requests.
+#
+#   CoreClient.orders.get_order(Jwallet::Core::V1::GetOrderRequest.new(id:), deadline: CoreClient.deadline)
+module CoreClient
+  V1 = Jwallet::Core::V1
+
+  module_function
+
+  def address = ENV.fetch("CORE_GRPC_ADDR", "localhost:50051")
+
+  # Per-call deadline. A call that times out may still commit in core, so
+  # every mutating call carries an idempotency key the client can retry with.
+  def deadline = Time.now + Float(ENV.fetch("CORE_GRPC_TIMEOUT", "5"))
+
+  def orders = @orders ||= V1::OrdersService::Stub.new(address, :this_channel_is_insecure)
+  def wallet = @wallet ||= V1::WalletService::Stub.new(address, :this_channel_is_insecure)
+  def merchants = @merchants ||= V1::MerchantsService::Stub.new(address, :this_channel_is_insecure)
+
+  # Specs swap in doubles.
+  def stub!(orders: nil, wallet: nil, merchants: nil)
+    @orders = orders if orders
+    @wallet = wallet if wallet
+    @merchants = merchants if merchants
+  end
+
+  def reset! = (@orders = @wallet = @merchants = nil)
+end
