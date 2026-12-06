@@ -6,13 +6,18 @@ require "temporalio/client"
 require "temporalio/worker"
 require_relative "../lib/jwallet/orchestrator"
 require_relative "../lib/jwallet/orchestrator/workflows/ping"
+require_relative "../lib/jwallet/orchestrator/workflows/ledger_integrity"
 
 client = Temporalio::Client.connect(ENV.fetch("TEMPORAL_ADDRESS", "localhost:7233"), "default")
 worker = Temporalio::Worker.new(
   client:,
   task_queue: Jwallet::Orchestrator::TASK_QUEUE,
-  workflows: [Jwallet::Orchestrator::Workflows::Ping],
-  activities: [Jwallet::Orchestrator::Activities::Ping]
+  workflows: [Jwallet::Orchestrator::Workflows::Ping, Jwallet::Orchestrator::Workflows::LedgerIntegrity],
+  activities: [
+    Jwallet::Orchestrator::Activities::Ping,
+    Jwallet::Orchestrator::Activities::Recon::Enqueue,
+    Jwallet::Orchestrator::Activities::Recon::Status
+  ]
 )
 warn "orchestrator polling #{Jwallet::Orchestrator::TASK_QUEUE}"
 worker.run(shutdown_signals: %w[SIGINT SIGTERM])

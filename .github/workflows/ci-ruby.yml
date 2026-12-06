@@ -43,9 +43,9 @@ jobs:
           ruby-version: ${{ steps.ruby.outputs.version }}
           bundler-cache: true
           working-directory: ruby/${{ matrix.app }}
-      # core's specs run against a real CockroachDB, as the ruby_core role.
+      # core's and orchestrator's specs run against a real CockroachDB, as the ruby_core role.
       - name: Start CockroachDB and apply migrations and seeds
-        if: matrix.app == 'core'
+        if: matrix.app == 'core' || matrix.app == 'orchestrator'
         working-directory: .
         run: |
           docker compose -f deploy/compose/docker-compose.yml up -d --wait cockroach

@@ -1,0 +1,9 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Creates or updates the orchestrator's Temporal schedules. Safe to re-run.
+require "bundler/setup"
+require_relative "../lib/jwallet/orchestrator/schedules"
+
+client = Temporalio::Client.connect(ENV.fetch("TEMPORAL_ADDRESS", "localhost:7233"), "default")
+Jwallet::Orchestrator::Schedules.apply(client)
