@@ -1,0 +1,49 @@
+name: e2e
+
+# Buyer checkout end to end against the Stripe fake: core, Temporal, the
+# orchestrator and stripe_bridge workers and edge_api all run for real, so a
+# card payment that nothing drives to a final state fails here.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "ruby/**"
+      - "python/packages/stripe_fake/**"
+      - "db/**"
+      - "proto/**"
+      - "test/e2e/**"
+      - ".github/workflows/ci-e2e.yml"
+
+jobs:
+  checkout-card:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      E2E_LOG_DIR: /tmp/e2e
+    steps:
+      - uses: actions/checkout@v5
+      - name: Start CockroachDB and Temporal, apply migrations and seeds
+        run: |
+          docker compose -f deploy/compose/docker-compose.yml up -d --wait cockroach temporal-postgres temporal
+          make migrate seed
+      - id: ruby
+        run: echo "version=$(cat .ruby-version)" >> "$GITHUB_OUTPUT"
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ steps.ruby.outputs.version }}
+      - name: Install gems
+        run: for d in core orchestrator stripe_bridge edge_api; do (cd ruby/$d && bundle install --jobs 4); done
+      - uses: astral-sh/setup-uv@v6
+      - name: Start the stack
+        run: test/e2e/start-stack.sh
+      - name: End-to-end tests
+        working-directory: python
+        run: |
+          set -a; . /tmp/e2e/env; set +a
+          uv run --python 3.14 pytest ../test/e2e -v -rsx
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-logs
+          path: /tmp/e2e/*.log
