@@ -1,0 +1,20 @@
+import { Logo } from "./Logo";
+import { SandboxBadge } from "./SandboxBadge";
+import { ThemeToggle } from "./ThemeToggle";
+
+// Header for the buyer pages: brand, sandbox marker, theme. Pages pass their
+// own actions (sign out, wallet link) as children.
+export function SiteHeader({ children }: { children?: React.ReactNode }) {
+  return (
+    <header className="bg-background sticky top-0 z-40 border-b">
+      <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4">
+        <Logo />
+        <SandboxBadge />
+        <div className="ml-auto flex items-center gap-1">
+          {children}
+          <ThemeToggle />
+        </div>
+      </div>
+    </header>
+  );
+}

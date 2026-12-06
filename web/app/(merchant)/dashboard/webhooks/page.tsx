@@ -1,0 +1,105 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { DisableWebhookButton, NewWebhookDialog, ResendButton } from "@/components/merchant/forms";
+import { WithMerchant } from "@/components/merchant/guard";
+import { PageHeader } from "@/components/shell/ConsoleShell";
+import { StatusBadge } from "@/components/StatusBadge";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { merchantApi, type List, type WebhookDelivery, type WebhookEndpoint } from "@/lib/merchant/api";
+import { unixTime } from "@/lib/merchant/format";
+
+export const metadata: Metadata = { title: "Webhooks" };
+
+export default function WebhooksPage() {
+  return (
+    <>
+      <PageHeader
+        title="Webhooks"
+        description="J-Wallet tells your server about orders, payments and refunds as they happen. Deliveries are signed and retried."
+        actions={<NewWebhookDialog />}
+      />
+      <Suspense fallback={<Skeleton className="h-72 rounded-xl" />}>
+        <WithMerchant>{() => Endpoints()}</WithMerchant>
+      </Suspense>
+    </>
+  );
+}
+
+async function Endpoints() {
+  const { data: endpoints } = await merchantApi<List<WebhookEndpoint>>("/v1/webhook_endpoints");
+  if (endpoints.length === 0) {
+    return (
+      <Card>
+        <CardContent className="text-muted-foreground py-16 text-center text-sm">No endpoints yet. Add one to receive events.</CardContent>
+      </Card>
+    );
+  }
+  const deliveries = await Promise.all(
+    endpoints.map((e) => merchantApi<List<WebhookDelivery>>(`/v1/webhook_endpoints/${encodeURIComponent(e.id)}/deliveries?limit=10`)),
+  );
+  return (
+    <div className="space-y-6">
+      {endpoints.map((endpoint, i) => (
+        <Card key={endpoint.id} className="pb-0">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 font-mono text-sm break-all">
+              {endpoint.url} <StatusBadge status={endpoint.status} />
+            </CardTitle>
+            <CardDescription className="flex flex-wrap gap-1 pt-1">
+              {endpoint.enabled_events.map((event) => (
+                <Badge key={event} variant="outline" className="font-mono">
+                  {event === "*" ? "every event" : event}
+                </Badge>
+              ))}
+            </CardDescription>
+            {endpoint.status === "enabled" && (
+              <CardAction>
+                <DisableWebhookButton endpointId={endpoint.id} />
+              </CardAction>
+            )}
+          </CardHeader>
+          {deliveries[i].data.length === 0 ? (
+            <CardContent className="text-muted-foreground pb-6 text-sm">No deliveries yet.</CardContent>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="pl-6">Event</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="hidden md:table-cell">Attempts</TableHead>
+                  <TableHead className="hidden md:table-cell">Last response</TableHead>
+                  <TableHead className="hidden lg:table-cell">Created</TableHead>
+                  <TableHead className="w-12" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {deliveries[i].data.map((delivery) => (
+                  <TableRow key={delivery.event}>
+                    <TableCell className="pl-6">
+                      <div className="font-mono text-xs">{delivery.event_type}</div>
+                      <div className="text-muted-foreground font-mono text-xs">{delivery.event}</div>
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge status={delivery.status} />
+                    </TableCell>
+                    <TableCell className="tabular hidden md:table-cell">{delivery.attempts}</TableCell>
+                    <TableCell className="text-muted-foreground hidden max-w-56 truncate md:table-cell">
+                      {delivery.last_response_status ?? delivery.last_error ?? "—"}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground hidden lg:table-cell">{unixTime(delivery.created)}</TableCell>
+                    <TableCell>
+                      <ResendButton endpointId={endpoint.id} eventId={delivery.event} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </Card>
+      ))}
+    </div>
+  );
+}

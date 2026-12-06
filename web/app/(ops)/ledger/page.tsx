@@ -5,7 +5,7 @@ import { DataError, Empty, Loading, Pill } from "@/components/ops/parts";
 import { opsQuery } from "@/lib/ops/client";
 import { formatMoney, formatTime, humanize } from "@/lib/ops/format";
 import { LEDGER_LOOKUP, type Journal, type LedgerLookupData } from "@/lib/ops/queries";
-import styles from "../ops.module.css";
+import { ui as styles } from "@/components/ops/ui";
 
 export const metadata: Metadata = { title: "Ledger lookup" };
 
@@ -101,11 +101,11 @@ function JournalCard({ journal }: { journal: Journal }) {
             </Link>
           </span>
         )}
-        <span style={{ marginLeft: "auto" }}>
+        <span className="ml-auto">
           {journal.balanced ? <Pill tone="ok">Balanced</Pill> : <Pill tone="bad">Does not sum to zero</Pill>}
         </span>
       </div>
-      <div className={`${styles.muted} ${styles.mono}`} style={{ padding: "6px 12px 0" }}>
+      <div className={`${styles.muted} ${styles.mono}`}>
         journal {journal.id}
       </div>
       <table className={styles.table}>

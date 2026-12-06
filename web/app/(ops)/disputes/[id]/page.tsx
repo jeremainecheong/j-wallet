@@ -6,7 +6,7 @@ import { DataError, Empty, JsonDetails, Loading, StatusPill } from "@/components
 import { opsQuery } from "@/lib/ops/client";
 import { formatMoney, formatTime, humanize, isUuid } from "@/lib/ops/format";
 import { DISPUTE_DETAIL, type DisputeDetail } from "@/lib/ops/queries";
-import styles from "../../ops.module.css";
+import { ui as styles } from "@/components/ops/ui";
 
 export const metadata: Metadata = { title: "Dispute" };
 
@@ -40,7 +40,7 @@ async function DisputeContent({ params }: { params: Params }) {
   return (
     <>
       <h1 className={styles.pageTitle}>
-        <span className={styles.mono} style={{ fontSize: "inherit" }}>
+        <span className="font-mono">
           {dispute.stripeDisputeId}
         </span>
       </h1>
