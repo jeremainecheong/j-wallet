@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+// An amount in integer minor units (cents for USD). Never a float.
+message Money {
+  int64 amount_minor = 1;
+  // ISO 4217 code, for example "USD".
+  string currency = 2;
+}
+
+// Carried on every mutating call. core claims (actor, operation, key) in the
+// same transaction as the effect.
+message IdempotencyContext {
+  string actor = 1;
+  string key = 2;
+}

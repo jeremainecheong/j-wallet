@@ -1,0 +1,4 @@
+# Idempotency records and the outbox. Used by every pack; uses none.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies: []

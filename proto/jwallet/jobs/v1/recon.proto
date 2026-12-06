@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package jwallet.jobs.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Ruby workflows enqueue runs by inserting into recon.runs. Python recon
+// workers claim them with SELECT ... FOR UPDATE SKIP LOCKED (ADR 0004).
+enum RunType {
+  RUN_TYPE_UNSPECIFIED = 0;
+  RUN_TYPE_STRIPE_MATCH = 1;
+  RUN_TYPE_LEDGER_INTEGRITY = 2;
+  RUN_TYPE_PAYOUT_STATEMENT = 3;
+}
+
+message ReconRun {
+  string id = 1;
+  RunType run_type = 2;
+  google.protobuf.Timestamp window_start = 3;
+  google.protobuf.Timestamp window_end = 4;
+  string idempotency_key = 5;
+}

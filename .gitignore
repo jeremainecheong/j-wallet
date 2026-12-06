@@ -1,0 +1,22 @@
+.env
+*.log
+tmp/
+.DS_Store
+# Ruby
+.bundle/
+vendor/bundle/
+# Python
+__pycache__/
+.venv/
+*.egg-info/
+.pytest_cache/
+# Web
+node_modules/
+.next/
+next-env.d.ts
+# Generated code
+ruby/gems/jwallet-proto/lib/jwallet/**/*_pb.rb
+python/packages/*/src/**/gen/
+web/graphql/generated/
+ruby/gems/*/Gemfile.lock
+ruby/gems/*/Gemfile.lock

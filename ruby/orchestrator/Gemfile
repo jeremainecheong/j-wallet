@@ -1,0 +1,12 @@
+# frozen_string_literal: true
+
+source "https://rubygems.org"
+
+ruby "~> 4.0"
+
+gem "jwallet-shared", path: "../gems/jwallet-shared"
+gem "temporalio", "~> 1.12"
+
+group :test do
+  gem "rspec", "~> 3.13"
+end

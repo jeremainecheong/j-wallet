@@ -1,0 +1,29 @@
+name: ruby
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ["ruby/**", ".ruby-version", ".github/workflows/ci-ruby.yml"]
+
+jobs:
+  rspec:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [gems/jwallet-shared, core, orchestrator, stripe_bridge]
+    defaults:
+      run:
+        working-directory: ruby/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: ruby
+        working-directory: .
+        run: echo "version=$(cat .ruby-version)" >> "$GITHUB_OUTPUT"
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ steps.ruby.outputs.version }}
+          bundler-cache: true
+          working-directory: ruby/${{ matrix.app }}
+      - run: bundle exec rspec

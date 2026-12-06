@@ -1,0 +1,30 @@
+name: db
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ["db/**", "proto/**", "deploy/compose/**", ".github/workflows/ci-db.yml"]
+
+jobs:
+  migrations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Apply migrations, seeds and changefeeds twice (must be idempotent)
+        run: |
+          docker compose -f deploy/compose/docker-compose.yml up -d --wait cockroach kafka
+          for i in 1 2; do make migrate seed changefeeds; done
+
+  proto:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: bufbuild/buf-action@v1
+        with:
+          input: proto
+          lint: true
+          format: true
+          breaking: false
+          push: false
+          pr_comment: false

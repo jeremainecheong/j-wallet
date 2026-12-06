@@ -1,0 +1,6 @@
+# The ledger depends on nothing else in core: every other pack posts through
+# its public API, and it never calls back.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/integration
