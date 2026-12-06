@@ -7,6 +7,7 @@ require_relative "workflows/ledger_integrity"
 require_relative "funds"
 require_relative "workflows/stripe_match"
 require_relative "workflows/card_payment_sweep"
+require_relative "workflows/refund_sweep"
 require_relative "payouts/schedule_workflow"
 
 module Jwallet
@@ -45,7 +46,13 @@ module Jwallet
           # External reconciliation against Stripe; reads are cached in recon.*,
           # so an hourly run costs few of the sandbox's Stripe reads.
           "stripe-match" => interval(Workflows::StripeMatch, stripe_match_every, id: "stripe-match")
-        }.merge("card-payment-sweeper" => card_payment_sweeper)
+        }.merge("card-payment-sweeper" => card_payment_sweeper, "refund-sweeper" => refund_sweeper)
+      end
+
+      # Restarts refund workflows whose start was lost after core committed
+      # the card refund (Workflows::RefundSweep).
+      def refund_sweeper(every: Float(ENV.fetch("REFUND_SWEEP_EVERY_SECONDS", "300")))
+        interval(Workflows::RefundSweep, every, id: "refund-sweep", args: [{ "min_age_seconds" => 300 }])
       end
 
       # Restarts or re-signals card payment workflows whose start or signal
