@@ -4,6 +4,7 @@ require "temporalio/client"
 require "temporalio/error"
 require_relative "../orchestrator"
 require_relative "workflows/ledger_integrity"
+require_relative "workflows/card_payment_sweep"
 require_relative "payouts/schedule_workflow"
 
 module Jwallet
@@ -36,7 +37,18 @@ module Jwallet
             spec: Schedule::Spec.new(cron_expressions: [payouts_cron]),
             policy: Schedule::Policy.new(overlap: Schedule::OverlapPolicy::SKIP)
           )
-        }
+        }.merge("card-payment-sweeper" => card_payment_sweeper)
+      end
+
+      # Restarts or re-signals card payment workflows whose start or signal
+      # was lost after core committed (Activities::SweepCardPayments).
+      def card_payment_sweeper(every: Float(ENV.fetch("CARD_PAYMENT_SWEEP_EVERY_SECONDS", "300")))
+        Schedule.new(
+          action: Schedule::Action::StartWorkflow.new(Workflows::CardPaymentSweep, { "min_age_seconds" => 300 },
+                                                      id: "card-payment-sweep", task_queue: TASK_QUEUE),
+          spec: Schedule::Spec.new(intervals: [Schedule::Spec::Interval.new(every:)]),
+          policy: Schedule::Policy.new(overlap: Schedule::OverlapPolicy::SKIP)
+        )
       end
 
       def apply(client, schedules = definitions)
