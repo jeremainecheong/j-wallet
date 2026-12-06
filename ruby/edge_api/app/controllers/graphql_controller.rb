@@ -22,7 +22,7 @@ class GraphqlController < ApplicationController
     {
       core: CoreClient,
       buyer_tokens: tokens,
-      buyer_id: tokens.verify(request.authorization.to_s.delete_prefix("Bearer ").strip),
+      buyer_id: BuyerSessions.buyer_id(CoreClient, tokens.session(request.authorization.to_s.delete_prefix("Bearer ").strip)),
       workflows: PaymentWorkflows,
       identity_checks: IdentityVerifications,
       saved_cards: SavedCardWorkflows,

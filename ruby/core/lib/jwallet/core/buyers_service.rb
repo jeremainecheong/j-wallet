@@ -32,6 +32,12 @@ module Jwallet
         sign_in_errors { V1::GetBuyerAccountResponse.new(account: account(BuyerAccounts.find!(@db, request.buyer_id))) }
       end
 
+      def sign_out_everywhere(request, _call)
+        sign_in_errors do
+          V1::GetBuyerAccountResponse.new(account: account(BuyerAccounts.sign_out_everywhere!(@db, request.buyer_id)))
+        end
+      end
+
       def find_buyer_by_email(request, _call)
         sign_in_errors do
           V1::GetBuyerAccountResponse.new(account: account(BuyerAccounts.find_by_email!(@db, request.email)))
@@ -117,8 +123,10 @@ module Jwallet
       end
 
       def account(hash)
+        valid_after = hash["sessions_valid_after"]
         V1::BuyerAccount.new(buyer_id: hash.fetch("buyer_id"), email: hash.fetch("email"),
-                             created_at_unix: hash.fetch("created_at").to_i)
+                             created_at_unix: hash.fetch("created_at").to_i,
+                             sessions_valid_after_unix_ms: valid_after ? (valid_after.to_r * 1000).ceil : 0)
       end
     end
   end

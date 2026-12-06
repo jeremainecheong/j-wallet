@@ -5,6 +5,14 @@ require "rails_helper"
 RSpec.describe GraphqlController, type: :request do
   let(:wallet_stub) { instance_double(PB::WalletService::Stub) }
   let(:buyer_id) { "7d5c1a2e-3f4b-4c5d-8e9f-0a1b2c3d4e5f" }
+  let(:buyers_stub) { instance_double(PB::BuyersService::Stub) }
+  let(:signed_out_at_ms) { 0 }
+
+  before do
+    CoreClient.stub!(buyers: buyers_stub)
+    account = PB::BuyerAccount.new(buyer_id:, email: "a@example.com", sessions_valid_after_unix_ms: signed_out_at_ms)
+    allow(buyers_stub).to receive(:get_buyer_account).and_return(PB::GetBuyerAccountResponse.new(account:))
+  end
 
   def post_graphql(query, headers: {}, variables: {})
     post "/graphql", params: { query:, variables: }.to_json, headers: { "Content-Type" => "application/json" }.merge(headers)
@@ -16,6 +24,29 @@ RSpec.describe GraphqlController, type: :request do
     post_graphql("{ viewer { id } }", headers: { "Authorization" => "Bearer #{token}" })
 
     expect(response).to have_http_status(:ok)
+    expect(json).to eq("data" => { "viewer" => { "id" => buyer_id } })
+  end
+
+  context "when the buyer signed out everywhere" do
+    let(:signed_out_at_ms) { (Time.now.to_r * 1000).ceil }
+
+    it "refuses tokens issued before, and accepts a new one" do
+      old = BuyerToken.default.issue(buyer_id, now: Time.now - 60)
+      post_graphql("{ viewer { id } }", headers: { "Authorization" => "Bearer #{old}" })
+      expect(json).to eq("data" => { "viewer" => nil })
+
+      fresh = BuyerToken.default.issue(buyer_id, now: Time.now + 1)
+      post_graphql("{ viewer { id } }", headers: { "Authorization" => "Bearer #{fresh}" })
+      expect(json).to eq("data" => { "viewer" => { "id" => buyer_id } })
+    end
+  end
+
+  it "accepts sandbox buyers, who have no account" do
+    allow(buyers_stub).to receive(:get_buyer_account).and_raise(GRPC::NotFound)
+    token = BuyerToken.default.issue(buyer_id)
+
+    post_graphql("{ viewer { id } }", headers: { "Authorization" => "Bearer #{token}" })
+
     expect(json).to eq("data" => { "viewer" => { "id" => buyer_id } })
   end
 

@@ -96,7 +96,7 @@ module Identity
     def open_check(buyer_id, provider)
       profile = @db[PROFILES].where(buyer_id:).for_update.first or
         raise Conflict, "buyer #{buyer_id} must submit a profile before verifying"
-      raise Conflict, "buyer #{buyer_id} is already verified" if Decision.evaluate(@db, buyer_id).first == "VERIFIED"
+      raise Conflict, "Your identity is already verified" if Decision.evaluate(@db, buyer_id).first == "VERIFIED"
 
       open = @db[CHECKS].where(buyer_id:, provider:, profile_version: profile[:version], status: OPEN_CHECK_STATUSES)
                         .order(Sequel.desc(:created_at)).get(:id)

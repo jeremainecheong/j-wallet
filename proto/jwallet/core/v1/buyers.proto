@@ -19,6 +19,9 @@ service BuyersService {
   // The account with this email (any case, surrounding spaces ignored), for
   // sending money by email. NOT_FOUND when nobody has signed up with it.
   rpc FindBuyerByEmail(FindBuyerByEmailRequest) returns (GetBuyerAccountResponse);
+  // Signs the buyer out of every device: session tokens issued before now
+  // stop working. Returns the account with sessions_valid_after_unix_ms set.
+  rpc SignOutEverywhere(GetBuyerAccountRequest) returns (GetBuyerAccountResponse);
 
   // Saved cards. Saving runs in the SaveCard workflow (orchestrator), which
   // calls GetCardSetup, creates the Stripe Customer once, RecordStripeCustomer,
@@ -74,6 +77,9 @@ message BuyerAccount {
   string buyer_id = 1;
   string email = 2;
   int64 created_at_unix = 3;
+  // Session tokens issued before this time (Unix milliseconds) are
+  // refused; 0 when the buyer has never signed out everywhere.
+  int64 sessions_valid_after_unix_ms = 4;
 }
 
 message GetCardSetupRequest {

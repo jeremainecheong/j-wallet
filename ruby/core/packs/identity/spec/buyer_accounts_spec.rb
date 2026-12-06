@@ -33,6 +33,16 @@ RSpec.describe BuyerAccounts, :db do
     expect { described_class.find_by_email!(db, "not-an-email") }.to raise_error(BuyerAccounts::InvalidRequest)
   end
 
+  it "records a sign-out of every device" do
+    started = described_class.start_sign_in(db, email:)
+    buyer_id = described_class.verify_sign_in(db, sign_in_id: started["sign_in_id"], code: started["code"])["account"]["buyer_id"]
+    expect(described_class.find!(db, buyer_id)["sessions_valid_after"]).to be_nil
+
+    signed_out = described_class.sign_out_everywhere!(db, buyer_id)
+    expect(signed_out["sessions_valid_after"]).to be_within(5).of(Time.now)
+    expect { described_class.sign_out_everywhere!(db, SecureRandom.uuid) }.to raise_error(BuyerAccounts::NotFound)
+  end
+
   it "stores only a hash of the code" do
     started = described_class.start_sign_in(db, email:)
     stored = db[BuyerAccounts::CODES].where(id: started["sign_in_id"]).get(:code_hash).to_s
