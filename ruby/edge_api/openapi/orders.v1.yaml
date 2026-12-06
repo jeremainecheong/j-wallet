@@ -106,6 +106,50 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/CardPayment" }
         "404": { $ref: "#/components/responses/Error" }
+  /v1/orders/{id}/refunds:
+    post:
+      summary: Refund part or all of an order's captured payment
+      description: Wallet refunds succeed at once. Card refunds are pending until Stripe confirms them.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                amount: { type: integer, minimum: 1, description: Defaults to everything not yet refunded }
+                reason: { type: string, enum: [duplicate, fraudulent, requested_by_customer] }
+      responses:
+        "200": { $ref: "#/components/responses/Refund" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    get:
+      summary: List an order's refunds and the amount still refundable
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The refunds
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  object: { const: list }
+                  has_more: { type: boolean }
+                  remaining: { type: integer }
+                  data: { type: array, items: { $ref: "#/components/schemas/Refund" } }
+  /v1/refunds/{id}:
+    get:
+      summary: Retrieve a refund
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { $ref: "#/components/responses/Refund" }
+        "404": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     bearerKey: { type: http, scheme: bearer, description: "Secret key, sk_test_..." }
@@ -136,6 +180,19 @@ components:
         status: { type: string, enum: [created, approved, completed, voided] }
         merchant_reference: { type: string }
         created: { type: integer, description: Unix seconds }
+        payment: { type: [string, "null"], description: The captured payment once completed }
+    Refund:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        object: { const: refund }
+        order: { type: string, format: uuid }
+        payment: { type: string, format: uuid }
+        amount: { type: integer }
+        currency: { type: string }
+        status: { type: string, enum: [pending, succeeded, failed] }
+        reason: { type: [string, "null"] }
+        failure_reason: { type: [string, "null"] }
     CardPayment:
       type: object
       properties:
@@ -175,6 +232,11 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Order" }
+    Refund:
+      description: The refund
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Refund" }
     CardPayment:
       description: The card payment
       content:

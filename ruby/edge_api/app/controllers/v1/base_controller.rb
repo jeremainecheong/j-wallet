@@ -104,6 +104,26 @@ module V1
       V1::IdempotencyContext.new(actor: "merchant:#{merchant_id}", key:)
     end
 
+    # Another merchant's order is reported as missing, not forbidden, so ids
+    # cannot be probed.
+    def own_order!(id)
+      order = CoreClient.orders.get_order(V1::GetOrderRequest.new(id: id.to_s), deadline: CoreClient.deadline).order
+      return order if order.merchant_id == merchant_id
+
+      raise api_error(404, "invalid_request_error", "resource_missing", "order #{id} not found", param: "id")
+    end
+
+    def integer_param(name, required: true)
+      value = params[name]
+      return nil if value.blank? && !required
+
+      integer = value.is_a?(Integer) ? value : Integer(value.to_s, 10, exception: false)
+      return integer if integer
+
+      raise api_error(400, "invalid_request_error", value.blank? ? "parameter_missing" : "parameter_invalid",
+                      "#{name} must be an integer", param: name.to_s)
+    end
+
     # Renders a resource in the requested version.
     def render_resource(object, status: :ok)
       render json: versioned(object), status:

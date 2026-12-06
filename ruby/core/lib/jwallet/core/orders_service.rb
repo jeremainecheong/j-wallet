@@ -27,14 +27,19 @@ module Jwallet
       end
 
       def get_order(request, _call)
-        handle { V1::GetOrderResponse.new(order: order_proto(Orders.to_h(Orders.find!(@db, request.id)))) }
+        handle do
+          order = Orders.to_h(Orders.find!(@db, request.id))
+          V1::GetOrderResponse.new(order: order_proto(order, payment_ids: payment_ids([order])))
+        end
       end
 
       def list_orders(request, _call)
         handle do
           rows, has_more = Orders.list(@db, merchant_id: request.merchant_id, limit: request.limit,
                                             starting_after: request.starting_after)
-          V1::ListOrdersResponse.new(orders: rows.map { |row| order_proto(Orders.to_h(row)) }, has_more:)
+          orders = rows.map { |row| Orders.to_h(row) }
+          payments = payment_ids(orders)
+          V1::ListOrdersResponse.new(orders: orders.map { |order| order_proto(order, payment_ids: payments) }, has_more:)
         end
       end
 
@@ -56,7 +61,7 @@ module Jwallet
           order = Orders.to_h(Orders.find!(@db, result.fetch("order_id")))
           V1::PayWithWalletResponse.new(payment_id: result.fetch("payment_id"), journal_id: result.fetch("journal_id"),
                                         fee: V1::Money.new(amount_minor: result.fetch("fee_minor"), currency: order["currency"]),
-                                        order: order_proto(order))
+                                        order: order_proto(order, payment_ids: { order["id"] => result.fetch("payment_id") }))
         end
       end
 
@@ -71,11 +76,16 @@ module Jwallet
         Google::Protobuf::Timestamp.new(seconds: time.to_i, nanos: time.nsec)
       end
 
-      def order_proto(order)
+      # Captured payment ids of the COMPLETED orders among them.
+      def payment_ids(orders)
+        Payments.succeeded_by_order(@db, orders.select { it["status"] == "COMPLETED" }.map { it["id"] })
+      end
+
+      def order_proto(order, payment_ids: {})
         V1::Order.new(id: order["id"], merchant_id: order["merchant_id"], intent: :"ORDER_INTENT_#{order['intent']}",
                       amount: V1::Money.new(amount_minor: order["amount_minor"], currency: order["currency"]),
                       status: :"ORDER_STATUS_#{order['status']}", merchant_reference: order["merchant_reference"],
-                      created_at: timestamp(order["created_at"]))
+                      created_at: timestamp(order["created_at"]), payment_id: payment_ids[order["id"]].to_s)
       end
     end
   end

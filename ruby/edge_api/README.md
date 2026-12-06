@@ -29,12 +29,17 @@ curl localhost:3001/v1/orders?limit=10 -u sk_test_...:
 curl localhost:3001/v1/orders/<id>/confirm -u sk_test_...: -H "Idempotency-Key: pay-1001" -d payment_method=pm_card_visa
 curl localhost:3001/v1/orders/<id>/card_payment -u sk_test_...:
 curl -X POST localhost:3001/v1/orders/<id>/capture -u sk_test_...: -H "Idempotency-Key: cap-1001"
+# Refund (amount optional: defaults to everything not yet refunded)
+curl localhost:3001/v1/orders/<id>/refunds -u sk_test_...: -H "Idempotency-Key: ref-1001" -d amount=500
 ```
 
 Card payments run in `PaymentWorkflow` (orchestrator), driven through `PaymentWorkflows`
 (`app/lib/payment_workflows.rb`): core records each request first, then edge_api starts the workflow
 (confirm) or signals it (capture, void) with signal-with-start, so a workflow whose start was lost is
 started then. If Temporal is unreachable the merchant gets a 503 and retries with the same key.
+Card refunds start `RefundWorkflow` (`app/lib/refund_workflows.rb`, id `refund-<refund_id>`) the same
+way; wallet refunds complete inside core. Orchestrator's sweeper schedules restart either kind of
+workflow if a start was lost.
 
 Conventions (`V1::BaseController`):
 
