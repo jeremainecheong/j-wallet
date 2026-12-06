@@ -29,6 +29,18 @@ module Jwallet
           rpc :VerifySignIn, ::Jwallet::Core::V1::VerifySignInRequest, ::Jwallet::Core::V1::VerifySignInResponse
           # NOT_FOUND for buyers without an account (sandbox demo buyers).
           rpc :GetBuyerAccount, ::Jwallet::Core::V1::GetBuyerAccountRequest, ::Jwallet::Core::V1::GetBuyerAccountResponse
+          # Saved cards. Saving runs in the SaveCard workflow (orchestrator), which
+          # calls GetCardSetup, creates the Stripe Customer once, RecordStripeCustomer,
+          # attaches the card in Stripe, then RecordSavedPaymentMethod.
+          rpc :GetCardSetup, ::Jwallet::Core::V1::GetCardSetupRequest, ::Jwallet::Core::V1::GetCardSetupResponse
+          rpc :RecordStripeCustomer, ::Jwallet::Core::V1::RecordStripeCustomerRequest, ::Jwallet::Core::V1::RecordStripeCustomerResponse
+          rpc :RecordSavedPaymentMethod, ::Jwallet::Core::V1::RecordSavedPaymentMethodRequest, ::Jwallet::Core::V1::SavedPaymentMethodResponse
+          rpc :ListSavedPaymentMethods, ::Jwallet::Core::V1::ListSavedPaymentMethodsRequest, ::Jwallet::Core::V1::ListSavedPaymentMethodsResponse
+          # NOT_FOUND unless the card is the buyer's and not removed.
+          rpc :GetSavedPaymentMethod, ::Jwallet::Core::V1::SavedPaymentMethodRef, ::Jwallet::Core::V1::SavedPaymentMethodResponse
+          rpc :SetDefaultPaymentMethod, ::Jwallet::Core::V1::SavedPaymentMethodRef, ::Jwallet::Core::V1::SavedPaymentMethodResponse
+          # The caller then detaches the card in Stripe.
+          rpc :RemoveSavedPaymentMethod, ::Jwallet::Core::V1::SavedPaymentMethodRef, ::Jwallet::Core::V1::SavedPaymentMethodResponse
         end
 
         Stub = Service.rpc_stub_class

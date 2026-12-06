@@ -94,6 +94,8 @@ message CardAttemptToRun {
   string stripe_payment_method_id = 5;
   // PaymentWorkflow's kind: "capture" for an order's card leg, "topup".
   string kind = 6;
+  // Set when the card is one of the buyer's saved cards.
+  string stripe_customer_id = 7;
 }
 
 message ApproveFundingPlanResponse {
