@@ -18,7 +18,9 @@ RSpec.describe Jwallet::Core::WalletService, :db do
     alice = open_wallet
     bob = open_wallet
     service.fund_for_test(v1::FundForTestRequest.new(idempotency: idem, wallet_id: alice, amount: money(5_000)), nil)
-    response = service.transfer(v1::TransferRequest.new(idempotency: idem, from_wallet_id: alice, to_wallet_id: bob, amount: money(1_200)), nil)
+    response = service.transfer(
+      v1::TransferRequest.new(idempotency: idem, from_wallet_id: alice, to_wallet_id: bob, amount: money(1_200)), nil
+    )
 
     expect(response.transfer_id).not_to be_empty
     balance = service.get_balance(v1::GetBalanceRequest.new(wallet_id: bob), nil)

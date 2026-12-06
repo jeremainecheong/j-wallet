@@ -26,7 +26,10 @@ RSpec.describe Jwallet::Shared::Db do
   it "does not retry other database errors" do
     runs = 0
     expect do
-      described_class.transaction(db, sleeper: no_sleep) { runs += 1; raise Sequel::UniqueConstraintViolation, "dup" }
+      described_class.transaction(db, sleeper: no_sleep) do
+        runs += 1
+        raise Sequel::UniqueConstraintViolation, "dup"
+      end
     end.to raise_error(Sequel::UniqueConstraintViolation)
     expect(runs).to eq(1)
   end

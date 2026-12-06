@@ -14,12 +14,15 @@ RSpec.describe Jwallet::Core::OrdersService, :db do
   let(:merchants) { Jwallet::Core::MerchantsService.new(db:) }
 
   it "creates a merchant and an order, pays it from a wallet and reports it COMPLETED" do
-    merchant_id = merchants.create_merchant(v1::CreateMerchantRequest.new(idempotency: idem, name: "Shop", fee_bps: 250), nil).merchant_id
+    merchant_id = merchants.create_merchant(v1::CreateMerchantRequest.new(idempotency: idem, name: "Shop", fee_bps: 250),
+                                            nil).merchant_id
     created = orders.create_order(v1::CreateOrderRequest.new(idempotency: idem, merchant_id:, intent: :ORDER_INTENT_CAPTURE,
                                                              amount: money(2_000), merchant_reference: "inv-7"), nil).order
     expect(created.status).to eq(:ORDER_STATUS_CREATED)
 
-    paid = orders.pay_with_wallet(v1::PayWithWalletRequest.new(idempotency: idem, order_id: created.id, wallet_id: new_wallet(balance: 5_000)), nil)
+    paid = orders.pay_with_wallet(
+      v1::PayWithWalletRequest.new(idempotency: idem, order_id: created.id, wallet_id: new_wallet(balance: 5_000)), nil
+    )
 
     expect(paid.fee).to eq(money(50))
     expect(paid.order.status).to eq(:ORDER_STATUS_COMPLETED)
@@ -28,7 +31,9 @@ RSpec.describe Jwallet::Core::OrdersService, :db do
 
   it "maps a second payment of the same order to FAILED_PRECONDITION" do
     order_id = new_order(new_merchant, 100)
-    pay = -> { orders.pay_with_wallet(v1::PayWithWalletRequest.new(idempotency: idem, order_id:, wallet_id: new_wallet(balance: 500)), nil) }
+    pay = lambda {
+      orders.pay_with_wallet(v1::PayWithWalletRequest.new(idempotency: idem, order_id:, wallet_id: new_wallet(balance: 500)), nil)
+    }
     pay.call
     expect { pay.call }.to raise_error(GRPC::FailedPrecondition, /COMPLETED/)
   end

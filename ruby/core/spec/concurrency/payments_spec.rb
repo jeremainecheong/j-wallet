@@ -15,7 +15,7 @@ RSpec.describe "Concurrent wallet payments", :db do
     expect(results.grep(Hash).size).to eq(1)
     expect(results.grep_v(Hash)).to all(be_a(Orders::NotPayable))
     expect(db[Payments::TABLE].where(order_id:).count).to eq(1)
-    expect(buyers.sum { |buyer| balance_of(buyer) }).to eq(6 * 5_000 - 2_000)
+    expect(buyers.sum { |buyer| balance_of(buyer) }).to eq((6 * 5_000) - 2_000)
     expect(Funds.merchant_pending_balance(db, merchant, "USD")).to eq(1_980)
   end
 
