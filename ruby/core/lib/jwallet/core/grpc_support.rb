@@ -19,13 +19,13 @@ module Jwallet
       # edge_api turns into the error code of its REST response.
       def handle
         yield
-      rescue Wallet::NotFound, Merchants::NotFound, Orders::NotFound, Funds::NotFound,
-             WebhookDispatcher::Endpoints::NotFound => e
+      rescue Wallet::NotFound, Merchants::NotFound, Orders::NotFound, Funds::NotFound, Payments::NotFound,
+             Refunds::NotFound, WebhookDispatcher::Endpoints::NotFound => e
         fail_with GRPC::NotFound, e.message, "resource_missing"
       rescue Idempotency::KeyReused => e
         fail_with GRPC::InvalidArgument, e.message, "idempotency_key_reused"
       rescue Wallet::InvalidRequest, Merchants::InvalidRequest, Orders::InvalidRequest, Payments::InvalidRequest,
-             Funds::InvalidRequest, WebhookDispatcher::Endpoints::InvalidRequest, ArgumentError => e
+             Funds::InvalidRequest, Refunds::InvalidRequest, WebhookDispatcher::Endpoints::InvalidRequest, ArgumentError => e
         fail_with GRPC::InvalidArgument, e.message, "parameter_invalid"
       rescue Merchants::Unauthenticated => e
         fail_with GRPC::Unauthenticated, e.message, "api_key_invalid"
@@ -35,6 +35,10 @@ module Jwallet
         fail_with GRPC::FailedPrecondition, e.message, "order_not_payable"
       rescue Funds::InvalidState => e
         fail_with GRPC::FailedPrecondition, e.message, "hold_not_active"
+      rescue Refunds::NotRefundable => e
+        fail_with GRPC::FailedPrecondition, e.message, "payment_not_refundable"
+      rescue Refunds::Conflict => e
+        fail_with GRPC::FailedPrecondition, e.message, "refund_state_conflict"
       rescue Ledger::InsufficientFunds
         fail_with GRPC::FailedPrecondition, "insufficient funds", "insufficient_funds"
       rescue Jwallet::Shared::Db::RetriesExhausted

@@ -1,0 +1,19 @@
+[project]
+name = "jwallet-loadgen"
+version = "0.1.0"
+description = "Load and chaos harness for J-Wallet: drives core over gRPC from free-threaded Python"
+requires-python = ">=3.14"
+# No grpcio or protobuf on purpose: grpcio has no free-threaded build and would
+# turn the GIL back on. h2 is pure Python, so the whole client stays GIL-free.
+dependencies = ["jwallet-common", "jwallet-recon", "h2>=4.3"]
+
+[project.scripts]
+jwallet-loadgen = "jwallet_loadgen.__main__:main"
+
+[tool.uv.sources]
+jwallet-common = { workspace = true }
+jwallet-recon = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.9"]
+build-backend = "uv_build"

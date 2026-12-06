@@ -1,0 +1,103 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "jwallet/core/v1/common.proto";
+
+// Refunds against captured payments. A refund is its own resource with its
+// own ledger journal, linked to the payment it returns. An uncaptured
+// authorization is voided, not refunded.
+service RefundsService {
+  // Refunds part or all of a captured payment, once per idempotency key.
+  // Wallet payments are refunded at once (SUCCEEDED); card payments start
+  // PENDING until Stripe reports the outcome.
+  rpc CreateRefund(CreateRefundRequest) returns (CreateRefundResponse);
+  rpc GetRefund(GetRefundRequest) returns (GetRefundResponse);
+  rpc ListRefunds(ListRefundsRequest) returns (ListRefundsResponse);
+  // Called by the refund workflow as soon as Stripe returns the refund's re_
+  // id, while it is still pending. Idempotent on (refund_id, stripe_refund_id).
+  rpc AttachStripeRefund(AttachStripeRefundRequest) returns (AttachStripeRefundResponse);
+  // Called by the refund workflow (or a Stripe webhook) when Stripe confirms
+  // a card refund. Idempotent on (refund_id, stripe_refund_id).
+  rpc CompleteCardRefund(CompleteCardRefundRequest) returns (CompleteCardRefundResponse);
+  // Called when Stripe rejects a card refund; the amount becomes refundable
+  // again. Idempotent on refund_id.
+  rpc FailCardRefund(FailCardRefundRequest) returns (FailCardRefundResponse);
+}
+
+enum RefundStatus {
+  REFUND_STATUS_UNSPECIFIED = 0;
+  REFUND_STATUS_PENDING = 1;
+  REFUND_STATUS_SUCCEEDED = 2;
+  REFUND_STATUS_FAILED = 3;
+}
+
+message Refund {
+  string id = 1;
+  string payment_id = 2;
+  string order_id = 3;
+  Money amount = 4;
+  RefundStatus status = 5;
+  string reason = 6;
+  string failure_reason = 7;
+  string journal_id = 8;
+  string resolution_journal_id = 9;
+  string stripe_refund_id = 10;
+}
+
+message CreateRefundRequest {
+  IdempotencyContext idempotency = 1;
+  string payment_id = 2;
+  // Omit to refund everything that remains.
+  Money amount = 3;
+  string reason = 4;
+}
+
+message CreateRefundResponse {
+  Refund refund = 1;
+}
+
+message GetRefundRequest {
+  string id = 1;
+}
+
+message GetRefundResponse {
+  Refund refund = 1;
+}
+
+message ListRefundsRequest {
+  string payment_id = 1;
+}
+
+message ListRefundsResponse {
+  repeated Refund refunds = 1;
+  // What can still be refunded on the payment.
+  Money remaining = 2;
+}
+
+message AttachStripeRefundRequest {
+  string refund_id = 1;
+  string stripe_refund_id = 2;
+}
+
+message AttachStripeRefundResponse {
+  Refund refund = 1;
+}
+
+message CompleteCardRefundRequest {
+  string refund_id = 1;
+  string stripe_refund_id = 2;
+}
+
+message CompleteCardRefundResponse {
+  Refund refund = 1;
+}
+
+message FailCardRefundRequest {
+  string refund_id = 1;
+  string failure_reason = 2;
+}
+
+message FailCardRefundResponse {
+  Refund refund = 1;
+}
