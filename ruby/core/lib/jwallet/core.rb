@@ -18,9 +18,16 @@ module Jwallet
         end
       end
 
+      # gRPC handler threads. The only concurrency setting: every handler
+      # holds one connection for its whole transaction, so the database pool
+      # is sized from it (plus one spare for health checks and scripts).
+      def threads
+        Integer(ENV.fetch("CORE_GRPC_THREADS", "10"))
+      end
+
       # The process-wide Sequel database (thread-safe connection pool).
       def db
-        @db ||= Jwallet::Shared::Db.connect
+        @db ||= Jwallet::Shared::Db.connect(max_connections: threads + 1)
       end
 
       attr_writer :db
