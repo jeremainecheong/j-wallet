@@ -1,0 +1,103 @@
+#!/bin/bash
+# First-boot setup for the J-Wallet demo box (Amazon Linux 2023). Rendered by OpenTofu.
+# Log: /var/log/cloud-init-output.log. Re-running is safe.
+set -euxo pipefail
+
+# --- Kernel limits that Kafka, CockroachDB and a few dozen pods want. ---
+cat > /etc/sysctl.d/90-jwallet.conf <<'SYSCTL'
+fs.inotify.max_user_instances = 1024
+fs.inotify.max_user_watches = 1048576
+vm.max_map_count = 262144
+SYSCTL
+sysctl --system
+
+# --- k3s, single node. Traefik and local-path storage come with it. ---
+mkdir -p /etc/rancher/k3s
+cat > /etc/rancher/k3s/config.yaml <<'K3S'
+write-kubeconfig-mode: "0600"
+tls-san:
+  - 127.0.0.1
+  - localhost
+K3S
+
+K3S_RELEASE="${k3s_channel}"
+if [[ "$K3S_RELEASE" == v* ]]; then
+  export INSTALL_K3S_VERSION="$K3S_RELEASE"
+else
+  export INSTALL_K3S_CHANNEL="$K3S_RELEASE"
+fi
+# AL2023 runs SELinux permissive and has no k3s-selinux package.
+export INSTALL_K3S_SKIP_SELINUX_RPM=true INSTALL_K3S_SELINUX_WARN=true
+if ! command -v k3s >/dev/null; then
+  curl -sfL https://get.k3s.io | sh -s - server
+fi
+ln -sf /usr/local/bin/k3s /usr/local/bin/kubectl
+
+# --- Auto-stop: power off ${auto_stop_hours}h after each boot unless extended. ---
+# `bin/jw-aws extend 2` writes a later deadline to /run/jwallet/stop-at.
+# instance_initiated_shutdown_behavior = stop, so this stops (never terminates) the instance.
+AUTO_STOP_HOURS=${auto_stop_hours}
+if [[ "$AUTO_STOP_HOURS" -gt 0 ]]; then
+  cat > /usr/local/sbin/jwallet-autostop <<'SCRIPT'
+#!/bin/bash
+set -euo pipefail
+deadline_file=/run/jwallet/stop-at
+hours="$(cat /etc/jwallet/auto-stop-hours)"
+mkdir -p /run/jwallet
+if [[ "$${1:-}" == "--arm" ]]; then
+  echo $(( $(date +%s) + hours * 3600 )) > "$deadline_file"
+  exit 0
+fi
+[[ -f "$deadline_file" ]] || echo $(( $(date +%s) + hours * 3600 )) > "$deadline_file"
+if (( $(date +%s) >= $(cat "$deadline_file") )); then
+  logger -t jwallet-autostop "deadline reached, powering off"
+  systemctl poweroff
+fi
+SCRIPT
+  chmod 0755 /usr/local/sbin/jwallet-autostop
+  mkdir -p /etc/jwallet
+  echo "$AUTO_STOP_HOURS" > /etc/jwallet/auto-stop-hours
+
+  cat > /etc/systemd/system/jwallet-autostop-arm.service <<'UNIT'
+[Unit]
+Description=Arm the J-Wallet auto-stop deadline at boot
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/jwallet-autostop --arm
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+  cat > /etc/systemd/system/jwallet-autostop.service <<'UNIT'
+[Unit]
+Description=Power off the J-Wallet demo box once its deadline passes
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/jwallet-autostop
+UNIT
+
+  cat > /etc/systemd/system/jwallet-autostop.timer <<'UNIT'
+[Unit]
+Description=Check the J-Wallet auto-stop deadline every 5 minutes
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target
+UNIT
+
+  systemctl daemon-reload
+  systemctl enable --now jwallet-autostop-arm.service jwallet-autostop.timer
+fi
+
+# Wait until the node is Ready so `bin/jw-aws status` means something.
+for _ in $(seq 1 60); do
+  if k3s kubectl get nodes 2>/dev/null | grep -q ' Ready'; then break; fi
+  sleep 5
+done
+echo "jwallet demo box ready"

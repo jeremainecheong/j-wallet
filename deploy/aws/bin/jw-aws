@@ -1,0 +1,291 @@
+#!/usr/bin/env bash
+# jw-aws: create, start, stop, reach, deploy to and destroy the J-Wallet AWS demo box.
+# Run `deploy/aws/bin/jw-aws help` for the commands. Everything costs nothing until `up`.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+TF_DIR="$ROOT/deploy/aws/tofu"
+STATE_DIR="$ROOT/deploy/aws/.state"
+OVERLAY="$ROOT/deploy/k8s/overlays/k3s-aws"
+K8S_SCRIPTS="$ROOT/deploy/k8s/scripts"
+TOFU="${TOFU:-tofu}"           # set TOFU=terraform to use Terraform instead
+HTTP_PORT="${HTTP_PORT:-8080}" # local port for the Traefik ingress
+SSH_USER=ec2-user
+KEY="$STATE_DIR/id_ed25519"
+SOCK="$STATE_DIR/ssh.sock"
+KUBECONFIG_FILE="$STATE_DIR/kubeconfig"
+
+die() { echo "jw-aws: $*" >&2; exit 1; }
+log() { echo "==> $*" >&2; }
+
+need() {
+  local cmd
+  for cmd in "$@"; do
+    command -v "$cmd" >/dev/null || die "missing '$cmd' (see deploy/aws/README.md, Prerequisites)"
+  done
+}
+
+tf() { "$TOFU" -chdir="$TF_DIR" "$@"; }
+
+tf_out() {
+  tf output -raw "$1" 2>/dev/null || die "no '$1' output; run 'jw-aws up' first"
+}
+
+instance_id() { tf_out instance_id; }
+region() { tf_out region; }
+awsr() { aws --region "$(region)" "$@"; }
+
+instance_field() {
+  awsr ec2 describe-instances --instance-ids "$(instance_id)" \
+    --query "Reservations[0].Instances[0].$1" --output text
+}
+
+wait_ssm_online() {
+  local id status i
+  id="$(instance_id)"
+  log "waiting for the SSM agent on $id"
+  for i in $(seq 1 60); do
+    status="$(awsr ssm describe-instance-information \
+      --filters "Key=InstanceIds,Values=$id" \
+      --query 'InstanceInformationList[0].PingStatus' --output text 2>/dev/null || true)"
+    [[ "$status" == "Online" ]] && return 0
+    sleep 5
+  done
+  die "SSM agent did not come online after 5 minutes (instance $id, attempt $i)"
+}
+
+ensure_key() {
+  mkdir -p "$STATE_DIR"
+  chmod 700 "$STATE_DIR"
+  [[ -f "$KEY" ]] || ssh-keygen -q -t ed25519 -N '' -C jwallet-demo -f "$KEY"
+}
+
+# SSH through an SSM session; EC2 Instance Connect pushes our public key for 60 seconds.
+# No key pair, no inbound port, no bastion.
+box_ssh() {
+  need aws session-manager-plugin ssh ssh-keygen
+  ensure_key
+  local id reg
+  id="$(instance_id)"
+  reg="$(region)"
+  if ! ssh -S "$SOCK" -O check "$id" 2>/dev/null; then
+    aws --region "$reg" ec2-instance-connect send-ssh-public-key \
+      --instance-id "$id" --instance-os-user "$SSH_USER" \
+      --ssh-public-key "file://$KEY.pub" >/dev/null
+  fi
+  ssh -i "$KEY" \
+    -o IdentitiesOnly=yes \
+    -o StrictHostKeyChecking=accept-new \
+    -o UserKnownHostsFile="$STATE_DIR/known_hosts" \
+    -o ServerAliveInterval=30 \
+    -o ProxyCommand="aws --region $reg ssm start-session --target %h --document-name AWS-StartSSHSession --parameters portNumber=%p" \
+    -S "$SOCK" -o ControlMaster=auto -o ControlPersist=10m \
+    -l "$SSH_USER" "$id" "$@"
+}
+
+tunnel_up() {
+  local id private_ip
+  id="$(instance_id)"
+  if ssh -S "$SOCK" -O check "$id" 2>/dev/null && [[ -f "$STATE_DIR/tunnel" ]]; then
+    return 0
+  fi
+  ssh -S "$SOCK" -O exit "$id" 2>/dev/null || true
+  private_ip="$(instance_field PrivateIpAddress)"
+  log "opening tunnel: kube API on 127.0.0.1:6443, ingress on 127.0.0.1:$HTTP_PORT"
+  # Traefik is published on the node's own address by k3s's service load balancer, so the
+  # ingress forward targets the private IP rather than loopback.
+  box_ssh -f -N -o ExitOnForwardFailure=yes \
+    -L "6443:127.0.0.1:6443" -L "$HTTP_PORT:$private_ip:80"
+  touch "$STATE_DIR/tunnel"
+}
+
+tunnel_down() {
+  [[ -S "$SOCK" ]] || { rm -f "$STATE_DIR/tunnel"; return 0; }
+  ssh -S "$SOCK" -O exit "$(instance_id)" 2>/dev/null || true
+  rm -f "$STATE_DIR/tunnel"
+}
+
+fetch_kubeconfig() {
+  box_ssh sudo cat /etc/rancher/k3s/k3s.yaml |
+    sed -e 's/: default$/: jwallet-aws/' >"$KUBECONFIG_FILE"
+  chmod 600 "$KUBECONFIG_FILE"
+}
+
+# ---------------------------------------------------------------- commands
+
+cmd_up() {
+  need "$TOFU" aws
+  tf init -input=false
+  tf apply "$@"
+  wait_ssm_online
+  log "box is up. It installs k3s on first boot (about 2 minutes); then run: jw-aws deploy"
+  cmd_cost
+}
+
+cmd_start() {
+  need aws
+  local id
+  id="$(instance_id)"
+  awsr ec2 start-instances --instance-ids "$id" >/dev/null
+  log "starting $id (billing for the instance and its public IPv4 starts now)"
+  awsr ec2 wait instance-running --instance-ids "$id"
+  wait_ssm_online
+  log "running. It powers itself off after the auto-stop window; extend with: jw-aws extend HOURS"
+}
+
+cmd_stop() {
+  need aws
+  local id
+  id="$(instance_id)"
+  tunnel_down
+  awsr ec2 stop-instances --instance-ids "$id" >/dev/null
+  log "stopping $id"
+  awsr ec2 wait instance-stopped --instance-ids "$id"
+  log "stopped. Only the EBS volume bills now (see: jw-aws cost)"
+}
+
+cmd_status() {
+  need aws
+  local state
+  state="$(instance_field State.Name)"
+  echo "instance:  $(instance_id) ($(instance_field InstanceType), $(tf_out market), $(tf_out region))"
+  echo "state:     $state"
+  if [[ "$state" == "running" ]]; then
+    echo "since:     $(instance_field LaunchTime)"
+    # shellcheck disable=SC2016 # expanded on the box
+    echo "deadline:  $(box_ssh 'f=/run/jwallet/stop-at; [ -f $f ] && date -d @$(cat $f) || echo "auto-stop off"')"
+    echo "node:      $(box_ssh 'sudo k3s kubectl get nodes --no-headers 2>/dev/null || echo "k3s not ready yet"')"
+  fi
+  [[ -f "$STATE_DIR/tunnel" ]] && echo "tunnel:    open (KUBECONFIG=$KUBECONFIG_FILE)"
+  return 0
+}
+
+cmd_ssh() { box_ssh "$@"; }
+
+cmd_tunnel() {
+  case "${1:-up}" in
+    up)
+      tunnel_up
+      fetch_kubeconfig
+      cat <<EOF
+export KUBECONFIG=$KUBECONFIG_FILE
+Open:  http://web.jwallet.localhost:$HTTP_PORT       (buyer and merchant web)
+       http://api.jwallet.localhost:$HTTP_PORT       (edge API)
+       http://temporal.jwallet.localhost:$HTTP_PORT  (Temporal UI)
+       http://cockroach.jwallet.localhost:$HTTP_PORT (CockroachDB console)
+Close: jw-aws tunnel down
+EOF
+      ;;
+    down) tunnel_down ;;
+    *) die "usage: jw-aws tunnel [up|down]" ;;
+  esac
+}
+
+cmd_deploy() {
+  need kubectl docker
+  local build=1 env_file="$ROOT/.env" platform images
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --no-build) build=0 ;;
+      --env-file) env_file="$2"; shift ;;
+      *) die "usage: jw-aws deploy [--no-build] [--env-file PATH]" ;;
+    esac
+    shift
+  done
+  [[ -f "$OVERLAY/kustomization.yaml" ]] || die "missing $OVERLAY"
+  tunnel_up
+  fetch_kubeconfig
+  export KUBECONFIG="$KUBECONFIG_FILE"
+  platform="$(tf_out architecture)"
+
+  mapfile -t images < <(kubectl kustomize "$OVERLAY" | awk '$1 == "image:" && $2 ~ /^jwallet\// {print $2}' | sort -u)
+  [[ ${#images[@]} -gt 0 ]] || die "the overlay references no jwallet/* images"
+
+  if [[ $build -eq 1 ]]; then
+    [[ -x "$K8S_SCRIPTS/build-images.sh" ]] ||
+      die "no $K8S_SCRIPTS/build-images.sh; build ${images[*]} for $platform yourself and rerun with --no-build"
+    log "building images for $platform"
+    # Prints the refs it built; skips roles whose source has not landed yet.
+    mapfile -t images < <(PLATFORM="$platform" "$K8S_SCRIPTS/build-images.sh" "${images[@]}")
+    [[ ${#images[@]} -gt 0 ]] || die "build-images.sh built nothing"
+  fi
+
+  # No registry: stream the images straight into k3s's containerd (compressed by ssh -C).
+  log "importing ${images[*]} into k3s"
+  docker save "${images[@]}" | box_ssh -C sudo k3s ctr images import -
+
+  local ns="${JWALLET_NAMESPACE:-jwallet}"
+  kubectl create namespace "$ns" --dry-run=client -o yaml | kubectl apply -f -
+  if [[ -f "$env_file" ]]; then
+    "$K8S_SCRIPTS/secrets.sh" "$env_file"
+  else
+    log "no $env_file: skipping the Stripe secret (copy .env.example to .env with sandbox keys)"
+  fi
+
+  # Applies the overlay, waits for the data stores, migrates, then restarts the app roles so
+  # the freshly imported :dev images are used.
+  "$K8S_SCRIPTS/up.sh" k3s-aws
+  cmd_tunnel up
+}
+
+cmd_extend() {
+  local hours="${1:-}"
+  [[ "$hours" =~ ^[0-9]+$ && "$hours" -ge 1 && "$hours" -le 24 ]] || die "usage: jw-aws extend HOURS (1-24, counted from now)"
+  # shellcheck disable=SC2016 # expanded on the box
+  box_ssh "sudo mkdir -p /run/jwallet && echo \$(( \$(date +%s) + $hours * 3600 )) | sudo tee /run/jwallet/stop-at >/dev/null && date -d @\$(cat /run/jwallet/stop-at)"
+}
+
+cmd_destroy() {
+  need "$TOFU"
+  [[ -S "$SOCK" ]] && tunnel_down
+  tf destroy "$@"
+  rm -f "$KUBECONFIG_FILE" "$STATE_DIR/known_hosts"
+  log "destroyed. Nothing of the demo box bills any more."
+}
+
+# Prices checked 2026-12-06 for us-east-1, on-demand Linux. Other regions cost more.
+cmd_cost() {
+  local gb
+  gb="$(awk -F'=' '/^ *root_volume_gb *=/{gsub(/[ "]/,"",$2); print $2}' "$TF_DIR/terraform.tfvars" 2>/dev/null || true)"
+  gb="${gb:-40}"
+  awk -v gb="$gb" 'BEGIN {
+    inst = 0.1344; ip = 0.005; ebs_month = gb * 0.08; ebs_hour = ebs_month / 730
+    printf "Running: $%.3f/hour  (t4g.xlarge $%.4f + public IPv4 $%.3f + %d GB gp3 $%.4f)\n", inst + ip + ebs_hour, inst, ip, gb, ebs_hour
+    printf "Stopped: $%.2f/month (the %d GB gp3 volume only)\n", ebs_month, gb
+    printf "Example: 20 demo hours a month = $%.2f\n", 20 * (inst + ip) + ebs_month
+    printf "Destroyed: $0\n"
+  }'
+  echo "Spot (market = \"spot\") cut the instance part to roughly \$0.05-0.08/hour when last checked."
+}
+
+cmd_help() {
+  cat <<'EOF'
+Usage: deploy/aws/bin/jw-aws COMMAND
+
+  up [tofu args]       create the VPC, instance and budget (tofu apply). Starts billing.
+  start                start the stopped box
+  stop                 stop the box (only the disk keeps billing)
+  status               state, auto-stop deadline, k3s node
+  tunnel [up|down]     forward kube API to :6443 and the ingress to :8080, write a kubeconfig
+  deploy [--no-build]  build arm64 images, import them into k3s, apply the k3s-aws overlay,
+         [--env-file F]  create the Stripe secret, run migrations, restart deployments
+  extend HOURS         move the auto-stop deadline to HOURS from now
+  ssh [cmd]            shell on the box (through SSM)
+  cost                 what it costs running, stopped and destroyed
+  destroy [tofu args]  delete everything (tofu destroy). Billing stops entirely.
+
+Env: TOFU=terraform to use Terraform, HTTP_PORT to change the local ingress port.
+EOF
+}
+
+main() {
+  local cmd="${1:-help}"
+  [[ $# -gt 0 ]] && shift
+  case "$cmd" in
+    up | start | stop | status | ssh | tunnel | deploy | extend | destroy | cost | help) "cmd_$cmd" "$@" ;;
+    -h | --help) cmd_help ;;
+    *) die "unknown command '$cmd' (try: jw-aws help)" ;;
+  esac
+}
+
+main "$@"
