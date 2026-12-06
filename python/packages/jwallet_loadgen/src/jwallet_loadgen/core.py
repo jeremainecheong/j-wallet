@@ -19,6 +19,7 @@ ORDERS = "/jwallet.core.v1.OrdersService/"
 MERCHANTS = "/jwallet.core.v1.MerchantsService/"
 CARDS = "/jwallet.core.v1.CardPaymentsService/"
 ONBOARDING = "/jwallet.core.v1.OnboardingService/"
+IDENTITY = "/jwallet.core.v1.IdentityService/"
 
 
 class Outcome(enum.StrEnum):
@@ -114,7 +115,13 @@ class Core:
 
     # -- setup helpers (not measured) ----------------------------------------
 
-    def open_wallet(self, owner_id: str, currency: str) -> str:
+    def open_wallet(self, owner_id: str, currency: str, verify: bool = True) -> str:
+        """Opens the owner's wallet. Buyers must verify their identity before
+        they may send money or hold much, so by default the owner is verified
+        first with core's sandbox-only shortcut (JWALLET_ALLOW_TEST_VERIFICATION=1)."""
+        if verify:
+            key = f"loadgen-verify-{owner_id}"
+            self._ok(IDENTITY + "VerifyBuyerForTest", proto.verify_buyer_for_test("loadgen", key, owner_id))
         return proto.text(self._ok(WALLET + "OpenWallet", proto.open_wallet(owner_id, currency)), 1)
 
     def fund_for_test(self, actor: str, key: str, wallet_id: str, amount: proto.Money) -> str:

@@ -129,6 +129,10 @@ def verify_merchant_for_test(actor: str, key: str, merchant_id: str) -> bytes:
     return encode({1: idempotency(actor, key), 2: merchant_id})
 
 
+def verify_buyer_for_test(actor: str, key: str, buyer_id: str) -> bytes:
+    return encode({1: idempotency(actor, key), 2: buyer_id})
+
+
 ORDER_INTENT_CAPTURE = 1
 
 

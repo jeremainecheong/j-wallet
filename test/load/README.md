@@ -14,7 +14,7 @@ faster (MaplePay guide, chapter 05).
 
 ```sh
 make up migrate seed                            # CockroachDB
-(cd ruby/core && JWALLET_ALLOW_TEST_FUNDING=1 JWALLET_ALLOW_TEST_ONBOARDING=1 \
+(cd ruby/core && JWALLET_ALLOW_TEST_FUNDING=1 JWALLET_ALLOW_TEST_ONBOARDING=1 JWALLET_ALLOW_TEST_VERIFICATION=1 \
   DATABASE_URL=postgresql://ruby_core@localhost:26257/jwallet?sslmode=disable bundle exec bin/core)
 cd python
 export ADMIN_DATABASE_URL=postgresql://root@localhost:26257/jwallet?sslmode=disable

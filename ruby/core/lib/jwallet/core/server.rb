@@ -13,6 +13,7 @@ require_relative "payouts_service"
 require_relative "refunds_service"
 require_relative "webhooks_service"
 require_relative "funding_service"
+require_relative "identity_service"
 
 module Jwallet
   module Core
@@ -36,7 +37,7 @@ module Jwallet
         services = @services ||
                    [WalletService.new, OrdersService.new, MerchantsService.new, FundsService.new, PayoutsService.new,
                     CardPaymentsService.new, RefundsService.new, WebhooksService.new, DisputesService.new, FundingService.new,
-                    OnboardingService.new]
+                    OnboardingService.new, IdentityService.new]
         services.each { |service| @server.handle(service) }
         @health.set_status_for_services(Grpc::Health::V1::HealthCheckResponse::ServingStatus::SERVING, "", SERVICE_NAME)
         mark_not_serving_on_exit
