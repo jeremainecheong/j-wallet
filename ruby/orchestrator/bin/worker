@@ -15,6 +15,7 @@ require_relative "../lib/jwallet/orchestrator/workflows/card_payment_sweep"
 require_relative "../lib/jwallet/orchestrator/activities/card_payment_sweep"
 require_relative "../lib/jwallet/orchestrator/workflows/stripe_event"
 require_relative "../lib/jwallet/orchestrator/workflows/ledger_integrity"
+require_relative "../lib/jwallet/orchestrator/workflows/stripe_match"
 require_relative "../lib/jwallet/orchestrator/payouts"
 require_relative "../lib/jwallet/orchestrator/workflows/dispute"
 require_relative "../lib/jwallet/orchestrator/activities/disputes"
@@ -28,7 +29,7 @@ worker = Temporalio::Worker.new(
   client: Jwallet::Orchestrator.temporal_client,
   task_queue: TASK_QUEUE,
   workflows: [Workflows::Ping, Workflows::Payment, Workflows::Refund, Workflows::StripeEvent, Workflows::LedgerIntegrity,
-              Workflows::Dispute, Workflows::CardPaymentSweep,
+              Workflows::Dispute, Workflows::StripeMatch, Workflows::CardPaymentSweep,
               *Payouts::WORKFLOWS],
   activities: [
     Activities::Ping,

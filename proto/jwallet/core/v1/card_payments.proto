@@ -106,6 +106,8 @@ message ApplyStripeEventRequest {
 
 message GetCardPaymentRequest {
   string attempt_id = 1;
+  // With attempt_id empty: the order's latest attempt (NOT_FOUND if none).
+  string order_id = 2;
 }
 
 // Every RPC answers with the attempt as core now sees it.

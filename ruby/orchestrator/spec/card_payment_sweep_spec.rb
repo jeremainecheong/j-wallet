@@ -19,12 +19,21 @@ RSpec.describe Jwallet::Orchestrator::Activities::SweepCardPayments, :db do
     end
   end
 
+  def new_funding_plan(order_id)
+    SecureRandom.uuid.tap do |id|
+      db[Sequel[:orders][:funding_plans]].insert(id:, order_id:, buyer_id: SecureRandom.uuid, currency: "USD",
+                                                 card_amount: 1_000, stripe_payment_method_id: "pm_card_visa")
+    end
+  end
+
   def ago(seconds) = Sequel.lit("now() - ?::INTERVAL", "#{seconds} seconds")
 
-  def attempt(status, age: 600, kind: "ORDER", funding_plan_id: nil)
+  def attempt(status, age: 600, kind: "ORDER", split: false)
     id = SecureRandom.uuid
+    order_id = kind == "ORDER" ? new_order : nil
+    funding_plan_id = split ? new_funding_plan(order_id) : nil
     db[described_class::ATTEMPTS].insert(
-      id:, kind:, status:, funding_plan_id:, order_id: kind == "ORDER" ? new_order : nil,
+      id:, kind:, status:, funding_plan_id:, order_id:,
       capture_method: "manual", amount: 1_000, currency: "USD",
       stripe_payment_method_id: "pm_card_visa", updated_at: ago(age), created_at: ago(age)
     )
@@ -39,7 +48,7 @@ RSpec.describe Jwallet::Orchestrator::Activities::SweepCardPayments, :db do
     waiting = attempt("AUTHORIZED")
     done = attempt("CAPTURED")
     topup = attempt("PENDING", kind: "TOPUP")
-    split = attempt("PENDING", funding_plan_id: SecureRandom.uuid)
+    split = attempt("PENDING", split: true)
     ancient = attempt("PENDING", age: 8 * 24 * 3600)
 
     expect(swept_ids).to include(*stuck)

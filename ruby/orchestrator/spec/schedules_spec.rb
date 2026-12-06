@@ -19,6 +19,14 @@ RSpec.describe Jwallet::Orchestrator::Schedules do
     expect(schedule.policy.overlap).to eq(Temporalio::Client::Schedule::OverlapPolicy::SKIP)
   end
 
+  it "reconciles against Stripe on an interval and never overlaps two runs" do
+    schedule = described_class.definitions(stripe_match_every: 1800).fetch("stripe-match")
+    expect(schedule.spec.intervals.map(&:every)).to eq([1800])
+    expect(schedule.action.workflow).to eq("StripeMatch")
+    expect(schedule.action.task_queue).to eq(Jwallet::Orchestrator::TASK_QUEUE)
+    expect(schedule.policy.overlap).to eq(Temporalio::Client::Schedule::OverlapPolicy::SKIP)
+  end
+
   it "sweeps stuck card payments every five minutes by default, never overlapping" do
     schedule = described_class.definitions.fetch("card-payment-sweeper")
     expect(schedule.spec.intervals.map(&:every)).to eq([300])

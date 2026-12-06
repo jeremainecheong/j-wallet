@@ -2,9 +2,10 @@
 
 require "temporalio/client"
 
-# Starts PaymentWorkflow (ruby/orchestrator) for a card payment attempt that
-# core has committed. The workflow id is derived from the attempt, so starting
-# twice (a buyer retrying with the same idempotency key) is a no-op.
+# Starts and signals PaymentWorkflow (ruby/orchestrator) for card payment
+# attempts that core has committed. The workflow id is derived from the
+# attempt, so starting twice (a caller retrying with the same idempotency key)
+# is a no-op.
 module PaymentWorkflows
   WORKFLOW = "PaymentWorkflow"
   TASK_QUEUE = "jwallet-core"
@@ -17,6 +18,23 @@ module PaymentWorkflows
   # running or done. Raises if Temporal cannot be reached.
   def start(attempt)
     client.start_workflow(WORKFLOW, input(attempt), id: workflow_id(attempt.attempt_id), task_queue: TASK_QUEUE)
+    true
+  rescue Temporalio::Error::WorkflowAlreadyStartedError
+    false
+  end
+
+  # Sends "capture" or "cancel" to the attempt's workflow after core has
+  # recorded the request (CAPTURE_REQUESTED / CANCEL_REQUESTED). Signal-with-
+  # start, so a workflow whose start was lost is started with the signal
+  # already queued. A finished workflow is never started again
+  # (REJECT_DUPLICATE): its attempt has ended, and the signal is moot.
+  # Returns false in that case.
+  def signal(attempt, name, payload = {})
+    start = Temporalio::Client::WithStartWorkflowOperation.new(
+      WORKFLOW, input(attempt), id: workflow_id(attempt.attempt_id), task_queue: TASK_QUEUE,
+                                id_reuse_policy: Temporalio::WorkflowIDReusePolicy::REJECT_DUPLICATE
+    )
+    client.signal_with_start_workflow(name.to_s, payload, start_workflow_operation: start)
     true
   rescue Temporalio::Error::WorkflowAlreadyStartedError
     false
