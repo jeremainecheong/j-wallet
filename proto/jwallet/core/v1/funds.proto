@@ -1,0 +1,109 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "jwallet/core/v1/common.proto";
+
+// Merchant money: balances by bucket, holds and reserves, and the rolling
+// reserve policy. A hold or reserve makes funds unavailable without being a
+// fee or a debit; the merchant's total position does not change.
+service FundsService {
+  rpc GetMerchantBalances(GetMerchantBalancesRequest) returns (GetMerchantBalancesResponse);
+  // Places a hold or a fixed reserve. Takes from available first, then pending.
+  rpc PlaceHold(PlaceHoldRequest) returns (PlaceHoldResponse);
+  // Gives a hold's money back to where it came from.
+  rpc ReleaseHold(ReleaseHoldRequest) returns (ReleaseHoldResponse);
+  rpc ListHolds(ListHoldsRequest) returns (ListHoldsResponse);
+  rpc SetReservePolicy(SetReservePolicyRequest) returns (SetReservePolicyResponse);
+}
+
+enum HoldKind {
+  HOLD_KIND_UNSPECIFIED = 0;
+  HOLD_KIND_HOLD = 1;
+  HOLD_KIND_RESERVE = 2;
+}
+
+enum HoldStatus {
+  HOLD_STATUS_UNSPECIFIED = 0;
+  HOLD_STATUS_ACTIVE = 1;
+  HOLD_STATUS_RELEASED = 2;
+  HOLD_STATUS_CONSUMED = 3;
+}
+
+message Hold {
+  string id = 1;
+  string merchant_id = 2;
+  HoldKind kind = 3;
+  Money amount = 4;
+  string reason = 5;
+  HoldStatus status = 6;
+  // What caused it, for example "cases.dispute" or "funds.release"; empty for manual holds.
+  string reference_type = 7;
+  string reference_id = 8;
+  // RFC 3339; empty when only an explicit release ends it.
+  string release_after = 9;
+}
+
+message GetMerchantBalancesRequest {
+  string merchant_id = 1;
+  string currency = 2;
+}
+
+message GetMerchantBalancesResponse {
+  Money pending = 1;
+  Money available = 2;
+  Money held = 3;
+  Money reserved = 4;
+  // pending + available + held + reserved.
+  Money total = 5;
+}
+
+message PlaceHoldRequest {
+  IdempotencyContext idempotency = 1;
+  string merchant_id = 2;
+  Money amount = 3;
+  string reason = 4;
+  HoldKind kind = 5;
+  // Optional RFC 3339 time after which the scheduled job releases it.
+  string release_after = 6;
+}
+
+message PlaceHoldResponse {
+  string hold_id = 1;
+  string journal_id = 2;
+}
+
+message ReleaseHoldRequest {
+  IdempotencyContext idempotency = 1;
+  string hold_id = 2;
+}
+
+message ReleaseHoldResponse {
+  string hold_id = 1;
+  string journal_id = 2;
+}
+
+message ListHoldsRequest {
+  string merchant_id = 1;
+  // Optional filters.
+  string currency = 2;
+  HoldStatus status = 3;
+}
+
+message ListHoldsResponse {
+  repeated Hold holds = 1;
+}
+
+message SetReservePolicyRequest {
+  IdempotencyContext idempotency = 1;
+  string merchant_id = 2;
+  // Share of each release kept in reserve, in basis points (1000 = 10%). 0 turns it off.
+  int32 reserve_bps = 3;
+  int32 reserve_days = 4;
+}
+
+message SetReservePolicyResponse {
+  string merchant_id = 1;
+  int32 reserve_bps = 2;
+  int32 reserve_days = 3;
+}

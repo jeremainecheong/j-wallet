@@ -1,0 +1,35 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Operator commands until the merchant API exposes them:
+#   bin/webhooks add MERCHANT_ID URL [EVENT_TYPE ...]
+#   bin/webhooks list MERCHANT_ID
+#   bin/webhooks disable ENDPOINT_ID
+#   bin/webhooks resend EVENT_ID ENDPOINT_ID
+#   bin/webhooks deliveries ENDPOINT_ID
+#   bin/webhooks stats
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+require "json"
+require "jwallet/webhook_dispatcher"
+
+include Jwallet::WebhookDispatcher # rubocop:disable Style/MixinUsage
+
+db = Jwallet::WebhookDispatcher.db
+command, *args = ARGV
+
+result =
+  case command
+  when "add" then Endpoints.create(db, merchant_id: args[0], url: args[1], enabled_events: args[2..].empty? ? ["*"] : args[2..])
+  when "list" then Endpoints.list(db, merchant_id: args[0])
+  when "disable" then Endpoints.disable(db, args[0])
+  when "resend" then Resend.call(db, event_id: args[0], endpoint_id: args[1])
+  when "deliveries"
+    db[Tables::DELIVERIES].where(endpoint_id: args[0]).reverse(:created_at).limit(50)
+                          .select(:event_id, :event_type, :status, :attempts, :last_response_status, :last_error,
+                                  :next_attempt_at, :delivered_at).all
+  when "stats" then Stats.call(db)
+  else
+    warn File.read(__FILE__).lines.grep(/^#   /).join.gsub("#   ", "")
+    exit 64
+  end
+puts JSON.pretty_generate(JSON.parse(JSON.generate(result)))

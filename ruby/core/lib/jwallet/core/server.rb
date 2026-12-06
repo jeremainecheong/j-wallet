@@ -6,6 +6,7 @@ require_relative "wallet_service"
 require_relative "orders_service"
 require_relative "merchants_service"
 require_relative "onboarding_service"
+require_relative "funds_service"
 require_relative "payouts_service"
 
 module Jwallet
@@ -37,7 +38,7 @@ module Jwallet
       private
 
       def default_services
-        [WalletService.new, OrdersService.new, MerchantsService.new, PayoutsService.new, OnboardingService.new]
+        [WalletService.new, OrdersService.new, MerchantsService.new, FundsService.new, PayoutsService.new, OnboardingService.new]
       end
 
       def mark_not_serving_on_exit

@@ -1,0 +1,39 @@
+# frozen_string_literal: true
+
+# Runs buyer GraphQL operations against JwalletSchema with core's gRPC stubs
+# replaced by doubles, so no core or database is needed.
+module BuyerGraphqlHelpers
+  V1 = Jwallet::Core::V1
+  BUYER_ID = "7d5c1a2e-3f4b-4c5d-8e9f-0a1b2c3d4e5f"
+  ORDER_ID = "0b6f3a8c-1d2e-4f50-9a1b-2c3d4e5f6a7b"
+  WALLET_ID = "5e4d3c2b-1a09-4f8e-9d7c-6b5a4f3e2d1c"
+
+  def orders_stub = @orders_stub ||= instance_double(V1::OrdersService::Stub)
+  def wallet_stub = @wallet_stub ||= instance_double(V1::WalletService::Stub)
+
+  def tokens = @tokens ||= BuyerToken.new("x" * 32)
+
+  def run_graphql(query, variables: {}, buyer_id: BUYER_ID, demo_sign_in: false)
+    core = Struct.new(:orders, :wallet).new(orders_stub, wallet_stub)
+    JwalletSchema.execute(query, variables:, context: { core:, buyer_id:, buyer_tokens: tokens, demo_sign_in: }).to_h
+  end
+
+  def usd(minor) = V1::Money.new(amount_minor: minor, currency: "USD")
+
+  def order_proto(status: :ORDER_STATUS_CREATED, intent: :ORDER_INTENT_CAPTURE, amount: 2_500)
+    V1::Order.new(id: ORDER_ID, merchant_id: "m-1", intent:, amount: usd(amount), status:, merchant_reference: "INV-7")
+  end
+
+  def stub_order(order = order_proto)
+    allow(orders_stub).to receive(:get_order).with(having_attributes(id: order.id), anything)
+                                             .and_return(V1::GetOrderResponse.new(order:))
+  end
+
+  def stub_wallet(balance:)
+    opened = V1::OpenWalletResponse.new(wallet_id: WALLET_ID)
+    opening = having_attributes(owner_id: BUYER_ID, currency: "USD")
+    allow(wallet_stub).to receive(:open_wallet).with(opening, anything).and_return(opened)
+    balance = V1::GetBalanceResponse.new(available: usd(balance), reserved: usd(0))
+    allow(wallet_stub).to receive(:get_balance).with(having_attributes(wallet_id: WALLET_ID), anything).and_return(balance)
+  end
+end
