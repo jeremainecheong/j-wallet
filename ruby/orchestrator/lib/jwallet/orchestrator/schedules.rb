@@ -4,6 +4,7 @@ require "temporalio/client"
 require "temporalio/error"
 require_relative "../orchestrator"
 require_relative "workflows/ledger_integrity"
+require_relative "funds"
 
 module Jwallet
   module Orchestrator
@@ -14,13 +15,24 @@ module Jwallet
 
       module_function
 
-      def definitions(ledger_integrity_every: Float(ENV.fetch("LEDGER_INTEGRITY_EVERY_SECONDS", "3600")))
+      def definitions(ledger_integrity_every: Float(ENV.fetch("LEDGER_INTEGRITY_EVERY_SECONDS", "3600")),
+                      fund_releases_every: Float(ENV.fetch("FUND_RELEASES_EVERY_SECONDS", "3600")),
+                      settle_delay_seconds: Integer(ENV.fetch("FUNDS_SETTLE_DELAY_SECONDS", "0")))
         {
           "ledger-integrity" => Schedule.new(
             action: Schedule::Action::StartWorkflow.new(Workflows::LedgerIntegrity, id: "ledger-integrity",
                                                                                     task_queue: TASK_QUEUE),
             spec: Schedule::Spec.new(intervals: [Schedule::Spec::Interval.new(every: ledger_integrity_every)]),
             # Never run two checks at once; a slow check makes the next one skip.
+            policy: Schedule::Policy.new(overlap: Schedule::OverlapPolicy::SKIP)
+          ),
+          # Moves settled pending funds to available and releases due
+          # reserves, ahead of the daily payout run.
+          "fund-releases" => Schedule.new(
+            action: Schedule::Action::StartWorkflow.new(Funds::ReleaseWorkflow,
+                                                        { "currency" => "USD", "settle_delay_seconds" => settle_delay_seconds },
+                                                        id: "fund-releases", task_queue: TASK_QUEUE),
+            spec: Schedule::Spec.new(intervals: [Schedule::Spec::Interval.new(every: fund_releases_every)]),
             policy: Schedule::Policy.new(overlap: Schedule::OverlapPolicy::SKIP)
           )
         }
