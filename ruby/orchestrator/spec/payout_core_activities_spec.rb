@@ -14,10 +14,10 @@ RSpec.describe Jwallet::Orchestrator::Payouts::CoreActivities do
   let(:env) { Temporalio::Testing::ActivityEnvironment.new }
 
   around do |example|
-    Jwallet::Orchestrator::CoreClient.payouts = stub
+    Jwallet::Orchestrator::Payouts::CoreStub.payouts = stub
     example.run
   ensure
-    Jwallet::Orchestrator::CoreClient.payouts = nil
+    Jwallet::Orchestrator::Payouts::CoreStub.payouts = nil
   end
 
   it "creates a payout with the caller's key and returns it as a plain Hash" do

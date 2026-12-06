@@ -2,7 +2,7 @@
 
 require "temporalio/activity"
 require "temporalio/error"
-require_relative "../core_client"
+require_relative "core_stub"
 
 module Jwallet
   module Orchestrator
@@ -21,7 +21,7 @@ module Jwallet
         class Base < Temporalio::Activity::Definition
           private
 
-          def core = CoreClient.payouts
+          def core = CoreStub.payouts
 
           def call
             yield
