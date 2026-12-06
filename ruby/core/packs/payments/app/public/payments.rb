@@ -8,6 +8,7 @@ module Payments
   EVENTS_TOPIC = "jwallet.payments.v1"
 
   class InvalidRequest < StandardError; end
+  class NotFound < StandardError; end
 
   module_function
 
@@ -16,6 +17,34 @@ module Payments
   def pay_with_wallet(db, actor:, key:, order_id:, wallet_id:)
     WalletPayment.new(db).call(actor:, key:, order_id:, wallet_id:)
   end
+
+  # The payment with its order's merchant_id, for reading.
+  def find!(db, payment_id)
+    with_merchant(db, db[TABLE].where(id: payment_id), payment_id)
+  end
+
+  # For use inside the transaction that refunds the payment. Takes an
+  # exclusive lock on the payment row, so refunds of one payment queue and
+  # each sees what the others refunded. Only a captured (SUCCEEDED) payment
+  # can be refunded; an uncaptured authorization has no payment and is voided
+  # instead. Returns the row with its order's merchant_id.
+  def lock_for_refund!(db, payment_id)
+    Jwallet::Shared::Db.require_transaction!(db)
+    payment = with_merchant(db, db[TABLE].where(id: payment_id).for_update, payment_id)
+    unless payment[:status] == "SUCCEEDED"
+      raise Refunds::NotRefundable, "payment #{payment_id} is #{payment[:status]}, not captured"
+    end
+
+    payment
+  end
+
+  def with_merchant(db, dataset, payment_id)
+    raise NotFound, "payment #{payment_id} not found" unless Jwallet::Shared::Ids.uuid?(payment_id)
+
+    payment = dataset.first or raise NotFound, "payment #{payment_id} not found"
+    payment.merge(merchant_id: Orders.find!(db, payment[:order_id])[:merchant_id])
+  end
+  private_class_method :with_merchant
 
   # The platform fee for an amount, in minor units, rounded half up.
   def fee_for(amount_minor, fee_bps)
