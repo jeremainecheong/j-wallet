@@ -25,7 +25,16 @@ bin/rails jwallet:merchant NAME="Demo Shop" FEE_BPS=290
 curl localhost:3001/v1/orders -u sk_test_...: -H "Idempotency-Key: inv-1001" \
   -d amount=1500 -d currency=usd -d merchant_reference=inv-1001
 curl localhost:3001/v1/orders?limit=10 -u sk_test_...:
+# Pay by card (Stripe test payment method). intent=authorize orders then need capture or void.
+curl localhost:3001/v1/orders/<id>/confirm -u sk_test_...: -H "Idempotency-Key: pay-1001" -d payment_method=pm_card_visa
+curl localhost:3001/v1/orders/<id>/card_payment -u sk_test_...:
+curl -X POST localhost:3001/v1/orders/<id>/capture -u sk_test_...: -H "Idempotency-Key: cap-1001"
 ```
+
+Card payments run in `PaymentWorkflow` (orchestrator), driven through `PaymentWorkflows`
+(`app/lib/payment_workflows.rb`): core records each request first, then edge_api starts the workflow
+(confirm) or signals it (capture, void) with signal-with-start, so a workflow whose start was lost is
+started then. If Temporal is unreachable the merchant gets a 503 and retries with the same key.
 
 Conventions (`V1::BaseController`):
 
