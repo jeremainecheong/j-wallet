@@ -3,7 +3,7 @@
 require "rails_helper"
 require_relative "support"
 
-RSpec.describe "demoSignIn mutation" do
+RSpec.describe Mutations::DemoSignIn do
   include BuyerGraphqlHelpers
 
   let(:mutation) { "mutation($input: DemoSignInInput!) { demoSignIn(input: $input) { token viewer { id } } }" }

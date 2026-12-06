@@ -3,7 +3,7 @@
 require "rails_helper"
 require_relative "support"
 
-RSpec.describe "checkout query" do
+RSpec.describe Types::QueryType, "#checkout" do
   include BuyerGraphqlHelpers
 
   let(:query) do

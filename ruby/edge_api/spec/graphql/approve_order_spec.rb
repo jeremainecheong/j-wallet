@@ -3,7 +3,7 @@
 require "rails_helper"
 require_relative "support"
 
-RSpec.describe "approveOrder mutation" do
+RSpec.describe Mutations::ApproveOrder do
   include BuyerGraphqlHelpers
 
   let(:mutation) do
