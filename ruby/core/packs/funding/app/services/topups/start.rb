@@ -1,0 +1,49 @@
+# frozen_string_literal: true
+
+require "securerandom"
+
+module Topups
+  # Creates a top-up and its card attempt. Moves no money: the wallet is
+  # credited on capture (see Settlement).
+  class Start
+    OPERATION = "topups.start"
+
+    def initialize(db)
+      @db = db
+    end
+
+    def call(actor:, key:, wallet_id:, amount:, stripe_payment_method_id:)
+      validate!(amount, stripe_payment_method_id)
+      params = { wallet_id:, amount_minor: amount.amount_minor, currency: amount.currency, stripe_payment_method_id: }
+      Jwallet::Shared::Db.transaction(@db) do
+        Idempotency.run(@db, actor:, operation: OPERATION, key:, params:) { start(wallet_id, amount, stripe_payment_method_id) }
+      end
+    end
+
+    private
+
+    def start(wallet_id, amount, stripe_payment_method_id)
+      wallet, = Wallet.lock_for_movement!(@db, [wallet_id], amount.currency)
+      attempt_id = Payments::CardPayments.insert_attempt!(
+        @db, kind: "TOPUP", order_id: nil, wallet_id: wallet[:id], funding_plan_id: nil, amount: amount.amount_minor,
+             currency: amount.currency, capture_method: "automatic", stripe_payment_method_id:
+      )
+      topup_id = SecureRandom.uuid
+      @db[TABLE].insert(id: topup_id, wallet_id: wallet[:id], payment_attempt_id: attempt_id, amount: amount.amount_minor,
+                        currency: amount.currency)
+      {
+        "topup" => Topups.to_h(Topups.find!(@db, topup_id)),
+        "payment_attempt" => {
+          "attempt_id" => attempt_id, "order_id" => nil, "amount_minor" => amount.amount_minor, "currency" => amount.currency,
+          "capture_method" => "automatic", "stripe_payment_method_id" => stripe_payment_method_id
+        }
+      }
+    end
+
+    def validate!(amount, stripe_payment_method_id)
+      raise InvalidRequest, "amount must be positive" unless amount.positive?
+      raise InvalidRequest, "a top-up may add at most #{MAX_AMOUNT_MINOR} minor units" if amount.amount_minor > MAX_AMOUNT_MINOR
+      raise InvalidRequest, "stripe_payment_method_id is required" if stripe_payment_method_id.to_s.empty?
+    end
+  end
+end
