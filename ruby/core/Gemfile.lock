@@ -12,6 +12,14 @@ PATH
       pg (~> 1.7)
       sequel (~> 5.111)
 
+PATH
+  remote: ../webhook_dispatcher
+  specs:
+    jwallet-webhook-dispatcher (0.1.0)
+      jwallet-shared
+      pg (~> 1.7)
+      sequel (~> 5.111)
+
 GEM
   remote: https://rubygems.org/
   specs:
@@ -277,6 +285,7 @@ DEPENDENCIES
   grpc (~> 1.86)
   jwallet-proto!
   jwallet-shared!
+  jwallet-webhook-dispatcher!
   packwerk (~> 3.4)
   packwerk-extensions (~> 0.3)
   pg (~> 1.7)
@@ -338,6 +347,7 @@ CHECKSUMS
   json (3.2.0) sha256=4a4e222a9ee6ffb296ab3171b6b39d85fec83afc4e7b57eee17edf68c74aec87
   jwallet-proto (0.1.0)
   jwallet-shared (0.1.0)
+  jwallet-webhook-dispatcher (0.1.0)
   logger (1.7.0) sha256=196edec7cc44b66cfb40f9755ce11b392f21f7967696af15d274dde7edff0203
   loofah (2.25.3) sha256=545f14eef0cc2a7de80df560530d593232b7c07e515c5c4e37532d9cb5b0185c
   mini_portile2 (2.8.9) sha256=0cd7c7f824e010c072e33f68bc02d85a00aeb6fce05bb4819c03dfd3c140c289

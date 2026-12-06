@@ -2,6 +2,7 @@
 
 require "grpc"
 require "jwallet_proto"
+require "jwallet/webhook_dispatcher"
 require_relative "../core"
 
 module Jwallet
@@ -19,15 +20,17 @@ module Jwallet
       def handle
         yield
       rescue Wallet::NotFound, Merchants::NotFound, Orders::NotFound, Funds::NotFound, Payments::NotFound,
-             Refunds::NotFound, Onboarding::NotSubmitted => e
+             Refunds::NotFound, WebhookDispatcher::Endpoints::NotFound => e
         fail_with GRPC::NotFound, e.message, "resource_missing"
       rescue Idempotency::KeyReused => e
         fail_with GRPC::InvalidArgument, e.message, "idempotency_key_reused"
       rescue Wallet::InvalidRequest, Merchants::InvalidRequest, Orders::InvalidRequest, Payments::InvalidRequest,
-             Funds::InvalidRequest, Refunds::InvalidRequest, Onboarding::InvalidRequest, ArgumentError => e
+             Funds::InvalidRequest, Refunds::InvalidRequest, WebhookDispatcher::Endpoints::InvalidRequest, ArgumentError => e
         fail_with GRPC::InvalidArgument, e.message, "parameter_invalid"
       rescue Merchants::Unauthenticated => e
         fail_with GRPC::Unauthenticated, e.message, "api_key_invalid"
+      rescue WebhookDispatcher::Resend::NotAllowed => e
+        fail_with GRPC::FailedPrecondition, e.message, "resend_not_allowed"
       rescue Orders::NotPayable => e
         fail_with GRPC::FailedPrecondition, e.message, "order_not_payable"
       rescue Funds::InvalidState => e
@@ -36,8 +39,6 @@ module Jwallet
         fail_with GRPC::FailedPrecondition, e.message, "payment_not_refundable"
       rescue Refunds::Conflict => e
         fail_with GRPC::FailedPrecondition, e.message, "refund_state_conflict"
-      rescue Onboarding::AlreadySubmitted, Onboarding::Conflict, Onboarding::NotEligible => e
-        fail_with GRPC::FailedPrecondition, e.message, onboarding_code(e)
       rescue Ledger::InsufficientFunds
         fail_with GRPC::FailedPrecondition, "insufficient funds", "insufficient_funds"
       rescue Jwallet::Shared::Db::RetriesExhausted
@@ -48,8 +49,6 @@ module Jwallet
       def fail_with(status_class, message, code)
         raise status_class.new(message, { "error-code" => code })
       end
-
-      def onboarding_code(error) = error.is_a?(Onboarding::NotEligible) ? "merchant_not_eligible" : "onboarding_state_invalid"
 
       def idempotency(request)
         context = request.idempotency or raise ArgumentError, "idempotency context is required"

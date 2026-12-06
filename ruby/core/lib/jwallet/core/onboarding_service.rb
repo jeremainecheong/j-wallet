@@ -76,6 +76,19 @@ stripe_account_id: result["stripe_account_id"].to_s)
 
       private
 
+      # Onboarding errors first, then the shared mapping in GrpcSupport.
+      def handle(&)
+        super
+      rescue Onboarding::NotSubmitted => e
+        fail_with GRPC::NotFound, e.message, "resource_missing"
+      rescue Onboarding::InvalidRequest => e
+        fail_with GRPC::InvalidArgument, e.message, "parameter_invalid"
+      rescue Onboarding::NotEligible => e
+        fail_with GRPC::FailedPrecondition, e.message, "merchant_not_eligible"
+      rescue Onboarding::AlreadySubmitted, Onboarding::Conflict => e
+        fail_with GRPC::FailedPrecondition, e.message, "onboarding_state_invalid"
+      end
+
       def application(request)
         {
           merchant_id: request.merchant_id, business_type: request.business_type, legal_name: request.legal_name,

@@ -11,6 +11,7 @@ PB = Jwallet::Core::V1
 module CoreDoubles
   def orders_stub = @orders_stub ||= instance_double(PB::OrdersService::Stub)
   def merchants_stub = @merchants_stub ||= instance_double(PB::MerchantsService::Stub)
+  def webhooks_stub = @webhooks_stub ||= instance_double(PB::WebhookEndpointsService::Stub)
 
   def merchant_id = "11111111-1111-4111-8111-111111111111"
   def secret = "sk_test_spec"
@@ -30,7 +31,7 @@ RSpec.configure do |config|
   config.include CoreDoubles
   config.before do
     Rails.cache.clear
-    CoreClient.stub!(orders: orders_stub, merchants: merchants_stub)
+    CoreClient.stub!(orders: orders_stub, merchants: merchants_stub, webhooks: webhooks_stub)
     allow(merchants_stub).to receive(:authenticate_api_key) do |request, **|
       raise GRPC::Unauthenticated.new("invalid API key", { "error-code" => "api_key_invalid" }) unless request.secret == secret
 
