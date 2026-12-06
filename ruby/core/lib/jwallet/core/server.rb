@@ -7,7 +7,6 @@ require_relative "orders_service"
 require_relative "merchants_service"
 require_relative "card_payments_service"
 require_relative "funds_service"
-require_relative "card_payments_service"
 require_relative "disputes_service"
 require_relative "payouts_service"
 
