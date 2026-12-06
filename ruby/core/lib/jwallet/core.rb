@@ -13,7 +13,7 @@ module Jwallet
     class << self
       def loader
         @loader ||= Zeitwerk::Loader.new.tap do |loader|
-          Dir[File.join(ROOT, "packs/*/app/{public,services}")].sort.each { |dir| loader.push_dir(dir) }
+          Dir[File.join(ROOT, "packs/*/app/{public,services}")].each { |dir| loader.push_dir(dir) }
           loader.setup
         end
       end
