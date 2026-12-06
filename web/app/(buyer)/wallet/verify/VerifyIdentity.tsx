@@ -91,8 +91,8 @@ export function VerifyIdentity() {
           <IdentityBadge tier={identity.tier} />
         </div>
         <p className="text-muted-foreground max-w-2xl text-sm">
-          J-Wallet verifies buyers in two steps. Each step raises what your wallet can hold and send. Identity documents
-          are checked by Stripe Identity; J-Wallet keeps only the result.
+          jwallet verifies buyers in two steps. Each step raises what your wallet can hold and send. Identity documents
+          are checked by Stripe Identity; jwallet keeps only the result.
         </p>
       </div>
 
@@ -101,7 +101,7 @@ export function VerifyIdentity() {
           <Lock />
           <AlertTitle>Some features are paused on your account</AlertTitle>
           <AlertDescription>
-            J-Wallet has paused {identity.restrictedProducts.map((p) => p.replace("_", " ")).join(" and ")}. Verifying
+            jwallet has paused {identity.restrictedProducts.map((p) => p.replace("_", " ")).join(" and ")}. Verifying
             does not lift this; contact support.
           </AlertDescription>
         </Alert>
@@ -354,7 +354,7 @@ function DocumentStep({
               <FlaskConical />
               <AlertTitle>Sandbox</AlertTitle>
               <AlertDescription>
-                J-Wallet runs on test money, so Stripe&apos;s test verification page needs no real ID. You can also skip
+                jwallet runs on test money, so Stripe&apos;s test verification page needs no real ID. You can also skip
                 Stripe with a simulated check.
               </AlertDescription>
             </Alert>

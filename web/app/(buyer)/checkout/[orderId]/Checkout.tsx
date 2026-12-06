@@ -466,7 +466,7 @@ function Receipt({
     const verb = attempt.status === "AUTHORIZED" ? "Authorized" : "Paid";
     return (
       <>
-        {verb} {formatMoney(plan.walletAmount)} from your J-Wallet balance and {formatMoney(plan.cardAmount)} by card.
+        {verb} {formatMoney(plan.walletAmount)} from your jwallet balance and {formatMoney(plan.cardAmount)} by card.
         <span className="mt-2 block">
           Reference <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">{attempt.id}</code>
         </span>
@@ -476,7 +476,7 @@ function Receipt({
   if (payment) {
     return (
       <>
-        Paid {formatMoney(payment.amount)} from your J-Wallet balance.
+        Paid {formatMoney(payment.amount)} from your jwallet balance.
         <span className="mt-2 block">
           Reference <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">{payment.id}</code>
         </span>
@@ -526,7 +526,7 @@ function FundingOptionRow({ option, checked }: { option: FundingOption; checked:
   const wallet = option.kind === "WALLET";
   const split = option.kind === "SPLIT";
   const Icon = wallet ? Wallet : split ? Layers : CreditCard;
-  const label = wallet ? "J-Wallet balance" : split ? "Balance + card" : "Card";
+  const label = wallet ? "jwallet balance" : split ? "Balance + card" : "Card";
   const hint =
     split && option.walletAmount && option.cardAmount
       ? `${formatMoney(option.walletAmount)} from your balance, ${formatMoney(option.cardAmount)} on a card`
