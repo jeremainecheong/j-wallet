@@ -12,6 +12,7 @@ require_relative "../lib/jwallet/orchestrator/workflows/ping"
 require_relative "../lib/jwallet/orchestrator/workflows/payment"
 require_relative "../lib/jwallet/orchestrator/workflows/stripe_event"
 require_relative "../lib/jwallet/orchestrator/workflows/ledger_integrity"
+require_relative "../lib/jwallet/orchestrator/payouts"
 
 include Jwallet::Orchestrator # rubocop:disable Style/MixinUsage
 
@@ -19,7 +20,7 @@ core = CoreClient.new
 worker = Temporalio::Worker.new(
   client: Jwallet::Orchestrator.temporal_client,
   task_queue: TASK_QUEUE,
-  workflows: [Workflows::Ping, Workflows::Payment, Workflows::StripeEvent, Workflows::LedgerIntegrity],
+  workflows: [Workflows::Ping, Workflows::Payment, Workflows::StripeEvent, Workflows::LedgerIntegrity, *Payouts::WORKFLOWS],
   activities: [
     Activities::Ping,
     Activities::CoreApplyPaymentIntent.new(core:),
@@ -28,7 +29,8 @@ worker = Temporalio::Worker.new(
     Activities::CoreApplyStripeEvent.new(core:),
     Activities::MarkStripeEventApplied.new(db: Jwallet::Orchestrator.db),
     Activities::Recon::Enqueue,
-    Activities::Recon::Status
+    Activities::Recon::Status,
+    *Payouts::ACTIVITIES
   ]
 )
 warn "orchestrator polling #{TASK_QUEUE}"

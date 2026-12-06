@@ -1,0 +1,147 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "jwallet/core/v1/common.proto";
+
+// Merchant payouts. The payout workflow in the orchestrator calls Stripe and
+// reports each outcome here; core records it in the ledger. Every call that
+// applies Stripe evidence is safe to repeat with the same evidence.
+service PayoutsService {
+  // Merchants with at least `minimum` available, for the payout scheduler.
+  rpc ListDuePayouts(ListDuePayoutsRequest) returns (ListDuePayoutsResponse);
+  // Moves the merchant's whole available balance into a new payout. Returns
+  // no payout (and a reason) when there is too little or the merchant cannot
+  // receive payouts.
+  rpc CreatePayout(CreatePayoutRequest) returns (CreatePayoutResponse);
+  rpc GetPayout(GetPayoutRequest) returns (GetPayoutResponse);
+  rpc RecordPayoutTransfer(RecordPayoutTransferRequest) returns (RecordPayoutTransferResponse);
+  rpc RecordPayoutSent(RecordPayoutSentRequest) returns (RecordPayoutSentResponse);
+  rpc MarkPayoutPaid(MarkPayoutPaidRequest) returns (MarkPayoutPaidResponse);
+  rpc MarkPayoutFailed(MarkPayoutFailedRequest) returns (MarkPayoutFailedResponse);
+  rpc ReleasePayout(ReleasePayoutRequest) returns (ReleasePayoutResponse);
+  // The captures, fees, holds and refunds behind a payout.
+  rpc ExplainPayout(ExplainPayoutRequest) returns (ExplainPayoutResponse);
+}
+
+enum PayoutStatus {
+  PAYOUT_STATUS_UNSPECIFIED = 0;
+  PAYOUT_STATUS_PENDING = 1;
+  PAYOUT_STATUS_TRANSFERRED = 2;
+  PAYOUT_STATUS_PAID = 3;
+  PAYOUT_STATUS_FAILED = 4;
+  PAYOUT_STATUS_RELEASED = 5;
+}
+
+message Payout {
+  string id = 1;
+  string merchant_id = 2;
+  string stripe_account_id = 3;
+  Money amount = 4;
+  PayoutStatus status = 5;
+  int32 component_count = 6;
+  // The initiation journal: the completion marker for payout reporting.
+  string journal_id = 7;
+  string stripe_transfer_id = 8;
+  string stripe_payout_id = 9;
+  string stripe_reversal_id = 10;
+  string failure_code = 11;
+}
+
+message ListDuePayoutsRequest {
+  string currency = 1;
+  int64 minimum_minor = 2;
+}
+
+message ListDuePayoutsResponse {
+  repeated string merchant_ids = 1;
+}
+
+message CreatePayoutRequest {
+  IdempotencyContext idempotency = 1;
+  string merchant_id = 2;
+  string currency = 3;
+  int64 minimum_minor = 4;
+}
+
+message CreatePayoutResponse {
+  // Unset when nothing was paid out; see skipped_reason.
+  Payout payout = 1;
+  string skipped_reason = 2;
+}
+
+message GetPayoutRequest {
+  string id = 1;
+}
+
+message GetPayoutResponse {
+  Payout payout = 1;
+}
+
+message RecordPayoutTransferRequest {
+  string payout_id = 1;
+  string stripe_transfer_id = 2;
+}
+
+message RecordPayoutTransferResponse {
+  Payout payout = 1;
+}
+
+message RecordPayoutSentRequest {
+  string payout_id = 1;
+  string stripe_payout_id = 2;
+}
+
+message RecordPayoutSentResponse {
+  Payout payout = 1;
+}
+
+message MarkPayoutPaidRequest {
+  string payout_id = 1;
+  string stripe_payout_id = 2;
+}
+
+message MarkPayoutPaidResponse {
+  Payout payout = 1;
+}
+
+message MarkPayoutFailedRequest {
+  string payout_id = 1;
+  string failure_code = 2;
+}
+
+message MarkPayoutFailedResponse {
+  Payout payout = 1;
+}
+
+message ReleasePayoutRequest {
+  string payout_id = 1;
+  // Required when the payout was transferred: Stripe's Transfer Reversal id.
+  string stripe_reversal_id = 2;
+}
+
+message ReleasePayoutResponse {
+  Payout payout = 1;
+}
+
+message ExplainPayoutRequest {
+  string payout_id = 1;
+}
+
+message PayoutComponent {
+  string posting_id = 1;
+  int64 amount_minor = 2;
+  string journal_id = 3;
+  string kind = 4;
+  string reference_type = 5;
+  string reference_id = 6;
+}
+
+message ExplainPayoutResponse {
+  Payout payout = 1;
+  repeated PayoutComponent components = 2;
+  int64 components_total_minor = 3;
+  // Marker present, component count matches the manifest, and the
+  // components minus the payout sum to zero.
+  bool complete = 4;
+}
