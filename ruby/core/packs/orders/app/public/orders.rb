@@ -22,6 +22,10 @@ module Orders
     raise InvalidRequest, "intent must be one of #{INTENTS.join(', ')}" unless INTENTS.include?(intent)
     raise InvalidRequest, "amount must be positive" unless amount.positive?
 
+    # Any three letters pass the Money check; an order in a currency with no
+    # platform accounts could be created but never paid or settled.
+    raise InvalidRequest, "currency #{amount.currency} is not supported" unless Ledger.supported_currency?(db, amount.currency)
+
     params = { merchant_id:, intent:, amount_minor: amount.amount_minor, currency: amount.currency, merchant_reference: }
     Jwallet::Shared::Db.transaction(db) do
       Idempotency.run(db, actor:, operation: "orders.create", key:, params:) do
