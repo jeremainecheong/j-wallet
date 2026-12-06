@@ -62,7 +62,7 @@ module FundingPlans
       )
       @db[TABLE].where(id: plan[:id]).update(status: "EXECUTING", payment_attempt_id: attempt_id, hold_journal_id:)
       {
-        "attempt_id" => attempt_id, "order_id" => plan[:order_id], "amount_minor" => plan[:card_amount],
+        "attempt_id" => attempt_id, "kind" => "capture", "order_id" => plan[:order_id], "amount_minor" => plan[:card_amount],
         "currency" => plan[:currency], "capture_method" => "automatic",
         "stripe_payment_method_id" => plan[:stripe_payment_method_id]
       }

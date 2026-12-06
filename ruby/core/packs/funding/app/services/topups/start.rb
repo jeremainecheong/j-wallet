@@ -34,7 +34,8 @@ module Topups
       {
         "topup" => Topups.to_h(Topups.find!(@db, topup_id)),
         "payment_attempt" => {
-          "attempt_id" => attempt_id, "order_id" => nil, "amount_minor" => amount.amount_minor, "currency" => amount.currency,
+          "attempt_id" => attempt_id, "kind" => "topup", "order_id" => nil, "amount_minor" => amount.amount_minor,
+          "currency" => amount.currency,
           "capture_method" => "automatic", "stripe_payment_method_id" => stripe_payment_method_id
         }
       }

@@ -92,6 +92,8 @@ message CardAttemptToRun {
   Money amount = 3;
   string capture_method = 4;
   string stripe_payment_method_id = 5;
+  // PaymentWorkflow's kind: "capture" for an order's card leg, "topup".
+  string kind = 6;
 }
 
 message FundingPlanResponse {
