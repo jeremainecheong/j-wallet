@@ -14,7 +14,9 @@ module OrderPresenter
       "intent" => order.intent.to_s.delete_prefix("ORDER_INTENT_").downcase,
       "status" => order.status.to_s.delete_prefix("ORDER_STATUS_").downcase,
       "merchant_reference" => order.merchant_reference,
-      "created" => order.created_at&.seconds
+      "created" => order.created_at&.seconds,
+      # The captured payment, once completed; refunds are made against it.
+      "payment" => order.payment_id.presence
     }
   end
 end

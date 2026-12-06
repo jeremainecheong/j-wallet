@@ -5,6 +5,7 @@ Rails.application.routes.draw do
 
   # Merchant REST API, authenticated with secret API keys (V1::BaseController).
   namespace :v1 do
+    resources :refunds, only: %i[show]
     resources :orders, only: %i[index show create] do
       member do
         post :confirm
@@ -12,6 +13,7 @@ Rails.application.routes.draw do
         post :void
         get :card_payment
       end
+      resources :refunds, only: %i[index create]
     end
     resources :webhook_endpoints, only: %i[index create] do
       member do
