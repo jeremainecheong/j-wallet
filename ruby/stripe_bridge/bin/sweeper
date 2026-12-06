@@ -1,0 +1,21 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Every minute, re-dispatches Stripe events that were stored but not applied.
+require "bundler/setup"
+require "jwallet/shared"
+require "temporalio/client"
+require_relative "../lib/jwallet/stripe_bridge/webhook_app"
+
+temporal = Temporalio::Client.connect(ENV.fetch("TEMPORAL_ADDRESS", "localhost:7233"), "default")
+sweeper = Jwallet::StripeBridge::Sweeper.new(
+  store: Jwallet::StripeBridge::EventStore.new(Jwallet::Shared::Db.connect),
+  dispatcher: Jwallet::StripeBridge::Dispatcher.new(temporal)
+)
+stop = false
+%w[INT TERM].each { |sig| trap(sig) { stop = true } }
+until stop
+  n = sweeper.sweep_once
+  warn "re-dispatched #{n} stripe events" if n.positive?
+  60.times { sleep 1 unless stop }
+end
