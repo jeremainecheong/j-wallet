@@ -5,6 +5,7 @@ require "grpc/health/checker"
 require_relative "wallet_service"
 require_relative "orders_service"
 require_relative "merchants_service"
+require_relative "onboarding_service"
 
 module Jwallet
   module Core
@@ -25,7 +26,7 @@ module Jwallet
       def start
         @server.add_http2_port("0.0.0.0:#{@port}", :this_port_is_insecure)
         @server.handle(@health)
-        (@services || [WalletService.new, OrdersService.new, MerchantsService.new]).each { |service| @server.handle(service) }
+        (@services || default_services).each { |service| @server.handle(service) }
         @health.set_status_for_services(Grpc::Health::V1::HealthCheckResponse::ServingStatus::SERVING, "", SERVICE_NAME)
         mark_not_serving_on_exit
         warn "core listening on :#{@port}"
@@ -33,6 +34,8 @@ module Jwallet
       end
 
       private
+
+      def default_services = [WalletService.new, OrdersService.new, MerchantsService.new, OnboardingService.new]
 
       def mark_not_serving_on_exit
         at_exit { @health.set_status_for_services(Grpc::Health::V1::HealthCheckResponse::ServingStatus::NOT_SERVING, "", SERVICE_NAME) }

@@ -15,12 +15,12 @@ module Jwallet
 
       def handle
         yield
-      rescue Wallet::NotFound, Merchants::NotFound, Orders::NotFound => e
+      rescue Wallet::NotFound, Merchants::NotFound, Orders::NotFound, Onboarding::NotSubmitted => e
         raise GRPC::NotFound, e.message
       rescue Wallet::InvalidRequest, Merchants::InvalidRequest, Orders::InvalidRequest, Payments::InvalidRequest,
-             Idempotency::KeyReused, ArgumentError => e
+             Onboarding::InvalidRequest, Idempotency::KeyReused, ArgumentError => e
         raise GRPC::InvalidArgument, e.message
-      rescue Orders::NotPayable => e
+      rescue Orders::NotPayable, Onboarding::AlreadySubmitted, Onboarding::Conflict, Onboarding::NotEligible => e
         raise GRPC::FailedPrecondition, e.message
       rescue Ledger::InsufficientFunds
         raise GRPC::FailedPrecondition, "insufficient funds"

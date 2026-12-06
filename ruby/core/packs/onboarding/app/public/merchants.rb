@@ -3,7 +3,7 @@
 require "securerandom"
 
 # Merchants: who can sell through J-Wallet and on what terms. Stripe Connect
-# onboarding and capabilities join this pack in phase 4.
+# onboarding, verification and product eligibility are in Onboarding.
 module Merchants
   TABLE = Sequel[:onboarding][:merchants]
 
@@ -41,5 +41,17 @@ module Merchants
     raise InvalidRequest, "merchant #{merchant_id} is #{merchant[:status]}" unless merchant[:status] == "ACTIVE"
 
     merchant
+  end
+
+  # Where and whether a merchant can be paid out. nil when the merchant has
+  # no Stripe connected account yet. Gate payouts on "eligible", the
+  # platform's decision, not on Stripe's payouts_enabled alone.
+  def payout_destination(db, merchant_id)
+    status = Onboarding.status(db, merchant_id)
+    return nil unless status["stripe_account_id"]
+
+    decision = status["eligibility"].fetch("receive_payouts")
+    { stripe_account_id: status["stripe_account_id"], payouts_enabled: status["payouts_enabled"],
+      eligible: decision["eligible"], reasons: decision["reasons"] }
   end
 end
