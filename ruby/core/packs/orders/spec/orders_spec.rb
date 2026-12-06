@@ -21,4 +21,23 @@ RSpec.describe Orders, :db do
     db[Merchants::TABLE].where(id: merchant).update(status: "SUSPENDED")
     expect { create }.to raise_error(Merchants::InvalidRequest)
   end
+
+  describe ".list" do
+    it "pages through one merchant's orders newest first" do
+      ids = Array.new(5) { new_order(merchant, 100) }
+      new_order(new_merchant, 100) # another merchant's order never shows up
+
+      first, more = described_class.list(db, merchant_id: merchant, limit: 3)
+      expect(more).to be(true)
+      second, more = described_class.list(db, merchant_id: merchant, limit: 3, starting_after: first.last[:id])
+      expect(more).to be(false)
+      expect((first + second).map { it[:id] }).to eq(ids.reverse)
+    end
+
+    it "rejects bad limits and another merchant's cursor" do
+      expect { described_class.list(db, merchant_id: merchant, limit: 101) }.to raise_error(Orders::InvalidRequest)
+      other = new_order(new_merchant, 100)
+      expect { described_class.list(db, merchant_id: merchant, starting_after: other) }.to raise_error(Orders::InvalidRequest)
+    end
+  end
 end

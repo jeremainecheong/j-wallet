@@ -32,7 +32,7 @@ proto:         ## lint protos and regenerate the committed Ruby code
 test: test-ruby test-python test-web
 
 test-ruby:
-	@for d in ruby/gems/jwallet-shared ruby/core ruby/orchestrator ruby/stripe_bridge ruby/webhook_dispatcher; do \
+	@for d in ruby/gems/jwallet-shared ruby/core ruby/orchestrator ruby/stripe_bridge ruby/edge_api ruby/webhook_dispatcher; do \
 		echo "== $$d"; (cd $$d && bundle install --quiet && bundle exec rspec) || exit 1; done
 
 test-python:
