@@ -2,8 +2,9 @@
 
 module Mutations
   # Sandbox sign-in: issues a signed buyer session token without a password.
-  # Off unless the server sets JWALLET_ALLOW_DEMO_SIGNIN=1. Real buyer login
-  # is out of scope while J-Wallet runs on test money only.
+  # Off unless the server sets JWALLET_ALLOW_DEMO_SIGNIN=1. It never signs in
+  # as a buyer who has an email account: those sign in with a one-time code,
+  # or anyone who learned a buyer id (a payee, say) could take the account.
   class DemoSignIn < BaseMutation
     description "Sandbox only: sign in as a buyer id, or as a new buyer"
 
@@ -23,7 +24,21 @@ module Mutations
       end
 
       buyer_id = buyer_id&.downcase || SecureRandom.uuid
+      if account?(buyer_id)
+        raise GraphQL::ExecutionError.new("This buyer has an account; sign in with an email code",
+                                          extensions: { "code" => "FORBIDDEN" })
+      end
+
       { token: context.fetch(:buyer_tokens).issue(buyer_id), viewer: { id: buyer_id } }
+    end
+
+    private
+
+    def account?(buyer_id)
+      core.buyers.get_buyer_account(Jwallet::Core::V1::GetBuyerAccountRequest.new(buyer_id:), deadline: core_deadline)
+      true
+    rescue GRPC::NotFound
+      false
     end
   end
 end
