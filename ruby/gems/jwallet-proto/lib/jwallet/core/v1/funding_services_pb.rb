@@ -23,15 +23,15 @@ module Jwallet
           # optional card. Reserves nothing.
           rpc :PlanFunding, ::Jwallet::Core::V1::PlanFundingRequest, ::Jwallet::Core::V1::PlanFundingResponse
           # Records the plan the buyer approved; the order becomes APPROVED.
-          rpc :ApproveFundingPlan, ::Jwallet::Core::V1::ApproveFundingPlanRequest, ::Jwallet::Core::V1::FundingPlanResponse
+          rpc :ApproveFundingPlan, ::Jwallet::Core::V1::ApproveFundingPlanRequest, ::Jwallet::Core::V1::ApproveFundingPlanResponse
           # Executes the order's approved plan. If it has a card leg, the response
           # carries the card attempt and the caller starts PaymentWorkflow for it.
-          rpc :ExecuteFundingPlan, ::Jwallet::Core::V1::ExecuteFundingPlanRequest, ::Jwallet::Core::V1::FundingPlanResponse
-          rpc :GetFundingPlan, ::Jwallet::Core::V1::GetFundingPlanRequest, ::Jwallet::Core::V1::FundingPlanResponse
+          rpc :ExecuteFundingPlan, ::Jwallet::Core::V1::ExecuteFundingPlanRequest, ::Jwallet::Core::V1::ExecuteFundingPlanResponse
+          rpc :GetFundingPlan, ::Jwallet::Core::V1::GetFundingPlanRequest, ::Jwallet::Core::V1::GetFundingPlanResponse
           # Starts a card top-up; the caller starts PaymentWorkflow for the attempt.
           # The wallet is credited when the card payment is captured.
-          rpc :StartTopup, ::Jwallet::Core::V1::StartTopupRequest, ::Jwallet::Core::V1::TopupResponse
-          rpc :GetTopup, ::Jwallet::Core::V1::GetTopupRequest, ::Jwallet::Core::V1::TopupResponse
+          rpc :StartTopup, ::Jwallet::Core::V1::StartTopupRequest, ::Jwallet::Core::V1::StartTopupResponse
+          rpc :GetTopup, ::Jwallet::Core::V1::GetTopupRequest, ::Jwallet::Core::V1::GetTopupResponse
         end
 
         Stub = Service.rpc_stub_class

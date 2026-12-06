@@ -12,15 +12,15 @@ service FundingService {
   // optional card. Reserves nothing.
   rpc PlanFunding(PlanFundingRequest) returns (PlanFundingResponse);
   // Records the plan the buyer approved; the order becomes APPROVED.
-  rpc ApproveFundingPlan(ApproveFundingPlanRequest) returns (FundingPlanResponse);
+  rpc ApproveFundingPlan(ApproveFundingPlanRequest) returns (ApproveFundingPlanResponse);
   // Executes the order's approved plan. If it has a card leg, the response
   // carries the card attempt and the caller starts PaymentWorkflow for it.
-  rpc ExecuteFundingPlan(ExecuteFundingPlanRequest) returns (FundingPlanResponse);
-  rpc GetFundingPlan(GetFundingPlanRequest) returns (FundingPlanResponse);
+  rpc ExecuteFundingPlan(ExecuteFundingPlanRequest) returns (ExecuteFundingPlanResponse);
+  rpc GetFundingPlan(GetFundingPlanRequest) returns (GetFundingPlanResponse);
   // Starts a card top-up; the caller starts PaymentWorkflow for the attempt.
   // The wallet is credited when the card payment is captured.
-  rpc StartTopup(StartTopupRequest) returns (TopupResponse);
-  rpc GetTopup(GetTopupRequest) returns (TopupResponse);
+  rpc StartTopup(StartTopupRequest) returns (StartTopupResponse);
+  rpc GetTopup(GetTopupRequest) returns (GetTopupResponse);
 }
 
 enum FundingPlanKind {
@@ -96,10 +96,18 @@ message CardAttemptToRun {
   string kind = 6;
 }
 
-message FundingPlanResponse {
+message ApproveFundingPlanResponse {
   FundingPlan plan = 1;
-  // Set by ExecuteFundingPlan when the plan has a card leg.
+}
+
+message ExecuteFundingPlanResponse {
+  FundingPlan plan = 1;
+  // Set when the plan has a card leg.
   CardAttemptToRun card_attempt = 2;
+}
+
+message GetFundingPlanResponse {
+  FundingPlan plan = 1;
 }
 
 message StartTopupRequest {
@@ -123,8 +131,11 @@ message Topup {
   string journal_id = 6;
 }
 
-message TopupResponse {
+message StartTopupResponse {
   Topup topup = 1;
-  // Set by StartTopup.
   CardAttemptToRun card_attempt = 2;
+}
+
+message GetTopupResponse {
+  Topup topup = 1;
 }

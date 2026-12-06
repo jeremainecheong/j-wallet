@@ -32,15 +32,15 @@ module Jwallet
                  wallet_id: presence(request.wallet_id), wallet_amount: request.wallet_amount_minor,
                  stripe_payment_method_id: presence(request.stripe_payment_method_id), card_amount: request.card_amount_minor
           )
-          V1::FundingPlanResponse.new(plan: plan_proto(plan))
+          V1::ApproveFundingPlanResponse.new(plan: plan_proto(plan))
         end
       end
 
       def execute_funding_plan(request, _call)
         funding_handle do
           result = FundingPlans.execute(@db, **idempotency(request), order_id: request.order_id)
-          V1::FundingPlanResponse.new(plan: plan_proto(result.fetch("funding_plan")),
-                                      card_attempt: attempt_proto(result["payment_attempt"]))
+          V1::ExecuteFundingPlanResponse.new(plan: plan_proto(result.fetch("funding_plan")),
+                                             card_attempt: attempt_proto(result["payment_attempt"]))
         end
       end
 
@@ -52,7 +52,7 @@ module Jwallet
                 else
                   FundingPlans.find!(@db, request.id)
                 end
-          V1::FundingPlanResponse.new(plan: plan_proto(FundingPlans.to_h(row)))
+          V1::GetFundingPlanResponse.new(plan: plan_proto(FundingPlans.to_h(row)))
         end
       end
 
@@ -60,12 +60,13 @@ module Jwallet
         funding_handle do
           result = Topups.start(@db, **idempotency(request), wallet_id: request.wallet_id, amount: money(request.amount),
                                                              stripe_payment_method_id: request.stripe_payment_method_id)
-          V1::TopupResponse.new(topup: topup_proto(result.fetch("topup")), card_attempt: attempt_proto(result["payment_attempt"]))
+          V1::StartTopupResponse.new(topup: topup_proto(result.fetch("topup")),
+                                     card_attempt: attempt_proto(result["payment_attempt"]))
         end
       end
 
       def get_topup(request, _call)
-        funding_handle { V1::TopupResponse.new(topup: topup_proto(Topups.to_h(Topups.find!(@db, request.id)))) }
+        funding_handle { V1::GetTopupResponse.new(topup: topup_proto(Topups.to_h(Topups.find!(@db, request.id)))) }
       end
 
       private
