@@ -113,3 +113,63 @@ export async function merchantApi<T>(path: string, { method = "GET", body, idemp
   }
   return payload as T;
 }
+
+export type Balance = {
+  object: "balance";
+  currency: string;
+  pending: number | string;
+  available: number | string;
+  held: number | string;
+  reserved: number | string;
+  total: number | string;
+};
+
+export type Payout = {
+  id: string;
+  amount: number | string;
+  currency: string;
+  status: "pending" | "in_transit" | "paid" | "failed" | "released" | string;
+  component_count: number;
+  destination: string | null;
+  failure_code: string | null;
+  created: number | null;
+};
+
+export type PayoutComponent = { kind: string; amount: number | string; source_type: string; source: string };
+export type PayoutDetail = Payout & { components: PayoutComponent[]; reconciled: boolean };
+
+export type Dispute = {
+  id: string;
+  payment: string | null;
+  amount: number | string;
+  currency: string;
+  reason: string;
+  status: string;
+  disposition: string | null;
+  evidence: Record<string, string>;
+  evidence_details: { due_by: number | null; submitted_at: number | null; has_evidence: boolean };
+  funds_movements: { kind: string; amount: number | string }[];
+  created: number | null;
+  closed_at: number | null;
+};
+
+export type Account = {
+  id: string;
+  onboarding_status: string;
+  charges_enabled: boolean;
+  payouts_enabled: boolean;
+  requirements: { currently_due: string[]; current_deadline: number | null; disabled_reasons: string[] };
+  restrictions: { product: string; reason: string }[];
+};
+
+export type Hold = {
+  id: string;
+  kind: string;
+  amount: number | string;
+  currency: string;
+  reason: string;
+  status: string;
+  source_type: string | null;
+  source: string | null;
+  release_after: number | null;
+};

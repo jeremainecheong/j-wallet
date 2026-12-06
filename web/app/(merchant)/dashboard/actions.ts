@@ -1,9 +1,20 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { KEY_COOKIE, MerchantApiError, merchantApi, type CardPayment, type List, type Order, type Refund, type WebhookEndpoint } from "@/lib/merchant/api";
+import {
+  KEY_COOKIE,
+  MerchantApiError,
+  merchantApi,
+  type CardPayment,
+  type Dispute,
+  type List,
+  type Order,
+  type Refund,
+  type WebhookEndpoint,
+} from "@/lib/merchant/api";
+import { EVIDENCE_FIELDS } from "@/lib/merchant/evidence";
 import { parseMoney } from "@/lib/money";
 
 export type ActionResult<T = object> = ({ ok: true } & T) | { ok: false; error: string; retry?: boolean } | null;
@@ -149,4 +160,75 @@ export async function resendWebhook(_prev: ActionResult, form: FormData): Promis
   } catch (error) {
     return failure(error);
   }
+}
+
+
+export async function saveDisputeEvidence(
+  _prev: ActionResult<{ dispute: Dispute; submitted: boolean }>,
+  form: FormData,
+): Promise<ActionResult<{ dispute: Dispute; submitted: boolean }>> {
+  const id = text(form, "disputeId");
+  const submit = text(form, "intent") === "submit";
+  const evidence: Record<string, string> = {};
+  for (const field of EVIDENCE_FIELDS) {
+    const value = text(form, `evidence.${field}`);
+    if (value) evidence[field] = value.slice(0, 20_000);
+  }
+  if (submit && Object.keys(evidence).length === 0) {
+    return { ok: false, error: "Add at least one piece of evidence before submitting." };
+  }
+  try {
+    const dispute = await merchantApi<Dispute>(`/v1/disputes/${encodeURIComponent(id)}`, {
+      method: "POST",
+      idempotencyKey: text(form, "idempotencyKey"),
+      body: { evidence, ...(submit ? { submit: true } : {}) },
+    });
+    revalidatePath(`/dashboard/disputes/${id}`);
+    revalidatePath("/dashboard/disputes");
+    return { ok: true, dispute, submitted: submit };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function acceptDispute(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const id = text(form, "disputeId");
+  try {
+    await merchantApi(`/v1/disputes/${encodeURIComponent(id)}/close`, {
+      method: "POST",
+      body: { reason: text(form, "reason") || "merchant_accepted" },
+    });
+    revalidatePath(`/dashboard/disputes/${id}`);
+    revalidatePath("/dashboard/disputes");
+    return { ok: true };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function startOnboarding(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const submitted = text(form, "submitted") === "1";
+  const legalName = text(form, "legalName");
+  const email = text(form, "supportEmail");
+  if (!submitted && (!legalName || !/^\S+@\S+\.\S+$/.test(email))) {
+    return { ok: false, error: "Enter your business's legal name and a support email." };
+  }
+  const head = await headers();
+  const host = head.get("x-forwarded-host") ?? head.get("host");
+  const proto = head.get("x-forwarded-proto") ?? "http";
+  let url: string;
+  try {
+    const link = await merchantApi<{ url: string }>("/v1/account/onboarding_link", {
+      method: "POST",
+      body: {
+        ...(submitted ? {} : { legal_name: legalName, support_email: email }),
+        ...(host ? { return_url: `${proto}://${host}/dashboard` } : {}),
+      },
+    });
+    url = link.url;
+  } catch (error) {
+    return failure(error);
+  }
+  if (!/^https?:\/\//.test(url)) return { ok: false, error: "J-Wallet returned an onboarding link this page cannot open." };
+  redirect(url);
 }
