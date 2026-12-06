@@ -43,6 +43,14 @@ RSpec.describe Mutations::SendMoney do
     expect(send_money.dig("errors", 0, "code")).to eq("INSUFFICIENT_FUNDS")
   end
 
+  it "asks an unverified buyer to verify, and passes on limit refusals in core's words" do
+    allow(wallet_stub).to receive(:transfer).and_raise(refused("verification_required", "Add your name and country"))
+    expect(send_money.dig("errors", 0)).to eq("code" => "VERIFICATION_REQUIRED", "message" => "Add your name and country")
+
+    allow(wallet_stub).to receive(:transfer).and_raise(refused("send_limit_exceeded", "BASIC buyers may send USD 1000.00"))
+    expect(send_money.dig("errors", 0)).to eq("code" => "LIMIT_EXCEEDED", "message" => "BASIC buyers may send USD 1000.00")
+  end
+
   it "reports a reused idempotency key as invalid" do
     allow(wallet_stub).to receive(:transfer).and_raise(GRPC::InvalidArgument.new("idempotency key reused"))
     error = { "code" => "INVALID", "message" => "idempotency key reused" }

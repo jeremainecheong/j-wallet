@@ -13,15 +13,20 @@ module BuyerGraphqlHelpers
   def wallet_stub = @wallet_stub ||= instance_double(V1::WalletService::Stub)
   def card_payments_stub = @card_payments_stub ||= instance_double(V1::CardPaymentsService::Stub)
   def funding_stub = @funding_stub ||= instance_double(V1::FundingService::Stub)
+  def identity_stub = @identity_stub ||= instance_double(V1::IdentityService::Stub)
   def workflows = @workflows ||= class_double(PaymentWorkflows, start: true)
 
   def tokens = @tokens ||= BuyerToken.new("x" * 32)
 
   def run_graphql(query, variables: {}, buyer_id: BUYER_ID, demo_sign_in: false)
-    core = Struct.new(:orders, :wallet, :card_payments, :funding).new(orders_stub, wallet_stub, card_payments_stub, funding_stub)
+    core = Struct.new(:orders, :wallet, :card_payments, :funding, :identity)
+                 .new(orders_stub, wallet_stub, card_payments_stub, funding_stub, identity_stub)
     context = { core:, workflows:, buyer_id:, buyer_tokens: tokens, demo_sign_in: }
     JwalletSchema.execute(query, variables:, context:).to_h
   end
+
+  # A core refusal with its machine-readable error-code trailer.
+  def refused(code, message) = GRPC::FailedPrecondition.new(message, { "error-code" => code })
 
   def usd(minor) = V1::Money.new(amount_minor: minor, currency: "USD")
 
