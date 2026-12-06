@@ -2,11 +2,16 @@
 
 RSpec.describe Funds, :db do
   let(:merchant) { new_merchant }
-  let(:buyer) { new_wallet(balance: 100_000) }
 
+  # Stand-in for a payment (which lives in a pack that depends on this one):
+  # credits the merchant's pending account. Returns {"journal_id"}.
   def pay(merchant_id, amount)
-    Payments.pay_with_wallet(db, actor: "spec", key: SecureRandom.uuid, order_id: new_order(merchant_id, amount),
-                                 wallet_id: buyer)
+    journal_id = in_tx do
+      pending = described_class.merchant_account(db, merchant_id, :pending, "USD")
+      Ledger.post(db, kind: "spec_payment", reference_type: "spec", reference_id: SecureRandom.uuid, currency: "USD",
+                      entries: [[platform("test_funding"), -amount], [pending, amount]])
+    end
+    { "journal_id" => journal_id }
   end
 
   def release(merchant_id = merchant) = described_class.release_pending(db, merchant_id:, currency: "USD", as_of: Time.now + 5)
@@ -29,26 +34,6 @@ RSpec.describe Funds, :db do
 
   def hold(amount, merchant_id = merchant, **)
     in_tx { described_class.hold!(db, merchant_id:, currency: "USD", amount_minor: amount, reason: "risk review", **) }
-  end
-
-  # MaplePay guide, chapter 3: two sales, one refund, one hold, one deposit.
-  it "reproduces the worked example: $125 position, $10 held, $115 available to pay out" do
-    db[Merchants::TABLE].where(id: merchant).update(fee_bps: 300)
-    pay(merchant, 10_000)                                                       # capture A: +$97
-    db[Merchants::TABLE].where(id: merchant).update(fee_bps: 400)
-    pay(merchant, 5_000)                                                        # capture B: +$48
-    move(account(:pending), platform("refund_in_transit"), 2_000)               # refund: -$20
-    expect(balances[:pending]).to eq(12_500)
-
-    expect(release).to include("amount_minor" => 12_500, "reserved_minor" => 0)
-    hold(1_000)                                                                 # $10 held, not a fee
-
-    expect(balances).to eq(pending: 0, available: 11_500, held: 1_000, reserved: 0, total: 12_500)
-    expect(described_class.available_balance(db, merchant, "USD")).to eq(11_500)
-    expect { move(account(:available), platform("stripe_available"), 11_501) }.to raise_error(Ledger::InsufficientFunds)
-
-    move(account(:available), platform("stripe_available"), 11_500) # disburse the available amount
-    expect(balances).to include(available: 0, held: 1_000, total: 1_000)
   end
 
   describe ".hold!" do

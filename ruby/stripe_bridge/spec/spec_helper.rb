@@ -3,6 +3,7 @@
 ENV["STRIPE_SECRET_KEY"] ||= "sk_test_unit"
 
 require "json"
+require "securerandom"
 require "stripe"
 require_relative "../lib/jwallet/stripe_bridge"
 require_relative "../lib/jwallet/stripe_bridge/webhook_app"
@@ -23,4 +24,6 @@ RSpec.configure do |config|
   config.include StripeSpecHelpers
   config.disable_monkey_patching!
   config.order = :random
+  # Database specs need CockroachDB with migrations applied; CI provides it.
+  config.filter_run_excluding(:db) unless ENV["DATABASE_URL"]
 end
