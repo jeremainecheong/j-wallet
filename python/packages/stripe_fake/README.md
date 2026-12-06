@@ -11,7 +11,7 @@ STRIPE_API_BASE=http://127.0.0.1:12111 STRIPE_SECRET_KEY=sk_test_x STRIPE_WEBHOO
 ```
 
 Flags (or env): `--port` (`STRIPE_FAKE_PORT`), `--webhook-url` (`STRIPE_FAKE_WEBHOOK_URL`, empty to turn
-off), `--webhook-secret` (`STRIPE_WEBHOOK_SECRET`), `--connect-webhook-url`, `--seed`, `--settlement-days`
+off), `--webhook-secret` (`STRIPE_WEBHOOK_SECRET`), `--connect-webhook-url`, `--seed` (`STRIPE_FAKE_SEED`; random by default, set it for repeatable ids), `--settlement-days`
 (default 2), `--payout-days` (default 2), `--rate-limit` (requests/s; the sandbox allows 25), `--lenient`.
 
 In pytest, start it in-process: `with FakeStripe(port=0, webhook_url=...) as fake:` and talk to it with

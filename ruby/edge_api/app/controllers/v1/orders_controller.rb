@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module V1
-  # POST /v1/orders, GET /v1/orders, GET /v1/orders/:id, POST /v1/orders/:id/capture.
+  # Orders and their card payments (confirm, capture, void, card_payment).
   class OrdersController < BaseController
     INTENTS = { "capture" => :ORDER_INTENT_CAPTURE, "authorize" => :ORDER_INTENT_AUTHORIZE }.freeze
 
@@ -29,16 +29,58 @@ module V1
       render_resource(OrderPresenter.call(order))
     end
 
-    # Card capture arrives with Stripe payments; core answers UNIMPLEMENTED
-    # (HTTP 501) until then.
+    # Pays the order by card with a Stripe payment method (test tokens such as
+    # pm_card_visa). CAPTURE orders are captured at once; AUTHORIZE orders stop
+    # at authorized until captured or voided. The outcome arrives
+    # asynchronously: poll card_payment or listen for order.completed.
+    def confirm
+      order = own_order!(params[:id])
+      payment_method = params[:payment_method].to_s
+      if payment_method.empty?
+        raise api_error(400, "invalid_request_error", "parameter_missing", "payment_method is required", param: "payment_method")
+      end
+
+      attempt = CoreClient.card_payments.start_card_payment(
+        V1::StartCardPaymentRequest.new(idempotency:, order_id: order.id, stripe_payment_method_id: payment_method),
+        deadline: CoreClient.deadline
+      ).attempt
+      PaymentWorkflows.start(attempt)
+      render_resource(CardPaymentPresenter.call(attempt))
+    end
+
+    # Captures an authorized AUTHORIZE order in full.
     def capture
       order = own_order!(params[:id])
-      CoreClient.orders.capture_order(V1::CaptureOrderRequest.new(idempotency:, order_id: order.id),
-                                      deadline: CoreClient.deadline)
-      render_resource(OrderPresenter.call(own_order!(order.id)))
+      captured = CoreClient.orders.capture_order(V1::CaptureOrderRequest.new(idempotency:, order_id: order.id),
+                                                 deadline: CoreClient.deadline)
+      render_resource(CardPaymentPresenter.call(signal_attempt(captured.payment_attempt_id, :capture, {})))
+    end
+
+    # Releases an AUTHORIZE order's authorization and voids the order.
+    def void
+      order = own_order!(params[:id])
+      attempt = CoreClient.card_payments.void_card_authorization(
+        V1::VoidCardAuthorizationRequest.new(idempotency:, order_id: order.id), deadline: CoreClient.deadline
+      ).attempt
+      PaymentWorkflows.signal(attempt, :cancel, { "reason" => "requested_by_customer" })
+      render_resource(CardPaymentPresenter.call(attempt))
+    end
+
+    def card_payment
+      order = own_order!(params[:id])
+      attempt = CoreClient.card_payments.get_card_payment(V1::GetCardPaymentRequest.new(order_id: order.id),
+                                                          deadline: CoreClient.deadline).attempt
+      render_resource(CardPaymentPresenter.call(attempt))
     end
 
     private
+
+    def signal_attempt(attempt_id, name, payload)
+      attempt = CoreClient.card_payments.get_card_payment(V1::GetCardPaymentRequest.new(attempt_id:),
+                                                          deadline: CoreClient.deadline).attempt
+      PaymentWorkflows.signal(attempt, name, payload)
+      attempt
+    end
 
     # Another merchant's order is reported as missing, not forbidden, so ids
     # cannot be probed.

@@ -7,6 +7,7 @@ threads parse, encode and sign in parallel; only state changes take the API lock
 import base64
 import json
 import logging
+import secrets
 import socket
 import sys
 import sysconfig
@@ -59,11 +60,11 @@ class FakeStripe:
             webhook_url,
             webhook_secret,
             connect_url=connect_webhook_url,
-            seed=self.config.seed,
+            seed=self.config.seed or secrets.token_hex(8),
             retry_delays=retry_delays,
         )
         self.api = StripeApi(self.config, emit=self.webhooks.enqueue)
-        self.faults = Faults(self.config.seed)
+        self.faults = Faults(self.config.seed or secrets.token_hex(8))
         self.httpd = _Server((host, port), _Handler)
         self.httpd.fake = self
         self.host, self.port = self.httpd.server_address[:2]
@@ -112,7 +113,13 @@ class FakeStripe:
                     now = api.clock.now()
                 return (
                     200,
-                    {"runtime": runtime_facts(), "clock": now, "objects": counts, "webhooks": self.webhooks.describe()},
+                    {
+                        "runtime": runtime_facts(),
+                        "seed": api.seed,
+                        "clock": now,
+                        "objects": counts,
+                        "webhooks": self.webhooks.describe(),
+                    },
                     {},
                 )
             case "POST", ["reset"]:

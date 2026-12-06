@@ -36,7 +36,7 @@ RSpec.describe Types::QueryType, "#checkout" do
     wallet, card = data.dig("checkout", "fundingOptions")
     expect(wallet).to include("kind" => "WALLET", "walletId" => BuyerGraphqlHelpers::WALLET_ID, "enabled" => true,
                               "available" => { "amountMinor" => "10000", "currency" => "USD" })
-    expect(card).to include("kind" => "CARD", "enabled" => false, "disabledReason" => Checkout::CARD_PENDING_REASON)
+    expect(card).to include("kind" => "CARD", "enabled" => true, "disabledReason" => nil)
   end
 
   it "disables the wallet when the balance is short" do
@@ -55,6 +55,17 @@ RSpec.describe Types::QueryType, "#checkout" do
     wallet = wallet_option
 
     expect(wallet).to include("enabled" => false, "disabledReason" => "This order cannot be paid")
+  end
+
+  it "offers only the card for an AUTHORIZE order" do
+    stub_order(order_proto(intent: :ORDER_INTENT_AUTHORIZE))
+    stub_wallet(balance: 10_000)
+
+    wallet, card = run_graphql(query, variables: { "orderId" => BuyerGraphqlHelpers::ORDER_ID })
+                   .dig("data", "checkout", "fundingOptions")
+
+    expect(wallet).to include("enabled" => false, "disabledReason" => "This order needs a card")
+    expect(card).to include("enabled" => true)
   end
 
   it "returns null for an unknown order" do

@@ -25,6 +25,42 @@ export type UserError = { code: string; message: string };
 
 export type Payment = { id: string; fundingKind: FundingKind; amount: Money };
 
+export type CardPaymentStatus =
+  | "PENDING"
+  | "REQUIRES_ACTION"
+  | "AUTHORIZED"
+  | "CAPTURE_REQUESTED"
+  | "CANCEL_REQUESTED"
+  | "CAPTURED"
+  | "DECLINED"
+  | "CANCELED"
+  | "UNKNOWN"
+  | "FAILED";
+
+export type PaymentAttempt = {
+  id: string;
+  status: CardPaymentStatus;
+  amount: Money;
+  clientSecret: string | null;
+  failureMessage: string | null;
+};
+
+const ATTEMPT_FIELDS = `
+  id
+  status
+  clientSecret
+  failureMessage
+  amount { amountMinor currency }
+`;
+
+export const PAYMENT_ATTEMPT_QUERY = `
+  query PaymentAttempt($id: ID!) {
+    paymentAttempt(id: $id) { ${ATTEMPT_FIELDS} }
+  }
+`;
+
+export type PaymentAttemptData = { paymentAttempt: PaymentAttempt | null };
+
 const ORDER_FIELDS = `
   id
   merchantReference
@@ -59,17 +95,23 @@ export const APPROVE_ORDER_MUTATION = `
     approveOrder(input: $input) {
       order { ${ORDER_FIELDS} }
       payment { id fundingKind amount { amountMinor currency } }
+      paymentAttempt { ${ATTEMPT_FIELDS} }
       errors { code message }
     }
   }
 `;
 
 export type ApproveOrderData = {
-  approveOrder: { order: Order | null; payment: Payment | null; errors: UserError[] };
+  approveOrder: {
+    order: Order | null;
+    payment: Payment | null;
+    paymentAttempt: PaymentAttempt | null;
+    errors: UserError[];
+  };
 };
 
 export type ApproveOrderVariables = {
-  input: { orderId: string; fundingKind: FundingKind; idempotencyKey: string };
+  input: { orderId: string; fundingKind: FundingKind; idempotencyKey: string; stripePaymentMethodId?: string };
 };
 
 export const DEMO_SIGN_IN_MUTATION = `

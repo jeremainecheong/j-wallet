@@ -1,0 +1,20 @@
+# frozen_string_literal: true
+
+module Types
+  # A card payment attempt, backed by a Jwallet::Core::V1::CardPaymentAttempt.
+  # Poll it until it leaves PENDING/UNKNOWN; finish 3-D Secure with
+  # clientSecret in Stripe.js while it is REQUIRES_ACTION.
+  class PaymentAttemptType < BaseObject
+    graphql_name "PaymentAttempt"
+
+    field :id, ID, null: false, method: :attempt_id
+    field :order_id, ID, null: false
+    field :status, CardPaymentStatusEnum, null: false
+    field :amount, MoneyType, null: false
+    field :client_secret, String, description: "Set while REQUIRES_ACTION"
+    field :failure_message, String
+
+    def client_secret = object.status == :CARD_PAYMENT_STATUS_REQUIRES_ACTION ? object.client_secret.presence : nil
+    def failure_message = object.failure_message.presence
+  end
+end

@@ -7,21 +7,30 @@ module BuyerGraphqlHelpers
   BUYER_ID = "7d5c1a2e-3f4b-4c5d-8e9f-0a1b2c3d4e5f"
   ORDER_ID = "0b6f3a8c-1d2e-4f50-9a1b-2c3d4e5f6a7b"
   WALLET_ID = "5e4d3c2b-1a09-4f8e-9d7c-6b5a4f3e2d1c"
+  ATTEMPT_ID = "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d"
 
   def orders_stub = @orders_stub ||= instance_double(V1::OrdersService::Stub)
   def wallet_stub = @wallet_stub ||= instance_double(V1::WalletService::Stub)
+  def card_payments_stub = @card_payments_stub ||= instance_double(V1::CardPaymentsService::Stub)
+  def workflows = @workflows ||= class_double(PaymentWorkflows, start: true)
 
   def tokens = @tokens ||= BuyerToken.new("x" * 32)
 
   def run_graphql(query, variables: {}, buyer_id: BUYER_ID, demo_sign_in: false)
-    core = Struct.new(:orders, :wallet).new(orders_stub, wallet_stub)
-    JwalletSchema.execute(query, variables:, context: { core:, buyer_id:, buyer_tokens: tokens, demo_sign_in: }).to_h
+    core = Struct.new(:orders, :wallet, :card_payments).new(orders_stub, wallet_stub, card_payments_stub)
+    context = { core:, workflows:, buyer_id:, buyer_tokens: tokens, demo_sign_in: }
+    JwalletSchema.execute(query, variables:, context:).to_h
   end
 
   def usd(minor) = V1::Money.new(amount_minor: minor, currency: "USD")
 
   def order_proto(status: :ORDER_STATUS_CREATED, intent: :ORDER_INTENT_CAPTURE, amount: 2_500)
     V1::Order.new(id: ORDER_ID, merchant_id: "m-1", intent:, amount: usd(amount), status:, merchant_reference: "INV-7")
+  end
+
+  def attempt_proto(status: :CARD_PAYMENT_STATUS_PENDING, client_secret: "")
+    V1::CardPaymentAttempt.new(attempt_id: ATTEMPT_ID, kind: "ORDER", order_id: ORDER_ID, status:, client_secret:,
+                               amount: usd(2_500), capture_method: "automatic", stripe_payment_method_id: "pm_card_visa")
   end
 
   def stub_order(order = order_proto)

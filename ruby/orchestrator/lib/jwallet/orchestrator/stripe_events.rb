@@ -6,6 +6,7 @@ require_relative "stripe_events/payment_intent"
 require_relative "stripe_events/dispute"
 require_relative "stripe_events/refund"
 require_relative "stripe_events/by_workflow_metadata"
+require_relative "stripe_events/connected_account"
 
 module Jwallet
   module Orchestrator
@@ -23,7 +24,9 @@ module Jwallet
       ROUTES = {
         "payment_intent." => PaymentIntent,
         "charge.dispute." => Dispute,
-        "refund." => Refund
+        "refund." => Refund,
+        "account." => ConnectedAccount,
+        "capability." => ConnectedAccount
       }.freeze
 
       def self.handler_for(type)

@@ -10,6 +10,8 @@ on:
       - "python/**"
       - "ruby/core/**"
       - "ruby/stripe_bridge/**"
+      - "ruby/orchestrator/**"
+      - "ruby/webhook_dispatcher/**"
       - "ruby/gems/**"
       - "test/**"
       - "db/**"
@@ -26,7 +28,7 @@ on:
 jobs:
   load-and-chaos:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       DATABASE_URL: postgresql://ruby_core@localhost:26257/jwallet?sslmode=disable
       ADMIN_DATABASE_URL: postgresql://root@localhost:26257/jwallet?sslmode=disable
@@ -36,15 +38,22 @@ jobs:
       CORE_GRPC_TARGET: localhost:50051
       STRIPE_BRIDGE_URL: http://localhost:4010
       STRIPE_WEBHOOK_SECRET: whsec_ci_chaos
+      STRIPE_SECRET_KEY: sk_test_ci_chaos
+      STRIPE_API_BASE: http://127.0.0.1:12111
+      STRIPE_FAKE_URL: http://127.0.0.1:12111
+      DISPATCHER_DATABASE_URL: postgresql://webhook_dispatcher@localhost:26257/jwallet?sslmode=disable
+      WEBHOOK_ALLOW_HTTP: "1"
+      WEBHOOK_ALLOW_PRIVATE_HOSTS: "1"
+      WEBHOOK_RETRY_BASE_SECONDS: "1"
       DURATION: ${{ inputs.duration || '10' }}
       THREADS: ${{ inputs.threads || '16' }}
     steps:
       - uses: actions/checkout@v5
-      - name: Start CockroachDB and Temporal, apply migrations and seeds
+      - name: Start CockroachDB, Kafka and Temporal, apply migrations, seeds and changefeeds
         run: |
           # stripe-bridge connects to Temporal at boot, so Temporal must be up first.
-          docker compose -f deploy/compose/docker-compose.yml up -d --wait cockroach temporal-postgres temporal
-          make migrate seed
+          docker compose -f deploy/compose/docker-compose.yml up -d --wait cockroach kafka temporal-postgres temporal
+          make migrate seed changefeeds
       - id: ruby
         run: echo "version=$(cat .ruby-version)" >> "$GITHUB_OUTPUT"
       - uses: ruby/setup-ruby@v1
@@ -57,7 +66,18 @@ jobs:
           ruby-version: ${{ steps.ruby.outputs.version }}
           bundler-cache: true
           working-directory: ruby/stripe_bridge
-      - name: Start core and stripe-bridge
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ steps.ruby.outputs.version }}
+          bundler-cache: true
+          working-directory: ruby/orchestrator
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ steps.ruby.outputs.version }}
+          bundler-cache: true
+          working-directory: ruby/webhook_dispatcher
+      - uses: astral-sh/setup-uv@v6
+      - name: Start core, stripe-bridge, the Temporal workers, stripe_fake and the webhook dispatcher
         run: |
           (cd ruby/core && nohup bundle exec bin/core >> /tmp/core.log 2>&1 &)
           timeout 60 bash -c 'until (echo > /dev/tcp/localhost/50051) 2>/dev/null; do sleep 1; done'
@@ -68,7 +88,16 @@ jobs:
             sleep 5
           done
           curl -fs localhost:4010/healthz
-      - uses: astral-sh/setup-uv@v6
+          (cd ruby/orchestrator && nohup bundle exec bin/worker >> /tmp/orchestrator.log 2>&1 &)
+          (cd ruby/stripe_bridge && nohup bundle exec bin/worker >> /tmp/stripe-bridge-worker.log 2>&1 &)
+          (cd python && nohup uv run --python 3.14t stripe-fake --port 12111 --seed "ci-$GITHUB_RUN_ID" \
+            --webhook-url http://localhost:4010/stripe/webhooks --webhook-secret "$STRIPE_WEBHOOK_SECRET" \
+            >> /tmp/stripe-fake.log 2>&1 &)
+          (cd ruby/webhook_dispatcher && DATABASE_URL="$DISPATCHER_DATABASE_URL" \
+            nohup bundle exec karafka server >> /tmp/karafka.log 2>&1 &)
+          (cd ruby/webhook_dispatcher && DATABASE_URL="$DISPATCHER_DATABASE_URL" \
+            nohup bundle exec bin/deliver >> /tmp/deliver.log 2>&1 &)
+          timeout 120 bash -c 'until curl -fs localhost:12111/_fake/state > /dev/null; do sleep 1; done'
       - name: Lint test/
         working-directory: python
         run: |
@@ -90,6 +119,19 @@ jobs:
           # [c] keeps pkill from matching the shell that runs it.
           CHAOS_CORE_KILL_CMD: pkill -9 -f 'bin/[c]ore'
           CHAOS_CORE_START_CMD: cd ${{ github.workspace }}/ruby/core && (nohup bundle exec bin/core >> /tmp/core.log 2>&1 &)
+          # The tests start PaymentWorkflow as edge_api would, through the CLI in Temporal's container.
+          CHAOS_TEMPORAL_CLI: docker exec jwallet-temporal-1 temporal
+          CHAOS_TEMPORAL_ADDRESS: temporal:7233
+          # Matches both the orchestrator's and stripe-bridge's bin/worker.
+          CHAOS_WORKERS_KILL_CMD: pkill -9 -f 'bin/[w]orker'
+          CHAOS_WORKERS_START_CMD: >-
+            cd ${{ github.workspace }}/ruby/orchestrator && (nohup bundle exec bin/worker >> /tmp/orchestrator.log 2>&1 &) &&
+            cd ${{ github.workspace }}/ruby/stripe_bridge && (nohup bundle exec bin/worker >> /tmp/stripe-bridge-worker.log 2>&1 &)
+          CHAOS_CONSUMER_KILL_CMD: pkill -9 -f '[k]arafka server'
+          CHAOS_CONSUMER_START_CMD: >-
+            cd ${{ github.workspace }}/ruby/webhook_dispatcher &&
+            (DATABASE_URL="$DISPATCHER_DATABASE_URL" nohup bundle exec karafka server >> /tmp/karafka.log 2>&1 &)
+          CHAOS_WEBHOOKS_CMD: env -C ${{ github.workspace }}/ruby/webhook_dispatcher DATABASE_URL=${{ env.DISPATCHER_DATABASE_URL }} bundle exec bin/webhooks
         run: uv run --python 3.14t pytest ../test/chaos -v -rsx
       - if: always()
         uses: actions/upload-artifact@v4
@@ -99,4 +141,4 @@ jobs:
             /tmp/report-*.json
             /tmp/report-*.md
             /tmp/core.log
-            /tmp/stripe-bridge.log
+            /tmp/*.log

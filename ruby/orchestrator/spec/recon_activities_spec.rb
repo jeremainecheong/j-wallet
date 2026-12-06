@@ -20,4 +20,12 @@ RSpec.describe Jwallet::Orchestrator::Activities::Recon, :db do
     db[described_class::RUNS].where(id: run_id).update(status: "DONE")
     expect(status.execute(run_id)).to include("status" => "DONE", "exceptions" => 0)
   end
+
+  it "counts open exceptions that a later stripe_match run still sees" do
+    first = enqueue.execute("stripe_match", "spec:#{SecureRandom.uuid}")
+    second = enqueue.execute("stripe_match", "spec:#{SecureRandom.uuid}")
+    db[described_class::EXCEPTIONS].insert(run_id: first, last_seen_run_id: second, kind: "missing_internal",
+                                           source: "capture", reference: "capture:pi_#{SecureRandom.hex(6)}")
+    expect(status.execute(second)["exceptions"]).to eq(1)
+  end
 end
