@@ -1,0 +1,28 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Creates (once) the Temporal Schedule that runs PayoutScheduleWorkflow daily.
+# J-Wallet, not Stripe, decides when merchants are paid: connected accounts
+# use manual payouts (ADR 0006).
+# Usage: bin/schedule-payouts [cron, default "0 2 * * *" UTC]
+
+require "bundler/setup"
+require "temporalio/client"
+require_relative "../lib/jwallet/orchestrator"
+require_relative "../lib/jwallet/orchestrator/payouts/schedule_workflow"
+
+client = Temporalio::Client.connect(ENV.fetch("TEMPORAL_ADDRESS", "localhost:7233"), "default")
+schedule = Temporalio::Client::Schedule.new(
+  action: Temporalio::Client::Schedule::Action::StartWorkflow.new(
+    Jwallet::Orchestrator::Payouts::PayoutScheduleWorkflow,
+    { "currency" => "USD", "minimum_minor" => Integer(ENV.fetch("PAYOUT_MINIMUM_MINOR", "100")) },
+    id: "payout-schedule", task_queue: Jwallet::Orchestrator::TASK_QUEUE
+  ),
+  spec: Temporalio::Client::Schedule::Spec.new(cron_expressions: [ARGV.fetch(0, "0 2 * * *")])
+)
+begin
+  client.create_schedule("daily-payouts", schedule)
+  warn "created schedule daily-payouts"
+rescue Temporalio::Error::ScheduleAlreadyRunningError
+  warn "schedule daily-payouts already exists"
+end
