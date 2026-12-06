@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [gems/jwallet-shared, gems/jwallet-ops, core, orchestrator, stripe_bridge, edge_api]
+        app: [gems/jwallet-shared, gems/jwallet-ops, core, orchestrator, stripe_bridge, edge_api, webhook_dispatcher]
     defaults:
       run:
         working-directory: ruby/${{ matrix.app }}
@@ -43,14 +43,23 @@ jobs:
           ruby-version: ${{ steps.ruby.outputs.version }}
           bundler-cache: true
           working-directory: ruby/${{ matrix.app }}
-      # core's and stripe_bridge's specs run against a real CockroachDB, as the ruby_core role.
+      # These apps' specs run against a real CockroachDB, as the ruby_core role.
       - name: Start CockroachDB and apply migrations and seeds
-        if: matrix.app == 'core' || matrix.app == 'stripe_bridge'
+        if: matrix.app == 'core' || matrix.app == 'orchestrator' || matrix.app == 'stripe_bridge'
         working-directory: .
         run: |
           docker compose -f deploy/compose/docker-compose.yml up -d --wait cockroach
           make migrate seed
           echo "DATABASE_URL=postgresql://ruby_core@localhost:26257/jwallet?sslmode=disable" >> "$GITHUB_ENV"
+      # webhook_dispatcher's specs run as its own role; root clears its tables.
+      - name: Start CockroachDB and apply migrations
+        if: matrix.app == 'webhook_dispatcher'
+        working-directory: .
+        run: |
+          docker compose -f deploy/compose/docker-compose.yml up -d --wait cockroach
+          make migrate
+          echo "DATABASE_URL=postgresql://webhook_dispatcher@localhost:26257/jwallet?sslmode=disable" >> "$GITHUB_ENV"
+          echo "ADMIN_DATABASE_URL=postgresql://root@localhost:26257/jwallet?sslmode=disable" >> "$GITHUB_ENV"
       # The ops console's specs write fixtures as root and query as ops_reader.
       - name: Start CockroachDB and apply migrations
         if: matrix.app == 'gems/jwallet-ops'
