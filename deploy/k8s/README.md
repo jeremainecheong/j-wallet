@@ -75,7 +75,7 @@ The scripts use plain kubectl, so they honour `KUBECONFIG`; set `KUBE_CONTEXT` t
 | stripe-bridge-sweeper | jwallet/stripe-bridge `bin/sweeper` | none | none |
 | edge-api | jwallet/edge-api `bin/rails server` (production) | 3001 HTTP | `/up` |
 | webhook-dispatcher | jwallet/webhook-dispatcher `karafka server` | none | none |
-| webhook-delivery | jwallet/webhook-dispatcher `bin/deliver` | none | none |
+| webhook-delivery | jwallet/webhook-dispatcher `bundle exec bin/deliver` | none | none |
 | recon | jwallet/python `jwallet-recon` | none | none |
 | projector | jwallet/python `jwallet-projector` | none | none, 0 replicas until it lands |
 | web | jwallet/web `npm start` | 3000 HTTP | `/` |

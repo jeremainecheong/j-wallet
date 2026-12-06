@@ -23,7 +23,7 @@ spec:
         - name: webhook-delivery
           image: jwallet/webhook-dispatcher:dev
           imagePullPolicy: IfNotPresent
-          command: ["bin/deliver"]
+          command: ["bundle", "exec", "bin/deliver"]
           envFrom:
             - configMapRef:
                 name: jwallet-config
