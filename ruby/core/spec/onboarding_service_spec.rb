@@ -12,11 +12,12 @@ RSpec.describe Jwallet::Core::OnboardingService, :db do
   let(:account_id) { "acct_#{SecureRandom.hex(8)}" }
 
   def submit(**overrides)
-    service.submit_application(v1::SubmitApplicationRequest.new(
+    representative = v1::Person.new(first_name: "Rae", last_name: "Lin", email: "rae@maple.example")
+    request = v1::SubmitApplicationRequest.new(
       idempotency: idem, merchant_id:, business_type: "individual", legal_name: "Rae Lin", country: "US",
-      support_email: "rae@maple.example", capabilities: ["transfers"],
-      representative: v1::Person.new(first_name: "Rae", last_name: "Lin", email: "rae@maple.example"), **overrides
-    ), nil)
+      support_email: "rae@maple.example", capabilities: ["transfers"], representative:, **overrides
+    )
+    service.submit_application(request, nil)
   end
 
   it "takes an application, records the Stripe account and reports what Stripe verified" do
@@ -37,7 +38,9 @@ RSpec.describe Jwallet::Core::OnboardingService, :db do
     expect(onboarding.verification_status).to eq("VERIFICATION_PENDING")
     expect(onboarding.capabilities.to_h).to eq("transfers" => "pending")
     expect(onboarding.current_deadline).to eq(1_900_000_000)
-    expect(onboarding.eligibility.map { |e| [e.product, e.eligible] }).to eq([["accept_payments", false], ["receive_payouts", false]])
+    expect(onboarding.eligibility.map do |e|
+      [e.product, e.eligible]
+    end).to eq([["accept_payments", false], ["receive_payouts", false]])
     expect(service.find_merchant_by_account(v1::FindMerchantByAccountRequest.new(stripe_account_id: account_id), nil).merchant_id)
       .to eq(merchant_id)
   end
@@ -53,9 +56,11 @@ RSpec.describe Jwallet::Core::OnboardingService, :db do
   end
 
   it "restricts and lifts a product" do
-    restriction = service.restrict_product(v1::RestrictProductRequest.new(idempotency: idem, merchant_id:, product: "accept_payments",
-                                                                          reason: "kyb_review"), nil).restriction
-    lifted = service.lift_restriction(v1::LiftRestrictionRequest.new(idempotency: idem, restriction_id: restriction.restriction_id), nil)
+    request = v1::RestrictProductRequest.new(idempotency: idem, merchant_id:, product: "accept_payments", reason: "kyb_review")
+    restriction = service.restrict_product(request, nil).restriction
+    lifted = service.lift_restriction(
+      v1::LiftRestrictionRequest.new(idempotency: idem, restriction_id: restriction.restriction_id), nil
+    )
     expect(lifted.restriction.lifted).to be(true)
     onboarding = service.get_onboarding(v1::GetOnboardingRequest.new(merchant_id:), nil).onboarding
     expect(onboarding.verification_status).to eq("NOT_SUBMITTED")

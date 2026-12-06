@@ -28,7 +28,8 @@ module Jwallet
       def get_connected_account_request(request, _call)
         handle do
           result = Onboarding.connected_account_request(@db, request.merchant_id)
-          V1::GetConnectedAccountRequestResponse.new(**result.transform_keys(&:to_sym), stripe_account_id: result["stripe_account_id"].to_s)
+          V1::GetConnectedAccountRequestResponse.new(**result.transform_keys(&:to_sym),
+stripe_account_id: result["stripe_account_id"].to_s)
         end
       end
 
@@ -52,7 +53,8 @@ module Jwallet
 
       def find_merchant_by_account(request, _call)
         handle do
-          V1::FindMerchantByAccountResponse.new(merchant_id: Onboarding.merchant_id_for_account(@db, request.stripe_account_id).to_s)
+          V1::FindMerchantByAccountResponse.new(merchant_id: Onboarding.merchant_id_for_account(@db,
+                                                                                                request.stripe_account_id).to_s)
         end
       end
 

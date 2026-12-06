@@ -39,7 +39,8 @@ RSpec.describe Onboarding, :db do
       expect(submit(key:)).to eq("merchant_id" => merchant_id, "status" => "ACCOUNT_PENDING")
       expect(submit(key:)).to eq("merchant_id" => merchant_id, "status" => "ACCOUNT_PENDING")
 
-      expect(db[described_class::PEOPLE].where(merchant_id:).select_map(:relationship)).to contain_exactly("representative", "owner")
+      expect(db[described_class::PEOPLE].where(merchant_id:).select_map(:relationship)).to contain_exactly("representative",
+                                                                                                           "owner")
       expect(described_class.requested_capabilities(db, merchant_id)).to eq(%w[card_payments transfers])
       expect(db[described_class::LEGAL_ENTITIES].where(merchant_id:).get(:support_email)).to eq("support@maple.example")
       expect(events("merchant.onboarding_submitted").size).to eq(1)
@@ -129,8 +130,10 @@ RSpec.describe Onboarding, :db do
 
     it "stops one product until lifted" do
       key = SecureRandom.uuid
-      restriction = described_class.restrict(db, actor: "ops:amy", key:, merchant_id:, product: "receive_payouts", reason: "fraud_review")
-      expect(described_class.restrict(db, actor: "ops:amy", key:, merchant_id:, product: "receive_payouts", reason: "fraud_review"))
+      restriction = described_class.restrict(db, actor: "ops:amy", key:, merchant_id:, product: "receive_payouts",
+                                                 reason: "fraud_review")
+      expect(described_class.restrict(db, actor: "ops:amy", key:, merchant_id:, product: "receive_payouts",
+                                          reason: "fraud_review"))
         .to eq(restriction)
       expect(described_class.require_eligible!(db, merchant_id, "accept_payments")).to be(true)
       expect(Merchants.payout_destination(db, merchant_id)).to include(eligible: false, reasons: ["restricted:fraud_review"])

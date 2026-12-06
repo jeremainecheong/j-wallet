@@ -32,7 +32,8 @@ module Onboarding
       merchant_id = app["merchant_id"]
       raise AlreadySubmitted, "merchant #{merchant_id} has already applied" if @db[LEGAL_ENTITIES].where(merchant_id:).any?
 
-      @db[LEGAL_ENTITIES].insert(merchant_id:, **app.slice("business_type", "legal_name", "country", "support_email").transform_keys(&:to_sym))
+      @db[LEGAL_ENTITIES].insert(merchant_id:,
+                                 **app.slice("business_type", "legal_name", "country", "support_email").transform_keys(&:to_sym))
       insert_person(merchant_id, "representative", app["representative"])
       app["people"].each { |person| insert_person(merchant_id, person["relationship"], person) }
       app["capabilities"].each { |capability| @db[CAPABILITY_REQUESTS].insert(merchant_id:, capability:) }
@@ -59,7 +60,9 @@ module Onboarding
         "country" => country(app["country"]),
         "support_email" => email(app["support_email"], "support_email"),
         "representative" => person(app["representative"], "representative"),
-        "people" => Array(app["people"]).map { |p| person(p, "people[]").merge("relationship" => one_of(p["relationship"], RELATIONSHIPS, "relationship")) },
+        "people" => Array(app["people"]).map do |p|
+          person(p, "people[]").merge("relationship" => one_of(p["relationship"], RELATIONSHIPS, "relationship"))
+        end,
         "capabilities" => capabilities(app["capabilities"])
       }
     end

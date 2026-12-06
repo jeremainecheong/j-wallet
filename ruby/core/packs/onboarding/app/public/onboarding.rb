@@ -154,7 +154,8 @@ module Onboarding
     raise InvalidRequest, "restriction_id must be a UUID" unless Jwallet::Shared::Ids.uuid?(restriction_id)
 
     Jwallet::Shared::Db.transaction(db) do
-      row = db[RESTRICTIONS].where(id: restriction_id).for_update.first or raise InvalidRequest, "restriction #{restriction_id} not found"
+      row = db[RESTRICTIONS].where(id: restriction_id).for_update.first or raise InvalidRequest,
+                                                                                 "restriction #{restriction_id} not found"
       unless row[:lifted_at]
         db[RESTRICTIONS].where(id: restriction_id).update(lifted_by: actor, lifted_at: Sequel::CURRENT_TIMESTAMP)
         emit(db, row[:merchant_id], "merchant.restriction_lifted", restriction_id:, product: row[:product])
