@@ -44,7 +44,8 @@ RSpec.describe GraphqlController, type: :request do
                  headers: { "Authorization" => "Bearer #{token}" }, variables: { id: grpc_order.id })
 
     expect(json.dig("data", "checkout", "fundingOptions")).to eq(
-      [{ "kind" => "WALLET", "enabled" => true }, { "kind" => "CARD", "enabled" => true }]
+      [{ "kind" => "WALLET", "enabled" => true }, { "kind" => "CARD", "enabled" => true },
+       { "kind" => "SPLIT", "enabled" => false }]
     )
   end
 end

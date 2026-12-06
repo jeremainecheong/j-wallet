@@ -24,6 +24,21 @@ RSpec.describe PaymentWorkflows do
     )
   end
 
+  it "passes a top-up's kind and no order to the workflow" do
+    allow(client).to receive(:start_workflow)
+    topup = PB::CardAttemptToRun.new(attempt_id: "a-2", kind: "topup", amount: PB::Money.new(amount_minor: 900, currency: "USD"),
+                                     capture_method: "automatic", stripe_payment_method_id: "pm_card_visa")
+
+    described_class.start(topup)
+
+    expect(client).to have_received(:start_workflow).with(
+      "PaymentWorkflow",
+      { "attempt_id" => "a-2", "order_id" => nil, "kind" => "topup", "amount_minor" => 900, "currency" => "USD",
+        "capture_method" => "automatic", "stripe_payment_method_id" => "pm_card_visa", "stripe_customer_id" => nil },
+      id: "card-payment-a-2", task_queue: "jwallet-core"
+    )
+  end
+
   it "treats an already started workflow as done" do
     allow(client).to receive(:start_workflow)
       .and_raise(Temporalio::Error::WorkflowAlreadyStartedError.new(workflow_id: "card-payment-a-1",
