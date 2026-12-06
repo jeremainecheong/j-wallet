@@ -11,7 +11,8 @@ const ICONS = { dashboard: LayoutDashboard, payouts: Landmark, webhooks: Webhook
   LucideIcon
 >;
 
-export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; exact?: boolean };
+// short is the label in the phone's top strip, where four items share 390 px.
+export type NavItem = { href: string; label: string; short?: string; icon: keyof typeof ICONS; exact?: boolean };
 
 export function ConsoleNavLinks({ items, pathname }: { items: NavItem[]; pathname: string | null }) {
   return (
@@ -30,8 +31,9 @@ export function ConsoleNavLinks({ items, pathname }: { items: NavItem[]; pathnam
               active && "bg-sidebar-accent text-sidebar-accent-foreground",
             )}
           >
-            <Icon className="size-4" aria-hidden />
-            {item.label}
+            <Icon className="hidden size-4 md:block" aria-hidden />
+            <span className="md:hidden">{item.short ?? item.label}</span>
+            <span className="hidden md:inline">{item.label}</span>
           </Link>
         );
       })}

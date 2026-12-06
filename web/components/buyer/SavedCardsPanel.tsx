@@ -89,15 +89,15 @@ export function SavedCardsPanel({ hasAccount }: { hasAccount: boolean }) {
       {cards.length === 0 ? (
         <p className="text-muted-foreground text-sm">No saved cards yet. Save one to pay in one tap at checkout.</p>
       ) : (
-        <ul className="divide-y rounded-xl border" data-testid="saved-cards">
+        <ul className="divide-y" data-testid="saved-cards">
           {cards.map((card) => (
-            <li key={card.id} className="flex items-center gap-3 px-3 py-2.5">
+            <li key={card.id} className="flex items-center gap-3 py-3 first:pt-0">
               <CardBrand brand={card.brand} />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-sm font-medium">
                   {brandName(card.brand)} •••• {card.last4}
                 </span>
-                <span className="text-muted-foreground text-xs">
+                <span className="text-muted-foreground text-sm">
                   {card.isDefault ? "Default · " : ""}Expires {expiry(card)}
                 </span>
               </span>

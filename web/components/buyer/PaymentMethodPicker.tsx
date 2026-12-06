@@ -9,9 +9,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  REMOVE_CARD_MUTATION,
   SAVE_CARD_MUTATION,
   SAVED_CARDS_QUERY,
   expiry,
+  type CardRefVariables,
+  type RemoveCardData,
   type SaveCardData,
   type SaveCardVariables,
   type SavedCard,
@@ -22,7 +25,20 @@ import { cn } from "@/lib/utils";
 import { CardBrand, brandName } from "./CardBrand";
 import { CardEntry, type CardEntryHandle } from "./CardEntry";
 
-export type PaymentChoice = { savedPaymentMethodId: string } | { stripePaymentMethodId: string } | { error: string };
+// fresh marks a card saved by this very choice: if the payment then fails,
+// the caller drops it again with discardCard, so a declined card is never kept.
+export type PaymentChoice =
+  | { savedPaymentMethodId: string; fresh?: true }
+  | { stripePaymentMethodId: string }
+  | { error: string };
+
+export async function discardCard(id: string): Promise<void> {
+  try {
+    await graphql<RemoveCardData, CardRefVariables>(REMOVE_CARD_MUTATION, { input: { id } });
+  } catch {
+    // Best effort: the buyer can still remove it from the Cards tab.
+  }
+}
 
 export type PaymentMethodPickerHandle = {
   // Resolves the buyer's choice. A new card with "save" ticked is saved first
@@ -32,7 +48,19 @@ export type PaymentMethodPickerHandle = {
 
 const NEW = "new";
 
-export function PaymentMethodPicker({ ref, disabled }: { ref: Ref<PaymentMethodPickerHandle>; disabled: boolean }) {
+// prefer reselects what the buyer picked before a failed attempt ("new" or a
+// card id); hide leaves out cards that were just discarded.
+export function PaymentMethodPicker({
+  ref,
+  disabled,
+  prefer,
+  hide = [],
+}: {
+  ref: Ref<PaymentMethodPickerHandle>;
+  disabled: boolean;
+  prefer?: string;
+  hide?: string[];
+}) {
   const [cards, setCards] = useState<SavedCard[] | null>(null);
   const [hasAccount, setHasAccount] = useState(false);
   const [selected, setSelected] = useState<string>(NEW);
@@ -45,15 +73,18 @@ export function PaymentMethodPicker({ ref, disabled }: { ref: Ref<PaymentMethodP
     const controller = new AbortController();
     graphql<SavedCardsData>(SAVED_CARDS_QUERY, {}, { signal: controller.signal })
       .then(({ viewer }) => {
-        const list = viewer?.paymentMethods ?? [];
+        const list = (viewer?.paymentMethods ?? []).filter((c) => !hide.includes(c.id));
         setCards(list);
         setHasAccount(Boolean(viewer?.email));
-        setSelected(list.find((c) => c.isDefault)?.id ?? list[0]?.id ?? NEW);
+        const preferred = prefer === NEW || list.some((c) => c.id === prefer) ? prefer : undefined;
+        setSelected(preferred ?? list.find((c) => c.isDefault)?.id ?? list[0]?.id ?? NEW);
       })
       .catch(() => {
         if (!controller.signal.aborted) setCards([]);
       });
     return () => controller.abort();
+    // Read once on mount: a remount after a failed attempt brings new values.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useImperativeHandle(
@@ -79,7 +110,7 @@ export function PaymentMethodPicker({ ref, disabled }: { ref: Ref<PaymentMethodP
         saveKey.current = null;
         setCards((list) => [...(list ?? []), saved]);
         setSelected(saved.id);
-        return { savedPaymentMethodId: saved.id };
+        return { savedPaymentMethodId: saved.id, fresh: true };
       },
     }),
     [selected, hasAccount, save],
@@ -102,9 +133,9 @@ export function PaymentMethodPicker({ ref, disabled }: { ref: Ref<PaymentMethodP
             <span className="text-sm font-medium">
               {brandName(card.brand)} •••• {card.last4}
             </span>
-            <span className="text-muted-foreground text-xs">Expires {expiry(card)}</span>
+            <span className="text-muted-foreground text-sm">Expires {expiry(card)}</span>
           </span>
-          {card.isDefault && <span className="text-muted-foreground text-xs">Default</span>}
+          {card.isDefault && <span className="text-muted-foreground text-sm">Default</span>}
         </CardRow>
       ))}
       {cards.length > 0 && (
@@ -116,7 +147,7 @@ export function PaymentMethodPicker({ ref, disabled }: { ref: Ref<PaymentMethodP
         </CardRow>
       )}
       {selected === NEW && (
-        <div className={cn("space-y-3", cards.length > 0 && "bg-muted/40 rounded-xl border p-3")}>
+        <div className={cn("space-y-3", cards.length > 0 && "bg-muted/50 rounded-xl p-3")}>
           <CardEntry ref={entry} disabled={disabled} />
           {hasAccount && (
             <div className="flex items-center gap-2">
@@ -154,9 +185,9 @@ function CardRow({
       disabled={disabled}
       onClick={onSelect}
       className={cn(
-        "flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors outline-none",
+        "flex w-full items-center gap-3 rounded-xl border border-transparent p-3 text-left transition-colors outline-none",
         "focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-60",
-        checked ? "border-primary bg-primary/5 ring-primary/20 ring-1" : "hover:bg-muted/50",
+        checked ? "border-primary bg-primary/5 ring-primary/15 ring-1" : "bg-muted/50 hover:bg-muted",
       )}
     >
       {children}
