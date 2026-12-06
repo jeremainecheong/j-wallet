@@ -11,7 +11,9 @@ fi
 export KUBE_CONTEXT="kind-${cluster}"
 KUBECTL=(kubectl --context "${KUBE_CONTEXT}")
 
-mapfile -t images < <("$(dirname "$0")/build-images.sh")
+list="$(mktemp)"
+"$(dirname "$0")/build-images.sh" > "${list}"   # stops here if a build fails
+mapfile -t images < "${list}"; rm -f "${list}"
 kind load docker-image --name "${cluster}" "${images[@]}"
 
 "$(dirname "$0")/secrets.sh" "${1:-}"
