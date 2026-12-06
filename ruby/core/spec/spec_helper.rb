@@ -20,8 +20,12 @@ module DbHelpers
     wallet_id
   end
 
-  def new_merchant(fee_bps: 0)
-    Merchants.create(db, actor: "spec", key: SecureRandom.uuid, name: "Spec Shop", fee_bps:).fetch("merchant_id")
+  # Merchants must finish Stripe onboarding before they take payments, so by
+  # default the merchant gets a synthetic verified account.
+  def new_merchant(fee_bps: 0, verified: true)
+    merchant_id = Merchants.create(db, actor: "spec", key: SecureRandom.uuid, name: "Spec Shop", fee_bps:).fetch("merchant_id")
+    Onboarding.verify_for_test(db, actor: "spec", key: SecureRandom.uuid, merchant_id:) if verified
+    merchant_id
   end
 
   def new_order(merchant_id, amount, intent: "CAPTURE", currency: "USD")

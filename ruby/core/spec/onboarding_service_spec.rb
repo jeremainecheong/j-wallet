@@ -8,7 +8,7 @@ RSpec.describe Jwallet::Core::OnboardingService, :db do
 
   subject(:service) { described_class.new(db:) }
 
-  let(:merchant_id) { new_merchant }
+  let(:merchant_id) { new_merchant(verified: false) }
   let(:account_id) { "acct_#{SecureRandom.hex(8)}" }
 
   def submit(**overrides)
@@ -49,7 +49,10 @@ RSpec.describe Jwallet::Core::OnboardingService, :db do
     expect { submit(representative: nil) }.to raise_error(GRPC::InvalidArgument, /representative/)
     submit
     expect { submit }.to raise_error(GRPC::FailedPrecondition, /already applied/)
-    expect { service.get_connected_account_request(v1::GetConnectedAccountRequestRequest.new(merchant_id: new_merchant), nil) }
+    expect do
+      service.get_connected_account_request(v1::GetConnectedAccountRequestRequest.new(merchant_id: new_merchant(verified: false)),
+                                            nil)
+    end
       .to raise_error(GRPC::NotFound)
     expect { service.apply_account_snapshot(v1::ApplyAccountSnapshotRequest.new(snapshot_json: "{", observed_at: "x"), nil) }
       .to raise_error(GRPC::InvalidArgument)

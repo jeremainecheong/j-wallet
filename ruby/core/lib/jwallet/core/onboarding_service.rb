@@ -9,9 +9,10 @@ module Jwallet
     class OnboardingService < Jwallet::Core::V1::OnboardingService::Service
       include GrpcSupport
 
-      def initialize(db: Core.db)
+      def initialize(db: Core.db, allow_test_onboarding: ENV["JWALLET_ALLOW_TEST_ONBOARDING"] == "1")
         super()
         @db = db
+        @allow_test_onboarding = allow_test_onboarding
       end
 
       def submit_application(request, _call)
@@ -74,6 +75,15 @@ stripe_account_id: result["stripe_account_id"].to_s)
         end
       end
 
+      def verify_for_test(request, _call)
+        raise GRPC::PermissionDenied, "test onboarding is disabled on this server" unless @allow_test_onboarding
+
+        handle do
+          status = Onboarding.verify_for_test(@db, **idempotency(request), merchant_id: request.merchant_id)
+          V1::VerifyForTestResponse.new(onboarding: onboarding(status))
+        end
+      end
+
       private
 
       # Onboarding errors first, then the shared mapping in GrpcSupport.
@@ -83,8 +93,6 @@ stripe_account_id: result["stripe_account_id"].to_s)
         fail_with GRPC::NotFound, e.message, "resource_missing"
       rescue Onboarding::InvalidRequest => e
         fail_with GRPC::InvalidArgument, e.message, "parameter_invalid"
-      rescue Onboarding::NotEligible => e
-        fail_with GRPC::FailedPrecondition, e.message, "merchant_not_eligible"
       rescue Onboarding::AlreadySubmitted, Onboarding::Conflict => e
         fail_with GRPC::FailedPrecondition, e.message, "onboarding_state_invalid"
       end

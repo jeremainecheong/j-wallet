@@ -32,7 +32,7 @@ module Payments
     def pay(order, wallet_id)
       raise InvalidRequest, "wallet payments support CAPTURE orders only until holds land" unless order[:intent] == "CAPTURE"
 
-      merchant = Merchants.lock_active!(@db, order[:merchant_id])
+      merchant = Merchants.lock_payable!(@db, order[:merchant_id])
       wallet, = Wallet.lock_for_movement!(@db, [wallet_id], order[:currency])
       amount = order[:amount]
       currency = order[:currency]
