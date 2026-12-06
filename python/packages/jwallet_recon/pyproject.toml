@@ -7,6 +7,7 @@ dependencies = ["jwallet-common"]
 
 [project.scripts]
 jwallet-recon = "jwallet_recon.worker:main"
+jwallet-recon-bench = "jwallet_recon.bench:main"
 
 [tool.uv.sources]
 jwallet-common = { workspace = true }
