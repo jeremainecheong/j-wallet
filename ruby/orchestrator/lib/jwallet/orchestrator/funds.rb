@@ -53,7 +53,7 @@ module Jwallet
             RunReleases,
             { "currency" => input.fetch("currency", "USD"), "settle_delay_seconds" => input.fetch("settle_delay_seconds", 0) },
             start_to_close_timeout: 300,
-            retry_policy: Temporalio::RetryPolicy.new(maximum_attempts: 5)
+            retry_policy: Temporalio::RetryPolicy.new(max_attempts: 5)
           )
         end
       end
