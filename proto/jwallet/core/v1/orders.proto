@@ -43,6 +43,8 @@ message Order {
   // The captured payment once the order is COMPLETED; refunds are made
   // against it. Empty before then.
   string payment_id = 8;
+  // The merchant's display name. Set by GetOrder only.
+  string merchant_name = 9;
 }
 
 message CreateOrderRequest {
