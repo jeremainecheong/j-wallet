@@ -6,6 +6,7 @@ require_relative "wallet_service"
 require_relative "orders_service"
 require_relative "merchants_service"
 require_relative "onboarding_service"
+require_relative "payouts_service"
 
 module Jwallet
   module Core
@@ -35,7 +36,7 @@ module Jwallet
 
       private
 
-      def default_services = [WalletService.new, OrdersService.new, MerchantsService.new, OnboardingService.new]
+      def default_services = [WalletService.new, OrdersService.new, MerchantsService.new, PayoutsService.new, OnboardingService.new]
 
       def mark_not_serving_on_exit
         at_exit { @health.set_status_for_services(Grpc::Health::V1::HealthCheckResponse::ServingStatus::NOT_SERVING, "", SERVICE_NAME) }

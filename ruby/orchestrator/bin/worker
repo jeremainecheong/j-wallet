@@ -11,6 +11,7 @@ require_relative "../lib/jwallet/orchestrator"
 require_relative "../lib/jwallet/orchestrator/workflows/ping"
 require_relative "../lib/jwallet/orchestrator/workflows/payment"
 require_relative "../lib/jwallet/orchestrator/workflows/stripe_event"
+require_relative "../lib/jwallet/orchestrator/payouts"
 require_relative "../lib/jwallet/orchestrator/workflows/merchant_onboarding"
 require_relative "../lib/jwallet/orchestrator/activities/core_onboarding"
 
@@ -20,7 +21,7 @@ core = CoreClient.new
 worker = Temporalio::Worker.new(
   client: Jwallet::Orchestrator.temporal_client,
   task_queue: TASK_QUEUE,
-  workflows: [Workflows::Ping, Workflows::Payment, Workflows::StripeEvent, Workflows::MerchantOnboarding],
+  workflows: [Workflows::Ping, Workflows::Payment, Workflows::StripeEvent, Workflows::MerchantOnboarding, *Payouts::WORKFLOWS],
   activities: [
     Activities::Ping,
     Activities::CoreApplyPaymentIntent.new(core:),
@@ -28,6 +29,7 @@ worker = Temporalio::Worker.new(
     Activities::CoreFailCardPayment.new(core:),
     Activities::CoreApplyStripeEvent.new(core:),
     Activities::MarkStripeEventApplied.new(db: Jwallet::Shared::Db.connect),
+    *Payouts::ACTIVITIES,
     *Activities::CoreOnboarding::ALL
   ]
 )
