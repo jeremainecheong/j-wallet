@@ -1,0 +1,97 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "google/protobuf/timestamp.proto";
+import "jwallet/core/v1/common.proto";
+
+// A merchant's webhook endpoints and their deliveries. webhook_dispatcher
+// sends the deliveries; this service lets edge_api manage them. Every call
+// is scoped to merchant_id: another merchant's ids are reported NOT_FOUND.
+service WebhookEndpointsService {
+  // Returns the signing secret, which no other call returns.
+  rpc CreateWebhookEndpoint(CreateWebhookEndpointRequest) returns (CreateWebhookEndpointResponse);
+  rpc ListWebhookEndpoints(ListWebhookEndpointsRequest) returns (ListWebhookEndpointsResponse);
+  // Stops deliveries to the endpoint and cancels pending ones.
+  rpc DisableWebhookEndpoint(DisableWebhookEndpointRequest) returns (DisableWebhookEndpointResponse);
+  // Most recent deliveries to one endpoint.
+  rpc ListWebhookDeliveries(ListWebhookDeliveriesRequest) returns (ListWebhookDeliveriesResponse);
+  // Queues one more attempt of an event to an endpoint, whatever its state.
+  rpc ResendWebhookEvent(ResendWebhookEventRequest) returns (ResendWebhookEventResponse);
+}
+
+message WebhookEndpoint {
+  string id = 1;
+  string merchant_id = 2;
+  string url = 3;
+  // Event types, or "*" for all.
+  repeated string enabled_events = 4;
+  // "enabled" or "disabled".
+  string status = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+message WebhookDelivery {
+  string event_id = 1;
+  string endpoint_id = 2;
+  string event_type = 3;
+  // "pending", "succeeded", "failed" or "cancelled".
+  string status = 4;
+  int32 attempts = 5;
+  // 0 when there was no HTTP response.
+  int32 last_response_status = 6;
+  string last_error = 7;
+  google.protobuf.Timestamp next_attempt_at = 8;
+  google.protobuf.Timestamp delivered_at = 9;
+  google.protobuf.Timestamp created_at = 10;
+}
+
+message CreateWebhookEndpointRequest {
+  IdempotencyContext idempotency = 1;
+  string merchant_id = 2;
+  string url = 3;
+  repeated string enabled_events = 4;
+}
+
+message CreateWebhookEndpointResponse {
+  WebhookEndpoint endpoint = 1;
+  string secret = 2;
+}
+
+message ListWebhookEndpointsRequest {
+  string merchant_id = 1;
+}
+
+message ListWebhookEndpointsResponse {
+  repeated WebhookEndpoint endpoints = 1;
+}
+
+message DisableWebhookEndpointRequest {
+  string merchant_id = 1;
+  string endpoint_id = 2;
+}
+
+message DisableWebhookEndpointResponse {
+  WebhookEndpoint endpoint = 1;
+}
+
+message ListWebhookDeliveriesRequest {
+  string merchant_id = 1;
+  string endpoint_id = 2;
+  // 1 to 100; 0 means 20.
+  int32 limit = 3;
+}
+
+message ListWebhookDeliveriesResponse {
+  repeated WebhookDelivery deliveries = 1;
+}
+
+message ResendWebhookEventRequest {
+  string merchant_id = 1;
+  string endpoint_id = 2;
+  string event_id = 3;
+}
+
+message ResendWebhookEventResponse {
+  WebhookDelivery delivery = 1;
+}
