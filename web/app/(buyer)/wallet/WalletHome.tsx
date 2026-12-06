@@ -1,12 +1,11 @@
 "use client";
 
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
   Check,
   ChevronRight,
   Copy,
   CreditCard,
+  Loader2,
   LogOut,
   Plus,
   QrCode,
@@ -14,10 +13,9 @@ import {
   Send,
   ShieldAlert,
   ShieldCheck,
-  ShoppingBag,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { CardBrand, brandName } from "@/components/buyer/CardBrand";
 import { SavedCardsPanel } from "@/components/buyer/SavedCardsPanel";
@@ -38,12 +36,21 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SAVED_CARDS_QUERY, type SavedCard, type SavedCardsData } from "@/graphql/cards";
-import { WALLET_QUERY, type Wallet, type WalletData } from "@/graphql/wallet";
+import {
+  ACTIVITY_QUERY,
+  WALLET_QUERY,
+  type ActivityData,
+  type ActivityEntry,
+  type ActivityVariables,
+  type Wallet,
+  type WalletData,
+} from "@/graphql/wallet";
+import { ActivityRow, EmptyActivity, groupByDay } from "@/components/buyer/ActivityList";
+import { LogoMark } from "@/components/shell/Logo";
 import { clearBuyerToken } from "@/lib/buyerSession";
 import { GraphQLRequestError, graphql } from "@/lib/graphql";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
-import { readActivity, type Activity } from "@/lib/walletActivity";
 import { AddFundsDialog, SendMoneyDialog } from "./WalletDialogs";
 import { TopUpDialog } from "./TopUpDialog";
 
@@ -51,13 +58,12 @@ type State =
   | { kind: "loading" }
   | { kind: "signedOut" }
   | { kind: "failed"; message: string }
-  | { kind: "ready"; buyerId: string; email: string | null; wallet: Wallet };
+  | { kind: "ready"; buyerId: string; email: string | null; wallet: Wallet; recent: ActivityEntry[] };
 
 type Ready = Extract<State, { kind: "ready" }>;
 
 export function WalletHome() {
   const [state, setState] = useState<State>({ kind: "loading" });
-  const [activity, setActivity] = useState<Activity[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [view, go] = useWalletView();
 
@@ -69,8 +75,8 @@ export function WalletHome() {
     graphql<WalletData, { currency: string }>(WALLET_QUERY, { currency: "USD" }, { signal: controller.signal })
       .then(({ viewer }) => {
         if (!viewer) return setState({ kind: "signedOut" });
-        setState({ kind: "ready", buyerId: viewer.id, email: viewer.email, wallet: viewer.wallet });
-        setActivity(readActivity(viewer.id));
+        const { activity, ...wallet } = viewer.wallet;
+        setState({ kind: "ready", buyerId: viewer.id, email: viewer.email, wallet, recent: activity.entries });
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -87,7 +93,17 @@ export function WalletHome() {
   if (state.kind === "loading") return <WalletSkeleton />;
   if (state.kind === "signedOut") {
     return (
-      <div className="mx-auto max-w-md">
+      <div className="mx-auto max-w-md space-y-4">
+        <div className="bg-brand rise-in relative isolate overflow-hidden rounded-[1.75rem] p-6 text-white">
+          <svg viewBox="0 0 200 200" className="absolute -right-16 -bottom-20 -z-10 size-64 opacity-25" aria-hidden>
+            <circle cx="100" cy="100" r="60" fill="none" stroke="white" strokeWidth="1" />
+            <circle cx="100" cy="100" r="80" fill="none" stroke="white" strokeWidth="0.75" />
+            <circle cx="100" cy="100" r="98" fill="none" stroke="white" strokeWidth="0.5" />
+          </svg>
+          <LogoMark className="size-11 shadow-lg" />
+          <h1 className="mt-4 text-2xl font-semibold tracking-tight">Your wallet, one tap from paid</h1>
+          <p className="mt-1 text-sm text-white/80">A balance, saved cards and one-tap checkout. Sandbox money only.</p>
+        </div>
         <SignInCard title="Sign in to your wallet" onSignedIn={reload} />
       </div>
     );
@@ -106,9 +122,10 @@ export function WalletHome() {
     );
   }
 
-  const updated = (next: Wallet, entries: Activity[]) => {
+  // A move returns the new balance at once; the statement catches up on reload.
+  const updated = (next: Wallet) => {
     setState({ ...state, wallet: next });
-    setActivity(entries);
+    reload();
   };
   const signOut = () => {
     clearBuyerToken();
@@ -122,7 +139,6 @@ export function WalletHome() {
       {view === "home" && (
         <HomeView
           state={state}
-          activity={activity}
           refreshing={refreshing}
           onRefresh={() => {
             setRefreshing(true);
@@ -132,7 +148,7 @@ export function WalletHome() {
           go={go}
         />
       )}
-      {view === "activity" && <ActivityView activity={activity} />}
+      {view === "activity" && <ActivityView currency={state.wallet.currency} version={version} />}
       {view === "cards" && <CardsView hasAccount={Boolean(state.email)} />}
       {view === "account" && <AccountView state={state} onSignOut={signOut} />}
     </div>
@@ -141,101 +157,214 @@ export function WalletHome() {
 
 function HomeView({
   state,
-  activity,
   refreshing,
   onRefresh,
   onDone,
   go,
 }: {
   state: Ready;
-  activity: Activity[];
   refreshing: boolean;
   onRefresh: () => void;
-  onDone: (wallet: Wallet, entries: Activity[]) => void;
+  onDone: (wallet: Wallet) => void;
   go: (view: WalletView) => void;
 }) {
-  const { buyerId, email, wallet } = state;
+  const { buyerId, email, wallet, recent } = state;
   return (
-    <div className="space-y-8">
-      <section className="space-y-5" aria-label="Balance">
-        <div className="bg-wallet text-wallet-foreground rounded-3xl px-6 pt-5 pb-6">
-          <div className="flex items-center justify-between">
-            <p className="text-wallet-foreground/70 text-sm">Balance</p>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="text-wallet-foreground/80 hover:bg-wallet-foreground/10 hover:text-wallet-foreground -mr-2 size-9"
-              aria-label="Refresh balance"
-              disabled={refreshing}
-              onClick={onRefresh}
-            >
-              <RefreshCw className={refreshing ? "animate-spin" : undefined} />
-            </Button>
-          </div>
-          <p className="tabular mt-1 text-[2.75rem] leading-none font-semibold tracking-tight" data-testid="wallet-balance">
-            {formatMoney(wallet.available)}
-          </p>
-          <p className="text-wallet-foreground/70 mt-3 truncate text-sm">
-            {email ?? "Sandbox guest"} · test money
-          </p>
-        </div>
+    <div className="space-y-7">
+      <section className="rise-in space-y-5" aria-label="Balance">
+        <BalanceCard wallet={wallet} email={email} refreshing={refreshing} onRefresh={onRefresh} />
         <div className="grid grid-cols-4 gap-2">
           <AddFundsDialog buyerId={buyerId} wallet={wallet} onDone={onDone}>
-            <QuickAction icon={Plus} label="Test funds" />
+            <QuickAction icon={Plus} label="Test funds" tint="emerald" />
           </AddFundsDialog>
           <TopUpDialog buyerId={buyerId} wallet={wallet} onDone={onDone}>
-            <QuickAction icon={CreditCard} label="Card top-up" />
+            <QuickAction icon={CreditCard} label="Card top-up" tint="sky" />
           </TopUpDialog>
           <SendMoneyDialog buyerId={buyerId} wallet={wallet} onDone={onDone}>
-            <QuickAction icon={Send} label="Send" />
+            <QuickAction icon={Send} label="Send" tint="violet" />
           </SendMoneyDialog>
           <ReceiveDialog buyerId={buyerId}>
-            <QuickAction icon={QrCode} label="Receive" />
+            <QuickAction icon={QrCode} label="Receive" tint="amber" />
           </ReceiveDialog>
         </div>
       </section>
 
-      <Section title="Pay with" action={<TextButton onClick={() => go("cards")}>Manage</TextButton>}>
-        <DefaultCardRow hasAccount={Boolean(email)} onOpen={() => go("cards")} />
-      </Section>
+      <div className="rise-in" style={{ "--i": 1 } as React.CSSProperties}>
+        <Section title="Pay with" action={<TextButton onClick={() => go("cards")}>Manage</TextButton>}>
+          <DefaultCardRow hasAccount={Boolean(email)} onOpen={() => go("cards")} />
+        </Section>
+      </div>
 
-      <Section
-        title="Recent activity"
-        action={activity.length > 0 ? <TextButton onClick={() => go("activity")}>See all</TextButton> : null}
-      >
-        {activity.length === 0 ? (
-          <EmptyActivity />
-        ) : (
-          <ul className="surface divide-y px-4">
-            {activity.slice(0, 4).map((entry) => (
-              <ActivityRow key={entry.id} entry={entry} />
-            ))}
-          </ul>
-        )}
-      </Section>
+      <div className="rise-in" style={{ "--i": 2 } as React.CSSProperties}>
+        <Section
+          title="Recent activity"
+          action={recent.length > 0 ? <TextButton onClick={() => go("activity")}>See all</TextButton> : null}
+        >
+          {recent.length === 0 ? (
+            <EmptyActivity />
+          ) : (
+            <ul className="surface divide-y px-4" data-testid="recent-activity">
+              {recent.slice(0, 4).map((entry) => (
+                <ActivityRow key={entry.id} entry={entry} withDay />
+              ))}
+            </ul>
+          )}
+        </Section>
+      </div>
 
-      <LevelRow />
+      <div className="rise-in" style={{ "--i": 3 } as React.CSSProperties}>
+        <LevelRow />
+      </div>
     </div>
   );
 }
 
-function ActivityView({ activity }: { activity: Activity[] }) {
-  const groups = groupByDay(activity);
+// The hero: balance on the brand gradient, counted up when it changes.
+function BalanceCard({
+  wallet,
+  email,
+  refreshing,
+  onRefresh,
+}: {
+  wallet: Wallet;
+  email: string | null;
+  refreshing: boolean;
+  onRefresh: () => void;
+}) {
+  const shown = useCountUp(Number(wallet.available.amountMinor));
+  return (
+    <div className="bg-brand relative isolate overflow-hidden rounded-[1.75rem] px-6 pt-5 pb-6 text-white shadow-[0_18px_40px_-18px_oklch(0.4_0.22_280/0.7)]">
+      <svg viewBox="0 0 200 200" className="absolute -top-16 -right-14 -z-10 size-64 opacity-30" aria-hidden>
+        <circle cx="100" cy="100" r="60" fill="none" stroke="white" strokeWidth="1" />
+        <circle cx="100" cy="100" r="80" fill="none" stroke="white" strokeWidth="0.75" />
+        <circle cx="100" cy="100" r="98" fill="none" stroke="white" strokeWidth="0.5" />
+      </svg>
+      <div className="flex items-center justify-between">
+        <p className="flex items-center gap-2 text-sm font-medium text-white/80">
+          <LogoMark className="size-5" /> Balance
+        </p>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="-mr-2 size-9 text-white/80 hover:bg-white/15 hover:text-white"
+          aria-label="Refresh balance"
+          disabled={refreshing}
+          onClick={onRefresh}
+        >
+          <RefreshCw className={refreshing ? "animate-spin" : undefined} />
+        </Button>
+      </div>
+      <p className="tabular mt-2 text-[2.9rem] leading-none font-semibold tracking-tight" data-testid="wallet-balance">
+        {formatMoney({ amountMinor: String(shown), currency: wallet.currency })}
+      </p>
+      <div className="mt-5 flex items-center gap-2 text-sm text-white/80">
+        <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-medium whitespace-nowrap text-white">{wallet.currency}</span>
+        <span className="rounded-full bg-white/15 px-2.5 py-0.5 whitespace-nowrap">Test money</span>
+        {!email && <span className="ml-auto whitespace-nowrap">Guest</span>}
+      </div>
+    </div>
+  );
+}
+
+// Animates a number to its new value; jumps straight there when motion is reduced.
+function useCountUp(target: number, ms = 650) {
+  const [value, setValue] = useState(target);
+  const from = useRef(target);
+  useEffect(() => {
+    const start = from.current;
+    from.current = target;
+    if (start === target) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const began = performance.now();
+    let frame = requestAnimationFrame(function step(now) {
+      const t = reduce ? 1 : Math.min(1, (now - began) / ms);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setValue(Math.round(start + (target - start) * eased));
+      if (t < 1) frame = requestAnimationFrame(step);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [target, ms]);
+  return value;
+}
+
+function ActivityView({ currency, version }: { currency: string; version: number }) {
+  const [entries, setEntries] = useState<ActivityEntry[] | null>(null);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const load = useCallback(
+    async (after: string | null, signal?: AbortSignal) => {
+      const { viewer } = await graphql<ActivityData, ActivityVariables>(
+        ACTIVITY_QUERY,
+        { currency, first: 25, after },
+        { signal },
+      );
+      return viewer?.wallet.activity ?? { entries: [], nextCursor: null };
+    },
+    [currency],
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    load(null, controller.signal)
+      .then((page) => {
+        setEntries(page.entries);
+        setCursor(page.nextCursor);
+        setFailed(false);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      });
+    return () => controller.abort();
+  }, [load, version]);
+
+  async function more() {
+    if (!cursor) return;
+    setLoadingMore(true);
+    try {
+      const page = await load(cursor);
+      setEntries((list) => [...(list ?? []), ...page.entries]);
+      setCursor(page.nextCursor);
+    } catch {
+      toast.error("Could not load older activity. Try again.");
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
-      <ViewHeader title="Activity" note="Showing activity from this device." />
-      {activity.length === 0 ? (
+      <ViewHeader title="Activity" note="Every movement of your balance, straight from the ledger." />
+      {failed ? (
+        <Alert variant="destructive">
+          <AlertTitle>Could not load your activity</AlertTitle>
+          <AlertDescription>Refresh the page to try again.</AlertDescription>
+        </Alert>
+      ) : entries === null ? (
+        <Skeleton className="h-64 rounded-2xl" />
+      ) : entries.length === 0 ? (
         <EmptyActivity />
       ) : (
-        groups.map(([day, entries]) => (
-          <Section key={day} title={day}>
-            <ul className="surface divide-y px-4">
-              {entries.map((entry) => (
-                <ActivityRow key={entry.id} entry={entry} />
-              ))}
-            </ul>
-          </Section>
-        ))
+        <>
+          {groupByDay(entries).map(([day, group], index) => (
+            <div key={day} className="rise-in" style={{ "--i": Math.min(index, 4) } as React.CSSProperties}>
+              <Section title={day}>
+                <ul className="surface divide-y px-4">
+                  {group.map((entry) => (
+                    <ActivityRow key={entry.id} entry={entry} />
+                  ))}
+                </ul>
+              </Section>
+            </div>
+          ))}
+          {cursor && (
+            <Button variant="outline" className="w-full" onClick={() => void more()} disabled={loadingMore}>
+              {loadingMore && <Loader2 className="animate-spin" />}
+              Show older activity
+            </Button>
+          )}
+        </>
       )}
     </div>
   );
@@ -326,19 +455,32 @@ function TextButton({ onClick, children }: { onClick: () => void; children: Reac
 }
 
 // Round action with its label underneath; the dialog trigger passes its props through.
+const ACTION_TINTS = {
+  emerald: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
+  sky: "bg-sky-500/12 text-sky-600 dark:text-sky-400",
+  violet: "bg-violet-500/12 text-violet-600 dark:text-violet-400",
+  amber: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
+} as const;
+
 function QuickAction({
   icon: Icon,
   label,
+  tint,
   ...props
-}: { icon: typeof Plus; label: string } & React.ComponentProps<"button">) {
+}: { icon: typeof Plus; label: string; tint: keyof typeof ACTION_TINTS } & React.ComponentProps<"button">) {
   return (
     <button
       type="button"
       className="pressable focus-visible:ring-ring/50 group flex flex-col items-center gap-2 rounded-xl py-1 text-sm font-medium outline-none focus-visible:ring-[3px]"
       {...props}
     >
-      <span className="surface ring-foreground/8 group-hover:bg-accent grid size-14 place-items-center rounded-full ring-1 dark:bg-white/8">
-        <Icon className="size-5" strokeWidth={1.75} aria-hidden />
+      <span
+        className={cn(
+          "grid size-14 place-items-center rounded-2xl transition-transform group-hover:-translate-y-0.5",
+          ACTION_TINTS[tint],
+        )}
+      >
+        <Icon className="size-[22px]" strokeWidth={2} aria-hidden />
       </span>
       {label}
     </button>
@@ -425,46 +567,6 @@ function DefaultCardRow({ hasAccount, onOpen }: { hasAccount: boolean; onOpen: (
   );
 }
 
-function EmptyActivity() {
-  return (
-    <div className="surface px-6 py-8 text-center">
-      <p className="font-medium">No activity yet</p>
-      <p className="text-muted-foreground mt-1 text-sm">Add test funds or pay an order, and it shows up here.</p>
-    </div>
-  );
-}
-
-const ACTIVITY = {
-  funded: { icon: ArrowDownLeft, label: "Test funds added", sign: "+", tone: "text-success" },
-  sent: { icon: ArrowUpRight, label: "Sent", sign: "−", tone: "" },
-  paid: { icon: ShoppingBag, label: "Paid an order", sign: "−", tone: "" },
-  topup: { icon: CreditCard, label: "Topped up by card", sign: "+", tone: "text-success" },
-} as const;
-
-function ActivityRow({ entry }: { entry: Activity }) {
-  const meta = ACTIVITY[entry.kind];
-  const Icon = meta.icon;
-  const at = new Date(entry.at);
-  return (
-    <li className="flex items-center gap-3 py-3.5">
-      <span className="bg-muted grid size-10 shrink-0 place-items-center rounded-full">
-        <Icon className="size-4" aria-hidden />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm font-medium">
-          {meta.label}
-          {entry.counterparty ? ` ${entry.kind === "paid" ? "·" : "to"} ${entry.counterparty}` : ""}
-        </span>
-        <span className="text-muted-foreground text-sm">{shortWhen(at)}</span>
-      </span>
-      <span className={cn("tabular text-sm font-medium", meta.tone)}>
-        {meta.sign}
-        {formatMoney(entry.amount)}
-      </span>
-    </li>
-  );
-}
-
 function ReceiveDialog({ buyerId, children }: { buyerId: string; children: React.ReactNode }) {
   return (
     <Dialog>
@@ -525,36 +627,5 @@ function WalletSkeleton() {
       <Skeleton className="h-48 w-full rounded-2xl" />
     </div>
   );
-}
-
-function sameDay(a: Date, b: Date) {
-  return a.toDateString() === b.toDateString();
-}
-
-function dayLabel(at: Date, now = new Date()): string {
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  if (sameDay(at, now)) return "Today";
-  if (sameDay(at, yesterday)) return "Yesterday";
-  return at.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    ...(at.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
-  });
-}
-
-function shortWhen(at: Date): string {
-  const time = at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-  const day = dayLabel(at);
-  return day === "Today" ? time : `${day}, ${time}`;
-}
-
-function groupByDay(activity: Activity[]): [string, Activity[]][] {
-  const groups = new Map<string, Activity[]>();
-  for (const entry of activity) {
-    const day = dayLabel(new Date(entry.at));
-    groups.set(day, [...(groups.get(day) ?? []), entry]);
-  }
-  return [...groups];
 }
 

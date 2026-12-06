@@ -31,7 +31,6 @@ import {
 } from "@/graphql/wallet";
 import { graphql } from "@/lib/graphql";
 import { formatMoney, parseMoney } from "@/lib/money";
-import { recordActivity, type Activity } from "@/lib/walletActivity";
 import { useIdempotencyKey } from "./useIdempotencyKey";
 
 const POLL_MS = 1500;
@@ -40,7 +39,7 @@ const LIMIT_MINOR = BigInt(1_000_000);
 type Props = {
   buyerId: string;
   wallet: Wallet;
-  onDone: (wallet: Wallet, activity: Activity[]) => void;
+  onDone: (wallet: Wallet) => void;
   children: React.ReactNode;
 };
 
@@ -76,8 +75,7 @@ export function TopUpDialog({ buyerId, wallet, onDone, children }: Props) {
         if (topup.status === "SUCCEEDED") {
           const { viewer } = await graphql<WalletData, { currency: string }>(WALLET_QUERY, { currency: topup.amount.currency });
           if (stopped || !viewer) return;
-          const entries = recordActivity(buyerId, { id: topup.id, kind: "topup", amount: topup.amount, at: new Date().toISOString() });
-          done.current(viewer.wallet, entries);
+          done.current(viewer.wallet);
           toast.success(`Added ${formatMoney(topup.amount)} from your card`);
           setFollowing(null);
           setOpen(false);

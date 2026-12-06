@@ -6,7 +6,7 @@ import { SiteHeader } from "./SiteHeader";
 // walletLink is off on the wallet itself, which has its own tab bar.
 export function BuyerShell({ children, walletLink = true }: { children: React.ReactNode; walletLink?: boolean }) {
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="bg-aurora flex min-h-dvh flex-col">
       <SiteHeader>
         {walletLink && (
           <Button asChild variant="ghost" size="sm">

@@ -1,0 +1,134 @@
+"use client";
+
+// The wallet statement as a list: one row per ledger movement, with who or
+// what it was for, when, and a signed amount.
+import { ArrowDownLeft, ArrowUpRight, CircleDashed, CreditCard, Plus, RotateCcw, Undo2, type LucideIcon } from "lucide-react";
+import type { ActivityEntry } from "@/graphql/wallet";
+import { formatMoney } from "@/lib/money";
+import { cn } from "@/lib/utils";
+import { merchantTint } from "./MerchantAvatar";
+
+type Look = { title: string; detail: string | null; icon?: LucideIcon; initial?: string; tint: string };
+
+const TINTS = {
+  emerald: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
+  sky: "bg-sky-500/12 text-sky-600 dark:text-sky-400",
+  violet: "bg-violet-500/12 text-violet-600 dark:text-violet-400",
+  amber: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
+  slate: "bg-muted text-muted-foreground",
+} as const;
+
+const shortId = (id: string) => `${id.slice(0, 8)}…`;
+const orderLabel = (entry: ActivityEntry) =>
+  entry.orderReference ?? (entry.orderId ? `Order #${entry.orderId.slice(0, 8)}` : null);
+
+export function describe(entry: ActivityEntry): Look {
+  const merchant = entry.merchantName ?? "a merchant";
+  switch (entry.kind) {
+    case "TEST_FUNDS":
+      return { title: "Test funds", detail: "Sandbox money", icon: Plus, tint: TINTS.emerald };
+    case "CARD_TOP_UP":
+      return { title: "Card top-up", detail: "Added from a card", icon: CreditCard, tint: TINTS.sky };
+    case "TRANSFER_SENT":
+      return {
+        title: "Sent",
+        detail: entry.counterpartyId ? `To ${shortId(entry.counterpartyId)}` : null,
+        icon: ArrowUpRight,
+        tint: TINTS.violet,
+      };
+    case "TRANSFER_RECEIVED":
+      return {
+        title: "Received",
+        detail: entry.counterpartyId ? `From ${shortId(entry.counterpartyId)}` : null,
+        icon: ArrowDownLeft,
+        tint: TINTS.violet,
+      };
+    case "ORDER_PAYMENT":
+      return {
+        title: entry.merchantName ?? "Order payment",
+        detail: orderLabel(entry),
+        initial: (entry.merchantName ?? "?").charAt(0).toUpperCase(),
+        tint: merchantTint(entry.merchantName ?? "?"),
+      };
+    case "PAYMENT_RELEASED":
+      return { title: `Returned by ${merchant}`, detail: "Card part did not go through", icon: Undo2, tint: TINTS.slate };
+    case "REFUND":
+      return { title: `Refund from ${merchant}`, detail: orderLabel(entry), icon: RotateCcw, tint: TINTS.amber };
+    default:
+      return { title: "Balance adjustment", detail: null, icon: CircleDashed, tint: TINTS.slate };
+  }
+}
+
+function when(iso: string, withDay: boolean): string {
+  const at = new Date(iso);
+  const time = at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const day = dayLabel(at);
+  return withDay && day !== "Today" ? `${day}, ${time}` : time;
+}
+
+export function dayLabel(at: Date, now = new Date()): string {
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (at.toDateString() === now.toDateString()) return "Today";
+  if (at.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return at.toLocaleDateString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    ...(at.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
+  });
+}
+
+export function groupByDay(entries: ActivityEntry[]): [string, ActivityEntry[]][] {
+  const groups = new Map<string, ActivityEntry[]>();
+  for (const entry of entries) {
+    const day = dayLabel(new Date(entry.createdAt));
+    groups.set(day, [...(groups.get(day) ?? []), entry]);
+  }
+  return [...groups];
+}
+
+export function ActivityRow({ entry, withDay = false }: { entry: ActivityEntry; withDay?: boolean }) {
+  const look = describe(entry);
+  const credit = !entry.amount.amountMinor.startsWith("-");
+  const Icon = look.icon;
+  const abs = { ...entry.amount, amountMinor: entry.amount.amountMinor.replace(/^-/, "") };
+  return (
+    <li className="flex items-center gap-3 py-3.5" data-testid="activity-row">
+      <span className={cn("grid size-10 shrink-0 place-items-center rounded-full text-sm font-semibold", look.tint)}>
+        {Icon ? <Icon className="size-[18px]" strokeWidth={2} aria-hidden /> : look.initial}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-sm font-medium">{look.title}</span>
+        <span className="text-muted-foreground truncate text-sm">
+          {[look.detail, when(entry.createdAt, withDay)].filter(Boolean).join(" · ")}
+        </span>
+      </span>
+      <span className={cn("tabular text-sm font-semibold", credit ? "text-success" : "text-foreground")}>
+        {credit ? "+" : "−"}
+        {formatMoney(abs)}
+      </span>
+    </li>
+  );
+}
+
+// Shown when there is nothing yet: a small stack of cards and a coin.
+export function EmptyActivity({ title = "No activity yet", children }: { title?: string; children?: React.ReactNode }) {
+  return (
+    <div className="surface flex flex-col items-center px-6 py-8 text-center">
+      <svg viewBox="0 0 120 72" className="mb-4 h-16 w-auto" aria-hidden>
+        <rect x="18" y="18" width="70" height="44" rx="8" className="fill-violet-500/20" />
+        <rect x="28" y="10" width="70" height="44" rx="8" className="fill-indigo-500/35" />
+        <rect x="38" y="2" width="70" height="44" rx="8" className="fill-primary" />
+        <rect x="46" y="12" width="14" height="10" rx="2" className="fill-amber-300" />
+        <rect x="46" y="32" width="40" height="4" rx="2" className="fill-white/60" />
+        <circle cx="100" cy="56" r="12" className="fill-amber-300" />
+        <circle cx="100" cy="56" r="6.5" className="fill-none stroke-amber-500" strokeWidth="2" />
+      </svg>
+      <p className="font-medium">{title}</p>
+      <p className="text-muted-foreground mt-1 max-w-xs text-sm">
+        {children ?? "Add test funds or pay an order, and it shows up here."}
+      </p>
+    </div>
+  );
+}
