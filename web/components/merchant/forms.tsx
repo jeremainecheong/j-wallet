@@ -174,7 +174,7 @@ export function NewOrderDialog() {
           <div className="grid gap-4">
             <DialogHeader>
               <DialogTitle>Order created</DialogTitle>
-              <DialogDescription>Send the buyer this checkout link. They can pay with their J-Wallet balance or a card.</DialogDescription>
+              <DialogDescription>Send the buyer this checkout link. They can pay with their jwallet balance or a card.</DialogDescription>
             </DialogHeader>
             <CheckoutLink orderId={created.id} />
             <DialogFooter>
@@ -188,7 +188,7 @@ export function NewOrderDialog() {
           <form action={action} className="grid gap-4">
             <DialogHeader>
               <DialogTitle>New order</DialogTitle>
-              <DialogDescription>Creates an order the buyer pays through J-Wallet checkout.</DialogDescription>
+              <DialogDescription>Creates an order the buyer pays through jwallet checkout.</DialogDescription>
             </DialogHeader>
             <div className="grid grid-cols-[1fr_6rem] gap-3">
               <div className="grid gap-2">
@@ -339,7 +339,7 @@ export function NewWebhookDialog() {
           <form action={action} className="grid gap-4">
             <DialogHeader>
               <DialogTitle>Add a webhook endpoint</DialogTitle>
-              <DialogDescription>J-Wallet signs every delivery and retries failures with backoff.</DialogDescription>
+              <DialogDescription>jwallet signs every delivery and retries failures with backoff.</DialogDescription>
             </DialogHeader>
             <div className="grid gap-2">
               <Label htmlFor="webhook-url">Endpoint URL</Label>

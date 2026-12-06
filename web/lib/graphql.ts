@@ -34,17 +34,17 @@ export async function graphql<TData, TVariables extends Record<string, unknown> 
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
-    throw new GraphQLRequestError("Could not reach J-Wallet. Check your connection and try again.", "NETWORK");
+    throw new GraphQLRequestError("Could not reach jwallet. Check your connection and try again.", "NETWORK");
   }
 
   let body: { data?: TData | null; errors?: GraphQLErrorBody[] };
   try {
     body = await response.json();
   } catch {
-    throw new GraphQLRequestError(`J-Wallet answered ${response.status}.`, "UNAVAILABLE");
+    throw new GraphQLRequestError(`jwallet answered ${response.status}.`, "UNAVAILABLE");
   }
   const first = body.errors?.[0];
   if (first) throw new GraphQLRequestError(first.message, first.extensions?.code ?? "INTERNAL");
-  if (!body.data) throw new GraphQLRequestError("Empty response from J-Wallet.", "INTERNAL");
+  if (!body.data) throw new GraphQLRequestError("Empty response from jwallet.", "INTERNAL");
   return body.data;
 }

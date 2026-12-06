@@ -18,7 +18,7 @@ export default function WebhooksPage() {
     <>
       <PageHeader
         title="Webhooks"
-        description="J-Wallet tells your server about orders, payments and refunds as they happen. Deliveries are signed and retried."
+        description="jwallet tells your server about orders, payments and refunds as they happen. Deliveries are signed and retried."
         actions={<NewWebhookDialog />}
       />
       <Suspense fallback={<Skeleton className="h-72 rounded-xl" />}>

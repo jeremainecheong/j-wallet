@@ -101,12 +101,12 @@ export async function merchantApi<T>(path: string, { method = "GET", body, idemp
       signal: AbortSignal.timeout(10_000),
     });
   } catch {
-    throw new MerchantApiError("J-Wallet did not answer. It may or may not have taken effect; try again.", 503, "unreachable");
+    throw new MerchantApiError("jwallet did not answer. It may or may not have taken effect; try again.", 503, "unreachable");
   }
   const payload = (await response.json().catch(() => null)) as { error?: { message?: string; code?: string } } | null;
   if (!response.ok) {
     throw new MerchantApiError(
-      payload?.error?.message ?? `J-Wallet answered HTTP ${response.status}.`,
+      payload?.error?.message ?? `jwallet answered HTTP ${response.status}.`,
       response.status,
       payload?.error?.code ?? "http_error",
     );
