@@ -1,0 +1,23 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #111317);
+  --ink: light-dark(#14161a, #e8eaee);
+  --muted: light-dark(#5b616e, #9aa1ad);
+  --line: light-dark(#dde1e7, #2a2e36);
+  --accent: #1d4ed8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+a {
+  color: var(--accent);
+}
