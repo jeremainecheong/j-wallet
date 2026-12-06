@@ -16,8 +16,14 @@ module Jwallet
       def create_refund(request, _call)
         handle do
           amount = request.amount && money(request.amount)
-          refund = Refunds.create(@db, **idempotency(request), payment_id: request.payment_id, amount:, reason: request.reason)
-          V1::CreateRefundResponse.new(refund: refund_proto(refund))
+          args = { **idempotency(request), amount:, reason: request.reason }
+          refunds = if request.order_id.empty?
+                      [Refunds.create(@db, **args, payment_id: request.payment_id)]
+                    else
+                      Refunds.create_for_order(@db, **args, order_id: request.order_id)
+                    end
+          protos = refunds.map { |refund| refund_proto(refund) }
+          V1::CreateRefundResponse.new(refund: protos.first, refunds: protos)
         end
       end
 
@@ -26,6 +32,8 @@ module Jwallet
       end
 
       def list_refunds(request, _call)
+        return list_order_refunds(request.order_id) unless request.order_id.empty?
+
         handle do
           payment = Payments.find!(@db, request.payment_id)
           V1::ListRefundsResponse.new(refunds: Refunds.for_payment(@db, payment[:id]).map { |refund| refund_proto(refund) },
@@ -56,6 +64,16 @@ module Jwallet
       end
 
       private
+
+      def list_order_refunds(order_id)
+        handle do
+          order = Orders.find!(@db, order_id)
+          payments = Payments.succeeded_for_order(@db, order[:id])
+          remaining = payments.sum { |payment| Refunds.remaining(@db, payment) }
+          V1::ListRefundsResponse.new(refunds: Refunds.for_order(@db, order[:id]).map { |refund| refund_proto(refund) },
+                                      remaining: V1::Money.new(amount_minor: remaining, currency: order[:currency]))
+        end
+      end
 
       def refund_proto(refund)
         payment = Payments.find!(@db, refund["payment_id"])

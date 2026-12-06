@@ -46,6 +46,23 @@ module Payments
   end
   private_class_method :with_merchant
 
+  # Locks every captured payment of an order for refunding, card legs first
+  # (a split order has a CARD and a WALLET payment), in id order within a
+  # method so concurrent refunds take the locks in the same order. Returns the
+  # rows with merchant_id; empty if the order has no captured payment.
+  def lock_order_for_refund!(db, order_id)
+    Jwallet::Shared::Db.require_transaction!(db)
+    raise NotFound, "order #{order_id} not found" unless Jwallet::Shared::Ids.uuid?(order_id)
+
+    ids = db[TABLE].where(order_id:, status: "SUCCEEDED").order(:id).select_map(%i[id method])
+    ids.sort_by { |id, method| [method == "CARD" ? 0 : 1, id] }.map { |id, _| lock_for_refund!(db, id) }
+  end
+
+  # An order's captured payments (one, or two for a split order). Read only.
+  def succeeded_for_order(db, order_id)
+    db[TABLE].where(order_id:, status: "SUCCEEDED").order(:method, :id).all
+  end
+
   # Order id => id of its captured (SUCCEEDED) payment, for the given orders
   # that have one. Read only.
   def succeeded_by_order(db, order_ids)

@@ -21,7 +21,9 @@ module Jwallet
 
           # Refunds part or all of a captured payment, once per idempotency key.
           # Wallet payments are refunded at once (SUCCEEDED); card payments start
-          # PENDING until Stripe reports the outcome.
+          # PENDING until Stripe reports the outcome. With order_id instead of
+          # payment_id it refunds the order across its payments (a split order's
+          # card leg first, then its wallet leg), one refund per payment touched.
           rpc :CreateRefund, ::Jwallet::Core::V1::CreateRefundRequest, ::Jwallet::Core::V1::CreateRefundResponse
           rpc :GetRefund, ::Jwallet::Core::V1::GetRefundRequest, ::Jwallet::Core::V1::GetRefundResponse
           rpc :ListRefunds, ::Jwallet::Core::V1::ListRefundsRequest, ::Jwallet::Core::V1::ListRefundsResponse

@@ -26,6 +26,7 @@ module CoreClient
   def refunds = @refunds ||= V1::RefundsService::Stub.new(address, :this_channel_is_insecure)
   def funds = @funds ||= V1::FundsService::Stub.new(address, :this_channel_is_insecure)
   def payouts = @payouts ||= V1::PayoutsService::Stub.new(address, :this_channel_is_insecure)
+  def disputes = @disputes ||= V1::DisputesService::Stub.new(address, :this_channel_is_insecure)
   def onboarding = @onboarding ||= V1::OnboardingService::Stub.new(address, :this_channel_is_insecure)
 
   # Specs swap in doubles, by stub name: CoreClient.stub!(orders: double).
