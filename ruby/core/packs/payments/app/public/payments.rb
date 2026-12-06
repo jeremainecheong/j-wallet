@@ -46,6 +46,15 @@ module Payments
   end
   private_class_method :with_merchant
 
+  # Order id => id of its captured (SUCCEEDED) payment, for the given orders
+  # that have one. Read only.
+  def succeeded_by_order(db, order_ids)
+    ids = order_ids.select { Jwallet::Shared::Ids.uuid?(it) }
+    return {} if ids.empty?
+
+    db[TABLE].where(order_id: ids, status: "SUCCEEDED").select_hash(:order_id, :id)
+  end
+
   # The platform fee for an amount, in minor units, rounded half up.
   def fee_for(amount_minor, fee_bps)
     ((amount_minor * fee_bps) + 5_000) / 10_000

@@ -40,6 +40,9 @@ message Order {
   OrderStatus status = 5;
   string merchant_reference = 6;
   google.protobuf.Timestamp created_at = 7;
+  // The captured payment once the order is COMPLETED; refunds are made
+  // against it. Empty before then.
+  string payment_id = 8;
 }
 
 message CreateOrderRequest {

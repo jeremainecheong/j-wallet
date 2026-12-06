@@ -26,8 +26,11 @@ RSpec.describe Jwallet::Core::OrdersService, :db do
     )
 
     expect(paid.fee).to eq(money(50))
-    expect(paid.order.status).to eq(:ORDER_STATUS_COMPLETED)
-    expect(orders.get_order(v1::GetOrderRequest.new(id: created.id), nil).order.merchant_reference).to eq("inv-7")
+    expect(paid.order).to have_attributes(status: :ORDER_STATUS_COMPLETED, payment_id: paid.payment_id)
+    expect(orders.get_order(v1::GetOrderRequest.new(id: created.id), nil).order)
+      .to have_attributes(merchant_reference: "inv-7", payment_id: paid.payment_id)
+    expect(orders.list_orders(v1::ListOrdersRequest.new(merchant_id:), nil).orders.first.payment_id).to eq(paid.payment_id)
+    expect(created.payment_id).to eq("")
   end
 
   it "maps a second payment of the same order to FAILED_PRECONDITION" do
