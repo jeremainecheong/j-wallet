@@ -103,7 +103,7 @@ RSpec.describe Mutations::ApproveOrder do
                                  "paymentAttempt" => { "id" => BuyerGraphqlHelpers::ATTEMPT_ID, "status" => "PENDING",
                                                        "clientSecret" => nil })
       expect(card_payments_stub).to have_received(:start_card_payment).with(
-        having_attributes(order_id: BuyerGraphqlHelpers::ORDER_ID, stripe_payment_method_id: "pm_card_visa",
+        having_attributes(order_id: BuyerGraphqlHelpers::ORDER_ID, stripe_payment_method_id: "pm_card_visa", buyer_id: BuyerGraphqlHelpers::BUYER_ID,
                           idempotency: having_attributes(actor: "buyer:#{BuyerGraphqlHelpers::BUYER_ID}", key: "attempt-1")),
         hash_including(:deadline)
       )

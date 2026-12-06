@@ -15,8 +15,9 @@ service WalletService {
   // Credits a wallet from the platform's test funding account. Sandbox only;
   // disabled unless the server sets JWALLET_ALLOW_TEST_FUNDING=1.
   rpc FundForTest(FundForTestRequest) returns (FundForTestResponse);
-  // The wallet's statement: every movement of its available balance, newest
-  // first, read from the ledger. Paged with an opaque cursor.
+  // The wallet's statement: every movement of its available balance, read
+  // from the ledger, plus the owner's card purchases in its currency, newest
+  // first. Paged with an opaque cursor.
   rpc ListActivity(ListActivityRequest) returns (ListActivityResponse);
 }
 
@@ -83,6 +84,8 @@ enum ActivityKind {
   ACTIVITY_KIND_REFUND = 7;
   // A ledger movement this API does not name yet.
   ACTIVITY_KIND_OTHER = 8;
+  // An order paid by card: listed for the buyer's history, the balance is untouched.
+  ACTIVITY_KIND_CARD_PAYMENT = 9;
 }
 
 message ActivityEntry {
@@ -98,7 +101,11 @@ message ActivityEntry {
   string merchant_name = 7;
   // The other buyer in a transfer.
   string counterparty_owner_id = 8;
+  // Empty for card payments, which post nothing to the wallet.
   string journal_id = 9;
+  // Card payments with a saved card: its brand and last four digits.
+  string card_brand = 10;
+  string card_last4 = 11;
 }
 
 message ListActivityResponse {

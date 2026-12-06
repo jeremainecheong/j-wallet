@@ -38,6 +38,34 @@ RSpec.describe Wallet::History, :db do
     expect(received.amount).to eq(usd(500))
   end
 
+  def pay_by_card(amount, buyer_id:, status: "succeeded")
+    order_id = Orders.create(db, actor: "spec", key: SecureRandom.uuid, merchant_id: merchant, intent: "CAPTURE",
+                                 amount: usd(amount)).fetch("id")
+    attempt = Payments::CardPayments.start(db, actor: "spec", key: SecureRandom.uuid, order_id:, buyer_id:,
+                                               payment_method_id: "pm_#{SecureRandom.hex(6)}")
+    intent = { "id" => "pi_#{attempt['attempt_id'].delete('-')[0, 24]}", "object" => "payment_intent", "amount" => amount,
+               "currency" => "usd", "status" => status, "amount_capturable" => 0,
+               "amount_received" => status == "succeeded" ? amount : 0, "capture_method" => "automatic",
+               "latest_charge" => "ch_#{SecureRandom.hex(4)}", "client_secret" => "pi_secret",
+               "last_payment_error" => status == "succeeded" ? nil : { "code" => "card_declined", "message" => "declined" },
+               "metadata" => { "jwallet_attempt_id" => attempt["attempt_id"], "jwallet_order_id" => order_id } }
+    Payments::CardPayments.apply_payment_intent(db, attempt_id: attempt["attempt_id"], payment_intent: intent, source: "api")
+    order_id
+  end
+
+  it "lists the owner's card purchases without touching the balance" do
+    owner = owner_of(alice)
+    order_id = pay_by_card(4_200, buyer_id: owner)
+    pay_by_card(999, buyer_id: owner, status: "requires_payment_method")
+    pay_by_card(500, buyer_id: owner_of(bob))
+
+    first = Wallet.activity(db, wallet_id: alice).entries.first
+    expect(first).to have_attributes(kind: :card_payment, order_id:, merchant_name: "Spec Shop", journal_id: nil)
+    expect(first.amount).to eq(usd(-4_200))
+    expect(Wallet.activity(db, wallet_id: alice).entries.map(&:kind)).to eq(%i[card_payment test_funds])
+    expect(balance_of(alice)).to eq(10_000)
+  end
+
   it "pages with a cursor without gaps or repeats" do
     4.times { send_money(100) }
     first = Wallet.activity(db, wallet_id: alice, limit: 2)

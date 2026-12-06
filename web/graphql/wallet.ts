@@ -15,6 +15,7 @@ export type ActivityKind =
   | "ORDER_PAYMENT"
   | "PAYMENT_RELEASED"
   | "REFUND"
+  | "CARD_PAYMENT"
   | "OTHER";
 
 // One movement of the balance, from the ledger. amount is signed.
@@ -27,11 +28,14 @@ export type ActivityEntry = {
   orderReference: string | null;
   merchantName: string | null;
   counterpartyId: string | null;
+  // CARD_PAYMENT with a saved card.
+  cardBrand: string | null;
+  cardLast4: string | null;
 };
 
 export type ActivityPage = { entries: ActivityEntry[]; nextCursor: string | null };
 
-const ACTIVITY_FIELDS = `entries { id kind amount { amountMinor currency } createdAt orderId orderReference merchantName counterpartyId } nextCursor`;
+const ACTIVITY_FIELDS = `entries { id kind amount { amountMinor currency } createdAt orderId orderReference merchantName counterpartyId cardBrand cardLast4 } nextCursor`;
 
 export const WALLET_QUERY = `
   query Wallet($currency: String) {

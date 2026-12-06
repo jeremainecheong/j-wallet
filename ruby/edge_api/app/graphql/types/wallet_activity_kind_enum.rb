@@ -12,6 +12,7 @@ module Types
     value "ORDER_PAYMENT", "Paid an order, or held the balance part of a split payment"
     value "PAYMENT_RELEASED", "A held split-payment amount came back because the card part failed"
     value "REFUND", "A merchant refunded an order"
+    value "CARD_PAYMENT", "Paid an order by card: part of the purchase history, the balance is untouched"
     value "OTHER", "A movement this API does not name yet"
   end
 end

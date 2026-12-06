@@ -11,7 +11,7 @@ RSpec.describe Types::WalletType do
     <<~GRAPHQL
       query($first: Int, $after: String) {
         viewer { wallet { activity(first: $first, after: $after) {
-          entries { id kind amount { amountMinor currency } createdAt orderId orderReference merchantName counterpartyId }
+          entries { id kind amount { amountMinor currency } createdAt orderId orderReference merchantName counterpartyId cardBrand cardLast4 }
           nextCursor
         } } }
       }
@@ -28,7 +28,8 @@ RSpec.describe Types::WalletType do
   it "returns the ledger statement with what explains each entry" do
     response = v1::ListActivityResponse.new(
       entries: [entry(order_id: "order-1", order_reference: "INV-1042", merchant_name: "Corner Shop"),
-                entry(id: "p-2", kind: :ACTIVITY_KIND_TRANSFER_RECEIVED, amount: usd(500), counterparty_owner_id: "buyer-2")],
+                entry(id: "p-2", kind: :ACTIVITY_KIND_TRANSFER_RECEIVED, amount: usd(500), counterparty_owner_id: "buyer-2"),
+                entry(id: "a-3", kind: :ACTIVITY_KIND_CARD_PAYMENT, card_brand: "visa", card_last4: "4242")],
       next_cursor: "c2"
     )
     allow(wallet_stub).to receive(:list_activity)
@@ -40,7 +41,8 @@ RSpec.describe Types::WalletType do
                                              "merchantName" => "Corner Shop", "counterpartyId" => nil,
                                              "amount" => { "amountMinor" => "-1850", "currency" => "USD" })
     expect(page["entries"].first["createdAt"]).to start_with("2026-")
-    expect(page["entries"].last).to include("kind" => "TRANSFER_RECEIVED", "counterpartyId" => "buyer-2", "orderId" => nil)
+    expect(page["entries"][1]).to include("kind" => "TRANSFER_RECEIVED", "counterpartyId" => "buyer-2", "orderId" => nil)
+    expect(page["entries"].last).to include("kind" => "CARD_PAYMENT", "cardBrand" => "visa", "cardLast4" => "4242")
   end
 
   it "ends with a null cursor and refuses a bad page size or cursor" do

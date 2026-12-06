@@ -90,7 +90,9 @@ web client is written against; a spec fails when it drifts.
   PaymentIntent carries the buyer's Customer. Removing a card starts `RemoveCard` to detach it in Stripe.
 - Wallet statement: `Wallet.activity(first, after)` pages core's `WalletService.ListActivity`, which reads the
   wallet's ledger postings newest first (funding, top-ups, transfers, order payments and holds, releases, refunds)
-  with the order, merchant or other buyer behind each. `nextCursor` is opaque.
+  with the order, merchant or other buyer behind each, merged with the owner's card purchases (`CARD_PAYMENT`, with
+  the saved card's brand and last four; `approveOrder` passes `buyer_id` so core records who paid). `nextCursor`
+  is opaque.
 - `orderPreview(orderId)` needs no sign-in: the checkout link shows the amount, status and merchant name
   (`Order.merchantName`, filled by `GetOrder`) before the buyer signs in. Nothing about any buyer is exposed.
 - `approveOrder` with `WALLET` calls core's `PayWithWallet` with idempotency actor `buyer:<id>` and the

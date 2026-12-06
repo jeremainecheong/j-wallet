@@ -25,8 +25,9 @@ module Jwallet
           # Credits a wallet from the platform's test funding account. Sandbox only;
           # disabled unless the server sets JWALLET_ALLOW_TEST_FUNDING=1.
           rpc :FundForTest, ::Jwallet::Core::V1::FundForTestRequest, ::Jwallet::Core::V1::FundForTestResponse
-          # The wallet's statement: every movement of its available balance, newest
-          # first, read from the ledger. Paged with an opaque cursor.
+          # The wallet's statement: every movement of its available balance, read
+          # from the ledger, plus the owner's card purchases in its currency, newest
+          # first. Paged with an opaque cursor.
           rpc :ListActivity, ::Jwallet::Core::V1::ListActivityRequest, ::Jwallet::Core::V1::ListActivityResponse
         end
 

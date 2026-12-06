@@ -6,9 +6,11 @@ import { ArrowDownLeft, ArrowUpRight, CircleDashed, CreditCard, Plus, RotateCcw,
 import type { ActivityEntry } from "@/graphql/wallet";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { brandName } from "./CardBrand";
 import { merchantTint } from "./MerchantAvatar";
 
-type Look = { title: string; detail: string | null; icon?: LucideIcon; initial?: string; tint: string };
+// card: paid by card, so the row is history only and the balance did not move.
+type Look = { title: string; detail: string | null; icon?: LucideIcon; initial?: string; tint: string; card?: boolean };
 
 const TINTS = {
   emerald: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
@@ -49,6 +51,16 @@ export function describe(entry: ActivityEntry): Look {
         detail: orderLabel(entry),
         initial: (entry.merchantName ?? "?").charAt(0).toUpperCase(),
         tint: merchantTint(entry.merchantName ?? "?"),
+      };
+    case "CARD_PAYMENT":
+      return {
+        title: entry.merchantName ?? "Card payment",
+        detail: entry.cardLast4
+          ? `${brandName(entry.cardBrand ?? "card")} •••• ${entry.cardLast4}`
+          : "Paid by card",
+        initial: (entry.merchantName ?? "?").charAt(0).toUpperCase(),
+        tint: merchantTint(entry.merchantName ?? "?"),
+        card: true,
       };
     case "PAYMENT_RELEASED":
       return { title: `Returned by ${merchant}`, detail: "Card part did not go through", icon: Undo2, tint: TINTS.slate };
@@ -95,8 +107,13 @@ export function ActivityRow({ entry, withDay = false }: { entry: ActivityEntry; 
   const abs = { ...entry.amount, amountMinor: entry.amount.amountMinor.replace(/^-/, "") };
   return (
     <li className="flex items-center gap-3 py-3.5" data-testid="activity-row">
-      <span className={cn("grid size-10 shrink-0 place-items-center rounded-full text-sm font-semibold", look.tint)}>
+      <span className={cn("relative grid size-10 shrink-0 place-items-center rounded-full text-sm font-semibold", look.tint)}>
         {Icon ? <Icon className="size-[18px]" strokeWidth={2} aria-hidden /> : look.initial}
+        {look.card && (
+          <span className="bg-card text-muted-foreground ring-background absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full ring-2">
+            <CreditCard className="size-3" aria-hidden />
+          </span>
+        )}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm font-medium">{look.title}</span>
