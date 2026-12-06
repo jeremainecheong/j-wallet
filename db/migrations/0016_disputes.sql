@@ -6,7 +6,7 @@
 USE jwallet;
 
 CREATE TABLE IF NOT EXISTS cases.disputes (
-  id                       UUID PRIMARY KEY,
+  id                       UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   stripe_dispute_id        STRING NOT NULL UNIQUE,
   stripe_charge_id         STRING NOT NULL,
   stripe_payment_intent_id STRING,
@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS cases.disputes (
   evidence_due_by          TIMESTAMPTZ,
   -- Stripe's last dispute object, for support and reconciliation.
   stripe_object            JSONB NOT NULL DEFAULT '{}',
-  opened_at                TIMESTAMPTZ NOT NULL,
+  opened_at                TIMESTAMPTZ NOT NULL DEFAULT now(),
   closed_at                TIMESTAMPTZ,
   updated_at               TIMESTAMPTZ NOT NULL DEFAULT now(),
   INDEX disputes_by_merchant (merchant_id, opened_at),
