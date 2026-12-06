@@ -3,6 +3,7 @@
 # whose code exists. Usage: build-images.sh [image ...]   (default: all)
 #   PLATFORM=linux/arm64  build for another architecture (default: the host's)
 #   TAG=dev               image tag (default dev, which the manifests use)
+#   PRUNE_BUILD_CACHE=1   drop the build cache after each image (small CI disks)
 # Prints the built image names, one per line, on stdout.
 source "$(dirname "$0")/lib.sh"
 TAG="${TAG:-dev}"
@@ -33,5 +34,6 @@ for name in "${wanted[@]}"; do
   echo "building jwallet/${name}:${TAG}" >&2
   docker build "${REPO_ROOT}" -f "${REPO_ROOT}/deploy/docker/${dockerfile}" -t "jwallet/${name}:${TAG}" \
     ${arg:+--build-arg "${arg}"} ${PLATFORM:+--platform "${PLATFORM}"} >&2
+  [[ "${PRUNE_BUILD_CACHE:-}" == "1" ]] && docker builder prune -af >/dev/null
   echo "jwallet/${name}:${TAG}"
 done
