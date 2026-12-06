@@ -6,7 +6,10 @@ module Jwallet
     Money = Data.define(:amount_minor, :currency) do
       def initialize(amount_minor:, currency:)
         raise ArgumentError, "amount_minor must be an Integer" unless amount_minor.is_a?(Integer)
-        raise ArgumentError, "currency must be a 3-letter ISO code" unless currency.is_a?(String) && currency.match?(/\A[A-Z]{3}\z/)
+        unless currency.is_a?(String) && currency.match?(/\A[A-Z]{3}\z/)
+          raise ArgumentError,
+                "currency must be a 3-letter ISO code"
+        end
 
         super
       end
@@ -17,7 +20,7 @@ module Jwallet
       def zero? = amount_minor.zero?
       def positive? = amount_minor.positive?
       def negative? = amount_minor.negative?
-      def to_s = format("%s %.2f", currency, amount_minor / 100.0)
+      def to_s = format("%<currency>s %<amount>.2f", currency:, amount: amount_minor / 100.0)
 
       private
 
