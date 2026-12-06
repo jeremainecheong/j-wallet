@@ -6,8 +6,19 @@ module Types
     graphql_name "Buyer"
 
     field :id, ID, null: false
+    field :email, String, description: "Null for sandbox demo buyers, who have no account"
     field :wallet, WalletType, null: false, description: "The buyer's wallet in a currency, opened on first use" do
       argument :currency, String, required: false, default_value: "USD", description: "ISO 4217 code"
+    end
+
+    def email
+      return object[:email] if object.key?(:email)
+
+      context.fetch(:core).buyers.get_buyer_account(
+        Jwallet::Core::V1::GetBuyerAccountRequest.new(buyer_id: object.fetch(:id)), deadline: CoreClient.deadline
+      ).account.email
+    rescue GRPC::NotFound
+      nil
     end
 
     def wallet(currency:)
