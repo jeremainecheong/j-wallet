@@ -16,6 +16,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import { VerifyCallout } from "@/components/identity/VerifyCallout";
+import { SavedCardsPanel } from "@/components/buyer/SavedCardsPanel";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -190,6 +191,15 @@ export function WalletHome() {
 
       <div className="space-y-6">
         <VerifyCallout />
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Cards</CardTitle>
+            <CardDescription>Your default card is ready at checkout.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <SavedCardsPanel hasAccount={Boolean(email)} />
+          </CardContent>
+        </Card>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">

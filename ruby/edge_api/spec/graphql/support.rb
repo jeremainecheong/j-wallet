@@ -16,6 +16,7 @@ module BuyerGraphqlHelpers
   def identity_stub = @identity_stub ||= instance_double(V1::IdentityService::Stub)
   def buyers_stub = @buyers_stub ||= instance_double(V1::BuyersService::Stub)
   def workflows = @workflows ||= class_double(PaymentWorkflows, start: true)
+  def saved_cards = @saved_cards ||= class_double(SavedCardWorkflows)
 
   def tokens = @tokens ||= BuyerToken.new("x" * 32)
 
@@ -23,7 +24,7 @@ module BuyerGraphqlHelpers
     core = Struct.new(:orders, :wallet, :card_payments, :funding, :buyers, :identity)
                  .new(orders_stub, wallet_stub, card_payments_stub, funding_stub, buyers_stub,
                       identity_stub)
-    context = { core:, workflows:, buyer_id:, buyer_tokens: tokens, demo_sign_in:, show_sign_in_codes: }
+    context = { core:, workflows:, saved_cards:, buyer_id:, buyer_tokens: tokens, demo_sign_in:, show_sign_in_codes: }
     JwalletSchema.execute(query, variables:, context:).to_h
   end
 

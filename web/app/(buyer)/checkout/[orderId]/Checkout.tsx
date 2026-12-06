@@ -35,7 +35,8 @@ import {
 import { GraphQLRequestError, graphql } from "@/lib/graphql";
 import { formatMoney } from "@/lib/money";
 import { SignInCard } from "@/components/buyer/SignInCard";
-import { CardEntry, type CardEntryHandle } from "@/components/buyer/CardEntry";
+import { handleCardAction } from "@/components/buyer/CardEntry";
+import { PaymentMethodPicker, type PaymentMethodPickerHandle } from "@/components/buyer/PaymentMethodPicker";
 import { attemptEnded, checkoutReducer, payable } from "./checkoutState";
 
 const STATUS_LABEL = { CREATED: "Awaiting payment", APPROVED: "Processing", COMPLETED: "Paid", VOIDED: "Cancelled" } as const;
@@ -50,7 +51,7 @@ async function loadAttempt(id: string, signal?: AbortSignal): Promise<PaymentAtt
 
 export function Checkout({ orderId }: { orderId: string }) {
   const [state, dispatch] = useReducer(checkoutReducer, { kind: "loading" });
-  const card = useRef<CardEntryHandle>(null);
+  const card = useRef<PaymentMethodPickerHandle>(null);
   const [actionNote, setActionNote] = useState<string | null>(null);
 
   useEffect(() => {
@@ -100,7 +101,7 @@ export function Checkout({ orderId }: { orderId: string }) {
         }
         if (attempt.status === "REQUIRES_ACTION" && attempt.clientSecret && !actedOn.has(attempt.clientSecret)) {
           actedOn.add(attempt.clientSecret);
-          const shown = await card.current?.handleNextAction(attempt.clientSecret);
+          const shown = await handleCardAction(attempt.clientSecret);
           setActionNote(shown ? null : "Your bank needs to confirm this payment, which this sandbox page cannot show.");
         }
       } catch {
@@ -120,25 +121,29 @@ export function Checkout({ orderId }: { orderId: string }) {
   const pay = useCallback(async () => {
     if (state.kind !== "ready" || !state.selected) return;
     const fundingKind = state.selected;
-    let stripePaymentMethodId: string | undefined;
+    let cardChoice: { stripePaymentMethodId?: string; savedPaymentMethodId?: string } = {};
     const option = state.options.find((o) => o.kind === fundingKind);
+    dispatch({ type: "submit" });
     if (fundingKind === "CARD" || fundingKind === "SPLIT") {
-      const method = await card.current?.paymentMethod();
-      if (!method || "error" in method) {
-        dispatch({ type: "submit" });
-        dispatch({ type: "rejected", error: { code: "INVALID", message: method?.error ?? "Card entry is not ready." } });
+      let choice;
+      try {
+        choice = await card.current?.choice();
+      } catch (error) {
+        choice = { error: error instanceof Error ? error.message : "Could not use this card." };
+      }
+      if (!choice || "error" in choice) {
+        dispatch({ type: "rejected", error: { code: "INVALID", message: choice?.error ?? "Card entry is not ready." } });
         return;
       }
-      stripePaymentMethodId = method.id;
+      cardChoice = choice;
     }
-    dispatch({ type: "submit" });
     try {
       const { approveOrder } = await graphql<ApproveOrderData, ApproveOrderVariables>(APPROVE_ORDER_MUTATION, {
         input: {
           orderId,
           fundingKind,
           idempotencyKey: attemptKey(orderId),
-          stripePaymentMethodId,
+          ...cardChoice,
           // Pin the wallet leg shown to the buyer, so a balance change in between
           // cannot silently move more onto the card.
           walletAmountMinor: fundingKind === "SPLIT" ? option?.walletAmount?.amountMinor : undefined,
@@ -216,10 +221,6 @@ export function Checkout({ orderId }: { orderId: string }) {
           </CardHeader>
           <CardContent>
             <OrderSummary order={state.order} />
-            {/* Hidden card entry keeps Stripe.js mounted for 3-D Secure. */}
-            <div hidden>
-              <CardEntry ref={card} disabled />
-            </div>
           </CardContent>
         </Card>
       );
@@ -282,7 +283,7 @@ export function Checkout({ orderId }: { orderId: string }) {
                     ))}
                   </RadioGroup>
                 </fieldset>
-                {(state.selected === "CARD" || state.selected === "SPLIT") && <CardEntry ref={card} disabled={busy} />}
+                {(state.selected === "CARD" || state.selected === "SPLIT") && <PaymentMethodPicker ref={card} disabled={busy} />}
                 {state.kind === "ready" && state.error && (
                   <Alert variant="destructive">
                     <AlertCircle />

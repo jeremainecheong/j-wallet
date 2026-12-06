@@ -6,6 +6,7 @@ require_relative "activities/payouts"
 require_relative "activities/disputes"
 require_relative "activities/refunds"
 require_relative "activities/connect_accounts"
+require_relative "activities/customers"
 
 module Jwallet
   module StripeBridge
@@ -29,7 +30,10 @@ module Jwallet
         RetrieveRefund,
         CreateConnectedAccount,
         CreateAccountLink,
-        RetrieveAccount
+        RetrieveAccount,
+        CreateCustomer,
+        AttachPaymentMethod,
+        DetachPaymentMethod
       ].freeze
 
       # Instances for a worker; they share one Stripe client.

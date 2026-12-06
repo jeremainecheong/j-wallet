@@ -3,7 +3,8 @@
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { CardEntry, type CardEntryHandle } from "@/components/buyer/CardEntry";
+import { handleCardAction } from "@/components/buyer/CardEntry";
+import { PaymentMethodPicker, type PaymentMethodPickerHandle } from "@/components/buyer/PaymentMethodPicker";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -52,7 +53,7 @@ export function TopUpDialog({ buyerId, wallet, onDone, children }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [following, setFollowing] = useState<Topup | null>(null);
-  const card = useRef<CardEntryHandle>(null);
+  const card = useRef<PaymentMethodPickerHandle>(null);
   const keys = useIdempotencyKey();
   const parsed = parseMoney(amount, wallet.currency);
   // The parent's callback changes every render; polling should not restart.
@@ -91,7 +92,7 @@ export function TopUpDialog({ buyerId, wallet, onDone, children }: Props) {
         const secret = topup.paymentAttempt.clientSecret;
         if (topup.paymentAttempt.status === "REQUIRES_ACTION" && secret && !actedOn.has(secret)) {
           actedOn.add(secret);
-          if (!(await card.current?.handleNextAction(secret))) {
+          if (!(await handleCardAction(secret))) {
             setError("Your bank needs to confirm this payment, which this sandbox page cannot show.");
           }
         }
@@ -114,9 +115,10 @@ export function TopUpDialog({ buyerId, wallet, onDone, children }: Props) {
     setBusy(true);
     setError(null);
     try {
-      const method = await card.current?.paymentMethod();
-      if (!method || "error" in method) return setError(method?.error ?? "Card entry is not ready.");
-      const input = { ...parsed, stripePaymentMethodId: method.id, idempotencyKey: keys.keyFor(`topup:${parsed.amountMinor}:${method.id}`) };
+      const choice = await card.current?.choice();
+      if (!choice || "error" in choice) return setError(choice?.error ?? "Card entry is not ready.");
+      const cardId = "savedPaymentMethodId" in choice ? choice.savedPaymentMethodId : choice.stripePaymentMethodId;
+      const input = { ...parsed, ...choice, idempotencyKey: keys.keyFor(`topup:${parsed.amountMinor}:${cardId}`) };
       const { topUpWallet } = await graphql<TopUpWalletData, TopUpWalletVariables>(TOP_UP_WALLET_MUTATION, { input });
       const [refusal] = topUpWallet.errors;
       if (refusal?.code !== "RETRY") keys.settle();
@@ -164,7 +166,7 @@ export function TopUpDialog({ buyerId, wallet, onDone, children }: Props) {
               disabled={busy || processing}
             />
           </div>
-          <CardEntry ref={card} disabled={busy || processing} />
+          <PaymentMethodPicker ref={card} disabled={busy || processing} />
           {processing && (
             <Alert>
               <Loader2 className="animate-spin" />

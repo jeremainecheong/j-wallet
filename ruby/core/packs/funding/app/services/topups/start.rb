@@ -25,9 +25,10 @@ module Topups
     def start(wallet_id, amount, stripe_payment_method_id)
       wallet, = Wallet.lock_for_movement!(@db, [wallet_id], amount.currency)
       Wallet::Limits.check_topup!(@db, wallet, amount)
+      stripe_customer_id = SavedPaymentMethods.customer_for(@db, buyer_id: wallet[:owner_id], stripe_payment_method_id:)
       attempt_id = Payments::CardPayments.insert_attempt!(
         @db, kind: "TOPUP", order_id: nil, wallet_id: wallet[:id], funding_plan_id: nil, amount: amount.amount_minor,
-             currency: amount.currency, capture_method: "automatic", stripe_payment_method_id:
+             currency: amount.currency, capture_method: "automatic", stripe_payment_method_id:, stripe_customer_id:
       )
       topup_id = SecureRandom.uuid
       @db[TABLE].insert(id: topup_id, wallet_id: wallet[:id], payment_attempt_id: attempt_id, amount: amount.amount_minor,
@@ -37,7 +38,8 @@ module Topups
         "payment_attempt" => {
           "attempt_id" => attempt_id, "kind" => "topup", "order_id" => nil, "amount_minor" => amount.amount_minor,
           "currency" => amount.currency,
-          "capture_method" => "automatic", "stripe_payment_method_id" => stripe_payment_method_id
+          "capture_method" => "automatic", "stripe_payment_method_id" => stripe_payment_method_id,
+          "stripe_customer_id" => stripe_customer_id
         }
       }
     end
