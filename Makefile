@@ -32,14 +32,14 @@ proto:         ## lint protos and regenerate the committed Ruby code
 test: test-ruby test-python test-web
 
 test-ruby:
-	@for d in ruby/gems/jwallet-shared ruby/core ruby/orchestrator ruby/stripe_bridge ruby/edge_api; do \
+	@for d in ruby/gems/jwallet-shared ruby/gems/jwallet-ops ruby/core ruby/orchestrator ruby/stripe_bridge ruby/edge_api ruby/webhook_dispatcher; do \
 		echo "== $$d"; (cd $$d && bundle install --quiet && bundle exec rspec) || exit 1; done
 
 test-python:
 	cd python && uv sync && uv run pytest
 
 test-web:
-	cd web && npm ci && npm run lint && npm run build
+	cd web && npm ci && npm run lint && npm test && npm run build
 
 lint:
 	cd ruby && bundle exec rubocop

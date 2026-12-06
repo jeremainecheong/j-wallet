@@ -7,6 +7,7 @@ const routes = [
   { href: "/dashboard", label: "Merchant dashboard", phase: "Phase 4" },
   { href: "/recon", label: "Ops: reconciliation", phase: "Phase 5" },
   { href: "/disputes", label: "Ops: disputes", phase: "Phase 5" },
+  { href: "/ledger", label: "Ops: ledger lookup", phase: "Phase 5" },
 ];
 
 export default function Home() {
