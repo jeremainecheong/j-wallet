@@ -277,6 +277,7 @@ RSpec.describe Payments::CardPayments, :db do
         def captured(_db, attempt, capture) = @calls << [:captured, attempt[:id], capture[:amount_minor]]
         def failed(_db, attempt) = @calls << [:failed, attempt[:id]]
       end.new
+      registered = described_class.settlement_for({ funding_plan_id: "any" })
       described_class.register_settlement("funding_plan", handler)
       order_id = new_order(merchant, 5_000)
       plan_id = SecureRandom.uuid
@@ -293,7 +294,7 @@ RSpec.describe Payments::CardPayments, :db do
       expect(handler.calls).to eq([[:captured, attempt_id, 2_000]])
       expect(card_payments(order_id)).to be_empty
     ensure
-      Funding.register_settlements!
+      described_class.register_settlement("funding_plan", registered)
     end
   end
 end
