@@ -208,7 +208,8 @@ def test_racing_capture_and_void_end_in_exactly_one(shop_a, db):
     shop_a("POST", f"/v1/orders/{order['id']}/confirm", {"payment_method": "pm_card_bypassPending"})
     assert wait_card(shop_a, order["id"])["status"] == "authorized"
     results = race(
-        10, lambda i: shop_a("POST", f"/v1/orders/{order['id']}/{'capture' if i % 2 else 'void'}", idem=str(uuid.uuid4()))
+        10,
+        lambda i: shop_a("POST", f"/v1/orders/{order['id']}/{'capture' if i % 2 else 'void'}", idem=str(uuid.uuid4())),
     )
     assert all(r.status in (200, 400, 409) for r in results), results
     final = wait_card(shop_a, order["id"], final=("captured", "canceled"))
