@@ -1,0 +1,126 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "jwallet/core/v1/common.proto";
+
+// Dispute (chargeback) cases. Stripe is the authority on a dispute's status:
+// the dispute workflow calls Stripe and hands core what Stripe returned, and
+// core keeps the case, its timeline and its money movements. Each call
+// returns the case as it stands afterwards.
+service DisputesService {
+  // Applies a Stripe dispute object from a webhook event: opens the case on
+  // first sight, moves its status forward and books any money Stripe moved.
+  // Applying the same event twice changes nothing.
+  rpc ApplyStripeDispute(ApplyStripeDisputeRequest) returns (ApplyStripeDisputeResponse);
+  rpc GetDispute(GetDisputeRequest) returns (GetDisputeResponse);
+  // Replaces the draft evidence while the case still needs a response.
+  rpc SaveDisputeEvidence(SaveDisputeEvidenceRequest) returns (SaveDisputeEvidenceResponse);
+  // Records that the evidence was submitted, with Stripe's answer.
+  rpc RecordDisputeSubmission(RecordDisputeSubmissionRequest) returns (RecordDisputeSubmissionResponse);
+  // Records that the merchant accepted the dispute, with Stripe's answer.
+  rpc RecordDisputeAcceptance(RecordDisputeAcceptanceRequest) returns (RecordDisputeAcceptanceResponse);
+  // Adds a timeline entry with no state change, such as a missed deadline.
+  rpc AddDisputeNote(AddDisputeNoteRequest) returns (AddDisputeNoteResponse);
+}
+
+// One financial effect of a dispute, with its own ledger journal.
+message DisputeMovement {
+  // HOLD, WITHDRAWAL, FEE, REINSTATEMENT, HOLD_RELEASE or LOSS.
+  string kind = 1;
+  Money amount = 2;
+  string journal_id = 3;
+  // The funds hold it placed, released or consumed; empty otherwise.
+  string hold_id = 4;
+}
+
+message Dispute {
+  string id = 1;
+  string stripe_dispute_id = 2;
+  string stripe_charge_id = 3;
+  string stripe_payment_intent_id = 4;
+  // Empty when core could not match the dispute to a card payment.
+  string payment_id = 5;
+  string merchant_id = 6;
+  Money amount = 7;
+  string reason = 8;
+  // Stripe's status, upper-cased: WARNING_NEEDS_RESPONSE, WARNING_UNDER_REVIEW,
+  // WARNING_CLOSED, NEEDS_RESPONSE, UNDER_REVIEW, WON or LOST.
+  string status = 9;
+  // Empty while open; then WON, LOST, ACCEPTED or WARNING_CLOSED.
+  string disposition = 10;
+  // Draft evidence: Stripe evidence field names to text.
+  map<string, string> evidence = 11;
+  // RFC 3339 times; empty when not set.
+  string evidence_submitted_at = 12;
+  string evidence_due_by = 13;
+  string opened_at = 14;
+  string closed_at = 15;
+  repeated DisputeMovement movements = 16;
+}
+
+message ApplyStripeDisputeRequest {
+  // The Stripe dispute object as JSON (event.data.object or the API response).
+  string dispute_json = 1;
+  // Empty for API responses.
+  string stripe_event_id = 2;
+}
+
+message ApplyStripeDisputeResponse {
+  Dispute dispute = 1;
+}
+
+message GetDisputeRequest {
+  // Either the case id or Stripe's dispute id.
+  string dispute_id = 1;
+  string stripe_dispute_id = 2;
+}
+
+message GetDisputeResponse {
+  Dispute dispute = 1;
+}
+
+message SaveDisputeEvidenceRequest {
+  IdempotencyContext idempotency = 1;
+  string dispute_id = 2;
+  map<string, string> evidence = 3;
+}
+
+message SaveDisputeEvidenceResponse {
+  Dispute dispute = 1;
+}
+
+message RecordDisputeSubmissionRequest {
+  string dispute_id = 1;
+  string actor = 2;
+  // The Stripe dispute object returned by the evidence update, as JSON.
+  string dispute_json = 3;
+}
+
+message RecordDisputeSubmissionResponse {
+  Dispute dispute = 1;
+}
+
+message RecordDisputeAcceptanceRequest {
+  string dispute_id = 1;
+  string actor = 2;
+  string reason = 3;
+  // The Stripe dispute object returned by closing it, as JSON.
+  string dispute_json = 4;
+}
+
+message RecordDisputeAcceptanceResponse {
+  Dispute dispute = 1;
+}
+
+message AddDisputeNoteRequest {
+  string dispute_id = 1;
+  // For example "evidence_deadline_missed".
+  string kind = 2;
+  string actor = 3;
+  string detail_json = 4;
+}
+
+message AddDisputeNoteResponse {
+  Dispute dispute = 1;
+}

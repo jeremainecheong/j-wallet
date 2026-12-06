@@ -1,0 +1,107 @@
+# frozen_string_literal: true
+
+module Disputes
+  # Books a dispute's money from what Stripe's dispute object shows, each
+  # effect once (cases.dispute_movements is unique per dispute and kind):
+  #
+  #   withdrawn   HOLD        merchant funds -> merchant held        (Funds.hold!)
+  #               WITHDRAWAL  disputes_outstanding -A, stripe_available +A
+  #               FEE         merchant pending -F, stripe_available +F
+  #   reinstated  REINSTATEMENT stripe_available -A, disputes_outstanding +A
+  #   won         HOLD_RELEASE merchant held -> merchant funds       (Funds.release_hold!)
+  #   lost        LOSS        merchant held -> disputes_outstanding  (Funds.consume_hold!)
+  #
+  # Platform stripe_* accounts are negative by what Stripe holds for us, so
+  # money Stripe takes back is a credit to them. disputes_outstanding nets to
+  # zero once a dispute closes. When core cannot match the dispute to a
+  # merchant, the platform bears it: the fee and the loss come from
+  # dispute_losses instead of the merchant.
+  class Effects
+    def initialize(db)
+      @db = db
+    end
+
+    def apply(row, object)
+      @row = row
+      @currency = row[:currency]
+      withdrawal = object.withdrawal
+      return unless withdrawal
+
+      hold_id = hold!
+      book("WITHDRAWAL", row[:amount]) { move("disputes_outstanding", "stripe_available", row[:amount]) }
+      fee = Integer(withdrawal.fetch("fee", 0))
+      book("FEE", fee) { [[merchant_or_platform_source, -fee], [platform("stripe_available"), fee]] } if fee.positive?
+      reinstate! if object.reinstatement
+      close!(hold_id)
+    end
+
+    private
+
+    def reinstate!
+      amount = @row[:amount]
+      book("REINSTATEMENT", amount) { move("stripe_available", "disputes_outstanding", amount) }
+    end
+
+    def close!(hold_id)
+      case @row[:status]
+      when "WON" then release!(hold_id)
+      when "LOST" then lose!(hold_id)
+      end
+    end
+
+    def hold!
+      return unless @row[:merchant_id]
+
+      existing = movement("HOLD")
+      return existing[:hold_id] if existing
+
+      hold = Funds.hold!(@db, merchant_id: @row[:merchant_id], currency: @currency, amount_minor: @row[:amount],
+                              reason: "dispute", reference_type: "cases.dispute", reference_id: @row[:id], kind: "HOLD")
+      insert("HOLD", @row[:amount], hold.fetch("journal_id"), hold_id: hold.fetch("hold_id"))
+      hold.fetch("hold_id")
+    end
+
+    def release!(hold_id)
+      return unless hold_id && !movement("HOLD_RELEASE")
+
+      insert("HOLD_RELEASE", @row[:amount], Funds.release_hold!(@db, hold_id:), hold_id:)
+    end
+
+    def lose!(hold_id)
+      return if movement("LOSS")
+
+      if hold_id
+        outstanding = platform("disputes_outstanding")
+        journal_id = Funds.consume_hold!(@db, hold_id:, to_ledger_account_id: outstanding, kind: "dispute_loss")
+        insert("LOSS", @row[:amount], journal_id, hold_id:)
+      else
+        book("LOSS", @row[:amount]) { move("dispute_losses", "disputes_outstanding", @row[:amount]) }
+      end
+    end
+
+    def book(kind, amount)
+      return if movement(kind)
+
+      journal_id = Ledger.post(@db, kind: "dispute_#{kind.downcase}", reference_type: REFERENCE_TYPE, reference_id: @row[:id],
+                                    currency: @currency, entries: yield)
+      insert(kind, amount, journal_id)
+    end
+
+    def insert(kind, amount, journal_id, hold_id: nil)
+      @db[MOVEMENTS].insert(dispute_id: @row[:id], kind:, amount:, currency: @currency, journal_id:, hold_id:)
+    end
+
+    def movement(kind) = @db[MOVEMENTS].where(dispute_id: @row[:id], kind:).first
+
+    def merchant_or_platform_source
+      return platform("dispute_losses") unless @row[:merchant_id]
+
+      Funds.merchant_pending_account(@db, @row[:merchant_id], @currency)
+    end
+
+    def platform(purpose) = Ledger.platform_account(@db, purpose, @currency)
+
+    # Entries moving amount from one platform account to another.
+    def move(from, to, amount) = [[platform(from), -amount], [platform(to), amount]]
+  end
+end
