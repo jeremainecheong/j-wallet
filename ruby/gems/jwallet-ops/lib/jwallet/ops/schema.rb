@@ -2,12 +2,16 @@
 
 module Jwallet
   module Ops
-    # Query objects for one request, built from the read-only connection.
-    QuerySet = Data.define(:recon, :disputes, :ledger) do
-      def self.for(db)
-        new(recon: Queries::ReconExceptions.new(db), disputes: Queries::Disputes.new(db),
-            ledger: Queries::LedgerLookup.new(db))
+    # Query objects for one request. The database is fetched on first use, so
+    # a query that reads no data (such as introspection) never connects.
+    class QuerySet
+      def initialize(&db)
+        @db = db
       end
+
+      def recon = @recon ||= Queries::ReconExceptions.new(@db.call)
+      def disputes = @disputes ||= Queries::Disputes.new(@db.call)
+      def ledger = @ledger ||= Queries::LedgerLookup.new(@db.call)
     end
 
     class QueryType < GraphQL::Schema::Object

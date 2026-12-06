@@ -10,13 +10,18 @@ module Jwallet
     # Auth is a shared bearer token (OPS_API_TOKEN) held by the web server, so
     # the token never reaches a browser. With no token configured every request
     # is refused: the console fails closed.
+    #
+    # Without a db, it connects on the first authorised request, so a host app
+    # (edge_api) boots and runs its own specs without OPS_DATABASE_URL.
     class GraphqlApp
       JSON_HEADERS = { "content-type" => "application/json", "cache-control" => "no-store" }.freeze
 
-      def initialize(db:, token: ENV.fetch("OPS_API_TOKEN", nil), clock: -> { Time.now })
+      def initialize(db: nil, token: nil, connect: -> { ReadDb.connect }, clock: -> { Time.now })
         @db = db
-        @token = token.to_s
+        @token = token
+        @connect = connect
         @clock = clock
+        @mutex = Mutex.new
       end
 
       def call(env)
@@ -28,17 +33,20 @@ module Jwallet
         return error(400, "body must be JSON with a query string") unless body
 
         result = Schema.execute(body["query"], variables: body["variables"] || {}, operation_name: body["operationName"],
-                                               context: { queries: QuerySet.for(@db), now: @clock.call })
+                                               context: { queries: QuerySet.new { db }, now: @clock.call })
         [200, JSON_HEADERS.dup, [JSON.generate(result.to_h)]]
       end
 
       private
 
+      def db = @db || @mutex.synchronize { @db ||= @connect.call }
+
       def authorized?(request)
-        return false if @token.empty?
+        expected = (@token || ENV.fetch("OPS_API_TOKEN", nil)).to_s
+        return false if expected.empty?
 
         presented = request.get_header("HTTP_AUTHORIZATION").to_s.delete_prefix("Bearer ")
-        Rack::Utils.secure_compare(presented, @token)
+        Rack::Utils.secure_compare(presented, expected)
       end
 
       def parse(request)

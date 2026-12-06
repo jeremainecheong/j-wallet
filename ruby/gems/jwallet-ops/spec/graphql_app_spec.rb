@@ -23,8 +23,23 @@ RSpec.describe Jwallet::Ops::GraphqlApp do
     expect(last_response.status).to eq(401)
   end
 
+  it "does not connect to the database for a refused request" do
+    connects = 0
+    lazy = Rack::Lint.new(described_class.new(token:, connect: -> { connects += 1 }))
+    post_to = Rack::MockRequest.new(lazy)
+    expect(post_to.post("/", input: JSON.generate(query: "{ __typename }")).status).to eq(401)
+    expect(connects).to eq(0)
+  end
+
   context "when no token is configured" do
     let(:app) { Rack::Lint.new(described_class.new(db:, token: nil)) }
+
+    around do |example|
+      saved = ENV.delete("OPS_API_TOKEN")
+      example.run
+    ensure
+      ENV["OPS_API_TOKEN"] = saved if saved
+    end
 
     it "fails closed" do
       gql("{ reconSummary { oldestOpenedAt } }", auth: "Bearer ")

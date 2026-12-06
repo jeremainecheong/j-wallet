@@ -14,7 +14,8 @@ assigning an exception owner, submitting dispute evidence and every money change
 that owns the data.
 
 `Jwallet::Ops::GraphqlApp` is a Rack app guarded by a bearer token (`OPS_API_TOKEN`); with no token set
-it refuses everything. edge_api mounts it at `/ops/graphql`. Until then it runs on its own:
+it refuses everything. edge_api mounts it at `/ops/graphql` and it connects to the database on first use,
+so edge_api boots without `OPS_DATABASE_URL`. It also runs on its own:
 
 ```sh
 make up migrate

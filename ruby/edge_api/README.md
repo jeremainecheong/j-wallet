@@ -53,3 +53,4 @@ as `GET /v1/orders/:id`.
 
 `bundle exec rspec`. Request specs replace core with doubles, so they need no database. The
 end-to-end path is covered by core's specs plus a manual run as above.
+- `/ops/graphql`: the read-only ops console API from [`../gems/jwallet-ops`](../gems/jwallet-ops/README.md), with its own token (`OPS_API_TOKEN`) and SELECT-only database role (`OPS_DATABASE_URL`).

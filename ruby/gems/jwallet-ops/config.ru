@@ -5,4 +5,4 @@
 #   OPS_API_TOKEN=dev-ops-token bundle exec rackup -p 4100
 require_relative "lib/jwallet/ops"
 
-run Jwallet::Ops::GraphqlApp.new(db: Jwallet::Ops::ReadDb.connect)
+run Jwallet::Ops::GraphqlApp.new
