@@ -126,9 +126,45 @@ RSpec.describe Mutations::ApproveOrder do
 
     it "reports an order already being paid as not payable" do
       allow(card_payments_stub).to receive(:start_card_payment).and_raise(GRPC::FailedPrecondition.new("order is APPROVED"))
+      allow(card_payments_stub).to receive(:get_card_payment).and_raise(GRPC::NotFound)
 
       expect(approve(funding_kind: "CARD", payment_method: "pm_card_visa").dig("data", "approveOrder", "errors", 0, "code"))
         .to eq("NOT_PAYABLE")
+    end
+
+    context "when the buyer's earlier attempt is still live" do
+      let(:earlier) { attempt_proto.tap { it.buyer_id = BuyerGraphqlHelpers::BUYER_ID } }
+
+      before do
+        allow(card_payments_stub).to receive(:start_card_payment).and_raise(GRPC::FailedPrecondition.new("order is APPROVED"))
+        allow(card_payments_stub).to receive(:get_card_payment)
+          .with(having_attributes(order_id: BuyerGraphqlHelpers::ORDER_ID), anything)
+          .and_return(Jwallet::Core::V1::GetCardPaymentResponse.new(attempt: earlier))
+      end
+
+      it "hands it back and starts its workflow, for a retry with a new key" do
+        payload = approve(funding_kind: "CARD", payment_method: "pm_card_visa").dig("data", "approveOrder")
+
+        expect(payload).to include("errors" => [], "paymentAttempt" => include("id" => BuyerGraphqlHelpers::ATTEMPT_ID))
+        expect(workflows).to have_received(:start).with(having_attributes(attempt_id: BuyerGraphqlHelpers::ATTEMPT_ID))
+      end
+
+      it "says a payment is in progress when the retry uses another card" do
+        payload = approve(funding_kind: "CARD", payment_method: "pm_card_mastercard").dig("data", "approveOrder")
+
+        expect(payload["errors"])
+          .to eq([{ "code" => "NOT_PAYABLE", "message" => "A card payment for this order is already in progress" }])
+        expect(workflows).not_to have_received(:start)
+      end
+
+      it "does not hand over another buyer's attempt" do
+        earlier.buyer_id = SecureRandom.uuid
+
+        payload = approve(funding_kind: "CARD", payment_method: "pm_card_visa").dig("data", "approveOrder")
+
+        expect(payload.dig("errors", 0, "message")).to eq("This order can no longer be paid")
+        expect(payload["paymentAttempt"]).to be_nil
+      end
     end
   end
 

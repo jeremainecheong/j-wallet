@@ -16,7 +16,8 @@ module Jwallet
       def create_refund(request, _call)
         handle do
           amount = request.amount && money(request.amount)
-          args = { **idempotency(request), amount:, reason: request.reason }
+          dispute_check = ->(payment_ids) { Disputes.refund_blocker(@db, payment_ids) }
+          args = { **idempotency(request), amount:, reason: request.reason, dispute_check: }
           refunds = if request.order_id.empty?
                       [Refunds.create(@db, **args, payment_id: request.payment_id)]
                     else

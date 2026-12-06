@@ -40,6 +40,22 @@ module Disputes
     StripeApply.new(db).call(dispute:, stripe_event_id:, actor:)
   end
 
+  # Why the payments cannot be refunded, or nil: a refund is refused while a
+  # dispute is open (the outcome decides where the money goes) and after it
+  # was lost (the buyer already has the money back). Stripe refuses these
+  # refunds too; refusing here saves a journal and its reversal. Won and
+  # warning-closed disputes leave the payment refundable.
+  def refund_blocker(db, payment_ids)
+    row = db[DISPUTES].where(payment_id: payment_ids, status: OPEN_STATUSES + ["LOST"]).order(:opened_at).first
+    return unless row
+
+    if row[:status] == "LOST"
+      "payment #{row[:payment_id]} was charged back; the buyer already has the money"
+    else
+      "payment #{row[:payment_id]} is under dispute; refund it after the dispute closes, or accept the dispute"
+    end
+  end
+
   # Replaces the draft evidence (Stripe evidence field names to strings),
   # once per idempotency key, while the case still needs a response.
   def save_evidence(db, actor:, key:, dispute_id:, evidence:)
