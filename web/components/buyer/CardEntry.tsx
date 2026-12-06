@@ -30,6 +30,7 @@ export const TEST_CARDS = [
   { id: "pm_card_mastercard", label: "Mastercard ending 4444 (succeeds)" },
   { id: "pm_card_chargeDeclined", label: "Declined card" },
   { id: "pm_card_chargeDeclinedInsufficientFunds", label: "Declined: insufficient funds" },
+  { id: "pm_card_createDispute", label: "Visa that the buyer later disputes" },
 ] as const;
 
 export function CardEntry({ ref, disabled }: { ref: Ref<CardEntryHandle>; disabled: boolean }) {

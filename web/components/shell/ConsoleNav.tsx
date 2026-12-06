@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Gavel, LayoutDashboard, Scale, Webhook, type LucideIcon } from "lucide-react";
+import { BookOpen, Gavel, Landmark, LayoutDashboard, Scale, Webhook, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Icons by name so server layouts can pass plain data.
-const ICONS = { dashboard: LayoutDashboard, webhooks: Webhook, recon: Scale, disputes: Gavel, ledger: BookOpen } satisfies Record<
+const ICONS = { dashboard: LayoutDashboard, payouts: Landmark, webhooks: Webhook, recon: Scale, disputes: Gavel, ledger: BookOpen } satisfies Record<
   string,
   LucideIcon
 >;
