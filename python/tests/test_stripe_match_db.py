@@ -110,6 +110,48 @@ def test_unknown_stripe_charge_becomes_one_open_exception(admin, pool, stripe_st
     assert "gil_enabled" in stats
 
 
+def test_captured_wallet_topup_matches_its_stripe_charge(admin, pool, stripe_stub):
+    now = datetime.now(UTC)
+    start = datetime(2021, 1, 1, tzinfo=UTC) + timedelta(days=uuid.uuid4().int % 1000)
+    end = start + timedelta(days=1)
+    at = start + timedelta(hours=3)
+    pi = f"pi_{uuid.uuid4().hex[:12]}"
+    admin.execute(
+        "INSERT INTO payments.payment_attempts (id, kind, capture_method, amount, currency, stripe_payment_method_id, "
+        "stripe_payment_intent_id, status, created_at, updated_at) "
+        "VALUES (gen_random_uuid(), 'TOPUP', 'automatic', 3000, 'USD', 'pm_card_visa', %s, 'CAPTURED', %s, %s)",
+        (pi, at, at),
+    )
+    created = int(at.timestamp())
+    stripe_stub.balance_txns["platform"] = [
+        {
+            "id": f"txn_{uuid.uuid4().hex[:12]}",
+            "type": "charge",
+            "amount": 3000,
+            "fee": 117,
+            "net": 2883,
+            "currency": "usd",
+            "status": "pending",
+            "created": created,
+            "available_on": created + 172800,
+            "reporting_category": "charge",
+            "source": {"id": f"ch_{pi[3:]}", "payment_intent": pi, "metadata": {}},
+        }
+    ]
+    client = StripeClient("sk_test_recon", stripe_stub.base, requests_per_second=1000)
+
+    run = enqueue(admin, start, end)
+    assert stripe_match.run(pool, run, client=client, now=now) == 0
+
+    open_rows = admin.execute(
+        "SELECT kind FROM recon.exceptions WHERE reference = %s AND resolved_at IS NULL", (f"capture:{pi}",)
+    ).fetchall()
+    assert open_rows == []
+    stats = admin.execute("SELECT stats FROM recon.runs WHERE id = %s", (run,)).fetchone()[0]
+    assert stats["matched"] == 1 and stats.get("missing_internal", 0) == 0
+    assert stats["sources_ready"].count("capture") == 1
+
+
 def test_python_role_still_cannot_write_money(pool):
     with pool.connection() as conn, pytest.raises(psycopg.errors.InsufficientPrivilege):
         conn.execute(
