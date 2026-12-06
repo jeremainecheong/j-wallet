@@ -44,3 +44,12 @@ export type VerifySignInData = {
 export type VerifySignInVariables = {
   input: { signInId: string; code: string };
 };
+
+// Ends every session this buyer has, this one included: drop the token afterwards.
+export const SIGN_OUT_EVERYWHERE_MUTATION = `
+  mutation SignOutEverywhere {
+    signOutEverywhere(input: {}) { signedOut errors { code message } }
+  }
+`;
+
+export type SignOutEverywhereData = { signOutEverywhere: { signedOut: boolean; errors: UserError[] } };

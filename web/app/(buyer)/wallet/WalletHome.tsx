@@ -30,11 +30,13 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SIGN_OUT_EVERYWHERE_MUTATION, type SignOutEverywhereData } from "@/graphql/auth";
 import { SAVED_CARDS_QUERY, type SavedCard, type SavedCardsData } from "@/graphql/cards";
 import {
   ACTIVITY_QUERY,
@@ -421,7 +423,59 @@ function AccountView({ state, onSignOut }: { state: Ready; onSignOut: () => void
           <LogOut className="size-4" aria-hidden /> Sign out
         </button>
       </div>
+      {email && <SignOutEverywhere onDone={onSignOut} />}
     </div>
+  );
+}
+
+// Ends the buyer's sessions on every device, this one included.
+function SignOutEverywhere({ onDone }: { onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  async function confirm() {
+    setBusy(true);
+    try {
+      const { signOutEverywhere: result } = await graphql<SignOutEverywhereData>(SIGN_OUT_EVERYWHERE_MUTATION);
+      if (!result.signedOut) {
+        toast.error(result.errors[0]?.message ?? "Could not sign out everywhere. Try again.");
+        return;
+      }
+      setOpen(false);
+      toast.success("Signed out on every device");
+      onDone();
+    } catch {
+      toast.error("Could not reach jwallet. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
+      <div className="px-4 text-center">
+        <DialogTrigger asChild>
+          <button type="button" className="text-muted-foreground hover:text-foreground text-sm underline-offset-4 hover:underline">
+            Sign out of all devices
+          </button>
+        </DialogTrigger>
+      </div>
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Sign out everywhere?</DialogTitle>
+          <DialogDescription>
+            Every phone and browser signed in to this wallet is signed out, this one too. Your balance and saved cards stay.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>
+            Cancel
+          </Button>
+          <Button variant="destructive" onClick={confirm} disabled={busy}>
+            {busy && <Loader2 className="animate-spin" />}
+            Sign out everywhere
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
