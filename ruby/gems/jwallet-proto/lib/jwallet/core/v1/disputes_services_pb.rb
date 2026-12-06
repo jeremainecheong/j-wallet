@@ -25,6 +25,8 @@ module Jwallet
           # Applying the same event twice changes nothing.
           rpc :ApplyStripeDispute, ::Jwallet::Core::V1::ApplyStripeDisputeRequest, ::Jwallet::Core::V1::ApplyStripeDisputeResponse
           rpc :GetDispute, ::Jwallet::Core::V1::GetDisputeRequest, ::Jwallet::Core::V1::GetDisputeResponse
+          # One merchant's disputes, newest first.
+          rpc :ListDisputes, ::Jwallet::Core::V1::ListDisputesRequest, ::Jwallet::Core::V1::ListDisputesResponse
           # Replaces the draft evidence while the case still needs a response.
           rpc :SaveDisputeEvidence, ::Jwallet::Core::V1::SaveDisputeEvidenceRequest, ::Jwallet::Core::V1::SaveDisputeEvidenceResponse
           # Records that the evidence was submitted, with Stripe's answer.
