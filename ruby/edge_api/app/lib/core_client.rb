@@ -21,13 +21,15 @@ module CoreClient
   def orders = @orders ||= V1::OrdersService::Stub.new(address, :this_channel_is_insecure)
   def wallet = @wallet ||= V1::WalletService::Stub.new(address, :this_channel_is_insecure)
   def merchants = @merchants ||= V1::MerchantsService::Stub.new(address, :this_channel_is_insecure)
+  def webhooks = @webhooks ||= V1::WebhookEndpointsService::Stub.new(address, :this_channel_is_insecure)
 
   # Specs swap in doubles.
-  def stub!(orders: nil, wallet: nil, merchants: nil)
+  def stub!(orders: nil, wallet: nil, merchants: nil, webhooks: nil)
     @orders = orders if orders
     @wallet = wallet if wallet
     @merchants = merchants if merchants
+    @webhooks = webhooks if webhooks
   end
 
-  def reset! = (@orders = @wallet = @merchants = nil)
+  def reset! = (@orders = @wallet = @merchants = @webhooks = nil)
 end
