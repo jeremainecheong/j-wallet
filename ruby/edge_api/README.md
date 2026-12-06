@@ -11,7 +11,8 @@ and change goes to `core` over gRPC (`app/lib/core_client.rb`).
 
 ## Merchant REST API
 
-Documented in [`openapi/orders.v1.yaml`](openapi/orders.v1.yaml).
+Documented in [`openapi/orders.v1.yaml`](openapi/orders.v1.yaml) and, for webhook endpoints
+(`/v1/webhook_endpoints`: create, list, disable, deliveries, resend), [`openapi/webhooks.v1.yaml`](openapi/webhooks.v1.yaml).
 
 ```sh
 # Terminal 1: core (needs make up migrate seed)
@@ -66,3 +67,7 @@ web client is written against; a spec fails when it drifts.
   client's key, so a retry never pays twice. Expected refusals (`INSUFFICIENT_FUNDS`, `NOT_PAYABLE`,
   `RETRY`, ...) come back in `errors`; `CARD` returns `UNSUPPORTED` until the Stripe payment workflow lands.
 - Order ids are random UUIDs the merchant hands the buyer, so a signed-in buyer with the id can see the order.
+
+## Ops GraphQL (`POST /ops/graphql`)
+
+`/ops/graphql` serves the read-only ops console API from [`../gems/jwallet-ops`](../gems/jwallet-ops/README.md), with its own token (`OPS_API_TOKEN`) and SELECT-only database role (`OPS_DATABASE_URL`).

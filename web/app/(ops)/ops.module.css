@@ -1,0 +1,363 @@
+/* Ops console. Plain CSS Modules on the tokens in app/globals.css. Dense and
+   tabular on purpose: operators scan rows, compare amounts and copy ids. */
+
+.shell {
+  --ops-surface: light-dark(#f6f7f9, #171a20);
+  --ops-ok: light-dark(#166534, #4ade80);
+  --ops-ok-bg: light-dark(#dcfce7, #10291a);
+  --ops-warn: light-dark(#92400e, #fbbf24);
+  --ops-warn-bg: light-dark(#fef3c7, #2d230c);
+  --ops-bad: light-dark(#991b1b, #f87171);
+  --ops-bad-bg: light-dark(#fee2e2, #2f1414);
+  --ops-neutral-bg: light-dark(#eef0f3, #232730);
+  min-height: 100vh;
+  font-size: 14px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 24px;
+  height: 52px;
+  border-bottom: 1px solid var(--line);
+  background: var(--ops-surface);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.brand {
+  font-weight: 650;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nav {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+}
+
+.navLink {
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.navLink:hover {
+  color: var(--ink);
+  background: var(--ops-neutral-bg);
+}
+
+.navLinkActive {
+  composes: navLink;
+  color: var(--ink);
+  background: var(--ops-neutral-bg);
+  font-weight: 600;
+}
+
+.mode {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.main {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.pageTitle {
+  font-size: 22px;
+  margin: 0 0 4px;
+}
+
+.lead {
+  color: var(--muted);
+  margin: 0 0 20px;
+}
+
+.section {
+  margin: 28px 0;
+}
+
+.sectionTitle {
+  font-size: 15px;
+  margin: 0 0 10px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 0 0 8px;
+}
+
+.tile {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: var(--ops-surface);
+}
+
+.tileLabel {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tileValue {
+  font-size: 20px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 8px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.table th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--ops-surface);
+  white-space: nowrap;
+}
+
+.table tr:last-child td {
+  border-bottom: none;
+}
+
+.num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mono {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.empty {
+  padding: 20px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.pill {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--ops-neutral-bg);
+}
+
+.pillOk {
+  composes: pill;
+  color: var(--ops-ok);
+  background: var(--ops-ok-bg);
+}
+
+.pillWarn {
+  composes: pill;
+  color: var(--ops-warn);
+  background: var(--ops-warn-bg);
+}
+
+.pillBad {
+  composes: pill;
+  color: var(--ops-bad);
+  background: var(--ops-bad-bg);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.input {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  min-width: 140px;
+}
+
+.inputWide {
+  composes: input;
+  min-width: min(520px, 80vw);
+}
+
+.button {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--accent);
+  border: none;
+  border-radius: 6px;
+  padding: 7px 14px;
+  cursor: pointer;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 16px;
+}
+
+.tab {
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.tabActive {
+  composes: tab;
+  color: var(--ink);
+  border-color: var(--ink);
+  font-weight: 600;
+}
+
+.error {
+  border: 1px solid var(--ops-bad);
+  background: var(--ops-bad-bg);
+  color: var(--ops-bad);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.details summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+
+.pre {
+  margin: 8px 0 0;
+  padding: 10px;
+  max-width: 560px;
+  overflow: auto;
+  background: var(--ops-surface);
+  border-radius: 6px;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 20px;
+  margin: 0;
+}
+
+.dl dt {
+  color: var(--muted);
+}
+
+.dl dd {
+  margin: 0;
+}
+
+.journal {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 0 0 16px;
+  overflow: hidden;
+}
+
+.journalHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 12px;
+  background: var(--ops-surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.journal .table th {
+  background: transparent;
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-left: 2px solid var(--line);
+}
+
+.timeline li {
+  position: relative;
+  padding: 0 0 14px 16px;
+}
+
+.timeline li::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.skeleton {
+  height: 160px;
+  border-radius: 8px;
+  background: var(--ops-surface);
+}
+
+/* Same column widths in every journal card, so amounts line up down the page. */
+.journal .table {
+  table-layout: fixed;
+}
+
+.journal .table th:nth-child(1) {
+  width: 40%;
+}
+
+.journal .table th:nth-child(2) {
+  width: 30%;
+}
