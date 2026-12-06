@@ -110,7 +110,8 @@ RSpec.describe Disputes, :db do
     dispute = apply("needs_response")
     apply("lost")
 
-    events = db[Jwallet::Shared::Outbox::TABLE].where(partition_key: dispute["dispute_id"]).order(:created_at).select_map(:event_type)
+    outbox = db[Jwallet::Shared::Outbox::TABLE].where(partition_key: dispute["dispute_id"])
+    events = outbox.order(:created_at).select_map(:event_type)
     expect(events).to eq(%w[dispute.created dispute.closed])
   end
 
@@ -134,7 +135,8 @@ RSpec.describe Disputes, :db do
     it "rejects fields Stripe does not accept" do
       id = apply("needs_response")["dispute_id"]
       expect do
-        described_class.save_evidence(db, actor: "ops", key: SecureRandom.uuid, dispute_id: id, evidence: { "favourite_colour" => "blue" })
+        described_class.save_evidence(db, actor: "ops", key: SecureRandom.uuid, dispute_id: id,
+                                          evidence: { "favourite_colour" => "blue" })
       end.to raise_error(Disputes::InvalidRequest, /favourite_colour/)
     end
 
