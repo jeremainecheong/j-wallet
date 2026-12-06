@@ -19,6 +19,10 @@ module BuyerAccounts
   MAX_ATTEMPTS = 5
   MAX_CODES = 5
   CODE_WINDOW = 15 * 60
+  # Wrong codes an address may collect in a day before it gets no new codes.
+  # Each code allows MAX_ATTEMPTS, so a guesser gets at most this many plus
+  # one code's worth per day: about 25 tries at a one-in-a-million code.
+  MAX_DAILY_FAILURES = 20
   EMAIL = /\A[^@\s]+@[^@\s.]+(\.[^@\s.]+)+\z/
 
   class InvalidRequest < StandardError; end
@@ -55,6 +59,9 @@ module BuyerAccounts
     Jwallet::Shared::Db.transaction(db) do
       recent = db[CODES].where(email:).where(Sequel.lit("created_at > now() - ?::INTERVAL", "#{CODE_WINDOW} seconds")).count
       raise TooManyCodes, "too many codes for this address; wait a few minutes" if recent >= MAX_CODES
+
+      failures = db[CODES].where(email:).where(Sequel.lit("created_at > now() - INTERVAL '24 hours'")).sum(:attempts).to_i
+      raise TooManyCodes, "too many wrong codes for this address; try again tomorrow" if failures >= MAX_DAILY_FAILURES
 
       db[CODES].insert(id:, email:, code_hash: Sequel.blob(code_hash(id, code)),
                        expires_at: Sequel.lit("now() + ?::INTERVAL", "#{CODE_TTL} seconds"))

@@ -82,6 +82,22 @@ RSpec.describe BuyerAccounts, :db do
     expect { described_class.start_sign_in(db, email: address) }.to raise_error(BuyerAccounts::TooManyCodes)
   end
 
+  it "stops sending codes to an address after a day's worth of wrong guesses" do
+    address = email
+    4.times do
+      started = described_class.start_sign_in(db, email: address)
+      5.times do
+        described_class.verify_sign_in(db, sign_in_id: started["sign_in_id"], code: wrong(started["code"]))
+      rescue BuyerAccounts::CodeInvalid, BuyerAccounts::CodeExpired
+        nil
+      end
+    end
+    expect { described_class.start_sign_in(db, email: address) }
+      .to raise_error(BuyerAccounts::TooManyCodes, /tomorrow/)
+    # Another address is not affected.
+    expect(described_class.start_sign_in(db, email:)["code"]).to match(/\A\d{6}\z/)
+  end
+
   it "gives one account when two codes for a new address are verified at once" do
     address = email
     codes = Array.new(2) { described_class.start_sign_in(db, email: address) }
