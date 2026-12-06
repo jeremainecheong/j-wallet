@@ -97,6 +97,12 @@ module Onboarding
     raise InvalidRequest, e.message
   end
 
+  # Sandbox only: verifies the merchant with a synthetic Stripe account so
+  # tests and load runs can take payments. Returns the merchant's status.
+  def verify_for_test(db, actor:, key:, merchant_id:)
+    TestVerification.new(db).call(actor:, key:, merchant_id:)
+  end
+
   def merchant_id_for_account(db, stripe_account_id)
     db[ACCOUNTS].where(stripe_account_id:).get(:merchant_id)
   end

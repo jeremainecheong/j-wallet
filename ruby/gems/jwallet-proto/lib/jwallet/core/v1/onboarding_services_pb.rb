@@ -29,6 +29,10 @@ module Jwallet
           rpc :FindMerchantByAccount, ::Jwallet::Core::V1::FindMerchantByAccountRequest, ::Jwallet::Core::V1::FindMerchantByAccountResponse
           rpc :RestrictProduct, ::Jwallet::Core::V1::RestrictProductRequest, ::Jwallet::Core::V1::RestrictProductResponse
           rpc :LiftRestriction, ::Jwallet::Core::V1::LiftRestrictionRequest, ::Jwallet::Core::V1::LiftRestrictionResponse
+          # Sandbox only: verifies a merchant with a synthetic Stripe account (no
+          # Stripe call) so tests and load runs can take payments. Payouts to that
+          # account fail. Disabled unless the server sets JWALLET_ALLOW_TEST_ONBOARDING=1.
+          rpc :VerifyForTest, ::Jwallet::Core::V1::VerifyForTestRequest, ::Jwallet::Core::V1::VerifyForTestResponse
         end
 
         Stub = Service.rpc_stub_class

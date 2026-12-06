@@ -29,7 +29,7 @@ module FundingPlans
 
       plan = @db[TABLE].where(order_id:, status: "APPROVED").for_update.first or
         raise Orders::NotPayable, "order #{order_id} has no approved funding plan"
-      merchant = Merchants.lock_active!(@db, order[:merchant_id])
+      merchant = Merchants.lock_payable!(@db, order[:merchant_id])
       wallet = lock_wallet(plan)
 
       attempt = carry_out(plan, order, merchant, wallet)
