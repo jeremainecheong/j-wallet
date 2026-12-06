@@ -1,0 +1,29 @@
+# kind against the Stripe sandbox (sk_test_ keys in .env):
+#   OVERLAY=kind-sandbox deploy/k8s/scripts/up-kind.sh
+# overlays/kind builds on this and swaps in the offline Stripe fake.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+# Local only: let merchant webhooks go to plain-http and private addresses,
+# such as a test server on the host.
+configMapGenerator:
+  - name: jwallet-config
+    behavior: merge
+    literals:
+      - WEBHOOK_ALLOW_HTTP=1
+      - WEBHOOK_ALLOW_PRIVATE_HOSTS=1
+
+# NodePorts that kind-cluster.yaml maps to the same localhost ports as Compose.
+patches:
+  - path: nodeports.yaml
+  # A kind node (and a 4-vCPU CI runner) also runs the control plane, so ask
+  # for almost no CPU and let pods burst. Every workload has one container.
+  - target:
+      kind: (Deployment|StatefulSet)
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/cpu
+        value: 10m

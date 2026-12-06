@@ -10,8 +10,8 @@ deploy/k8s/
     infra/                 cockroach, kafka (KRaft), kafka-ui, redis, temporal-postgres, temporal, temporal-ui
     apps/<role>/           one Deployment (and Service if it listens) per service role
   components/stripe-fake/  the offline Stripe fake, with every service pointed at it
-  overlays/kind/           NodePorts for kind (Stripe sandbox)
-  overlays/kind-fake/      kind with the Stripe fake (used by CI)
+  overlays/kind-sandbox/   NodePorts for kind, Stripe sandbox
+  overlays/kind/           kind-sandbox with the offline Stripe fake instead (the default, used by CI)
   overlays/k3s/            Traefik Ingress on *.jwallet.localhost for single-node k3s
   overlays/k3s-aws/        the EC2 demo box, on top of overlays/k3s (owned by deploy/aws)
   scripts/                 build-images, secrets, migrate, up, up-kind, new-role
@@ -22,9 +22,9 @@ deploy/k8s/
 Needs Docker, kind and kubectl. Stop Compose first (`make down`), because kind uses the same host ports.
 
 ```sh
-deploy/k8s/scripts/up-kind.sh            # Stripe sandbox keys from .env, else .env.example
-OVERLAY=kind-fake deploy/k8s/scripts/up-kind.sh   # offline Stripe fake on :12111 instead
-kind delete cluster --name jwallet       # tear down
+make kind                                # = deploy/k8s/scripts/up-kind.sh, offline Stripe fake on :12111
+OVERLAY=kind-sandbox deploy/k8s/scripts/up-kind.sh   # Stripe sandbox, sk_test_ keys from .env
+make kind-down                           # = kind delete cluster --name jwallet
 ```
 
 Then: web http://localhost:3000, edge-api :3001 (`/v1`, `/graphql`), stripe-bridge webhooks :4010, Cockroach SQL :26257 and
@@ -53,7 +53,8 @@ The scripts use plain kubectl, so they honour `KUBECONFIG`; set `KUBE_CONTEXT` t
   and finally creates the Temporal schedules (`orchestrator bin/schedules`).
 - **Config.** `base/kustomization.yaml` generates the `jwallet-config` ConfigMap with the same variable
   names as `.env.example`, pointing at in-cluster service names. Every role loads it with `envFrom`.
-- **Secrets.** Stripe sandbox keys (and edge-api's `SECRET_KEY_BASE`) live in the `jwallet-stripe` Secret,
+- **Secrets.** Stripe sandbox keys (plus edge-api's `SECRET_KEY_BASE` and the ops console's `OPS_API_TOKEN`,
+  generated when not given) live in the `jwallet-stripe` Secret,
   created by `scripts/secrets.sh` from an env file and never committed. It refuses live keys.
 - **Images.** Manifests use `jwallet/<image>:dev` with `imagePullPolicy: IfNotPresent`, so nothing is pulled
   from a registry. `scripts/build-images.sh` builds them from `deploy/docker` (set `PLATFORM=linux/arm64`

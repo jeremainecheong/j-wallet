@@ -1,0 +1,17 @@
+# Use the Stripe sandbox instead of the offline fake. Needs sk_test_ keys in .env.
+# make stack STRIPE=sandbox   (also run make stripe-listen to forward webhooks)
+x-sandbox: &sandbox
+  environment:
+    STRIPE_API_BASE: https://api.stripe.com
+
+services:
+  core: *sandbox
+  core-settlements: *sandbox
+  orchestrator: *sandbox
+  stripe-bridge: *sandbox
+  stripe-bridge-worker: *sandbox
+  stripe-bridge-sweeper: *sandbox
+  edge-api: *sandbox
+  webhook-dispatcher: *sandbox
+  webhook-delivery: *sandbox
+  recon: *sandbox
