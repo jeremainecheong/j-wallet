@@ -5,7 +5,8 @@ tables arrive in different pull requests, so a source whose table or columns
 do not exist yet is skipped and reported in the run's stats instead of failing.
 
 Agreed shapes (contracts with the owning threads):
-- captures: payments.payments with method = 'CARD' (contracts/card-payments.md)
+- captures: payments.payments with method = 'CARD' (contracts/card-payments.md), plus
+  wallet top-ups: captured TOPUP payment attempts, which charge a card but create no payment
 - refunds: payments.refunds joined to its card payment; stripe_refund_id is set on success
 - transfers and payouts: funds.payouts, one row with both legs (tr_ and po_)
 """
@@ -51,6 +52,30 @@ SOURCES = [
          WHERE method = 'CARD' AND created_at >= %(lo)s AND created_at < %(hi)s
         """,
         {"SUCCEEDED": SUCCEEDED},
+    ),
+    # A wallet top-up is a Stripe charge with no payments.payments row: the
+    # attempt itself carries the PaymentIntent. Only captured ones count; one
+    # Stripe captured but core never recorded stays a missing_internal exception.
+    Source(
+        "capture",
+        {
+            "payments.payment_attempts": {
+                "id",
+                "kind",
+                "stripe_payment_intent_id",
+                "amount",
+                "currency",
+                "status",
+                "created_at",
+            }
+        },
+        """
+        SELECT id::STRING, stripe_payment_intent_id, amount, lower(currency), status, created_at,
+               NULL::STRING, NULL::STRING
+          FROM payments.payment_attempts
+         WHERE kind = 'TOPUP' AND status = 'CAPTURED' AND created_at >= %(lo)s AND created_at < %(hi)s
+        """,
+        {"CAPTURED": SUCCEEDED},
     ),
     Source(
         "refund",
