@@ -24,7 +24,7 @@ RSpec.describe Jwallet::StripeBridge::WebhookApp do
   let(:app) { described_class.new(secret:, store:) }
   let(:payload) do
     JSON.generate(id: "evt_123", object: "event", type: "payment_intent.succeeded",
-                  data: {object: {id: "pi_123", object: "payment_intent"}})
+                  data: { object: { id: "pi_123", object: "payment_intent" } })
   end
 
   def signed_post(body, secret_to_sign = secret)

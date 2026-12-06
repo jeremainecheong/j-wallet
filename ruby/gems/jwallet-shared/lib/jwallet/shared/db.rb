@@ -18,8 +18,8 @@ module Jwallet
 
       # Connects with a pool sized for a threaded server. Sequel checks a
       # connection out per thread for the length of a transaction.
-      def connect(url = ENV.fetch("DATABASE_URL"), max_connections: Integer(ENV.fetch("DB_POOL", "10")), **opts)
-        Sequel.connect(url, max_connections:, **opts)
+      def connect(url = ENV.fetch("DATABASE_URL"), max_connections: Integer(ENV.fetch("DB_POOL", "10")), **)
+        Sequel.connect(url, max_connections:, **)
       end
 
       # Runs the block in one transaction and retries the whole block, with
