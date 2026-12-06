@@ -9,16 +9,29 @@ module Refunds
       @db = db
     end
 
+    # Stores Stripe's re_ id on a PENDING refund as soon as Stripe returns it,
+    # before the outcome is known, so reconciliation can match the balance
+    # transaction Stripe creates at once. Repeating it is a no-op.
+    def attach(refund_id:, stripe_refund_id:)
+      raise InvalidRequest, "stripe_refund_id is required" if stripe_refund_id.to_s.empty?
+
+      locked(refund_id) do |refund|
+        next Refunds.to_h(refund) if refund[:stripe_refund_id] == stripe_refund_id
+        raise Conflict, "refund #{refund_id} is already #{refund[:status]}" unless refund[:status] == "PENDING"
+
+        claim_stripe_id!(refund, stripe_refund_id)
+        @db[TABLE].where(id: refund_id).update(stripe_refund_id:)
+        Refunds.to_h(@db[TABLE].where(id: refund_id).first)
+      end
+    end
+
     # refund_in_transit -> stripe_pending: the money has left the platform's
     # Stripe balance (mirrors the capture, which debited stripe_pending).
     def succeed(refund_id:, stripe_refund_id:)
       raise InvalidRequest, "stripe_refund_id is required" if stripe_refund_id.to_s.empty?
 
       resolve(refund_id, "SUCCEEDED", match: ->(row) { row[:stripe_refund_id] == stripe_refund_id }) do |refund, _payment|
-        if @db[TABLE].where(stripe_refund_id:).exclude(id: refund[:id]).any?
-          raise Conflict, "Stripe refund #{stripe_refund_id} already belongs to another refund"
-        end
-
+        claim_stripe_id!(refund, stripe_refund_id)
         journal_id = post(refund, "card_refund_succeeded", Ledger.platform_account(@db, "stripe_pending", refund[:currency]))
         { resolution_journal_id: journal_id, stripe_refund_id: }
       end
@@ -36,11 +49,28 @@ module Refunds
 
     private
 
-    def resolve(refund_id, status, match:)
+    def locked(refund_id)
       raise NotFound, "refund #{refund_id} not found" unless Jwallet::Shared::Ids.uuid?(refund_id)
 
       Jwallet::Shared::Db.transaction(@db) do
         refund = @db[TABLE].where(id: refund_id).for_update.first or raise NotFound, "refund #{refund_id} not found"
+        yield refund
+      end
+    end
+
+    # A refund keeps the first Stripe id it is given, and a Stripe id belongs
+    # to one refund only.
+    def claim_stripe_id!(refund, stripe_refund_id)
+      if refund[:stripe_refund_id] && refund[:stripe_refund_id] != stripe_refund_id
+        raise Conflict, "refund #{refund[:id]} is already Stripe refund #{refund[:stripe_refund_id]}"
+      end
+      return unless @db[TABLE].where(stripe_refund_id:).exclude(id: refund[:id]).any?
+
+      raise Conflict, "Stripe refund #{stripe_refund_id} already belongs to another refund"
+    end
+
+    def resolve(refund_id, status, match:)
+      locked(refund_id) do |refund|
         next Refunds.to_h(refund) if refund[:status] == status && match.call(refund)
         raise Conflict, "refund #{refund_id} is already #{refund[:status]}" unless refund[:status] == "PENDING"
 

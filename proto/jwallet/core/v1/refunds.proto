@@ -14,6 +14,9 @@ service RefundsService {
   rpc CreateRefund(CreateRefundRequest) returns (CreateRefundResponse);
   rpc GetRefund(GetRefundRequest) returns (GetRefundResponse);
   rpc ListRefunds(ListRefundsRequest) returns (ListRefundsResponse);
+  // Called by the refund workflow as soon as Stripe returns the refund's re_
+  // id, while it is still pending. Idempotent on (refund_id, stripe_refund_id).
+  rpc AttachStripeRefund(AttachStripeRefundRequest) returns (AttachStripeRefundResponse);
   // Called by the refund workflow (or a Stripe webhook) when Stripe confirms
   // a card refund. Idempotent on (refund_id, stripe_refund_id).
   rpc CompleteCardRefund(CompleteCardRefundRequest) returns (CompleteCardRefundResponse);
@@ -70,6 +73,15 @@ message ListRefundsResponse {
   repeated Refund refunds = 1;
   // What can still be refunded on the payment.
   Money remaining = 2;
+}
+
+message AttachStripeRefundRequest {
+  string refund_id = 1;
+  string stripe_refund_id = 2;
+}
+
+message AttachStripeRefundResponse {
+  Refund refund = 1;
 }
 
 message CompleteCardRefundRequest {

@@ -7,8 +7,8 @@
 #
 # Wallet payments are refunded to the buyer's wallet at once. Card payments
 # are refunded through Stripe: the refund starts PENDING, a workflow asks
-# Stripe, then reports the outcome with complete_card_refund or
-# fail_card_refund.
+# Stripe, stores its re_ id with attach_stripe_refund, then reports the
+# outcome with complete_card_refund or fail_card_refund.
 #
 # The platform keeps its fee: the merchant bears the whole refunded amount.
 module Refunds
@@ -30,6 +30,12 @@ module Refunds
   # string keys.
   def create(db, actor:, key:, payment_id:, amount: nil, reason: "")
     Create.new(db).call(actor:, key:, payment_id:, amount:, reason:)
+  end
+
+  # Stores Stripe's re_ id on a PENDING card refund as soon as Stripe returns
+  # it, before the outcome is known. Repeating it returns the refund unchanged.
+  def attach_stripe_refund(db, refund_id:, stripe_refund_id:)
+    Resolve.new(db).attach(refund_id:, stripe_refund_id:)
   end
 
   # Records Stripe's confirmation of a PENDING card refund. Repeating it with

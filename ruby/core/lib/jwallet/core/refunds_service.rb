@@ -34,6 +34,13 @@ module Jwallet
         end
       end
 
+      def attach_stripe_refund(request, _call)
+        handle do
+          refund = Refunds.attach_stripe_refund(@db, refund_id: request.refund_id, stripe_refund_id: request.stripe_refund_id)
+          V1::AttachStripeRefundResponse.new(refund: refund_proto(refund))
+        end
+      end
+
       def complete_card_refund(request, _call)
         handle do
           refund = Refunds.complete_card_refund(@db, refund_id: request.refund_id, stripe_refund_id: request.stripe_refund_id)

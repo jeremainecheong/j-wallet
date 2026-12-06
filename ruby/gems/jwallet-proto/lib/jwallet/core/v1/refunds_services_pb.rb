@@ -25,6 +25,9 @@ module Jwallet
           rpc :CreateRefund, ::Jwallet::Core::V1::CreateRefundRequest, ::Jwallet::Core::V1::CreateRefundResponse
           rpc :GetRefund, ::Jwallet::Core::V1::GetRefundRequest, ::Jwallet::Core::V1::GetRefundResponse
           rpc :ListRefunds, ::Jwallet::Core::V1::ListRefundsRequest, ::Jwallet::Core::V1::ListRefundsResponse
+          # Called by the refund workflow as soon as Stripe returns the refund's re_
+          # id, while it is still pending. Idempotent on (refund_id, stripe_refund_id).
+          rpc :AttachStripeRefund, ::Jwallet::Core::V1::AttachStripeRefundRequest, ::Jwallet::Core::V1::AttachStripeRefundResponse
           # Called by the refund workflow (or a Stripe webhook) when Stripe confirms
           # a card refund. Idempotent on (refund_id, stripe_refund_id).
           rpc :CompleteCardRefund, ::Jwallet::Core::V1::CompleteCardRefundRequest, ::Jwallet::Core::V1::CompleteCardRefundResponse

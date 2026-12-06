@@ -150,6 +150,22 @@ RSpec.describe Refunds, :db do
         .to raise_error(Refunds::Conflict, /FAILED/)
     end
 
+    it "stores Stripe's refund id while still PENDING and keeps it through completion" do
+      pending = refund(card_payment(1_000))
+      re_id = "re_#{SecureRandom.hex(8)}"
+
+      attached = described_class.attach_stripe_refund(db, refund_id: pending["id"], stripe_refund_id: re_id)
+      expect(attached).to include("status" => "PENDING", "stripe_refund_id" => re_id, "resolution_journal_id" => nil)
+      expect(described_class.attach_stripe_refund(db, refund_id: pending["id"], stripe_refund_id: re_id)).to eq(attached)
+      expect { described_class.attach_stripe_refund(db, refund_id: pending["id"], stripe_refund_id: "re_other") }
+        .to raise_error(Refunds::Conflict, /already Stripe refund/)
+      expect { described_class.complete_card_refund(db, refund_id: pending["id"], stripe_refund_id: "re_other") }
+        .to raise_error(Refunds::Conflict, /already Stripe refund/)
+
+      done = described_class.complete_card_refund(db, refund_id: pending["id"], stripe_refund_id: re_id)
+      expect(done).to include("status" => "SUCCEEDED", "stripe_refund_id" => re_id)
+    end
+
     it "emits refund.requested with the PaymentIntent for the refund workflow" do
       result = refund(card_payment(1_000))
       event = db[Jwallet::Shared::Outbox::TABLE].where(event_type: "refund.requested")
