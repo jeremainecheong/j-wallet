@@ -13,9 +13,25 @@ dependencies in each `package.yml` and that privacy. Zeitwerk loads the packs (`
 | integration | `Idempotency.run` (claim key and effect in one transaction, replay stored response) |
 | wallet | `Wallet.open`, `Wallet.balance`, `Wallet.transfer`, `Wallet.fund_for_test`, `Wallet.lock_for_movement!` |
 | onboarding | `Merchants.create`, `Merchants.find!`, `Merchants.lock_active!` |
-| orders | `Orders.create`, `Orders.find!`, `Orders.lock_for_payment!`, `Orders.complete!` |
+| orders | `Orders.create`, `Orders.find!`, `Orders.lock_for_payment!`, `Orders.complete!`, `Orders.approve!`, `Orders.reopen!`, `Orders.void!` |
 | funds | `Funds.merchant_pending_account`, `Funds.merchant_pending_balance` |
-| payments | `Payments.pay_with_wallet`, `Payments.fee_for` |
+| payments | `Payments.pay_with_wallet`, `Payments.fee_for`; card payments in `Payments::CardPayments` (`start`, `apply_payment_intent`, `mark_unknown`, `fail`, `request_capture`, `request_void`, `apply_stripe_event`, `insert_attempt!`, `register_settlement`, `card_payment_for_intent`); `Payments::StripeSettlements.post_available` |
+
+## Card payments
+
+Core never calls Stripe. PaymentWorkflow (orchestrator + stripe_bridge) does, and reports every PaymentIntent
+it sees to `CardPaymentsService` (proto `jwallet/core/v1/card_payments.proto`):
+
+- One `payments.payment_attempts` row is one Stripe PaymentIntent; the attempt id prefixes every Stripe
+  idempotency key, and at most one attempt per order may be live or captured.
+- Attempts only move forward (PENDING → REQUIRES_ACTION → AUTHORIZED → CAPTURE_REQUESTED → CAPTURED, or DECLINED,
+  FAILED, CANCELED). The API response, a lookup and the webhook for the same PaymentIntent therefore take effect once.
+- A lost Stripe response makes the attempt UNKNOWN. It is resolved by retrieving the PaymentIntent or by its
+  webhook, never by a new attempt, so the order stays APPROVED and cannot be paid again meanwhile.
+- A capture posts one journal: platform `stripe_pending` −amount, merchant `pending` +(amount − fee),
+  platform `fee_revenue` +fee, and writes a `payments.payments` row with method CARD.
+- `bin/stripe-settlements` moves captured money from `stripe_pending` to `stripe_available` (booking Stripe's fee
+  to `stripe_fees`) once a mirrored balance transaction's `available_on` has passed, once per Stripe txn id.
 
 ## Concurrency rules
 

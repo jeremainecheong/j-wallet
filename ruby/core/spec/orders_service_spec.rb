@@ -38,9 +38,10 @@ RSpec.describe Jwallet::Core::OrdersService, :db do
     expect { pay.call }.to raise_error(GRPC::FailedPrecondition, /COMPLETED/)
   end
 
-  it "requires an intent and leaves card capture unimplemented until phase 3" do
+  it "requires an intent, and refuses to capture an order with no authorized card payment" do
     request = v1::CreateOrderRequest.new(idempotency: idem, merchant_id: new_merchant, amount: money(100))
     expect { orders.create_order(request, nil) }.to raise_error(GRPC::InvalidArgument, /intent/)
-    expect { orders.capture_order(v1::CaptureOrderRequest.new, nil) }.to raise_error(GRPC::Unimplemented)
+    capture = v1::CaptureOrderRequest.new(idempotency: idem, order_id: new_order(new_merchant, 100, intent: "AUTHORIZE"))
+    expect { orders.capture_order(capture, nil) }.to raise_error(GRPC::FailedPrecondition, /no authorized/)
   end
 end
