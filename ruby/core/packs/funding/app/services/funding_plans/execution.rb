@@ -32,8 +32,29 @@ module FundingPlans
       merchant = Merchants.lock_active!(@db, order[:merchant_id])
       wallet = lock_wallet(plan)
 
-      attempt = plan[:card_amount].zero? ? pay_from_wallet(plan, order, merchant, wallet) : start_card_leg(plan, wallet)
+      attempt = carry_out(plan, order, merchant, wallet)
       { "funding_plan" => FundingPlans.to_h(FundingPlans.find!(@db, plan[:id])), "payment_attempt" => attempt }
+    end
+
+    # A plan whose wallet leg the balance no longer covers fails, and the
+    # order goes back to CREATED so the buyer can choose again. Without this
+    # the rollback would leave the order APPROVED with nothing executing,
+    # which no payment path accepts.
+    def carry_out(plan, order, merchant, wallet)
+      @db.transaction(savepoint: true) do
+        plan[:card_amount].zero? ? pay_from_wallet(plan, order, merchant, wallet) : start_card_leg(plan, wallet)
+      end
+    rescue Ledger::InsufficientFunds
+      give_up!(plan, order, "insufficient_funds")
+      nil
+    end
+
+    def give_up!(plan, order, failure_code)
+      @db[TABLE].where(id: plan[:id]).update(status: "FAILED", failure_code:, completed_at: Sequel::CURRENT_TIMESTAMP)
+      Orders.reopen!(@db, order[:id])
+      Jwallet::Shared::Outbox.append(@db, topic: EVENTS_TOPIC, partition_key: order[:id], event_type: "payment.failed",
+                                          payload: { order_id: order[:id], merchant_id: order[:merchant_id],
+                                                     funding_plan_id: plan[:id], payment_attempt_id: nil, failure_code: })
     end
 
     def lock_wallet(plan)
