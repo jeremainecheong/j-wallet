@@ -23,6 +23,16 @@ RSpec.describe BuyerAccounts, :db do
     expect(described_class.find!(db, again["account"]["buyer_id"])["email"]).to eq(address)
   end
 
+  it "finds an account by email in any case, and only one that exists" do
+    address = email
+    started = described_class.start_sign_in(db, email: address)
+    buyer_id = described_class.verify_sign_in(db, sign_in_id: started["sign_in_id"], code: started["code"])["account"]["buyer_id"]
+
+    expect(described_class.find_by_email!(db, " #{address.upcase} ")["buyer_id"]).to eq(buyer_id)
+    expect { described_class.find_by_email!(db, email) }.to raise_error(BuyerAccounts::NotFound)
+    expect { described_class.find_by_email!(db, "not-an-email") }.to raise_error(BuyerAccounts::InvalidRequest)
+  end
+
   it "stores only a hash of the code" do
     started = described_class.start_sign_in(db, email:)
     stored = db[BuyerAccounts::CODES].where(id: started["sign_in_id"]).get(:code_hash).to_s
