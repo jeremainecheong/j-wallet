@@ -1,0 +1,128 @@
+openapi: 3.1.0
+info:
+  title: J-Wallet merchant Orders API
+  version: "2026-12-06"
+  description: |
+    Test money only. Amounts are integers in minor units (cents). Send an Idempotency-Key on every
+    POST and retry with the same key after a timeout or a 503. Pick a version with JWallet-Version.
+servers:
+  - url: http://localhost:3001
+security:
+  - bearerKey: []
+  - basicKey: []
+paths:
+  /v1/orders:
+    post:
+      summary: Create an order
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/Version"
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: { $ref: "#/components/schemas/CreateOrder" }
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateOrder" }
+      responses:
+        "200": { $ref: "#/components/responses/Order" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    get:
+      summary: List orders, newest first
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 10 } }
+        - { name: starting_after, in: query, description: Id of the last order on the previous page, schema: { type: string } }
+        - $ref: "#/components/parameters/Version"
+      responses:
+        "200":
+          description: A page of orders
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, url, has_more, data]
+                properties:
+                  object: { const: list }
+                  url: { type: string }
+                  has_more: { type: boolean }
+                  data: { type: array, items: { $ref: "#/components/schemas/Order" } }
+        "400": { $ref: "#/components/responses/Error" }
+  /v1/orders/{id}:
+    get:
+      summary: Retrieve an order
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - $ref: "#/components/parameters/Version"
+      responses:
+        "200": { $ref: "#/components/responses/Order" }
+        "404": { $ref: "#/components/responses/Error" }
+  /v1/orders/{id}/capture:
+    post:
+      summary: Capture an order by card (501 until card payments land)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200": { $ref: "#/components/responses/Order" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    bearerKey: { type: http, scheme: bearer, description: "Secret key, sk_test_..." }
+    basicKey: { type: http, scheme: basic, description: Secret key as the username, empty password }
+  parameters:
+    IdempotencyKey:
+      { name: Idempotency-Key, in: header, schema: { type: string, maxLength: 255 } }
+    Version:
+      { name: JWallet-Version, in: header, schema: { type: string, enum: ["2026-12-06"] } }
+  schemas:
+    CreateOrder:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: integer, minimum: 1 }
+        currency: { type: string, example: usd }
+        intent: { type: string, enum: [capture, authorize], default: capture }
+        merchant_reference: { type: string }
+    Order:
+      type: object
+      required: [id, object, amount, currency, intent, status, merchant_reference, created]
+      properties:
+        id: { type: string, format: uuid }
+        object: { const: order }
+        amount: { type: integer }
+        currency: { type: string }
+        intent: { type: string, enum: [capture, authorize] }
+        status: { type: string, enum: [created, approved, completed, voided] }
+        merchant_reference: { type: string }
+        created: { type: integer, description: Unix seconds }
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          required: [type, code, message]
+          properties:
+            type:
+              type: string
+              enum: [invalid_request_error, idempotency_error, authentication_error, rate_limit_error, api_error]
+            code: { type: string, example: idempotency_key_reused }
+            message: { type: string }
+            param: { type: string }
+  responses:
+    Order:
+      description: The order
+      headers:
+        JWallet-Version: { schema: { type: string } }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Order" }
+    Error:
+      description: An error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }

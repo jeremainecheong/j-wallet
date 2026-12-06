@@ -1,0 +1,127 @@
+# frozen_string_literal: true
+
+require "digest"
+
+module V1
+  # The merchant REST API's conventions, Stripe style:
+  # - Authentication with a secret API key, as a bearer token or as the
+  #   basic-auth username.
+  # - JWallet-Version header picks the response shape (ApiVersion).
+  # - Idempotency-Key header on POST: core records the key in the same
+  #   transaction as the effect, so a retry with the same key and the same
+  #   parameters returns the first result, and with different parameters is
+  #   refused. Without a header each POST gets a fresh key (no protection).
+  # - Errors as {"error": {"type", "code", "message"}}.
+  # - Per-merchant rate limits shared through Rails.cache (Redis in production).
+  class BaseController < ActionController::API
+    include ActionController::HttpAuthentication::Basic::ControllerMethods
+    include ActionController::HttpAuthentication::Token::ControllerMethods
+
+    V1 = Jwallet::Core::V1
+    IDEMPOTENCY_HEADER = "Idempotency-Key"
+    MAX_IDEMPOTENCY_KEY = 255
+    API_KEY_CACHE_TTL = 60.seconds # how long a revoked key may keep working
+    UNAVAILABLE_MESSAGE = "J-Wallet could not complete the request in time; it may or may not have taken effect. " \
+                          "Retry with the same #{IDEMPOTENCY_HEADER}.".freeze
+
+    class ApiError < StandardError
+      attr_reader :status, :type, :code, :param
+
+      def initialize(status:, type:, code:, message:, param: nil)
+        super(message)
+        @status = status
+        @type = type
+        @code = code
+        @param = param
+      end
+    end
+
+    rescue_from ApiError, with: :render_api_error
+    rescue_from GRPC::BadStatus, with: :render_grpc_error
+    rescue_from ApiVersion::Unknown do |e|
+      render_error(400, "invalid_request_error", "api_version_invalid", e.message)
+    end
+
+    before_action :set_api_version
+    before_action :authenticate_merchant!
+    rate_limit to: Integer(ENV.fetch("RATE_LIMIT_PER_SECOND", "25")), within: 1.second,
+               by: -> { @merchant_id }, with: -> { render_error(429, "rate_limit_error", "rate_limit", "too many requests") },
+               name: "merchant"
+
+    attr_reader :merchant_id
+
+    private
+
+    def set_api_version
+      @api_version = ApiVersion.resolve(request.headers[ApiVersion::HEADER])
+      response.headers[ApiVersion::HEADER] = @api_version
+    end
+
+    def authenticate_merchant!
+      secret = api_key_from_request
+      raise api_error(401, "authentication_error", "api_key_missing", "provide your API key as a bearer token") if secret.blank?
+
+      @merchant_id = Rails.cache.fetch("api_key:#{Digest::SHA256.hexdigest(secret)}", expires_in: API_KEY_CACHE_TTL) do
+        CoreClient.merchants.authenticate_api_key(V1::AuthenticateApiKeyRequest.new(secret:),
+                                                  deadline: CoreClient.deadline).merchant_id
+      end
+    end
+
+    def api_key_from_request
+      authenticate_with_http_token { |token, _| return token }
+      authenticate_with_http_basic { |user, _| return user }
+      nil
+    end
+
+    # The idempotency context for a mutating core call. Keys are scoped to
+    # the merchant, so two merchants can use the same key.
+    def idempotency
+      key = request.headers[IDEMPOTENCY_HEADER].presence || SecureRandom.uuid
+      if key.length > MAX_IDEMPOTENCY_KEY
+        raise api_error(400, "idempotency_error", "idempotency_key_invalid",
+                        "#{IDEMPOTENCY_HEADER} must be at most #{MAX_IDEMPOTENCY_KEY} characters")
+      end
+
+      V1::IdempotencyContext.new(actor: "merchant:#{merchant_id}", key:)
+    end
+
+    # Renders a resource in the requested version.
+    def render_resource(object, status: :ok)
+      render json: versioned(object), status:
+    end
+
+    def versioned(object) = ApiVersion.downgrade(object, to: @api_version)
+
+    def api_error(status, type, code, message, param: nil)
+      ApiError.new(status:, type:, code:, message:, param:)
+    end
+
+    def render_api_error(error)
+      render_error(error.status, error.type, error.code, error.message, param: error.param)
+    end
+
+    # gRPC status -> HTTP. core puts a stable reason in the error-code trailer.
+    def render_grpc_error(error)
+      code = error.metadata.is_a?(Hash) ? error.metadata["error-code"] : nil
+      case error
+      when GRPC::InvalidArgument
+        type = code == "idempotency_key_reused" ? "idempotency_error" : "invalid_request_error"
+        render_error(400, type, code || "parameter_invalid", error.details)
+      when GRPC::NotFound then render_error(404, "invalid_request_error", code || "resource_missing", error.details)
+      when GRPC::Unauthenticated then render_error(401, "authentication_error", code || "api_key_invalid", error.details)
+      when GRPC::FailedPrecondition then render_error(409, "invalid_request_error", code || "state_conflict", error.details)
+      when GRPC::Aborted then render_error(409, "api_error", code || "contention", error.details)
+      when GRPC::Unimplemented then render_error(501, "invalid_request_error", "not_implemented", error.details)
+      when GRPC::Unavailable, GRPC::DeadlineExceeded
+        render_error(503, "api_error", "service_unavailable", UNAVAILABLE_MESSAGE)
+      else
+        Rails.logger.error("core call failed: #{error.class}: #{error.details}")
+        render_error(500, "api_error", "internal_error", "internal error")
+      end
+    end
+
+    def render_error(status, type, code, message, param: nil)
+      render json: { error: { type:, code:, message:, param: }.compact }, status:
+    end
+  end
+end
