@@ -23,7 +23,7 @@ RSpec.describe Identity, :db do
     session_id
   end
 
-  def events(type) = db[Sequel[:integration][:outbox]].where(partition_key: buyer, event_type: type).all
+  def events(type) = db[Sequel[:integration][:outbox]].where(partition_key: buyer, event_type: type).order(:created_at).all
 
   it "treats a buyer it has never seen as UNVERIFIED with the lowest limits" do
     status = described_class.status(db, buyer)
