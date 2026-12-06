@@ -39,6 +39,9 @@ module Mutations
       { topup: started.topup, payment_attempt: attempt, errors: [] }
     rescue GRPC::InvalidArgument => e
       failure(:INVALID, e.details)
+    rescue GRPC::FailedPrecondition => e
+      kyc = Kyc.refusal(e) or raise
+      failure(*kyc)
     rescue GRPC::Aborted, GRPC::Unavailable, GRPC::DeadlineExceeded, Temporalio::Error
       failure(:RETRY, "We could not start the top-up. Try again with the same key; you will not be charged twice.")
     end

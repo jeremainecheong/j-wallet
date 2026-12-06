@@ -11,6 +11,8 @@ module Types
       argument :currency, String, required: false, default_value: "USD", description: "ISO 4217 code"
     end
 
+    field :identity, BuyerIdentityType, null: false, description: "KYC tier, wallet limits and what to do next"
+
     def email
       return object[:email] if object.key?(:email)
 
@@ -19,6 +21,10 @@ module Types
       ).account.email
     rescue GRPC::NotFound
       nil
+    end
+
+    def identity
+      Kyc.find(context.fetch(:core), buyer_id: object.fetch(:id), deadline: CoreClient.deadline)
     end
 
     def wallet(currency:)

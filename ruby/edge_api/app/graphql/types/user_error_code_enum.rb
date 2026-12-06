@@ -10,6 +10,8 @@ module Types
     value "NOT_FOUND", "No such order"
     value "INVALID", "The request was malformed, or the idempotency key was reused for another request"
     value "NOT_ALLOWED", "This server does not allow the action"
+    value "VERIFICATION_REQUIRED", "The buyer must verify (add a profile or an identity document) first"
+    value "LIMIT_EXCEEDED", "The amount is over a wallet limit for the buyer's tier, or the product is paused"
     value "CODE_INVALID", "The sign-in code is wrong; the buyer may try again"
     value "CODE_EXPIRED", "The sign-in code is used, expired or out of guesses; request a new one"
     value "RATE_LIMITED", "Too many requests; wait and try again"

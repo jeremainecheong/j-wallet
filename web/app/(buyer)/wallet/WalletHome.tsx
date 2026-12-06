@@ -15,6 +15,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { SignInCard } from "@/components/buyer/SignInCard";
+import { VerifyCallout } from "@/components/identity/VerifyCallout";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -188,6 +189,7 @@ export function WalletHome() {
       </div>
 
       <div className="space-y-6">
+        <VerifyCallout />
         <Card>
           <CardHeader>
             <CardTitle className="text-base">

@@ -1,0 +1,154 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "jwallet/core/v1/common.proto";
+
+// Buyer KYC. Buyers (through edge_api) submit a profile and start identity
+// verification; the BuyerVerification workflow reports what Stripe Identity
+// says; ops place and lift restrictions. The tier, and the wallet limits that
+// follow from it, are J-Wallet's decision; core enforces them on transfers
+// and top-ups (error codes verification_required, buyer_restricted,
+// send_limit_exceeded, topup_limit_exceeded, balance_limit_exceeded,
+// recipient_balance_limit_exceeded).
+service IdentityService {
+  rpc GetBuyerIdentity(GetBuyerIdentityRequest) returns (BuyerIdentity);
+  rpc SubmitBuyerProfile(SubmitBuyerProfileRequest) returns (BuyerIdentity);
+  // Opens an identity check for the buyer's current profile, or returns the
+  // open one. Needs a profile; fails once the buyer is verified.
+  rpc StartVerification(StartVerificationRequest) returns (VerificationRequest);
+  // For the workflow: the check, and the Stripe session once recorded.
+  rpc GetVerificationRequest(GetVerificationRequestRequest) returns (VerificationRequest);
+  rpc RecordVerificationSession(RecordVerificationSessionRequest) returns (VerificationRequest);
+  rpc ApplyVerificationSnapshot(ApplyVerificationSnapshotRequest) returns (BuyerIdentity);
+  rpc FindBuyerBySession(FindBuyerBySessionRequest) returns (FindBuyerBySessionResponse);
+  rpc RestrictBuyer(RestrictBuyerRequest) returns (BuyerRestriction);
+  rpc LiftBuyerRestriction(LiftBuyerRestrictionRequest) returns (BuyerRestriction);
+  // Sandbox only: a sample profile and a passed sandbox check, without
+  // Stripe, so tests and load runs can move money. Disabled unless the server
+  // sets JWALLET_ALLOW_TEST_VERIFICATION=1.
+  rpc VerifyBuyerForTest(VerifyBuyerForTestRequest) returns (BuyerIdentity);
+}
+
+// Limits in minor units of the wallet's currency; unset means no limit.
+message WalletLimits {
+  optional int64 max_balance_minor = 1;
+  optional int64 topup_window_minor = 2;
+  optional int64 send_window_minor = 3;
+  int64 max_send_minor = 4;
+  int32 window_days = 5;
+}
+
+message BuyerProfile {
+  string first_name = 1;
+  string last_name = 2;
+  // ISO 3166-1 alpha-2.
+  string country = 3;
+  int64 version = 4;
+}
+
+message VerificationCheck {
+  string check_id = 1;
+  // PENDING, PROCESSING, REQUIRES_INPUT, VERIFIED or CANCELED.
+  string status = 2;
+  // stripe_identity or sandbox.
+  string provider = 3;
+  // Stripe's reason the last attempt failed, e.g. document_expired.
+  string last_error_code = 4;
+  // False when the profile changed after this check started.
+  bool current = 5;
+  string created_at = 6;
+}
+
+message BuyerRestriction {
+  string restriction_id = 1;
+  // top_up or send_money.
+  string product = 2;
+  string reason = 3;
+  string created_by = 4;
+  bool lifted = 5;
+}
+
+message BuyerIdentity {
+  string buyer_id = 1;
+  // UNVERIFIED, BASIC or VERIFIED.
+  string tier = 2;
+  WalletLimits limits = 3;
+  // Unset until the buyer submits one.
+  BuyerProfile profile = 4;
+  // The latest check; unset when there is none.
+  VerificationCheck verification = 5;
+  // submit_profile, verify_identity, wait or none.
+  string next_action = 6;
+  repeated BuyerRestriction restrictions = 7;
+}
+
+message GetBuyerIdentityRequest {
+  string buyer_id = 1;
+}
+
+message SubmitBuyerProfileRequest {
+  IdempotencyContext idempotency = 1;
+  string buyer_id = 2;
+  string first_name = 3;
+  string last_name = 4;
+  string country = 5;
+}
+
+message StartVerificationRequest {
+  IdempotencyContext idempotency = 1;
+  string buyer_id = 2;
+}
+
+message GetVerificationRequestRequest {
+  string check_id = 1;
+}
+
+message VerificationRequest {
+  string check_id = 1;
+  string buyer_id = 2;
+  // Durable key for creating the Stripe session.
+  string idempotency_key = 3;
+  // Empty until the session exists.
+  string session_id = 4;
+  string status = 5;
+}
+
+message RecordVerificationSessionRequest {
+  string check_id = 1;
+  string session_id = 2;
+}
+
+message ApplyVerificationSnapshotRequest {
+  // The session read from Stripe, as a JSON object: id, status, last_error.
+  string snapshot_json = 1;
+  // RFC 3339 time the session was read; older snapshots are ignored.
+  string observed_at = 2;
+}
+
+message FindBuyerBySessionRequest {
+  string session_id = 1;
+}
+
+message FindBuyerBySessionResponse {
+  // Empty when no check has this session.
+  string buyer_id = 1;
+}
+
+message RestrictBuyerRequest {
+  IdempotencyContext idempotency = 1;
+  string buyer_id = 2;
+  string product = 3;
+  string reason = 4;
+}
+
+message LiftBuyerRestrictionRequest {
+  // actor is recorded as who lifted it.
+  IdempotencyContext idempotency = 1;
+  string restriction_id = 2;
+}
+
+message VerifyBuyerForTestRequest {
+  IdempotencyContext idempotency = 1;
+  string buyer_id = 2;
+}

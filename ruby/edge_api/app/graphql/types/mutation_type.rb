@@ -12,5 +12,7 @@ module Types
     field :add_test_funds, mutation: Mutations::AddTestFunds
     field :send_money, mutation: Mutations::SendMoney
     field :top_up_wallet, mutation: Mutations::TopUpWallet
+    field :submit_buyer_profile, mutation: Mutations::SubmitBuyerProfile
+    field :verify_identity_for_test, mutation: Mutations::VerifyIdentityForTest
   end
 end

@@ -24,6 +24,7 @@ module Topups
 
     def start(wallet_id, amount, stripe_payment_method_id)
       wallet, = Wallet.lock_for_movement!(@db, [wallet_id], amount.currency)
+      Wallet::Limits.check_topup!(@db, wallet, amount)
       attempt_id = Payments::CardPayments.insert_attempt!(
         @db, kind: "TOPUP", order_id: nil, wallet_id: wallet[:id], funding_plan_id: nil, amount: amount.amount_minor,
              currency: amount.currency, capture_method: "automatic", stripe_payment_method_id:

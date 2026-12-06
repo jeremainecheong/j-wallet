@@ -1,0 +1,94 @@
+# frozen_string_literal: true
+
+module Wallet
+  # Enforces the buyer's KYC limits (Identity::Limits) where money would enter
+  # or leave a wallet. Each check runs inside the transaction that moves the
+  # money, after the wallets are locked, and raises Identity::LimitExceeded.
+  #
+  # Window sums read the wallet's own transfers and top-ups. Under
+  # SERIALIZABLE, two requests that both read a window and then write into it
+  # conflict, so one retries and sees the other's amount: limits hold under
+  # concurrency without extra locks.
+  #
+  # Not limited: paying merchants (money leaves to a verified merchant),
+  # refunds and dispute reversals (money returning to the buyer), sandbox test
+  # funding, and a top-up being credited once the card was charged (the limit
+  # was checked when the top-up started, counting other pending top-ups).
+  module Limits
+    TOPUPS = Sequel[:wallet][:topups]
+    # Window limit => [error code, verb for the message].
+    WINDOWS = { send_window: %w[send_limit_exceeded send], topup_window: ["topup_limit_exceeded", "top up"] }.freeze
+
+    module_function
+
+    # A P2P transfer: the sender's send limits and the recipient's balance cap.
+    def check_transfer!(db, from, to, amount)
+      sender = Identity.policy(db, from[:owner_id])
+      restricted!(sender, "send_money", "sending money")
+      unless sender.can_send?
+        raise Identity::LimitExceeded.new("verification_required",
+                                          "Add your name and country to your profile before sending money")
+      end
+      if amount.amount_minor > sender.max_send
+        raise Identity::LimitExceeded.new("send_limit_exceeded",
+                                          "#{sender.tier} buyers may send at most #{money(sender.max_send, amount)} at a time")
+      end
+      window!(sender, :send_window, sent(db, from[:id]), amount)
+      recipient = Identity.policy(db, to[:owner_id])
+      balance!(db, to, amount, recipient, "recipient_balance_limit_exceeded") do
+        "The recipient's wallet cannot hold more money until they verify their identity"
+      end
+    end
+
+    # A card top-up about to start: top-up volume and balance cap, both
+    # counting top-ups that are still pending.
+    def check_topup!(db, wallet, amount)
+      policy = Identity.policy(db, wallet[:owner_id])
+      restricted!(policy, "top_up", "topping up")
+      pending, window = topups(db, wallet[:id])
+      window!(policy, :topup_window, window, amount)
+      balance!(db, wallet, amount + pending_money(pending, amount), policy, "balance_limit_exceeded") do
+        "#{policy.tier} wallets may hold at most #{money(policy.max_balance, amount)}, counting pending top-ups"
+      end
+    end
+
+    def restricted!(policy, product, doing)
+      return unless policy.restricted?(product)
+
+      raise Identity::LimitExceeded.new("buyer_restricted", "J-Wallet has paused #{doing} on this account")
+    end
+
+    def window!(policy, name, used, amount)
+      limit = policy.public_send(name)
+      return if limit.nil? || used + amount.amount_minor <= limit
+
+      code, verb = WINDOWS.fetch(name)
+      left = [limit - used, 0].max
+      raise Identity::LimitExceeded.new(code, "#{policy.tier} buyers may #{verb} #{money(limit, amount)} per " \
+                                              "#{Identity::Limits::WINDOW_DAYS} days; #{money(left, amount)} is left")
+    end
+
+    def balance!(db, wallet, incoming, policy, code)
+      return if policy.max_balance.nil?
+      return if Ledger.balance(db, wallet[:ledger_account_id]) + incoming.amount_minor <= policy.max_balance
+
+      raise Identity::LimitExceeded.new(code, yield)
+    end
+
+    def sent(db, wallet_id)
+      db[TRANSFERS].where(from_wallet_id: wallet_id).where(Sequel[:created_at] > window_start).sum(:amount).to_i
+    end
+
+    # [pending total, window total] of the wallet's top-ups that were not refused.
+    def topups(db, wallet_id)
+      pending = Sequel.function(:sum, Sequel.case({ { status: "PENDING" } => :amount }, 0)).as(:pending)
+      row = db[TOPUPS].where(wallet_id:, status: %w[PENDING SUCCEEDED]).where(Sequel[:created_at] > window_start)
+                      .select(pending, Sequel.function(:sum, :amount).as(:total)).first
+      [row[:pending].to_i, row[:total].to_i]
+    end
+
+    def window_start = Sequel.lit("now() - ?::INTERVAL", "#{Identity::Limits::WINDOW_DAYS} days")
+    def pending_money(minor, like) = like.with(amount_minor: minor)
+    def money(minor, like) = like.with(amount_minor: minor).to_s
+  end
+end
