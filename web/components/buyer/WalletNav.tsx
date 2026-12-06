@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, CreditCard, Home, UserRound } from "lucide-react";
+import { Activity, CreditCard, Home, UserRound } from "@/components/icons";
 import { useCallback, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 
@@ -69,7 +69,7 @@ export function WalletNav({ view, onChange }: { view: WalletView; onChange: (vie
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                <Icon className="size-5 md:size-4" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
+                <Icon className="size-5 md:size-4" aria-hidden />
                 {label}
               </button>
             </li>

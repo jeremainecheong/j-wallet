@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BookOpen, Gavel, LayoutDashboard, Scale, ShoppingCart, Wallet } from "lucide-react";
+import { ArrowRight, BookOpen, Gavel, LayoutDashboard, Scale, ShoppingCart, Wallet } from "@/components/icons";
 import { SiteHeader } from "@/components/shell/SiteHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -63,7 +63,7 @@ export default function Home() {
                     <Card className="group-hover:border-primary/40 group-focus-visible:ring-ring/50 h-full transition-colors group-focus-visible:ring-[3px]">
                       <CardHeader>
                         <div className="bg-primary/10 text-primary mb-2 grid size-9 place-items-center rounded-lg">
-                          <item.icon className="size-4.5" />
+                          <item.icon className="size-5" />
                         </div>
                         <CardTitle className="flex items-center gap-1">
                           {item.label}

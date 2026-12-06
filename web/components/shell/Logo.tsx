@@ -1,39 +1,35 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-// The J-Wallet mark: a lowercase j whose dot is a coin, on the brand gradient.
+// The jwallet mark: a heavy white j on flat deep green, its square dot gold, echoing Geist's j in the wordmark. Flat colours only.
 export function LogoMark({ className }: { className?: string }) {
-  // Identical definitions everywhere, so repeated ids on one page are harmless.
-  const id = "jw-logo";
   return (
-    <svg viewBox="0 0 32 32" aria-hidden className={cn("size-7 shrink-0", className)}>
-      <defs>
-        <linearGradient id={`${id}-bg`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#4338ca" />
-          <stop offset="0.55" stopColor="#6d4aff" />
-          <stop offset="1" stopColor="#a855f7" />
-        </linearGradient>
-        <radialGradient id={`${id}-glow`} cx="0.85" cy="0.1" r="0.7">
-          <stop offset="0" stopColor="#67e8f9" stopOpacity="0.75" />
-          <stop offset="1" stopColor="#67e8f9" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <rect width="32" height="32" rx="9" fill={`url(#${id}-bg)`} />
-      <rect width="32" height="32" rx="9" fill={`url(#${id}-glow)`} />
-      <path d="M20.5 14v5.5a5 5 0 0 1-10 0" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" />
-      <circle cx="20.5" cy="8.4" r="3.2" fill="#fde68a" />
-      <circle cx="20.5" cy="8.4" r="1.7" fill="none" stroke="#f59e0b" strokeWidth="0.9" />
+    <svg viewBox="0 0 64 64" aria-hidden className={cn("size-7 shrink-0", className)}>
+      <rect width="64" height="64" rx="15" fill="#0b3d2e" />
+      <path d="M38 27V41a9.5 9.5 0 0 1-19 0" fill="none" stroke="#fff" strokeWidth="9.5" strokeLinecap="round" />
+      <rect x="33.25" y="10.5" width="9.5" height="9.5" rx="2" fill="#f2b632" />
     </svg>
+  );
+}
+
+// The wordmark: the j's dot is gold, like the mark's.
+export function Wordmark({ className }: { className?: string }) {
+  return (
+    <span className={cn("text-[1.1rem] font-bold tracking-[-0.045em]", className)} aria-hidden>
+      {/* One glyph, two colours: the top 30% of the j (its square dot) is gold. */}
+      <span className="inline-block bg-[linear-gradient(#f2b632_0_30%,var(--foreground)_30%)] bg-clip-text leading-none text-transparent">
+        j
+      </span>
+      wallet
+    </span>
   );
 }
 
 export function Logo({ className, href = "/", suffix }: { className?: string; href?: string; suffix?: string }) {
   return (
-    <Link href={href} className={cn("flex items-center gap-2", className)} aria-label="J-Wallet home">
+    <Link href={href} className={cn("flex items-center gap-2", className)} aria-label="jwallet home">
       <LogoMark />
-      <span className="text-[1.05rem] font-semibold tracking-tight">
-        j<span className="text-primary">wallet</span>
-      </span>
+      <Wordmark />
       {suffix && <span className="text-muted-foreground text-sm font-normal">{suffix}</span>}
     </Link>
   );

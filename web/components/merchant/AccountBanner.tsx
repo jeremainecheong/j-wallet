@@ -1,4 +1,4 @@
-import { ShieldAlert } from "lucide-react";
+import { ShieldAlert } from "@/components/icons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { merchantApi, merchantKey, type Account } from "@/lib/merchant/api";
 import { statusLabel } from "@/components/StatusBadge";

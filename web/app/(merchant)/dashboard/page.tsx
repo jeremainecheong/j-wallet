@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowRight, CircleDollarSign, Clock, ShoppingCart, TrendingUp } from "lucide-react";
+import { ArrowRight, CircleDollarSign, Clock, ShoppingCart, TrendingUp } from "@/components/icons";
 import { AccountBanner } from "@/components/merchant/AccountBanner";
 import { NewOrderDialog } from "@/components/merchant/forms";
 import { WithMerchant } from "@/components/merchant/guard";

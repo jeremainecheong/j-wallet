@@ -2,7 +2,7 @@
 
 // The wallet statement as a list: one row per ledger movement, with who or
 // what it was for, when, and a signed amount.
-import { ArrowDownLeft, ArrowUpRight, CircleDashed, CreditCard, Plus, RotateCcw, Undo2, type LucideIcon } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, CircleDashed, CreditCard, Plus, RotateCcw, Undo2, type Icon } from "@/components/icons";
 import type { ActivityEntry } from "@/graphql/wallet";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -10,12 +10,12 @@ import { brandName } from "./CardBrand";
 import { merchantTint } from "./MerchantAvatar";
 
 // card: paid by card, so the row is history only and the balance did not move.
-type Look = { title: string; detail: string | null; icon?: LucideIcon; initial?: string; tint: string; card?: boolean };
+type Look = { title: string; detail: string | null; icon?: Icon; initial?: string; tint: string; card?: boolean };
 
 const TINTS = {
   emerald: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
   sky: "bg-sky-500/12 text-sky-600 dark:text-sky-400",
-  violet: "bg-violet-500/12 text-violet-600 dark:text-violet-400",
+  teal: "bg-teal-500/12 text-teal-700 dark:text-teal-300",
   amber: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
   slate: "bg-muted text-muted-foreground",
 } as const;
@@ -36,14 +36,14 @@ export function describe(entry: ActivityEntry): Look {
         title: "Sent",
         detail: entry.counterpartyId ? `To ${shortId(entry.counterpartyId)}` : null,
         icon: ArrowUpRight,
-        tint: TINTS.violet,
+        tint: TINTS.teal,
       };
     case "TRANSFER_RECEIVED":
       return {
         title: "Received",
         detail: entry.counterpartyId ? `From ${shortId(entry.counterpartyId)}` : null,
         icon: ArrowDownLeft,
-        tint: TINTS.violet,
+        tint: TINTS.teal,
       };
     case "ORDER_PAYMENT":
       return {
@@ -108,7 +108,7 @@ export function ActivityRow({ entry, withDay = false }: { entry: ActivityEntry; 
   return (
     <li className="flex items-center gap-3 py-3.5" data-testid="activity-row">
       <span className={cn("relative grid size-10 shrink-0 place-items-center rounded-full text-sm font-semibold", look.tint)}>
-        {Icon ? <Icon className="size-[18px]" strokeWidth={2} aria-hidden /> : look.initial}
+        {Icon ? <Icon className="size-5" aria-hidden /> : look.initial}
         {look.card && (
           <span className="bg-card text-muted-foreground ring-background absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full ring-2">
             <CreditCard className="size-3" aria-hidden />
@@ -134,8 +134,8 @@ export function EmptyActivity({ title = "No activity yet", children }: { title?:
   return (
     <div className="surface flex flex-col items-center px-6 py-8 text-center">
       <svg viewBox="0 0 120 72" className="mb-4 h-16 w-auto" aria-hidden>
-        <rect x="18" y="18" width="70" height="44" rx="8" className="fill-violet-500/20" />
-        <rect x="28" y="10" width="70" height="44" rx="8" className="fill-indigo-500/35" />
+        <rect x="18" y="18" width="70" height="44" rx="8" className="fill-amber-400/30" />
+        <rect x="28" y="10" width="70" height="44" rx="8" className="fill-emerald-600/30" />
         <rect x="38" y="2" width="70" height="44" rx="8" className="fill-primary" />
         <rect x="46" y="12" width="14" height="10" rx="2" className="fill-amber-300" />
         <rect x="46" y="32" width="40" height="4" rx="2" className="fill-white/60" />

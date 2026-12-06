@@ -3,14 +3,19 @@ import type { MetadataRoute } from "next";
 // Lets a phone add the wallet to its home screen and open it without browser chrome.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "J-Wallet",
-    short_name: "J-Wallet",
+    name: "jwallet",
+    short_name: "jwallet",
     description: "Your sandbox wallet: balance, saved cards and one-tap checkout. No real money.",
     start_url: "/wallet",
     scope: "/",
     display: "standalone",
-    background_color: "#f6f7f9",
-    theme_color: "#f6f7f9",
-    icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }],
+    background_color: "#0b3d2e",
+    theme_color: "#0b3d2e",
+    icons: [
+      { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
+      { src: "/brand/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/brand/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/brand/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
   };
 }
