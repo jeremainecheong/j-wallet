@@ -21,7 +21,8 @@ module Checkout
   end
 
   def funding_options(core, buyer_id:, order:, deadline:)
-    [wallet_option(core, buyer_id:, order:, deadline:), card_option(order)]
+    wallet = wallet_option(core, buyer_id:, order:, deadline:)
+    [wallet, card_option(order), split_option(order, wallet[:available])]
   end
 
   # The attempt, or nil when core has none with this id.
@@ -49,6 +50,25 @@ module Checkout
              end
     { kind: "WALLET", wallet_id:, available:, enabled:, disabled_reason: reason }
   end
+
+  # Part from the wallet, the rest by card, for a CAPTURE order the balance
+  # covers only in part. The suggested split spends the whole balance; the
+  # buyer may choose a smaller wallet leg (ApproveOrder walletAmountMinor).
+  def split_option(order, available)
+    amount = order.amount.amount_minor
+    balance = available.amount_minor
+    enabled = payable?(order) && balance.positive? && balance < amount
+    reason = if !card_payable?(order) then "This order cannot be paid"
+             elsif !payable?(order) then "This order needs a card"
+             elsif balance.zero? then "Your J-Wallet balance is empty"
+             elsif !enabled then "Your balance covers this order"
+             end
+    currency = order.amount.currency
+    legs = enabled ? { wallet_amount: money(balance, currency), card_amount: money(amount - balance, currency) } : {}
+    { kind: "SPLIT", wallet_id: nil, available:, enabled:, disabled_reason: reason, **legs }
+  end
+
+  def money(amount_minor, currency) = V1::Money.new(amount_minor:, currency:)
 
   def card_option(order)
     enabled = card_payable?(order)

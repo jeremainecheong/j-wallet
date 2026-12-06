@@ -12,7 +12,10 @@ RSpec.describe Types::QueryType, "#checkout" do
         viewer { id }
         checkout(orderId: $orderId) {
           order { id merchantReference status intent amount { amountMinor currency } }
-          fundingOptions { kind walletId enabled disabledReason available { amountMinor currency } }
+          fundingOptions {
+            kind walletId enabled disabledReason available { amountMinor currency }
+            walletAmount { amountMinor } cardAmount { amountMinor }
+          }
         }
       }
     GRAPHQL
@@ -46,6 +49,27 @@ RSpec.describe Types::QueryType, "#checkout" do
     wallet = wallet_option
 
     expect(wallet).to include("enabled" => false, "disabledReason" => "Your balance does not cover this order")
+  end
+
+  it "offers a split when the balance covers part of the order" do
+    stub_order
+    stub_wallet(balance: 1_000)
+
+    split = run_graphql(query, variables: { "orderId" => BuyerGraphqlHelpers::ORDER_ID })
+            .dig("data", "checkout", "fundingOptions", 2)
+
+    expect(split).to include("kind" => "SPLIT", "enabled" => true, "walletAmount" => { "amountMinor" => "1000" },
+                             "cardAmount" => { "amountMinor" => "1500" })
+  end
+
+  it "does not offer a split when the balance is empty or covers the order" do
+    stub_order
+    [[0, "Your J-Wallet balance is empty"], [2_500, "Your balance covers this order"]].each do |balance, reason|
+      stub_wallet(balance:)
+      split = run_graphql(query, variables: { "orderId" => BuyerGraphqlHelpers::ORDER_ID })
+              .dig("data", "checkout", "fundingOptions", 2)
+      expect(split).to include("enabled" => false, "disabledReason" => reason, "walletAmount" => nil)
+    end
   end
 
   it "disables the wallet for an order that is not payable" do

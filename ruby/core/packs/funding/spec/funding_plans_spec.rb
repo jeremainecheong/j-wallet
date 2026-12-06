@@ -112,9 +112,16 @@ RSpec.describe FundingPlans, :db do
       approve(order_id, wallet_amount: 6_000, card_amount: 4_000)
       Wallet.transfer(db, actor: "spec", key: SecureRandom.uuid, from_wallet_id: wallet, to_wallet_id: new_wallet, amount: usd(1))
 
-      expect { execute(order_id) }.to raise_error(Ledger::InsufficientFunds)
+      result = execute(order_id)
+
+      expect(result["payment_attempt"]).to be_nil
+      expect(result["funding_plan"]).to include("status" => "FAILED", "failure_code" => "insufficient_funds")
       expect(db[Sequel[:payments][:payment_attempts]].where(order_id:).count).to eq(0)
-      expect(described_class.latest_for_order(db, order_id)).to include(status: "APPROVED")
+      expect(held(wallet)).to eq(0)
+      expect(balance_of(wallet)).to eq(5_999)
+      # The order is payable again, by any path, rather than stuck APPROVED.
+      expect(Orders.find!(db, order_id)).to include(status: "CREATED")
+      expect(approve(order_id, wallet_amount: 0, card_amount: 10_000)).to include("status" => "APPROVED")
     end
 
     it "refuses an order without an approved plan" do
@@ -174,8 +181,8 @@ RSpec.describe FundingPlans, :db do
 
     results = race(2) { |i| execute(orders[i]) }
 
-    expect(results.count { it.is_a?(Hash) }).to eq(1)
-    expect(results.count { it.is_a?(Ledger::InsufficientFunds) }).to eq(1)
+    statuses = results.map { it.is_a?(Hash) ? it.dig("funding_plan", "status") : it }
+    expect(statuses).to contain_exactly("EXECUTING", "FAILED")
     expect(balance_of(wallet)).to eq(0)
     expect(held(wallet)).to eq(6_000)
   end
