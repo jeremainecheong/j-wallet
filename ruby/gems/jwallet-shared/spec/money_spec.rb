@@ -15,7 +15,9 @@ RSpec.describe Jwallet::Shared::Money do
   end
 
   it "refuses to mix currencies" do
-    expect { usd[100] + described_class.new(amount_minor: 100, currency: "SGD") }.to raise_error(ArgumentError, /currency mismatch/)
+    expect do
+      usd[100] + described_class.new(amount_minor: 100, currency: "SGD")
+    end.to raise_error(ArgumentError, /currency mismatch/)
   end
 
   it "formats for humans" do
