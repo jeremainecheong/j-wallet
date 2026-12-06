@@ -165,6 +165,21 @@ RSpec.describe Funds, :db do
     end
   end
 
+  describe ".release_all_pending" do
+    it "releases every merchant with settled pending funds and leaves newer postings pending" do
+      other = new_merchant
+      pay(merchant, 700)
+      pay(other, 300)
+
+      expect(described_class.release_all_pending(db, currency: "USD", as_of: Time.now - 3_600)).to include("merchants" => 0)
+      result = described_class.release_all_pending(db, currency: "USD", as_of: Time.now + 5)
+
+      expect(result["merchants"]).to be >= 2
+      expect(balances).to include(pending: 0, available: 700)
+      expect(balances(other)).to include(pending: 0, available: 300)
+    end
+  end
+
   it "validates the reserve policy" do
     expect do
       described_class.set_reserve_policy(db, actor: "spec", key: SecureRandom.uuid, merchant_id: merchant, reserve_bps: 10_001,

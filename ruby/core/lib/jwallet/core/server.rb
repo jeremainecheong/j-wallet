@@ -5,6 +5,7 @@ require "grpc/health/checker"
 require_relative "wallet_service"
 require_relative "orders_service"
 require_relative "merchants_service"
+require_relative "onboarding_service"
 require_relative "card_payments_service"
 require_relative "funds_service"
 require_relative "disputes_service"
@@ -34,7 +35,8 @@ module Jwallet
         @server.handle(@health)
         services = @services ||
                    [WalletService.new, OrdersService.new, MerchantsService.new, FundsService.new, PayoutsService.new,
-                    CardPaymentsService.new, RefundsService.new, WebhooksService.new, DisputesService.new, FundingService.new]
+                    CardPaymentsService.new, RefundsService.new, WebhooksService.new, DisputesService.new, FundingService.new,
+                    OnboardingService.new]
         services.each { |service| @server.handle(service) }
         @health.set_status_for_services(Grpc::Health::V1::HealthCheckResponse::ServingStatus::SERVING, "", SERVICE_NAME)
         mark_not_serving_on_exit

@@ -17,6 +17,7 @@ from .grpc_h2 import Reply
 WALLET = "/jwallet.core.v1.WalletService/"
 ORDERS = "/jwallet.core.v1.OrdersService/"
 MERCHANTS = "/jwallet.core.v1.MerchantsService/"
+CARDS = "/jwallet.core.v1.CardPaymentsService/"
 
 
 class Outcome(enum.StrEnum):
@@ -128,6 +129,19 @@ class Core:
     def create_order(self, actor: str, key: str, merchant_id: str, amount: proto.Money, reference: str = "") -> str:
         fields = self._ok(ORDERS + "CreateOrder", proto.create_order(actor, key, merchant_id, amount, reference))
         return proto.text(proto.decode(fields.get(1, b"")), 1)
+
+    def create_order_with_intent(self, actor: str, key: str, merchant_id: str, amount: proto.Money, intent: int) -> str:
+        payload = proto.encode({1: proto.idempotency(actor, key), 2: merchant_id, 3: intent, 4: amount.wire()})
+        fields = self._ok(ORDERS + "CreateOrder", payload)
+        return proto.text(proto.decode(fields.get(1, b"")), 1)
+
+    def start_card_payment(self, actor: str, key: str, order_id: str, payment_method: str) -> dict[str, object]:
+        fields = self._ok(CARDS + "StartCardPayment", proto.start_card_payment(actor, key, order_id, payment_method))
+        return proto.card_attempt(fields.get(1, b""))
+
+    def card_payment(self, attempt_id: str) -> dict[str, object]:
+        fields = self._ok(CARDS + "GetCardPayment", proto.get_card_payment(attempt_id))
+        return proto.card_attempt(fields.get(1, b""))
 
     def implements(self, method: str) -> bool:
         """False when core answers UNIMPLEMENTED (the service has not landed yet)."""

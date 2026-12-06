@@ -14,7 +14,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--host", default=env("STRIPE_FAKE_HOST", "127.0.0.1"))
     p.add_argument("--port", type=int, default=int(env("STRIPE_FAKE_PORT", "12111")))
     p.add_argument("--public-url", default=env("STRIPE_FAKE_PUBLIC_URL"), help="base URL used in account links")
-    p.add_argument("--seed", default=env("STRIPE_FAKE_SEED", "jwallet"))
+    p.add_argument("--seed", default=env("STRIPE_FAKE_SEED"), help="fixed seed for repeatable ids (default: random)")
     p.add_argument("--webhook-url", default=env("STRIPE_FAKE_WEBHOOK_URL", "http://localhost:4010/stripe/webhooks"))
     p.add_argument("--webhook-secret", default=env("STRIPE_WEBHOOK_SECRET", "whsec_jwallet_fake"))
     p.add_argument("--connect-webhook-url", default=env("STRIPE_FAKE_CONNECT_WEBHOOK_URL"))
@@ -29,7 +29,7 @@ def main(argv: list[str] | None = None) -> None:
         level=logging.DEBUG if args.verbose else logging.INFO, format="%(asctime)s %(name)s %(message)s"
     )
     config = Config(
-        seed=args.seed,
+        seed=args.seed or None,
         base_url=args.public_url or f"http://localhost:{args.port}",
         settlement_days=args.settlement_days,
         payout_days=args.payout_days,
