@@ -1,12 +1,30 @@
 "use client";
 
-import { ArrowDownLeft, ArrowUpRight, Check, Copy, CreditCard, LogOut, Plus, RefreshCw, Send, ShoppingBag } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Check,
+  Copy,
+  CreditCard,
+  LogOut,
+  Plus,
+  RefreshCw,
+  Send,
+  ShoppingBag,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WALLET_QUERY, type Wallet, type WalletData } from "@/graphql/wallet";
 import { clearBuyerToken } from "@/lib/buyerSession";
@@ -20,7 +38,7 @@ type State =
   | { kind: "loading" }
   | { kind: "signedOut" }
   | { kind: "failed"; message: string }
-  | { kind: "ready"; buyerId: string; wallet: Wallet };
+  | { kind: "ready"; buyerId: string; email: string | null; wallet: Wallet };
 
 export function WalletHome() {
   const [state, setState] = useState<State>({ kind: "loading" });
@@ -32,19 +50,35 @@ export function WalletHome() {
 
   useEffect(() => {
     const controller = new AbortController();
-    graphql<WalletData, { currency: string }>(WALLET_QUERY, { currency: "USD" }, { signal: controller.signal })
+    graphql<WalletData, { currency: string }>(
+      WALLET_QUERY,
+      { currency: "USD" },
+      { signal: controller.signal },
+    )
       .then(({ viewer }) => {
         if (!viewer) return setState({ kind: "signedOut" });
-        setState({ kind: "ready", buyerId: viewer.id, wallet: viewer.wallet });
+        setState({
+          kind: "ready",
+          buyerId: viewer.id,
+          email: viewer.email,
+          wallet: viewer.wallet,
+        });
         setActivity(readActivity(viewer.id));
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
-        if (error instanceof GraphQLRequestError && error.code === "UNAUTHENTICATED") {
+        if (
+          error instanceof GraphQLRequestError &&
+          error.code === "UNAUTHENTICATED"
+        ) {
           clearBuyerToken();
           return setState({ kind: "signedOut" });
         }
-        setState({ kind: "failed", message: error instanceof Error ? error.message : "Something went wrong." });
+        setState({
+          kind: "failed",
+          message:
+            error instanceof Error ? error.message : "Something went wrong.",
+        });
       })
       .finally(() => setRefreshing(false));
     return () => controller.abort();
@@ -72,9 +106,9 @@ export function WalletHome() {
     );
   }
 
-  const { buyerId, wallet } = state;
+  const { buyerId, email, wallet } = state;
   const updated = (next: Wallet, entries: Activity[]) => {
-    setState({ kind: "ready", buyerId, wallet: next });
+    setState({ kind: "ready", buyerId, email, wallet: next });
     setActivity(entries);
   };
 
@@ -83,8 +117,13 @@ export function WalletHome() {
       <div className="min-w-0 space-y-6">
         <Card className="from-primary to-primary/80 text-primary-foreground overflow-hidden border-0 bg-gradient-to-br">
           <CardHeader>
-            <CardDescription className="text-primary-foreground/80">Available balance</CardDescription>
-            <CardTitle className="tabular text-4xl font-semibold tracking-tight" data-testid="wallet-balance">
+            <CardDescription className="text-primary-foreground/80">
+              Available balance
+            </CardDescription>
+            <CardTitle
+              className="tabular text-4xl font-semibold tracking-tight"
+              data-testid="wallet-balance"
+            >
               {formatMoney(wallet.available)}
             </CardTitle>
             <CardAction>
@@ -99,7 +138,9 @@ export function WalletHome() {
                   reload();
                 }}
               >
-                <RefreshCw className={refreshing ? "animate-spin" : undefined} />
+                <RefreshCw
+                  className={refreshing ? "animate-spin" : undefined}
+                />
               </Button>
             </CardAction>
           </CardHeader>
@@ -125,11 +166,16 @@ export function WalletHome() {
         <Card>
           <CardHeader>
             <CardTitle>Recent activity</CardTitle>
-            <CardDescription>What you did from this browser. Your full statement arrives with the ledger history API.</CardDescription>
+            <CardDescription>
+              What you did from this browser. Your full statement arrives with
+              the ledger history API.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             {activity.length === 0 ? (
-              <p className="text-muted-foreground py-6 text-center text-sm">Nothing yet. Add test funds to get started.</p>
+              <p className="text-muted-foreground py-6 text-center text-sm">
+                Nothing yet. Add test funds to get started.
+              </p>
             ) : (
               <ul className="divide-y">
                 {activity.map((entry) => (
@@ -144,8 +190,25 @@ export function WalletHome() {
       <div className="space-y-6">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Your buyer id</CardTitle>
-            <CardDescription>Share it so someone can send you money, or use it to sign in again.</CardDescription>
+            <CardTitle className="text-base">
+              {email ? "Your account" : "Your buyer id"}
+            </CardTitle>
+            <CardDescription>
+              {email ? (
+                <>
+                  Signed in as{" "}
+                  <span
+                    className="text-foreground font-medium"
+                    data-testid="viewer-email"
+                  >
+                    {email}
+                  </span>
+                  . Share your buyer id so someone can send you money.
+                </>
+              ) : (
+                "Sandbox guest. Share your buyer id so someone can send you money."
+              )}
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <CopyField value={buyerId} />
@@ -167,10 +230,20 @@ export function WalletHome() {
 }
 
 const ACTIVITY = {
-  funded: { icon: ArrowDownLeft, label: "Test funds added", sign: "+", tone: "text-success" },
+  funded: {
+    icon: ArrowDownLeft,
+    label: "Test funds added",
+    sign: "+",
+    tone: "text-success",
+  },
   sent: { icon: ArrowUpRight, label: "Sent", sign: "−", tone: "" },
   paid: { icon: ShoppingBag, label: "Paid an order", sign: "−", tone: "" },
-  topup: { icon: CreditCard, label: "Topped up by card", sign: "+", tone: "text-success" },
+  topup: {
+    icon: CreditCard,
+    label: "Topped up by card",
+    sign: "+",
+    tone: "text-success",
+  },
 } as const;
 
 function ActivityRow({ entry }: { entry: Activity }) {
@@ -200,7 +273,10 @@ function CopyField({ value }: { value: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="bg-muted/50 flex items-center gap-2 rounded-md border py-1 pr-1 pl-3">
-      <code className="flex-1 truncate font-mono text-xs" data-testid="buyer-id">
+      <code
+        className="flex-1 truncate font-mono text-xs"
+        data-testid="buyer-id"
+      >
         {value}
       </code>
       <Button
@@ -226,7 +302,11 @@ function CopyField({ value }: { value: string }) {
 
 function WalletSkeleton() {
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_20rem]" aria-busy="true" aria-label="Loading wallet">
+    <div
+      className="grid gap-6 lg:grid-cols-[1fr_20rem]"
+      aria-busy="true"
+      aria-label="Loading wallet"
+    >
       <div className="space-y-6">
         <Skeleton className="h-44 w-full rounded-xl" />
         <Skeleton className="h-56 w-full rounded-xl" />

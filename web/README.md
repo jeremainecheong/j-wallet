@@ -22,8 +22,10 @@ accepts, and Stripe.js is never loaded.
 | `/dashboard` (orders, onboarding banner), `/dashboard/orders/[id]`, `/dashboard/payouts(/[id])`, `/dashboard/disputes(/[id])`, `/dashboard/webhooks` | Merchant | REST `/v1` from the server |
 | `/recon`, `/disputes`, `/disputes/[id]`, `/ledger` | Ops (read-only) | ops GraphQL from the server |
 
-Buyers sign in with the sandbox `demoSignIn` (edge_api needs `JWALLET_ALLOW_DEMO_SIGNIN=1`); adding test
-funds needs core started with `JWALLET_ALLOW_TEST_FUNDING=1`.
+Buyers sign in with their email and a six-digit code (`startSignIn` / `verifySignIn`); no email is sent yet, so
+with `JWALLET_SHOW_SIGN_IN_CODES=1` on edge_api the page shows the code with a "Fill in" button. The last
+address used on the device is filled in next time. "Try it as a sandbox guest" uses `demoSignIn` (edge_api
+needs `JWALLET_ALLOW_DEMO_SIGNIN=1`). Adding test funds needs core started with `JWALLET_ALLOW_TEST_FUNDING=1`.
 
 Merchants sign in by pasting a secret key (`sk_test_…`, from `rails jwallet:merchant` in `ruby/edge_api`).
 The key is kept in an httpOnly, SameSite=Strict cookie and used only by server actions and server
