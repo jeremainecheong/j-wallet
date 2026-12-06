@@ -43,7 +43,6 @@ type Step =
       kind: "code";
       email: string;
       signInId: string;
-      existing: boolean;
       devCode: string | null;
       resendAt: number;
     };
@@ -89,7 +88,6 @@ export function SignInCard({
         kind: "code",
         email: normalized,
         signInId: startSignIn.signInId,
-        existing: startSignIn.existingAccount,
         devCode: startSignIn.devCode,
         resendAt: Date.now() + RESEND_AFTER_MS,
       });
@@ -163,14 +161,11 @@ export function SignInCard({
           >
             <ArrowLeft /> Use another email
           </Button>
-          <CardTitle className="text-xl">
-            {step.existing ? "Welcome back" : "Check your email"}
-          </CardTitle>
+          <CardTitle className="text-xl">Check your email</CardTitle>
           <CardDescription>
             Enter the code we sent to{" "}
             <span className="text-foreground font-medium">{step.email}</span>.
-            {!step.existing &&
-              " Your jwallet account is created when you sign in."}
+            If you are new, your jwallet account is created when you sign in.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

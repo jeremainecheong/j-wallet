@@ -265,6 +265,33 @@ def test_sending_by_email_reaches_only_a_real_other_account():
     assert balance(recipient) == 10_000
 
 
+def test_sign_in_does_not_say_whether_an_address_has_an_account():
+    known = email()
+    sign_in(known)
+    q = "mutation($i: StartSignInInput!) { startSignIn(input: $i) { existingAccount errors { code } } }"
+    answers = [graphql(q, {"i": {"email": a}}).json["data"]["startSignIn"] for a in (known, email())]
+    assert answers[0] == answers[1] == {"existingAccount": False, "errors": []}
+
+
+def test_send_by_email_cannot_be_used_to_find_accounts():
+    real = email()
+    sign_in(real)
+    unverified, _ = sign_in()
+    for address in (real, email()):
+        assert codes(send_by_email(unverified, {"toEmail": address, "idempotencyKey": str(uuid.uuid4())})) == [
+            "VERIFICATION_REQUIRED"
+        ]
+
+    sender, _ = sign_in()
+    basic(sender)
+    fund(sender, 50_000)
+    for _ in range(10):
+        assert codes(send_by_email(sender, {"toEmail": email(), "idempotencyKey": str(uuid.uuid4())})) == ["NOT_FOUND"]
+    # After a day's worth of misses even a real address gets no answer.
+    assert codes(send_by_email(sender, {"toEmail": real, "idempotencyKey": str(uuid.uuid4())})) == ["RATE_LIMITED"]
+    assert balance(sender) == 50_000
+
+
 def test_forged_identity_webhooks_change_nothing(fake):
     token, _ = sign_in()
     import json

@@ -51,7 +51,8 @@ module BuyerAccounts
     email
   end
 
-  # Returns {"sign_in_id", "code", "existing_account", "expires_at"}.
+  # Returns {"sign_in_id", "code", "expires_at"}. It answers the same whether
+  # or not the address has an account, so it cannot be used to find accounts.
   def start_sign_in(db, email:)
     email = normalize_email(email)
     id = SecureRandom.uuid
@@ -66,8 +67,7 @@ module BuyerAccounts
       db[CODES].insert(id:, email:, code_hash: Sequel.blob(code_hash(id, code)),
                        expires_at: Sequel.lit("now() + ?::INTERVAL", "#{CODE_TTL} seconds"))
       expires_at = db[CODES].where(id:).get(:expires_at)
-      { "sign_in_id" => id, "code" => code, "existing_account" => !db[ACCOUNTS].where(email:).empty?,
-        "expires_at" => expires_at }
+      { "sign_in_id" => id, "code" => code, "expires_at" => expires_at }
     end
   end
 

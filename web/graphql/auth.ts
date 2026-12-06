@@ -3,7 +3,6 @@ export const START_SIGN_IN_MUTATION = `
   mutation StartSignIn($input: StartSignInInput!) {
     startSignIn(input: $input) {
       signInId
-      existingAccount
       expiresAt
       devCode
       errors { code message }
@@ -16,7 +15,6 @@ export type UserError = { code: string; message: string };
 export type StartSignInData = {
   startSignIn: {
     signInId: string | null;
-    existingAccount: boolean;
     expiresAt: string | null;
     devCode: string | null;
     errors: UserError[];

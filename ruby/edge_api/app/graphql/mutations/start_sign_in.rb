@@ -10,7 +10,10 @@ module Mutations
     argument :email, String, required: true
 
     field :sign_in_id, ID, description: "Pass to verifySignIn with the code"
-    field :existing_account, Boolean, null: false, description: "False when this address will create a new account"
+    field :existing_account, Boolean,
+          null: false,
+          deprecation_reason: "Always false: sign-in does not reveal whether an address has an account. " \
+                              "Use verifySignIn.created after the code is checked."
     field :expires_at, GraphQL::Types::ISO8601DateTime
     field :dev_code, String, description: "Sandbox only: the code, since no email is sent"
     field :errors, [Types::UserErrorType], null: false
@@ -18,7 +21,7 @@ module Mutations
     def resolve(email:)
       response = core.buyers.start_sign_in(Jwallet::Core::V1::StartSignInRequest.new(email:), deadline: core_deadline)
       Rails.logger.info("sign-in code issued sign_in_id=#{response.sign_in_id}")
-      { sign_in_id: response.sign_in_id, existing_account: response.existing_account,
+      { sign_in_id: response.sign_in_id, existing_account: false,
         expires_at: Time.at(response.expires_at_unix).utc, dev_code: context[:show_sign_in_codes] ? response.code : nil,
         errors: [] }
     rescue GRPC::InvalidArgument

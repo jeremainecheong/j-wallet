@@ -41,8 +41,9 @@ message StartSignInRequest {
 message StartSignInResponse {
   string sign_in_id = 1;
   string code = 2;
-  // True when the address already has an account.
-  bool existing_account = 3;
+  // Always false. Whether an address has an account is not revealed before
+  // the buyer proves they own it; VerifySignInResponse.created says so after.
+  bool existing_account = 3 [deprecated = true];
   int64 expires_at_unix = 4;
 }
 

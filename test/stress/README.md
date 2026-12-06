@@ -8,7 +8,7 @@ ledger still balances and no request is left IN_PROGRESS.
 | `test_merchant_api_attacks.py` | REST `/v1`: bad keys, malformed and hostile input, oversized bodies, idempotency-key abuse, cross-merchant access, racing confirms, capture vs void, refund storms |
 | `test_buyer_and_ops_attacks.py` | Buyer GraphQL: forged tokens, wallet double-spend, racing buyers, wallet vs card, abusive queries; ops GraphQL auth and read-only |
 | `test_money_path_races.py` | Core gRPC: racing and replayed holds, split-funding execution, a wallet drained before execution, top-ups, duplicated dispute webhooks, payouts (racing, replayed, racing holds) |
-| `test_buyer_account_attacks.py` | Buyer accounts: sign-in code guessing, replay and rate limits, a day's cap on wrong guesses, demo sign-in takeover, another buyer's saved cards and card payments, KYC limit races (top-ups, sends, recipient cap), forged, replayed and shuffled Stripe Identity webhooks |
+| `test_buyer_account_attacks.py` | Buyer accounts: sign-in code guessing, replay and rate limits, a day's cap on wrong guesses, account enumeration (sign-in and send-by-email), demo sign-in takeover, another buyer's saved cards and card payments, KYC limit races (top-ups, sends, recipient cap), forged, replayed and shuffled Stripe Identity webhooks |
 | `test_infra_kills.py` | CockroachDB and Temporal restarted mid-payment, Kafka and Redis stopped, core killed mid-confirm |
 
 ## Running it
