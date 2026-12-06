@@ -13,6 +13,7 @@ require_relative "../lib/jwallet/orchestrator/workflows/payment"
 require_relative "../lib/jwallet/orchestrator/workflows/refund"
 require_relative "../lib/jwallet/orchestrator/workflows/stripe_event"
 require_relative "../lib/jwallet/orchestrator/workflows/ledger_integrity"
+require_relative "../lib/jwallet/orchestrator/workflows/stripe_match"
 require_relative "../lib/jwallet/orchestrator/payouts"
 
 include Jwallet::Orchestrator # rubocop:disable Style/MixinUsage
@@ -23,7 +24,7 @@ worker = Temporalio::Worker.new(
   client: Jwallet::Orchestrator.temporal_client,
   task_queue: TASK_QUEUE,
   workflows: [Workflows::Ping, Workflows::Payment, Workflows::Refund, Workflows::StripeEvent, Workflows::LedgerIntegrity,
-              *Payouts::WORKFLOWS],
+              Workflows::StripeMatch, *Payouts::WORKFLOWS],
   activities: [
     Activities::Ping,
     Activities::CoreApplyPaymentIntent.new(core:),
