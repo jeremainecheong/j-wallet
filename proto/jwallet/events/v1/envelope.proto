@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package jwallet.events.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Every row in integration.outbox carries one envelope. Consumers deduplicate
+// on event_id and must tolerate redelivery and reordering across keys.
+message EventEnvelope {
+  string event_id = 1;
+  // For example "payment.captured", "journal.posted", "payout.paid".
+  string type = 2;
+  int32 schema_version = 3;
+  // Partition key: the entity whose order must be preserved.
+  string key = 4;
+  google.protobuf.Timestamp occurred_at = 5;
+  // JSON document for the event type and schema_version.
+  bytes payload = 6;
+}

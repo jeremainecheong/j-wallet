@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "jwallet/core/v1/common.proto";
+
+service WalletService {
+  rpc GetBalance(GetBalanceRequest) returns (GetBalanceResponse);
+  rpc Transfer(TransferRequest) returns (TransferResponse);
+}
+
+message GetBalanceRequest {
+  string wallet_id = 1;
+}
+
+message GetBalanceResponse {
+  Money available = 1;
+  Money reserved = 2;
+}
+
+// A P2P transfer between two wallets. A ledger transaction only; never touches Stripe.
+message TransferRequest {
+  IdempotencyContext idempotency = 1;
+  string from_wallet_id = 2;
+  string to_wallet_id = 3;
+  Money amount = 4;
+}
+
+message TransferResponse {
+  string transfer_id = 1;
+  string journal_id = 2;
+}
