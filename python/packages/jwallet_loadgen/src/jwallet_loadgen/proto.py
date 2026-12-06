@@ -125,6 +125,10 @@ def create_merchant(actor: str, key: str, name: str, fee_bps: int) -> bytes:
     return encode({1: idempotency(actor, key), 2: name, 3: fee_bps})
 
 
+def verify_merchant_for_test(actor: str, key: str, merchant_id: str) -> bytes:
+    return encode({1: idempotency(actor, key), 2: merchant_id})
+
+
 ORDER_INTENT_CAPTURE = 1
 
 
