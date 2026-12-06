@@ -38,6 +38,20 @@ module Jwallet
         db[Tables::ENDPOINTS].where(id: endpoint_id).first or raise NotFound, "endpoint #{endpoint_id} not found"
       end
 
+      # Like find!, but another merchant's endpoint is reported as missing, so
+      # ids cannot be probed.
+      def find_owned!(db, merchant_id:, endpoint_id:)
+        endpoint = find!(db, endpoint_id)
+        raise NotFound, "endpoint #{endpoint_id} not found" unless endpoint[:merchant_id] == merchant_id.to_s.downcase
+
+        endpoint
+      end
+
+      # The endpoint's most recent deliveries, newest first.
+      def deliveries(db, endpoint_id, limit: 20)
+        db[Tables::DELIVERIES].where(endpoint_id:).reverse(:created_at).limit(limit.clamp(1, 100)).all
+      end
+
       def list(db, merchant_id:)
         db[Tables::ENDPOINTS].where(merchant_id:).order(:created_at).map { |row| to_h(row) }
       end

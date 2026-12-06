@@ -98,5 +98,6 @@ Specs: `ADMIN_DATABASE_URL=postgresql://root@localhost:26257/jwallet?sslmode=dis
 | `WEBHOOK_LEASE_SECONDS` | `60` |
 | `WEBHOOK_CONCURRENCY` / `WEBHOOK_BATCH_SIZE` / `WEBHOOK_POLL_SECONDS` | `4` / `20` / `1` |
 
-Not in this PR: merchant-facing REST routes for endpoints and resend (edge API follow-up), and
+Merchants manage endpoints through edge_api (`/v1/webhook_endpoints`), which calls core's
+`WebhookEndpointsService`; core uses this library as a gem. Not built yet:
 Compose/Kubernetes service definitions.
