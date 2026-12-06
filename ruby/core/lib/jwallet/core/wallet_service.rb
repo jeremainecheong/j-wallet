@@ -22,14 +22,16 @@ module Jwallet
       def get_balance(request, _call)
         handle do
           available = Wallet.balance(@db, request.wallet_id)
-          V1::GetBalanceResponse.new(available: to_proto(available), reserved: V1::Money.new(amount_minor: 0, currency: available.currency))
+          V1::GetBalanceResponse.new(available: to_proto(available),
+                                     reserved: V1::Money.new(amount_minor: 0,
+                                                             currency: available.currency))
         end
       end
 
       def transfer(request, _call)
         handle do
           result = Wallet.transfer(@db, **idempotency(request), from_wallet_id: request.from_wallet_id,
-                                        to_wallet_id: request.to_wallet_id, amount: money(request.amount))
+                                                                to_wallet_id: request.to_wallet_id, amount: money(request.amount))
           V1::TransferResponse.new(transfer_id: result.fetch("transfer_id"), journal_id: result.fetch("journal_id"))
         end
       end
