@@ -62,7 +62,7 @@ module Ledger
     def check_funds!(deltas, accounts, balances)
       deltas.each do |account, delta|
         _, non_negative = accounts.fetch(account)
-        raise InsufficientFunds, account if non_negative && delta.negative? && balances.fetch(account) + delta < 0
+        raise InsufficientFunds, account if non_negative && delta.negative? && (balances.fetch(account) + delta).negative?
       end
     end
 
