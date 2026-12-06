@@ -170,7 +170,7 @@ export function SignInCard({
             Enter the code we sent to{" "}
             <span className="text-foreground font-medium">{step.email}</span>.
             {!step.existing &&
-              " Your J-Wallet account is created when you sign in."}
+              " Your jwallet account is created when you sign in."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

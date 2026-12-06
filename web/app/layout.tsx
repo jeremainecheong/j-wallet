@@ -6,9 +6,9 @@ import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { template: "%s · J-Wallet", default: "J-Wallet" },
+  title: { template: "%s · jwallet", default: "jwallet" },
   description: "Marketplace payments and wallet (Stripe sandbox, no real money)",
-  appleWebApp: { capable: true, title: "J-Wallet", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "jwallet", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

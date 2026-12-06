@@ -31,6 +31,8 @@ import { useIdempotencyKey } from "./useIdempotencyKey";
 
 type DialogProps = {
   buyerId: string;
+  // The signed-in buyer's email, so Send can refuse their own address.
+  email?: string | null;
   wallet: Wallet;
   onDone: (wallet: Wallet) => void;
   children: React.ReactNode;
@@ -38,6 +40,7 @@ type DialogProps = {
 
 const PRESETS = ["10", "50", "100"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Runs a wallet mutation with the shared rules: a definite answer settles the
 // key; an unknown outcome keeps it so "Try again" cannot move money twice.
@@ -118,7 +121,7 @@ export function AddFundsDialog({ wallet, onDone, children }: DialogProps) {
   );
 }
 
-export function SendMoneyDialog({ buyerId, wallet, onDone, children }: DialogProps) {
+export function SendMoneyDialog({ buyerId, email, wallet, onDone, children }: DialogProps) {
   const [open, setOpen] = useState(false);
   const [to, setTo] = useState("");
   const [amount, setAmount] = useState("");
@@ -128,19 +131,24 @@ export function SendMoneyDialog({ buyerId, wallet, onDone, children }: DialogPro
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!UUID.test(recipient)) return move.setError("Enter the recipient's buyer id. They can copy it from their wallet.");
-    if (recipient === buyerId.toLowerCase()) return move.setError("That is your own buyer id.");
+    const byEmail = recipient.includes("@");
+    if (byEmail ? !EMAIL.test(recipient) : !UUID.test(recipient)) {
+      return move.setError("Enter the email they sign in with, or their buyer id from Receive in their wallet.");
+    }
+    if (recipient === buyerId.toLowerCase() || (email && recipient === email.toLowerCase())) {
+      return move.setError("That is your own wallet.");
+    }
     if (!parsed) return move.setError("Enter an amount more than zero, like 25 or 25.50.");
     if (BigInt(parsed.amountMinor) > BigInt(wallet.available.amountMinor)) {
       return move.setError(`You have ${formatMoney(wallet.available)} available.`);
     }
     const result = await move.run(`send:${recipient}:${parsed.amountMinor}`, async (idempotencyKey) => {
-      const input = { ...parsed, idempotencyKey, toBuyerId: recipient };
+      const input = { ...parsed, idempotencyKey, ...(byEmail ? { toEmail: recipient } : { toBuyerId: recipient }) };
       return (await graphql<SendMoneyData, { input: typeof input }>(SEND_MONEY_MUTATION, { input })).sendMoney;
     });
     if (!result?.wallet) return;
     onDone(result.wallet);
-    toast.success(`Sent ${formatMoney(parsed)}`);
+    toast.success(`Sent ${formatMoney(parsed)} to ${to.trim()}`);
     setOpen(false);
     setAmount("");
   }
@@ -152,19 +160,22 @@ export function SendMoneyDialog({ buyerId, wallet, onDone, children }: DialogPro
         <form onSubmit={submit} noValidate className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Send money</DialogTitle>
-            <DialogDescription>Moves money between J-Wallet balances instantly. You have {formatMoney(wallet.available)}.</DialogDescription>
+            <DialogDescription>Moves money between jwallet balances instantly. You have {formatMoney(wallet.available)}.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-2">
-            <Label htmlFor="send-to">Recipient buyer id</Label>
+            <Label htmlFor="send-to">To</Label>
             <Input
               id="send-to"
+              type="text"
+              inputMode="email"
               value={to}
               onChange={(event) => setTo(event.target.value)}
-              placeholder="00000000-0000-0000-0000-000000000000"
+              placeholder="friend@example.com"
               autoComplete="off"
+              autoCapitalize="none"
               spellCheck={false}
-              className="font-mono"
             />
+            <p className="text-muted-foreground text-xs">Their sign-in email, or a buyer id for a guest wallet.</p>
           </div>
           <AmountField id="send-amount" value={amount} onChange={setAmount} currency={wallet.currency} />
           <MoveError message={move.error} />
