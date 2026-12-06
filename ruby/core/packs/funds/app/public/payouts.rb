@@ -74,6 +74,24 @@ module Payouts
     db[PAYOUTS].where(id: payout_id).first or raise NotFound, "payout #{payout_id} not found"
   end
 
+  # One merchant's payouts, newest first. starting_after is the last payout
+  # id of the previous page. Returns [payouts as Hashes, has_more].
+  def list(db, merchant_id:, limit: 10, starting_after: nil)
+    limit = 10 if limit.to_i.zero?
+    raise InvalidRequest, "limit must be between 1 and 100" unless limit.between?(1, 100)
+    raise InvalidRequest, "merchant_id must be a UUID" unless Jwallet::Shared::Ids.uuid?(merchant_id)
+
+    scope = db[PAYOUTS].where(merchant_id:)
+    if starting_after && !starting_after.empty?
+      cursor = find!(db, starting_after)
+      raise InvalidRequest, "starting_after must be one of this merchant's payouts" unless cursor[:merchant_id] == merchant_id
+
+      scope = scope.where(Sequel.lit("(created_at, id) < (?, ?)", cursor[:created_at], cursor[:id]))
+    end
+    rows = scope.reverse(:created_at, :id).limit(limit + 1).all
+    [rows.first(limit).map { to_h(it) }, rows.length > limit]
+  end
+
   # The components behind a payout and whether they reconcile with it.
   def explain(db, payout_id)
     Explanation.new(db).call(find!(db, payout_id))
@@ -108,7 +126,8 @@ module Payouts
       "amount_minor" => row[:amount], "currency" => row[:currency], "status" => row[:status],
       "component_count" => row[:component_count], "journal_id" => row[:journal_id],
       "stripe_transfer_id" => row[:stripe_transfer_id], "stripe_payout_id" => row[:stripe_payout_id],
-      "stripe_reversal_id" => row[:stripe_reversal_id], "failure_code" => row[:failure_code]
+      "stripe_reversal_id" => row[:stripe_reversal_id], "failure_code" => row[:failure_code],
+      "created_at" => row[:created_at]&.utc&.iso8601
     }
   end
 end

@@ -26,6 +26,8 @@ module Jwallet
           # receive payouts.
           rpc :CreatePayout, ::Jwallet::Core::V1::CreatePayoutRequest, ::Jwallet::Core::V1::CreatePayoutResponse
           rpc :GetPayout, ::Jwallet::Core::V1::GetPayoutRequest, ::Jwallet::Core::V1::GetPayoutResponse
+          # One merchant's payouts, newest first.
+          rpc :ListPayouts, ::Jwallet::Core::V1::ListPayoutsRequest, ::Jwallet::Core::V1::ListPayoutsResponse
           rpc :RecordPayoutTransfer, ::Jwallet::Core::V1::RecordPayoutTransferRequest, ::Jwallet::Core::V1::RecordPayoutTransferResponse
           rpc :RecordPayoutSent, ::Jwallet::Core::V1::RecordPayoutSentRequest, ::Jwallet::Core::V1::RecordPayoutSentResponse
           rpc :MarkPayoutPaid, ::Jwallet::Core::V1::MarkPayoutPaidRequest, ::Jwallet::Core::V1::MarkPayoutPaidResponse

@@ -47,6 +47,7 @@ Metrics/BlockLength:
   Exclude:
     - "**/spec/**/*"
     - "**/*.gemspec"
+    - "**/config/routes.rb"
 Metrics/ParameterLists:
   CountKeywordArgs: false
 
