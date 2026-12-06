@@ -40,13 +40,18 @@ module PaymentWorkflows
     false
   end
 
+  # attempt is a CardPaymentAttempt (order payments) or a CardAttemptToRun
+  # (top-ups and the card leg of a split plan), which carries the workflow
+  # kind ("capture" or "topup") but no customer.
   def input(attempt)
-    {
-      "attempt_id" => attempt.attempt_id, "order_id" => attempt.order_id,
+    input = {
+      "attempt_id" => attempt.attempt_id, "order_id" => attempt.order_id.presence,
       "amount_minor" => attempt.amount.amount_minor, "currency" => attempt.amount.currency,
       "capture_method" => attempt.capture_method, "stripe_payment_method_id" => attempt.stripe_payment_method_id,
-      "stripe_customer_id" => attempt.stripe_customer_id.presence
+      "stripe_customer_id" => attempt.respond_to?(:stripe_customer_id) ? attempt.stripe_customer_id.presence : nil
     }
+    input["kind"] = attempt.kind if attempt.is_a?(Jwallet::Core::V1::CardAttemptToRun) && attempt.kind.present?
+    input
   end
 
   def client

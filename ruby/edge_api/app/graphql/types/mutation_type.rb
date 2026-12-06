@@ -7,5 +7,6 @@ module Types
 
     field :approve_order, mutation: Mutations::ApproveOrder
     field :demo_sign_in, mutation: Mutations::DemoSignIn
+    field :top_up_wallet, mutation: Mutations::TopUpWallet
   end
 end

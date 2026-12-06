@@ -8,7 +8,7 @@ module Types
     graphql_name "PaymentAttempt"
 
     field :id, ID, null: false, method: :attempt_id
-    field :order_id, ID, null: false
+    field :order_id, ID, description: "Null for a wallet top-up"
     field :status, CardPaymentStatusEnum, null: false
     field :amount, MoneyType, null: false
     field :client_secret, String, description: "Set while REQUIRES_ACTION"
@@ -16,5 +16,6 @@ module Types
 
     def client_secret = object.status == :CARD_PAYMENT_STATUS_REQUIRES_ACTION ? object.client_secret.presence : nil
     def failure_message = object.failure_message.presence
+    def order_id = object.order_id.presence
   end
 end
