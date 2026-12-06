@@ -1,0 +1,23 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+labels:
+  - pairs:
+      jwallet.dev/tier: infra
+    includeSelectors: false
+
+resources:
+  - cockroach.yaml
+  - kafka.yaml
+  - kafka-ui.yaml
+  - redis.yaml
+  - temporal-postgres.yaml
+  - temporal.yaml
+  - temporal-ui.yaml
+
+# Temporal's own Postgres (ADR 0005). Local-only credentials, same as Compose.
+secretGenerator:
+  - name: temporal-postgres
+    literals:
+      - POSTGRES_USER=temporal
+      - POSTGRES_PASSWORD=temporal
