@@ -38,8 +38,16 @@ module Jwallet
         end
       end
 
-      def capture_order(_request, _call)
-        raise GRPC::Unimplemented, "card capture arrives with Stripe payments in phase 3; use PayWithWallet"
+      # Captures an AUTHORIZE order's card authorization. The caller signals
+      # the attempt's PaymentWorkflow ("capture"); status is CAPTURE_REQUESTED
+      # until Stripe answers.
+      def capture_order(request, _call)
+        handle do
+          attempt = Payments::CardPayments.request_capture(@db, **idempotency(request), order_id: request.order_id)
+          V1::CaptureOrderResponse.new(payment_attempt_id: attempt.fetch("attempt_id"), status: attempt.fetch("status"))
+        rescue Payments::CardPayments::InvalidState => e
+          raise GRPC::FailedPrecondition, e.message
+        end
       end
 
       def pay_with_wallet(request, _call)
