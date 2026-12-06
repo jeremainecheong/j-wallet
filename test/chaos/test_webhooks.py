@@ -3,8 +3,8 @@
 stripe-bridge stores each event once by Stripe's event id; workflows apply the
 business effect later. These tests sign events the way Stripe does and replay
 them at stripe-bridge directly, so they need no Stripe account and no fake.
-Applying exactly one financial effect per event is asserted once the payment
-workflow lands (see the skipped test at the bottom).
+The last test drives real card payments through PaymentWorkflow and
+stripe_fake, then floods stripe-bridge with their events.
 """
 
 import hashlib
@@ -18,6 +18,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
+from conftest import CAPTURED, ONCE, card_effects, start_card_payments, wait_for, wait_until_final
 
 BRIDGE = os.environ.get("STRIPE_BRIDGE_URL")
 SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET")
@@ -89,8 +90,39 @@ def test_badly_signed_event_is_refused_and_not_stored(db):
     assert stored(db, [json.loads(payload)["id"]]) == {}
 
 
-@pytest.mark.skip(reason="needs the Stripe payment workflow to apply stored events (sibling PR)")
-def test_duplicated_and_reordered_events_apply_one_financial_effect(db):
-    """When the payment workflow lands: replay payment_intent.succeeded 3 times and
-    out of order against a real card payment, then assert one payment, one journal
-    and balances moved once (verify.run_problems with a card scenario)."""
+def test_duplicated_and_reordered_events_apply_one_financial_effect(core, db, fake, temporal, actor):
+    """Card payments whose Stripe events arrive late, shuffled and three extra times each."""
+    merchant = core.create_merchant(actor, str(uuid.uuid4()), "chaos merchant", 290)
+    fake.control("POST", "webhooks/hold")
+    try:
+        attempts = start_card_payments(core, temporal, actor, merchant, 5)
+        # Workflows learn the outcome from the API answer while every webhook is held.
+        assert set(wait_until_final(core, attempts).values()) == {CAPTURED}
+    finally:
+        fake.control("POST", "webhooks/release", {"order": "shuffle"})
+    fake.control("POST", "webhooks/flush", {"timeout": 30})
+
+    intents = [core.card_payment(a["attempt_id"])["payment_intent_id"] for a in attempts]
+    event_ids = [
+        row[0]
+        for row in db.execute(
+            "SELECT stripe_event_id FROM integration.stripe_events WHERE object_id = ANY(%s)", (intents,)
+        ).fetchall()
+    ]
+    assert event_ids, "no Stripe events reached stripe-bridge"
+    for event_id in event_ids:
+        fake.control("POST", "webhooks/replay", {"event_id": event_id, "times": 3, "shuffle": True})
+    fake.control("POST", "webhooks/flush", {"timeout": 30})
+
+    def all_applied() -> bool:
+        (pending,) = db.execute(
+            "SELECT count(*) FROM integration.stripe_events WHERE stripe_event_id = ANY(%s) AND applied_at IS NULL",
+            (event_ids,),
+        ).fetchone()
+        return pending == 0
+
+    assert wait_for(all_applied, timeout=60), "stored events were never applied"
+    assert stored(db, event_ids) == dict.fromkeys(event_ids, 1)
+    for attempt in attempts:
+        assert core.card_payment(attempt["attempt_id"])["status"] == CAPTURED
+        assert card_effects(db, fake, attempt["attempt_id"]) == ONCE

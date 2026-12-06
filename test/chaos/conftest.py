@@ -10,10 +10,21 @@ Environment:
     CHAOS_CORE_START_CMD      shell command that starts it again (for example: docker start core)
     STRIPE_BRIDGE_URL         stripe-bridge base URL (for example http://localhost:4010)
     STRIPE_WEBHOOK_SECRET     the signing secret stripe-bridge was started with
+    STRIPE_FAKE_URL           stripe_fake base URL (for example http://127.0.0.1:12111)
+    CHAOS_TEMPORAL_CLI        Temporal CLI prefix (for example: docker exec jwallet-temporal-1 temporal)
+    CHAOS_TEMPORAL_ADDRESS    Temporal frontend as that CLI sees it (default localhost:7233)
+    CHAOS_WORKERS_KILL_CMD    kills the orchestrator and stripe-bridge workers hard
+    CHAOS_WORKERS_START_CMD   starts them again
+    CHAOS_CONSUMER_KILL_CMD   kills the webhook dispatcher's Karafka consumer hard
+    CHAOS_CONSUMER_START_CMD  starts it again
+    CHAOS_WEBHOOKS_CMD        the dispatcher's bin/webhooks (to register a test endpoint)
 """
 
+import json
 import os
+import shlex
 import socket
+import subprocess
 import time
 import uuid
 from collections.abc import Callable
@@ -95,3 +106,150 @@ def idempotency_record(db, actor: str, operation: str, key: str) -> tuple[str, d
         (actor, operation, key),
     ).fetchone()
     return (row[0], row[1]) if row else None
+
+
+# --- card payments through Temporal and the Stripe fake ------------------------
+
+FAKE_URL = os.environ.get("STRIPE_FAKE_URL")
+# How to run the Temporal CLI, for example "docker exec jwallet-temporal-1 temporal".
+# Nothing in J-Wallet starts PaymentWorkflow yet (core leaves it to "the
+# caller"), so the tests play that caller.
+TEMPORAL_CLI = os.environ.get("CHAOS_TEMPORAL_CLI")
+TEMPORAL_ADDRESS = os.environ.get("CHAOS_TEMPORAL_ADDRESS", "localhost:7233")
+ORDER_INTENT_CAPTURE = 1
+CAPTURED = "CAPTURED"
+WORKFLOW_INPUT_KEYS = (
+    "attempt_id",
+    "order_id",
+    "kind",
+    "amount_minor",
+    "currency",
+    "capture_method",
+    "stripe_payment_method_id",
+)
+
+
+@pytest.fixture(scope="session")
+def fake():
+    if not FAKE_URL:
+        pytest.skip("set STRIPE_FAKE_URL to run card payment faults against stripe_fake")
+    from stripe_fake.client import FakeClient
+
+    client = FakeClient(FAKE_URL, api_key="sk_test_chaos")
+    try:
+        client.control("GET", "faults")
+    except OSError:
+        pytest.skip(f"stripe_fake is not reachable at {FAKE_URL}")
+    return client
+
+
+@pytest.fixture(scope="session")
+def temporal() -> list[str]:
+    if not TEMPORAL_CLI:
+        pytest.skip("set CHAOS_TEMPORAL_CLI to start payment workflows")
+    return shlex.split(TEMPORAL_CLI)
+
+
+@pytest.fixture(autouse=True)
+def no_leftover_stripe_faults(request):
+    yield
+    if "fake" in request.fixturenames:
+        fake = request.getfixturevalue("fake")
+        fake.control("DELETE", "faults")
+        fake.control("POST", "webhooks/faults", {})
+
+
+def start_card_payments(core, temporal, actor, merchant_id, count, amount=4_200, method="pm_card_bypassPending"):
+    """Creates CAPTURE orders, starts a card attempt for each in core, then
+    starts each attempt's PaymentWorkflow, as checkout will. Returns attempts."""
+    attempts = []
+    for _ in range(count):
+        order = core.create_order_with_intent(
+            actor, str(uuid.uuid4()), merchant_id, proto.Money(amount, USD), ORDER_INTENT_CAPTURE
+        )
+        attempts.append(core.start_card_payment(actor, str(uuid.uuid4()), order, method))
+    for attempt in attempts:
+        workflow_input = {k: attempt[k] for k in WORKFLOW_INPUT_KEYS}
+        subprocess.run(
+            [
+                *temporal,
+                "workflow",
+                "start",
+                "--address",
+                TEMPORAL_ADDRESS,
+                "--task-queue",
+                "jwallet-core",
+                "--type",
+                "PaymentWorkflow",
+                "--workflow-id",
+                f"card-payment-{attempt['attempt_id']}",
+                "--input",
+                json.dumps(workflow_input),
+            ],
+            check=True,
+            capture_output=True,
+        )
+    return attempts
+
+
+def wait_until_final(core, attempts, timeout=120.0) -> dict[str, str]:
+    """Polls core until every attempt has a final status; returns attempt_id -> status."""
+    final = {"CAPTURED", "DECLINED", "CANCELED", "FAILED"}
+    statuses: dict[str, str] = {}
+
+    def done() -> bool:
+        for a in attempts:
+            if statuses.get(a["attempt_id"]) not in final:
+                statuses[a["attempt_id"]] = core.card_payment(a["attempt_id"])["status"]
+        return all(s in final for s in statuses.values())
+
+    wait_for(done, timeout=timeout, every=0.5)
+    return statuses
+
+
+def card_effects(db, fake, attempt_id: str) -> dict[str, int]:
+    """Every place one card payment could have been doubled."""
+    payments, journals = db.execute(
+        """SELECT count(DISTINCT p.id), count(DISTINCT j.id) FROM payments.payments p
+             LEFT JOIN ledger.journals j ON j.reference_type = 'payments.payment' AND j.reference_id = p.id
+            WHERE p.payment_attempt_id = %s""",
+        (attempt_id,),
+    ).fetchone()
+    _, found = fake.stripe(
+        "GET", "/v1/payment_intents/search", {"query": f"metadata['jwallet_attempt_id']:'{attempt_id}'"}
+    )
+    create = fake.control("GET", f"effects?idempotency_key={attempt_id}:create")["applied"]
+    return {
+        "payments": payments,
+        "journals": journals,
+        "stripe_payment_intents": len(found.get("data", [])),
+        "stripe_creates_applied": create,
+    }
+
+
+ONCE = {"payments": 1, "journals": 1, "stripe_payment_intents": 1, "stripe_creates_applied": 1}
+
+
+def workflow_status(temporal: list[str], workflow_id: str) -> str:
+    out = subprocess.run(
+        [*temporal, "workflow", "describe", "--address", TEMPORAL_ADDRESS, "-w", workflow_id, "-o", "json"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    return json.loads(out)["workflowExecutionInfo"]["status"]
+
+
+def wait_workflows_closed(temporal, attempts, timeout=120.0) -> dict[str, str]:
+    """Waits until every attempt's PaymentWorkflow has closed; returns id -> status."""
+    statuses: dict[str, str] = {}
+
+    def closed() -> bool:
+        for a in attempts:
+            wid = f"card-payment-{a['attempt_id']}"
+            if statuses.get(wid, "RUNNING").endswith("RUNNING"):
+                statuses[wid] = workflow_status(temporal, wid)
+        return not any(s.endswith("RUNNING") for s in statuses.values())
+
+    wait_for(closed, timeout=timeout, every=2.0)
+    return statuses
