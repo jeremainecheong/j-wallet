@@ -9,7 +9,9 @@ deploy/k8s/
   base/                    namespace jwallet, shared config, data stores and service roles
     infra/                 cockroach, kafka (KRaft), kafka-ui, redis, temporal-postgres, temporal, temporal-ui
     apps/<role>/           one Deployment (and Service if it listens) per service role
-  overlays/kind/           NodePorts for kind
+  components/stripe-fake/  the offline Stripe fake, with every service pointed at it
+  overlays/kind/           NodePorts for kind (Stripe sandbox)
+  overlays/kind-fake/      kind with the Stripe fake (used by CI)
   overlays/k3s/            Traefik Ingress on *.jwallet.localhost for single-node k3s
   overlays/k3s-aws/        the EC2 demo box, on top of overlays/k3s (owned by deploy/aws)
   scripts/                 build-images, secrets, migrate, up, up-kind, new-role
@@ -20,11 +22,12 @@ deploy/k8s/
 Needs Docker, kind and kubectl. Stop Compose first (`make down`), because kind uses the same host ports.
 
 ```sh
-deploy/k8s/scripts/up-kind.sh            # Stripe keys from .env, else .env.example
+deploy/k8s/scripts/up-kind.sh            # Stripe sandbox keys from .env, else .env.example
+OVERLAY=kind-fake deploy/k8s/scripts/up-kind.sh   # offline Stripe fake on :12111 instead
 kind delete cluster --name jwallet       # tear down
 ```
 
-Then: web http://localhost:3000, edge-api :3001, stripe-bridge webhooks :4010, Cockroach SQL :26257 and
+Then: web http://localhost:3000, edge-api :3001 (`/v1`, `/graphql`), stripe-bridge webhooks :4010, Cockroach SQL :26257 and
 console :8080, kafka-ui :8081, Temporal :7233 and UI :8233.
 
 ## Single-node k3s
@@ -46,39 +49,44 @@ The scripts use plain kubectl, so they honour `KUBECONFIG`; set `KUBE_CONTEXT` t
 
 - **Bring-up order.** `up.sh` applies the overlay, waits for the data stores, runs `migrate.sh`
   (`db/migrate.sh` through `kubectl exec` into `cockroach-0`, then seeds and changefeeds, all idempotent),
-  then restarts the service roles so none is left in crash back-off from starting before the schema.
+  then restarts the service roles so none is left in crash back-off from starting before the schema,
+  and finally creates the Temporal schedules (`orchestrator bin/schedules`).
 - **Config.** `base/kustomization.yaml` generates the `jwallet-config` ConfigMap with the same variable
   names as `.env.example`, pointing at in-cluster service names. Every role loads it with `envFrom`.
-- **Secrets.** Stripe sandbox keys live in the `jwallet-stripe` Secret, created by `scripts/secrets.sh`
-  from an env file and never committed. It refuses live keys.
+- **Secrets.** Stripe sandbox keys (and edge-api's `SECRET_KEY_BASE`) live in the `jwallet-stripe` Secret,
+  created by `scripts/secrets.sh` from an env file and never committed. It refuses live keys.
 - **Images.** Manifests use `jwallet/<image>:dev` with `imagePullPolicy: IfNotPresent`, so nothing is pulled
   from a registry. `scripts/build-images.sh` builds them from `deploy/docker` (set `PLATFORM=linux/arm64`
-  for the Graviton box). Overlays can retag with Kustomize `images:`.
+  for the Graviton box). Overlays can retag with Kustomize `images:`. Next.js fixes its `/graphql` rewrite
+  at build time, so `web` is built with `EDGE_API_URL=http://edge-api:3001`.
 - **Kafka** is one KRaft broker reachable as `kafka:19092`, the address `db/changefeeds.sql` uses.
-- **Sizing.** Requests total about 1.2 CPU and 3.2 GiB, so the whole stack fits one `t4g.xlarge` with room for
+- **Sizing.** Requests total about 1.5 CPU and 4 GiB, so the whole stack fits one `t4g.xlarge` with room for
   load tests.
 
 ## Service roles
 
-| Role | Image | Listens | Probe | State |
-| --- | --- | --- | --- | --- |
-| core | jwallet/core | 50051 gRPC | gRPC health | running |
-| orchestrator | jwallet/orchestrator | none | none | running |
-| stripe-bridge | jwallet/stripe-bridge | 4010 HTTP | `/healthz` | running |
-| edge-api | jwallet/edge-api | 3000 HTTP | `/up` (Rails default) | 0 replicas until it lands |
-| webhook-dispatcher | jwallet/webhook-dispatcher | none (`karafka server`) | none | 0 replicas until it lands |
-| recon | jwallet/python (`jwallet-recon`) | none | none | running |
-| projector | jwallet/python (`jwallet-projector`) | none | none | 0 replicas until it lands |
-| web | jwallet/web | 3000 HTTP | `/` | running |
+| Role | Image and command | Listens | Probe |
+| --- | --- | --- | --- |
+| core | jwallet/core `bin/core` | 50051 gRPC | gRPC health |
+| core-settlements | jwallet/core `bin/stripe-settlements` | none | none |
+| orchestrator | jwallet/orchestrator `bin/worker` | none | none |
+| stripe-bridge | jwallet/stripe-bridge `puma config.ru` | 4010 HTTP | `/healthz` |
+| stripe-bridge-worker | jwallet/stripe-bridge `bin/worker` | none | none |
+| stripe-bridge-sweeper | jwallet/stripe-bridge `bin/sweeper` | none | none |
+| edge-api | jwallet/edge-api `bin/rails server` (production) | 3001 HTTP | `/up` |
+| webhook-dispatcher | jwallet/webhook-dispatcher `karafka server` | none | none |
+| webhook-delivery | jwallet/webhook-dispatcher `bin/deliver` | none | none |
+| recon | jwallet/python `jwallet-recon` | none | none |
+| projector | jwallet/python `jwallet-projector` | none | none, 0 replicas until it lands |
+| web | jwallet/web `npm start` | 3000 HTTP | `/` |
 
-When a pending role's code lands, remove its name from the zero-replica patch in
-`base/apps/kustomization.yaml`; if its command or port differ from the table, change its Deployment.
+When projector's code lands, remove it from the zero-replica patch in `base/apps/kustomization.yaml`.
 
 ## Adding a role
 
 ```sh
 deploy/k8s/scripts/new-role.sh <role> <image> [port] [command...]
-# e.g. new-role.sh stripe-bridge-worker jwallet/stripe-bridge:dev "" bin/worker
+# e.g. new-role.sh stripe-bridge-sweeper jwallet/stripe-bridge:dev "" bin/sweeper
 ```
 
 It writes `base/apps/<role>/` with the shared config, Secret, security context and resource defaults. Add
