@@ -8,7 +8,7 @@ disputes and reconciliation. **Stripe in sandbox mode is the only external rail.
 | --- | --- |
 | Money core and every service that moves money | Ruby (gRPC `core`, Temporal `orchestrator`, `stripe_bridge`, Rails API `edge_api`, Karafka `webhook_dispatcher`) |
 | Read-and-compute services | Free-threaded Python 3.14t (`recon`, `projector`, `loadgen`, `stripe_fake`) |
-| Frontend | Next.js (App Router, CSS Modules) |
+| Frontend | Next.js (App Router, Tailwind CSS v4, shadcn/ui) |
 | Data | CockroachDB, Kafka (KRaft), Redis, Temporal |
 | Runtime | Docker Compose locally, kind or k3s for Kubernetes |
 

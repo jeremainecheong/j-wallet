@@ -4,6 +4,7 @@ require "English"
 require "jwallet/core/orders_service"
 require "jwallet/core/merchants_service"
 require "jwallet/core/wallet_service"
+require "jwallet/core/onboarding_service"
 
 RSpec.describe Jwallet::Core::OrdersService, :db do
   def v1 = Jwallet::Core::V1
@@ -17,6 +18,8 @@ RSpec.describe Jwallet::Core::OrdersService, :db do
   it "creates a merchant and an order, pays it from a wallet and reports it COMPLETED" do
     merchant_id = merchants.create_merchant(v1::CreateMerchantRequest.new(idempotency: idem, name: "Shop", fee_bps: 250),
                                             nil).merchant_id
+    onboarding = Jwallet::Core::OnboardingService.new(db:, allow_test_onboarding: true)
+    onboarding.verify_for_test(v1::VerifyForTestRequest.new(idempotency: idem, merchant_id:), nil)
     created = orders.create_order(v1::CreateOrderRequest.new(idempotency: idem, merchant_id:, intent: :ORDER_INTENT_CAPTURE,
                                                              amount: money(2_000), merchant_reference: "inv-7"), nil).order
     expect(created.status).to eq(:ORDER_STATUS_CREATED)

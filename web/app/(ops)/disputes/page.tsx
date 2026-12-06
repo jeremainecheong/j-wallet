@@ -5,7 +5,7 @@ import { DataError, Empty, Loading, StatusPill } from "@/components/ops/parts";
 import { opsQuery } from "@/lib/ops/client";
 import { formatAge, formatMoney, formatTime, humanize, secondsBetween } from "@/lib/ops/format";
 import { DISPUTES_PAGE, type DisputeSummary } from "@/lib/ops/queries";
-import styles from "../ops.module.css";
+import { ui as styles } from "@/components/ops/ui";
 
 export const metadata: Metadata = { title: "Disputes" };
 

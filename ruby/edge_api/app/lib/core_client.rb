@@ -25,17 +25,12 @@ module CoreClient
   def webhooks = @webhooks ||= V1::WebhookEndpointsService::Stub.new(address, :this_channel_is_insecure)
   def refunds = @refunds ||= V1::RefundsService::Stub.new(address, :this_channel_is_insecure)
   def disputes = @disputes ||= V1::DisputesService::Stub.new(address, :this_channel_is_insecure)
+  def onboarding = @onboarding ||= V1::OnboardingService::Stub.new(address, :this_channel_is_insecure)
 
-  # Specs swap in doubles.
-  def stub!(orders: nil, wallet: nil, merchants: nil, card_payments: nil, webhooks: nil, refunds: nil, disputes: nil)
-    @orders = orders if orders
-    @wallet = wallet if wallet
-    @merchants = merchants if merchants
-    @card_payments = card_payments if card_payments
-    @webhooks = webhooks if webhooks
-    @refunds = refunds if refunds
-    @disputes = disputes if disputes
+  # Specs swap in doubles, by stub name: CoreClient.stub!(orders: double).
+  def stub!(**stubs)
+    stubs.each { |name, stub| instance_variable_set(:"@#{name}", stub) if stub }
   end
 
-  def reset! = (@orders = @wallet = @merchants = @card_payments = @webhooks = @refunds = @disputes = nil)
+  def reset! = instance_variables.each { |name| remove_instance_variable(name) }
 end

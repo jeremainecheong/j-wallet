@@ -1,16 +1,31 @@
 # frozen_string_literal: true
 
 namespace :jwallet do
-  desc "Create a merchant and print a secret API key: bin/rails jwallet:merchant NAME='Shop' FEE_BPS=290"
+  desc "Create and onboard a merchant, print a secret API key: bin/rails jwallet:merchant NAME='Shop' FEE_BPS=290 " \
+       "ONBOARD=stripe|test|none"
   task merchant: :environment do
     v1 = Jwallet::Core::V1
     idempotency = v1::IdempotencyContext.new(actor: "ops:rake", key: SecureRandom.uuid)
+    name = ENV.fetch("NAME", "Demo Shop")
     merchant_id = CoreClient.merchants.create_merchant(
-      v1::CreateMerchantRequest.new(idempotency:, name: ENV.fetch("NAME", "Demo Shop"),
-                                    fee_bps: Integer(ENV.fetch("FEE_BPS", "290")))
+      v1::CreateMerchantRequest.new(idempotency:, name:, fee_bps: Integer(ENV.fetch("FEE_BPS", "290")))
     ).merchant_id
     key = CoreClient.merchants.create_api_key(v1::CreateApiKeyRequest.new(merchant_id:))
     puts "merchant_id: #{merchant_id}"
     puts "secret key:  #{key.secret}  (shown once)"
+
+    # Merchants take payments only after Stripe onboarding.
+    case ENV.fetch("ONBOARD", "stripe")
+    when "stripe"
+      # The Stripe fake verifies when its link is opened; the sandbox needs a person.
+      fake = ENV.fetch("STRIPE_API_BASE", "").present?
+      result = MerchantOnboarding.run(merchant_id, legal_name: name, email: "support@#{merchant_id[0, 8]}.example",
+                                                   follow_link: fake)
+      puts "onboarding:  #{result['eligible'] ? 'verified, can take payments' : "open #{result['url']} to finish"}"
+      abort "onboarding did not finish against the Stripe fake" if fake && !result["eligible"]
+    when "test"
+      CoreClient.onboarding.verify_for_test(v1::VerifyForTestRequest.new(idempotency:, merchant_id:))
+      puts "onboarding:  verified with a synthetic account (payouts to it fail)"
+    end
   end
 end

@@ -6,5 +6,12 @@ module Types
     graphql_name "Buyer"
 
     field :id, ID, null: false
+    field :wallet, WalletType, null: false, description: "The buyer's wallet in a currency, opened on first use" do
+      argument :currency, String, required: false, default_value: "USD", description: "ISO 4217 code"
+    end
+
+    def wallet(currency:)
+      Wallets.find(context.fetch(:core), buyer_id: object.fetch(:id), currency:, deadline: CoreClient.deadline)
+    end
   end
 end
