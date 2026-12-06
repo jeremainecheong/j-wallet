@@ -9,6 +9,9 @@ module Types
     field :demo_sign_in, mutation: Mutations::DemoSignIn
     field :start_sign_in, mutation: Mutations::StartSignIn
     field :verify_sign_in, mutation: Mutations::VerifySignIn
+    field :save_payment_method, mutation: Mutations::SavePaymentMethod
+    field :set_default_payment_method, mutation: Mutations::SetDefaultPaymentMethod
+    field :remove_payment_method, mutation: Mutations::RemovePaymentMethod
     field :add_test_funds, mutation: Mutations::AddTestFunds
     field :send_money, mutation: Mutations::SendMoney
     field :top_up_wallet, mutation: Mutations::TopUpWallet
