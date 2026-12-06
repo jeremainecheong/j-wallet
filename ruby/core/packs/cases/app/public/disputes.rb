@@ -72,6 +72,24 @@ module Disputes
     to_h(db, find!(db, dispute_id))
   end
 
+  # One merchant's cases, newest first. starting_after is the last dispute
+  # id of the previous page. Returns [cases as Hashes, has_more].
+  def list(db, merchant_id:, limit: 10, starting_after: nil)
+    limit = 10 if limit.to_i.zero?
+    raise InvalidRequest, "limit must be between 1 and 100" unless limit.between?(1, 100)
+    raise InvalidRequest, "merchant_id must be a UUID" unless uuid?(merchant_id)
+
+    scope = db[DISPUTES].where(merchant_id:)
+    if starting_after && !starting_after.empty?
+      cursor = find!(db, starting_after)
+      raise InvalidRequest, "starting_after must be one of this merchant's disputes" unless cursor[:merchant_id] == merchant_id
+
+      scope = scope.where(Sequel.lit("(opened_at, id) < (?, ?)", cursor[:opened_at], cursor[:id]))
+    end
+    rows = scope.reverse(:opened_at, :id).limit(limit + 1).all
+    [rows.first(limit).map { to_h(db, it) }, rows.length > limit]
+  end
+
   def find_by_stripe_id(db, stripe_dispute_id)
     row = db[DISPUTES].where(stripe_dispute_id:).first
     row && to_h(db, row)
