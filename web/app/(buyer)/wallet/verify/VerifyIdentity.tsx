@@ -1,8 +1,8 @@
 "use client";
 
-import { AlertCircle, ArrowLeft, Check, FlaskConical, Loader2, Lock, RefreshCw } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, FlaskConical, Loader2, Lock, RefreshCw, ScanFace } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import { IdentityBadge } from "@/components/identity/IdentityBadge";
@@ -15,10 +15,12 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  START_IDENTITY_VERIFICATION_MUTATION,
   SUBMIT_BUYER_PROFILE_MUTATION,
   VERIFY_IDENTITY_FOR_TEST_MUTATION,
   type BuyerIdentity,
   type BuyerTier,
+  type StartIdentityVerificationData,
   type SubmitBuyerProfileData,
   type SubmitBuyerProfileVariables,
   type VerifyIdentityForTestData,
@@ -39,6 +41,19 @@ import { useIdempotencyKey } from "../useIdempotencyKey";
 
 export function VerifyIdentity() {
   const { state, reload, replace } = useBuyerIdentity();
+  const [polls, setPolls] = useState(0);
+
+  // Back from Stripe's hosted page: the outcome arrives by webhook, so re-read
+  // for a while (until verified, or 30 seconds) rather than show a stale state.
+  const waiting = state.kind === "ready" && state.identity.tier !== "VERIFIED";
+  useEffect(() => {
+    if (!waiting || polls >= 15 || !new URLSearchParams(window.location.search).has("returned")) return;
+    const timer = setTimeout(() => {
+      setPolls((n) => n + 1);
+      reload();
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [waiting, polls, reload]);
 
   if (state.kind === "loading") return <Skeleton className="mx-auto h-96 max-w-4xl" />;
   if (state.kind === "signedOut") {
@@ -264,6 +279,25 @@ function DocumentStep({
   const check = identity.verification?.current ? identity.verification : null;
   const failure = check?.status === "REQUIRES_INPUT" ? checkErrorMessage(check.lastErrorCode) : null;
 
+  async function startCheck() {
+    setBusy(true);
+    setError(null);
+    try {
+      const { startIdentityVerification: result } = await graphql<
+        StartIdentityVerificationData,
+        { input: { idempotencyKey: string } }
+      >(START_IDENTITY_VERIFICATION_MUTATION, { input: { idempotencyKey: keys.keyFor("start") } });
+      const [refusal] = result.errors;
+      if (refusal?.code !== "RETRY") keys.settle();
+      if (refusal) return setError(refusal.message);
+      if (result.url) return window.location.assign(result.url);
+      if (result.identity) onVerified(result.identity);
+    } catch (err) {
+      setError(`${err instanceof Error ? err.message : "Something went wrong."} You can safely try again.`);
+    }
+    setBusy(false);
+  }
+
   async function simulate() {
     setBusy(true);
     setError(null);
@@ -320,8 +354,8 @@ function DocumentStep({
               <FlaskConical />
               <AlertTitle>Sandbox</AlertTitle>
               <AlertDescription>
-                J-Wallet runs on test money, so no real ID is needed. Simulate a check that passes; nothing is sent to
-                Stripe.
+                J-Wallet runs on test money, so Stripe&apos;s test verification page needs no real ID. You can also skip
+                Stripe with a simulated check.
               </AlertDescription>
             </Alert>
             {error && (
@@ -330,10 +364,15 @@ function DocumentStep({
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             )}
-            <Button onClick={simulate} disabled={busy || !identity.profile}>
-              {busy && <Loader2 className="animate-spin" />}
-              Simulate a passed check
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={startCheck} disabled={busy || !identity.profile || check?.status === "PROCESSING"}>
+                {busy ? <Loader2 className="animate-spin" /> : <ScanFace />}
+                {check?.status === "REQUIRES_INPUT" ? "Try again with Stripe Identity" : "Verify with Stripe Identity"}
+              </Button>
+              <Button variant="ghost" onClick={simulate} disabled={busy || !identity.profile}>
+                Simulate a passed check
+              </Button>
+            </div>
             {!identity.profile && <p className="text-muted-foreground text-sm">Add your name and country first.</p>}
           </>
         )}

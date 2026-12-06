@@ -78,3 +78,13 @@ export type VerifyIdentityForTestData = {
     errors: UserError[];
   };
 };
+
+export const START_IDENTITY_VERIFICATION_MUTATION = `
+  mutation StartIdentityVerification($input: StartIdentityVerificationInput!) {
+    startIdentityVerification(input: $input) { url identity { ${IDENTITY_FIELDS} } errors { code message } }
+  }
+`;
+
+export type StartIdentityVerificationData = {
+  startIdentityVerification: { url: string | null; identity: BuyerIdentity | null; errors: UserError[] };
+};
