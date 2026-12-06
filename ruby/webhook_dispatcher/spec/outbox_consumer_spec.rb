@@ -8,7 +8,7 @@ RSpec.describe Jwallet::WebhookDispatcher::OutboxConsumer, :db do
 
   subject(:consumer) { karafka.consumer_for("jwallet.payments.v1") }
 
-  let(:merchant_id) { SecureRandom.uuid }
+  let(:merchant_id) { new_merchant }
 
   def changefeed_message(event)
     JSON.generate(event_id: event.event_id, event_type: event.event_type, schema_version: 1,

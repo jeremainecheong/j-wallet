@@ -9,7 +9,7 @@ FakeSender = Struct.new(:sent, :responses) do
 end
 
 RSpec.describe Jwallet::WebhookDispatcher::DeliveryWorker, :db do
-  let(:merchant_id) { SecureRandom.uuid }
+  let(:merchant_id) { new_merchant }
   let(:endpoint) { new_endpoint(merchant_id:) }
   let(:event) { outbox_event(merchant_id:) }
   let(:sent) { [] }

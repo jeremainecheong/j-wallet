@@ -6,7 +6,7 @@ USE jwallet;
 
 CREATE TABLE IF NOT EXISTS integration.merchant_webhook_endpoints (
   id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  merchant_id    UUID NOT NULL,
+  merchant_id    UUID NOT NULL REFERENCES onboarding.merchants (id),
   url            STRING NOT NULL,
   -- HMAC-SHA256 signing secret, shown to the merchant once at creation.
   -- Local and demo only; a real deployment would keep a reference to a

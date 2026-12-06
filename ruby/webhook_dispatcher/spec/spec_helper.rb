@@ -32,7 +32,13 @@ module DbHelpers
     Jwallet::WebhookDispatcher::Config.from_env({}).with(allow_http: true, allow_private_hosts: true, **overrides)
   end
 
-  def new_endpoint(merchant_id: SecureRandom.uuid, url: "https://merchant.example/hooks", events: ["*"])
+  # A merchant row, as onboarding would create it.
+  def new_merchant(id = SecureRandom.uuid)
+    admin_db[Sequel[:onboarding][:merchants]].insert_conflict.insert(id:, name: "Shop #{id[0, 8]}")
+    id
+  end
+
+  def new_endpoint(merchant_id: new_merchant, url: "https://merchant.example/hooks", events: ["*"])
     Jwallet::WebhookDispatcher::Endpoints.create(db, merchant_id:, url:, enabled_events: events, config: test_config)
   end
 

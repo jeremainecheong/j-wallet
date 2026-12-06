@@ -28,6 +28,8 @@ module Jwallet
         to_h(find!(db, id)).merge("secret" => secret)
       rescue UrlGuard::Rejected => e
         raise InvalidRequest, e.message
+      rescue Sequel::ForeignKeyConstraintViolation
+        raise NotFound, "merchant #{merchant_id} not found"
       end
 
       def find!(db, endpoint_id)

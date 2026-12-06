@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 RSpec.describe Jwallet::WebhookDispatcher::Fanout, :db do
-  let(:merchant_id) { SecureRandom.uuid }
+  let(:merchant_id) { new_merchant }
 
   it "returns the secret once on create and never in listings" do
     endpoint = new_endpoint(merchant_id:)
@@ -16,6 +16,8 @@ RSpec.describe Jwallet::WebhookDispatcher::Fanout, :db do
       new_endpoint(merchant_id:, events: ["Payment Succeeded"])
     end.to raise_error(wd::Endpoints::InvalidRequest, /event types/)
     expect { new_endpoint(merchant_id: "nope") }.to raise_error(wd::Endpoints::InvalidRequest, /UUID/)
+    expect { wd::Endpoints.create(db, merchant_id: SecureRandom.uuid, url: "https://shop.example/") }
+      .to raise_error(wd::Endpoints::NotFound, /merchant/)
   end
 
   it "creates one delivery per subscribed endpoint of the event's merchant, once" do
