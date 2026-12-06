@@ -4,6 +4,7 @@ require "grpc"
 require "jwallet_proto"
 require "temporalio/activity"
 require "temporalio/error"
+require "temporalio/retry_policy"
 require "temporalio/workflow"
 require_relative "../orchestrator"
 

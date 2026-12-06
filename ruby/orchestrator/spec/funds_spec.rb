@@ -35,17 +35,29 @@ RSpec.describe Jwallet::Orchestrator::Funds do
   end
 
   describe described_class::ReleaseWorkflow do
+    # Stands in for the core activity under the same name, recording its input.
+    def fake_activity(calls)
+      Class.new(Temporalio::Activity::Definition) do
+        activity_name "CoreRunFundReleases"
+        define_method(:execute) do |input|
+          calls << input
+          { "merchants_released" => 1, "released_minor" => 100, "reserved_minor" => 0, "holds_released" => 0 }
+        end
+      end
+    end
+
     it "runs one release pass with the schedule's input" do
-      allow(stub).to receive(:run_releases).and_return(v1::RunReleasesResponse.new(merchants_released: 1, released: usd(100),
-                                                                                   reserved: usd(0), holds_released: 0))
+      calls = Queue.new
       env = TemporalEnv.env
       worker = Temporalio::Worker.new(client: env.client, task_queue: "test-#{SecureRandom.uuid}",
-                                      workflows: [described_class], activities: [Jwallet::Orchestrator::Funds::RunReleases])
+                                      workflows: [described_class], activities: [fake_activity(calls)])
       result = worker.run do
-        env.client.execute_workflow(described_class, { "currency" => "USD", "settle_delay_seconds" => 0 },
-                                    id: "fund-releases-spec-#{SecureRandom.uuid}", task_queue: worker.task_queue)
+        env.client.execute_workflow(described_class, { "currency" => "USD", "settle_delay_seconds" => 60 },
+                                    id: "fund-releases-spec-#{SecureRandom.uuid}", task_queue: worker.task_queue,
+                                    execution_timeout: 60)
       end
       expect(result).to include("merchants_released" => 1, "released_minor" => 100)
+      expect(calls.pop).to eq("currency" => "USD", "settle_delay_seconds" => 60)
     end
   end
 end
