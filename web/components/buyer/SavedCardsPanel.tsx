@@ -186,7 +186,7 @@ function AddCardDialog({ onSaved, children }: { onSaved: (card: SavedCard) => vo
           <DialogHeader>
             <DialogTitle>Add a card</DialogTitle>
             <DialogDescription>
-              Stripe keeps the card number. J-Wallet stores only the brand, last four digits and expiry.
+              Stripe keeps the card number. jwallet stores only the brand, last four digits and expiry.
             </DialogDescription>
           </DialogHeader>
           <CardEntry ref={entry} disabled={busy} />

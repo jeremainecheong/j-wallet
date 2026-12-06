@@ -38,7 +38,7 @@ export async function signIn(_prev: ActionResult, form: FormData): Promise<Actio
   try {
     await merchantApi<List<Order>>("/v1/orders?limit=1", { key });
   } catch (error) {
-    if (error instanceof MerchantApiError && error.status === 401) return { ok: false, error: "J-Wallet did not accept that key." };
+    if (error instanceof MerchantApiError && error.status === 401) return { ok: false, error: "jwallet did not accept that key." };
     return failure(error);
   }
   (await cookies()).set(KEY_COOKIE, key, {
@@ -229,6 +229,6 @@ export async function startOnboarding(_prev: ActionResult, form: FormData): Prom
   } catch (error) {
     return failure(error);
   }
-  if (!/^https?:\/\//.test(url)) return { ok: false, error: "J-Wallet returned an onboarding link this page cannot open." };
+  if (!/^https?:\/\//.test(url)) return { ok: false, error: "jwallet returned an onboarding link this page cannot open." };
   redirect(url);
 }

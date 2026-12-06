@@ -46,9 +46,13 @@ module Types
 
     # Attempt ids are random UUIDs returned only to the buyer who started the
     # attempt, like order ids.
+    # Only the buyer's own attempts: an order payment they started, or a
+    # top-up of their wallet. Anything else reads as missing, so attempt ids
+    # (and the 3-D Secure client secret) do not leak across buyers.
     def payment_attempt(id:)
-      buyer_id!
-      Checkout.find_attempt(core, id, deadline: core_deadline)
+      buyer_id = buyer_id!
+      attempt = Checkout.find_attempt(core, id, deadline: core_deadline)
+      attempt if attempt && Checkout.own_attempt?(core, attempt, buyer_id:, deadline: core_deadline)
     end
 
     # Top-ups are checked against the buyer's own wallet in their currency.

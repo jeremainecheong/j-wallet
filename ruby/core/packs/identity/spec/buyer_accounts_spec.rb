@@ -8,7 +8,7 @@ RSpec.describe BuyerAccounts, :db do
   it "creates an account on first sign-in and finds it again on the next" do
     address = email
     first = described_class.start_sign_in(db, email: "  #{address.upcase} ")
-    expect(first).to include("existing_account" => false)
+    expect(first.keys).to contain_exactly("sign_in_id", "code", "expires_at")
     expect(first["code"]).to match(/\A\d{6}\z/)
 
     signed_in = described_class.verify_sign_in(db, sign_in_id: first["sign_in_id"], code: first["code"])
@@ -16,7 +16,7 @@ RSpec.describe BuyerAccounts, :db do
     expect(signed_in["account"]["email"]).to eq(address)
 
     second = described_class.start_sign_in(db, email: address)
-    expect(second["existing_account"]).to be(true)
+    expect(second.keys).to eq(first.keys) # nothing says the address now has an account
     again = described_class.verify_sign_in(db, sign_in_id: second["sign_in_id"], code: second["code"])
     expect(again).to include("created" => false)
     expect(again["account"]["buyer_id"]).to eq(signed_in["account"]["buyer_id"])
@@ -100,6 +100,22 @@ RSpec.describe BuyerAccounts, :db do
     address = email
     5.times { described_class.start_sign_in(db, email: address) }
     expect { described_class.start_sign_in(db, email: address) }.to raise_error(BuyerAccounts::TooManyCodes)
+  end
+
+  it "stops sending codes to an address after a day's worth of wrong guesses" do
+    address = email
+    4.times do
+      started = described_class.start_sign_in(db, email: address)
+      5.times do
+        described_class.verify_sign_in(db, sign_in_id: started["sign_in_id"], code: wrong(started["code"]))
+      rescue BuyerAccounts::CodeInvalid, BuyerAccounts::CodeExpired
+        nil
+      end
+    end
+    expect { described_class.start_sign_in(db, email: address) }
+      .to raise_error(BuyerAccounts::TooManyCodes, /tomorrow/)
+    # Another address is not affected.
+    expect(described_class.start_sign_in(db, email:)["code"]).to match(/\A\d{6}\z/)
   end
 
   it "gives one account when two codes for a new address are verified at once" do

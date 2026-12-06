@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { brandName } from "./CardBrand";
 import { merchantTint } from "./MerchantAvatar";
 
-// card: paid by card, so the row is history only and the balance did not move.
+// card: settled on a card, so the row is history only and the balance did not move.
 type Look = { title: string; detail: string | null; icon?: Icon; initial?: string; tint: string; card?: boolean };
 
 const TINTS = {
@@ -21,6 +21,10 @@ const TINTS = {
 } as const;
 
 const shortId = (id: string) => `${id.slice(0, 8)}…`;
+const counterparty = (entry: ActivityEntry) =>
+  entry.counterpartyEmail ?? (entry.counterpartyId ? shortId(entry.counterpartyId) : null);
+const cardLabel = (entry: ActivityEntry) =>
+  entry.cardLast4 ? `${brandName(entry.cardBrand ?? "card")} •••• ${entry.cardLast4}` : null;
 const orderLabel = (entry: ActivityEntry) =>
   entry.orderReference ?? (entry.orderId ? `Order #${entry.orderId.slice(0, 8)}` : null);
 
@@ -34,14 +38,14 @@ export function describe(entry: ActivityEntry): Look {
     case "TRANSFER_SENT":
       return {
         title: "Sent",
-        detail: entry.counterpartyId ? `To ${shortId(entry.counterpartyId)}` : null,
+        detail: counterparty(entry) ? `To ${counterparty(entry)}` : null,
         icon: ArrowUpRight,
         tint: TINTS.teal,
       };
     case "TRANSFER_RECEIVED":
       return {
         title: "Received",
-        detail: entry.counterpartyId ? `From ${shortId(entry.counterpartyId)}` : null,
+        detail: counterparty(entry) ? `From ${counterparty(entry)}` : null,
         icon: ArrowDownLeft,
         tint: TINTS.teal,
       };
@@ -55,13 +59,21 @@ export function describe(entry: ActivityEntry): Look {
     case "CARD_PAYMENT":
       return {
         title: entry.merchantName ?? "Card payment",
-        detail: entry.cardLast4
-          ? `${brandName(entry.cardBrand ?? "card")} •••• ${entry.cardLast4}`
-          : "Paid by card",
+        detail: cardLabel(entry) ?? "Paid by card",
         initial: (entry.merchantName ?? "?").charAt(0).toUpperCase(),
         tint: merchantTint(entry.merchantName ?? "?"),
         card: true,
       };
+    case "CARD_REFUND": {
+      const card = cardLabel(entry) ?? "your card";
+      return {
+        title: `Refund from ${merchant}`,
+        detail: entry.pending ? `On its way to ${card}` : `Back to ${card}`,
+        initial: (entry.merchantName ?? "?").charAt(0).toUpperCase(),
+        tint: merchantTint(entry.merchantName ?? "?"),
+        card: true,
+      };
+    }
     case "PAYMENT_RELEASED":
       return { title: `Returned by ${merchant}`, detail: "Card part did not go through", icon: Undo2, tint: TINTS.slate };
     case "REFUND":
@@ -121,9 +133,17 @@ export function ActivityRow({ entry, withDay = false }: { entry: ActivityEntry; 
           {[look.detail, when(entry.createdAt, withDay)].filter(Boolean).join(" · ")}
         </span>
       </span>
-      <span className={cn("tabular text-sm font-semibold", credit ? "text-success" : "text-foreground")}>
-        {credit ? "+" : "−"}
-        {formatMoney(abs)}
+      <span className="flex flex-col items-end">
+        <span
+          className={cn(
+            "tabular text-sm font-semibold",
+            entry.pending ? "text-muted-foreground" : credit ? "text-success" : "text-foreground",
+          )}
+        >
+          {credit ? "+" : "−"}
+          {formatMoney(abs)}
+        </span>
+        {entry.pending && <span className="text-muted-foreground text-xs">Pending</span>}
       </span>
     </li>
   );

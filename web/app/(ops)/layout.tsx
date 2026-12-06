@@ -4,7 +4,7 @@ import { ConsoleShell } from "@/components/shell/ConsoleShell";
 import type { NavItem } from "@/components/shell/ConsoleNav";
 
 export const metadata: Metadata = {
-  title: { template: "%s · J-Wallet ops", default: "J-Wallet ops" },
+  title: { template: "%s · jwallet ops", default: "jwallet ops" },
 };
 
 const items: NavItem[] = [

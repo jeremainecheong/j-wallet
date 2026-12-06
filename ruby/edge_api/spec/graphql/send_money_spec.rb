@@ -21,7 +21,19 @@ RSpec.describe Mutations::SendMoney do
     run_graphql(mutation, variables: { "input" => input }).dig("data", "sendMoney")
   end
 
+  def tier(name)
+    allow(identity_stub).to receive(:get_buyer_identity).and_return(PB::BuyerIdentity.new(buyer_id: BuyerGraphqlHelpers::BUYER_ID,
+                                                                                          tier: name))
+  end
+
+  def send_to_email(email, key)
+    input = { "toEmail" => email, "amountMinor" => "100", "idempotencyKey" => key }
+    run_graphql(mutation, variables: { "input" => input }).dig("data", "sendMoney")
+  end
+
   before do
+    Rails.cache.clear
+    tier("BASIC")
     stub_wallet(balance: 3_500)
     allow(wallet_stub).to receive(:open_wallet).with(having_attributes(owner_id: recipient), anything)
                                                .and_return(PB::OpenWalletResponse.new(wallet_id: recipient_wallet))
@@ -54,10 +66,30 @@ RSpec.describe Mutations::SendMoney do
     allow(buyers_stub).to receive(:find_buyer_by_email).and_raise(GRPC::NotFound.new("no account"))
     input = { "toEmail" => "nobody@example.com", "amountMinor" => "100", "idempotencyKey" => "send-3" }
     error = run_graphql(mutation, variables: { "input" => input }).dig("data", "sendMoney", "errors", 0)
-    expect(error).to eq("code" => "NOT_FOUND", "message" => "Nobody has a J-Wallet account with that email yet")
+    expect(error).to eq("code" => "NOT_FOUND", "message" => "Nobody has a jwallet account with that email yet")
 
     both = run_graphql(mutation, variables: { "input" => input.merge("toBuyerId" => recipient) })
     expect(both.dig("data", "sendMoney", "errors", 0, "code")).to eq("INVALID")
+  end
+
+  it "never looks up an email for a buyer who may not send" do
+    tier("UNVERIFIED")
+    allow(buyers_stub).to receive(:find_buyer_by_email)
+    expect(send_to_email("bob@example.com", "send-5").dig("errors", 0, "code")).to eq("VERIFICATION_REQUIRED")
+    expect(buyers_stub).not_to have_received(:find_buyer_by_email)
+  end
+
+  it "stops finding people by email after ten wrong addresses a day, but still sends by id" do
+    allow(buyers_stub).to receive(:find_buyer_by_email).and_raise(GRPC::NotFound.new("no account"))
+    10.times { |i| expect(send_to_email("nobody#{i}@example.com", "miss-#{i}").dig("errors", 0, "code")).to eq("NOT_FOUND") }
+
+    # Now a real address gets the same answer as a wrong one would.
+    allow(buyers_stub).to receive(:find_buyer_by_email)
+      .and_return(PB::GetBuyerAccountResponse.new(account: PB::BuyerAccount.new(buyer_id: recipient)))
+    expect(send_to_email("bob@example.com", "send-6").dig("errors", 0)).to include("code" => "RATE_LIMITED")
+
+    allow(wallet_stub).to receive(:transfer).and_return(PB::TransferResponse.new(transfer_id: "t-3"))
+    expect(send_money(key: "send-7")).to include("transferId" => "t-3")
   end
 
   it "needs a recipient" do

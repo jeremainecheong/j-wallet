@@ -79,7 +79,7 @@ export default function Home() {
           ))}
         </div>
       </main>
-      <footer className="text-muted-foreground border-t py-6 text-center text-xs">J-Wallet · a learning build on Stripe&apos;s sandbox</footer>
+      <footer className="text-muted-foreground border-t py-6 text-center text-xs">jwallet · a learning build on Stripe&apos;s sandbox</footer>
     </div>
   );
 }

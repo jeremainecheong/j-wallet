@@ -180,10 +180,10 @@ function HomeView({
           <TopUpDialog buyerId={buyerId} wallet={wallet} onDone={onDone}>
             <QuickAction icon={CreditCard} label="Card top-up" tint="sky" />
           </TopUpDialog>
-          <SendMoneyDialog buyerId={buyerId} wallet={wallet} onDone={onDone}>
+          <SendMoneyDialog buyerId={buyerId} email={email} wallet={wallet} onDone={onDone}>
             <QuickAction icon={Send} label="Send" tint="teal" />
           </SendMoneyDialog>
-          <ReceiveDialog buyerId={buyerId}>
+          <ReceiveDialog buyerId={buyerId} email={email}>
             <QuickAction icon={QrCode} label="Receive" tint="amber" />
           </ReceiveDialog>
         </div>
@@ -567,7 +567,7 @@ function DefaultCardRow({ hasAccount, onOpen }: { hasAccount: boolean; onOpen: (
   );
 }
 
-function ReceiveDialog({ buyerId, children }: { buyerId: string; children: React.ReactNode }) {
+function ReceiveDialog({ buyerId, email, children }: { buyerId: string; email: string | null; children: React.ReactNode }) {
   return (
     <Dialog>
       <DialogTrigger asChild>{children}</DialogTrigger>
@@ -575,35 +575,38 @@ function ReceiveDialog({ buyerId, children }: { buyerId: string; children: React
         <DialogHeader>
           <DialogTitle>Receive money</DialogTitle>
           <DialogDescription>
-            Share your buyer id. Anyone with a J-Wallet can send you money with it.
+            {email
+              ? "Share your email. Anyone with a jwallet can send you money with it."
+              : "Share your buyer id. Sign in with your email and people can send to that instead."}
           </DialogDescription>
         </DialogHeader>
-        <CopyField value={buyerId} />
+        {email && <CopyField value={email} what="Email" testId="receive-email" />}
+        <CopyField value={buyerId} what="Buyer id" />
       </DialogContent>
     </Dialog>
   );
 }
 
-function CopyField({ value }: { value: string }) {
+function CopyField({ value, what = "Buyer id", testId = "buyer-id" }: { value: string; what?: string; testId?: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="bg-muted flex items-center gap-2 rounded-xl py-1 pr-1 pl-3">
-      <code className="flex-1 truncate font-mono text-sm" data-testid="buyer-id">
+      <code className="flex-1 truncate font-mono text-sm" data-testid={testId}>
         {value}
       </code>
       <Button
         variant="ghost"
         size="icon"
         className="size-9"
-        aria-label="Copy buyer id"
+        aria-label={`Copy ${what.toLowerCase()}`}
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(value);
             setCopied(true);
-            toast.success("Buyer id copied");
+            toast.success(`${what} copied`);
             setTimeout(() => setCopied(false), 1500);
           } catch {
-            toast.error("Could not copy. Select the id and copy it instead.");
+            toast.error("Could not copy. Select it and copy it instead.");
           }
         }}
       >

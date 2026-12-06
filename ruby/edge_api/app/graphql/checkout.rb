@@ -32,6 +32,13 @@ module Checkout
     nil
   end
 
+  def own_attempt?(core, attempt, buyer_id:, deadline:)
+    return attempt.buyer_id.casecmp?(buyer_id) unless attempt.buyer_id.empty?
+    return false if attempt.wallet_id.empty?
+
+    attempt.wallet_id == wallet_id(core, buyer_id:, currency: attempt.amount.currency, deadline:)
+  end
+
   # Wallet payments take the money at once, so they suit CAPTURE orders only.
   def payable?(order)
     order.status == :ORDER_STATUS_CREATED && order.intent == :ORDER_INTENT_CAPTURE

@@ -7,6 +7,8 @@ RSpec.describe Topups, :db do
     described_class.start(db, actor: "spec", key:, wallet_id:, amount: usd(amount), stripe_payment_method_id: "pm_card_visa")
   end
 
+  def wallet_owner(id) = db[Sequel[:wallet][:wallets]].where(id:).get(:owner_id)
+
   def attempt_row(id) = db[Sequel[:payments][:payment_attempts]].where(id:).first
 
   def settle(result, outcome, amount = 2_500)
@@ -27,6 +29,8 @@ RSpec.describe Topups, :db do
     expect(result["topup"]).to include("status" => "PENDING", "amount_minor" => 2_500, "wallet_id" => wallet)
     expect(attempt_row(result.dig("payment_attempt", "attempt_id")))
       .to include(kind: "TOPUP", wallet_id: wallet, order_id: nil, amount: 2_500, capture_method: "automatic")
+    # The attempt records its buyer, so only that buyer can look it up.
+    expect(attempt_row(result.dig("payment_attempt", "attempt_id"))).to include(buyer_id: wallet_owner(wallet))
     expect(balance_of(wallet)).to eq(0)
   end
 
