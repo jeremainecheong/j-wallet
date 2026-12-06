@@ -1,0 +1,77 @@
+name: stress
+
+# The break-it suite (test/stress): hostile input and cross-merchant access on
+# the REST, GraphQL and ops APIs, races and replays on every money path, and
+# CockroachDB, Kafka, Redis, Temporal and core dying mid-flow. Runs the whole
+# stack natively through test/stress/stack.sh against the Stripe fake. Every
+# test ends by checking the ledger balances and nothing is left IN_PROGRESS.
+on:
+  pull_request:
+    paths:
+      - "python/**"
+      - "ruby/**"
+      - "test/stress/**"
+      - "test/chaos/conftest.py"
+      - "db/**"
+      - ".github/workflows/ci-stress.yml"
+  workflow_dispatch:
+
+jobs:
+  stress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ADMIN_DATABASE_URL: postgresql://root@localhost:26257/jwallet?sslmode=disable
+      CORE_GRPC_TARGET: localhost:50051
+      STRIPE_FAKE_URL: http://127.0.0.1:12111
+      STRIPE_WEBHOOK_SECRET: whsec_stress
+      CHAOS_TEMPORAL_CLI: docker exec jwallet-temporal-1 temporal
+      CHAOS_TEMPORAL_ADDRESS: temporal:7233
+      STRESS_LOG_DIR: /tmp/stress
+    steps:
+      - uses: actions/checkout@v5
+      - name: Start CockroachDB, Kafka, Redis and Temporal, apply migrations, seeds and changefeeds
+        run: |
+          docker compose -f deploy/compose/docker-compose.yml up -d --wait cockroach kafka redis temporal-postgres temporal
+          make migrate seed changefeeds
+      - id: ruby
+        run: echo "version=$(cat .ruby-version)" >> "$GITHUB_OUTPUT"
+      - uses: ruby/setup-ruby@v1
+        with: { ruby-version: "${{ steps.ruby.outputs.version }}", bundler-cache: true, working-directory: ruby/core }
+      - uses: ruby/setup-ruby@v1
+        with: { ruby-version: "${{ steps.ruby.outputs.version }}", bundler-cache: true, working-directory: ruby/stripe_bridge }
+      - uses: ruby/setup-ruby@v1
+        with: { ruby-version: "${{ steps.ruby.outputs.version }}", bundler-cache: true, working-directory: ruby/orchestrator }
+      - uses: ruby/setup-ruby@v1
+        with: { ruby-version: "${{ steps.ruby.outputs.version }}", bundler-cache: true, working-directory: ruby/edge_api }
+      - uses: ruby/setup-ruby@v1
+        with: { ruby-version: "${{ steps.ruby.outputs.version }}", bundler-cache: true, working-directory: ruby/webhook_dispatcher }
+      - uses: astral-sh/setup-uv@v6
+      - name: Start the Stripe fake and every Ruby service
+        run: |
+          (cd python && nohup uv run --python 3.14t stripe-fake --port 12111 \
+            --webhook-url http://127.0.0.1:4010/stripe/webhooks --webhook-secret "$STRIPE_WEBHOOK_SECRET" \
+            >> /tmp/stripe-fake.log 2>&1 &)
+          timeout 120 bash -c 'until curl -fs localhost:12111/_fake/state > /dev/null; do sleep 1; done'
+          test/stress/stack.sh
+          test/stress/stack.sh --keys
+      - name: Hostile input, access control and money-path races
+        working-directory: python
+        run: |
+          set -a; . "$STRESS_LOG_DIR/env"; set +a
+          uv run --python 3.14t pytest ../test/stress -v -rsx --ignore=../test/stress/test_infra_kills.py
+      - name: Infrastructure dying mid-flow
+        working-directory: python
+        env:
+          STRESS_DOCKER: docker
+          STRESS_STACK: ${{ github.workspace }}/test/stress/stack.sh
+        run: |
+          set -a; . "$STRESS_LOG_DIR/env"; set +a
+          uv run --python 3.14t pytest ../test/stress/test_infra_kills.py -v -rsx
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stress-logs
+          path: |
+            /tmp/stress/*.log
+            /tmp/stripe-fake.log
