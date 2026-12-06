@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Applies an overlay and brings the stack up in order: data stores, then
 # migrations, then the service roles, then Temporal schedules.
-# Usage: up.sh <overlay>  (kind, kind-fake, k3s, k3s-aws)
+# Usage: up.sh <overlay>  (kind, kind-sandbox, k3s, k3s-aws)
 # The jwallet-stripe Secret must exist first (scripts/secrets.sh).
 source "$(dirname "$0")/lib.sh"
 overlay="${1:?usage: up.sh <overlay>}"

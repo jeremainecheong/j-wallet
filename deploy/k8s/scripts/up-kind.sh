@@ -2,7 +2,8 @@
 # One command to a local cluster: creates the kind cluster if needed, builds
 # and loads the images, sets the Stripe secret and brings everything up.
 # Usage: up-kind.sh [ENV_FILE]
-#   OVERLAY=kind-fake  use the offline Stripe fake instead of the sandbox
+#   Uses the offline Stripe fake. OVERLAY=kind-sandbox uses the Stripe sandbox
+#   with the sk_test_ keys from ENV_FILE instead.
 source "$(dirname "$0")/lib.sh"
 cluster=jwallet
 if ! kind get clusters | grep -qx "${cluster}"; then

@@ -29,5 +29,8 @@ configMapGenerator:
       - CORE_GRPC_ADDRESS=core:50051
       - CORE_GRPC_ADDR=core:50051
       - LOG_LEVEL=INFO
+      # Ops console: edge-api serves the read-only API, web calls it server-side.
+      - OPS_DATABASE_URL=postgresql://ops_reader@cockroach:26257/jwallet?sslmode=disable
+      - OPS_API_URL=http://edge-api:3001/ops/graphql
       # Stripe sandbox and test money only (see .env.example).
       - JWALLET_ALLOW_TEST_FUNDING=1

@@ -1,0 +1,149 @@
+# Every J-Wallet process, on top of docker-compose.yml. Stripe calls go to the
+# offline Stripe fake by default, so no keys are needed; add
+# docker-compose.sandbox.yml to use the Stripe sandbox instead.
+# Usage from the repo root: make stack   (or make stack STRIPE=sandbox); make stack-down
+name: jwallet
+
+x-ruby-env: &ruby-env
+  DATABASE_URL: postgresql://ruby_core@cockroach:26257/jwallet?sslmode=disable
+  KAFKA_BROKERS: kafka:19092
+  REDIS_URL: redis://redis:6379/0
+  TEMPORAL_ADDRESS: temporal:7233
+  CORE_GRPC_ADDR: core:50051
+  CORE_GRPC_ADDRESS: core:50051
+  STRIPE_API_BASE: http://stripe-fake:12111
+  STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-sk_test_jwallet_fake}
+  STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-pk_test_jwallet_fake}
+  STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_jwallet_fake}
+  # Test money and local merchant endpoints only.
+  JWALLET_ALLOW_TEST_FUNDING: "1"
+  WEBHOOK_ALLOW_HTTP: "1"
+  WEBHOOK_ALLOW_PRIVATE_HOSTS: "1"
+
+x-ruby-app: &ruby-app
+  restart: unless-stopped
+  environment: *ruby-env
+  depends_on:
+    cockroach: { condition: service_healthy }
+    kafka: { condition: service_healthy }
+    temporal: { condition: service_started }
+
+services:
+  stripe-fake:
+    image: jwallet/python:dev
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.python
+    command: ["stripe-fake", "--host", "0.0.0.0", "--port", "12111"]
+    ports:
+      - "12111:12111"
+    environment:
+      STRIPE_FAKE_WEBHOOK_URL: http://stripe-bridge:4010/stripe/webhooks
+      STRIPE_FAKE_PUBLIC_URL: http://localhost:12111
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_jwallet_fake}
+
+  core:
+    <<: *ruby-app
+    image: jwallet/core:dev
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.ruby
+      args: { SERVICE: core }
+    command: ["bin/core"]
+    ports:
+      - "50051:50051"
+
+  core-settlements:
+    <<: *ruby-app
+    image: jwallet/core:dev
+    command: ["bin/stripe-settlements"]
+
+  orchestrator:
+    <<: *ruby-app
+    image: jwallet/orchestrator:dev
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.ruby
+      args: { SERVICE: orchestrator }
+    command: ["bin/worker"]
+
+  stripe-bridge:
+    <<: *ruby-app
+    image: jwallet/stripe-bridge:dev
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.ruby
+      args: { SERVICE: stripe_bridge }
+    command: ["bundle", "exec", "puma", "-p", "4010", "config.ru"]
+    ports:
+      - "4010:4010"
+
+  stripe-bridge-worker:
+    <<: *ruby-app
+    image: jwallet/stripe-bridge:dev
+    command: ["bin/worker"]
+
+  stripe-bridge-sweeper:
+    <<: *ruby-app
+    image: jwallet/stripe-bridge:dev
+    command: ["bin/sweeper"]
+
+  edge-api:
+    <<: *ruby-app
+    image: jwallet/edge-api:dev
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.ruby
+      args: { SERVICE: edge_api }
+    command: ["bin/rails", "server", "-b", "0.0.0.0", "-p", "3001"]
+    environment:
+      <<: *ruby-env
+      RAILS_ENV: production
+      RAILS_FORCE_SSL: "false"
+      RAILS_ASSUME_SSL: "false"
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:-local-only-not-a-secret-0123456789abcdef0123456789abcdef0123456789abcdef}
+      OPS_DATABASE_URL: postgresql://ops_reader@cockroach:26257/jwallet?sslmode=disable
+      OPS_API_TOKEN: ${OPS_API_TOKEN:-local-only-ops-token}
+    ports:
+      - "3001:3001"
+
+  webhook-dispatcher:
+    <<: *ruby-app
+    image: jwallet/webhook-dispatcher:dev
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.ruby
+      args: { SERVICE: webhook_dispatcher }
+    command: ["bundle", "exec", "karafka", "server"]
+
+  webhook-delivery:
+    <<: *ruby-app
+    image: jwallet/webhook-dispatcher:dev
+    command: ["bundle", "exec", "bin/deliver"]
+
+  recon:
+    image: jwallet/python:dev
+    restart: unless-stopped
+    command: ["jwallet-recon"]
+    environment:
+      RECON_DATABASE_URL: postgresql://python_recon@cockroach:26257/jwallet?sslmode=disable
+      STRIPE_API_BASE: http://stripe-fake:12111
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-sk_test_jwallet_fake}
+      RECON_STRIPE_KEY: ${RECON_STRIPE_KEY:-}
+    depends_on:
+      cockroach: { condition: service_healthy }
+
+  web:
+    image: jwallet/web:dev
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.web
+      args: { EDGE_API_URL: "http://edge-api:3001" }
+    restart: unless-stopped
+    environment:
+      OPS_API_URL: http://edge-api:3001/ops/graphql
+      OPS_API_TOKEN: ${OPS_API_TOKEN:-local-only-ops-token}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - edge-api
