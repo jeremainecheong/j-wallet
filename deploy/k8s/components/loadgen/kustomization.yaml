@@ -1,0 +1,9 @@
+# Load and chaos runs as one-off Jobs in the jwallet namespace. Add to an
+# overlay with `components: [../../components/loadgen]`, or apply directly:
+#   kubectl apply -k deploy/k8s/components/loadgen
+#   kubectl -n jwallet logs -f job/loadgen
+# Delete the Job to run it again (Jobs do not restart once complete).
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - job.yaml
