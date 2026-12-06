@@ -7,11 +7,18 @@ module Mutations
   # CARD asks core to start a card payment attempt (the order becomes APPROVED)
   # and starts PaymentWorkflow for it; the payload returns the attempt, which
   # the client polls with Query.paymentAttempt.
+  # SPLIT pays a CAPTURE order partly from the wallet and the rest by card:
+  # core records the plan the buyer approved, then executes exactly that plan
+  # (holds the wallet leg, starts the card attempt). If the card is declined
+  # the hold is released and the order can be paid again; if the balance no
+  # longer covers the wallet leg the plan fails and nothing is charged.
   #
   # Retrying with the same idempotency key never pays twice: core claims
   # (actor, operation, key) in the same transaction as the effect, and the
   # workflow id is derived from the attempt.
   class ApproveOrder < BaseMutation
+    V1 = Jwallet::Core::V1
+
     description "Pay an order as the signed-in buyer"
 
     argument :order_id, ID, required: true
@@ -21,14 +28,18 @@ module Mutations
              description: "One per checkout attempt; reuse it when retrying an attempt whose outcome is unknown"
     argument :stripe_payment_method_id, String,
              required: false,
-             description: "For CARD: a PaymentMethod from Stripe.js, or a Stripe test id such as pm_card_visa"
+             description: "For CARD and SPLIT: a PaymentMethod from Stripe.js, or a Stripe test id such as pm_card_visa"
+    argument :wallet_amount_minor, GraphQL::Types::BigInt,
+             required: false,
+             description: "For SPLIT: how much comes from the wallet (default: the whole balance); the card pays the rest"
 
     field :order, Types::OrderType
     field :payment, Types::PaymentType, description: "Set when the money moved at once (WALLET)"
-    field :payment_attempt, Types::PaymentAttemptType, description: "Set for CARD; poll it for the outcome"
+    field :payment_attempt, Types::PaymentAttemptType, description: "Set for CARD and SPLIT; poll it for the outcome"
+    field :funding_plan, Types::FundingPlanType, description: "Set for SPLIT"
     field :errors, [Types::UserErrorType], null: false
 
-    def resolve(order_id:, funding_kind:, idempotency_key:, stripe_payment_method_id: nil)
+    def resolve(order_id:, funding_kind:, idempotency_key:, stripe_payment_method_id: nil, wallet_amount_minor: nil)
       buyer_id = buyer_id!
       return failure(:INVALID, "idempotency_key must be 1 to 255 characters") unless idempotency_key.length.between?(1, 255)
 
@@ -37,12 +48,16 @@ module Mutations
 
       @actor = "buyer:#{buyer_id}"
       @key = idempotency_key
-      funding_kind == "CARD" ? pay_with_card(order, stripe_payment_method_id.to_s) : pay_with_wallet(buyer_id, order)
+      case funding_kind
+      when "CARD" then pay_with_card(order, stripe_payment_method_id.to_s)
+      when "SPLIT" then pay_split(buyer_id, order, stripe_payment_method_id.to_s, wallet_amount_minor)
+      else pay_with_wallet(buyer_id, order)
+      end
     end
 
     private
 
-    def idempotency = Jwallet::Core::V1::IdempotencyContext.new(actor: @actor, key: @key)
+    def idempotency = V1::IdempotencyContext.new(actor: @actor, key: @key)
 
     def pay_with_wallet(buyer_id, order)
       wallet_id = Checkout.wallet_id(core, buyer_id:, currency: order.amount.currency, deadline: core_deadline)
@@ -71,6 +86,54 @@ module Mutations
       failure(:RETRY, "We could not start the card payment. Try again; you will not be charged twice.", order)
     end
 
+    def pay_split(buyer_id, order, payment_method_id, wallet_amount)
+      return failure(:INVALID, "stripePaymentMethodId is required for SPLIT", order) if payment_method_id.empty?
+      unless order.intent == :ORDER_INTENT_CAPTURE
+        return failure(:NOT_PAYABLE, "Only orders paid at once can be split; pay this one by card", order)
+      end
+
+      wallet_id = Checkout.wallet_id(core, buyer_id:, currency: order.amount.currency, deadline: core_deadline)
+      wallet_amount ||= core.wallet.get_balance(V1::GetBalanceRequest.new(wallet_id:), deadline: core_deadline)
+                            .available.amount_minor
+      unless wallet_amount.positive? && wallet_amount < order.amount.amount_minor
+        return failure(:INVALID, "walletAmountMinor must be more than 0 and less than the order amount", order)
+      end
+
+      start_split(approve_and_execute(order, buyer_id, wallet_id, wallet_amount, payment_method_id), order)
+    rescue GRPC::BadStatus => e
+      core_refusal(e, order)
+    rescue Temporalio::Error
+      failure(:RETRY, "We could not start the card payment. Try again; you will not be charged twice.", order)
+    end
+
+    # Both steps reuse the buyer's idempotency key (core scopes keys by
+    # operation), so a retry replays the same plan instead of approving a new one.
+    def approve_and_execute(order, buyer_id, wallet_id, wallet_amount, payment_method_id)
+      core.funding.approve_funding_plan(
+        V1::ApproveFundingPlanRequest.new(idempotency:, order_id: order.id, buyer_id:, wallet_id:,
+                                          wallet_amount_minor: wallet_amount, stripe_payment_method_id: payment_method_id,
+                                          card_amount_minor: order.amount.amount_minor - wallet_amount),
+        deadline: core_deadline
+      )
+      core.funding.execute_funding_plan(V1::ExecuteFundingPlanRequest.new(idempotency:, order_id: order.id),
+                                        deadline: core_deadline)
+    end
+
+    def start_split(executed, order)
+      return plan_failed(executed.plan, current(order)) if executed.plan.status == "FAILED"
+
+      context.fetch(:workflows).start(executed.card_attempt)
+      attempt = Checkout.find_attempt(core, executed.card_attempt.attempt_id, deadline: core_deadline)
+      { order: current(order), payment: nil, payment_attempt: attempt, funding_plan: executed.plan, errors: [] }
+    end
+
+    def plan_failed(plan, order)
+      failure(:INSUFFICIENT_FUNDS, "Your J-Wallet balance no longer covers its part of this order", order)
+        .merge(funding_plan: plan)
+    end
+
+    def current(order) = Checkout.find_order(core, order.id, deadline: core_deadline) || order
+
     def core_refusal(error, order)
       case error
       when GRPC::FailedPrecondition then refused(error, order)
@@ -92,7 +155,7 @@ module Mutations
     end
 
     def failure(code, message, order = nil)
-      { order:, payment: nil, payment_attempt: nil, errors: [user_error(code.to_s, message)] }
+      { order:, payment: nil, payment_attempt: nil, funding_plan: nil, errors: [user_error(code.to_s, message)] }
     end
   end
 end

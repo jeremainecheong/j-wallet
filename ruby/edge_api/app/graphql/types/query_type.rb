@@ -15,6 +15,10 @@ module Types
       argument :id, ID, required: true
     end
 
+    field :topup, TopupType, description: "One of the signed-in buyer's top-ups; null if not theirs or no such top-up" do
+      argument :id, ID, required: true
+    end
+
     def viewer
       context[:buyer_id] && { id: context[:buyer_id] }
     end
@@ -34,6 +38,16 @@ module Types
     def payment_attempt(id:)
       buyer_id!
       Checkout.find_attempt(core, id, deadline: core_deadline)
+    end
+
+    # Top-ups are checked against the buyer's own wallet in their currency.
+    def topup(id:)
+      buyer_id = buyer_id!
+      topup = core.funding.get_topup(Jwallet::Core::V1::GetTopupRequest.new(id:), deadline: core_deadline).topup
+      own = Checkout.wallet_id(core, buyer_id:, currency: topup.amount.currency, deadline: core_deadline)
+      topup if topup.wallet_id == own
+    rescue GRPC::NotFound, GRPC::InvalidArgument
+      nil
     end
   end
 end
