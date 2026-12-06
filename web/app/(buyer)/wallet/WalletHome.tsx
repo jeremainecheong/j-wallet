@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownLeft, ArrowUpRight, Check, Copy, LogOut, Plus, RefreshCw, Send, ShoppingBag } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Check, Copy, CreditCard, LogOut, Plus, RefreshCw, Send, ShoppingBag } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { SignInCard } from "@/components/buyer/SignInCard";
@@ -14,6 +14,7 @@ import { GraphQLRequestError, graphql } from "@/lib/graphql";
 import { formatMoney } from "@/lib/money";
 import { readActivity, type Activity } from "@/lib/walletActivity";
 import { AddFundsDialog, SendMoneyDialog } from "./WalletDialogs";
+import { TopUpDialog } from "./TopUpDialog";
 
 type State =
   | { kind: "loading" }
@@ -108,6 +109,11 @@ export function WalletHome() {
                 <Plus /> Add test funds
               </Button>
             </AddFundsDialog>
+            <TopUpDialog buyerId={buyerId} wallet={wallet} onDone={updated}>
+              <Button variant="secondary">
+                <CreditCard /> Top up by card
+              </Button>
+            </TopUpDialog>
             <SendMoneyDialog buyerId={buyerId} wallet={wallet} onDone={updated}>
               <Button variant="secondary">
                 <Send /> Send money
@@ -164,6 +170,7 @@ const ACTIVITY = {
   funded: { icon: ArrowDownLeft, label: "Test funds added", sign: "+", tone: "text-success" },
   sent: { icon: ArrowUpRight, label: "Sent", sign: "−", tone: "" },
   paid: { icon: ShoppingBag, label: "Paid an order", sign: "−", tone: "" },
+  topup: { icon: CreditCard, label: "Topped up by card", sign: "+", tone: "text-success" },
 } as const;
 
 function ActivityRow({ entry }: { entry: Activity }) {

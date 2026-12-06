@@ -1,6 +1,6 @@
 // The checkout page as a state machine, kept free of React so it can be
 // tested on its own.
-import type { FundingKind, FundingOption, Order, Payment, PaymentAttempt, UserError } from "@/graphql/checkout";
+import type { FundingKind, FundingOption, FundingPlan, Order, Payment, PaymentAttempt, UserError } from "@/graphql/checkout";
 
 export type CheckoutState =
   | { kind: "loading" }
@@ -10,8 +10,17 @@ export type CheckoutState =
   | { kind: "ready"; order: Order; options: FundingOption[]; selected: FundingKind | null; error: UserError | null }
   | { kind: "paying"; order: Order; options: FundingOption[]; selected: FundingKind }
   // A card attempt is with Stripe: poll it until it settles.
-  | { kind: "processing"; order: Order; options: FundingOption[]; attempt: PaymentAttempt; slow: boolean }
-  | { kind: "paid"; order: Order; payment: Payment | null; attempt: PaymentAttempt | null };
+  // via is how the buyer chose to pay (CARD or SPLIT); plan is SPLIT's legs.
+  | {
+      kind: "processing";
+      order: Order;
+      options: FundingOption[];
+      attempt: PaymentAttempt;
+      slow: boolean;
+      via?: FundingKind;
+      plan?: FundingPlan | null;
+    }
+  | { kind: "paid"; order: Order; payment: Payment | null; attempt: PaymentAttempt | null; plan?: FundingPlan | null };
 
 export type CheckoutEvent =
   | { type: "loaded"; order: Order; options: FundingOption[]; attempt?: PaymentAttempt | null }
@@ -22,7 +31,7 @@ export type CheckoutEvent =
   | { type: "select"; kind: FundingKind }
   | { type: "submit" }
   | { type: "approved"; order: Order; payment: Payment }
-  | { type: "attemptStarted"; order: Order; attempt: PaymentAttempt }
+  | { type: "attemptStarted"; order: Order; attempt: PaymentAttempt; plan?: FundingPlan | null }
   | { type: "attemptUpdated"; attempt: PaymentAttempt }
   | { type: "slow" }
   | { type: "rejected"; error: UserError; order?: Order | null };
@@ -41,7 +50,11 @@ export function attemptEnded(attempt: PaymentAttempt): boolean {
   return SUCCEEDED.has(attempt.status) || ENDED.has(attempt.status);
 }
 
+// Wallet first (no card needed), then balance + card, then card alone.
+const PREFERENCE: FundingKind[] = ["WALLET", "SPLIT", "CARD"];
+
 export function firstEnabled(options: FundingOption[]): FundingKind | null {
+  for (const kind of PREFERENCE) if (options.some((option) => option.kind === kind && option.enabled)) return kind;
   return options.find((option) => option.enabled)?.kind ?? null;
 }
 
@@ -55,12 +68,21 @@ function declineMessage(attempt: PaymentAttempt): string {
   return `Your card was not charged.${reason} Try another card or your wallet.`;
 }
 
-function settle(order: Order, options: FundingOption[], attempt: PaymentAttempt): CheckoutState | null {
-  if (attemptSucceeded(attempt)) return { kind: "paid", order: { ...order, status: "COMPLETED" }, payment: null, attempt };
+function settle(
+  order: Order,
+  options: FundingOption[],
+  attempt: PaymentAttempt,
+  via: FundingKind = "CARD",
+  plan: FundingPlan | null = null,
+): CheckoutState | null {
+  if (attemptSucceeded(attempt)) {
+    return { kind: "paid", order: { ...order, status: "COMPLETED" }, payment: null, attempt, ...(plan ? { plan } : {}) };
+  }
   if (ENDED.has(attempt.status)) {
+    // A declined SPLIT card leg releases the wallet hold, so the same options stand.
     const reopened = { ...order, status: "CREATED" as const };
     const error = { code: attempt.status, message: declineMessage(attempt) };
-    return { kind: "ready", order: reopened, options, selected: "CARD", error };
+    return { kind: "ready", order: reopened, options, selected: via, error };
   }
   return null;
 }
@@ -94,12 +116,22 @@ export function checkoutReducer(state: CheckoutState, event: CheckoutEvent): Che
       return { kind: "paid", order: event.order, payment: event.payment, attempt: null };
     case "attemptStarted": {
       if (state.kind !== "paying") return state;
-      return settle(event.order, state.options, event.attempt) ??
-        { kind: "processing", order: event.order, options: state.options, attempt: event.attempt, slow: false };
+      const plan = event.plan ?? null;
+      return (
+        settle(event.order, state.options, event.attempt, state.selected, plan) ?? {
+          kind: "processing",
+          order: event.order,
+          options: state.options,
+          attempt: event.attempt,
+          slow: false,
+          via: state.selected,
+          plan,
+        }
+      );
     }
     case "attemptUpdated":
       if (state.kind !== "processing" || event.attempt.id !== state.attempt.id) return state;
-      return settle(state.order, state.options, event.attempt) ?? { ...state, attempt: event.attempt };
+      return settle(state.order, state.options, event.attempt, state.via, state.plan) ?? { ...state, attempt: event.attempt };
     case "slow":
       return state.kind === "processing" ? { ...state, slow: true } : state;
     case "rejected":

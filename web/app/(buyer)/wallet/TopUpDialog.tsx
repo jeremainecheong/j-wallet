@@ -1,0 +1,192 @@
+"use client";
+
+import { AlertCircle, Loader2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { CardEntry, type CardEntryHandle } from "@/components/buyer/CardEntry";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  TOP_UP_WALLET_MUTATION,
+  TOPUP_QUERY,
+  WALLET_QUERY,
+  type Topup,
+  type TopUpWalletData,
+  type TopUpWalletVariables,
+  type TopupData,
+  type Wallet,
+  type WalletData,
+} from "@/graphql/wallet";
+import { graphql } from "@/lib/graphql";
+import { formatMoney, parseMoney } from "@/lib/money";
+import { recordActivity, type Activity } from "@/lib/walletActivity";
+import { useIdempotencyKey } from "./useIdempotencyKey";
+
+const POLL_MS = 1500;
+const LIMIT_MINOR = BigInt(1_000_000);
+
+type Props = {
+  buyerId: string;
+  wallet: Wallet;
+  onDone: (wallet: Wallet, activity: Activity[]) => void;
+  children: React.ReactNode;
+};
+
+// Adds money to the wallet with a card. The card is charged through Stripe
+// (PaymentWorkflow), and the wallet is credited only once J-Wallet records the
+// charge, so the dialog follows the top-up until it settles.
+export function TopUpDialog({ buyerId, wallet, onDone, children }: Props) {
+  const [open, setOpen] = useState(false);
+  const [amount, setAmount] = useState("25");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [following, setFollowing] = useState<Topup | null>(null);
+  const card = useRef<CardEntryHandle>(null);
+  const keys = useIdempotencyKey();
+  const parsed = parseMoney(amount, wallet.currency);
+  // The parent's callback changes every render; polling should not restart.
+  const done = useRef(onDone);
+  useEffect(() => {
+    done.current = onDone;
+  }, [onDone]);
+
+  // Follow the top-up until Stripe's outcome is recorded.
+  const followingId = following?.id ?? null;
+  useEffect(() => {
+    if (!followingId) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const actedOn = new Set<string>();
+    const poll = async () => {
+      try {
+        const { topup } = await graphql<TopupData, { id: string }>(TOPUP_QUERY, { id: followingId });
+        if (stopped || !topup) return;
+        if (topup.status === "SUCCEEDED") {
+          const { viewer } = await graphql<WalletData, { currency: string }>(WALLET_QUERY, { currency: topup.amount.currency });
+          if (stopped || !viewer) return;
+          const entries = recordActivity(buyerId, { id: topup.id, kind: "topup", amount: topup.amount, at: new Date().toISOString() });
+          done.current(viewer.wallet, entries);
+          toast.success(`Added ${formatMoney(topup.amount)} from your card`);
+          setFollowing(null);
+          setOpen(false);
+          return;
+        }
+        if (topup.status === "FAILED") {
+          const reason = topup.paymentAttempt.failureMessage?.replace(/\.?$/, ".") ?? "";
+          setError(`Your card was not charged and your balance is unchanged. ${reason}`.trim());
+          setFollowing(null);
+          return;
+        }
+        const secret = topup.paymentAttempt.clientSecret;
+        if (topup.paymentAttempt.status === "REQUIRES_ACTION" && secret && !actedOn.has(secret)) {
+          actedOn.add(secret);
+          if (!(await card.current?.handleNextAction(secret))) {
+            setError("Your bank needs to confirm this payment, which this sandbox page cannot show.");
+          }
+        }
+      } catch {
+        // Keep following: a failed read says nothing about the top-up.
+      }
+      if (!stopped) timer = setTimeout(poll, POLL_MS);
+    };
+    timer = setTimeout(poll, POLL_MS);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [followingId, buyerId]);
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!parsed) return setError("Enter an amount more than zero, like 25 or 25.50.");
+    if (BigInt(parsed.amountMinor) > LIMIT_MINOR) return setError("Top-ups are limited to $10,000.00 at a time in the sandbox.");
+    setBusy(true);
+    setError(null);
+    try {
+      const method = await card.current?.paymentMethod();
+      if (!method || "error" in method) return setError(method?.error ?? "Card entry is not ready.");
+      const input = { ...parsed, stripePaymentMethodId: method.id, idempotencyKey: keys.keyFor(`topup:${parsed.amountMinor}:${method.id}`) };
+      const { topUpWallet } = await graphql<TopUpWalletData, TopUpWalletVariables>(TOP_UP_WALLET_MUTATION, { input });
+      const [refusal] = topUpWallet.errors;
+      if (refusal?.code !== "RETRY") keys.settle();
+      if (refusal || !topUpWallet.topup) return setError(refusal?.message ?? "The top-up did not start.");
+      setFollowing(topUpWallet.topup);
+    } catch (err) {
+      setError(`${err instanceof Error ? err.message : "Something went wrong."} You can safely try again.`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const processing = following !== null;
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (busy) return;
+        setOpen(next);
+        if (!next) {
+          setFollowing(null);
+          setError(null);
+        }
+      }}
+    >
+      <DialogTrigger asChild>{children}</DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <form onSubmit={submit} noValidate className="grid gap-4">
+          <DialogHeader>
+            <DialogTitle>Top up by card</DialogTitle>
+            <DialogDescription>
+              Charges your card through Stripe&apos;s sandbox and adds the money to your balance once the charge succeeds.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-2">
+            <Label htmlFor="topup-amount">Amount ({wallet.currency})</Label>
+            <Input
+              id="topup-amount"
+              inputMode="decimal"
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
+              placeholder="0.00"
+              autoComplete="off"
+              className="tabular text-lg"
+              disabled={busy || processing}
+            />
+          </div>
+          <CardEntry ref={card} disabled={busy || processing} />
+          {processing && (
+            <Alert>
+              <Loader2 className="animate-spin" />
+              <AlertDescription>
+                Charging your card. This usually takes a few seconds; closing this window does not cancel it.
+              </AlertDescription>
+            </Alert>
+          )}
+          {error && (
+            <Alert variant="destructive">
+              <AlertCircle />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+          <DialogFooter>
+            <Button type="submit" disabled={busy || processing} className="w-full sm:w-auto">
+              {(busy || processing) && <Loader2 className="animate-spin" />}
+              {parsed ? `Top up ${formatMoney(parsed)}` : "Top up"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

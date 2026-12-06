@@ -116,4 +116,39 @@ describe("checkoutReducer", () => {
       expect(state.kind).toBe("processing");
     });
   });
+
+  describe("balance + card (SPLIT)", () => {
+    const usd = (minor: string) => ({ amountMinor: minor, currency: "USD" });
+    const short: FundingOption = { ...wallet, available: usd("1000"), enabled: false, disabledReason: "Your balance does not cover this order" };
+    const split: FundingOption = {
+      kind: "SPLIT",
+      walletId: null,
+      available: usd("1000"),
+      walletAmount: usd("1000"),
+      cardAmount: usd("1500"),
+      enabled: true,
+      disabledReason: null,
+    };
+    const plan = { id: "plan_1", status: "EXECUTING", walletAmount: usd("1000"), cardAmount: usd("1500"), failureCode: null };
+    const approved = { ...order, status: "APPROVED" as const };
+    const payingBySplit = () =>
+      checkoutReducer(checkoutReducer({ kind: "loading" }, { type: "loaded", order, options: [short, cardOn, split] }), { type: "submit" });
+
+    it("prefers balance + card over card alone when the balance is short", () => {
+      expect(payingBySplit()).toMatchObject({ kind: "paying", selected: "SPLIT" });
+    });
+
+    it("keeps the plan through to the receipt", () => {
+      const processing = checkoutReducer(payingBySplit(), { type: "attemptStarted", order: approved, attempt: attempt("PENDING"), plan });
+      expect(processing).toMatchObject({ kind: "processing", via: "SPLIT", plan });
+      const paid = checkoutReducer(processing, { type: "attemptUpdated", attempt: attempt("CAPTURED") });
+      expect(paid).toMatchObject({ kind: "paid", plan });
+    });
+
+    it("goes back to balance + card when the card leg is declined", () => {
+      const processing = checkoutReducer(payingBySplit(), { type: "attemptStarted", order: approved, attempt: attempt("PENDING"), plan });
+      const state = checkoutReducer(processing, { type: "attemptUpdated", attempt: attempt("DECLINED") });
+      expect(state).toMatchObject({ kind: "ready", selected: "SPLIT", order: { status: "CREATED" }, error: { code: "DECLINED" } });
+    });
+  });
 });

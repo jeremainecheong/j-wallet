@@ -3,7 +3,7 @@
 import type { Money } from "@/lib/money";
 
 export type OrderStatus = "CREATED" | "APPROVED" | "COMPLETED" | "VOIDED";
-export type FundingKind = "WALLET" | "CARD";
+export type FundingKind = "WALLET" | "CARD" | "SPLIT";
 
 export type Order = {
   id: string;
@@ -17,8 +17,19 @@ export type FundingOption = {
   kind: FundingKind;
   walletId: string | null;
   available: Money | null;
+  // SPLIT only: the suggested legs (the whole balance, the card pays the rest).
+  walletAmount?: Money | null;
+  cardAmount?: Money | null;
   enabled: boolean;
   disabledReason: string | null;
+};
+
+export type FundingPlan = {
+  id: string;
+  status: string;
+  walletAmount: Money;
+  cardAmount: Money;
+  failureCode: string | null;
 };
 
 export type UserError = { code: string; message: string };
@@ -80,6 +91,8 @@ export const CHECKOUT_QUERY = `
         enabled
         disabledReason
         available { amountMinor currency }
+        walletAmount { amountMinor currency }
+        cardAmount { amountMinor currency }
       }
     }
   }
@@ -96,6 +109,7 @@ export const APPROVE_ORDER_MUTATION = `
       order { ${ORDER_FIELDS} }
       payment { id fundingKind amount { amountMinor currency } }
       paymentAttempt { ${ATTEMPT_FIELDS} }
+      fundingPlan { id status failureCode walletAmount { amountMinor currency } cardAmount { amountMinor currency } }
       errors { code message }
     }
   }
@@ -106,12 +120,19 @@ export type ApproveOrderData = {
     order: Order | null;
     payment: Payment | null;
     paymentAttempt: PaymentAttempt | null;
+    fundingPlan?: FundingPlan | null;
     errors: UserError[];
   };
 };
 
 export type ApproveOrderVariables = {
-  input: { orderId: string; fundingKind: FundingKind; idempotencyKey: string; stripePaymentMethodId?: string };
+  input: {
+    orderId: string;
+    fundingKind: FundingKind;
+    idempotencyKey: string;
+    stripePaymentMethodId?: string;
+    walletAmountMinor?: string;
+  };
 };
 
 export const DEMO_SIGN_IN_MUTATION = `
