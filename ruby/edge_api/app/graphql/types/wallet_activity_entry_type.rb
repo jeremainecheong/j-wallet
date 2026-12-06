@@ -13,8 +13,10 @@ module Types
     field :order_reference, String, description: "The merchant's own reference for that order"
     field :merchant_name, String
     field :counterparty_id, ID, description: "The other buyer in a transfer"
-    field :card_brand, String, description: "CARD_PAYMENT with a saved card: its brand, for example visa"
+    field :counterparty_email, String, description: "The other buyer's email in a transfer"
+    field :card_brand, String, description: "CARD_PAYMENT or CARD_REFUND with a saved card: its brand, for example visa"
     field :card_last4, String
+    field :pending, Boolean, null: false, description: "CARD_REFUND still on its way to the card"
 
     def kind = object.kind.to_s.delete_prefix("ACTIVITY_KIND_").then { |name| name == "UNSPECIFIED" ? "OTHER" : name }
     def created_at = Time.at(object.created_at.seconds, object.created_at.nanos, :nsec).utc
@@ -22,6 +24,7 @@ module Types
     def order_reference = object.order_reference.presence
     def merchant_name = object.merchant_name.presence
     def counterparty_id = object.counterparty_owner_id.presence
+    def counterparty_email = object.counterparty_email.presence
     def card_brand = object.card_brand.presence
     def card_last4 = object.card_last4.presence
   end

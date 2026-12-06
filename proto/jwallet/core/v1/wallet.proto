@@ -86,6 +86,8 @@ enum ActivityKind {
   ACTIVITY_KIND_OTHER = 8;
   // An order paid by card: listed for the buyer's history, the balance is untouched.
   ACTIVITY_KIND_CARD_PAYMENT = 9;
+  // A merchant refunded a card payment back to the card: the balance is untouched.
+  ACTIVITY_KIND_CARD_REFUND = 10;
 }
 
 message ActivityEntry {
@@ -106,6 +108,10 @@ message ActivityEntry {
   // Card payments with a saved card: its brand and last four digits.
   string card_brand = 10;
   string card_last4 = 11;
+  // The other buyer's email in a transfer, when they have an account.
+  string counterparty_email = 12;
+  // CARD_REFUND still on its way to the card.
+  bool pending = 13;
 }
 
 message ListActivityResponse {

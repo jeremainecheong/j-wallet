@@ -22,23 +22,25 @@ module Wallet
       "wallet_hold" => :order_payment,
       "wallet_hold_release" => :payment_released,
       "wallet_refund" => :refund,
-      "card_payment" => :card_payment
+      "card_payment" => :card_payment,
+      "card_refund" => :card_refund
     }.freeze
 
     Entry = Data.define(:id, :kind, :amount, :created_at, :order_id, :order_reference, :merchant_name,
-                        :counterparty_owner_id, :journal_id, :card_brand, :card_last4)
+                        :counterparty_owner_id, :counterparty_email, :journal_id, :card_brand, :card_last4, :pending)
     Page = Data.define(:entries, :next_cursor)
 
     # Ledger postings on the wallet's account, then the owner's card payments
-    # of orders in the wallet's currency (no posting: the card paid), merged
-    # into one list by time.
+    # of orders in the wallet's currency and the refunds of those card
+    # payments (no posting: the card paid and is paid back), merged into one
+    # list by time.
     SQL = <<~SQL
       WITH w AS (SELECT id, owner_id, currency, ledger_account_id FROM wallet.wallets WHERE id = :wallet_id),
       entries AS (
         SELECT p.id, p.amount, p.currency, p.created_at, p.journal_id, j.kind,
                o.id AS order_id, o.merchant_reference, m.name AS merchant_name,
                CASE WHEN t.from_wallet_id = w.id THEN tw.owner_id ELSE fw.owner_id END AS counterparty_owner_id,
-               NULL::STRING AS card_brand, NULL::STRING AS card_last4
+               NULL::STRING AS card_brand, NULL::STRING AS card_last4, false AS pending
         FROM w
         JOIN ledger.postings AS p ON p.ledger_account_id = w.ledger_account_id
         JOIN ledger.journals AS j ON j.id = p.journal_id
@@ -53,7 +55,7 @@ module Wallet
         WHERE (p.created_at, p.id) < (:before_at::TIMESTAMPTZ, :before_id::UUID)
         UNION ALL
         SELECT a.id, -a.amount, a.currency, a.created_at, NULL::UUID, 'card_payment',
-               o.id, o.merchant_reference, m.name, NULL::UUID, spm.brand, spm.last4
+               o.id, o.merchant_reference, m.name, NULL::UUID, spm.brand, spm.last4, false
         FROM w
         JOIN payments.payment_attempts AS a
           ON a.buyer_id = w.owner_id AND a.kind = 'ORDER' AND a.currency = w.currency
@@ -62,8 +64,23 @@ module Wallet
         LEFT JOIN onboarding.merchants AS m ON m.id = o.merchant_id
         LEFT JOIN identity.saved_payment_methods AS spm ON spm.stripe_payment_method_id = a.stripe_payment_method_id
         WHERE (a.created_at, a.id) < (:before_at::TIMESTAMPTZ, :before_id::UUID)
+        UNION ALL
+        SELECT r.id, r.amount, r.currency, r.created_at, NULL::UUID, 'card_refund',
+               o.id, o.merchant_reference, m.name, NULL::UUID, spm.brand, spm.last4, r.status = 'PENDING'
+        FROM w
+        JOIN payments.payment_attempts AS a
+          ON a.buyer_id = w.owner_id AND a.kind = 'ORDER' AND a.currency = w.currency
+        JOIN payments.payments AS pay ON pay.payment_attempt_id = a.id AND pay.method = 'CARD'
+        JOIN payments.refunds AS r ON r.payment_id = pay.id AND r.status IN ('PENDING', 'SUCCEEDED')
+        JOIN orders.orders AS o ON o.id = a.order_id
+        LEFT JOIN onboarding.merchants AS m ON m.id = o.merchant_id
+        LEFT JOIN identity.saved_payment_methods AS spm ON spm.stripe_payment_method_id = a.stripe_payment_method_id
+        WHERE (r.created_at, r.id) < (:before_at::TIMESTAMPTZ, :before_id::UUID)
       )
-      SELECT * FROM entries ORDER BY created_at DESC, id DESC LIMIT :limit
+      SELECT e.*, ba.email AS counterparty_email
+        FROM entries AS e
+        LEFT JOIN identity.buyer_accounts AS ba ON ba.buyer_id = e.counterparty_owner_id
+       ORDER BY e.created_at DESC, e.id DESC LIMIT :limit
     SQL
 
     # Sorts after every real posting, so the first page starts at the newest.
@@ -88,7 +105,8 @@ module Wallet
       Entry.new(id: row[:id], kind: kind(row), journal_id: row[:journal_id], created_at: row[:created_at],
                 amount: Jwallet::Shared::Money.new(amount_minor: row[:amount], currency: row[:currency]),
                 order_id: row[:order_id], order_reference: row[:merchant_reference], merchant_name: row[:merchant_name],
-                counterparty_owner_id: row[:counterparty_owner_id], card_brand: row[:card_brand], card_last4: row[:card_last4])
+                counterparty_owner_id: row[:counterparty_owner_id], counterparty_email: row[:counterparty_email],
+                card_brand: row[:card_brand], card_last4: row[:card_last4], pending: row[:pending] == true)
     end
 
     def kind(row)

@@ -720,7 +720,16 @@ input SendMoneyInput {
   One per attempt; reuse it when retrying an attempt whose outcome is unknown
   """
   idempotencyKey: String!
-  toBuyerId: ID!
+
+  """
+  The recipient's buyer id; give this or toEmail
+  """
+  toBuyerId: ID
+
+  """
+  The recipient's sign-in email; give this or toBuyerId
+  """
+  toEmail: String
 }
 
 """
@@ -982,7 +991,7 @@ enum UserErrorCode {
   NOT_ALLOWED
 
   """
-  No such order
+  No such order, or no account with the recipient's email
   """
   NOT_FOUND
 
@@ -1095,10 +1104,15 @@ type WalletActivityEntry {
   amount: Money!
 
   """
-  CARD_PAYMENT with a saved card: its brand, for example visa
+  CARD_PAYMENT or CARD_REFUND with a saved card: its brand, for example visa
   """
   cardBrand: String
   cardLast4: String
+
+  """
+  The other buyer's email in a transfer
+  """
+  counterpartyEmail: String
 
   """
   The other buyer in a transfer
@@ -1118,6 +1132,11 @@ type WalletActivityEntry {
   The merchant's own reference for that order
   """
   orderReference: String
+
+  """
+  CARD_REFUND still on its way to the card
+  """
+  pending: Boolean!
 }
 
 enum WalletActivityKind {
@@ -1125,6 +1144,11 @@ enum WalletActivityKind {
   Paid an order by card: part of the purchase history, the balance is untouched
   """
   CARD_PAYMENT
+
+  """
+  A merchant refunded a card payment to the card: the balance is untouched
+  """
+  CARD_REFUND
 
   """
   Money added from a card

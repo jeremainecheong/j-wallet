@@ -33,6 +33,12 @@ module Jwallet
         sign_in_errors { V1::GetBuyerAccountResponse.new(account: account(BuyerAccounts.find!(@db, request.buyer_id))) }
       end
 
+      def find_buyer_by_email(request, _call)
+        sign_in_errors do
+          V1::GetBuyerAccountResponse.new(account: account(BuyerAccounts.find_by_email!(@db, request.email)))
+        end
+      end
+
       def get_card_setup(request, _call)
         sign_in_errors do
           setup = SavedPaymentMethods.setup(@db, buyer_id: request.buyer_id)

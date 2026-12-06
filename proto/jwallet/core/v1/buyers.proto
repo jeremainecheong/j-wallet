@@ -16,6 +16,9 @@ service BuyersService {
   rpc VerifySignIn(VerifySignInRequest) returns (VerifySignInResponse);
   // NOT_FOUND for buyers without an account (sandbox demo buyers).
   rpc GetBuyerAccount(GetBuyerAccountRequest) returns (GetBuyerAccountResponse);
+  // The account with this email (any case, surrounding spaces ignored), for
+  // sending money by email. NOT_FOUND when nobody has signed up with it.
+  rpc FindBuyerByEmail(FindBuyerByEmailRequest) returns (GetBuyerAccountResponse);
 
   // Saved cards. Saving runs in the SaveCard workflow (orchestrator), which
   // calls GetCardSetup, creates the Stripe Customer once, RecordStripeCustomer,
@@ -56,6 +59,10 @@ message VerifySignInResponse {
 
 message GetBuyerAccountRequest {
   string buyer_id = 1;
+}
+
+message FindBuyerByEmailRequest {
+  string email = 1;
 }
 
 message GetBuyerAccountResponse {
