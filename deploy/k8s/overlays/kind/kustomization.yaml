@@ -9,3 +9,11 @@ resources:
 # NodePorts that kind-cluster.yaml maps to the same localhost ports as Compose.
 patches:
   - path: nodeports.yaml
+  # A kind node (and a 4-vCPU CI runner) also runs the control plane, so ask
+  # for almost no CPU and let pods burst. Every workload has one container.
+  - target:
+      kind: (Deployment|StatefulSet)
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/cpu
+        value: 10m
