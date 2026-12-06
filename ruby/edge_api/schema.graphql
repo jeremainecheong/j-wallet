@@ -833,11 +833,7 @@ type StartSignInPayload {
   """
   devCode: String
   errors: [UserError!]!
-
-  """
-  False when this address will create a new account
-  """
-  existingAccount: Boolean!
+  existingAccount: Boolean! @deprecated(reason: "Always false: sign-in does not reveal whether an address has an account. Use verifySignIn.created after the code is checked.")
   expiresAt: ISO8601DateTime
 
   """

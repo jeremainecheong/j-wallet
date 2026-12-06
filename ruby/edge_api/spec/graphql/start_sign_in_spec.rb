@@ -24,7 +24,7 @@ RSpec.describe Mutations::StartSignIn do
   it "hides the code unless the server shows sandbox codes" do
     payload = run_graphql(start, variables: { "input" => { "email" => "ana@example.com" } }, buyer_id: nil)
               .dig("data", "startSignIn")
-    expect(payload).to include("signInId" => sign_in_id, "existingAccount" => true, "devCode" => nil, "errors" => [])
+    expect(payload).to include("signInId" => sign_in_id, "existingAccount" => false, "devCode" => nil, "errors" => [])
   end
 
   it "returns the code in sandbox mode" do

@@ -8,7 +8,7 @@ RSpec.describe BuyerAccounts, :db do
   it "creates an account on first sign-in and finds it again on the next" do
     address = email
     first = described_class.start_sign_in(db, email: "  #{address.upcase} ")
-    expect(first).to include("existing_account" => false)
+    expect(first.keys).to contain_exactly("sign_in_id", "code", "expires_at")
     expect(first["code"]).to match(/\A\d{6}\z/)
 
     signed_in = described_class.verify_sign_in(db, sign_in_id: first["sign_in_id"], code: first["code"])
@@ -16,7 +16,7 @@ RSpec.describe BuyerAccounts, :db do
     expect(signed_in["account"]["email"]).to eq(address)
 
     second = described_class.start_sign_in(db, email: address)
-    expect(second["existing_account"]).to be(true)
+    expect(second.keys).to eq(first.keys) # nothing says the address now has an account
     again = described_class.verify_sign_in(db, sign_in_id: second["sign_in_id"], code: second["code"])
     expect(again).to include("created" => false)
     expect(again["account"]["buyer_id"]).to eq(signed_in["account"]["buyer_id"])
