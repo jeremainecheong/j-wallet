@@ -7,10 +7,10 @@ RSpec.describe Jwallet::Orchestrator::Funds do
   let(:stub) { instance_double(Jwallet::Core::V1::FundsService::Stub) }
 
   around do |example|
-    described_class::CoreStub.funds = stub
+    Jwallet::Orchestrator::Funds::CoreStub.funds = stub
     example.run
   ensure
-    described_class::CoreStub.funds = nil
+    Jwallet::Orchestrator::Funds::CoreStub.funds = nil
   end
 
   def usd(amount) = v1::Money.new(amount_minor: amount, currency: "USD")
