@@ -44,9 +44,10 @@ module Payments
       @db[TABLE].insert(id: payment_id, order_id: order[:id], method: "WALLET", wallet_id: wallet[:id], amount:, fee:,
                         currency:, status: "SUCCEEDED", journal_id:)
       Orders.complete!(@db, order[:id], payment_id:)
-      Jwallet::Shared::Outbox.append(@db, topic: EVENTS_TOPIC, partition_key: order[:id], event_type: "payment.succeeded",
-                                          payload: { payment_id:, order_id: order[:id], merchant_id: merchant[:id], method: "WALLET",
-                                                     amount_minor: amount, fee_minor: fee, currency: })
+      payload = { payment_id:, order_id: order[:id], merchant_id: merchant[:id], method: "WALLET",
+                  amount_minor: amount, fee_minor: fee, currency: }
+      Jwallet::Shared::Outbox.append(@db, topic: EVENTS_TOPIC, partition_key: order[:id],
+                                          event_type: "payment.succeeded", payload:)
       { "payment_id" => payment_id, "journal_id" => journal_id, "order_id" => order[:id], "fee_minor" => fee }
     end
 
