@@ -67,6 +67,9 @@ module V1
                by: -> { @merchant_id }, with: -> { render_error(429, "rate_limit_error", "rate_limit", "too many requests") },
                name: "merchant"
 
+    INT64_MAX = (2**63) - 1
+    INT64_MIN = -(2**63)
+
     attr_reader :merchant_id
 
     private
@@ -118,7 +121,8 @@ module V1
       return nil if value.blank? && !required
 
       integer = value.is_a?(Integer) ? value : Integer(value.to_s, 10, exception: false)
-      return integer if integer
+      # Amounts travel as protobuf int64; anything wider would fail to encode.
+      return integer if integer&.between?(INT64_MIN, INT64_MAX)
 
       raise api_error(400, "invalid_request_error", value.blank? ? "parameter_missing" : "parameter_invalid",
                       "#{name} must be an integer", param: name.to_s)
