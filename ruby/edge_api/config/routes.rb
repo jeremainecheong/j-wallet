@@ -15,7 +15,11 @@ Rails.application.routes.draw do
       end
       resources :refunds, only: %i[index create]
     end
+    resource :account, only: %i[show] do
+      post :onboarding_link
+    end
     resource :balance, only: %i[show], controller: :balance
+    resources :holds, only: %i[index]
     resources :payouts, only: %i[index show]
     resources :disputes, only: %i[index show]
     post "disputes/:id", to: "disputes#update", as: nil
