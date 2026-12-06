@@ -131,6 +131,7 @@ export type ApproveOrderVariables = {
     fundingKind: FundingKind;
     idempotencyKey: string;
     stripePaymentMethodId?: string;
+    savedPaymentMethodId?: string;
     walletAmountMinor?: string;
   };
 };

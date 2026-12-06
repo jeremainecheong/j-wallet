@@ -55,7 +55,9 @@ export const TOP_UP_WALLET_MUTATION = `
   }
 `;
 
-export type TopUpWalletVariables = { input: WalletMove & { stripePaymentMethodId: string } };
+export type TopUpWalletVariables = {
+  input: WalletMove & ({ stripePaymentMethodId: string } | { savedPaymentMethodId: string });
+};
 export type TopUpWalletData = { topUpWallet: { topup: Topup | null; errors: UserError[] } };
 
 export const TOPUP_QUERY = `
