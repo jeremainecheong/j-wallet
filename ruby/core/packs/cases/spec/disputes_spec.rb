@@ -7,7 +7,7 @@ RSpec.describe Disputes, :db do
   let(:stripe_dispute_id) { "dp_#{SecureRandom.hex(8)}" }
 
   before do
-    allow(Payments).to receive(:card_payment_for_intent) do |_db, pi|
+    allow(Payments::CardPayments).to receive(:card_payment_for_intent) do |_db, pi|
       next nil unless pi == payment_intent_id
 
       { "payment_id" => payment_id, "merchant_id" => merchant_id, "amount_minor" => 10_000, "currency" => "USD" }

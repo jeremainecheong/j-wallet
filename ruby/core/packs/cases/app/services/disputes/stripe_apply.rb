@@ -38,7 +38,7 @@ module Disputes
     private
 
     def open_or_lock(object)
-      payment = Payments.card_payment_for_intent(@db, object.payment_intent_id) if object.payment_intent_id
+      payment = Payments::CardPayments.card_payment_for_intent(@db, object.payment_intent_id) if object.payment_intent_id
       inserted = @db[DISPUTES].insert_conflict(target: :stripe_dispute_id).returning(:id).insert(
         id: SecureRandom.uuid, stripe_dispute_id: object.id, stripe_charge_id: object.charge_id,
         stripe_payment_intent_id: object.payment_intent_id, payment_id: payment&.fetch("payment_id"),
