@@ -5,10 +5,11 @@ module Types
   class UserErrorCodeEnum < BaseEnum
     graphql_name "UserErrorCode"
 
-    value "INSUFFICIENT_FUNDS", "The wallet balance does not cover the order"
+    value "INSUFFICIENT_FUNDS", "The wallet balance does not cover the amount"
     value "NOT_PAYABLE", "The order is already paid, cancelled or not payable this way"
     value "NOT_FOUND", "No such order"
     value "INVALID", "The request was malformed, or the idempotency key was reused for another request"
+    value "NOT_ALLOWED", "This server does not allow the action"
     value "RETRY", "The outcome is unknown; retry with the same idempotency key"
   end
 end
