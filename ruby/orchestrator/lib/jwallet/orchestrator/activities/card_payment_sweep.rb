@@ -12,16 +12,19 @@ module Jwallet
       # StartCardPayment, and signals it after RequestCapture or
       # VoidCardAuthorization; either can fail once core has committed).
       #
-      # For each ORDER attempt that has sat in a state needing a workflow for
-      # more than min_age_seconds:
+      # Top-ups and the card leg of a funding plan (split or card-only) are
+      # started the same way from core's StartTopup / ExecuteFundingPlan, so
+      # they are swept too, with the workflow kind core hands edge_api.
+      #
+      # For each attempt that has sat in a state needing a workflow for more
+      # than min_age_seconds:
       # - PENDING, UNKNOWN: start PaymentWorkflow with the attempt's id.
       # - CAPTURE_REQUESTED, CANCEL_REQUESTED: send capture or cancel with
       #   signal-with-start.
       # A running workflow makes the start a no-op and the signal harmless (it
       # only sets a flag), and only a failed workflow is ever started again.
       # It never calls StartCardPayment or creates an attempt, so a lost start
-      # can never become a second charge. Top-ups and split-funding legs are
-      # left to the threads that own them.
+      # can never become a second charge.
       class SweepCardPayments < Temporalio::Activity::Definition
         activity_name "SweepCardPayments"
 
@@ -30,6 +33,7 @@ module Jwallet
         SIGNALS = { "CAPTURE_REQUESTED" => ["capture", {}],
                     "CANCEL_REQUESTED" => ["cancel", { "reason" => "requested_by_customer" }] }.freeze
         STALE = %w[PENDING UNKNOWN] + SIGNALS.keys
+        KINDS = %w[ORDER TOPUP].freeze
         # Authorizations expire after about 7 days; older attempts are left to
         # reconciliation.
         MAX_AGE = 7 * 24 * 3600
@@ -56,7 +60,7 @@ module Jwallet
         def stale(min_age)
           idle_since = Sequel.lit("now() - ?::INTERVAL", "#{Integer(min_age)} seconds")
           oldest = Sequel.lit("now() - ?::INTERVAL", "#{MAX_AGE} seconds")
-          db[ATTEMPTS].where(kind: "ORDER", funding_plan_id: nil, status: STALE)
+          db[ATTEMPTS].where(kind: KINDS, status: STALE)
                       .where(Sequel[:updated_at] < idle_since).where(Sequel[:created_at] > oldest)
                       .order(:updated_at).limit(LIMIT).all
         end
@@ -81,9 +85,21 @@ module Jwallet
 
         # The same input edge_api's PaymentWorkflows.start sends.
         def input(row)
-          { "attempt_id" => row[:id], "order_id" => row[:order_id], "amount_minor" => row[:amount],
-            "currency" => row[:currency], "capture_method" => row[:capture_method],
-            "stripe_payment_method_id" => row[:stripe_payment_method_id], "stripe_customer_id" => row[:stripe_customer_id] }
+          input = { "attempt_id" => row[:id], "order_id" => row[:order_id], "amount_minor" => row[:amount],
+                    "currency" => row[:currency], "capture_method" => row[:capture_method],
+                    "stripe_payment_method_id" => row[:stripe_payment_method_id],
+                    "stripe_customer_id" => row[:stripe_customer_id] }
+          kind = workflow_kind(row)
+          input["kind"] = kind if kind
+          input
+        end
+
+        # Core's CardAttemptToRun kind: "topup" for top-ups, "capture" for a
+        # funding plan's card leg, none for a plain order payment.
+        def workflow_kind(row)
+          if row[:kind] == "TOPUP" then "topup"
+          elsif row[:funding_plan_id] then "capture"
+          end
         end
 
         def db = @db || Orchestrator.db

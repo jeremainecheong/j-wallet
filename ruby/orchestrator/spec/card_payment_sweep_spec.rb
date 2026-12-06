@@ -42,7 +42,7 @@ RSpec.describe Jwallet::Orchestrator::Activities::SweepCardPayments, :db do
 
   def swept_ids = sweep.stale(300).map { it[:id] }
 
-  it "finds only stuck ORDER attempts in states that need a workflow" do
+  it "finds only stuck attempts in states that need a workflow" do
     stuck = %w[PENDING UNKNOWN CAPTURE_REQUESTED CANCEL_REQUESTED].map { attempt(it) }
     fresh = attempt("PENDING", age: 10)
     waiting = attempt("AUTHORIZED")
@@ -51,8 +51,8 @@ RSpec.describe Jwallet::Orchestrator::Activities::SweepCardPayments, :db do
     split = attempt("PENDING", split: true)
     ancient = attempt("PENDING", age: 8 * 24 * 3600)
 
-    expect(swept_ids).to include(*stuck)
-    expect(swept_ids).not_to include(fresh, waiting, done, topup, split, ancient)
+    expect(swept_ids).to include(*stuck, topup, split)
+    expect(swept_ids).not_to include(fresh, waiting, done, ancient)
   end
 
   it "starts PENDING attempts and re-signals requested captures, never creating attempts" do
@@ -70,6 +70,22 @@ RSpec.describe Jwallet::Orchestrator::Activities::SweepCardPayments, :db do
       expect([name, payload]).to eq(["capture", {}])
       expect(start_workflow_operation.options.id).to eq("card-payment-#{capture}")
     end
+  end
+
+  it "starts top-ups and funding plan card legs with the kind core hands edge_api" do
+    db[described_class::ATTEMPTS].where(status: described_class::STALE).update(status: "CANCELED")
+    topup = attempt("PENDING", kind: "TOPUP")
+    split = attempt("UNKNOWN", split: true)
+    order = attempt("PENDING")
+
+    expect(sweep.execute("min_age_seconds" => 300)).to eq("found" => 3, "started" => 3, "signaled" => 0)
+    inputs = {}
+    expect(client).to have_received(:start_workflow).exactly(3).times do |_, input, **|
+      inputs[input["attempt_id"]] = input
+    end
+    expect(inputs[topup]).to include("kind" => "topup", "order_id" => nil)
+    expect(inputs[split]).to include("kind" => "capture")
+    expect(inputs[order]).not_to have_key("kind")
   end
 
   it "counts a running workflow as nothing to do" do
