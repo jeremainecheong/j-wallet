@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "securerandom"
+
 module Ledger
   # Writes one balanced journal.
   #
@@ -10,6 +12,11 @@ module Ledger
   # funds check below sees the balance as it is at commit. Anything
   # CockroachDB still cannot order is reported as 40001 and the caller's
   # Db.transaction runs the whole transaction again.
+  #
+  # Round trips: one statement locks the balances and reads the accounts,
+  # one writes the journal, its postings and every balance change. Every
+  # money movement posts at least one journal, so each round trip saved here
+  # is saved on every payment.
   class Poster
     def initialize(db)
       @db = db
@@ -21,15 +28,11 @@ module Ledger
       deltas = entries.each_with_object(Hash.new(0)) { |(account, amount), sum| sum[account] += amount }
       account_ids = deltas.keys.sort
 
-      accounts = load_accounts(account_ids, currency)
-      balances = lock_balances(account_ids)
+      accounts, balances = lock(account_ids, currency)
       check_funds!(deltas, accounts, balances)
 
-      journal_id = @db[JOURNALS].returning(:id).insert(kind:, reference_type:, reference_id:).first[:id]
-      @db[POSTINGS].multi_insert(entries.map do |account, amount|
-        { journal_id:, ledger_account_id: account, amount:, currency: }
-      end)
-      account_ids.each { |account| apply(account, deltas[account]) }
+      journal_id = SecureRandom.uuid
+      write(journal_id, { kind:, reference_type:, reference_id: }, entries, currency, deltas)
       journal_id
     end
 
@@ -44,19 +47,27 @@ module Ledger
       entries
     end
 
-    def load_accounts(ids, currency)
-      accounts = @db[ACCOUNTS].where(id: ids).select_hash(:id, %i[currency non_negative])
-      missing = ids - accounts.keys
+    # Locks the balance rows in id order and reads each account's currency
+    # and overdraft rule, in one statement. Returns [accounts, balances].
+    def lock(ids, currency)
+      rows = locked_rows(ids)
+      missing = ids - rows.map { |row| row[:ledger_account_id] }
       raise UnknownAccount, "unknown ledger accounts: #{missing.join(', ')}" if missing.any?
 
-      wrong = accounts.reject { |_, (account_currency, _)| account_currency == currency }
-      raise CurrencyMismatch, "accounts #{wrong.keys.join(', ')} are not in #{currency}" if wrong.any?
+      wrong = rows.reject { |row| row[:currency] == currency }.map { |row| row[:ledger_account_id] }
+      raise CurrencyMismatch, "accounts #{wrong.join(', ')} are not in #{currency}" if wrong.any?
 
-      accounts
+      [rows.to_h { |row| [row[:ledger_account_id], [row[:currency], row[:non_negative]]] },
+       rows.to_h { |row| [row[:ledger_account_id], row[:amount]] }]
     end
 
-    def lock_balances(ids)
-      @db[BALANCES].where(ledger_account_id: ids).order(:ledger_account_id).for_update.select_hash(:ledger_account_id, :amount)
+    def locked_rows(ids)
+      @db[BALANCES].join(ACCOUNTS, id: :ledger_account_id)
+                   .where(ledger_account_id: ids).order(:ledger_account_id)
+                   .lock_style("FOR UPDATE OF balances")
+                   .select(Sequel[:balances][:ledger_account_id], Sequel[:balances][:amount],
+                           Sequel[:ledger_accounts][:currency], Sequel[:ledger_accounts][:non_negative])
+                   .all
     end
 
     def check_funds!(deltas, accounts, balances)
@@ -66,11 +77,29 @@ module Ledger
       end
     end
 
-    def apply(account, delta)
-      return if delta.zero?
+    # The journal, its postings and the balance changes in one statement:
+    # data-modifying CTEs run once each, whether or not the rest reads them.
+    def write(journal_id, journal, entries, currency, deltas)
+      changed = deltas.reject { |_, delta| delta.zero? }
+      journal_sql = @db[JOURNALS].insert_sql(id: journal_id, **journal)
+      postings_sql = @db[POSTINGS].multi_insert_sql(
+        %i[journal_id ledger_account_id amount currency],
+        entries.map { |account, amount| [journal_id, account, amount, currency] }
+      ).first
+      @db.run(<<~SQL)
+        WITH journal AS (#{journal_sql} RETURNING id),
+             postings AS (#{postings_sql} RETURNING id)
+        #{balances_sql(changed)}
+      SQL
+    end
 
-      @db[BALANCES].where(ledger_account_id: account)
-                   .update(amount: Sequel[:amount] + delta, version: Sequel[:version] + 1, updated_at: Sequel::CURRENT_TIMESTAMP)
+    def balances_sql(changed)
+      return "SELECT 1" if changed.empty?
+
+      delta = Sequel.case(changed.to_a, 0, :ledger_account_id)
+      @db[BALANCES].where(ledger_account_id: changed.keys)
+                   .update_sql(amount: Sequel[:amount] + delta, version: Sequel[:version] + 1,
+                               updated_at: Sequel::CURRENT_TIMESTAMP)
     end
   end
 end
