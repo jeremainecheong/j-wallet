@@ -21,9 +21,9 @@ module Wallet
           wallet, = Wallet.lock_for_movement!(@db, [wallet_id], amount.currency)
 
           source = Ledger.platform_account(@db, "test_funding", amount.currency)
+          entries = [[source, -amount.amount_minor], [wallet[:ledger_account_id], amount.amount_minor]]
           journal_id = Ledger.post(@db, kind: "test_funding", reference_type: OPERATION, reference_id: SecureRandom.uuid,
-                                        currency: amount.currency,
-                                        entries: [[source, -amount.amount_minor], [wallet[:ledger_account_id], amount.amount_minor]])
+                                        currency: amount.currency, entries:)
           { "journal_id" => journal_id }
         end
       end
