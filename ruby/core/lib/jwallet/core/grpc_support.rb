@@ -31,7 +31,7 @@ module Jwallet
         fail_with GRPC::Unauthenticated, e.message, "api_key_invalid"
       rescue WebhookDispatcher::Resend::NotAllowed => e
         fail_with GRPC::FailedPrecondition, e.message, "resend_not_allowed"
-      rescue Orders::NotPayable, Onboarding::NotEligible, Identity::LimitExceeded => e
+      rescue Orders::NotPayable, Onboarding::NotEligible, Identity::LimitExceeded, Refunds::Disputed => e
         fail_with GRPC::FailedPrecondition, e.message, precondition_code(e)
       rescue Funds::InvalidState => e
         fail_with GRPC::FailedPrecondition, e.message, "hold_not_active"
@@ -50,6 +50,7 @@ module Jwallet
         case error
         when Identity::LimitExceeded then error.code
         when Onboarding::NotEligible then "merchant_not_eligible"
+        when Refunds::Disputed then "payment_disputed"
         else "order_not_payable"
         end
       end

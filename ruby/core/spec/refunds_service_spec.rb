@@ -44,6 +44,24 @@ RSpec.describe Jwallet::Core::RefundsService, :db do
     expect(listed.remaining).to eq(money(5_000))
   end
 
+  it "refuses refunds while the payment is disputed or after it was charged back, not after a win" do
+    dispute_id = db[Sequel[:cases][:disputes]].insert(
+      stripe_dispute_id: "dp_#{SecureRandom.hex(6)}", stripe_charge_id: "ch_1", payment_id:, amount: 8_000,
+      currency: "USD", reason: "fraudulent", status: "NEEDS_RESPONSE"
+    )
+    order_id = Payments.find!(db, payment_id)[:order_id]
+    by_order = v1::CreateRefundRequest.new(idempotency: idem, order_id:)
+
+    expect { create(1_000) }.to raise_error(GRPC::FailedPrecondition, /under dispute/) { |e|
+      expect(e.metadata["error-code"]).to eq("payment_disputed")
+    }
+    expect { refunds.create_refund(by_order, nil) }.to raise_error(GRPC::FailedPrecondition, /under dispute/)
+    db[Sequel[:cases][:disputes]].where(id: dispute_id).update(status: "LOST")
+    expect { create(1_000) }.to raise_error(GRPC::FailedPrecondition, /charged back/)
+    db[Sequel[:cases][:disputes]].where(id: dispute_id).update(status: "WON")
+    expect(create(1_000).status).to eq(:REFUND_STATUS_SUCCEEDED)
+  end
+
   it "maps business rejections to gRPC status codes" do
     create(5_000)
     expect { create(5_000) }.to raise_error(GRPC::FailedPrecondition, /exceeds/)

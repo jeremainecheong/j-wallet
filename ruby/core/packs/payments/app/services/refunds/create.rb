@@ -14,8 +14,9 @@ module Refunds
     OPERATION = "payments.refund"
     ORDER_OPERATION = "payments.refund_order"
 
-    def initialize(db)
+    def initialize(db, dispute_check: nil)
       @db = db
+      @dispute_check = dispute_check
     end
 
     def call(actor:, key:, payment_id:, amount:, reason:)
@@ -43,6 +44,8 @@ module Refunds
     def refund_order(payments, order_id, amount, reason)
       raise NotRefundable, "order #{order_id} has no captured payment" if payments.empty?
 
+      check_disputes!(payments)
+
       currency = payments.first[:currency]
       if amount && amount.currency != currency
         raise InvalidRequest, "refund currency #{amount.currency} does not match order currency #{currency}"
@@ -64,6 +67,11 @@ module Refunds
       end
     end
 
+    def check_disputes!(payments)
+      message = @dispute_check&.call(payments.map { it[:id] })
+      raise Disputed, message if message
+    end
+
     def validate!(amount, reason)
       raise InvalidRequest, "amount must be positive" if amount && !amount.positive?
       raise InvalidRequest, "reason must be at most #{REASON_MAX} characters" if reason.to_s.length > REASON_MAX
@@ -75,6 +83,7 @@ module Refunds
         raise InvalidRequest, "refund currency #{amount.currency} does not match payment currency #{currency}"
       end
 
+      check_disputes!([payment])
       remaining = Refunds.remaining(@db, payment)
       raise NotRefundable, "payment #{payment[:id]} is fully refunded" unless remaining.positive?
 

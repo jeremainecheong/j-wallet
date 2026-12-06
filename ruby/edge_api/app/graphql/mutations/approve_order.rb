@@ -67,6 +67,9 @@ module Mutations
       end
     end
 
+    LIVE_ATTEMPT = %i[CARD_PAYMENT_STATUS_PENDING CARD_PAYMENT_STATUS_REQUIRES_ACTION CARD_PAYMENT_STATUS_UNKNOWN
+                      CARD_PAYMENT_STATUS_AUTHORIZED CARD_PAYMENT_STATUS_CAPTURE_REQUESTED].freeze
+
     private
 
     def idempotency = V1::IdempotencyContext.new(actor: @actor, key: @key)
@@ -92,12 +95,34 @@ module Mutations
       context.fetch(:workflows).start(attempt)
       current = Checkout.find_order(core, order.id, deadline: core_deadline) || order
       { order: current, payment: nil, payment_attempt: attempt, errors: [] }
+    rescue GRPC::FailedPrecondition => e
+      resume_card_payment(order, payment_method_id) || core_refusal(e, order)
     rescue GRPC::BadStatus => e
       core_refusal(e, order)
     rescue Temporalio::Error
       # The attempt is committed but its workflow did not start. Retrying with
       # the same key returns the same attempt and starts the workflow.
       failure(:RETRY, "We could not start the card payment. Try again; you will not be charged twice.", order)
+    end
+
+    # A retry with a new key (another tab, a reload that lost the key) while
+    # this buyer's earlier attempt is still live: hand back that attempt
+    # instead of "can no longer be paid", and start its workflow if the
+    # first start was lost (only a PENDING attempt can be in that state).
+    def resume_card_payment(order, payment_method_id)
+      attempt = core.card_payments.get_card_payment(Jwallet::Core::V1::GetCardPaymentRequest.new(order_id: order.id),
+                                                    deadline: core_deadline).attempt
+      return unless attempt.kind == "ORDER" && LIVE_ATTEMPT.include?(attempt.status)
+      return unless Checkout.own_attempt?(core, attempt, buyer_id: buyer_id!, deadline: core_deadline)
+      unless attempt.stripe_payment_method_id == payment_method_id
+        return failure(:NOT_PAYABLE, "A card payment for this order is already in progress", order)
+      end
+
+      context.fetch(:workflows).start(attempt) if attempt.status == :CARD_PAYMENT_STATUS_PENDING
+      { order: Checkout.find_order(core, order.id, deadline: core_deadline) || order, payment: nil,
+        payment_attempt: attempt, errors: [] }
+    rescue GRPC::NotFound
+      nil
     end
 
     def pay_split(buyer_id, order, payment_method_id, wallet_amount)
