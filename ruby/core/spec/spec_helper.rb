@@ -20,6 +20,33 @@ module DbHelpers
     wallet_id
   end
 
+  def new_merchant(fee_bps: 0)
+    Merchants.create(db, actor: "spec", key: SecureRandom.uuid, name: "Spec Shop", fee_bps:).fetch("merchant_id")
+  end
+
+  def new_order(merchant_id, amount, intent: "CAPTURE", currency: "USD")
+    Orders.create(db, actor: "spec", key: SecureRandom.uuid, merchant_id:, intent:,
+                      amount: Jwallet::Shared::Money.new(amount_minor: amount, currency:)).fetch("id")
+  end
+
+  def platform_balance(purpose) = Ledger.balance(db, Ledger.platform_account(db, purpose, "USD"))
+
+  # Runs the block in n threads released at the same moment; returns each
+  # thread's value or the exception it raised.
+  def race(threads)
+    gate = Queue.new
+    workers = Array.new(threads) do |i|
+      Thread.new do
+        gate.pop
+        yield i
+      rescue StandardError => e
+        e
+      end
+    end
+    threads.times { gate << :go }
+    workers.map(&:value)
+  end
+
   def balance_of(wallet_id) = Wallet.balance(db, wallet_id).amount_minor
 
   # Sum of each journal's postings; a balanced ledger returns all zeros.

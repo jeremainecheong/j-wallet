@@ -9,22 +9,6 @@ RSpec.describe "Concurrent wallet transfers", :db do
     Wallet.transfer(db, actor: "spec", key:, from_wallet_id: from, to_wallet_id: to, amount: usd(amount))
   end
 
-  # Runs the block in n threads released at the same moment; returns each
-  # thread's value or the exception it raised.
-  def race(threads)
-    gate = Queue.new
-    workers = Array.new(threads) do |i|
-      Thread.new do
-        gate.pop
-        yield i
-      rescue StandardError => e
-        e
-      end
-    end
-    threads.times { gate << :go }
-    workers.map(&:value)
-  end
-
   it "lets exactly as many spends through as the balance covers" do
     payer = new_wallet(balance: 10_000)
     payees = Array.new(8) { new_wallet }

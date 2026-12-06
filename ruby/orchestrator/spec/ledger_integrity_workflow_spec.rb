@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "temporalio/testing"
-require "temporalio/worker"
 require "jwallet/orchestrator/workflows/ledger_integrity"
 
 RSpec.describe Jwallet::Orchestrator::Workflows::LedgerIntegrity do
@@ -25,19 +23,21 @@ RSpec.describe Jwallet::Orchestrator::Workflows::LedgerIntegrity do
   end
 
   def run_workflow(activities)
-    Temporalio::Testing::WorkflowEnvironment.start_time_skipping do |env|
-      worker = Temporalio::Worker.new(client: env.client, task_queue: "test-#{SecureRandom.uuid}",
-                                      workflows: [described_class], activities:)
-      worker.run do
-        env.client.execute_workflow(described_class, id: "ledger-integrity-spec", task_queue: worker.task_queue)
-      end
+    env = TemporalEnv.env
+    worker = Temporalio::Worker.new(client: env.client, task_queue: "test-#{SecureRandom.uuid}",
+                                    workflows: [described_class], activities:)
+    worker.run do
+      env.client.execute_workflow(described_class, id: "ledger-integrity-spec-#{SecureRandom.uuid}",
+                                                   task_queue: worker.task_queue)
     end
   end
 
   it "queues one run, polls until the Python worker finishes, and reports the findings" do
     activities, calls = fake_activities({ "status" => "DONE", "error" => nil, "exceptions" => 2 })
     expect(run_workflow(activities)).to eq("run_id" => "run-1", "exceptions" => 2, "clean" => false)
-    expect(calls.pop).to eq(["ledger_integrity", "ledger_integrity:ledger-integrity-spec"])
+    run_type, key = calls.pop
+    expect(run_type).to eq("ledger_integrity")
+    expect(key).to start_with("ledger_integrity:ledger-integrity-spec-")
     expect(calls).to be_empty
   end
 

@@ -16,6 +16,15 @@ module Jwallet
       end
 
       attr_writer :db
+
+      # A Temporal client for activities that start or signal other workflows
+      # (workflow code itself must use Temporalio::Workflow instead).
+      def temporal_client
+        @temporal_client ||= begin
+          require "temporalio/client"
+          Temporalio::Client.connect(ENV.fetch("TEMPORAL_ADDRESS", "localhost:7233"), "default")
+        end
+      end
     end
   end
 end

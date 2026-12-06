@@ -16,10 +16,22 @@ module Jwallet
 
       module_function
 
+      # Settings applied to every new connection, so no session can quietly
+      # run with weaker guarantees than the code assumes:
+      # - SERIALIZABLE isolation. CockroachDB also offers READ COMMITTED, under
+      #   which a check-then-write (read a wallet's status, then move money)
+      #   becomes a real time-of-check/time-of-use race.
+      # - Shared locks honoured under SERIALIZABLE. CockroachDB otherwise
+      #   treats SELECT ... FOR SHARE as a no-op at this isolation level.
+      SESSION_SETTINGS = [
+        "SET default_transaction_isolation = 'serializable'",
+        "SET enable_shared_locking_for_serializable = on"
+      ].freeze
+
       # Connects with a pool sized for a threaded server. Sequel checks a
       # connection out per thread for the length of a transaction.
       def connect(url = ENV.fetch("DATABASE_URL"), max_connections: Integer(ENV.fetch("DB_POOL", "10")), **)
-        Sequel.connect(url, max_connections:, **)
+        Sequel.connect(url, max_connections:, after_connect: ->(conn) { SESSION_SETTINGS.each { |sql| conn.exec(sql) } }, **)
       end
 
       # Runs the block in one transaction and retries the whole block, with
