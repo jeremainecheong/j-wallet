@@ -2,6 +2,7 @@
 
 require_relative "activities/base"
 require_relative "activities/payment_intents"
+require_relative "activities/payouts"
 
 module Jwallet
   module StripeBridge
@@ -13,7 +14,11 @@ module Jwallet
         RetrievePaymentIntent,
         FindPaymentIntent,
         CapturePaymentIntent,
-        CancelPaymentIntent
+        CancelPaymentIntent,
+        CreateTransfer,
+        CreatePayout,
+        RetrievePayout,
+        CreateTransferReversal
       ].freeze
 
       # Instances for a worker; they share one Stripe client.
