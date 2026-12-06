@@ -12,6 +12,7 @@ module Refunds
   # -> wallets (shared) -> ledger balances (exclusive, by ledger account id).
   class Create
     OPERATION = "payments.refund"
+    ORDER_OPERATION = "payments.refund_order"
 
     def initialize(db)
       @db = db
@@ -27,7 +28,41 @@ module Refunds
       end
     end
 
+    def for_order(actor:, key:, order_id:, amount:, reason:)
+      validate!(amount, reason)
+      params = { order_id:, amount_minor: amount&.amount_minor, currency: amount&.currency, reason: }
+      Jwallet::Shared::Db.transaction(@db) do
+        Idempotency.run(@db, actor:, operation: ORDER_OPERATION, key:, params:) do
+          { "refunds" => refund_order(Payments.lock_order_for_refund!(@db, order_id), order_id, amount, reason) }
+        end
+      end.fetch("refunds")
+    end
+
     private
+
+    def refund_order(payments, order_id, amount, reason)
+      raise NotRefundable, "order #{order_id} has no captured payment" if payments.empty?
+
+      currency = payments.first[:currency]
+      if amount && amount.currency != currency
+        raise InvalidRequest, "refund currency #{amount.currency} does not match order currency #{currency}"
+      end
+
+      left = payments.to_h { [it[:id], Refunds.remaining(@db, it)] }
+      total = left.values.sum
+      raise NotRefundable, "order #{order_id} is fully refunded" unless total.positive?
+
+      value = amount ? amount.amount_minor : total
+      raise NotRefundable, "refund of #{value} exceeds the #{total} remaining on order #{order_id}" if value > total
+
+      payments.filter_map do |payment|
+        share = [value, left[payment[:id]]].min
+        next unless share.positive?
+
+        value -= share
+        record(payment, share, reason.to_s)
+      end
+    end
 
     def validate!(amount, reason)
       raise InvalidRequest, "amount must be positive" if amount && !amount.positive?

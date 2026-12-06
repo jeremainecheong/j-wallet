@@ -32,7 +32,7 @@ RSpec.describe "Refunds API", type: :request do
                               "amount" => 500, "currency" => "usd", "status" => "pending")
       expect(refunds_stub).to have_received(:create_refund) do |request, **|
         expect(request.idempotency.to_h).to eq(actor: "merchant:#{merchant_id}", key: "r1")
-        expect(request.payment_id).to eq(payment_id)
+        expect(request.order_id).to eq(paid_order.id)
         expect(request.amount.to_h).to eq(amount_minor: 500, currency: "USD")
       end
       expect(RefundWorkflows).to have_received(:start).with(refund)
@@ -47,6 +47,20 @@ RSpec.describe "Refunds API", type: :request do
       expect(json["status"]).to eq("succeeded")
       expect(refunds_stub).to have_received(:create_refund) { |request, **| expect(request.amount).to be_nil }
       expect(RefundWorkflows).not_to have_received(:start)
+    end
+
+    it "returns both refunds when a split order's refund spans its card and wallet legs" do
+      card = refund(amount: 2_600)
+      wallet = refund(type: "WALLET", status: :REFUND_STATUS_SUCCEEDED, amount: 400).tap { it.id = "wallet-refund" }
+      created = PB::CreateRefundResponse.new(refund: card, refunds: [card, wallet])
+      allow(refunds_stub).to receive(:create_refund).and_return(created)
+
+      post "/v1/orders/#{paid_order.id}/refunds", params: { amount: 3_000 }, headers: auth_headers
+
+      expect(json).to include("id" => refund_id, "amount" => 2_600, "status" => "pending")
+      expect(json["related_refunds"])
+        .to contain_exactly(include("id" => "wallet-refund", "amount" => 400, "status" => "succeeded"))
+      expect(RefundWorkflows).to have_received(:start).once.with(card)
     end
 
     it "refuses an order with no captured payment" do
@@ -66,13 +80,14 @@ RSpec.describe "Refunds API", type: :request do
   end
 
   describe "GET /v1/orders/:order_id/refunds" do
-    it "lists the payment's refunds and what remains" do
+    it "lists the order's refunds across its payments and what remains" do
       allow(refunds_stub).to receive(:list_refunds).and_return(
         PB::ListRefundsResponse.new(refunds: [refund], remaining: PB::Money.new(amount_minor: 1_500, currency: "USD"))
       )
       get "/v1/orders/#{paid_order.id}/refunds", headers: auth_headers
       expect(json).to include("object" => "list", "remaining" => 1_500, "has_more" => false)
       expect(json["data"].map { it["id"] }).to eq([refund_id])
+      expect(refunds_stub).to have_received(:list_refunds) { |request, **| expect(request.order_id).to eq(paid_order.id) }
     end
   end
 

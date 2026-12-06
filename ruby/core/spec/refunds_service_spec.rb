@@ -32,6 +32,18 @@ RSpec.describe Jwallet::Core::RefundsService, :db do
     expect(listed.remaining).to eq(money(0))
   end
 
+  it "refunds and lists by order, returning every refund it created" do
+    order_id = Payments.find!(db, payment_id)[:order_id]
+    request = v1::CreateRefundRequest.new(idempotency: idem, order_id:, amount: money(3_000))
+    created = refunds.create_refund(request, nil)
+
+    expect(created.refunds.map(&:id)).to eq([created.refund.id])
+    expect(created.refund).to have_attributes(payment_id:, amount: money(3_000))
+    listed = refunds.list_refunds(v1::ListRefundsRequest.new(order_id:), nil)
+    expect(listed.refunds.map(&:id)).to eq([created.refund.id])
+    expect(listed.remaining).to eq(money(5_000))
+  end
+
   it "maps business rejections to gRPC status codes" do
     create(5_000)
     expect { create(5_000) }.to raise_error(GRPC::FailedPrecondition, /exceeds/)
