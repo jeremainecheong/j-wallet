@@ -34,10 +34,18 @@ import {
 } from "@/lib/buyerSession";
 import { GraphQLRequestError, graphql } from "@/lib/graphql";
 import { formatMoney } from "@/lib/money";
+import { readActivity, recordActivity } from "@/lib/walletActivity";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import { handleCardAction } from "@/components/buyer/CardEntry";
-import { PaymentMethodPicker, type PaymentMethodPickerHandle } from "@/components/buyer/PaymentMethodPicker";
-import { attemptEnded, checkoutReducer, payable } from "./checkoutState";
+import { PaymentMethodPicker, discardCard, type PaymentMethodPickerHandle } from "@/components/buyer/PaymentMethodPicker";
+import { attemptEnded, attemptSucceeded, checkoutReducer, payable } from "./checkoutState";
+
+// Buyer surfaces sit on space, not borders (DESIGN.md).
+const SURFACE = "rounded-2xl border-0 shadow-[0_1px_2px_oklch(0.2_0.02_264/0.06)]";
+
+function orderRef(order: Order) {
+  return order.merchantReference || `#${order.id.slice(0, 8)}`;
+}
 
 const STATUS_LABEL = { CREATED: "Awaiting payment", APPROVED: "Processing", COMPLETED: "Paid", VOIDED: "Cancelled" } as const;
 const POLL_MS = 1500;
@@ -53,6 +61,21 @@ export function Checkout({ orderId }: { orderId: string }) {
   const [state, dispatch] = useReducer(checkoutReducer, { kind: "loading" });
   const card = useRef<PaymentMethodPickerHandle>(null);
   const [actionNote, setActionNote] = useState<string | null>(null);
+  const buyerId = useRef<string | null>(null);
+  // The card used by the attempt in flight, so a failure can reselect it, or
+  // drop it again when this attempt is what saved it.
+  const lastCard = useRef<{ id: string; fresh: boolean } | null>(null);
+  const [cardPrefs, setCardPrefs] = useState<{ prefer?: string; hide: string[] }>({ hide: [] });
+  const cardFailed = useCallback(() => {
+    const used = lastCard.current;
+    lastCard.current = null;
+    if (!used) return;
+    if (used.fresh) void discardCard(used.id);
+    setCardPrefs((prefs) => ({
+      prefer: used.fresh ? "new" : used.id,
+      hide: used.fresh ? [...prefs.hide, used.id] : prefs.hide,
+    }));
+  }, []);
 
   useEffect(() => {
     if (state.kind !== "loading") return;
@@ -60,6 +83,7 @@ export function Checkout({ orderId }: { orderId: string }) {
     (async () => {
       const data = await graphql<CheckoutData, { orderId: string }>(CHECKOUT_QUERY, { orderId }, { signal: controller.signal });
       if (!data.viewer) return dispatch({ type: "signedOut" });
+      buyerId.current = data.viewer.id;
       if (!data.checkout) return dispatch({ type: "notFound" });
       const { order, fundingOptions } = data.checkout;
       // A reload while a card payment is in flight picks it back up.
@@ -80,6 +104,20 @@ export function Checkout({ orderId }: { orderId: string }) {
     return () => controller.abort();
   }, [state.kind, orderId]);
 
+  // Paid orders show up in the wallet's activity on this browser (once per order).
+  const paidOrder = state.kind === "paid" ? state.order : null;
+  useEffect(() => {
+    const buyer = buyerId.current;
+    if (!paidOrder || !buyer || readActivity(buyer).some((entry) => entry.id === paidOrder.id)) return;
+    recordActivity(buyer, {
+      id: paidOrder.id,
+      kind: "paid",
+      amount: paidOrder.amount,
+      at: new Date().toISOString(),
+      counterparty: orderRef(paidOrder),
+    });
+  }, [paidOrder]);
+
   // Follow a card attempt until it settles. The browser never decides the
   // outcome: J-Wallet's record (fed by Stripe) does.
   const processingId = state.kind === "processing" ? state.attempt.id : null;
@@ -97,6 +135,7 @@ export function Checkout({ orderId }: { orderId: string }) {
         dispatch({ type: "attemptUpdated", attempt });
         if (attemptEnded(attempt)) {
           forgetAttempt(orderId);
+          if (!attemptSucceeded(attempt)) cardFailed();
           return;
         }
         if (attempt.status === "REQUIRES_ACTION" && attempt.clientSecret && !actedOn.has(attempt.clientSecret)) {
@@ -116,7 +155,7 @@ export function Checkout({ orderId }: { orderId: string }) {
       stopped = true;
       clearTimeout(timer);
     };
-  }, [processingId, orderId]);
+  }, [processingId, orderId, cardFailed]);
 
   const pay = useCallback(async () => {
     if (state.kind !== "ready" || !state.selected) return;
@@ -135,7 +174,11 @@ export function Checkout({ orderId }: { orderId: string }) {
         dispatch({ type: "rejected", error: { code: "INVALID", message: choice?.error ?? "Card entry is not ready." } });
         return;
       }
-      cardChoice = choice;
+      cardChoice = "savedPaymentMethodId" in choice ? { savedPaymentMethodId: choice.savedPaymentMethodId } : choice;
+      lastCard.current =
+        "savedPaymentMethodId" in choice
+          ? { id: choice.savedPaymentMethodId, fresh: Boolean(choice.fresh) }
+          : { id: "new", fresh: false };
     }
     try {
       const { approveOrder } = await graphql<ApproveOrderData, ApproveOrderVariables>(APPROVE_ORDER_MUTATION, {
@@ -153,6 +196,7 @@ export function Checkout({ orderId }: { orderId: string }) {
       if (error || !approveOrder.order) {
         // A definite refusal: nothing was charged, so the next attempt gets a new key.
         if (error?.code !== "RETRY") clearAttemptKey(orderId);
+        if (error?.code !== "RETRY") cardFailed();
         dispatch({ type: "rejected", error: error ?? { code: "INTERNAL", message: "Payment was not completed." }, order: approveOrder.order });
         return;
       }
@@ -174,7 +218,13 @@ export function Checkout({ orderId }: { orderId: string }) {
       const message = error instanceof Error ? error.message : "Something went wrong.";
       dispatch({ type: "rejected", error: { code: "RETRY", message: `${message} You can safely try again.` } });
     }
-  }, [state, orderId]);
+  }, [state, orderId, cardFailed]);
+
+  // A refusal can land under the pinned Pay bar on a phone: bring it into view.
+  const failure = state.kind === "ready" ? state.error : null;
+  useEffect(() => {
+    if (failure) document.getElementById("checkout-error")?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [failure]);
 
   switch (state.kind) {
     case "loading":
@@ -204,7 +254,7 @@ export function Checkout({ orderId }: { orderId: string }) {
       );
     case "processing":
       return (
-        <Card aria-live="polite">
+        <Card aria-live="polite" className={SURFACE}>
           <CardHeader className="items-center text-center">
             <div className="bg-primary/10 text-primary mx-auto grid size-12 place-items-center rounded-full">
               <Loader2 className="size-6 animate-spin" aria-hidden />
@@ -226,7 +276,7 @@ export function Checkout({ orderId }: { orderId: string }) {
       );
     case "paid":
       return (
-        <Card>
+        <Card className={SURFACE}>
           <CardHeader className="items-center text-center">
             <div className="bg-success/15 text-success mx-auto grid size-12 place-items-center rounded-full">
               <CheckCircle2 className="size-7" aria-hidden />
@@ -255,13 +305,12 @@ export function Checkout({ orderId }: { orderId: string }) {
       const busy = state.kind === "paying";
       const canPay = payable(state.order) && state.selected !== null;
       return (
-        <Card>
-          <CardHeader>
-            <CardDescription>Amount due</CardDescription>
-            <CardTitle className="tabular text-3xl font-semibold tracking-tight">{formatMoney(state.order.amount)}</CardTitle>
+        <Card className={cn(SURFACE, payable(state.order) && "pb-0")}>
+          <CardHeader className="gap-2">
+            <CardDescription className="truncate">Amount due · Order {orderRef(state.order)}</CardDescription>
+            <CardTitle className="tabular text-4xl font-semibold tracking-tight">{formatMoney(state.order.amount)}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
-            <OrderSummary order={state.order} />
             {payable(state.order) ? (
               <form
                 id="checkout-form"
@@ -272,20 +321,22 @@ export function Checkout({ orderId }: { orderId: string }) {
                 }}
               >
                 <fieldset disabled={busy} className="space-y-3">
-                  <legend className="mb-3 text-sm font-medium">Pay with</legend>
+                  <legend className="text-muted-foreground mb-3 text-sm font-medium">Pay with</legend>
                   <RadioGroup
                     value={state.selected ?? ""}
                     onValueChange={(value) => dispatch({ type: "select", kind: value as FundingOption["kind"] })}
                     className="gap-3"
                   >
-                    {state.options.map((option) => (
+                    {state.options.filter((option) => option.kind !== "SPLIT" || option.enabled).map((option) => (
                       <FundingOptionRow key={option.kind} option={option} checked={state.selected === option.kind} />
                     ))}
                   </RadioGroup>
                 </fieldset>
-                {(state.selected === "CARD" || state.selected === "SPLIT") && <PaymentMethodPicker ref={card} disabled={busy} />}
+                {(state.selected === "CARD" || state.selected === "SPLIT") && (
+                  <PaymentMethodPicker ref={card} disabled={busy} prefer={cardPrefs.prefer} hide={cardPrefs.hide} />
+                )}
                 {state.kind === "ready" && state.error && (
-                  <Alert variant="destructive">
+                  <Alert variant="destructive" id="checkout-error">
                     <AlertCircle />
                     <AlertTitle>{state.error.code === "RETRY" ? "We could not confirm the payment" : "Payment not completed"}</AlertTitle>
                     <AlertDescription>{state.error.message}</AlertDescription>
@@ -293,15 +344,18 @@ export function Checkout({ orderId }: { orderId: string }) {
                 )}
               </form>
             ) : (
-              <Alert>
-                <AlertCircle />
-                <AlertTitle>This order cannot be paid here</AlertTitle>
-                <AlertDescription>It is {STATUS_LABEL[state.order.status].toLowerCase()}.</AlertDescription>
-              </Alert>
+              <>
+                <OrderSummary order={state.order} />
+                <Alert>
+                  <AlertCircle />
+                  <AlertTitle>This order cannot be paid here</AlertTitle>
+                  <AlertDescription>It is {STATUS_LABEL[state.order.status].toLowerCase()}.</AlertDescription>
+                </Alert>
+              </>
             )}
           </CardContent>
           {payable(state.order) && (
-            <CardFooter className="flex-col gap-3">
+            <CardFooter className="bg-card sticky bottom-0 z-10 flex-col gap-2 rounded-b-2xl pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:static sm:pb-6">
               <Button form="checkout-form" type="submit" size="lg" className="w-full" disabled={busy || !canPay} aria-busy={busy}>
                 {busy ? <Loader2 className="animate-spin" /> : <ShieldCheck />}
                 {busy ? "Paying…" : `Pay ${formatMoney(state.order.amount)}`}
@@ -317,7 +371,7 @@ export function Checkout({ orderId }: { orderId: string }) {
 
 function CheckoutSkeleton() {
   return (
-    <Card aria-busy="true" aria-label="Loading order">
+    <Card aria-busy="true" aria-label="Loading order" className={SURFACE}>
       <CardHeader>
         <Skeleton className="h-4 w-24" />
         <Skeleton className="h-9 w-40" />
@@ -345,7 +399,7 @@ function StatusCard({
   role?: string;
 }) {
   return (
-    <Card role={role}>
+    <Card role={role} className={SURFACE}>
       <CardHeader className="items-center text-center">
         <div className="bg-muted mx-auto grid size-12 place-items-center rounded-full">{icon}</div>
         <CardTitle className="text-xl">{title}</CardTitle>
@@ -405,10 +459,10 @@ const STATUS_VARIANT = { CREATED: "secondary", APPROVED: "info", COMPLETED: "suc
 
 function OrderSummary({ order }: { order: Order }) {
   return (
-    <dl className="bg-muted/40 divide-y rounded-lg border text-sm">
+    <dl className="bg-muted/60 divide-border/60 divide-y rounded-xl text-sm">
       <div className="flex items-center justify-between gap-4 px-4 py-2.5">
         <dt className="text-muted-foreground">Order</dt>
-        <dd className="truncate font-medium">{order.merchantReference || order.id}</dd>
+        <dd className="truncate font-medium">{orderRef(order)}</dd>
       </div>
       <div className="flex items-center justify-between gap-4 px-4 py-2.5">
         <dt className="text-muted-foreground">Amount</dt>
@@ -435,13 +489,13 @@ function FundingOptionRow({ option, checked }: { option: FundingOption; checked:
       ? `${formatMoney(option.walletAmount)} from your balance, ${formatMoney(option.cardAmount)} on a card`
       : wallet
         ? null
-        : "Visa, Mastercard and more";
+        : "A saved card or a new one";
   return (
     <Label
       htmlFor={id}
       className={cn(
-        "hover:bg-accent/50 flex cursor-pointer items-center gap-3 rounded-lg border p-4 font-normal transition-colors",
-        checked && "border-primary bg-primary/5 ring-primary/20 ring-2",
+        "hover:bg-muted/60 flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border p-4 font-normal transition-colors",
+        checked && "border-primary bg-primary/5 hover:bg-primary/5",
         !option.enabled && "cursor-not-allowed opacity-60 hover:bg-transparent",
       )}
     >

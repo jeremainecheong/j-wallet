@@ -21,7 +21,7 @@ export function VerifyCallout() {
   const { identity } = state;
   const prompt = identity.nextAction === "NONE" ? "Your identity is verified." : PROMPT[identity.nextAction];
   return (
-    <Card data-testid="verify-callout">
+    <Card data-testid="verify-callout" className="rounded-2xl border-0">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           Account level <IdentityBadge tier={identity.tier} />

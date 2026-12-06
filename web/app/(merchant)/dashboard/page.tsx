@@ -6,7 +6,7 @@ import { NewOrderDialog } from "@/components/merchant/forms";
 import { WithMerchant } from "@/components/merchant/guard";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { merchantApi, type List, type Order } from "@/lib/merchant/api";
@@ -37,7 +37,7 @@ async function Orders() {
 
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <Card className="grid grid-cols-2 gap-0 py-0 lg:grid-cols-4">
         <Stat icon={CircleDollarSign} label="Collected" value={restMoney(sum(completed), currency)} hint={`${completed.length} paid orders`} />
         <Stat icon={Clock} label="Awaiting payment" value={String(open.length)} hint={restMoney(sum(open.filter((o) => o.currency === currency)), currency)} />
         <Stat icon={ShoppingCart} label="Orders" value={String(orders.length)} hint={page.has_more ? "Most recent 100" : "All orders"} />
@@ -47,7 +47,7 @@ async function Orders() {
           value={orders.length ? `${Math.round((completed.length / orders.length) * 100)}%` : "—"}
           hint="Completed of all orders"
         />
-      </div>
+      </Card>
       <Card className="py-0">
         {orders.length === 0 ? (
           <CardContent className="text-muted-foreground py-16 text-center text-sm">No orders yet. Create one to get a checkout link.</CardContent>
@@ -55,11 +55,10 @@ async function Orders() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="pl-6">Reference</TableHead>
-                <TableHead>Amount</TableHead>
+                <TableHead className="pl-6">Order</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="hidden md:table-cell">Intent</TableHead>
                 <TableHead className="hidden md:table-cell">Created</TableHead>
+                <TableHead className="text-right">Amount</TableHead>
                 <TableHead className="w-10" />
               </TableRow>
             </TableHeader>
@@ -67,17 +66,24 @@ async function Orders() {
               {orders.map((order) => (
                 <TableRow key={order.id} className="group">
                   <TableCell className="pl-6">
-                    <Link href={`/dashboard/orders/${order.id}`} className="font-medium hover:underline">
+                    <Link
+                      href={`/dashboard/orders/${order.id}`}
+                      className={order.merchant_reference ? "font-medium hover:underline" : "font-mono text-[13px] hover:underline"}
+                    >
                       {order.merchant_reference || shortId(order.id)}
                     </Link>
-                    <div className="text-muted-foreground font-mono text-xs">{shortId(order.id)}</div>
+                    {order.merchant_reference && <div className="text-muted-foreground font-mono text-xs">{shortId(order.id)}</div>}
                   </TableCell>
-                  <TableCell className="tabular font-medium">{restMoney(order.amount, order.currency)}</TableCell>
                   <TableCell>
-                    <StatusBadge status={order.status} />
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <StatusBadge status={order.status} />
+                      {order.intent !== "capture" && (
+                        <span className="text-muted-foreground text-xs capitalize">{order.intent}</span>
+                      )}
+                    </span>
                   </TableCell>
-                  <TableCell className="text-muted-foreground hidden capitalize md:table-cell">{order.intent}</TableCell>
                   <TableCell className="text-muted-foreground hidden md:table-cell">{unixTime(order.created)}</TableCell>
+                  <TableCell className="tabular text-right font-medium">{restMoney(order.amount, order.currency)}</TableCell>
                   <TableCell>
                     <Link href={`/dashboard/orders/${order.id}`} aria-label={`Open order ${order.merchant_reference || order.id}`}>
                       <ArrowRight className="text-muted-foreground size-4 transition-transform group-hover:translate-x-0.5" />
@@ -95,16 +101,14 @@ async function Orders() {
 
 function Stat({ icon: Icon, label, value, hint }: { icon: React.ElementType; label: string; value: string; hint: string }) {
   return (
-    <Card className="gap-2">
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardDescription>{label}</CardDescription>
-        <Icon className="text-muted-foreground size-4" />
-      </CardHeader>
-      <CardContent className="space-y-1">
-        <CardTitle className="tabular text-2xl font-semibold">{value}</CardTitle>
-        <p className="text-muted-foreground text-xs">{hint}</p>
-      </CardContent>
-    </Card>
+    <div className="space-y-1.5 border-b p-5 odd:border-r [&:nth-child(n+3)]:border-b-0 lg:border-r lg:border-b-0 lg:last:border-r-0">
+      <div className="text-muted-foreground flex items-center gap-2 text-sm">
+        <Icon className="size-4" aria-hidden />
+        {label}
+      </div>
+      <div className="tabular text-2xl font-semibold tracking-tight">{value}</div>
+      <p className="text-muted-foreground text-xs">{hint}</p>
+    </div>
   );
 }
 
@@ -113,7 +117,7 @@ function OrdersSkeleton() {
     <div className="space-y-6" aria-busy="true">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-28 rounded-xl" />
+          <Skeleton key={i} className="h-24 rounded-xl" />
         ))}
       </div>
       <Skeleton className="h-96 rounded-xl" />

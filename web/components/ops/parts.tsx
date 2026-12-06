@@ -49,5 +49,5 @@ export function JsonDetails({ value, label = "Details" }: { value: unknown; labe
 }
 
 export function Empty({ children }: { children: React.ReactNode }) {
-  return <div className="text-muted-foreground rounded-lg border border-dashed py-10 text-center text-sm">{children}</div>;
+  return <div className="text-muted-foreground py-10 text-center text-sm">{children}</div>;
 }
