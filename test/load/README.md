@@ -32,7 +32,7 @@ On Kubernetes: `kubectl apply -k deploy/k8s/components/loadgen`, then `kubectl -
 |---|---|---|
 | `spread` | P2P transfers between random pairs of many wallets | the throughput ceiling with little contention |
 | `hot-wallet` | every transfer pays one wallet | all writers queue on one balance row: throughput falls, p99 climbs |
-| `hot-merchant` | many buyers pay orders of one merchant (needs OrdersService, PR 3) | the hot merchant from chapter 05; skipped until core serves it |
+| `hot-merchant` | many buyers pay orders of one merchant (OrdersService) | the hot merchant from chapter 05: every payment locks the merchant |
 
 Add one by subclassing `Scenario` in `scenarios.py` (setup, `next_op`, and how a committed request changes
 balances) and registering it in `SCENARIOS`.
@@ -64,7 +64,7 @@ own protobuf runtime). One connection per thread, nothing shared, so nothing ser
 | 3.14 | on | 0.93x | 184 | 152 ms | 44 | 436 ms |
 | 3.14t | off | 2.45x | 169 | 192 ms | 43 | 560 ms |
 
-All runs VALID. The probe shows 3.14t really runs Python threads in parallel. The load numbers do not move,
+hot-merchant (3.14t, after PR 3 landed): 37 payments/s, p99 2.2 s, VALID. All runs VALID. The probe shows 3.14t really runs Python threads in parallel. The load numbers do not move,
 because loadgen used about 0.1 of a core: the bottleneck is core (Ruby threads under its own lock) and
 CockroachDB, not the client. The hot wallet cuts throughput by three quarters and multiplies p99, which is
 the chapter 05 lesson: contention on one row, not CPU, sets the ceiling.

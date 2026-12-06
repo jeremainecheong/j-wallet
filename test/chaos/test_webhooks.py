@@ -61,11 +61,6 @@ def stored(db, event_ids: list[str]) -> dict[str, int]:
     return dict(rows)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="stripe-bridge EventStore calls pg's exec_params on a Sequel database, so every real webhook is a 500; "
-    "remove this mark when that is fixed",
-)
 def test_duplicated_and_reordered_events_are_stored_once(db):
     intent = f"pi_chaos_{uuid.uuid4().hex[:16]}"
     now = int(time.time())

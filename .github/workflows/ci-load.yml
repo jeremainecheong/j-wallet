@@ -40,9 +40,10 @@ jobs:
       THREADS: ${{ inputs.threads || '16' }}
     steps:
       - uses: actions/checkout@v5
-      - name: Start CockroachDB and apply migrations and seeds
+      - name: Start CockroachDB and Temporal, apply migrations and seeds
         run: |
-          docker compose -f deploy/compose/docker-compose.yml up -d --wait cockroach
+          # stripe-bridge connects to Temporal at boot, so Temporal must be up first.
+          docker compose -f deploy/compose/docker-compose.yml up -d --wait cockroach temporal-postgres temporal
           make migrate seed
       - id: ruby
         run: echo "version=$(cat .ruby-version)" >> "$GITHUB_OUTPUT"
@@ -59,9 +60,14 @@ jobs:
       - name: Start core and stripe-bridge
         run: |
           (cd ruby/core && nohup bundle exec bin/core >> /tmp/core.log 2>&1 &)
-          (cd ruby/stripe_bridge && nohup bundle exec puma -p 4010 config.ru >> /tmp/stripe-bridge.log 2>&1 &)
           timeout 60 bash -c 'until (echo > /dev/tcp/localhost/50051) 2>/dev/null; do sleep 1; done'
-          timeout 60 bash -c 'until curl -fs localhost:4010/healthz; do sleep 1; done'
+          # Temporal's auto-setup takes a while after its port opens; retry the bridge until it boots.
+          for i in $(seq 1 20); do
+            (cd ruby/stripe_bridge && nohup bundle exec puma -p 4010 config.ru >> /tmp/stripe-bridge.log 2>&1 &)
+            if timeout 15 bash -c 'until curl -fs localhost:4010/healthz; do sleep 1; done'; then break; fi
+            sleep 5
+          done
+          curl -fs localhost:4010/healthz
       - uses: astral-sh/setup-uv@v6
       - name: Lint test/
         working-directory: python
