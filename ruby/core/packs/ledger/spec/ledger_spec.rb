@@ -3,7 +3,8 @@
 RSpec.describe Ledger, :db do
   def open_account(non_negative: true, currency: "USD")
     Jwallet::Shared::Db.transaction(db) do
-      described_class.open_account(db, owner_type: "wallet", owner_id: SecureRandom.uuid, purpose: "available", currency:, non_negative:)
+      described_class.open_account(db, owner_type: "wallet", owner_id: SecureRandom.uuid, purpose: "available", currency:,
+                                       non_negative:)
     end
   end
 
@@ -54,7 +55,10 @@ RSpec.describe Ledger, :db do
   end
 
   it "must run inside a transaction" do
-    expect { described_class.post(db, kind: "spec", reference_type: "spec", reference_id: SecureRandom.uuid, currency: "USD", entries: []) }
+    expect do
+      described_class.post(db, kind: "spec", reference_type: "spec", reference_id: SecureRandom.uuid, currency: "USD",
+                               entries: [])
+    end
       .to raise_error(ArgumentError, /inside Db.transaction/)
   end
 

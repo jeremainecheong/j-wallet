@@ -3,8 +3,8 @@
 require "securerandom"
 require "temporalio/testing"
 require "temporalio/worker"
-require_relative "../lib/jwallet/orchestrator"
-require_relative "../lib/jwallet/orchestrator/workflows/ping"
+require "jwallet/orchestrator"
+require "jwallet/orchestrator/workflows/ping"
 
 RSpec.describe Jwallet::Orchestrator::Workflows::Ping do
   it "runs end to end in the time-skipping test server" do

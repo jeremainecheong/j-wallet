@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 RSpec.describe Idempotency, :db do
-  def run(key, params, &effect)
+  def run(key, params, &)
     Jwallet::Shared::Db.transaction(db) do
-      described_class.run(db, actor: "spec", operation: "spec.op", key:, params:, &effect)
+      described_class.run(db, actor: "spec", operation: "spec.op", key:, params:, &)
     end
   end
 
@@ -11,8 +11,14 @@ RSpec.describe Idempotency, :db do
 
   it "runs the effect once and replays the stored response" do
     runs = 0
-    first = run(key, { amount: 1 }) { runs += 1; { "id" => "a" } }
-    second = run(key, { amount: 1 }) { runs += 1; { "id" => "b" } }
+    first = run(key, { amount: 1 }) do
+      runs += 1
+      { "id" => "a" }
+    end
+    second = run(key, { amount: 1 }) do
+      runs += 1
+      { "id" => "b" }
+    end
     expect([first, second]).to eq([{ "id" => "a" }, { "id" => "a" }])
     expect(runs).to eq(1)
   end

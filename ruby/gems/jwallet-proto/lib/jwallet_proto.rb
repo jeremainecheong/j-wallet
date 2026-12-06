@@ -3,8 +3,12 @@
 # Generated code uses requires relative to this lib directory.
 $LOAD_PATH.unshift(__dir__) unless $LOAD_PATH.include?(__dir__)
 
+require "jwallet/core/v1/card_payments_services_pb"
 require "jwallet/core/v1/common_pb"
+require "jwallet/core/v1/funds_services_pb"
+require "jwallet/core/v1/merchants_services_pb"
 require "jwallet/core/v1/orders_services_pb"
+require "jwallet/core/v1/payouts_services_pb"
 require "jwallet/core/v1/wallet_services_pb"
 require "jwallet/events/v1/envelope_pb"
 require "jwallet/jobs/v1/recon_pb"
