@@ -24,16 +24,21 @@ module CoreClient
   def card_payments = @card_payments ||= V1::CardPaymentsService::Stub.new(address, :this_channel_is_insecure)
   def webhooks = @webhooks ||= V1::WebhookEndpointsService::Stub.new(address, :this_channel_is_insecure)
   def refunds = @refunds ||= V1::RefundsService::Stub.new(address, :this_channel_is_insecure)
+  def funds = @funds ||= V1::FundsService::Stub.new(address, :this_channel_is_insecure)
+  def payouts = @payouts ||= V1::PayoutsService::Stub.new(address, :this_channel_is_insecure)
 
   # Specs swap in doubles.
-  def stub!(orders: nil, wallet: nil, merchants: nil, card_payments: nil, webhooks: nil, refunds: nil)
+  def stub!(orders: nil, wallet: nil, merchants: nil, card_payments: nil, webhooks: nil, refunds: nil, funds: nil,
+            payouts: nil)
     @orders = orders if orders
     @wallet = wallet if wallet
     @merchants = merchants if merchants
     @card_payments = card_payments if card_payments
     @webhooks = webhooks if webhooks
     @refunds = refunds if refunds
+    @funds = funds if funds
+    @payouts = payouts if payouts
   end
 
-  def reset! = (@orders = @wallet = @merchants = @card_payments = @webhooks = @refunds = nil)
+  def reset! = (@orders = @wallet = @merchants = @card_payments = @webhooks = @refunds = @funds = @payouts = nil)
 end

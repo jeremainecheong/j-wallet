@@ -15,6 +15,8 @@ service PayoutsService {
   // receive payouts.
   rpc CreatePayout(CreatePayoutRequest) returns (CreatePayoutResponse);
   rpc GetPayout(GetPayoutRequest) returns (GetPayoutResponse);
+  // One merchant's payouts, newest first.
+  rpc ListPayouts(ListPayoutsRequest) returns (ListPayoutsResponse);
   rpc RecordPayoutTransfer(RecordPayoutTransferRequest) returns (RecordPayoutTransferResponse);
   rpc RecordPayoutSent(RecordPayoutSentRequest) returns (RecordPayoutSentResponse);
   rpc MarkPayoutPaid(MarkPayoutPaidRequest) returns (MarkPayoutPaidResponse);
@@ -46,6 +48,8 @@ message Payout {
   string stripe_payout_id = 9;
   string stripe_reversal_id = 10;
   string failure_code = 11;
+  // RFC 3339.
+  string created_at = 12;
 }
 
 message ListDuePayoutsRequest {
@@ -122,6 +126,19 @@ message ReleasePayoutRequest {
 
 message ReleasePayoutResponse {
   Payout payout = 1;
+}
+
+message ListPayoutsRequest {
+  string merchant_id = 1;
+  // 1 to 100; 0 means 10.
+  int32 limit = 2;
+  // The last payout id of the previous page.
+  string starting_after = 3;
+}
+
+message ListPayoutsResponse {
+  repeated Payout payouts = 1;
+  bool has_more = 2;
 }
 
 message ExplainPayoutRequest {
