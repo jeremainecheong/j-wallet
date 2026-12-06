@@ -18,6 +18,7 @@ WALLET = "/jwallet.core.v1.WalletService/"
 ORDERS = "/jwallet.core.v1.OrdersService/"
 MERCHANTS = "/jwallet.core.v1.MerchantsService/"
 CARDS = "/jwallet.core.v1.CardPaymentsService/"
+ONBOARDING = "/jwallet.core.v1.OnboardingService/"
 
 
 class Outcome(enum.StrEnum):
@@ -123,8 +124,15 @@ class Core:
         fields = self._ok(WALLET + "GetBalance", proto.get_balance(wallet_id))
         return proto.Money.parse(fields.get(1, b""))
 
-    def create_merchant(self, actor: str, key: str, name: str, fee_bps: int) -> str:
-        return proto.text(self._ok(MERCHANTS + "CreateMerchant", proto.create_merchant(actor, key, name, fee_bps)), 1)
+    def create_merchant(self, actor: str, key: str, name: str, fee_bps: int, verify: bool = True) -> str:
+        """Creates a merchant. Merchants must finish Stripe onboarding before
+        they take payments, so by default it is verified with core's
+        sandbox-only shortcut (JWALLET_ALLOW_TEST_ONBOARDING=1)."""
+        created = self._ok(MERCHANTS + "CreateMerchant", proto.create_merchant(actor, key, name, fee_bps))
+        merchant_id = proto.text(created, 1)
+        if verify:
+            self._ok(ONBOARDING + "VerifyForTest", proto.verify_merchant_for_test(actor, key, merchant_id))
+        return merchant_id
 
     def create_order(self, actor: str, key: str, merchant_id: str, amount: proto.Money, reference: str = "") -> str:
         fields = self._ok(ORDERS + "CreateOrder", proto.create_order(actor, key, merchant_id, amount, reference))
