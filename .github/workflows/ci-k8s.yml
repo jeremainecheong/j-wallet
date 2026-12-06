@@ -40,8 +40,6 @@ jobs:
       - name: Build images, load them and bring the stack up
         run: deploy/k8s/scripts/up-kind.sh .env.example
         env:
-          # The offline Stripe fake, so CI needs no Stripe account.
-          OVERLAY: kind-fake
           # Build cache is not needed once each image exists.
           PRUNE_BUILD_CACHE: "1"
       - name: Migrations and changefeeds are idempotent
