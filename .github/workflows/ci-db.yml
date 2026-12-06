@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths: ["db/**", "proto/**", "deploy/compose/**", ".github/workflows/ci-db.yml"]
+    paths: ["db/**", "proto/**", "ruby/gems/jwallet-proto/**", "deploy/compose/**", ".github/workflows/ci-db.yml"]
 
 jobs:
   migrations:
@@ -28,3 +28,20 @@ jobs:
           breaking: false
           push: false
           pr_comment: false
+
+  generated-code:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - id: ruby
+        run: echo "version=$(cat .ruby-version)" >> "$GITHUB_OUTPUT"
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ steps.ruby.outputs.version }}
+          bundler-cache: true
+          working-directory: ruby/gems/jwallet-proto
+      - name: Regenerate Ruby protobuf code and fail if it differs from what is committed
+        run: |
+          proto/generate.sh
+          git add -N ruby/gems/jwallet-proto/lib
+          git diff --exit-code -- ruby/gems/jwallet-proto/lib

@@ -14,8 +14,7 @@ __pycache__/
 node_modules/
 .next/
 next-env.d.ts
-# Generated code
-ruby/gems/jwallet-proto/lib/jwallet/**/*_pb.rb
+# Generated code (Ruby protobuf code is committed, see ruby/gems/jwallet-proto)
 python/packages/*/src/**/gen/
 web/graphql/generated/
 ruby/gems/*/Gemfile.lock
