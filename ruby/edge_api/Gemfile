@@ -14,6 +14,8 @@ gem "puma", "~> 8.1"
 gem "rails", "~> 8.1.4"
 # Rails.cache for API-key lookups and rate limits when REDIS_URL is set.
 gem "redis", "~> 5.4"
+# Starts PaymentWorkflow for card payments (orchestrator runs it).
+gem "temporalio", "~> 1.12", require: false
 
 group :development, :test do
   gem "debug", "~> 1.11", require: "debug/prelude"

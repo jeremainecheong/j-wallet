@@ -18,6 +18,7 @@ class GraphqlController < ApplicationController
       core: CoreClient,
       buyer_tokens: tokens,
       buyer_id: tokens.verify(request.authorization.to_s.delete_prefix("Bearer ").strip),
+      workflows: PaymentWorkflows,
       demo_sign_in: ENV["JWALLET_ALLOW_DEMO_SIGNIN"] == "1"
     }
   end

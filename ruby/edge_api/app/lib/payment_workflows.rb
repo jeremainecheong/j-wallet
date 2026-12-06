@@ -1,0 +1,43 @@
+# frozen_string_literal: true
+
+require "temporalio/client"
+
+# Starts PaymentWorkflow (ruby/orchestrator) for a card payment attempt that
+# core has committed. The workflow id is derived from the attempt, so starting
+# twice (a buyer retrying with the same idempotency key) is a no-op.
+module PaymentWorkflows
+  WORKFLOW = "PaymentWorkflow"
+  TASK_QUEUE = "jwallet-core"
+
+  module_function
+
+  def workflow_id(attempt_id) = "card-payment-#{attempt_id}"
+
+  # Returns true if this call started the workflow, false if it was already
+  # running or done. Raises if Temporal cannot be reached.
+  def start(attempt)
+    client.start_workflow(WORKFLOW, input(attempt), id: workflow_id(attempt.attempt_id), task_queue: TASK_QUEUE)
+    true
+  rescue Temporalio::Error::WorkflowAlreadyStartedError
+    false
+  end
+
+  def input(attempt)
+    {
+      "attempt_id" => attempt.attempt_id, "order_id" => attempt.order_id,
+      "amount_minor" => attempt.amount.amount_minor, "currency" => attempt.amount.currency,
+      "capture_method" => attempt.capture_method, "stripe_payment_method_id" => attempt.stripe_payment_method_id,
+      "stripe_customer_id" => attempt.stripe_customer_id.presence
+    }
+  end
+
+  def client
+    @client ||= Temporalio::Client.connect(ENV.fetch("TEMPORAL_ADDRESS", "localhost:7233"),
+                                           ENV.fetch("TEMPORAL_NAMESPACE", "default"))
+  end
+
+  # Specs swap in a double.
+  def client=(client)
+    @client = client
+  end
+end

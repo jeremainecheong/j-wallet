@@ -13,6 +13,11 @@ input ApproveOrderInput {
   """
   idempotencyKey: String!
   orderId: ID!
+
+  """
+  For CARD: a PaymentMethod from Stripe.js, or a Stripe test id such as pm_card_visa
+  """
+  stripePaymentMethodId: String
 }
 
 """
@@ -25,7 +30,16 @@ type ApproveOrderPayload {
   clientMutationId: String
   errors: [UserError!]!
   order: Order
+
+  """
+  Set when the money moved at once (WALLET)
+  """
   payment: Payment
+
+  """
+  Set for CARD; poll it for the outcome
+  """
+  paymentAttempt: PaymentAttempt
 }
 
 """
@@ -36,6 +50,58 @@ scalar BigInt
 
 type Buyer {
   id: ID!
+}
+
+enum CardPaymentStatus {
+  """
+  The card is authorized; the merchant captures later
+  """
+  AUTHORIZED
+
+  """
+  Canceled before it was paid
+  """
+  CANCELED
+
+  """
+  Cancel is in progress
+  """
+  CANCEL_REQUESTED
+
+  """
+  Paid
+  """
+  CAPTURED
+
+  """
+  Capture is in progress
+  """
+  CAPTURE_REQUESTED
+
+  """
+  The card was declined
+  """
+  DECLINED
+
+  """
+  Stripe rejected the request; nothing was charged
+  """
+  FAILED
+
+  """
+  Sent to Stripe, waiting for the result
+  """
+  PENDING
+
+  """
+  The buyer must finish 3-D Secure
+  """
+  REQUIRES_ACTION
+
+  """
+  Still being confirmed with Stripe
+  """
+  UNKNOWN
 }
 
 type Checkout {
@@ -183,11 +249,29 @@ type Payment {
   id: ID!
 }
 
+type PaymentAttempt {
+  amount: Money!
+
+  """
+  Set while REQUIRES_ACTION
+  """
+  clientSecret: String
+  failureMessage: String
+  id: ID!
+  orderId: ID!
+  status: CardPaymentStatus!
+}
+
 type Query {
   """
   An order and the ways the buyer can pay it; null if no such order
   """
   checkout(orderId: ID!): Checkout
+
+  """
+  A card payment attempt; null if no such attempt
+  """
+  paymentAttempt(id: ID!): PaymentAttempt
 
   """
   The signed-in buyer, or null
@@ -225,9 +309,4 @@ enum UserErrorCode {
   The outcome is unknown; retry with the same idempotency key
   """
   RETRY
-
-  """
-  This funding kind is not available yet
-  """
-  UNSUPPORTED
 }
