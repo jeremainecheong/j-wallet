@@ -3,6 +3,7 @@
 require "temporalio/workflow"
 require_relative "stripe_events/helpers"
 require_relative "stripe_events/payment_intent"
+require_relative "stripe_events/refund"
 require_relative "stripe_events/by_workflow_metadata"
 
 module Jwallet
@@ -19,7 +20,8 @@ module Jwallet
     # ByWorkflowMetadata, which signals metadata.jwallet_workflow_id if set.
     module StripeEvents
       ROUTES = {
-        "payment_intent." => PaymentIntent
+        "payment_intent." => PaymentIntent,
+        "refund." => Refund
       }.freeze
 
       def self.handler_for(type)

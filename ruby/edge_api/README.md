@@ -11,7 +11,8 @@ and change goes to `core` over gRPC (`app/lib/core_client.rb`).
 
 ## Merchant REST API
 
-Documented in [`openapi/orders.v1.yaml`](openapi/orders.v1.yaml).
+Documented in [`openapi/orders.v1.yaml`](openapi/orders.v1.yaml) and, for webhook endpoints
+(`/v1/webhook_endpoints`: create, list, disable, deliveries, resend), [`openapi/webhooks.v1.yaml`](openapi/webhooks.v1.yaml).
 
 ```sh
 # Terminal 1: core (needs make up migrate seed)
