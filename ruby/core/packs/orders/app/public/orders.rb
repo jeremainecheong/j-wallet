@@ -54,13 +54,41 @@ module Orders
   end
 
   # Marks a locked order paid. Must run in the same transaction as the payment.
+  # A card payment completes an APPROVED order (see approve!).
   def complete!(db, order_id, payment_id:)
     Jwallet::Shared::Db.require_transaction!(db)
-    db[TABLE].where(id: order_id, status: "CREATED").update(status: "COMPLETED", completed_at: Sequel::CURRENT_TIMESTAMP) == 1 or
+    db[TABLE].where(id: order_id, status: %w[CREATED APPROVED])
+             .update(status: "COMPLETED", completed_at: Sequel::CURRENT_TIMESTAMP) == 1 or
       raise NotPayable, "order #{order_id} changed while being paid"
     Jwallet::Shared::Outbox.append(db, topic: EVENTS_TOPIC, partition_key: order_id, event_type: "order.completed",
-                                       payload: { order_id:, payment_id: })
+                                       payload: { order_id:, payment_id:, merchant_id: merchant_id_of(db, order_id) })
   end
+
+  # Marks a CREATED order APPROVED: a card payment for it is in flight, so no
+  # other payment may start. Must run in the transaction that starts it.
+  def approve!(db, order_id)
+    Jwallet::Shared::Db.require_transaction!(db)
+    db[TABLE].where(id: order_id, status: "CREATED").update(status: "APPROVED") == 1 or
+      raise NotPayable, "order #{order_id} changed while being approved"
+  end
+
+  # Returns an APPROVED order to CREATED after its card payment was declined
+  # or canceled, so the buyer may pay again. A no-op in any other state.
+  def reopen!(db, order_id)
+    Jwallet::Shared::Db.require_transaction!(db)
+    db[TABLE].where(id: order_id, status: "APPROVED").update(status: "CREATED")
+  end
+
+  # Voids an order whose authorization was released. A no-op if already voided.
+  def void!(db, order_id, reason:)
+    Jwallet::Shared::Db.require_transaction!(db)
+    return if db[TABLE].where(id: order_id, status: %w[CREATED APPROVED]).update(status: "VOIDED").zero?
+
+    Jwallet::Shared::Outbox.append(db, topic: EVENTS_TOPIC, partition_key: order_id, event_type: "order.voided",
+                                       payload: { order_id:, reason:, merchant_id: merchant_id_of(db, order_id) })
+  end
+
+  def merchant_id_of(db, order_id) = db[TABLE].where(id: order_id).get(:merchant_id)
 
   def to_h(row)
     {
