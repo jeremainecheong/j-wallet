@@ -3,8 +3,9 @@ FROM ruby:4.0.10-slim AS build
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential libpq-dev git && rm -rf /var/lib/apt/lists/*
 ARG SERVICE
 WORKDIR /app
-COPY ruby/gems ./gems
-COPY ruby/${SERVICE} ./${SERVICE}
+# Every Ruby app and gem, because apps use each other as path gems (core
+# depends on ../webhook_dispatcher, for example).
+COPY ruby/ ./
 WORKDIR /app/${SERVICE}
 RUN bundle config set --local without test && bundle config set --local path /usr/local/bundle && bundle install
 
