@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
-# Payment execution. Phase 1 pays orders from a buyer's wallet balance; card
-# payments through Stripe join in phase 3.
+# Payment execution: orders paid from a buyer's wallet balance (here) or by
+# card through Stripe (Payments::CardPayments), and card money settling in
+# the platform's Stripe balance (Payments::StripeSettlements).
 module Payments
   TABLE = Sequel[:payments][:payments]
   EVENTS_TOPIC = "jwallet.payments.v1"

@@ -91,22 +91,26 @@ RSpec.describe Refunds, :db do
   end
 
   describe "card refunds" do
-    # Card payments arrive with the card capture migration; until then a
-    # CARD payment row cannot be stored and these examples are skipped.
+    # A captured card payment as the card capture flow records it: an
+    # attempt, a payment row and the capture journal.
     def card_payment(amount)
       order_id = new_order(merchant, amount)
       payment_id = SecureRandom.uuid
+      attempt_id = SecureRandom.uuid
       Jwallet::Shared::Db.transaction(db) do
+        db[Sequel[:payments][:payment_attempts]].insert(
+          id: attempt_id, order_id:, capture_method: "automatic", amount:, currency: "USD",
+          stripe_payment_method_id: "pm_card_visa", stripe_payment_intent_id: "pi_#{attempt_id}", status: "CAPTURED"
+        )
         journal_id = Ledger.post(db, kind: "spec_card_capture", reference_type: "payments.payment", reference_id: payment_id,
                                      currency: "USD",
                                      entries: [[Ledger.platform_account(db, "stripe_pending", "USD"), -amount],
                                                [Funds.merchant_pending_account(db, merchant, "USD"), amount]])
-        db[Payments::TABLE].insert(id: payment_id, order_id:, method: "CARD", wallet_id: nil, amount:, fee: 0,
-                                   currency: "USD", status: "SUCCEEDED", journal_id:, stripe_payment_intent_id: "pi_spec")
+        db[Payments::TABLE].insert(id: payment_id, order_id:, method: "CARD", amount:, fee: 0, currency: "USD",
+                                   status: "SUCCEEDED", journal_id:, payment_attempt_id: attempt_id,
+                                   stripe_payment_intent_id: "pi_#{attempt_id}")
       end
       payment_id
-    rescue Sequel::DatabaseError => e
-      skip "card payments are not in the schema yet (#{e.class})"
     end
 
     it "holds the amount in refund_in_transit until Stripe confirms, then sends it to stripe_pending" do
@@ -170,7 +174,7 @@ RSpec.describe Refunds, :db do
       result = refund(card_payment(1_000))
       event = db[Jwallet::Shared::Outbox::TABLE].where(event_type: "refund.requested")
                                                 .where(Sequel.lit("payload->>'refund_id' = ?", result["id"])).first
-      expect(JSON.parse(event[:payload])).to include("stripe_payment_intent_id" => "pi_spec", "merchant_id" => merchant)
+      expect(JSON.parse(event[:payload])).to include("stripe_payment_intent_id" => start_with("pi_"), "merchant_id" => merchant)
     end
   end
 

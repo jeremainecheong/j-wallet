@@ -1,0 +1,144 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "jwallet/core/v1/common.proto";
+
+// Card payments through Stripe. Core never calls Stripe: PaymentWorkflow
+// does, and reports every PaymentIntent it sees here. Every RPC is safe to
+// retry: mutations take an idempotency key or are forward-only.
+service CardPaymentsService {
+  // Starts paying a CREATED order by card and marks it APPROVED. The caller
+  // then starts PaymentWorkflow with id "card-payment-<attempt_id>".
+  rpc StartCardPayment(StartCardPaymentRequest) returns (StartCardPaymentResponse);
+  // Applies a PaymentIntent from a Stripe response, lookup or webhook.
+  rpc ApplyPaymentIntent(ApplyPaymentIntentRequest) returns (ApplyPaymentIntentResponse);
+  // A Stripe call for the attempt got no answer. Resolve it by lookup or
+  // webhook, never with a new attempt.
+  rpc MarkOutcomeUnknown(MarkOutcomeUnknownRequest) returns (MarkOutcomeUnknownResponse);
+  // Ends an attempt Stripe rejected before creating a PaymentIntent (no
+  // PaymentIntent to apply). FAILED_PRECONDITION once Stripe has one.
+  rpc FailCardPayment(FailCardPaymentRequest) returns (FailCardPaymentResponse);
+  // Captures an AUTHORIZE order's authorization (then signal "capture").
+  rpc RequestCapture(RequestCaptureRequest) returns (RequestCaptureResponse);
+  // Releases an AUTHORIZE order's authorization and voids the order (then
+  // signal "cancel").
+  rpc VoidCardAuthorization(VoidCardAuthorizationRequest) returns (VoidCardAuthorizationResponse);
+  // Applies a stored Stripe webhook event. Returns no attempt for events
+  // that are not about a card payment attempt.
+  rpc ApplyStripeEvent(ApplyStripeEventRequest) returns (ApplyStripeEventResponse);
+  rpc GetCardPayment(GetCardPaymentRequest) returns (GetCardPaymentResponse);
+}
+
+enum CardPaymentStatus {
+  CARD_PAYMENT_STATUS_UNSPECIFIED = 0;
+  CARD_PAYMENT_STATUS_PENDING = 1;
+  CARD_PAYMENT_STATUS_REQUIRES_ACTION = 2;
+  CARD_PAYMENT_STATUS_AUTHORIZED = 3;
+  CARD_PAYMENT_STATUS_CAPTURE_REQUESTED = 4;
+  CARD_PAYMENT_STATUS_CANCEL_REQUESTED = 5;
+  CARD_PAYMENT_STATUS_CAPTURED = 6;
+  CARD_PAYMENT_STATUS_DECLINED = 7;
+  CARD_PAYMENT_STATUS_CANCELED = 8;
+  // A Stripe call was lost. Never reported to buyers or merchants as failed.
+  CARD_PAYMENT_STATUS_UNKNOWN = 9;
+  // Stripe rejected the request before creating a PaymentIntent.
+  CARD_PAYMENT_STATUS_FAILED = 10;
+}
+
+message CardPaymentAttempt {
+  string attempt_id = 1;
+  // ORDER or TOPUP.
+  string kind = 2;
+  string order_id = 3;
+  CardPaymentStatus status = 4;
+  string payment_intent_id = 5;
+  // For the buyer's browser to finish 3-D Secure; set while REQUIRES_ACTION.
+  string client_secret = 6;
+  Money amount = 7;
+  // "automatic" (CAPTURE orders) or "manual" (AUTHORIZE orders).
+  string capture_method = 8;
+  string stripe_payment_method_id = 9;
+  string stripe_customer_id = 10;
+  string failure_code = 11;
+  string failure_message = 12;
+}
+
+message StartCardPaymentRequest {
+  IdempotencyContext idempotency = 1;
+  string order_id = 2;
+  string stripe_payment_method_id = 3;
+  string stripe_customer_id = 4;
+}
+
+message ApplyPaymentIntentRequest {
+  string attempt_id = 1;
+  // Stripe's PaymentIntent object as JSON (pi.to_hash).
+  string payment_intent_json = 2;
+  // "api", "lookup" or "webhook".
+  string source = 3;
+}
+
+message MarkOutcomeUnknownRequest {
+  string attempt_id = 1;
+  string reason = 2;
+}
+
+message FailCardPaymentRequest {
+  string attempt_id = 1;
+  string code = 2;
+  string message = 3;
+}
+
+message RequestCaptureRequest {
+  IdempotencyContext idempotency = 1;
+  string order_id = 2;
+}
+
+message VoidCardAuthorizationRequest {
+  IdempotencyContext idempotency = 1;
+  string order_id = 2;
+}
+
+message ApplyStripeEventRequest {
+  string stripe_event_id = 1;
+}
+
+message GetCardPaymentRequest {
+  string attempt_id = 1;
+}
+
+// Every RPC answers with the attempt as core now sees it.
+
+message StartCardPaymentResponse {
+  CardPaymentAttempt attempt = 1;
+}
+
+message ApplyPaymentIntentResponse {
+  CardPaymentAttempt attempt = 1;
+}
+
+message MarkOutcomeUnknownResponse {
+  CardPaymentAttempt attempt = 1;
+}
+
+message FailCardPaymentResponse {
+  CardPaymentAttempt attempt = 1;
+}
+
+message RequestCaptureResponse {
+  CardPaymentAttempt attempt = 1;
+}
+
+message VoidCardAuthorizationResponse {
+  CardPaymentAttempt attempt = 1;
+}
+
+message ApplyStripeEventResponse {
+  // Unset when the event is not about a card payment attempt.
+  CardPaymentAttempt attempt = 1;
+}
+
+message GetCardPaymentResponse {
+  CardPaymentAttempt attempt = 1;
+}

@@ -6,7 +6,7 @@ require_relative "payout_workflow"
 module Jwallet
   module Orchestrator
     module Payouts
-      # Run by a Temporal Schedule (bin/schedule-payouts): finds merchants with
+      # Run by the daily-payouts Temporal Schedule (bin/schedules): finds merchants with
       # money available and starts one PayoutWorkflow per merchant and day.
       # The workflow id makes a second run on the same day a no-op.
       class PayoutScheduleWorkflow < Temporalio::Workflow::Definition
