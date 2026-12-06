@@ -55,8 +55,27 @@ module Orders
     order
   end
 
+  # Takes an exclusive lock on the order row whatever its status, for flows
+  # that check the status themselves (funding plans). Returns the row.
+  def lock!(db, order_id)
+    Jwallet::Shared::Db.require_transaction!(db)
+    raise NotFound, "order #{order_id} not found" unless Jwallet::Shared::Ids.uuid?(order_id)
+
+    db[TABLE].where(id: order_id).for_update.first or raise NotFound, "order #{order_id} not found"
+  end
+
+  # Moves a locked order between states, for example CREATED -> APPROVED when
+  # a buyer approves a funding plan. Raises NotPayable if the order is not in
+  # one of the from states.
+  def transition!(db, order_id, from:, to:)
+    Jwallet::Shared::Db.require_transaction!(db)
+    db[TABLE].where(id: order_id, status: Array(from)).update(status: to) == 1 or
+      raise NotPayable, "order #{order_id} is not #{Array(from).join(' or ')}"
+  end
+
   # Marks a locked order paid. Must run in the same transaction as the payment.
-  # A card payment completes an APPROVED order (see approve!).
+  # A card payment completes an APPROVED order (see approve!); so does a
+  # funding plan, whose approval also marks the order APPROVED.
   def complete!(db, order_id, payment_id:)
     Jwallet::Shared::Db.require_transaction!(db)
     db[TABLE].where(id: order_id, status: %w[CREATED APPROVED])

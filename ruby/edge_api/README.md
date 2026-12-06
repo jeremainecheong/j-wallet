@@ -65,7 +65,11 @@ web client is written against; a spec fails when it drifts.
   Sandbox only: `demoSignIn` issues one without a password when `JWALLET_ALLOW_DEMO_SIGNIN=1`.
 - `approveOrder` with `WALLET` calls core's `PayWithWallet` with idempotency actor `buyer:<id>` and the
   client's key, so a retry never pays twice. Expected refusals (`INSUFFICIENT_FUNDS`, `NOT_PAYABLE`,
-  `RETRY`, ...) come back in `errors`; `CARD` returns `UNSUPPORTED` until the Stripe payment workflow lands.
+  `RETRY`, ...) come back in `errors`.
+- `approveOrder` with `CARD` and a `stripePaymentMethodId` calls core's `StartCardPayment` (the order becomes
+  `APPROVED`) and starts `PaymentWorkflow` (`card-payment-<attempt_id>`, queue `jwallet-core`, `TEMPORAL_ADDRESS`).
+  It returns the `paymentAttempt`; clients poll `paymentAttempt(id)` and finish 3-D Secure with `clientSecret`.
+  If Temporal is unreachable the buyer gets `RETRY`; the same key returns the same attempt and starts its workflow.
 - Order ids are random UUIDs the merchant hands the buyer, so a signed-in buyer with the id can see the order.
 
 ## Ops GraphQL (`POST /ops/graphql`)
