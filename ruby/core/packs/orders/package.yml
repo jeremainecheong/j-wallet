@@ -3,5 +3,4 @@ enforce_privacy: true
 dependencies:
   - packs/identity
   - packs/onboarding
-  - packs/wallet
   - packs/integration
