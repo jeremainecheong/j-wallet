@@ -1,0 +1,58 @@
+# frozen_string_literal: true
+
+module Onboarding
+  # The platform's decision on whether a merchant may use a product now. It
+  # combines the merchant's standing, Stripe's evidence about the connected
+  # account and restrictions placed by ops. Being eligible to accept payments
+  # never guarantees that a particular payment will succeed.
+  #
+  # Pure: callers pass rows in, so the rules are testable without a database.
+  module Eligibility
+    PRODUCTS = %w[accept_payments receive_payouts].freeze
+
+    module_function
+
+    # merchant: onboarding.merchants row. account: onboarding.connected_accounts
+    # row or nil. restrictions: active onboarding.restrictions rows.
+    # Returns {"accept_payments" => {"eligible" => bool, "reasons" => [...]}, ...}.
+    def decide(merchant:, account:, restrictions:)
+      shared = shared_reasons(merchant, account)
+      PRODUCTS.to_h do |product|
+        reasons = shared + product_reasons(product, account) + restriction_reasons(product, restrictions)
+        [product, { "eligible" => reasons.empty?, "reasons" => reasons }]
+      end
+    end
+
+    def shared_reasons(merchant, account)
+      reasons = []
+      reasons << "merchant_#{merchant[:status].downcase}" unless merchant[:status] == "ACTIVE"
+      return reasons << "no_connected_account" if account.nil? || account[:stripe_account_id].nil?
+
+      requirements = parse(account[:requirements])
+      reasons << "stripe_disabled:#{requirements['disabled_reason']}" if requirements["disabled_reason"]
+      reasons << "requirements_past_due" if Array(requirements["past_due"]).any?
+      # Separate charges and transfers: money reaches the merchant only by
+      # transfer, so taking payments we could never pay out is refused.
+      transfers = parse(account[:capabilities])["transfers"] || "inactive"
+      reasons << "capability_transfers_#{transfers}" unless transfers == "active"
+      reasons
+    end
+
+    def product_reasons(product, account)
+      return [] unless product == "receive_payouts" && account && account[:stripe_account_id]
+
+      account[:payouts_enabled] ? [] : ["payouts_disabled"]
+    end
+
+    def restriction_reasons(product, restrictions)
+      restrictions.select { |r| r[:product] == product }.map { |r| "restricted:#{r[:reason]}" }
+    end
+
+    def parse(json)
+      return json if json.is_a?(Hash)
+      return {} if json.nil?
+
+      JSON.parse(json.to_s)
+    end
+  end
+end

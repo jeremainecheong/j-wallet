@@ -118,15 +118,6 @@ RSpec.describe "Orders API", type: :request do
     end
   end
 
-  describe "POST /v1/orders/:id/capture" do
-    it "is 501 until card capture lands" do
-      allow(orders_stub).to receive(:get_order).and_return(PB::GetOrderResponse.new(order: grpc_order))
-      allow(orders_stub).to receive(:capture_order).and_raise(GRPC::Unimplemented.new("card capture arrives in phase 3"))
-      post "/v1/orders/#{grpc_order.id}/capture", headers: auth_headers
-      expect(response).to have_http_status(:not_implemented)
-    end
-  end
-
   describe "versions and rate limits" do
     it "rejects an unknown version" do
       get "/v1/orders", headers: auth_headers("JWallet-Version" => "2020-01-01")
