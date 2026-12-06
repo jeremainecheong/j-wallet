@@ -1,0 +1,14 @@
+# frozen_string_literal: true
+
+# Tooling shared by every Ruby app and gem under ruby/. Each app keeps its own
+# Gemfile for runtime and test gems; linting runs once from here.
+source "https://rubygems.org"
+
+ruby "~> 4.0"
+
+group :lint do
+  gem "rubocop", "~> 1.93"
+  gem "rubocop-performance", require: false
+  gem "rubocop-rspec", require: false
+  gem "rubocop-sequel", require: false
+end

@@ -34,9 +34,9 @@ module Wallet
 
     def move(from, to, amount)
       transfer_id = SecureRandom.uuid
+      entries = [[from[:ledger_account_id], -amount.amount_minor], [to[:ledger_account_id], amount.amount_minor]]
       journal_id = Ledger.post(@db, kind: "p2p_transfer", reference_type: OPERATION, reference_id: transfer_id,
-                                    currency: amount.currency,
-                                    entries: [[from[:ledger_account_id], -amount.amount_minor], [to[:ledger_account_id], amount.amount_minor]])
+                                    currency: amount.currency, entries:)
       @db[TRANSFERS].insert(id: transfer_id, from_wallet_id: from[:id], to_wallet_id: to[:id],
                             amount: amount.amount_minor, currency: amount.currency, journal_id:)
       Jwallet::Shared::Outbox.append(@db, topic: EVENTS_TOPIC, partition_key: from[:id], event_type: "wallet.transfer.completed",
