@@ -5,6 +5,7 @@ require "temporalio/error"
 require_relative "../orchestrator"
 require_relative "workflows/ledger_integrity"
 require_relative "funds"
+require_relative "workflows/stripe_match"
 require_relative "payouts/schedule_workflow"
 
 module Jwallet
@@ -20,7 +21,8 @@ module Jwallet
                       fund_releases_every: Float(ENV.fetch("FUND_RELEASES_EVERY_SECONDS", "3600")),
                       settle_delay_seconds: Integer(ENV.fetch("FUNDS_SETTLE_DELAY_SECONDS", "0")),
                       payouts_cron: ENV.fetch("PAYOUTS_CRON", "0 2 * * *"),
-                      payout_minimum_minor: Integer(ENV.fetch("PAYOUT_MINIMUM_MINOR", "100")))
+                      payout_minimum_minor: Integer(ENV.fetch("PAYOUT_MINIMUM_MINOR", "100")),
+                      stripe_match_every: Float(ENV.fetch("STRIPE_MATCH_EVERY_SECONDS", "3600")))
         {
           "ledger-integrity" => Schedule.new(
             action: Schedule::Action::StartWorkflow.new(Workflows::LedgerIntegrity, id: "ledger-integrity",
@@ -46,6 +48,14 @@ module Jwallet
               id: "payout-schedule", task_queue: TASK_QUEUE
             ),
             spec: Schedule::Spec.new(cron_expressions: [payouts_cron]),
+            policy: Schedule::Policy.new(overlap: Schedule::OverlapPolicy::SKIP)
+          ),
+          # External reconciliation against Stripe; reads are cached in recon.*,
+          # so an hourly run costs few of the sandbox's Stripe reads.
+          "stripe-match" => Schedule.new(
+            action: Schedule::Action::StartWorkflow.new(Workflows::StripeMatch, id: "stripe-match",
+                                                                                task_queue: TASK_QUEUE),
+            spec: Schedule::Spec.new(intervals: [Schedule::Spec::Interval.new(every: stripe_match_every)]),
             policy: Schedule::Policy.new(overlap: Schedule::OverlapPolicy::SKIP)
           )
         }

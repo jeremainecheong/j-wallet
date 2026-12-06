@@ -12,14 +12,16 @@ RSpec.describe Mutations::ApproveOrder do
         approveOrder(input: $input) {
           order { id status }
           payment { id fundingKind amount { amountMinor currency } }
+          paymentAttempt { id status clientSecret }
           errors { code message }
         }
       }
     GRAPHQL
   end
 
-  def approve(funding_kind: "WALLET", key: "attempt-1", **)
+  def approve(funding_kind: "WALLET", key: "attempt-1", payment_method: nil, **)
     input = { "orderId" => BuyerGraphqlHelpers::ORDER_ID, "fundingKind" => funding_kind, "idempotencyKey" => key }
+    input["stripePaymentMethodId"] = payment_method if payment_method
     run_graphql(mutation, variables: { "input" => input }, **)
   end
 
@@ -39,6 +41,7 @@ RSpec.describe Mutations::ApproveOrder do
     expect(payload).to eq(
       "order" => { "id" => BuyerGraphqlHelpers::ORDER_ID, "status" => "COMPLETED" },
       "payment" => { "id" => "pay-1", "fundingKind" => "WALLET", "amount" => { "amountMinor" => "2500", "currency" => "USD" } },
+      "paymentAttempt" => nil,
       "errors" => []
     )
     expect(orders_stub).to have_received(:pay_with_wallet).with(
@@ -84,10 +87,46 @@ RSpec.describe Mutations::ApproveOrder do
     expect(approve.dig("data", "approveOrder", "errors", 0)).to include("code" => "INVALID")
   end
 
-  it "does not take card payments yet" do
-    payload = approve(funding_kind: "CARD").dig("data", "approveOrder")
+  describe "by card" do
+    before do
+      allow(card_payments_stub).to receive(:start_card_payment)
+        .and_return(Jwallet::Core::V1::StartCardPaymentResponse.new(attempt: attempt_proto))
+    end
 
-    expect(payload["errors"].map { |e| e["code"] }).to eq(["UNSUPPORTED"])
+    it "starts an attempt in core and its PaymentWorkflow" do
+      payload = approve(funding_kind: "CARD", payment_method: "pm_card_visa").dig("data", "approveOrder")
+
+      expect(payload).to include("payment" => nil, "errors" => [],
+                                 "paymentAttempt" => { "id" => BuyerGraphqlHelpers::ATTEMPT_ID, "status" => "PENDING",
+                                                       "clientSecret" => nil })
+      expect(card_payments_stub).to have_received(:start_card_payment).with(
+        having_attributes(order_id: BuyerGraphqlHelpers::ORDER_ID, stripe_payment_method_id: "pm_card_visa",
+                          idempotency: having_attributes(actor: "buyer:#{BuyerGraphqlHelpers::BUYER_ID}", key: "attempt-1")),
+        hash_including(:deadline)
+      )
+      expect(workflows).to have_received(:start).with(having_attributes(attempt_id: BuyerGraphqlHelpers::ATTEMPT_ID))
+    end
+
+    it "requires a payment method" do
+      payload = approve(funding_kind: "CARD").dig("data", "approveOrder")
+
+      expect(payload["errors"].map { |e| e["code"] }).to eq(["INVALID"])
+      expect(card_payments_stub).not_to have_received(:start_card_payment)
+    end
+
+    it "asks for a retry with the same key when the workflow cannot start" do
+      allow(workflows).to receive(:start).and_raise(Temporalio::Error::RPCError.new("down", code: 14, raw_grpc_status: nil))
+
+      expect(approve(funding_kind: "CARD", payment_method: "pm_card_visa").dig("data", "approveOrder", "errors", 0, "code"))
+        .to eq("RETRY")
+    end
+
+    it "reports an order already being paid as not payable" do
+      allow(card_payments_stub).to receive(:start_card_payment).and_raise(GRPC::FailedPrecondition.new("order is APPROVED"))
+
+      expect(approve(funding_kind: "CARD", payment_method: "pm_card_visa").dig("data", "approveOrder", "errors", 0, "code"))
+        .to eq("NOT_PAYABLE")
+    end
   end
 
   it "rejects an empty idempotency key" do

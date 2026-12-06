@@ -11,6 +11,10 @@ module Types
       argument :order_id, ID, required: true
     end
 
+    field :payment_attempt, PaymentAttemptType, description: "A card payment attempt; null if no such attempt" do
+      argument :id, ID, required: true
+    end
+
     def viewer
       context[:buyer_id] && { id: context[:buyer_id] }
     end
@@ -23,6 +27,13 @@ module Types
       return unless order
 
       { order:, funding_options: Checkout.funding_options(core, buyer_id:, order:, deadline: core_deadline) }
+    end
+
+    # Attempt ids are random UUIDs returned only to the buyer who started the
+    # attempt, like order ids.
+    def payment_attempt(id:)
+      buyer_id!
+      Checkout.find_attempt(core, id, deadline: core_deadline)
     end
   end
 end
