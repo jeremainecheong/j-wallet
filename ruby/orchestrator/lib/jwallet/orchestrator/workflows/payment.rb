@@ -88,6 +88,8 @@ module Jwallet
             when "REQUIRES_ACTION" then await_customer_action
             when "AUTHORIZED" then await_capture_decision
             when "CAPTURE_REQUESTED" then capture_payment_intent
+            # Core took the merchant's void before its signal reached us.
+            when "CANCEL_REQUESTED" then cancel_payment_intent(@cancel_reason || "requested_by_customer")
             when "PENDING", "UNKNOWN" then resolve_unknown
             else raise Temporalio::Error::ApplicationError.new("unexpected attempt status #{status}", non_retryable: true)
             end

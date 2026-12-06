@@ -94,8 +94,15 @@ module Fakes
       @log << [:apply, source, payment_intent["status"]]
       status = STATUS[payment_intent["status"]]
       status = "DECLINED" if payment_intent["status"] == "requires_payment_method" && payment_intent["last_payment_error"]
+      # Like core, an AUTHORIZED report does not undo a capture or void the merchant already asked for.
+      status = attempts[attempt_id]["status"] if status == "AUTHORIZED" && REQUESTED.include?(attempts[attempt_id]["status"])
       attempts[attempt_id].merge!("status" => status, "payment_intent_id" => payment_intent["id"])
     end
+
+    REQUESTED = %w[CAPTURE_REQUESTED CANCEL_REQUESTED].freeze
+
+    # What CaptureOrder / VoidCardAuthorization do in core before edge_api signals the workflow.
+    def request(attempt_id, status) = attempts[attempt_id]["status"] = status
 
     def mark_outcome_unknown(attempt_id:, reason:)
       @log << [:unknown, reason]
