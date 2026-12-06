@@ -36,7 +36,9 @@ module Jwallet
 
       private
 
-      def default_services = [WalletService.new, OrdersService.new, MerchantsService.new, PayoutsService.new, OnboardingService.new]
+      def default_services
+        [WalletService.new, OrdersService.new, MerchantsService.new, PayoutsService.new, OnboardingService.new]
+      end
 
       def mark_not_serving_on_exit
         at_exit { @health.set_status_for_services(Grpc::Health::V1::HealthCheckResponse::ServingStatus::NOT_SERVING, "", SERVICE_NAME) }
