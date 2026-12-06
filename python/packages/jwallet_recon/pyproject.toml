@@ -1,0 +1,16 @@
+[project]
+name = "jwallet-recon"
+version = "0.1.0"
+description = "Reconciliation and ledger integrity jobs for J-Wallet"
+requires-python = ">=3.14"
+dependencies = ["jwallet-common"]
+
+[project.scripts]
+jwallet-recon = "jwallet_recon.worker:main"
+
+[tool.uv.sources]
+jwallet-common = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.9"]
+build-backend = "uv_build"
