@@ -1,0 +1,218 @@
+"use client";
+
+import { AlertCircle, Loader2 } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import type { UserError } from "@/graphql/checkout";
+import {
+  ADD_TEST_FUNDS_MUTATION,
+  SEND_MONEY_MUTATION,
+  type AddTestFundsData,
+  type SendMoneyData,
+  type Wallet,
+  type WalletMove,
+} from "@/graphql/wallet";
+import { graphql } from "@/lib/graphql";
+import { formatMoney, parseMoney } from "@/lib/money";
+import { recordActivity, type Activity } from "@/lib/walletActivity";
+import { useIdempotencyKey } from "./useIdempotencyKey";
+
+type DialogProps = {
+  buyerId: string;
+  wallet: Wallet;
+  onDone: (wallet: Wallet, activity: Activity[]) => void;
+  children: React.ReactNode;
+};
+
+const PRESETS = ["10", "50", "100"];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Runs a wallet mutation with the shared rules: a definite answer settles the
+// key; an unknown outcome keeps it so "Try again" cannot move money twice.
+function useWalletMove() {
+  const keys = useIdempotencyKey();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run<T>(fingerprint: string, call: (key: string) => Promise<{ errors: UserError[]; wallet: Wallet | null } & T>) {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await call(keys.keyFor(fingerprint));
+      const [refusal] = result.errors;
+      if (refusal?.code !== "RETRY") keys.settle();
+      if (refusal || !result.wallet) {
+        setError(refusal?.message ?? "That did not go through.");
+        return null;
+      }
+      return result;
+    } catch (err) {
+      setError(`${err instanceof Error ? err.message : "Something went wrong."} You can safely try again.`);
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return { busy, error, setError, run };
+}
+
+export function AddFundsDialog({ buyerId, wallet, onDone, children }: DialogProps) {
+  const [open, setOpen] = useState(false);
+  const [amount, setAmount] = useState("50");
+  const move = useWalletMove();
+  const parsed = parseMoney(amount, wallet.currency);
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!parsed) return move.setError("Enter an amount more than zero, like 25 or 25.50.");
+    const result = await move.run(`fund:${parsed.amountMinor}`, async (idempotencyKey) => {
+      const input: WalletMove = { ...parsed, idempotencyKey };
+      return (await graphql<AddTestFundsData, { input: WalletMove }>(ADD_TEST_FUNDS_MUTATION, { input })).addTestFunds;
+    });
+    if (!result?.wallet) return;
+    const entries = recordActivity(buyerId, { id: crypto.randomUUID(), kind: "funded", amount: parsed, at: new Date().toISOString() });
+    onDone(result.wallet, entries);
+    toast.success(`Added ${formatMoney(parsed)} of test money`);
+    setOpen(false);
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(next) => !move.busy && setOpen(next)}>
+      <DialogTrigger asChild>{children}</DialogTrigger>
+      <DialogContent className="sm:max-w-sm">
+        <form onSubmit={submit} noValidate className="grid gap-4">
+          <DialogHeader>
+            <DialogTitle>Add test funds</DialogTitle>
+            <DialogDescription>Sandbox money from the platform&apos;s test account. Up to $10,000 at a time.</DialogDescription>
+          </DialogHeader>
+          <AmountField id="fund-amount" value={amount} onChange={setAmount} currency={wallet.currency} />
+          <div className="flex gap-2">
+            {PRESETS.map((preset) => (
+              <Button key={preset} type="button" variant="outline" size="sm" className="flex-1" onClick={() => setAmount(preset)}>
+                {formatMoney({ amountMinor: `${preset}00`, currency: wallet.currency })}
+              </Button>
+            ))}
+          </div>
+          <MoveError message={move.error} />
+          <DialogFooter>
+            <Button type="submit" disabled={move.busy} className="w-full sm:w-auto">
+              {move.busy && <Loader2 className="animate-spin" />}
+              {parsed ? `Add ${formatMoney(parsed)}` : "Add funds"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function SendMoneyDialog({ buyerId, wallet, onDone, children }: DialogProps) {
+  const [open, setOpen] = useState(false);
+  const [to, setTo] = useState("");
+  const [amount, setAmount] = useState("");
+  const move = useWalletMove();
+  const parsed = parseMoney(amount, wallet.currency);
+  const recipient = to.trim().toLowerCase();
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!UUID.test(recipient)) return move.setError("Enter the recipient's buyer id. They can copy it from their wallet.");
+    if (recipient === buyerId.toLowerCase()) return move.setError("That is your own buyer id.");
+    if (!parsed) return move.setError("Enter an amount more than zero, like 25 or 25.50.");
+    if (BigInt(parsed.amountMinor) > BigInt(wallet.available.amountMinor)) {
+      return move.setError(`You have ${formatMoney(wallet.available)} available.`);
+    }
+    const result = await move.run(`send:${recipient}:${parsed.amountMinor}`, async (idempotencyKey) => {
+      const input = { ...parsed, idempotencyKey, toBuyerId: recipient };
+      return (await graphql<SendMoneyData, { input: typeof input }>(SEND_MONEY_MUTATION, { input })).sendMoney;
+    });
+    if (!result?.wallet) return;
+    const entries = recordActivity(buyerId, {
+      id: result.transferId ?? crypto.randomUUID(),
+      kind: "sent",
+      amount: parsed,
+      at: new Date().toISOString(),
+      counterparty: `${recipient.slice(0, 8)}…`,
+    });
+    onDone(result.wallet, entries);
+    toast.success(`Sent ${formatMoney(parsed)}`);
+    setOpen(false);
+    setAmount("");
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(next) => !move.busy && setOpen(next)}>
+      <DialogTrigger asChild>{children}</DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <form onSubmit={submit} noValidate className="grid gap-4">
+          <DialogHeader>
+            <DialogTitle>Send money</DialogTitle>
+            <DialogDescription>Moves money between J-Wallet balances instantly. You have {formatMoney(wallet.available)}.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-2">
+            <Label htmlFor="send-to">Recipient buyer id</Label>
+            <Input
+              id="send-to"
+              value={to}
+              onChange={(event) => setTo(event.target.value)}
+              placeholder="00000000-0000-0000-0000-000000000000"
+              autoComplete="off"
+              spellCheck={false}
+              className="font-mono"
+            />
+          </div>
+          <AmountField id="send-amount" value={amount} onChange={setAmount} currency={wallet.currency} />
+          <MoveError message={move.error} />
+          <DialogFooter>
+            <Button type="submit" disabled={move.busy} className="w-full sm:w-auto">
+              {move.busy && <Loader2 className="animate-spin" />}
+              {parsed ? `Send ${formatMoney(parsed)}` : "Send"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AmountField({ id, value, onChange, currency }: { id: string; value: string; onChange: (v: string) => void; currency: string }) {
+  return (
+    <div className="grid gap-2">
+      <Label htmlFor={id}>Amount ({currency})</Label>
+      <Input
+        id={id}
+        inputMode="decimal"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder="0.00"
+        autoComplete="off"
+        className="tabular text-lg"
+      />
+    </div>
+  );
+}
+
+function MoveError({ message }: { message: string | null }) {
+  if (!message) return null;
+  return (
+    <Alert variant="destructive">
+      <AlertCircle />
+      <AlertDescription>{message}</AlertDescription>
+    </Alert>
+  );
+}
+

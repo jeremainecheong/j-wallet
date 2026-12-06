@@ -6,9 +6,13 @@
 // runs against the Stripe fake) the buyer picks one of Stripe's test
 // PaymentMethods, which the fake and Stripe's sandbox both accept.
 import { CardElement, Elements, useElements, useStripe } from "@stripe/react-stripe-js";
-import { loadStripe, type Stripe } from "@stripe/stripe-js";
+// The pure entry point loads Stripe.js only when loadStripe is called, so
+// pages without a publishable key make no request to js.stripe.com.
+import type { Stripe } from "@stripe/stripe-js";
+import { loadStripe } from "@stripe/stripe-js/pure";
 import { useImperativeHandle, useState, type Ref } from "react";
-import styles from "./checkout.module.css";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export type CardEntryHandle = {
   // A PaymentMethod id, or an error message for the buyer.
@@ -63,8 +67,8 @@ function StripeCardFields({ ref, disabled }: { ref: Ref<CardEntryHandle>; disabl
   );
 
   return (
-    <div className={styles.cardField}>
-      <CardElement options={{ disabled, hidePostalCode: true, style: { base: { fontSize: "16px" } } }} />
+    <div className="border-input dark:bg-input/30 rounded-md border px-3 py-3 shadow-xs">
+      <CardElement options={{ disabled, hidePostalCode: true, style: { base: { fontSize: "16px", color: textColor() } } }} />
     </div>
   );
 }
@@ -86,18 +90,27 @@ function TestCardPicker({ ref, disabled }: { ref: Ref<CardEntryHandle>; disabled
   );
 
   return (
-    <div className={styles.cardField}>
-      <label htmlFor="test-card" className={styles.legend}>
-        Test card
-      </label>
-      <select id="test-card" className={styles.input} value={card} disabled={disabled} onChange={(e) => setCard(e.target.value)}>
-        {TEST_CARDS.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.label}
-          </option>
-        ))}
-      </select>
-      <p className={styles.hint}>Sandbox: no publishable key is set, so pick one of Stripe&apos;s test cards.</p>
+    <div className="space-y-2">
+      <Label htmlFor="test-card">Test card</Label>
+      <Select value={card} onValueChange={setCard} disabled={disabled}>
+        <SelectTrigger id="test-card" className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {TEST_CARDS.map((c) => (
+            <SelectItem key={c.id} value={c.id}>
+              {c.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <p className="text-muted-foreground text-xs">Sandbox: no publishable key is set, so pick one of Stripe&apos;s test cards.</p>
     </div>
   );
+}
+
+// Stripe's iframe cannot read our CSS variables, so pass the text colour in.
+function textColor(): string {
+  if (typeof document === "undefined") return "#0a0a0a";
+  return document.documentElement.classList.contains("dark") ? "#fafafa" : "#0a0a0a";
 }

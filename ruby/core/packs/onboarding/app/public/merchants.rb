@@ -89,6 +89,16 @@ module Merchants
   def secret_hash(secret) = Digest::SHA256.digest(secret)
   private_class_method :secret_hash
 
+  # lock_active! plus the platform's accept_payments decision: the merchant
+  # must have finished Stripe onboarding, with no restriction on payments.
+  # For any code that is about to take money for the merchant. Raises
+  # Onboarding::NotEligible with the reasons.
+  def lock_payable!(db, merchant_id)
+    merchant = lock_active!(db, merchant_id)
+    Onboarding.require_eligible!(db, merchant_id, "accept_payments")
+    merchant
+  end
+
   # Where and whether a merchant can be paid out. nil when the merchant has
   # no Stripe connected account yet. Gate payouts on "eligible", the
   # platform's decision, not on Stripe's payouts_enabled alone.

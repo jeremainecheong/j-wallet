@@ -33,6 +33,7 @@ jobs:
       DATABASE_URL: postgresql://ruby_core@localhost:26257/jwallet?sslmode=disable
       ADMIN_DATABASE_URL: postgresql://root@localhost:26257/jwallet?sslmode=disable
       JWALLET_ALLOW_TEST_FUNDING: "1"
+      JWALLET_ALLOW_TEST_ONBOARDING: "1"
       CORE_GRPC_THREADS: "32"
       DB_POOL: "32"
       CORE_GRPC_TARGET: localhost:50051

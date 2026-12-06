@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 RSpec.describe Onboarding, :db do
-  let(:merchant_id) { new_merchant }
+  let(:merchant_id) { new_merchant(verified: false) }
   let(:account_id) { "acct_#{SecureRandom.hex(8)}" }
 
   def application(**overrides)

@@ -5,7 +5,7 @@ import { DataError, Empty, JsonDetails, Loading, Pill, StatusPill } from "@/comp
 import { opsQuery } from "@/lib/ops/client";
 import { AGE_BUCKET_LABELS, formatAge, formatMoney, formatTime, humanize, isUuid, secondsBetween } from "@/lib/ops/format";
 import { RECON_PAGE, type ReconException, type ReconPageData, type ReconRun, type ReconStatus } from "@/lib/ops/queries";
-import styles from "../ops.module.css";
+import { ui as styles } from "@/components/ops/ui";
 
 export const metadata: Metadata = { title: "Reconciliation" };
 
