@@ -1,8 +1,7 @@
--- Tables and columns this gem reads that other PRs create: cases.* from the
--- dispute workflow and the extra recon.exceptions/runs columns from Stripe
--- reconciliation. Specs apply this so they run before those migrations land;
--- every statement is IF NOT EXISTS, so once the real migrations exist they win
--- and the specs run against them. Delete this file when both have merged.
+-- Tables this gem reads that the dispute workflow PR creates (cases.*). Specs
+-- apply this so they run before that migration lands; every statement is IF
+-- NOT EXISTS, so once the real migration exists it wins and the specs run
+-- against it. Delete this file when the dispute workflow has merged.
 USE jwallet;
 
 CREATE TABLE IF NOT EXISTS cases.disputes (
@@ -47,15 +46,3 @@ CREATE TABLE IF NOT EXISTS cases.dispute_movements (
   hold_id    UUID,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-
-ALTER TABLE recon.runs ADD COLUMN IF NOT EXISTS stats JSONB;
-ALTER TABLE recon.exceptions ADD COLUMN IF NOT EXISTS source STRING;
-ALTER TABLE recon.exceptions ADD COLUMN IF NOT EXISTS internal_id STRING;
-ALTER TABLE recon.exceptions ADD COLUMN IF NOT EXISTS stripe_id STRING;
-ALTER TABLE recon.exceptions ADD COLUMN IF NOT EXISTS amount_minor INT8;
-ALTER TABLE recon.exceptions ADD COLUMN IF NOT EXISTS currency STRING(3);
-ALTER TABLE recon.exceptions ADD COLUMN IF NOT EXISTS last_seen_run_id UUID;
-ALTER TABLE recon.exceptions ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ;
-ALTER TABLE recon.exceptions ADD COLUMN IF NOT EXISTS resolution STRING;
-ALTER TABLE recon.exceptions ADD COLUMN IF NOT EXISTS resolved_by STRING;
-ALTER TABLE recon.exceptions ADD COLUMN IF NOT EXISTS note STRING;
