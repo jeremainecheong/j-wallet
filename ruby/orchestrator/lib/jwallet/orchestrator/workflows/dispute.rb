@@ -95,6 +95,9 @@ module Jwallet
         end
 
         def submit!(actor)
+          # The merchant saves evidence in core and then asks for submission,
+          # so submit what core holds now, not what this workflow last read.
+          @state = core("CoreGetDispute", dispute_ids) if Temporalio::Workflow.patched("refresh-before-submit")
           return note("submit_ignored", actor, "status" => @state["status"]) unless respondable?
 
           answer = stripe("StripeUpdateDispute", dispute_ids.merge("evidence" => @state["evidence"], "submit" => true))
