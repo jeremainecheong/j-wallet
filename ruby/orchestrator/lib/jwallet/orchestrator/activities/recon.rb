@@ -29,7 +29,9 @@ module Jwallet
           end
         end
 
-        # Reports a run's status and, once it is DONE, how many exceptions it raised.
+        # Reports a run's status and, once it is DONE, how many exceptions it
+        # raised or still sees (stripe_match keeps one row per open problem
+        # across runs and stamps it with the last run that saw it).
         class Status < Temporalio::Activity::Definition
           activity_name "ReconStatus"
 
@@ -41,7 +43,8 @@ module Jwallet
           def execute(run_id)
             db = @db || Orchestrator.db
             run = db[RUNS].where(id: run_id).first or raise ArgumentError, "recon run #{run_id} not found"
-            { "status" => run[:status], "error" => run[:error], "exceptions" => db[EXCEPTIONS].where(run_id:).count }
+            exceptions = db[EXCEPTIONS].where(Sequel.|({ run_id: }, { last_seen_run_id: run_id })).count
+            { "status" => run[:status], "error" => run[:error], "exceptions" => exceptions }
           end
         end
       end
