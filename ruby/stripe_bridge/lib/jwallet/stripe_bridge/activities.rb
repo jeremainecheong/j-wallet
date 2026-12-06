@@ -2,6 +2,7 @@
 
 require_relative "activities/base"
 require_relative "activities/payment_intents"
+require_relative "activities/payouts"
 require_relative "activities/refunds"
 
 module Jwallet
@@ -15,6 +16,10 @@ module Jwallet
         FindPaymentIntent,
         CapturePaymentIntent,
         CancelPaymentIntent,
+        CreateTransfer,
+        CreatePayout,
+        RetrievePayout,
+        CreateTransferReversal,
         CreateRefund,
         RetrieveRefund
       ].freeze
