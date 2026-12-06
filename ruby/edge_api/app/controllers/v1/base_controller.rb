@@ -24,6 +24,18 @@ module V1
     UNAVAILABLE_MESSAGE = "J-Wallet could not complete the request in time; it may or may not have taken effect. " \
                           "Retry with the same #{IDEMPOTENCY_HEADER}.".freeze
 
+    # gRPC status -> [HTTP status, error type, default code]. core puts a
+    # stable reason in the error-code trailer, which overrides the default.
+    GRPC_ERRORS = {
+      GRPC::InvalidArgument => [400, "invalid_request_error", "parameter_invalid"],
+      GRPC::NotFound => [404, "invalid_request_error", "resource_missing"],
+      GRPC::Unauthenticated => [401, "authentication_error", "api_key_invalid"],
+      GRPC::FailedPrecondition => [409, "invalid_request_error", "state_conflict"],
+      GRPC::Aborted => [409, "api_error", "contention"],
+      GRPC::Unimplemented => [501, "invalid_request_error", "not_implemented"]
+    }.freeze
+    UNKNOWN_OUTCOME = [GRPC::Unavailable, GRPC::DeadlineExceeded].freeze
+
     class ApiError < StandardError
       attr_reader :status, :type, :code, :param
 
@@ -100,24 +112,20 @@ module V1
       render_error(error.status, error.type, error.code, error.message, param: error.param)
     end
 
-    # gRPC status -> HTTP. core puts a stable reason in the error-code trailer.
     def render_grpc_error(error)
-      code = error.metadata.is_a?(Hash) ? error.metadata["error-code"] : nil
-      case error
-      when GRPC::InvalidArgument
-        type = code == "idempotency_key_reused" ? "idempotency_error" : "invalid_request_error"
-        render_error(400, type, code || "parameter_invalid", error.details)
-      when GRPC::NotFound then render_error(404, "invalid_request_error", code || "resource_missing", error.details)
-      when GRPC::Unauthenticated then render_error(401, "authentication_error", code || "api_key_invalid", error.details)
-      when GRPC::FailedPrecondition then render_error(409, "invalid_request_error", code || "state_conflict", error.details)
-      when GRPC::Aborted then render_error(409, "api_error", code || "contention", error.details)
-      when GRPC::Unimplemented then render_error(501, "invalid_request_error", "not_implemented", error.details)
-      when GRPC::Unavailable, GRPC::DeadlineExceeded
-        render_error(503, "api_error", "service_unavailable", UNAVAILABLE_MESSAGE)
-      else
-        Rails.logger.error("core call failed: #{error.class}: #{error.details}")
-        render_error(500, "api_error", "internal_error", "internal error")
+      if UNKNOWN_OUTCOME.any? { error.is_a?(it) }
+        return render_error(503, "api_error", "service_unavailable", UNAVAILABLE_MESSAGE)
       end
+
+      status, type, default_code = GRPC_ERRORS[error.class]
+      unless status
+        Rails.logger.error("core call failed: #{error.class}: #{error.details}")
+        return render_error(500, "api_error", "internal_error", "internal error")
+      end
+
+      code = (error.metadata["error-code"] if error.metadata.is_a?(Hash)) || default_code
+      type = "idempotency_error" if code == "idempotency_key_reused"
+      render_error(status, type, code, error.details)
     end
 
     def render_error(status, type, code, message, param: nil)
