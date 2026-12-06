@@ -18,6 +18,8 @@ require_relative "../lib/jwallet/orchestrator/payouts"
 require_relative "../lib/jwallet/orchestrator/funds"
 require_relative "../lib/jwallet/orchestrator/workflows/dispute"
 require_relative "../lib/jwallet/orchestrator/activities/disputes"
+require_relative "../lib/jwallet/orchestrator/workflows/merchant_onboarding"
+require_relative "../lib/jwallet/orchestrator/activities/core_onboarding"
 
 include Jwallet::Orchestrator # rubocop:disable Style/MixinUsage
 
@@ -28,7 +30,7 @@ worker = Temporalio::Worker.new(
   client: Jwallet::Orchestrator.temporal_client,
   task_queue: TASK_QUEUE,
   workflows: [Workflows::Ping, Workflows::Payment, Workflows::Refund, Workflows::StripeEvent, Workflows::LedgerIntegrity,
-              Workflows::Dispute, Workflows::StripeMatch,
+              Workflows::Dispute, Workflows::StripeMatch, Workflows::MerchantOnboarding,
               *Payouts::WORKFLOWS, *Funds::WORKFLOWS],
   activities: [
     Activities::Ping,
@@ -46,6 +48,7 @@ worker = Temporalio::Worker.new(
       Activities::CoreRecordDisputeAcceptance, Activities::CoreAddDisputeNote].map { |klass| klass.new(disputes:) },
     Activities::SignalDisputeWorkflow.new,
     *Payouts::ACTIVITIES,
+    *Activities::CoreOnboarding::ALL,
     *Funds::ACTIVITIES
   ]
 )

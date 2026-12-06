@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "digest"
+require "temporalio/client"
 
 module V1
   # The merchant REST API's conventions, Stripe style:
@@ -50,6 +51,12 @@ module V1
 
     rescue_from ApiError, with: :render_api_error
     rescue_from GRPC::BadStatus, with: :render_grpc_error
+    # Temporal unreachable after core committed: the retry (same key) replays
+    # core's answer and starts or signals the workflow again.
+    rescue_from Temporalio::Error::RPCError do |e|
+      Rails.logger.error("temporal call failed: #{e.class}: #{e.message}")
+      render_error(503, "api_error", "service_unavailable", UNAVAILABLE_MESSAGE)
+    end
     rescue_from ApiVersion::Unknown do |e|
       render_error(400, "invalid_request_error", "api_version_invalid", e.message)
     end
