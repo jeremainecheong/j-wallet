@@ -67,6 +67,20 @@ RSpec.describe Jwallet::Orchestrator::Workflows::Dispute do
     expect(core.log).to include([:submitted, "ops:ana"])
   end
 
+  it "submits the evidence core holds when asked, even if it was saved after the workflow started" do
+    with_workflow do |handle|
+      wait_until(handle) { |state| state["status"] == "NEEDS_RESPONSE" }
+      core.cases.fetch("case-#{stripe_dispute_id}")["evidence"] = { "customer_name" => "Alex" }
+      handle.signal(:submit_evidence, { "actor" => "merchant:m-1" })
+      wait_until(handle) { |state| state["status"] == "UNDER_REVIEW" }
+      stripe_decides(handle, "won")
+      handle.result
+    end
+
+    update = stripe.calls.find { |name, _| name == :update }.last
+    expect(update["evidence"]).to eq("customer_name" => "Alex")
+  end
+
   it "accepts the dispute through Stripe and records it as accepted" do
     result = with_workflow do |handle|
       handle.signal(:accept, { "actor" => "ops:ana", "reason" => "goods never shipped" })

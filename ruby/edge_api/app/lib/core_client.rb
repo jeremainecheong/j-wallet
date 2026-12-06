@@ -25,6 +25,7 @@ module CoreClient
   def webhooks = @webhooks ||= V1::WebhookEndpointsService::Stub.new(address, :this_channel_is_insecure)
   def refunds = @refunds ||= V1::RefundsService::Stub.new(address, :this_channel_is_insecure)
   def funding = @funding ||= V1::FundingService::Stub.new(address, :this_channel_is_insecure)
+  def disputes = @disputes ||= V1::DisputesService::Stub.new(address, :this_channel_is_insecure)
   def onboarding = @onboarding ||= V1::OnboardingService::Stub.new(address, :this_channel_is_insecure)
 
   # Specs swap in doubles, by stub name: CoreClient.stub!(orders: double).
