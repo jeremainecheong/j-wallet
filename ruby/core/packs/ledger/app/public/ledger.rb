@@ -67,6 +67,11 @@ module Ledger
       raise UnknownAccount, "no platform account #{purpose} in #{currency}"
   end
 
+  # A currency the platform can settle: it has platform accounts to post to.
+  def supported_currency?(db, currency)
+    !db[ACCOUNTS].where(owner_type: "platform", owner_id: nil, purpose: "fee_revenue", currency:).empty?
+  end
+
   def balance(db, ledger_account_id)
     db[BALANCES].where(ledger_account_id:).get(:amount) or raise UnknownAccount, ledger_account_id
   end

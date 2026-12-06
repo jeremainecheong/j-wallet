@@ -108,7 +108,10 @@ class Core:
             time.sleep(random.uniform(0, min(max_backoff_s, backoff_s * 2 ** (attempt - 1))))
 
     def _ok(self, method: str, payload: bytes) -> dict[int, object]:
-        attempted = self.submit(method, payload)
+        # Setup calls keep retrying for a while: under load core sheds work
+        # with RESOURCE_EXHAUSTED, and after a database restart answers
+        # UNAVAILABLE until its pool reconnects.
+        attempted = self.submit(method, payload, give_up_after_s=60)
         if attempted.outcome is not Outcome.COMMITTED:
             raise CoreError(method, attempted.reply)
         return proto.decode(attempted.reply.body)

@@ -17,6 +17,11 @@ RSpec.describe Orders, :db do
   it "rejects bad intents, non-positive amounts and unknown or suspended merchants" do
     expect { create(intent: "SALE") }.to raise_error(Orders::InvalidRequest)
     expect { create(amount: 0) }.to raise_error(Orders::InvalidRequest)
+    zzz = Jwallet::Shared::Money.new(amount_minor: 100, currency: "ZZZ")
+    expect do
+      described_class.create(db, actor: "spec", key: SecureRandom.uuid, merchant_id: merchant, intent: "CAPTURE", amount: zzz)
+    end
+      .to raise_error(Orders::InvalidRequest, /not supported/)
     expect { create(merchant_id: SecureRandom.uuid) }.to raise_error(Merchants::NotFound)
     db[Merchants::TABLE].where(id: merchant).update(status: "SUSPENDED")
     expect { create }.to raise_error(Merchants::InvalidRequest)

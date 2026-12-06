@@ -30,8 +30,16 @@ module Jwallet
 
       # Connects with a pool sized for a threaded server. Sequel checks a
       # connection out per thread for the length of a transaction.
-      def connect(url = ENV.fetch("DATABASE_URL"), max_connections: Integer(ENV.fetch("DB_POOL", "10")), **)
-        Sequel.connect(url, max_connections:, after_connect: ->(conn) { SESSION_SETTINGS.each { |sql| conn.exec(sql) } }, **)
+      #
+      # A connection idle for more than validate_after seconds is checked
+      # before use, so a pool left idle across a database restart reconnects
+      # instead of failing the next request on each dead connection.
+      def connect(url = ENV.fetch("DATABASE_URL"), max_connections: Integer(ENV.fetch("DB_POOL", "10")),
+                  validate_after: Integer(ENV.fetch("DB_VALIDATE_AFTER_SECONDS", "5")), **)
+        db = Sequel.connect(url, max_connections:, after_connect: ->(conn) { SESSION_SETTINGS.each { |sql| conn.exec(sql) } }, **)
+        db.extension(:connection_validator)
+        db.pool.connection_validation_timeout = validate_after
+        db
       end
 
       # Runs the block in one transaction and retries the whole block, with

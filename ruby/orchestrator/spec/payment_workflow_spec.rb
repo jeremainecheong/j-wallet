@@ -88,6 +88,23 @@ RSpec.describe Jwallet::Orchestrator::Workflows::Payment do
                                                 "reason" => "requested_by_customer" }])
   end
 
+  # The merchant's void commits in core, and the workflow re-reads the
+  # PaymentIntent (a webhook or a poll) before edge_api's cancel signal lands.
+  # Core answers CANCEL_REQUESTED (or CAPTURE_REQUESTED): carry it out.
+  { "CANCEL_REQUESTED" => %w[CANCELED cancel], "CAPTURE_REQUESTED" => %w[CAPTURED capture] }.each do |requested, (final, call)|
+    it "carries out a #{requested} it learns from core before the signal arrives" do
+      stripe.create_outcome = "requires_capture"
+      result = with_workflow(input.merge("capture_method" => "manual")) do |handle|
+        wait_for_status(handle, "AUTHORIZED")
+        core.request(attempt_id, requested)
+        handle.signal(:stripe_event, { "stripe_event_id" => "evt_1", "type" => "payment_intent.amount_capturable_updated" })
+        handle.result
+      end
+      expect(result["status"]).to eq(final)
+      expect(stripe.names.last).to eq(call.to_sym)
+    end
+  end
+
   it "releases an authorization nobody captures before it expires" do
     stripe.create_outcome = "requires_capture"
     expect(run_workflow(input.merge("capture_method" => "manual"))["status"]).to eq("CANCELED")
