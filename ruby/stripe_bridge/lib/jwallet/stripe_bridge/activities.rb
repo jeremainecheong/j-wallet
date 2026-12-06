@@ -3,6 +3,7 @@
 require_relative "activities/base"
 require_relative "activities/payment_intents"
 require_relative "activities/payouts"
+require_relative "activities/disputes"
 require_relative "activities/refunds"
 require_relative "activities/connect_accounts"
 
@@ -21,6 +22,9 @@ module Jwallet
         CreatePayout,
         RetrievePayout,
         CreateTransferReversal,
+        RetrieveDispute,
+        UpdateDispute,
+        CloseDispute,
         CreateRefund,
         RetrieveRefund,
         CreateConnectedAccount,
