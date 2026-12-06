@@ -28,7 +28,8 @@ module Topups
       stripe_customer_id = SavedPaymentMethods.customer_for(@db, buyer_id: wallet[:owner_id], stripe_payment_method_id:)
       attempt_id = Payments::CardPayments.insert_attempt!(
         @db, kind: "TOPUP", order_id: nil, wallet_id: wallet[:id], funding_plan_id: nil, amount: amount.amount_minor,
-             currency: amount.currency, capture_method: "automatic", stripe_payment_method_id:, stripe_customer_id:
+             currency: amount.currency, capture_method: "automatic", stripe_payment_method_id:, stripe_customer_id:,
+             buyer_id: wallet[:owner_id]
       )
       topup_id = SecureRandom.uuid
       @db[TABLE].insert(id: topup_id, wallet_id: wallet[:id], payment_attempt_id: attempt_id, amount: amount.amount_minor,

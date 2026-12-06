@@ -39,9 +39,10 @@ module BuyerGraphqlHelpers
     V1::Order.new(id: ORDER_ID, merchant_id: "m-1", intent:, amount: usd(amount), status:, merchant_reference: "INV-7")
   end
 
-  def attempt_proto(status: :CARD_PAYMENT_STATUS_PENDING, client_secret: "")
+  def attempt_proto(status: :CARD_PAYMENT_STATUS_PENDING, client_secret: "", buyer_id: BUYER_ID, **)
     V1::CardPaymentAttempt.new(attempt_id: ATTEMPT_ID, kind: "ORDER", order_id: ORDER_ID, status:, client_secret:,
-                               amount: usd(2_500), capture_method: "automatic", stripe_payment_method_id: "pm_card_visa")
+                               amount: usd(2_500), capture_method: "automatic", stripe_payment_method_id: "pm_card_visa",
+                               buyer_id:, **)
   end
 
   def stub_order(order = order_proto)
