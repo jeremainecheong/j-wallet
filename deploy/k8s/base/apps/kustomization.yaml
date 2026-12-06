@@ -11,10 +11,14 @@ labels:
 resources:
   # Ruby: decides and moves money
   - core
+  - core-settlements
   - orchestrator
   - stripe-bridge
+  - stripe-bridge-worker
+  - stripe-bridge-sweeper
   - edge-api
   - webhook-dispatcher
+  - webhook-delivery
   # Python 3.14t: reads and computes only
   - recon
   - projector
@@ -26,7 +30,7 @@ resources:
 patches:
   - target:
       kind: Deployment
-      name: edge-api|webhook-dispatcher|projector
+      name: projector
     patch: |-
       - op: replace
         path: /spec/replicas

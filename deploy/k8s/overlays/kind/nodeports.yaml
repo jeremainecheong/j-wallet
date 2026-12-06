@@ -17,7 +17,7 @@ spec:
   type: NodePort
   ports:
     - name: http
-      port: 3000
+      port: 3001
       nodePort: 30301
 ---
 apiVersion: v1

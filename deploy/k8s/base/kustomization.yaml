@@ -27,6 +27,7 @@ configMapGenerator:
       - REDIS_URL=redis://redis:6379/0
       - TEMPORAL_ADDRESS=temporal:7233
       - CORE_GRPC_ADDRESS=core:50051
+      - CORE_GRPC_ADDR=core:50051
       - LOG_LEVEL=INFO
       # Stripe sandbox and test money only (see .env.example).
       - JWALLET_ALLOW_TEST_FUNDING=1

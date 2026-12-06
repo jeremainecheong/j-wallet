@@ -1,0 +1,13 @@
+# Runs the offline Stripe fake (python/packages/stripe_fake) and points every
+# service at it instead of the Stripe sandbox. Used by overlays/kind-fake and CI.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - stripe-fake.yaml
+
+configMapGenerator:
+  - name: jwallet-config
+    behavior: merge
+    literals:
+      - STRIPE_API_BASE=http://stripe-fake:12111

@@ -14,3 +14,4 @@ nodes:
       - { containerPort: 30881, hostPort: 8081 }   # kafka-ui
       - { containerPort: 30823, hostPort: 8233 }   # temporal-ui
       - { containerPort: 30723, hostPort: 7233 }   # temporal gRPC
+      - { containerPort: 30111, hostPort: 12111 }  # stripe-fake (overlays/kind-fake)

@@ -24,7 +24,7 @@ spec:
               service:
                 name: edge-api
                 port:
-                  number: 3000
+                  number: 3001
     - host: stripe.jwallet.localhost
       http:
         paths:
