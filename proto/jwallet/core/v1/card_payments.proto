@@ -69,6 +69,9 @@ message StartCardPaymentRequest {
   string order_id = 2;
   string stripe_payment_method_id = 3;
   string stripe_customer_id = 4;
+  // The buyer paying, when a buyer (not a merchant API key) started it. Lets
+  // the buyer's activity list the purchase.
+  string buyer_id = 5;
 }
 
 message ApplyPaymentIntentRequest {

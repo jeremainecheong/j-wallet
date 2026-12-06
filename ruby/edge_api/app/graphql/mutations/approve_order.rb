@@ -86,7 +86,8 @@ module Mutations
 
       request = Jwallet::Core::V1::StartCardPaymentRequest.new(idempotency:, order_id: order.id,
                                                                stripe_payment_method_id: payment_method_id,
-                                                               stripe_customer_id: @stripe_customer_id.to_s)
+                                                               stripe_customer_id: @stripe_customer_id.to_s,
+                                                               buyer_id: buyer_id!)
       attempt = core.card_payments.start_card_payment(request, deadline: core_deadline).attempt
       context.fetch(:workflows).start(attempt)
       current = Checkout.find_order(core, order.id, deadline: core_deadline) || order

@@ -1066,7 +1066,7 @@ type VerifySignInPayload {
 
 type Wallet {
   """
-  Every movement of the balance, newest first, from the ledger
+  Balance movements from the ledger plus card purchases, newest first
   """
   activity(
     """
@@ -1095,6 +1095,12 @@ type WalletActivityEntry {
   amount: Money!
 
   """
+  CARD_PAYMENT with a saved card: its brand, for example visa
+  """
+  cardBrand: String
+  cardLast4: String
+
+  """
   The other buyer in a transfer
   """
   counterpartyId: ID
@@ -1115,6 +1121,11 @@ type WalletActivityEntry {
 }
 
 enum WalletActivityKind {
+  """
+  Paid an order by card: part of the purchase history, the balance is untouched
+  """
+  CARD_PAYMENT
+
   """
   Money added from a card
   """

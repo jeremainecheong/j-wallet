@@ -335,7 +335,7 @@ function ActivityView({ currency, version }: { currency: string; version: number
 
   return (
     <div className="space-y-6">
-      <ViewHeader title="Activity" note="Every movement of your balance, straight from the ledger." />
+      <ViewHeader title="Activity" note="Your purchases and balance movements, straight from the ledger." />
       {failed ? (
         <Alert variant="destructive">
           <AlertTitle>Could not load your activity</AlertTitle>

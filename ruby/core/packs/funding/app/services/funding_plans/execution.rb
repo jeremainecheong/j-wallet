@@ -82,7 +82,7 @@ module FundingPlans
       attempt_id = Payments::CardPayments.insert_attempt!(
         @db, kind: "ORDER", order_id: plan[:order_id], wallet_id: nil, funding_plan_id: plan[:id], amount: plan[:card_amount],
              currency: plan[:currency], capture_method: "automatic", stripe_payment_method_id: plan[:stripe_payment_method_id],
-             stripe_customer_id:
+             stripe_customer_id:, buyer_id: plan[:buyer_id]
       )
       @db[TABLE].where(id: plan[:id]).update(status: "EXECUTING", payment_attempt_id: attempt_id, hold_journal_id:)
       {

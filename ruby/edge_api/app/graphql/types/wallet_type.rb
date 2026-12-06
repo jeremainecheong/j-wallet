@@ -9,7 +9,7 @@ module Types
     field :currency, String, null: false
     field :available, MoneyType, null: false, description: "What the buyer can spend now"
     field :activity, WalletActivityPageType, null: false,
-                                             description: "Every movement of the balance, newest first, from the ledger" do
+                                             description: "Balance movements from the ledger plus card purchases, newest first" do
       argument :first, Integer, required: false, default_value: 20, description: "1 to 100"
       argument :after, String, required: false, description: "nextCursor from the previous page"
     end

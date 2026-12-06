@@ -6,7 +6,8 @@ require "time"
 module Wallet
   # The wallet's statement: each posting on its available-balance ledger
   # account, newest first, with what explains it (the order and merchant for a
-  # payment, release or refund; the other buyer for a transfer).
+  # payment, release or refund; the other buyer for a transfer), plus the
+  # owner's card purchases so it doubles as a purchase history.
   #
   # A read model only. It joins the tables that own each kind of reference by
   # SQL instead of calling their packs, because those packs depend on this one.
@@ -20,31 +21,49 @@ module Wallet
       "wallet_payment" => :order_payment,
       "wallet_hold" => :order_payment,
       "wallet_hold_release" => :payment_released,
-      "wallet_refund" => :refund
+      "wallet_refund" => :refund,
+      "card_payment" => :card_payment
     }.freeze
 
     Entry = Data.define(:id, :kind, :amount, :created_at, :order_id, :order_reference, :merchant_name,
-                        :counterparty_owner_id, :journal_id)
+                        :counterparty_owner_id, :journal_id, :card_brand, :card_last4)
     Page = Data.define(:entries, :next_cursor)
 
+    # Ledger postings on the wallet's account, then the owner's card payments
+    # of orders in the wallet's currency (no posting: the card paid), merged
+    # into one list by time.
     SQL = <<~SQL
-      SELECT p.id, p.amount, p.currency, p.created_at, p.journal_id, j.kind,
-             o.id AS order_id, o.merchant_reference, m.name AS merchant_name,
-             CASE WHEN t.from_wallet_id = w.id THEN tw.owner_id ELSE fw.owner_id END AS counterparty_owner_id
-      FROM wallet.wallets AS w
-      JOIN ledger.postings AS p ON p.ledger_account_id = w.ledger_account_id
-      JOIN ledger.journals AS j ON j.id = p.journal_id
-      LEFT JOIN payments.payments AS pay ON j.reference_type = 'payments.payment' AND pay.id = j.reference_id
-      LEFT JOIN orders.funding_plans AS fp ON j.reference_type = 'orders.funding_plan' AND fp.id = j.reference_id
-      LEFT JOIN payments.refunds AS ref ON j.reference_type = 'payments.refund' AND ref.id = j.reference_id
-      LEFT JOIN orders.orders AS o ON o.id = COALESCE(pay.order_id, fp.order_id, ref.order_id)
-      LEFT JOIN onboarding.merchants AS m ON m.id = o.merchant_id
-      LEFT JOIN wallet.transfers AS t ON j.reference_type = 'wallet.transfer' AND t.id = j.reference_id
-      LEFT JOIN wallet.wallets AS tw ON tw.id = t.to_wallet_id
-      LEFT JOIN wallet.wallets AS fw ON fw.id = t.from_wallet_id
-      WHERE w.id = :wallet_id AND (p.created_at, p.id) < (:before_at::TIMESTAMPTZ, :before_id::UUID)
-      ORDER BY p.created_at DESC, p.id DESC
-      LIMIT :limit
+      WITH w AS (SELECT id, owner_id, currency, ledger_account_id FROM wallet.wallets WHERE id = :wallet_id),
+      entries AS (
+        SELECT p.id, p.amount, p.currency, p.created_at, p.journal_id, j.kind,
+               o.id AS order_id, o.merchant_reference, m.name AS merchant_name,
+               CASE WHEN t.from_wallet_id = w.id THEN tw.owner_id ELSE fw.owner_id END AS counterparty_owner_id,
+               NULL::STRING AS card_brand, NULL::STRING AS card_last4
+        FROM w
+        JOIN ledger.postings AS p ON p.ledger_account_id = w.ledger_account_id
+        JOIN ledger.journals AS j ON j.id = p.journal_id
+        LEFT JOIN payments.payments AS pay ON j.reference_type = 'payments.payment' AND pay.id = j.reference_id
+        LEFT JOIN orders.funding_plans AS fp ON j.reference_type = 'orders.funding_plan' AND fp.id = j.reference_id
+        LEFT JOIN payments.refunds AS ref ON j.reference_type = 'payments.refund' AND ref.id = j.reference_id
+        LEFT JOIN orders.orders AS o ON o.id = COALESCE(pay.order_id, fp.order_id, ref.order_id)
+        LEFT JOIN onboarding.merchants AS m ON m.id = o.merchant_id
+        LEFT JOIN wallet.transfers AS t ON j.reference_type = 'wallet.transfer' AND t.id = j.reference_id
+        LEFT JOIN wallet.wallets AS tw ON tw.id = t.to_wallet_id
+        LEFT JOIN wallet.wallets AS fw ON fw.id = t.from_wallet_id
+        WHERE (p.created_at, p.id) < (:before_at::TIMESTAMPTZ, :before_id::UUID)
+        UNION ALL
+        SELECT a.id, -a.amount, a.currency, a.created_at, NULL::UUID, 'card_payment',
+               o.id, o.merchant_reference, m.name, NULL::UUID, spm.brand, spm.last4
+        FROM w
+        JOIN payments.payment_attempts AS a
+          ON a.buyer_id = w.owner_id AND a.kind = 'ORDER' AND a.currency = w.currency
+         AND a.status IN ('CAPTURED', 'AUTHORIZED', 'CAPTURE_REQUESTED')
+        JOIN orders.orders AS o ON o.id = a.order_id
+        LEFT JOIN onboarding.merchants AS m ON m.id = o.merchant_id
+        LEFT JOIN identity.saved_payment_methods AS spm ON spm.stripe_payment_method_id = a.stripe_payment_method_id
+        WHERE (a.created_at, a.id) < (:before_at::TIMESTAMPTZ, :before_id::UUID)
+      )
+      SELECT * FROM entries ORDER BY created_at DESC, id DESC LIMIT :limit
     SQL
 
     # Sorts after every real posting, so the first page starts at the newest.
@@ -69,7 +88,7 @@ module Wallet
       Entry.new(id: row[:id], kind: kind(row), journal_id: row[:journal_id], created_at: row[:created_at],
                 amount: Jwallet::Shared::Money.new(amount_minor: row[:amount], currency: row[:currency]),
                 order_id: row[:order_id], order_reference: row[:merchant_reference], merchant_name: row[:merchant_name],
-                counterparty_owner_id: row[:counterparty_owner_id])
+                counterparty_owner_id: row[:counterparty_owner_id], card_brand: row[:card_brand], card_last4: row[:card_last4])
     end
 
     def kind(row)
