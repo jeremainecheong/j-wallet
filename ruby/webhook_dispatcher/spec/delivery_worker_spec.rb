@@ -25,6 +25,21 @@ RSpec.describe Jwallet::WebhookDispatcher::DeliveryWorker, :db do
     wd::Fanout.call(db, event)
   end
 
+  it "keeps running after a batch fails, for example while CockroachDB restarts" do
+    w = described_class.new(db:, config: test_config(retry_policy: policy, concurrency: 1, poll_interval: 0.001),
+                            sender:, logger: Logger.new(File::NULL))
+    calls = 0
+    allow(w).to receive(:work_once) do
+      calls += 1
+      raise Sequel::DatabaseDisconnectError, "server closed the connection" if calls == 1
+
+      w.stop
+      1
+    end
+    Timeout.timeout(5) { w.run }
+    expect(calls).to eq(2)
+  end
+
   it "sends a signed request and records the success" do
     expect(worker.work_once).to eq(1)
 

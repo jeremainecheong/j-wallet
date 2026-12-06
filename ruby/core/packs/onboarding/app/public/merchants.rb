@@ -95,7 +95,7 @@ module Merchants
   # Onboarding::NotEligible with the reasons.
   def lock_payable!(db, merchant_id)
     merchant = lock_active!(db, merchant_id)
-    Onboarding.require_eligible!(db, merchant_id, "accept_payments")
+    Onboarding.require_eligible!(db, merchant_id, "accept_payments", merchant:)
     merchant
   end
 

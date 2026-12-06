@@ -48,3 +48,34 @@ with load. The ceiling itself (~150-165/s here) is CockroachDB on a shared
 4-vCPU box: in-process, without gRPC, core reaches the same rate, and two
 core processes split it rather than doubling it. Each ledger posting now
 takes two statements instead of five (14 to 10 per transfer).
+
+## Second round (December 2026, same machine)
+
+CockroachDB was CPU-bound (about 270% of 4 vCPUs at the ceiling), so the work
+was to send it fewer statements per payment. `jwallet-loadgen run`, payments
+per second (p50 / p99):
+
+| Run | Before | After |
+| --- | ---: | ---: |
+| spread, 1 thread | 47 (20 / 34 ms) | 69 (14 / 22 ms) |
+| spread, 8 threads | 143 (52 / 107 ms) | 217 (34 / 79 ms) |
+| spread, 32 threads | 168 (178 / 407 ms) | 213 (138 / 339 ms) |
+| spread, 128 threads | 159 (728 ms / 2.3 s) | 207 (553 ms / 1.9 s) |
+| hot-wallet, 16 threads | 75 (120 ms / 1.3 s) | 95 (159 / 338 ms) |
+| hot-merchant, 32 threads | 49 (363 ms / 2.1 s) | 59 (281 ms / 1.7 s) |
+
+- A transfer reads both buyers' KYC policies in one statement (was four),
+  and skips the send-window sum for buyers with no window.
+- `Ledger.post` takes a block of extra INSERTs (the transfer or payment row
+  and its outbox event) and writes them in the journal's own statement.
+- Ledger account ids (merchant buckets, platform accounts) are remembered
+  per process once the transaction that read them commits.
+- A wallet payment no longer reads the merchant twice or the order again
+  after completing it (`UPDATE ... RETURNING`).
+- Wallet activity: each source takes only its newest page of rows before
+  joining, the query uses bind parameters and fixed lookup joins (planning
+  it cost more than running it). First page on a wallet with 5,750 entries:
+  84 ms to 28 ms.
+
+Tried and dropped: writing the idempotency key's DONE update in the journal
+statement too. It measured no faster.

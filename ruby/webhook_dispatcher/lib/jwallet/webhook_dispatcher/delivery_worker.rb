@@ -26,17 +26,32 @@ module Jwallet
         @stopping = false
       end
 
-      # Runs config.concurrency threads until #stop is called.
+      # Runs config.concurrency threads until #stop is called. A failed batch
+      # (CockroachDB restarting, a dropped connection) is logged and retried
+      # after a pause that grows to MAX_ERROR_PAUSE: an error must not end the
+      # thread, or deliveries silently stop until someone restarts the process.
       def run
-        threads = Array.new(@config.concurrency) do
-          Thread.new do
-            until @stopping
-              sent = work_once
-              sleep(@config.poll_interval) if sent.zero? && !@stopping
-            end
-          end
-        end
+        threads = Array.new(@config.concurrency) { Thread.new { loop_until_stopped } }
         threads.each(&:join)
+      end
+
+      MAX_ERROR_PAUSE = 30
+
+      def loop_until_stopped
+        errors = 0
+        until @stopping
+          begin
+            sent = work_once
+            errors = 0
+          rescue StandardError => e
+            errors += 1
+            pause = [@config.poll_interval * (2**errors), MAX_ERROR_PAUSE].min
+            @logger.error("delivery batch failed (#{e.class}: #{e.message}); retrying in #{pause.round(1)}s")
+            sleep(pause) unless @stopping
+            next
+          end
+          sleep(@config.poll_interval) if sent.zero? && !@stopping
+        end
       end
 
       def stop

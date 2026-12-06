@@ -27,6 +27,30 @@ module Ledger
     end
   end
 
+  # Ledger accounts are never deleted and their identifying columns never
+  # change, so an account id, once committed, can be remembered for the life
+  # of the process. Payments look up the same merchant and platform accounts
+  # on every request; this saves those reads. An id is remembered only after
+  # the transaction that read or opened it commits, so a rolled-back open is
+  # never remembered.
+  module AccountIds
+    @ids = {}
+    @lock = Mutex.new
+
+    module_function
+
+    def fetch(key) = @lock.synchronize { @ids[key] }
+
+    def store_after_commit(db, key, id)
+      return store(key, id) unless db.in_transaction?
+
+      db.after_commit { store(key, id) }
+    end
+
+    def store(key, id) = @lock.synchronize { @ids[key] = id }
+    def clear = @lock.synchronize { @ids.clear }
+  end
+
   module_function
 
   # Records one journal and updates the balances it touches. Must run inside
@@ -34,8 +58,13 @@ module Ledger
   #
   # entries: [[ledger_account_id, signed_amount_minor], ...], summing to zero.
   # Returns the journal id.
-  def post(db, kind:, reference_type:, reference_id:, currency:, entries:)
-    Poster.new(db).post(kind:, reference_type:, reference_id:, currency:, entries:)
+  #
+  # An optional block receives the new journal id and returns INSERT
+  # statements (SQL strings, e.g. Dataset#insert_sql) for rows that belong to
+  # the journal, such as the business record and its outbox event. They are
+  # written in the same statement as the journal, saving a round trip each.
+  def post(db, kind:, reference_type:, reference_id:, currency:, entries:, &with)
+    Poster.new(db).post(kind:, reference_type:, reference_id:, currency:, entries:, &with)
   end
 
   # Opens a ledger account with a zero balance. Must run inside Db.transaction.
@@ -53,18 +82,25 @@ module Ledger
   def account_for(db, owner_type:, owner_id:, purpose:, currency:, non_negative: true)
     Jwallet::Shared::Db.require_transaction!(db)
     key = { owner_type:, owner_id:, purpose:, currency: }
+    cached = AccountIds.fetch(key)
+    return cached if cached
+
     created = db[ACCOUNTS].insert_conflict(target: %i[owner_type owner_id purpose currency]).returning(:id)
                           .insert(**key, non_negative:)
-    return db[ACCOUNTS].where(key).get(:id) if created.empty?
-
-    db[BALANCES].insert(ledger_account_id: created.first[:id])
-    created.first[:id]
+    id = created.empty? ? db[ACCOUNTS].where(key).get(:id) : created.first[:id]
+    db[BALANCES].insert(ledger_account_id: id) unless created.empty?
+    AccountIds.store_after_commit(db, key, id)
+    id
   end
 
   # A platform account from the seed data, for example "test_funding".
   def platform_account(db, purpose, currency)
-    db[ACCOUNTS].where(owner_type: "platform", owner_id: nil, purpose:, currency:).get(:id) or
-      raise UnknownAccount, "no platform account #{purpose} in #{currency}"
+    key = { owner_type: "platform", owner_id: nil, purpose:, currency: }
+    AccountIds.fetch(key) || begin
+      id = db[ACCOUNTS].where(key).get(:id) or raise UnknownAccount, "no platform account #{purpose} in #{currency}"
+      AccountIds.store_after_commit(db, key, id)
+      id
+    end
   end
 
   # A currency the platform can settle: it has platform accounts to post to.

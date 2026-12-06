@@ -34,52 +34,65 @@ module Wallet
     # of orders in the wallet's currency and the refunds of those card
     # payments (no posting: the card paid and is paid back), merged into one
     # list by time.
+    #
+    # Each source takes only its newest :limit rows before the cursor (an
+    # index range scan) and only those are joined, so a page costs the same
+    # for a wallet with ten postings as for one with a hundred thousand.
     SQL = <<~SQL
       WITH w AS (SELECT id, owner_id, currency, ledger_account_id FROM wallet.wallets WHERE id = :wallet_id),
+      recent AS (
+        SELECT p.id, p.amount, p.currency, p.created_at, p.journal_id
+        FROM w JOIN ledger.postings AS p ON p.ledger_account_id = w.ledger_account_id
+        WHERE (p.created_at, p.id) < (:before_at::TIMESTAMPTZ, :before_id::UUID)
+        ORDER BY p.created_at DESC, p.id DESC LIMIT :limit
+      ),
+      recent_cards AS (
+        SELECT a.id, a.amount, a.currency, a.created_at, a.order_id, a.stripe_payment_method_id
+        FROM w JOIN payments.payment_attempts AS a
+          ON a.buyer_id = w.owner_id AND a.kind = 'ORDER' AND a.currency = w.currency
+         AND a.status IN ('CAPTURED', 'AUTHORIZED', 'CAPTURE_REQUESTED')
+        WHERE (a.created_at, a.id) < (:before_at::TIMESTAMPTZ, :before_id::UUID)
+        ORDER BY a.created_at DESC, a.id DESC LIMIT :limit
+      ),
       entries AS (
         SELECT p.id, p.amount, p.currency, p.created_at, p.journal_id, j.kind,
                o.id AS order_id, o.merchant_reference, m.name AS merchant_name,
                CASE WHEN t.from_wallet_id = w.id THEN tw.owner_id ELSE fw.owner_id END AS counterparty_owner_id,
                NULL::STRING AS card_brand, NULL::STRING AS card_last4, false AS pending
         FROM w
-        JOIN ledger.postings AS p ON p.ledger_account_id = w.ledger_account_id
-        JOIN ledger.journals AS j ON j.id = p.journal_id
-        LEFT JOIN payments.payments AS pay ON j.reference_type = 'payments.payment' AND pay.id = j.reference_id
-        LEFT JOIN orders.funding_plans AS fp ON j.reference_type = 'orders.funding_plan' AND fp.id = j.reference_id
-        LEFT JOIN payments.refunds AS ref ON j.reference_type = 'payments.refund' AND ref.id = j.reference_id
-        LEFT JOIN orders.orders AS o ON o.id = COALESCE(pay.order_id, fp.order_id, ref.order_id)
-        LEFT JOIN onboarding.merchants AS m ON m.id = o.merchant_id
-        LEFT JOIN wallet.transfers AS t ON j.reference_type = 'wallet.transfer' AND t.id = j.reference_id
-        LEFT JOIN wallet.wallets AS tw ON tw.id = t.to_wallet_id
-        LEFT JOIN wallet.wallets AS fw ON fw.id = t.from_wallet_id
-        WHERE (p.created_at, p.id) < (:before_at::TIMESTAMPTZ, :before_id::UUID)
+        JOIN recent AS p ON true
+        INNER LOOKUP JOIN ledger.journals AS j ON j.id = p.journal_id
+        LEFT LOOKUP JOIN payments.payments AS pay ON j.reference_type = 'payments.payment' AND pay.id = j.reference_id
+        LEFT LOOKUP JOIN orders.funding_plans AS fp ON j.reference_type = 'orders.funding_plan' AND fp.id = j.reference_id
+        LEFT LOOKUP JOIN payments.refunds AS ref ON j.reference_type = 'payments.refund' AND ref.id = j.reference_id
+        LEFT LOOKUP JOIN orders.orders AS o ON o.id = COALESCE(pay.order_id, fp.order_id, ref.order_id)
+        LEFT LOOKUP JOIN onboarding.merchants AS m ON m.id = o.merchant_id
+        LEFT LOOKUP JOIN wallet.transfers AS t ON j.reference_type = 'wallet.transfer' AND t.id = j.reference_id
+        LEFT LOOKUP JOIN wallet.wallets AS tw ON tw.id = t.to_wallet_id
+        LEFT LOOKUP JOIN wallet.wallets AS fw ON fw.id = t.from_wallet_id
         UNION ALL
         SELECT a.id, -a.amount, a.currency, a.created_at, NULL::UUID, 'card_payment',
                o.id, o.merchant_reference, m.name, NULL::UUID, spm.brand, spm.last4, false
-        FROM w
-        JOIN payments.payment_attempts AS a
-          ON a.buyer_id = w.owner_id AND a.kind = 'ORDER' AND a.currency = w.currency
-         AND a.status IN ('CAPTURED', 'AUTHORIZED', 'CAPTURE_REQUESTED')
-        JOIN orders.orders AS o ON o.id = a.order_id
-        LEFT JOIN onboarding.merchants AS m ON m.id = o.merchant_id
-        LEFT JOIN identity.saved_payment_methods AS spm ON spm.stripe_payment_method_id = a.stripe_payment_method_id
-        WHERE (a.created_at, a.id) < (:before_at::TIMESTAMPTZ, :before_id::UUID)
+        FROM recent_cards AS a
+        INNER LOOKUP JOIN orders.orders AS o ON o.id = a.order_id
+        LEFT LOOKUP JOIN onboarding.merchants AS m ON m.id = o.merchant_id
+        LEFT LOOKUP JOIN identity.saved_payment_methods AS spm ON spm.stripe_payment_method_id = a.stripe_payment_method_id
         UNION ALL
         SELECT r.id, r.amount, r.currency, r.created_at, NULL::UUID, 'card_refund',
                o.id, o.merchant_reference, m.name, NULL::UUID, spm.brand, spm.last4, r.status = 'PENDING'
         FROM w
         JOIN payments.payment_attempts AS a
           ON a.buyer_id = w.owner_id AND a.kind = 'ORDER' AND a.currency = w.currency
-        JOIN payments.payments AS pay ON pay.payment_attempt_id = a.id AND pay.method = 'CARD'
-        JOIN payments.refunds AS r ON r.payment_id = pay.id AND r.status IN ('PENDING', 'SUCCEEDED')
-        JOIN orders.orders AS o ON o.id = a.order_id
-        LEFT JOIN onboarding.merchants AS m ON m.id = o.merchant_id
-        LEFT JOIN identity.saved_payment_methods AS spm ON spm.stripe_payment_method_id = a.stripe_payment_method_id
+        INNER LOOKUP JOIN payments.payments AS pay ON pay.payment_attempt_id = a.id AND pay.method = 'CARD'
+        INNER LOOKUP JOIN payments.refunds AS r ON r.payment_id = pay.id AND r.status IN ('PENDING', 'SUCCEEDED')
+        INNER LOOKUP JOIN orders.orders AS o ON o.id = a.order_id
+        LEFT LOOKUP JOIN onboarding.merchants AS m ON m.id = o.merchant_id
+        LEFT LOOKUP JOIN identity.saved_payment_methods AS spm ON spm.stripe_payment_method_id = a.stripe_payment_method_id
         WHERE (r.created_at, r.id) < (:before_at::TIMESTAMPTZ, :before_id::UUID)
       )
       SELECT e.*, ba.email AS counterparty_email
         FROM entries AS e
-        LEFT JOIN identity.buyer_accounts AS ba ON ba.buyer_id = e.counterparty_owner_id
+        LEFT LOOKUP JOIN identity.buyer_accounts AS ba ON ba.buyer_id = e.counterparty_owner_id
        ORDER BY e.created_at DESC, e.id DESC LIMIT :limit
     SQL
 
@@ -95,10 +108,17 @@ module Wallet
       raise InvalidRequest, "limit must be between 1 and #{MAX_LIMIT}" unless limit.between?(1, MAX_LIMIT)
 
       before_at, before_id = cursor.to_s.empty? ? NEWEST : decode(cursor)
-      rows = db.fetch(SQL, wallet_id:, before_at:, before_id:, limit: limit + 1).all
+      rows = page_rows(db, wallet_id:, before_at:, before_id:, limit: limit + 1)
       more = rows.size > limit
       entries = rows.first(limit).map { |row| entry(row) }
       Page.new(entries:, next_cursor: more ? encode(rows[limit - 1]) : nil)
+    end
+
+    # The values go as bind parameters, not literals, so the SQL text is the
+    # same on every call and CockroachDB reuses its plan: planning this query
+    # costs more than running it.
+    def page_rows(db, **params)
+      db.fetch(SQL, params.to_h { |name, _| [name, :"$#{name}"] }).call(:select, params)
     end
 
     def entry(row)

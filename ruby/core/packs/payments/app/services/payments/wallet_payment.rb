@@ -39,15 +39,18 @@ module Payments
       fee = Payments.fee_for(amount, merchant[:fee_bps])
       payment_id = SecureRandom.uuid
 
-      journal_id = Ledger.post(@db, kind: "wallet_payment", reference_type: "payments.payment", reference_id: payment_id,
-                                    currency:, entries: entries(wallet, merchant, amount, fee, currency))
-      @db[TABLE].insert(id: payment_id, order_id: order[:id], method: "WALLET", wallet_id: wallet[:id], amount:, fee:,
-                        currency:, status: "SUCCEEDED", journal_id:)
+      # The order is locked and CREATED, so completing it first cannot fail
+      # later; the payment row and its event go in the journal's statement.
       Orders.complete!(@db, order[:id], payment_id:)
       payload = { payment_id:, order_id: order[:id], merchant_id: merchant[:id], method: "WALLET",
                   amount_minor: amount, fee_minor: fee, currency: }
-      Jwallet::Shared::Outbox.append(@db, topic: EVENTS_TOPIC, partition_key: order[:id],
-                                          event_type: "payment.succeeded", payload:)
+      journal_id = Ledger.post(@db, kind: "wallet_payment", reference_type: "payments.payment", reference_id: payment_id,
+                                    currency:, entries: entries(wallet, merchant, amount, fee, currency)) do |id|
+        [@db[TABLE].insert_sql(id: payment_id, order_id: order[:id], method: "WALLET", wallet_id: wallet[:id], amount:, fee:,
+                               currency:, status: "SUCCEEDED", journal_id: id),
+         Jwallet::Shared::Outbox.insert_sql(@db, topic: EVENTS_TOPIC, partition_key: order[:id],
+                                                 event_type: "payment.succeeded", payload:)]
+      end
       { "payment_id" => payment_id, "journal_id" => journal_id, "order_id" => order[:id], "fee_minor" => fee }
     end
 

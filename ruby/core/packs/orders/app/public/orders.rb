@@ -82,10 +82,10 @@ module Orders
   # funding plan, whose approval also marks the order APPROVED.
   def complete!(db, order_id, payment_id:)
     Jwallet::Shared::Db.require_transaction!(db)
-    db[TABLE].where(id: order_id, status: %w[CREATED APPROVED])
-             .update(status: "COMPLETED", completed_at: Sequel::CURRENT_TIMESTAMP) == 1 or
+    row = db[TABLE].where(id: order_id, status: %w[CREATED APPROVED]).returning
+                   .update(status: "COMPLETED", completed_at: Sequel::CURRENT_TIMESTAMP).first or
       raise NotPayable, "order #{order_id} changed while being paid"
-    publish(db, "order.completed", find!(db, order_id), payment_id:)
+    publish(db, "order.completed", row, payment_id:)
   end
 
   # One merchant's orders, newest first. starting_after is the last order id

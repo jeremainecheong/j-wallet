@@ -53,9 +53,25 @@ module Identity
 
   # The buyer's tier, its limits and active restrictions, for code about to
   # move the buyer's money. Two indexed reads; no evidence is read.
-  def policy(db, buyer_id)
-    tier = db[TIERS].where(buyer_id:).get(:tier) || "UNVERIFIED"
-    restricted = db[RESTRICTIONS].where(buyer_id:, lifted_at: nil).distinct.select_map(:product)
+  def policy(db, buyer_id) = policies(db, [buyer_id]).fetch(buyer_id)
+
+  # Identity.policy for several buyers in one statement: {buyer_id => policy}.
+  # A P2P transfer needs both buyers' policies, and every statement on the
+  # money path costs a round trip and CockroachDB CPU.
+  def policies(db, buyer_ids)
+    ids = buyer_ids.uniq
+    tiers = db[TIERS].where(buyer_id: ids).select(Sequel.cast(:buyer_id, String).as(:buyer_id), Sequel.as("tier", :kind),
+                                                  Sequel.as(:tier, :value))
+    restrictions = db[RESTRICTIONS].where(buyer_id: ids, lifted_at: nil)
+                                   .select(Sequel.cast(:buyer_id, String).as(:buyer_id), Sequel.as("restricted", :kind),
+                                           Sequel.as(:product, :value))
+    rows = tiers.union(restrictions, all: true, from_self: false).all.group_by { |r| r[:buyer_id].downcase }
+    ids.to_h { |id| [id, policy_from(id, rows.fetch(id.to_s.downcase, []))] }
+  end
+
+  def policy_from(buyer_id, rows)
+    tier = rows.find { |r| r[:kind] == "tier" }&.fetch(:value) || "UNVERIFIED"
+    restricted = rows.select { |r| r[:kind] == "restricted" }.map { |r| r[:value] }.uniq
     Limits.policy(buyer_id:, tier:, restricted:)
   end
 
@@ -173,7 +189,7 @@ module Identity
 
     "verify_identity"
   end
-  private_class_method :next_action
+  private_class_method :next_action, :policy_from
 
   def restriction_view(row)
     {

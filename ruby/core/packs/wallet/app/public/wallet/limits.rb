@@ -23,7 +23,8 @@ module Wallet
 
     # A P2P transfer: the sender's send limits and the recipient's balance cap.
     def check_transfer!(db, from, to, amount)
-      sender = Identity.policy(db, from[:owner_id])
+      policies = Identity.policies(db, [from[:owner_id], to[:owner_id]])
+      sender = policies.fetch(from[:owner_id])
       restricted!(sender, "send_money", "sending money")
       unless sender.can_send?
         raise Identity::LimitExceeded.new("verification_required",
@@ -33,8 +34,8 @@ module Wallet
         raise Identity::LimitExceeded.new("send_limit_exceeded",
                                           "#{sender.tier} buyers may send at most #{money(sender.max_send, amount)} at a time")
       end
-      window!(sender, :send_window, sent(db, from[:id]), amount)
-      recipient = Identity.policy(db, to[:owner_id])
+      window!(sender, :send_window, sent(db, from[:id]), amount) if sender.send_window
+      recipient = policies.fetch(to[:owner_id])
       balance!(db, to, amount, recipient, "recipient_balance_limit_exceeded") do
         "The recipient's wallet cannot hold more money until they verify their identity"
       end
