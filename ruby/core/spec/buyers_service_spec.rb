@@ -19,6 +19,19 @@ RSpec.describe Jwallet::Core::BuyersService, :db do
 
     found = buyers.get_buyer_account(v1::GetBuyerAccountRequest.new(buyer_id: verified.account.buyer_id), nil)
     expect(found.account.email).to eq(email)
+    expect(found.account.sessions_valid_after_unix_ms).to eq(0)
+  end
+
+  it "signs a buyer out of every device" do
+    started = buyers.start_sign_in(v1::StartSignInRequest.new(email:), nil)
+    verified = buyers.verify_sign_in(v1::VerifySignInRequest.new(sign_in_id: started.sign_in_id, code: started.code), nil)
+    before = (Time.now.to_r * 1000).floor
+
+    out = buyers.sign_out_everywhere(v1::GetBuyerAccountRequest.new(buyer_id: verified.account.buyer_id), nil)
+
+    expect(out.account.sessions_valid_after_unix_ms).to be_between(before - 5_000, before + 5_000)
+    expect { buyers.sign_out_everywhere(v1::GetBuyerAccountRequest.new(buyer_id: SecureRandom.uuid), nil) }
+      .to raise_error(GRPC::NotFound)
   end
 
   it "maps a wrong code and an unknown buyer to gRPC errors with codes" do

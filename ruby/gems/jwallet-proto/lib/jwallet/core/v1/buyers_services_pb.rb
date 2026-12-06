@@ -32,6 +32,9 @@ module Jwallet
           # The account with this email (any case, surrounding spaces ignored), for
           # sending money by email. NOT_FOUND when nobody has signed up with it.
           rpc :FindBuyerByEmail, ::Jwallet::Core::V1::FindBuyerByEmailRequest, ::Jwallet::Core::V1::GetBuyerAccountResponse
+          # Signs the buyer out of every device: session tokens issued before now
+          # stop working. Returns the account with sessions_valid_after_unix_ms set.
+          rpc :SignOutEverywhere, ::Jwallet::Core::V1::GetBuyerAccountRequest, ::Jwallet::Core::V1::GetBuyerAccountResponse
           # Saved cards. Saving runs in the SaveCard workflow (orchestrator), which
           # calls GetCardSetup, creates the Stripe Customer once, RecordStripeCustomer,
           # attaches the card in Stripe, then RecordSavedPaymentMethod.

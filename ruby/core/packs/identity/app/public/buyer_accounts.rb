@@ -101,6 +101,13 @@ module BuyerAccounts
 
   def find!(db, buyer_id) = to_hash(find_row!(db, buyer_id))
 
+  # Revokes every session token issued until now ("sign out of all devices").
+  def sign_out_everywhere!(db, buyer_id)
+    find_row!(db, buyer_id)
+    db[ACCOUNTS].where(buyer_id:).update(sessions_valid_after: Sequel.function(:now))
+    find!(db, buyer_id)
+  end
+
   # For sending money by email. Raises NotFound when nobody has that address.
   def find_by_email!(db, email)
     email = normalize_email(email)
@@ -131,7 +138,8 @@ module BuyerAccounts
   end
 
   def to_hash(row)
-    { "buyer_id" => row[:buyer_id], "email" => row[:email], "created_at" => row[:created_at] }
+    { "buyer_id" => row[:buyer_id], "email" => row[:email], "created_at" => row[:created_at],
+      "sessions_valid_after" => row[:sessions_valid_after] }
   end
 
   def code_hash(id, code) = Digest::SHA256.digest("jwallet-sign-in:#{id}:#{code}")
