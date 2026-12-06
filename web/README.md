@@ -1,8 +1,9 @@
 # web
 
-Next.js (App Router, TypeScript, CSS Modules; no component kit) for J-Wallet's buyer checkout and
-wallet, merchant dashboard and ops console. Talks only to `edge_api` (GraphQL); card details go from
-the browser straight to Stripe through Stripe Elements.
+Next.js (App Router, TypeScript) for J-Wallet's buyer checkout and wallet, merchant dashboard and ops
+console. One design system for all of it: Tailwind CSS v4 with shadcn/ui components (new-york style,
+in `components/ui`, written by hand because the registry is not reachable from every environment),
+Radix primitives, lucide icons, Geist, and light and dark themes through `next-themes`.
 
 ```sh
 npm install
@@ -11,16 +12,25 @@ npm test        # vitest
 ```
 
 Set `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (a `pk_test_` key) to take card details with Stripe Elements.
-Without it, checkout offers Stripe's test PaymentMethods (`pm_card_visa`, declines), which the Stripe fake accepts.
+Without it, checkout offers Stripe's test PaymentMethods (`pm_card_visa`, declines), which the Stripe fake
+accepts, and Stripe.js is never loaded.
 
-| Route | Who | Lands in |
+| Route | Who | Talks to |
 | --- | --- | --- |
-| `/checkout/[orderId]` | Buyer | Phase 2 |
-| `/wallet` | Buyer | Phase 2 |
-| `/dashboard` | Merchant | Phase 4 |
-| `/recon`, `/disputes`, `/disputes/[id]`, `/ledger` | Ops (read-only) | Phase 5 |
+| `/checkout/[orderId]` | Buyer | GraphQL (`approveOrder`, `paymentAttempt`) |
+| `/wallet` | Buyer | GraphQL (`viewer.wallet`, `addTestFunds`, `sendMoney`) |
+| `/dashboard`, `/dashboard/orders/[id]`, `/dashboard/webhooks` | Merchant | REST `/v1` from the server |
+| `/recon`, `/disputes`, `/disputes/[id]`, `/ledger` | Ops (read-only) | ops GraphQL from the server |
+
+Buyers sign in with the sandbox `demoSignIn` (edge_api needs `JWALLET_ALLOW_DEMO_SIGNIN=1`); adding test
+funds needs core started with `JWALLET_ALLOW_TEST_FUNDING=1`.
+
+Merchants sign in by pasting a secret key (`sk_test_…`, from `rails jwallet:merchant` in `ruby/edge_api`).
+The key is kept in an httpOnly, SameSite=Strict cookie and used only by server actions and server
+components (`lib/merchant/api.ts`), so browser JavaScript never sees it. Every money-moving request
+carries an Idempotency-Key that is reused when the outcome was unknown, so retrying never charges,
+captures or refunds twice. Behind plain HTTP in production, set `MERCHANT_COOKIE_INSECURE=1`.
 
 The ops pages are server components that call the read-only ops GraphQL API
 ([`ruby/gems/jwallet-ops`](../ruby/gems/jwallet-ops/README.md)) with `OPS_API_URL` and
-`OPS_API_TOKEN`; the token never reaches the browser. `npm test` runs the formatting tests
-(amounts are integer minor units, never floats).
+`OPS_API_TOKEN`; the token never reaches the browser.

@@ -22,3 +22,17 @@ export function formatMoney({ amountMinor, currency }: Money, locale = "en-US"):
 export function covers(available: Money, amount: Money): boolean {
   return available.currency === amount.currency && BigInt(available.amountMinor) >= BigInt(amount.amountMinor);
 }
+
+// Parses what a person typed ("12", "12.5", "1,234.56") into minor units, or
+// null when it is not a positive amount with at most the currency's decimals.
+export function parseMoney(input: string, currency: string): Money | null {
+  const digits = minorDigits(currency);
+  const text = input.trim().replace(/,/g, "");
+  const match = /^(\d{1,15})(?:\.(\d*))?$/.exec(text);
+  if (!match) return null;
+  const [, whole, fraction = ""] = match;
+  if (fraction.length > digits) return null;
+  const minor = BigInt(whole) * BigInt(10) ** BigInt(digits) + BigInt(fraction.padEnd(digits, "0") || "0");
+  if (minor <= BigInt(0)) return null;
+  return { amountMinor: minor.toString(), currency };
+}
