@@ -42,5 +42,6 @@ test-web:
 	cd web && npm ci && npm run lint && npm run build
 
 lint:
+	cd ruby && bundle exec rubocop
 	cd python && uv run ruff check . && uv run ruff format --check .
 	cd web && npm run lint
