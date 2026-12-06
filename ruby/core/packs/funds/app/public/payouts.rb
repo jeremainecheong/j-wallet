@@ -88,10 +88,14 @@ module Payouts
                         .order(:owner_id).select_map(:owner_id)
   end
 
-  # Where the merchant's money goes on Stripe: provided by the onboarding
-  # pack. Replaceable in tests.
+  # Where the merchant's money goes on Stripe, from the onboarding pack:
+  # nil, or {stripe_account_id:, eligible:, reasons: [...]}. Until Connect
+  # onboarding provides Merchants.payout_destination, no merchant has a
+  # destination and every payout is skipped. Replaceable in tests.
   def destination_lookup
-    @destination_lookup ||= ->(db, merchant_id) { Merchants.payout_destination(db, merchant_id) }
+    @destination_lookup ||= lambda do |db, merchant_id|
+      Merchants.payout_destination(db, merchant_id) if Merchants.respond_to?(:payout_destination)
+    end
   end
 
   def destination_lookup=(lookup)
