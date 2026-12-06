@@ -101,7 +101,9 @@ module Payouts
       amount = payout[:amount]
       back = [[Accounts.in_transit(@db, payout[:merchant_id], currency), -amount],
               [Accounts.available(@db, payout[:merchant_id], currency), amount]]
-      if payout[:status] == "PENDING" && payout[:stripe_transfer_id].nil?
+      # Stripe refused the transfer: nothing left the platform, so the money
+      # goes straight back (the payout may be FAILED with Stripe's reason).
+      if %w[PENDING FAILED].include?(payout[:status]) && payout[:stripe_transfer_id].nil?
         raise InvalidRequest, "a payout with no transfer needs no reversal" if stripe_reversal_id
 
         return back
