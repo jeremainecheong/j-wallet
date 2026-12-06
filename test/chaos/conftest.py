@@ -112,8 +112,9 @@ def idempotency_record(db, actor: str, operation: str, key: str) -> tuple[str, d
 
 FAKE_URL = os.environ.get("STRIPE_FAKE_URL")
 # How to run the Temporal CLI, for example "docker exec jwallet-temporal-1 temporal".
-# Nothing in J-Wallet starts PaymentWorkflow yet (core leaves it to "the
-# caller"), so the tests play that caller.
+# In the product edge_api starts PaymentWorkflow after StartCardPayment
+# (PaymentWorkflows.start). These tests start it themselves, with the same
+# workflow id, so the chaos stack does not need edge_api and Rails.
 TEMPORAL_CLI = os.environ.get("CHAOS_TEMPORAL_CLI")
 TEMPORAL_ADDRESS = os.environ.get("CHAOS_TEMPORAL_ADDRESS", "localhost:7233")
 ORDER_INTENT_CAPTURE = 1
@@ -161,7 +162,7 @@ def no_leftover_stripe_faults(request):
 
 def start_card_payments(core, temporal, actor, merchant_id, count, amount=4_200, method="pm_card_bypassPending"):
     """Creates CAPTURE orders, starts a card attempt for each in core, then
-    starts each attempt's PaymentWorkflow, as checkout will. Returns attempts."""
+    starts each attempt's PaymentWorkflow, as edge_api does. Returns attempts."""
     attempts = []
     for _ in range(count):
         order = core.create_order_with_intent(

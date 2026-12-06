@@ -24,8 +24,9 @@ A card payment counts as happening once when it has one payment row, one ledger 
 at Stripe (searched by `jwallet_attempt_id`) and one applied create for its Idempotency-Key
 (`/_fake/effects`). Faults against Stripe go through stripe_fake's control API.
 
-Nothing in J-Wallet starts PaymentWorkflow yet (core leaves that to "the caller"), so the card tests start it
-themselves with the Temporal CLI, as checkout will. The CI job `load-and-chaos` runs every test here against
+In the product edge_api starts PaymentWorkflow after core's StartCardPayment. The card tests start it
+themselves with the Temporal CLI under the same workflow id, so the chaos stack needs no edge_api;
+test/e2e covers the checkout path through edge_api. The CI job `load-and-chaos` runs every test here against
 the whole stack; see `.github/workflows/ci-load.yml` for the exact commands.
 
 Restart stripe_fake with a new `--seed` whenever the database outlives it: its ids are deterministic per

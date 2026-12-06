@@ -119,7 +119,7 @@ jobs:
           # [c] keeps pkill from matching the shell that runs it.
           CHAOS_CORE_KILL_CMD: pkill -9 -f 'bin/[c]ore'
           CHAOS_CORE_START_CMD: cd ${{ github.workspace }}/ruby/core && (nohup bundle exec bin/core >> /tmp/core.log 2>&1 &)
-          # Nothing starts PaymentWorkflow yet, so the tests do, through the CLI in Temporal's container.
+          # The tests start PaymentWorkflow as edge_api would, through the CLI in Temporal's container.
           CHAOS_TEMPORAL_CLI: docker exec jwallet-temporal-1 temporal
           CHAOS_TEMPORAL_ADDRESS: temporal:7233
           # Matches both the orchestrator's and stripe-bridge's bin/worker.
