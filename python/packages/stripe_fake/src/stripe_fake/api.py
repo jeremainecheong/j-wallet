@@ -8,6 +8,7 @@ J-Wallet reads are kept up to date.
 import heapq
 import json
 import re
+import secrets
 import threading
 import time
 from collections.abc import Callable
@@ -22,7 +23,9 @@ DAY = 86_400
 
 @dataclass
 class Config:
-    seed: str = "jwallet"
+    # None picks a fresh random seed at start and on every reset, so ids never repeat against a database that
+    # outlives the fake. Set a seed for repeatable ids in tests.
+    seed: str | None = None
     base_url: str = "http://localhost:12111"
     api_version: str = "2026-11-17.clover"
     settlement_days: int = 2  # card funds pending -> available, like a US account
@@ -143,7 +146,8 @@ class StripeApi:
 
     def reset(self) -> None:
         self.clock = Clock()
-        self.store = Store(self.config.seed, self.clock)
+        self.seed = self.config.seed or secrets.token_hex(8)
+        self.store = Store(self.seed, self.clock)
         self.idempotency: dict[tuple[str | None, str], tuple[int, str, Response]] = {}
         self._pending_bts: list[tuple[int, str, dict]] = []  # heap by available_on
         self._rate_window: tuple[int, int, int] = (0, 0, 0)  # second, all calls, reads
