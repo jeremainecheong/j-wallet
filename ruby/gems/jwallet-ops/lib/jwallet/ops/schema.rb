@@ -1,0 +1,66 @@
+# frozen_string_literal: true
+
+module Jwallet
+  module Ops
+    # Query objects for one request, built from the read-only connection.
+    QuerySet = Data.define(:recon, :disputes, :ledger) do
+      def self.for(db)
+        new(recon: Queries::ReconExceptions.new(db), disputes: Queries::Disputes.new(db),
+            ledger: Queries::LedgerLookup.new(db))
+      end
+    end
+
+    class QueryType < GraphQL::Schema::Object
+      graphql_name "Query"
+
+      field :recon_exceptions, [Types::ReconException], null: false do
+        argument :status, Types::ReconStatus, required: false, default_value: "open"
+        argument :kind, String, required: false
+        argument :owner, String, required: false
+        argument :currency, String, required: false
+        argument :limit, Int, required: false, default_value: 100
+      end
+      field :recon_summary, Types::ReconSummary, null: false, description: "Open exceptions only"
+      field :recon_runs, [Types::ReconRun], null: false do
+        argument :limit, Int, required: false, default_value: 20
+      end
+      field :disputes, [Types::Dispute], null: false do
+        argument :statuses, [String], required: false
+        argument :open_only, Boolean, required: false, default_value: false
+        argument :merchant_id, ID, required: false
+        argument :limit, Int, required: false, default_value: 100
+      end
+      field :dispute, Types::Dispute do
+        argument :id, ID
+      end
+      field :ledger_lookup, Types::LedgerLookup, null: false do
+        description "Journals for a journal id, a reference id, or type:reference_id"
+        argument :query, String
+      end
+
+      def recon_exceptions(**) = queries.recon.list(**)
+      def recon_summary = queries.recon.summary
+      def recon_runs(limit:) = queries.recon.runs(limit:)
+
+      def disputes(open_only:, statuses: nil, **)
+        statuses = Queries::Disputes::OPEN_STATUSES if open_only && statuses.nil?
+        queries.disputes.list(statuses:, **)
+      end
+
+      def dispute(id:) = queries.disputes.find(id)
+      def ledger_lookup(query:) = queries.ledger.call(query)
+
+      private
+
+      def queries = context[:queries]
+    end
+
+    class Schema < GraphQL::Schema
+      query QueryType
+      complexity_cost_calculation_mode(:future)
+      max_depth 8
+      max_complexity 500
+      default_max_page_size 500
+    end
+  end
+end

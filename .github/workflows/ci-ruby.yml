@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [gems/jwallet-shared, core, orchestrator, stripe_bridge]
+        app: [gems/jwallet-shared, gems/jwallet-ops, core, orchestrator, stripe_bridge]
     defaults:
       run:
         working-directory: ruby/${{ matrix.app }}
@@ -34,6 +34,15 @@ jobs:
           docker compose -f deploy/compose/docker-compose.yml up -d --wait cockroach
           make migrate seed
           echo "DATABASE_URL=postgresql://ruby_core@localhost:26257/jwallet?sslmode=disable" >> "$GITHUB_ENV"
+      # The ops console's specs write fixtures as root and query as ops_reader.
+      - name: Start CockroachDB and apply migrations
+        if: matrix.app == 'gems/jwallet-ops'
+        working-directory: .
+        run: |
+          docker compose -f deploy/compose/docker-compose.yml up -d --wait cockroach
+          make migrate
+          echo "ADMIN_DATABASE_URL=postgresql://root@localhost:26257/jwallet?sslmode=disable" >> "$GITHUB_ENV"
+          echo "OPS_DATABASE_URL=postgresql://ops_reader@localhost:26257/jwallet?sslmode=disable" >> "$GITHUB_ENV"
       - name: Check pack boundaries
         if: matrix.app == 'core'
         run: bundle exec packwerk check
