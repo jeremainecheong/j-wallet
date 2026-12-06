@@ -11,8 +11,13 @@ module DbHelpers
 
   def usd(amount_minor) = Jwallet::Shared::Money.new(amount_minor:, currency: "USD")
 
-  def new_wallet(balance: 0, currency: "USD")
-    wallet_id = Wallet.open(db, owner_id: SecureRandom.uuid, currency:)
+  # Buyers must verify before they may send money or hold much, so by
+  # default the owner is a verified buyer (a sandbox check, no Stripe).
+  def verify_buyer(buyer_id) = Identity.verify_for_test(db, actor: "spec", key: SecureRandom.uuid, buyer_id:)
+
+  def new_wallet(balance: 0, currency: "USD", verified: true, owner_id: SecureRandom.uuid)
+    verify_buyer(owner_id) if verified
+    wallet_id = Wallet.open(db, owner_id:, currency:)
     if balance.positive?
       Wallet.fund_for_test(db, actor: "spec", key: SecureRandom.uuid, wallet_id:,
                                amount: Jwallet::Shared::Money.new(amount_minor: balance, currency:))
@@ -50,6 +55,8 @@ module DbHelpers
     threads.times { gate << :go }
     workers.map(&:value)
   end
+
+  def owner_of(wallet_id) = Wallet.find!(db, wallet_id)[:owner_id]
 
   def balance_of(wallet_id) = Wallet.balance(db, wallet_id).amount_minor
 
