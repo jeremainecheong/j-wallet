@@ -4,13 +4,13 @@ require "temporalio/testing"
 require_relative "../lib/jwallet/orchestrator/payouts/core_activities"
 
 RSpec.describe Jwallet::Orchestrator::Payouts::CoreActivities do
-  v1 = Jwallet::Core::V1
+  let(:v1) { Jwallet::Core::V1 }
 
   let(:payout) do
     v1::Payout.new(id: "p-1", merchant_id: "m-1", stripe_account_id: "acct_1", status: :PAYOUT_STATUS_PENDING,
                    amount: v1::Money.new(amount_minor: 900, currency: "USD"))
   end
-  let(:stub) { instance_double(v1::PayoutsService::Stub) }
+  let(:stub) { instance_double(Jwallet::Core::V1::PayoutsService::Stub) }
   let(:env) { Temporalio::Testing::ActivityEnvironment.new }
 
   around do |example|
@@ -25,14 +25,15 @@ RSpec.describe Jwallet::Orchestrator::Payouts::CoreActivities do
       expect(request.idempotency.key).to eq("payout-m-1-USD-2026-12-06")
       v1::CreatePayoutResponse.new(payout:)
     end
-    result = env.run(described_class::Create.new, { "key" => "payout-m-1-USD-2026-12-06", "merchant_id" => "m-1", "currency" => "USD",
-                                                    "minimum_minor" => 100 })
+    input = { "key" => "payout-m-1-USD-2026-12-06", "merchant_id" => "m-1", "currency" => "USD", "minimum_minor" => 100 }
+    result = env.run(described_class::Create.new, input)
     expect(result).to include("payout_id" => "p-1", "amount_minor" => 900, "status" => "PENDING", "stripe_account_id" => "acct_1")
   end
 
   it "returns the skip reason when core pays nothing" do
     allow(stub).to receive(:create_payout).and_return(v1::CreatePayoutResponse.new(skipped_reason: "no connected account"))
-    result = env.run(described_class::Create.new, { "key" => "k", "merchant_id" => "m-1", "currency" => "USD", "minimum_minor" => 1 })
+    result = env.run(described_class::Create.new,
+                     { "key" => "k", "merchant_id" => "m-1", "currency" => "USD", "minimum_minor" => 1 })
     expect(result).to eq("skipped_reason" => "no connected account")
   end
 

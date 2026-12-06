@@ -51,7 +51,7 @@ RSpec.describe Jwallet::Core::PayoutsService, :db do
 
   it "reports a skip with a reason, and maps errors to status codes" do
     create
-    expect(create.skipped_reason).to match(/below the minimum/)
+    expect(create.skipped_reason).to include("below the minimum")
     expect { service.get_payout(v1::GetPayoutRequest.new(id: SecureRandom.uuid), nil) }.to raise_error(GRPC::NotFound)
 
     payout_id = Payouts.find!(db, db[Payouts::PAYOUTS].where(merchant_id: merchant).get(:id))[:id]

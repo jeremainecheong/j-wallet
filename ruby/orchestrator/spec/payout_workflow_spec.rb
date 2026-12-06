@@ -22,12 +22,12 @@ module PayoutFakes
 
   def self.calls = LOCK.synchronize { CALLS.dup }
 
-  def self.fake(name, &block)
+  def self.fake(name, &)
     Class.new(Temporalio::Activity::Definition) do
       activity_name name
       define_method(:execute) do |input|
         PayoutFakes.record([name, input])
-        instance_exec(input, &block)
+        instance_exec(input, &)
       end
     end
   end
@@ -42,16 +42,26 @@ module PayoutFakes
 
   CORE = [
     fake("CoreCreatePayout") { |_| CONFIG[:skip] ? { "skipped_reason" => "below the minimum" } : PayoutFakes.payout },
-    fake("CoreRecordPayoutTransfer") { |i| PayoutFakes.payout(status: "TRANSFERRED", stripe_transfer_id: i["stripe_transfer_id"]) },
-    fake("CoreRecordPayoutSent") { |i| PayoutFakes.payout(status: "TRANSFERRED", stripe_transfer_id: "tr_1", stripe_payout_id: i["stripe_payout_id"]) },
-    fake("CoreMarkPayoutPaid") { |i| PayoutFakes.payout(status: "PAID", stripe_transfer_id: "tr_1", stripe_payout_id: i["stripe_payout_id"]) },
-    fake("CoreMarkPayoutFailed") { |_| PayoutFakes.payout(status: "FAILED", stripe_transfer_id: "tr_1", stripe_payout_id: "po_1") },
+    fake("CoreRecordPayoutTransfer") do |i|
+      PayoutFakes.payout(status: "TRANSFERRED", stripe_transfer_id: i["stripe_transfer_id"])
+    end,
+    fake("CoreRecordPayoutSent") do |i|
+      PayoutFakes.payout(status: "TRANSFERRED", stripe_transfer_id: "tr_1", stripe_payout_id: i["stripe_payout_id"])
+    end,
+    fake("CoreMarkPayoutPaid") do |i|
+      PayoutFakes.payout(status: "PAID", stripe_transfer_id: "tr_1", stripe_payout_id: i["stripe_payout_id"])
+    end,
+    fake("CoreMarkPayoutFailed") do |_|
+      PayoutFakes.payout(status: "FAILED", stripe_transfer_id: "tr_1", stripe_payout_id: "po_1")
+    end,
     fake("CoreReleasePayout") { |_| PayoutFakes.payout(status: "RELEASED") },
     fake("CoreListDuePayouts") { |_| CONFIG.fetch(:due) }
   ].freeze
 
   STRIPE = [
-    fake("StripeCreateTransfer") { |_| CONFIG[:reject_transfer] ? PayoutFakes.reject("StripeInvalidRequest") : { "id" => "tr_1" } },
+    fake("StripeCreateTransfer") do |_|
+      CONFIG[:reject_transfer] ? PayoutFakes.reject("StripeInvalidRequest") : { "id" => "tr_1" }
+    end,
     fake("StripeCreatePayout") { |_| { "id" => "po_1", "status" => CONFIG.fetch(:created_status, "pending") } },
     fake("StripeRetrievePayout") { |_| { "id" => "po_1", "status" => CONFIG.fetch(:retrieved_status, "pending") } },
     fake("StripeCreateTransferReversal") { |_| { "id" => "trr_1" } }

@@ -43,16 +43,18 @@ module Payouts
       check_matches_balance!(available, amount)
       return skipped("available #{amount} is below the minimum #{minimum}") if amount < minimum
 
-      insert(merchant_id, currency, destination[:stripe_account_id], available, components, amount)
+      insert({ merchant_id:, currency:, stripe_account_id: destination[:stripe_account_id], amount: }, available, components)
     end
 
-    def insert(merchant_id, currency, stripe_account_id, available, components, amount)
+    def insert(payout, available, components)
+      merchant_id, currency, amount = payout.values_at(:merchant_id, :currency, :amount)
       payout_id = SecureRandom.uuid
       journal_id = Ledger.post(@db, kind: "payout_initiated", reference_type: "funds.payout", reference_id: payout_id, currency:,
                                     entries: [[available, -amount], [Accounts.in_transit(@db, merchant_id, currency), amount]])
-      row = { id: payout_id, merchant_id:, stripe_account_id:, amount:, currency:, component_count: components.size, journal_id: }
-      @db[PAYOUTS].insert(row)
-      @db[ITEMS].multi_insert(components.map { |c| { posting_id: c[:id], payout_id:, journal_id: c[:journal_id], amount: c[:amount] } })
+      @db[PAYOUTS].insert(**payout, id: payout_id, component_count: components.size, journal_id:)
+      @db[ITEMS].multi_insert(components.map do |c|
+        { posting_id: c[:id], payout_id:, journal_id: c[:journal_id], amount: c[:amount] }
+      end)
       Jwallet::Shared::Outbox.append(@db, topic: EVENTS_TOPIC, partition_key: payout_id, event_type: "payout.created",
                                           payload: { payout_id:, merchant_id:, amount_minor: amount, currency:,
                                                      component_count: components.size, journal_id: })
@@ -67,12 +69,12 @@ module Payouts
     # always equals the available balance; a mismatch is a ledger bug.
     def unclaimed(available)
       @db.from(Ledger::POSTINGS.as(:p))
-                           .join(Ledger::JOURNALS, { id: Sequel[:p][:journal_id] }, table_alias: :j)
-                           .left_join(ITEMS, { posting_id: Sequel[:p][:id] }, table_alias: :i)
-                           .where(Sequel[:p][:ledger_account_id] => available, Sequel[:i][:posting_id] => nil)
-                           .exclude(Sequel[:j][:kind] => "payout_initiated")
-                           .select(Sequel[:p][:id], Sequel[:p][:journal_id], Sequel[:p][:amount])
-                           .order(Sequel[:p][:created_at], Sequel[:p][:id]).all
+         .join(Ledger::JOURNALS, { id: Sequel[:p][:journal_id] }, table_alias: :j)
+         .left_join(ITEMS, { posting_id: Sequel[:p][:id] }, table_alias: :i)
+         .where(Sequel[:p][:ledger_account_id] => available, Sequel[:i][:posting_id] => nil)
+         .exclude(Sequel[:j][:kind] => "payout_initiated")
+         .select(Sequel[:p][:id], Sequel[:p][:journal_id], Sequel[:p][:amount])
+         .order(Sequel[:p][:created_at], Sequel[:p][:id]).all
     end
 
     def check_matches_balance!(available, amount)

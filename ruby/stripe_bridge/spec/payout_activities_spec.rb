@@ -100,7 +100,9 @@ RSpec.describe "Stripe payout activities" do # rubocop:disable RSpec/DescribeCla
     let(:reversal_input) { input.merge("stripe_transfer_id" => "tr_1") }
 
     it "reverses the transfer once, keyed by the payout" do
-      allow(reversals).to receive_messages(list: list, create: obj(Stripe::TransferReversal, id: "trr_1", object: "transfer_reversal"))
+      allow(reversals).to receive_messages(list: list,
+                                           create: obj(Stripe::TransferReversal,
+                                                       id: "trr_1", object: "transfer_reversal"))
 
       expect(activity.execute(reversal_input)).to include("id" => "trr_1")
       expect(reversals).to have_received(:create).with("tr_1", { amount: 4_500, metadata: },
@@ -108,7 +110,8 @@ RSpec.describe "Stripe payout activities" do # rubocop:disable RSpec/DescribeCla
     end
 
     it "returns an existing reversal for this payout" do
-      found = obj(Stripe::TransferReversal, id: "trr_old", object: "transfer_reversal", metadata: { jwallet_payout_id: payout_id })
+      found = obj(Stripe::TransferReversal, id: "trr_old", object: "transfer_reversal",
+                                            metadata: { jwallet_payout_id: payout_id })
       allow(reversals).to receive(:list).with("tr_1", { limit: 100 }, {}).and_return(list(found))
       allow(reversals).to receive(:create)
 

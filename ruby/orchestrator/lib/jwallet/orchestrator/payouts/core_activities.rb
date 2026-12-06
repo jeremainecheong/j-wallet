@@ -45,7 +45,8 @@ module Jwallet
 
           def execute(input)
             call do
-              request = V1::ListDuePayoutsRequest.new(currency: input.fetch("currency"), minimum_minor: input.fetch("minimum_minor"))
+              request = V1::ListDuePayoutsRequest.new(currency: input.fetch("currency"),
+                                                      minimum_minor: input.fetch("minimum_minor"))
               core.list_due_payouts(request).merchant_ids.to_a
             end
           end
@@ -57,10 +58,12 @@ module Jwallet
 
           def execute(input)
             call do
-              response = core.create_payout(V1::CreatePayoutRequest.new(
+              request = V1::CreatePayoutRequest.new(
                 idempotency: V1::IdempotencyContext.new(actor: "orchestrator", key: input.fetch("key")),
-                merchant_id: input.fetch("merchant_id"), currency: input.fetch("currency"), minimum_minor: input.fetch("minimum_minor")
-              ))
+                merchant_id: input.fetch("merchant_id"), currency: input.fetch("currency"),
+                minimum_minor: input.fetch("minimum_minor")
+              )
+              response = core.create_payout(request)
               response.payout ? payout_hash(response.payout) : { "skipped_reason" => response.skipped_reason }
             end
           end
@@ -72,7 +75,8 @@ module Jwallet
 
           def execute(input)
             call do
-              request = V1::RecordPayoutTransferRequest.new(payout_id: input.fetch("payout_id"), stripe_transfer_id: input.fetch("stripe_transfer_id"))
+              request = V1::RecordPayoutTransferRequest.new(payout_id: input.fetch("payout_id"),
+                                                            stripe_transfer_id: input.fetch("stripe_transfer_id"))
               payout_hash(core.record_payout_transfer(request).payout)
             end
           end
@@ -84,7 +88,8 @@ module Jwallet
 
           def execute(input)
             call do
-              request = V1::RecordPayoutSentRequest.new(payout_id: input.fetch("payout_id"), stripe_payout_id: input.fetch("stripe_payout_id"))
+              request = V1::RecordPayoutSentRequest.new(payout_id: input.fetch("payout_id"),
+                                                        stripe_payout_id: input.fetch("stripe_payout_id"))
               payout_hash(core.record_payout_sent(request).payout)
             end
           end
@@ -96,7 +101,8 @@ module Jwallet
 
           def execute(input)
             call do
-              request = V1::MarkPayoutPaidRequest.new(payout_id: input.fetch("payout_id"), stripe_payout_id: input.fetch("stripe_payout_id"))
+              request = V1::MarkPayoutPaidRequest.new(payout_id: input.fetch("payout_id"),
+                                                      stripe_payout_id: input.fetch("stripe_payout_id"))
               payout_hash(core.mark_payout_paid(request).payout)
             end
           end
@@ -108,7 +114,8 @@ module Jwallet
 
           def execute(input)
             call do
-              request = V1::MarkPayoutFailedRequest.new(payout_id: input.fetch("payout_id"), failure_code: input.fetch("failure_code"))
+              request = V1::MarkPayoutFailedRequest.new(payout_id: input.fetch("payout_id"),
+                                                        failure_code: input.fetch("failure_code"))
               payout_hash(core.mark_payout_failed(request).payout)
             end
           end
@@ -120,7 +127,8 @@ module Jwallet
 
           def execute(input)
             call do
-              request = V1::ReleasePayoutRequest.new(payout_id: input.fetch("payout_id"), stripe_reversal_id: input["stripe_reversal_id"].to_s)
+              request = V1::ReleasePayoutRequest.new(payout_id: input.fetch("payout_id"),
+                                                     stripe_reversal_id: input["stripe_reversal_id"].to_s)
               payout_hash(core.release_payout(request).payout)
             end
           end

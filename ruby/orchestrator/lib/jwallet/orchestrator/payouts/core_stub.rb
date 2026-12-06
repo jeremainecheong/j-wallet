@@ -11,7 +11,8 @@ module Jwallet
       module CoreStub
         class << self
           def payouts
-            @payouts ||= Jwallet::Core::V1::PayoutsService::Stub.new(ENV.fetch("CORE_GRPC_ADDRESS", "localhost:50051"), :this_channel_is_insecure)
+            @payouts ||= Jwallet::Core::V1::PayoutsService::Stub.new(ENV.fetch("CORE_GRPC_ADDRESS", "localhost:50051"),
+                                                                     :this_channel_is_insecure)
           end
 
           attr_writer :payouts

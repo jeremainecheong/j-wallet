@@ -46,7 +46,8 @@ RSpec.describe Payouts, :db do
 
       payout = create
 
-      expect(payout).to include("amount_minor" => 4_500, "status" => "PENDING", "component_count" => 2, "stripe_account_id" => "acct_spec")
+      expect(payout).to include("amount_minor" => 4_500, "status" => "PENDING", "component_count" => 2,
+                                "stripe_account_id" => "acct_spec")
       expect(available).to eq(0)
       expect(in_transit).to eq(4_500)
       expect(journal_sums([payout["journal_id"]])).to eq([0])
@@ -56,7 +57,8 @@ RSpec.describe Payouts, :db do
     it "replays a retried request instead of paying out twice" do
       credit_available(1_000)
       key = SecureRandom.uuid
-      expect(create(key:)).to eq(create(key:))
+      first = create(key:)
+      expect(create(key:)).to eq(first)
       expect(db[Payouts::PAYOUTS].where(merchant_id: merchant).count).to eq(1)
     end
 
@@ -135,7 +137,10 @@ RSpec.describe Payouts, :db do
     it "refuses conflicting evidence and steps out of order" do
       expect { described_class.mark_paid(db, payout_id: id, stripe_payout_id: po) }.to raise_error(Payouts::Conflict, /PENDING/)
       described_class.record_transfer(db, payout_id: id, stripe_transfer_id: tr)
-      expect { described_class.record_transfer(db, payout_id: id, stripe_transfer_id: "tr_#{SecureRandom.hex(8)}") }.to raise_error(Payouts::Conflict, /#{tr}/)
+      expect do
+        described_class.record_transfer(db, payout_id: id,
+                                            stripe_transfer_id: "tr_#{SecureRandom.hex(8)}")
+      end.to raise_error(Payouts::Conflict, /#{tr}/)
       expect { described_class.record_transfer(db, payout_id: id, stripe_transfer_id: "nope") }.to raise_error(Payouts::InvalidRequest)
       expect { described_class.release(db, payout_id: id) }.to raise_error(Payouts::Conflict, /TRANSFERRED/)
     end

@@ -16,8 +16,9 @@ module Jwallet
           currency = input.fetch("currency", "USD")
           minimum = input.fetch("minimum_minor", 100)
           date = Temporalio::Workflow.now.utc.strftime("%Y-%m-%d")
-          due = Temporalio::Workflow.execute_activity("CoreListDuePayouts", { "currency" => currency, "minimum_minor" => minimum },
-                                                      **PayoutWorkflow::CORE_OPTIONS)
+          due = Temporalio::Workflow.execute_activity(
+            "CoreListDuePayouts", { "currency" => currency, "minimum_minor" => minimum }, **PayoutWorkflow::CORE_OPTIONS
+          )
           started = due.count { |merchant_id| start(merchant_id, currency, minimum, date) }
           { "due" => due.size, "started" => started }
         end

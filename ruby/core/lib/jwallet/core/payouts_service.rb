@@ -26,7 +26,7 @@ module Jwallet
       def create_payout(request, _call)
         payouts do
           result = Payouts.create(@db, **idempotency(request), merchant_id: request.merchant_id, currency: request.currency,
-                                       minimum: [request.minimum_minor, 1].max)
+                                                               minimum: [request.minimum_minor, 1].max)
           next V1::CreatePayoutResponse.new(skipped_reason: result.fetch("reason")) unless result["payout_id"]
 
           V1::CreatePayoutResponse.new(payout: payout_proto(result))
@@ -68,7 +68,8 @@ module Jwallet
       def release_payout(request, _call)
         payouts do
           reversal = request.stripe_reversal_id.empty? ? nil : request.stripe_reversal_id
-          V1::ReleasePayoutResponse.new(payout: payout_proto(Payouts.release(@db, payout_id: request.payout_id, stripe_reversal_id: reversal)))
+          V1::ReleasePayoutResponse.new(payout: payout_proto(Payouts.release(@db, payout_id: request.payout_id,
+                                                                                  stripe_reversal_id: reversal)))
         end
       end
 

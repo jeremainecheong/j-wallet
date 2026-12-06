@@ -31,7 +31,8 @@ module Jwallet
         # A found object must be the one we asked for; anything else needs a
         # person, so it is not retried.
         def check!(object, input)
-          return object if object.amount == Integer(fetch(input, :amount_minor)) && object.currency == fetch(input, :currency).downcase
+          return object if object.amount == Integer(fetch(input,
+                                                          :amount_minor)) && object.currency == fetch(input, :currency).downcase
 
           raise Temporalio::Error::ApplicationError.new(
             "Stripe #{object.object} #{object.id} for payout #{fetch(input, :payout_id)} does not match its amount or currency",
@@ -44,6 +45,7 @@ module Jwallet
       # Returns the Transfer to the connected account.
       class CreateTransfer < Base
         include PayoutSupport
+
         activity_name "StripeCreateTransfer"
 
         def execute(input)
@@ -65,6 +67,7 @@ module Jwallet
       # Returns the Payout created on the connected account.
       class CreatePayout < Base
         include PayoutSupport
+
         activity_name "StripeCreatePayout"
 
         def execute(input)
@@ -100,6 +103,7 @@ module Jwallet
       # account to the platform. Returns the TransferReversal.
       class CreateTransferReversal < Base
         include PayoutSupport
+
         activity_name "StripeCreateTransferReversal"
 
         def execute(input)

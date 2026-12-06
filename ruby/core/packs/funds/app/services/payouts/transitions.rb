@@ -47,8 +47,8 @@ module Payouts
 
         same_or_conflict!(payout, :stripe_payout_id, stripe_payout_id)
         allowed!(payout, %w[TRANSFERRED])
-        journal_id = post(payout, "payout_paid", [[Accounts.in_transit(@db, payout[:merchant_id], payout[:currency]), -payout[:amount]],
-                                                  [Accounts.connect_balances(@db, payout[:currency]), payout[:amount]]])
+        journal_id = post(payout, "payout_paid",
+                          [[in_transit(payout), -payout[:amount]], [connect_balances(payout), payout[:amount]]])
         update(payout, status: "PAID", stripe_payout_id:, settle_journal_id: journal_id, paid_at: now)
         event(payout, "payout.paid", stripe_payout_id:)
       end
@@ -63,8 +63,8 @@ module Payouts
         allowed!(payout, %w[PENDING TRANSFERRED PAID])
         fields = { status: "FAILED", failure_code:, failed_at: now }
         if payout[:status] == "PAID"
-          fields[:return_journal_id] = post(payout, "payout_returned", [[Accounts.connect_balances(@db, payout[:currency]), -payout[:amount]],
-                                                                        [Accounts.in_transit(@db, payout[:merchant_id], payout[:currency]), payout[:amount]]])
+          fields[:return_journal_id] = post(payout, "payout_returned", [[connect_balances(payout), -payout[:amount]],
+                                                                        [in_transit(payout), payout[:amount]]])
         end
         update(payout, **fields)
         event(payout, "payout.failed", failure_code:)
@@ -99,7 +99,8 @@ module Payouts
     def release_entries(payout, stripe_reversal_id)
       currency = payout[:currency]
       amount = payout[:amount]
-      back = [[Accounts.in_transit(@db, payout[:merchant_id], currency), -amount], [Accounts.available(@db, payout[:merchant_id], currency), amount]]
+      back = [[Accounts.in_transit(@db, payout[:merchant_id], currency), -amount],
+              [Accounts.available(@db, payout[:merchant_id], currency), amount]]
       if payout[:status] == "PENDING" && payout[:stripe_transfer_id].nil?
         raise InvalidRequest, "a payout with no transfer needs no reversal" if stripe_reversal_id
 
@@ -110,6 +111,10 @@ module Payouts
       require_id!(stripe_reversal_id, "trr_")
       back + [[Accounts.stripe_available(@db, currency), -amount], [Accounts.connect_balances(@db, currency), amount]]
     end
+
+    def in_transit(payout) = Accounts.in_transit(@db, payout[:merchant_id], payout[:currency])
+
+    def connect_balances(payout) = Accounts.connect_balances(@db, payout[:currency])
 
     def post(payout, kind, entries)
       Ledger.post(@db, kind:, reference_type: "funds.payout", reference_id: payout[:id], currency: payout[:currency], entries:)

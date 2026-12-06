@@ -33,20 +33,24 @@ module Jwallet
         POLL_INTERVAL = 6 * 60 * 60
         # How long after paid to keep listening for a late payout.failed.
         LATE_FAILURE_WINDOW = 10 * 24 * 60 * 60
-        STRIPE_REJECTIONS = %w[StripeInvalidRequest StripePermission StripeAuthentication StripeIdempotencyMismatch StripeCardError].freeze
+        STRIPE_REJECTIONS = %w[StripeInvalidRequest StripePermission StripeAuthentication StripeIdempotencyMismatch
+                               StripeCardError].freeze
 
         CORE_OPTIONS = {
           start_to_close_timeout: 30,
-          retry_policy: Temporalio::RetryPolicy.new(initial_interval: 1, max_interval: 60, non_retryable_error_types: ["CoreRejected"])
+          retry_policy: Temporalio::RetryPolicy.new(initial_interval: 1, max_interval: 60,
+                                                    non_retryable_error_types: ["CoreRejected"])
         }.freeze
         STRIPE_OPTIONS = {
           task_queue: STRIPE_TASK_QUEUE, start_to_close_timeout: 60,
-          retry_policy: Temporalio::RetryPolicy.new(initial_interval: 2, max_interval: 300, non_retryable_error_types: STRIPE_REJECTIONS)
+          retry_policy: Temporalio::RetryPolicy.new(initial_interval: 2, max_interval: 300,
+                                                    non_retryable_error_types: STRIPE_REJECTIONS)
         }.freeze
 
         def self.workflow_id(merchant_id, currency, date) = "payout-#{merchant_id}-#{currency}-#{date}"
 
         def initialize
+          super
           @status = "STARTED"
           @payout = nil
           @evidence = {}
@@ -59,7 +63,8 @@ module Jwallet
           object = event.fetch("object", {}) || {}
           case event["type"]
           when "payout.paid" then @evidence[event["object_id"]] ||= { "status" => "paid" }
-          when "payout.failed" then @evidence[event["object_id"]] = { "status" => "failed", "failure_code" => object["failure_code"] || "unknown" }
+          when "payout.failed" then @evidence[event["object_id"]] =
+                                      { "status" => "failed", "failure_code" => object["failure_code"] || "unknown" }
           end
         end
 
@@ -71,13 +76,17 @@ module Jwallet
         def execute(input)
           @poll_interval = input.fetch("poll_interval", POLL_INTERVAL)
           @late_failure_window = input.fetch("late_failure_window", LATE_FAILURE_WINDOW)
-          created = core("CoreCreatePayout", "key" => Temporalio::Workflow.info.workflow_id, "merchant_id" => input.fetch("merchant_id"),
-                                             "currency" => input.fetch("currency"), "minimum_minor" => input.fetch("minimum_minor", 1))
+          created = core("CoreCreatePayout", "key" => Temporalio::Workflow.info.workflow_id,
+                                             "merchant_id" => input.fetch("merchant_id"), "currency" => input.fetch("currency"),
+                                             "minimum_minor" => input.fetch("minimum_minor", 1))
           return finish("SKIPPED", "reason" => created["skipped_reason"]) unless created["payout_id"]
 
           @payout = created
           transfer = stripe_or_rejection("StripeCreateTransfer", stripe_input)
-          return finish(core("CoreReleasePayout", "payout_id" => payout_id)["status"], "reason" => transfer[:rejected]) if transfer[:rejected]
+          if transfer[:rejected]
+            return finish(core("CoreReleasePayout", "payout_id" => payout_id)["status"],
+                          "reason" => transfer[:rejected])
+          end
 
           @payout = core("CoreRecordPayoutTransfer", "payout_id" => payout_id, "stripe_transfer_id" => transfer.fetch("id"))
           pay_out
@@ -124,7 +133,8 @@ module Jwallet
 
         def fail_and_release(failure_code)
           @payout = core("CoreMarkPayoutFailed", "payout_id" => payout_id, "failure_code" => failure_code.to_s)
-          reversal = stripe("StripeCreateTransferReversal", stripe_input.merge("stripe_transfer_id" => @payout.fetch("stripe_transfer_id")))
+          reversal = stripe("StripeCreateTransferReversal",
+                            stripe_input.merge("stripe_transfer_id" => @payout.fetch("stripe_transfer_id")))
           @payout = core("CoreReleasePayout", "payout_id" => payout_id, "stripe_reversal_id" => reversal.fetch("id"))
           finish("RELEASED", "failure_code" => failure_code)
         end
@@ -133,13 +143,15 @@ module Jwallet
         def note_status(payout_object)
           case payout_object["status"]
           when "paid" then @evidence[payout_object["id"]] ||= { "status" => "paid" }
-          when "failed" then @evidence[payout_object["id"]] = { "status" => "failed", "failure_code" => payout_object["failure_code"] || "unknown" }
+          when "failed" then @evidence[payout_object["id"]] =
+                               { "status" => "failed", "failure_code" => payout_object["failure_code"] || "unknown" }
           end
         end
 
         def stripe_input
           {
-            "payout_id" => payout_id, "workflow_id" => Temporalio::Workflow.info.workflow_id, "amount_minor" => @payout.fetch("amount_minor"),
+            "payout_id" => payout_id, "workflow_id" => Temporalio::Workflow.info.workflow_id,
+            "amount_minor" => @payout.fetch("amount_minor"),
             "currency" => @payout.fetch("currency"), "stripe_account_id" => @payout.fetch("stripe_account_id")
           }
         end

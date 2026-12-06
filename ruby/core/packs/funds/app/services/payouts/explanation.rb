@@ -15,12 +15,7 @@ module Payouts
     end
 
     def call(payout)
-      components = @db.from(ITEMS.as(:i))
-                             .join(Ledger::JOURNALS, { id: Sequel[:i][:journal_id] }, table_alias: :j)
-                             .where(Sequel[:i][:payout_id] => payout[:id])
-                             .order(Sequel[:j][:created_at], Sequel[:i][:posting_id])
-                             .select(Sequel[:i][:posting_id], Sequel[:i][:amount], Sequel[:j][:id].as(:journal_id), Sequel[:j][:kind],
-                                     Sequel[:j][:reference_type], Sequel[:j][:reference_id]).all
+      components = components_of(payout)
       marker = @db[Ledger::JOURNALS].where(id: payout[:journal_id], kind: "payout_initiated").count == 1
       total = components.sum { |c| c[:amount] }
       {
@@ -32,6 +27,15 @@ module Payouts
     end
 
     private
+
+    def components_of(payout)
+      @db.from(ITEMS.as(:i))
+         .join(Ledger::JOURNALS, { id: Sequel[:i][:journal_id] }, table_alias: :j)
+         .where(Sequel[:i][:payout_id] => payout[:id])
+         .order(Sequel[:j][:created_at], Sequel[:i][:posting_id])
+         .select(Sequel[:i][:posting_id], Sequel[:i][:amount], Sequel[:j][:id].as(:journal_id), Sequel[:j][:kind],
+                 Sequel[:j][:reference_type], Sequel[:j][:reference_id]).all
+    end
 
     def component(row)
       {
