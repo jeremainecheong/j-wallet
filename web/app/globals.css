@@ -7,7 +7,7 @@
    brand. Money states get their own tokens so every screen colours them alike. */
 :root {
   --radius: 0.625rem;
-  --background: oklch(0.985 0.002 264);
+  --background: oklch(0.975 0.003 264);
   --foreground: oklch(0.16 0.02 264);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.16 0.02 264);
@@ -27,6 +27,8 @@
   --ring: oklch(0.6 0.17 268);
   --success: oklch(0.55 0.14 155);
   --success-foreground: oklch(0.985 0 0);
+  --wallet: oklch(0.22 0.035 268);
+  --wallet-foreground: oklch(0.985 0.003 264);
   --warning: oklch(0.72 0.15 75);
   --warning-foreground: oklch(0.25 0.05 75);
   --chart-1: oklch(0.55 0.2 268);
@@ -65,6 +67,8 @@
   --ring: oklch(0.6 0.15 268);
   --success: oklch(0.7 0.15 155);
   --success-foreground: oklch(0.15 0.02 155);
+  --wallet: oklch(0.235 0.014 268);
+  --wallet-foreground: oklch(0.985 0.003 264);
   --warning: oklch(0.78 0.14 75);
   --warning-foreground: oklch(0.2 0.04 75);
   --sidebar: oklch(0.17 0.013 264);
@@ -98,6 +102,8 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-wallet: var(--wallet);
+  --color-wallet-foreground: var(--wallet-foreground);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
@@ -132,4 +138,13 @@
   .tabular {
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* A buyer surface: separated by space, not borders (see DESIGN.md). */
+@utility surface {
+  @apply bg-card text-card-foreground rounded-2xl shadow-[0_1px_2px_oklch(0.2_0.02_264/0.06)];
+}
+
+@utility pressable {
+  @apply transition-transform duration-100 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100;
 }

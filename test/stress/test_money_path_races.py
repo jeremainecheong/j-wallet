@@ -237,3 +237,65 @@ def test_duplicated_dispute_events_open_one_case_and_debit_once(core, db, actor,
         "SELECT count(*) FROM ledger.journals WHERE reference_id = %s::UUID AND kind LIKE 'dispute%%'", (cases[0][0],)
     ).fetchone()
     assert debits <= 2, f"{debits} dispute journals"  # at most the debit and its fee
+
+
+# --- payouts -----------------------------------------------------------------------------
+
+PAYOUTS = "/jwallet.core.v1.PayoutsService/"
+
+
+def available_merchant(core, actor, amount: int) -> str:
+    """A merchant with `amount` available: paid from a wallet, then released."""
+    merchant = wallet_paid_merchant(core, actor, amount)
+    outcome, _ = call(core, FUNDS + "RunReleases", {1: USD, 2: 0})
+    assert outcome is Outcome.COMMITTED
+    assert merchant_balances(core, merchant)["available"] == amount
+    return merchant
+
+
+def create_payout(core, actor, merchant, key=None):
+    return call(core, PAYOUTS + "CreatePayout", {1: idem(actor, key), 2: merchant, 3: USD, 4: 1})
+
+
+def test_racing_payouts_pay_the_balance_out_once(core, db, actor):
+    merchant = available_merchant(core, actor, 4_000)
+    results = race(10, lambda i: create_payout(core, actor, merchant))
+    assert all(o is Outcome.COMMITTED for o, _ in results), results
+    paid = {proto.text(proto.decode(f[1]), 1): proto.Money.parse(proto.decode(f[1])[4]).amount_minor
+            for _, f in results if f.get(1)}  # fmt: skip
+    assert list(paid.values()) == [4_000], paid
+    rows = db.execute("SELECT count(*), coalesce(sum(amount), 0) FROM funds.payouts WHERE merchant_id = %s",
+                      (merchant,)).fetchone()  # fmt: skip
+    assert tuple(rows) == (1, 4_000), rows
+    assert merchant_balances(core, merchant)["available"] == 0
+
+
+def test_a_replayed_payout_returns_the_same_payout(core, db, actor):
+    merchant = available_merchant(core, actor, 2_500)
+    key = str(uuid.uuid4())
+    results = race(6, lambda i: create_payout(core, actor, merchant, key))
+    ids = {proto.text(proto.decode(f[1]), 1) for o, f in results if o is Outcome.COMMITTED and f.get(1)}
+    assert len(ids) == 1, ids
+    _, again = create_payout(core, actor, merchant, key)
+    assert proto.text(proto.decode(again[1]), 1) in ids
+
+
+def test_payout_racing_holds_never_spends_available_twice(core, db, actor):
+    merchant = available_merchant(core, actor, 3_000)
+
+    def go(i):
+        if i % 2:
+            return "payout", create_payout(core, actor, merchant)
+        hold = {1: idem(actor), 2: merchant, 3: proto.Money(1_000, USD).wire(), 4: "stress", 5: 1}
+        return "hold", call(core, FUNDS + "PlaceHold", hold)
+
+    results = race(8, go)
+    assert all(r[1][0] is Outcome.COMMITTED for r in results), results
+    paid_out = sum(proto.Money.parse(proto.decode(f[1])[4]).amount_minor
+                   for kind, (_, f) in results if kind == "payout" and f.get(1))  # fmt: skip
+    held_from_available = db.execute(
+        "SELECT coalesce(sum(from_available), 0) FROM funds.holds WHERE merchant_id = %s", (merchant,)
+    ).fetchone()[0]
+    assert paid_out + held_from_available == 3_000, (paid_out, held_from_available)
+    b = merchant_balances(core, merchant)
+    assert b["available"] == 0 and b["held"] == 4_000, b

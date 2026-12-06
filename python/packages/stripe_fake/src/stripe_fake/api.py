@@ -146,6 +146,12 @@ class StripeApi:
         r("POST", r"/v1/identity/verification_sessions/(vs_\w+)/cancel", self.cancel_verification_session)
         r("GET", r"/v1/events", self.list_events)
         r("GET", r"/v1/events/(evt_\w+)", self.get_event)
+        r("POST", r"/v1/customers", self.create_customer)
+        r("GET", r"/v1/customers/(cus_\w+)", self.get_customer)
+        r("GET", r"/v1/payment_methods", self.list_payment_methods)
+        r("GET", r"/v1/payment_methods/(pm_\w+)", self.get_payment_method)
+        r("POST", r"/v1/payment_methods/(pm_\w+)/attach", self.attach_payment_method)
+        r("POST", r"/v1/payment_methods/(pm_\w+)/detach", self.detach_payment_method)
 
     def reset(self) -> None:
         self.clock = Clock()
@@ -498,7 +504,7 @@ class StripeApi:
             },
         )
         if pm := p.get("payment_method"):
-            self._known_payment_method(pm)
+            self._known_payment_method(pm, pi["customer"])
             pi["payment_method"] = pm
             pi["status"] = "requires_confirmation"
         self._event("payment_intent.created", pi)
@@ -506,9 +512,26 @@ class StripeApi:
             self._confirm(pi, pi["payment_method"])
         return pi
 
-    def _known_payment_method(self, pm: str) -> None:
-        if pm not in CARD_BEHAVIOUR:
+    def _known_payment_method(self, pm: str, customer: str | None = None) -> None:
+        saved = self.store.get(pm, "payment_method")
+        if saved is None and pm not in CARD_BEHAVIOUR:
             raise missing("PaymentMethod", pm, "payment_method")
+        # Like Stripe: a PaymentMethod attached to a Customer is only usable
+        # with that Customer.
+        if saved is not None and saved["customer"] and saved["customer"] != customer:
+            raise invalid(
+                "The provided PaymentMethod belongs to a Customer; pass that Customer in the customer parameter.",
+                "payment_method",
+            )
+        if saved is not None and saved["customer"] is None and saved.get("_detached"):
+            raise invalid(
+                "The provided PaymentMethod was detached from a Customer and cannot be used again.",
+                "payment_method",
+            )
+
+    def _card(self, pm: str) -> tuple[str, str, str | None]:
+        saved = self.store.get(pm, "payment_method")
+        return CARD_BEHAVIOUR[saved["_template"] if saved else pm]
 
     def list_payment_intents(self, req: Request):
         return self._list(req, self.store.all("payment_intent"), "/v1/payment_intents", {"customer": "customer"})
@@ -524,7 +547,7 @@ class StripeApi:
         if amount := self._int(p, "amount", minimum=50):
             pi["amount"] = amount
         if pm := p.get("payment_method"):
-            self._known_payment_method(pm)
+            self._known_payment_method(pm, pi["customer"])
             pi["payment_method"] = pm
             pi["status"] = "requires_confirmation"
         for name in ("description", "receipt_email", "transfer_group"):
@@ -545,7 +568,7 @@ class StripeApi:
                 "payment_method",
                 "payment_intent_unexpected_state",
             )
-        self._known_payment_method(pm)
+        self._known_payment_method(pm, pi["customer"])
         self._confirm(pi, pm)
         return pi
 
@@ -560,7 +583,7 @@ class StripeApi:
     def _confirm(self, pi: dict, pm: str) -> None:
         pi["payment_method"] = pm
         pi["last_payment_error"] = None
-        behaviour = CARD_BEHAVIOUR[pm][2]
+        behaviour = self._card(pm)[2]
         if behaviour == "three_d_secure":
             pi["status"] = "requires_action"
             pi["next_action"] = {
@@ -576,7 +599,7 @@ class StripeApi:
 
     def _authorise(self, pi: dict) -> None:
         pm = pi["payment_method"]
-        brand, last4, behaviour = CARD_BEHAVIOUR[pm]
+        brand, last4, behaviour = self._card(pm)
         now = self.clock.now()
         declined = behaviour.split(":") if behaviour and behaviour.startswith("decline:") else None
         charge = self.store.add(
@@ -1557,6 +1580,111 @@ class StripeApi:
 
     def get_event(self, req: Request, evt_id: str):
         return self._get(req, "event", evt_id, "event")
+
+    # ---- customers and saved payment methods ----------------------------------------------
+
+    def create_customer(self, req: Request):
+        p = self._params(req, {"email", "name", "description", "metadata"})
+        if req.account:
+            raise invalid("J-Wallet keeps buyers' Customers on the platform.")
+        customer = self.store.add(
+            "customer",
+            {
+                "id": self.store.new_id("cus"),
+                "object": "customer",
+                "created": self.clock.now(),
+                "description": p.get("description"),
+                "email": p.get("email"),
+                "invoice_settings": {"default_payment_method": None},
+                "livemode": False,
+                "metadata": self._metadata(p),
+                "name": p.get("name"),
+                "_account": None,
+            },
+        )
+        self._event("customer.created", customer)
+        return customer
+
+    def get_customer(self, req: Request, cus_id: str):
+        return self._get(req, "customer", cus_id, "customer")
+
+    def _payment_method_object(self, pm_id: str, template: str, customer: str | None) -> dict:
+        brand, last4, _ = CARD_BEHAVIOUR[template]
+        expired = template == "pm_card_chargeDeclinedExpiredCard"
+        return {
+            "id": pm_id,
+            "object": "payment_method",
+            "billing_details": {"address": None, "email": None, "name": None, "phone": None},
+            "card": {
+                "brand": brand,
+                "country": "US",
+                "exp_month": 12,
+                "exp_year": 2024 if expired else 2034,
+                "funding": "debit" if template == "pm_card_visa_debit" else "credit",
+                "last4": last4,
+                "wallet": None,
+            },
+            "created": self.clock.now(),
+            "customer": customer,
+            "livemode": False,
+            "metadata": {},
+            "type": "card",
+            "_template": template,
+            "_account": None,
+        }
+
+    def get_payment_method(self, req: Request, pm_id: str):
+        if saved := self.store.get(pm_id, "payment_method"):
+            return saved
+        if pm_id in CARD_BEHAVIOUR:
+            return self._payment_method_object(pm_id, pm_id, None)
+        raise missing("payment_method", pm_id)
+
+    def attach_payment_method(self, req: Request, pm_id: str):
+        p = self._params(req, {"customer"})
+        customer_id = self._required(p, "customer")
+        customer = self._get(req, "customer", customer_id, "customer")
+        saved = self.store.get(pm_id, "payment_method")
+        if saved is None:
+            if pm_id not in CARD_BEHAVIOUR:
+                raise missing("payment_method", pm_id)
+            if pm_id == "pm_card_chargeDeclinedExpiredCard":
+                raise StripeError(
+                    402, "Your card has expired.", type="card_error", code="expired_card", param="exp_year"
+                )
+            # Like Stripe's test tokens: attaching pm_card_visa creates a new
+            # PaymentMethod each time.
+            saved = self.store.add(
+                "payment_method", self._payment_method_object(self.store.new_id("pm"), pm_id, customer["id"])
+            )
+        elif saved["customer"] == customer["id"]:
+            return saved
+        elif saved["customer"] or saved.get("_detached"):
+            raise invalid(
+                "This PaymentMethod is already attached to a Customer or was detached from one.", "payment_method"
+            )
+        else:
+            saved["customer"] = customer["id"]
+        self._event("payment_method.attached", saved)
+        return saved
+
+    def detach_payment_method(self, req: Request, pm_id: str):
+        self._params(req, set())
+        saved = self.store.get(pm_id, "payment_method")
+        if saved is None or not saved["customer"]:
+            raise invalid("The payment method you provided is not attached to a customer so detachment is impossible.")
+        previous = {"customer": saved["customer"]}
+        saved["customer"] = None
+        saved["_detached"] = True
+        self._event("payment_method.detached", saved, previous=previous)
+        return saved
+
+    def list_payment_methods(self, req: Request):
+        customer = req.params.get("customer")
+        if not customer:
+            raise invalid("Missing required param: customer.", "customer", "parameter_missing")
+        items = [pm for pm in self.store.all("payment_method") if pm["customer"] == customer]
+        return self._list(req, items, "/v1/payment_methods", {"type": "type"})
 
     # ---- reconciliation faults -------------------------------------------------------------
 

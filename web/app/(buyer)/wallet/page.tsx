@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Wallet" };
 
 export default function WalletPage() {
   return (
-    <BuyerShell>
+    <BuyerShell walletLink={false}>
       <WalletHome />
     </BuyerShell>
   );

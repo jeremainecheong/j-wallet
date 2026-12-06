@@ -4,7 +4,7 @@ require_relative "grpc_support"
 
 module Jwallet
   module Core
-    # gRPC transport for buyer accounts (packs/identity).
+    # gRPC transport for buyer accounts and saved cards (packs/identity).
     class BuyersService < Jwallet::Core::V1::BuyersService::Service
       include GrpcSupport
 
@@ -33,7 +33,68 @@ module Jwallet
         sign_in_errors { V1::GetBuyerAccountResponse.new(account: account(BuyerAccounts.find!(@db, request.buyer_id))) }
       end
 
+      def get_card_setup(request, _call)
+        sign_in_errors do
+          setup = SavedPaymentMethods.setup(@db, buyer_id: request.buyer_id)
+          V1::GetCardSetupResponse.new(**setup.transform_keys(&:to_sym))
+        end
+      end
+
+      def record_stripe_customer(request, _call)
+        sign_in_errors do
+          id = SavedPaymentMethods.record_customer(@db, buyer_id: request.buyer_id,
+                                                        stripe_customer_id: request.stripe_customer_id)
+          V1::RecordStripeCustomerResponse.new(stripe_customer_id: id)
+        end
+      end
+
+      def record_saved_payment_method(request, _call)
+        sign_in_errors do
+          card = SavedPaymentMethods.record(@db, buyer_id: request.buyer_id,
+                                                 stripe_payment_method_id: request.stripe_payment_method_id,
+                                                 brand: request.brand, last4: request.last4,
+                                                 exp_month: request.exp_month, exp_year: request.exp_year)
+          V1::SavedPaymentMethodResponse.new(payment_method: card_proto(card))
+        end
+      end
+
+      def list_saved_payment_methods(request, _call)
+        sign_in_errors do
+          cards = SavedPaymentMethods.list(@db, buyer_id: request.buyer_id)
+          V1::ListSavedPaymentMethodsResponse.new(payment_methods: cards.map { |card| card_proto(card) })
+        end
+      end
+
+      def get_saved_payment_method(request, _call)
+        sign_in_errors do
+          card = SavedPaymentMethods.find!(@db, buyer_id: request.buyer_id, id: request.saved_payment_method_id)
+          V1::SavedPaymentMethodResponse.new(payment_method: card_proto(card),
+                                             stripe_customer_id: card["stripe_customer_id"].to_s)
+        end
+      end
+
+      def set_default_payment_method(request, _call)
+        sign_in_errors do
+          card = SavedPaymentMethods.set_default(@db, buyer_id: request.buyer_id, id: request.saved_payment_method_id)
+          V1::SavedPaymentMethodResponse.new(payment_method: card_proto(card))
+        end
+      end
+
+      def remove_saved_payment_method(request, _call)
+        sign_in_errors do
+          card = SavedPaymentMethods.remove(@db, buyer_id: request.buyer_id, id: request.saved_payment_method_id)
+          V1::SavedPaymentMethodResponse.new(payment_method: card_proto(card))
+        end
+      end
+
       private
+
+      def card_proto(card)
+        V1::SavedPaymentMethod.new(id: card["id"], stripe_payment_method_id: card["stripe_payment_method_id"],
+                                   brand: card["brand"], last4: card["last4"], exp_month: card["exp_month"],
+                                   exp_year: card["exp_year"], is_default: card["is_default"],
+                                   created_at_unix: card["created_at"].to_i)
+      end
 
       # Buyer account errors, then the shared mapping.
       def sign_in_errors(&)
@@ -42,9 +103,9 @@ module Jwallet
         fail_with GRPC::Unauthenticated, e.message, "code_invalid"
       rescue BuyerAccounts::CodeExpired => e
         fail_with GRPC::Unauthenticated, e.message, "code_expired"
-      rescue BuyerAccounts::NotFound => e
+      rescue BuyerAccounts::NotFound, SavedPaymentMethods::NotFound => e
         fail_with GRPC::NotFound, e.message, "resource_missing"
-      rescue BuyerAccounts::InvalidRequest => e
+      rescue BuyerAccounts::InvalidRequest, SavedPaymentMethods::InvalidRequest => e
         fail_with GRPC::InvalidArgument, e.message, "parameter_invalid"
       rescue BuyerAccounts::TooManyCodes => e
         fail_with GRPC::ResourceExhausted, e.message, "too_many_codes"

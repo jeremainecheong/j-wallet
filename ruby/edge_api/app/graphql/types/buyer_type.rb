@@ -11,6 +11,8 @@ module Types
       argument :currency, String, required: false, default_value: "USD", description: "ISO 4217 code"
     end
 
+    field :payment_methods, [SavedPaymentMethodType], null: false,
+                                                      description: "Saved cards, default first; empty for sandbox guests"
     field :identity, BuyerIdentityType, null: false, description: "KYC tier, wallet limits and what to do next"
 
     def email
@@ -21,6 +23,10 @@ module Types
       ).account.email
     rescue GRPC::NotFound
       nil
+    end
+
+    def payment_methods
+      SavedCards.list(context.fetch(:core), buyer_id: object.fetch(:id), deadline: CoreClient.deadline)
     end
 
     def identity

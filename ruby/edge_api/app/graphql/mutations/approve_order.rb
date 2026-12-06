@@ -29,6 +29,9 @@ module Mutations
     argument :stripe_payment_method_id, String,
              required: false,
              description: "For CARD and SPLIT: a PaymentMethod from Stripe.js, or a Stripe test id such as pm_card_visa"
+    argument :saved_payment_method_id, ID,
+             required: false,
+             description: "For CARD and SPLIT: one of the buyer's saved cards, instead of stripePaymentMethodId"
     argument :wallet_amount_minor, GraphQL::Types::BigInt,
              required: false,
              description: "For SPLIT: how much comes from the wallet (default: the whole balance); the card pays the rest"
@@ -39,12 +42,21 @@ module Mutations
     field :funding_plan, Types::FundingPlanType, description: "Set for SPLIT"
     field :errors, [Types::UserErrorType], null: false
 
-    def resolve(order_id:, funding_kind:, idempotency_key:, stripe_payment_method_id: nil, wallet_amount_minor: nil)
+    def resolve(order_id:, funding_kind:, idempotency_key:, stripe_payment_method_id: nil, saved_payment_method_id: nil,
+                wallet_amount_minor: nil)
       buyer_id = buyer_id!
       return failure(:INVALID, "idempotency_key must be 1 to 255 characters") unless idempotency_key.length.between?(1, 255)
 
       order = Checkout.find_order(core, order_id, deadline: core_deadline)
       return failure(:NOT_FOUND, "Order not found") unless order
+
+      if saved_payment_method_id
+        card = SavedCards.resolve(core, buyer_id:, id: saved_payment_method_id, deadline: core_deadline)
+        return failure(:NOT_FOUND, "That card is not on your account", order) unless card
+
+        stripe_payment_method_id = card[:stripe_payment_method_id]
+        @stripe_customer_id = card[:stripe_customer_id]
+      end
 
       @actor = "buyer:#{buyer_id}"
       @key = idempotency_key
@@ -73,7 +85,8 @@ module Mutations
       return failure(:INVALID, "stripePaymentMethodId is required for CARD", order) if payment_method_id.empty?
 
       request = Jwallet::Core::V1::StartCardPaymentRequest.new(idempotency:, order_id: order.id,
-                                                               stripe_payment_method_id: payment_method_id)
+                                                               stripe_payment_method_id: payment_method_id,
+                                                               stripe_customer_id: @stripe_customer_id.to_s)
       attempt = core.card_payments.start_card_payment(request, deadline: core_deadline).attempt
       context.fetch(:workflows).start(attempt)
       current = Checkout.find_order(core, order.id, deadline: core_deadline) || order

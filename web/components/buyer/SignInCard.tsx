@@ -150,7 +150,7 @@ export function SignInCard({
 
   if (step.kind === "code") {
     return (
-      <Card>
+      <Card className="rounded-2xl border-0">
         <CardHeader>
           <Button
             variant="ghost"
@@ -237,7 +237,7 @@ export function SignInCard({
   }
 
   return (
-    <Card>
+    <Card className="rounded-2xl border-0">
       <CardHeader>
         <div className="bg-primary/10 text-primary mb-2 grid size-10 place-items-center rounded-full">
           <Mail className="size-5" aria-hidden />
@@ -286,14 +286,15 @@ export function SignInCard({
             {busy === "start" ? "Sending code…" : "Continue"}
           </Button>
         </form>
-        <div className="my-5 flex items-center gap-3">
+        <div className="my-4 flex items-center gap-3">
           <Separator className="flex-1" />
           <span className="text-muted-foreground text-xs">or</span>
           <Separator className="flex-1" />
         </div>
         <Button
-          variant="ghost"
-          className="text-muted-foreground w-full"
+          variant="outline"
+          size="lg"
+          className="w-full"
           disabled={busy !== null}
           onClick={() => void guest()}
         >

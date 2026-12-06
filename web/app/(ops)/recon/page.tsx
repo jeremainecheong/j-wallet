@@ -25,8 +25,8 @@ export default function ReconciliationPage({ searchParams }: { searchParams: Sea
     <>
       <h1 className={styles.pageTitle}>Reconciliation</h1>
       <p className={styles.lead}>
-        Differences between our ledger and Stripe&apos;s balance transactions. Recon never corrects money on its own: each
-        exception stays open, with an owner and an age, until it is explained.
+        Our ledger against Stripe&apos;s balance transactions. Recon never moves money: an exception stays open until someone
+        explains it.
       </p>
       <Suspense fallback={<Loading />}>
         <ReconContent searchParams={searchParams} />
@@ -82,7 +82,7 @@ function Summary({ data }: { data: ReconPageData }) {
     byAge.find((row) => row.bucket === bucket && (row.currency ?? "???") === currency);
 
   return (
-    <section className={styles.section} aria-label="Open exceptions summary">
+    <section className="space-y-6" aria-label="Open exceptions summary">
       <div className={styles.tiles}>
         <div className={styles.tile}>
           <div className={styles.tileLabel}>Open exceptions</div>
@@ -182,7 +182,9 @@ function Filters({ status, kind, owner, currency }: { status: ReconStatus; kind?
       <button type="submit" className={styles.button}>
         Apply
       </button>
-      <Link href="/recon">Clear</Link>
+      <Link href="/recon" className={styles.buttonGhost}>
+        Clear
+      </Link>
     </form>
   );
 }
@@ -272,7 +274,7 @@ function RunsTable({ runs }: { runs: ReconRun[] }) {
             <th className={styles.num}>Opened</th>
             <th className={styles.num}>Closed</th>
             <th className={styles.num}>Seconds</th>
-            <th>Runtime</th>
+            <th>Python runtime</th>
           </tr>
         </thead>
         <tbody>
@@ -284,14 +286,14 @@ function RunsTable({ runs }: { runs: ReconRun[] }) {
                 <StatusPill status={run.status} />
                 {run.error && <div className={styles.muted}>{run.error}</div>}
               </td>
-              <td className={styles.muted}>
-                {formatTime(run.windowStart)} to {formatTime(run.windowEnd)}
+              <td className="text-muted-foreground">
+                {run.windowStart || run.windowEnd ? `${formatTime(run.windowStart)} to ${formatTime(run.windowEnd)}` : "—"}
               </td>
               <td className={styles.num}>{stat(run.stats, "matched")}</td>
               <td className={styles.num}>{stat(run.stats, "exceptions_opened")}</td>
               <td className={styles.num}>{stat(run.stats, "exceptions_closed")}</td>
               <td className={styles.num}>{stat(run.stats, "seconds")}</td>
-              <td className={styles.muted}>
+              <td className="text-muted-foreground whitespace-nowrap">
                 {run.stats ? `${stat(run.stats, "threads")} threads, GIL ${run.stats.gil_enabled ? "on" : "off"}` : "—"}
               </td>
             </tr>

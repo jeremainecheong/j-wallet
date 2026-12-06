@@ -57,8 +57,11 @@ it sees to `CardPaymentsService` (proto `jwallet/core/v1/card_payments.proto`):
   order (exclusive) → merchant (shared) → wallets (shared, by id) → ledger balances (exclusive, by ledger account id).
 - Anything that must be unique is claimed with `INSERT ... ON CONFLICT DO NOTHING` (idempotency keys,
   wallets per owner and currency, ledger accounts), never with a read followed by an insert.
-- `CORE_GRPC_THREADS` (default 10) is the only concurrency setting. The database pool is sized from it,
-  plus one spare connection.
+- Concurrency: `CORE_DB_POOL` (default 16) is how many transactions run at once. `CORE_GRPC_THREADS`
+  (default 256) handler threads queue for those connections for up to `CORE_DB_POOL_TIMEOUT` seconds
+  (default 4), then answer UNAVAILABLE. The Ruby gRPC server has no queue of its own, so with few
+  threads it answers RESOURCE_EXHAUSTED under load and client retries crowd out real work: on 4 vCPU,
+  256 load threads got 83 payments/s with 32 handler threads and 142/s with this setup.
 
 ## Running
 

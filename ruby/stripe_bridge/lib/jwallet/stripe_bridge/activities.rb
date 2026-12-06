@@ -7,6 +7,7 @@ require_relative "activities/disputes"
 require_relative "activities/refunds"
 require_relative "activities/connect_accounts"
 require_relative "activities/identity_sessions"
+require_relative "activities/customers"
 
 module Jwallet
   module StripeBridge
@@ -32,7 +33,10 @@ module Jwallet
         CreateAccountLink,
         RetrieveAccount,
         CreateVerificationSession,
-        RetrieveVerificationSession
+        RetrieveVerificationSession,
+        CreateCustomer,
+        AttachPaymentMethod,
+        DetachPaymentMethod
       ].freeze
 
       # Instances for a worker; they share one Stripe client.
