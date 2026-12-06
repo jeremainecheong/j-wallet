@@ -8,6 +8,13 @@ Rails.application.routes.draw do
     resources :orders, only: %i[index show create] do
       post :capture, on: :member
     end
+    resources :webhook_endpoints, only: %i[index create] do
+      member do
+        post :disable
+        post :resend
+        get :deliveries
+      end
+    end
   end
 
   # Buyer checkout GraphQL (the checkout thread's GraphqlController).
