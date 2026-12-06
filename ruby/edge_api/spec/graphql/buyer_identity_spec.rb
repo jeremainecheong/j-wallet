@@ -104,4 +104,38 @@ RSpec.describe Types::BuyerIdentityType do
       expect(run_graphql(mutation).dig("data", "verifyIdentityForTest", "errors")).to eq([{ "code" => "NOT_ALLOWED" }])
     end
   end
+
+  describe "startIdentityVerification" do
+    let(:mutation) do
+      "mutation { startIdentityVerification(input: { idempotencyKey: \"s-1\" }) " \
+        "{ url identity { tier } errors { code message } } }"
+    end
+    let(:check) { v1::VerificationRequest.new(check_id: "c-1", buyer_id: buyer, idempotency_key: "k", status: "PENDING") }
+
+    it "starts the check in core, runs its workflow and returns Stripe's hosted page" do
+      allow(identity_stub).to receive_messages(start_verification: check, get_buyer_identity: identity_proto)
+      allow(identity_checks).to receive(:link).with("c-1").and_return("url" => "https://verify.stripe.com/start/x")
+
+      payload = run_graphql(mutation).dig("data", "startIdentityVerification")
+
+      expect(payload).to eq("url" => "https://verify.stripe.com/start/x", "identity" => { "tier" => "BASIC" }, "errors" => [])
+      expect(identity_stub).to have_received(:start_verification).with(
+        having_attributes(buyer_id: buyer, idempotency: having_attributes(actor: "buyer:#{buyer}", key: "s-1")),
+        hash_including(:deadline)
+      )
+    end
+
+    it "passes on core's refusal when the buyer has no profile yet" do
+      allow(identity_stub).to receive(:start_verification)
+        .and_raise(GRPC::FailedPrecondition.new("buyer must submit a profile before verifying"))
+      errors = run_graphql(mutation).dig("data", "startIdentityVerification", "errors")
+      expect(errors).to eq([{ "code" => "INVALID", "message" => "buyer must submit a profile before verifying" }])
+    end
+
+    it "asks for a retry when the workflow cannot be reached" do
+      allow(identity_stub).to receive(:start_verification).and_return(check)
+      allow(identity_checks).to receive(:link).and_raise(Temporalio::Error::RPCError.new("down", code: 14, raw_grpc_status: nil))
+      expect(run_graphql(mutation).dig("data", "startIdentityVerification", "errors", 0, "code")).to eq("RETRY")
+    end
+  end
 end
