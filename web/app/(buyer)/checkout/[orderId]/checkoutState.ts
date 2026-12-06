@@ -1,6 +1,6 @@
 // The checkout page as a state machine, kept free of React so it can be
 // tested on its own.
-import type { FundingKind, FundingOption, Order, Payment, UserError } from "@/graphql/checkout";
+import type { FundingKind, FundingOption, Order, Payment, PaymentAttempt, UserError } from "@/graphql/checkout";
 
 export type CheckoutState =
   | { kind: "loading" }
@@ -9,10 +9,12 @@ export type CheckoutState =
   | { kind: "loadFailed"; message: string }
   | { kind: "ready"; order: Order; options: FundingOption[]; selected: FundingKind | null; error: UserError | null }
   | { kind: "paying"; order: Order; options: FundingOption[]; selected: FundingKind }
-  | { kind: "paid"; order: Order; payment: Payment | null };
+  // A card attempt is with Stripe: poll it until it settles.
+  | { kind: "processing"; order: Order; options: FundingOption[]; attempt: PaymentAttempt; slow: boolean }
+  | { kind: "paid"; order: Order; payment: Payment | null; attempt: PaymentAttempt | null };
 
 export type CheckoutEvent =
-  | { type: "loaded"; order: Order; options: FundingOption[] }
+  | { type: "loaded"; order: Order; options: FundingOption[]; attempt?: PaymentAttempt | null }
   | { type: "signedOut" }
   | { type: "notFound" }
   | { type: "loadFailed"; message: string }
@@ -20,21 +22,59 @@ export type CheckoutEvent =
   | { type: "select"; kind: FundingKind }
   | { type: "submit" }
   | { type: "approved"; order: Order; payment: Payment }
+  | { type: "attemptStarted"; order: Order; attempt: PaymentAttempt }
+  | { type: "attemptUpdated"; attempt: PaymentAttempt }
+  | { type: "slow" }
   | { type: "rejected"; error: UserError; order?: Order | null };
+
+// The buyer's part is done once the card is captured, or authorized for an
+// order the merchant captures later.
+const SUCCEEDED = new Set(["CAPTURED", "AUTHORIZED", "CAPTURE_REQUESTED"]);
+// The attempt ended without taking money; core reopened the order.
+const ENDED = new Set(["DECLINED", "FAILED", "CANCELED"]);
+
+export function attemptSucceeded(attempt: PaymentAttempt): boolean {
+  return SUCCEEDED.has(attempt.status);
+}
+
+export function attemptEnded(attempt: PaymentAttempt): boolean {
+  return SUCCEEDED.has(attempt.status) || ENDED.has(attempt.status);
+}
 
 export function firstEnabled(options: FundingOption[]): FundingKind | null {
   return options.find((option) => option.enabled)?.kind ?? null;
 }
 
 export function payable(order: Order): boolean {
-  return order.status === "CREATED" && order.intent === "CAPTURE";
+  return order.status === "CREATED";
+}
+
+function declineMessage(attempt: PaymentAttempt): string {
+  if (attempt.status === "CANCELED") return "The card payment was canceled. Nothing was charged.";
+  const reason = attempt.failureMessage ? ` ${attempt.failureMessage.replace(/\.?$/, ".")}` : "";
+  return `Your card was not charged.${reason} Try another card or your wallet.`;
+}
+
+function settle(order: Order, options: FundingOption[], attempt: PaymentAttempt): CheckoutState | null {
+  if (attemptSucceeded(attempt)) return { kind: "paid", order: { ...order, status: "COMPLETED" }, payment: null, attempt };
+  if (ENDED.has(attempt.status)) {
+    const reopened = { ...order, status: "CREATED" as const };
+    const error = { code: attempt.status, message: declineMessage(attempt) };
+    return { kind: "ready", order: reopened, options, selected: "CARD", error };
+  }
+  return null;
 }
 
 export function checkoutReducer(state: CheckoutState, event: CheckoutEvent): CheckoutState {
   switch (event.type) {
-    case "loaded":
-      if (event.order.status === "COMPLETED") return { kind: "paid", order: event.order, payment: null };
-      return { kind: "ready", order: event.order, options: event.options, selected: firstEnabled(event.options), error: null };
+    case "loaded": {
+      const { order, options, attempt } = event;
+      if (order.status === "COMPLETED") return { kind: "paid", order, payment: null, attempt: attempt ?? null };
+      if (order.status === "APPROVED" && attempt && !attemptEnded(attempt)) {
+        return { kind: "processing", order, options, attempt, slow: false };
+      }
+      return { kind: "ready", order, options, selected: firstEnabled(options), error: null };
+    }
     case "signedOut":
       return { kind: "signedOut" };
     case "notFound":
@@ -51,10 +91,20 @@ export function checkoutReducer(state: CheckoutState, event: CheckoutEvent): Che
       if (state.kind !== "ready" || !state.selected || !payable(state.order)) return state;
       return { kind: "paying", order: state.order, options: state.options, selected: state.selected };
     case "approved":
-      return { kind: "paid", order: event.order, payment: event.payment };
+      return { kind: "paid", order: event.order, payment: event.payment, attempt: null };
+    case "attemptStarted": {
+      if (state.kind !== "paying") return state;
+      return settle(event.order, state.options, event.attempt) ??
+        { kind: "processing", order: event.order, options: state.options, attempt: event.attempt, slow: false };
+    }
+    case "attemptUpdated":
+      if (state.kind !== "processing" || event.attempt.id !== state.attempt.id) return state;
+      return settle(state.order, state.options, event.attempt) ?? { ...state, attempt: event.attempt };
+    case "slow":
+      return state.kind === "processing" ? { ...state, slow: true } : state;
     case "rejected":
       if (state.kind !== "paying") return state;
-      if (event.order?.status === "COMPLETED") return { kind: "paid", order: event.order, payment: null };
+      if (event.order?.status === "COMPLETED") return { kind: "paid", order: event.order, payment: null, attempt: null };
       return { kind: "ready", order: event.order ?? state.order, options: state.options, selected: state.selected, error: event.error };
   }
 }
