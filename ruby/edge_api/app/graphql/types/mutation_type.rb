@@ -13,6 +13,7 @@ module Types
     field :send_money, mutation: Mutations::SendMoney
     field :top_up_wallet, mutation: Mutations::TopUpWallet
     field :submit_buyer_profile, mutation: Mutations::SubmitBuyerProfile
+    field :start_identity_verification, mutation: Mutations::StartIdentityVerification
     field :verify_identity_for_test, mutation: Mutations::VerifyIdentityForTest
   end
 end
