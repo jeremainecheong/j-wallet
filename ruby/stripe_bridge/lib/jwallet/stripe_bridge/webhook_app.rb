@@ -1,18 +1,25 @@
 # frozen_string_literal: true
 
 require "json"
+require "logger"
 require "rack"
 require "stripe"
+require "temporalio/client"
 
 module Jwallet
   module StripeBridge
-    # Receives Stripe webhooks. It only verifies the signature and stores the
-    # event once by Stripe's event id; workflows apply business effects later.
-    # Answering 2xx quickly matters more than doing work here.
+    # Receives Stripe webhooks. It verifies the signature, stores the event
+    # once by Stripe's event id, and hands it to a workflow. It never applies a
+    # business effect itself: answering 2xx quickly matters more than doing
+    # work here, and Stripe may deliver an event twice or out of order.
     class WebhookApp
-      def initialize(store:, secret: ENV.fetch("STRIPE_WEBHOOK_SECRET"))
+      JSON_HEADERS = { "content-type" => "application/json" }.freeze
+
+      def initialize(store:, dispatcher:, secret: ENV.fetch("STRIPE_WEBHOOK_SECRET"), logger: Logger.new($stdout))
         @secret = secret
         @store = store
+        @dispatcher = dispatcher
+        @logger = logger
       end
 
       def call(env)
@@ -22,24 +29,116 @@ module Jwallet
 
         payload = req.body.read
         event = Stripe::Webhook.construct_event(payload, env["HTTP_STRIPE_SIGNATURE"].to_s, @secret)
-        first_time = @store.record(event_id: event.id, type: event.type, object_id: event.data.object.id, payload:)
-        [200, { "content-type" => "application/json" }, [JSON.generate(received: true, duplicate: !first_time)]]
+        stored = StoredEvent.from_stripe(event)
+        first_time = @store.record(stored, payload:)
+        dispatch(stored)
+        [200, JSON_HEADERS, [JSON.generate(received: true, duplicate: !first_time)]]
       rescue Stripe::SignatureVerificationError, JSON::ParserError
-        [400, { "content-type" => "application/json" }, [JSON.generate(error: "invalid signature or payload")]]
+        [400, JSON_HEADERS, [JSON.generate(error: "invalid signature or payload")]]
+      end
+
+      private
+
+      # The event is stored, so a failed hand-off is not lost: the sweeper
+      # dispatches it again. Stripe gets its 2xx either way, and a redelivery
+      # dispatches again too (the workflow id makes that a no-op).
+      def dispatch(stored)
+        @dispatcher.dispatch(stored)
+      rescue StandardError => e
+        @logger.warn("stripe event #{stored.stripe_event_id} stored but not dispatched: #{e.class}: #{e.message}")
       end
     end
 
-    # Inserts into integration.stripe_events. Returns false for a duplicate.
-    class EventStore
-      def initialize(conn) = @conn = conn
+    # What a workflow needs to know about a stored Stripe event. (The member is
+    # stripe_object_id because Data already defines #object_id.)
+    StoredEvent = Data.define(:stripe_event_id, :type, :stripe_object_id, :account, :object) do
+      def self.from_stripe(event)
+        object = event.data.object
+        new(stripe_event_id: event.id, type: event.type, stripe_object_id: object.id.to_s,
+            account: event.respond_to?(:account) ? event.account : nil,
+            object: JSON.parse(JSON.generate(object.to_hash)))
+      end
 
-      def record(event_id:, type:, object_id:, payload:)
-        result = @conn.exec_params(<<~SQL, [event_id, type, object_id, payload])
-          INSERT INTO integration.stripe_events (stripe_event_id, type, object_id, payload)
-          VALUES ($1, $2, $3, $4::JSONB)
-          ON CONFLICT (stripe_event_id) DO NOTHING
-        SQL
-        result.cmd_tuples == 1
+      def self.from_payload(payload)
+        event = JSON.parse(payload.is_a?(String) ? payload : JSON.generate(payload.to_hash))
+        object = event.dig("data", "object") || {}
+        new(stripe_event_id: event.fetch("id"), type: event.fetch("type"), stripe_object_id: object["id"].to_s,
+            account: event["account"], object:)
+      end
+
+      # Workflow input, plain JSON.
+      def to_input
+        { "stripe_event_id" => stripe_event_id, "type" => type, "object_id" => stripe_object_id,
+          "account" => account, "object" => object }
+      end
+    end
+
+    # integration.stripe_events through Sequel.
+    class EventStore
+      def initialize(db) = @db = db
+
+      # Inserts the event; returns false when Stripe's event id is already stored.
+      def record(stored, payload:)
+        inserted = table.insert_conflict(target: :stripe_event_id).returning(:stripe_event_id).insert(
+          stripe_event_id: stored.stripe_event_id, type: stored.type, object_id: stored.stripe_object_id,
+          payload: Sequel.cast(payload, :jsonb)
+        )
+        !inserted.empty?
+      end
+
+      # Events received more than `older_than` seconds ago that no workflow has
+      # marked applied, oldest first.
+      def unapplied(older_than:, limit: 100)
+        table.where(applied_at: nil).where { received_at < Sequel.lit("now() - ?::INTERVAL", "#{older_than} seconds") }
+             .order(:received_at).limit(limit).select(:payload)
+             .map { |row| StoredEvent.from_payload(row[:payload]) }
+      end
+
+      private
+
+      def table = @db[Sequel[:integration][:stripe_events]]
+    end
+
+    # Starts StripeEventWorkflow (in orchestrator) for a stored event. The
+    # workflow id is derived from Stripe's event id and may only be reused
+    # after a failure, so each event is applied by at most one successful run.
+    class Dispatcher
+      WORKFLOW = "StripeEventWorkflow"
+      TASK_QUEUE = "jwallet-core"
+
+      def initialize(client) = @client = client
+
+      def self.workflow_id(stripe_event_id) = "stripe-event-#{stripe_event_id}"
+
+      def dispatch(stored)
+        @client.start_workflow(
+          WORKFLOW, stored.to_input,
+          id: self.class.workflow_id(stored.stripe_event_id), task_queue: TASK_QUEUE,
+          id_reuse_policy: Temporalio::WorkflowIDReusePolicy::ALLOW_DUPLICATE_FAILED_ONLY
+        )
+        true
+      rescue Temporalio::Error::WorkflowAlreadyStartedError
+        false
+      end
+    end
+
+    # Re-dispatches events that were stored but never applied, for example
+    # because Temporal was down when the webhook arrived.
+    class Sweeper
+      def initialize(store:, dispatcher:, older_than: 300, logger: Logger.new($stdout))
+        @store = store
+        @dispatcher = dispatcher
+        @older_than = older_than
+        @logger = logger
+      end
+
+      def sweep_once
+        @store.unapplied(older_than: @older_than).count do |stored|
+          @dispatcher.dispatch(stored)
+        rescue StandardError => e
+          @logger.warn("sweep of #{stored.stripe_event_id} failed: #{e.class}: #{e.message}")
+          false
+        end
       end
     end
   end
