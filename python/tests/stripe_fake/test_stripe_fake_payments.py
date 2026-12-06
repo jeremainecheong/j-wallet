@@ -152,3 +152,22 @@ def test_lists_page_newest_first_and_expand(client, pay):
     assert [p["id"] for p in page2["data"]] == ids[::-1][2:] and not page2["has_more"]
     _, bts = client.stripe("GET", "/v1/balance_transactions", {"type": "charge", "expand": ["data.source"]})
     assert bts["data"][0]["source"]["payment_intent"] == ids[-1]
+
+
+def test_ids_are_random_by_default_and_repeatable_with_a_seed():
+    from stripe_fake import Config, FakeClient, FakeStripe
+
+    def first_pi_id(config):
+        with FakeStripe(port=0, config=config) as fake:
+            client = FakeClient(fake.url)
+            params = {"amount": 1000, "currency": "usd", "payment_method": "pm_card_visa", "confirm": True}
+            first = client.stripe("POST", "/v1/payment_intents", params)[1]["id"]
+            client.control("POST", "reset")
+            after_reset = client.stripe("POST", "/v1/payment_intents", params)[1]["id"]
+            client.close()
+            return first, after_reset
+
+    a, a_reset = first_pi_id(Config())
+    b, _ = first_pi_id(Config())
+    assert len({a, a_reset, b}) == 3
+    assert first_pi_id(Config(seed="fixed")) == first_pi_id(Config(seed="fixed"))

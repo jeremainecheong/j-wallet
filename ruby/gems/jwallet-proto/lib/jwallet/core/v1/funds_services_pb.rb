@@ -26,6 +26,10 @@ module Jwallet
           rpc :ReleaseHold, ::Jwallet::Core::V1::ReleaseHoldRequest, ::Jwallet::Core::V1::ReleaseHoldResponse
           rpc :ListHolds, ::Jwallet::Core::V1::ListHoldsRequest, ::Jwallet::Core::V1::ListHoldsResponse
           rpc :SetReservePolicy, ::Jwallet::Core::V1::SetReservePolicyRequest, ::Jwallet::Core::V1::SetReservePolicyResponse
+          # Scheduled job: releases pending funds older than settle_delay_seconds to
+          # available (keeping rolling reserves), then releases reserves and holds
+          # that are due. Safe to run repeatedly.
+          rpc :RunReleases, ::Jwallet::Core::V1::RunReleasesRequest, ::Jwallet::Core::V1::RunReleasesResponse
         end
 
         Stub = Service.rpc_stub_class

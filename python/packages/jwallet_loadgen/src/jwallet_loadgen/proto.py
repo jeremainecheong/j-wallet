@@ -134,3 +134,43 @@ def create_order(actor: str, key: str, merchant_id: str, amount: Money, referenc
 
 def pay_with_wallet(actor: str, key: str, order_id: str, wallet_id: str) -> bytes:
     return encode({1: idempotency(actor, key), 2: order_id, 3: wallet_id})
+
+
+def start_card_payment(actor: str, key: str, order_id: str, payment_method: str) -> bytes:
+    return encode({1: idempotency(actor, key), 2: order_id, 3: payment_method})
+
+
+def get_card_payment(attempt_id: str) -> bytes:
+    return encode({1: attempt_id})
+
+
+CARD_STATUSES = {
+    1: "PENDING",
+    2: "REQUIRES_ACTION",
+    3: "AUTHORIZED",
+    4: "CAPTURE_REQUESTED",
+    5: "CANCEL_REQUESTED",
+    6: "CAPTURED",
+    7: "DECLINED",
+    8: "CANCELED",
+    9: "UNKNOWN",
+    10: "FAILED",
+}
+
+
+def card_attempt(buf: bytes) -> dict[str, object]:
+    """CardPaymentAttempt as the dict PaymentWorkflow takes as input (core's CardPayments.to_h keys)."""
+    f = decode(buf)
+    amount = Money.parse(f.get(7, b""))
+    return {
+        "attempt_id": text(f, 1),
+        "kind": text(f, 2),
+        "order_id": text(f, 3),
+        "status": CARD_STATUSES.get(int(f.get(4, 0)), "UNSPECIFIED"),
+        "payment_intent_id": text(f, 5) or None,
+        "amount_minor": amount.amount_minor,
+        "currency": amount.currency,
+        "capture_method": text(f, 8),
+        "stripe_payment_method_id": text(f, 9),
+        "failure_code": text(f, 11) or None,
+    }
