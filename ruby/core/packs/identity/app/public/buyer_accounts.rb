@@ -99,14 +99,15 @@ module BuyerAccounts
     raise CodeInvalid.new("That code is not right. #{left} #{left == 1 ? 'try' : 'tries'} left.", attempts_left: left)
   end
 
-  def find!(db, buyer_id)
+  def find!(db, buyer_id) = to_hash(find_row!(db, buyer_id))
+
+  def find_row!(db, buyer_id)
     raise NotFound, "buyer #{buyer_id} has no account" unless Jwallet::Shared::Ids.uuid?(buyer_id)
 
-    row = db[ACCOUNTS].where(buyer_id:).first or raise NotFound, "buyer #{buyer_id} has no account"
-    to_hash(row)
+    db[ACCOUNTS].where(buyer_id:).first or raise NotFound, "buyer #{buyer_id} has no account"
   end
 
-  # For later packs (saved cards): the account row, locked.
+  # The account row, locked (saved cards).
   def lock!(db, buyer_id)
     Jwallet::Shared::Db.require_transaction!(db)
     raise NotFound, "buyer #{buyer_id} has no account" unless Jwallet::Shared::Ids.uuid?(buyer_id)

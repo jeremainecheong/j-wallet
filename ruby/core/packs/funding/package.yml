@@ -8,3 +8,4 @@ dependencies:
   - packs/funds
   - packs/ledger
   - packs/integration
+  - packs/identity
