@@ -3,7 +3,7 @@
 # POST /graphql: the buyer API. Buyers authenticate with
 # "Authorization: Bearer <token>" from demoSignIn; merchant API keys do not
 # apply here.
-class GraphqlController < ActionController::API
+class GraphqlController < ApplicationController
   def execute
     result = JwalletSchema.execute(params[:query], variables: variables, operation_name: params[:operationName],
                                                    context: graphql_context)

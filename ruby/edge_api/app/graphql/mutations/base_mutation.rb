@@ -9,7 +9,7 @@ module Mutations
     private
 
     def core = context.fetch(:core)
-    def core_deadline = Time.now + context.fetch(:core_timeout, 5)
+    def core_deadline = CoreClient.deadline
 
     def buyer_id!
       context[:buyer_id] or raise GraphQL::ExecutionError.new("Sign in to continue", extensions: { "code" => "UNAUTHENTICATED" })

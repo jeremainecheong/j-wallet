@@ -6,7 +6,7 @@ module Types
     private
 
     def core = context.fetch(:core)
-    def core_deadline = Time.now + context.fetch(:core_timeout, 5)
+    def core_deadline = CoreClient.deadline
 
     # The signed-in buyer's id, or an UNAUTHENTICATED error.
     def buyer_id!
