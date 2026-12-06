@@ -6,7 +6,8 @@ the browser straight to Stripe through Stripe Elements.
 
 ```sh
 npm install
-npm run dev     # http://localhost:3000
+npm run dev     # http://localhost:3000; /graphql is proxied to EDGE_API_URL (default http://localhost:3001)
+npm test        # vitest
 ```
 
 | Route | Who | Lands in |

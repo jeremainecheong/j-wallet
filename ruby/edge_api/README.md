@@ -53,3 +53,16 @@ as `GET /v1/orders/:id`.
 
 `bundle exec rspec`. Request specs replace core with doubles, so they need no database. The
 end-to-end path is covered by core's specs plus a manual run as above.
+
+## Buyer GraphQL (`POST /graphql`)
+
+`JwalletSchema` in `app/graphql/` serves the buyer checkout: `viewer`, `checkout(orderId)` (the order plus
+funding options) and the mutations `approveOrder` and `demoSignIn`. `schema.graphql` is the committed SDL the
+web client is written against; a spec fails when it drifts.
+
+- Buyers send `Authorization: Bearer <token>`. Tokens are signed and expire after 12 hours (`BuyerToken`).
+  Sandbox only: `demoSignIn` issues one without a password when `JWALLET_ALLOW_DEMO_SIGNIN=1`.
+- `approveOrder` with `WALLET` calls core's `PayWithWallet` with idempotency actor `buyer:<id>` and the
+  client's key, so a retry never pays twice. Expected refusals (`INSUFFICIENT_FUNDS`, `NOT_PAYABLE`,
+  `RETRY`, ...) come back in `errors`; `CARD` returns `UNSUPPORTED` until the Stripe payment workflow lands.
+- Order ids are random UUIDs the merchant hands the buyer, so a signed-in buyer with the id can see the order.

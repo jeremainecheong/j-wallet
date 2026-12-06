@@ -1,17 +1,25 @@
 import { Suspense } from "react";
-import { Placeholder } from "@/components/Placeholder";
+import type { Metadata } from "next";
+import { Checkout } from "./Checkout";
+import styles from "./checkout.module.css";
 
-async function OrderSummary({ params }: { params: Promise<{ orderId: string }> }) {
+export const metadata: Metadata = { title: "Checkout · J-Wallet" };
+
+async function CheckoutForOrder({ params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
-  return <p>Order {orderId}: funding options, approval and Stripe Elements card entry.</p>;
+  return <Checkout orderId={orderId} />;
 }
 
 export default function CheckoutPage({ params }: { params: Promise<{ orderId: string }> }) {
   return (
-    <Placeholder title="Checkout" phase="phase 2">
-      <Suspense fallback={<p>Loading order…</p>}>
-        <OrderSummary params={params} />
+    <main className={styles.main}>
+      <header className={styles.brand}>
+        <span className={styles.logo}>J-Wallet</span>
+        <span className={styles.sandbox}>Sandbox · no real money</span>
+      </header>
+      <Suspense fallback={<p className={styles.muted}>Loading order…</p>}>
+        <CheckoutForOrder params={params} />
       </Suspense>
-    </Placeholder>
+    </main>
   );
 }
