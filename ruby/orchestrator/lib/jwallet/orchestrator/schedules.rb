@@ -5,6 +5,7 @@ require "temporalio/error"
 require_relative "../orchestrator"
 require_relative "workflows/ledger_integrity"
 require_relative "funds"
+require_relative "payouts/schedule_workflow"
 
 module Jwallet
   module Orchestrator
@@ -17,7 +18,9 @@ module Jwallet
 
       def definitions(ledger_integrity_every: Float(ENV.fetch("LEDGER_INTEGRITY_EVERY_SECONDS", "3600")),
                       fund_releases_every: Float(ENV.fetch("FUND_RELEASES_EVERY_SECONDS", "3600")),
-                      settle_delay_seconds: Integer(ENV.fetch("FUNDS_SETTLE_DELAY_SECONDS", "0")))
+                      settle_delay_seconds: Integer(ENV.fetch("FUNDS_SETTLE_DELAY_SECONDS", "0")),
+                      payouts_cron: ENV.fetch("PAYOUTS_CRON", "0 2 * * *"),
+                      payout_minimum_minor: Integer(ENV.fetch("PAYOUT_MINIMUM_MINOR", "100")))
         {
           "ledger-integrity" => Schedule.new(
             action: Schedule::Action::StartWorkflow.new(Workflows::LedgerIntegrity, id: "ledger-integrity",
@@ -33,6 +36,16 @@ module Jwallet
                                                         { "currency" => "USD", "settle_delay_seconds" => settle_delay_seconds },
                                                         id: "fund-releases", task_queue: TASK_QUEUE),
             spec: Schedule::Spec.new(intervals: [Schedule::Spec::Interval.new(every: fund_releases_every)]),
+            policy: Schedule::Policy.new(overlap: Schedule::OverlapPolicy::SKIP)
+          ),
+          # J-Wallet, not Stripe, decides when merchants are paid: connected
+          # accounts use manual payouts (ADR 0006). Cron times are UTC.
+          "daily-payouts" => Schedule.new(
+            action: Schedule::Action::StartWorkflow.new(
+              Payouts::PayoutScheduleWorkflow, { "currency" => "USD", "minimum_minor" => payout_minimum_minor },
+              id: "payout-schedule", task_queue: TASK_QUEUE
+            ),
+            spec: Schedule::Spec.new(cron_expressions: [payouts_cron]),
             policy: Schedule::Policy.new(overlap: Schedule::OverlapPolicy::SKIP)
           )
         }
