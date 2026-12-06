@@ -1,0 +1,51 @@
+name: k8s
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ["deploy/k8s/**", "deploy/docker/**", "db/**", ".env.example", ".github/workflows/ci-k8s.yml"]
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install kubeconform
+        run: curl -sSfL https://github.com/yannh/kubeconform/releases/download/v0.7.0/kubeconform-linux-amd64.tar.gz | sudo tar xz -C /usr/local/bin kubeconform
+      - name: Render every overlay and validate against the Kubernetes 1.34 schemas
+        run: |
+          for overlay in deploy/k8s/overlays/*/; do
+            echo "== ${overlay}"
+            kubectl kustomize "${overlay}" | kubeconform -strict -summary -kubernetes-version 1.34.0 -
+          done
+
+  kind:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: jwallet
+          config: deploy/k8s/kind-cluster.yaml
+      - name: Build images, load them and bring the stack up
+        run: deploy/k8s/scripts/up-kind.sh .env.example
+      - name: Migrations and changefeeds are idempotent
+        run: deploy/k8s/scripts/migrate.sh
+        env:
+          KUBE_CONTEXT: kind-jwallet
+      - name: Smoke test through the kind port mappings
+        run: |
+          curl -fsS http://localhost:4010/healthz
+          curl -fsS -o /dev/null http://localhost:3000/
+          curl -fsS "http://localhost:8080/health?ready=1"
+          kubectl -n jwallet exec cockroach-0 -- ./cockroach sql --insecure --format=tsv \
+            -e "SELECT count(*) FROM [SHOW CHANGEFEED JOBS] WHERE status = 'running';" | tail -n 1 | grep -qx 2
+      - name: Diagnostics
+        if: failure()
+        run: |
+          kubectl -n jwallet get all,pvc
+          kubectl -n jwallet describe pods | tail -n 200
+          for p in $(kubectl -n jwallet get pods -o name); do echo "== ${p}"; kubectl -n jwallet logs "${p}" --all-containers --tail=60 || true; done
