@@ -37,6 +37,11 @@ services:
     command: ["stripe-fake", "--host", "0.0.0.0", "--port", "12111"]
     ports:
       - "12111:12111"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:12111/_fake/webhooks/deliveries')"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
     environment:
       STRIPE_FAKE_WEBHOOK_URL: http://stripe-bridge:4010/stripe/webhooks
       STRIPE_FAKE_PUBLIC_URL: http://localhost:12111
@@ -52,6 +57,11 @@ services:
     command: ["bin/core"]
     ports:
       - "50051:50051"
+    healthcheck:
+      test: ["CMD", "ruby", "-rsocket", "-e", "TCPSocket.new('127.0.0.1', 50051).close"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
 
   core-settlements:
     <<: *ruby-app
@@ -77,6 +87,11 @@ services:
     command: ["bundle", "exec", "puma", "-p", "4010", "config.ru"]
     ports:
       - "4010:4010"
+    healthcheck:
+      test: ["CMD", "ruby", "-rnet/http", "-e", "exit Net::HTTP.get_response(URI('http://127.0.0.1:4010/healthz')).is_a?(Net::HTTPSuccess)"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
 
   stripe-bridge-worker:
     <<: *ruby-app
@@ -106,6 +121,11 @@ services:
       OPS_API_TOKEN: ${OPS_API_TOKEN:-local-only-ops-token}
     ports:
       - "3001:3001"
+    healthcheck:
+      test: ["CMD", "ruby", "-rnet/http", "-e", "exit Net::HTTP.get_response(URI('http://127.0.0.1:3001/up')).is_a?(Net::HTTPSuccess)"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
 
   webhook-dispatcher:
     <<: *ruby-app
@@ -145,5 +165,10 @@ services:
       OPS_API_TOKEN: ${OPS_API_TOKEN:-local-only-ops-token}
     ports:
       - "3000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
     depends_on:
       - edge-api
