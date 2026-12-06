@@ -1,0 +1,19 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Polls the "stripe" task queue and runs every Stripe activity.
+require "bundler/setup"
+require "temporalio/client"
+require "temporalio/worker"
+require_relative "../lib/jwallet/stripe_bridge"
+
+client = Temporalio::Client.connect(ENV.fetch("TEMPORAL_ADDRESS", "localhost:7233"), "default")
+worker = Temporalio::Worker.new(
+  client:,
+  task_queue: Jwallet::StripeBridge::TASK_QUEUE,
+  activities: Jwallet::StripeBridge::Activities.build,
+  # Stripe's sandbox allows 25 requests per second across the account.
+  max_task_queue_activities_per_second: Float(ENV.fetch("STRIPE_MAX_RPS", "20"))
+)
+warn "stripe_bridge polling #{Jwallet::StripeBridge::TASK_QUEUE}"
+worker.run(shutdown_signals: %w[SIGINT SIGTERM])
