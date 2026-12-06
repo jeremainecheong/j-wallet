@@ -13,7 +13,9 @@ RSpec.describe Jwallet::StripeBridge::EventStore, :db do
     JSON.generate(id: event_id, type: "payment_intent.succeeded", account: nil,
                   data: { object: { id: "pi_1", metadata: { jwallet_attempt_id: "att-1" } } })
   end
-  let(:stored) { Jwallet::StripeBridge::StoredEvent.from_payload(payload) }
+  let(:stored) do
+    Jwallet::StripeBridge::StoredEvent.from_row(stripe_event_id: event_id, type: "payment_intent.succeeded", payload:)
+  end
 
   after { db.disconnect }
 
@@ -34,5 +36,15 @@ RSpec.describe Jwallet::StripeBridge::EventStore, :db do
 
     table.where(stripe_event_id: event_id).update(applied_at: Sequel::CURRENT_TIMESTAMP)
     expect(store.unapplied(older_than: 3600, limit: 1000).map(&:stripe_event_id)).not_to include(event_id)
+  end
+
+  it "still lists an event whose stored payload is malformed, from its columns" do
+    bad_id = "evt_bad_#{SecureRandom.hex(4)}"
+    table.insert(stripe_event_id: bad_id, type: "payout.paid", object_id: "", payload: Sequel.cast("{}", :jsonb),
+                 received_at: Sequel.lit("now() - INTERVAL '2 hours'"))
+
+    found = store.unapplied(older_than: 3600, limit: 1000).find { |e| e.stripe_event_id == bad_id }
+
+    expect(found.to_input).to include("type" => "payout.paid", "object_id" => "", "object" => {})
   end
 end

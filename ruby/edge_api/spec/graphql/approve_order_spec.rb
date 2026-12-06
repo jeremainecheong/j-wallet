@@ -13,15 +13,17 @@ RSpec.describe Mutations::ApproveOrder do
           order { id status }
           payment { id fundingKind amount { amountMinor currency } }
           paymentAttempt { id status clientSecret }
+          fundingPlan { id status walletAmount { amountMinor } cardAmount { amountMinor } failureCode }
           errors { code message }
         }
       }
     GRAPHQL
   end
 
-  def approve(funding_kind: "WALLET", key: "attempt-1", payment_method: nil, **)
+  def approve(funding_kind: "WALLET", key: "attempt-1", payment_method: nil, wallet_amount: nil, **)
     input = { "orderId" => BuyerGraphqlHelpers::ORDER_ID, "fundingKind" => funding_kind, "idempotencyKey" => key }
     input["stripePaymentMethodId"] = payment_method if payment_method
+    input["walletAmountMinor"] = wallet_amount.to_s if wallet_amount
     run_graphql(mutation, variables: { "input" => input }, **)
   end
 
@@ -42,6 +44,7 @@ RSpec.describe Mutations::ApproveOrder do
       "order" => { "id" => BuyerGraphqlHelpers::ORDER_ID, "status" => "COMPLETED" },
       "payment" => { "id" => "pay-1", "fundingKind" => "WALLET", "amount" => { "amountMinor" => "2500", "currency" => "USD" } },
       "paymentAttempt" => nil,
+      "fundingPlan" => nil,
       "errors" => []
     )
     expect(orders_stub).to have_received(:pay_with_wallet).with(
@@ -125,6 +128,81 @@ RSpec.describe Mutations::ApproveOrder do
       allow(card_payments_stub).to receive(:start_card_payment).and_raise(GRPC::FailedPrecondition.new("order is APPROVED"))
 
       expect(approve(funding_kind: "CARD", payment_method: "pm_card_visa").dig("data", "approveOrder", "errors", 0, "code"))
+        .to eq("NOT_PAYABLE")
+    end
+  end
+
+  describe "split between wallet and card" do
+    let(:v1) { Jwallet::Core::V1 }
+    let(:card_leg) do
+      v1::CardAttemptToRun.new(attempt_id: BuyerGraphqlHelpers::ATTEMPT_ID, kind: "capture", order_id: BuyerGraphqlHelpers::ORDER_ID,
+                               amount: usd(1_500), capture_method: "automatic", stripe_payment_method_id: "pm_card_visa")
+    end
+
+    def plan(status: "EXECUTING", failure_code: "")
+      v1::FundingPlan.new(id: "plan-1", order_id: BuyerGraphqlHelpers::ORDER_ID, buyer_id: BuyerGraphqlHelpers::BUYER_ID,
+                          wallet_id: BuyerGraphqlHelpers::WALLET_ID, wallet_amount: usd(1_000), card_amount: usd(1_500),
+                          stripe_payment_method_id: "pm_card_visa", status:, failure_code:)
+    end
+
+    before do
+      stub_wallet(balance: 1_000)
+      allow(funding_stub).to receive_messages(
+        approve_funding_plan: v1::ApproveFundingPlanResponse.new(plan: plan(status: "APPROVED")),
+        execute_funding_plan: v1::ExecuteFundingPlanResponse.new(plan:, card_attempt: card_leg)
+      )
+      allow(card_payments_stub).to receive(:get_card_payment)
+        .and_return(v1::GetCardPaymentResponse.new(attempt: attempt_proto))
+    end
+
+    it "approves the whole balance as the wallet leg, executes the plan and starts the card leg's workflow" do
+      payload = approve(funding_kind: "SPLIT", payment_method: "pm_card_visa").dig("data", "approveOrder")
+
+      expect(payload).to include("errors" => [], "paymentAttempt" => include("id" => BuyerGraphqlHelpers::ATTEMPT_ID),
+                                 "fundingPlan" => include("status" => "EXECUTING", "cardAmount" => { "amountMinor" => "1500" }))
+      buyer = having_attributes(actor: "buyer:#{BuyerGraphqlHelpers::BUYER_ID}", key: "attempt-1")
+      expect(funding_stub).to have_received(:approve_funding_plan).with(
+        having_attributes(order_id: BuyerGraphqlHelpers::ORDER_ID, buyer_id: BuyerGraphqlHelpers::BUYER_ID, idempotency: buyer,
+                          wallet_id: BuyerGraphqlHelpers::WALLET_ID, wallet_amount_minor: 1_000, card_amount_minor: 1_500,
+                          stripe_payment_method_id: "pm_card_visa"),
+        hash_including(:deadline)
+      )
+      expect(funding_stub).to have_received(:execute_funding_plan).with(having_attributes(idempotency: buyer), anything)
+      expect(workflows).to have_received(:start).with(card_leg)
+    end
+
+    it "uses the wallet amount the buyer chose" do
+      approve(funding_kind: "SPLIT", payment_method: "pm_card_visa", wallet_amount: 400)
+
+      expect(funding_stub).to have_received(:approve_funding_plan)
+        .with(having_attributes(wallet_amount_minor: 400, card_amount_minor: 2_100), anything)
+    end
+
+    it "reports a plan the balance no longer covers without starting a card payment" do
+      allow(funding_stub).to receive(:execute_funding_plan)
+        .and_return(v1::ExecuteFundingPlanResponse.new(plan: plan(status: "FAILED", failure_code: "insufficient_funds")))
+
+      payload = approve(funding_kind: "SPLIT", payment_method: "pm_card_visa").dig("data", "approveOrder")
+
+      expect(payload["errors"].map { it["code"] }).to eq(["INSUFFICIENT_FUNDS"])
+      expect(payload["fundingPlan"]).to include("status" => "FAILED", "failureCode" => "insufficient_funds")
+      expect(workflows).not_to have_received(:start)
+    end
+
+    it "rejects a wallet leg that is empty or covers the whole order" do
+      [0, 2_500].each do |amount|
+        payload = approve(funding_kind: "SPLIT", payment_method: "pm_card_visa", wallet_amount: amount).dig("data",
+                                                                                                            "approveOrder")
+        expect(payload["errors"].map { it["code"] }).to eq(["INVALID"])
+      end
+      expect(funding_stub).not_to have_received(:approve_funding_plan)
+    end
+
+    it "needs a card and a CAPTURE order" do
+      expect(approve(funding_kind: "SPLIT").dig("data", "approveOrder", "errors", 0, "code")).to eq("INVALID")
+
+      stub_order(order_proto(intent: :ORDER_INTENT_AUTHORIZE))
+      expect(approve(funding_kind: "SPLIT", payment_method: "pm_card_visa").dig("data", "approveOrder", "errors", 0, "code"))
         .to eq("NOT_PAYABLE")
     end
   end

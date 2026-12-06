@@ -31,6 +31,16 @@ module Jwallet
         end
       end
 
+      def list_disputes(request, _call)
+        handle do
+          disputes, has_more = Disputes.list(@db, merchant_id: request.merchant_id, limit: request.limit,
+                                                  starting_after: request.starting_after)
+          V1::ListDisputesResponse.new(disputes: disputes.map { dispute_proto(it) }, has_more:)
+        rescue Disputes::NotFound, Disputes::InvalidRequest => e
+          raise GRPC::InvalidArgument, e.message
+        end
+      end
+
       def save_dispute_evidence(request, _call)
         respond(V1::SaveDisputeEvidenceResponse) do
           Disputes.save_evidence(@db, **idempotency(request), dispute_id: request.dispute_id, evidence: request.evidence.to_h)

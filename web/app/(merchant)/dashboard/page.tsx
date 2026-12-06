@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowRight, CircleDollarSign, Clock, ShoppingCart, TrendingUp } from "lucide-react";
+import { AccountBanner } from "@/components/merchant/AccountBanner";
 import { NewOrderDialog } from "@/components/merchant/forms";
 import { WithMerchant } from "@/components/merchant/guard";
 import { PageHeader } from "@/components/shell/ConsoleShell";
@@ -15,6 +16,9 @@ export default function OrdersPage() {
   return (
     <>
       <PageHeader title="Orders" description="Everything buyers owe you or have paid. Create an order to get a checkout link." actions={<NewOrderDialog />} />
+      <Suspense fallback={null}>
+        <AccountBanner />
+      </Suspense>
       <Suspense fallback={<OrdersSkeleton />}>
         <WithMerchant>{() => Orders()}</WithMerchant>
       </Suspense>

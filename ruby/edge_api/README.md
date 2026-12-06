@@ -29,7 +29,8 @@ curl localhost:3001/v1/orders?limit=10 -u sk_test_...:
 curl localhost:3001/v1/orders/<id>/confirm -u sk_test_...: -H "Idempotency-Key: pay-1001" -d payment_method=pm_card_visa
 curl localhost:3001/v1/orders/<id>/card_payment -u sk_test_...:
 curl -X POST localhost:3001/v1/orders/<id>/capture -u sk_test_...: -H "Idempotency-Key: cap-1001"
-# Refund (amount optional: defaults to everything not yet refunded)
+# Refund (amount optional: defaults to everything not yet refunded). A split order is refunded card
+# leg first, then wallet leg; a refund spanning both returns the other leg in related_refunds.
 curl localhost:3001/v1/orders/<id>/refunds -u sk_test_...: -H "Idempotency-Key: ref-1001" -d amount=500
 ```
 

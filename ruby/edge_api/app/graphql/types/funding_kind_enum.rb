@@ -7,5 +7,6 @@ module Types
 
     value "WALLET", "The buyer's J-Wallet balance"
     value "CARD", "A card through Stripe"
+    value "SPLIT", "Part from the J-Wallet balance, the rest by card"
   end
 end

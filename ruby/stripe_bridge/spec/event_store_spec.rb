@@ -21,8 +21,9 @@ RSpec.describe Jwallet::StripeBridge::EventStore do
   end
 
   it "reads back unapplied events as workflow input" do
-    db.fetch = [{ payload: JSON.generate(id: "evt_7", type: "payout.paid", account: "acct_1",
-                                         data: { object: { id: "po_1", metadata: {} } }) }]
+    payload = JSON.generate(id: "evt_7", type: "payout.paid", account: "acct_1",
+                            data: { object: { id: "po_1", metadata: {} } })
+    db.fetch = [{ stripe_event_id: "evt_7", type: "payout.paid", payload: }]
     events = store.unapplied(older_than: 300)
     expect(events.map(&:to_input)).to eq([{ "stripe_event_id" => "evt_7", "type" => "payout.paid",
                                             "object_id" => "po_1", "account" => "acct_1",

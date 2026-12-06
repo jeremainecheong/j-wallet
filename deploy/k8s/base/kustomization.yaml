@@ -34,3 +34,5 @@ configMapGenerator:
       - OPS_API_URL=http://edge-api:3001/ops/graphql
       # Stripe sandbox and test money only (see .env.example).
       - JWALLET_ALLOW_TEST_FUNDING=1
+      - JWALLET_ALLOW_DEMO_SIGNIN=1
+      - JWALLET_ALLOW_TEST_ONBOARDING=1

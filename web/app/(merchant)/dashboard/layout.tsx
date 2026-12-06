@@ -9,6 +9,8 @@ export const metadata: Metadata = { title: { template: "%s · J-Wallet merchant"
 
 const items: NavItem[] = [
   { href: "/dashboard", label: "Orders", icon: "dashboard", exact: true },
+  { href: "/dashboard/payouts", label: "Balance & payouts", icon: "payouts" },
+  { href: "/dashboard/disputes", label: "Disputes", icon: "disputes" },
   { href: "/dashboard/webhooks", label: "Webhooks", icon: "webhooks" },
 ];
 

@@ -37,6 +37,14 @@ module Jwallet
         payouts { V1::GetPayoutResponse.new(payout: payout_proto(Payouts.to_h(Payouts.find!(@db, request.id)))) }
       end
 
+      def list_payouts(request, _call)
+        payouts do
+          rows, has_more = Payouts.list(@db, merchant_id: request.merchant_id, limit: request.limit,
+                                             starting_after: request.starting_after)
+          V1::ListPayoutsResponse.new(payouts: rows.map { payout_proto(it) }, has_more:)
+        end
+      end
+
       def record_payout_transfer(request, _call)
         payouts do
           result = Payouts.record_transfer(@db, payout_id: request.payout_id, stripe_transfer_id: request.stripe_transfer_id)
@@ -103,7 +111,7 @@ module Jwallet
           status: STATUSES.fetch(hash.fetch("status")), component_count: hash.fetch("component_count"),
           journal_id: hash.fetch("journal_id"), stripe_transfer_id: hash["stripe_transfer_id"].to_s,
           stripe_payout_id: hash["stripe_payout_id"].to_s, stripe_reversal_id: hash["stripe_reversal_id"].to_s,
-          failure_code: hash["failure_code"].to_s
+          failure_code: hash["failure_code"].to_s, created_at: hash["created_at"].to_s
         )
       end
     end

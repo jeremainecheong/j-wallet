@@ -31,8 +31,8 @@ module Jwallet
         fail_with GRPC::Unauthenticated, e.message, "api_key_invalid"
       rescue WebhookDispatcher::Resend::NotAllowed => e
         fail_with GRPC::FailedPrecondition, e.message, "resend_not_allowed"
-      rescue Orders::NotPayable => e
-        fail_with GRPC::FailedPrecondition, e.message, "order_not_payable"
+      rescue Orders::NotPayable, Onboarding::NotEligible => e
+        fail_with GRPC::FailedPrecondition, e.message, precondition_code(e)
       rescue Funds::InvalidState => e
         fail_with GRPC::FailedPrecondition, e.message, "hold_not_active"
       rescue Refunds::NotRefundable => e
@@ -45,6 +45,8 @@ module Jwallet
         # Nothing committed; the client may retry with the same idempotency key.
         fail_with GRPC::Aborted, "too much contention, retry with the same idempotency key", "contention"
       end
+
+      def precondition_code(error) = error.is_a?(Onboarding::NotEligible) ? "merchant_not_eligible" : "order_not_payable"
 
       def fail_with(status_class, message, code)
         raise status_class.new(message, { "error-code" => code })

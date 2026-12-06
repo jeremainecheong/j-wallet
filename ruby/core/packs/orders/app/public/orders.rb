@@ -29,7 +29,7 @@ module Orders
     params = { merchant_id:, intent:, amount_minor: amount.amount_minor, currency: amount.currency, merchant_reference: }
     Jwallet::Shared::Db.transaction(db) do
       Idempotency.run(db, actor:, operation: "orders.create", key:, params:) do
-        merchant = Merchants.lock_active!(db, Merchants.find!(db, merchant_id)[:id])
+        merchant = Merchants.lock_payable!(db, Merchants.find!(db, merchant_id)[:id])
         order_id = SecureRandom.uuid
         db[TABLE].insert(id: order_id, merchant_id: merchant[:id], intent:, amount: amount.amount_minor,
                          currency: amount.currency, merchant_reference:)

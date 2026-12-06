@@ -102,6 +102,23 @@ RSpec.describe Payouts, :db do
     end
   end
 
+  describe ".list" do
+    it "pages through one merchant's payouts newest first" do
+      credit_available(1_000)
+      first = create
+      credit_available(2_000)
+      second = create
+
+      page, has_more = described_class.list(db, merchant_id: merchant, limit: 1)
+      expect(page.map { it["payout_id"] }).to eq([second["payout_id"]])
+      expect(page.first).to include("amount_minor" => 2_000, "created_at" => a_string_matching(/\A\d{4}-/))
+      expect(has_more).to be(true)
+      rest, = described_class.list(db, merchant_id: merchant, starting_after: second["payout_id"])
+      expect(rest.map { it["payout_id"] }).to eq([first["payout_id"]])
+      expect(described_class.list(db, merchant_id: new_merchant).first).to eq([])
+    end
+  end
+
   describe "evidence from Stripe" do
     let(:payout) do
       credit_available(5_000)

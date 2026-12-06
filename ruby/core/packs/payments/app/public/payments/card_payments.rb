@@ -46,7 +46,7 @@ module Payments
       Jwallet::Shared::Db.transaction(db) do
         Idempotency.run(db, actor:, operation: "payments.card.start", key:, params:) do
           order = Orders.lock_for_payment!(db, order_id)
-          Merchants.lock_active!(db, order[:merchant_id])
+          Merchants.lock_payable!(db, order[:merchant_id])
           attempt_id = insert_attempt!(db, kind: "ORDER", order_id: order[:id], amount: order[:amount],
                                            currency: order[:currency],
                                            capture_method: order[:intent] == "AUTHORIZE" ? "manual" : "automatic",
