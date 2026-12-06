@@ -36,10 +36,8 @@ module Jwallet
         fail_with GRPC::FailedPrecondition, e.message, "payment_not_refundable"
       rescue Refunds::Conflict => e
         fail_with GRPC::FailedPrecondition, e.message, "refund_state_conflict"
-      rescue Onboarding::AlreadySubmitted, Onboarding::Conflict => e
-        fail_with GRPC::FailedPrecondition, e.message, "onboarding_state_invalid"
-      rescue Onboarding::NotEligible => e
-        fail_with GRPC::FailedPrecondition, e.message, "merchant_not_eligible"
+      rescue Onboarding::AlreadySubmitted, Onboarding::Conflict, Onboarding::NotEligible => e
+        fail_with GRPC::FailedPrecondition, e.message, onboarding_code(e)
       rescue Ledger::InsufficientFunds
         fail_with GRPC::FailedPrecondition, "insufficient funds", "insufficient_funds"
       rescue Jwallet::Shared::Db::RetriesExhausted
@@ -50,6 +48,8 @@ module Jwallet
       def fail_with(status_class, message, code)
         raise status_class.new(message, { "error-code" => code })
       end
+
+      def onboarding_code(error) = error.is_a?(Onboarding::NotEligible) ? "merchant_not_eligible" : "onboarding_state_invalid"
 
       def idempotency(request)
         context = request.idempotency or raise ArgumentError, "idempotency context is required"
