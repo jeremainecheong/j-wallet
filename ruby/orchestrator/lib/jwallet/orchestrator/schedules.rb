@@ -4,6 +4,7 @@ require "temporalio/client"
 require "temporalio/error"
 require_relative "../orchestrator"
 require_relative "workflows/ledger_integrity"
+require_relative "workflows/refund_sweep"
 require_relative "payouts/schedule_workflow"
 
 module Jwallet
@@ -17,7 +18,8 @@ module Jwallet
 
       def definitions(ledger_integrity_every: Float(ENV.fetch("LEDGER_INTEGRITY_EVERY_SECONDS", "3600")),
                       payouts_cron: ENV.fetch("PAYOUTS_CRON", "0 2 * * *"),
-                      payout_minimum_minor: Integer(ENV.fetch("PAYOUT_MINIMUM_MINOR", "100")))
+                      payout_minimum_minor: Integer(ENV.fetch("PAYOUT_MINIMUM_MINOR", "100")),
+                      refund_sweep_every: Float(ENV.fetch("REFUND_SWEEP_EVERY_SECONDS", "300")))
         {
           "ledger-integrity" => Schedule.new(
             action: Schedule::Action::StartWorkflow.new(Workflows::LedgerIntegrity, id: "ledger-integrity",
@@ -34,6 +36,14 @@ module Jwallet
               id: "payout-schedule", task_queue: TASK_QUEUE
             ),
             spec: Schedule::Spec.new(cron_expressions: [payouts_cron]),
+            policy: Schedule::Policy.new(overlap: Schedule::OverlapPolicy::SKIP)
+          ),
+          # Restarts refund workflows whose start was lost after core
+          # committed the refund. Only refunds PENDING for 5+ minutes.
+          "refund-sweeper" => Schedule.new(
+            action: Schedule::Action::StartWorkflow.new(Workflows::RefundSweep, { "min_age_seconds" => 300 },
+                                                        id: "refund-sweep", task_queue: TASK_QUEUE),
+            spec: Schedule::Spec.new(intervals: [Schedule::Spec::Interval.new(every: refund_sweep_every)]),
             policy: Schedule::Policy.new(overlap: Schedule::OverlapPolicy::SKIP)
           )
         }

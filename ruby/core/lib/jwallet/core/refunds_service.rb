@@ -58,7 +58,10 @@ module Jwallet
       private
 
       def refund_proto(refund)
+        payment = Payments.find!(@db, refund["payment_id"])
         V1::Refund.new(
+          merchant_id: payment[:merchant_id], stripe_payment_intent_id: payment[:stripe_payment_intent_id].to_s,
+          payment_type: payment[:method],
           id: refund["id"], payment_id: refund["payment_id"], order_id: refund["order_id"],
           amount: V1::Money.new(amount_minor: refund["amount_minor"], currency: refund["currency"]),
           status: :"REFUND_STATUS_#{refund['status']}", reason: refund["reason"].to_s,

@@ -11,6 +11,8 @@ require_relative "../lib/jwallet/orchestrator"
 require_relative "../lib/jwallet/orchestrator/workflows/ping"
 require_relative "../lib/jwallet/orchestrator/workflows/payment"
 require_relative "../lib/jwallet/orchestrator/workflows/refund"
+require_relative "../lib/jwallet/orchestrator/workflows/refund_sweep"
+require_relative "../lib/jwallet/orchestrator/activities/refund_sweep"
 require_relative "../lib/jwallet/orchestrator/workflows/stripe_event"
 require_relative "../lib/jwallet/orchestrator/workflows/ledger_integrity"
 require_relative "../lib/jwallet/orchestrator/payouts"
@@ -22,7 +24,7 @@ refunds = RefundsClient.new
 worker = Temporalio::Worker.new(
   client: Jwallet::Orchestrator.temporal_client,
   task_queue: TASK_QUEUE,
-  workflows: [Workflows::Ping, Workflows::Payment, Workflows::Refund, Workflows::StripeEvent, Workflows::LedgerIntegrity,
+  workflows: [Workflows::Ping, Workflows::Payment, Workflows::Refund, Workflows::RefundSweep, Workflows::StripeEvent, Workflows::LedgerIntegrity,
               *Payouts::WORKFLOWS],
   activities: [
     Activities::Ping,
@@ -33,6 +35,7 @@ worker = Temporalio::Worker.new(
     Activities::CoreAttachStripeRefund.new(refunds:),
     Activities::CoreCompleteCardRefund.new(refunds:),
     Activities::CoreFailCardRefund.new(refunds:),
+    Activities::ListPendingCardRefunds,
     Activities::MarkStripeEventApplied.new(db: Jwallet::Orchestrator.db),
     Activities::Recon::Enqueue,
     Activities::Recon::Status,

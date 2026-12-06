@@ -18,4 +18,12 @@ RSpec.describe Jwallet::Orchestrator::Schedules do
     expect(schedule.action.args).to eq([{ "currency" => "USD", "minimum_minor" => 500 }])
     expect(schedule.policy.overlap).to eq(Temporalio::Client::Schedule::OverlapPolicy::SKIP)
   end
+
+  it "sweeps for refund workflows whose start was lost every few minutes, without overlap" do
+    schedule = described_class.definitions(refund_sweep_every: 120).fetch("refund-sweeper")
+    expect(schedule.spec.intervals.map(&:every)).to eq([120])
+    expect(schedule.action.workflow).to eq("RefundSweepWorkflow")
+    expect(schedule.action.args).to eq([{ "min_age_seconds" => 300 }])
+    expect(schedule.policy.overlap).to eq(Temporalio::Client::Schedule::OverlapPolicy::SKIP)
+  end
 end

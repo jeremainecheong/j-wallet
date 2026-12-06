@@ -43,6 +43,13 @@ message Refund {
   string journal_id = 8;
   string resolution_journal_id = 9;
   string stripe_refund_id = 10;
+  // The payment's merchant, so callers can scope reads to one merchant.
+  string merchant_id = 11;
+  // CARD payments only: the PaymentIntent the refund workflow refunds.
+  string stripe_payment_intent_id = 12;
+  // How the payment was made: "WALLET" or "CARD". (Not "method", which
+  // clashes with Object#method in Ruby.)
+  string payment_type = 13;
 }
 
 message CreateRefundRequest {
