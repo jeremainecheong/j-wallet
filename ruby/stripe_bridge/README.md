@@ -84,3 +84,15 @@ To add yours: add a handler file under `ruby/orchestrator/lib/jwallet/orchestrat
 Default route: when no prefix matches and the object has `metadata.jwallet_workflow_id`, the workflow signals
 that workflow with signal `stripe_event` and {stripe_event_id, type, object_id, account, object}. A missing or
 closed target workflow is ignored. Use signal name `stripe_event` everywhere for Stripe evidence.
+
+## Saved-card activities (buyers' Stripe Customers)
+
+| Activity name | Input | Stripe Idempotency-Key |
+| --- | --- | --- |
+| `StripeCreateCustomer` | buyer_id, email, customer_idempotency_key | `jwallet-buyer-customer-<buyer_id>` (from core) |
+| `StripeAttachPaymentMethod` | payment_method_id, customer_id, idempotency_key; returns payment_method_id, brand, last4, exp_month, exp_year | `jwallet-save-card-<buyer>-<key>` |
+| `StripeDetachPaymentMethod` | payment_method_id; already detached counts as done | none |
+
+Used by the orchestrator's `SaveCard` and `RemoveCard` workflows. A test token such as `pm_card_visa` becomes a
+new PaymentMethod when attached, as in Stripe's sandbox; the Stripe fake does the same and refuses a saved card
+paid without its Customer.
