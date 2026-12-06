@@ -1,0 +1,141 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "jwallet/core/v1/common.proto";
+
+// Card top-ups and funding plans. Planning offers choices, approval records
+// the buyer's choice, and execution carries out exactly that choice: it never
+// moves an amount from one instrument to another.
+service FundingService {
+  // Offers ways to fund an order from the wallet's current balance and an
+  // optional card. Reserves nothing.
+  rpc PlanFunding(PlanFundingRequest) returns (PlanFundingResponse);
+  // Records the plan the buyer approved; the order becomes APPROVED.
+  rpc ApproveFundingPlan(ApproveFundingPlanRequest) returns (ApproveFundingPlanResponse);
+  // Executes the order's approved plan. If it has a card leg, the response
+  // carries the card attempt and the caller starts PaymentWorkflow for it.
+  rpc ExecuteFundingPlan(ExecuteFundingPlanRequest) returns (ExecuteFundingPlanResponse);
+  rpc GetFundingPlan(GetFundingPlanRequest) returns (GetFundingPlanResponse);
+  // Starts a card top-up; the caller starts PaymentWorkflow for the attempt.
+  // The wallet is credited when the card payment is captured.
+  rpc StartTopup(StartTopupRequest) returns (StartTopupResponse);
+  rpc GetTopup(GetTopupRequest) returns (GetTopupResponse);
+}
+
+enum FundingPlanKind {
+  FUNDING_PLAN_KIND_UNSPECIFIED = 0;
+  FUNDING_PLAN_KIND_WALLET = 1;
+  FUNDING_PLAN_KIND_CARD = 2;
+  FUNDING_PLAN_KIND_SPLIT = 3;
+}
+
+message FundingOption {
+  FundingPlanKind kind = 1;
+  Money wallet_amount = 2;
+  Money card_amount = 3;
+}
+
+message PlanFundingRequest {
+  string order_id = 1;
+  string wallet_id = 2;
+  // Empty when the buyer has no card to offer.
+  string stripe_payment_method_id = 3;
+}
+
+message PlanFundingResponse {
+  repeated FundingOption options = 1;
+}
+
+message ApproveFundingPlanRequest {
+  IdempotencyContext idempotency = 1;
+  string order_id = 2;
+  string buyer_id = 3;
+  // Required when wallet_amount is positive.
+  string wallet_id = 4;
+  int64 wallet_amount_minor = 5;
+  // Required when card_amount is positive.
+  string stripe_payment_method_id = 6;
+  int64 card_amount_minor = 7;
+}
+
+message ExecuteFundingPlanRequest {
+  IdempotencyContext idempotency = 1;
+  string order_id = 2;
+}
+
+message GetFundingPlanRequest {
+  // One of the two; with order_id, the order's latest plan.
+  string id = 1;
+  string order_id = 2;
+}
+
+message FundingPlan {
+  string id = 1;
+  string order_id = 2;
+  string buyer_id = 3;
+  string wallet_id = 4;
+  Money wallet_amount = 5;
+  string stripe_payment_method_id = 6;
+  Money card_amount = 7;
+  // APPROVED, SUPERSEDED, EXECUTING, SUCCEEDED or FAILED.
+  string status = 8;
+  string payment_attempt_id = 9;
+  string failure_code = 10;
+}
+
+// Everything PaymentWorkflow needs to run a card attempt.
+message CardAttemptToRun {
+  string attempt_id = 1;
+  // Empty for top-ups.
+  string order_id = 2;
+  Money amount = 3;
+  string capture_method = 4;
+  string stripe_payment_method_id = 5;
+  // PaymentWorkflow's kind: "capture" for an order's card leg, "topup".
+  string kind = 6;
+}
+
+message ApproveFundingPlanResponse {
+  FundingPlan plan = 1;
+}
+
+message ExecuteFundingPlanResponse {
+  FundingPlan plan = 1;
+  // Set when the plan has a card leg.
+  CardAttemptToRun card_attempt = 2;
+}
+
+message GetFundingPlanResponse {
+  FundingPlan plan = 1;
+}
+
+message StartTopupRequest {
+  IdempotencyContext idempotency = 1;
+  string wallet_id = 2;
+  Money amount = 3;
+  string stripe_payment_method_id = 4;
+}
+
+message GetTopupRequest {
+  string id = 1;
+}
+
+message Topup {
+  string id = 1;
+  string wallet_id = 2;
+  Money amount = 3;
+  // PENDING, SUCCEEDED or FAILED.
+  string status = 4;
+  string payment_attempt_id = 5;
+  string journal_id = 6;
+}
+
+message StartTopupResponse {
+  Topup topup = 1;
+  CardAttemptToRun card_attempt = 2;
+}
+
+message GetTopupResponse {
+  Topup topup = 1;
+}
