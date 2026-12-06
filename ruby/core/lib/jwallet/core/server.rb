@@ -5,6 +5,7 @@ require "grpc/health/checker"
 require_relative "wallet_service"
 require_relative "orders_service"
 require_relative "merchants_service"
+require_relative "card_payments_service"
 require_relative "funds_service"
 require_relative "payouts_service"
 require_relative "webhooks_service"
@@ -29,7 +30,7 @@ module Jwallet
         @server.add_http2_port("0.0.0.0:#{@port}", :this_port_is_insecure)
         @server.handle(@health)
         services = @services || [WalletService.new, OrdersService.new, MerchantsService.new, FundsService.new, PayoutsService.new,
-                                 WebhooksService.new]
+                                 CardPaymentsService.new, WebhooksService.new]
         services.each { |service| @server.handle(service) }
         @health.set_status_for_services(Grpc::Health::V1::HealthCheckResponse::ServingStatus::SERVING, "", SERVICE_NAME)
         mark_not_serving_on_exit
