@@ -15,4 +15,9 @@ npm test        # vitest
 | `/checkout/[orderId]` | Buyer | Phase 2 |
 | `/wallet` | Buyer | Phase 2 |
 | `/dashboard` | Merchant | Phase 4 |
-| `/recon`, `/disputes` | Ops | Phase 5 |
+| `/recon`, `/disputes`, `/disputes/[id]`, `/ledger` | Ops (read-only) | Phase 5 |
+
+The ops pages are server components that call the read-only ops GraphQL API
+([`ruby/gems/jwallet-ops`](../ruby/gems/jwallet-ops/README.md)) with `OPS_API_URL` and
+`OPS_API_TOKEN`; the token never reaches the browser. `npm test` runs the formatting tests
+(amounts are integer minor units, never floats).
