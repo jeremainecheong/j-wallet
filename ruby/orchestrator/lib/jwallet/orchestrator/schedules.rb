@@ -4,6 +4,7 @@ require "temporalio/client"
 require "temporalio/error"
 require_relative "../orchestrator"
 require_relative "workflows/ledger_integrity"
+require_relative "funds"
 require_relative "workflows/stripe_match"
 require_relative "payouts/schedule_workflow"
 
@@ -17,17 +18,19 @@ module Jwallet
       module_function
 
       def definitions(ledger_integrity_every: Float(ENV.fetch("LEDGER_INTEGRITY_EVERY_SECONDS", "3600")),
+                      fund_releases_every: Float(ENV.fetch("FUND_RELEASES_EVERY_SECONDS", "3600")),
+                      settle_delay_seconds: Integer(ENV.fetch("FUNDS_SETTLE_DELAY_SECONDS", "0")),
                       payouts_cron: ENV.fetch("PAYOUTS_CRON", "0 2 * * *"),
                       payout_minimum_minor: Integer(ENV.fetch("PAYOUT_MINIMUM_MINOR", "100")),
                       stripe_match_every: Float(ENV.fetch("STRIPE_MATCH_EVERY_SECONDS", "3600")))
         {
-          "ledger-integrity" => Schedule.new(
-            action: Schedule::Action::StartWorkflow.new(Workflows::LedgerIntegrity, id: "ledger-integrity",
-                                                                                    task_queue: TASK_QUEUE),
-            spec: Schedule::Spec.new(intervals: [Schedule::Spec::Interval.new(every: ledger_integrity_every)]),
-            # Never run two checks at once; a slow check makes the next one skip.
-            policy: Schedule::Policy.new(overlap: Schedule::OverlapPolicy::SKIP)
-          ),
+          # Never run two checks at once; a slow check makes the next one skip.
+          "ledger-integrity" => interval(Workflows::LedgerIntegrity, ledger_integrity_every, id: "ledger-integrity"),
+          # Moves settled pending funds to available and releases due
+          # reserves, ahead of the daily payout run.
+          "fund-releases" => interval(Funds::ReleaseWorkflow, fund_releases_every, id: "fund-releases", args: [
+                                        { "currency" => "USD", "settle_delay_seconds" => settle_delay_seconds }
+                                      ]),
           # J-Wallet, not Stripe, decides when merchants are paid: connected
           # accounts use manual payouts (ADR 0006). Cron times are UTC.
           "daily-payouts" => Schedule.new(
@@ -40,13 +43,18 @@ module Jwallet
           ),
           # External reconciliation against Stripe; reads are cached in recon.*,
           # so an hourly run costs few of the sandbox's Stripe reads.
-          "stripe-match" => Schedule.new(
-            action: Schedule::Action::StartWorkflow.new(Workflows::StripeMatch, id: "stripe-match",
-                                                                                task_queue: TASK_QUEUE),
-            spec: Schedule::Spec.new(intervals: [Schedule::Spec::Interval.new(every: stripe_match_every)]),
-            policy: Schedule::Policy.new(overlap: Schedule::OverlapPolicy::SKIP)
-          )
+          "stripe-match" => interval(Workflows::StripeMatch, stripe_match_every, id: "stripe-match")
         }
+      end
+
+      # A schedule that starts the workflow every `every` seconds and skips a
+      # run while the previous one is still going.
+      def interval(workflow, every, id:, args: [])
+        Schedule.new(
+          action: Schedule::Action::StartWorkflow.new(workflow, *args, id:, task_queue: TASK_QUEUE),
+          spec: Schedule::Spec.new(intervals: [Schedule::Spec::Interval.new(every:)]),
+          policy: Schedule::Policy.new(overlap: Schedule::OverlapPolicy::SKIP)
+        )
       end
 
       def apply(client, schedules = definitions)

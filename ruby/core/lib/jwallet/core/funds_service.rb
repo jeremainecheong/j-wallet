@@ -61,6 +61,21 @@ module Jwallet
         end
       end
 
+      def run_releases(request, _call)
+        handle do
+          raise ArgumentError, "currency is required" if request.currency.empty?
+          raise ArgumentError, "settle_delay_seconds must not be negative" if request.settle_delay_seconds.negative?
+
+          now = Time.now
+          result = Funds.release_all_pending(@db, currency: request.currency, as_of: now - request.settle_delay_seconds)
+          holds = Funds.release_due(@db, now:)
+          money_in = ->(amount) { V1::Money.new(amount_minor: amount, currency: request.currency) }
+          V1::RunReleasesResponse.new(merchants_released: result.fetch("merchants"), holds_released: holds,
+                                      released: money_in.call(result.fetch("amount_minor")),
+                                      reserved: money_in.call(result.fetch("reserved_minor")))
+        end
+      end
+
       private
 
       def presence(value) = value.to_s.empty? ? nil : value
