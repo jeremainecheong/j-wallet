@@ -64,7 +64,7 @@ PLATFORMS
   x86_64-linux-musl
 
 DEPENDENCIES
-  rubocop (~> 1.84)
+  rubocop (~> 1.93)
   rubocop-performance
   rubocop-rspec
   rubocop-sequel
