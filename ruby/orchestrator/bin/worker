@@ -11,6 +11,7 @@ require_relative "../lib/jwallet/orchestrator"
 require_relative "../lib/jwallet/orchestrator/workflows/ping"
 require_relative "../lib/jwallet/orchestrator/workflows/payment"
 require_relative "../lib/jwallet/orchestrator/workflows/stripe_event"
+require_relative "../lib/jwallet/orchestrator/payouts"
 require_relative "../lib/jwallet/orchestrator/workflows/dispute"
 require_relative "../lib/jwallet/orchestrator/activities/disputes"
 
@@ -21,7 +22,7 @@ disputes = DisputesClient.new
 worker = Temporalio::Worker.new(
   client: Jwallet::Orchestrator.temporal_client,
   task_queue: TASK_QUEUE,
-  workflows: [Workflows::Ping, Workflows::Payment, Workflows::StripeEvent, Workflows::Dispute],
+  workflows: [Workflows::Ping, Workflows::Payment, Workflows::StripeEvent, Workflows::Dispute, *Payouts::WORKFLOWS],
   activities: [
     Activities::Ping,
     Activities::CoreApplyPaymentIntent.new(core:),
@@ -31,7 +32,8 @@ worker = Temporalio::Worker.new(
     Activities::MarkStripeEventApplied.new(db: Jwallet::Shared::Db.connect),
     *[Activities::CoreApplyStripeDispute, Activities::CoreGetDispute, Activities::CoreRecordDisputeSubmission,
       Activities::CoreRecordDisputeAcceptance, Activities::CoreAddDisputeNote].map { |klass| klass.new(disputes:) },
-    Activities::SignalDisputeWorkflow.new
+    Activities::SignalDisputeWorkflow.new,
+    *Payouts::ACTIVITIES
   ]
 )
 warn "orchestrator polling #{TASK_QUEUE}"
