@@ -10,21 +10,26 @@ require "temporalio/worker"
 require_relative "../lib/jwallet/orchestrator"
 require_relative "../lib/jwallet/orchestrator/workflows/ping"
 require_relative "../lib/jwallet/orchestrator/workflows/payment"
+require_relative "../lib/jwallet/orchestrator/workflows/refund"
 require_relative "../lib/jwallet/orchestrator/workflows/stripe_event"
 
 include Jwallet::Orchestrator # rubocop:disable Style/MixinUsage
 
 core = CoreClient.new
+refunds = RefundsClient.new
 worker = Temporalio::Worker.new(
   client: Jwallet::Orchestrator.temporal_client,
   task_queue: TASK_QUEUE,
-  workflows: [Workflows::Ping, Workflows::Payment, Workflows::StripeEvent],
+  workflows: [Workflows::Ping, Workflows::Payment, Workflows::Refund, Workflows::StripeEvent],
   activities: [
     Activities::Ping,
     Activities::CoreApplyPaymentIntent.new(core:),
     Activities::CoreMarkOutcomeUnknown.new(core:),
     Activities::CoreFailCardPayment.new(core:),
     Activities::CoreApplyStripeEvent.new(core:),
+    Activities::CoreAttachStripeRefund.new(refunds:),
+    Activities::CoreCompleteCardRefund.new(refunds:),
+    Activities::CoreFailCardRefund.new(refunds:),
     Activities::MarkStripeEventApplied.new(db: Jwallet::Shared::Db.connect)
   ]
 )
