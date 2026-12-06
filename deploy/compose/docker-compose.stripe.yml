@@ -1,0 +1,10 @@
+# Optional: forward Stripe sandbox webhooks to stripe_bridge.
+# docker compose -f docker-compose.yml -f docker-compose.stripe.yml up
+services:
+  stripe-cli:
+    image: stripe/stripe-cli:latest
+    command: listen --forward-to http://host.docker.internal:4010/stripe/webhooks
+    environment:
+      STRIPE_API_KEY: ${STRIPE_SECRET_KEY}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
