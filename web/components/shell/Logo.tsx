@@ -12,13 +12,14 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-// The wordmark: the j's dot is gold, like the mark's.
+// The wordmark: the j's dot is gold, like the mark's. The rest takes the text colour, so it reads on paper and on the vault.
 export function Wordmark({ className }: { className?: string }) {
   return (
     <span className={cn("text-[1.1rem] font-bold tracking-[-0.045em]", className)} aria-hidden>
-      {/* One glyph, two colours: the top 30% of the j (its square dot) is gold. */}
-      <span className="inline-block bg-[linear-gradient(#f2b632_0_30%,var(--foreground)_30%)] bg-clip-text leading-none text-transparent">
+      {/* One glyph, two colours: a gold copy of the j, clipped to its top 30% (the square dot), sits over it. */}
+      <span className="relative inline-block leading-none">
         j
+        <span className="absolute inset-0 text-[#f2b632] [clip-path:inset(0_0_70%_0)]">j</span>
       </span>
       wallet
     </span>
@@ -30,7 +31,7 @@ export function Logo({ className, href = "/", suffix }: { className?: string; hr
     <Link href={href} className={cn("flex items-center gap-2", className)} aria-label="jwallet home">
       <LogoMark />
       <Wordmark />
-      {suffix && <span className="text-muted-foreground text-sm font-normal">{suffix}</span>}
+      {suffix && <span className="text-sm font-normal opacity-60">{suffix}</span>}
     </Link>
   );
 }

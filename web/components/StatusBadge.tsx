@@ -44,5 +44,10 @@ export function statusLabel(status: string): string {
 }
 
 export function StatusBadge({ status, label }: { status: string; label?: string }) {
-  return <Badge variant={TONES[status.toLowerCase()] ?? "secondary"}>{label ?? statusLabel(status)}</Badge>;
+  return (
+    <Badge variant={TONES[status.toLowerCase()] ?? "secondary"}>
+      <span className="size-1.5 rounded-full bg-current opacity-80" aria-hidden />
+      {label ?? statusLabel(status)}
+    </Badge>
+  );
 }

@@ -21,7 +21,7 @@ export default function OpsLayout({ children }: { children: React.ReactNode }) {
       area="Ops"
       items={items}
       footer={
-        <span className="text-muted-foreground inline-flex items-center gap-1 text-xs" title="Read-only">
+        <span className="text-sidebar-foreground/70 inline-flex items-center gap-1 text-xs" title="Read-only">
           <Eye className="size-3.5" /> Read-only
         </span>
       }

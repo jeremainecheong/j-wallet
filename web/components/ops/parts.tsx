@@ -21,8 +21,8 @@ export function DataError({ error }: { error: unknown }) {
 export function Loading() {
   return (
     <div className="space-y-4" aria-busy="true" aria-label="Loading">
-      <Skeleton className="h-24 rounded-xl" />
-      <Skeleton className="h-72 rounded-xl" />
+      <Skeleton className="h-28 rounded-3xl" />
+      <Skeleton className="h-72 rounded-3xl" />
     </div>
   );
 }

@@ -14,6 +14,7 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from "@/components/icons";
+import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -96,15 +97,20 @@ export function WalletHome() {
   if (state.kind === "signedOut") {
     return (
       <div className="mx-auto max-w-md space-y-4">
-        <div className="bg-brand rise-in relative isolate overflow-hidden rounded-[1.75rem] p-6 text-white">
-          <svg viewBox="0 0 200 200" className="absolute -right-16 -bottom-20 -z-10 size-64 opacity-25" aria-hidden>
-            <circle cx="100" cy="100" r="60" fill="none" stroke="white" strokeWidth="1" />
-            <circle cx="100" cy="100" r="80" fill="none" stroke="white" strokeWidth="0.75" />
-            <circle cx="100" cy="100" r="98" fill="none" stroke="white" strokeWidth="0.5" />
-          </svg>
+        <div className="bg-vault ring-foil rise-in relative isolate overflow-hidden rounded-[2rem] p-7">
+          <Image
+            src="/art/wallet.webp"
+            alt=""
+            width={800}
+            height={800}
+            priority
+            className="absolute -top-8 -right-20 -z-10 w-56 max-w-none opacity-90 [mask-image:radial-gradient(closest-side,black_70%,transparent)]"
+          />
           <LogoMark className="size-11 shadow-lg" />
-          <h1 className="mt-4 text-2xl font-semibold tracking-tight">Your wallet, one tap from paid</h1>
-          <p className="mt-1 text-sm text-white/80">A balance, saved cards and one-tap checkout. Sandbox money only.</p>
+          <h1 className="font-display mt-16 max-w-[15rem] text-[2.6rem] leading-[1.02]">
+            Your wallet, <em className="text-foil">one tap</em> from paid.
+          </h1>
+          <p className="text-vault-muted mt-3 text-sm">A balance, saved cards and one-tap checkout. Sandbox money only.</p>
         </div>
         <SignInCard title="Sign in to your wallet" onSignedIn={reload} />
       </div>
@@ -177,16 +183,16 @@ function HomeView({
         <BalanceCard wallet={wallet} email={email} refreshing={refreshing} onRefresh={onRefresh} />
         <div className="grid grid-cols-4 gap-2">
           <AddFundsDialog buyerId={buyerId} wallet={wallet} onDone={onDone}>
-            <QuickAction icon={Plus} label="Test funds" tint="emerald" />
+            <QuickAction icon={Plus} label="Test funds" primary />
           </AddFundsDialog>
           <TopUpDialog buyerId={buyerId} wallet={wallet} onDone={onDone}>
-            <QuickAction icon={CreditCard} label="Card top-up" tint="sky" />
+            <QuickAction icon={CreditCard} label="Card top-up" />
           </TopUpDialog>
           <SendMoneyDialog buyerId={buyerId} email={email} wallet={wallet} onDone={onDone}>
-            <QuickAction icon={Send} label="Send" tint="teal" />
+            <QuickAction icon={Send} label="Send" />
           </SendMoneyDialog>
           <ReceiveDialog buyerId={buyerId} email={email}>
-            <QuickAction icon={QrCode} label="Receive" tint="amber" />
+            <QuickAction icon={QrCode} label="Receive" />
           </ReceiveDialog>
         </div>
       </section>
@@ -235,15 +241,10 @@ function BalanceCard({
 }) {
   const shown = useCountUp(Number(wallet.available.amountMinor));
   return (
-    <div className="bg-brand relative isolate overflow-hidden rounded-[1.75rem] px-6 pt-5 pb-6 text-white shadow-[0_18px_40px_-18px_oklch(0.3_0.08_160/0.6)]">
-      <svg viewBox="0 0 200 200" className="absolute -top-16 -right-14 -z-10 size-64 opacity-30" aria-hidden>
-        <circle cx="100" cy="100" r="60" fill="none" stroke="white" strokeWidth="1" />
-        <circle cx="100" cy="100" r="80" fill="none" stroke="white" strokeWidth="0.75" />
-        <circle cx="100" cy="100" r="98" fill="none" stroke="white" strokeWidth="0.5" />
-      </svg>
+    <div className="bg-brand ring-foil sheen relative isolate overflow-hidden rounded-[2rem] px-6 pt-5 pb-6 text-white">
       <div className="flex items-center justify-between">
         <p className="flex items-center gap-2 text-sm font-medium text-white/80">
-          <LogoMark className="size-5" /> Balance
+          <LogoMark className="size-6 shadow-md" /> Available balance
         </p>
         <Button
           variant="ghost"
@@ -256,13 +257,13 @@ function BalanceCard({
           <RefreshCw className={refreshing ? "animate-spin" : undefined} />
         </Button>
       </div>
-      <p className="tabular mt-2 text-[2.9rem] leading-none font-semibold tracking-tight" data-testid="wallet-balance">
+      <p className="tabular mt-6 text-[3.1rem] leading-none font-semibold tracking-[-0.035em] drop-shadow-[0_2px_12px_oklch(0.2_0.06_160/0.5)]" data-testid="wallet-balance">
         {formatMoney({ amountMinor: String(shown), currency: wallet.currency })}
       </p>
-      <div className="mt-5 flex items-center gap-2 text-sm text-white/80">
-        <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-medium whitespace-nowrap text-white">{wallet.currency}</span>
-        <span className="rounded-full bg-white/15 px-2.5 py-0.5 whitespace-nowrap">Test money</span>
-        {!email && <span className="ml-auto whitespace-nowrap">Guest</span>}
+      <div className="mt-7 flex items-center gap-2 text-sm text-white/80">
+        <span className="bg-gold/90 text-gold-foreground rounded-full px-2.5 py-0.5 font-semibold whitespace-nowrap">{wallet.currency}</span>
+        <span className="rounded-full bg-white/12 px-2.5 py-0.5 whitespace-nowrap backdrop-blur">Test money</span>
+        <span className="ml-auto truncate font-mono text-xs tracking-wide text-white/70">{email ?? "Guest"}</span>
       </div>
     </div>
   );
@@ -389,7 +390,7 @@ function AccountView({ state, onSignOut }: { state: Ready; onSignOut: () => void
     <div className="space-y-6">
       <ViewHeader title="Account" />
       <div className="surface flex items-center gap-4 p-4">
-        <span className="bg-primary/10 text-primary grid size-12 shrink-0 place-items-center rounded-full text-lg font-semibold uppercase">
+        <span className="bg-vault text-gold font-display grid size-14 shrink-0 place-items-center rounded-full text-2xl uppercase">
           {(email ?? "G").charAt(0)}
         </span>
         <span className="min-w-0 flex-1">
@@ -482,7 +483,7 @@ function SignOutEverywhere({ onDone }: { onDone: () => void }) {
 function ViewHeader({ title, note }: { title: string; note?: string }) {
   return (
     <header className="space-y-1 px-4">
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      <h1 className="font-display text-[2.6rem] leading-none">{title}</h1>
       {note && <p className="text-muted-foreground text-sm">{note}</p>}
     </header>
   );
@@ -492,7 +493,7 @@ function Section({ title, action, children }: { title: string; action?: React.Re
   return (
     <section className="space-y-2.5">
       <div className="flex min-h-8 items-center justify-between pl-4">
-        <h2 className="text-muted-foreground text-sm font-medium">{title}</h2>
+        <h2 className="text-muted-foreground text-xs font-semibold tracking-[0.12em] uppercase">{title}</h2>
         {action}
       </div>
       {children}
@@ -509,29 +510,25 @@ function TextButton({ onClick, children }: { onClick: () => void; children: Reac
 }
 
 // Round action with its label underneath; the dialog trigger passes its props through.
-const ACTION_TINTS = {
-  emerald: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
-  sky: "bg-sky-500/12 text-sky-600 dark:text-sky-400",
-  teal: "bg-teal-500/12 text-teal-700 dark:text-teal-300",
-  amber: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
-} as const;
-
+// The first action is the gold one; the rest are vault discs with gold icons.
 function QuickAction({
   icon: Icon,
   label,
-  tint,
+  primary = false,
   ...props
-}: { icon: typeof Plus; label: string; tint: keyof typeof ACTION_TINTS } & React.ComponentProps<"button">) {
+}: { icon: typeof Plus; label: string; primary?: boolean } & React.ComponentProps<"button">) {
   return (
     <button
       type="button"
-      className="pressable focus-visible:ring-ring/50 group flex flex-col items-center gap-2 rounded-xl py-1 text-sm font-medium outline-none focus-visible:ring-[3px]"
+      className="pressable focus-visible:ring-ring/50 group flex flex-col items-center gap-2 rounded-xl py-1 text-[0.8rem] font-medium outline-none focus-visible:ring-[3px]"
       {...props}
     >
       <span
         className={cn(
-          "grid size-14 place-items-center rounded-2xl transition-transform group-hover:-translate-y-0.5",
-          ACTION_TINTS[tint],
+          "grid size-15 place-items-center rounded-full transition-transform duration-200 group-hover:-translate-y-0.5",
+          primary
+            ? "bg-gold text-gold-foreground shadow-[inset_0_1px_0_oklch(1_0_0/0.5),0_10px_24px_-10px_oklch(0.75_0.15_80/0.8)]"
+            : "bg-vault text-gold shadow-[0_10px_24px_-12px_oklch(0.2_0.05_160/0.7)] ring-1 ring-white/10",
         )}
       >
         <Icon className="size-6" aria-hidden />
@@ -674,10 +671,10 @@ function WalletSkeleton() {
   return (
     <div className="mx-auto max-w-lg space-y-5" aria-busy="true" aria-label="Loading wallet">
       <Skeleton className="hidden h-11 rounded-full md:block" />
-      <Skeleton className="h-40 w-full rounded-3xl" />
+      <Skeleton className="h-52 w-full rounded-[2rem]" />
       <div className="grid grid-cols-4 gap-2">
         {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="mx-auto size-14 rounded-full" />
+          <Skeleton key={i} className="mx-auto size-15 rounded-full" />
         ))}
       </div>
       <Skeleton className="h-[4.5rem] w-full rounded-2xl" />
