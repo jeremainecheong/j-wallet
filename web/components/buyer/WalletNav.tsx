@@ -52,7 +52,13 @@ export function WalletNav({ view, onChange }: { view: WalletView; onChange: (vie
         "md:static md:mb-8",
       )}
     >
-      <ul className="bg-vault mx-auto grid max-w-lg grid-cols-4 rounded-full p-1.5 shadow-[0_18px_40px_-16px_oklch(0.15_0_0/0.7)] ring-1 ring-white/10 md:gap-1">
+      <ul className="bg-vault relative mx-auto grid max-w-lg grid-cols-4 rounded-full p-1.5 shadow-[0_18px_40px_-16px_oklch(0.15_0_0/0.7)] ring-1 ring-white/10">
+        {/* One pill slides to the active tab instead of each tab lighting up on its own. */}
+        <span
+          aria-hidden
+          className="bg-gold absolute inset-y-1.5 left-1.5 w-[calc((100%-0.75rem)/4)] rounded-full transition-transform duration-500 ease-out-expo motion-reduce:transition-none"
+          style={{ transform: `translateX(${ITEMS.findIndex((item) => item.view === view) * 100}%)` }}
+        />
         {ITEMS.map(({ view: item, label, icon: Icon }) => {
           const active = view === item;
           return (
@@ -62,9 +68,9 @@ export function WalletNav({ view, onChange }: { view: WalletView; onChange: (vie
                 aria-current={active ? "page" : undefined}
                 onClick={() => onChange(item)}
                 className={cn(
-                  "focus-visible:ring-gold/60 flex h-13 w-full flex-col items-center justify-center gap-0.5 rounded-full text-[0.7rem] font-medium outline-none focus-visible:ring-[3px]",
+                  "focus-visible:ring-gold/60 relative z-10 flex h-13 w-full flex-col items-center justify-center gap-0.5 rounded-full text-[0.7rem] font-medium outline-none focus-visible:ring-[3px]",
                   "md:h-10 md:flex-row md:gap-2 md:text-sm",
-                  active ? "bg-gold text-gold-foreground" : "text-vault-muted hover:text-vault-foreground",
+                  "transition-colors duration-300", active ? "text-gold-foreground" : "text-vault-muted hover:text-vault-foreground",
                 )}
               >
                 <Icon className="size-5 md:size-4" aria-hidden />

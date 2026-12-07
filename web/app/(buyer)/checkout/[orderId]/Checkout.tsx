@@ -278,7 +278,7 @@ export function Checkout({ orderId }: { orderId: string }) {
       return (
         <Card className={SURFACE}>
           <CardHeader className="items-center text-center">
-            <div className="bg-success/15 text-success mx-auto grid size-12 place-items-center rounded-full">
+            <div className="pop-in bg-success/15 text-success mx-auto grid size-12 place-items-center rounded-full">
               <CheckCircle2 className="size-7" aria-hidden />
             </div>
             <CardTitle className="text-xl">

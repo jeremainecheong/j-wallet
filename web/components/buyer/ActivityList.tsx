@@ -112,13 +112,13 @@ export function groupByDay(entries: ActivityEntry[]): [string, ActivityEntry[]][
   return [...groups];
 }
 
-export function ActivityRow({ entry, withDay = false }: { entry: ActivityEntry; withDay?: boolean }) {
+export function ActivityRow({ entry, withDay = false, i = 0 }: { entry: ActivityEntry; withDay?: boolean; i?: number }) {
   const look = describe(entry);
   const credit = !entry.amount.amountMinor.startsWith("-");
   const Icon = look.icon;
   const abs = { ...entry.amount, amountMinor: entry.amount.amountMinor.replace(/^-/, "") };
   return (
-    <li className="flex items-center gap-3 py-3.5" data-testid="activity-row">
+    <li className="stagger-in flex items-center gap-3 py-3.5" style={{ "--i": i } as React.CSSProperties} data-testid="activity-row">
       <span className={cn("relative grid size-10 shrink-0 place-items-center rounded-full text-sm font-semibold", look.tint)}>
         {Icon ? <Icon className="size-5" aria-hidden /> : look.initial}
         {look.card && (

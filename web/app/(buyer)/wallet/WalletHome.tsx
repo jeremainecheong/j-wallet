@@ -16,12 +16,13 @@ import {
 } from "@/components/icons";
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { CardBrand, brandName } from "@/components/buyer/CardBrand";
 import { SavedCardsPanel } from "@/components/buyer/SavedCardsPanel";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import { WalletNav, useWalletView, type WalletView } from "@/components/buyer/WalletNav";
+import { useCountUp } from "@/components/motion/useCountUp";
 import { IdentityBadge } from "@/components/identity/IdentityBadge";
 import { useBuyerIdentity } from "@/components/identity/useBuyerIdentity";
 import { ThemeToggle } from "@/components/shell/ThemeToggle";
@@ -144,6 +145,7 @@ export function WalletHome() {
   return (
     <div className="mx-auto max-w-lg pb-24 md:pb-0">
       <WalletNav view={view} onChange={go} />
+      <div key={view} className="view-in">
       {view === "home" && (
         <HomeView
           state={state}
@@ -159,6 +161,7 @@ export function WalletHome() {
       {view === "activity" && <ActivityView currency={state.wallet.currency} version={version} />}
       {view === "cards" && <CardsView hasAccount={Boolean(state.email)} />}
       {view === "account" && <AccountView state={state} onSignOut={signOut} />}
+      </div>
     </div>
   );
 }
@@ -212,8 +215,8 @@ function HomeView({
             <EmptyActivity />
           ) : (
             <ul className="surface divide-y px-4" data-testid="recent-activity">
-              {recent.slice(0, 4).map((entry) => (
-                <ActivityRow key={entry.id} entry={entry} withDay />
+              {recent.slice(0, 4).map((entry, i) => (
+                <ActivityRow key={entry.id} entry={entry} withDay i={i} />
               ))}
             </ul>
           )}
@@ -239,7 +242,7 @@ function BalanceCard({
   refreshing: boolean;
   onRefresh: () => void;
 }) {
-  const shown = useCountUp(Number(wallet.available.amountMinor));
+  const shown = useCountUp(Number(wallet.available.amountMinor), { fromZero: true });
   return (
     <div className="bg-brand ring-foil sheen relative isolate overflow-hidden rounded-[2rem] px-6 pt-5 pb-6 text-white">
       <div className="flex items-center justify-between">
@@ -267,27 +270,6 @@ function BalanceCard({
       </div>
     </div>
   );
-}
-
-// Animates a number to its new value; jumps straight there when motion is reduced.
-function useCountUp(target: number, ms = 650) {
-  const [value, setValue] = useState(target);
-  const from = useRef(target);
-  useEffect(() => {
-    const start = from.current;
-    from.current = target;
-    if (start === target) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const began = performance.now();
-    let frame = requestAnimationFrame(function step(now) {
-      const t = reduce ? 1 : Math.min(1, (now - began) / ms);
-      const eased = 1 - Math.pow(1 - t, 3);
-      setValue(Math.round(start + (target - start) * eased));
-      if (t < 1) frame = requestAnimationFrame(step);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [target, ms]);
-  return value;
 }
 
 function ActivityView({ currency, version }: { currency: string; version: number }) {
@@ -338,7 +320,7 @@ function ActivityView({ currency, version }: { currency: string; version: number
 
   return (
     <div className="space-y-6">
-      <ViewHeader title="Activity" note="Your purchases and balance movements, straight from the ledger." />
+      <ViewHeader title="Activity" note="Your purchases, refunds and transfers, newest first." />
       {failed ? (
         <Alert variant="destructive">
           <AlertTitle>Could not load your activity</AlertTitle>
@@ -354,8 +336,8 @@ function ActivityView({ currency, version }: { currency: string; version: number
             <div key={day} className="rise-in" style={{ "--i": Math.min(index, 4) } as React.CSSProperties}>
               <Section title={day}>
                 <ul className="surface divide-y px-4">
-                  {group.map((entry) => (
-                    <ActivityRow key={entry.id} entry={entry} />
+                  {group.map((entry, i) => (
+                    <ActivityRow key={entry.id} entry={entry} i={i} />
                   ))}
                 </ul>
               </Section>

@@ -90,6 +90,12 @@
   --sidebar-ring: oklch(0.96 0 0);
 }
 
+/* Motion: one exponential ease-out for arrivals, a quick ease-in for exits (about a third shorter). */
+@theme {
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-quick: cubic-bezier(0.4, 0, 1, 1);
+}
+
 @theme inline {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
@@ -165,7 +171,7 @@
 }
 
 @utility pressable {
-  @apply transition-transform duration-100 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100;
+  @apply transition-transform duration-100 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-none;
 }
 
 /* Display type: the serif for hero headlines and page titles. */
@@ -224,11 +230,73 @@
 }
 
 /* Sections arrive one after another; --i on each sets its place in line. */
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
 @utility rise-in {
-  animation: rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: rise 0.6s var(--ease-out-expo) both;
   animation-delay: calc(var(--i, 0) * 70ms);
   @media (prefers-reduced-motion: reduce) {
-    animation: none;
+    animation: fade 0.16s ease-out both;
+  }
+}
+
+/* A switched view (wallet tab, console page) settles in: a short lift and fade, no layout movement. */
+@keyframes view {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@utility view-in {
+  animation: view 0.42s var(--ease-out-expo) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: fade 0.16s ease-out both;
+  }
+}
+
+/* Rows in a list arrive one after another; --i sets the place, capped so long lists do not wait. */
+@utility stagger-in {
+  animation: rise 0.5s var(--ease-out-expo) both;
+  animation-delay: calc(min(var(--i, 0), 8) * 40ms);
+  @media (prefers-reduced-motion: reduce) {
+    animation: fade 0.16s ease-out both;
+  }
+}
+
+/* Payment success: the badge pops in, then its tick draws itself. */
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 60;
+  }
+}
+
+@utility pop-in {
+  animation: pop 0.55s var(--ease-out-expo) both;
+  & svg * {
+    stroke-dasharray: 60;
+    animation: draw 0.6s 0.18s var(--ease-out-expo) both;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: fade 0.16s ease-out both;
+    & svg * {
+      animation: none;
+    }
   }
 }
 
@@ -289,4 +357,41 @@
   background-position: right 0.6rem center;
   background-repeat: no-repeat;
   background-size: 1rem;
+}
+
+/* Home page sections lift into place as they scroll into view. Scroll-driven, so nothing is hidden by script and
+   anything already on screen at load is simply there. Browsers without view timelines show the section as is. */
+@utility reveal {
+  @supports (animation-timeline: view()) {
+    animation: view linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 60%;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* Reduced motion: menus, dialogs and popovers (tw-animate-css) keep their fade but drop the zoom and slide. */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    --tw-enter-scale: 1 !important;
+    --tw-exit-scale: 1 !important;
+    --tw-enter-translate-x: 0 !important;
+    --tw-enter-translate-y: 0 !important;
+    --tw-exit-translate-x: 0 !important;
+    --tw-exit-translate-y: 0 !important;
+  }
+  [data-state="open"][class*="animate-in"] {
+    animation-name: fade !important;
+  }
+  [data-state="closed"][class*="animate-out"] {
+    animation-name: fade-away !important;
+  }
+}
+
+@keyframes fade-away {
+  to {
+    opacity: 0;
+  }
 }

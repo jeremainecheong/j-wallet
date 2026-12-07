@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { ArrowRight, CircleDollarSign, Clock, ShoppingCart, TrendingUp } from "@/components/icons";
 import { AccountBanner } from "@/components/merchant/AccountBanner";
 import { NewOrderDialog } from "@/components/merchant/forms";
+import { CountUpMoney } from "@/components/motion/CountUpMoney";
 import { WithMerchant } from "@/components/merchant/guard";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -44,7 +45,7 @@ async function Orders() {
             Collected
           </div>
           <div className="tabular mt-3 text-[2.6rem] leading-none font-semibold tracking-tight">
-            {restMoney(sum(completed), currency)}
+            <CountUpMoney amount={Number(sum(completed))} currency={currency} />
           </div>
           <p className="text-vault-muted mt-2 text-sm">{completed.length} paid orders</p>
           <OrderBars orders={orders} />

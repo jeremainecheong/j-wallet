@@ -80,14 +80,14 @@ export default function Home() {
       </section>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-20 md:py-28">
-        <div className="max-w-2xl">
+        <div className="reveal max-w-2xl">
           <p className="text-gold-ink text-sm font-semibold tracking-[0.14em] uppercase">For buyers and sellers</p>
           <h2 className="font-display mt-3 text-5xl leading-[1.02] text-balance md:text-6xl">
             One wallet, <em>both sides of the sale.</em>
           </h2>
         </div>
 
-        <div className="mt-14 grid gap-5 lg:grid-cols-5">
+        <div className="reveal mt-14 grid gap-5 lg:grid-cols-5">
           <Link
             href="/wallet"
             className="group bg-vault ring-foil pressable relative isolate flex min-h-[30rem] flex-col overflow-hidden rounded-[2rem] p-8 lg:col-span-3"
@@ -126,7 +126,7 @@ export default function Home() {
           </Link>
         </div>
 
-        <section className="bg-vault ring-foil relative isolate mt-16 overflow-hidden rounded-[2rem] px-8 py-12 md:px-14 md:py-16">
+        <section className="reveal bg-vault ring-foil relative isolate mt-16 overflow-hidden rounded-[2rem] px-8 py-12 md:px-14 md:py-16">
           <div className="grid items-center gap-10 md:grid-cols-[1.3fr_1fr]">
             <div>
               <ShieldCheck className="text-gold size-6" />
