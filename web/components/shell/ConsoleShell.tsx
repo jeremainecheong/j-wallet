@@ -18,26 +18,27 @@ export function ConsoleShell({
 }) {
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
-      <aside className="bg-sidebar text-sidebar-foreground border-sidebar-border flex shrink-0 flex-col border-b md:sticky md:top-0 md:h-dvh md:w-60 md:border-r md:border-b-0">
-        <div className="flex h-14 items-center gap-2 px-4">
+      <aside className="bg-vault text-sidebar-foreground relative isolate flex shrink-0 flex-col md:sticky md:top-0 md:h-dvh md:w-64">
+        <div className="flex h-16 items-center gap-2 px-5">
           <Logo suffix={area} />
-          <div className="ml-auto md:hidden">
+          <div className="ml-auto flex items-center gap-1 md:hidden [&_button]:text-sidebar-foreground [&_button:hover]:bg-white/10">
+            {footer}
             <ThemeToggle />
           </div>
         </div>
         <Suspense fallback={<ConsoleNavLinks items={items} pathname={null} />}>
           <ConsoleNav items={items} />
         </Suspense>
-        <div className="mt-auto hidden items-center gap-2 border-t p-3 md:flex">
+        <div className="border-sidebar-border mt-auto hidden items-center gap-2 border-t p-4 md:flex">
           <SandboxBadge />
-          <div className="ml-auto flex items-center gap-1">
+          <div className="[&_button]:text-sidebar-foreground/80 [&_a]:text-sidebar-foreground/80 [&_button:hover]:text-sidebar-foreground [&_button:hover]:bg-white/10 ml-auto flex items-center gap-1">
             {footer}
             <ThemeToggle />
           </div>
         </div>
       </aside>
       <main className="min-w-0 flex-1">
-        <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 md:px-8">{children}</div>
+        <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 md:px-10 md:py-12">{children}</div>
       </main>
     </div>
   );
@@ -46,9 +47,9 @@ export function ConsoleShell({
 export function PageHeader({ title, description, actions }: { title: string; description?: React.ReactNode; actions?: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {description && <p className="text-muted-foreground max-w-2xl text-sm">{description}</p>}
+      <div className="space-y-2">
+        <h1 className="font-display text-4xl leading-none md:text-[2.75rem]">{title}</h1>
+        {description && <p className="text-muted-foreground max-w-2xl text-[0.95rem] text-pretty">{description}</p>}
       </div>
       {actions && <div className="flex items-center gap-2">{actions}</div>}
     </div>

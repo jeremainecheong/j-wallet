@@ -13,10 +13,10 @@ import { merchantTint } from "./MerchantAvatar";
 type Look = { title: string; detail: string | null; icon?: Icon; initial?: string; tint: string; card?: boolean };
 
 const TINTS = {
-  emerald: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
-  sky: "bg-sky-500/12 text-sky-600 dark:text-sky-400",
-  teal: "bg-teal-500/12 text-teal-700 dark:text-teal-300",
-  amber: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
+  emerald: "bg-foreground text-background",
+  sky: "bg-foreground/10 text-foreground",
+  teal: "bg-foreground/10 text-foreground",
+  amber: "bg-foreground/6 text-muted-foreground",
   slate: "bg-muted text-muted-foreground",
 } as const;
 
@@ -112,13 +112,13 @@ export function groupByDay(entries: ActivityEntry[]): [string, ActivityEntry[]][
   return [...groups];
 }
 
-export function ActivityRow({ entry, withDay = false }: { entry: ActivityEntry; withDay?: boolean }) {
+export function ActivityRow({ entry, withDay = false, i = 0 }: { entry: ActivityEntry; withDay?: boolean; i?: number }) {
   const look = describe(entry);
   const credit = !entry.amount.amountMinor.startsWith("-");
   const Icon = look.icon;
   const abs = { ...entry.amount, amountMinor: entry.amount.amountMinor.replace(/^-/, "") };
   return (
-    <li className="flex items-center gap-3 py-3.5" data-testid="activity-row">
+    <li className="stagger-in flex items-center gap-3 py-3.5" style={{ "--i": i } as React.CSSProperties} data-testid="activity-row">
       <span className={cn("relative grid size-10 shrink-0 place-items-center rounded-full text-sm font-semibold", look.tint)}>
         {Icon ? <Icon className="size-5" aria-hidden /> : look.initial}
         {look.card && (
@@ -154,13 +154,13 @@ export function EmptyActivity({ title = "No activity yet", children }: { title?:
   return (
     <div className="surface flex flex-col items-center px-6 py-8 text-center">
       <svg viewBox="0 0 120 72" className="mb-4 h-16 w-auto" aria-hidden>
-        <rect x="18" y="18" width="70" height="44" rx="8" className="fill-amber-400/30" />
-        <rect x="28" y="10" width="70" height="44" rx="8" className="fill-emerald-600/30" />
+        <rect x="18" y="18" width="70" height="44" rx="8" className="fill-foreground/10" />
+        <rect x="28" y="10" width="70" height="44" rx="8" className="fill-foreground/25" />
         <rect x="38" y="2" width="70" height="44" rx="8" className="fill-primary" />
-        <rect x="46" y="12" width="14" height="10" rx="2" className="fill-amber-300" />
+        <rect x="46" y="12" width="14" height="10" rx="2" className="fill-muted-foreground/40" />
         <rect x="46" y="32" width="40" height="4" rx="2" className="fill-white/60" />
-        <circle cx="100" cy="56" r="12" className="fill-amber-300" />
-        <circle cx="100" cy="56" r="6.5" className="fill-none stroke-amber-500" strokeWidth="2" />
+        <circle cx="100" cy="56" r="12" className="fill-muted-foreground/40" />
+        <circle cx="100" cy="56" r="6.5" className="fill-none stroke-background" strokeWidth="2" />
       </svg>
       <p className="font-medium">{title}</p>
       <p className="text-muted-foreground mt-1 max-w-xs text-sm">

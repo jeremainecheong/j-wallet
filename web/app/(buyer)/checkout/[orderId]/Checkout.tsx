@@ -43,10 +43,16 @@ import { PaymentMethodPicker, discardCard, type PaymentMethodPickerHandle } from
 import { attemptEnded, attemptSucceeded, checkoutReducer, payable } from "./checkoutState";
 
 // Buyer surfaces sit on space, not borders (DESIGN.md).
-const SURFACE = "rounded-2xl border-0 shadow-[0_1px_2px_oklch(0.2_0.02_264/0.06)]";
+const SURFACE = "surface border-0";
 
 function orderRef(order: Order) {
   return order.merchantReference || `#${order.id.slice(0, 8)}`;
+}
+
+// "Order #1048", without doubling the word when the merchant's reference already starts with it.
+function orderLine(order: Order) {
+  const ref = orderRef(order);
+  return /^order\b/i.test(ref) ? ref : `Order ${ref}`;
 }
 
 const STATUS_LABEL = { CREATED: "Awaiting payment", APPROVED: "Processing", COMPLETED: "Paid", VOIDED: "Cancelled" } as const;
@@ -272,7 +278,7 @@ export function Checkout({ orderId }: { orderId: string }) {
       return (
         <Card className={SURFACE}>
           <CardHeader className="items-center text-center">
-            <div className="bg-success/15 text-success mx-auto grid size-12 place-items-center rounded-full">
+            <div className="pop-in bg-success/15 text-success mx-auto grid size-12 place-items-center rounded-full">
               <CheckCircle2 className="size-7" aria-hidden />
             </div>
             <CardTitle className="text-xl">
@@ -299,12 +305,12 @@ export function Checkout({ orderId }: { orderId: string }) {
       const busy = state.kind === "paying";
       const canPay = payable(state.order) && state.selected !== null;
       return (
-        <Card className={cn(SURFACE, payable(state.order) && "pb-0")}>
-          <CardHeader className="gap-4">
+        <Card className={cn(SURFACE, "overflow-hidden pt-0", payable(state.order) && "pb-0")}>
+          <CardHeader className="bg-brand sheen gap-6 px-6 pt-6 pb-7 text-white">
             <Payee name={state.order.merchantName ?? payee} order={state.order} />
-            <div className="space-y-1">
-              <CardDescription>Amount due</CardDescription>
-              <CardTitle className="tabular text-[2.6rem] leading-none font-semibold tracking-tight">
+            <div className="space-y-2">
+              <CardDescription className="text-xs font-semibold tracking-[0.12em] text-white/70 uppercase">Amount due</CardDescription>
+              <CardTitle className="tabular text-[3rem] leading-none font-semibold tracking-[-0.035em]">
                 {formatMoney(state.order.amount)}
               </CardTitle>
             </div>
@@ -320,7 +326,7 @@ export function Checkout({ orderId }: { orderId: string }) {
                 }}
               >
                 <fieldset disabled={busy} className="space-y-3">
-                  <legend className="text-muted-foreground mb-3 text-sm font-medium">Pay with</legend>
+                  <legend className="text-muted-foreground mb-3 text-xs font-semibold tracking-[0.12em] uppercase">Pay with</legend>
                   <RadioGroup
                     value={state.selected ?? ""}
                     onValueChange={(value) => dispatch({ type: "select", kind: value as FundingOption["kind"] })}
@@ -354,8 +360,8 @@ export function Checkout({ orderId }: { orderId: string }) {
             )}
           </CardContent>
           {payable(state.order) && (
-            <CardFooter className="bg-card sticky bottom-0 z-10 flex-col gap-2 rounded-b-2xl pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:static sm:pb-6">
-              <Button form="checkout-form" type="submit" size="lg" className="w-full" disabled={busy || !canPay} aria-busy={busy}>
+            <CardFooter className="bg-card sticky bottom-0 z-10 flex-col gap-2 rounded-b-3xl pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:static sm:pb-6">
+              <Button form="checkout-form" type="submit" size="xl" className="w-full" disabled={busy || !canPay} aria-busy={busy}>
                 {busy ? <Loader2 className="animate-spin" /> : <ShieldCheck />}
                 {busy ? "Paying…" : `Pay ${formatMoney(state.order.amount)}`}
               </Button>
@@ -371,10 +377,10 @@ export function Checkout({ orderId }: { orderId: string }) {
 function Payee({ name, order }: { name: string | null; order: Order }) {
   return (
     <div className="flex items-center gap-3">
-      <MerchantAvatar name={name} />
+      <MerchantAvatar name={name} className="ring-2 ring-white/40" />
       <div className="min-w-0">
         <p className="truncate font-medium">{name ? `Pay ${name}` : "Pay this order"}</p>
-        <p className="text-muted-foreground truncate text-sm">Order {orderRef(order)}</p>
+        <p className="truncate text-sm text-white/70">{orderLine(order)}</p>
       </div>
     </div>
   );
@@ -396,15 +402,15 @@ function OrderPreview({ orderId }: { orderId: string }) {
   if (order === undefined) return <Skeleton className="h-36 rounded-2xl" />;
   if (order === null) return null;
   return (
-    <div className="bg-brand rise-in relative isolate overflow-hidden rounded-[1.75rem] p-6 text-white" data-testid="order-preview">
+    <div className="bg-brand ring-foil sheen rise-in relative isolate overflow-hidden rounded-[2rem] p-6 text-white" data-testid="order-preview">
       <div className="flex items-center gap-3">
         <MerchantAvatar name={order.merchantName} className="ring-2 ring-white/40" />
         <div className="min-w-0">
           <p className="truncate font-medium">{order.merchantName ? `Pay ${order.merchantName}` : "Pay this order"}</p>
-          <p className="truncate text-sm text-white/75">Order {orderRef(order)}</p>
+          <p className="truncate text-sm text-white/75">{orderLine(order)}</p>
         </div>
       </div>
-      <p className="tabular mt-5 text-[2.6rem] leading-none font-semibold tracking-tight">{formatMoney(order.amount)}</p>
+      <p className="tabular mt-7 text-[3rem] leading-none font-semibold tracking-[-0.035em]">{formatMoney(order.amount)}</p>
       <p className="mt-2 text-sm text-white/75">
         {payable(order) ? "Sign in below and pay in one tap." : `This order is ${STATUS_LABEL[order.status].toLowerCase()}.`}
       </p>
@@ -537,8 +543,8 @@ function FundingOptionRow({ option, checked }: { option: FundingOption; checked:
     <Label
       htmlFor={id}
       className={cn(
-        "hover:bg-muted/60 flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border p-4 font-normal transition-colors",
-        checked && "border-primary bg-primary/5 hover:bg-primary/5",
+        "hover:bg-muted/60 flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl border p-4 font-normal transition-[color,background,box-shadow]",
+        checked && "border-primary bg-primary/5 ring-primary/15 ring-4 hover:bg-primary/5",
         !option.enabled && "cursor-not-allowed opacity-60 hover:bg-transparent",
       )}
     >

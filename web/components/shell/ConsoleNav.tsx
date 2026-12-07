@@ -16,7 +16,7 @@ export type NavItem = { href: string; label: string; short?: string; icon: keyof
 
 export function ConsoleNavLinks({ items, pathname }: { items: NavItem[]; pathname: string | null }) {
   return (
-    <nav className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-col md:pb-0" aria-label="Sections">
+    <nav className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-col md:px-3 md:pt-4 md:pb-0" aria-label="Sections">
       {items.map((item) => {
         const Icon = ICONS[item.icon];
         const active =
@@ -27,8 +27,9 @@ export function ConsoleNavLinks({ items, pathname }: { items: NavItem[]; pathnam
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors",
-              active && "bg-sidebar-accent text-sidebar-accent-foreground",
+              "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative flex items-center gap-2.5 rounded-full px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors md:rounded-xl md:py-2.5",
+              active &&
+                "bg-sidebar-accent text-sidebar-accent-foreground md:before:bg-gold before:absolute before:top-2 before:bottom-2 before:-left-3 before:w-1 before:rounded-r-full [&_svg]:text-gold",
             )}
           >
             <Icon className="hidden size-4 md:block" aria-hidden />

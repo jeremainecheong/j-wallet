@@ -6,8 +6,8 @@ import { ThemeToggle } from "./ThemeToggle";
 // own actions (sign out, wallet link) as children.
 export function SiteHeader({ children }: { children?: React.ReactNode }) {
   return (
-    <header className="bg-background/70 border-border/50 sticky top-0 z-40 border-b backdrop-blur-xl">
-      <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4">
+    <header className="bg-background/60 sticky top-0 z-40 backdrop-blur-xl backdrop-saturate-150">
+      <div className="mx-auto flex h-16 max-w-5xl items-center gap-3 px-4">
         <Logo />
         <SandboxBadge />
         <div className="ml-auto flex items-center gap-1">
