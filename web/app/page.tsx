@@ -1,33 +1,27 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, BookOpen, Gavel, LayoutDashboard, Scale, ShieldCheck, Wallet } from "@/components/icons";
+import { ArrowRight, ArrowUpRight, LayoutDashboard, ShieldCheck, Wallet } from "@/components/icons";
 import { Logo, LogoMark } from "@/components/shell/Logo";
 import { SandboxBadge } from "@/components/shell/SandboxBadge";
 import { ThemeToggle } from "@/components/shell/ThemeToggle";
 import { Button } from "@/components/ui/button";
 
-// Sample journals of the kinds the ledger writes: the ticker under the hero.
-const postings = [
-  ["wallet_payment", "buyer:wallet", "merchant:pending", "42.50"],
-  ["card_top_up", "stripe:clearing", "buyer:wallet", "100.00"],
-  ["capture", "merchant:pending", "merchant:available", "189.00"],
-  ["refund", "merchant:available", "buyer:wallet", "18.00"],
-  ["transfer", "buyer:wallet", "buyer:wallet", "35.00"],
-  ["payout", "merchant:available", "stripe:payouts", "2,485.00"],
-  ["dispute_hold", "merchant:available", "merchant:held", "1,200.00"],
+// Sample moments from a day of using jwallet: the strip under the hero.
+const moments = [
+  ["Paid", "Fern & Field Coffee", "$4.50"],
+  ["Received", "from Maya", "$20.00"],
+  ["Paid", "Northside Books", "$18.90"],
+  ["Refunded", "Loom Studio", "$32.00"],
+  ["Sent", "to Jordan", "$15.00"],
+  ["Paid", "Harbour Market", "$62.40"],
+  ["Topped up", "Visa 4242", "$100.00"],
 ];
 
-const ops = [
-  { href: "/recon", label: "Reconciliation", icon: Scale, body: "Where our ledger and Stripe disagree, by age and owner." },
-  { href: "/disputes", label: "Disputes", icon: Gavel, body: "Chargebacks by evidence deadline, with every money movement." },
-  { href: "/ledger", label: "Ledger lookup", icon: BookOpen, body: "Every journal and posting for a payment, order or wallet." },
-];
-
-const guarantees = [
-  ["Idempotent", "Retries reuse the same key"],
-  ["Double-entry", "Every cent posted out and in"],
-  ["Reconciled", "Checked against Stripe"],
-  ["Signed", "Webhooks you can verify"],
+const features = [
+  ["One tap", "Your default is already picked"],
+  ["Cards and balance", "Pay with whichever you like"],
+  ["Send to friends", "Split the bill in seconds"],
+  ["Refunds, sorted", "Straight back to your wallet"],
 ];
 
 export default function Home() {
@@ -50,9 +44,6 @@ export default function Home() {
             <Link href="/dashboard" className="text-vault-muted hover:text-vault-foreground hidden rounded-full px-3 py-2 sm:block">
               Merchants
             </Link>
-            <Link href="/recon" className="text-vault-muted hover:text-vault-foreground hidden rounded-full px-3 py-2 sm:block">
-              Ops
-            </Link>
             <span className="text-vault-foreground [&_button:hover]:text-vault-foreground [&_button:hover]:bg-white/10">
               <ThemeToggle />
             </span>
@@ -61,17 +52,17 @@ export default function Home() {
 
         <div className="mx-auto max-w-6xl px-5 pt-12 pb-72 md:pt-24 md:pb-40">
           <p className="rise-in text-gold flex items-center gap-2 text-sm font-medium tracking-[0.14em] uppercase">
-            <span className="bg-gold h-px w-8" aria-hidden /> Marketplace payments
+            <span className="bg-gold h-px w-8" aria-hidden /> Wallet and checkout
           </p>
           <h1
             className="font-display rise-in mt-6 max-w-3xl text-[3.4rem] leading-[0.95] text-balance sm:text-7xl md:text-[6.25rem]"
             style={{ "--i": 1 } as React.CSSProperties}
           >
-            Pay in one tap. <em className="text-foil pr-2">Settle to the cent.</em>
+            Pay in one tap. <em className="text-foil pr-2">See every cent.</em>
           </h1>
           <p className="text-vault-muted rise-in mt-7 max-w-xl text-lg text-pretty" style={{ "--i": 2 } as React.CSSProperties}>
-            Buyers pay from a stored balance or a card. Merchants get orders, captures, refunds and signed webhooks. Every cent
-            lands in a double-entry ledger that reconciles against Stripe.
+            One wallet for your balance and your cards. Check out with a single tap, send money to friends, and see every
+            payment and refund in one place.
           </p>
           <div className="rise-in mt-10 flex flex-wrap gap-3" style={{ "--i": 3 } as React.CSSProperties}>
             <Button asChild size="xl" variant="gold">
@@ -85,14 +76,14 @@ export default function Home() {
           </div>
         </div>
 
-        <LedgerTicker />
+        <MomentsTicker />
       </section>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-20 md:py-28">
         <div className="max-w-2xl">
-          <p className="text-gold-ink text-sm font-semibold tracking-[0.14em] uppercase">One ledger, three desks</p>
+          <p className="text-gold-ink text-sm font-semibold tracking-[0.14em] uppercase">For buyers and sellers</p>
           <h2 className="font-display mt-3 text-5xl leading-[1.02] text-balance md:text-6xl">
-            Whoever touches the money <em>sees the same cent.</em>
+            One wallet, <em>both sides of the sale.</em>
           </h2>
         </div>
 
@@ -111,7 +102,7 @@ export default function Home() {
             <DeskLabel icon={Wallet} label="Buyers" />
             <h3 className="font-display mt-5 max-w-sm text-4xl leading-tight">A wallet that pays in one tap.</h3>
             <p className="text-vault-muted mt-3 max-w-xs text-pretty">
-              Balance, saved cards, sandbox top-ups and sending money to other buyers. Checkout picks your default and goes.
+              Keep a balance, save your cards and send money to friends. At checkout your default is already picked.
             </p>
             <MiniBalance />
             <span className="text-gold mt-auto inline-flex items-center gap-1.5 pt-8 font-medium">
@@ -124,9 +115,9 @@ export default function Home() {
             className="group bg-card pressable relative flex min-h-[30rem] flex-col overflow-hidden rounded-[2rem] p-8 lg:col-span-2"
           >
             <DeskLabel icon={LayoutDashboard} label="Merchants" light />
-            <h3 className="font-display mt-5 text-4xl leading-tight">Orders in, payouts out.</h3>
+            <h3 className="font-display mt-5 text-4xl leading-tight">Get paid, then get on with it.</h3>
             <p className="text-muted-foreground mt-3 text-pretty">
-              Checkout links, captures and refunds that never double-charge, signed webhooks and payouts you can trace.
+              Share a checkout link, see who has paid, refund in a click and watch your payouts land.
             </p>
             <MiniBars />
             <span className="text-primary mt-auto inline-flex items-center gap-1.5 pt-8 font-medium">
@@ -135,34 +126,20 @@ export default function Home() {
           </Link>
         </div>
 
-        <div className="border-border/70 mt-10 grid gap-2 border-t pt-6 md:grid-cols-3 md:gap-8">
-          {ops.map((item) => (
-            <Link key={item.href} href={item.href} className="group hover:bg-card pressable flex flex-col rounded-[1.75rem] p-7 transition-colors md:px-2 md:hover:px-7">
-              <item.icon className="text-gold-ink size-6" />
-              <span className="text-muted-foreground mt-6 text-xs font-semibold tracking-[0.14em] uppercase">Operations</span>
-              <span className="mt-1 flex items-center gap-1.5 text-xl font-semibold tracking-tight">
-                {item.label}
-                <ArrowRight className="size-4 opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" />
-              </span>
-              <span className="text-muted-foreground mt-2 text-[0.95rem] text-pretty">{item.body}</span>
-            </Link>
-          ))}
-        </div>
-
-        <section className="bg-vault ring-foil relative isolate mt-20 overflow-hidden rounded-[2rem] px-8 py-12 md:px-14 md:py-16">
+        <section className="bg-vault ring-foil relative isolate mt-16 overflow-hidden rounded-[2rem] px-8 py-12 md:px-14 md:py-16">
           <div className="grid items-center gap-10 md:grid-cols-[1.3fr_1fr]">
             <div>
               <ShieldCheck className="text-gold size-6" />
               <h2 className="font-display mt-5 text-4xl leading-tight text-balance md:text-5xl">
-                Retry anything. <em className="text-foil">Nothing moves twice.</em>
+                Paying should feel <em className="text-foil">like nothing at all.</em>
               </h2>
               <p className="text-vault-muted mt-4 max-w-lg text-pretty">
-                Every money-moving request carries an idempotency key that is reused when the outcome was unknown, so a retry
-                never charges, captures or refunds twice.
+                No forms to fill in at every shop and no card numbers to dig out. Tap once, and you are done. Tap twice by
+                accident, and you are still only charged once.
               </p>
             </div>
             <dl className="grid gap-px sm:grid-cols-2 overflow-hidden rounded-2xl bg-white/10">
-              {guarantees.map(([title, body]) => (
+              {features.map(([title, body]) => (
                 <div key={title} className="bg-[var(--vault)] p-5">
                   <dt className="text-gold text-lg font-semibold tracking-tight">{title}</dt>
                   <dd className="text-vault-muted mt-1 text-sm">{body}</dd>
@@ -176,16 +153,13 @@ export default function Home() {
       <footer className="bg-vault">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-5 py-10">
           <LogoMark className="size-9" />
-          <p className="text-vault-muted text-sm">jwallet · a learning build on Stripe&apos;s sandbox. No real money moves.</p>
+          <p className="text-vault-muted text-sm">jwallet · sandbox demo. No real money moves.</p>
           <nav className="text-vault-muted ml-auto flex gap-5 text-sm">
             <Link href="/wallet" className="hover:text-vault-foreground">
               Wallet
             </Link>
             <Link href="/dashboard" className="hover:text-vault-foreground">
               Merchants
-            </Link>
-            <Link href="/recon" className="hover:text-vault-foreground">
-              Ops
             </Link>
           </nav>
         </div>
@@ -238,19 +212,18 @@ function MiniBars() {
   );
 }
 
-function LedgerTicker() {
+function MomentsTicker() {
   const row = (copy: string) =>
-    postings.map(([kind, debit, credit, amount]) => (
-      <span key={`${copy}-${kind}`} className="flex shrink-0 items-center gap-3 px-6 font-mono text-[0.8rem]">
-        <span className="text-gold">{kind}</span>
-        <span className="text-vault-muted">DR {debit}</span>
-        <span className="text-vault-muted">CR {credit}</span>
+    moments.map(([verb, who, amount], i) => (
+      <span key={`${copy}-${i}`} className="flex shrink-0 items-center gap-3 px-6 text-[0.85rem]">
+        <span className="text-gold font-medium">{verb}</span>
+        <span className="text-vault-muted">{who}</span>
         <span className="tabular text-vault-foreground">{amount}</span>
         <span className="bg-gold/50 ml-3 size-1 rounded-full" />
       </span>
     ));
   return (
-    <div className="border-t border-white/10 bg-black/15 py-4" role="img" aria-label="Sample ledger journals scrolling by">
+    <div className="border-t border-white/10 bg-black/15 py-4" role="img" aria-label="Sample payments scrolling by">
       <div className="overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
         <div className="ticker flex w-max" aria-hidden>
           {row("a")}
