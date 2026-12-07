@@ -7,8 +7,8 @@ import { LogoMark, Wordmark } from "@/components/shell/Logo";
 import { SandboxBadge } from "@/components/shell/SandboxBadge";
 import { Button } from "@/components/ui/button";
 
-// "Silver fog" landing (oil-art-landing, direction B): black-and-white long-exposure sea photography with the product
-// floating in it. The photographs in public/art/fog-* are clean plates; every word and control on top is real HTML.
+// "Engraved silver" landing: black-and-white studio photographs of money (coins, engraved notes, a vault door) with the
+// product standing in them. The photographs in public/art/money-* are clean plates; every word and control is real HTML.
 // The hero and the closing band are photographs with fixed light and dark tones, so they keep their own text colours
 // in either theme; the white middle sections follow the theme.
 
@@ -34,9 +34,9 @@ const footerLinks = [
 export default function Home() {
   return (
     <div className="flex min-h-dvh flex-col">
-      {/* Hero: fog over a calm sea, the wallet rising out of it behind the foreground rocks. */}
-      <section className="relative isolate overflow-hidden bg-[#f1efee] text-neutral-950">
-        <Image src="/art/fog-hero.webp" alt="" fill priority sizes="100vw" className="-z-10 object-cover object-[center_72%]" />
+      {/* Hero: engraved note paper above, a still life of silver coins and notes below, the wallet standing among them. */}
+      <section className="relative isolate overflow-hidden bg-[#e2e1df] text-neutral-950">
+        <Image src="/art/money-hero.webp" alt="" fill priority sizes="100vw" className="-z-10 object-cover object-[center_62%]" />
         <header className="relative z-30 mx-auto flex h-18 max-w-6xl items-center gap-3 px-5">
           <Link href="/" className="flex items-center gap-2.5" aria-label="jwallet home">
             <LogoMark className="size-9" />
@@ -78,25 +78,16 @@ export default function Home() {
             </Button>
           </div>
 
-          <div className="rise-in mt-14 -mb-12 md:mt-16 md:-mb-6" style={{ "--i": 3 } as React.CSSProperties}>
+          <div className="rise-in mt-14 -mb-40 md:mt-16 md:-mb-32" style={{ "--i": 3 } as React.CSSProperties}>
             <PhoneMock />
           </div>
         </div>
 
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center overflow-hidden">
-          <Image
-            src="/art/fog-rocks.webp"
-            alt=""
-            width={2048}
-            height={346}
-            sizes="100vw"
-            className="rocks-parallax h-auto w-full max-w-none min-w-[56rem] shrink-0 select-none"
-          />
-        </div>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-24 bg-gradient-to-t from-[#141414] to-transparent" />
       </section>
 
       <main className="flex-1">
-        {/* Buyers: what you get, one tab at a time, beside an aerial of surf between rocks. */}
+        {/* Buyers: what you get, one tab at a time, beside a macro of a coin stack on an engraved note. */}
         <section className="reveal mx-auto grid max-w-6xl items-center gap-12 px-5 py-24 md:grid-cols-[46fr_54fr] md:gap-16 md:py-32">
           <div>
             <PayTabs />
@@ -107,16 +98,16 @@ export default function Home() {
             </Button>
           </div>
           <Image
-            src="/art/fog-surf.webp"
+            src="/art/money-coins.webp"
             alt=""
-            width={780}
-            height={810}
+            width={1254}
+            height={1254}
             sizes="(min-width: 768px) 560px, 100vw"
             className="aspect-[1/1.04] w-full rounded-[2rem] object-cover"
           />
         </section>
 
-        {/* Sellers: one figure that matters, over a macro of water on stone. */}
+        {/* Sellers: one figure that matters, over a fanned stack of engraved notes. */}
         <section className="reveal mx-auto max-w-6xl px-5 pb-28 md:pb-36">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <h2 className="font-display text-[2.6rem] leading-[1.05] text-balance md:text-[3.25rem]">For the people you sell to.</h2>
@@ -126,12 +117,12 @@ export default function Home() {
           </div>
           <div className="relative isolate mt-10 overflow-hidden rounded-[2rem] bg-neutral-900">
             <Image
-              src="/art/fog-macro.webp"
+              src="/art/money-notes.webp"
               alt=""
-              width={2048}
-              height={870}
+              width={1536}
+              height={640}
               sizes="(min-width: 1152px) 1120px, 100vw"
-              className="absolute inset-0 -z-10 h-full w-full object-cover object-[30%_50%]"
+              className="absolute inset-0 -z-10 h-full w-full object-cover object-left"
             />
             <div className="flex min-h-[34rem] items-end justify-center p-5 md:min-h-[30rem] md:items-center md:justify-end md:p-14">
               <div className="flex flex-col items-start gap-4">
@@ -149,18 +140,18 @@ export default function Home() {
         </section>
       </main>
 
-      {/* Closing: dusk over the sea, falling into the footer. */}
+      {/* Closing: the vault door, falling into the footer. */}
       <footer className="relative isolate overflow-hidden bg-[#0b0d0d] text-white">
-        <Image src="/art/fog-dusk.webp" alt="" fill sizes="100vw" className="-z-10 object-cover object-[center_30%] md:object-top" />
+        <Image src="/art/money-vault.webp" alt="" fill sizes="100vw" className="-z-10 object-cover object-[78%_center] opacity-60 md:opacity-100" />
         <div className="absolute inset-x-0 bottom-0 -z-10 h-[45%] bg-gradient-to-t from-[#0b0d0d] from-40% to-transparent" />
-        <div className="reveal mx-auto flex max-w-6xl flex-col items-center px-5 pt-28 pb-56 text-center md:pt-36 md:pb-72">
+        <div className="reveal mx-auto flex max-w-6xl flex-col items-start px-5 pt-28 pb-48 md:pt-40 md:pb-64">
           <h2 className="font-display text-[3rem] leading-[1] text-balance md:text-[5rem]">
             Your money,
             <br />
-            quietly in order.
+            under lock and key.
           </h2>
-          <p className="mt-5 text-lg text-white/75">Open your wallet in under a minute.</p>
-          <div className="mt-9 flex flex-wrap justify-center gap-3">
+          <p className="mt-5 max-w-md text-lg text-white/75">Every payment, refund and payout accounted for. Open your wallet in under a minute.</p>
+          <div className="mt-9 flex flex-wrap gap-3">
             <Button asChild size="xl" className="bg-white text-neutral-950 hover:bg-white/90">
               <Link href="/wallet">Open your wallet</Link>
             </Button>
