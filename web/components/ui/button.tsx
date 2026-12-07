@@ -10,8 +10,8 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-[inset_0_1px_0_oklch(1_0_0/0.18),0_1px_2px_oklch(0.2_0.05_160/0.25)] hover:bg-primary/92",
-        gold: "bg-gold text-gold-foreground shadow-[inset_0_1px_0_oklch(1_0_0/0.45),0_8px_24px_-10px_oklch(0.75_0.15_80/0.7)] hover:brightness-105",
+          "bg-primary text-primary-foreground shadow-[inset_0_1px_0_oklch(1_0_0/0.18),0_1px_2px_oklch(0.2_0_0/0.25)] hover:bg-primary/92",
+        gold: "bg-gold text-gold-foreground shadow-[inset_0_1px_0_oklch(1_0_0/0.45),0_8px_24px_-12px_oklch(0_0_0/0.35)] hover:brightness-105",
         vault: "border border-white/20 bg-white/5 text-vault-foreground hover:bg-white/12",
         destructive:
           "bg-destructive text-white shadow-xs hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",

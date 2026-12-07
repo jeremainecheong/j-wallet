@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/wallet",
     scope: "/",
     display: "standalone",
-    background_color: "#0b3d2e",
-    theme_color: "#0b3d2e",
+    background_color: "#111111",
+    theme_color: "#111111",
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
       { src: "/brand/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

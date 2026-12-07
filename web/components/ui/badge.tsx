@@ -16,7 +16,7 @@ const badgeVariants = cva(
         outline: "text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         success: "border-transparent bg-success/12 text-success dark:bg-success/20",
         warning: "border-transparent bg-warning/20 text-warning-foreground",
-        gold: "border-gold/40 bg-gold/15 text-gold-ink",
+        gold: "border-current/20 bg-current/8 text-current",
         info: "border-transparent bg-primary/10 text-primary dark:bg-primary/20",
       },
     },

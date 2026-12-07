@@ -6,7 +6,7 @@ export const ui = {
   lead: "text-muted-foreground -mt-5 max-w-3xl text-[0.95rem] text-pretty",
   // A table inside a section runs flush to the section's edges: one frame, not two.
   section:
-    "bg-card text-card-foreground border-border/70 space-y-4 rounded-3xl border p-6 shadow-[0_10px_30px_-18px_oklch(0.25_0.03_160/0.18)] dark:shadow-none [&_.ops-table]:-mx-6 [&_.ops-table]:rounded-none [&_.ops-table]:border-x-0 [&_.ops-table]:border-b-0 [&_.ops-table]:bg-transparent [&_.ops-table]:shadow-none",
+    "bg-card text-card-foreground border-border/70 space-y-4 rounded-3xl border p-6 shadow-[0_10px_30px_-18px_oklch(0.25_0_0/0.18)] dark:shadow-none [&_.ops-table]:-mx-6 [&_.ops-table]:rounded-none [&_.ops-table]:border-x-0 [&_.ops-table]:border-b-0 [&_.ops-table]:bg-transparent [&_.ops-table]:shadow-none",
   sectionTitle: "text-lg font-semibold tracking-tight",
   muted: "text-muted-foreground text-xs",
   mono: "font-mono text-xs",

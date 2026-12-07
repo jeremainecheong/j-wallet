@@ -257,7 +257,7 @@ function BalanceCard({
           <RefreshCw className={refreshing ? "animate-spin" : undefined} />
         </Button>
       </div>
-      <p className="tabular mt-6 text-[3.1rem] leading-none font-semibold tracking-[-0.035em] drop-shadow-[0_2px_12px_oklch(0.2_0.06_160/0.5)]" data-testid="wallet-balance">
+      <p className="tabular mt-6 text-[3.1rem] leading-none font-semibold tracking-[-0.035em] drop-shadow-[0_2px_12px_oklch(0.2_0_0/0.5)]" data-testid="wallet-balance">
         {formatMoney({ amountMinor: String(shown), currency: wallet.currency })}
       </p>
       <div className="mt-7 flex items-center gap-2 text-sm text-white/80">
@@ -527,8 +527,8 @@ function QuickAction({
         className={cn(
           "grid size-15 place-items-center rounded-full transition-transform duration-200 group-hover:-translate-y-0.5",
           primary
-            ? "bg-gold text-gold-foreground shadow-[inset_0_1px_0_oklch(1_0_0/0.5),0_10px_24px_-10px_oklch(0.75_0.15_80/0.8)]"
-            : "bg-vault text-gold shadow-[0_10px_24px_-12px_oklch(0.2_0.05_160/0.7)] ring-1 ring-white/10",
+            ? "bg-gold text-gold-foreground shadow-[inset_0_1px_0_oklch(1_0_0/0.5),0_10px_24px_-12px_oklch(0_0_0/0.35)]"
+            : "bg-vault text-gold shadow-[0_10px_24px_-12px_oklch(0.2_0_0/0.7)] ring-1 ring-white/10",
         )}
       >
         <Icon className="size-6" aria-hidden />

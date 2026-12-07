@@ -1,13 +1,13 @@
 import { cn } from "@/lib/utils";
 
-// Merchants get a stable colour from their name, so a shop looks the same everywhere.
+// Merchants get a stable shade from their name, so a shop looks the same everywhere.
 const MERCHANT_TINTS = [
-  "bg-emerald-700 text-white",
-  "bg-rose-500 text-white",
-  "bg-teal-500 text-white",
-  "bg-orange-500 text-white",
-  "bg-amber-600 text-white",
-  "bg-cyan-700 text-white",
+  "bg-neutral-900 text-white",
+  "bg-neutral-700 text-white",
+  "bg-neutral-500 text-white",
+  "bg-neutral-200 text-neutral-900",
+  "bg-stone-800 text-white",
+  "bg-zinc-600 text-white",
 ];
 
 export function merchantTint(name: string) {

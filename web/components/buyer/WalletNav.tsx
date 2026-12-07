@@ -52,7 +52,7 @@ export function WalletNav({ view, onChange }: { view: WalletView; onChange: (vie
         "md:static md:mb-8",
       )}
     >
-      <ul className="bg-vault mx-auto grid max-w-lg grid-cols-4 rounded-full p-1.5 shadow-[0_18px_40px_-16px_oklch(0.15_0.04_160/0.7)] ring-1 ring-white/10 md:gap-1">
+      <ul className="bg-vault mx-auto grid max-w-lg grid-cols-4 rounded-full p-1.5 shadow-[0_18px_40px_-16px_oklch(0.15_0_0/0.7)] ring-1 ring-white/10 md:gap-1">
         {ITEMS.map(({ view: item, label, icon: Icon }) => {
           const active = view === item;
           return (
