@@ -395,3 +395,45 @@
     opacity: 0;
   }
 }
+
+/* Home: the merchant trend line draws itself once, then its end dot lands. */
+@keyframes draw-line {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@utility draw-line {
+  stroke-dasharray: 1;
+  animation: draw-line 1.4s 0.2s var(--ease-out-expo) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@utility dot-in {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop 0.5s 1.2s var(--ease-out-expo) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: fade 0.16s 0.2s ease-out both;
+  }
+}
+
+/* Home hero: the foreground rocks drift up a little faster than the page as you scroll, so the phone sinks behind them. */
+@keyframes rocks-drift {
+  to {
+    transform: translateY(-14%);
+  }
+}
+
+@utility rocks-parallax {
+  @supports (animation-timeline: scroll()) {
+    animation: rocks-drift linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 100vh;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}

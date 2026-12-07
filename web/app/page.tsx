@@ -1,235 +1,271 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, LayoutDashboard, ShieldCheck, Wallet } from "@/components/icons";
-import { Logo, LogoMark } from "@/components/shell/Logo";
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, CreditCard, Plus, QrCode, Send, UserRound } from "@/components/icons";
+import { CollectedWidget } from "@/components/home/CollectedWidget";
+import { PayTabs } from "@/components/home/PayTabs";
+import { LogoMark, Wordmark } from "@/components/shell/Logo";
 import { SandboxBadge } from "@/components/shell/SandboxBadge";
-import { ThemeToggle } from "@/components/shell/ThemeToggle";
 import { Button } from "@/components/ui/button";
 
-// Sample moments from a day of using jwallet: the strip under the hero.
-const moments = [
-  ["Paid", "Fern & Field Coffee", "$4.50"],
-  ["Received", "from Maya", "$20.00"],
-  ["Paid", "Northside Books", "$18.90"],
-  ["Refunded", "Loom Studio", "$32.00"],
-  ["Sent", "to Jordan", "$15.00"],
-  ["Paid", "Harbour Market", "$62.40"],
-  ["Topped up", "Visa 4242", "$100.00"],
-];
+// "Silver fog" landing (oil-art-landing, direction B): black-and-white long-exposure sea photography with the product
+// floating in it. The photographs in public/art/fog-* are clean plates; every word and control on top is real HTML.
+// The hero and the closing band are photographs with fixed light and dark tones, so they keep their own text colours
+// in either theme; the white middle sections follow the theme.
 
-const features = [
-  ["One tap", "Your default is already picked"],
-  ["Cards and balance", "Pay with whichever you like"],
-  ["Send to friends", "Split the bill in seconds"],
-  ["Refunds, sorted", "Straight back to your wallet"],
-];
+const footerLinks = [
+  {
+    title: "Wallet",
+    links: [
+      ["Open your wallet", "/wallet"],
+      ["Activity", "/wallet?view=activity"],
+      ["Cards", "/wallet?view=cards"],
+    ],
+  },
+  {
+    title: "Merchants",
+    links: [
+      ["Dashboard", "/dashboard"],
+      ["Payouts", "/dashboard/payouts"],
+      ["Disputes", "/dashboard/disputes"],
+    ],
+  },
+] as const;
 
 export default function Home() {
   return (
     <div className="flex min-h-dvh flex-col">
-      <section className="bg-vault relative isolate overflow-hidden">
-        <Image
-          src="/art/hero-card.webp"
-          alt=""
-          width={1536}
-          height={1024}
-          priority
-          className="absolute right-0 bottom-0 -z-10 h-[40%] w-auto max-w-none object-cover opacity-60 md:top-0 md:h-full md:opacity-95 md:[mask-image:linear-gradient(to_right,transparent,black_30%)]"
-        />
-        <div className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-[var(--vault)] to-transparent" />
-        <header className="mx-auto flex h-18 max-w-6xl items-center gap-3 px-5">
-          <Logo className="text-vault-foreground" />
-          <SandboxBadge className="border-gold/30 bg-gold/10 text-gold" />
-          <nav className="ml-auto flex items-center gap-1 text-sm">
-            <Link href="/dashboard" className="text-vault-muted hover:text-vault-foreground hidden rounded-full px-3 py-2 sm:block">
+      {/* Hero: fog over a calm sea, the wallet rising out of it behind the foreground rocks. */}
+      <section className="relative isolate overflow-hidden bg-[#f1efee] text-neutral-950">
+        <Image src="/art/fog-hero.webp" alt="" fill priority sizes="100vw" className="-z-10 object-cover object-[center_72%]" />
+        <header className="relative z-30 mx-auto flex h-18 max-w-6xl items-center gap-3 px-5">
+          <Link href="/" className="flex items-center gap-2.5" aria-label="jwallet home">
+            <LogoMark className="size-9" />
+            <Wordmark className="text-[1.3rem]" />
+          </Link>
+          <SandboxBadge className="hidden text-neutral-700 sm:inline-flex" />
+          <nav className="ml-auto flex items-center gap-1 text-[0.95rem]">
+            <Link href="/dashboard" className="hidden rounded-full px-3 py-2 text-neutral-700 hover:text-neutral-950 sm:block">
               Merchants
             </Link>
-            <span className="text-vault-foreground [&_button:hover]:text-vault-foreground [&_button:hover]:bg-white/10">
-              <ThemeToggle />
-            </span>
+            <Button asChild className="ml-2 bg-neutral-950 text-white hover:bg-neutral-800">
+              <Link href="/wallet">Open wallet</Link>
+            </Button>
           </nav>
         </header>
 
-        <div className="mx-auto max-w-6xl px-5 pt-12 pb-72 md:pt-24 md:pb-40">
-          <p className="rise-in text-gold flex items-center gap-2 text-sm font-medium tracking-[0.14em] uppercase">
-            <span className="bg-gold h-px w-8" aria-hidden /> Wallet and checkout
-          </p>
-          <h1
-            className="font-display rise-in mt-6 max-w-3xl text-[3.4rem] leading-[0.95] text-balance sm:text-7xl md:text-[6.25rem]"
-            style={{ "--i": 1 } as React.CSSProperties}
-          >
-            Pay in one tap. <em className="text-foil pr-2">See every cent.</em>
+        <div className="relative z-10 mx-auto flex max-w-6xl flex-col items-center px-5 pt-14 text-center md:pt-20">
+          <h1 className="font-display rise-in text-[3.6rem] leading-[0.95] text-balance sm:text-7xl md:text-[6.5rem]">
+            Pay in one tap.
+            <br />
+            See every cent.
           </h1>
-          <p className="text-vault-muted rise-in mt-7 max-w-xl text-lg text-pretty" style={{ "--i": 2 } as React.CSSProperties}>
-            One wallet for your balance and your cards. Check out with a single tap, send money to friends, and see every
-            payment and refund in one place.
+          <p className="rise-in mt-6 max-w-md text-lg text-pretty text-neutral-700 md:text-xl" style={{ "--i": 1 } as React.CSSProperties}>
+            One wallet for your balance and your cards.
           </p>
-          <div className="rise-in mt-10 flex flex-wrap gap-3" style={{ "--i": 3 } as React.CSSProperties}>
-            <Button asChild size="xl" variant="gold">
+          <div className="rise-in mt-9 flex flex-wrap justify-center gap-3" style={{ "--i": 2 } as React.CSSProperties}>
+            <Button asChild size="xl" className="bg-neutral-950 text-white hover:bg-neutral-800">
               <Link href="/wallet">
                 Open your wallet <ArrowRight />
               </Link>
             </Button>
-            <Button asChild size="xl" variant="vault">
+            <Button
+              asChild
+              size="xl"
+              variant="outline"
+              className="border-neutral-950/80 bg-white/40 text-neutral-950 backdrop-blur hover:bg-white/70 hover:text-neutral-950 dark:border-neutral-950/80 dark:bg-white/40 dark:hover:bg-white/70"
+            >
+              <Link href="/dashboard">Merchant dashboard</Link>
+            </Button>
+          </div>
+
+          <div className="rise-in mt-14 -mb-12 md:mt-16 md:-mb-6" style={{ "--i": 3 } as React.CSSProperties}>
+            <PhoneMock />
+          </div>
+        </div>
+
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center overflow-hidden">
+          <Image
+            src="/art/fog-rocks.webp"
+            alt=""
+            width={2048}
+            height={346}
+            sizes="100vw"
+            className="rocks-parallax h-auto w-full max-w-none min-w-[56rem] shrink-0 select-none"
+          />
+        </div>
+      </section>
+
+      <main className="flex-1">
+        {/* Buyers: what you get, one tab at a time, beside an aerial of surf between rocks. */}
+        <section className="reveal mx-auto grid max-w-6xl items-center gap-12 px-5 py-24 md:grid-cols-[46fr_54fr] md:gap-16 md:py-32">
+          <div>
+            <PayTabs />
+            <Button asChild size="xl" className="mt-10">
+              <Link href="/wallet">
+                Open your wallet <ArrowRight />
+              </Link>
+            </Button>
+          </div>
+          <Image
+            src="/art/fog-surf.webp"
+            alt=""
+            width={780}
+            height={810}
+            sizes="(min-width: 768px) 560px, 100vw"
+            className="aspect-[1/1.04] w-full rounded-[2rem] object-cover"
+          />
+        </section>
+
+        {/* Sellers: one figure that matters, over a macro of water on stone. */}
+        <section className="reveal mx-auto max-w-6xl px-5 pb-28 md:pb-36">
+          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <h2 className="font-display text-[2.6rem] leading-[1.05] text-balance md:text-[3.25rem]">For the people you sell to.</h2>
+            <p className="text-muted-foreground max-w-sm text-[1.05rem] text-pretty md:pb-2 md:text-right">
+              Share a link, get paid, refund in a click and watch your payouts land.
+            </p>
+          </div>
+          <div className="relative isolate mt-10 overflow-hidden rounded-[2rem] bg-neutral-900">
+            <Image
+              src="/art/fog-macro.webp"
+              alt=""
+              width={2048}
+              height={870}
+              sizes="(min-width: 1152px) 1120px, 100vw"
+              className="absolute inset-0 -z-10 h-full w-full object-cover object-[30%_50%]"
+            />
+            <div className="flex min-h-[34rem] items-end justify-center p-5 md:min-h-[30rem] md:items-center md:justify-end md:p-14">
+              <div className="flex flex-col items-start gap-4">
+                <CollectedWidget />
+                <Link
+                  href="/dashboard"
+                  className="group inline-flex items-center gap-1.5 rounded-full bg-black/45 px-4 py-2 text-sm font-medium text-white backdrop-blur hover:bg-black/60"
+                >
+                  Open the merchant dashboard
+                  <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* Closing: dusk over the sea, falling into the footer. */}
+      <footer className="relative isolate overflow-hidden bg-[#0b0d0d] text-white">
+        <Image src="/art/fog-dusk.webp" alt="" fill sizes="100vw" className="-z-10 object-cover object-[center_30%] md:object-top" />
+        <div className="absolute inset-x-0 bottom-0 -z-10 h-[45%] bg-gradient-to-t from-[#0b0d0d] from-40% to-transparent" />
+        <div className="reveal mx-auto flex max-w-6xl flex-col items-center px-5 pt-28 pb-56 text-center md:pt-36 md:pb-72">
+          <h2 className="font-display text-[3rem] leading-[1] text-balance md:text-[5rem]">
+            Your money,
+            <br />
+            quietly in order.
+          </h2>
+          <p className="mt-5 text-lg text-white/75">Open your wallet in under a minute.</p>
+          <div className="mt-9 flex flex-wrap justify-center gap-3">
+            <Button asChild size="xl" className="bg-white text-neutral-950 hover:bg-white/90">
+              <Link href="/wallet">Open your wallet</Link>
+            </Button>
+            <Button
+              asChild
+              size="xl"
+              variant="outline"
+              className="border-white/70 bg-transparent text-white hover:bg-white/10 hover:text-white dark:border-white/70 dark:bg-transparent dark:hover:bg-white/10"
+            >
               <Link href="/dashboard">Merchant dashboard</Link>
             </Button>
           </div>
         </div>
 
-        <MomentsTicker />
-      </section>
-
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-20 md:py-28">
-        <div className="reveal max-w-2xl">
-          <p className="text-gold-ink text-sm font-semibold tracking-[0.14em] uppercase">For buyers and sellers</p>
-          <h2 className="font-display mt-3 text-5xl leading-[1.02] text-balance md:text-6xl">
-            One wallet, <em>both sides of the sale.</em>
-          </h2>
-        </div>
-
-        <div className="reveal mt-14 grid gap-5 lg:grid-cols-5">
-          <Link
-            href="/wallet"
-            className="group bg-vault ring-foil pressable relative isolate flex min-h-[30rem] flex-col overflow-hidden rounded-[2rem] p-8 lg:col-span-3"
-          >
-            <Image
-              src="/art/wallet.webp"
-              alt=""
-              width={800}
-              height={800}
-              className="absolute -right-24 -bottom-24 -z-10 w-[24rem] max-w-none opacity-90 [mask-image:radial-gradient(closest-side,black_62%,transparent)] transition-transform duration-500 group-hover:-translate-y-2 group-hover:rotate-[-2deg] motion-reduce:transition-none sm:-right-16 sm:w-[30rem] sm:opacity-100"
-            />
-            <DeskLabel icon={Wallet} label="Buyers" />
-            <h3 className="font-display mt-5 max-w-sm text-4xl leading-tight">A wallet that pays in one tap.</h3>
-            <p className="text-vault-muted mt-3 max-w-xs text-pretty">
-              Keep a balance, save your cards and send money to friends. At checkout your default is already picked.
-            </p>
-            <MiniBalance />
-            <span className="text-gold mt-auto inline-flex items-center gap-1.5 pt-8 font-medium">
-              Open the wallet <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </span>
-          </Link>
-
-          <Link
-            href="/dashboard"
-            className="group bg-card pressable relative flex min-h-[30rem] flex-col overflow-hidden rounded-[2rem] p-8 lg:col-span-2"
-          >
-            <DeskLabel icon={LayoutDashboard} label="Merchants" light />
-            <h3 className="font-display mt-5 text-4xl leading-tight">Get paid, then get on with it.</h3>
-            <p className="text-muted-foreground mt-3 text-pretty">
-              Share a checkout link, see who has paid, refund in a click and watch your payouts land.
-            </p>
-            <MiniBars />
-            <span className="text-primary mt-auto inline-flex items-center gap-1.5 pt-8 font-medium">
-              Open the dashboard <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </span>
-          </Link>
-        </div>
-
-        <section className="reveal bg-vault ring-foil relative isolate mt-16 overflow-hidden rounded-[2rem] px-8 py-12 md:px-14 md:py-16">
-          <div className="grid items-center gap-10 md:grid-cols-[1.3fr_1fr]">
-            <div>
-              <ShieldCheck className="text-gold size-6" />
-              <h2 className="font-display mt-5 text-4xl leading-tight text-balance md:text-5xl">
-                Paying should feel <em className="text-foil">like nothing at all.</em>
-              </h2>
-              <p className="text-vault-muted mt-4 max-w-lg text-pretty">
-                No forms to fill in at every shop and no card numbers to dig out. Tap once, and you are done. Tap twice by
-                accident, and you are still only charged once.
-              </p>
+        <div className="mx-auto grid max-w-6xl gap-10 px-5 pb-12 md:grid-cols-[1fr_auto]">
+          <div>
+            <div className="flex items-center gap-3">
+              <LogoMark className="size-11" />
+              <Wordmark className="text-2xl" />
             </div>
-            <dl className="grid gap-px sm:grid-cols-2 overflow-hidden rounded-2xl bg-white/10">
-              {features.map(([title, body]) => (
-                <div key={title} className="bg-[var(--vault)] p-5">
-                  <dt className="text-gold text-lg font-semibold tracking-tight">{title}</dt>
-                  <dd className="text-vault-muted mt-1 text-sm">{body}</dd>
-                </div>
-              ))}
-            </dl>
+            <p className="mt-4 text-sm text-white/60">Sandbox demo. No real money moves.</p>
           </div>
-        </section>
-      </main>
-
-      <footer className="bg-vault">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-5 py-10">
-          <LogoMark className="size-9" />
-          <p className="text-vault-muted text-sm">jwallet · sandbox demo. No real money moves.</p>
-          <nav className="text-vault-muted ml-auto flex gap-5 text-sm">
-            <Link href="/wallet" className="hover:text-vault-foreground">
-              Wallet
-            </Link>
-            <Link href="/dashboard" className="hover:text-vault-foreground">
-              Merchants
-            </Link>
+          <nav className="grid grid-cols-2 gap-10 text-sm sm:gap-16" aria-label="Footer">
+            {footerLinks.map((column) => (
+              <div key={column.title}>
+                <p className="font-semibold">{column.title}</p>
+                <ul className="mt-3 space-y-2">
+                  {column.links.map(([label, href]) => (
+                    <li key={href}>
+                      <Link href={href} className="text-white/60 hover:text-white">
+                        {label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </nav>
+          <p className="text-xs text-white/40 md:col-span-2">© 2026 jwallet</p>
         </div>
       </footer>
     </div>
   );
 }
 
-function DeskLabel({ icon: Icon, label, light = false }: { icon: typeof Wallet; label: string; light?: boolean }) {
+// The wallet's home screen drawn as a phone, with sample figures. Decoration only: the real wallet is one tap away.
+function PhoneMock() {
+  const actions = [
+    { label: "Add", icon: Plus },
+    { label: "Top up", icon: CreditCard },
+    { label: "Send", icon: Send },
+    { label: "Receive", icon: QrCode },
+  ];
+  const rows = [
+    { initial: "F", tone: "bg-neutral-800 text-white", name: "Fern & Field Coffee", when: "Today, 10:24", amount: "-$4.50" },
+    { initial: null, tone: "bg-neutral-100", name: "From Maya", when: "Today, 09:07", amount: "+$20.00" },
+    { initial: "N", tone: "bg-neutral-500 text-white", name: "Northside Books", when: "Yesterday", amount: "-$18.90" },
+  ];
   return (
-    <span
-      className={
-        light
-          ? "bg-vault text-gold inline-flex w-fit items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold tracking-[0.12em] uppercase"
-          : "text-gold inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold tracking-[0.12em] uppercase"
-      }
+    <div
+      aria-hidden
+      className="w-[19.5rem] rounded-[2.75rem] bg-white p-3 text-left text-neutral-950 shadow-[0_40px_80px_-30px_oklch(0_0_0/0.55)] ring-1 ring-black/5 sm:w-[21.5rem]"
     >
-      <Icon className="size-4" /> {label}
-    </span>
-  );
-}
-
-// The wallet's balance card drawn small, with sample figures.
-function MiniBalance() {
-  return (
-    <div className="bg-brand mt-8 w-64 rounded-2xl p-4 text-white shadow-2xl ring-1 ring-white/15" aria-hidden>
-      <p className="text-xs text-white/70">Balance</p>
-      <p className="tabular mt-1 text-3xl font-semibold tracking-tight">$1,284.60</p>
-      <div className="mt-3 flex gap-1.5 text-[0.7rem]">
-        <span className="rounded-full bg-white/15 px-2 py-0.5">USD</span>
-        <span className="rounded-full bg-white/15 px-2 py-0.5">Test money</span>
+      <div className="flex items-center justify-between px-5 pt-2 text-xs font-semibold">
+        <span>9:41</span>
+        <span className="h-5 w-20 rounded-full bg-neutral-950" />
+        <span className="h-2.5 w-5 rounded-sm bg-neutral-950" />
       </div>
-    </div>
-  );
-}
-
-// The dashboard's order bars drawn small, with sample figures; paid orders in gold.
-function MiniBars() {
-  const bars = [32, 48, 40, 64, 52, 78, 60, 92, 70, 84, 66, 100];
-  return (
-    <div className="bg-muted/70 mt-8 rounded-2xl p-5" aria-hidden>
-      <span className="text-muted-foreground text-xs">Collected</span>
-      <p className="tabular mt-1 text-2xl font-semibold tracking-tight">$1,560.50</p>
-      <div className="mt-4 flex h-20 items-end gap-1.5">
-        {bars.map((h, i) => (
-          <span key={i} className={i % 3 === 2 ? "bg-primary/25 flex-1 rounded-t" : "bg-gold flex-1 rounded-t"} style={{ height: `${h}%` }} />
+      <div className="flex items-center justify-between px-3 pt-5">
+        <Wordmark className="text-xl" />
+        <UserRound className="size-5" />
+      </div>
+      <div className="bg-brand mt-4 rounded-3xl p-5 text-white">
+        <p className="text-xs text-white/70">Available balance</p>
+        <p className="tabular mt-2 text-[2.1rem] leading-none font-semibold tracking-tight">$1,284.60</p>
+      </div>
+      <div className="mt-5 grid grid-cols-4 gap-1 px-1">
+        {actions.map(({ label, icon: Icon }, i) => (
+          <div key={label} className="flex flex-col items-center gap-1.5 text-[0.7rem] font-medium">
+            <span
+              className={
+                i === 0 ? "grid size-11 place-items-center rounded-full bg-neutral-950 text-white" : "grid size-11 place-items-center rounded-full bg-neutral-100"
+              }
+            >
+              <Icon className="size-4" />
+            </span>
+            {label}
+          </div>
         ))}
       </div>
-    </div>
-  );
-}
-
-function MomentsTicker() {
-  const row = (copy: string) =>
-    moments.map(([verb, who, amount], i) => (
-      <span key={`${copy}-${i}`} className="flex shrink-0 items-center gap-3 px-6 text-[0.85rem]">
-        <span className="text-gold font-medium">{verb}</span>
-        <span className="text-vault-muted">{who}</span>
-        <span className="tabular text-vault-foreground">{amount}</span>
-        <span className="bg-gold/50 ml-3 size-1 rounded-full" />
-      </span>
-    ));
-  return (
-    <div className="border-t border-white/10 bg-black/15 py-4" role="img" aria-label="Sample payments scrolling by">
-      <div className="overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
-        <div className="ticker flex w-max" aria-hidden>
-          {row("a")}
-          {row("b")}
-        </div>
-      </div>
+      <p className="px-3 pt-6 text-sm font-semibold">Activity</p>
+      <ul className="px-3 pb-6">
+        {rows.map((row) => (
+          <li key={row.name} className="flex items-center gap-3 py-3">
+            <span className={`grid size-9 place-items-center rounded-full text-sm font-semibold ${row.tone}`}>
+              {row.initial ?? <ArrowDownLeft className="size-4" />}
+            </span>
+            <span className="flex-1">
+              <span className="block text-sm font-medium">{row.name}</span>
+              <span className="block text-xs text-neutral-500">{row.when}</span>
+            </span>
+            <span className="tabular text-sm font-medium">{row.amount}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
