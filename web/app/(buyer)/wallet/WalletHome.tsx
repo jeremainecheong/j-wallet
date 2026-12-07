@@ -100,12 +100,12 @@ export function WalletHome() {
       <div className="mx-auto max-w-md space-y-4">
         <div className="bg-vault ring-foil rise-in relative isolate overflow-hidden rounded-[2rem] p-7">
           <Image
-            src="/art/wallet.webp"
+            src="/art/money-coins.webp"
             alt=""
-            width={800}
-            height={800}
+            width={1254}
+            height={1254}
             priority
-            className="absolute -top-8 -right-20 -z-10 w-56 max-w-none opacity-90 [mask-image:radial-gradient(closest-side,black_70%,transparent)]"
+            className="absolute -top-10 -right-24 -z-10 w-56 max-w-none opacity-75 [mask-image:radial-gradient(closest-side,black_55%,transparent)]"
           />
           <LogoMark className="size-11 shadow-lg" />
           <h1 className="font-display mt-16 max-w-[15rem] text-[2.6rem] leading-[1.02]">
