@@ -56,18 +56,18 @@ RSpec.describe Jwallet::StripeBridge::Activities do
   end
 
   describe Jwallet::StripeBridge::Activities::RetrieveAccount do
+    let(:banks) do
+      [{ id: "ba_eur", object: "bank_account", currency: "eur", default_for_currency: true },
+       { id: "ba_1", object: "bank_account", currency: "usd", default_for_currency: true, bank_name: "First Bank",
+         last4: "6789", fingerprint: "fp_1", available_payout_methods: %w[standard instant], account_holder_name: "Rae" }]
+    end
+
     it "names no payout account before Stripe has one, and a debit card by its brand" do
       expect(described_class.snapshot(account)["payout_account"]).to be_nil
       card = { id: "card_1", object: "card", currency: "usd", brand: "Visa", last4: "4242",
                available_payout_methods: ["standard"] }
       found = described_class.snapshot(account(external_accounts: { object: "list", data: [card] }))["payout_account"]
       expect(found).to include("id" => "card_1", "kind" => "card", "name" => "Visa", "instant" => false)
-    end
-
-    let(:banks) do
-      [{ id: "ba_eur", object: "bank_account", currency: "eur", default_for_currency: true },
-       { id: "ba_1", object: "bank_account", currency: "usd", default_for_currency: true, bank_name: "First Bank",
-         last4: "6789", fingerprint: "fp_1", available_payout_methods: %w[standard instant], account_holder_name: "Rae" }]
     end
 
     it "keeps capability statuses and requirement names, and drops everything else" do

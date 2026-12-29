@@ -36,7 +36,7 @@ module SharedDemo
   ACTIONS = { "v1/orders#create" => :demo_moves, "v1/orders#confirm" => :demo_moves, "v1/orders#capture" => :demo_moves,
               "v1/orders#void" => :demo_refunds, "v1/refunds#create" => :demo_refunds,
               "v1/payment_links#create" => :demo_moves, "v1/webhook_endpoints#resend" => :demo_moves,
-              "app/billing#sync" => :demo_moves,
+              "app/billing#sync" => :demo_moves, "app/payouts#create" => :demo_moves,
               "app/sessions#destroy" => nil }.freeze
 
   module_function

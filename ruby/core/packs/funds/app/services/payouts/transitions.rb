@@ -85,7 +85,7 @@ module Payouts
         update(payout, method: "STANDARD", fee: 0, waived_fee: payout[:fee], waive_journal_id: return_fee(payout),
                        instant_payout_id: stripe_payout_id, instant_failure_code: failure_code, downgraded_at: now,
                        stripe_payout_id: nil, estimated_arrival: nil)
-        event(payout, "payout.updated", method: "standard", fee_minor: 0, failure_code:)
+        event(payout, "payout.updated", method: "standard", fee_minor: 0, waived_fee_minor: payout[:fee], failure_code:)
       end
     end
 

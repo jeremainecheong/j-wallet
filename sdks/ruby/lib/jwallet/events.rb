@@ -31,6 +31,8 @@ module JWallet
     "dispute.closed",
     # A payout was created from your available balance.
     "payout.created",
+    # An instant payout could not go instantly and carries on as a standard one for free.
+    "payout.updated",
     # The payout was sent to your bank.
     "payout.paid",
     # Your bank or the payment network refused the payout.
@@ -52,6 +54,8 @@ module JWallet
     # Taking orders or receiving payouts was paused.
     "merchant.restriction_added",
     # A pause was lifted.
-    "merchant.restriction_lifted"
+    "merchant.restriction_lifted",
+    # Your payouts go to a different bank account. Payouts pause for a day.
+    "merchant.payout_account_updated"
   ].freeze
 end
