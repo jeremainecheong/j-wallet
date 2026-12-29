@@ -21,20 +21,55 @@ RSpec.describe "The till", type: :request do
     sign_in_as(:cashier)
     allow(till).to receive(:create_till_sale).and_return(sale)
     lines = [{ item: "item-1", quantity: 2 }, { name: "Mug", price: 900, quantity: 1 }]
-    post "/till/sales", params: { lines:, amount: 1_600 }, headers: session_headers("Idempotency-Key" => "s1"), as: :json
+    headers = session_headers("Idempotency-Key" => "s1", "JWallet-Till" => "r1", "JWallet-Staff" => "stf_1")
+    post "/till/sales", params: { lines:, amount: 1_600 }, headers:, as: :json
 
     expect(json).to eq(
       "id" => sale_id, "object" => "till_sale", "url" => "http://localhost:3000/t/k7m2xq9rtb", "status" => "waiting",
       "lines" => [{ "name" => "Bun", "price" => 350, "quantity" => 2 }], "subtotal" => 700, "tip" => nil, "total" => 700,
       "currency" => "usd", "confirmation" => "0427", "order" => nil, "created" => 1_796_000_000, "expires" => 1_796_000_900,
-      "paid" => nil, "paid_with" => nil, "refunded" => 0, "taken_by" => "Ana", "reward" => nil
+      "paid" => nil, "paid_with" => nil, "refunded" => 0, "taken_by" => "Ana", "register" => nil,
+      "location" => nil, "reward" => nil
     )
     expect(till).to have_received(:create_till_sale) do |request, **|
       expect(request.idempotency.key).to eq("s1")
-      expect(request).to have_attributes(merchant_id:, user_id: start_with("4444"), subtotal_minor: 1_600)
+      expect(request).to have_attributes(merchant_id:, user_id: start_with("4444"), subtotal_minor: 1_600,
+                                         place: PB::TillPlace.new(register_id: "r1", staff_token: "stf_1"))
       expect(request.lines.map(&:to_h)).to eq([{ item_id: "item-1", quantity: 2 },
                                                { name: "Mug", price_minor: 900, quantity: 1 }])
     end
+    expect(accounts_stub).not_to have_received(:record_audit_event)
+  end
+
+  it "shows which till this is and who is at it" do
+    sign_in_as(:cashier)
+    wren = PB::TillPerson.new(id: "p1", name: "Wren")
+    front = PB::TillRegister.new(id: "r1", name: "Front", location_id: "l1", location_name: "Harbour")
+    allow(till).to receive(:get_till)
+      .and_return(PB::Till.new(currency: "USD", registers: [front], register_id: "r1", staff: [wren], person: wren))
+    get "/till", headers: session_headers("JWallet-Till" => "r1", "JWallet-Staff" => "stf_1")
+    expect(json).to include("register" => "r1", "staff" => [{ "id" => "p1", "name" => "Wren" }],
+                            "person" => { "id" => "p1", "name" => "Wren" },
+                            "registers" => [{ "id" => "r1", "object" => "till_register", "name" => "Front", "location" => "l1",
+                                              "location_name" => "Harbour" }])
+    place = PB::TillPlace.new(register_id: "r1", staff_token: "stf_1")
+    expect(till).to have_received(:get_till).with(PB::GetTillRequest.new(merchant_id:, place:), anything)
+  end
+
+  it "lets someone type their PIN, and leave" do
+    sign_in_as(:cashier)
+    person = PB::TillPerson.new(id: "p1", name: "Wren")
+    allow(till).to receive_messages(sign_in_till: PB::SignInTillResponse.new(person:, token: "stf_1"),
+                                    sign_out_till: PB::SignOutTillResponse.new)
+    post "/till/person", params: { id: "p1", pin: "4821" }, headers: session_headers("JWallet-Till" => "r1")
+    expect(json).to eq("object" => "till_sign_in", "token" => "stf_1", "person" => { "id" => "p1", "name" => "Wren" })
+    expect(till).to have_received(:sign_in_till)
+      .with(PB::SignInTillRequest.new(merchant_id:, register_id: "r1", person_id: "p1", pin: "4821"), anything)
+    delete "/till/person", headers: session_headers("JWallet-Staff" => "stf_1")
+    expect(till).to have_received(:sign_out_till).with(PB::SignOutTillRequest.new(merchant_id:, staff_token: "stf_1"), anything)
+    allow(till).to receive(:sign_in_till).and_raise(grpc_error(GRPC::FailedPrecondition, "4 tries left", "staff_pin_wrong"))
+    post "/till/person", params: { id: "p1", pin: "0000" }, headers: session_headers
+    expect([response.status, json.dig("error", "code")]).to eq([409, "staff_pin_wrong"])
     expect(accounts_stub).not_to have_received(:record_audit_event)
   end
 

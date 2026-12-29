@@ -29,16 +29,18 @@ module Till
     module_function
 
     # Rings up a sale once per idempotency key. lines are {item_id:, quantity:}
-    # or {name:, price:, quantity:}; subtotal is what the till showed. Returns
-    # the sale's id.
-    def create(db, actor:, key:, merchant_id:, lines:, subtotal:, taken_by: nil)
+    # or {name:, price:, quantity:}; subtotal is what the till showed. at says
+    # where (Till::Place). Returns the sale's id.
+    def create(db, actor:, key:, merchant_id:, lines:, subtotal:, taken_by: nil, at: {})
       Jwallet::Shared::Db.transaction(db) do
         params = { merchant_id:, lines:, subtotal:, taken_by: }
         Idempotency.run(db, actor:, operation: "till.sale", key:, params:) do
           Merchants.lock_payable!(db, merchant_id)
+          register, person = Place.staffed!(db, merchant_id:, **at)
           priced = Lines.price(db, merchant_id, lines)
           check_subtotal!(priced, subtotal)
-          { "id" => insert(db, merchant_id:, taken_by:, lines: priced, subtotal:) }
+          { "id" => insert(db, merchant_id:, taken_by:, lines: priced, subtotal:,
+                               register_id: register&.fetch(:id), staff_id: person&.fetch(:id)) }
         end
       end.fetch("id")
     end
@@ -97,7 +99,8 @@ module Till
         Orders.void!(db, sale[:order_id], reason: "amount_changed") if sale[:order_id]
         amount = Jwallet::Shared::Money.new(amount_minor: total, currency: sale[:currency])
         order = Orders.create_within(db, merchant_id: sale[:merchant_id], intent: "CAPTURE", amount:,
-                                         merchant_reference: Lines.summary(sale[:lines]), pay_before: sale[:expires_at])
+                                         merchant_reference: Lines.summary(sale[:lines]), pay_before: sale[:expires_at],
+                                         location_id: Registers.location(db, sale[:register_id]))
         db[SALES].where(id: sale[:id]).update(order_id: order[:id])
         order
       end
@@ -172,8 +175,11 @@ module Till
 
     def with_orders(db)
       db[SALES.as(:s)].left_join(Orders::TABLE.as(:o), id: Sequel[:s][:order_id])
+                      .left_join(Registers::TABLE.as(:r), id: Sequel[:s][:register_id])
+                      .left_join(Locations::TABLE.as(:l), id: Sequel[:r][:location_id])
                       .select(Sequel[:s].*, Sequel[:o][:status].as(:order_status), Sequel[:o][:amount].as(:order_amount),
-                              Sequel[:o][:completed_at].as(:paid_at))
+                              Sequel[:o][:completed_at].as(:paid_at), Sequel[:r][:name].as(:register_name),
+                              Sequel[:l][:name].as(:location_name), Sequel[:l][:address].as(:location_address))
     end
 
     # Adds :paid_with, :refunded and :reward (see Rewards.by_order) to the paid ones.

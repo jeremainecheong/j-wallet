@@ -21,6 +21,8 @@ export type TillSale = {
   expiresAt: string;
   paidAt: string | null;
   paidWith: "BALANCE" | "CARD" | "SPLIT" | null;
+  // "Harbour, 14 Quay Street". Null when the shop has no locations.
+  soldAt: string | null;
   // What the shop's rewards did, once paid. used is part of total.
   reward: { used: Money; earned: Money; stampsEarned: number } | null;
 };
@@ -44,7 +46,7 @@ export type TillRewardData = Pick<TillBuyerData, "tillSaleReward">;
 export const TILL_SALE_QUERY = `
   query TillSale($code: String!) {
     tillSale(code: $code) {
-      code merchantName status tips confirmation orderId expiresAt paidAt paidWith
+      code merchantName status tips confirmation orderId expiresAt paidAt paidWith soldAt
       lines { name quantity price ${MONEY} }
       subtotal ${MONEY} tip ${MONEY} total ${MONEY}
       reward { used ${MONEY} earned ${MONEY} stampsEarned }

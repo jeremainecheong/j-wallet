@@ -216,7 +216,8 @@ RSpec.describe Till, :db do
       expect(day[:hours].sum).to eq(2_550)
       expect(day[:items]).to eq([{ name: "Cardamom bun", quantity: 4, amount: 1_400 },
                                  { name: "Oat flat white", quantity: 2, amount: 1_050 }])
-      expect(day[:people]).to eq([{ id: ana, sales: 1, amount: 1_500, tips: 100 }, { id: nil, sales: 1, amount: 1_050, tips: 0 }])
+      expect(day[:people]).to eq([{ taken_by: ana, sales: 1, amount: 1_500, tips: 100 },
+                                  { taken_by: nil, sales: 1, amount: 1_050, tips: 0 }])
       expect(Till::Day.summary(db, merchant_id: merchant, from: morning - 86_400,
                                    to: morning)).to include(sales: 0, taken: 0, refunded: 0)
       expect do

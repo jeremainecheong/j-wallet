@@ -46,6 +46,8 @@ Rails.application.routes.draw do
     get "/", to: "registers#show"
     post "settings", to: "registers#update"
     get "day", to: "registers#day"
+    post "person", to: "people#create"
+    delete "person", to: "people#destroy"
     resources :items, only: %i[create]
     post "items/:id", to: "items#update", as: nil
     post "items/:id/archive", to: "items#archive", as: nil
@@ -79,7 +81,7 @@ Rails.application.routes.draw do
         post :sync
       end
       resource :rewards, only: %i[show update destroy]
-      resources :locations, only: %i[index create update destroy]
+      resources :locations, :tills, :staff, only: %i[index create update destroy]
       put "customers/lapsed_days", to: "customers#lapsed_days"
       resources :customers, only: %i[index show] do
         resources :notes, only: %i[create destroy], controller: :customer_notes
