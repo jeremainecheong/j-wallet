@@ -11,7 +11,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { restMoney } from "@/lib/merchant/format";
 import { TillError, tillFetch } from "@/lib/till/browser";
-import { addAmount, addItem, changeQuantity, count, quantityOf, MIN_TOTAL, reprice, saleRequest, total, type Cart } from "@/lib/till/cart";
+import type { TaxSettings } from "@/lib/tax";
+import { addAmount, addItem, changeQuantity, count, priced, quantityOf, MIN_TOTAL, reprice, saleRequest, type Cart } from "@/lib/till/cart";
 import { readySound } from "@/lib/till/chime";
 import { useOnline, useSaved } from "@/lib/till/store";
 import type { Sale, TillItem } from "@/lib/till/types";
@@ -22,11 +23,11 @@ const TRIES = 4;
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Asks for the sale until the till knows whether it exists. The key is the same each time, so there is only ever one.
-async function openSale(shop: string, cart: Cart): Promise<Sale> {
+async function openSale(shop: string, cart: Cart, tax: TaxSettings): Promise<Sale> {
   const key = crypto.randomUUID();
   for (let attempt = 1; ; attempt++) {
     try {
-      return await tillFetch<Sale>(shop, "/sales", { method: "POST", body: saleRequest(cart), key });
+      return await tillFetch<Sale>(shop, "/sales", { method: "POST", body: saleRequest(cart, tax), key });
     } catch (error) {
       if (!(error instanceof TillError) || !error.unreachable || attempt === TRIES) throw error;
       await pause(attempt * 400);
@@ -39,6 +40,7 @@ export function Register({
   name,
   currency,
   items,
+  tax,
   test,
   mayEdit,
 }: {
@@ -46,6 +48,7 @@ export function Register({
   name: string;
   currency: string;
   items: TillItem[];
+  tax: TaxSettings;
   test: boolean;
   mayEdit: boolean;
 }) {
@@ -80,7 +83,7 @@ export function Register({
     setNote("");
     setCharging(true);
     try {
-      const sale = await openSale(shop, ringing);
+      const sale = await openSale(shop, ringing, tax);
       setShowCart(false);
       save(() => ({ sale }));
     } catch (error) {
@@ -112,7 +115,8 @@ export function Register({
     );
   }
 
-  const due = total(cart) + typed;
+  const { total: due, taxes } = priced(withTyped("typed"), tax);
+  const added = tax.inclusive ? [] : taxes.filter(({ amount }) => amount > 0);
   const chargeButton = (
     <Button size="xl" className="h-14 w-full text-lg" disabled={due < MIN_TOTAL || charging} aria-busy={charging} onClick={charge}>
       {charging && <Loader2 className="animate-spin" />}
@@ -121,6 +125,16 @@ export function Register({
   );
   const notices = (
     <>
+      {added.length > 0 && (
+        <ul className="text-muted-foreground space-y-1 text-sm" data-testid="tax-added">
+          {added.map(({ name: label, percent_ppm, amount }) => (
+            <li key={`${label} ${percent_ppm}`} className="flex justify-between gap-4">
+              <span>{label}</span>
+              <span className="tabular">{money(amount)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       {!online && !problem && (
         <Alert>
           <AlertCircle />

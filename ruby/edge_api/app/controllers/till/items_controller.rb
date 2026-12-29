@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Till
-  # POST /till/items, POST /till/items/:id {name, price}, POST /till/items/:id/archive.
+  # POST /till/items, POST /till/items/:id {name, price, tax_rate}, POST /till/items/:id/archive.
   class ItemsController < BaseController
     self.write_permission = "payments.manage"
 
@@ -16,7 +16,8 @@ module Till
     private
 
     def save(id)
-      request = V1::SaveTillItemRequest.new(merchant_id:, id:, name: params[:name].to_s, price_minor: integer_param(:price))
+      request = V1::SaveTillItemRequest.new(merchant_id:, id:, name: params[:name].to_s, price_minor: integer_param(:price),
+                                            tax_rate_id: params[:tax_rate].to_s)
       render_resource(TillPresenter.item(till.save_till_item(request, deadline:)))
     end
   end

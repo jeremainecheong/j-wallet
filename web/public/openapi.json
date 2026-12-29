@@ -3631,6 +3631,24 @@
           "reward": {
             "type": "integer",
             "description": "How much of the amount was covered by a reward from your shop, when one was used. The buyer paid the rest. Only when you fetch one order."
+          },
+          "lines": {
+            "type": "array",
+            "description": "What was sold, when it is known. The amounts add up to the order's amount and have the tax in them. Only when you fetch one order.",
+            "items": {
+              "$ref": "#/components/schemas/OrderLine"
+            }
+          },
+          "amount_tax": {
+            "type": "integer",
+            "description": "The sales tax inside the amount. Comes with lines."
+          },
+          "taxes": {
+            "type": "array",
+            "description": "The sales tax inside the amount, by rate. Comes with lines.",
+            "items": {
+              "$ref": "#/components/schemas/TaxAmount"
+            }
           }
         },
         "example": {
@@ -3648,6 +3666,74 @@
           "checkout_url": "http://localhost:3000/checkout/7f1c0c1e-55a0-4d0e-8f6e-2b8b3a1f9c10",
           "return_url": "https://shop.example/thanks",
           "payment_link": null
+        }
+      },
+      "OrderLine": {
+        "type": "object",
+        "description": "One thing an order was made of.",
+        "required": [
+          "kind",
+          "name",
+          "detail",
+          "quantity",
+          "amount",
+          "tax"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "sale",
+              "tip",
+              "shipping",
+              "gift_card",
+              "amount"
+            ],
+            "description": "amount is a sale nobody listed the items of."
+          },
+          "name": {
+            "type": "string"
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What sets it apart, such as a size."
+          },
+          "quantity": {
+            "type": "integer"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "For all of them, with the tax in it."
+          },
+          "tax": {
+            "type": "integer",
+            "description": "The sales tax inside the amount."
+          }
+        }
+      },
+      "TaxAmount": {
+        "type": "object",
+        "required": [
+          "name",
+          "percent_ppm",
+          "amount"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What your shop calls the tax, such as GST."
+          },
+          "percent_ppm": {
+            "type": "integer",
+            "description": "The rate in parts per million: 88750 is 8.875%."
+          },
+          "amount": {
+            "type": "integer",
+            "description": "In the smallest currency unit."
+          }
         }
       },
       "OrderList": {

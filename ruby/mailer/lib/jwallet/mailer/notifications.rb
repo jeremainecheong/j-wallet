@@ -97,7 +97,7 @@ module Jwallet
         to_payer(legs, "receipt", "receipt/#{order[:id]}",
                  merchant: order[:merchant], merchant_reference: order[:merchant_reference], order_id: order[:id],
                  amount_minor: order[:amount] - reward, reward_minor: reward, currency: order[:currency],
-                 paid_at: order[:completed_at].utc.iso8601,
+                 paid_at: order[:completed_at].utc.iso8601, **tax_on(order),
                  payments: legs.map { { method: it[:method], amount_minor: it[:amount], brand: it[:brand], last4: it[:last4] } })
       end
 
@@ -262,7 +262,18 @@ module Jwallet
         @db[Sequel[:orders][:orders].as(:o)].join(Sequel[:onboarding][:merchants].as(:m), { id: Sequel[:o][:merchant_id] })
                                             .where(Sequel[:o][:id] => id)
                                             .select(Sequel[:o][:id], :amount, :currency, :merchant_reference, :completed_at,
-                                                    Sequel[:m][:name].as(:merchant)).first!
+                                                    Sequel[:m][:name].as(:merchant), Sequel[:m][:tax_number]).first!
+      end
+
+      # The tax inside an order, by rate, with the number the shop prints beside it.
+      def tax_on(order)
+        taxes = @db[Sequel[:orders][:order_lines]].where(order_id: order[:id]).exclude(tax: 0).group(:tax_name, :tax_ppm)
+                                                  .order(:tax_name, :tax_ppm)
+                                                  .select(:tax_name, :tax_ppm, Sequel.function(:sum, :tax).as(:amount)).all
+        return {} if taxes.empty?
+
+        { tax_number: order[:tax_number],
+          taxes: taxes.map { { name: it[:tax_name], percent_ppm: it[:tax_ppm], amount_minor: it[:amount].to_i } } }
       end
 
       def payment_legs(order_id) = @db.fetch(PAYMENT_LEGS, order_id).all

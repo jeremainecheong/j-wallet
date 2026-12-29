@@ -159,7 +159,7 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
     const reward = fundingKind === "WALLET" && useIt ? usable : null;
     const option = state.options.find((o) => o.kind === fundingKind);
     let order = state.order;
-    const named = (answer: typeof order) => (sale ? saleOrder(sale, tip, answer) : answer);
+    const named = (answer: typeof order) => (sale ? saleOrder(sale, tip, answer) : { ...answer, taxes: state.order.taxes, taxNumber: state.order.taxNumber });
     dispatch({ type: "submit" });
     let choice: CardChoice | null = null;
     if (fundingKind !== "WALLET") {

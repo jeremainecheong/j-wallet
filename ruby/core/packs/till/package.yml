@@ -11,3 +11,4 @@ dependencies:
   - packs/ledger
   - packs/locations
   - packs/staff
+  - packs/tax

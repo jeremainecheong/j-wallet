@@ -18,7 +18,11 @@ export async function saveItem(_prev: ActionResult<{ item: TillItem }>, form: Fo
   if (!price) return { ok: false, error: "Enter a price like 4.50." };
   try {
     const id = text(form, "id");
-    const item = await change<TillItem>(id ? `/items/${encodeURIComponent(id)}` : "/items", { name: text(form, "name"), price: Number(price.amountMinor) });
+    const item = await change<TillItem>(id ? `/items/${encodeURIComponent(id)}` : "/items", {
+      name: text(form, "name"),
+      price: Number(price.amountMinor),
+      tax_rate: text(form, "taxRate").replace(/^usual$/, ""),
+    });
     return { ok: true, item };
   } catch (error) {
     return failure(error);

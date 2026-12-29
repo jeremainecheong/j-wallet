@@ -100,6 +100,11 @@ Rails.application.routes.draw do
       put "customer_messages/automatic/:moment", to: "customer_messages#automatic"
       delete "customer_messages/automatic/:moment", to: "customer_messages#stop_automatic"
       resources :customer_messages, only: %i[index create]
+      resource :tax, only: %i[show update], controller: :tax do
+        post :rates, action: :save_rate
+        post "rates/:id", action: :save_rate, as: :rate
+        delete "rates/:id", action: :archive_rate, as: nil
+      end
       resources :api_keys, only: %i[index create destroy] do
         post :roll, on: :member
       end

@@ -64,6 +64,10 @@ payment and nothing else (`app/lib/guest_payment_token.rb`).
 The till (`/till`, `app/controllers/till`) is for signed-in team members only and is not part of the public API. A customer's side is
 GraphQL: `tillSale` and `openTillOrder`, then checkout as usual. The rules are in `ruby/core/packs/till/README.md`.
 
+Sales tax (`/app/organisations/:id/tax`, `app/controllers/app/tax_controller.rb`) is set in the dashboard by those with
+`account.manage`. One order read by itself lists what was sold and the tax inside (`lines`, `amount_tax`, `taxes`). The rules are in
+`ruby/core/packs/tax/README.md`.
+
 Conventions (`V1::BaseController`):
 
 - **Authentication.** `Authorization: Bearer sk_test_...`, or the key as the basic-auth username. core
