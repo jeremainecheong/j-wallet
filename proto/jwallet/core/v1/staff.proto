@@ -3,9 +3,12 @@ syntax = "proto3";
 package jwallet.core.v1;
 
 import "google/protobuf/timestamp.proto";
+import "jwallet/core/v1/common.proto";
 
 // The people who stand at a shop's tills. They have a name and a PIN and need
-// no email address; the dashboard's accounts are in accounts.proto.
+// no email address; the dashboard's accounts are in accounts.proto. within
+// is where the team member who asks may be: they see who works at their locations, and
+// change only people who work nowhere else (staff_elsewhere).
 service StaffService {
   // By name.
   rpc ListStaff(ListStaffRequest) returns (ListStaffResponse);
@@ -33,6 +36,7 @@ message StaffMember {
 
 message ListStaffRequest {
   string merchant_id = 1;
+  LocationLimit within = 2;
 }
 
 message ListStaffResponse {
@@ -47,11 +51,13 @@ message SaveStaffRequest {
   // Four digits. Empty keeps the one they have.
   string pin = 4;
   repeated string location_ids = 5;
+  LocationLimit within = 6;
 }
 
 message RemoveStaffRequest {
   string merchant_id = 1;
   string id = 2;
+  LocationLimit within = 3;
 }
 
 message StaffSettings {
@@ -89,6 +95,7 @@ message ListShiftsRequest {
   google.protobuf.Timestamp to = 3;
   // Empty for all of them.
   string location_id = 4;
+  LocationLimit within = 5;
 }
 
 message ListShiftsResponse {
@@ -105,9 +112,11 @@ message SaveShiftRequest {
   google.protobuf.Timestamp ended_at = 6;
   // The team member who sets it.
   string user_id = 7;
+  LocationLimit within = 8;
 }
 
 message DeleteShiftRequest {
   string merchant_id = 1;
   string id = 2;
+  LocationLimit within = 3;
 }

@@ -29,8 +29,9 @@ module V1
     MAX_IDEMPOTENCY_KEY = 255
     MERCHANT_HEADER = "JWallet-Merchant"
 
-    # The permission a team member needs for this controller's writes. An API
-    # key may do everything. Without one, sessions can only read.
+    # The permission a team member needs for this controller's writes, or a
+    # list of which any one will do. An API key may do everything. Without
+    # one, sessions can only read.
     class_attribute :write_permission, instance_accessor: false
     # Any one of these lets a team member read.
     class_attribute :read_permissions, instance_accessor: false, default: %w[business.view].freeze
@@ -92,7 +93,7 @@ module V1
         raise api_error(400, "invalid_request_error", "merchant_missing", "#{MERCHANT_HEADER} is required with a session")
       @team_session = TeamSessions.resolve(token, merchant_id: merchant, fresh: writing?)
       @merchant_id = @team_session.merchant_id
-      allowed!(writing? ? [self.class.write_permission].compact : self.class.read_permissions)
+      allowed!(writing? ? Array(self.class.write_permission) : self.class.read_permissions)
     end
 
     # Refuses a session with none of these permissions.

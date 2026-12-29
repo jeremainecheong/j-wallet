@@ -48,6 +48,7 @@ module SharedDemo
               "v1/webhook_endpoints#resend" => :demo_moves,
               "v1/webhook_endpoints#test" => :demo_moves,
               "till/sales#create" => :demo_moves, "till/sales#cancel" => :demo_moves,
+              "till/refunds#create" => :demo_refunds,
               "till/orders#stage" => :demo_moves, "till/orders#cancel" => :demo_refunds,
               "app/billing#sync" => :demo_moves, "app/payouts#create" => :demo_moves,
               "app/pushes#status" => nil, "app/sessions#destroy" => nil }.freeze

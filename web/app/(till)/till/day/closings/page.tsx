@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { List } from "@/lib/merchant/api";
 import { restMoney } from "@/lib/merchant/format";
-import { can, type Team } from "@/lib/team/team";
+import { seesTakings, type Team } from "@/lib/team/team";
 import { openTill, tillApi } from "@/lib/till/api";
 import { registerName } from "@/lib/till/sale";
 import type { Closing } from "@/lib/till/types";
@@ -41,7 +41,7 @@ export default function ClosingsPage({ searchParams }: { searchParams: SearchPar
 }
 
 async function Closings(team: Team, searchParams: SearchParams) {
-  if (!can(team, "business.view")) redirect("/till");
+  if (!seesTakings(team)) redirect("/till");
   const asked = await searchParams;
   const [after, register] = [asked.after, asked.till].map((value) => (typeof value === "string" ? value : ""));
   const query = new URLSearchParams({ limit: "50", register, starting_after: after });

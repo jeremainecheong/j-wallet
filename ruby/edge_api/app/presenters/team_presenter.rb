@@ -9,17 +9,20 @@ module TeamPresenter
   def organisation(organisation)
     { "id" => organisation.id, "name" => organisation.name, "role" => organisation.role.downcase,
       "permissions" => organisation.permissions.to_a, "test_merchant" => organisation.test_merchant_id.presence,
-      "live_merchant" => organisation.live_merchant_id.presence, "live_open" => organisation.live_open }
+      "live_merchant" => organisation.live_merchant_id.presence, "live_open" => organisation.live_open,
+      "locations" => locations(organisation) }
   end
 
   def member(member)
     { "id" => member.user_id, "email" => member.email, "name" => member.name, "role" => member.role.downcase,
-      "joined" => member.created_at_unix, "last_sign_in" => time(member.last_sign_in_at_unix) }
+      "joined" => member.created_at_unix, "last_sign_in" => time(member.last_sign_in_at_unix),
+      "locations" => locations(member) }
   end
 
   def invite(invite)
     { "id" => invite.id, "organisation" => invite.organisation_id, "organisation_name" => invite.organisation_name.presence,
-      "email" => invite.email, "role" => invite.role.downcase, "inviter" => invite.inviter.presence,
+      "email" => invite.email, "role" => invite.role.downcase, "locations" => locations(invite),
+      "inviter" => invite.inviter.presence,
       "created" => invite.created_at_unix, "expires_at" => invite.expires_at_unix }.compact
   end
 
@@ -39,5 +42,7 @@ module TeamPresenter
   end
 
   def time(unix) = unix.zero? ? nil : unix
-  private_class_method :time
+  # Where somebody may be: ids, or nil for everywhere.
+  def locations(someone) = someone.within&.location_ids&.to_a
+  private_class_method :time, :locations
 end

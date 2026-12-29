@@ -176,6 +176,22 @@ RSpec.describe Jwallet::Mailer::Push, :db do
                                                   "path" => "/till/orders")
     end
 
+    it "tells nobody at another location about an order placed ahead" do
+      merchant_id, people = shop(%w[OWNER MANAGER CASHIER])
+      people.each_value { turn_on(PushTestPhone.new, owner: "user:#{it}") }
+      paid = sale(merchant_id)
+      harbour = SecureRandom.uuid
+      insert(:onboarding, :locations, id: harbour, merchant_id:, name: "Harbour", address: "")
+      order = paid["payload"]["order"]["id"]
+      admin_db[Sequel[:orders][:orders]].where(id: order).update(location_id: harbour)
+      ahead(merchant_id, order)
+      { "MANAGER" => harbour, "CASHIER" => SecureRandom.uuid }.each do |role, location|
+        admin_db[Sequel[:accounts][:memberships]].where(user_id: people[role])
+                                                 .update(location_ids: Sequel.cast(JSON.generate([location]), :jsonb))
+      end
+      expect(notify(paid)).to eq(2)
+    end
+
     it "tells the customer it is ready, unless staff took that back" do
       turn_on
       merchant_id, = shop(%w[OWNER])

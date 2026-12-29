@@ -5,7 +5,7 @@
 require 'google/protobuf'
 
 
-descriptor_data = "\n\x1cjwallet/core/v1/common.proto\x12\x0fjwallet.core.v1\"/\n\x05Money\x12\x14\n\x0c\x61mount_minor\x18\x01 \x01(\x03\x12\x10\n\x08\x63urrency\x18\x02 \x01(\t\"0\n\x12IdempotencyContext\x12\r\n\x05\x61\x63tor\x18\x01 \x01(\t\x12\x0b\n\x03key\x18\x02 \x01(\tb\x06proto3"
+descriptor_data = "\n\x1cjwallet/core/v1/common.proto\x12\x0fjwallet.core.v1\"/\n\x05Money\x12\x14\n\x0c\x61mount_minor\x18\x01 \x01(\x03\x12\x10\n\x08\x63urrency\x18\x02 \x01(\t\"0\n\x12IdempotencyContext\x12\r\n\x05\x61\x63tor\x18\x01 \x01(\t\x12\x0b\n\x03key\x18\x02 \x01(\t\"%\n\rLocationLimit\x12\x14\n\x0clocation_ids\x18\x01 \x03(\tb\x06proto3"
 
 pool = ::Google::Protobuf::DescriptorPool.generated_pool
 pool.add_serialized_file(descriptor_data)
@@ -15,6 +15,7 @@ module Jwallet
     module V1
       Money = ::Google::Protobuf::DescriptorPool.generated_pool.lookup("jwallet.core.v1.Money").msgclass
       IdempotencyContext = ::Google::Protobuf::DescriptorPool.generated_pool.lookup("jwallet.core.v1.IdempotencyContext").msgclass
+      LocationLimit = ::Google::Protobuf::DescriptorPool.generated_pool.lookup("jwallet.core.v1.LocationLimit").msgclass
     end
   end
 end

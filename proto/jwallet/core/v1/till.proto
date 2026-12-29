@@ -75,6 +75,9 @@ message TillPlace {
   string register_id = 1;
   // From SignInTill. Empty when nobody typed a PIN.
   string staff_token = 2;
+  // Where the team member who is signed in may be. Tills elsewhere are not
+  // there for them.
+  LocationLimit within = 3;
 }
 
 message TillPerson {
@@ -266,6 +269,7 @@ message SignInTillRequest {
   string register_id = 2;
   string person_id = 3;
   string pin = 4;
+  LocationLimit within = 5;
 }
 
 message SignInTillResponse {
@@ -299,6 +303,7 @@ message GetTillPeopleRequest {
   google.protobuf.Timestamp to = 3;
   // Empty for all of them.
   string location_id = 4;
+  LocationLimit within = 5;
 }
 
 message GetTillPeopleResponse {
@@ -400,6 +405,7 @@ message CreateTillSaleRequest {
 message GetTillSaleRequest {
   string merchant_id = 1;
   string id = 2;
+  LocationLimit within = 3;
 }
 
 message ListTillSalesRequest {
@@ -408,6 +414,7 @@ message ListTillSalesRequest {
   int32 limit = 2;
   // The last id of the previous page.
   string starting_after = 3;
+  LocationLimit within = 4;
 }
 
 message ListTillSalesResponse {
@@ -418,6 +425,7 @@ message ListTillSalesResponse {
 message CancelTillSaleRequest {
   string merchant_id = 1;
   string id = 2;
+  LocationLimit within = 3;
 }
 
 message GetTillDayRequest {
@@ -428,6 +436,7 @@ message GetTillDayRequest {
   // Optional: only this till, or this location.
   string register_id = 4;
   string location_id = 5;
+  LocationLimit within = 6;
 }
 
 message CloseTillDayRequest {
@@ -441,6 +450,7 @@ message CloseTillDayRequest {
 message GetTillClosingRequest {
   string merchant_id = 1;
   string id = 2;
+  LocationLimit within = 3;
 }
 
 message ListTillClosingsRequest {
@@ -449,6 +459,7 @@ message ListTillClosingsRequest {
   string location_id = 3;
   int32 limit = 4;
   string starting_after = 5;
+  LocationLimit within = 6;
 }
 
 message ListTillClosingsResponse {

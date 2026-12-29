@@ -9,7 +9,7 @@ module Till
     self.write_permission = "till.sell"
 
     def create
-      request = V1::SignInTillRequest.new(merchant_id:, register_id: place.register_id, person_id: params[:id].to_s,
+      request = V1::SignInTillRequest.new(merchant_id:, within:, register_id: place.register_id, person_id: params[:id].to_s,
                                           pin: params[:pin].to_s)
       answer = till.sign_in_till(request, deadline:)
       render json: { "object" => "till_sign_in", "token" => answer.token, "person" => TillPresenter.person(answer.person) }

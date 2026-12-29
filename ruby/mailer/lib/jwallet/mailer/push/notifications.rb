@@ -28,7 +28,7 @@ module Jwallet
         }.freeze
 
         # Who on a team hears about what: nobody learns from a notification what their role hides from them.
-        ROLES = { "orders" => %w[OWNER ADMIN DEVELOPER SUPPORT VIEWER CASHIER],
+        ROLES = { "orders" => %w[OWNER ADMIN DEVELOPER SUPPORT VIEWER MANAGER CASHIER],
                   "sales" => %w[OWNER ADMIN DEVELOPER SUPPORT VIEWER], "payouts" => %w[OWNER ADMIN],
                   "disputes" => %w[OWNER ADMIN DEVELOPER SUPPORT] }.freeze
 
@@ -62,6 +62,7 @@ module Jwallet
           SELECT m.name, m.mode, ms.user_id FROM onboarding.merchants m
             JOIN accounts.memberships ms ON ms.organisation_id = m.organisation_id
            WHERE m.id = ? AND ms.role IN ?
+             AND (ms.location_ids IS NULL OR ms.location_ids @> to_jsonb(?::STRING))
         SQL
 
         def initialize(db, clock: -> { Time.now })
@@ -138,9 +139,9 @@ module Jwallet
         # One tag per shop: at a busy hour the newest sale replaces the last, instead of a pile of them.
         def sold(payload, expires_at)
           order = @db[Sequel[:orders][:orders]].where(id: payload.fetch("order").fetch("id"))
-                                               .select(:id, :merchant_id, :amount, :currency).first!
+                                               .select(:id, :merchant_id, :amount, :currency, :location_id).first!
           ahead = @db[Sequel[:orders][:store_orders]].where(order_id: order[:id]).select(:id, :number, :lines).first
-          return ordered(order[:merchant_id], ahead, expires_at) if ahead
+          return ordered(order, ahead, expires_at) if ahead
 
           team(order[:merchant_id], "sales", "sold/#{order[:id]}",
                path: "/dashboard/orders/#{order[:id]}", tag: "sales/#{order[:merchant_id]}", expires_at:) do |shop|
@@ -150,10 +151,11 @@ module Jwallet
         end
 
         # Something to make, so each one stays on the screen.
-        def ordered(merchant_id, order, expires_at)
-          team(merchant_id, "orders", "ordered/#{order[:id]}", path: "/till/orders", expires_at:) do |shop|
-            title = "New online order #{order[:number]}"
-            [{ title:, body: shop }, { title:, body: basket(order[:lines]) }]
+        def ordered(order, ahead, expires_at)
+          team(order[:merchant_id], "orders", "ordered/#{ahead[:id]}",
+               path: "/till/orders", location_id: order[:location_id], expires_at:) do |shop|
+            title = "New online order #{ahead[:number]}"
+            [{ title:, body: shop }, { title:, body: basket(ahead[:lines]) }]
           end
         end
 
@@ -212,8 +214,9 @@ module Jwallet
         def buyer(id, category, dedupe_key, **) = id && Queue.enqueue(@db, owners: ["buyer:#{id}"], category:, dedupe_key:, **)
 
         # Yields the shop's name, saying so when no real money moved, for [plain, detailed].
-        def team(merchant_id, category, dedupe_key, **)
-          people = @db.fetch(SHOP, merchant_id, ROLES.fetch(category)).all
+        # location_id: where it happened, for those who are kept to some locations.
+        def team(merchant_id, category, dedupe_key, location_id: nil, **)
+          people = @db.fetch(SHOP, merchant_id, ROLES.fetch(category), location_id).all
           return if people.empty?
 
           shop = people.first

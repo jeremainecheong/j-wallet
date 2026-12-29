@@ -423,3 +423,102 @@ test("people clock in at the till and share the tips", async ({ page, browser },
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download" }).click()]);
   expect(file.suggestedFilename()).toMatch(/^hours-\d{4}-\d\d-\d\d\.csv$/);
 });
+
+test("a manager runs their own location and sees no other", async ({ page, browser }, info) => {
+  test.setTimeout(100_000);
+  await newShop(page);
+  const dialog = page.getByRole("dialog");
+  await page.goto("/dashboard/locations");
+  for (const place of ["Harbour", "Mill Lane"]) {
+    await page.getByRole("button", { name: "Add location" }).first().click();
+    await dialog.getByLabel("Name").fill(place);
+    await dialog.getByRole("button", { name: "Add location" }).click();
+    await expect(page.getByText(`${place} is open`)).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+  }
+  const buyer = await anotherPhone(browser, info);
+  await page.goto("/till");
+  for (const till of [1, 0]) {
+    if (till === 0) {
+      await page.getByRole("button", { name: /change who or where/ }).click();
+      await page.getByRole("menuitem", { name: "Another till" }).click();
+    }
+    await page.getByRole("button", { name: "Till 1" }).nth(till).click();
+    await page.getByRole("tab", { name: "Amount" }).click();
+    for (const key of [till ? "9" : "7", "00"]) await page.getByRole("button", { name: key, exact: true }).click();
+    await page.getByRole("button", { name: "Add to the sale" }).click();
+    await charge(page).click();
+    await buyer.goto(await customersPage(page));
+    await payByCard(buyer, till ? "$9.00" : "$7.00");
+    await page.getByRole("button", { name: "Next customer" }).click();
+  }
+  await buyer.context().close();
+
+  const email = newEmail("manager");
+  await page.goto("/dashboard/team");
+  await page.getByRole("button", { name: "Invite someone" }).click();
+  await dialog.getByLabel("Email").fill(email);
+  await dialog.getByRole("radio", { name: "Manager" }).click();
+  await dialog.getByRole("radio", { name: "Only some" }).click();
+  await dialog.getByRole("button", { name: "Send invite" }).click();
+  await expect(dialog.getByText("Choose at least one location.")).toBeVisible();
+  await dialog.getByRole("checkbox", { name: "Harbour" }).click();
+  await expectUsable(page);
+  await dialog.getByRole("button", { name: "Send invite" }).click();
+  const link = (await dialog.getByTestId("invite-link").textContent())!;
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByText("Manager, Harbour.")).toBeVisible();
+  await expectUsable(page);
+
+  const manager = await anotherPhone(browser, info);
+  const own = manager.getByRole("dialog");
+  await manager.goto(new URL(link).pathname);
+  await manager.getByRole("button", { name: "Send me a code" }).click();
+  await fillInCode(manager);
+  await manager.waitForURL("**/welcome");
+  await manager.getByLabel("Your name").fill("Noor Haddad");
+  await manager.getByRole("button", { name: "Continue" }).click();
+  await manager.waitForURL("**/till");
+  await expect(charge(manager)).toBeVisible();
+  await manager.goto("/dashboard");
+  await manager.waitForURL("**/till");
+  await manager.goto("/till/day");
+  await expect(manager.getByRole("region", { name: "Taken" }).getByText("$7.00").first()).toBeVisible();
+  await expectUsable(manager);
+
+  await test.step("they add someone at their location", async () => {
+    await manager.getByRole("link", { name: "Staff", exact: true }).click();
+    await manager.getByRole("button", { name: "Add someone" }).click();
+    await expect(own.getByRole("checkbox")).toHaveCount(1);
+    await own.getByLabel("Name").fill("Wren Abbott");
+    await own.getByLabel(/^PIN/).fill("4821");
+    await expectUsable(manager);
+    await own.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(manager.getByText("Wren Abbott can sell with the PIN 4821")).toBeVisible();
+    await expect(manager.getByRole("main").getByText("Harbour", { exact: true })).toBeVisible();
+    await expectUsable(manager);
+    await manager.getByRole("link", { name: "Hours and tips" }).click();
+    await expect(manager.getByRole("heading", { name: "People" })).toBeVisible();
+    await expectUsable(manager);
+  });
+
+  await test.step("they refund a sale of theirs, and lose the other from sight", async () => {
+    await manager.goto("/till/sales");
+    await expect(manager.getByRole("link", { name: "Counter sale" })).toHaveCount(1);
+    await manager.getByRole("link", { name: "Counter sale" }).click();
+    await manager.getByRole("button", { name: "Refund" }).click();
+    await own.getByLabel(/^Amount/).fill("2");
+    await own.getByRole("button", { name: "Refund" }).click();
+    await expect(manager.getByText("Refund sent.")).toBeVisible();
+    await expect(manager.getByRole("main").getByText("$2.00")).toBeVisible();
+  });
+  await manager.context().close();
+
+  await page.reload();
+  await expect(page.getByText("Noor Haddad")).toBeVisible();
+  await page.getByRole("button", { name: "Manage Noor Haddad" }).click();
+  await expect(dialog.getByRole("checkbox", { name: "Harbour" })).toBeChecked();
+  await dialog.getByRole("radio", { name: "Every location" }).click();
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Noor Haddad's role is saved")).toBeVisible();
+});
