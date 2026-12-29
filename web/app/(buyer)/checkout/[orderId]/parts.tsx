@@ -247,20 +247,22 @@ export function OrderSummary({ order }: { order: Order }) {
   );
 }
 
-export function FundingOptionRow({ option, amount, checked }: { option: FundingOption; amount: Order["amount"]; checked: boolean }) {
+// note replaces the usual hint, where nothing is paid right now.
+export function FundingOptionRow({ option, amount, checked, note }: { option: FundingOption; amount: Order["amount"]; checked: boolean; note?: string }) {
   const id = `funding-${option.kind.toLowerCase()}`;
   const wallet = option.kind === "WALLET";
   const split = option.kind === "SPLIT";
   const Icon = wallet ? Wallet : split ? Layers : CreditCard;
   const label = wallet ? "jwallet balance" : split ? "Balance + card" : "Card";
   const hint =
-    split && option.walletAmount && option.cardAmount
+    note ??
+    (split && option.walletAmount && option.cardAmount
       ? `${formatMoney(option.walletAmount)} from your balance, ${formatMoney(option.cardAmount)} on a card`
       : wallet
         ? option.available && covers(option.available, amount)
           ? `Leaves ${formatMoney({ ...amount, amountMinor: String(BigInt(option.available.amountMinor) - BigInt(amount.amountMinor)) })}`
           : null
-        : "A saved card or a new one";
+        : "A saved card or a new one");
   return (
     <Label
       htmlFor={id}
