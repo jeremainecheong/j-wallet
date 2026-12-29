@@ -152,6 +152,11 @@ def get_card_payment(attempt_id: str) -> bytes:
     return encode({1: attempt_id})
 
 
+def refund_order(actor: str, key: str, order_id: str) -> bytes:
+    """CreateRefundRequest for everything that remains of an order."""
+    return encode({1: idempotency(actor, key), 5: order_id})
+
+
 CARD_STATUSES = {
     1: "PENDING",
     2: "REQUIRES_ACTION",
@@ -181,4 +186,5 @@ def card_attempt(buf: bytes) -> dict[str, object]:
         "capture_method": text(f, 8),
         "stripe_payment_method_id": text(f, 9),
         "failure_code": text(f, 11) or None,
+        "created_at": text(f, 15),
     }

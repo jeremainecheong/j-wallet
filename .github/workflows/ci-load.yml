@@ -90,6 +90,8 @@ jobs:
           curl -fs localhost:4010/healthz
           (cd ruby/orchestrator && nohup bundle exec bin/worker >> /tmp/orchestrator.log 2>&1 &)
           (cd ruby/stripe_bridge && nohup bundle exec bin/worker >> /tmp/stripe-bridge-worker.log 2>&1 &)
+          (cd ruby/stripe_bridge && STRIPE_EVENT_BACKFILL_EVERY_SECONDS=10 STRIPE_EVENT_BACKFILL_GRACE_SECONDS=3 \
+            nohup bundle exec bin/sweeper >> /tmp/stripe-bridge-sweeper.log 2>&1 &)
           (cd python && nohup uv run --python 3.14t stripe-fake --port 12111 --seed "ci-$GITHUB_RUN_ID" \
             --webhook-url http://localhost:4010/stripe/webhooks --webhook-secret "$STRIPE_WEBHOOK_SECRET" \
             >> /tmp/stripe-fake.log 2>&1 &)
@@ -131,6 +133,7 @@ jobs:
           CHAOS_CONSUMER_START_CMD: >-
             cd ${{ github.workspace }}/ruby/webhook_dispatcher &&
             (DATABASE_URL="$DISPATCHER_DATABASE_URL" nohup bundle exec karafka server >> /tmp/karafka.log 2>&1 &)
+          CHAOS_BACKFILL_WITHIN: "60"
           CHAOS_WEBHOOKS_CMD: env -C ${{ github.workspace }}/ruby/webhook_dispatcher DATABASE_URL=${{ env.DISPATCHER_DATABASE_URL }} bundle exec bin/webhooks
         run: uv run --python 3.14t pytest ../test/chaos -v -rsx
       - if: always()

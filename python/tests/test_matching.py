@@ -36,6 +36,17 @@ def test_refund_and_transfer_are_negative_at_stripe():
     assert r.counts["matched"] == 2 and not r.findings
 
 
+def test_refund_that_bounced_failed_on_both_sides():
+    bounced = [theirs("refund", "re_1", -1000), theirs("refund", "re_1", 1000, type_="refund_failure")]
+    assert kinds(match([ours("refund", "re_1", status="failed")], bounced, POLICY)) == []
+    # Not until core has recorded the bounce too.
+    [finding] = match([ours("refund", "re_1")], bounced, POLICY).findings
+    assert finding.detail["reasons"] == ["amount differs"]
+    # And a refund that Stripe did make is still no failure.
+    [finding] = match([ours("refund", "re_1", status="failed")], bounced[:1], POLICY).findings
+    assert finding.detail["reasons"] == ["we recorded a failure that Stripe shows as succeeded"]
+
+
 def test_amount_mismatch_carries_both_sides():
     r = match([ours(amount=1000)], [theirs(amount=990)], POLICY)
     [f] = r.findings

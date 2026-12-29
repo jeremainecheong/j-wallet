@@ -39,6 +39,8 @@ TXN_SOURCE = {
     "payment": "capture",
     "refund": "refund",
     "payment_refund": "refund",
+    # The buyer's bank sent a refund back: Stripe returns the amount to us.
+    "refund_failure": "refund",
     "transfer": "transfer",
 }
 
