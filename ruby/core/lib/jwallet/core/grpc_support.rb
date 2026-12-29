@@ -12,6 +12,7 @@ module Jwallet
     module GrpcSupport
       PRECONDITION_CODES = {
         Orders::SoldOut => "sold_out", Orders::DiscountGone => "discount_gone", Orders::PriceChanged => "price_changed",
+        ::Prepaid::Gone => "prepaid_gone",
         Onboarding::NotEligible => "merchant_not_eligible", Refunds::Disputed => "payment_disputed",
         Merchants::LiveModeClosed => "live_mode_unavailable", ::Billing::LimitReached => "plan_limit_reached",
         ::Rewards::Changed => "reward_changed", Merchants::TooManyKeys => "too_many_api_keys"
@@ -20,11 +21,11 @@ module Jwallet
       V1 = Jwallet::Core::V1
       NOT_FOUND = [Wallet::NotFound, Merchants::NotFound, Orders::NotFound, PaymentLinks::NotFound, Funds::NotFound,
                    Payments::NotFound, Refunds::NotFound, ::Till::NotFound, Catalog::NotFound, ::Locations::NotFound,
-                   ::Staff::NotFound, ::Tax::NotFound, Discounts::NotFound, WebhookDispatcher::Endpoints::NotFound].freeze
+                   ::Staff::NotFound, ::Tax::NotFound, Discounts::NotFound, ::Prepaid::NotFound, WebhookDispatcher::Endpoints::NotFound].freeze
       INVALID_REQUESTS = [Wallet::InvalidRequest, Merchants::InvalidRequest, Orders::InvalidRequest, PaymentLinks::InvalidRequest,
                           Payments::InvalidRequest, Funds::InvalidRequest, Refunds::InvalidRequest, Catalog::InvalidRequest,
                           ::Rewards::InvalidRequest, ::Locations::InvalidRequest, ::Customers::InvalidRequest, ::Staff::InvalidRequest,
-                          ::Tax::InvalidRequest, Discounts::InvalidRequest,
+                          ::Tax::InvalidRequest, Discounts::InvalidRequest, ::Prepaid::InvalidRequest,
                           WebhookDispatcher::Endpoints::InvalidRequest, ArgumentError].freeze
       # Refusals whose code precondition_code decides.
       PRECONDITION_ERRORS = [Orders::NotPayable, Onboarding::NotEligible, Identity::LimitExceeded, Refunds::Disputed,

@@ -70,10 +70,10 @@ module Payments
                      expected: nil)
       Jwallet::Shared::Db.require_transaction!(db)
       order = Orders.lock_for_payment!(db, order_id, expected:) { buyer_id }
-      raise Orders::NotPayable, "a card payment must be at least #{MINIMUM} minor units" if order[:amount] < MINIMUM
+      raise Orders::NotPayable, "a card payment must be at least #{MINIMUM} minor units" if Orders.due(order) < MINIMUM
 
       Merchants.lock_payable!(db, order[:merchant_id])
-      attempt_id = insert_attempt!(db, kind: "ORDER", order_id: order[:id], amount: order[:amount],
+      attempt_id = insert_attempt!(db, kind: "ORDER", order_id: order[:id], amount: Orders.due(order),
                                        currency: order[:currency],
                                        capture_method: order[:intent] == "AUTHORIZE" ? "manual" : "automatic",
                                        stripe_payment_method_id: payment_method_id, stripe_customer_id: customer_id,

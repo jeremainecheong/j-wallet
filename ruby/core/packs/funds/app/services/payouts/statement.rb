@@ -62,6 +62,8 @@ module Payouts
     TYPE_SQL = <<~SQL
       CASE
         WHEN l.kind LIKE 'reward_%' THEN IF(l.amount < 0, 'reward', 'reward_returned')
+        WHEN l.kind IN ('prepaid_sold', 'prepaid_restored') THEN 'prepaid'
+        WHEN l.kind = 'prepaid_cancelled' THEN 'prepaid_returned'
         WHEN pay.id IS NOT NULL THEN 'payment'
         WHEN l.reference_type = 'payments.refund' THEN IF(l.amount < 0, 'refund', 'refund_failed')
         WHEN l.kind = 'dispute_fee' THEN 'dispute_fee'
@@ -135,7 +137,7 @@ module Payouts
     # taken out of its net and counted under fees, with an instant payout's own.
     PARTS = {
       "payments" => %w[payment], "refunds" => %w[refund refund_failed],
-      "rewards" => %w[reward reward_returned],
+      "rewards" => %w[reward reward_returned], "prepaid" => %w[prepaid prepaid_returned],
       "disputes" => %w[dispute dispute_fee dispute_released],
       "held" => %w[hold hold_released reserve reserve_released],
       "carried_over" => %w[carried_over payout_fee_returned], "kept" => %w[kept], "other" => %w[payout_returned adjustment]
@@ -152,7 +154,7 @@ module Payouts
       fees = rows.values.sum { it[:fee] }
       {
         "payments_minor" => parts["payments"] + rows.dig("payment", :fee).to_i, "fees_minor" => -fees,
-        "refunds_minor" => parts["refunds"], "rewards_minor" => parts["rewards"],
+        "refunds_minor" => parts["refunds"], "rewards_minor" => parts["rewards"], "prepaid_minor" => parts["prepaid"],
         "disputes_minor" => parts["disputes"], "held_minor" => parts["held"],
         "carried_over_minor" => parts["carried_over"], "kept_minor" => parts["kept"], "other_minor" => parts["other"],
         "payment_count" => rows.dig("payment", :count).to_i, "transaction_count" => rows.values.sum { it[:count] }

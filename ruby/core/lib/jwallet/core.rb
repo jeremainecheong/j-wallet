@@ -49,5 +49,6 @@ module Jwallet
 end
 
 Jwallet::Core.loader
+Payments.register!
 Funding.register_settlements!
 Subscriptions.register!

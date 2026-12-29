@@ -34,9 +34,24 @@ module Disputes
       book("FEE", fee) { [[merchant_or_platform_source, -fee], [platform("stripe_available"), fee]] } if fee.positive?
       reinstate! if object.reinstatement
       close!(hold_id)
+      settle_prepaid
     end
 
     private
+
+    # Prepaid money bought with a disputed payment waits for the outcome, and
+    # is gone when the payment is.
+    def settle_prepaid
+      payment = Payments::CardPayments.card_payment_for_intent(@db, @row[:stripe_payment_intent_id]) if @row[:payment_id]
+      return unless payment && payment["order_id"]
+
+      sale = Prepaid.sale(@db, payment["order_id"])
+      case @row[:status]
+      when "LOST" then sale.charge_back!(dispute_id: @row[:id])
+      when "WON", "WARNING_CLOSED" then sale.unfreeze!
+      else sale.freeze!
+      end
+    end
 
     def reinstate!
       amount = @row[:amount]

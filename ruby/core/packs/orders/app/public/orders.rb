@@ -22,6 +22,7 @@ module Orders
   class PriceChanged < NotPayable; end
 
   @subscriptions = nil
+  @prepaid = nil
 
   module_function
 
@@ -29,6 +30,14 @@ module Orders
   # paid(db, order) and refused(db, order), in the payment's own transaction.
   def register_subscriptions(handler)
     @subscriptions = handler
+  end
+
+  # The handler for the part of an order that prepaid money covers, and for
+  # orders that sell it. It gets claimed(db, order), given_back(db, order),
+  # repriced(db, order), which returns the row, and paid(db, order, payment_id),
+  # each in the caller's transaction.
+  def register_prepaid(handler)
+    @prepaid = handler
   end
 
   # Creates an order once per idempotency key. Returns the order as a Hash
@@ -62,13 +71,14 @@ module Orders
   # order takes out of stock, {product id => how many}. Without lines, an order of
   # a shop that charges tax is one amount with its default tax inside. Returns the row.
   def create_within(db, merchant_id:, intent:, amount:, merchant_reference: "", return_url: "", payment_link_id: nil,
-                    pay_before: nil, location_id: nil, tip: 0, subscription_charge_id: nil, stock: {}, lines: nil)
+                    pay_before: nil, location_id: nil, tip: 0, subscription_charge_id: nil, stock: {}, lines: nil,
+                    prepaid_kind: nil)
     Jwallet::Shared::Db.require_transaction!(db)
     merchant = Merchants.lock_payable!(db, merchant_id)
     order = db[TABLE].returning.insert(id: SecureRandom.uuid, merchant_id: merchant[:id], intent:,
                                        amount: amount.amount_minor, currency: amount.currency, merchant_reference:,
                                        return_url:, payment_link_id:, pay_before:, location_id:,
-                                       tip_amount: tip, subscription_charge_id:, holds_stock: stock.any?).first
+                                       tip_amount: tip, subscription_charge_id:, prepaid_kind:, holds_stock: stock.any?).first
     Lines.add!(db, order, lines || Lines.for_amount(db, merchant, order))
     Catalog::Stock.plan(db, order[:id], stock) if stock.any?
     publish(db, "order.created", order)
@@ -81,6 +91,9 @@ module Orders
     db[TABLE].where(id: order_id).first or raise NotFound, "order #{order_id} not found"
   end
 
+  # What is left for a card or balance to pay.
+  def due(order) = order[:amount] - order[:prepaid_amount]
+
   # What the order is for, in order: rows of LINES. Empty for an order made
   # with just an amount at a shop that charges no tax. Read only.
   def lines(db, order_id) = db[LINES].where(order_id:).order(:position).all
@@ -92,12 +105,12 @@ module Orders
   # with a discount code counts its use, so none goes over its limit; reopen!
   # and void! give them back.
   #
-  # expected is the price the buyer agreed to in minor units, nil when the
+  # expected is what the buyer agreed to pay now in minor units (due), nil when the
   # caller did not say. The block, called only when it matters, returns who
   # pays: nil without an account. Returns the row.
   def lock_for_payment!(db, order_id, expected: nil, &buyer)
     order = lock_unpaid!(db, order_id)
-    raise PriceChanged, "order #{order_id} now costs #{order[:amount]}, not #{expected}" if expected && expected != order[:amount]
+    raise PriceChanged, "order #{order_id} now costs #{due(order)}, not #{expected}" if expected && expected != due(order)
 
     claim!(db, order, &buyer)
     order
@@ -117,10 +130,21 @@ module Orders
     Jwallet::Shared::Db.require_transaction!(db)
     amount = order[:amount] + order[:discount_amount] - off
     full_lines = Lines.reprice!(db, order, amount)
-    db[TABLE].where(id: order[:id], status: "CREATED").returning
-             .update(amount:, discount_amount: off, discount_id: discount&.fetch(:id), discount_code: discount&.fetch(:code),
-                     full_lines: off.positive? ? full_lines : nil)
-             .first or raise NotPayable, "order #{order[:id]} changed while being priced"
+    # The prepaid part is worked out again below, and must never exceed the amount.
+    row = db[TABLE].where(id: order[:id], status: "CREATED").returning
+                   .update(amount:, prepaid_amount: 0, discount_amount: off, discount_id: discount&.fetch(:id), discount_code: discount&.fetch(:code),
+                           full_lines: off.positive? ? full_lines : nil)
+                   .first or raise NotPayable, "order #{order[:id]} changed while being priced"
+    order[:prepaid_amount].positive? ? @prepaid.repriced(db, row) : row
+  end
+
+  # Sets how much of a locked, unpaid order prepaid money covers. For Prepaid.
+  def set_prepaid!(db, order, amount)
+    Jwallet::Shared::Db.require_transaction!(db)
+    return order if order[:prepaid_amount] == amount
+
+    db[TABLE].where(id: order[:id], status: "CREATED").returning.update(prepaid_amount: amount).first or
+      raise NotPayable, "order #{order[:id]} changed while being priced"
   end
 
   # What discounts are worked out on: the price without the tip.
@@ -154,6 +178,7 @@ module Orders
                    .update(status: "COMPLETED", completed_at: Sequel::CURRENT_TIMESTAMP).first or
       raise NotPayable, "order #{order_id} changed while being paid"
     publish(db, "order.completed", row, payment_id:)
+    @prepaid.paid(db, row, payment_id) if row[:prepaid_amount].positive? || row[:prepaid_kind]
     @subscriptions.paid(db, row) if row[:subscription_charge_id]
   end
 
@@ -219,7 +244,8 @@ module Orders
       "return_url" => row[:return_url], "payment_link_id" => row[:payment_link_id],
       "location_id" => row[:location_id],
       "created_at" => row[:created_at]&.utc&.iso8601(6),
-      "discount_code" => row[:discount_code], "discount_minor" => row[:discount_amount]
+      "discount_code" => row[:discount_code], "discount_minor" => row[:discount_amount],
+      "prepaid_minor" => row[:prepaid_amount], "prepaid_kind" => row[:prepaid_kind]
     }
   end
 
@@ -248,6 +274,7 @@ module Orders
     PaymentLinks.take_unit!(db, order)
     Catalog::Stock.take!(db, order[:id]) if order[:holds_stock]
     Discounts.claim!(db, order, &)
+    @prepaid.claimed(db, order) if order[:prepaid_amount].positive?
   rescue Catalog::SoldOut => e
     raise SoldOut, e.message
   end
@@ -256,6 +283,7 @@ module Orders
     PaymentLinks.return_unit!(db, order)
     Catalog::Stock.give_back!(db, order[:id]) if order[:holds_stock]
     Discounts.give_back!(db, order)
+    @prepaid.given_back(db, order) if order[:prepaid_amount].positive?
   end
 
   def check_in_time!(order)

@@ -138,6 +138,8 @@ module Discounts
   def put!(db, order, discount, buyer_id, trusted: false)
     # Subscriptions have prices of their own, and count on being paid in full.
     raise Refused.new("a subscription's payment", code: "discount_unknown") if order[:subscription_charge_id]
+    # Its value is a promise of money, not a price.
+    raise Refused.new("a sale of prepaid money", code: "discount_unknown") if order[:prepaid_kind]
 
     check_open!(db, discount, buyer_id, customer: !trusted)
     raise Refused.new("used up", code: "discount_used_up") if discount[:max_uses] && discount[:uses] >= discount[:max_uses]

@@ -9,7 +9,8 @@ module Refunds
   # Two refunds of one payment serialize on the payment row (FOR UPDATE), so
   # each sees the other's committed amount and the total can never exceed
   # what was captured. Locks follow core's fixed order: payment (exclusive)
-  # -> wallets (shared) -> reward member (exclusive) -> ledger balances (exclusive, by ledger account id).
+  # -> wallets (shared) -> reward member (exclusive) -> credits (exclusive) -> ledger balances
+  # (exclusive, by ledger account id).
   class Create
     OPERATION = "payments.refund"
     ORDER_OPERATION = "payments.refund_order"
@@ -51,8 +52,9 @@ module Refunds
       end
 
       left = payments.to_h { [it[:id], Refunds.remaining(@db, it)] }
-      total = left.values.sum
-      raise NotRefundable, "order #{order_id} is fully refunded" unless total.positive?
+      raise NotRefundable, "order #{order_id} is fully refunded" unless left.values.sum.positive?
+
+      total = unspent(payments.first, left.values.sum)
 
       value = amount ? amount.amount_minor : total
       raise NotRefundable, "refund of #{value} exceeds the #{total} remaining on order #{order_id}" if value > total
@@ -86,13 +88,26 @@ module Refunds
       remaining = Refunds.remaining(@db, payment)
       raise NotRefundable, "payment #{payment[:id]} is fully refunded" unless remaining.positive?
 
+      remaining = unspent(payment, remaining)
       value = amount ? amount.amount_minor : remaining
       raise NotRefundable, "refund of #{value} exceeds the #{remaining} remaining on payment #{payment[:id]}" if value > remaining
 
       record(payment, value, reason.to_s)
     end
 
+    # Prepaid money that was spent already cannot be refunded as well.
+    def unspent(payment, remaining)
+      return remaining unless payment[:prepaid_kind]
+
+      left = [remaining, Prepaid.sale(@db, payment[:order_id]).refundable].min
+      raise NotRefundable, "the prepaid money bought with order #{payment[:order_id]} has been spent" unless left.positive?
+
+      left
+    end
+
     def record(payment, value, reason)
+      return return_prepaid(payment, value, reason) if payment[:method] == "PREPAID"
+
       refund_id = SecureRandom.uuid
       card = payment[:method] == "CARD"
       reward = Refunds.reward_share(@db, payment, value)
@@ -101,14 +116,27 @@ module Refunds
       journal_id = Ledger.post(@db, kind: card ? "card_refund_requested" : "wallet_refund", reference_type: "payments.refund",
                                     reference_id: refund_id, currency: payment[:currency],
                                     entries: entries(payment, value, reward, wallet))
-      @db[TABLE].insert(id: refund_id, payment_id: payment[:id], order_id: payment[:order_id],
-                        merchant_id: payment[:merchant_id], amount: value,
-                        reward_amount: reward, currency: payment[:currency], status: card ? "PENDING" : "SUCCEEDED",
-                        reason:, journal_id:,
-                        completed_at: card ? nil : Sequel::CURRENT_TIMESTAMP)
+      cut = payment[:prepaid_kind] ? Prepaid.sale(@db, payment[:order_id]).refund!(value, refund_id:) : 0
+      insert(payment, refund_id, value, reason:, journal_id:, done: !card, reward_amount: reward, prepaid_cut: cut)
       rewards&.settle!(refund_id:, money: value - reward, reward:)
       announce(payment, refund_id, value, reward)
-      Refunds.to_h(@db[TABLE].where(id: refund_id).first)
+    end
+
+    # Back onto the credits that paid.
+    def return_prepaid(payment, value, reason)
+      refund_id = SecureRandom.uuid
+      merchant_id, currency = payment.values_at(:merchant_id, :currency)
+      journal_id = Ledger.post(@db, kind: "prepaid_refund", reference_type: "payments.refund", reference_id: refund_id, currency:,
+                                    entries: [[Funds.merchant_pending_account(@db, merchant_id, currency), -value],
+                                              [Prepaid.account(@db, merchant_id, currency), value]])
+      insert(payment, refund_id, value, reason:, journal_id:, done: true)
+      Prepaid.give_back!(@db, payment[:order_id], value)
+      announce(payment, refund_id, value, 0)
+    end
+
+    def insert(payment, id, amount, done:, **more)
+      @db[TABLE].insert(id:, payment_id: payment[:id], **payment.slice(:order_id, :merchant_id, :currency), amount:,
+                        status: done ? "SUCCEEDED" : "PENDING", completed_at: done ? Sequel::CURRENT_TIMESTAMP : nil, **more)
     end
 
     # The merchant gives back the refunded amount: to the buyer's wallet at
@@ -122,6 +150,7 @@ module Refunds
       entries.reject { |_, amount| amount.zero? }
     end
 
+    # Returns the refund as the caller sees it.
     def announce(payment, refund_id, value, reward)
       payload = { refund_id:, payment_id: payment[:id], order_id: payment[:order_id], merchant_id: payment[:merchant_id],
                   method: payment[:method], amount_minor: value, currency: payment[:currency] }
@@ -133,6 +162,7 @@ module Refunds
         event = "refund.succeeded"
       end
       Jwallet::Shared::Outbox.append(@db, topic: EVENTS_TOPIC, partition_key: payment[:order_id], event_type: event, payload:)
+      Refunds.to_h(@db[TABLE].where(id: refund_id).first)
     end
   end
 end
