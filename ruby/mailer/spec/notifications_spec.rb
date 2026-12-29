@@ -52,6 +52,18 @@ RSpec.describe Jwallet::Mailer::Notifications, :db do
     [order_id, payment_id]
   end
 
+  it "says when a pot reaches its goal, once for each goal" do
+    wallet_id = wallet(buyer_id)
+    id = SecureRandom.uuid
+    account = ledger_row(:ledger_accounts, owner_type: "wallet", owner_id: id, purpose: "pot", currency: "USD")
+    insert(:wallet, :pots, id:, wallet_id:, ledger_account_id: account, name: "Lisbon", currency: "USD", goal: 5_000)
+    [5_000, 5_000, 8_000].each do |goal_minor|
+      notify(event("wallet.pot.goal_reached", pot_id: id, wallet_id:, goal_minor:, currency: "USD"))
+    end
+    expect(queued.map { it[:data]["amount_minor"] }).to eq([5_000, 8_000])
+    expect(queued.first).to include(template: "pot_goal_reached", recipient: email, data: include("pot" => "Lisbon"))
+  end
+
   it "sends the buyer one receipt per order, however often the event arrives" do
     order_id, = paid_order(wallet(buyer_id))
     3.times { notify(event("order.completed", merchant_id:, order: { id: order_id })) }
