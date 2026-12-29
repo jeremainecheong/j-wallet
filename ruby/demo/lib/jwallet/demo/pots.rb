@@ -4,6 +4,7 @@ module Jwallet
   module Demo
     # What Ines puts aside: a trip two thirds paid for, a bike she reached the
     # goal for last week, and a rainy day fund that lives off her round-ups.
+    # From here on her half of the rent and a little for the trip go by themselves, and two budgets keep count.
     class Pots
       INES = Catalog::INES
       # opens: days before the end. deposits: how often, how much and how many times. due: days after the end.
@@ -32,11 +33,23 @@ module Jwallet
         rainy = @pots["Rainy day"] or return
         ines(day, 22) { @actions.move_round_ups(INES) }
         ines(day, 12) { @actions.save_up(INES, rainy, RAINY_DAY[:amount], out: true) } if left == RAINY_DAY[:left]
+        ines(day, 21) { plan_ahead } if left == 1
       end
 
       private
 
       def ines(day, hour, &) = @builder.later(day, hour, INES.slug, &)
+
+      def plan_ahead
+        tomorrow = Time.at(@script.ends_at).utc.to_date + 1
+        rent_day = Date.new(tomorrow.year, tomorrow.month, 1)
+        rent_day = rent_day.next_month if rent_day < tomorrow
+        friday = tomorrow + ((5 - tomorrow.wday) % 7)
+        @actions.set_budget(INES, 900_00)
+        @actions.set_budget(INES, 60_00, shop: "northside-books")
+        @actions.plan_ahead(INES, 420_00, every: "MONTH", first_on: rent_day, to: Catalog::MAYA, note: "My half of the rent")
+        @actions.plan_ahead(INES, 50_00, every: "WEEK", first_on: friday, pot_id: @pots.fetch("Lisbon in May"))
+      end
 
       def follow(pot, day, left)
         since = pot[:opens] - left
