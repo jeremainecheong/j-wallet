@@ -17,6 +17,11 @@ module Jwallet
                     [4, "fern-and-field", "drafted", "product_unacceptable"],
                     [3, "northside-books", "untouched", "fraudulent"], [1, "saltgrass", "untouched", "duplicate"]].freeze
 
+      # Buyers whom support stopped from sending money: days before the end it began and, if it is over, how long it took,
+      # the reason, and the note staff left.
+      SUPPORT_CASES = [[41, 2, "customer_request", "Lost their phone on a train. Asked us to pause sending for now."],
+                       [2, nil, "reported", "A shop had a call from someone using this name. Waiting to hear back."]].freeze
+
       attr_reader :sales, :mishaps
 
       def initialize(actions:, script:, log: ->(message) { warn message }, progress: ->(*) {})
@@ -40,6 +45,7 @@ module Jwallet
           newcomers(day)
           morning(day)
           open_cases(day)
+          support_cases(day)
           run(@script.events(day).map { |event| [event.at, lane(event), -> { act(event, day) }] } + @agenda.delete(day).to_a)
           @progress.call(day, @script.days)
         end
@@ -115,6 +121,20 @@ module Jwallet
           chosen = recent.sample(random: @rng) or next
           @sales[slug].delete(chosen)
           AfterSale.new(self, @actions, @rng).dispute(chosen.last, day + 1, reason:, ending:)
+        end
+      end
+
+      # Two of the regulars, neither of them somebody a visitor walks in as.
+      def support_cases(day)
+        SUPPORT_CASES.each_with_index do |(days_left, lasted, reason, note), i|
+          next unless day == @script.days - days_left
+
+          known = Catalog.buyers.select { |b| b.joins < day && b.tier == "VERIFIED" } - [Catalog::INES, Catalog::MAYA]
+          buyer = known[i] or next
+          later(day, 11, buyer.slug) do
+            stop_id = @actions.stop_sending(buyer, reason:, note:)
+            later(day + lasted, 15, buyer.slug) { @actions.allow_sending(stop_id) } if lasted
+          end
         end
       end
 

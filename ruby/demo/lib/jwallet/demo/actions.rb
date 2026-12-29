@@ -126,6 +126,17 @@ module Jwallet
         refunds.select { |r| r["status"] == "PENDING" }.each { |r| return_to_card(r) }
       end
 
+      # ---- support ---------------------------------------------------------
+
+      def stop_sending(buyer, reason:, note:)
+        Identity.restrict(db, actor: Door.operator_id(db), key:, buyer_id: id_of(buyer), product: "send_money", reason:, note:)
+                .fetch("restriction_id")
+      end
+
+      def allow_sending(stop_id)
+        Identity.lift_restriction(db, actor: Door.operator_id(db), restriction_id: stop_id)
+      end
+
       # ---- disputes --------------------------------------------------------
 
       def dispute(sale, reason)
