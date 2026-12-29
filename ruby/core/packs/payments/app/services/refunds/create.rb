@@ -27,7 +27,8 @@ module Refunds
       validate!(amount, reason)
       params = { payment_id:, amount_minor: amount&.amount_minor, currency: amount&.currency, reason: }
       Idempotency.settle(@db, actor:, operation: OPERATION, key:, params:, refusals: REFUSALS) do
-        refund(Payments.lock_for_refund!(@db, payment_id), amount, reason)
+        payment = Payments.lock_for_refund!(@db, payment_id)
+        refund(payment, amount, reason).tap { overtake_review([payment]) }
       end
     end
 
@@ -35,7 +36,8 @@ module Refunds
       validate!(amount, reason)
       params = { order_id:, amount_minor: amount&.amount_minor, currency: amount&.currency, reason: }
       settled = Idempotency.settle(@db, actor:, operation: ORDER_OPERATION, key:, params:, refusals: REFUSALS) do
-        { "refunds" => refund_order(Payments.lock_order_for_refund!(@db, order_id), order_id, amount, reason) }
+        payments = Payments.lock_order_for_refund!(@db, order_id)
+        { "refunds" => refund_order(payments, order_id, amount, reason).tap { overtake_review(payments) } }
       end
       settled.fetch("refunds")
     end
@@ -66,6 +68,15 @@ module Refunds
         value -= share
         record(payment, share, reason.to_s)
       end
+    end
+
+    # Once the buyer has everything back, nothing is left to look into.
+    def overtake_review(payments)
+      order_id = payments.first[:order_id]
+      paid = @db[Payments::TABLE].where(order_id:).all
+      return unless paid.all? { Refunds.remaining(@db, it).zero? }
+
+      Payments::KeptBack.overtaken(@db, order_id, "Refunded in full")
     end
 
     def check_disputes!(payments)

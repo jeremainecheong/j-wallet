@@ -22,7 +22,8 @@ module Jwallet
           found = ::Rewards.results(@db, request.merchant_id)
           money = ->(name) { V1::Money.new(amount_minor: found[name], currency: found[:currency]) }
           V1::GetRewardsResponse.new(
-            program: program(found[:program]), **found.slice(:members, :returning_members, :visits, :unclaimed), weeks: weeks(found[:weeks]),
+            program: program(found[:program]), **found.slice(:members, :returning_members, :visits, :unclaimed),
+            weeks: weeks(found[:weeks]),
             **%i[outstanding sales repeat_sales cost fees_saved].to_h { [it, money.call(it)] }
           )
         end

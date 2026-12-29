@@ -6,7 +6,8 @@ module RewardsPresenter
 
   def call(found)
     { "program" => found.program && program(found.program), "members" => found.members,
-      "returning_members" => found.returning_members, "unclaimed" => found.unclaimed, "outstanding" => BillingPresenter.money(found.outstanding),
+      "returning_members" => found.returning_members, "unclaimed" => found.unclaimed,
+      "outstanding" => BillingPresenter.money(found.outstanding),
       "last_30_days" => { "visits" => found.visits, "sales" => BillingPresenter.money(found.sales),
                           "repeat_sales" => BillingPresenter.money(found.repeat_sales),
                           "cost" => BillingPresenter.money(found.cost),

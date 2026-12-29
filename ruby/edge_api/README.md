@@ -65,6 +65,9 @@ The till (`/till`, `app/controllers/till`) is for signed-in team members only an
 GraphQL: `tillSale` and `openTillOrder`, then checkout as usual. The rules are in `ruby/core/packs/till/README.md`.
 What the shop sells is one list for the till and its store (`ruby/core/packs/catalog/README.md`); its photos are public at `/photos/:id`.
 
+The online store: customers use GraphQL (`store`, `placeStoreOrder`, then checkout as usual, `storeOrder`, `cancelStoreOrder`), with no
+account needed. Staff use `/till/orders` (the queue) and `/till/store` (its settings). The rules are in `ruby/core/packs/store/README.md`.
+
 Sales tax (`/app/organisations/:id/tax`, `app/controllers/app/tax_controller.rb`) is set in the dashboard by those with
 `account.manage`. One order read by itself lists what was sold and the tax inside (`lines`, `amount_tax`, `taxes`). The rules are in
 `ruby/core/packs/tax/README.md`.

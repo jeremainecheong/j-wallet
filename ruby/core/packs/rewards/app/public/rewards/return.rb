@@ -58,17 +58,21 @@ module Rewards
     def adjust(kept, less)
       program = @visit[:program_id] && Programs.find(@db, @visit[:program_id]) or return
       earns = Terms.earns?(program, kept)
-      if program[:kind] == "CASHBACK"
-        due = earns ? Terms.cashback(program, kept) : 0
-        take_from(@visit, @visit[:earned] - @visit[:taken_back] - due)
-      elsif less && @visit[:stamps] == 1 && !earns
-        @visit_changes[:stamps] = 0
-        take_stamp
-      elsif !less && @visit[:stamps].zero? && earns
-        @visit_changes[:stamps] = 1
-        give_stamp(program)
-      end
+      return adjust_cashback(earns ? Terms.cashback(program, kept) : 0) if program[:kind] == "CASHBACK"
+
+      adjust_stamp(program, earns, less)
     end
+
+    # A refund only ever takes the stamp, and money that comes again only gives it.
+    def adjust_stamp(program, earns, less)
+      stamped = @visit[:stamps] == 1
+      return if stamped == earns || less == earns
+
+      @visit_changes[:stamps] = earns ? 1 : 0
+      earns ? give_stamp(program) : take_stamp
+    end
+
+    def adjust_cashback(due) = take_from(@visit, @visit[:earned] - @visit[:taken_back] - due)
 
     # A stamp that already helped to fill a card reopens the latest full one.
     def take_stamp

@@ -23,6 +23,7 @@ const CODES: [string, string, string][] = [
   ["409", "subscription_not_now", "It ended, is ending or is paused already. Fetch it to see where it stands"],
   ["409", "subscription_payment_under_way", "Wait until the payment has gone through or failed"],
   ["409", "subscription_not_theirs", "The customer paused or ended it, so only they can take that back"],
+  ["409", "payment_blocked", "The payment looked like fraud. Ask for another way to pay"],
   ["409", "order_not_refundable", "Refund it once it is completed"],
   ["409", "payment_not_refundable", "Nothing is left to refund"],
   ["409", "payment_disputed", "Answer the dispute instead. It decides who gets the money"],

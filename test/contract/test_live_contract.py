@@ -160,6 +160,32 @@ def test_payment_links(jwallet, inbox):
     assert link["id"] in [each["id"] for each in jwallet.payment_links.list(limit=10)["data"]]
 
 
+def test_invoices(jwallet, inbox):
+    lines = [{"name": "Hanging basket", "quantity": "2.5", "price": 4000, "tax_rate": "none"}]
+    draft = jwallet.invoices.create({"customer_name": "Contract Cafe", "lines": lines, "part_payments": True})
+    assert (draft["status"], draft["total"], draft["url"]) == ("draft", 10_000, None)
+    assert jwallet.invoices.update(draft["id"], {"note": "Thank you"})["lines"] == draft["lines"]
+    sent = jwallet.invoices.send(draft["id"], email=False)
+    assert sent["number"] and sent["url"]
+    owed = jwallet.invoices.record_payment(sent["id"], amount=2500, method="cash")
+    assert (owed["status"], owed["amount_remaining"]) == ("part_paid", 7500)
+    assert jwallet.invoices.remove_payment(sent["id"], owed["payments"][0]["id"])["amount_paid"] == 0
+    with pytest.raises(InvalidRequestError):
+        jwallet.invoices.remind(sent["id"])  # it has no email address
+    assert jwallet.invoices.cancel(sent["id"])["status"] == "cancelled"
+    assert jwallet.invoices.retrieve(sent["id"])["number"] == sent["number"]
+
+    quote = jwallet.invoices.create({"kind": "quote", "customer_name": "Contract Cafe", "lines": lines})
+    assert quote["id"] in [each["id"] for each in jwallet.invoices.list(kind="quote", search="contract cafe")["data"]]
+    jwallet.invoices.discard(quote["id"])
+
+    reached = jwallet.invoices.create(
+        {"customer_name": "Contract Cafe", "customer_email": "cafe@shop.example", "lines": lines}
+    )
+    jwallet.invoices.send(reached["id"])
+    assert jwallet.invoices.remind(reached["id"])["reminded_at"]
+
+
 def test_authorize_then_capture_or_void(jwallet, inbox):
     kept, released = (paid(jwallet, intent="authorize", until=("authorized",)) for _ in range(2))
     jwallet.orders.capture(kept["id"])

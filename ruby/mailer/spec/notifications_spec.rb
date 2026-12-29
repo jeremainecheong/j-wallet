@@ -52,6 +52,40 @@ RSpec.describe Jwallet::Mailer::Notifications, :db do
     [order_id, payment_id]
   end
 
+  describe "an order placed ahead" do
+    let(:order_id) { paid_order(wallet(buyer_id)).first }
+
+    before { insert(:orders, :stores, merchant_id:, slug: "shop-#{merchant_id[0, 8]}", address: "1 Elm St", pickup_note: "Ring") }
+
+    def ahead(**row)
+      SecureRandom.uuid.tap do |id|
+        insert(:orders, :store_orders, id:, order_id:, merchant_id:, code: "code#{id[0, 6]}", number: "K47", customer: "Ines",
+                                       lines: "[]", asap: true, pickup_at: Time.now, prep_minutes: 5, **row)
+      end
+    end
+
+    it "is ready once, for whoever the customer said" do
+      id = ahead(stage: "READY", buyer_id:)
+      2.times { notify(event("store_order.ready", store_order_id: id)) }
+      expect(queued).to contain_exactly(include(template: "order_ready", recipient: email, category: "pickups"))
+      expect(queued.first[:data]).to include("number" => "K47", "address" => "1 Elm St", "pickup_note" => "Ring")
+    end
+
+    it "is cancelled for a guest who left an address, and for nobody else" do
+      expect(notify(event("store_order.cancelled", store_order_id: ahead(email: "guest@example.com")))).to eq(1)
+      expect(queued.first).to include(template: "order_cancelled", recipient: "guest@example.com", data: include("guest" => true))
+      admin_db[Sequel[:orders][:store_orders]].where(order_id:).update(email: nil)
+      id = db[Sequel[:orders][:store_orders]].where(order_id:).get(:id)
+      expect(notify(event("store_order.ready", store_order_id: id))).to eq(0)
+    end
+
+    it "has its number on the receipt" do
+      ahead(buyer_id:)
+      notify(event("order.completed", order: { id: order_id }))
+      expect(queued.first[:data]).to include("pickup_number" => "K47", "pickup_code" => start_with("code"))
+    end
+  end
+
   it "says when a pot reaches its goal, once for each goal" do
     wallet_id = wallet(buyer_id)
     id = SecureRandom.uuid
@@ -221,6 +255,19 @@ RSpec.describe Jwallet::Mailer::Notifications, :db do
     admin_db[Sequel[:onboarding][:merchants]].where(id: merchant_id).update(organisation_id:)
     notify(event("payout.paid", payout_id: SecureRandom.uuid, merchant_id:, amount_minor: 9_900, currency: "USD"))
     expect(queued.map { it[:recipient][/\A[a-z]+/] }).to contain_exactly("owner", "admin")
+  end
+
+  it "tells a shop when an invoice is paid through jwallet and when a quote is answered" do
+    insert(:onboarding, :people, id: SecureRandom.uuid, merchant_id:, relationship: "representative", first_name: "Mei",
+                                 last_name: "Tan", email: "mei@kinfolk.example")
+    invoice = { id: SecureRandom.uuid, number: "INV-0001", customer_name: "Ada", currency: "usd", total: 5_000,
+                amount_remaining: 2_000 }
+    notify(event("invoice.part_paid", merchant_id:, invoice:, amount: 3_000, order_id: SecureRandom.uuid))
+    notify(event("invoice.part_paid", merchant_id:, invoice:, amount: 3_000))
+    2.times { notify(event("quote.declined", merchant_id:, invoice: { **invoice, number: "QUO-0001", status: "declined" })) }
+    expect(queued.map { it[:template] }).to eq(%w[customer_paid_invoice quote_answered])
+    expect(queued.first[:data]).to include("amount_minor" => 3_000, "remaining_minor" => 2_000, "currency" => "USD")
+    expect(queued.last[:data]).to include("accepted" => false, "amount_minor" => 5_000)
   end
 
   it "sends a shop its plan's receipts, and says once when its card is refused" do

@@ -2,7 +2,7 @@
 
 require_relative "support"
 
-RSpec.describe "Rewards earned by card" do
+RSpec.describe Mutations::ClaimReward do
   include BuyerGraphqlHelpers
 
   let(:card_payments) { instance_double(Jwallet::Core::V1::CardPaymentsService::Stub) }
@@ -25,14 +25,16 @@ RSpec.describe "Rewards earned by card" do
     query = <<~GRAPHQL
       mutation($input: ClaimRewardInput!) { claimReward(input: $input) { reward { stampsEarned claimUntil } errors { code } } }
     GRAPHQL
-    run_graphql(query, buyer_id:, variables: { input: { guestToken: token, **input }.transform_keys(&:to_s) }).dig("data", "claimReward")
+    run_graphql(query, buyer_id:, variables: { input: { guestToken: token, **input }.transform_keys(&:to_s) }).dig("data",
+                                                                                                                   "claimReward")
   end
 
   describe "Query.earnedReward" do
     it "tells whoever paid without an account what they can keep, and nobody who only knows the order" do
       query = "query($t: String) { earnedReward(guestToken: $t) { merchantName stampsEarned claimUntil program { every } } }"
       expect(run_graphql(query, buyer_id: nil, variables: { "t" => token }).dig("data", "earnedReward"))
-        .to eq("merchantName" => "Corner Shop", "stampsEarned" => 1, "claimUntil" => "2026-12-30T03:06:40Z", "program" => { "every" => 10 })
+        .to eq("merchantName" => "Corner Shop", "stampsEarned" => 1, "claimUntil" => "2026-12-30T03:06:40Z",
+               "program" => { "every" => 10 })
       expect(rewards_stub).to have_received(:get_earned_reward).with(have_attributes(order_id:, buyer_id: ""), any_args)
 
       expect(run_graphql(query, buyer_id: nil, variables: { "t" => "nope" }).dig("data", "earnedReward")).to be_nil

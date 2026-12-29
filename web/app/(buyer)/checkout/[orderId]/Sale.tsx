@@ -265,7 +265,7 @@ export function SalePaid({
             ...(sale.paidWith && !free ? [["Paid with", PAID_WITH[sale.paidWith.toLowerCase() as keyof typeof PAID_WITH]] as [string, string]] : []),
           ]}
           reference={sale.orderId ?? sale.code}
-          stamp="Paid"
+          stamp={free ? "On us" : "Paid"}
         />
       )}
       <p className="text-muted-foreground mx-auto mb-5 max-w-xs text-sm text-pretty">

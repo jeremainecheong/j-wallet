@@ -182,7 +182,7 @@ export function Paid({
               amount={amount}
               rows={[[order.paymentLinkId ? "For" : "Order", orderRef(order).replace(/^order\s+/i, "")], ...priced, ...taxRows(order), ...paidWith, ["Status", authorized ? "Authorized" : "Paid"]]}
               reference={payment?.id ?? attempt?.id ?? order.id}
-              stamp={authorized ? undefined : "Paid"}
+              stamp={authorized ? undefined : free ? "On us" : "Paid"}
             />
           </div>
         </div>

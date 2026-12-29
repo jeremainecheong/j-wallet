@@ -42,6 +42,79 @@ export interface PaymentLinkCreateParams {
   return_url?: string;
 }
 
+export interface InvoiceLineParams {
+  /** What it is. Up to 200 characters. */
+  name: string;
+  /** A number with up to two decimals, such as "3" or "1.5". One unless you say so. */
+  quantity?: string;
+  /** For one, in the smallest currency unit. */
+  price: number;
+  /** A tax rate's id, or none for no tax. Your usual rate unless you say so. */
+  tax_rate?: string | null;
+}
+
+export interface InvoiceCreateParams {
+  /** invoice, unless you say quote. */
+  kind?: "invoice" | "quote";
+  /** Who it is for. Up to 200 characters. */
+  customer_name: string;
+  /** Where to send it. Needed unless you pass on its url yourself. */
+  customer_email?: string;
+  /** Shown on the invoice. Up to 300 characters. */
+  customer_address?: string;
+  /** What you are charging for. 1 to 100 lines. */
+  lines: InvoiceLineParams[];
+  /** What to ask for first, in the smallest currency unit. 0 for none. */
+  deposit?: number;
+  /** Whether the customer may pay any part they like. False unless you say so. */
+  part_payments?: boolean;
+  /** Shown at the bottom, such as your terms. Up to 1000 characters. */
+  note?: string;
+  /** The last day to pay, such as 2027-01-31. For a quote, the last day to accept it. */
+  due_on?: string;
+  /** Used when you give no due_on: days from now. For a quote, days to pay once accepted. */
+  due_days?: number;
+  /** Whether to email reminders around the due date. */
+  remind?: boolean;
+}
+
+export interface InvoiceUpdateParams {
+  /** Who it is for. Up to 200 characters. */
+  customer_name?: string;
+  /** Where to send it. Needed unless you pass on its url yourself. */
+  customer_email?: string;
+  /** Shown on the invoice. Up to 300 characters. */
+  customer_address?: string;
+  /** What you are charging for. 1 to 100 lines. */
+  lines?: InvoiceLineParams[];
+  /** What to ask for first, in the smallest currency unit. 0 for none. */
+  deposit?: number;
+  /** Whether the customer may pay any part they like. False unless you say so. */
+  part_payments?: boolean;
+  /** Shown at the bottom, such as your terms. Up to 1000 characters. */
+  note?: string;
+  /** The last day to pay, such as 2027-01-31. For a quote, the last day to accept it. */
+  due_on?: string;
+  /** Used when you give no due_on: days from now. For a quote, days to pay once accepted. */
+  due_days?: number;
+  /** Whether to email reminders around the due date. */
+  remind?: boolean;
+}
+
+export interface InvoiceSendParams {
+  /** Whether to email it. True unless you say so. */
+  email?: boolean;
+}
+
+export interface InvoicePaymentParams {
+  /** In the smallest currency unit, up to what is left to pay. */
+  amount: number;
+  /** How you were paid. */
+  method: "cash" | "bank_transfer" | "cheque" | "other";
+  /** The day you were paid. Today unless you say so. */
+  paid_on?: string;
+}
+
 export interface PaymentLinkUpdateParams {
   /** What you are selling. */
   title?: string;
@@ -184,6 +257,8 @@ export interface Order {
    * can be lower than what you created the order with.
    */
   discount?: Discount | null;
+  /** The invoice it pays, or a part of it. */
+  invoice: string | null;
   /**
    * How much of the amount was covered by a reward from your shop, when one was used. The buyer paid the rest.
    * Only when you fetch one order.
@@ -407,6 +482,133 @@ export interface SubscriptionPaymentList {
   /** Whether there is another page. */
   has_more: boolean;
   data: SubscriptionPayment[];
+}
+
+/** One thing on an invoice. */
+export interface InvoiceLine {
+  /** What it is. */
+  name: string;
+  /** Such as "3" or "1.5". */
+  quantity: string;
+  /** For one, in the smallest currency unit, as you gave it. */
+  price: number;
+  /** The tax rate you asked for. null for your usual one. */
+  tax_rate: string | null;
+  /** What the customer pays for this line, tax included. */
+  amount: number;
+  /** How much of amount is tax. */
+  tax: number;
+}
+
+/** Money that came in for an invoice. */
+export interface InvoicePayment {
+  /** Unique id. */
+  id: string;
+  /** The order that paid. null when you recorded it yourself. */
+  order: string | null;
+  /** In the smallest currency unit. */
+  amount: number;
+  /** split is a balance and a card together. cash, bank_transfer, cheque and other are ones you recorded. */
+  method: "balance" | "card" | "split" | "cash" | "bank_transfer" | "cheque" | "other";
+  /** A time in ISO 8601, or only the day when you recorded it. */
+  paid_at: string;
+  /** How much of it went back to the customer. */
+  amount_refunded: number;
+}
+
+/** An invoice or a quote for one customer. */
+export interface Invoice {
+  /** Unique id. */
+  id: string;
+  object: "invoice";
+  /** A quote is accepted first and then becomes an invoice. */
+  kind: "invoice" | "quote";
+  /**
+   * viewed means the customer opened it, and paying that a payment is under way. An invoice is overdue the day
+   * after due_on, even when part of it is paid. accepted, declined and expired are for quotes. A refund does not
+   * change it; see amount_refunded.
+   */
+  status: "draft" | "sent" | "viewed" | "part_paid" | "paying" | "overdue" | "paid" | "cancelled" | "accepted" | "declined" | "expired";
+  /** Such as INV-0042. Given when it is sent, in order and without gaps. */
+  number: string | null;
+  /** The customer's page. null for a draft. */
+  url: string | null;
+  /** Who it is for. */
+  customer_name: string;
+  /** Where it is sent. */
+  customer_email: string | null;
+  /** Shown on the invoice. Empty when you gave none. */
+  customer_address: string;
+  /** What you are charging for. */
+  lines: InvoiceLine[];
+  /** The taxes in the total. */
+  taxes: TaxAmount[];
+  /** Three-letter code in lower case, such as usd. */
+  currency: string;
+  /** The total without tax. */
+  subtotal: number;
+  /** All tax in the total. */
+  tax: number;
+  /** Whether the prices on the lines include tax. */
+  tax_inclusive: boolean;
+  /** What the customer owes in all, in the smallest currency unit. */
+  total: number;
+  /** What is asked for first. null for none. */
+  deposit: number | null;
+  /** Paid so far, online and as you recorded it, before refunds. */
+  amount_paid: number;
+  /** What is left to pay. */
+  amount_remaining: number;
+  /** The rest of the deposit, or all that is left. */
+  amount_due_now: number;
+  /** How much went back to the customer. */
+  amount_refunded: number;
+  /** Whether the customer may pay any part they like. */
+  part_payments: boolean;
+  /** Shown at the bottom. */
+  note: string;
+  /** The day it was sent. */
+  issued_on: string | null;
+  /** The last day to pay, or to accept a quote. */
+  due_on: string;
+  /** On a quote, days to pay once accepted. */
+  due_days: number | null;
+  /** Whether reminders are emailed around the due date. */
+  remind: boolean;
+  /** How many reminders were sent. */
+  reminders: number;
+  /** What came in, oldest first. Empty in a list. */
+  payments: InvoicePayment[];
+  /** Unix time in seconds. */
+  created: number;
+  /** When it was sent. */
+  sent_at: number | null;
+  /** When the customer first opened it. */
+  viewed_at: number | null;
+  /** When it was paid in full. */
+  paid_at: number | null;
+  /** When you cancelled it. */
+  cancelled_at: number | null;
+  /** When a quote was accepted or declined. */
+  answered_at: number | null;
+  /** When the last reminder went out. */
+  reminded_at: number | null;
+  /** When the next one goes out. */
+  next_reminder_at: number | null;
+  /** The name typed by whoever accepted a quote. */
+  answered_by: string | null;
+  /** The quote this invoice came from. */
+  quote: string | null;
+  /** The invoice this quote became. */
+  invoice: string | null;
+}
+
+export interface InvoiceList {
+  object: "list";
+  url: string;
+  /** Whether there is another page. */
+  has_more: boolean;
+  data: Invoice[];
 }
 
 /** One attempt to pay an order by card. */
@@ -975,6 +1177,8 @@ export interface OrderSnapshot {
   payment_link?: string | null;
   /** The discount code the buyer used, already taken off the amount. */
   discount?: Discount | null;
+  /** The invoice it pays, or a part of it. */
+  invoice?: string | null;
 }
 
 export interface OrderEventData {
@@ -986,6 +1190,48 @@ export interface OrderEventData {
   payment_id?: string;
   /** On order.voided. */
   reason?: string;
+}
+
+/** The invoice or quote when the event happened. Retrieve it for its lines. */
+export interface InvoiceSnapshot {
+  /** Unique id. */
+  id: string;
+  object: "invoice";
+  /** invoice or quote. */
+  kind: "invoice" | "quote";
+  /** What just happened to it. */
+  status: "sent" | "part_paid" | "paid" | "cancelled" | "accepted" | "declined";
+  /** Such as INV-0042. */
+  number: string;
+  /** Who it is for. */
+  customer_name: string;
+  /** Where it is sent. */
+  customer_email: string | null;
+  /** Three-letter code in lower case, such as usd. */
+  currency: string;
+  /** In the smallest currency unit. */
+  total: number;
+  /** Paid so far. */
+  amount_paid: number;
+  /** What is left to pay. */
+  amount_remaining: number;
+  /** The last day to pay, or to accept a quote. */
+  due_on: string;
+  /** Unix time in seconds. */
+  created: number;
+}
+
+export interface InvoiceEventData {
+  /** Your account's id. */
+  merchant_id: string;
+  /** The invoice or quote. */
+  invoice: InvoiceSnapshot;
+  /** On invoice.part_paid and invoice.paid, what was just paid. */
+  amount?: number;
+  /** The order that paid it. Missing when you recorded the payment. */
+  order_id?: string;
+  /** On invoice.sent */
+  quote?: string;
 }
 
 export interface PaymentEventData {
@@ -1195,6 +1441,22 @@ export interface EventDataByType {
   "payment.failed": PaymentEventData;
   /** An authorization was released. */
   "payment.voided": PaymentEventData;
+  /** An invoice was sent, or a quote was accepted and became one. */
+  "invoice.sent": InvoiceEventData;
+  /** Some of an invoice was paid. */
+  "invoice.part_paid": InvoiceEventData;
+  /** An invoice is paid in full, online or as you recorded it. */
+  "invoice.paid": InvoiceEventData;
+  /** You cancelled an invoice. */
+  "invoice.cancelled": InvoiceEventData;
+  /** A quote was sent. */
+  "quote.sent": InvoiceEventData;
+  /** The customer accepted a quote. An invoice.sent for the invoice follows. */
+  "quote.accepted": InvoiceEventData;
+  /** The customer declined a quote. */
+  "quote.declined": InvoiceEventData;
+  /** You cancelled a quote. */
+  "quote.cancelled": InvoiceEventData;
   /** A card refund was sent and is pending. */
   "refund.requested": RefundEventData;
   /** The buyer has the money back. */

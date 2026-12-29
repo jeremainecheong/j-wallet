@@ -26,7 +26,8 @@ module Mutations
       return failure(:NOT_FOUND, "This payment is no longer open here.") unless attempt
 
       owner = email.present? ? { email: email.strip } : { buyer_id: buyer_id! }
-      claimed = core.rewards.claim_reward(V1::ClaimRewardRequest.new(order_id: attempt.order_id, **owner), deadline: core_deadline)
+      claimed = core.rewards.claim_reward(V1::ClaimRewardRequest.new(order_id: attempt.order_id, **owner),
+                                          deadline: core_deadline)
       { reward: claimed.reward, errors: [] }
     rescue GRPC::InvalidArgument
       failure(:INVALID, "Check the email address.")

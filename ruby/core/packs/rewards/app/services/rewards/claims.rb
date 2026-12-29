@@ -89,12 +89,11 @@ module Rewards
 
     def tell(visit, order_id, email, account)
       program = Programs.find(@db, visit[:program_id])
+      kept = visit[:paid] - visit[:refunded] - visit[:disputed]
+      data = { merchant: Merchants.find!(@db, visit[:merchant_id])[:name], **program.slice(:kind, :currency, :every),
+               earned_minor: program[:kind] == "CASHBACK" ? Terms.cashback(program, kept) : 0, days: account ? nil : CLAIM_DAYS }
       Jwallet::Mailer.enqueue(@db, template: "reward_kept", to: email, dedupe_key: "reward_kept/#{order_id}/#{email}",
-                                   owner: account && "buyer:#{account['buyer_id']}",
-                                   data: { merchant: Merchants.find!(@db, visit[:merchant_id])[:name], kind: program[:kind],
-                                           currency: program[:currency], every: program[:every],
-                                           earned_minor: program[:kind] == "CASHBACK" ? Terms.cashback(program, visit[:paid] - visit[:refunded] - visit[:disputed]) : 0,
-                                           days: account ? nil : CLAIM_DAYS })
+                                   owner: account && "buyer:#{account['buyer_id']}", data:)
     end
   end
 end

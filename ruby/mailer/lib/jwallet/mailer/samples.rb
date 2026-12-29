@@ -17,6 +17,10 @@ module Jwallet
                        "period_unit" => "MONTH", "period_count" => 1 }.freeze
       SOON = "2027-01-28T08:30:00Z"
 
+      INVOICE = { **SHOP, "number" => "INV-0042", "code" => "k7m2p9xq4rt8w3hn5cbz", "customer" => "Ada Lowe", "currency" => "USD",
+                          "amount_minor" => 44_000, "due_now_minor" => 10_000, "due_on" => "2027-01-31" }.freeze
+      INVOICE_NEWS = { **SHOP, "customer" => "Ada Lowe", "currency" => "USD", "invoice_id" => ID }.freeze
+
       DATA = {
         "sign_in_code" => { "code" => "481920" },
         "team_sign_in_code" => { "code" => "730164" },
@@ -28,6 +32,9 @@ module Jwallet
                                         "payments" => [{ "method" => "WALLET", "amount_minor" => 5_000 },
                                                        { "method" => "CARD", "amount_minor" => 7_850, **CARD }] },
         "reward_kept" => { **SHOP, "kind" => "CASHBACK", "earned_minor" => 45, "currency" => "USD", "days" => 30 },
+        "order_ready" => { **SHOP, "number" => "K47", "code" => "sample2345", "address" => "12 Elm Street",
+                                   "pickup_note" => "Ring the bell at the side door." },
+        "order_cancelled" => { **SHOP, "number" => "K47", "code" => "sample2345" },
         "refund" => { **MONEY, **SHOP, **CARD, "order_id" => ID, "refunded_at" => AT, "method" => "CARD" },
         "top_up" => { **MONEY, **CARD },
         "auto_top_up" => { **MONEY, **BANK },
@@ -44,6 +51,7 @@ module Jwallet
         "shop_message" => { **SHOP, "title" => "We saved your seat", "body" => "The autumn beans are in.\n\nCome by.",
                                     "stop_code" => "sample", "name" => "Ines", "link_code" => "sample2345" },
         "card_added" => CARD, "card_removed" => CARD, "signed_out_everywhere" => {},
+        "new_browser" => { "at" => AT },
         "passkey_added" => { "device" => "iPhone" }, "passkey_removed" => { "device" => "iPhone" },
         "api_key_created" => { **SHOP, "prefix" => "sk_test_Ab3x" },
         "payout_paid" => { **MONEY, **SHOP, "payout_id" => ID },
@@ -62,6 +70,11 @@ module Jwallet
         "subscription_pausing" => { **PASS, "pauses_at" => SOON, "resumes_at" => "2027-02-28T08:30:00Z", "by" => "BUYER" },
         "subscription_ending" => { **PASS, "ends_at" => SOON, "by" => "BUYER" },
         "subscription_ended" => { **PASS, "reason" => "payment_failed" },
+        "invoice_sent" => INVOICE, "invoice_reminder" => { **INVOICE, "days_left" => -3 },
+        "quote_sent" => { **INVOICE, "number" => "QUO-0007" }, "quote_reminder" => { **INVOICE, "number" => "QUO-0007" },
+        "customer_paid_invoice" => { **INVOICE_NEWS, "number" => "INV-0042", "amount_minor" => 10_000,
+                                                     "remaining_minor" => 34_000 },
+        "quote_answered" => { **INVOICE_NEWS, "number" => "QUO-0007", "amount_minor" => 44_000, "accepted" => true },
         "billing_failed" => { "plan" => "Growth" }
       }.freeze
 

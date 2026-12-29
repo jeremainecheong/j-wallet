@@ -57,8 +57,8 @@ module Rewards
       row = paid(db, order_id).join(VISITS.as(:v), { payment_id: :id })
                               .join(MEMBERS.as(:m), { id: Sequel[:v][:member_id] })
                               .join(PROGRAMS.as(:p), { id: Sequel[:v][:program_id] })
-                              .select(Sequel[:p][:kind], Sequel[:v][:stamps].as(:stamps_earned), Sequel[:v][:earned], Sequel[:v][:used],
-                                      Sequel[:m][:stamps], Sequel[:m][:credit]).first or return
+                              .select(Sequel[:p][:kind], Sequel[:v][:stamps].as(:stamps_earned), Sequel[:v][:earned],
+                                      Sequel[:v][:used], Sequel[:m][:stamps], Sequel[:m][:credit]).first or return
       credit = Members.backing(row[:credit])
       { **row.transform_keys(&:to_s), "credit" => credit, "ready" => credit.positive? }
     end
@@ -67,9 +67,10 @@ module Rewards
     def after_order_of(db, order_id, buyer_id)
       visit = db[VISITS].join(MEMBERS.as(:m), { id: Sequel[:visits][:member_id] })
                         .where(Sequel[:visits][:payment_id] => paid(db, order_id).select(:id), Sequel[:m][:buyer_id] => buyer_id)
-                        .exclude(program_id: nil).select(Sequel[:visits][:program_id], Sequel[:visits][:merchant_id]).first or return
-      { **after_order(db, order_id), "program" => Programs.find(db, visit[:program_id]),
-        "merchant_name" => Merchants.find!(db, visit[:merchant_id])[:name] }
+                        .exclude(program_id: nil)
+                        .select(Sequel[:visits][:program_id], Sequel[:visits][:merchant_id]).first or return
+      shop = Merchants.find!(db, visit[:merchant_id])
+      after_order(db, order_id).merge("program" => Programs.find(db, visit[:program_id]), "merchant_name" => shop[:name])
     end
 
     # Payments by order. The status is what lets the database use its index.

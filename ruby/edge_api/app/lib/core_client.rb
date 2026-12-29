@@ -21,8 +21,10 @@ module CoreClient
   def orders = @orders ||= build(V1::OrdersService)
   def payment_links = @payment_links ||= build(V1::PaymentLinksService)
   def tax = @tax ||= build(V1::TaxService)
+  def invoices = @invoices ||= build(V1::InvoicesService)
   def till = @till ||= build(V1::TillService)
   def staff = @staff ||= build(V1::StaffService)
+  def store = @store ||= build(V1::StoreService)
   def locations = @locations ||= build(V1::LocationsService)
   def wallet = @wallet ||= build(V1::WalletService)
   def merchants = @merchants ||= build(V1::MerchantsService)
@@ -50,7 +52,7 @@ module CoreClient
   def subscriptions = @subscriptions ||= build(V1::SubscriptionsService)
   def operators = @operators ||= build(V1::OperatorsService)
 
-  def build(service) = Jwallet::CoreStub.build(service, address, caller: "edge_api")
+  def build(service) = Jwallet::CoreStub.build(service, address, caller: "edge_api", interceptors: [RequestOrigin::Sender.new])
 
   # Specs swap in doubles, by stub name: CoreClient.stub!(orders: double).
   def stub!(**stubs)

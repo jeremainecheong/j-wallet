@@ -8,7 +8,7 @@ import { fetchPatiently } from "@/lib/patience";
 
 export class BuyerApiNotConfigured extends Error {}
 
-export async function buyerApi(body: string, { session, headers }: { session: string | null; headers: Headers }): Promise<Response> {
+export async function buyerApi(body: string, { session, headers, device }: { session: string | null; headers: Headers; device?: string }): Promise<Response> {
   const token = process.env.OPS_API_TOKEN;
   if (!token) throw new BuyerApiNotConfigured("OPS_API_TOKEN is not set for the web server.");
   const init: RequestInit = {
@@ -20,6 +20,7 @@ export async function buyerApi(body: string, { session, headers }: { session: st
       "x-client-ip": clientIp(headers.get("x-forwarded-for")),
       // Kept with a bank mandate, and names the device a passkey was made on.
       "user-agent": headers.get("user-agent") ?? "",
+      ...(device ? { "x-client-device": device } : {}),
       ...(session ? { authorization: `Bearer ${session}` } : {}),
     },
     body,

@@ -17,7 +17,14 @@ module Types
 
     def client_secret = object.status == :CARD_PAYMENT_STATUS_REQUIRES_ACTION ? object.client_secret.presence : nil
     def failure_message = object.failure_message.presence
-    def reward = object.reward_minor.positive? ? Jwallet::Core::V1::Money.new(amount_minor: object.reward_minor, currency: object.amount.currency) : nil
+
+    def reward
+      return unless object.reward_minor.positive?
+
+      Jwallet::Core::V1::Money.new(amount_minor: object.reward_minor,
+                                   currency: object.amount.currency)
+    end
+
     def order_id = object.order_id.presence
   end
 end

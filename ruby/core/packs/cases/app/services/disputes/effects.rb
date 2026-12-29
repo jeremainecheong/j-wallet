@@ -62,12 +62,21 @@ module Disputes
       # ever release the merchant's money again.
       return if movement("LOSS")
 
+      overtake_review
       reward = reward_visit
       hold = Funds.hold!(@db, merchant_id: @row[:merchant_id], currency: @currency, amount_minor: @row[:amount],
                               reason: "dispute", reference_type: "cases.dispute", reference_id: @row[:id], kind: "HOLD")
       insert("HOLD", @row[:amount], hold.fetch("journal_id"), hold_id: hold.fetch("hold_id"))
       reward&.disputed!(dispute_id: @row[:id], amount: @row[:amount])
       hold.fetch("hold_id")
+    end
+
+    # The bank is asking for the money now, so our own look at the payment is
+    # over, and what was kept back for it is what the dispute keeps instead.
+    def overtake_review
+      order_id = @db[Payments::TABLE].where(id: @row[:payment_id]).get(:order_id) or return
+      Payments::KeptBack.overtaken(@db, order_id, "Disputed by the card's owner")
+      Risk.disputed(order_id) if @row[:reason] == "fraudulent"
     end
 
     def release!(hold_id)

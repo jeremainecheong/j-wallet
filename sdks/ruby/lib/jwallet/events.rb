@@ -17,6 +17,22 @@ module JWallet
     "payment.failed",
     # An authorization was released.
     "payment.voided",
+    # An invoice was sent, or a quote was accepted and became one.
+    "invoice.sent",
+    # Some of an invoice was paid.
+    "invoice.part_paid",
+    # An invoice is paid in full, online or as you recorded it.
+    "invoice.paid",
+    # You cancelled an invoice.
+    "invoice.cancelled",
+    # A quote was sent.
+    "quote.sent",
+    # The customer accepted a quote. An invoice.sent for the invoice follows.
+    "quote.accepted",
+    # The customer declined a quote.
+    "quote.declined",
+    # You cancelled a quote.
+    "quote.cancelled",
     # A card refund was sent and is pending.
     "refund.requested",
     # The buyer has the money back.

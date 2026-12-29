@@ -75,6 +75,19 @@ module Jwallet
         )
       end
 
+      define("new_browser", "security", needs: %w[at]) do |d, links|
+        Content.new(
+          subject: "Your wallet was opened in a new browser", preview: "If this was you, there is nothing to do.",
+          eyebrow: "Security", title: "New sign-in",
+          blocks: [[:text, "Somebody signed in to your wallet from a browser you have not used before. " \
+                           "If this was you, there is nothing to do."],
+                   [:rows, [["When", Format.time(d["at"])]]], [:button, "Check your account", links.account],
+                   [:note, "Not you? Sign out of all devices under Account, and check who can read your email: " \
+                           "that is where your sign-in codes go."]],
+          reason: SECURITY_REASON
+        )
+      end
+
       define("signed_out_everywhere", "security") do |_, links|
         Content.new(
           subject: "You were signed out on every device", preview: "Sign in again with a new code.",

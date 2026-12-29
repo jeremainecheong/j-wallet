@@ -35,10 +35,14 @@ module Payments
       pay_with_reward(db, order, reward) if reward.positive?
       Orders.complete!(db, order[:id], payment_id:)
       visit&.record!(payment_id:, paid: amount, fee_saved: 0)
-      # As with a balance, the amount includes what the reward covered.
-      details = { payment_id:, amount_minor: amount + reward, fee_minor: fee, source: capture[:source] }
+      succeeded(db, attempt, merchant[:id], payment_id:, fee_minor: fee, source: capture[:source])
+    end
+
+    # As with a balance, the amount includes what the reward covered.
+    def succeeded(db, attempt, merchant_id, **details)
+      amount, reward = attempt.values_at(:amount, :reward_amount)
       details[:reward_minor] = reward if reward.positive?
-      emit(db, "payment.succeeded", attempt, merchant[:id], **details)
+      emit(db, "payment.succeeded", attempt, merchant_id, amount_minor: amount + reward, **details)
     end
 
     # The reward's part is a payment of its own, so the card's is always what

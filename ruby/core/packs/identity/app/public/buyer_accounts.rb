@@ -128,6 +128,14 @@ module BuyerAccounts
                                 owner: "buyer:#{account[:buyer_id]}", data:)
   end
 
+  # Tells the buyer when they, or somebody else, signed in from a browser this
+  # account has not been used in before. In the caller's transaction.
+  def signed_in(db, account)
+    return unless Risk.signed_in(db, buyer_id: account[:buyer_id])
+
+    notify(db, account, "new_browser", SecureRandom.uuid, at: Time.now.utc.iso8601)
+  end
+
   # For sending money by email. Raises NotFound when nobody has that address.
   def find_by_email!(db, email)
     email = normalize_email(email)
@@ -155,6 +163,7 @@ module BuyerAccounts
     db[ACCOUNTS].where(email:).update(last_sign_in_at: Sequel.function(:now))
     row = db[ACCOUNTS].where(email:).first
     notify(db, row, "welcome", new_id) if created
+    signed_in(db, row)
     [to_hash(row), created]
   end
 

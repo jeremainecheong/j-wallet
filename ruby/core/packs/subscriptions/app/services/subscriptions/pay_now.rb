@@ -10,14 +10,18 @@ module Subscriptions
 
     # amount is what the buyer was shown.
     def call(actor:, key:, id:, buyer_id:, amount:)
-      Subscriptions.find_for!(@db, id, buyer_id:)
-      Idempotency.settle(@db, actor:, operation: "subscriptions.pay", key:, params: { id:, buyer_id:, amount: },
-                              refusals: Join::REFUSALS) do
+      mine = Subscriptions.find_for!(@db, id, buyer_id:)
+      risk = Collect.check(@db, actor:, key:, plan: @db[PLANS].where(id: mine[:plan_id]).first,
+                                **mine.slice(:buyer_id, :method, :card_id))
+      result = Idempotency.settle(@db, actor:, operation: "subscriptions.pay", key:, params: { id:, buyer_id:, amount: },
+                                       refusals: Join::REFUSALS) do
         record = Record.lock!(@db, id)
         check!(record, amount)
         resume(record) if record.status == "PAUSED"
-        { "subscription_id" => id, "attempt" => Collect.new(@db).call(record, with_buyer: true) }
+        { "subscription_id" => id, "attempt" => Collect.new(@db).call(record, with_buyer: true, risk:) }
       end
+      risk.record(result.dig("attempt", "attempt_id"))
+      result
     end
 
     private

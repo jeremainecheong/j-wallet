@@ -327,6 +327,8 @@ GEM
     tsort (0.2.0)
     tzinfo (2.0.6)
       concurrent-ruby (~> 1.0)
+    tzinfo-data (1.2026.6)
+      tzinfo (>= 1.0.0)
     uri (1.1.2)
     useragent (0.16.11)
     webauthn (3.5.2)
@@ -366,6 +368,8 @@ DEPENDENCIES
   railties (~> 8.1)
   rspec (~> 3.13)
   sequel (~> 5.111)
+  tzinfo (~> 2.0)
+  tzinfo-data (~> 1.2026)
   webauthn (~> 3.5)
   zeitwerk (~> 2.7)
 
@@ -499,6 +503,7 @@ CHECKSUMS
   tpm-key_attestation (0.14.3) sha256=b3f46095f874887085581e41f52ede6baa94a0e66214e861b737c41ade796cdf
   tsort (0.2.0) sha256=9650a793f6859a43b6641671278f79cfead60ac714148aabe4e3f0060480089f
   tzinfo (2.0.6) sha256=8daf828cc77bcf7d63b0e3bdb6caa47e2272dcfaf4fbfe46f8c3a9df087a829b
+  tzinfo-data (1.2026.6) sha256=fefda3d5a0f26730d7464f2853ceb021cb2eb1f1f504da2108ea1ce5d5309670
   uri (1.1.2) sha256=89292e98eabbef6248b0a0ed5e7e398e152f83f17560023a6d94a7f492b169fb
   useragent (0.16.11) sha256=700e6413ad4bb954bb63547fa098dddf7b0ebe75b40cc6f93b8d54255b173844
   webauthn (3.5.2) sha256=2849dc57cdf3f08ce44b2e9f2102aaea829e02e26e26341294d569035917d21b

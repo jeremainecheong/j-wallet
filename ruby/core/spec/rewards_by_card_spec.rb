@@ -17,7 +17,8 @@ RSpec.describe Rewards, :db do
   end
 
   def answer(attempt, status, **extra)
-    intent = { "id" => "pi_#{attempt['attempt_id']}", "status" => status, "amount" => attempt["amount_minor"], "currency" => "usd",
+    intent = { "id" => "pi_#{attempt['attempt_id']}", "status" => status, "amount" => attempt["amount_minor"],
+               "currency" => "usd",
                "amount_received" => status == "succeeded" ? attempt["amount_minor"] : 0,
                "latest_charge" => "ch_#{attempt['attempt_id']}" }
     Payments::CardPayments.apply_payment_intent(db, attempt_id: attempt["attempt_id"], source: "api",
@@ -40,7 +41,8 @@ RSpec.describe Rewards, :db do
   def dispute(order_id, status, amount: nil)
     payment = payments(order_id).find { it[:method] == "CARD" }
     amount ||= payment[:amount]
-    object = { "id" => "dp_#{payment[:id]}", "object" => "dispute", "amount" => amount, "currency" => "usd", "charge" => payment[:stripe_charge_id],
+    object = { "id" => "dp_#{payment[:id]}", "object" => "dispute", "amount" => amount, "currency" => "usd",
+               "charge" => payment[:stripe_charge_id],
                "payment_intent" => payment[:stripe_payment_intent_id], "reason" => "fraudulent", "status" => status,
                "created" => Time.now.to_i, "evidence_details" => { "due_by" => Time.now.to_i + 86_400 },
                "balance_transactions" => [{ "id" => "txn", "amount" => -amount, "fee" => 1_500 }] }
@@ -102,7 +104,8 @@ RSpec.describe Rewards, :db do
     coffee_card
     pay(450)
     wallet = new_wallet(balance: 10_000, owner_id: buyer)
-    outcome = Payments.pay_with_wallet(db, actor: "spec", key: SecureRandom.uuid, order_id: new_order(merchant, 450), wallet_id: wallet)
+    outcome = Payments.pay_with_wallet(db, actor: "spec", key: SecureRandom.uuid, order_id: new_order(merchant, 450),
+                                           wallet_id: wallet)
     expect(outcome["reward"]).to include("earned" => 500, "stamps" => 0, "credit" => 500)
   end
 
@@ -110,7 +113,8 @@ RSpec.describe Rewards, :db do
     cashback(min_purchase: 3_000)
     wallet = new_wallet(balance: 1_000, owner_id: buyer)
     order_id = new_order(merchant, 4_000)
-    plan = { order_id:, buyer_id: buyer, wallet_id: wallet, wallet_amount: 1_000, stripe_payment_method_id: "pm_card_visa", card_amount: 3_000 }
+    plan = { order_id:, buyer_id: buyer, wallet_id: wallet, wallet_amount: 1_000, stripe_payment_method_id: "pm_card_visa",
+             card_amount: 3_000 }
     FundingPlans.approve(db, actor: "spec", key: SecureRandom.uuid, **plan)
     attempt = FundingPlans.execute(db, actor: "spec", key: SecureRandom.uuid, order_id:)["payment_attempt"]
     answer(attempt, "succeeded")
@@ -139,7 +143,8 @@ RSpec.describe Rewards, :db do
       answer(attempt, "succeeded")
 
       expect(payments(order).map { it.slice(:method, :amount, :reward_amount, :fee) })
-        .to eq([{ method: "CARD", amount: 2_000, reward_amount: 0, fee: 60 }, { method: "REWARD", amount: 1_000, reward_amount: 1_000, fee: 0 }])
+        .to eq([{ method: "CARD", amount: 2_000, reward_amount: 0, fee: 60 },
+                { method: "REWARD", amount: 1_000, reward_amount: 1_000, fee: 0 }])
       expect(member).to include(credit: 200, held: 0)
       expect(pending - before).to eq(3_000 - 60 - 200)
       expect(described_class.earned_by(db, order_id: order, buyer_id: buyer)).to include("used" => 1_000, "earned" => 200)
@@ -325,41 +330,64 @@ RSpec.describe Rewards, :db do
     end
   end
 
-  it "stays right through a random mix of paying, refunding, bouncing, disputing and claiming" do
-    random = Random.new(Integer(ENV.fetch("SEED", Random.new_seed % 100_000)))
-    @seed = random.seed
-    random.rand < 0.5 ? cashback : coffee_card
-    wallet = new_wallet(balance: 1_000_000, owner_id: buyer)
-    open = []
-    orders = []
-    refunds = []
-    disputed = []
-    reward = -> { [member&.fetch(:credit).to_i, 0].max.then { |credit| credit.zero? ? 0 : random.rand(0..credit) } }
-    60.times do
-      case random.rand(9)
-      when 0..1 then open << [id = new_order(merchant, random.rand(700..3_000)), start(id, reward: [reward.call, 600].min)]
-      when 2
-        order, attempt = open.delete_at(random.rand(open.size)) unless open.empty?
-        next unless order
+  # Whatever happens in whatever order, the checks after each example hold. SEED=n repeats a run.
+  describe "a random mix of paying, declining, refunding, bouncing, disputing and claiming" do
+    let(:random) { Random.new(Integer(ENV.fetch("SEED", Random.new_seed % 100_000))) }
+    let(:wallet) { new_wallet(balance: 1_000_000, owner_id: buyer) }
+    let(:open) { [] }
+    let(:orders) { [] }
+    let(:refunds) { [] }
+    let(:disputed) { [] }
 
-        random.rand < 0.3 ? decline(attempt) : (answer(attempt, "succeeded") && orders << order)
-      when 3
-        Payments.pay_with_wallet(db, actor: "spec", key: SecureRandom.uuid, order_id: id = new_order(merchant, amount = random.rand(50..3_000)),
-                                     wallet_id: wallet, reward: [reward.call, amount].min)
-        orders << id
-      when 4 then orders << pay(random.rand(300..3_000), buyer_id: nil)
-      when 5..6
-        refunds.concat(refund(orders.sample(random:), random.rand(1..900))) if orders.any?
-      when 7
-        id = (orders - disputed).select { |o| payments(o).any? { it[:method] == "CARD" } }.sample(random:) or next
-        disputed << id
-        dispute(id, "needs_response")
-        dispute(id, %w[won lost].sample(random:)) if random.rand < 0.7
-      when 8
-        random.rand < 0.5 && refunds.any? ? bounce(refunds.select { it["status"] == "PENDING" }.sample(random:) || next) : described_class.claim(db, order_id: orders.sample(random:) || next, buyer_id: buyer)
+    def some_reward(most) = random.rand(0..[member&.fetch(:credit).to_i, most].min.clamp(0..))
+
+    def start_card
+      order = new_order(merchant, random.rand(700..3_000))
+      open << [order, start(order, reward: some_reward(600))]
+    end
+
+    def finish_card
+      order, attempt = open.delete(open.sample(random:))
+      return unless order
+      return decline(attempt) if random.rand < 0.3
+
+      answer(attempt, "succeeded")
+      orders << order
+    end
+
+    def pay_from_balance
+      amount = random.rand(50..3_000)
+      orders << (order_id = new_order(merchant, amount))
+      Payments.pay_with_wallet(db, actor: "spec", key: SecureRandom.uuid, order_id:, wallet_id: wallet,
+                                   reward: some_reward(amount))
+    end
+
+    def pay_as_guest = orders << pay(random.rand(300..3_000), buyer_id: nil)
+    def give_back = orders.any? && refunds.concat(refund(orders.sample(random:), random.rand(1..900)))
+    def claim_one = orders.any? && described_class.claim(db, order_id: orders.sample(random:), buyer_id: buyer)
+
+    def bounce_one
+      pending = refunds.select { it["status"] == "PENDING" }.sample(random:)
+      pending && bounce(pending)
+    end
+
+    def dispute_one
+      order = (orders - disputed).select { |id| payments(id).any? { it[:method] == "CARD" } }.sample(random:) or return
+      disputed << order
+      dispute(order, "needs_response")
+      dispute(order, %w[won lost].sample(random:)) if random.rand < 0.7
+    end
+
+    it "balances" do
+      random.rand < 0.5 ? cashback : coffee_card
+      steps = %i[start_card start_card finish_card finish_card pay_from_balance pay_as_guest give_back give_back claim_one
+                 bounce_one dispute_one]
+      70.times do
+        send(steps.sample(random:))
+      rescue Refunds::NotRefundable, Rewards::NotClaimable
+        next
       end
-    rescue Refunds::NotRefundable, Rewards::NotClaimable
-      next
+      expect(orders).not_to be_empty, "seed #{random.seed}"
     end
   end
 end

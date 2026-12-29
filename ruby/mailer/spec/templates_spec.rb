@@ -48,6 +48,15 @@ RSpec.describe Jwallet::Mailer::Templates do
     expect(render("receipt", taxes: nil, tax_number: nil).text).not_to include("Tax number")
   end
 
+  it "keeps a reward for someone without an account, or says it is in their wallet" do
+    waiting = render("reward_kept")
+    expect(waiting.subject).to eq("You earned $0.45 back at #{Jwallet::Mailer::Samples::DATA.dig('reward_kept', 'merchant')}")
+    expect(waiting.text).to include("within 30 days", "Keep my reward")
+    stamp = render("reward_kept", kind: "STAMPS", every: 10, days: nil)
+    expect(stamp.subject).to include("a stamp")
+    expect(stamp.text).to include("Visit number 10 is on them", "Open your wallet")
+  end
+
   it "shows what a reward covered, and what came back to it" do
     wallet = { "method" => "WALLET", "amount_minor" => 350 }
     text = render("receipt", amount_minor: 350, reward_minor: 450, payments: [wallet]).text

@@ -526,7 +526,14 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
                   <Alert variant="destructive" id="checkout-error" tabIndex={-1} className="outline-none">
                     <AlertCircle />
                     <AlertTitle>{state.error.code === "RETRY" ? "We could not confirm the payment" : "Payment not completed"}</AlertTitle>
-                    <AlertDescription>{state.error.message}</AlertDescription>
+                    <AlertDescription>
+                      {state.error.message}
+                      {state.error.code === "SIGN_IN_TO_PAY" && guest && (
+                        <Button type="button" className="mt-3" onClick={() => dispatch({ type: "signIn" })}>
+                          Sign in to pay
+                        </Button>
+                      )}
+                    </AlertDescription>
                   </Alert>
                 )}
               </form>
@@ -545,7 +552,7 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
             <CardFooter className="bg-card sticky bottom-0 z-10 flex-col gap-2 rounded-b-3xl pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:static sm:pb-6">
               <Button form="checkout-form" type="submit" size="xl" className="w-full" disabled={busy || !canPay} aria-busy={busy}>
                 {busy ? <Loader2 className="animate-spin" /> : <ShieldCheck />}
-                {busy ? "Paying…" : problem ? "Pay" : isZero(due) ? "Use your reward" : `Pay ${formatMoney(due)}`}
+                {busy ? "Paying…" : problem ? "Pay" : isZero(due) ? "Get it free" : `Pay ${formatMoney(due)}`}
               </Button>
               {link?.remaining != null && !orderId && (
                 <p className="text-center text-sm font-medium">{link.remaining === 1 ? "Only one left" : `${link.remaining} left`}</p>
