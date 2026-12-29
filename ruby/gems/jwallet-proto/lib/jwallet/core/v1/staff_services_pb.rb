@@ -24,6 +24,13 @@ module Jwallet
           rpc :SaveStaff, ::Jwallet::Core::V1::SaveStaffRequest, ::Jwallet::Core::V1::StaffMember
           # Their past sales keep their name.
           rpc :RemoveStaff, ::Jwallet::Core::V1::RemoveStaffRequest, ::Jwallet::Core::V1::StaffMember
+          rpc :GetStaffSettings, ::Jwallet::Core::V1::GetStaffSettingsRequest, ::Jwallet::Core::V1::StaffSettings
+          rpc :SetStaffSettings, ::Jwallet::Core::V1::SetStaffSettingsRequest, ::Jwallet::Core::V1::StaffSettings
+          # Shifts that touch the time asked for, latest first, over at most 35 days.
+          rpc :ListShifts, ::Jwallet::Core::V1::ListShiftsRequest, ::Jwallet::Core::V1::ListShiftsResponse
+          # Adds a shift, or corrects the one named by id.
+          rpc :SaveShift, ::Jwallet::Core::V1::SaveShiftRequest, ::Jwallet::Core::V1::Shift
+          rpc :DeleteShift, ::Jwallet::Core::V1::DeleteShiftRequest, ::Jwallet::Core::V1::Shift
         end
 
         Stub = Service.rpc_stub_class
