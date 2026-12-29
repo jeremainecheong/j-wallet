@@ -23,6 +23,9 @@ module Types
 
     def taxes = TaxAmountType.of(object.taxes, object.amount.currency)
     def tax_number = object.tax_number.presence
+    field :invoice_id, ID, description: "The invoice it pays, or a part of it"
+
+    def invoice_id = object.invoice_id.presence
     def merchant_reference = object.merchant_reference.presence
     def merchant_name = object.merchant_name.presence
     def payment_link_id = object.payment_link_id.presence

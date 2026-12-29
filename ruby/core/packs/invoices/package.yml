@@ -1,0 +1,12 @@
+# Invoices and quotes. Each payment is an ordinary order; the orders pack adds
+# it to the invoice (InvoiceBalance) when it completes and never calls this one.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/orders
+  - packs/payments
+  - packs/cases
+  - packs/onboarding
+  - packs/integration
+  - packs/ledger
+  - packs/tax

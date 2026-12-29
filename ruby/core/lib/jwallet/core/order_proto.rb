@@ -28,7 +28,8 @@ module Jwallet
                       created_at: timestamp(order["created_at"]), payment_id: payment_id.to_s,
                       return_url: order["return_url"].to_s, payment_link_id: order["payment_link_id"].to_s,
                       refunded_minor: refunded_minor.to_i, location_id: order["location_id"].to_s,
-                      discount_code: order["discount_code"].to_s, discount_minor: order["discount_minor"].to_i)
+                      discount_code: order["discount_code"].to_s, discount_minor: order["discount_minor"].to_i,
+                      invoice_id: order["invoice_id"].to_s)
       end
     end
   end

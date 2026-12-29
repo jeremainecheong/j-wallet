@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "time"
+require_relative "notifications/invoice_news"
 require_relative "notifications/merchants"
 require_relative "notifications/purchases"
 require_relative "notifications/savings"
@@ -15,7 +16,7 @@ module Jwallet
     # Each subject has a module here with its own HANDLERS (event type to the
     # method that writes the emails). A new email goes into one of those.
     class Notifications
-      SUBJECTS = [Purchases, Wallets, Savings, Merchants].freeze
+      SUBJECTS = [Purchases, Wallets, Savings, Merchants, InvoiceNews].freeze
       SUBJECTS.each { include it }
       HANDLERS = SUBJECTS.map { it::HANDLERS }.reduce(:merge).freeze
 

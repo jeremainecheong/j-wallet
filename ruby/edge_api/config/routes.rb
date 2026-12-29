@@ -27,6 +27,17 @@ Rails.application.routes.draw do
         post :resume
       end
     end
+    resources :invoices, only: %i[index show create] do
+      member do
+        post :send, action: :deliver
+        post :cancel
+        post :remind
+        post :payments, action: :record_payment
+        post "payments/:payment_id/remove", action: :remove_payment
+        post :discard
+      end
+    end
+    post "invoices/:id", to: "invoices#update", as: nil
     resource :account, only: %i[show] do
       post :onboarding_link
     end
@@ -71,6 +82,12 @@ Rails.application.routes.draw do
 
   # Team accounts, for the dashboard: sign-in, organisations, members and the
   # keys they manage (App::BaseController). Session tokens only.
+  scope "/invoicing", module: :invoicing, as: :invoicing do
+    get "summary", to: "overviews#summary"
+    get "settings", to: "overviews#settings"
+    post "settings", to: "overviews#update"
+  end
+
   scope "/app", module: :app, as: :app do
     post "sign_in", to: "sign_ins#create"
     post "sign_in/verify", to: "sign_ins#verify"

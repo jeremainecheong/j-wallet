@@ -31,6 +31,11 @@ module Types
       argument :code, String, required: true
     end
 
+    field :invoice, InvoiceType,
+          description: "An invoice or quote, readable by whoever has its address; null if there is none" do
+      argument :code, String, required: true
+    end
+
     field :guest_payment, PaymentAttemptType,
           description: "A card payment made without an account, from the token payAsGuest returned; null once it expires" do
       argument :token, String, required: true
@@ -156,6 +161,12 @@ module Types
     end
 
     def subscription(id:) = Subscriptions.find(core, id:, buyer_id: buyer_id!, deadline: core_deadline)
+
+    def invoice(code:)
+      core.invoices.resolve_invoice(Jwallet::Core::V1::ResolveInvoiceRequest.new(code:), deadline: core_deadline).invoice
+    rescue GRPC::NotFound
+      nil
+    end
 
     def guest_payment(token:)
       attempt_id = context.fetch(:guest_tokens).attempt_id(token) or return

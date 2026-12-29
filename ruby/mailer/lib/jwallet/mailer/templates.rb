@@ -33,6 +33,8 @@ module Jwallet
         def payout(id) = "#{base}/dashboard/payouts/#{id}"
         def payouts = "#{base}/dashboard/payouts"
         def dispute(id) = "#{base}/dashboard/disputes/#{id}"
+        def invoice(code) = "#{base}/i/#{code}"
+        def shop_invoice(id) = "#{base}/dashboard/invoices/#{id}"
         def billing = "#{base}/dashboard/billing"
         def invite(token) = "#{base}/invite/#{token}"
       end
@@ -94,4 +96,5 @@ require_relative "templates/shops"
 require_relative "templates/security"
 require_relative "templates/subscriptions"
 require_relative "templates/merchants"
+require_relative "templates/invoices"
 Jwallet::Mailer::Templates::ALL.freeze

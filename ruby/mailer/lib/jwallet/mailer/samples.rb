@@ -17,6 +17,10 @@ module Jwallet
                        "period_unit" => "MONTH", "period_count" => 1 }.freeze
       SOON = "2027-01-28T08:30:00Z"
 
+      INVOICE = { **SHOP, "number" => "INV-0042", "code" => "k7m2p9xq4rt8w3hn5cbz", "customer" => "Ada Lowe", "currency" => "USD",
+                          "amount_minor" => 44_000, "due_now_minor" => 10_000, "due_on" => "2027-01-31" }.freeze
+      INVOICE_NEWS = { **SHOP, "customer" => "Ada Lowe", "currency" => "USD", "invoice_id" => ID }.freeze
+
       DATA = {
         "sign_in_code" => { "code" => "481920" },
         "team_sign_in_code" => { "code" => "730164" },
@@ -61,6 +65,11 @@ module Jwallet
         "subscription_pausing" => { **PASS, "pauses_at" => SOON, "resumes_at" => "2027-02-28T08:30:00Z", "by" => "BUYER" },
         "subscription_ending" => { **PASS, "ends_at" => SOON, "by" => "BUYER" },
         "subscription_ended" => { **PASS, "reason" => "payment_failed" },
+        "invoice_sent" => INVOICE, "invoice_reminder" => { **INVOICE, "days_left" => -3 },
+        "quote_sent" => { **INVOICE, "number" => "QUO-0007" }, "quote_reminder" => { **INVOICE, "number" => "QUO-0007" },
+        "customer_paid_invoice" => { **INVOICE_NEWS, "number" => "INV-0042", "amount_minor" => 10_000,
+                                                     "remaining_minor" => 34_000 },
+        "quote_answered" => { **INVOICE_NEWS, "number" => "QUO-0007", "amount_minor" => 44_000, "accepted" => true },
         "billing_failed" => { "plan" => "Growth" }
       }.freeze
 
