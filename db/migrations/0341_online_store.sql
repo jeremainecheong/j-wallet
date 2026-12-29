@@ -24,8 +24,8 @@ CREATE TABLE IF NOT EXISTS orders.stores (
   -- "Ring the bell at the side door."
   pickup_note  STRING NOT NULL DEFAULT '',
   photo_id     UUID,
-  -- Where orders are made and picked up, when the shop has locations.
-  location_id  UUID REFERENCES onboarding.locations (id),
+  -- Where orders are made and picked up, when the shop has locations. 0401 adds the reference: 0390 makes that table.
+  location_id  UUID,
   -- On the shop's clock (merchants.time_zone).
   -- {"mon": [[480, 1020]], ...}: opening and closing in minutes after midnight.
   hours        JSONB NOT NULL DEFAULT '{}',
@@ -76,4 +76,4 @@ CREATE TABLE IF NOT EXISTS orders.store_orders (
 );
 
 -- The mailer says when an order is ready or cancelled.
-GRANT SELECT ON orders.stores, orders.store_orders, onboarding.locations TO mailer;
+GRANT SELECT ON orders.stores, orders.store_orders TO mailer;
