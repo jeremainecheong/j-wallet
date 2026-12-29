@@ -44,7 +44,7 @@ module Accounts
       end
     end
 
-    # Ends one of the user's sessions, or all of them without a session_id.
+    # Ends one of the user's sessions, or all of them without a session_id. Notifications on those devices stop too.
     def revoke(db, user_id:, session_id: nil)
       scope = db[TABLE].where(user_id:, revoked_at: nil)
       if session_id
@@ -52,7 +52,11 @@ module Accounts
 
         scope = scope.where(id: session_id)
       end
-      scope.update(revoked_at: Sequel.function(:now))
+      Jwallet::Shared::Db.transaction(db) do
+        ended = scope.returning(:id).update(revoked_at: Sequel.function(:now)).map { it[:id] }
+        Jwallet::Mailer::Push::Devices.remove_sessions(db, ended)
+        Jwallet::Mailer::Push::Devices.remove_all(db, "user:#{user_id}") unless session_id
+      end
       nil
     end
 

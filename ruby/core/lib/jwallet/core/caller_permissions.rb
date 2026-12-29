@@ -117,6 +117,9 @@ module Jwallet
              mark_payout_failed downgrade_payout release_payout get_payout] => %w[orchestrator],
           %w[list_payouts explain_payout list_payout_transactions get_payout_options set_payout_schedule] => %w[edge_api]
         },
+        "PushService" => {
+          %w[get_push_settings save_push_device remove_push_device set_push_preference] => %w[edge_api]
+        },
         "RefundsService" => {
           %w[create_refund] => %w[edge_api loadgen],
           %w[get_refund list_refunds] => %w[edge_api],
