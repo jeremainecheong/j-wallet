@@ -12,7 +12,8 @@ module Till
 
     module_function
 
-    # Returns the totals; people is keyed by who rang the sales up (nil for an API key).
+    # Returns the totals; people are who stood at the till: a staff_id, or without one the
+    # account it was signed in with (taken_by).
     def summary(db, merchant_id:, from:, to:)
       raise InvalidRequest, "the day must be at most #{LONGEST / 3600} hours" unless (to - from).between?(1, LONGEST)
 
@@ -34,7 +35,8 @@ module Till
                              .where(Sequel[:s][:merchant_id] => merchant_id, Sequel[:o][:status] => "COMPLETED")
                              .where { (s[:created_at] >= from - LOOK_BACK) & (s[:created_at] < to) }
                              .where { (o[:completed_at] >= from) & (o[:completed_at] < to) }
-                             .select(Sequel[:s][:lines], :subtotal, :taken_by, :order_id, Sequel[:o][:amount], :completed_at)
+                             .select(Sequel[:s][:lines], :subtotal, :taken_by, :staff_id, :order_id, Sequel[:o][:amount],
+                                     :completed_at)
       with_rewards(db, rows)
     end
 
@@ -67,8 +69,8 @@ module Till
     end
 
     def people(sales)
-      people = sales.group_by { it[:taken_by] }.map do |id, own|
-        { id:, sales: own.size, amount: own.sum { paid_for(it) }, tips: own.sum { tip(it) } }
+      people = sales.group_by { it[:staff_id] ? { staff_id: it[:staff_id] } : { taken_by: it[:taken_by] } }.map do |who, own|
+        { **who, sales: own.size, amount: own.sum { paid_for(it) }, tips: own.sum { tip(it) } }
       end
       people.sort_by { -it[:amount] }
     end
