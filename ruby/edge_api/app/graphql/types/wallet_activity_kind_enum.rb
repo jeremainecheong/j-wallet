@@ -17,6 +17,9 @@ module Types
     value "BANK_TOP_UP", "Money added from a bank account: part at once, the rest when it arrives"
     value "TOP_UP_RETURNED", "A top-up that went back to where it came from"
     value "OWED_REPAID", "Paid back what the wallet owed for a returned top-up"
+    value "POT_DEPOSIT", "Set aside in a savings pot"
+    value "POT_WITHDRAWAL", "Taken back out of a savings pot"
+    value "ROUND_UP", "The change from purchases, set aside in a savings pot"
     value "OTHER", "A movement this API does not name yet"
   end
 end

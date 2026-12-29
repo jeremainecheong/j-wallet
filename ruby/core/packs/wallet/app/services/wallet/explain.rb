@@ -23,6 +23,8 @@ module Wallet
     CARDS = Sequel[:identity][:saved_payment_methods]
     TOPUPS = Sequel[:wallet][:topups]
     BANKS = Sequel[:identity][:bank_accounts]
+    POTS = Sequel[:wallet][:pots]
+    POT_MOVES = Sequel[:wallet][:pot_moves]
 
     BANK_KINDS = %w[bank_topup_advance bank_topup bank_topup_return topup_chargeback].freeze
 
@@ -38,6 +40,7 @@ module Wallet
       add_counterparties(rows)
       add_cards(rows)
       add_banks(rows)
+      add_pots(rows)
       rows
     end
 
@@ -113,6 +116,13 @@ module Wallet
         bank = banks[row[:reference_id]] or next
         row.update(bank_name: bank[:bank_name], bank_last4: bank[:last4])
       end
+    end
+
+    def add_pots(rows)
+      moved = rows.select { |row| row[:reference_type] == "wallet.pot_move" }
+      pots = lookup(POT_MOVES, moved.map { |row| row[:reference_id] }, :id, :pot_id)
+      names = lookup(POTS, pots.values, :id, :name)
+      moved.each { |row| row[:pot_name] = names[pots[row[:reference_id]]] }
     end
 
     def lookup(table, ids, key, value)

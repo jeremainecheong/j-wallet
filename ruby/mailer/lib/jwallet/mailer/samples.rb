@@ -30,6 +30,7 @@ module Jwallet
         "auto_top_up" => { **MONEY, **BANK },
         "top_up_returned" => { **MONEY, **BANK, "return_code" => "insufficient_funds", "owed_minor" => 4_200 },
         "bank_account_added" => BANK, "bank_account_removed" => BANK,
+        "pot_goal_reached" => { **MONEY, "pot" => "Lisbon in May", "pot_id" => ID, "since" => "2026-09-02T08:30:00Z" },
         "money_received" => { **MONEY, "counterparty" => "ana@example.com" },
         "money_requested" => { **MONEY, "requester" => "ines@example.com", "note" => "Dinner on Friday", "request_id" => ID,
                                         "expires_at" => "2027-01-12T08:30:00Z", "new_here" => true },

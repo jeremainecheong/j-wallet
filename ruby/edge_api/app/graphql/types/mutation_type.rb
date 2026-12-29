@@ -46,6 +46,13 @@ module Types
     field :top_up_from_bank, mutation: Mutations::TopUpFromBank
     field :set_auto_top_up, mutation: Mutations::SetAutoTopUp
     field :turn_off_auto_top_up, mutation: Mutations::TurnOffAutoTopUp
+    field :create_pot, mutation: Mutations::CreatePot
+    field :update_pot, mutation: Mutations::UpdatePot
+    field :move_pot_money, mutation: Mutations::MovePotMoney
+    field :close_pot, mutation: Mutations::ClosePot
+    field :set_round_ups, mutation: Mutations::SetRoundUps
+    field :turn_off_round_ups, mutation: Mutations::TurnOffRoundUps
+    field :move_round_ups, mutation: Mutations::MoveRoundUps
     field :submit_buyer_profile, mutation: Mutations::SubmitBuyerProfile
     field :start_identity_verification, mutation: Mutations::StartIdentityVerification
     field :verify_identity_for_test, mutation: Mutations::VerifyIdentityForTest

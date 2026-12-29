@@ -18,6 +18,7 @@ module Jwallet
         ["refunds", 2, "buyer", "Refunds", "When a shop sends money back"],
         ["transfers", 2, "buyer", "Wallet money", "Top-ups, and money sent or received"],
         ["requests", 1, "buyer", "Requests", "When someone asks you for money, or says no to you"],
+        ["savings", 2, "buyer", "Savings", "When a pot reaches its goal"],
         ["shops", 3, "buyer", "Messages from shops", "When a shop you agreed to hear from writes to you"],
         ["payouts", 2, "merchant", "Payouts", "When a payout reaches your bank"],
         ["disputes", 2, "merchant", "Dispute results", "When a dispute is won, lost or closed"]

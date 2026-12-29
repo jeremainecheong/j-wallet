@@ -5,6 +5,7 @@ import { BANK_QUERY } from "@/graphql/bank";
 import { SAVED_CARDS_QUERY } from "@/graphql/cards";
 import { IDENTITY_QUERY } from "@/graphql/identity";
 import { REWARDS_QUERY } from "@/graphql/rewards";
+import { SAVINGS_QUERY } from "@/graphql/savings";
 import { REQUESTS_QUERY } from "@/graphql/requests";
 import { ACTIVITY_QUERY, WALLET_QUERY, historyVariables } from "@/graphql/wallet";
 import { WalletHome } from "./WalletHome";
@@ -23,6 +24,7 @@ export default function WalletPage() {
           { query: REWARDS_QUERY },
           { query: BANK_QUERY, variables: { currency: "USD" } },
           { query: REQUESTS_QUERY },
+          { query: SAVINGS_QUERY, variables: { currency: "USD" } },
         ]}
       />
       <WalletHome />

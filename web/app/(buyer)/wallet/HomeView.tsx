@@ -18,6 +18,7 @@ import type { BankFunding } from "@/graphql/bank";
 import type { SavedCard } from "@/graphql/cards";
 import type { MoneyRequest } from "@/graphql/requests";
 import type { ShopReward } from "@/graphql/rewards";
+import type { Savings } from "@/graphql/savings";
 import type { ActivityEntry, Wallet } from "@/graphql/wallet";
 import { asOf } from "@/lib/app/lastBalance";
 import { personLabel, recentPeople } from "@/lib/insights";
@@ -26,6 +27,7 @@ import { askProgress, sum } from "@/lib/split";
 import { cn } from "@/lib/utils";
 import { BankNews, type TopUpStart } from "./BankNews";
 import { IncomingRequests } from "./IncomingRequests";
+import { PotsPreview } from "./PotsPreview";
 import { LevelRow, Section, TextButton } from "./parts";
 import type { SheetName } from "./WalletHome";
 import type { History } from "./useHistory";
@@ -44,6 +46,7 @@ export function HomeView({
   requests,
   cards,
   rewards,
+  savings,
   bank,
   refreshing,
   onRefresh,
@@ -67,6 +70,7 @@ export function HomeView({
   requests: Requests;
   cards: SavedCard[] | null;
   rewards: ShopReward[] | null;
+  savings: Savings | null;
   bank: BankFunding | null;
   refreshing: boolean;
   onRefresh: () => void;
@@ -108,6 +112,11 @@ export function HomeView({
         {rewards && rewards.length > 0 && (
           <div {...place(2, "order-4")}>
             <ShopRewards rewards={rewards} />
+          </div>
+        )}
+        {savings && (
+          <div {...place(3, "order-6")}>
+            <PotsPreview savings={savings} onAll={() => go("pots")} />
           </div>
         )}
         <div {...place(3, "order-6")}>

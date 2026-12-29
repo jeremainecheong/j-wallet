@@ -23,6 +23,7 @@ module Types
     field :reward, MoneyType, description: "ORDER_PAYMENT or REFUND: the part a shop's reward covered, or got back"
     field :money_request_id, ID, description: "The money request a transfer paid"
     field :note, String, description: "What that request was for"
+    field :pot_name, String, description: "The savings pot money went into or came out of"
 
     def kind = object.kind.to_s.delete_prefix("ACTIVITY_KIND_").then { |name| name == "UNSPECIFIED" ? "OTHER" : name }
     def created_at = Time.at(object.created_at.seconds, object.created_at.nanos, :nsec).utc
@@ -32,6 +33,7 @@ module Types
     def counterparty_id = object.counterparty_owner_id.presence
     def counterparty_email = object.counterparty_email.presence
     def money_request_id = object.money_request_id.presence
+    def pot_name = object.pot_name.presence
     def note = object.note.presence
     def card_brand = object.card_brand.presence
     def card_last4 = object.card_last4.presence

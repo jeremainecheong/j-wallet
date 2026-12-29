@@ -38,6 +38,7 @@ module CoreClient
   def onboarding = @onboarding ||= build(V1::OnboardingService)
   def identity = @identity ||= build(V1::IdentityService)
   def money_requests = @money_requests ||= build(V1::MoneyRequestsService)
+  def savings = @savings ||= build(V1::SavingsService)
   def passkeys = @passkeys ||= build(V1::PasskeysService)
   def emails = @emails ||= build(V1::EmailsService)
   def accounts = @accounts ||= build(V1::AccountsService)

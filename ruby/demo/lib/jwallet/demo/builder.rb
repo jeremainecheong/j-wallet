@@ -32,6 +32,7 @@ module Jwallet
         @lock = Mutex.new
         @splits = Splits.new(self, actions, script)
         @paydays = Paydays.new(self, actions, script)
+        @pots = Pots.new(self, actions, script)
         @mishaps = 0
         @bank_money = BankMoney.new(self, actions, script)
       end
@@ -44,6 +45,7 @@ module Jwallet
           open_cases(day)
           @bank_money.plan(day)
           @splits.plan(day)
+          @pots.plan(day)
           ask_for_payouts(day)
           run(@script.events(day).map { |event| [event.at, lane(event), -> { act(event, day) }] } + @agenda.delete(day).to_a)
           @progress.call(day, @script.days)
