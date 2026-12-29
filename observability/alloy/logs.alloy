@@ -20,6 +20,23 @@ loki.process "containers" {
 		values = {trace_id = "", event = ""}
 	}
 
+	// Our services mask their own lines. This covers everyone else's: keys and
+	// webhook secrets, bearer tokens, email addresses.
+	stage.replace {
+		expression = "((?:(?:sk|rk|pk|jw)_(?:test|live)_|whsec_)[A-Za-z0-9+/=_]+|(?:pi|seti|vs|cs)_[A-Za-z0-9]+_secret_[A-Za-z0-9]+)"
+		replace    = "[redacted]"
+	}
+
+	stage.replace {
+		expression = "(?i)bearer\\s+([A-Za-z0-9._~+/=-]+)"
+		replace    = "[redacted]"
+	}
+
+	stage.replace {
+		expression = "([A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,})"
+		replace    = "[redacted]"
+	}
+
 	forward_to = [loki.write.loki.receiver]
 }
 

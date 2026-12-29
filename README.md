@@ -28,6 +28,7 @@ no keys are needed:
 
 ```sh
 make stack                  # build and start everything (STRIPE=sandbox to use the Stripe sandbox)
+make observe                # the same, plus dashboards, alerts, logs and traces (observability/)
 make stack-down
 make kind                   # the same stack on a local kind cluster (deploy/k8s), make kind-down
 ```
@@ -48,6 +49,7 @@ make down
 | CockroachDB console | http://localhost:8080 |
 | Temporal UI | http://localhost:8233 |
 | Kafka UI | http://localhost:8081 |
+| Grafana (`make observe`) | http://localhost:3030 |
 
 Stripe sandbox keys go in `.env` (copy `.env.example`). Never commit real keys.
 
@@ -59,4 +61,5 @@ ruby/      core, orchestrator, stripe_bridge,   python/    free-threaded recon, 
            edge_api, webhook_dispatcher, mailer            loadgen, stripe_fake
 web/       Next.js                              deploy/    compose, docker, k8s, aws
 test/      acceptance, chaos, load              docs/      ADRs, diagrams, runbooks
+observability/  dashboards, alerts, service targets, log and trace collection
 ```
