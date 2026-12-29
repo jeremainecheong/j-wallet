@@ -112,6 +112,7 @@ export const Settings = /* @__PURE__ */ icon("navigation/settings", paths.Settin
 export const Users = /* @__PURE__ */ icon("navigation/team", paths.Users);
 export const Bell = /* @__PURE__ */ icon("status/alerts", paths.Bell);
 export const Receipt = /* @__PURE__ */ icon("money/receipt", paths.Receipt);
+export const Invoice = /* @__PURE__ */ icon("money/invoice", paths.Invoice);
 export const Award = /* @__PURE__ */ icon("money/reward", paths.Award);
 export const Tag = /* @__PURE__ */ icon("money/code", paths.Tag);
 export const Gift = /* @__PURE__ */ icon("money/gift", paths.Gift);

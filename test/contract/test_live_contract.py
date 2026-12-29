@@ -183,7 +183,9 @@ def test_invoices(jwallet, inbox):
         {"customer_name": "Contract Cafe", "customer_email": "cafe@shop.example", "lines": lines}
     )
     jwallet.invoices.send(reached["id"])
-    assert jwallet.invoices.remind(reached["id"])["reminded_at"]
+    with pytest.raises(ConflictError) as too_soon:
+        jwallet.invoices.remind(reached["id"])
+    assert too_soon.value.code == "invoice_reminded_recently"
 
 
 def test_authorize_then_capture_or_void(jwallet, inbox):
@@ -297,5 +299,6 @@ def test_webhooks_match_their_description(jwallet, inbox):
 
 
 def test_every_operation_was_answered(seen):
-    """Two of them need a payout, which the daily schedule makes."""
-    assert OPERATIONS - seen - {"retrievePayout", "listPayoutTransactions"} == {"disableWebhookEndpoint"}
+    """Two of them need a payout, which the daily schedule makes, and a reminder waits a day after sending."""
+    later = {"retrievePayout", "listPayoutTransactions", "remindInvoice"}
+    assert OPERATIONS - seen - later == {"disableWebhookEndpoint"}
