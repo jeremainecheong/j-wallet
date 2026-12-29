@@ -49,6 +49,14 @@ RSpec.describe Jwallet::Demo::Script do
     expect(sales.values.flatten.map(&:tip)).to include(0).and include(be_positive)
   end
 
+  it "takes orders ahead once the store opens, with a few still being made at the end" do
+    opened = Jwallet::Demo::Catalog::STORE[:opens]
+    orders = (0..180).to_h { |day| [day, script.events(day).grep(described_class::OrderAhead)] }
+    expect(orders.select { |_, placed| placed.any? }.keys.min).to be > opened
+    expect(orders[180].count { |order| order.at > ends_at - 800 }).to be >= 5
+    expect(orders.values.flatten.filter_map(&:twist).uniq).to contain_exactly("refunded", "cancelled")
+  end
+
   it "sells out one of the visitor's limited links and leaves some of the other" do
     sold = (0..180).flat_map { |day| script.events(day) }.grep(described_class::Purchase).filter_map(&:link).map(&:slug).tally
     expect(sold["harvest-box"]).to be > 15
