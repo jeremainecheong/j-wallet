@@ -12,6 +12,7 @@ module Jwallet
       def recon = @recon ||= Queries::ReconExceptions.new(@db.call)
       def disputes = @disputes ||= Queries::Disputes.new(@db.call)
       def audit = @audit ||= Queries::AuditLog.new(@db.call)
+      def timeline = @timeline ||= Queries::Timeline.new(@db.call)
       def ledger = @ledger ||= Queries::LedgerLookup.new(@db.call)
     end
 
@@ -50,6 +51,14 @@ module Jwallet
         argument :query, String
       end
 
+      field :customer_timeline, Types::Timeline, null: false, description: "What happened to one buyer or shop, newest first" do
+        argument :kind, Types::CustomerKind
+        argument :id, ID
+        argument :group, Types::TimelineGroup, required: false
+        argument :cursor, String, required: false
+        argument :limit, Int, required: false, default_value: 40
+      end
+
       def operator = context[:operator]
 
       def audit_events(**)
@@ -70,6 +79,13 @@ module Jwallet
       end
 
       def dispute(id:) = queries.disputes.find(id)
+
+      def customer_timeline(**)
+        queries.timeline.call(**)
+      rescue ArgumentError => e
+        raise GraphQL::ExecutionError, e.message
+      end
+
       def ledger_lookup(query:) = queries.ledger.call(query)
 
       private
