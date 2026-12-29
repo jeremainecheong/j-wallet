@@ -51,13 +51,55 @@ module Jwallet
         )
       end
 
+      TOP_UP_SOURCE = lambda do |d|
+        d["bank_name"] ? Format.bank(d["bank_name"], d["last4"]) : Format.card(d["brand"], d["last4"])
+      end
+
       define("top_up", "transfers", needs: %w[amount_minor currency at]) do |d, links|
         Content.new(
           subject: "You added #{money(d)} to your wallet", preview: "It is ready to spend.",
           eyebrow: "Top-up", title: "Your wallet is topped up", amount: money(d),
-          blocks: [[:rows, [["From", Format.card(d["brand"], d["last4"])], ["Date", Format.time(d["at"])]]],
+          blocks: [[:rows, [["From", TOP_UP_SOURCE.call(d)], ["Date", Format.time(d["at"])]]],
                    [:button, "Open your wallet", links.wallet]],
           reason: "Choose which emails you get in your wallet, under Account."
+        )
+      end
+
+      define("auto_top_up", "transfers", needs: %w[amount_minor currency at bank_name last4]) do |d, links|
+        Content.new(
+          subject: "Your wallet is topping itself up with #{money(d)}", preview: "Your balance ran low.",
+          eyebrow: "Automatic top-up", title: "On its way from your bank", amount: money(d),
+          blocks: [[:text, "Your balance ran low, so we are adding money the way you asked us to. Make sure your bank has it."],
+                   [:rows, [["From", TOP_UP_SOURCE.call(d)], ["Date", Format.time(d["at"])]]],
+                   [:button, "Change or turn this off", links.cards]],
+          reason: "Choose which emails you get in your wallet, under Account."
+        )
+      end
+
+      # Why a top-up came back, in words for the person whose bank it is.
+      RETURN_REASONS = Hash.new("The payment was sent back").merge(
+        "insufficient_funds" => "There was not enough money in the account", "account_closed" => "The account is closed",
+        "no_account" => "The bank could not find the account",
+        "incorrect_account_details" => "The bank could not find the account",
+        "debit_not_authorized" => "The bank says the payment was not allowed"
+      ).freeze
+
+      define("top_up_returned", "account", needs: %w[amount_minor currency at return_code owed_minor]) do |d, links|
+        owes = d["owed_minor"].to_i.positive?
+        owed = Format.money(d["owed_minor"], d["currency"])
+        body = if owes
+                 "You had already spent some of it, so you owe #{owed}. The next money you add pays that first. " \
+                   "There is no fee from us."
+               else
+                 "We took back what we had added to your wallet. You owe nothing, and there is no fee from us."
+               end
+        Content.new(
+          subject: "Your #{money(d)} top-up came back", preview: owes ? "You owe #{owed}." : "You owe nothing.",
+          eyebrow: "Top-up", title: "Your top-up came back", amount: money(d),
+          blocks: [[:text, "#{RETURN_REASONS[d['return_code']]}. #{body}"],
+                   [:rows, [["From", TOP_UP_SOURCE.call(d)], ["Date", Format.time(d["at"])]]],
+                   [:button, owes ? "Add money by card" : "Open your wallet", links.wallet]],
+          reason: BUYER_REASON
         )
       end
 

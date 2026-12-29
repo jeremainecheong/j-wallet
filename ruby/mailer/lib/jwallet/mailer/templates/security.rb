@@ -27,6 +27,31 @@ module Jwallet
         )
       end
 
+      define("bank_account_added", "security", needs: %w[bank_name last4]) do |d, links|
+        bank = Format.bank(d["bank_name"], d["last4"])
+        Content.new(
+          subject: "A bank account was linked to your wallet", preview: "#{bank} can now top up your wallet.",
+          eyebrow: "Security", title: "Bank account linked",
+          blocks: [[:text, "You agreed that jwallet may take money from #{bank} for the top-ups you ask for, and for automatic " \
+                           "top-ups if you turn them on. Unlink it at any time to end this."],
+                   [:button, "See your bank accounts", links.cards],
+                   [:note, "Not you? Unlink the account, then sign out of all devices under Account."]],
+          reason: SECURITY_REASON
+        )
+      end
+
+      define("bank_account_removed", "security", needs: %w[bank_name last4]) do |d, links|
+        bank = Format.bank(d["bank_name"], d["last4"])
+        Content.new(
+          subject: "A bank account was unlinked from your wallet", preview: "#{bank} can no longer be used.",
+          eyebrow: "Security", title: "Bank account unlinked",
+          blocks: [[:text, "#{bank} can no longer top up your wallet. Money already on its way still arrives."],
+                   [:button, "See your bank accounts", links.cards],
+                   [:note, "Not you? Sign out of all devices under Account."]],
+          reason: SECURITY_REASON
+        )
+      end
+
       define("signed_out_everywhere", "security") do |_, links|
         Content.new(
           subject: "You were signed out on every device", preview: "Sign in again with a new code.",
