@@ -15,12 +15,19 @@ export class GraphQLRequestError extends Error {
   }
 }
 
+// Longer than our server waits for an answer. Past it the connection is gone, and saying so beats a spinner.
+const PATIENCE_MS = 40_000;
+
 export async function graphql<TData, TVariables extends Record<string, unknown> = Record<string, never>>(
   query: string,
   variables?: TVariables,
   { signal }: { signal?: AbortSignal } = {},
 ): Promise<TData> {
   const requested = requestBody({ query, variables });
+  // Certainly not sent, so certainly nothing moved. Nothing is kept to send later either.
+  if (query.trimStart().startsWith("mutation") && typeof navigator !== "undefined" && navigator.onLine === false) {
+    throw new GraphQLRequestError("You are offline, so this was not sent.", "OFFLINE");
+  }
   let response: Response;
   try {
     // An early answer that failed on the way is simply asked for again.
@@ -33,7 +40,7 @@ export async function graphql<TData, TVariables extends Record<string, unknown> 
         Accept: "application/graphql-response+json, application/json",
       },
       body: requested,
-      signal,
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(PATIENCE_MS)]) : AbortSignal.timeout(PATIENCE_MS),
     }));
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error;

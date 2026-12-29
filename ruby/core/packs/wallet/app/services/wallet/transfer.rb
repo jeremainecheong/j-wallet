@@ -9,6 +9,8 @@ module Wallet
   # recipient's KYC limits are checked in the same transaction.
   class Transfer
     OPERATION = "wallet.transfer"
+    # Final for the key: a sender told no must not find the money gone later.
+    REFUSALS = { Ledger::InsufficientFunds => %i[ledger_account_id], Identity::LimitExceeded => %i[code message] }.freeze
 
     def initialize(db)
       @db = db
@@ -18,10 +20,8 @@ module Wallet
       validate!(from_wallet_id, to_wallet_id, amount)
       params = { from_wallet_id:, to_wallet_id:, amount_minor: amount.amount_minor, currency: amount.currency }
 
-      Jwallet::Shared::Db.transaction(@db) do
-        Idempotency.run(@db, actor:, operation: OPERATION, key:, params:) do
-          within(from_wallet_id:, to_wallet_id:, amount:)
-        end
+      Idempotency.settle(@db, actor:, operation: OPERATION, key:, params:, refusals: REFUSALS) do
+        within(from_wallet_id:, to_wallet_id:, amount:)
       end
     end
 

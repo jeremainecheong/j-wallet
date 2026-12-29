@@ -6,6 +6,8 @@ module MoneyRequests
   # paying while the asker takes it back, has exactly one outcome.
   class Pay
     OPERATION = "money_requests.pay"
+    # Final for the key, as for any transfer: see Idempotency.settle.
+    REFUSALS = { Ledger::InsufficientFunds => %i[ledger_account_id], Identity::LimitExceeded => %i[code message] }.freeze
 
     def initialize(db)
       @db = db
@@ -13,14 +15,12 @@ module MoneyRequests
 
     def call(actor:, key:, request_id:, buyer_id:)
       wallets = wallets(request_id, buyer_id)
-      Jwallet::Shared::Db.transaction(@db) do
-        Idempotency.run(@db, actor:, operation: OPERATION, key:, params: { request_id:, buyer_id: }) do
-          request = MoneyRequests.lock!(@db, request_id)
-          next { "transfer_id" => request[:transfer_id] } if request[:status] == "PAID"
+      Idempotency.settle(@db, actor:, operation: OPERATION, key:, params: { request_id:, buyer_id: }, refusals: REFUSALS) do
+        request = MoneyRequests.lock!(@db, request_id)
+        next { "transfer_id" => request[:transfer_id] } if request[:status] == "PAID"
 
-          MoneyRequests.closed!(request) unless MoneyRequests.state(request) == "OPEN"
-          { "transfer_id" => settle(request, wallets) }
-        end
+        MoneyRequests.closed!(request) unless MoneyRequests.state(request) == "OPEN"
+        { "transfer_id" => settle(request, wallets) }
       end
     end
 

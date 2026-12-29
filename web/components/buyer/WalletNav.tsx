@@ -1,15 +1,17 @@
 "use client";
 
-import { Activity, CreditCard, Home, UserRound } from "@/components/icons";
+import { Activity, CreditCard, Home, Scan, UserRound } from "@/components/icons";
 import { useCallback, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 
 export const WALLET_VIEWS = ["home", "activity", "cards", "account", "requests"] as const;
 export type WalletView = (typeof WALLET_VIEWS)[number];
 
+// Paying with the camera sits in the middle of the bar, under the thumb.
 const ITEMS = [
   { view: "home", label: "Home", icon: Home },
   { view: "activity", label: "Activity", icon: Activity },
+  { view: "scan", label: "Scan", icon: Scan },
   { view: "cards", label: "Cards", icon: CreditCard },
   { view: "account", label: "Account", icon: UserRound },
 ] as const;
@@ -46,7 +48,7 @@ export function useWalletView(): [WalletView, (view: WalletView) => void] {
 const tabOf = (view: WalletView) => (view === "requests" ? "home" : view);
 
 // Bottom tab bar on phones, a segmented control under the header on wider screens.
-export function WalletNav({ view, onChange }: { view: WalletView; onChange: (view: WalletView) => void }) {
+export function WalletNav({ view, onChange, onScan }: { view: WalletView; onChange: (view: WalletView) => void; onScan: () => void }) {
   return (
     <nav
       aria-label="Wallet"
@@ -55,11 +57,11 @@ export function WalletNav({ view, onChange }: { view: WalletView; onChange: (vie
         "md:static md:mb-8",
       )}
     >
-      <ul className="bg-vault relative mx-auto grid max-w-lg grid-cols-4 rounded-full p-1.5 shadow-[0_18px_40px_-16px_oklch(0.15_0_0/0.7)] ring-1 ring-white/10">
+      <ul className="bg-vault relative mx-auto grid max-w-lg grid-cols-5 rounded-full p-1.5 shadow-[0_18px_40px_-16px_oklch(0.15_0_0/0.7)] ring-1 ring-white/10">
         {/* One pill slides to the active tab instead of each tab lighting up on its own. */}
         <span
           aria-hidden
-          className="bg-gold absolute inset-y-1.5 left-1.5 w-[calc((100%-0.75rem)/4)] rounded-full transition-transform duration-500 ease-out-expo motion-reduce:transition-none"
+          className="bg-gold absolute inset-y-1.5 left-1.5 w-[calc((100%-0.75rem)/5)] rounded-full transition-transform duration-500 ease-out-expo motion-reduce:transition-none"
           style={{ transform: `translateX(${ITEMS.findIndex((item) => item.view === tabOf(view)) * 100}%)` }}
         />
         {ITEMS.map(({ view: item, label, icon: Icon }) => {
@@ -69,14 +71,14 @@ export function WalletNav({ view, onChange }: { view: WalletView; onChange: (vie
               <button
                 type="button"
                 aria-current={active ? "page" : undefined}
-                onClick={() => onChange(item)}
+                onClick={() => (item === "scan" ? onScan() : onChange(item))}
                 className={cn(
                   "focus-visible:ring-gold/60 relative z-10 flex h-13 w-full flex-col items-center justify-center gap-0.5 rounded-full text-[0.7rem] big-text:text-[0.55rem] font-medium outline-none focus-visible:ring-[3px]",
                   "md:h-10 md:flex-row md:gap-2 md:text-sm",
-                  "transition-colors duration-300", active ? "text-gold-foreground" : "text-vault-muted hover:text-vault-foreground",
+                  "transition-colors duration-300", active ? "text-gold-foreground" : item === "scan" ? "text-vault-foreground" : "text-vault-muted hover:text-vault-foreground",
                 )}
               >
-                <Icon className="size-5 md:size-4" aria-hidden />
+                <Icon className={item === "scan" ? "size-6 md:size-4" : "size-5 md:size-4"} aria-hidden />
                 {label}
               </button>
             </li>

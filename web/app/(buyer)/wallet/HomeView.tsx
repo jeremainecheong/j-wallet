@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowDownLeft, ChevronRight, CreditCard, Plus, QrCode, RefreshCw, Send } from "@/components/icons";
+import { InstallCard } from "@/components/app/InstallCard";
 import { ActivityRow, EmptyActivity } from "@/components/buyer/ActivityList";
 import { PocketPreview } from "@/components/buyer/Pocket";
 import { SpendWeek } from "@/components/buyer/SpendWeek";
@@ -15,6 +16,7 @@ import type { BankFunding } from "@/graphql/bank";
 import type { SavedCard } from "@/graphql/cards";
 import type { MoneyRequest } from "@/graphql/requests";
 import type { ActivityEntry, Wallet } from "@/graphql/wallet";
+import { asOf } from "@/lib/app/lastBalance";
 import { personLabel, recentPeople } from "@/lib/insights";
 import { formatMoney } from "@/lib/money";
 import { askProgress, sum } from "@/lib/split";
@@ -32,6 +34,7 @@ const place = (i: number, className?: string) => ({ className: cn("rise-in", cla
 export function HomeView({
   wallet,
   payable,
+  staleSince,
   email,
   recent,
   history,
@@ -52,6 +55,8 @@ export function HomeView({
   wallet: Wallet;
   // The same wallet with only what can be sent to people.
   payable: Wallet;
+  // When the balance was last true, once a newer one could not be had.
+  staleSince: number | null;
   email: string | null;
   recent: ActivityEntry[];
   history: History;
@@ -81,7 +86,7 @@ export function HomeView({
     <div className="flex flex-col gap-7 lg:grid lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:items-start lg:gap-10">
       <div className="contents lg:flex lg:flex-col lg:gap-7">
         <section {...place(0, "order-1 space-y-5")} aria-label="Balance">
-          <BalanceCard wallet={wallet} email={email} refreshing={refreshing} onRefresh={onRefresh} />
+          <BalanceCard wallet={wallet} staleSince={staleSince} email={email} refreshing={refreshing} onRefresh={onRefresh} />
           {/* The sheets load when a pointer or focus first comes near, so the first tap opens at once. */}
           <div className="grid grid-cols-5 gap-1 big-text:grid-cols-2 big-text:gap-2" onPointerEnter={onWarm} onPointerDown={onWarm} onFocus={onWarm}>
             {actions.map(({ sheet, icon, label }, i) => (
@@ -106,6 +111,11 @@ export function HomeView({
       </div>
       <div className="contents lg:flex lg:flex-col lg:gap-7">
         <div className="rise-in order-2 empty:hidden">{between}</div>
+        {recent.length > 0 && (
+          <div className="order-2 empty:hidden">
+            <InstallCard title="Keep jwallet on your phone">Opens in a tap, with your balance and the scanner ready.</InstallCard>
+          </div>
+        )}
         {!(history.failed && !history.entries) && (
           <div {...place(2, "order-4")}>
             <SpendWeek entries={history.entries} hasOlder={history.hasOlder} currency={wallet.currency} />
@@ -201,11 +211,13 @@ function People({ history, onSend, onNew }: { history: History; onSend: (email: 
 // The hero: the balance on engraved graphite. It leans toward the pointer and its digits roll when it changes.
 function BalanceCard({
   wallet,
+  staleSince,
   email,
   refreshing,
   onRefresh,
 }: {
   wallet: Wallet;
+  staleSince: number | null;
   email: string | null;
   refreshing: boolean;
   onRefresh: () => void;
@@ -214,7 +226,7 @@ function BalanceCard({
     <Tilt className="bg-brand ring-foil sheen relative isolate overflow-hidden rounded-[2rem] px-6 pt-5 pb-6 text-white">
       <div className="flex items-center justify-between">
         <p className="flex items-center gap-2 text-sm font-medium text-white/80">
-          <LogoMark className="size-6 shadow-md" /> Available balance
+          <LogoMark className="size-6 shadow-md" /> {staleSince ? `Last known balance, ${asOf(staleSince)}` : "Available balance"}
         </p>
         <Button
           variant="ghost"

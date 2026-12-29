@@ -1,0 +1,44 @@
+import type { Money } from "@/lib/money";
+import { isInstalled } from "./platform";
+
+// The balance this phone saw last, so the app opens with a figure while the real one is on its way. It is only kept by
+// the app on a home screen, which is somebody's own phone: a browser tab may be on a shared computer. It is the one
+// private thing kept, tied to one sign-in, and goes with it.
+const KEY = "jwallet.lastBalance";
+const KEEP_FOR_MS = 30 * 24 * 60 * 60 * 1000;
+
+export type LastBalance = { available: Money; at: number };
+
+export function rememberBalance(available: Money, mark: string | null, now = Date.now()): void {
+  if (!mark || !isInstalled()) return;
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify({ mark, available, at: now }));
+  } catch {
+    // Storage is full or switched off: the app opens without it.
+  }
+}
+
+export function lastBalance(mark: string | null, now = Date.now()): LastBalance | null {
+  try {
+    const kept = JSON.parse(window.localStorage.getItem(KEY) ?? "null");
+    if (!kept) return null;
+    if (kept.mark !== mark || !isInstalled() || !(now - kept.at < KEEP_FOR_MS) || !/^-?\d+$/.test(kept.available.amountMinor)) {
+      forgetBalance();
+      return null;
+    }
+    return { available: { amountMinor: kept.available.amountMinor, currency: String(kept.available.currency) }, at: kept.at };
+  } catch {
+    return null;
+  }
+}
+
+export function forgetBalance(): void {
+  window.localStorage.removeItem(KEY);
+}
+
+// "3:40 PM" today, else "December 28, 3:40 PM".
+export function asOf(at: number, now = Date.now()): string {
+  const time = new Date(at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  if (new Date(at).toDateString() === new Date(now).toDateString()) return time;
+  return `${new Date(at).toLocaleDateString(undefined, { month: "long", day: "numeric" })}, ${time}`;
+}

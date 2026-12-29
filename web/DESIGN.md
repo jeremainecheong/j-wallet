@@ -73,3 +73,7 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     code is always drawn dark on white with its quiet margin (`components/links/QrImage`), and never with a logo over it.
 18. **Billing** answers "what would this cost me?" before it asks for a choice: the sales slider prices every plan with its fees, and the
     lowest one is outlined even when it is not the one on sale or in use. The plan in force sits on `bg-brand`, like a balance.
+19. **On a phone.** Scan sits in the middle of the bar, because paying a shop is what the phone is for. A figure that may be old is grey,
+    called "Last known balance" and carries its time; it is never shown as the balance. Offline, one black bar says nothing can be paid,
+    and an error after Pay or Send says "nothing was sent" only when that is certain, else that it may have gone through
+    (`lib/app/unsent.ts`). We offer the home screen once, below something that already went well, and "Not now" holds for 60 days.

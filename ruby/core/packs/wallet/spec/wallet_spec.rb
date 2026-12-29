@@ -52,6 +52,18 @@ RSpec.describe Wallet, :db do
       expect([balance_of(alice), balance_of(bob)]).to eq([10_000, 0])
     end
 
+    it "never carries out a request it has already refused, even once there is money" do
+      key = SecureRandom.uuid
+      expect { transfer(usd(500), key:, from: bob, to: alice) }.to raise_error(Ledger::InsufficientFunds)
+      transfer(usd(1_000))
+
+      # A copy of the first request that was held up on the way.
+      expect { transfer(usd(500), key:, from: bob, to: alice) }.to raise_error(Ledger::InsufficientFunds)
+      expect(balance_of(bob)).to eq(1_000)
+      transfer(usd(500), from: bob, to: alice)
+      expect(balance_of(bob)).to eq(500)
+    end
+
     it "rejects zero, negative, self and cross-currency transfers" do
       expect { transfer(usd(0)) }.to raise_error(Wallet::InvalidRequest)
       expect { transfer(usd(-5)) }.to raise_error(Wallet::InvalidRequest)

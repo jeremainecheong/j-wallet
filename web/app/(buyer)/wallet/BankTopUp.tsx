@@ -124,11 +124,11 @@ export function BankTopUp({
         },
       });
       const [refusal] = topUpFromBank.errors;
-      if (refusal?.code !== "RETRY") keys.settle();
+      keys.answered(refusal?.code);
       if (refusal || !topUpFromBank.topup) return setError(refusal?.message ?? "The top-up did not start.");
       setTopup(topUpFromBank.topup);
     } catch (err) {
-      setError(`${err instanceof Error ? err.message : "Something went wrong."} You can safely try again.`);
+      setError(keys.unanswered(err));
     } finally {
       setBusy(false);
       onBusy(false);
