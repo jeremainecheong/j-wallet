@@ -164,6 +164,7 @@ class StripeApi(BillingApi, BankApi):
         r("GET", r"/v1/events/(evt_\w+)", self.get_event)
         r("POST", r"/v1/customers", self.create_customer)
         r("GET", r"/v1/customers/(cus_\w+)", self.get_customer)
+        r("DELETE", r"/v1/customers/(cus_\w+)", self.delete_customer)
         r("GET", r"/v1/payment_methods", self.list_payment_methods)
         r("GET", r"/v1/payment_methods/(pm_\w+)", self.get_payment_method)
         r("POST", r"/v1/payment_methods/(pm_\w+)/attach", self.attach_payment_method)
@@ -1759,6 +1760,17 @@ class StripeApi(BillingApi, BankApi):
 
     def get_customer(self, req: Request, cus_id: str):
         return self._get(req, "customer", cus_id, "customer")
+
+    def delete_customer(self, req: Request, cus_id: str):
+        """Stripe keeps answering a GET with {deleted: true}; here the customer is just gone."""
+        customer = self._get(req, "customer", cus_id, "customer")
+        for saved in self.store.all("payment_method"):
+            if saved["customer"] == cus_id:
+                saved["customer"] = None
+                saved["_detached"] = True
+        self._event("customer.deleted", customer)
+        customer["_hidden"] = True
+        return {"id": cus_id, "object": "customer", "deleted": True}
 
     def _payment_method_object(self, pm_id: str, template: str, customer: str | None) -> dict:
         brand, last4, _ = CARD_BEHAVIOUR[template]

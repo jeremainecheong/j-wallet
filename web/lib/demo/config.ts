@@ -49,7 +49,7 @@ export const PERSONAS: Record<DemoRole, { name: string; title: string; home: str
 export function roleAt(pathname: string): DemoRole | null {
   const first = pathname.split("/")[1];
   if (["dashboard", "till"].includes(first)) return "merchant";
-  if (["customers", "risk", "recon", "disputes", "ledger", "audit", "ops"].includes(first)) return "operator";
+  if (["risk", "recon", "disputes", "ledger", "audit", "ops", "customers", "help-desk", "incidents", "personal-data"].includes(first)) return "operator";
   if (["wallet", "checkout", "t", "inbox"].includes(first)) return "buyer";
   return null;
 }
