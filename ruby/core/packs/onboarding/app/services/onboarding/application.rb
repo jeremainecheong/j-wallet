@@ -44,8 +44,12 @@ module Onboarding
     end
 
     def insert_person(merchant_id, relationship, person)
-      @db[PEOPLE].insert(id: SecureRandom.uuid, merchant_id:, relationship:,
-                         **person.slice("first_name", "last_name", "email").transform_keys(&:to_sym))
+      id = SecureRandom.uuid
+      # Names are encrypted in the database. The address is not: the mailer writes to it.
+      names = %w[first_name last_name].to_h do |name|
+        [name.to_sym, Jwallet::Shared::FieldCipher.default.encrypt(person[name], context: "people.#{name}:#{id}")]
+      end
+      @db[PEOPLE].insert(id:, merchant_id:, relationship:, email: person["email"], **names)
     end
 
     def normalize(input)

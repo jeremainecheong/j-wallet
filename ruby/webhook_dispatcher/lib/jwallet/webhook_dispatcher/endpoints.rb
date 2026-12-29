@@ -22,15 +22,20 @@ module Jwallet
         uri = UrlGuard.parse!(url, allow_http: config.allow_http)
         events = validate_events!(enabled_events)
         secret = "whsec_#{SecureRandom.hex(32)}"
-        id = db[Tables::ENDPOINTS].returning(:id).insert(
-          merchant_id:, url: uri.to_s, secret:, enabled_events: Sequel.pg_array(events, :text)
-        ).first.fetch(:id)
+        id = SecureRandom.uuid
+        db[Tables::ENDPOINTS].insert(id:, merchant_id:, url: uri.to_s, secret: seal(id, secret),
+                                     enabled_events: Sequel.pg_array(events, :text))
         to_h(find!(db, id)).merge("secret" => secret)
       rescue UrlGuard::Rejected => e
         raise InvalidRequest, e.message
       rescue Sequel::ForeignKeyConstraintViolation
         raise NotFound, "merchant #{merchant_id} not found"
       end
+
+      # The signing secret as stored, and back.
+      def seal(id, secret) = WebhookDispatcher.secrets.encrypt(secret, context: secret_context(id))
+      def reveal(id, stored) = WebhookDispatcher.secrets.read(stored, context: secret_context(id))
+      def secret_context(id) = "merchant_webhook_endpoints.secret:#{id}"
 
       def find!(db, endpoint_id)
         raise NotFound, "endpoint #{endpoint_id} not found" unless Event.uuid?(endpoint_id)

@@ -39,7 +39,13 @@ module Jwallet
         db
       end
 
-      attr_writer :db, :config, :logger
+      attr_writer :db, :config, :logger, :secrets
+
+      # Encrypts signing secrets in the database. Its keys are its own, so the
+      # delivery process, which talks to the internet, holds no other key.
+      def secrets
+        @secrets ||= Jwallet::Shared::FieldCipher.from_env("WEBHOOK_SECRET_KEYS")
+      end
 
       def config
         @config ||= Config.from_env

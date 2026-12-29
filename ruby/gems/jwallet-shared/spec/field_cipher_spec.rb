@@ -30,6 +30,20 @@ RSpec.describe Jwallet::Shared::FieldCipher do
     expect { described_class.new(new_key).decrypt(sealed, context: "c") }.to raise_error(described_class::Undecryptable, /k1/)
   end
 
+  it "reads text stored before the column was encrypted" do
+    expect(cipher.read("Zoë", context: "c")).to eq("Zoë")
+    expect(cipher.read(nil, context: "c")).to be_nil
+    expect(cipher.read(cipher.encrypt("Zoë", context: "c"), context: "c")).to eq("Zoë")
+    expect { cipher.read(cipher.encrypt("Zoë", context: "c"), context: "d") }.to raise_error(described_class::Undecryptable)
+  end
+
+  it "tells which values still need the newest key" do
+    sealed = cipher.encrypt("secret", context: "c")
+    expect(cipher).to be_current(sealed)
+    expect(described_class.new("#{new_key},#{old_key}")).not_to be_current(sealed)
+    expect(cipher).not_to be_current("secret")
+  end
+
   it "refuses missing or malformed keys" do
     ["", "k1", "k1:short", "k1:#{'zz' * 32}"].each do |keys|
       expect { described_class.new(keys) }.to raise_error(described_class::Misconfigured)
