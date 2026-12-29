@@ -1,11 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { PAGES } from "./pages";
 import { enterDemo, expectUsable } from "./support";
-
-const PAGES = {
-  buyer: ["/wallet", "/wallet?view=activity", "/wallet?view=cards", "/wallet?view=account", "/wallet/verify"],
-  merchant: ["/dashboard", "/dashboard/payouts", "/dashboard/rewards", "/dashboard/disputes", "/dashboard/webhooks", "/dashboard/api-keys", "/dashboard/team", "/dashboard/billing", "/dashboard/settings"],
-  operator: ["/recon", "/disputes", "/ledger", "/audit"],
-} as const;
 
 for (const role of ["buyer", "merchant", "operator"] as const) {
   for (const theme of ["light", "dark"] as const) {

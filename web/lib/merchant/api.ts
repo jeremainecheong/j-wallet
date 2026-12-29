@@ -22,6 +22,27 @@ export type Order = {
   return_url?: string | null;
   /** The part a reward from the shop covered. Only on one order read by itself. */
   reward?: number;
+  // The payment link it was made from.
+  payment_link?: string | null;
+};
+
+export type PaymentLink = {
+  id: string;
+  url: string;
+  active: boolean;
+  title: string;
+  description: string;
+  pricing: "fixed" | "open";
+  amount: number | null;
+  minimum: number | null;
+  suggested: number | null;
+  currency: string;
+  quantity: number | null;
+  remaining: number | null;
+  sales: number;
+  amount_collected: number | string;
+  return_url: string | null;
+  created: number | null;
 };
 
 export type CardPayment = {

@@ -14,6 +14,11 @@ export interface ListParams {
   starting_after?: string;
 }
 
+export interface OrderListParams extends ListParams {
+  /** Only orders made from this payment link. */
+  payment_link?: string;
+}
+
 type PageSize = Pick<ListParams, "limit">;
 
 /**
@@ -26,6 +31,7 @@ type PageSize = Pick<ListParams, "limit">;
  */
 export class JWallet {
   readonly orders: Orders;
+  readonly paymentLinks: PaymentLinks;
   readonly refunds: Refunds;
   readonly balance: Balance;
   readonly holds: Holds;
@@ -39,6 +45,7 @@ export class JWallet {
   constructor(options: ClientOptions = {}) {
     const http = new HttpClient(options);
     this.orders = new Orders(http);
+    this.paymentLinks = new PaymentLinks(http);
     this.refunds = new Refunds(http);
     this.balance = new Balance(http);
     this.holds = new Holds(http);
@@ -70,7 +77,7 @@ export class Orders extends Resource {
     return this.http.get(`/v1/orders/${segment(id)}`, {}, options);
   }
   /** One page, newest first. */
-  list(params: ListParams = {}, options?: RequestOptions): Promise<T.OrderList> {
+  list(params: OrderListParams = {}, options?: RequestOptions): Promise<T.OrderList> {
     return this.http.get("/v1/orders", params, options);
   }
   /** Every order, fetching pages as you go: `for await (const order of jwallet.orders.listAll())`. */
@@ -91,6 +98,26 @@ export class Orders extends Resource {
   }
   retrieveCardPayment(id: string, options?: RequestOptions): Promise<T.CardPayment> {
     return this.http.get(`/v1/orders/${segment(id)}/card_payment`, {}, options);
+  }
+}
+
+export class PaymentLinks extends Resource {
+  create(params: T.PaymentLinkCreateParams, options?: RequestOptions): Promise<T.PaymentLink> {
+    return this.http.post("/v1/payment_links", params, options);
+  }
+  retrieve(id: string, options?: RequestOptions): Promise<T.PaymentLink> {
+    return this.http.get(`/v1/payment_links/${segment(id)}`, {}, options);
+  }
+  /** One page, newest first. */
+  list(params: ListParams = {}, options?: RequestOptions): Promise<T.PaymentLinkList> {
+    return this.http.get("/v1/payment_links", params, options);
+  }
+  listAll(params: PageSize = {}, options?: RequestOptions): AsyncGenerator<T.PaymentLink, void, undefined> {
+    return pages((starting_after) => this.list({ limit: 100, ...params, starting_after }, options), (link) => link.id);
+  }
+  /** Changes only what you pass. The price cannot be changed. */
+  update(id: string, params: T.PaymentLinkUpdateParams, options?: RequestOptions): Promise<T.PaymentLink> {
+    return this.http.post(`/v1/payment_links/${segment(id)}`, params, options);
   }
 }
 

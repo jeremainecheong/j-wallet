@@ -16,6 +16,8 @@ export type Order = {
   intent: "CAPTURE" | "AUTHORIZE";
   // The shop's page to go back to after paying, when it gave one.
   returnUrl?: string | null;
+  // Set when it was made from a payment link; merchantReference is then what the link sells.
+  paymentLinkId?: string | null;
 };
 
 export type FundingOption = {
@@ -77,13 +79,23 @@ export const PAYMENT_ATTEMPT_QUERY = `
 
 export type PaymentAttemptData = { paymentAttempt: PaymentAttempt | null };
 
-const ORDER_FIELDS = `
+// The same for a payment made without an account.
+export const GUEST_PAYMENT_QUERY = `
+  query GuestPayment($token: String!) {
+    guestPayment(token: $token) { ${ATTEMPT_FIELDS} }
+  }
+`;
+
+export type GuestPaymentData = { guestPayment: PaymentAttempt | null };
+
+export const ORDER_FIELDS = `
   id
   merchantReference
   merchantName
   status
   intent
   returnUrl
+  paymentLinkId
   amount { amountMinor currency }
 `;
 
@@ -157,6 +169,25 @@ export type ApproveOrderVariables = {
     // WALLET: the reward the buyer was shown, all of it or none.
     rewardMinor?: string;
   };
+};
+
+export const PAY_AS_GUEST_MUTATION = `
+  mutation PayAsGuest($input: PayAsGuestInput!) {
+    payAsGuest(input: $input) {
+      order { ${ORDER_FIELDS} }
+      paymentAttempt { ${ATTEMPT_FIELDS} }
+      guestToken
+      errors { code message }
+    }
+  }
+`;
+
+export type PayAsGuestData = {
+  payAsGuest: { order: Order | null; paymentAttempt: PaymentAttempt | null; guestToken: string | null; errors: UserError[] };
+};
+
+export type PayAsGuestVariables = {
+  input: { orderId: string; stripePaymentMethodId: string; receiptEmail?: string; idempotencyKey: string };
 };
 
 export const DEMO_SIGN_IN_MUTATION = `

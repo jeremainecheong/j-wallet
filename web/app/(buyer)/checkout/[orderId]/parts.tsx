@@ -1,0 +1,301 @@
+"use client";
+
+// What the checkout shows. The steps between them are in Checkout.tsx.
+import Link from "next/link";
+import { useEffect, useRef } from "react";
+import { ArtIcon, type ArtIconName } from "@/components/art-icons";
+import { Coin } from "@/components/brand/Coin";
+import { MerchantAvatar } from "@/components/buyer/MerchantAvatar";
+import { PocketFront } from "@/components/buyer/Pocket";
+import { RollingMoney } from "@/components/motion/RollingMoney";
+import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
+import { ArrowRight, Award, CreditCard, Layers, Wallet } from "@/components/icons";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { RadioGroupItem } from "@/components/ui/radio-group";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { FundingOption, FundingPlan, Order, PaymentAttempt } from "@/graphql/checkout";
+import { covers, formatMoney, type Money } from "@/lib/money";
+import { returnLink } from "@/lib/returnUrl";
+import { afterReward, isZero, offerText } from "@/lib/rewards";
+import { cn } from "@/lib/utils";
+import { RewardOutcomePanel } from "@/components/rewards/CheckoutReward";
+import type { OrderReward, RewardOutcome, RewardProgram } from "@/graphql/rewards";
+
+// Buyer surfaces sit on space, not borders (DESIGN.md).
+export const SURFACE = "surface border-0";
+
+function orderRef(order: Order) {
+  return order.merchantReference || `#${order.id.slice(0, 8)}`;
+}
+
+// "Order #1048", without doubling the word when the merchant's reference already starts with it. An order from a payment
+// link is named after what it sells.
+function orderLine(order: Order) {
+  if (order.paymentLinkId) return orderRef(order);
+  const ref = orderRef(order);
+  return /^order\b/i.test(ref) ? ref : `Order ${ref}`;
+}
+
+export const STATUS_LABEL = { CREATED: "Awaiting payment", APPROVED: "Processing", COMPLETED: "Paid", VOIDED: "Cancelled" } as const;
+
+export function Payee({ name, order }: { name: string | null; order: Order }) {
+  return (
+    <div className="flex items-center gap-3">
+      <MerchantAvatar name={name} className="ring-2 ring-white/40" />
+      <div className="min-w-0">
+        <h1 id="checkout-title" tabIndex={-1} className="truncate font-medium outline-none">
+          {name ? `Pay ${name}` : "Pay this order"}
+        </h1>
+        <p className="truncate text-sm text-white/70">{orderLine(order)}</p>
+      </div>
+    </div>
+  );
+}
+
+// payee is what is known before the rest has loaded, so nothing already on screen changes.
+export function CheckoutSkeleton({ payee }: { payee?: React.ReactNode }) {
+  return (
+    <Card aria-busy="true" aria-label="Loading order" className={cn(SURFACE, "overflow-hidden pt-0")}>
+      <div className="bg-brand space-y-7 p-6 pb-7 text-white">
+        {payee ?? (
+          <div className="flex items-center gap-3">
+            <Skeleton className="size-10 rounded-full bg-white/15" />
+            <Skeleton className="h-5 w-40 bg-white/15" />
+          </div>
+        )}
+        <Skeleton className="h-14 w-48 bg-white/15" />
+      </div>
+      <CardContent className="space-y-3">
+        <Skeleton className="h-4 w-20" />
+        <Skeleton className="h-18 w-full rounded-2xl" />
+        <Skeleton className="h-18 w-full rounded-2xl" />
+        <Skeleton className="mt-6 h-13 w-full rounded-full" />
+      </CardContent>
+    </Card>
+  );
+}
+
+export function StatusCard({
+  art,
+  title,
+  children,
+  action,
+  role,
+}: {
+  art: ArtIconName;
+  title: string;
+  children: React.ReactNode;
+  action?: React.ReactNode;
+  role?: string;
+}) {
+  return (
+    <Card role={role} className={SURFACE}>
+      <CardHeader className="items-center text-center">
+        <ArtIcon name={art} className="mx-auto mb-2 size-32" />
+        <CardTitle className="font-display text-2xl">
+          <h1>{title}</h1>
+        </CardTitle>
+        <CardDescription>{children}</CardDescription>
+      </CardHeader>
+      {action && <CardFooter className="justify-center">{action}</CardFooter>}
+    </Card>
+  );
+}
+
+// Paid: the shop's coin drops into the pocket, then the receipt feeds out of it.
+export function Paid({
+  name,
+  order,
+  payment,
+  attempt,
+  plan,
+  guest,
+  offer,
+  outcome,
+}: {
+  name: string;
+  order: Order;
+  payment: { id: string; amount: Order["amount"] } | null;
+  attempt: PaymentAttempt | null;
+  plan: FundingPlan | null;
+  // Paid without signing in: the address the receipt went to, or empty.
+  guest: { email: string } | null;
+  offer: OrderReward | null;
+  // What paying did for the buyer's reward.
+  outcome: RewardOutcome | null;
+}) {
+  const authorized = attempt?.status === "AUTHORIZED";
+  const used = outcome && !isZero(outcome.used) ? outcome.used : null;
+  const total = payment?.amount ?? order.amount;
+  const paid = used ? afterReward(total, used) : total;
+  const free = isZero(paid);
+  const amount = formatMoney(paid);
+  const back = returnLink(order.returnUrl, order.id);
+  const heading = useRef<HTMLHeadingElement>(null);
+  // The form that had focus is gone, so say the outcome and start from here.
+  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
+  const paidWith: [string, string][] =
+    plan && attempt
+      ? [
+          ["From your balance", formatMoney(plan.walletAmount)],
+          ["On your card", formatMoney(plan.cardAmount)],
+        ]
+      : [
+          ...(used ? ([["Price", formatMoney(total)], ["Your reward", `−${formatMoney(used)}`]] as [string, string][]) : []),
+          ...(free ? [] : ([["Paid with", payment ? "jwallet balance" : "Card"]] as [string, string][])),
+        ];
+  return (
+    <div className="text-center">
+      <div className="relative mx-auto h-44 w-40" aria-hidden>
+        <span className="coin-drop absolute inset-x-0 top-3 mx-auto block w-fit">
+          <Coin name={name} className="size-26 text-[2.6rem]" />
+        </span>
+        <PocketFront className="h-24 [--sag:0.95rem]" />
+      </div>
+      <h1 ref={heading} tabIndex={-1} className="font-display rise-in mt-6 text-[2.5rem] big-text:text-4xl leading-[1.1] text-balance outline-none" style={{ "--i": 6 } as React.CSSProperties}>
+        {authorized ? "Payment authorized" : free ? "This one was on them." : "Paid. That was it."}
+      </h1>
+      <p className="text-muted-foreground rise-in mx-auto mt-3 max-w-xs text-pretty" style={{ "--i": 7 } as React.CSSProperties}>
+        {authorized ? `${name} takes the ${amount} when your order ships.` : free ? `Your reward covered it at ${name}.` : `${amount} is with ${name}.`}
+        {guest?.email && ` Your receipt is on its way to ${guest.email}.`}
+      </p>
+      <div className="relative mt-7">
+        <div aria-hidden className="relative z-10 mx-2 h-3 rounded-full bg-gradient-to-b from-neutral-950 to-neutral-700 ring-1 ring-black/10 dark:ring-white/15" />
+        <div className="-mt-1.5 overflow-hidden px-6 pb-8">
+          <div className="print [--stamp-delay:2.15s]">
+            <ReceiptPaper
+              className="text-left"
+              name={name}
+              coin={<ReceiptCoin name={name} />}
+              amount={amount}
+              rows={[[order.paymentLinkId ? "For" : "Order", orderRef(order).replace(/^order\s+/i, "")], ...paidWith, ["Status", authorized ? "Authorized" : "Paid"]]}
+              reference={payment?.id ?? attempt?.id ?? order.id}
+              stamp={authorized ? undefined : "Paid"}
+            />
+          </div>
+        </div>
+      </div>
+      {outcome && <RewardOutcomePanel offer={offer} outcome={outcome} />}
+      {back && (
+        <Button asChild size="xl" className="mb-2 w-full">
+          <a href={back}>
+            Back to {name} <ArrowRight />
+          </a>
+        </Button>
+      )}
+      <Button asChild size="xl" variant={back ? "ghost" : "default"} className="w-full">
+        <Link href="/wallet">
+          {guest ? "Get a wallet and pay in one tap next time" : back ? "View your wallet" : "Back to your wallet"} {!back && <ArrowRight />}
+        </Link>
+      </Button>
+    </div>
+  );
+}
+
+const STATUS_VARIANT = { CREATED: "secondary", APPROVED: "info", COMPLETED: "success", VOIDED: "outline" } as const;
+
+export function OrderSummary({ order }: { order: Order }) {
+  return (
+    <dl className="bg-muted/60 divide-border/60 divide-y rounded-xl text-sm">
+      <div className="flex items-center justify-between gap-4 px-4 py-2.5">
+        <dt className="text-muted-foreground">{order.paymentLinkId ? "For" : "Order"}</dt>
+        <dd className="truncate font-medium">{orderRef(order)}</dd>
+      </div>
+      <div className="flex items-center justify-between gap-4 px-4 py-2.5">
+        <dt className="text-muted-foreground">Amount</dt>
+        <dd className="tabular font-medium">{formatMoney(order.amount)}</dd>
+      </div>
+      <div className="flex items-center justify-between gap-4 px-4 py-2.5">
+        <dt className="text-muted-foreground">Status</dt>
+        <dd>
+          <Badge variant={STATUS_VARIANT[order.status]}>{STATUS_LABEL[order.status]}</Badge>
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
+export function FundingOptionRow({ option, amount, checked }: { option: FundingOption; amount: Order["amount"]; checked: boolean }) {
+  const id = `funding-${option.kind.toLowerCase()}`;
+  const wallet = option.kind === "WALLET";
+  const split = option.kind === "SPLIT";
+  const Icon = wallet ? Wallet : split ? Layers : CreditCard;
+  const label = wallet ? "jwallet balance" : split ? "Balance + card" : "Card";
+  const hint =
+    split && option.walletAmount && option.cardAmount
+      ? `${formatMoney(option.walletAmount)} from your balance, ${formatMoney(option.cardAmount)} on a card`
+      : wallet
+        ? option.available && covers(option.available, amount)
+          ? `Leaves ${formatMoney({ ...amount, amountMinor: String(BigInt(option.available.amountMinor) - BigInt(amount.amountMinor)) })}`
+          : null
+        : "A saved card or a new one";
+  return (
+    <Label
+      htmlFor={id}
+      className={cn(
+        "hover:bg-muted/60 flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl border p-4 font-normal transition-[color,background,box-shadow]",
+        checked && "border-primary bg-primary/5 ring-primary/15 ring-4 hover:bg-primary/5",
+        !option.enabled && "cursor-not-allowed opacity-60 hover:bg-transparent",
+      )}
+    >
+      <RadioGroupItem id={id} value={option.kind} disabled={!option.enabled} aria-label={label} />
+      <Icon className="text-muted-foreground size-5" aria-hidden />
+      <span className="flex flex-1 flex-col gap-0.5">
+        <span className="font-medium">{label}</span>
+        {!option.enabled && option.disabledReason ? (
+          <span className="text-muted-foreground text-xs">{option.disabledReason}</span>
+        ) : (
+          hint && <span className="text-muted-foreground text-xs">{hint}</span>
+        )}
+      </span>
+      {wallet && option.available && <span className="tabular text-muted-foreground text-sm">{formatMoney(option.available)}</span>}
+    </Label>
+  );
+}
+
+// Who is paid, for what and how much. children replaces the amount, for a link where the buyer types it.
+export function PayHeader({
+  name,
+  order,
+  description,
+  reward,
+  offer,
+  children,
+}: {
+  name: string | null;
+  order: Order;
+  description?: string | null;
+  // Taken off the amount.
+  reward?: Money | null;
+  // Named before sign-in, when there is nothing to choose yet.
+  offer?: RewardProgram | null;
+  children?: React.ReactNode;
+}) {
+  return (
+    <CardHeader className="bg-brand sheen gap-6 px-6 pt-6 pb-7 text-white">
+      <Payee name={name} order={order} />
+      {description && <p className="text-[0.95rem] text-pretty text-white/80">{description}</p>}
+      {children ?? (
+        <div className="space-y-2">
+          <CardDescription className="text-xs font-semibold tracking-[0.12em] text-white/70 uppercase">Amount due</CardDescription>
+          <CardTitle className="text-[3.4rem] big-text:text-[13vw] leading-none font-semibold tracking-[-0.035em]">
+            <RollingMoney amount={reward ? afterReward(order.amount, reward) : order.amount} testId="amount-due" />
+          </CardTitle>
+          {reward && (
+            <p className="text-sm text-white/75">
+              {formatMoney(order.amount)} less your {formatMoney(reward)} reward
+            </p>
+          )}
+        </div>
+      )}
+      {offer && (
+        <p className="flex items-center gap-2 border-t border-white/15 pt-4 text-sm font-medium" data-testid="preview-reward">
+          <Award className="size-5 shrink-0" aria-hidden /> {offerText(offer)}
+        </p>
+      )}
+    </CardHeader>
+  );
+}

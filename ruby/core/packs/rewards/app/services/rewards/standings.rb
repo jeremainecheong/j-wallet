@@ -34,6 +34,12 @@ module Rewards
       { **to_h(db, member, shop), "usable" => payable ? [member[:credit], order[:amount]].min.clamp(0..) : 0 }
     end
 
+    # An open link has no price yet, so all of the credit counts as usable.
+    def for_link(db, link, buyer_id)
+      amount = link[:amount] || PaymentLinks::MAX_CHOSEN_AMOUNT
+      for_order(db, { **link.slice(:merchant_id, :currency), amount:, intent: "CAPTURE", status: "CREATED" }, buyer_id)
+    end
+
     def member_of(db, order, buyer_id)
       found = db[MEMBERS].where(merchant_id: order[:merchant_id], buyer_id:, currency: order[:currency]).first if
         Jwallet::Shared::Ids.uuid?(buyer_id.to_s)

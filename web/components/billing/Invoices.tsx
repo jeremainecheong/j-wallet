@@ -50,7 +50,7 @@ function Row({ invoice }: { invoice: Invoice }) {
   return (
     <li className="flex items-center gap-4 px-6 py-4">
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-2.5 font-medium">
+        <p className="flex items-center gap-2.5 font-medium big-text:flex-wrap">
           {page ? (
             <a href={page} className="hover:underline">
               {day(invoice.issued_at)}

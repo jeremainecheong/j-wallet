@@ -15,6 +15,8 @@ Rails.application.routes.draw do
       end
       resources :refunds, only: %i[index create]
     end
+    resources :payment_links, only: %i[index show create]
+    post "payment_links/:id", to: "payment_links#update", as: nil
     resource :account, only: %i[show] do
       post :onboarding_link
     end

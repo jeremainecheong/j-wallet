@@ -69,6 +69,24 @@ RSpec.describe Jwallet::Mailer::Notifications, :db do
                                            "payments" => [include("amount_minor" => 2_050)])
   end
 
+  it "sends a guest's receipt and refund to the address they left, without pointing them to a wallet" do
+    order_id, payment_id = paid_order(wallet(buyer_id))
+    attempt_id = SecureRandom.uuid
+    insert(:payments, :payment_attempts, id: attempt_id, order_id:, capture_method: "automatic", amount: 2_500, currency: "USD",
+                                         stripe_payment_method_id: "pm_card_visa", receipt_email: "Ada@post.example")
+    admin_db[Sequel[:payments][:payments]].where(id: payment_id)
+                                          .update(method: "CARD", wallet_id: nil, payment_attempt_id: attempt_id)
+
+    notify(event("order.completed", merchant_id:, order: { id: order_id }))
+    notify(event("refund.succeeded", refund_id: SecureRandom.uuid, payment_id:, order_id:, amount_minor: 500, currency: "USD"))
+    expect(queued.map { it.values_at(:template, :recipient, :owner) })
+      .to contain_exactly(["receipt", "ada@post.example", nil], ["refund", "ada@post.example", nil])
+    queued.each do |sent|
+      content = Jwallet::Mailer::Templates.content(sent[:template], sent[:data], web_base_url: "https://jwallet.example")
+      expect(content.blocks.map(&:first)).not_to include(:button)
+    end
+  end
+
   it "tells the buyer about a refund" do
     order_id, payment_id = paid_order(wallet(buyer_id))
     notify(event("refund.succeeded", refund_id: SecureRandom.uuid, payment_id:, order_id:, amount_minor: 500, currency: "USD"))

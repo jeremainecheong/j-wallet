@@ -64,7 +64,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
         <h1 className="font-display text-3xl leading-[1.1] md:text-[2.25rem]">{title}</h1>
         {description && <p className="text-muted-foreground max-w-2xl text-[0.95rem] text-pretty">{description}</p>}
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }

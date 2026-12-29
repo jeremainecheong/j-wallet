@@ -40,11 +40,12 @@ module Checkout
     [wallet, card_option(order), split_option(order, wallet[:available], reward:)]
   end
 
-  # What the order's shop offers this buyer (anyone before sign-in), as core's
+  # What the shop behind an order (order_id:) or a payment link
+  # (payment_link_code:) offers this buyer, or anyone before sign-in, as core's
   # answer, or nil. Rewards are an extra: when core cannot say, checkout goes
   # on without them.
-  def reward(core, order_id:, buyer_id:, deadline:)
-    found = core.rewards.get_order_reward(V1::GetOrderRewardRequest.new(order_id:, buyer_id: buyer_id.to_s), deadline:)
+  def reward(core, buyer_id:, deadline:, **subject)
+    found = core.rewards.get_order_reward(V1::GetOrderRewardRequest.new(**subject, buyer_id: buyer_id.to_s), deadline:)
     found if found.reward
   rescue GRPC::BadStatus => e
     Rails.logger.warn("rewards left out of checkout: #{e.class}") unless e.is_a?(GRPC::NotFound) || e.is_a?(GRPC::InvalidArgument)

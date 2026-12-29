@@ -14,8 +14,8 @@ module Jwallet
       # Refusals whose code precondition_code decides.
       PRECONDITION_ERRORS = [Orders::NotPayable, Onboarding::NotEligible, Identity::LimitExceeded, Refunds::Disputed,
                              Merchants::LiveModeClosed, Merchants::TooManyKeys, ::Billing::LimitReached, ::Rewards::Changed].freeze
-      REQUEST_ERRORS = [Wallet::InvalidRequest, Merchants::InvalidRequest, Orders::InvalidRequest, Payments::InvalidRequest,
-                        Funds::InvalidRequest, Refunds::InvalidRequest, ::Rewards::InvalidRequest,
+      REQUEST_ERRORS = [Wallet::InvalidRequest, Merchants::InvalidRequest, Orders::InvalidRequest, PaymentLinks::InvalidRequest,
+                        Payments::InvalidRequest, Funds::InvalidRequest, Refunds::InvalidRequest, ::Rewards::InvalidRequest,
                         WebhookDispatcher::Endpoints::InvalidRequest, ArgumentError].freeze
 
       private
@@ -25,7 +25,7 @@ module Jwallet
       # edge_api turns into the error code of its REST response.
       def handle
         yield
-      rescue Wallet::NotFound, Merchants::NotFound, Orders::NotFound, Funds::NotFound, Payments::NotFound,
+      rescue Wallet::NotFound, Merchants::NotFound, Orders::NotFound, PaymentLinks::NotFound, Funds::NotFound, Payments::NotFound,
              Refunds::NotFound, WebhookDispatcher::Endpoints::NotFound => e
         fail_with GRPC::NotFound, e.message, "resource_missing"
       rescue Idempotency::KeyReused => e
@@ -54,6 +54,7 @@ module Jwallet
       def precondition_code(error)
         case error
         when Identity::LimitExceeded then error.code
+        when Orders::SoldOut then "sold_out"
         when Onboarding::NotEligible then "merchant_not_eligible"
         when Refunds::Disputed then "payment_disputed"
         when Merchants::LiveModeClosed then "live_mode_unavailable"

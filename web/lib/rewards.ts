@@ -21,6 +21,8 @@ export function ordinal(n: number): string {
 export const stampsNeeded = (program: RewardProgram) => (program.every ?? 1) - 1;
 
 // What the buyer still pays once the reward is taken off.
+export const atMost = (reward: Money, amount: Money) => (minor(reward) > minor(amount) ? amount : reward);
+
 export const afterReward = (amount: Money, reward: Money) => like(amount, Math.max(0, minor(amount) - minor(reward)));
 
 // "Every 10th visit is on us, up to $6" / "5% back to spend here"

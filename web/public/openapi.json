@@ -25,6 +25,10 @@
       "description": "An order is what you ask a buyer to pay. Create one, send the buyer to its checkout_url, and ship when it is completed."
     },
     {
+      "name": "Payment links",
+      "description": "Sell without a website. A payment link has an address and a price of its own; share it or print it as a QR code, and every payment arrives as an order."
+    },
+    {
       "name": "Card payments",
       "description": "The card payment behind an order. Most integrations use hosted checkout and only need these calls to capture or void an authorization, or to see why a card was declined."
     },
@@ -128,6 +132,14 @@
           "method": "list"
         },
         "parameters": [
+          {
+            "name": "payment_link",
+            "in": "query",
+            "description": "Only orders made from this payment link.",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "$ref": "#/components/parameters/Limit"
           },
@@ -507,6 +519,212 @@
           },
           "409": {
             "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/payment_links": {
+      "post": {
+        "operationId": "createPaymentLink",
+        "tags": [
+          "Payment links"
+        ],
+        "summary": "Create a payment link",
+        "description": "Creates a link that anyone can pay from, as often as quantity allows. Share its url, or print it as a QR code. The price cannot be changed afterwards; make a new link instead.",
+        "x-sdk": {
+          "resource": "payment_links",
+          "method": "create"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentLinkCreateParams"
+              },
+              "example": {
+                "title": "Latte art class",
+                "amount": 6500,
+                "currency": "usd",
+                "quantity": 12
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentLinkCreateParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/PaymentLink"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "get": {
+        "operationId": "listPaymentLinks",
+        "tags": [
+          "Payment links"
+        ],
+        "summary": "List payment links",
+        "description": "Your payment links, newest first.",
+        "x-sdk": {
+          "resource": "payment_links",
+          "method": "list"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/StartingAfter"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of payment links",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentLinkList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/payment_links/{id}": {
+      "get": {
+        "operationId": "retrievePaymentLink",
+        "tags": [
+          "Payment links"
+        ],
+        "summary": "Retrieve a payment link",
+        "x-sdk": {
+          "resource": "payment_links",
+          "method": "retrieve"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PaymentLinkId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/PaymentLink"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "updatePaymentLink",
+        "tags": [
+          "Payment links"
+        ],
+        "summary": "Change a payment link",
+        "description": "Changes only what you send. Set active to false to stop taking payments, and back to true to start again. Buyers who are already paying can finish.",
+        "x-sdk": {
+          "resource": "payment_links",
+          "method": "update"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PaymentLinkId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentLinkUpdateParams"
+              },
+              "example": {
+                "active": false
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentLinkUpdateParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/PaymentLink"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -1407,7 +1625,7 @@
   },
   "x-events": {
     "order.created": {
-      "description": "You created an order.",
+      "description": "You created an order, or a buyer opened one from a payment link.",
       "data": "OrderEventData"
     },
     "order.completed": {
@@ -1569,6 +1787,15 @@
           "type": "string"
         }
       },
+      "PaymentLinkId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "The payment link's id.",
+        "schema": {
+          "type": "string"
+        }
+      },
       "RefundId": {
         "name": "id",
         "in": "path",
@@ -1641,6 +1868,16 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/Order"
+            }
+          }
+        }
+      },
+      "PaymentLink": {
+        "description": "The payment link",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/PaymentLink"
             }
           }
         }
@@ -1788,6 +2025,87 @@
           }
         }
       },
+      "PaymentLinkCreateParams": {
+        "type": "object",
+        "required": [
+          "title",
+          "currency"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "What you are selling. The buyer sees it first."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 280,
+            "description": "A sentence or two the buyer sees under the title."
+          },
+          "pricing": {
+            "type": "string",
+            "enum": [
+              "fixed",
+              "open"
+            ],
+            "default": "fixed",
+            "description": "fixed charges everyone amount. open lets the buyer choose, for tips and donations."
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The price, in the smallest currency unit. Required when pricing is fixed."
+          },
+          "minimum": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The least a buyer may choose when pricing is open."
+          },
+          "suggested": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "What the amount starts with when pricing is open."
+          },
+          "currency": {
+            "type": "string",
+            "description": "Three-letter currency code, such as usd."
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "How many can be sold. Leave it out for no limit."
+          },
+          "return_url": {
+            "type": "string",
+            "maxLength": 2048,
+            "description": "Where checkout sends the buyer after paying. https, or http for localhost."
+          }
+        }
+      },
+      "PaymentLinkUpdateParams": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "What you are selling."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 280,
+            "description": "Send an empty string to remove it."
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Whether the link takes payments."
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many can be sold in total, not fewer than are sold already. 0 removes the limit."
+          }
+        }
+      },
       "OrderConfirmParams": {
         "type": "object",
         "required": [
@@ -1922,7 +2240,8 @@
           "created",
           "payment",
           "checkout_url",
-          "return_url"
+          "return_url",
+          "payment_link"
         ],
         "properties": {
           "id": {
@@ -1987,6 +2306,14 @@
             ],
             "description": "Where checkout sends the buyer after paying."
           },
+          "payment_link": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The payment link it was made from."
+          },
           "reward": {
             "type": "integer",
             "description": "How much of the amount was covered by a reward from your shop, when one was used. The buyer paid the rest. Only when you fetch one order."
@@ -2003,7 +2330,8 @@
           "created": 1798531200,
           "payment": null,
           "checkout_url": "http://localhost:3000/checkout/7f1c0c1e-55a0-4d0e-8f6e-2b8b3a1f9c10",
-          "return_url": "https://shop.example/thanks"
+          "return_url": "https://shop.example/thanks",
+          "payment_link": null
         }
       },
       "OrderList": {
@@ -2029,6 +2357,167 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Order"
+            }
+          }
+        }
+      },
+      "PaymentLink": {
+        "type": "object",
+        "description": "Something you sell at an address of its own. Every payment makes an order that names the link.",
+        "required": [
+          "id",
+          "object",
+          "url",
+          "active",
+          "title",
+          "description",
+          "pricing",
+          "amount",
+          "minimum",
+          "suggested",
+          "currency",
+          "quantity",
+          "remaining",
+          "sales",
+          "amount_collected",
+          "return_url",
+          "created"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique id."
+          },
+          "object": {
+            "const": "payment_link"
+          },
+          "url": {
+            "type": "string",
+            "description": "The address to share."
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Whether it takes payments."
+          },
+          "title": {
+            "type": "string",
+            "description": "What you are selling."
+          },
+          "description": {
+            "type": "string",
+            "description": "Shown under the title. Empty when you gave none."
+          },
+          "pricing": {
+            "type": "string",
+            "enum": [
+              "fixed",
+              "open"
+            ],
+            "description": "open lets the buyer choose the amount."
+          },
+          "amount": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The price when fixed, in the smallest currency unit."
+          },
+          "minimum": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The least a buyer may choose when pricing is open."
+          },
+          "suggested": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "What the amount starts with when pricing is open."
+          },
+          "currency": {
+            "type": "string",
+            "description": "Three-letter code in lower case, such as usd."
+          },
+          "quantity": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "How many can be sold. null for no limit."
+          },
+          "remaining": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "How many are neither sold nor being paid for. null for no limit."
+          },
+          "sales": {
+            "type": "integer",
+            "description": "How many orders have been paid."
+          },
+          "amount_collected": {
+            "type": "integer",
+            "description": "What those orders add up to, before fees and refunds."
+          },
+          "return_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where checkout sends the buyer after paying."
+          },
+          "created": {
+            "type": "integer",
+            "description": "Unix time in seconds."
+          }
+        },
+        "example": {
+          "id": "0c9d1f52-6b1e-4c53-9a75-3e4f0c7a2b18",
+          "object": "payment_link",
+          "url": "http://localhost:3000/pay/k7m2xq9rtb",
+          "active": true,
+          "title": "Latte art class",
+          "description": "Two hours, all beans included.",
+          "pricing": "fixed",
+          "amount": 6500,
+          "minimum": null,
+          "suggested": null,
+          "currency": "usd",
+          "quantity": 12,
+          "remaining": 9,
+          "sales": 3,
+          "amount_collected": 19500,
+          "return_url": null,
+          "created": 1798531200
+        }
+      },
+      "PaymentLinkList": {
+        "type": "object",
+        "required": [
+          "object",
+          "url",
+          "has_more",
+          "data"
+        ],
+        "properties": {
+          "object": {
+            "const": "list"
+          },
+          "url": {
+            "type": "string"
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": "Whether there is another page."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentLink"
             }
           }
         }
@@ -3374,6 +3863,14 @@
           "created": {
             "type": "integer",
             "description": "Unix time in seconds."
+          },
+          "payment_link": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The payment link it was made from."
           }
         }
       },

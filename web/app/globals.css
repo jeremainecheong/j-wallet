@@ -2,6 +2,8 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+/* A phone whose reader set text to about double: few letters fit on a line, whatever the pixels say. */
+@custom-variant big-text (@media (max-width: 18rem));
 
 /* J-Wallet theme: "ink and silver" (DESIGN.md). Every token is neutral except the money states, which get their own
    tokens so every screen colours them alike. */
@@ -88,6 +90,13 @@
   --sidebar-accent-foreground: oklch(0.98 0 0);
   --sidebar-border: oklch(1 0 0 / 8%);
   --sidebar-ring: oklch(0.96 0 0);
+}
+
+/* Double-size text needs the room, so the space around it stays as it was. */
+@media (max-width: 18rem) {
+  :root {
+    --spacing: 0.135rem;
+  }
 }
 
 /* Motion: one exponential ease-out for arrivals, a quick ease-in for exits (about a third shorter). */
@@ -564,6 +573,27 @@ main:focus {
   animation: bar 0.8s calc(var(--i, 0) * 45ms) var(--ease-out-expo) backwards;
   @media (prefers-reduced-motion: reduce) {
     animation: none;
+  }
+}
+
+/* A payment link's poster fills the sheet, and its coin prints in its own shades. */
+@page poster {
+  margin: 0;
+}
+/* On the body: a named page further in would start a second, empty sheet. */
+body:has(.poster) {
+  page: poster;
+}
+@utility poster {
+  print-color-adjust: exact;
+  @media print {
+    width: 100%;
+    max-width: none;
+    height: 100vh;
+    overflow: hidden;
+    break-inside: avoid;
+    break-after: avoid;
+    aspect-ratio: auto;
   }
 }
 

@@ -1,0 +1,42 @@
+import { expect, test, type Page } from "@playwright/test";
+import { PAGES } from "./pages";
+import { enterDemo, expectUsable } from "./support";
+
+// Text past the edge of the screen, or past the edge of a box that cuts it off.
+// Lists that scroll sideways and names that end in an ellipsis on purpose do not count.
+async function expectNothingCutOff(page: Page) {
+  const cut = await page.evaluate(() => {
+    const found: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent?.trim();
+      const parent = node.parentElement;
+      if (!text || !parent?.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || parent.closest(".sr-only, .big-text\\:sr-only, .roll, [aria-hidden=true]:not(.tabular)")) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const { right, width } = range.getBoundingClientRect();
+      let edge = innerWidth;
+      let onPurpose = width < 2;
+      for (let box: Element | null = parent; box && !onPurpose; box = box.parentElement) {
+        const style = getComputedStyle(box);
+        if (style.overflowX === "auto" || style.overflowX === "scroll" || style.textOverflow === "ellipsis") onPurpose = true;
+        else if (style.overflowX !== "visible") edge = Math.min(edge, box.getBoundingClientRect().right);
+      }
+      if (!onPurpose && right > edge + 1) found.push(text.slice(0, 40));
+    }
+    return found;
+  });
+  expect.soft(cut, `cut off on ${page.url()}`).toEqual([]);
+}
+
+for (const role of ["buyer", "merchant", "operator"] as const) {
+  test(`every ${role} page still fits with text at double size`, async ({ page }) => {
+    await enterDemo(page, role);
+    for (const path of PAGES[role]) {
+      await page.goto(path);
+      expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe("32px");
+      await expectUsable(page);
+      await expectNothingCutOff(page);
+    }
+  });
+}

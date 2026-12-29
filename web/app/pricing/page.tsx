@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 const EVERY_PLAN = [
   "Payment by card, by balance, or a bit of both",
-  "Checkout links you can send anywhere",
+  "Payment links and printable QR codes, with no website needed",
   "Full and partial refunds",
   "Dispute replies from the dashboard",
   "Payouts to your bank, itemised",

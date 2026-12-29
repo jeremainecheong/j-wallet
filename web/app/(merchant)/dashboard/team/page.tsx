@@ -65,9 +65,9 @@ async function Members() {
           {members.map((member) => {
             const self = member.id === user.id;
             return (
-              <li key={member.id} className="flex items-center gap-4 px-6 py-4">
+              <li key={member.id} className="flex items-center gap-4 px-6 py-4 big-text:flex-wrap">
                 <Coin name={member.name || member.email} />
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 big-text:basis-3/5">
                   <p className="flex items-center gap-2 font-medium">
                     <span className="truncate">{member.name || member.email}</span>
                     {self && <Badge variant="secondary">You</Badge>}

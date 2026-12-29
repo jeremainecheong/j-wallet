@@ -26,9 +26,11 @@ module Jwallet
       }.freeze
 
       # How an order was paid: one row, or two for a wallet and card split.
-      # The buyer is whoever owns the wallet, or started the card payment.
+      # The buyer is whoever owns the wallet, or started the card payment; a
+      # guest has no account, only the address they left for the receipt.
       PAYMENT_LEGS = <<~SQL
-        SELECT p.id, p.method, p.amount - p.reward_amount AS amount, p.reward_amount, c.brand, c.last4, COALESCE(w.owner_id, a.buyer_id) AS buyer_id
+        SELECT p.id, p.method, p.amount - p.reward_amount AS amount, p.reward_amount, c.brand, c.last4, COALESCE(w.owner_id, a.buyer_id) AS buyer_id,
+               a.receipt_email
           FROM payments.payments p
           LEFT JOIN payments.payment_attempts a ON a.id = p.payment_attempt_id
           LEFT JOIN wallet.wallets w ON w.id = p.wallet_id
@@ -62,7 +64,7 @@ module Jwallet
         order = order(payload.fetch("order").fetch("id"))
         legs = payment_legs(order[:id])
         reward = legs.sum { it[:reward_amount] }
-        to_buyer(legs.filter_map { it[:buyer_id] }.first, "receipt", "receipt/#{order[:id]}",
+        to_payer(legs, "receipt", "receipt/#{order[:id]}",
                  merchant: order[:merchant], merchant_reference: order[:merchant_reference], order_id: order[:id],
                  amount_minor: order[:amount] - reward, reward_minor: reward, currency: order[:currency],
                  paid_at: order[:completed_at].utc.iso8601,
@@ -74,7 +76,7 @@ module Jwallet
         leg = payment_legs(order[:id]).find { it[:id] == payload["payment_id"] }
         return unless leg
 
-        to_buyer(leg[:buyer_id], "refund", "refund/#{payload.fetch('refund_id')}",
+        to_payer([leg], "refund", "refund/#{payload.fetch('refund_id')}",
                  merchant: order[:merchant], order_id: order[:id], method: leg[:method], brand: leg[:brand],
                  last4: leg[:last4], refunded_at: at, currency: payload.fetch("currency"),
                  amount_minor: payload.fetch("amount_minor") - payload["reward_minor"].to_i,
@@ -131,6 +133,14 @@ module Jwallet
           Queue.enqueue(@db, template: "billing_failed", to: email, dedupe_key: key, owner: "merchant:#{merchant_id}",
                              data: { plan: payload.fetch("plan_name") })
         end
+      end
+
+      def to_payer(legs, template, dedupe_key, **data)
+        buyer_id = legs.filter_map { it[:buyer_id] }.first
+        return to_buyer(buyer_id, template, dedupe_key, **data) if buyer_id
+
+        email = legs.filter_map { it[:receipt_email] }.first or return
+        Queue.enqueue(@db, template:, to: email, dedupe_key:, data: { **data, guest: true })
       end
 
       def to_buyer(buyer_id, template, dedupe_key, **data)

@@ -68,7 +68,7 @@ export function WalletNav({ view, onChange }: { view: WalletView; onChange: (vie
                 aria-current={active ? "page" : undefined}
                 onClick={() => onChange(item)}
                 className={cn(
-                  "focus-visible:ring-gold/60 relative z-10 flex h-13 w-full flex-col items-center justify-center gap-0.5 rounded-full text-[0.7rem] font-medium outline-none focus-visible:ring-[3px]",
+                  "focus-visible:ring-gold/60 relative z-10 flex h-13 w-full flex-col items-center justify-center gap-0.5 rounded-full text-[0.7rem] big-text:text-[0.55rem] font-medium outline-none focus-visible:ring-[3px]",
                   "md:h-10 md:flex-row md:gap-2 md:text-sm",
                   "transition-colors duration-300", active ? "text-gold-foreground" : "text-vault-muted hover:text-vault-foreground",
                 )}

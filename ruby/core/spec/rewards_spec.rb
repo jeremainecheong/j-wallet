@@ -238,6 +238,21 @@ RSpec.describe Rewards, :db do
       .to include("usable" => 0)
   end
 
+  it "says the same of a payment link, before there is an order" do
+    link = lambda do |**price|
+      id = PaymentLinks.create(db, actor: "spec", key: SecureRandom.uuid, merchant_id: merchant, title: "Bread", currency: "USD",
+                                   **price)
+      PaymentLinks.find!(db, merchant_id: merchant, id:)[:code]
+    end
+    cashback
+    pay(10_000)
+    expect(described_class.for_link(db, code: link.call(pricing: "FIXED", amount: 300), buyer_id: owner))
+      .to include("credit" => 500, "usable" => 300)
+    expect(described_class.for_link(db, code: link.call(pricing: "OPEN", minimum: 100),
+                                        buyer_id: owner)).to include("usable" => 500)
+    expect(described_class.for_link(db, code: link.call(pricing: "OPEN", minimum: 100))).to include("credit" => 0, "usable" => 0)
+  end
+
   it "adds up what rewards cost against sales to people who came back" do
     cashback
     db[Merchants::TABLE].where(id: merchant).update(wallet_fee_bps: 100)

@@ -5,6 +5,7 @@ require "grpc/health/checker"
 require "jwallet/telemetry/grpc"
 require_relative "wallet_service"
 require_relative "orders_service"
+require_relative "payment_links_service"
 require_relative "merchants_service"
 require_relative "onboarding_service"
 require_relative "card_payments_service"
@@ -30,9 +31,9 @@ module Jwallet
     # service per domain as each phase lands.
     class Server
       SERVICE_NAME = "jwallet.core.v1"
-      SERVICES = [WalletService, OrdersService, MerchantsService, FundsService, PayoutsService, CardPaymentsService,
-                  RefundsService, WebhooksService, DisputesService, FundingService, OnboardingService, IdentityService,
-                  BuyersService, AccountsService, OperatorsService, EmailsService, BillingService,
+      SERVICES = [WalletService, OrdersService, PaymentLinksService, MerchantsService, FundsService, PayoutsService,
+                  CardPaymentsService, RefundsService, WebhooksService, DisputesService, FundingService, OnboardingService,
+                  IdentityService, BuyersService, AccountsService, OperatorsService, EmailsService, BillingService,
                   RewardsService].freeze
 
       # auth runs before any code of ours that acts on the request, so an

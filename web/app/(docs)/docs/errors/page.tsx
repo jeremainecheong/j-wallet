@@ -19,6 +19,7 @@ const CODES: [string, string, string][] = [
   ["404", "resource_missing", "There is no such object, or it is not yours"],
   ["404", "route_not_found", "Check the path and method"],
   ["409", "order_not_payable", "The order is already paid, being paid or voided"],
+  ["409", "sold_out", "The payment link the order came from has none left"],
   ["409", "order_not_refundable", "Refund it once it is completed"],
   ["409", "payment_not_refundable", "Nothing is left to refund"],
   ["409", "payment_disputed", "Answer the dispute instead. It decides who gets the money"],

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FundingOption, Order, PaymentAttempt } from "@/graphql/checkout";
-import { checkoutReducer, offered, type CheckoutState } from "./checkoutState";
+import { CARD_ONLY, checkoutReducer, draftOptions, offered, type CheckoutState } from "./checkoutState";
 
 const order: Order = {
   id: "ord_1",
@@ -164,5 +164,57 @@ describe("offered", () => {
     const empty: FundingOption = { ...wallet, enabled: false, disabledReason: "Your balance does not cover this order" };
     const split: FundingOption = { ...card, kind: "SPLIT" };
     expect(offered([empty, split, cardOn]).map((option) => option.kind)).toEqual(["CARD", "WALLET"]);
+  });
+});
+
+describe("draftOptions", () => {
+  const usd = (amountMinor: string) => ({ amountMinor, currency: "USD" });
+  const enabled = (options: FundingOption[]) => options.filter((option) => option.enabled).map((option) => option.kind);
+
+  it("offers a guest their card", () => {
+    expect(draftOptions(null, usd("500"))).toEqual(CARD_ONLY);
+  });
+
+  it("offers the balance when it covers the price", () => {
+    expect(enabled(draftOptions(usd("500"), usd("500")))).toEqual(["WALLET", "CARD"]);
+  });
+
+  it("offers to split when it covers part of it", () => {
+    const options = draftOptions(usd("200"), usd("500"));
+    expect(enabled(options)).toEqual(["CARD", "SPLIT"]);
+    expect(options.find((option) => option.kind === "SPLIT")).toMatchObject({ walletAmount: usd("200"), cardAmount: usd("300") });
+  });
+
+  it("leaves the card enough to be charged at all", () => {
+    const split = draftOptions(usd("490"), usd("500")).find((option) => option.kind === "SPLIT");
+    expect(split).toMatchObject({ walletAmount: usd("450"), cardAmount: usd("50") });
+  });
+
+  it("counts what the shop takes off the price", () => {
+    expect(enabled(draftOptions(usd("400"), usd("500"), usd("100")))).toEqual(["WALLET", "CARD"]);
+  });
+
+  it("offers only the card on an empty balance", () => {
+    expect(enabled(draftOptions(usd("0"), usd("500")))).toEqual(["CARD"]);
+  });
+});
+
+describe("a link where the buyer chooses the amount", () => {
+  const usd = (amountMinor: string) => ({ amountMinor, currency: "USD" });
+  const start = checkoutReducer({ kind: "loading" }, { type: "loaded", order: { ...order, id: "", amount: usd("500") }, options: draftOptions(usd("800"), usd("500")) });
+
+  it("moves to a way that covers the new amount", () => {
+    const more = checkoutReducer(start, { type: "repriced", amount: usd("2000") });
+    expect(more).toMatchObject({ kind: "ready", selected: "SPLIT", order: { amount: usd("2000") } });
+  });
+
+  it("keeps the buyer's choice while it still works", () => {
+    const card = checkoutReducer(start, { type: "select", kind: "CARD" });
+    expect(checkoutReducer(card, { type: "repriced", amount: usd("600") })).toMatchObject({ selected: "CARD" });
+  });
+
+  it("leaves a payment under way alone", () => {
+    const paying = checkoutReducer(start, { type: "submit" });
+    expect(checkoutReducer(paying, { type: "repriced", amount: usd("600") })).toBe(paying);
   });
 });

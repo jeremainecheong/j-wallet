@@ -58,6 +58,9 @@ module Rewards
   # with "usable", or nil when there is nothing to earn or use.
   def for_order(db, order_id:, buyer_id: nil) = Standings.for_order(db, Orders.find!(db, order_id), buyer_id)
 
+  # The same for a payment link, before there is an order.
+  def for_link(db, code:, buyer_id: nil) = Standings.for_link(db, PaymentLinks.find_by_code!(db, code), buyer_id)
+
   # Ends stamps and credit whose time is up. Returns how many members.
   def expire(db, limit: 200) = Expiry.new(db).call(limit)
 

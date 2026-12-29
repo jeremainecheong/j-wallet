@@ -11,6 +11,16 @@ async function orderLink(page: Page, what: string, amount: string): Promise<stri
   return dialog.locator("code").innerText();
 }
 
+async function paymentLink(page: Page, what: string, amount: string): Promise<string> {
+  await page.goto("/dashboard/links");
+  await page.getByRole("button", { name: "New link" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("What are you selling?").fill(what);
+  await dialog.getByLabel("Amount (USD)").fill(amount);
+  await dialog.getByRole("button", { name: "Create link" }).click();
+  return (await dialog.getByRole("link", { name: "Preview" }).getAttribute("href"))!;
+}
+
 test("a shop gives money back and a regular spends it", async ({ page, browser }, info) => {
   await page.goto("/sign-up");
   await page.locator("#team-email").fill(newEmail("shop"));
@@ -34,7 +44,7 @@ test("a shop gives money back and a regular spends it", async ({ page, browser }
     await expectUsable(page);
   });
   const first = await orderLink(page, "Sourdough", "20");
-  const second = await orderLink(page, "Rye", "15");
+  const second = await paymentLink(page, "Rye", "15");
 
   const other = await browser.newContext(info.project.use);
   const buyer = await other.newPage();
@@ -53,7 +63,7 @@ test("a shop gives money back and a regular spends it", async ({ page, browser }
     await expectUsable(buyer);
   });
 
-  await test.step("and the next visit costs less", async () => {
+  await test.step("and the next visit costs less, from a payment link too", async () => {
     await buyer.goto(second);
     await expect(buyer.getByRole("switch", { name: "Use your reward" })).toBeChecked();
     await expectUsable(buyer);
