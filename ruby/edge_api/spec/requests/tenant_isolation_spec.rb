@@ -45,13 +45,14 @@ RSpec.describe "Tenant isolation", :off_contract, type: :request do # its core r
     { amount: 100, currency: "usd", payment_method: "pm_card_visa", reason: "x", title: "x", url: "https://example.com/hook",
       event_id: "e", legal_name: "A", support_email: "a@example.com", submit: true, name: "x", price: 1, tips: true,
       image: "eA==",
-      from: 1, to: 2, lines: [{ name: "x", price: 100, quantity: 1 }], evidence: { product_description: "x" } }
+      stage: "ready", minutes: 5, from: 1, to: 2, lines: [{ name: "x", price: 100, quantity: 1 }],
+      evidence: { product_description: "x" } }
   end
 
   before do
     sign_in_as(:owner)
     stubs = %i[orders card_payments webhooks refunds funds payouts funding disputes onboarding wallet buyers
-               identity payment_links till staff subscriptions]
+               identity payment_links till store staff subscriptions]
     CoreClient.stub!(**stubs.to_h { [it, core] })
     [PaymentWorkflows, RefundWorkflows, DisputeWorkflows].each do |workflows|
       workflows.singleton_methods(false).each do |name|
