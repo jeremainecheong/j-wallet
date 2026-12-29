@@ -98,6 +98,8 @@ const PAYOUT_LINE: Record<string, string> = {
   refund_failed: "Refund that did not go through",
   reward: "Set aside for a reward",
   reward_returned: "Reward not used",
+  prepaid: "Set aside for a gift card sold",
+  prepaid_returned: "Gift card refunded",
   dispute: "Disputed payment",
   dispute_fee: "Dispute fee",
   dispute_released: "Dispute you won",

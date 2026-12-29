@@ -5056,6 +5056,7 @@
             "fees": -1100,
             "refunds": -2250,
             "rewards": 0,
+            "prepaid": 0,
             "disputes": 0,
             "held": 0,
             "carried_over": 0,
@@ -5077,12 +5078,13 @@
       },
       "PayoutSummary": {
         "type": "object",
-        "description": "A payout in a few figures. Money you paid out is negative, so the nine amounts add up to the payout.",
+        "description": "A payout in a few figures. Money you paid out is negative, so the ten amounts add up to the payout.",
         "required": [
           "payments",
           "fees",
           "refunds",
           "rewards",
+          "prepaid",
           "disputes",
           "held",
           "carried_over",
@@ -5108,6 +5110,10 @@
           "rewards": {
             "type": "integer",
             "description": "Set aside for rewards your buyers earned, less what came back unused."
+          },
+          "prepaid": {
+            "type": "integer",
+            "description": "Set aside for gift cards and prepaid deals you sold, until buyers spend them. Less what came back."
           },
           "disputes": {
             "type": "integer",
@@ -5172,6 +5178,8 @@
               "refund_failed",
               "reward",
               "reward_returned",
+              "prepaid",
+              "prepaid_returned",
               "dispute",
               "dispute_fee",
               "dispute_released",
@@ -5186,7 +5194,7 @@
               "payout_returned",
               "adjustment"
             ],
-            "description": "refund_failed gives back a refund that did not go through, reward is money set aside for a reward a buyer earned, reward_returned is one that ran out or was taken back, dispute_released gives back the money of a dispute you won, payout_fee is what an instant payout costs, kept is the part of your balance this payout leaves for a later one, where it comes back as carried_over, and payout_returned is an earlier payout your bank sent back."
+            "description": "refund_failed gives back a refund that did not go through, reward is money set aside for a reward a buyer earned, reward_returned is one that ran out or was taken back, prepaid is what a gift card or prepaid deal you sold can still buy, prepaid_returned is the unspent part of one that was refunded or charged back, dispute_released gives back the money of a dispute you won, payout_fee is what an instant payout costs, kept is the part of your balance this payout leaves for a later one, where it comes back as carried_over, and payout_returned is an earlier payout your bank sent back."
           },
           "amount": {
             "type": "integer",
@@ -6425,9 +6433,10 @@
             "type": "string",
             "enum": [
               "WALLET",
-              "CARD"
+              "CARD",
+              "PREPAID"
             ],
-            "description": "What paid."
+            "description": "What paid. PREPAID is a gift card or prepaid deal; it has no fee, because its sale had one."
           },
           "amount_minor": {
             "type": [
@@ -6504,7 +6513,8 @@
             "type": "string",
             "enum": [
               "WALLET",
-              "CARD"
+              "CARD",
+              "PREPAID"
             ],
             "description": "Where the money went back to."
           },
