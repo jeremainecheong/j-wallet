@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const LARGE_TEXT = /large-text/;
+
 // The journeys that must never break, on a phone and on a desktop, against a
 // running demo (`make demo`). See "Browser tests" in README.md.
 export default defineConfig({
@@ -18,7 +20,9 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "phone", use: { ...devices["Pixel 7"] } },
-    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+    { name: "phone", testIgnore: LARGE_TEXT, use: { ...devices["Pixel 7"] } },
+    { name: "desktop", testIgnore: LARGE_TEXT, use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+    // A phone whose reader has set text to double size in the browser's settings.
+    { name: "large text", testMatch: LARGE_TEXT, use: { viewport: { width: 390, height: 844 }, launchOptions: { args: ["--blink-settings=defaultFontSize=32"] } } },
   ],
 });

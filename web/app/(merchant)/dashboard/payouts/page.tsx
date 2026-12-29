@@ -41,7 +41,7 @@ async function Content() {
     <>
       <section aria-label="Balance" className="bg-vault ring-foil rise-in rounded-[2rem] p-6 md:p-8">
         <h2 className="text-vault-muted text-sm">{view.totalOwed ? "You owe" : "Total balance"}</h2>
-        <p className="tabular mt-2 text-[2.6rem] leading-none font-semibold tracking-tight md:text-[3.4rem]" data-testid="merchant-total">
+        <p className="tabular mt-2 text-[2.6rem] big-text:text-[12vw] leading-none font-semibold tracking-tight md:text-[3.4rem]" data-testid="merchant-total">
           {restMoney(view.total.toString(), balance.currency)}
         </p>
         {view.totalOwed && (
