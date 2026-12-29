@@ -15,6 +15,8 @@ module Types
                                                       description: "Saved cards, default first; empty for sandbox guests"
     field :identity, BuyerIdentityType, null: false, description: "KYC tier, wallet limits and what to do next"
 
+    field :rewards, [ShopRewardType], null: false, description: "Where the buyer stands at shops with rewards, latest visit first"
+
     field :email_preferences, [EmailPreferenceType], null: false,
                                                      description: "Emails the buyer can turn off; empty for sandbox guests"
 
@@ -57,6 +59,12 @@ module Types
       ).account.email
     rescue GRPC::NotFound
       nil
+    end
+
+    def rewards
+      context.fetch(:core).rewards.list_buyer_rewards(
+        Jwallet::Core::V1::ListBuyerRewardsRequest.new(buyer_id: object.fetch(:id)), deadline: CoreClient.deadline
+      ).rewards
     end
 
     def payment_methods

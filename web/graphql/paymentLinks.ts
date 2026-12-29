@@ -1,5 +1,6 @@
 // Buying from a payment link, against edge_api's schema.
 import type { Money } from "@/lib/money";
+import { ORDER_REWARD_FIELDS, type OrderReward } from "./rewards";
 import { ORDER_FIELDS, type Order, type UserError } from "./checkout";
 
 const MONEY = `{ amountMinor currency }`;
@@ -33,12 +34,20 @@ export type PaymentLinkData = { paymentLink: PaymentLink | null };
 
 // What the signed-in buyer could pay with, before there is an order.
 export const LINK_BUYER_QUERY = `
-  query LinkBuyer($currency: String!) {
+  query LinkBuyer($currency: String!, $code: String!) {
     viewer { id wallet(currency: $currency) { available ${MONEY} } }
+    paymentLinkReward(code: $code) { ${ORDER_REWARD_FIELDS} }
   }
 `;
 
-export type LinkBuyerData = { viewer: { id: string; wallet: { available: Money } } | null };
+// The shop's offer to someone who has not signed in.
+export const LINK_REWARD_QUERY = `
+  query LinkReward($code: String!) { paymentLinkReward(code: $code) { ${ORDER_REWARD_FIELDS} } }
+`;
+
+export type LinkRewardData = { paymentLinkReward: OrderReward | null };
+
+export type LinkBuyerData = LinkRewardData & { viewer: { id: string; wallet: { available: Money } } | null };
 
 export const OPEN_PAYMENT_LINK_ORDER_MUTATION = `
   mutation OpenPaymentLinkOrder($input: OpenPaymentLinkOrderInput!) {

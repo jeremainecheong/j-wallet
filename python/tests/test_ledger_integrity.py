@@ -51,6 +51,15 @@ def test_drift_and_unbalanced_journal_become_exceptions(admin):
         "INSERT INTO ledger.postings (journal_id, ledger_account_id, amount, currency) VALUES (%s, %s, 3000, 'USD')",
         (journal, acct),
     )
+    # A shop whose customer holds a reward that no money was set aside for.
+    merchant = admin.execute(
+        "INSERT INTO onboarding.merchants (id, name) VALUES (gen_random_uuid(), 'Integrity test shop') RETURNING id"
+    ).fetchone()[0]
+    admin.execute(
+        "INSERT INTO rewards.members (merchant_id, buyer_id, currency, credit) "
+        "VALUES (%s, gen_random_uuid(), 'USD', 450)",
+        (merchant,),
+    )
     key = f"test-{uuid.uuid4()}"
     # Queued as the oldest run, so this test claims its own run and never
     # one a running stack queued.
@@ -75,9 +84,12 @@ def test_drift_and_unbalanced_journal_become_exceptions(admin):
         assert f"ledger_account:{acct}" in refs
         assert f"ledger_account:{sharded}" in refs
         assert f"journal:{journal}" in refs
+        assert f"rewards:{merchant}" in refs
     finally:
         # Take the broken books out again, or every later integrity run on this
         # database (the stack shares it) reports them.
+        admin.execute("DELETE FROM rewards.members WHERE merchant_id = %s", (merchant,))
+        admin.execute("DELETE FROM onboarding.merchants WHERE id = %s", (merchant,))
         admin.execute("DELETE FROM ledger.postings WHERE journal_id = %s", (journal,))
         admin.execute("DELETE FROM ledger.journals WHERE id = %s", (journal,))
         admin.execute("DELETE FROM ledger.balance_shards WHERE ledger_account_id = %s", (sharded,))

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BuyerShell } from "@/components/shell/BuyerShell";
 import { EarlyFetch } from "@/components/shell/EarlyFetch";
-import { LINK_BUYER_QUERY } from "@/graphql/paymentLinks";
+import { TILL_BUYER_QUERY } from "@/graphql/tillSales";
 import { tillSale } from "@/lib/buyer/tillSale";
 import { SalePaid } from "../../checkout/[orderId]/Sale";
 import { CheckoutSkeleton, StatusCard } from "../../checkout/[orderId]/parts";
@@ -52,7 +52,7 @@ async function Sale({ params }: { params: Params }) {
     default:
       return (
         <>
-          <EarlyFetch requests={[{ query: LINK_BUYER_QUERY, variables: { currency: sale.subtotal.currency } }]} />
+          <EarlyFetch requests={[{ query: TILL_BUYER_QUERY, variables: { currency: sale.subtotal.currency } }]} />
           <PaySale sale={sale} />
         </>
       );

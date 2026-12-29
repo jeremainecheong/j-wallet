@@ -117,6 +117,40 @@ RSpec.describe Types::QueryType, "#checkout" do
     expect(card).to include("enabled" => true)
   end
 
+  it "counts the shop's reward towards what the balance has to cover" do
+    stub_order
+    stub_wallet(balance: 2_100)
+    allow(rewards_stub).to receive(:get_order_reward).and_return(shop_reward(usable: 450))
+
+    result = run_graphql(<<~GRAPHQL, variables: { "id" => BuyerGraphqlHelpers::ORDER_ID }).fetch("data")
+      query($id: ID!) {
+        checkout(orderId: $id) { fundingOptions { kind enabled } }
+        orderReward(orderId: $id) {
+          usable { amountMinor }
+          shop { merchantName stamps visits credit { amountMinor } program { kind every percentBps rewardAmount { amountMinor } } }
+        }
+      }
+    GRAPHQL
+
+    expect(result.dig("checkout", "fundingOptions")).to eq([{ "kind" => "WALLET", "enabled" => true },
+                                                            { "kind" => "CARD", "enabled" => true },
+                                                            { "kind" => "SPLIT", "enabled" => false }])
+    expect(result["orderReward"]).to eq(
+      "usable" => { "amountMinor" => "450" },
+      "shop" => { "merchantName" => "Corner Shop", "stamps" => 0, "visits" => 3, "credit" => { "amountMinor" => "450" },
+                  "program" => { "kind" => "STAMPS", "every" => 10, "percentBps" => nil,
+                                 "rewardAmount" => { "amountMinor" => "450" } } }
+    )
+    expect(rewards_stub).to have_received(:get_order_reward).once
+  end
+
+  it "goes on without rewards when core cannot say" do
+    stub_order
+    stub_wallet(balance: 10_000)
+    allow(rewards_stub).to receive(:get_order_reward).and_raise(GRPC::Unavailable)
+    expect(wallet_option).to include("enabled" => true)
+  end
+
   it "returns null for an unknown order" do
     allow(orders_stub).to receive(:get_order).and_raise(GRPC::NotFound.new("order not found"))
 

@@ -83,12 +83,18 @@ module Jwallet
         listen_for_events(shop, merchant_id) if shop.trait?("webhooks")
         later(@script.days - 1, 8, shop.slug) { front.look_in(shop) }
         subscribe(front, shop, day) if shop.trait?("subscribes")
+        reward_regulars(front, shop, day)
         return unless shop.trait?("risk_hold")
 
         later(@script.days - 9, 11, shop.slug) do
           Funds.place_hold(@db, actor: Actions::ACTOR, key: SecureRandom.uuid, merchant_id:, amount: @actions.usd(300_00),
                                 reason: "Reviewing an unusual run of large orders")
         end
+      end
+
+      def reward_regulars(front, shop, day)
+        starts, terms = Catalog::REWARDS[shop.slug]
+        later([starts * @script.days / 180, day + 1].max, 7, shop.slug) { front.give_rewards(shop, terms) } if terms
       end
 
       # Outgrows the free plan within the week. Stripe collects each month from then on.

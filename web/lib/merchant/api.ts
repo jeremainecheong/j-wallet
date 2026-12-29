@@ -23,6 +23,8 @@ export type Order = {
   refunded: boolean;
   checkout_url?: string;
   return_url?: string | null;
+  /** The part a reward from the shop covered. Only on one order read by itself. */
+  reward?: number;
   // The payment link it was made from.
   payment_link?: string | null;
 };
@@ -136,8 +138,8 @@ export type Payout = {
   released_at: number | null;
 };
 
-// Signed, so the eight amounts add up to the payout.
-export type PayoutSummary = Record<"payments" | "fees" | "refunds" | "disputes" | "held" | "carried_over" | "kept" | "other", number | string> & {
+// Signed, so the nine amounts add up to the payout.
+export type PayoutSummary = Record<"payments" | "fees" | "refunds" | "rewards" | "disputes" | "held" | "carried_over" | "kept" | "other", number | string> & {
   payment_count: number;
   transaction_count: number;
 };

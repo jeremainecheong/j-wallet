@@ -87,3 +87,7 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     beside it. The dialog starts with everything that is ready, shows what leaves, the fee and what reaches the bank before the button, and the
     button repeats the last figure. Standard and free is chosen until the shop picks Instant. A payout then has one line of steps with
     times (`PayoutProgress`) and the page follows it by itself.
+22. **Rewards** are the shop's coin again. A stamp card (`components/rewards/StampCard`) is a row of empty rings that fill with that
+    coin; the next one is dashed until the purchase is made, then struck in place, and the last ring is the reward. Cash back is one
+    big amount. The offer is one plain sentence (`offerText`), the same in the wallet, at checkout and in the shop's setup, where
+    the preview is the real card. Next to it stands what a round costs the shop against the card fees it saves, also when it is a loss.

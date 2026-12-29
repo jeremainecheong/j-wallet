@@ -43,6 +43,7 @@ Mermaid sources in [`diagrams/`](diagrams/) render on GitHub:
 | [0009](0009-self-hosted-observability.md) | Self-hosted observability, and money is watched from the database |
 | [0010](0010-resumable-workflows-and-one-recovery-sweep.md) | Every money workflow resumes, and one sweep restarts the lost ones |
 | [0011](0011-bank-top-ups.md) | Part of a bank top-up is usable before it arrives, and a returned one is owed |
+| [0012](0012-rewards-are-ledger-money.md) | Rewards are money the shop has set aside, not points |
 
 [Security](security.md): who may do what, where that is decided, and the known limits.
 

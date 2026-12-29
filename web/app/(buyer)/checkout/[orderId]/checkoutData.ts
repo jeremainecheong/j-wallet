@@ -25,22 +25,26 @@ import {
 } from "@/graphql/checkout";
 import {
   LINK_BUYER_QUERY,
+  LINK_REWARD_QUERY,
   OPEN_PAYMENT_LINK_ORDER_MUTATION,
   type LinkBuyerData,
+  type LinkRewardData,
   type OpenPaymentLinkOrderData,
   type OpenPaymentLinkOrderVariables,
   type PaymentLink,
 } from "@/graphql/paymentLinks";
-import { OPEN_TILL_ORDER_MUTATION, type OpenTillOrderData, type OpenTillOrderVariables, type TillSale } from "@/graphql/tillSales";
+import type { OrderReward, RewardOutcome } from "@/graphql/rewards";
+import { OPEN_TILL_ORDER_MUTATION, TILL_BUYER_QUERY, type OpenTillOrderData, type OpenTillOrderVariables, type TillBuyerData, type TillSale } from "@/graphql/tillSales";
 import { attemptKey, clearAttemptKey, markSignedOut, rememberedAttempt, signedInMark } from "@/lib/buyerSession";
 import { GraphQLRequestError, graphql } from "@/lib/graphql";
 import type { Money } from "@/lib/money";
+import { atMost } from "@/lib/rewards";
 import { linesText } from "@/lib/till/sale";
 import { CARD_ONLY, draftOptions } from "./checkoutState";
 
 export type CardChoice = { stripePaymentMethodId: string } | { savedPaymentMethodId: string };
 
-type Found = { guest: boolean; order: Order; options: FundingOption[]; attempt: PaymentAttempt | null };
+type Found = { guest: boolean; order: Order; options: FundingOption[]; attempt: PaymentAttempt | null; offer: OrderReward | null };
 
 // null when nobody is signed in, or the session has ended.
 async function asBuyer<T extends { viewer: unknown }>(read: () => Promise<T>): Promise<T | null> {
@@ -55,16 +59,15 @@ async function asBuyer<T extends { viewer: unknown }>(read: () => Promise<T>): P
   }
 }
 
-export async function loadOrder(orderId: string, signal: AbortSignal): Promise<Found | null> {
+export async function loadOrder(orderId: string, signal?: AbortSignal): Promise<Found | null> {
   const mine = await asBuyer(() => graphql<CheckoutData, { orderId: string }>(CHECKOUT_QUERY, { orderId }, { signal }));
-  const order = mine
-    ? mine.checkout?.order
-    : (await graphql<OrderPreviewData, { orderId: string }>(ORDER_PREVIEW_QUERY, { orderId }, { signal })).orderPreview;
+  const seen = mine ? null : await graphql<OrderPreviewData, { orderId: string }>(ORDER_PREVIEW_QUERY, { orderId }, { signal });
+  const order = mine ? mine.checkout?.order : seen?.orderPreview;
   if (!order) return null;
   // A reload while a card payment is in flight picks it back up.
   const remembered = order.status !== "CREATED" ? rememberedAttempt(orderId) : null;
   const attempt = remembered ? await loadAttempt(orderId, remembered.id, signal) : null;
-  return { guest: !mine, order, options: mine?.checkout?.fundingOptions ?? CARD_ONLY, attempt };
+  return { guest: !mine, order, options: mine?.checkout?.fundingOptions ?? CARD_ONLY, attempt, offer: (mine ?? seen)?.orderReward ?? null };
 }
 
 export const currencyOf = (link: PaymentLink) => (link.amount ?? link.minimum)?.currency ?? "USD";
@@ -85,9 +88,14 @@ export function draftOrder(link: PaymentLink, chosen: Money | null): Order {
 // chosen is the amount already typed, if the buyer sets it.
 export async function loadLink(link: PaymentLink, chosen: Money | null, signal: AbortSignal): Promise<Found> {
   const currency = currencyOf(link);
-  const mine = await asBuyer(() => graphql<LinkBuyerData, { currency: string }>(LINK_BUYER_QUERY, { currency }, { signal }));
+  const { code } = link;
+  const mine = await asBuyer(() => graphql<LinkBuyerData, { currency: string; code: string }>(LINK_BUYER_QUERY, { currency, code }, { signal }));
   const order = draftOrder(link, chosen);
-  return { guest: !mine, order, options: draftOptions(mine?.viewer?.wallet.available ?? null, order.amount), attempt: null };
+  // Paying must work without it, so a guest's page does not fail over an offer.
+  const { paymentLinkReward: offer } =
+    mine ?? (await graphql<LinkRewardData, { code: string }>(LINK_REWARD_QUERY, { code }, { signal }).catch(() => ({ paymentLinkReward: null })));
+  const options = draftOptions(mine?.viewer?.wallet.available ?? null, order.amount, offer && atMost(offer.usable, order.amount));
+  return { guest: !mine, order, options, attempt: null, offer };
 }
 
 export async function loadAttempt(orderId: string, id: string, signal?: AbortSignal): Promise<PaymentAttempt | null> {
@@ -130,11 +138,11 @@ export async function loadSale(sale: TillSale, tip: number, signal: AbortSignal)
   const { currency } = sale.subtotal;
   const remembered = sale.orderId ? rememberedAttempt(sale.orderId) : null;
   const [mine, attempt] = await Promise.all([
-    asBuyer(() => graphql<LinkBuyerData, { currency: string }>(LINK_BUYER_QUERY, { currency }, { signal })),
+    asBuyer(() => graphql<TillBuyerData, { currency: string }>(TILL_BUYER_QUERY, { currency }, { signal })),
     remembered ? loadAttempt(sale.orderId!, remembered.id, signal) : null,
   ]);
   const order = saleOrder(sale, tip);
-  return { guest: !mine, order, options: draftOptions(mine?.viewer?.wallet.available ?? null, order.amount), attempt };
+  return { guest: !mine, order, options: draftOptions(mine?.viewer?.wallet.available ?? null, order.amount), offer: null, attempt };
 }
 
 // Asking again with the same tip finds the same order; another tip replaces it, as long as nothing was paid.
@@ -152,10 +160,18 @@ export type Outcome = {
   paymentAttempt: PaymentAttempt | null;
   fundingPlan?: FundingPlan | null;
   guestToken?: string | null;
+  reward?: RewardOutcome | null;
   errors: UserError[];
 };
 
-export async function approve(orderId: string, fundingKind: FundingKind, card: CardChoice | null, walletAmount: Money | null): Promise<Outcome> {
+// reward is what the page took off the price: all of it is used, or nothing is paid.
+export async function approve(
+  orderId: string,
+  fundingKind: FundingKind,
+  card: CardChoice | null,
+  walletAmount: Money | null,
+  reward: Money | null,
+): Promise<Outcome> {
   const { approveOrder } = await graphql<ApproveOrderData, ApproveOrderVariables>(APPROVE_ORDER_MUTATION, {
     input: {
       orderId,
@@ -165,6 +181,7 @@ export async function approve(orderId: string, fundingKind: FundingKind, card: C
       // Pin the wallet leg shown to the buyer, so a balance change in between
       // cannot silently move more onto the card.
       walletAmountMinor: fundingKind === "SPLIT" ? walletAmount?.amountMinor : undefined,
+      rewardMinor: reward?.amountMinor,
     },
   });
   return approveOrder;

@@ -1,6 +1,7 @@
 """Ledger integrity: does every materialised balance (its row plus any
 shards) equal the sum of its postings,
-and does every journal sum to zero per currency?
+does every journal sum to zero per currency, and does every shop's rewards
+account hold what its customers can spend there?
 
 Any difference becomes a recon.exceptions row. Nothing is ever corrected here:
 fixing the books is a human decision followed by a new correcting journal.
@@ -32,6 +33,23 @@ SELECT journal_id::STRING AS journal_id, currency, sum(amount)::INT8 AS total
 HAVING sum(amount) <> 0
 """
 
+REWARDS_DRIFT_SQL = """
+WITH credit AS (
+  SELECT merchant_id, currency, sum(greatest(credit, 0))::INT8 AS amount FROM rewards.members GROUP BY 1, 2
+), held AS (
+  SELECT a.owner_id AS merchant_id, a.currency, sum(b.amount)::INT8 AS amount
+    FROM ledger.ledger_accounts a
+    JOIN (SELECT ledger_account_id, amount FROM ledger.balances
+          UNION ALL SELECT ledger_account_id, amount FROM ledger.balance_shards) b ON b.ledger_account_id = a.id
+   WHERE a.owner_type = 'merchant' AND a.purpose = 'rewards'
+   GROUP BY 1, 2
+)
+SELECT COALESCE(c.merchant_id, h.merchant_id)::STRING, COALESCE(c.currency, h.currency),
+       COALESCE(h.amount, 0)::INT8, COALESCE(c.amount, 0)::INT8
+  FROM credit c FULL JOIN held h ON h.merchant_id = c.merchant_id AND h.currency = c.currency
+ WHERE COALESCE(h.amount, 0) <> COALESCE(c.amount, 0)
+"""
+
 INSERT_EXCEPTION_SQL = """
 INSERT INTO recon.exceptions (run_id, kind, reference, detail) VALUES (%s, 'drift', %s, %s::JSONB)
 """
@@ -57,6 +75,13 @@ def run(pool: ConnectionPool, run_id: str, threads: int = 8) -> int:
         for journal_id, currency, total in conn.execute(UNBALANCED_JOURNALS_SQL).fetchall():
             findings.append(
                 (f"journal:{journal_id}", {"check": "journal_sums_to_zero", "currency": currency, "total": total})
+            )
+        for merchant_id, currency, held, credit in conn.execute(REWARDS_DRIFT_SQL).fetchall():
+            findings.append(
+                (
+                    f"rewards:{merchant_id}",
+                    {"check": "rewards_set_aside", "currency": currency, "held": held, "credit": credit},
+                )
             )
         with conn.transaction():
             for reference, detail in findings:

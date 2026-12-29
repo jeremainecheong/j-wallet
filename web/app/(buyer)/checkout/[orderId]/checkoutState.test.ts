@@ -30,6 +30,12 @@ const attempt = (status: PaymentAttempt["status"], extra: Partial<PaymentAttempt
 const ready = (): CheckoutState => checkoutReducer({ kind: "loading" }, { type: "loaded", order, options: [card, wallet] });
 
 describe("checkoutReducer", () => {
+  it("keeps the refusal on screen when the order is read again, and drops a way to pay that is gone", () => {
+    const refused: CheckoutState = { kind: "ready", order, options: [wallet], selected: "WALLET", error: { code: "REWARD_CHANGED", message: "x" } };
+    const again = checkoutReducer(refused, { type: "refreshed", order, options: [{ ...wallet, enabled: false }, cardOn] });
+    expect(again).toMatchObject({ kind: "ready", selected: "CARD", error: { code: "REWARD_CHANGED" } });
+  });
+
   it("preselects the first enabled funding option", () => {
     expect(ready()).toMatchObject({ kind: "ready", selected: "WALLET" });
   });
@@ -182,6 +188,10 @@ describe("draftOptions", () => {
   it("leaves the card enough to be charged at all", () => {
     const split = draftOptions(usd("490"), usd("500")).find((option) => option.kind === "SPLIT");
     expect(split).toMatchObject({ walletAmount: usd("450"), cardAmount: usd("50") });
+  });
+
+  it("counts what the shop takes off the price", () => {
+    expect(enabled(draftOptions(usd("400"), usd("500"), usd("100")))).toEqual(["WALLET", "CARD"]);
   });
 
   it("offers only the card on an empty balance", () => {

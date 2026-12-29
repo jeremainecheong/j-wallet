@@ -5,6 +5,7 @@ import { InstallCard } from "@/components/app/InstallCard";
 import { ActivityRow, EmptyActivity } from "@/components/buyer/ActivityList";
 import { PocketPreview } from "@/components/buyer/Pocket";
 import { QuickUnlockCard } from "@/components/buyer/QuickUnlock";
+import { ShopRewards } from "@/components/rewards/ShopRewards";
 import { SpendWeek } from "@/components/buyer/SpendWeek";
 import type { WalletView } from "@/components/buyer/WalletNav";
 import { Coin } from "@/components/brand/Coin";
@@ -16,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { BankFunding } from "@/graphql/bank";
 import type { SavedCard } from "@/graphql/cards";
 import type { MoneyRequest } from "@/graphql/requests";
+import type { ShopReward } from "@/graphql/rewards";
 import type { ActivityEntry, Wallet } from "@/graphql/wallet";
 import { asOf } from "@/lib/app/lastBalance";
 import { personLabel, recentPeople } from "@/lib/insights";
@@ -41,6 +43,7 @@ export function HomeView({
   history,
   requests,
   cards,
+  rewards,
   bank,
   refreshing,
   onRefresh,
@@ -63,6 +66,7 @@ export function HomeView({
   history: History;
   requests: Requests;
   cards: SavedCard[] | null;
+  rewards: ShopReward[] | null;
   bank: BankFunding | null;
   refreshing: boolean;
   onRefresh: () => void;
@@ -101,6 +105,11 @@ export function HomeView({
         <div {...place(1, "order-3")}>
           <People history={history} onSend={onSend} onNew={() => onSheet("send")} />
         </div>
+        {rewards && rewards.length > 0 && (
+          <div {...place(2, "order-4")}>
+            <ShopRewards rewards={rewards} />
+          </div>
+        )}
         <div {...place(3, "order-6")}>
           <Section title="Cards" action={<TextButton onClick={() => go("cards")}>Manage</TextButton>}>
             <PocketPreview cards={cards} note={email ? "Add a card" : "Sign in to save cards"} onOpen={() => go("cards")} />

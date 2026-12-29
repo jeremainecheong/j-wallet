@@ -20,6 +20,7 @@ module Types
     field :bank_last4, String
     field :pending, Boolean, null: false, description: "CARD_REFUND still on its way to the card"
 
+    field :reward, MoneyType, description: "ORDER_PAYMENT or REFUND: the part a shop's reward covered, or got back"
     field :money_request_id, ID, description: "The money request a transfer paid"
     field :note, String, description: "What that request was for"
 
@@ -36,5 +37,12 @@ module Types
     def card_last4 = object.card_last4.presence
     def bank_name = object.bank_name.presence
     def bank_last4 = object.bank_last4.presence
+
+    def reward
+      return unless object.reward_minor.positive?
+
+      object.amount.class.new(amount_minor: object.reward_minor,
+                              currency: object.amount.currency)
+    end
   end
 end

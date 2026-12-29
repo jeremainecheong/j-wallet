@@ -28,7 +28,7 @@ export type CheckoutEvent =
   | { type: "loaded"; order: Order; options: FundingOption[]; attempt?: PaymentAttempt | null }
   | { type: "signIn" }
   // A payment link where the buyer chooses the amount: they typed another one.
-  | { type: "repriced"; amount: Money }
+  | { type: "repriced"; amount: Money; reward?: Money | null }
   | { type: "notFound" }
   | { type: "loadFailed"; message: string }
   | { type: "reload" }
@@ -38,6 +38,8 @@ export type CheckoutEvent =
   | { type: "attemptStarted"; order: Order; attempt: PaymentAttempt; plan?: FundingPlan | null }
   | { type: "attemptUpdated"; attempt: PaymentAttempt }
   | { type: "slow" }
+  // The order was read again behind a refusal, which stays on screen.
+  | { type: "refreshed"; order: Order; options: FundingOption[] }
   | { type: "rejected"; error: UserError; order?: Order | null };
 
 // The buyer's part is done once the card is captured, or authorized for an
@@ -74,12 +76,13 @@ export const CARD_ONLY: FundingOption[] = [{ kind: "CARD", walletId: null, avail
 const CARD_MINIMUM = BigInt(50);
 
 // The ways to pay an amount that has no order yet, from the buyer's balance (null: not signed in). The same rules as
-// Checkout.funding_options in edge_api, which decides once the order exists.
-export function draftOptions(available: Money | null, amount: Money): FundingOption[] {
+// Checkout.funding_options in edge_api, which decides once the order exists. reward is what the shop takes off the price
+// when all of it comes from the balance.
+export function draftOptions(available: Money | null, amount: Money, reward: Money | null = null): FundingOption[] {
   if (!available) return CARD_ONLY;
   const balance = BigInt(available.amountMinor);
   const price = BigInt(amount.amountMinor);
-  const enough = balance >= price;
+  const enough = balance >= price - BigInt(reward?.amountMinor ?? 0);
   const wallet: FundingOption = {
     kind: "WALLET",
     walletId: null,
@@ -143,7 +146,7 @@ export function checkoutReducer(state: CheckoutState, event: CheckoutEvent): Che
       return state.kind === "ready" ? { kind: "signIn", order: state.order } : state;
     case "repriced": {
       if (state.kind !== "ready") return state;
-      const options = draftOptions(state.options.find((option) => option.kind === "WALLET")?.available ?? null, event.amount);
+      const options = draftOptions(state.options.find((option) => option.kind === "WALLET")?.available ?? null, event.amount, event.reward);
       const keep = options.some((option) => option.kind === state.selected && option.enabled);
       const selected = keep ? state.selected : firstEnabled(options);
       return { ...state, order: { ...state.order, amount: event.amount }, options, selected, error: null };
@@ -183,6 +186,13 @@ export function checkoutReducer(state: CheckoutState, event: CheckoutEvent): Che
       return settle(state.order, state.options, event.attempt, state.via, state.plan) ?? { ...state, attempt: event.attempt };
     case "slow":
       return state.kind === "processing" ? { ...state, slow: true } : state;
+    case "refreshed": {
+      if (state.kind !== "ready") return state;
+      const { order, options } = event;
+      if (order.status === "COMPLETED") return { kind: "paid", order, payment: null, attempt: null };
+      const stands = options.some((option) => option.kind === state.selected && option.enabled);
+      return { ...state, order, options, selected: stands ? state.selected : firstEnabled(options) };
+    }
     case "rejected":
       if (state.kind !== "paying") return state;
       if (event.order?.status === "COMPLETED") return { kind: "paid", order: event.order, payment: null, attempt: null };

@@ -13,6 +13,7 @@ require_relative "funds_service"
 require_relative "disputes_service"
 require_relative "payouts_service"
 require_relative "refunds_service"
+require_relative "rewards_service"
 require_relative "webhooks_service"
 require_relative "funding_service"
 require_relative "bank_topups_service"
@@ -37,7 +38,7 @@ module Jwallet
       SERVICES = [WalletService, OrdersService, PaymentLinksService, MerchantsService, FundsService, PayoutsService,
                   CardPaymentsService, RefundsService, WebhooksService, DisputesService, FundingService, OnboardingService,
                   IdentityService, BuyersService, AccountsService, OperatorsService, EmailsService, BillingService,
-                  MoneyRequestsService, BankTopupsService, TillService, PasskeysService].freeze
+                  MoneyRequestsService, BankTopupsService, TillService, PasskeysService, RewardsService].freeze
 
       # How long requests already running may take to finish once core is told
       # to stop. gRPC's default of one second cuts off payments under load.

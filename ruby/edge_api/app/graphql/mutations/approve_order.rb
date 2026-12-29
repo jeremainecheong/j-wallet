@@ -38,14 +38,19 @@ module Mutations
              required: false,
              description: "For SPLIT: how much comes from the wallet (default: all it can); the card pays the rest"
 
+    argument :reward_minor, GraphQL::Types::BigInt,
+             required: false,
+             description: "For WALLET: how much of the shop's reward to use, as shown in orderReward.usable (default: none)"
+
     field :order, Types::OrderType
     field :payment, Types::PaymentType, description: "Set when the money moved at once (WALLET)"
     field :payment_attempt, Types::PaymentAttemptType, description: "Set for CARD and SPLIT; poll it for the outcome"
     field :funding_plan, Types::FundingPlanType, description: "Set for SPLIT"
+    field :reward, Types::RewardOutcomeType, description: "WALLET: what the payment used and earned, when the shop has rewards"
     field :errors, [Types::UserErrorType], null: false
 
     def resolve(order_id:, funding_kind:, idempotency_key:, stripe_payment_method_id: nil, saved_payment_method_id: nil,
-                wallet_amount_minor: nil)
+                wallet_amount_minor: nil, reward_minor: 0)
       buyer_id = buyer_id!
       return failure(:INVALID, "idempotency_key must be 1 to 255 characters") unless idempotency_key.length.between?(1, 255)
 
@@ -65,7 +70,7 @@ module Mutations
       case funding_kind
       when "CARD" then pay_with_card(order, stripe_payment_method_id.to_s)
       when "SPLIT" then pay_split(buyer_id, order, stripe_payment_method_id.to_s, wallet_amount_minor)
-      else pay_with_wallet(buyer_id, order)
+      else pay_with_wallet(buyer_id, order, reward_minor)
       end
     end
 
@@ -76,12 +81,13 @@ module Mutations
 
     def idempotency = V1::IdempotencyContext.new(actor: @actor, key: @key)
 
-    def pay_with_wallet(buyer_id, order)
+    def pay_with_wallet(buyer_id, order, reward_minor)
       wallet_id = Checkout.wallet_id(core, buyer_id:, currency: order.amount.currency, deadline: core_deadline)
-      request = Jwallet::Core::V1::PayWithWalletRequest.new(idempotency:, order_id: order.id, wallet_id:)
+      request = Jwallet::Core::V1::PayWithWalletRequest.new(idempotency:, order_id: order.id, wallet_id:, reward_minor:)
       response = core.orders.pay_with_wallet(request, deadline: core_deadline)
       payment = { id: response.payment_id, funding_kind: "WALLET", amount: response.order.amount }
-      { order: response.order, payment:, payment_attempt: nil, errors: [] }
+      { order: response.order, payment:, payment_attempt: nil, errors: [],
+        reward: response.reward && { outcome: response.reward, currency: order.amount.currency } }
     rescue GRPC::BadStatus => e
       core_refusal(e, order)
     end

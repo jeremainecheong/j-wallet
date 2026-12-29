@@ -13,10 +13,12 @@ module Jwallet
       V1 = Jwallet::Core::V1
       INVALID_REQUESTS = [Wallet::InvalidRequest, Merchants::InvalidRequest, Orders::InvalidRequest, PaymentLinks::InvalidRequest,
                           Payments::InvalidRequest, Funds::InvalidRequest, Refunds::InvalidRequest, ::Till::InvalidRequest,
+                          ::Rewards::InvalidRequest,
                           WebhookDispatcher::Endpoints::InvalidRequest, ArgumentError].freeze
       # Refusals whose code precondition_code decides.
       PRECONDITION_ERRORS = [Orders::NotPayable, Onboarding::NotEligible, Identity::LimitExceeded, Refunds::Disputed,
-                             Merchants::LiveModeClosed, Merchants::TooManyKeys, ::Billing::LimitReached, ::Till::SaleClosed].freeze
+                             Merchants::LiveModeClosed, Merchants::TooManyKeys, ::Billing::LimitReached, ::Till::SaleClosed,
+                             ::Rewards::Changed].freeze
 
       private
 
@@ -59,6 +61,7 @@ module Jwallet
         when Refunds::Disputed then "payment_disputed"
         when Merchants::LiveModeClosed then "live_mode_unavailable"
         when ::Billing::LimitReached then "plan_limit_reached"
+        when ::Rewards::Changed then "reward_changed"
         when Merchants::TooManyKeys then "too_many_api_keys"
         else "order_not_payable"
         end
