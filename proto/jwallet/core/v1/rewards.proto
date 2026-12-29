@@ -115,6 +115,8 @@ message GetOrderRewardResponse {
   BuyerReward reward = 1;
   // The most of the credit this order can use. For a link where the buyer chooses the amount, all of it.
   int64 usable_minor = 2;
+  // What the buyer paid the shop ahead, with gift cards and deals, and can spend on this. Unset when nothing.
+  Money prepaid = 3;
 }
 
 message ExpireRewardsRequest {

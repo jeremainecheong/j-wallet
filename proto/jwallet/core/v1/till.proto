@@ -210,7 +210,7 @@ message TillSale {
   google.protobuf.Timestamp expires_at = 14;
   // Set when PAID.
   google.protobuf.Timestamp paid_at = 15;
-  // BALANCE, CARD or SPLIT. Set when PAID.
+  // BALANCE, CARD or SPLIT, or PREPAID when that covered all of it. Set when PAID.
   string paid_with = 16;
   // Refunded so far, for the merchant only.
   Money refunded = 17;
@@ -235,6 +235,8 @@ message TillSale {
   // The discount code on its order, and what it took off. Unset without one.
   string discount_code = 28;
   Money discount = 29;
+  // The part of total that a gift card or a deal covers. Unset without one.
+  Money prepaid = 30;
 }
 
 message ListTillRegistersRequest {
@@ -495,6 +497,7 @@ message TillClosing {
   repeated TaxAmount taxes = 19;
   repeated TillDay.Person people = 20;
   Money discounts = 21;
+  Money from_prepaid = 22;
 }
 
 message TillDay {
@@ -528,6 +531,8 @@ message TillDay {
   Money rewards = 11;
   // What discount codes took off. Not part of taken.
   Money discounts = 12;
+  // Paid with gift cards and deals, which the shop sold earlier.
+  Money from_prepaid = 13;
 }
 
 message ResolveTillSaleRequest {

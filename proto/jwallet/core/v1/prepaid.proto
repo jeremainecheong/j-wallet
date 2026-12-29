@@ -12,9 +12,10 @@ service PrepaidService {
   // What a buyer holds, newest first, or with a merchant only what they can
   // spend there now, oldest first.
   rpc ListCredits(ListCreditsRequest) returns (ListCreditsResponse);
-  // Chooses which of the buyer's credits an order uses, in place of any it had,
-  // while nobody has started to pay it. None takes them off.
-  rpc PutPrepaid(PutPrepaidRequest) returns (PutPrepaidResponse);
+  // Works out afresh what an order nobody has started to pay takes from prepaid
+  // money: what was put on it by its code and, with use, everything the buyer
+  // can spend at the shop. Repeating it changes nothing.
+  rpc UsePrepaid(UsePrepaidRequest) returns (UsePrepaidResponse);
   // Pays an order that its credits cover completely. FAILED_PRECONDITION with
   // prepaid_gone when one was spent elsewhere meanwhile.
   rpc PayWithPrepaid(PayWithPrepaidRequest) returns (PayWithPrepaidResponse);
@@ -46,13 +47,14 @@ message ListCreditsResponse {
   repeated PrepaidCredit credits = 1;
 }
 
-message PutPrepaidRequest {
+message UsePrepaidRequest {
   string order_id = 1;
+  // Empty before sign-in.
   string buyer_id = 2;
-  repeated string credit_ids = 3;
+  bool use = 3;
 }
 
-message PutPrepaidResponse {
+message UsePrepaidResponse {
   Order order = 1;
 }
 

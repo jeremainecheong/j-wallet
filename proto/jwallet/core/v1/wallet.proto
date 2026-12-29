@@ -144,6 +144,10 @@ enum ActivityKind {
   ACTIVITY_KIND_POT_WITHDRAWAL = 41;
   // A day's spare change from purchases, set aside in a pot.
   ACTIVITY_KIND_ROUND_UP = 42;
+  // An order paid with a gift card or a deal, and what a refund put back on
+  // it. The wallet's balance did not move.
+  ACTIVITY_KIND_PREPAID_PAYMENT = 43;
+  ACTIVITY_KIND_PREPAID_REFUND = 44;
 }
 
 message ActivityEntry {
