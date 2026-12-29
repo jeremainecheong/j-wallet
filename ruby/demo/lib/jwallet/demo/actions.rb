@@ -8,6 +8,8 @@ module Jwallet
     # calls and Stripe requests as the real app. Used for history (inside
     # Timeline.at) and for live activity alike.
     class Actions
+      include Banking
+
       CURRENCY = "USD"
       ACTOR = "demo"
       DECLINES = %w[pm_card_chargeDeclined pm_card_chargeDeclinedInsufficientFunds pm_card_chargeDeclinedIncorrectCvc].freeze
@@ -56,6 +58,19 @@ module Jwallet
       def send_money(from, to, amount)
         Wallet.transfer(db, actor: ACTOR, key: key, from_wallet_id: wallet_of(from), to_wallet_id: wallet_of(to),
                             amount: usd(amount))
+      end
+
+      # Asks people ({ buyer => amount }) for money and returns { buyer => request id }.
+      def ask(from, shares, note: "", own_share: 0, order_id: nil)
+        total = usd(own_share + shares.values.sum)
+        id = MoneyRequests.create(db, actor: ACTOR, key: key, requester_id: id_of(from), total:, own_share:, note:, order_id:,
+                                      shares: shares.map { |buyer, amount| { email: buyer.email, amount_minor: amount } })
+        requests = db[MoneyRequests::REQUESTS].where(ask_id: id).select_hash(:payer_email, :id)
+        shares.to_h { |buyer, _| [buyer, requests.fetch(buyer.email)] }
+      end
+
+      def pay_request(buyer, request_id)
+        MoneyRequests.pay(db, actor: ACTOR, key: key, request_id:, buyer_id: id_of(buyer))
       end
 
       # ---- purchases -------------------------------------------------------
@@ -124,17 +139,6 @@ module Jwallet
         refunds = Refunds.create_for_order(db, actor: ACTOR, key: key, order_id: sale.order_id, amount: usd(amount), reason:,
                                                dispute_check: blocker)
         refunds.select { |r| r["status"] == "PENDING" }.each { |r| return_to_card(r) }
-      end
-
-      # ---- support ---------------------------------------------------------
-
-      def stop_sending(buyer, reason:, note:)
-        Identity.restrict(db, actor: Door.operator_id(db), key:, buyer_id: id_of(buyer), product: "send_money", reason:, note:)
-                .fetch("restriction_id")
-      end
-
-      def allow_sending(stop_id)
-        Identity.lift_restriction(db, actor: Door.operator_id(db), restriction_id: stop_id)
       end
 
       # ---- disputes --------------------------------------------------------
@@ -224,12 +228,12 @@ module Jwallet
         customer.fetch("id")
       end
 
-      # Charges the card and tells core what Stripe said, like PaymentWorkflow.
+      # Charges the card or bank account and tells core what Stripe said, like PaymentWorkflow.
       def charge(attempt)
         id = attempt.fetch("attempt_id")
         params = {
           amount: attempt["amount_minor"], currency: "usd", capture_method: attempt["capture_method"], confirm: true,
-          payment_method: attempt["stripe_payment_method_id"], payment_method_types: ["card"],
+          payment_method: attempt["stripe_payment_method_id"], payment_method_types: [attempt.fetch("payment_type", "card")],
           customer: attempt["stripe_customer_id"],
           metadata: { jwallet_attempt_id: id, jwallet_order_id: attempt["order_id"], jwallet_kind: attempt["kind"].downcase }
         }

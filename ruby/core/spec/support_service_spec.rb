@@ -143,6 +143,12 @@ RSpec.describe Jwallet::Core::SupportService, :db do
       expect(customer.last_seen_at_unix).to be_within(60).of(Time.now.to_i)
     end
 
+    it "says what a buyer owes us" do
+      buyer = new_buyer
+      db[Wallet::Owed::DEBTS].insert(wallet_id: buyer[:wallet_id], amount: 1_200, currency: "USD")
+      expect(get("buyer", buyer[:id]).balances.map { [it.bucket, it.amount.amount_minor] }).to include(["owed", 1_200])
+    end
+
     it "says where a shop stands, and what is in its way" do
       shop = new_merchant(verified: false)
       customer = get("merchant", shop)

@@ -56,10 +56,11 @@ module Jwallet
         WALLET = [
           Source.of("wallet_payment", "payments", "payments.payments AS p WHERE p.wallet_id IN :wallets AND p.method = 'WALLET'",
                     at: "p.created_at", id: "p.id", status: "p.status", order_id: "p.order_id", **MONEY["p"]),
-          Source.of("topup", "payments",
-                    <<~SQL, at: "t.created_at", id: "t.id", status: "t.status", reason: "a.failure_code", **MONEY["t"]),
-                      wallet.topups AS t LEFT JOIN payments.payment_attempts AS a ON a.id = t.payment_attempt_id WHERE t.wallet_id IN :wallets
-                    SQL
+          Source.of("topup", "payments", <<~SQL,
+            wallet.topups AS t LEFT JOIN payments.payment_attempts AS a ON a.id = t.payment_attempt_id WHERE t.wallet_id IN :wallets
+          SQL
+                    at: "t.created_at", id: "t.id", status: "t.status", reason: "COALESCE(t.return_code, a.failure_code)",
+                    **MONEY["t"]),
           Source.of("transfer_sent", "payments", <<~SQL, at: "t.created_at", id: "t.id", person_id: "w.owner_id", **MONEY["t"]),
             wallet.transfers AS t JOIN wallet.wallets AS w ON w.id = t.to_wallet_id WHERE t.from_wallet_id IN :wallets
           SQL

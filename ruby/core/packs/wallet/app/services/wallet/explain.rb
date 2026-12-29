@@ -3,7 +3,7 @@
 module Wallet
   # Adds to a page of wallet movements what explains each one: the order and
   # merchant behind a payment, release or refund, the other buyer in a
-  # transfer, the card behind a card payment. A read model, like History: it
+  # transfer, the card or bank account behind a payment. A read model, like History: it
   # reads the tables that own each kind of reference by SQL.
   #
   # One statement per kind of thing the page holds, each a lookup by primary
@@ -15,10 +15,16 @@ module Wallet
       "orders.funding_plan" => Sequel[:orders][:funding_plans],
       "payments.refund" => Sequel[:payments][:refunds]
     }.freeze
+    MONEY_REQUESTS = Sequel[:wallet][:money_requests]
+    ASKS = Sequel[:wallet][:asks]
     ORDERS = Sequel[:orders][:orders]
     MERCHANTS = Sequel[:onboarding][:merchants]
     ACCOUNTS = Sequel[:identity][:buyer_accounts]
     CARDS = Sequel[:identity][:saved_payment_methods]
+    TOPUPS = Sequel[:wallet][:topups]
+    BANKS = Sequel[:identity][:bank_accounts]
+
+    BANK_KINDS = %w[bank_topup_advance bank_topup bank_topup_return topup_chargeback].freeze
 
     def initialize(db, wallet)
       @db = db
@@ -30,6 +36,7 @@ module Wallet
       add_orders(rows)
       add_counterparties(rows)
       add_cards(rows)
+      add_banks(rows)
       rows
     end
 
@@ -56,14 +63,24 @@ module Wallet
       moved = rows.select { |row| row[:reference_type] == Transfer::OPERATION }
       return if moved.empty?
 
-      wallets = @db[TRANSFERS].where(id: moved.map { |row| row[:reference_id] }).select(:id, :from_wallet_id, :to_wallet_id)
-                              .to_h { |t| [t[:id], ([t[:from_wallet_id], t[:to_wallet_id]] - [@wallet[:id]]).first] }
+      transfers = transfers(moved.map { |row| row[:reference_id] })
+      wallets = transfers.transform_values { |t| ([t[:from_wallet_id], t[:to_wallet_id]] - [@wallet[:id]]).first }
       owners = lookup(WALLETS, wallets.values.compact, :id, :owner_id)
       emails = lookup(ACCOUNTS, owners.values, :buyer_id, :email)
       moved.each do |row|
         owner = owners[wallets[row[:reference_id]]]
-        row.update(counterparty_owner_id: owner, counterparty_email: emails[owner])
+        row.update(counterparty_owner_id: owner, counterparty_email: emails[owner],
+                   **transfers.fetch(row[:reference_id], {}).slice(:money_request_id, :note))
       end
+    end
+
+    # Each transfer with the money request it paid, if it paid one.
+    def transfers(ids)
+      @db[TRANSFERS.as(:t)].left_join(MONEY_REQUESTS.as(:r), { transfer_id: Sequel[:t][:id] })
+                           .left_join(ASKS.as(:a), { id: Sequel[:r][:ask_id] })
+                           .where(Sequel[:t][:id] => ids)
+                           .select(Sequel[:t][:id], :from_wallet_id, :to_wallet_id, Sequel[:r][:id].as(:money_request_id),
+                                   Sequel[:a][:note]).as_hash(:id)
     end
 
     def add_cards(rows)
@@ -75,6 +92,18 @@ module Wallet
       rows.each do |row|
         card = cards[row[:stripe_payment_method_id]] or next
         row.update(card_brand: card[:brand], card_last4: card[:last4])
+      end
+    end
+
+    def add_banks(rows)
+      moved = rows.select { |row| BANK_KINDS.include?(row[:kind]) }
+      return if moved.empty?
+
+      banks = @db[TOPUPS].join(BANKS, id: :bank_account_id).where(Sequel[:topups][:id] => moved.map { |row| row[:reference_id] })
+                         .select(Sequel[:topups][:id], :bank_name, :last4).as_hash(:id)
+      moved.each do |row|
+        bank = banks[row[:reference_id]] or next
+        row.update(bank_name: bank[:bank_name], bank_last4: bank[:last4])
       end
     end
 

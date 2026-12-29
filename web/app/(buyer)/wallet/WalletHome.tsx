@@ -11,14 +11,22 @@ import { WalletNav, useWalletView, type WalletView } from "@/components/buyer/Wa
 import { LogoMark } from "@/components/shell/Logo";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { MoneyRequest } from "@/graphql/requests";
 import { WALLET_QUERY, type ActivityEntry, type Wallet, type WalletData } from "@/graphql/wallet";
 import { markSignedIn, markSignedOut, signedInMark, signOut } from "@/lib/buyerSession";
 import { GraphQLRequestError, graphql } from "@/lib/graphql";
+import { sendable } from "@/lib/bank";
 import { recentPeople } from "@/lib/insights";
+import { formatMoney } from "@/lib/money";
+import { shortfall } from "@/lib/split";
 import { cn } from "@/lib/utils";
+import type { TopUpStart } from "./BankNews";
 import { ActivityView } from "./ActivityView";
 import { HomeView } from "./HomeView";
+import { useBank } from "./useBank";
 import { useHistory } from "./useHistory";
+import type { RequestDraft } from "./RequestDialog";
+import { useRequests } from "./useRequests";
 import { useSavedCards } from "./useSavedCards";
 
 type State =
@@ -29,11 +37,14 @@ type State =
 
 type Ready = Extract<State, { kind: "ready" }>;
 
-export type SheetName = "funds" | "topup" | "send" | "receive" | "receipt";
+export type SheetName = "funds" | "topup" | "send" | "receive" | "receipt" | "request";
 
 // The sheets are not part of the first screen, so their code arrives on its own.
 const sheets = () => import("./WalletDialogs");
 const topUp = () => import("./TopUpDialog");
+const request = () => import("./RequestDialog");
+const RequestDialog = dynamic(() => request().then((m) => m.RequestDialog), { ssr: false });
+const RequestsView = dynamic(() => import("./RequestsView").then((m) => m.RequestsView), { loading: () => <Skeleton className="h-96 rounded-3xl" /> });
 const AddFundsDialog = dynamic(() => sheets().then((m) => m.AddFundsDialog), { ssr: false });
 const SendMoneyDialog = dynamic(() => sheets().then((m) => m.SendMoneyDialog), { ssr: false });
 const ReceiveDialog = dynamic(() => sheets().then((m) => m.ReceiveDialog), { ssr: false });
@@ -45,6 +56,7 @@ const warm = () => {
   // A failed early load is not an error: opening the sheet asks again.
   sheets().catch(() => {});
   topUp().catch(() => {});
+  request().catch(() => {});
 };
 
 export function WalletHome() {
@@ -170,16 +182,26 @@ function SignedIn({
 }) {
   const { buyerId, email, wallet, recent } = state;
   const history = useHistory(wallet.currency, version);
+  const requests = useRequests(version);
   const saved = useSavedCards(email !== null);
+  const bank = useBank(email !== null, wallet.currency, version);
+  const [topUpStart, setTopUpStart] = useState<TopUpStart | null>(null);
   const [sheet, setSheet] = useState<SheetName | null>(null);
   // Once opened a sheet stays mounted, so a retry after a lost connection still knows which payment it was making.
   const [seen, setSeen] = useState<readonly SheetName[]>([]);
   const [sendTo, setSendTo] = useState("");
   const [receipt, setReceipt] = useState<ActivityEntry | null>(null);
 
+  // Each draft gets a fresh sheet, and each shortfall a fresh top-up.
+  const [draft, setDraft] = useState<{ id: number; draft: RequestDraft }>({ id: 0, draft: {} });
+
   const show = (name: SheetName) => {
     setSeen((names) => (names.includes(name) ? names : [...names, name]));
     setSheet(name);
+  };
+  const topUpFrom = (start: TopUpStart | null) => {
+    setTopUpStart(start);
+    show("topup");
   };
   const send = (to: string) => {
     setSendTo(to);
@@ -188,6 +210,24 @@ function SignedIn({
   const openReceipt = (entry: ActivityEntry) => {
     setReceipt(entry);
     show("receipt");
+  };
+  const ask = (next?: RequestDraft) => {
+    if (next) setDraft(({ id }) => ({ id: id + 1, draft: next }));
+    show("request");
+  };
+  const split = (entry: ActivityEntry) => {
+    const amount = formatMoney({ ...entry.amount, amountMinor: entry.amount.amountMinor.replace("-", "") }).replace(/[^\d.]/g, "");
+    ask({ amount, note: (entry.orderReference ?? "").slice(0, 80), order: { id: entry.orderId!, shop: entry.merchantName ?? "this payment" } });
+  };
+  // What requests can be paid with: not the money still on its way from a bank.
+  const payable = { ...wallet, available: sendable(wallet.available, bank.bank) };
+  const topUpFor = ({ amount }: MoneyRequest) => {
+    // By card: money ahead of the bank cannot be sent to people.
+    topUpFrom({ from: "card", amount: shortfall(payable.available, amount) });
+  };
+  const paid = (after: Wallet, { id }: MoneyRequest) => {
+    requests.drop(id);
+    onMoved(after);
   };
   const sheetProps = (name: SheetName) => ({
     open: sheet === name,
@@ -203,30 +243,42 @@ function SignedIn({
         {view === "home" && (
           <HomeView
             wallet={wallet}
+            payable={payable}
             email={email}
             recent={recent}
             history={history}
+            requests={requests}
             cards={saved.failed ? [] : saved.cards}
             refreshing={refreshing}
             onRefresh={onRefresh}
-            onSheet={show}
+            bank={bank.bank}
+            onSheet={(name) => (name === "topup" ? topUpFrom(null) : show(name))}
+            onTopUp={topUpFrom}
             onWarm={warm}
             onSend={send}
             onReceipt={openReceipt}
+            onPaid={paid}
+            onShort={topUpFor}
             go={go}
           />
         )}
+        {view === "requests" && (
+          <RequestsView requests={requests} wallet={payable} onRequest={ask} onPaid={paid} onShort={topUpFor} onRetry={onRefresh} />
+        )}
         {view === "activity" && <ActivityView history={history} onOpen={openReceipt} />}
-        {view === "cards" && <CardsView hasAccount={email !== null} saved={saved} />}
+        {view === "cards" && <CardsView hasAccount={email !== null} saved={saved} bank={bank} onBankChanged={onRefresh} />}
         {view === "account" && <AccountView buyerId={buyerId} email={email} onSignOut={onSignOut} />}
       </div>
       {seen.includes("funds") && <AddFundsDialog wallet={wallet} onDone={onMoved} {...sheetProps("funds")} />}
-      {seen.includes("topup") && <TopUpDialog buyerId={buyerId} wallet={wallet} onDone={onMoved} {...sheetProps("topup")} />}
+      {seen.includes("topup") && (
+        <TopUpDialog buyerId={buyerId} wallet={wallet} bank={bank.bank} start={topUpStart} onDone={onMoved} onChanged={onRefresh} {...sheetProps("topup")} />
+      )}
       {seen.includes("send") && (
         <SendMoneyDialog
           buyerId={buyerId}
           email={email}
           wallet={wallet}
+          bank={bank.bank}
           onDone={onMoved}
           to={sendTo}
           onTo={setSendTo}
@@ -234,8 +286,23 @@ function SignedIn({
           {...sheetProps("send")}
         />
       )}
+      {seen.includes("request") && (
+        <RequestDialog
+          key={draft.id}
+          email={email}
+          currency={wallet.currency}
+          draft={draft.draft}
+          people={people}
+          onAsked={(asked) => {
+            requests.put(asked);
+            setDraft(({ id }) => ({ id: id + 1, draft: {} }));
+            go("requests");
+          }}
+          {...sheetProps("request")}
+        />
+      )}
       {seen.includes("receive") && <ReceiveDialog buyerId={buyerId} email={email} {...sheetProps("receive")} />}
-      {receipt && <ReceiptDialog key={receipt.id} entry={receipt} onSendAgain={send} {...sheetProps("receipt")} />}
+      {receipt && <ReceiptDialog key={receipt.id} entry={receipt} onSendAgain={send} onSplit={split} {...sheetProps("receipt")} />}
     </div>
   );
 }
@@ -248,9 +315,9 @@ function WalletSkeleton() {
       <div className="flex flex-col gap-7 lg:grid lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:gap-10">
         <div className="space-y-5">
           <Skeleton className="h-[12.9rem] w-full rounded-[2rem]" />
-          <div className="grid grid-cols-4 gap-2">
-            {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="mx-auto my-1 mb-7 size-15 rounded-full" />
+          <div className="grid grid-cols-5 gap-1">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} className="mx-auto my-1 mb-7 size-14 sm:size-15 rounded-full" />
             ))}
           </div>
           <Skeleton className="h-20 rounded-2xl" />

@@ -6,6 +6,7 @@ module Payments
   #
   #   PENDING -> REQUIRES_ACTION -> AUTHORIZED -> CAPTURE_REQUESTED -> CAPTURED
   #                                            -> CANCEL_REQUESTED  -> CANCELED
+  #   PENDING -> PROCESSING -> CAPTURED | DECLINED   (a bank payment, for days)
   #   any live state -> DECLINED | CANCELED | CAPTURED
   #   any live state -> UNKNOWN -> wherever the lookup or webhook says
   #
@@ -15,10 +16,13 @@ module Payments
   class StateMachine
     ATTEMPTS = CardPayments::ATTEMPTS
     RANK = {
-      "PENDING" => 0, "UNKNOWN" => 0, "REQUIRES_ACTION" => 1, "AUTHORIZED" => 2,
+      "PENDING" => 0, "UNKNOWN" => 0, "REQUIRES_ACTION" => 1, "PROCESSING" => 2, "AUTHORIZED" => 2,
       "CAPTURE_REQUESTED" => 3, "CANCEL_REQUESTED" => 3, "CAPTURED" => 9, "DECLINED" => 9, "FAILED" => 9,
       "CANCELED" => 9
     }.freeze
+    # Stripe's statuses that mean one thing whatever came before.
+    REPORTED = { "succeeded" => "CAPTURED", "requires_capture" => "AUTHORIZED", "requires_action" => "REQUIRES_ACTION",
+                 "requires_confirmation" => "REQUIRES_ACTION" }.freeze
     REQUESTED = %w[CAPTURE_REQUESTED CANCEL_REQUESTED].freeze
 
     def initialize(db)
@@ -75,7 +79,8 @@ module Payments
     private
 
     # Stripe's PaymentIntent status -> attempt status, or nil for "no news"
-    # (processing, or requires_payment_method before any attempt to pay).
+    # (a card still processing, or requires_payment_method before any attempt
+    # to pay). A bank payment is processing for days, so that is news.
     #
     # Stripe lets a declined PaymentIntent be paid again, so a decline ends the
     # attempt only once the workflow has canceled the PaymentIntent and reports
@@ -83,11 +88,10 @@ module Payments
     # reopen while its first card can still be charged.
     def target_for(row, intent, source)
       case intent["status"]
-      when "succeeded" then "CAPTURED"
-      when "requires_capture" then "AUTHORIZED"
-      when "requires_action", "requires_confirmation" then "REQUIRES_ACTION"
+      when "processing" then row[:method] == "BANK" ? "PROCESSING" : nil
       when "canceled" then intent["last_payment_error"] || row[:failure_code] ? "DECLINED" : "CANCELED"
       when "requires_payment_method" then declined?(intent) && source != "webhook" ? "DECLINED" : nil
+      else REPORTED[intent["status"]]
       end
     end
 
@@ -158,6 +162,7 @@ module Payments
       when "CAPTURED" then handler.captured(@db, attempt, capture_from(intent, source))
       when "DECLINED", "FAILED", "CANCELED" then handler.failed(@db, attempt)
       when "AUTHORIZED" then handler.authorized(@db, attempt) if handler.respond_to?(:authorized)
+      when "PROCESSING" then handler.processing(@db, attempt) if handler.respond_to?(:processing)
       end
     end
 

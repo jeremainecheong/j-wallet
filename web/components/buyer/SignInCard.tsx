@@ -54,9 +54,12 @@ type Step =
 // filled in, so a returning buyer only types the code.
 export function SignInCard({
   title,
+  guest: offerGuest = true,
   onSignedIn,
 }: {
   title: string;
+  // Off where only an account with an email will do.
+  guest?: boolean;
   onSignedIn: () => void;
 }) {
   const [step, setStep] = useState<Step>({ kind: "email" });
@@ -298,6 +301,7 @@ export function SignInCard({
             {busy === "start" ? "Sending code…" : "Continue"}
           </Button>
         </form>
+        {offerGuest && (<>
         <div className="my-4 flex items-center gap-3">
           <Separator className="flex-1" />
           <span className="text-muted-foreground text-xs">or</span>
@@ -313,6 +317,7 @@ export function SignInCard({
           {busy === "guest" && <Loader2 className="animate-spin" />}
           Try it as a sandbox guest
         </Button>
+        </>)}
       </CardContent>
     </Card>
   );

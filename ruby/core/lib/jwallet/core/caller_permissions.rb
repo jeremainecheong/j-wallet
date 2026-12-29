@@ -19,6 +19,11 @@ module Jwallet
              create_invite revoke_invite preview_invite accept_invite list_team_api_keys create_team_api_key
              roll_team_api_key revoke_team_api_key list_audit_events record_audit_event] => %w[edge_api]
         },
+        "BankTopupsService" => {
+          %w[start_bank_topup] => %w[edge_api loadgen],
+          %w[remove_bank_account get_bank_funding set_auto_topup turn_off_auto_topup] => %w[edge_api],
+          %w[record_bank_account run_bank_topup_sweep] => %w[orchestrator]
+        },
         "BillingService" => {
           %w[list_plans get_billing list_billing_invoices set_merchant_rates] => %w[edge_api],
           %w[get_plan_change get_billing_refs record_billing_customer record_checkout_session apply_subscription_snapshot
@@ -70,6 +75,10 @@ module Jwallet
           %w[authenticate_api_key] => %w[edge_api],
           # The dashboard uses revoke_team_api_key, which checks roles.
           %w[revoke_api_key] => NOBODY
+        },
+        "MoneyRequestsService" => {
+          %w[create_ask list_asks list_incoming get_money_request pay_money_request decline_money_request
+             remind_money_request close_money_requests list_blocked_requesters unblock_requester] => %w[edge_api]
         },
         "OnboardingService" => {
           %w[submit_application get_onboarding] => %w[edge_api],

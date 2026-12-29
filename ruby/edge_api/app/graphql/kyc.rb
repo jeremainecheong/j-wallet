@@ -11,7 +11,11 @@ module Kyc
     "send_limit_exceeded" => "LIMIT_EXCEEDED",
     "topup_limit_exceeded" => "LIMIT_EXCEEDED",
     "balance_limit_exceeded" => "LIMIT_EXCEEDED",
-    "recipient_balance_limit_exceeded" => "LIMIT_EXCEEDED"
+    "recipient_balance_limit_exceeded" => "LIMIT_EXCEEDED",
+    "too_many_bank_topups" => "LIMIT_EXCEEDED",
+    "funds_not_cleared" => "FUNDS_NOT_CLEARED",
+    "money_owed" => "MONEY_OWED",
+    "bank_account_blocked" => "BANK_ACCOUNT_REFUSED"
   }.freeze
 
   module_function

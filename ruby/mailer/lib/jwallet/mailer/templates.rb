@@ -21,6 +21,8 @@ module Jwallet
         def activity = "#{base}/wallet?view=activity"
         def cards = "#{base}/wallet?view=cards"
         def account = "#{base}/wallet?view=account"
+        def requests = "#{base}/wallet?view=requests"
+        def request(id) = "#{base}/requests/#{id}"
         def dashboard = "#{base}/dashboard"
         def payout(id) = "#{base}/dashboard/payouts/#{id}"
         def payouts = "#{base}/dashboard/payouts"

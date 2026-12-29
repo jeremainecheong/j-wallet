@@ -18,6 +18,26 @@ module Types
     field :email_preferences, [EmailPreferenceType], null: false,
                                                      description: "Emails the buyer can turn off; empty for sandbox guests"
 
+    field :money_requests, [MoneyRequestType], null: false,
+                                               description: "Requests waiting for the buyer to pay, newest first"
+    field :money_asks, MoneyAskPageType, null: false, description: "What the buyer asked others for, newest first" do
+      argument :first, Integer, required: false, default_value: 20, description: "1 to 50"
+      argument :after, String, required: false, description: "nextCursor from the previous page"
+    end
+    field :blocked_requesters, [BlockedRequesterType], null: false, description: "People whose requests the buyer never sees"
+
+    def money_requests
+      MoneyRequests.incoming(context.fetch(:core), buyer_id: object.fetch(:id), deadline: CoreClient.deadline)
+    end
+
+    def money_asks(first:, after: nil)
+      MoneyRequests.asks(context.fetch(:core), buyer_id: object.fetch(:id), first:, after:, deadline: CoreClient.deadline)
+    end
+
+    def blocked_requesters
+      MoneyRequests.blocked(context.fetch(:core), buyer_id: object.fetch(:id), deadline: CoreClient.deadline)
+    end
+
     def email_preferences
       EmailPreferences.list(context.fetch(:core), buyer_id: object.fetch(:id), deadline: CoreClient.deadline)
     end

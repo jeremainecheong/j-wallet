@@ -8,6 +8,7 @@ require_relative "activities/refunds"
 require_relative "activities/connect_accounts"
 require_relative "activities/identity_sessions"
 require_relative "activities/customers"
+require_relative "activities/bank_accounts"
 require_relative "activities/billing"
 
 module Jwallet
@@ -38,6 +39,7 @@ module Jwallet
         CreateCustomer,
         AttachPaymentMethod,
         DetachPaymentMethod,
+        LinkBankAccount,
         EnsurePlanPrice,
         CreateBillingCustomer,
         CreateCheckoutSession,

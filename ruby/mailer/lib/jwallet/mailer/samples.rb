@@ -11,6 +11,8 @@ module Jwallet
       SHOP = { "merchant" => "Kinfolk Coffee" }.freeze
       CARD = { "brand" => "visa", "last4" => "4242" }.freeze
 
+      BANK = { "bank_name" => "Maple Bank", "last4" => "6789" }.freeze
+
       DATA = {
         "sign_in_code" => { "code" => "481920" },
         "team_sign_in_code" => { "code" => "730164" },
@@ -21,7 +23,15 @@ module Jwallet
                                                        { "method" => "CARD", "amount_minor" => 7_850, **CARD }] },
         "refund" => { **MONEY, **SHOP, **CARD, "order_id" => ID, "refunded_at" => AT, "method" => "CARD" },
         "top_up" => { **MONEY, **CARD },
+        "auto_top_up" => { **MONEY, **BANK },
+        "top_up_returned" => { **MONEY, **BANK, "return_code" => "insufficient_funds", "owed_minor" => 4_200 },
+        "bank_account_added" => BANK, "bank_account_removed" => BANK,
         "money_received" => { **MONEY, "counterparty" => "ana@example.com" },
+        "money_requested" => { **MONEY, "requester" => "ines@example.com", "note" => "Dinner on Friday", "request_id" => ID,
+                                        "expires_at" => "2027-01-12T08:30:00Z", "new_here" => true },
+        "request_reminder" => { **MONEY, **SHOP, "requester" => "ines@example.com", "note" => "", "request_id" => ID,
+                                                 "expires_at" => "2027-01-12T08:30:00Z" },
+        "request_declined" => { **MONEY, "counterparty" => "ben@example.com", "note" => "Dinner on Friday" },
         "money_sent" => { **MONEY, "counterparty" => "ben@example.com" },
         "card_added" => CARD, "card_removed" => CARD, "signed_out_everywhere" => {},
         "api_key_created" => { **SHOP, "prefix" => "sk_test_Ab3x" },

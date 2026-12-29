@@ -42,8 +42,8 @@ module Support
   def find(db, token:, text:, ip: nil)
     operator = Operators.authenticate(db, token:)
     matches, more = Search.new(db).call(text)
-    record(db, operator, "customer.searched", nil, ip:,
-           matched_on: matches.map(&:matched_on).uniq, shown: matches.map { it.ref.to_s })
+    record(db, operator, "customer.searched", nil,
+           ip:, matched_on: matches.map(&:matched_on).uniq, shown: matches.map { it.ref.to_s })
     matches = matches.map { |match| match.with(name: person(match), email: Privacy.email(match.email)) } unless full?(operator)
     [matches, more]
   end

@@ -34,7 +34,15 @@ module Support
       { joined_at: account&.fetch(:created_at) || wallets.map { it[:created_at] }.min,
         last_seen_at: account&.fetch(:last_sign_in_at), verification: status["tier"],
         country: status.dig("profile", "country").to_s, mode: "", people: [], products:,
-        balances: wallets.map { ["wallet", Wallet.balance(@db, it[:id])] } }
+        balances: wallets.map { ["wallet", Wallet.balance(@db, it[:id])] } + debts(wallets) }
+    end
+
+    # What they owe us, because a bank took a top-up back after it was spent.
+    def debts(wallets)
+      wallets.filter_map do |wallet|
+        owed = Wallet::Owed.amount(@db, wallet[:id])
+        ["owed", Jwallet::Shared::Money.new(amount_minor: owed, currency: wallet[:currency])] if owed.positive?
+      end
     end
 
     # A buyer who has not said who they are may add money but not send it.

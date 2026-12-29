@@ -6,9 +6,9 @@ module Types
     graphql_name "UserErrorCode"
 
     value "INSUFFICIENT_FUNDS", "The wallet balance does not cover the amount"
-    value "NOT_PAYABLE", "The order is already paid, cancelled or not payable this way"
+    value "NOT_PAYABLE", "The order or request is already paid, cancelled or not payable this way"
     value "SOLD_OUT", "The payment link has nothing left to sell"
-    value "NOT_FOUND", "No such order, or no account with the recipient's email"
+    value "NOT_FOUND", "No such order or request, or no account with the recipient's email"
     value "INVALID", "The request was malformed, or the idempotency key was reused for another request"
     value "NOT_ALLOWED", "This server does not allow the action"
     value "VERIFICATION_REQUIRED", "The buyer must verify (add a profile or an identity document) first"
@@ -16,6 +16,9 @@ module Types
     value "CODE_INVALID", "The sign-in code is wrong; the buyer may try again"
     value "CODE_EXPIRED", "The sign-in code is used, expired or out of guesses; request a new one"
     value "CARD_DECLINED", "The card issuer or Stripe refused the card"
+    value "BANK_ACCOUNT_REFUSED", "The bank account cannot be used; link another one"
+    value "FUNDS_NOT_CLEARED", "Part of the balance is from a bank top-up still on its way: for shops, not people"
+    value "MONEY_OWED", "The wallet owes money for a top-up that came back; that is paid first"
     value "RATE_LIMITED", "Too many requests; wait and try again"
     value "RETRY", "The outcome is unknown; retry with the same idempotency key"
   end

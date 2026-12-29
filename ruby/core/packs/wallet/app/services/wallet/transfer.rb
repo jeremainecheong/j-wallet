@@ -20,11 +20,18 @@ module Wallet
 
       Jwallet::Shared::Db.transaction(@db) do
         Idempotency.run(@db, actor:, operation: OPERATION, key:, params:) do
-          from, to = Wallet.lock_for_movement!(@db, [from_wallet_id, to_wallet_id], amount.currency)
-          Limits.check_transfer!(@db, from, to, amount)
-          move(from, to, amount)
+          within(from_wallet_id:, to_wallet_id:, amount:)
         end
       end
+    end
+
+    # The transfer itself, inside a transaction the caller already opened and
+    # made idempotent.
+    def within(from_wallet_id:, to_wallet_id:, amount:)
+      validate!(from_wallet_id, to_wallet_id, amount)
+      from, to = Wallet.lock_for_movement!(@db, [from_wallet_id, to_wallet_id], amount.currency)
+      Limits.check_transfer!(@db, from, to, amount)
+      move(from, to, amount)
     end
 
     private

@@ -140,6 +140,7 @@ export const verificationWords = (kind: CustomerKind, verification: string) =>
 
 const BUCKETS: Record<string, string> = {
   wallet: "In their wallet",
+  owed: "They owe us",
   available: "Ready to pay out",
   pending: "Clearing",
   held: "Set aside for a dispute or review",
@@ -180,6 +181,7 @@ const PAID: Record<string, string> = {
   failed: "Did not go through",
   requires_action: "Waiting for the buyer",
   pending: "Being paid",
+  processing: "On its way from the bank",
   unknown: "Checking with the bank",
 };
 const paid = (status: string | null) => badge(status, PAID);
@@ -213,7 +215,7 @@ export function describeEvent(event: TimelineEvent, kind: CustomerKind): EventWo
         sign: moved(event.status) ? "-" : "",
       };
     case "topup":
-      return { title: "Added money", status: moved(event.status) ? undefined : paid(event.status), detail: why(event.reason), sign: moved(event.status) ? "+" : "" };
+      return { title: event.status === "RETURNED" ? "Added money, then the bank took it back" : "Added money", status: moved(event.status) || event.status === "RETURNED" ? undefined : paid(event.status), detail: why(event.reason), sign: moved(event.status) ? "+" : "" };
     case "transfer_sent":
       return { title: "Sent money", sign: "-" };
     case "transfer_received":

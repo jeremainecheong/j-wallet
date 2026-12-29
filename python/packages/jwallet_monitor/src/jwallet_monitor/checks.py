@@ -24,12 +24,14 @@ OPEN_ATTEMPTS = (
     "PENDING",
     "UNKNOWN",
     "REQUIRES_ACTION",
+    "PROCESSING",
     "AUTHORIZED",
     "CAPTURE_REQUESTED",
     "CANCEL_REQUESTED",
 )
 FINISHED_ATTEMPTS = ("CAPTURED", "DECLINED", "FAILED", "CANCELED")
 OPEN_PAYOUTS = ("PENDING", "TRANSFERRED", "FAILED")
+BANK_CURRENCY = {"currency": "USD"}  # US bank accounts only
 RUN_TYPES = ("ledger_integrity", "stripe_match")
 
 HELP = {
@@ -47,6 +49,14 @@ HELP = {
     "jwallet_card_attempts_open_minor": "Money in unfinished card payments",
     "jwallet_card_attempts_oldest_seconds": "Longest any card payment has sat in this state",
     "jwallet_card_attempts_recent": "Card payments that finished in the last 15 minutes, by result",
+    "jwallet_bank_topups_on_their_way": "Bank top-ups the bank has not answered yet",
+    "jwallet_bank_topups_on_their_way_minor": "Money in them",
+    "jwallet_bank_topups_oldest_overdue_seconds": "How long past its date the latest bank top-up is",
+    "jwallet_bank_topups_recent": "Bank top-ups that ended in the last 7 days, by result",
+    "jwallet_bank_advances_minor": "What wallets were given ahead of their banks: lost if none of them pays",
+    "jwallet_bank_advances_difference_minor": "Those advances against the ledger account that holds them. Exactly zero",
+    "jwallet_wallet_debts": "Wallets that owe money for a top-up that came back",
+    "jwallet_wallet_debts_minor": "What they owe",
     "jwallet_refunds_pending": "Card refunds Stripe has not confirmed",
     "jwallet_refunds_pending_minor": "Money in unconfirmed refunds",
     "jwallet_refunds_oldest_pending_seconds": "Age of the oldest unconfirmed refund",
@@ -178,6 +188,37 @@ def card_payments(conn: Connection) -> list[Sample]:
     return samples
 
 
+def bank_topups(conn: Connection) -> list[Sample]:
+    count, amount, ahead, late, cleared, returned = conn.execute(
+        """SELECT count(*) FILTER (WHERE status = 'PENDING'),
+                  COALESCE(sum(amount) FILTER (WHERE status = 'PENDING'), 0)::INT8,
+                  COALESCE(sum(advanced) FILTER (WHERE status = 'PENDING'), 0)::INT8,
+                  COALESCE(extract(epoch FROM now() - min(expected_on::TIMESTAMPTZ + INTERVAL '1 day')
+                             FILTER (WHERE status = 'PENDING')), 0)::FLOAT8,
+                  count(*) FILTER (WHERE status = 'SUCCEEDED' AND completed_at > now() - INTERVAL '7 days'),
+                  count(*) FILTER (WHERE status = 'RETURNED' AND returned_at > now() - INTERVAL '7 days')
+             FROM monitoring.bank_topups"""
+    ).fetchone()
+    (booked,) = conn.execute(
+        """SELECT COALESCE(sum(amount), 0)::INT8 FROM monitoring.balances
+            WHERE owner_type = 'platform' AND purpose = 'bank_in_transit'"""
+    ).fetchone()
+    debts, owed = conn.execute(
+        "SELECT count(*), COALESCE(sum(amount), 0)::INT8 FROM monitoring.wallet_debts"
+    ).fetchone()
+    return [
+        Sample("jwallet_bank_topups_on_their_way", count),
+        Sample("jwallet_bank_topups_on_their_way_minor", amount, BANK_CURRENCY),
+        Sample("jwallet_bank_topups_oldest_overdue_seconds", max(late, 0.0)),
+        Sample("jwallet_bank_topups_recent", cleared, {"result": "cleared"}),
+        Sample("jwallet_bank_topups_recent", returned, {"result": "returned"}),
+        Sample("jwallet_bank_advances_minor", ahead, BANK_CURRENCY),
+        Sample("jwallet_bank_advances_difference_minor", ahead + booked, BANK_CURRENCY),
+        Sample("jwallet_wallet_debts", debts),
+        Sample("jwallet_wallet_debts_minor", owed, BANK_CURRENCY),
+    ]
+
+
 def refunds(conn: Connection) -> list[Sample]:
     samples = _by_state(
         conn,
@@ -261,6 +302,7 @@ CHECKS = (
     Check("ledger", 60, ledger),
     Check("recon", 30, recon),
     Check("card_payments", 15, card_payments),
+    Check("bank_topups", 30, bank_topups),
     Check("refunds", 30, refunds),
     Check("payouts", 30, payouts),
     Check("disputes", 60, disputes),

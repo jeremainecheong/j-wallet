@@ -37,7 +37,8 @@ module Identity
   # machine-readable (see LimitExceeded::CODES); the message is for people.
   class LimitExceeded < StandardError
     CODES = %w[verification_required buyer_restricted send_limit_exceeded topup_limit_exceeded
-               balance_limit_exceeded recipient_balance_limit_exceeded].freeze
+               balance_limit_exceeded recipient_balance_limit_exceeded funds_not_cleared money_owed
+               too_many_bank_topups bank_account_blocked].freeze
 
     attr_reader :code
 

@@ -56,7 +56,7 @@ export const ACTIVITY_FILTERS = [
   { id: "all", label: "All", kinds: null },
   { id: "shops", label: "Shops", kinds: SPENDING },
   { id: "people", label: "People", kinds: ["TRANSFER_SENT", "TRANSFER_RECEIVED"] },
-  { id: "added", label: "Added", kinds: ["CARD_TOP_UP", "TEST_FUNDS"] },
+  { id: "added", label: "Added", kinds: ["CARD_TOP_UP", "BANK_TOP_UP", "TOP_UP_RETURNED", "OWED_REPAID", "TEST_FUNDS"] },
   { id: "refunds", label: "Refunds", kinds: ["REFUND", "CARD_REFUND", "PAYMENT_RELEASED"] },
 ] as const satisfies readonly { id: string; label: string; kinds: readonly ActivityKind[] | null }[];
 export type ActivityFilter = (typeof ACTIVITY_FILTERS)[number]["id"];
@@ -66,7 +66,7 @@ export function filterActivity(entries: ActivityEntry[], filter: ActivityFilter,
   const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
   return entries.filter((entry) => {
     if (kinds && !kinds.includes(entry.kind)) return false;
-    const text = [entry.merchantName, entry.counterpartyEmail, entry.orderReference, entry.cardBrand, entry.cardLast4, formatMoney(entry.amount)]
+    const text = [entry.merchantName, entry.counterpartyEmail, entry.orderReference, entry.note, entry.cardBrand, entry.cardLast4, entry.bankName, entry.bankLast4, formatMoney(entry.amount)]
       .filter(Boolean)
       .join(" ")
       .toLowerCase();

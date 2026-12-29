@@ -130,6 +130,41 @@ RSpec.describe SharedDemo, type: :request do
         .to include("message" => described_class::MESSAGE, "extensions" => { "code" => "SHARED_DEMO" })
     end
 
+    describe "asking for money" do
+      def ask_for(email, total: "1000")
+        query = "mutation($input: RequestMoneyInput!) { requestMoney(input: $input) { ask { id } errors { message } } }"
+        input = { totalMinor: total, note: "rude words", idempotencyKey: "k", shares: [{ email:, amountMinor: total }] }
+        run_graphql(query, variables: { "input" => input.deep_stringify_keys })
+      end
+
+      before do
+        ask = PB::Ask.new(shares: [PB::AskShare.new(email: "maya@post.example")])
+        allow(money_requests_stub).to receive_messages(list_asks: PB::ListAsksResponse.new(asks: [ask]),
+                                                       list_incoming: PB::ListIncomingResponse.new,
+                                                       create_ask: PB::AskResponse.new(ask: PB::Ask.new(id: "a-1")))
+      end
+
+      it "keeps the visitor's words out of the note" do
+        expect(ask_for("maya@post.example").dig("data", "requestMoney", "errors")).to be_empty
+        expect(money_requests_stub).to have_received(:create_ask).with(have_attributes(note: described_class::NOTE), anything)
+      end
+
+      it "only reaches people Ines already splits with" do
+        expect(ask_for("me@example.com").dig("data", "requestMoney", "errors", 0, "message")).to eq(described_class::STRANGERS)
+        expect(money_requests_stub).not_to have_received(:create_ask)
+      end
+
+      it "keeps amounts small" do
+        expect(ask_for("maya@post.example", total: "50001")["errors"].first["message"]).to eq(described_class::TOO_BIG)
+      end
+
+      it "blocks nobody for the next visitor" do
+        allow(money_requests_stub).to receive(:decline_money_request).and_return(PB::MoneyRequestResponse.new)
+        run_graphql('mutation { declineMoneyRequest(input: { id: "r-1", block: true }) { errors { code } } }')
+        expect(money_requests_stub).to have_received(:decline_money_request).with(have_attributes(block: false), anything)
+      end
+    end
+
     it "keeps top-ups small" do
       query = 'mutation { topUpWallet(input: { amountMinor: "100000", stripePaymentMethodId: "pm_card_visa", ' \
               'idempotencyKey: "k" }) { errors { message } } }'

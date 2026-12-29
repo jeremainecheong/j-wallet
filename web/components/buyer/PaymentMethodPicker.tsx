@@ -125,7 +125,7 @@ export function PaymentMethodPicker({
   return (
     <div className="space-y-3" role="radiogroup" aria-label="Card">
       {cards.map((card) => (
-        <CardRow
+        <ChoiceRow
           key={card.id}
           checked={selected === card.id}
           disabled={disabled}
@@ -140,15 +140,15 @@ export function PaymentMethodPicker({
             <span className="text-muted-foreground text-sm">Expires {expiry(card)}</span>
           </span>
           {card.isDefault && <span className="text-muted-foreground text-sm">Default</span>}
-        </CardRow>
+        </ChoiceRow>
       ))}
       {cards.length > 0 && (
-        <CardRow checked={selected === NEW} disabled={disabled} onSelect={() => setSelected(NEW)} label="Use a new card">
+        <ChoiceRow checked={selected === NEW} disabled={disabled} onSelect={() => setSelected(NEW)} label="Use a new card">
           <span className="bg-muted grid h-7 w-11 place-items-center rounded-[5px]">
             <Plus className="size-4" aria-hidden />
           </span>
           <span className="flex-1 text-sm font-medium">Use a new card</span>
-        </CardRow>
+        </ChoiceRow>
       )}
       {selected === NEW && (
         <div className={cn("space-y-3", cards.length > 0 && "bg-muted/50 rounded-xl p-3")}>
@@ -167,7 +167,8 @@ export function PaymentMethodPicker({
   );
 }
 
-function CardRow({
+// One option of a list to pay or top up with.
+export function ChoiceRow({
   checked,
   disabled,
   onSelect,
