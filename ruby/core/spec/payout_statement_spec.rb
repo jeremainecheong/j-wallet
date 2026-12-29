@@ -77,7 +77,7 @@ RSpec.describe Payouts::Statement, :db do
     expect(lines(first).map { it.values_at("type", "amount_minor", "fee_minor", "merchant_reference") })
       .to eq([["payment", 10_000, 290, "HM-1"], ["reward", -500, 0, "HM-1"]])
     expect(summary(first)).to include("payments_minor" => 10_000, "fees_minor" => -290, "rewards_minor" => -500,
-                                       "payment_count" => 1)
+                                      "payment_count" => 1)
     expect_to_add_up(first)
 
     pay(20_000)
