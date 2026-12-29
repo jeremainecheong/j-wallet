@@ -16,6 +16,11 @@ module Types
       argument :order_id, ID, required: true
     end
 
+    field :money_request, MoneyRequestType,
+          description: "A money request by id, readable before sign-in by whoever has its link; null if no such request" do
+      argument :id, ID, required: true
+    end
+
     field :payment_attempt, PaymentAttemptType, description: "A card payment attempt; null if no such attempt" do
       argument :id, ID, required: true
     end
@@ -66,6 +71,10 @@ module Types
     # opens checkout shows the amount and merchant, nothing about any buyer.
     def order_preview(order_id:)
       Checkout.find_order(core, order_id, deadline: core_deadline)
+    end
+
+    def money_request(id:)
+      MoneyRequests.find(core, id, viewer_id: context[:buyer_id], deadline: core_deadline)
     end
 
     # Attempt ids are random UUIDs returned only to the buyer who started the
