@@ -9,14 +9,16 @@ export const metadata: Metadata = {
 };
 
 const items: NavItem[] = [
+  { href: "/customers", label: "Customers", icon: "customers" },
   { href: "/recon", label: "Reconciliation", icon: "recon" },
   { href: "/disputes", label: "Disputes", icon: "disputes" },
   { href: "/ledger", label: "Ledger lookup", short: "Ledger", icon: "ledger" },
   { href: "/audit", label: "Audit log", short: "Audit", icon: "audit" },
 ];
 
-// Ops console shell. Every page under (ops) is read-only: actions belong to
-// the service that owns the data (dispute workflow, recon, core). OperatorIdentity
+// Ops console shell. Every page under (ops) only reads, except that a customer's
+// page can stop and allow what they do; the rest belongs to the service that
+// owns the data (dispute workflow, recon, core). OperatorIdentity
 // sends anyone without a live session to sign in, and the ops API refuses
 // every query without one, so no page shows data on its own say-so.
 export default function OpsLayout({ children }: { children: React.ReactNode }) {
@@ -24,7 +26,7 @@ export default function OpsLayout({ children }: { children: React.ReactNode }) {
     <ConsoleShell
       area="Ops"
       items={items}
-      search={{ label: "Look up in the ledger", href: "/ledger?q=" }}
+      search="customers"
       identity={
         <Suspense>
           <OperatorIdentity />

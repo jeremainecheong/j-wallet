@@ -7,6 +7,7 @@ import { ActivityRow, EmptyActivity } from "@/components/buyer/ActivityList";
 import { PocketPreview } from "@/components/buyer/Pocket";
 import { PrepaidShops } from "@/components/deals/PrepaidShops";
 import { ShopRewards } from "@/components/rewards/ShopRewards";
+import { YourSubscriptions } from "@/components/subscriptions/YourSubscriptions";
 import { SpendWeek } from "@/components/buyer/SpendWeek";
 import type { WalletView } from "@/components/buyer/WalletNav";
 import { Coin } from "@/components/brand/Coin";
@@ -21,6 +22,7 @@ import type { MoneyRequest } from "@/graphql/requests";
 import type { BuyerShop } from "@/graphql/deals";
 import type { ShopReward } from "@/graphql/rewards";
 import type { Savings } from "@/graphql/savings";
+import type { Subscription } from "@/graphql/subscriptions";
 import type { ActivityEntry, Wallet } from "@/graphql/wallet";
 import { asOf } from "@/lib/app/lastBalance";
 import { personLabel, recentPeople } from "@/lib/insights";
@@ -53,6 +55,7 @@ export function HomeView({
   rewards,
   prepaid,
   savings,
+  subscriptions,
   bank,
   refreshing,
   onRefresh,
@@ -79,6 +82,7 @@ export function HomeView({
   rewards: ShopReward[] | null;
   prepaid: BuyerShop[] | null;
   savings: Savings | null;
+  subscriptions: Subscription[] | null;
   bank: BankFunding | null;
   refreshing: boolean;
   onRefresh: () => void;
@@ -120,6 +124,11 @@ export function HomeView({
         {prepaid && prepaid.length > 0 && (
           <div {...place(2, "order-4")}>
             <PrepaidShops shops={prepaid} />
+          </div>
+        )}
+        {subscriptions && subscriptions.length > 0 && (
+          <div {...place(2, "order-4")}>
+            <YourSubscriptions subscriptions={subscriptions} />
           </div>
         )}
         {rewards && rewards.length > 0 && (

@@ -15,8 +15,26 @@ new schema. So a migration may only add. To remove or change something, use two 
 | Make a column required | Add it with a default, or fill it in | `SET NOT NULL` |
 | Change a type | Add a new column of that type | As for a rename |
 
-`deploy/k8s/scripts/release.sh` stops when a pending migration drops, renames, retypes or tightens
-something. `ALLOW_BREAKING=1` overrides it for the second release of a pair.
+`make check-migrations` runs before merging and says which statement breaks this. For the second
+release of a pair, say above the statement why it is fine now:
+
+```sql
+-- safe: nothing has read this column since 0410
+ALTER TABLE orders.orders DROP COLUMN IF EXISTS old_note;
+```
+
+`deploy/k8s/scripts/release.sh` runs the same check on what is pending, and `ALLOW_BREAKING=1` overrides it.
+
+## Migrations must be repeatable
+
+A run can be cut off halfway, and CockroachDB commits each schema change by itself, so the next run
+starts the same file from the top. Every statement needs `IF NOT EXISTS`, `IF EXISTS` or
+`ON CONFLICT DO NOTHING`; a changed rule is `DROP CONSTRAINT IF EXISTS`, then `ADD CONSTRAINT`.
+`make check-migrations` also runs every file twice on an empty database of its own. That is the only place
+that shows whether a new database can still be built: numbers come from ranges, so a file can be merged
+after another one and still run before it.
+
+Two runs at the same time are safe: the second waits for the first (`public.schema_lock`).
 
 Large backfills belong in their own migration, in batches, not in the one that adds the column.
 Parallel branches pick numbers from different ranges; the file name is what is recorded, so never rename

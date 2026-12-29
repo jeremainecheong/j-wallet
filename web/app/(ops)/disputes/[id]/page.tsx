@@ -6,6 +6,7 @@ import { ChevronLeft } from "@/components/icons";
 import { DataError, Empty, JsonDetails, Loading } from "@/components/ops/parts";
 import { StatusBadge } from "@/components/StatusBadge";
 import { disputeMoney, disputeReason, disputeStatus } from "@/lib/merchant/words";
+import { customerPath } from "@/lib/ops/customers";
 import { opsQuery } from "@/lib/ops/client";
 import { formatMoney, formatTime, humanize, isUuid } from "@/lib/ops/format";
 import { DISPUTE_DETAIL, type DisputeDetail } from "@/lib/ops/queries";
@@ -67,7 +68,9 @@ async function DisputeContent({ params }: { params: Params }) {
             {dispute.paymentId ? <Link href={`/ledger?q=${dispute.paymentId}`}>{dispute.paymentId}</Link> : "unmatched"}
           </dd>
           <dt>Shop number</dt>
-          <dd className={styles.mono}>{dispute.merchantId ?? "unmatched"}</dd>
+          <dd className={styles.mono}>
+            {dispute.merchantId ? <Link href={customerPath("merchant", dispute.merchantId)}>{dispute.merchantId}</Link> : "unmatched"}
+          </dd>
           <dt>Stripe dispute</dt>
           <dd className={styles.mono}>{dispute.stripeDisputeId}</dd>
           <dt>Stripe charge</dt>

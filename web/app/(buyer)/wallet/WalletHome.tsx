@@ -28,6 +28,7 @@ import { ActivityView } from "./ActivityView";
 import { HomeView } from "./HomeView";
 import { useRewards } from "./useRewards";
 import { usePrepaid } from "./usePrepaid";
+import { useSubscriptions } from "./useSubscriptions";
 import { useBank } from "./useBank";
 import { useHistory } from "./useHistory";
 import type { RequestDraft } from "./RequestDialog";
@@ -224,6 +225,7 @@ function SignedIn({
   const history = useHistory(wallet.currency, version);
   const rewards = useRewards(version);
   const prepaid = usePrepaid(version);
+  const subscriptions = useSubscriptions(version);
   const requests = useRequests(version);
   const saved = useSavedCards(email !== null);
   const savings = useSavings(wallet.currency, version);
@@ -316,6 +318,7 @@ function SignedIn({
             rewards={rewards}
             prepaid={prepaid}
             savings={savings.savings}
+            subscriptions={subscriptions}
             refreshing={refreshing}
             onRefresh={onRefresh}
             bank={bank.bank}

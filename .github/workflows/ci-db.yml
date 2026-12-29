@@ -11,6 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Every migration is safe on a live system and can be run again
+        run: db/check.sh
       - name: Apply migrations, seeds and changefeeds twice (must be idempotent)
         run: |
           docker compose -f deploy/compose/docker-compose.yml up -d --wait cockroach kafka

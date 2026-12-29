@@ -36,7 +36,7 @@ class Overload
   MUTATION = /"query"\s*:\s*"(?:\\n|\s)*mutation\b/
   # What stands between a buyer and paying, by the names web/graphql gives them.
   CHECKOUT_QUERY = /"query"\s*:\s*"(?:\\n|\s)*query\ (?:Checkout|OrderPreview|PaymentAttempt|PaymentLink|GuestPayment|LinkBuyer|
-                                                       LinkReward|TillSale|TillBuyer|MoneyRequest)\b/x
+                                                       LinkReward|SubscriptionOffer|TillSale|TillBuyer|MoneyRequest)\b/x
   # The same for a shop: is this order, sale or card payment through yet?
   CHECKOUT_PATH = %r{\A/(?:v1/orders|till/sales)/[^/]+(?:/card_payment)?\z}
 

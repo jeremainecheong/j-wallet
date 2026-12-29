@@ -46,6 +46,24 @@ RSpec.describe Jwallet::Core::SealedFields, :db do
     expect(names).to eq(before)
   end
 
+  it "makes people from before the name index findable, once, and again after a key change" do
+    submit
+    row = db[Sequel[:identity][:buyer_profiles]].where(buyer_id:)
+    tokens = -> { row.get(Sequel.function(:array_to_string, :name_tokens, " ")).split }
+    before = tokens.call
+    row.update(name_tokens: nil)
+    expect(described_class.new(db).refresh["buyer_profiles.name_tokens"].rewritten).to be >= 1
+    expect(tokens.call).to eq(before)
+
+    old = ENV.fetch("JWALLET_FIELD_KEYS")
+    cipher.default = cipher.new("next:#{'0f' * 32},#{old}")
+    described_class.new(db).refresh
+    expect(tokens.call).to all(start_with("next."))
+  ensure
+    cipher.default = nil
+    described_class.new(db).refresh # other specs read these rows with the usual key
+  end
+
   it "leaves a value alone when its key is gone, and says so" do
     submit
     lost = cipher.new("lost:#{'0f' * 32}").encrypt("Zoë", context: "buyer_profiles.first_name:#{buyer_id}")

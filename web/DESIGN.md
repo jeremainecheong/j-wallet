@@ -107,6 +107,11 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     if the page sets them; ours is only the small Flap beside the words. The checkout opens over the page as our own ink header and
     white form, a sheet from below on a phone, with one close button and nothing that leads away. It never knows who is signed in:
     paying from a balance happens in a window of ours. `/demo/website` is a shop's own site, on purpose nothing like jwallet.
-27. **Prepaid deals.** A deal is always one sentence with both numbers, "Pay $50, get $55", never a percentage. The word is "deal" where one is
+27. **Subscriptions.** A plan is a black pass with the shop's coin (`components/subscriptions/Pass`), the same card when joining, in the
+    wallet and on its own page, and its last line always says what happens next and when. Before the button stands everything agreed
+    to: what is taken today, what comes after, and that it ends in one step. Ending is one dialog, says what is kept and until when, and
+    offers no discount and asks no reason. An overdue payment is said in plain words with one button to put it right. The shop sees what
+    comes in each month first, then who needs a word.
+28. **Prepaid deals.** A deal is always one sentence with both numbers, "Pay $50, get $55", never a percentage. The word is "deal" where one is
     sold and "Prepaid" where the money waits. Money for one shop never adds to the balance: it stands beside the shop's coin as "to spend
     here". Next to every offer stands that it never runs out, and the shop's setup says it is paid as customers spend.

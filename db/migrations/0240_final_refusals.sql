@@ -12,5 +12,5 @@
 USE jwallet;
 
 ALTER TABLE integration.idempotency_requests
-  ADD CONSTRAINT idempotency_requests_status CHECK (status IN ('IN_PROGRESS', 'DONE', 'REFUSED'));
+  ADD CONSTRAINT IF NOT EXISTS idempotency_requests_status CHECK (status IN ('IN_PROGRESS', 'DONE', 'REFUSED'));
 ALTER TABLE integration.idempotency_requests DROP CONSTRAINT IF EXISTS check_status;

@@ -4,7 +4,7 @@
 // Codes use the letters payment links do (no 0, 1, i, l, o). Agreed with the till, whose codes are /t/<code>.
 const CODE = "[2-9a-hjkmnp-z]{10}";
 const ID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-const PAGES = [`/t/${CODE}`, `/pay/${CODE}`, `/checkout/${ID}`, `/requests/${ID}`].map((page) => new RegExp(`^${page}$`));
+const PAGES = [`/t/${CODE}`, `/pay/${CODE}`, `/join/${CODE}`, `/checkout/${ID}`, `/requests/${ID}`].map((page) => new RegExp(`^${page}$`));
 
 // The page to open for a code's text, or null when it is not ours. Anything after ? or # is dropped.
 export function scannedPath(text: string, origin: string): string | null {

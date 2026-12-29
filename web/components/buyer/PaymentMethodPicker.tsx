@@ -56,6 +56,8 @@ export function PaymentMethodPicker({
   prefer,
   hide = [],
   guest = false,
+  keep = false,
+  current,
 }: {
   ref: Ref<PaymentMethodPickerHandle>;
   disabled: boolean;
@@ -63,6 +65,10 @@ export function PaymentMethodPicker({
   hide?: string[];
   // Not signed in, so there are no saved cards to ask for.
   guest?: boolean;
+  // Always saves a new card, because it is charged again later.
+  keep?: boolean;
+  // Starts on this card instead of the default one.
+  current?: string | null;
 }) {
   const [cards, setCards] = useState<SavedCard[] | null>(guest ? [] : null);
   const [hasAccount, setHasAccount] = useState(false);
@@ -81,7 +87,7 @@ export function PaymentMethodPicker({
         setCards(list);
         setHasAccount(Boolean(viewer?.email));
         const preferred = prefer === NEW || list.some((c) => c.id === prefer) ? prefer : undefined;
-        setSelected(preferred ?? list.find((c) => c.isDefault)?.id ?? list[0]?.id ?? NEW);
+        setSelected(preferred ?? list.find((c) => c.id === current)?.id ?? list.find((c) => c.isDefault)?.id ?? list[0]?.id ?? NEW);
       })
       .catch(() => {
         if (!controller.signal.aborted) setCards([]);
@@ -99,7 +105,7 @@ export function PaymentMethodPicker({
         const method = await entry.current?.paymentMethod();
         if (!method) return { error: "Card entry is not ready." };
         if ("error" in method) return method;
-        if (!hasAccount || !save) return { stripePaymentMethodId: method.id };
+        if (!keep && (!hasAccount || !save)) return { stripePaymentMethodId: method.id };
 
         if (saveKey.current?.pm !== method.id) saveKey.current = { pm: method.id, key: crypto.randomUUID() };
         const { savePaymentMethod } = await graphql<SaveCardData, SaveCardVariables>(SAVE_CARD_MUTATION, {
@@ -117,7 +123,7 @@ export function PaymentMethodPicker({
         return { savedPaymentMethodId: saved.id, fresh: true };
       },
     }),
-    [selected, hasAccount, save],
+    [selected, hasAccount, save, keep],
   );
 
   if (cards === null) return <Skeleton className="h-24 rounded-xl" />;
@@ -153,7 +159,9 @@ export function PaymentMethodPicker({
       {selected === NEW && (
         <div className={cn("space-y-3", cards.length > 0 && "bg-muted/50 rounded-xl p-3")}>
           <CardEntry ref={entry} disabled={disabled} />
-          {hasAccount && (
+          {keep ? (
+            <p className="text-muted-foreground text-sm">It is kept with your cards, and the shop never sees its number.</p>
+          ) : hasAccount && (
             <div className="flex items-center gap-2">
               <Checkbox id="save-card" checked={save} onCheckedChange={(v) => setSave(v === true)} disabled={disabled} />
               <Label htmlFor="save-card" className="text-sm font-normal">

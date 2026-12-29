@@ -53,6 +53,7 @@ module CoreClient
   def rewards = @rewards ||= build(V1::RewardsService)
   def customers = @customers ||= build(V1::CustomersService)
   def subscriptions = @subscriptions ||= build(V1::SubscriptionsService)
+  def support = @support ||= build(V1::SupportService)
   def operators = @operators ||= build(V1::OperatorsService)
 
   def build(service) = Jwallet::CoreStub.build(service, address, caller: "edge_api", interceptors: [RequestOrigin::Sender.new])
