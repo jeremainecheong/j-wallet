@@ -31,7 +31,7 @@ export function CurrentReward({ program, ...shared }: Shared & { program: Progra
   const [changing, setChanging] = useState(false);
   if (changing) return <SetUpReward {...shared} currency={program.currency} program={program} onCancel={() => setChanging(false)} />;
   return (
-    <section aria-labelledby="reward-now" className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-center">
+    <section aria-labelledby="reward-now" className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-center">
       <div>
         <h2 id="reward-now" className="font-display text-2xl leading-[1.1] text-balance md:text-3xl">
           {offerText(asBuyersSee(program))}
@@ -94,7 +94,7 @@ export function SetUpReward({
   const shown: Terms = { ...terms, reward_amount: terms.reward_amount || (stamps ? usual : null), min_purchase: terms.min_purchase || 0 };
 
   return (
-    <section aria-labelledby="reward-setup" className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_24rem]">
+    <section aria-labelledby="reward-setup" className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_24rem]">
       <Form action={action} className="min-w-0">
         <h2 id="reward-setup" className="font-display text-2xl leading-[1.1] md:text-3xl">
           {program ? "Change your reward" : again ? "Start rewards again" : "Set up your reward"}

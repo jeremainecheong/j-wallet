@@ -238,6 +238,19 @@ RSpec.describe Rewards, :db do
       .to include("usable" => 0)
   end
 
+  it "says what paying an order earned, and where that leaves the buyer" do
+    order = -> { new_order(merchant, 450) }
+    plain = order.call
+    pay(450, order: plain)
+    expect(described_class.earned(db, order_id: plain)).to be_nil
+    coffee_card
+    orders = Array.new(3) { order.call.tap { |id| pay(450, order: id) } }
+    expect(described_class.earned(db, order_id: orders.first))
+      .to eq("kind" => "STAMPS", "stamps_earned" => 1, "earned" => 0, "stamps" => 0, "credit" => 500, "ready" => true)
+    expect(described_class.earned(db, order_id: orders.last)).to include("earned" => 500)
+    expect(described_class.earned(db, order_id: order.call)).to be_nil
+  end
+
   it "says the same of a payment link, before there is an order" do
     link = lambda do |**price|
       id = PaymentLinks.create(db, actor: "spec", key: SecureRandom.uuid, merchant_id: merchant, title: "Bread", currency: "USD",

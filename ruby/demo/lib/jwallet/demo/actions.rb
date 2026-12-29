@@ -213,9 +213,8 @@ module Jwallet
       # One tap, using whatever reward the buyer has at this shop.
       def pay_from_balance(facts)
         order_id, buyer = facts.values_at(:order_id, :buyer)
-        reward = Rewards.for_order(db, order_id:, buyer_id: id_of(buyer))
-        Payments.pay_with_wallet(db, actor: ACTOR, key: key, order_id:, wallet_id: wallet_of(buyer),
-                                     reward: reward ? reward["usable"] : 0)
+        reward = Rewards.for_order(db, order_id:, buyer_id: id_of(buyer))&.fetch("usable") || 0
+        Payments.pay_with_wallet(db, actor: ACTOR, key: key, order_id:, wallet_id: wallet_of(buyer), reward:)
         sale(facts, 0, nil)
       end
 

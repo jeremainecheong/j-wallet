@@ -61,6 +61,10 @@ module Rewards
   # The same for a payment link, before there is an order.
   def for_link(db, code:, buyer_id: nil) = Standings.for_link(db, PaymentLinks.find_by_code!(db, code), buyer_id)
 
+  # What paying an order earned, and where that leaves the buyer; nil when it
+  # was not paid from a balance or the shop had no rewards then.
+  def earned(db, order_id:) = Standings.after_order(db, order_id)
+
   # Ends stamps and credit whose time is up. Returns how many members.
   def expire(db, limit: 200) = Expiry.new(db).call(limit)
 

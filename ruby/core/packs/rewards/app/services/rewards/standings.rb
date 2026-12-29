@@ -40,6 +40,18 @@ module Rewards
       for_order(db, { **link.slice(:merchant_id, :currency), amount:, intent: "CAPTURE", status: "CREATED" }, buyer_id)
     end
 
+    # {"kind", "stamps_earned", "earned"} of the order, {"stamps", "credit", "ready"} as they are now.
+    def after_order(db, order_id)
+      row = db[Sequel[:payments][:payments].as(:pay)]
+            .join(VISITS.as(:v), { payment_id: :id }).join(MEMBERS.as(:m), { id: Sequel[:v][:member_id] })
+            .join(PROGRAMS.as(:p), { id: Sequel[:v][:program_id] })
+            .where(Sequel[:pay][:order_id] => order_id)
+            .select(Sequel[:p][:kind], Sequel[:v][:stamps].as(:stamps_earned), Sequel[:v][:earned],
+                    Sequel[:m][:stamps], Sequel[:m][:credit]).first or return
+      credit = Members.backing(row[:credit])
+      { **row.transform_keys(&:to_s), "credit" => credit, "ready" => credit.positive? }
+    end
+
     def member_of(db, order, buyer_id)
       found = db[MEMBERS].where(merchant_id: order[:merchant_id], buyer_id:, currency: order[:currency]).first if
         Jwallet::Shared::Ids.uuid?(buyer_id.to_s)
