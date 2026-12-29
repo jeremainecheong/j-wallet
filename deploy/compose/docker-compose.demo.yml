@@ -3,6 +3,7 @@
 # someone watches. Only for local use, never beside real data: it wipes and
 # rewrites the whole database (ruby/demo/README.md).
 # Usage from the repo root: make demo
+#   JWALLET_SHARED_DEMO=1 make demo    as strangers on the internet would meet it (ruby/demo/README.md)
 name: jwallet
 
 services:
@@ -19,6 +20,8 @@ services:
     # No published port: only the web server and the webhook sender talk to it.
     environment:
       JWALLET_DEMO: "1"
+      JWALLET_SHARED_DEMO: ${JWALLET_SHARED_DEMO:-}
+      DEMO_RESET_HOUR: ${DEMO_RESET_HOUR:-4}
       DATABASE_URL: postgresql://ruby_core@cockroach:26257/jwallet?sslmode=disable
       ADMIN_DATABASE_URL: postgresql://root@cockroach:26257/jwallet?sslmode=disable
       TEMPORAL_ADDRESS: temporal:7233
@@ -50,7 +53,8 @@ services:
   edge-api:
     environment:
       # One person tries every door from one address.
-      ADDRESS_LIMIT_MULTIPLIER: "20"
+      ADDRESS_LIMIT_MULTIPLIER: ${ADDRESS_LIMIT_MULTIPLIER:-20}
+      JWALLET_SHARED_DEMO: ${JWALLET_SHARED_DEMO:-}
 
   recon:
     environment:
