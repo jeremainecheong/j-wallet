@@ -28,6 +28,7 @@ BREAKING = [
         r"\bDROP\s+(TABLE|COLUMN|SCHEMA|TYPE|USER|ROLE|VIEW|SEQUENCE|FUNCTION|DATABASE)\b",
         "drops something that may be in use",
     ),
+    (r"^DROP\s+INDEX\b", "a query of the live version may name this index (table@index), and would fail"),
     (r"\bRENAME\b", "renames something that may be in use"),
     (r"\bSET\s+NOT\s+NULL\b", "refuses rows that the live version may still write"),
     (r"\bALTER\s+COLUMN\s+\S+\s+(SET\s+DATA\s+)?TYPE\b", "changes the type of a column in use"),

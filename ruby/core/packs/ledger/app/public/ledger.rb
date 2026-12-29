@@ -36,13 +36,22 @@ module Ledger
   # on every request; this saves those reads. An id is remembered only after
   # the transaction that read or opened it commits, and any savepoint around
   # it, so a rolled-back open is never remembered.
+  #
+  # An id is used from memory only once it is SETTLED seconds old. A
+  # transaction that began before the account was committed cannot see it, and
+  # would fail on a new shop's first sales; asking the database moves such a
+  # transaction forward instead.
   module AccountIds
+    SETTLED = 10
     @ids = {}
     @lock = Mutex.new
 
     module_function
 
-    def fetch(key) = @lock.synchronize { @ids[key] }
+    def fetch(key)
+      id, since = @lock.synchronize { @ids[key] }
+      id if id && now - since >= SETTLED
+    end
 
     def store_after_commit(db, key, id)
       return store(key, id) unless db.in_transaction?
@@ -50,8 +59,9 @@ module Ledger
       db.after_commit(savepoint: true) { store(key, id) }
     end
 
-    def store(key, id) = @lock.synchronize { @ids[key] = id }
+    def store(key, id) = @lock.synchronize { @ids[key] ||= [id, now] }
     def clear = @lock.synchronize { @ids.clear }
+    def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
   end
 
   # What a posting needs to know about an account and that never changes: its

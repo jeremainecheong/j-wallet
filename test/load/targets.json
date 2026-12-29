@@ -28,5 +28,10 @@
   "store-order": {"p50_ms": 350, "p99_ms": 650, "per_s": 22},
   "store-follow": {"p50_ms": 90, "p99_ms": 200, "per_s": 85},
   "store-queue": {"p50_ms": 250, "p99_ms": 450, "per_s": 30},
+  "history-search": {"p50_ms": 450, "p99_ms": 650, "per_s": 16},
+  "statements": {"p50_ms": 85, "p99_ms": 180, "per_s": 90},
+  "spending": {"p50_ms": 115, "p99_ms": 280, "per_s": 65},
+  "customers-desk": {"p50_ms": 135, "p99_ms": 340, "per_s": 55},
+  "customers-search": {"p50_ms": 135, "p99_ms": 300, "per_s": 55},
   "webhooks": {"p50_ms": 500, "p99_ms": 2000, "per_s": 60}
 }

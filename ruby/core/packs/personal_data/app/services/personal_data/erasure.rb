@@ -68,7 +68,7 @@ module PersonalData
       asked.where(payer_email: @email, status: "OPEN").update(status: "DECLINED", resolved_at: now)
       asked.where(payer_email: @email).update(payer_email: gone)
       @db[WALLET[:asks]].where(requester_id: @id).update(note: "")
-      @db[WALLET[:request_blocks]].where(Sequel.|({ email: @email }, { requester_id: @id })).delete
+      [{ email: @email }, { requester_id: @id }].each { @db[WALLET[:request_blocks]].where(it).delete }
     end
 
     # Top-ups point at the bank account they came from, so its row stays, empty.
@@ -96,8 +96,10 @@ module PersonalData
     def plans
       wallets = @db[WALLET[:wallets]].where(owner_id: @id).select(:id)
       theirs = @db[WALLET[:schedules]].where(wallet_id: wallets)
-      theirs.or(to_wallet_id: wallets).exclude(status: "ENDED")
-            .update(status: "ENDED", next_on: nil, next_at: nil, retry_at: nil, updated_at: Sequel::CURRENT_TIMESTAMP)
+      [theirs, @db[WALLET[:schedules]].where(to_wallet_id: wallets)].each do |plans|
+        plans.exclude(status: "ENDED")
+             .update(status: "ENDED", next_on: nil, next_at: nil, retry_at: nil, updated_at: Sequel::CURRENT_TIMESTAMP)
+      end
       theirs.update(note: "", time_zone: "UTC")
       @db[WALLET[:schedule_runs]].where(schedule_id: theirs.select(:id)).update(note: "")
       @db[WALLET[:budgets]].where(wallet_id: wallets).delete

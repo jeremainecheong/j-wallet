@@ -242,5 +242,13 @@ RSpec.describe Payouts, :db do
       expect(due).to include(merchant)
       expect(due).not_to include(other)
     end
+
+    it "lists them a page at a time" do
+      credit_available(500)
+      credit_available(500, new_merchant)
+      all = described_class.due(db, currency: "USD")
+      expect(described_class.due(db, currency: "USD", after: all[-3], limit: 1)).to eq([all[-2]])
+      expect(described_class.due(db, currency: "USD", after: all[-1], limit: 1)).to eq([])
+    end
   end
 end

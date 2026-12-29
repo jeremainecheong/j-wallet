@@ -115,6 +115,13 @@ RSpec.describe Subscriptions, :db do
     db[Jwallet::Shared::Outbox::TABLE].where(partition_key: id).order(:created_at).select_map(:event_type)
   end
 
+  it "lets many people join at the same moment, whatever else they have" do
+    others = Array.new(3) { plan(name: "Plan #{it}") }
+    people = Array.new(8) { new_buyer.tap { |id| new_wallet(balance: 200_00, owner_id: id) } }
+    ids = others.flat_map { |on| people.map { |who| Thread.new { joined(on, who:) } }.map(&:value) }
+    expect(db[Subscriptions::TABLE].where(id: ids, status: "ACTIVE").count).to eq(24)
+  end
+
   describe "joining and renewing from the balance" do
     it "charges today and then once a month, keeping to the 31st" do
       id = joined

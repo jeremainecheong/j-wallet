@@ -12,6 +12,8 @@ module Funds
   # behind it through funds.release_items. The release's own debit of pending
   # is claimed too, so it is never released again.
   class Release
+    SLACK = 3_600
+
     def initialize(db)
       @db = db
     end
@@ -48,9 +50,20 @@ module Funds
 
     # [[posting_id, amount], ...] not yet claimed by a release.
     def unreleased(as_of)
-      @db[Ledger::POSTINGS].where(ledger_account_id: @pending).where { created_at <= as_of }
-                           .exclude(id: @db[RELEASE_ITEMS].select(:posting_id))
-                           .select_map(%i[id amount])
+      recent = @db[Ledger::POSTINGS].where(ledger_account_id: @pending).where { created_at <= as_of }
+      since = done_until
+      recent = recent.where { created_at > since } if since
+      recent.exclude(id: @db[RELEASE_ITEMS].select(:posting_id)).select_map(%i[id amount])
+    end
+
+    # Everything up to the newest posting of the last release is released, so a shop's whole past is not read
+    # again every day. Except a posting that was being written just then: it is dated from the start of its
+    # transaction, and those are far shorter than SLACK.
+    def done_until
+      last = @db[RELEASES].where(merchant_id: @merchant_id, currency: @currency).reverse(:created_at).first or return
+      items = @db[RELEASE_ITEMS].where(release_id: last[:id]).select(:posting_id)
+      newest = @db[Ledger::POSTINGS].where(id: items).exclude(journal_id: last[:journal_id]).max(:created_at)
+      newest && (newest - SLACK)
     end
 
     def post(release_id, net, reserved)

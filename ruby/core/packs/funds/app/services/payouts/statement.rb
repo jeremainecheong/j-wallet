@@ -26,7 +26,7 @@ module Payouts
     OWN_FROM = <<~SQL
       (SELECT *, unnest(ARRAY[journal_id, remainder_journal_id, waive_journal_id]) AS own_journal_id
          FROM funds.payouts WHERE id = :payout_id) AS po
-      INNER LOOKUP JOIN ledger.postings@postings_by_journal AS p
+      INNER LOOKUP JOIN ledger.postings@postings_of_journal AS p
              ON p.journal_id = po.own_journal_id AND (p.amount < 0) = (p.journal_id = po.journal_id)
     SQL
 

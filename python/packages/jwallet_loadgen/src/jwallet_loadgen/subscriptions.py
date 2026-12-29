@@ -5,6 +5,7 @@ code instead of the shortcut other journeys use.
 """
 
 import random
+import sys
 import uuid
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
@@ -13,7 +14,7 @@ from dataclasses import dataclass
 from . import proto
 from .core import Core
 from .edge import Buyer, Call, Edge, Journey, World
-from .shops import Shop, _good, _open_shops
+from .shops import Shop, _good, open_shops
 
 PRICE = 200
 MEMBERS = 100
@@ -49,7 +50,7 @@ class Members:
 
     @classmethod
     def build(cls, core: Core, edge: Edge, world: World) -> Members:
-        shops = _open_shops(core, edge, world)
+        shops = open_shops(core, edge, world.actor)
         terms = {"name": "Coffee pass", "description": "One a day.", "amount": PRICE, "currency": "usd"}
 
         def plan(shop: Shop) -> tuple[str, str]:
@@ -86,7 +87,10 @@ def _sign_up(core: Core, edge: Edge, world: World) -> Buyer:
 def _join(edge: Edge, buyer: Buyer, plan: str) -> str:
     terms = {"planId": plan, "dueTodayMinor": str(PRICE), "payWith": "WALLET", "idempotencyKey": str(uuid.uuid4())}
     _, data = edge.graphql(START, {"input": terms}, buyer.token)
-    return ((data.get("startSubscription") or {}).get("subscription") or {}).get("id", "")
+    started = data.get("startSubscription") or {}
+    if started.get("errors"):
+        print(started, file=sys.stderr)
+    return (started.get("subscription") or {}).get("id", "")
 
 
 def _members(world: World, core: Core, edge: Edge) -> Members:

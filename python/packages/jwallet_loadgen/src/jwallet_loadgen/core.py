@@ -148,6 +148,9 @@ class Core:
             self._ok(ONBOARDING + "VerifyForTest", proto.verify_merchant_for_test(actor, key, merchant_id))
         return merchant_id
 
+    def create_api_key(self, merchant_id: str) -> str:
+        return proto.text(self._ok(MERCHANTS + "CreateApiKey", proto.encode({1: merchant_id})), 2)
+
     def create_order(self, actor: str, key: str, merchant_id: str, amount: proto.Money, reference: str = "") -> str:
         fields = self._ok(ORDERS + "CreateOrder", proto.create_order(actor, key, merchant_id, amount, reference))
         return proto.text(proto.decode(fields.get(1, b"")), 1)

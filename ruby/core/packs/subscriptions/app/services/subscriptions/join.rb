@@ -87,11 +87,14 @@ module Subscriptions
       Collect.new(@db).call(record, with_buyer: true, risk:)
     end
 
-    # On this plan, or on the way to it.
+    # On this plan, or on the way to it. One subscription at a time, by its id:
+    # asked for several at once the database may read every open charge, and
+    # then this waits for everybody else who is joining.
     def mine(plan, buyer_id)
-      moving = @db[CHARGES].where(plan_id: plan[:id], merchant_id: plan[:merchant_id], status: "OPEN").select(:subscription_id)
-      theirs(buyer_id).where(Sequel.|({ plan_id: plan[:id] }, { next_plan_id: plan[:id] }, { id: moving }))
-                      .exclude(status: "CANCELED").first
+      theirs(buyer_id).exclude(status: "CANCELED").all.find do |row|
+        [row[:plan_id], row[:next_plan_id]].include?(plan[:id]) ||
+          @db[CHARGES].where(subscription_id: row[:id], status: "OPEN").get(:plan_id) == plan[:id]
+      end
     end
 
     def tried_before?(plan, buyer_id)

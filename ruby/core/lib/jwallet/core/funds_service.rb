@@ -67,12 +67,16 @@ module Jwallet
           raise ArgumentError, "settle_delay_seconds must not be negative" if request.settle_delay_seconds.negative?
 
           now = Time.now
-          result = Funds.release_all_pending(@db, currency: request.currency, as_of: now - request.settle_delay_seconds)
-          holds = Funds.release_due(@db, now:)
+          stop_at = Funds.clock + request.max_seconds if request.max_seconds.positive?
+          # Holds first, and only once: they are a few, and the shops may take many calls.
+          holds = request.after_merchant_id.empty? ? Funds.release_due(@db, now:, stop_at:) : 0
+          result = Funds.release_all_pending(@db, currency: request.currency, as_of: now - request.settle_delay_seconds,
+                                                  after: request.after_merchant_id[/.+/], stop_at:)
           money_in = ->(amount) { V1::Money.new(amount_minor: amount, currency: request.currency) }
           V1::RunReleasesResponse.new(merchants_released: result.fetch("merchants"), holds_released: holds,
                                       released: money_in.call(result.fetch("amount_minor")),
-                                      reserved: money_in.call(result.fetch("reserved_minor")))
+                                      reserved: money_in.call(result.fetch("reserved_minor")),
+                                      more: result.fetch("more"), last_merchant_id: result["last"].to_s)
         end
       end
 
