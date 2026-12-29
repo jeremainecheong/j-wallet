@@ -59,6 +59,8 @@ RSpec.describe PersonalData, :db do
   before do
     subscription
     pot
+    db[Sequel[:subscriptions][:uses]].insert(id: SecureRandom.uuid, subscription_id: subscription, merchant_id: shop,
+                                             counts_from: Time.now, used_at: Time.now, used_by: "BUYER")
     turn_on_notifications
     rent = plan(wallet, new_wallet, "Rent")
     db[Schedules::RUNS].insert(schedule_id: rent, due_on: Date.new(2029, 12, 1), status: "MISSED", amount: 5_00, note: "Rent")
@@ -76,6 +78,7 @@ RSpec.describe PersonalData, :db do
     copy = JSON.parse(Zlib.gunzip(described_class.download(db, **confirmed("download"))))
     expect(copy).to include(
       "subscriptions" => [include("plan" => "Coffee pass", "amount" => "25.00", "status" => "active")],
+      "uses_of_your_passes" => [include("plan" => "Coffee pass")],
       "savings_pots" => [include("name" => "Surprise for Ben", "amount" => "20.00")],
       "savings_moves" => [include("pot" => "Surprise for Ben", "amount" => "20.00")],
       "planned_payments" => [include("amount" => "5.00", "note" => "Rent", "how_often" => "month", "next_on" => "2030-01-01")],
