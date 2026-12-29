@@ -17,7 +17,8 @@ module Jwallet
           rpc = "#{method.owner.name.to_s.split('::').last}/#{method.name}"
           started = Metrics.now
           code = "OK"
-          Tracing.in_span("core #{rpc}", kind: :server, parent: Tracing.parent_from(call&.metadata || {})) do |span|
+          Tracing.in_span("core #{rpc}", kind: :server, refusal: Grpc.method(:refusal?),
+                                             parent: Tracing.parent_from(call&.metadata || {})) do |span|
             span.add_attributes(Tracing.ids(request).merge("rpc.system" => "grpc", "rpc.method" => rpc)) if span.recording?
             yield.tap { |response| span.add_attributes(Tracing.ids(response)) if span.recording? }
           rescue StandardError => e
@@ -49,7 +50,7 @@ module Jwallet
           rpc = method.delete_prefix("/").sub(%r{\A.*\.(\w+/)}, '\1')
           started = Metrics.now
           code = "OK"
-          Tracing.in_span("call #{rpc}", kind: :client) do
+          Tracing.in_span("call #{rpc}", kind: :client, refusal: Grpc.method(:refusal?)) do
             header = Tracing.traceparent
             super(method, req, marshal, unmarshal, metadata: header ? metadata.merge("traceparent" => header) : metadata, **)
           end
@@ -62,6 +63,9 @@ module Jwallet
       end
 
       def self.code(error) = error.is_a?(GRPC::BadStatus) ? CODES.fetch(error.code, "UNKNOWN") : "UNKNOWN"
+
+      # Not found, not enough money: an answer, not a failure.
+      def self.refusal?(error) = error.is_a?(GRPC::BadStatus) && !ERRORS.include?(code(error))
 
       def self.instrument_clients! = GRPC::ClientStub.prepend(ClientStub)
     end

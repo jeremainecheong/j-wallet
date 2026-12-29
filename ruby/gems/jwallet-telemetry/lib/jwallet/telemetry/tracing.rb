@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "delegate"
 require "opentelemetry/sdk"
 require "opentelemetry/exporter/otlp"
 
@@ -18,13 +19,19 @@ module Jwallet
       NESTED = { order: :order_id, refund: :refund_id, payout: :payout_id, dispute: :dispute_id, plan: :funding_plan_id,
                  topup: :topup_id, attempt: nil, card_attempt: nil }.freeze
 
+      # Losing spans is not a failure of the service, so the exporter's errors
+      # are warnings here and do not count towards the error alert.
+      class ExporterLog < SimpleDelegator
+        def error(...) = warn(...)
+      end
+
       class << self
         def enabled? = !ENV.fetch("OTEL_EXPORTER_OTLP_ENDPOINT", "").empty?
 
         def setup(service)
           return unless enabled?
 
-          OpenTelemetry.logger = Telemetry.logger
+          OpenTelemetry.logger = ExporterLog.new(Telemetry.logger)
           OpenTelemetry::SDK.configure do |config|
             config.service_name = service
             # Trace context only. Baggage would forward whatever a caller put in it.
@@ -34,12 +41,14 @@ module Jwallet
         end
 
         # Runs the block in a span. An exception marks the span as failed with
-        # its class and a redacted message, and is raised on.
-        def in_span(name, kind: :internal, attributes: nil, parent: nil, links: nil)
+        # its class and a redacted message, and is raised on. refusal says
+        # which exceptions are an ordinary "no" (not found, declined): those
+        # must not turn a healthy trace red.
+        def in_span(name, kind: :internal, attributes: nil, parent: nil, links: nil, refusal: nil)
           span = Telemetry.tracer.start_span(name, kind:, attributes:, with_parent: parent, links:)
           OpenTelemetry::Trace.with_span(span) { yield span }
         rescue StandardError => e
-          fail_span(span, e) if span
+          fail_span(span, e) if span && !refusal&.call(e)
           raise
         ensure
           span&.finish

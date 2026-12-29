@@ -68,10 +68,17 @@ module Jwallet
 
       # A route template, never the raw path: "/v1/orders/:id".
       def route(env)
-        pattern = env["action_dispatch.route_uri_pattern"]&.delete_suffix("(.:format)") || @routes[env["PATH_INFO"]]
+        pattern = rails_route(env) || @routes[env["PATH_INFO"]]
         return "unmatched" unless pattern
 
         env[OPERATION] ? "#{pattern} #{env[OPERATION]}" : pattern
+      end
+
+      # Rails keeps the matched route and writes it out only when asked.
+      def rails_route(env)
+        return unless defined?(ActionDispatch::Request)
+
+        ActionDispatch::Request.new(env).route_uri_pattern&.delete_suffix("(.:format)")
       end
 
       def outcome(status)
