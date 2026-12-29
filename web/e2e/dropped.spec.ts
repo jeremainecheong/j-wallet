@@ -19,7 +19,7 @@ test("a part that does not load leaves the page standing, and can be asked for a
 
   await page.unroute("**/_next/static/**");
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Home", exact: true }).click();
   await page.getByRole("button", { name: "Receive", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeVisible();

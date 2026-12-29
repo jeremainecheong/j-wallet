@@ -233,7 +233,8 @@ test("a cashier has the till and nothing else", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Back to the dashboard" })).toHaveCount(0);
   await expectUsable(page);
   await page.getByRole("link", { name: "Sales" }).click();
-  await page.locator("tbody a").first().click();
+  // The demo keeps selling, so the newest sale may not be paid yet.
+  await page.locator("tbody tr").filter({ hasText: "Paid" }).locator("a").first().click();
   await expect(page.getByText("Ask a manager.")).toBeVisible();
   await expectUsable(page);
   for (const closed of ["/dashboard", "/till/day", "/till/items"]) {
