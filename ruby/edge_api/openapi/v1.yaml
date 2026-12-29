@@ -1182,6 +1182,13 @@ components:
       description: The outcome is not known. Retry with the same Idempotency-Key.
       content: { application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } } }
   schemas:
+    Discount:
+      type: object
+      description: A discount code a buyer used.
+      required: [code, amount]
+      properties:
+        code: { type: string, description: The code. }
+        amount: { type: integer, description: "What it took off, in the currency's smallest unit." }
     OrderCreateParams:
       type: object
       required: [amount, currency]
@@ -1306,6 +1313,11 @@ components:
         checkout_url: { type: string, description: Send the buyer here to pay. }
         return_url: { type: [string, "null"], description: Where checkout sends the buyer after paying. }
         payment_link: { type: [string, "null"], format: uuid, description: The payment link it was made from. }
+        discount:
+          oneOf: [{ $ref: "#/components/schemas/Discount" }, { type: "null" }]
+          description: >-
+            The discount code the buyer used at checkout, if any. It has already been taken off the amount, so the amount can
+            be lower than what you created the order with.
         reward:
           type: integer
           description: >-
@@ -1972,6 +1984,9 @@ components:
         merchant_reference: { type: string, description: Your own order number. }
         created: { type: integer, description: Unix time in seconds. }
         payment_link: { type: [string, "null"], format: uuid, description: The payment link it was made from. }
+        discount:
+          oneOf: [{ $ref: "#/components/schemas/Discount" }, { type: "null" }]
+          description: The discount code the buyer used, already taken off the amount.
     OrderEventData:
       type: object
       required: [merchant_id, order]

@@ -78,6 +78,9 @@ Rails.application.routes.draw do
         post :portal
         post :sync
       end
+      resources :discounts, only: %i[index create] do
+        post :stop, on: :member
+      end
       resource :rewards, only: %i[show update destroy]
       resources :locations, only: %i[index create update destroy]
       put "customers/lapsed_days", to: "customers#lapsed_days"
