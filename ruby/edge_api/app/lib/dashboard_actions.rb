@@ -1,0 +1,29 @@
+# frozen_string_literal: true
+
+# Adds what a team member did through the merchant API to the organisation's
+# history. The action has already happened, so a failure here is logged and
+# never changes the response.
+module DashboardActions
+  NAMES = {
+    "orders#create" => "order.created", "orders#confirm" => "order.paid", "orders#capture" => "order.captured",
+    "orders#void" => "order.voided", "refunds#create" => "refund.created", "disputes#update" => "dispute.updated",
+    "disputes#close" => "dispute.accepted", "webhook_endpoints#create" => "webhook.created",
+    "webhook_endpoints#disable" => "webhook.disabled", "webhook_endpoints#resend" => "webhook.resent",
+    "accounts#onboarding_link" => "business.verification_opened"
+  }.freeze
+
+  module_function
+
+  def record(session, controller:, action:, target:)
+    v1 = Jwallet::Core::V1
+    CoreClient.accounts.record_audit_event(
+      v1::RecordAuditEventRequest.new(
+        actor: v1::OrganisationActor.new(user_id: session.user_id, organisation_id: session.organisation_id),
+        action: NAMES.fetch("#{controller}##{action}") { "#{controller.singularize}.#{action}" },
+        target: target.to_s, detail_json: { mode: session.mode.downcase }.to_json
+      ), deadline: CoreClient.deadline
+    )
+  rescue GRPC::BadStatus => e
+    Rails.logger.error("dashboard action not recorded: #{controller}##{action} user=#{session.user_id} #{e.class}")
+  end
+end
