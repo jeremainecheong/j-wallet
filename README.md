@@ -7,7 +7,7 @@ disputes and reconciliation. **Stripe in sandbox mode is the only external rail.
 | Layer | Technology |
 | --- | --- |
 | Money core and every service that moves money | Ruby (gRPC `core`, Temporal `orchestrator`, `stripe_bridge`, Rails API `edge_api`, Karafka `webhook_dispatcher` and `mailer`) |
-| Read-and-compute services | Free-threaded Python 3.14t (`recon`, `projector`, `loadgen`, `stripe_fake`) |
+| Read-and-compute services | Free-threaded Python 3.14t (`recon`, `monitor`, `loadgen`, `stripe_fake`) |
 | Frontend | Next.js (App Router, Tailwind CSS v4, shadcn/ui) |
 | Data | CockroachDB, Kafka (KRaft), Redis, Temporal |
 | Runtime | Docker Compose locally, kind or k3s for Kubernetes |
@@ -58,10 +58,10 @@ Stripe sandbox keys go in `.env` (copy `.env.example`). Never commit real keys.
 
 ```
 proto/     shared contracts (buf)              db/        SQL migrations, roles, seeds
-ruby/      core, orchestrator, stripe_bridge,   python/    free-threaded recon, projector,
+ruby/      core, orchestrator, stripe_bridge,   python/    free-threaded recon, monitor,
            edge_api, webhook_dispatcher, mailer            loadgen, stripe_fake
 web/       Next.js                              deploy/    compose, docker, k8s, aws
-test/      acceptance, chaos, load, contract    docs/      ADRs, diagrams, runbooks
+test/      e2e, chaos, load, contract           docs/      ADRs, diagrams, runbooks
 sdks/      TypeScript, Python, Ruby clients     examples/  a sample shop that takes payments
 observability/  dashboards, alerts, service targets, log and trace collection
 ```

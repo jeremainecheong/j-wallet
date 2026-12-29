@@ -32,6 +32,8 @@ it sees to `CardPaymentsService` (proto `jwallet/core/v1/card_payments.proto`):
   webhook, never by a new attempt, so the order stays APPROVED and cannot be paid again meanwhile.
 - A capture posts one journal: platform `stripe_pending` −amount, merchant `pending` +(amount − fee),
   platform `fee_revenue` +fee, and writes a `payments.payments` row with method CARD.
+- Stripe refuses card charges under $0.50, so card payments, card legs and top-ups below that are refused before
+  the order is approved (`Payments::CardPayments::MINIMUM`).
 - `bin/stripe-settlements` moves captured money from `stripe_pending` to `stripe_available` (booking Stripe's fee
   to `stripe_fees`) once a mirrored balance transaction's `available_on` has passed, once per Stripe txn id.
 

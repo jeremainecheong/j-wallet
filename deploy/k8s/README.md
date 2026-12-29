@@ -99,10 +99,7 @@ The scripts use plain kubectl, so they honour `KUBECONFIG`; set `KUBE_CONTEXT` t
 | mail-consumer | jwallet/mailer `karafka server` | none | `/healthz`, `/readyz` on 9394 |
 | mail-sender | jwallet/mailer `bundle exec bin/sender` | none | `/healthz`, `/readyz` on 9394 |
 | recon | jwallet/python `jwallet-recon` | none | `/healthz`, `/readyz` on 9394 |
-| projector | jwallet/python `jwallet-projector` | none | none, 0 replicas until it lands |
 | web | jwallet/web `npm start` | 3000 HTTP | `/` |
-
-When projector's code lands, remove it from the zero-replica patch in `base/apps/kustomization.yaml`.
 
 ## Adding a role
 

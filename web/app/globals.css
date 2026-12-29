@@ -262,6 +262,11 @@
 }
 
 /* Rows in a list arrive one after another; --i sets the place, capped so long lists do not wait. */
+/* Focus moved here by the skip link: the page itself needs no ring around it. */
+main:focus {
+  outline: none;
+}
+
 @utility stagger-in {
   animation: rise 0.5s var(--ease-out-expo) both;
   animation-delay: calc(min(var(--i, 0), 8) * 40ms);

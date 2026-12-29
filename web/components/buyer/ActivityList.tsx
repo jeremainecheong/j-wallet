@@ -158,7 +158,7 @@ export function ActivityRow({
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-sm font-medium">{look.title}</span>
           <span className="text-muted-foreground truncate text-sm">
-            {[look.detail, when(entry.createdAt, withDay)].filter(Boolean).join(" · ")}
+            {[when(entry.createdAt, withDay), look.detail].filter(Boolean).join(" · ")}
           </span>
         </span>
         <span className="flex flex-col items-end">
