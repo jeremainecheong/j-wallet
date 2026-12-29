@@ -21,8 +21,6 @@ import { afterReward, atMost, isZero } from "@/lib/rewards";
 import { minorToDecimal } from "@/lib/ops/format";
 import { CheckoutReward } from "@/components/rewards/CheckoutReward";
 import type { OrderReward, RewardOutcome } from "@/graphql/rewards";
-import { DealOffer } from "@/components/deals/DealOffer";
-import type { DealShop } from "@/graphql/deals";
 import { CodeBox } from "@/components/buyer/CodeBox";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import type { PaymentMethodPickerHandle } from "@/components/buyer/PaymentMethodPicker";
@@ -40,10 +38,6 @@ const PaymentMethodPicker = lazily(() => cardForm().then((m) => m.PaymentMethodP
   loading: <Skeleton className="h-24 rounded-xl" />,
   missing: PartMissing,
 });
-
-// Which shop to ask about deals, before there is an order too.
-const dealShop = (orderId: string, link: PaymentLink | null, sale: TillSale | null): DealShop =>
-  sale ? { tillSaleCode: sale.code } : link && !orderId ? { paymentLinkCode: link.code } : { orderId };
 
 // Refusals after which the order costs something else than the page says.
 const REPRICED = new Set(["REWARD_CHANGED", "PRICE_CHANGED", "CODE_GONE"]);
@@ -617,9 +611,6 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
                   <AlertDescription>It is {STATUS_LABEL[state.order.status].toLowerCase()}.</AlertDescription>
                 </Alert>
               </>
-            )}
-            {payable(state.order) && !guest && !around && !problem && (
-              <DealOffer shop={dealShop(state.order.id, link, sale)} name={state.order.merchantName ?? payee ?? "this shop"} due={due} disabled={busy || coding} />
             )}
           </CardContent>
           {payable(state.order) && !elsewhere && (

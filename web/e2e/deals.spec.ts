@@ -28,11 +28,6 @@ test("a shop sells a deal, a regular buys it from their wallet, and both see wha
   await expect(buyer.getByTestId("prepaid-here")).toContainText("Come here often?");
   await expectUsable(buyer);
 
-  await buyer.goto(address);
-  const offer = buyer.getByTestId("deal-offer");
-  await expect(offer).toContainText("Covers this and leaves $50 for next time");
-  await expectUsable(buyer);
-
   await buyer.goto("/wallet");
   const shop = buyer.getByTestId("prepaid-shops");
   await expect(shop).toContainText("Pay ahead and get a little more");
@@ -44,7 +39,6 @@ test("a shop sells a deal, a regular buys it from their wallet, and both see wha
   await expectUsable(buyer);
   await buyer.getByRole("button", { name: "Pay $50.00" }).click();
   await expect(buyer.getByTestId("prepaid-here")).toContainText("$55.00");
-  await expect(buyer.getByTestId("deal-offer")).toHaveCount(0);
   await expectUsable(buyer);
 
   await buyer.goto("/wallet");
@@ -61,24 +55,6 @@ test("a shop sells a deal, a regular buys it from their wallet, and both see wha
   await buyer.goto("/wallet");
   await expect(shop).toContainText("$55.00");
   await expect(shop.getByRole("button")).toHaveCount(0);
-});
-
-test("a regular takes a deal while paying and goes back to what they were paying for", async ({ page, browser }, info) => {
-  await newShop(page);
-  await page.goto("/dashboard/deals");
-  await page.getByRole("button", { name: "New deal" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Put it on sale" }).click();
-  await expect(page.getByTestId("deal-5000-5500")).toContainText("On sale");
-  const address = await newLink(page, "Flat white", "5");
-  const buyer = await anotherPhone(browser, info);
-  await buyer.goto(address);
-  await buyer.getByRole("button", { name: "Sign in instead" }).click();
-  await signInAsBuyer(buyer, newEmail("regular"));
-  await buyer.getByTestId("deal-offer").getByRole("button").click();
-  await buyer.waitForURL("**/checkout/**");
-  await payByCard(buyer, "$50.00");
-  await buyer.getByRole("link", { name: "Back to what you were paying for" }).click();
-  await expect(buyer).toHaveURL(new RegExp(`${new URL(address).pathname}$`));
 });
 
 test("a shop sells ten drinks for the price of nine", async ({ page }) => {
