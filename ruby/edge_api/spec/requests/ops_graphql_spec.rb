@@ -3,7 +3,7 @@
 require "rails_helper"
 
 # The ops API is tested in ruby/gems/jwallet-ops; this checks that edge_api
-# mounts it behind its own token and leaves merchant API keys out of it.
+# mounts it behind the web server's token and a session that core vouches for.
 RSpec.describe "Ops GraphQL", type: :request do
   around do |example|
     saved = ENV.fetch("OPS_API_TOKEN", nil)
@@ -13,19 +13,46 @@ RSpec.describe "Ops GraphQL", type: :request do
     ENV["OPS_API_TOKEN"] = saved
   end
 
-  let(:query) { JSON.generate(query: "{ __typename }") }
+  let(:query) { JSON.generate(query: "{ operator { email } }") }
   let(:json_type) { { "CONTENT_TYPE" => "application/json" } }
+  let(:web) { json_type.merge("Authorization" => "Bearer ops-spec-token") }
+  let(:operators) { instance_double(PB::OperatorsService::Stub) }
 
-  it "answers with the ops token" do
-    post "/ops/graphql", params: query, headers: json_type.merge("Authorization" => "Bearer ops-spec-token")
-    expect(response).to have_http_status(:ok)
-    expect(json).to eq("data" => { "__typename" => "Query" })
+  before do
+    CoreClient.stub!(operators:)
+    allow(operators).to receive(:authenticate_operator) do |request, **|
+      raise GRPC::Unauthenticated, "sign in to continue" unless request.token == "ops_live"
+
+      PB::AuthenticateOperatorResponse.new(operator: PB::Operator.new(operator_id: "o", email: "ada@example.com", role: "VIEWER"))
+    end
   end
 
-  it "refuses a merchant API key or no token" do
-    post "/ops/graphql", params: query, headers: auth_headers(json_type)
-    expect(response).to have_http_status(:unauthorized)
-    post "/ops/graphql", params: query, headers: json_type
+  def ask(headers) = post("/ops/graphql", params: query, headers:)
+
+  it "answers an operator with a live session" do
+    ask(web.merge("X-Ops-Session" => "ops_live"))
+    expect(response).to have_http_status(:ok)
+    expect(json).to eq("data" => { "operator" => { "email" => "ada@example.com" } })
+  end
+
+  it "refuses the web server's token without a live session" do
+    [web, web.merge("X-Ops-Session" => "ops_ended")].each do |headers|
+      ask(headers)
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
+
+  it "refuses a session without the web server's token, and merchant API keys" do
+    [json_type, auth_headers(json_type)].each do |headers|
+      ask(headers.merge("X-Ops-Session" => "ops_live"))
+      expect(response).to have_http_status(:unauthorized)
+    end
+    expect(operators).not_to have_received(:authenticate_operator)
+  end
+
+  it "lets no one in when core cannot check the session" do
+    allow(operators).to receive(:authenticate_operator).and_raise(GRPC::Unavailable)
+    ask(web.merge("X-Ops-Session" => "ops_live"))
     expect(response).to have_http_status(:unauthorized)
   end
 end

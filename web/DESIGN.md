@@ -12,7 +12,7 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
 4. **Direction.** "Ink and silver": a private-bank feel on a consumer wallet, in black, white and greys only. Neutral
    near-white canvas (`--background`), white surfaces separated by space, and the always-dark near-black `bg-vault` (soft
    light glow) for hero bands, the home page and the console sidebar. The balance card and checkout header use `bg-brand`:
-   the engraved guilloche art (`public/art/guilloche.webp`) under graphite, with a silver hairline (`ring-foil`). The accent
+   the engraved guilloche art (`public/art/guilloche.avif`) under graphite, with a silver hairline (`ring-foil`). The accent
    token is still named `--gold` for history but is now platinum white: the first quick action, the active tab and nav mark,
    hero calls to action (`Button variant="gold"`). Buyer side follows Link's shape: pill buttons, one big amount, one pay
    button. Console screens keep faint lines because they are dense tables; the lead KPI tile is vault.
@@ -21,7 +21,7 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
    tabular figures: 50 px balance, 48 px amount due, 14-16 px body, nothing under 12 px. Section labels are 12 px uppercase with
    wide tracking. Colours: `bg-vault` and `bg-brand` for hero surfaces, `--primary` for actions, `--gold` (platinum) for the accent,
    `--success` / `--warning` / `--destructive` for money states only, no hue anywhere else (all other tokens have zero chroma). Generated art lives in `public/art/`
-   all black-and-white studio photographs of money, never landscapes or nature: `guilloche.webp` (engraving, also faintly under every `bg-vault` surface), `money-hero`
+   all black-and-white studio photographs of money, never landscapes or nature: `guilloche.avif` (engraving, also faintly under every `bg-vault` surface), `money-hero`
    (coins and engraved notes), `money-coins` (coin stack, also the signed-out wallet), `money-notes` (fanned notes) and
    `money-vault` (vault door); it is decoration, `alt=""`. Logo: `LogoMark`, "Pocket": a silver coin dropping into a white stitched pocket on a near-black tile; the wordmark is plain bold lowercase "jwallet", no gradients (also `app/icon.svg`). Icons: our own set in `components/icons.tsx`, built with the icon-designer workflow: 24 grid with 2 px padding, keylines (circle r9, square 18, landscape 18 x 14, portrait 14 x 18), one 2 px stroke with round caps and joins, outline only, corner radius 2, straight strokes on whole pixels. Render them at 16, 20 or 24 px only, with no per-use stroke changes. Always with a text label on navigation. No stock icon packs and no emoji anywhere in the UI. App icons: `app/favicon.ico` (16/32/48), `app/apple-icon.png`, `public/brand/` (192, 512, maskable 512), all exported from `app/icon.svg`.
 6. **Voice.** The home page sells a product: what buyers and sellers get, never how it is built (no ledger, idempotency,
@@ -29,3 +29,10 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
 7. **Motion and states.** Pressable surfaces and buttons scale to 0.98 on press, sections rise in one after another (`rise-in`, `--i`),
    the balance counts up to a new value, a slow light sweep crosses the balance card and checkout header (`sheen`), the home page's
    ledger ticker scrolls (`ticker`), and all of it stops under reduced motion. Tab changes are instant. Every buyer view has loading, empty, error and signed-out states.
+8. **Signature: engraving.** Every shop and person has a coin (`components/brand/Coin`) whose rosette is drawn from their name
+   by `lib/engrave.ts`: same name, same coin, on every screen. `BigCoin` strikes it large with the name round the rim.
+   `Engraving` puts seeded guilloche on cards and receipts. Four finishes: silver, graphite, pearl, ink. No other avatars.
+9. **Touch.** Amounts that change roll (`RollingMoney`), hero cards lean toward the pointer (`Tilt`), trends can be scrubbed
+   by finger, mouse or arrow keys (`TrendChart`), and dialogs are bottom sheets on a phone.
+10. **Speed.** The first screen's reads start in the HTML (`EarlyFetch`), dialogs load when first needed, and only the two
+    faces every page opens with are preloaded.

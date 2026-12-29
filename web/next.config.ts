@@ -7,6 +7,12 @@ const edgeApiUrl = process.env.EDGE_API_URL ?? "http://localhost:3001";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // The photographs are most of the home page's weight; AVIF is about half of WebP for them.
+  images: { formats: ["image/avif", "image/webp"], qualities: [60, 75] },
+  async headers() {
+    // Art files keep their name, so they are cached for a month rather than forever.
+    return [{ source: "/art/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }] }];
+  },
   async rewrites() {
     return [{ source: "/graphql", destination: `${edgeApiUrl}/graphql` }];
   },

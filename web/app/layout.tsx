@@ -1,22 +1,40 @@
 import type { Metadata, Viewport } from "next";
-import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import { Instrument_Serif } from "next/font/google";
+import localFont from "next/font/local";
 import { ThemeProvider } from "@/components/shell/ThemeProvider";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-// The display serif for hero headlines and page titles; Geist does everything else.
-const display = Instrument_Serif({ weight: "400", style: ["normal", "italic"], subsets: ["latin"], variable: "--font-instrument-serif" });
+// The display serif for hero headlines and page titles; Geist does everything else. Only the two faces every page opens
+// with are preloaded: the italic and the mono arrive when a page first uses them.
+const display = Instrument_Serif({ weight: "400", style: "normal", subsets: ["latin"], variable: "--font-instrument-serif" });
+const displayItalic = Instrument_Serif({
+  weight: "400",
+  style: "italic",
+  subsets: ["latin"],
+  variable: "--font-instrument-serif-italic",
+  preload: false,
+});
+const mono = localFont({
+  src: "../node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2",
+  variable: "--font-geist-mono",
+  weight: "100 900",
+  preload: false,
+  adjustFontFallback: false,
+  fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
+});
 
 export const metadata: Metadata = {
   title: { template: "%s · jwallet", default: "jwallet" },
-  description: "Marketplace payments and wallet (Stripe sandbox, no real money)",
+  description: "One wallet for your balance and your cards. Pay in one tap, send money in seconds, see every cent.",
   appleWebApp: { capable: true, title: "jwallet", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
   viewportFit: "cover",
+  // The keyboard shrinks the page, so sheets pinned to the bottom stay above it.
+  interactiveWidget: "resizes-content",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#fafafa" },
     { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
@@ -25,7 +43,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${GeistSans.variable} ${GeistMono.variable} ${display.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${GeistSans.variable} ${mono.variable} ${display.variable} ${displayItalic.variable}`}>
       <body className="min-h-dvh font-sans">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           {children}

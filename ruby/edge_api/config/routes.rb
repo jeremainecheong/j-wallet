@@ -37,8 +37,10 @@ Rails.application.routes.draw do
   # Buyer checkout GraphQL (the checkout thread's GraphqlController).
   post "/graphql", to: "graphql#execute"
 
-  # Ops console, read-only (ruby/gems/jwallet-ops). Its own bearer token
-  # (OPS_API_TOKEN) and SELECT-only database role (OPS_DATABASE_URL); it
-  # connects on the first authorised request.
-  mount Jwallet::Ops::GraphqlApp.new => "/ops/graphql"
+  # Ops console, read-only (ruby/gems/jwallet-ops), for the web server only:
+  # it needs the web server's token (OPS_API_TOKEN) and an operator's session.
+  # Its SELECT-only database role (OPS_DATABASE_URL) connects on first use.
+  post "/ops/session", to: "operator_sessions#create"
+  delete "/ops/session", to: "operator_sessions#destroy"
+  mount Jwallet::Ops::GraphqlApp.new(authenticate: OperatorSessions.method(:authenticate)) => "/ops/graphql"
 end

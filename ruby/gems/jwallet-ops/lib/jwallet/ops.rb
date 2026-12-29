@@ -4,8 +4,8 @@ require "graphql"
 require "json"
 require "sequel"
 
-# Read-only ops console: reconciliation exceptions, disputes and ledger
-# lookups. It reads through a SELECT-only database role and offers no
+# Read-only ops console: reconciliation exceptions, disputes, ledger lookups
+# and the audit log. It reads through a SELECT-only database role and offers no
 # mutations; any action goes through the service that owns the data.
 module Jwallet
   module Ops
@@ -17,6 +17,7 @@ require_relative "ops/uuid"
 require_relative "ops/queries/recon_exceptions"
 require_relative "ops/queries/disputes"
 require_relative "ops/queries/ledger_lookup"
+require_relative "ops/queries/audit_log"
 require_relative "ops/types"
 require_relative "ops/schema"
 require_relative "ops/graphql_app"

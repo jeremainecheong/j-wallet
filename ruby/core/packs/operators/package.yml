@@ -1,0 +1,5 @@
+# Staff accounts and sessions for the ops console.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/audit
