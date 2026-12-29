@@ -50,14 +50,24 @@ check_reversible() { # newline-separated files
   exit 1
 }
 
+# One service at a time: starting them all together keeps the processors busy, and customers wait
+# (test/recovery/release_drill.sh: 69 of 12,525 requests had to be sent again, and some took 5 seconds).
 roll_services() { # manifest file
-  local d names failed=0
-  "${KUBECTL[@]}" apply -l jwallet.dev/tier=app -f "$1" >/dev/null || return 1
-  names="$(kc get deployment -l jwallet.dev/tier=app -o name)"
-  for d in ${names}; do
-    kc rollout status "${d}" --timeout="${TIMEOUT}" || { failed=1; break; }
+  local d service
+  "${KUBECTL[@]}" apply -l jwallet.dev/tier=app -f <(documents "$1" others) >/dev/null || return 1
+  if [[ -z "$(live_tag)" ]]; then # nobody to disturb yet
+    "${KUBECTL[@]}" apply -l jwallet.dev/tier=app -f "$1" >/dev/null || return 1
+  fi
+  for d in $("${KUBECTL[@]}" apply -l jwallet.dev/tier=app -f <(documents "$1" deployments) --dry-run=client -o name); do
+    service="${d#*/}"
+    "${KUBECTL[@]}" apply -l "jwallet.dev/tier=app,app.kubernetes.io/name=${service}" \
+      -f <(documents "$1" deployments) >/dev/null || return 1
+    kc rollout status "${d}" --timeout="${TIMEOUT}" || return 1
   done
-  return "${failed}"
+}
+documents() { # manifest file, "deployments" or "others"
+  awk -v want="$2" 'BEGIN { RS = "---\n"; ORS = "---\n" }
+    (/(^|\n)kind: Deployment\n/ ? "deployments" : "others") == want' "$1"
 }
 
 rollback_to() {
