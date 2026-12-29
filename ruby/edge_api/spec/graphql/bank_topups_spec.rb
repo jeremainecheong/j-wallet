@@ -30,13 +30,14 @@ RSpec.describe BankFunding do
     auto = v1::AutoTopup.new(bank_account_id: bank_id, threshold: usd(2_000), amount: usd(5_000), monthly_cap: usd(20_000),
                              skipped_reason: "monthly_limit")
     funding = v1::GetBankFundingResponse.new(accounts: [account], arrives_on: "2027-01-05", held: usd(6_000),
-                                             owed: usd(0), incoming: [topup], auto_topup: auto)
+                                             owed: usd(0), incoming: [topup], unpaid: [topup], auto_topup: auto)
     own = having_attributes(wallet_id: BuyerGraphqlHelpers::WALLET_ID)
     allow(bank_topups_stub).to receive(:get_bank_funding).with(own, anything).and_return(funding)
     bank = run_graphql(<<~GRAPHQL).dig("data", "viewer", "wallet", "bank")
       { viewer { wallet { bank {
         arrivesOn held { amountMinor } owed { amountMinor }
         accounts { bankName last4 blocked instantLeft { amountMinor } }
+        unpaid { bankLast4 }
         incoming { bankName usableNow { amountMinor } arrivesOn automatic createdAt }
         autoTopUp { threshold { amountMinor } paused reachedMonthlyCap }
       } } } }
@@ -46,6 +47,7 @@ RSpec.describe BankFunding do
       "arrivesOn" => "2027-01-05", "held" => { "amountMinor" => "6000" }, "owed" => { "amountMinor" => "0" },
       "accounts" => [{ "bankName" => "Harbor Bank", "last4" => "6789", "blocked" => false,
                        "instantLeft" => { "amountMinor" => "4000" } }],
+      "unpaid" => [{ "bankLast4" => "6789" }],
       "incoming" => [{ "bankName" => "Harbor Bank", "usableNow" => { "amountMinor" => "6000" }, "arrivesOn" => "2027-01-05",
                        "automatic" => true, "createdAt" => "2026-12-29T08:00:00Z" }],
       "autoTopUp" => { "threshold" => { "amountMinor" => "2000" }, "paused" => false, "reachedMonthlyCap" => true }

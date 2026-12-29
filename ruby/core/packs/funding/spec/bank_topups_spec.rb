@@ -125,6 +125,19 @@ RSpec.describe BankTopups, :db do
   end
 
   describe "a payment that comes back" do
+    it "is named for a few days when nothing had been given ahead, since no money moved" do
+      report(topup(1_000), "succeeded")
+      report(topup(60_000), "processing")
+      late = topup(3_000)
+      report(late, "processing")
+      expect(described_class.overview(db, wallet_id: wallet).unpaid).to be_empty
+
+      bounce(late, "insufficient_funds")
+
+      expect(described_class.overview(db, wallet_id: wallet).unpaid)
+        .to contain_exactly(include("amount_minor" => 3_000, "bank_name" => be_a(String)))
+    end
+
     it "takes back what is still there" do
       before = platform_balance("bank_in_transit")
       started = topup(8_000)

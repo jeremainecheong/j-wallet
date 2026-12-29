@@ -22,7 +22,8 @@ module Jwallet
 
       # Returns the payment, now on its way for a few days.
       def bank_top_up(buyer, bank_account_id, amount)
-        started = BankTopups.start(db, actor: ACTOR, key: key, wallet_id: wallet_of(buyer), bank_account_id:, amount: usd(amount))
+        started = BankTopups.start(db, actor: Actions::ACTOR, key: key, wallet_id: wallet_of(buyer), bank_account_id:,
+                                       amount: usd(amount))
         debit(started.fetch("payment_attempt"))
       end
 

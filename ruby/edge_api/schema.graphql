@@ -163,6 +163,11 @@ type BankFunding {
   What the wallet owes for a top-up that came back
   """
   owed: Money!
+
+  """
+  Top-ups the bank did not pay lately; nothing had been added for them
+  """
+  unpaid: [Topup!]!
 }
 
 """

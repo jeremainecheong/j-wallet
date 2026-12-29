@@ -19,10 +19,11 @@ module BankTopups
   MIN_AMOUNT_MINOR = 1_00
   # On their way at the same time.
   MAX_OPEN = 5
+  SHOW_UNPAID = "5 days"
 
   # One bank account and how much of a top-up from it is usable at once.
   Account = Data.define(:account, :instant_left, :instant_limit)
-  Overview = Data.define(:accounts, :arrives_on, :incoming, :held, :owed, :currency, :auto)
+  Overview = Data.define(:accounts, :arrives_on, :incoming, :unpaid, :held, :owed, :currency, :auto)
 
   module_function
 
@@ -44,14 +45,30 @@ module BankTopups
     policy = Policy.new(db, wallet)
     incoming = in_flight(db, wallet_id)
     Overview.new(accounts: accounts.map { |account| Account.new(account:, **policy.instant(account["id"])) },
-                 arrives_on: Calendar.arrival(Time.now), incoming:, held: incoming.sum { |t| t["advanced_minor"] },
+                 arrives_on: Calendar.arrival(Time.now), incoming:, unpaid: unpaid(db, wallet_id),
+                 held: incoming.sum { |t| t["advanced_minor"] },
                  owed: Wallet::Owed.amount(db, wallet_id), currency: wallet[:currency], auto: AutoTopups.find(db, wallet_id))
   end
 
   def in_flight(db, wallet_id)
-    db[TABLE].left_join(ACCOUNTS, id: :bank_account_id).where(wallet_id:, method: "BANK", Sequel[:topups][:status] => "PENDING")
-             .order(Sequel[:topups][:created_at]).select_all(:topups).select_append(:bank_name, :last4)
-             .all.map { |row| Topups.to_h(row).merge("bank_name" => row[:bank_name], "bank_last4" => row[:last4]) }
+    with_bank(db.from(TABLE).where(wallet_id:, status: "PENDING").order(:created_at))
+  end
+
+  # What the bank did not pay lately. Nothing had been given ahead, so no
+  # movement in the ledger tells the buyer about it.
+  def unpaid(db, wallet_id)
+    recent = Sequel.lit("returned_at > now() - ?::INTERVAL", SHOW_UNPAID)
+    with_bank(db.from(TABLE).where(wallet_id:, status: "RETURNED", return_journal_id: nil).where(recent)
+                .reverse(:returned_at).limit(3))
+  end
+
+  def with_bank(topups)
+    rows = topups.where(method: "BANK").all
+    banks = topups.db[ACCOUNTS].where(id: rows.map { it[:bank_account_id] }).to_hash(:id)
+    rows.map do |row|
+      bank = banks.fetch(row[:bank_account_id])
+      Topups.to_h(row).merge("bank_name" => bank[:bank_name], "bank_last4" => bank[:last4])
+    end
   end
 
   # Whether any wallet still owes money for a top-up from this account.

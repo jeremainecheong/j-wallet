@@ -43,6 +43,8 @@ export type BankFunding = {
   accounts: BankAccount[];
   arrivesOn: string;
   incoming: BankTopup[];
+  // What the bank did not pay in the last days, when nothing had been added for it.
+  unpaid: BankTopup[];
   held: Money;
   owed: Money;
   autoTopUp: AutoTopUp | null;
@@ -57,6 +59,7 @@ export const BANK_QUERY = `
       accounts { id bankName last4 accountType blocked instantLeft ${MONEY} instantLimit ${MONEY} }
       arrivesOn
       incoming { ${TOPUP} }
+      unpaid { ${TOPUP} }
       held ${MONEY}
       owed ${MONEY}
       autoTopUp { ${AUTO} }

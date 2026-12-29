@@ -45,7 +45,7 @@ export function BankNews({
   if (!bank) return null;
   const owes = !isZero(bank.owed);
   const tip = !quiet && suggestsBank(entries, bank);
-  if (!owes && bank.incoming.length === 0 && !tip) return null;
+  if (!owes && bank.incoming.length === 0 && bank.unpaid.length === 0 && !tip) return null;
 
   return (
     <div className="space-y-4">
@@ -63,6 +63,14 @@ export function BankNews({
           </Button>
         </section>
       )}
+      {bank.unpaid.map((topup) => (
+        <section key={topup.id} className="surface space-y-1.5 p-5 text-sm" aria-label="A top-up that did not arrive" data-testid="bank-unpaid">
+          <h2 className="font-medium">Your {formatMoney(topup.amount)} top-up did not arrive</h2>
+          <p className="text-muted-foreground text-pretty">
+            {topup.bankName} •••• {topup.bankLast4} did not pay it, so nothing was added to your balance. Check the account, then try again or use a card.
+          </p>
+        </section>
+      ))}
       {bank.incoming.length > 0 && (
         <Section title="On its way">
           <ul className="surface divide-y px-4" data-testid="bank-incoming">

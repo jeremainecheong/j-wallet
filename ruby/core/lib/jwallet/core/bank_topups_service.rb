@@ -37,7 +37,8 @@ module Jwallet
           V1::GetBankFundingResponse.new(
             accounts: overview.accounts.map { |entry| instant_account_proto(entry, currency) },
             arrives_on: overview.arrives_on.iso8601, incoming: overview.incoming.map { |topup| topup_proto(topup) },
-            held: minor(overview.held, currency), owed: minor(overview.owed, currency), auto_topup: auto_proto(overview.auto)
+            unpaid: overview.unpaid.map { |topup| topup_proto(topup) }, held: minor(overview.held, currency),
+            owed: minor(overview.owed, currency), auto_topup: auto_proto(overview.auto)
           )
         end
       end

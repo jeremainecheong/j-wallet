@@ -43,6 +43,6 @@ export const isZero = (amount: Money) => minor(amount) === BigInt(0);
 
 // One quiet suggestion, for someone who tops up by card and has never linked a bank.
 export function suggestsBank(entries: ActivityEntry[] | null, bank: BankFunding | null): boolean {
-  if (!entries || !bank || bank.accounts.length > 0 || !isZero(bank.owed) || bank.incoming.length > 0) return false;
+  if (!entries || !bank || bank.accounts.length > 0 || !isZero(bank.owed) || bank.incoming.length > 0 || bank.unpaid.length > 0) return false;
   return entries.some((entry) => entry.kind === "CARD_TOP_UP");
 }

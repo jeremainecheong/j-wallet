@@ -8,6 +8,7 @@ const bank = (over: Partial<BankFunding> = {}): BankFunding => ({
   accounts: [],
   arrivesOn: "2027-01-05",
   incoming: [],
+  unpaid: [],
   held: usd(0),
   owed: usd(0),
   autoTopUp: null,

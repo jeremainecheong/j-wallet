@@ -79,6 +79,9 @@ message GetBankFundingResponse {
   // What the wallet owes for a top-up that came back.
   Money owed = 5;
   AutoTopup auto_topup = 6;
+  // Top-ups the bank did not pay in the last days, none of which had been
+  // given to the wallet, so that activity does not show them. Newest first.
+  repeated Topup unpaid = 7;
 }
 
 message StartBankTopupRequest {

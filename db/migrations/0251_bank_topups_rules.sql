@@ -9,6 +9,7 @@ ALTER TABLE wallet.topups ADD CONSTRAINT topups_method CHECK (
 ALTER TABLE wallet.topups ADD CONSTRAINT topups_advanced CHECK (advanced BETWEEN 0 AND amount AND shortfall BETWEEN 0 AND amount);
 
 CREATE INDEX IF NOT EXISTS topups_in_flight ON wallet.topups (wallet_id) STORING (amount, advanced) WHERE status = 'PENDING';
+CREATE INDEX IF NOT EXISTS topups_returned ON wallet.topups (wallet_id, returned_at) WHERE status = 'RETURNED';
 CREATE INDEX IF NOT EXISTS topups_by_bank_account ON wallet.topups (bank_account_id)
   STORING (wallet_id, status, advanced, returned_at) WHERE bank_account_id IS NOT NULL;
 
