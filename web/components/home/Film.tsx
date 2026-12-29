@@ -56,7 +56,7 @@ export function Film() {
         <Image src="/film/every-shop.webp" alt="" fill priority quality={60} sizes="(min-width: 936px) 896px, 100vw" className="-z-10 object-cover" />
         <span
           className={cn(
-            "absolute bottom-[6%] left-[4%] flex -rotate-1 items-center gap-2.5 border-2 border-neutral-950 bg-white px-4 py-2.5 text-base font-semibold tracking-tight",
+            "absolute bottom-[6%] left-[4%] flex md:bottom-[37%] -rotate-1 items-center gap-2.5 border-2 border-neutral-950 bg-white px-4 py-2.5 text-base font-semibold tracking-tight",
             "shadow-[3px_4px_0_oklch(0_0_0/0.25)] transition-transform duration-200 group-hover:rotate-0 group-hover:scale-[1.04] group-active:scale-[0.98] motion-reduce:transition-none md:px-6 md:py-4 md:text-2xl",
           )}
         >

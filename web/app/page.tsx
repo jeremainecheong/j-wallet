@@ -44,7 +44,7 @@ export default function Home() {
       <main className="flex-1">
         <section className="relative isolate overflow-clip bg-[#e2e1df] text-neutral-950">
           <Image src="/art/money-hero.webp" alt="" fill priority sizes="100vw" className="-z-10 object-cover object-[center_62%]" />
-          <div className="relative z-10 mx-auto flex max-w-6xl flex-col items-center px-5 pt-28 text-center md:pt-32">
+          <div className="relative z-10 mx-auto flex max-w-6xl flex-col items-center px-5 pt-28 text-center">
             <h1 className="font-display rise-in max-w-4xl text-[2.6rem] leading-[1.03] text-balance max-[22rem]:text-[2.2rem] sm:text-6xl md:text-[4.75rem]">
               Big chain loyalty, for every shop.
             </h1>
@@ -55,7 +55,7 @@ export default function Home() {
               <Actions className="justify-center" />
             </div>
 
-            <div className="rise-in mt-12 mb-16 w-full max-w-4xl md:mt-14 md:mb-24" style={{ "--i": 3 } as React.CSSProperties}>
+            <div className="rise-in mt-12 mb-16 w-full max-w-4xl md:mt-10 md:mb-24" style={{ "--i": 3 } as React.CSSProperties}>
               <Film />
             </div>
           </div>
