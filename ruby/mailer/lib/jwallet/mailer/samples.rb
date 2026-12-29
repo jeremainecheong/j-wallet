@@ -58,6 +58,7 @@ module Jwallet
                                     "stop_code" => "sample", "name" => "Ines", "link_code" => "sample2345" },
         "card_added" => CARD, "card_removed" => CARD, "signed_out_everywhere" => {},
         "new_browser" => { "at" => AT },
+        "check_passed" => { "what" => "transfer", **MONEY }, "check_failed" => { "what" => "payout", **MONEY },
         "passkey_added" => { "device" => "iPhone" }, "passkey_removed" => { "device" => "iPhone" },
         "api_key_created" => { **SHOP, "prefix" => "sk_test_Ab3x" },
         "payout_paid" => { **MONEY, **SHOP, "payout_id" => ID },

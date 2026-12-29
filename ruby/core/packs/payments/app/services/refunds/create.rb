@@ -43,6 +43,14 @@ module Refunds
       settled.fetch("refunds")
     end
 
+    # Everything that is left of an order, in the caller's transaction, for
+    # callers with their own way of doing it only once.
+    def rest_of_order(order_id:, reason:)
+      Jwallet::Shared::Db.require_transaction!(@db)
+      validate!(nil, reason)
+      refund_order(Payments.lock_order_for_refund!(@db, order_id), order_id, nil, reason)
+    end
+
     private
 
     def refund_order(payments, order_id, amount, reason)

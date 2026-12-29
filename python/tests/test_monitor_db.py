@@ -100,6 +100,19 @@ def test_a_subscription_that_should_have_renewed_is_noticed(conn):
     assert value(samples, "jwallet_subscriptions_set_aside") == before + 1
 
 
+def test_somebody_waiting_for_a_fraud_decision_is_noticed(conn):
+    before = value(checks.fraud(conn), "jwallet_fraud_reviews_waiting")
+    conn.execute(
+        "INSERT INTO risk.reviews (id, assessment_id, operation, subject, status, score, reasons, amount, currency, "
+        "created_at) VALUES (gen_random_uuid(), gen_random_uuid(), 'transfer', %s, 'OPEN', 80, '[]', 500, 'USD', "
+        "now() - INTERVAL '400 days')",
+        (str(uuid.uuid4()),),
+    )
+    samples = checks.fraud(conn)
+    assert value(samples, "jwallet_fraud_reviews_waiting") == before + 1
+    assert value(samples, "jwallet_fraud_reviews_oldest_seconds") > 399 * 86400
+
+
 def test_bank_topups_late_and_not_in_the_books_are_noticed(conn):
     def read():
         samples = checks.bank_topups(conn)

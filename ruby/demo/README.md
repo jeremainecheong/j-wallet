@@ -60,7 +60,7 @@ Try it at home with `JWALLET_SHARED_DEMO=1 ADDRESS_LIMIT_MULTIPLIER=1 make demo`
 | --- | --- |
 | `DEMO_DAYS` | Length of the story, 180 |
 | `DEMO_SCALE` | How busy the shops are, 0.6. The build takes about as long as there are payments to make |
-| `DEMO_UTC_OFFSET` | The audience's time zone, as `date +%z` prints it, so shops are busy during its day |
+| `DEMO_UTC_OFFSET` | The audience's time zone, as `date +%z` prints it, so shops are busy during its day, and their reports go by it |
 | `JWALLET_SHARED_DEMO`, `DEMO_RESET_HOUR` | See "Putting it online"; the hour is 4, in the audience's time zone |
 | `DATABASE_URL`, `ADMIN_DATABASE_URL` | Core's role, and root for moving dates and starting over |
 | `STRIPE_API_BASE`, `TEMPORAL_ADDRESS`, `DEMO_HOOKS_URL`, `DEMO_STRIPE_WEBHOOK_URL` | Where the rest of the stack is |

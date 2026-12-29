@@ -52,7 +52,7 @@ module Risk
              (SELECT min(first_seen_at) FROM risk.devices WHERE buyer_id = a.buyer_id) AS first_device_at,
              EXISTS (SELECT 1 FROM risk.reviews AS r WHERE r.subject = a.subject AND r.status = 'DECLINED'
                         AND r.decided_at > now() - INTERVAL '30 days') AS declined_before,
-             (SELECT json_agg(json_build_object('kind', e.kind, 'treatment', e.treatment)) FROM risk.entries AS e
+             (SELECT json_agg(json_build_object('kind', e.kind, 'value', e.value, 'treatment', e.treatment)) FROM risk.entries AS e
                WHERE e.removed_at IS NULL AND (e.merchant_id IS NULL OR e.merchant_id = a.merchant_id)
                  AND e.value IN (a.buyer_id::STRING, a.counterparty_id::STRING, a.merchant_id::STRING, :card_key, :address_key,
                                  :device_key)) AS entries,
