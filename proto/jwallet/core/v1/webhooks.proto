@@ -11,10 +11,11 @@ import "jwallet/core/v1/common.proto";
 service WebhookEndpointsService {
   // Returns the signing secret, which no other call returns.
   rpc CreateWebhookEndpoint(CreateWebhookEndpointRequest) returns (CreateWebhookEndpointResponse);
+  rpc GetWebhookEndpoint(GetWebhookEndpointRequest) returns (GetWebhookEndpointResponse);
   rpc ListWebhookEndpoints(ListWebhookEndpointsRequest) returns (ListWebhookEndpointsResponse);
   // Stops deliveries to the endpoint and cancels pending ones.
   rpc DisableWebhookEndpoint(DisableWebhookEndpointRequest) returns (DisableWebhookEndpointResponse);
-  // Most recent deliveries to one endpoint.
+  // One endpoint's deliveries, newest first, paged with a cursor.
   rpc ListWebhookDeliveries(ListWebhookDeliveriesRequest) returns (ListWebhookDeliveriesResponse);
   // Queues one more attempt of an event to an endpoint, whatever its state.
   rpc ResendWebhookEvent(ResendWebhookEventRequest) returns (ResendWebhookEventResponse);
@@ -58,6 +59,15 @@ message CreateWebhookEndpointResponse {
   string secret = 2;
 }
 
+message GetWebhookEndpointRequest {
+  string merchant_id = 1;
+  string endpoint_id = 2;
+}
+
+message GetWebhookEndpointResponse {
+  WebhookEndpoint endpoint = 1;
+}
+
 message ListWebhookEndpointsRequest {
   string merchant_id = 1;
 }
@@ -80,10 +90,14 @@ message ListWebhookDeliveriesRequest {
   string endpoint_id = 2;
   // 1 to 100; 0 means 20.
   int32 limit = 3;
+  // Return deliveries created before this event's (the last event id of the
+  // previous page).
+  string starting_after = 4;
 }
 
 message ListWebhookDeliveriesResponse {
   repeated WebhookDelivery deliveries = 1;
+  bool has_more = 2;
 }
 
 message ResendWebhookEventRequest {

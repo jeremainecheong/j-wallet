@@ -1,0 +1,103 @@
+{
+  "secret": "whsec_test_4f1c",
+  "cases": [
+    {
+      "name": "a valid signature",
+      "body": "{\"id\":\"0d4c1f5e-7a52-4a0e-9b0b-3f1f0a4f6c11\",\"object\":\"event\",\"type\":\"order.completed\",\"schema_version\":1,\"created\":1798531200,\"data\":{\"order\":{\"id\":\"7f1c0c1e\",\"merchant_reference\":\"café ☕ no. 7\"}}}",
+      "header": "t=1798531200,v1=018e08873161612cc6e402398382a44c04162c5dd8be1c53540a68fdfdf13b30",
+      "now": 1798531200,
+      "valid": true
+    },
+    {
+      "name": "at the edge of the tolerance",
+      "body": "{\"id\":\"0d4c1f5e-7a52-4a0e-9b0b-3f1f0a4f6c11\",\"object\":\"event\",\"type\":\"order.completed\",\"schema_version\":1,\"created\":1798531200,\"data\":{\"order\":{\"id\":\"7f1c0c1e\",\"merchant_reference\":\"café ☕ no. 7\"}}}",
+      "header": "t=1798531200,v1=018e08873161612cc6e402398382a44c04162c5dd8be1c53540a68fdfdf13b30",
+      "now": 1798531500,
+      "valid": true
+    },
+    {
+      "name": "one second too old",
+      "body": "{\"id\":\"0d4c1f5e-7a52-4a0e-9b0b-3f1f0a4f6c11\",\"object\":\"event\",\"type\":\"order.completed\",\"schema_version\":1,\"created\":1798531200,\"data\":{\"order\":{\"id\":\"7f1c0c1e\",\"merchant_reference\":\"café ☕ no. 7\"}}}",
+      "header": "t=1798531200,v1=018e08873161612cc6e402398382a44c04162c5dd8be1c53540a68fdfdf13b30",
+      "now": 1798531501,
+      "valid": false
+    },
+    {
+      "name": "too far in the future",
+      "body": "{\"id\":\"0d4c1f5e-7a52-4a0e-9b0b-3f1f0a4f6c11\",\"object\":\"event\",\"type\":\"order.completed\",\"schema_version\":1,\"created\":1798531200,\"data\":{\"order\":{\"id\":\"7f1c0c1e\",\"merchant_reference\":\"café ☕ no. 7\"}}}",
+      "header": "t=1798531200,v1=018e08873161612cc6e402398382a44c04162c5dd8be1c53540a68fdfdf13b30",
+      "now": 1798530899,
+      "valid": false
+    },
+    {
+      "name": "any one of several v1 signatures",
+      "body": "{\"id\":\"0d4c1f5e-7a52-4a0e-9b0b-3f1f0a4f6c11\",\"object\":\"event\",\"type\":\"order.completed\",\"schema_version\":1,\"created\":1798531200,\"data\":{\"order\":{\"id\":\"7f1c0c1e\",\"merchant_reference\":\"café ☕ no. 7\"}}}",
+      "header": "t=1798531200,v1=d78876f7b2b3b49ca9e3ad1ca0d1503fe13fe7dc95aab8a8f6ca35e9640cacbe,v1=018e08873161612cc6e402398382a44c04162c5dd8be1c53540a68fdfdf13b30",
+      "now": 1798531200,
+      "valid": true
+    },
+    {
+      "name": "unknown schemes are ignored",
+      "body": "{\"id\":\"0d4c1f5e-7a52-4a0e-9b0b-3f1f0a4f6c11\",\"object\":\"event\",\"type\":\"order.completed\",\"schema_version\":1,\"created\":1798531200,\"data\":{\"order\":{\"id\":\"7f1c0c1e\",\"merchant_reference\":\"café ☕ no. 7\"}}}",
+      "header": "t=1798531200,v1=018e08873161612cc6e402398382a44c04162c5dd8be1c53540a68fdfdf13b30,v0=abc",
+      "now": 1798531200,
+      "valid": true
+    },
+    {
+      "name": "a changed body",
+      "body": "{\"id\":\"0d4c1f5e-7a52-4a0e-9b0b-3f1f0a4f6c11\",\"object\":\"event\",\"type\":\"order.completed\",\"schema_version\":1,\"created\":1798531200,\"data\":{\"order\":{\"id\":\"7f1c0c1f\",\"merchant_reference\":\"café ☕ no. 7\"}}}",
+      "header": "t=1798531200,v1=018e08873161612cc6e402398382a44c04162c5dd8be1c53540a68fdfdf13b30",
+      "now": 1798531200,
+      "valid": false
+    },
+    {
+      "name": "another secret",
+      "body": "{\"id\":\"0d4c1f5e-7a52-4a0e-9b0b-3f1f0a4f6c11\",\"object\":\"event\",\"type\":\"order.completed\",\"schema_version\":1,\"created\":1798531200,\"data\":{\"order\":{\"id\":\"7f1c0c1e\",\"merchant_reference\":\"café ☕ no. 7\"}}}",
+      "header": "t=1798531200,v1=d78876f7b2b3b49ca9e3ad1ca0d1503fe13fe7dc95aab8a8f6ca35e9640cacbe",
+      "now": 1798531200,
+      "valid": false
+    },
+    {
+      "name": "a changed timestamp",
+      "body": "{\"id\":\"0d4c1f5e-7a52-4a0e-9b0b-3f1f0a4f6c11\",\"object\":\"event\",\"type\":\"order.completed\",\"schema_version\":1,\"created\":1798531200,\"data\":{\"order\":{\"id\":\"7f1c0c1e\",\"merchant_reference\":\"café ☕ no. 7\"}}}",
+      "header": "t=1798531201,v1=018e08873161612cc6e402398382a44c04162c5dd8be1c53540a68fdfdf13b30",
+      "now": 1798531200,
+      "valid": false
+    },
+    {
+      "name": "no v1 signature",
+      "body": "{\"id\":\"0d4c1f5e-7a52-4a0e-9b0b-3f1f0a4f6c11\",\"object\":\"event\",\"type\":\"order.completed\",\"schema_version\":1,\"created\":1798531200,\"data\":{\"order\":{\"id\":\"7f1c0c1e\",\"merchant_reference\":\"café ☕ no. 7\"}}}",
+      "header": "t=1798531200",
+      "now": 1798531200,
+      "valid": false
+    },
+    {
+      "name": "no timestamp",
+      "body": "{\"id\":\"0d4c1f5e-7a52-4a0e-9b0b-3f1f0a4f6c11\",\"object\":\"event\",\"type\":\"order.completed\",\"schema_version\":1,\"created\":1798531200,\"data\":{\"order\":{\"id\":\"7f1c0c1e\",\"merchant_reference\":\"café ☕ no. 7\"}}}",
+      "header": "v1=018e08873161612cc6e402398382a44c04162c5dd8be1c53540a68fdfdf13b30",
+      "now": 1798531200,
+      "valid": false
+    },
+    {
+      "name": "a timestamp that is not a number",
+      "body": "{\"id\":\"0d4c1f5e-7a52-4a0e-9b0b-3f1f0a4f6c11\",\"object\":\"event\",\"type\":\"order.completed\",\"schema_version\":1,\"created\":1798531200,\"data\":{\"order\":{\"id\":\"7f1c0c1e\",\"merchant_reference\":\"café ☕ no. 7\"}}}",
+      "header": "t=soon,v1=d78876f7b2b3b49ca9e3ad1ca0d1503fe13fe7dc95aab8a8f6ca35e9640cacbe",
+      "now": 1798531200,
+      "valid": false
+    },
+    {
+      "name": "a non-ASCII signature",
+      "body": "{\"id\":\"0d4c1f5e-7a52-4a0e-9b0b-3f1f0a4f6c11\",\"object\":\"event\",\"type\":\"order.completed\",\"schema_version\":1,\"created\":1798531200,\"data\":{\"order\":{\"id\":\"7f1c0c1e\",\"merchant_reference\":\"café ☕ no. 7\"}}}",
+      "header": "t=1798531200,v1=é",
+      "now": 1798531200,
+      "valid": false
+    },
+    {
+      "name": "an empty header",
+      "body": "{\"id\":\"0d4c1f5e-7a52-4a0e-9b0b-3f1f0a4f6c11\",\"object\":\"event\",\"type\":\"order.completed\",\"schema_version\":1,\"created\":1798531200,\"data\":{\"order\":{\"id\":\"7f1c0c1e\",\"merchant_reference\":\"café ☕ no. 7\"}}}",
+      "header": "",
+      "now": 1798531200,
+      "valid": false
+    }
+  ]
+}

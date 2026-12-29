@@ -5,7 +5,8 @@ RSpec.describe "Orders API", type: :request do
     it "requires an API key" do
       get "/v1/orders/x"
       expect(response).to have_http_status(:unauthorized)
-      expect(json["error"]).to include("type" => "authentication_error", "code" => "api_key_missing")
+      expect(json["error"]).to include("type" => "authentication_error", "code" => "api_key_missing",
+                                       "request_id" => response.headers["X-Request-Id"])
     end
 
     it "rejects an unknown key" do
@@ -34,7 +35,9 @@ RSpec.describe "Orders API", type: :request do
       expect(response).to have_http_status(:ok)
       expect(json).to eq("id" => "22222222-2222-4222-8222-222222222222", "object" => "order", "amount" => 2_000,
                          "currency" => "usd", "intent" => "capture", "status" => "created",
-                         "merchant_reference" => "inv-7", "created" => 1_796_000_000, "payment" => nil)
+                         "merchant_reference" => "inv-7", "created" => 1_796_000_000, "payment" => nil,
+                         "checkout_url" => "http://localhost:3000/checkout/22222222-2222-4222-8222-222222222222",
+                         "return_url" => nil)
       expect(response.headers["JWallet-Version"]).to eq(ApiVersion::LATEST)
       expect(orders_stub).to have_received(:create_order) do |request, **|
         expect(request.idempotency.to_h).to eq(actor: "merchant:#{merchant_id}", key: "order-inv-7")
@@ -42,6 +45,14 @@ RSpec.describe "Orders API", type: :request do
         expect(request.amount.to_h).to eq(amount_minor: 2_000, currency: "USD")
         expect(request.intent).to eq(:ORDER_INTENT_CAPTURE)
       end
+    end
+
+    it "passes return_url to core and returns it" do
+      order = grpc_order.tap { it.return_url = "https://shop.example/thanks" }
+      allow(orders_stub).to receive(:create_order).and_return(PB::CreateOrderResponse.new(order:))
+      post "/v1/orders", params: params.merge(return_url: "https://shop.example/thanks"), headers: auth_headers
+      expect(json["return_url"]).to eq("https://shop.example/thanks")
+      expect(orders_stub).to have_received(:create_order) { |request, **| expect(request.return_url).to eq("https://shop.example/thanks") }
     end
 
     it "accepts JSON bodies and generates a key when none is given" do
@@ -118,6 +129,45 @@ RSpec.describe "Orders API", type: :request do
     end
   end
 
+  describe "pages" do
+    it "refuses limits outside 1 to 100 without calling core" do
+      allow(orders_stub).to receive(:list_orders)
+      %w[0 101 ten].each do |limit|
+        get "/v1/orders", params: { limit: }, headers: auth_headers
+        expect(response).to have_http_status(:bad_request)
+        expect(json["error"]).to include("code" => "parameter_invalid", "param" => "limit")
+      end
+      expect(orders_stub).not_to have_received(:list_orders)
+    end
+
+    it "answers the same way for a cursor that is missing and one that is another merchant's" do
+      [GRPC::NotFound.new("order x not found"), GRPC::InvalidArgument.new("not this merchant's")].each do |refusal|
+        allow(orders_stub).to receive(:list_orders).and_raise(refusal)
+        get "/v1/orders", params: { starting_after: "x" }, headers: auth_headers
+        expect(response).to have_http_status(:bad_request)
+        expect(json["error"]).to include("param" => "starting_after",
+                                         "message" => "starting_after must be the id of an object in this list")
+      end
+    end
+  end
+
+  # These answers are not tied to one operation, so the contract check is off.
+  describe "requests no controller can serve", :off_contract do
+    it "answers an unknown path or method with the API's error shape, key or no key" do
+      get "/v1/nope"
+      expect(response).to have_http_status(:not_found)
+      expect(json["error"]).to include("type" => "invalid_request_error", "code" => "route_not_found")
+      delete "/v1/orders", headers: auth_headers
+      expect(json["error"]["message"]).to start_with("DELETE /v1/orders")
+    end
+
+    it "answers a body that does not parse with body_invalid" do
+      post "/v1/orders", params: "{bad", headers: auth_headers("Content-Type" => "application/json")
+      expect(response).to have_http_status(:bad_request)
+      expect(json["error"]).to include("code" => "body_invalid", "request_id" => response.headers["X-Request-Id"])
+    end
+  end
+
   describe "versions and rate limits" do
     it "rejects an unknown version" do
       get "/v1/orders", headers: auth_headers("JWallet-Version" => "2020-01-01")
@@ -134,6 +184,7 @@ RSpec.describe "Orders API", type: :request do
       end
       expect(statuses.last).to eq(429)
       expect(json["error"]["type"]).to eq("rate_limit_error")
+      expect(response.headers["Retry-After"]).to eq("1")
     end
   end
 end

@@ -20,7 +20,7 @@ module Jwallet
         handle do
           intent = INTENTS.fetch(request.intent) { raise ArgumentError, "intent is required" }
           attributes = { intent:, merchant_id: request.merchant_id, amount: money(request.amount),
-                         merchant_reference: request.merchant_reference }
+                         merchant_reference: request.merchant_reference, return_url: request.return_url }
           order = Orders.create(@db, **idempotency(request), **attributes)
           V1::CreateOrderResponse.new(order: order_proto(order))
         end
@@ -87,7 +87,8 @@ module Jwallet
         V1::Order.new(id: order["id"], merchant_id: order["merchant_id"], intent: :"ORDER_INTENT_#{order['intent']}",
                       amount: V1::Money.new(amount_minor: order["amount_minor"], currency: order["currency"]),
                       status: :"ORDER_STATUS_#{order['status']}", merchant_reference: order["merchant_reference"],
-                      created_at: timestamp(order["created_at"]), payment_id: payment_ids[order["id"]].to_s)
+                      created_at: timestamp(order["created_at"]), payment_id: payment_ids[order["id"]].to_s,
+                      return_url: order["return_url"].to_s)
       end
     end
   end
