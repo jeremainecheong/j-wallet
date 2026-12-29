@@ -15,10 +15,12 @@ module Mutations
     field :errors, [Types::UserErrorType], null: false
 
     def resolve(sign_in_id:, code:)
+      return failure(:RATE_LIMITED, "Too many tries. Wait a few minutes and try again.") unless within_limit?(:verify_sign_in)
+
       request = Jwallet::Core::V1::VerifySignInRequest.new(sign_in_id:, code: code.gsub(/\s/, ""))
       response = core.buyers.verify_sign_in(request, deadline: core_deadline)
       account = response.account
-      { token: context.fetch(:buyer_tokens).issue(account.buyer_id),
+      { token: issue_token(account.buyer_id),
         viewer: { id: account.buyer_id, email: account.email }, created: response.created, errors: [] }
     rescue GRPC::Unauthenticated => e
       expired = e.metadata["error-code"] == "code_expired"

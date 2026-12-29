@@ -19,6 +19,10 @@ module Mutations
       unless context[:demo_sign_in]
         raise GraphQL::ExecutionError.new("Demo sign-in is disabled on this server", extensions: { "code" => "FORBIDDEN" })
       end
+      unless within_limit?(:demo_sign_in)
+        raise GraphQL::ExecutionError.new("Too many tries. Wait a few minutes and try again.",
+                                          extensions: { "code" => "RATE_LIMITED" })
+      end
       if buyer_id && !UUID.match?(buyer_id)
         raise GraphQL::ExecutionError.new("buyerId must be a UUID", extensions: { "code" => "INVALID" })
       end
@@ -29,7 +33,7 @@ module Mutations
                                           extensions: { "code" => "FORBIDDEN" })
       end
 
-      { token: context.fetch(:buyer_tokens).issue(buyer_id), viewer: { id: buyer_id } }
+      { token: issue_token(buyer_id), viewer: { id: buyer_id } }
     end
 
     private

@@ -82,6 +82,8 @@ Conventions (`V1::BaseController`):
   foreign cursor is a 400 on `starting_after` (`page_params` and `render_list`).
 - **Checkout.** An order carries `checkout_url` (`CHECKOUT_BASE_URL` plus its id) and the `return_url` the
   merchant gave, which core checks.
+- **Address limits.** Sign-in codes, code checks, wrong API keys and the buyer API are also limited per address
+  (`app/lib/address_limits.rb`). The browser's address is believed only from our web server (`X-Web-Token`).
 - **Rate limits.** `RATE_LIMIT_PER_SECOND` (default 25) per merchant, counted in Redis when
   `REDIS_URL` is set so all processes share it; `429 rate_limit_error` with `Retry-After` beyond it.
 

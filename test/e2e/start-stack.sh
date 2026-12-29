@@ -20,6 +20,7 @@ export TEMPORAL_ADDRESS="${TEMPORAL_ADDRESS:-localhost:7233}"
 export STRIPE_SECRET_KEY=sk_test_e2e
 export STRIPE_WEBHOOK_SECRET=whsec_e2e
 export STRIPE_API_BASE=http://127.0.0.1:12111
+export ADDRESS_LIMIT_MULTIPLIER="${ADDRESS_LIMIT_MULTIPLIER:-1000}" # every test buyer comes from one address
 export JWALLET_ALLOW_DEMO_SIGNIN=1 JWALLET_SHOW_SIGN_IN_CODES=1
 export MAIL_SECRETS_KEY=e2e-only-not-a-secret-0123456789abcdef
 export RAILS_ENV=development
