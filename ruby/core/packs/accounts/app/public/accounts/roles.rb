@@ -6,11 +6,12 @@ module Accounts
   #
   # A developer can create API keys, and a key can do anything the API can,
   # so developers may manage payments too: pretending otherwise would be a
-  # rule that one extra click gets around.
+  # rule that one extra click gets around. Paying the shop's balance out
+  # (payouts.manage) is not in the API, so that one is for owners and admins.
   module Roles
     PERMISSIONS = {
-      "OWNER" => %w[payments.manage developers.manage account.manage team.manage billing.manage],
-      "ADMIN" => %w[payments.manage developers.manage account.manage team.manage billing.manage],
+      "OWNER" => %w[payments.manage payouts.manage developers.manage account.manage team.manage billing.manage],
+      "ADMIN" => %w[payments.manage payouts.manage developers.manage account.manage team.manage billing.manage],
       "DEVELOPER" => %w[payments.manage developers.manage],
       "SUPPORT" => %w[payments.manage],
       "VIEWER" => []

@@ -7,7 +7,8 @@ module Onboarding
   # account row. Snapshot keys (strings): id, charges_enabled, payouts_enabled,
   # details_submitted, capabilities {name => status}, requirements
   # {currently_due, eventually_due, past_due, pending_verification,
-  # disabled_reason, current_deadline}.
+  # disabled_reason, current_deadline}, and payout_account (see PayoutAccount)
+  # once the merchant has given one.
   class AccountSync
     REQUIREMENT_LISTS = %w[currently_due eventually_due past_due pending_verification].freeze
 
@@ -39,6 +40,7 @@ module Onboarding
         capabilities: jsonb(snapshot["capabilities"]), requirements: jsonb(snapshot["requirements"]),
         updated_at: Sequel::CURRENT_TIMESTAMP
       )
+      PayoutAccount.new(@db).apply(account, snapshot["payout_account"], observed_at) if snapshot["payout_account"]
       after = decision(merchant_id, @db[ACCOUNTS].where(merchant_id:).first)
       return if status == account[:verification_status] && after == before
 
@@ -65,6 +67,7 @@ module Onboarding
         "charges_enabled" => s["charges_enabled"] == true,
         "payouts_enabled" => s["payouts_enabled"] == true,
         "details_submitted" => s["details_submitted"] == true,
+        "payout_account" => PayoutAccount.normalize(s["payout_account"]),
         "capabilities" => (s["capabilities"] || {}).transform_values(&:to_s),
         "requirements" => REQUIREMENT_LISTS.to_h { |k| [k, Array(requirements[k]).map(&:to_s)] }
                                            .merge("disabled_reason" => requirements["disabled_reason"],

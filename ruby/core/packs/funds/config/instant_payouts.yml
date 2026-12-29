@@ -1,0 +1,10 @@
+# What an instant payout costs a shop and how far it may go. Stripe charges
+# platforms 1% of each one and allows 0.50 to 9,999 USD at a time and ten a
+# day (docs.stripe.com/connect/instant-payouts, December 2026). The fee is
+# what Stripe asks its own users. web/lib/pricing.ts repeats it for the
+# public price list, and a web test fails when the two differ.
+fee: { bps: 150, minimum: 50 }
+maximum: 999900
+# Per shop and day; days start at midnight US Central time, like Stripe's.
+daily_count: 10
+daily_amount: 1000000

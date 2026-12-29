@@ -18,6 +18,7 @@ module Onboarding
   PEOPLE = Sequel[:onboarding][:people]
   CAPABILITY_REQUESTS = Sequel[:onboarding][:capability_requests]
   ACCOUNTS = Sequel[:onboarding][:connected_accounts]
+  PAYOUT_ACCOUNTS = Sequel[:onboarding][:payout_accounts]
   RESTRICTIONS = Sequel[:onboarding][:restrictions]
 
   # Merchant-visible events go where the merchant webhook dispatcher reads.
@@ -105,6 +106,14 @@ module Onboarding
 
   def merchant_id_for_account(db, stripe_account_id)
     db[ACCOUNTS].where(stripe_account_id:).get(:merchant_id)
+  end
+
+  # The bank account or debit card Stripe pays the merchant on:
+  # {id:, kind:, name:, last4:, instant:, since:, changed_at:}, or nil until
+  # an account snapshot has named one.
+  def payout_account(db, merchant_id)
+    row = db[PAYOUT_ACCOUNTS].where(merchant_id:).first or return nil
+    { id: row[:external_account_id], **row.slice(:kind, :name, :last4, :instant, :since, :changed_at) }
   end
 
   # The merchant's onboarding state, what it must do next and what it may do.

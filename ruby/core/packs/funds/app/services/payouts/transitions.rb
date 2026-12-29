@@ -5,12 +5,13 @@ module Payouts
   # checks the transition is allowed, and is a no-op when the same evidence
   # was already applied, so the workflow can retry any step safely.
   #
-  # Ledger effects (X = payout amount):
+  # Ledger effects (X = payout amount, F = instant fee, 0 for most payouts):
   #   transfer  stripe_available +X, connect_balances -X
-  #   paid      payout_in_transit -X, connect_balances +X
-  #   failed    (only after paid) connect_balances -X, payout_in_transit +X
-  #   release   payout_in_transit -X, available +X, and when a transfer was
-  #             made, stripe_available -X, connect_balances +X (the reversal)
+  #   paid      payout_in_transit -(X+F), connect_balances +X, fee_revenue +F
+  #   failed    (only after paid) the reverse of paid
+  #   downgrade payout_in_transit -F, available +F; F is 0 from then on
+  #   release   payout_in_transit -(X+F), available +(X+F), and when a transfer
+  #             was made, stripe_available -X, connect_balances +X (the reversal)
   class Transitions
     def initialize(db)
       @db = db
@@ -29,14 +30,14 @@ module Payouts
       end
     end
 
-    def record_payout_sent(payout_id, stripe_payout_id)
+    def record_payout_sent(payout_id, stripe_payout_id, estimated_arrival)
       require_id!(stripe_payout_id, "po_")
       change(payout_id) do |payout|
         next if payout[:stripe_payout_id] == stripe_payout_id
 
         same_or_conflict!(payout, :stripe_payout_id, stripe_payout_id)
         allowed!(payout, %w[TRANSFERRED])
-        update(payout, stripe_payout_id:)
+        update(payout, stripe_payout_id:, estimated_arrival:)
       end
     end
 
@@ -47,8 +48,7 @@ module Payouts
 
         same_or_conflict!(payout, :stripe_payout_id, stripe_payout_id)
         allowed!(payout, %w[TRANSFERRED])
-        journal_id = post(payout, "payout_paid",
-                          [[in_transit(payout), -payout[:amount]], [connect_balances(payout), payout[:amount]]])
+        journal_id = post(payout, "payout_paid", landing(payout))
         update(payout, status: "PAID", stripe_payout_id:, settle_journal_id: journal_id, paid_at: now)
         event(payout, "payout.paid", stripe_payout_id:)
       end
@@ -63,11 +63,29 @@ module Payouts
         allowed!(payout, %w[PENDING TRANSFERRED PAID])
         fields = { status: "FAILED", failure_code:, failed_at: now }
         if payout[:status] == "PAID"
-          fields[:return_journal_id] = post(payout, "payout_returned", [[connect_balances(payout), -payout[:amount]],
-                                                                        [in_transit(payout), payout[:amount]]])
+          fields[:return_journal_id] = post(payout, "payout_returned", landing(payout).map { |account, sum| [account, -sum] })
         end
         update(payout, **fields)
         event(payout, "payout.failed", failure_code:)
+      end
+    end
+
+    # An instant payout that cannot go instantly carries on as a standard one,
+    # for free. stripe_payout_id is the attempt Stripe had accepted, if any:
+    # the money is back on the connected account and leaves in a new payout.
+    def downgrade(payout_id, failure_code, stripe_payout_id)
+      raise InvalidRequest, "failure_code is required" if failure_code.to_s.empty?
+
+      change(payout_id) do |payout|
+        next if payout[:requested_method] == "INSTANT" && payout[:method] == "STANDARD"
+        raise Conflict, "payout #{payout_id} is not instant" unless payout[:method] == "INSTANT"
+
+        allowed!(payout, %w[PENDING TRANSFERRED])
+        same_or_conflict!(payout, :stripe_payout_id, stripe_payout_id)
+        update(payout, method: "STANDARD", fee: 0, waived_fee: payout[:fee], waive_journal_id: return_fee(payout),
+                       instant_payout_id: stripe_payout_id, instant_failure_code: failure_code, downgraded_at: now,
+                       stripe_payout_id: nil, estimated_arrival: nil)
+        event(payout, "payout.updated", method: "standard", fee_minor: 0, failure_code:)
       end
     end
 
@@ -99,8 +117,7 @@ module Payouts
     def release_entries(payout, stripe_reversal_id)
       currency = payout[:currency]
       amount = payout[:amount]
-      back = [[Accounts.in_transit(@db, payout[:merchant_id], currency), -amount],
-              [Accounts.available(@db, payout[:merchant_id], currency), amount]]
+      back = [[in_transit(payout), -amount - payout[:fee]], [available(payout), amount + payout[:fee]]]
       # Stripe refused the transfer: nothing left the platform, so the money
       # goes straight back (the payout may be FAILED with Stripe's reason).
       if %w[PENDING FAILED].include?(payout[:status]) && payout[:stripe_transfer_id].nil?
@@ -113,6 +130,20 @@ module Payouts
       require_id!(stripe_reversal_id, "trr_")
       back + [[Accounts.stripe_available(@db, currency), -amount], [Accounts.connect_balances(@db, currency), amount]]
     end
+
+    # The money reached the bank, and only now is an instant fee earned.
+    def landing(payout)
+      entries = [[in_transit(payout), -payout[:amount] - payout[:fee]], [connect_balances(payout), payout[:amount]]]
+      return entries if payout[:fee].zero?
+
+      entries << [Accounts.fee_revenue(@db, payout[:currency]), payout[:fee]]
+    end
+
+    def return_fee(payout)
+      post(payout, "payout_fee_returned", [[in_transit(payout), -payout[:fee]], [available(payout), payout[:fee]]])
+    end
+
+    def available(payout) = Accounts.available(@db, payout[:merchant_id], payout[:currency])
 
     def in_transit(payout) = Accounts.in_transit(@db, payout[:merchant_id], payout[:currency])
 
