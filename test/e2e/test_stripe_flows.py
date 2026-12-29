@@ -108,6 +108,9 @@ def test_card_that_needs_the_bank(stripe, outcome, status):
     assert attempt["status"] == "requires_action"
     stripe.control("POST", f"payment_intents/{intent_for(stripe, attempt)}/authenticate", {"outcome": outcome})
     assert wait_card(order, ("captured", "declined", "failed"))["status"] == status
+    # A declined payment is closed at Stripe too, so nobody can pay it later.
+    _, at_stripe = stripe.stripe("GET", f"/v1/payment_intents/{intent_for(stripe, attempt)}")
+    assert at_stripe["status"] == ("succeeded" if status == "captured" else "canceled")
 
 
 def test_authorize_then_capture_and_void():

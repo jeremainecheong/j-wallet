@@ -54,10 +54,18 @@ RSpec.describe Jwallet::Orchestrator::Workflows::Payment do
     expect(create_input).to include("attempt_id" => attempt_id, "amount_minor" => 1000, "capture_method" => "automatic")
   end
 
-  it "ends DECLINED when the card is declined" do
+  it "ends DECLINED when the card is declined, and cancels the PaymentIntent so it cannot be paid later" do
     stripe.create_outcome = "declined"
     expect(run_workflow["status"]).to eq("DECLINED")
-    expect(stripe.names).to eq([:create])
+    expect(stripe.names).to eq(%i[create cancel])
+    expect(stripe.intents["pi_#{attempt_id}"]["status"]).to eq("canceled")
+  end
+
+  it "takes the payment when the buyer paid a declined PaymentIntent before it could be canceled" do
+    stripe.create_outcome = "declined"
+    stripe.paid_before_cancel = true
+    expect(run_workflow["status"]).to eq("CAPTURED")
+    expect(core.log).to eq([[:apply, "api", "succeeded"]])
   end
 
   it "fails the attempt when Stripe refuses the request outright" do

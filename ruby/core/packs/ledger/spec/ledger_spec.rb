@@ -36,6 +36,22 @@ RSpec.describe Ledger, :db do
       expect(db[Ledger::ACCOUNTS].where(id: opened).count).to eq(1)
       expect(Jwallet::Shared::Db.transaction(db) { open_for(owner) }).to eq(opened)
     end
+
+    it "forgets an account opened in a savepoint that rolled back, even when the transaction commits" do
+      owner = SecureRandom.uuid
+      rolled_back = nil
+      Jwallet::Shared::Db.transaction(db) do
+        db.transaction(savepoint: true) do
+          rolled_back = open_for(owner)
+          raise Sequel::Rollback
+        end
+      end
+
+      opened = Jwallet::Shared::Db.transaction(db) { open_for(owner) }
+
+      expect(opened).not_to eq(rolled_back)
+      expect(db[Ledger::ACCOUNTS].where(id: opened).count).to eq(1)
+    end
   end
 
   it "records balanced postings and updates both balances" do

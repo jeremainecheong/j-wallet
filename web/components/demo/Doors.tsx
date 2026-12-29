@@ -21,7 +21,7 @@ export function Doors() {
           const { name, title, pitch, enter: action } = PERSONAS[role];
           return (
             <li key={role} className="rise-in" style={{ "--i": i + 2 } as React.CSSProperties}>
-              <article className="ring-foil flex h-full gap-4 rounded-[2rem] bg-white/[0.045] p-5 md:flex-col md:gap-0 md:p-7">
+              <article className="ring-foil flex h-full gap-4 rounded-[2rem] bg-white/[0.045] p-5 max-[24rem]:flex-col md:flex-col md:gap-0 md:p-7">
                 <BigCoin name={name} className="@container w-20 shrink-0 self-start md:mx-auto md:w-44" />
                 <div className="flex min-w-0 flex-1 flex-col md:mt-8">
                   <p className="text-vault-muted text-xs font-medium tracking-widest uppercase">{title}</p>

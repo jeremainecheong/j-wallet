@@ -46,7 +46,7 @@ import type { PaymentMethodPickerHandle } from "@/components/buyer/PaymentMethod
 import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
 import { Coin } from "@/components/brand/Coin";
 import { RollingMoney } from "@/components/motion/RollingMoney";
-import { attemptEnded, attemptSucceeded, checkoutReducer, payable } from "./checkoutState";
+import { attemptEnded, attemptSucceeded, checkoutReducer, offered, payable } from "./checkoutState";
 
 // Card entry and Stripe load only for a buyer who pays by card.
 const cardForm = () => import("@/components/buyer/PaymentMethodPicker");
@@ -236,10 +236,23 @@ export function Checkout({ orderId }: { orderId: string }) {
     }
   }, [state, orderId, cardFailed]);
 
+  // The sign-in form is gone once it worked: carry on from the name of the shop being paid.
+  const arrived = useRef(false);
+  useEffect(() => {
+    if (state.kind !== "ready" || !arrived.current) return;
+    arrived.current = false;
+    document.getElementById("checkout-title")?.focus({ preventScroll: true });
+  }, [state.kind]);
+
   // A refusal can land under the pinned Pay bar on a phone: bring it into view.
   const failure = state.kind === "ready" ? state.error : null;
   useEffect(() => {
-    if (failure) document.getElementById("checkout-error")?.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (!failure) return;
+    const message = document.getElementById("checkout-error");
+    message?.scrollIntoView({ block: "center", behavior: "smooth" });
+    // The button that had focus was replaced while the card was charged, so carry on from what went wrong. A field
+    // that asked for a correction keeps its focus.
+    if (document.activeElement === document.body) message?.focus({ preventScroll: true });
   }, [failure]);
 
   switch (state.kind) {
@@ -248,8 +261,11 @@ export function Checkout({ orderId }: { orderId: string }) {
     case "signedOut":
       return (
         <div className="space-y-4">
-          <OrderPreview orderId={orderId} />
-          <SignInCard title="Sign in to pay" onSignedIn={() => dispatch({ type: "reload" })} />
+          <OrderPreview orderId={orderId} onMissing={() => dispatch({ type: "notFound" })} />
+          <SignInCard title="Sign in to pay" onSignedIn={() => {
+              arrived.current = true;
+              dispatch({ type: "reload" });
+            }} />
         </div>
       );
     case "notFound":
@@ -281,7 +297,7 @@ export function Checkout({ orderId }: { orderId: string }) {
               <Coin name={state.order.merchantName ?? payee} className="size-20 text-3xl" />
             </span>
             <CardTitle className="font-display text-2xl">
-              {state.attempt.status === "REQUIRES_ACTION" ? "Confirm with your bank" : "Processing your card"}
+              <h1>{state.attempt.status === "REQUIRES_ACTION" ? "Confirm with your bank" : "Processing your card"}</h1>
             </CardTitle>
             <CardDescription>
               {actionNote ??
@@ -337,7 +353,7 @@ export function Checkout({ orderId }: { orderId: string }) {
                     onValueChange={(value) => dispatch({ type: "select", kind: value as FundingOption["kind"] })}
                     className="gap-3"
                   >
-                    {state.options.filter((option) => option.kind !== "SPLIT" || option.enabled).map((option) => (
+                    {offered(state.options).map((option) => (
                       <FundingOptionRow key={option.kind} option={option} amount={state.order.amount} checked={state.selected === option.kind} />
                     ))}
                   </RadioGroup>
@@ -346,7 +362,7 @@ export function Checkout({ orderId }: { orderId: string }) {
                   <PaymentMethodPicker ref={card} disabled={busy} prefer={cardPrefs.prefer} hide={cardPrefs.hide} />
                 )}
                 {state.kind === "ready" && state.error && (
-                  <Alert variant="destructive" id="checkout-error">
+                  <Alert variant="destructive" id="checkout-error" tabIndex={-1} className="outline-none">
                     <AlertCircle />
                     <AlertTitle>{state.error.code === "RETRY" ? "We could not confirm the payment" : "Payment not completed"}</AlertTitle>
                     <AlertDescription>{state.error.message}</AlertDescription>
@@ -384,7 +400,7 @@ function Payee({ name, order }: { name: string | null; order: Order }) {
     <div className="flex items-center gap-3">
       <MerchantAvatar name={name} className="ring-2 ring-white/40" />
       <div className="min-w-0">
-        <p className="truncate font-medium">{name ? `Pay ${name}` : "Pay this order"}</p>
+        <h1 id="checkout-title" tabIndex={-1} className="truncate font-medium outline-none">{name ? `Pay ${name}` : "Pay this order"}</h1>
         <p className="truncate text-sm text-white/70">{orderLine(order)}</p>
       </div>
     </div>
@@ -392,12 +408,14 @@ function Payee({ name, order }: { name: string | null; order: Order }) {
 }
 
 // Before sign-in: what is being paid and to whom, from the checkout link alone.
-function OrderPreview({ orderId }: { orderId: string }) {
+function OrderPreview({ orderId, onMissing }: { orderId: string; onMissing: () => void }) {
   const [order, setOrder] = useState<Order | null | undefined>(undefined);
+  const missing = useRef(onMissing);
   useEffect(() => {
     const controller = new AbortController();
     graphql<OrderPreviewData, { orderId: string }>(ORDER_PREVIEW_QUERY, { orderId }, { signal: controller.signal })
-      .then(({ orderPreview }) => setOrder(orderPreview))
+      // Nobody should sign in only to learn that the link leads nowhere.
+      .then(({ orderPreview }) => (orderPreview ? setOrder(orderPreview) : missing.current()))
       .catch(() => {
         if (!controller.signal.aborted) setOrder(null);
       });
@@ -411,7 +429,7 @@ function OrderPreview({ orderId }: { orderId: string }) {
       <div className="flex items-center gap-3">
         <MerchantAvatar name={order.merchantName} className="ring-2 ring-white/40" />
         <div className="min-w-0">
-          <p className="truncate font-medium">{order.merchantName ? `Pay ${order.merchantName}` : "Pay this order"}</p>
+          <h1 className="truncate font-medium">{order.merchantName ? `Pay ${order.merchantName}` : "Pay this order"}</h1>
           <p className="truncate text-sm text-white/75">{orderLine(order)}</p>
         </div>
       </div>
@@ -460,7 +478,9 @@ function StatusCard({
     <Card role={role} className={SURFACE}>
       <CardHeader className="items-center text-center">
         <ArtIcon name={art} className="mx-auto mb-2 size-32" />
-        <CardTitle className="font-display text-2xl">{title}</CardTitle>
+        <CardTitle className="font-display text-2xl">
+          <h1>{title}</h1>
+        </CardTitle>
         <CardDescription>{children}</CardDescription>
       </CardHeader>
       {action && <CardFooter className="justify-center">{action}</CardFooter>}

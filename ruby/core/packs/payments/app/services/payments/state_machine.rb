@@ -31,7 +31,8 @@ module Payments
       row = @db[ATTEMPTS].where(id: row[:id]).first
       return CardPayments.to_h(row) if CardPayments::TERMINAL.include?(row[:status])
 
-      target = resolve(row, target_for(intent))
+      row = note_decline(row, intent) if source == "webhook" && declined?(intent)
+      target = resolve(row, target_for(row, intent, source))
       return CardPayments.to_h(row) unless target && forward?(row[:status], target)
 
       transition(row, target, intent, source)
@@ -75,14 +76,32 @@ module Payments
 
     # Stripe's PaymentIntent status -> attempt status, or nil for "no news"
     # (processing, or requires_payment_method before any attempt to pay).
-    def target_for(intent)
+    #
+    # Stripe lets a declined PaymentIntent be paid again, so a decline ends the
+    # attempt only once the workflow has canceled the PaymentIntent and reports
+    # it. Until then a webhook's decline is only noted, or the order would
+    # reopen while its first card can still be charged.
+    def target_for(row, intent, source)
       case intent["status"]
       when "succeeded" then "CAPTURED"
       when "requires_capture" then "AUTHORIZED"
       when "requires_action", "requires_confirmation" then "REQUIRES_ACTION"
-      when "canceled" then "CANCELED"
-      when "requires_payment_method" then intent["last_payment_error"] ? "DECLINED" : nil
+      when "canceled" then intent["last_payment_error"] || row[:failure_code] ? "DECLINED" : "CANCELED"
+      when "requires_payment_method" then declined?(intent) && source != "webhook" ? "DECLINED" : nil
       end
+    end
+
+    def declined?(intent) = intent["status"] == "requires_payment_method" && !intent["last_payment_error"].nil?
+
+    def note_decline(row, intent)
+      failure = failure_from(intent)
+      @db[ATTEMPTS].where(id: row[:id]).update(**failure, updated_at: Sequel::CURRENT_TIMESTAMP)
+      row.merge(failure)
+    end
+
+    def failure_from(intent)
+      error = intent["last_payment_error"] || {}
+      { failure_code: error["decline_code"] || error["code"], failure_message: error["message"] }
     end
 
     # A lookup after a lost capture or void request finds the intent still
@@ -121,11 +140,12 @@ module Payments
     end
 
     def transition(row, target, intent, source)
-      error = intent["last_payment_error"] || {}
+      failure = failure_from(intent)
+      failure[:failure_code] = intent["cancellation_reason"] if target == "CANCELED"
+      failure = row.slice(:failure_code, :failure_message) if target == "DECLINED" && failure[:failure_code].nil?
       @db[ATTEMPTS].where(id: row[:id]).update(
-        status: target, amount_capturable: Integer(intent["amount_capturable"] || 0),
-        failure_code: error["decline_code"] || error["code"] || (target == "CANCELED" ? intent["cancellation_reason"] : nil),
-        failure_message: error["message"], unknown_reason: nil, unknown_from: nil, updated_at: Sequel::CURRENT_TIMESTAMP
+        status: target, amount_capturable: Integer(intent["amount_capturable"] || 0), **failure,
+        unknown_reason: nil, unknown_from: nil, updated_at: Sequel::CURRENT_TIMESTAMP
       )
       updated = @db[ATTEMPTS].where(id: row[:id]).first
       settle(updated.merge(previous_status: row[:status], unknown_from: row[:unknown_from]), target, intent, source)

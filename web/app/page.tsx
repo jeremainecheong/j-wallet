@@ -1,88 +1,56 @@
+import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "@/components/icons";
 import { CollectedWidget } from "@/components/home/CollectedWidget";
+import { HeroSale } from "@/components/home/HeroSale";
 import { PayTabs } from "@/components/home/PayTabs";
-import { PlayPhone } from "@/components/home/PlayPhone";
 import { StrikeCoin } from "@/components/home/StrikeCoin";
+import { YourMonth } from "@/components/home/YourMonth";
 import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
-import { Lockup } from "@/components/shell/Logo";
-import { SandboxBadge } from "@/components/shell/SandboxBadge";
-import { Button } from "@/components/ui/button";
+import { Actions } from "@/components/site/Actions";
+import { PublicFooter } from "@/components/site/PublicFooter";
+import { PublicHeader } from "@/components/site/PublicHeader";
 
-// "Engraved silver" landing: black-and-white studio photographs of money (coins, engraved notes, a vault door) with the
-// product standing in them. The photographs in public/art/money-* are clean plates; every word and control is real HTML.
-// The hero and the closing band are photographs with fixed light and dark tones, so they keep their own text colours
-// in either theme; the white middle sections follow the theme.
+// Written for one reader: the owner of a small shop with regulars. One reason to choose it, in the first screen: a sale
+// paid from a jwallet balance costs the shop far less than a card. Everything claimed here is something the app does.
+// The photographs in public/art/money-* are clean plates; every word and control is real HTML. The hero and the closing
+// band have fixed light and dark tones, so they keep their own text colours in either theme.
 
-const footerLinks = [
-  {
-    title: "Wallet",
-    links: [
-      ["Open your wallet", "/wallet"],
-      ["Activity", "/wallet?view=activity"],
-      ["Cards", "/wallet?view=cards"],
-    ],
-  },
-  {
-    title: "Merchants",
-    links: [
-      ["Dashboard", "/dashboard"],
-      ["Payouts", "/dashboard/payouts"],
-      ["Disputes", "/dashboard/disputes"],
-      ["Developer docs", "/docs"],
-    ],
-  },
+export const metadata: Metadata = {
+  title: { absolute: "jwallet: keep more of every sale" },
+  description: "A checkout for your shop and a wallet for your regulars. A $4.50 coffee costs you 7¢ when they pay from it, not 43¢ by card.",
+};
+
+const COUNTER = [
+  ["Sell with a link", "Name a price, copy the link and send it. No website needed."],
+  ["Refund in a click", "All of it or part of it, back to however they paid."],
+  ["Answer a dispute", "Send your side of the story before the deadline, from the same page."],
+  ["See it reach your bank", "Each payout lists the sales, refunds and fees inside it."],
+  ["Bring your team", "Invite people and choose what each of them can do."],
+  ["Receipts by email", "Customers get one for every payment and refund."],
 ] as const;
 
 export default function Home() {
   return (
     <div className="flex min-h-dvh flex-col">
-      {/* Hero: engraved note paper above, a still life of silver coins and notes below, the wallet standing among them. */}
       <section className="relative isolate overflow-clip bg-[#e2e1df] text-neutral-950">
         <Image src="/art/money-hero.webp" alt="" fill priority sizes="100vw" className="-z-10 object-cover object-[center_62%]" />
-        <header className="relative z-30 mx-auto flex h-18 max-w-6xl items-center gap-3 px-5">
-          <Link href="/" aria-label="jwallet home">
-            <Lockup className="text-[1.4rem]" />
-          </Link>
-          <SandboxBadge className="hidden text-neutral-700 sm:inline-flex" />
-          <nav className="ml-auto flex items-center gap-1 text-[0.95rem]">
-            <Link href="/dashboard" className="hidden rounded-full px-3 py-2 text-neutral-700 hover:text-neutral-950 sm:block">
-              Merchants
-            </Link>
-            <Button asChild className="ml-2 bg-neutral-950 text-white hover:bg-neutral-800">
-              <Link href="/wallet">Open wallet</Link>
-            </Button>
-          </nav>
-        </header>
+        <PublicHeader onPhoto />
 
-        <div className="relative z-10 mx-auto flex max-w-6xl flex-col items-center px-5 pt-14 text-center md:pt-20">
+        <div className="relative z-10 mx-auto flex max-w-6xl flex-col items-center px-5 pt-12 text-center md:pt-16">
           <h1 className="font-display rise-in text-[2.9rem] leading-[1.02] text-balance sm:text-6xl md:text-[5.25rem]">
-            Pay in one tap.
+            Keep more
             <br />
-            See every cent.
+            of every sale.
           </h1>
-          <p className="rise-in mt-6 max-w-md text-lg text-pretty text-neutral-700 md:text-xl" style={{ "--i": 1 } as React.CSSProperties}>
-            One wallet for your balance and your cards.
+          <p className="rise-in mt-6 max-w-xl text-lg text-balance text-neutral-800 md:text-xl" style={{ "--i": 1 } as React.CSSProperties}>
+            A checkout for your shop and a wallet for your regulars. A $4.50 coffee costs you 7¢ when they pay from it, not 43¢ by card.
           </p>
-          <div className="rise-in mt-9 flex flex-wrap justify-center gap-3" style={{ "--i": 2 } as React.CSSProperties}>
-            <Button asChild size="xl" className="bg-neutral-950 text-white hover:bg-neutral-800">
-              <Link href="/wallet">
-                Open your wallet <ArrowRight />
-              </Link>
-            </Button>
-            <Button
-              asChild
-              size="xl"
-              variant="outline"
-              className="border-neutral-950/80 bg-white/40 text-neutral-950 backdrop-blur hover:bg-white/70 hover:text-neutral-950 dark:border-neutral-950/80 dark:bg-white/40 dark:hover:bg-white/70"
-            >
-              <Link href="/dashboard">Merchant dashboard</Link>
-            </Button>
+          <div className="rise-in mt-8" style={{ "--i": 2 } as React.CSSProperties}>
+            <Actions className="justify-center" />
           </div>
 
-          <div className="rise-in mt-12 mb-12 md:mt-14 md:mb-16" style={{ "--i": 3 } as React.CSSProperties}>
-            <PlayPhone />
+          <div className="rise-in mt-12 mb-14 md:mt-14 md:mb-16" style={{ "--i": 3 } as React.CSSProperties}>
+            <HeroSale />
           </div>
         </div>
 
@@ -90,15 +58,18 @@ export default function Home() {
       </section>
 
       <main className="flex-1">
-        {/* Buyers: what you get, one tab at a time, beside a macro of a coin stack on an engraved note. */}
+        <section className="reveal mx-auto max-w-6xl px-5 pt-24 md:pt-32">
+          <YourMonth />
+          <p className="text-muted-foreground mt-4 px-1 text-xs text-pretty">
+            Card cost is the usual US online rate, 2.9% + 30¢ a sale, as published by Stripe, Square Plus and Shopify Basic in December 2026.
+          </p>
+        </section>
+
+        {/* The customer's reasons, or nobody would keep a balance. */}
         <section className="reveal mx-auto grid max-w-6xl items-center gap-12 px-5 py-24 md:grid-cols-[46fr_54fr] md:gap-16 md:py-32">
           <div>
+            <p className="text-muted-foreground mb-8 text-[1.05rem]">Why your regulars will use it</p>
             <PayTabs />
-            <Button asChild size="xl" className="mt-10">
-              <Link href="/wallet">
-                Open your wallet <ArrowRight />
-              </Link>
-            </Button>
           </div>
           <div className="relative pb-14 md:pb-10" aria-hidden>
             <Image
@@ -125,16 +96,9 @@ export default function Home() {
         </section>
 
         <section className="reveal mx-auto max-w-6xl px-5 pb-24 md:pb-32">
-          <StrikeCoin />
-        </section>
-
-        {/* Sellers: one figure that matters, over a fanned stack of engraved notes. */}
-        <section className="reveal mx-auto max-w-6xl px-5 pb-28 md:pb-36">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-            <h2 className="font-display text-[2.15rem] leading-[1.1] text-balance md:text-[2.7rem]">For the people you sell to.</h2>
-            <p className="text-muted-foreground max-w-sm text-[1.05rem] text-pretty md:pb-2 md:text-right">
-              Share a link, get paid, refund in a click and watch your payouts land.
-            </p>
+            <h2 className="font-display text-[2.15rem] leading-[1.1] text-balance md:text-[2.7rem]">Everything behind the counter.</h2>
+            <p className="text-muted-foreground max-w-sm text-[1.05rem] text-pretty md:pb-2 md:text-right">Cards and balances, in one place, with nothing to install.</p>
           </div>
           <div className="relative isolate mt-10 overflow-hidden rounded-[2rem] bg-neutral-900">
             <Image
@@ -146,71 +110,25 @@ export default function Home() {
               className="absolute inset-0 -z-10 h-full w-full object-cover object-left"
             />
             <div className="flex min-h-[34rem] items-end justify-center p-5 md:min-h-[30rem] md:items-center md:justify-end md:p-14">
-              <div className="flex flex-col items-start gap-4">
-                <CollectedWidget />
-                <Link
-                  href="/dashboard"
-                  className="group inline-flex items-center gap-1.5 rounded-full bg-black/45 px-4 py-2 text-sm font-medium text-white backdrop-blur hover:bg-black/60"
-                >
-                  Open the merchant dashboard
-                  <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </Link>
-              </div>
+              <CollectedWidget />
             </div>
           </div>
+          <dl className="mt-12 grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+            {COUNTER.map(([title, body]) => (
+              <div key={title} className="border-t pt-4">
+                <dt className="font-semibold">{title}</dt>
+                <dd className="text-muted-foreground mt-1.5 max-w-xs text-pretty">{body}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section className="reveal mx-auto max-w-6xl px-5 pb-28 md:pb-36">
+          <StrikeCoin />
         </section>
       </main>
 
-      {/* Closing: the vault door, falling into the footer. */}
-      <footer className="relative isolate overflow-hidden bg-[#0b0d0d] text-white">
-        <Image src="/art/money-vault.webp" alt="" fill sizes="100vw" className="-z-10 object-cover object-[78%_center] opacity-60 md:opacity-100" />
-        <div className="absolute inset-x-0 bottom-0 -z-10 h-[45%] bg-gradient-to-t from-[#0b0d0d] from-40% to-transparent" />
-        <div className="reveal mx-auto flex max-w-6xl flex-col items-start px-5 pt-28 pb-48 md:pt-40 md:pb-64">
-          <h2 className="font-display text-[2.5rem] leading-[1.06] text-balance md:text-[4.1rem]">
-            Your money,
-            <br />
-            under lock and key.
-          </h2>
-          <p className="mt-5 max-w-md text-lg text-white/75">Every payment, refund and payout accounted for. Open your wallet in under a minute.</p>
-          <div className="mt-9 flex flex-wrap gap-3">
-            <Button asChild size="xl" className="bg-white text-neutral-950 hover:bg-white/90">
-              <Link href="/wallet">Open your wallet</Link>
-            </Button>
-            <Button
-              asChild
-              size="xl"
-              variant="outline"
-              className="border-white/70 bg-transparent text-white hover:bg-white/10 hover:text-white dark:border-white/70 dark:bg-transparent dark:hover:bg-white/10"
-            >
-              <Link href="/dashboard">Merchant dashboard</Link>
-            </Button>
-          </div>
-        </div>
-
-        <div className="mx-auto grid max-w-6xl gap-10 px-5 pb-12 md:grid-cols-[1fr_auto]">
-          <div>
-            <Lockup className="text-[1.7rem]" />
-            <p className="mt-4 text-sm text-white/60">Sandbox demo. No real money moves.</p>
-          </div>
-          <nav className="grid grid-cols-2 gap-10 text-sm sm:gap-16" aria-label="Footer">
-            {footerLinks.map((column) => (
-              <div key={column.title}>
-                <p className="font-semibold">{column.title}</p>
-                <ul className="mt-3 space-y-2">
-                  {column.links.map(([label, href]) => (
-                    <li key={href}>
-                      <Link href={href} className="text-white/60 hover:text-white">
-                        {label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </nav>
-          <p className="text-xs text-white/40 md:col-span-2">© 2026 jwallet</p>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FundingOption, Order, PaymentAttempt } from "@/graphql/checkout";
-import { checkoutReducer, type CheckoutState } from "./checkoutState";
+import { checkoutReducer, offered, type CheckoutState } from "./checkoutState";
 
 const order: Order = {
   id: "ord_1",
@@ -150,5 +150,13 @@ describe("checkoutReducer", () => {
       const state = checkoutReducer(processing, { type: "attemptUpdated", attempt: attempt("DECLINED") });
       expect(state).toMatchObject({ kind: "ready", selected: "SPLIT", order: { status: "CREATED" }, error: { code: "DECLINED" } });
     });
+  });
+});
+
+describe("offered", () => {
+  it("lists ways that work before ways that do not, and leaves out a split that is not on offer", () => {
+    const empty: FundingOption = { ...wallet, enabled: false, disabledReason: "Your balance does not cover this order" };
+    const split: FundingOption = { ...card, kind: "SPLIT" };
+    expect(offered([empty, split, cardOn]).map((option) => option.kind)).toEqual(["CARD", "WALLET"]);
   });
 });
