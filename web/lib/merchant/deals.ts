@@ -45,7 +45,7 @@ export const packTerms = ({ currency, one, pieces, paid_pieces }: { currency: st
 
 // What is wrong with a deal put in things, in the same way as problemWith.
 export function packProblem({ name, pieces, paid_pieces }: DealItem, one: number, currency: string): string | null {
-  if (!name) return "Say what it is, like Flat white.";
+  if (!name) return "Say what it is, like Haircut.";
   if (!one) return "Enter the price of one.";
   if (!(pieces >= 2 && pieces <= 50)) return "They can get between 2 and 50.";
   if (!(paid_pieces >= 1 && paid_pieces < pieces)) return "They pay for fewer than they get.";

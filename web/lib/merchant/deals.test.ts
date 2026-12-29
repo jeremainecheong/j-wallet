@@ -24,7 +24,7 @@ describe("prepaid deals", () => {
     expect(packTerms({ currency: "USD", one: 500, ...pack })).toEqual(terms(4_500, 5_000));
     expect(dealName({ ...terms(4_500, 5_000), item: pack })).toBe("Flat white, 10 for the price of 9");
     expect(packProblem(pack, 500, "USD")).toBeNull();
-    expect(packProblem({ ...pack, name: "" }, 500, "USD")).toBe("Say what it is, like Flat white.");
+    expect(packProblem({ ...pack, name: "" }, 500, "USD")).toBe("Say what it is, like Haircut.");
     expect(packProblem({ ...pack, paid_pieces: 10 }, 500, "USD")).toBe("They pay for fewer than they get.");
     expect(packProblem({ ...pack, paid_pieces: 5 }, 500, "USD")).toBe("That is more than a third off. Give fewer free.");
     expect(packProblem(pack, 20, "USD")).toBe("That comes to $1.80. Customers can pay between $5 and $500.");
