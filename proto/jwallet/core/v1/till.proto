@@ -93,6 +93,11 @@ message TillSale {
   Money refunded = 17;
   // Who rang it up, for the merchant only.
   string taken_by = 18;
+  // What the shop's rewards did, once PAID from a balance: the part of the
+  // total a reward covered, and what the sale earned.
+  Money reward_used = 19;
+  Money reward_earned = 20;
+  int32 stamps_earned = 21;
 }
 
 message GetTillRequest {
@@ -179,7 +184,8 @@ message TillDay {
     Money tips = 4;
   }
   int64 sales = 1;
-  // What customers paid, tips included.
+  // What customers paid, tips included. What their rewards covered is not in
+  // it, nor in the hours, the people or the refunds.
   Money taken = 2;
   Money tips = 3;
   // Refunds of till sales made this day, whichever day the sale was.
@@ -192,6 +198,8 @@ message TillDay {
   // Best sellers first, at most 10.
   repeated Item items = 9;
   repeated Person people = 10;
+  // What rewards covered.
+  Money rewards = 11;
 }
 
 message ResolveTillSaleRequest {

@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
-import { enterDemo, expectUsable, fillInCode, newEmail } from "./support";
+import { enterDemo, expectUsable, fillInCode, newEmail, signInAsBuyer } from "./support";
 
 async function newShop(page: Page) {
   await page.goto("/sign-up");
@@ -163,6 +163,63 @@ test("a regular pays from their balance and the till knows within a second", asy
   // Generous for a busy test machine; a quiet one shows well under a second.
   expect(took).toBeLessThan(2500);
   await buyer.context().close();
+});
+
+test("a regular earns at the counter, and spends it on the next visit", async ({ page, browser }, info) => {
+  await newShop(page);
+  await page.goto("/dashboard/rewards");
+  await page.getByText("Money back").click();
+  await page.getByText("10%", { exact: true }).click();
+  await page.getByRole("button", { name: "Start rewards" }).click();
+  await expect(page.getByRole("heading", { name: "10% back to spend here" })).toBeVisible();
+  await page.goto("/till/items");
+  await page.getByRole("switch", { name: "Tips" }).click();
+  await expect(page.getByText("Customers can add a tip")).toBeVisible();
+
+  const buyer = await anotherPhone(browser, info);
+  await buyer.goto("/wallet");
+  await signInAsBuyer(buyer, newEmail("regular"));
+  await buyer.getByRole("button", { name: "Test funds" }).click();
+  await buyer.locator("#fund-amount").fill("50");
+  await buyer.getByRole("button", { name: /^Add \$/ }).click();
+  await expect(buyer.getByTestId("wallet-balance")).toContainText("$50.00");
+
+  const ringUp = async (keys: string[]) => {
+    await page.goto("/till");
+    await page.getByRole("tab", { name: "Amount" }).click();
+    for (const key of keys) await page.getByRole("button", { name: key, exact: true }).click();
+    await charge(page).click();
+    await buyer.goto(await customersPage(page));
+  };
+
+  await ringUp(["2", "0", "00"]);
+  await expect(buyer.getByTestId("checkout-reward")).toContainText("$2.00");
+  await buyer.getByRole("button", { name: "Pay $20.00" }).click();
+  await expect(buyer.getByTestId("reward-outcome")).toContainText("$2.00");
+  await expectUsable(buyer);
+  await expect(page.getByTestId("till-reward")).toHaveText("They got $2.00 back to spend here.");
+  await expectUsable(page);
+  await page.getByRole("button", { name: "Next customer" }).click();
+
+  // The reward covers what was sold; the tip is still theirs to give.
+  await ringUp(["1", "00"]);
+  await expect(buyer.getByRole("switch", { name: "Use your reward" })).toBeChecked();
+  await expect(buyer.getByRole("button", { name: "Use your reward", exact: true })).toBeVisible();
+  await buyer.getByRole("button", { name: "$1", exact: true }).click();
+  await expect(buyer.getByTestId("sale-total")).toHaveText("$1.00");
+  await expectUsable(buyer);
+  await buyer.getByRole("button", { name: "Pay $1.00" }).click();
+  await expect(buyer.getByRole("heading", { name: "Paid $1.00" })).toBeVisible();
+  await expectUsable(buyer);
+  await expect(page.getByTestId("till-reward")).toHaveText("$1.00 of it was their reward. They paid $1.00.");
+  await buyer.reload();
+  await expect(buyer.getByText("Your reward")).toBeVisible();
+  await buyer.context().close();
+
+  await page.goto("/till/day");
+  await expect(page.getByText("2 sales, $10.50 on average")).toBeVisible();
+  await expect(page.getByText("Rewards you gave, not in Taken")).toBeVisible();
+  await expectUsable(page);
 });
 
 test("a cashier has the till and nothing else", async ({ page }) => {

@@ -37,7 +37,20 @@ module Rewards
     # An open link has no price yet, so all of the credit counts as usable.
     def for_link(db, link, buyer_id)
       amount = link[:amount] || PaymentLinks::MAX_CHOSEN_AMOUNT
-      for_order(db, { **link.slice(:merchant_id, :currency), amount:, intent: "CAPTURE", status: "CREATED" }, buyer_id)
+      for_purchase(db, { **link.slice(:merchant_id, :currency), amount: }, buyer_id)
+    end
+
+    # purchase is {merchant_id:, currency:, amount:}.
+    def for_purchase(db, purchase, buyer_id) = for_order(db, { **purchase, intent: "CAPTURE", status: "CREATED" }, buyer_id)
+
+    def by_order(db, order_ids)
+      return {} if order_ids.empty?
+
+      rows = db[Sequel[:payments][:payments].as(:pay)].join(VISITS.as(:v), { payment_id: :id })
+                                                      .where(Sequel[:pay][:order_id] => order_ids)
+                                                      .select(Sequel[:pay][:order_id], Sequel[:v][:used], Sequel[:v][:earned],
+                                                              Sequel[:v][:stamps]).all
+      rows.to_h { [it[:order_id], it.slice(:used, :earned, :stamps)] }
     end
 
     # {"kind", "stamps_earned", "earned"} of the order, {"stamps", "credit", "ready"} as they are now.

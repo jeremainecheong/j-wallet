@@ -54,12 +54,13 @@ async function Details(team: Team, params: Params) {
       <ReceiptPaper
         name={name}
         coin={<ReceiptCoin name={name} />}
-        amount={money(sale.total)}
+        amount={money(sale.total - (sale.reward?.used ?? 0))}
         rows={[
           ...sale.lines.map((line): [string, React.ReactNode] => [line.quantity > 1 ? `${line.quantity} × ${line.name}` : line.name, money(line.price * line.quantity)]),
           ...(sale.tip ? [["Tip", money(sale.tip)] as [string, React.ReactNode]] : []),
+          ...(sale.reward?.used ? [["Their reward", `−${money(sale.reward.used)}`] as [string, React.ReactNode]] : []),
           ["Paid", <Time key="paid" at={sale.paid} />],
-          ...(sale.paid_with ? [["With", PAID_WITH[sale.paid_with]] as [string, React.ReactNode]] : []),
+          ...(sale.paid_with && sale.reward?.used !== sale.total ? [["With", PAID_WITH[sale.paid_with]] as [string, React.ReactNode]] : []),
           ...(sale.taken_by ? [["Taken by", sale.taken_by] as [string, React.ReactNode]] : []),
           ...(sale.refunded > 0 ? [["Refunded", money(sale.refunded)] as [string, React.ReactNode]] : []),
         ]}
@@ -79,7 +80,7 @@ async function Details(team: Team, params: Params) {
             <p className="text-muted-foreground text-sm">All of it has gone back to the customer.</p>
           ) : can(team, "payments.manage") && sale.order ? (
             <>
-              <p className="text-muted-foreground text-sm text-pretty">The money goes back to where it came from: the customer&apos;s balance or their card.</p>
+              <p className="text-muted-foreground text-sm text-pretty">The money goes back to where it came from: the customer&apos;s balance or their card.{sale.reward?.used ? " The part their reward covered goes back to their reward, last." : ""}</p>
               <RefundDialog orderId={sale.order} currency={sale.currency} remaining={money(left)} />
             </>
           ) : (

@@ -35,6 +35,33 @@ RSpec.describe Mutations::OpenTillOrder do
     end
   end
 
+  it "says on the receipt what a reward did" do
+    sale = v1::TillSale.new(code: "k7m2xq9rtb", status: :TILL_SALE_STATUS_PAID, reward_used: usd(500), reward_earned: usd(0),
+                            stamps_earned: 1)
+    allow(till_stub).to receive(:resolve_till_sale).and_return(sale)
+    query = '{ tillSale(code: "k7m2xq9rtb") { reward { used { amountMinor } earned { amountMinor } stampsEarned } } }'
+    expect(run_graphql(query, buyer_id: nil).dig("data", "tillSale", "reward"))
+      .to eq("used" => { "amountMinor" => "500" }, "earned" => { "amountMinor" => "0" }, "stampsEarned" => 1)
+  end
+
+  describe "Query.tillSaleReward" do
+    let(:query) { '{ tillSaleReward(code: "k7m2xq9rtb") { usable { amountMinor } shop { stamps } } }' }
+
+    it "is what this buyer can use on the sale" do
+      reward = v1::BuyerReward.new(merchant_name: "Kinfolk", stamps: 3, credit: usd(900))
+      allow(rewards_stub).to receive(:get_order_reward).and_return(v1::GetOrderRewardResponse.new(reward:, usable_minor: 700))
+      expect(run_graphql(query).dig("data", "tillSaleReward"))
+        .to eq("usable" => { "amountMinor" => "700" }, "shop" => { "stamps" => 3 })
+      expect(rewards_stub).to have_received(:get_order_reward)
+        .with(having_attributes(till_sale_code: "k7m2xq9rtb", buyer_id: BuyerGraphqlHelpers::BUYER_ID), anything)
+    end
+
+    it "is null when core cannot say" do
+      allow(rewards_stub).to receive(:get_order_reward).and_raise(GRPC::NotFound)
+      expect(run_graphql(query)).to eq("data" => { "tillSaleReward" => nil })
+    end
+  end
+
   def open_order
     query = 'mutation { openTillOrder(input: { code: "k7m2xq9rtb", tipMinor: "100", totalMinor: "800" }) ' \
             "{ order { id } errors { code message } } }"

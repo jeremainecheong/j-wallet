@@ -53,10 +53,7 @@ module Jwallet
 
       def get_order_reward(request, _call)
         handle do
-          buyer_id = request.buyer_id
-          found = if request.payment_link_code.empty? then ::Rewards.for_order(@db, order_id: request.order_id, buyer_id:)
-                  else ::Rewards.for_link(@db, code: request.payment_link_code, buyer_id:)
-                  end
+          found = offer(request)
           V1::GetOrderRewardResponse.new(reward: found && standing(found), usable_minor: found ? found["usable"] : 0)
         end
       end
@@ -68,6 +65,14 @@ module Jwallet
       end
 
       private
+
+      def offer(request)
+        buyer_id = request.buyer_id
+        return Till::Sales.reward(@db, code: request.till_sale_code, buyer_id:) unless request.till_sale_code.empty?
+        return ::Rewards.for_link(@db, code: request.payment_link_code, buyer_id:) unless request.payment_link_code.empty?
+
+        ::Rewards.for_order(@db, order_id: request.order_id, buyer_id:)
+      end
 
       def program(row)
         return unless row

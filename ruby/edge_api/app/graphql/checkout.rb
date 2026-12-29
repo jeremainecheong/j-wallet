@@ -40,8 +40,8 @@ module Checkout
     [wallet, card_option(order), split_option(order, wallet[:available], reward:)]
   end
 
-  # What the shop behind an order (order_id:) or a payment link
-  # (payment_link_code:) offers this buyer, or anyone before sign-in, as core's
+  # What the shop behind an order (order_id:), a payment link
+  # (payment_link_code:) or a till sale (till_sale_code:) offers this buyer, or anyone before sign-in, as core's
   # answer, or nil. Rewards are an extra: when core cannot say, checkout goes
   # on without them.
   def reward(core, buyer_id:, deadline:, **subject)

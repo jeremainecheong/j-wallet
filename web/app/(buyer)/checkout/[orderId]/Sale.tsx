@@ -6,18 +6,36 @@ import { useEffect, useRef, useState } from "react";
 import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
 import { ArrowRight, Check, Loader2 } from "@/components/icons";
 import { RollingMoney } from "@/components/motion/RollingMoney";
+import { RewardOutcomePanel } from "@/components/rewards/CheckoutReward";
 import { Time } from "@/components/Time";
 import { Button } from "@/components/ui/button";
+import type { OrderReward, RewardOutcome } from "@/graphql/rewards";
 import { TILL_SALE_QUERY, type TillSale, type TillSaleData } from "@/graphql/tillSales";
 import { graphql } from "@/lib/graphql";
 import { formatMoney, parseMoney, type Money } from "@/lib/money";
+import { afterReward, isZero } from "@/lib/rewards";
 import { mostTip, tipChoices } from "@/lib/till/tip";
 import { PAID_WITH } from "@/lib/till/types";
 import { cn } from "@/lib/utils";
 
 const LINES_SHOWN = 4;
 
-export function SaleHeader({ sale, amount, tip, disabled, onTip }: { sale: TillSale; amount: Money; tip: number; disabled: boolean; onTip: (tip: number) => void }) {
+export function SaleHeader({
+  sale,
+  amount,
+  reward,
+  tip,
+  disabled,
+  onTip,
+}: {
+  sale: TillSale;
+  // What is left to pay after the reward.
+  amount: Money;
+  reward: Money | null;
+  tip: number;
+  disabled: boolean;
+  onTip: (tip: number) => void;
+}) {
   const more = sale.lines.length - LINES_SHOWN;
   return (
     <div className="space-y-6">
@@ -35,6 +53,12 @@ export function SaleHeader({ sale, amount, tip, disabled, onTip }: { sale: TillS
           </li>
         ))}
         {more > 0 && <li>and {more} more</li>}
+        {reward && (
+          <li className="flex justify-between gap-4 font-medium text-white">
+            <span>Your reward</span>
+            <span className="tabular">−{formatMoney(reward)}</span>
+          </li>
+        )}
       </ul>
       {sale.tips && <TipPicker subtotal={sale.subtotal} tip={tip} disabled={disabled} onTip={onTip} />}
     </div>
@@ -127,9 +151,23 @@ function TipPicker({ subtotal, tip, disabled, onTip }: { subtotal: Money; tip: n
 const RETRY_MS = 500;
 
 // Paid: the number comes first, because someone behind the counter is waiting to see it. Then the itemised receipt.
-export function SalePaid({ sale: first, guest }: { sale: TillSale; guest?: { email: string } | null }) {
+export function SalePaid({
+  sale: first,
+  guest,
+  offer = null,
+  outcome = null,
+}: {
+  sale: TillSale;
+  guest?: { email: string } | null;
+  // Known right after paying, not when the receipt is opened again.
+  offer?: OrderReward | null;
+  outcome?: RewardOutcome | null;
+}) {
   const [sale, setSale] = useState(first);
   const done = sale.status === "PAID";
+  const used = sale.reward && !isZero(sale.reward.used) ? sale.reward.used : null;
+  const paid = used ? afterReward(sale.total, used) : sale.total;
+  const free = isZero(paid);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
   // The number exists only once jwallet has the payment on record, so ask until it is there.
@@ -157,7 +195,7 @@ export function SalePaid({ sale: first, guest }: { sale: TillSale; guest?: { ema
           <Check className="size-9" aria-hidden />
         </span>
         <h1 ref={heading} tabIndex={-1} className="font-display mt-5 text-3xl outline-none">
-          Paid {done && formatMoney(sale.total)}
+          Paid {done && (free ? "with your reward" : formatMoney(paid))}
         </h1>
         <p className="text-vault-muted mt-1.5 text-sm">
           to {sale.merchantName}
@@ -178,16 +216,22 @@ export function SalePaid({ sale: first, guest }: { sale: TillSale; guest?: { ema
           <Loader2 className="text-vault-muted mx-auto mt-6 size-6 animate-spin" aria-label="Getting your receipt" />
         )}
       </section>
+      {outcome && (
+        <div className="mt-6 -mb-4">
+          <RewardOutcomePanel offer={offer} outcome={outcome} />
+        </div>
+      )}
       {done && (
         <ReceiptPaper
           className="mx-4 mt-8 mb-6 text-left"
           name={sale.merchantName}
           coin={<ReceiptCoin name={sale.merchantName} />}
-          amount={formatMoney(sale.total)}
+          amount={formatMoney(paid)}
           rows={[
             ...sale.lines.map((line): [string, string] => [lineName(line), formatMoney(lineTotal(line))]),
             ...(sale.tip && sale.tip.amountMinor !== "0" ? [["Tip", formatMoney(sale.tip)] as [string, string]] : []),
-            ...(sale.paidWith ? [["Paid with", PAID_WITH[sale.paidWith.toLowerCase() as keyof typeof PAID_WITH]] as [string, string]] : []),
+            ...(used ? [["Your reward", `−${formatMoney(used)}`] as [string, string]] : []),
+            ...(sale.paidWith && !free ? [["Paid with", PAID_WITH[sale.paidWith.toLowerCase() as keyof typeof PAID_WITH]] as [string, string]] : []),
           ]}
           reference={sale.orderId ?? sale.code}
           stamp="Paid"

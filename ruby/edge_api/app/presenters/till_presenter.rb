@@ -28,8 +28,13 @@ module TillPresenter
       "expires" => sale.expires_at.seconds,
       "paid" => sale.paid_at&.seconds,
       "paid_with" => sale.paid_with.presence&.downcase,
-      "taken_by" => sale.taken_by.presence
+      "taken_by" => sale.taken_by.presence,
+      "reward" => sale.reward_used && reward(sale)
     }
+  end
+
+  def reward(sale)
+    { "used" => sale.reward_used.amount_minor, "earned" => sale.reward_earned.amount_minor, "stamps" => sale.stamps_earned }
   end
 
   def amounts(sale)
@@ -38,7 +43,7 @@ module TillPresenter
   end
 
   def day(day)
-    amounts = %w[taken tips refunded fees from_balance from_card].to_h { [it, day[it].amount_minor] }
+    amounts = %w[taken tips rewards refunded fees from_balance from_card].to_h { [it, day[it].amount_minor] }
     { "object" => "till_day", "sales" => day.sales, "currency" => day.taken.currency.downcase, **amounts,
       "hours" => day.hours.to_a,
       "items" => day.items.map { { "name" => it.name, "quantity" => it.quantity, "amount" => it.amount.amount_minor } },

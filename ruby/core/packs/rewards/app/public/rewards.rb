@@ -61,6 +61,15 @@ module Rewards
   # The same for a payment link, before there is an order.
   def for_link(db, code:, buyer_id: nil) = Standings.for_link(db, PaymentLinks.find_by_code!(db, code), buyer_id)
 
+  # The same for any other purchase that has no order yet.
+  def for_purchase(db, merchant_id:, amount:, currency:, buyer_id: nil)
+    Standings.for_purchase(db, { merchant_id:, amount:, currency: }, buyer_id)
+  end
+
+  # Order id => {used:, earned:, stamps:} for the given orders that a reward
+  # had a part in: what it covered and what the visit earned.
+  def by_order(db, order_ids) = Standings.by_order(db, order_ids)
+
   # What paying an order earned, and where that leaves the buyer; nil when it
   # was not paid from a balance or the shop had no rewards then.
   def earned(db, order_id:) = Standings.after_order(db, order_id)
