@@ -142,3 +142,9 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     Filters live in the address. Every chart has its figures as text on the same page, and every file adds up to what the page says.
     A statement is one sum from what was held to what is held, ready to print, with no panel above it. The books say first whether the
     file is ready and what is missing, then what will land in which account, before anyone brings it into Xero or QuickBooks.
+35. **The online store** is the shop's window: its picture, whether it is open and when an order could be ready, then what it sells.
+    Item pictures are drawn like the engraving on a note (`design/icons/shelf.py`), and an item without one is just its
+    words, never an empty frame. The basket is one bar at the thumb. Ordering asks for a name to call out and nothing else that is
+    required. An order is a number short enough to shout, K47, and its page says one thing at a time: being made, ready, collected.
+    Staff see only paid orders, soonest first, with one large button each for the next step and Undo instead of a question. Settings
+    say what is still missing before the store can open, and opening it is its own button, never a side effect of saving.

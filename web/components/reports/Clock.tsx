@@ -15,7 +15,7 @@ export function ClockForm({ timeZone, groups }: { timeZone: string; groups: Retu
   const [state, action, pending] = useToastAction(saveTimeZone, "Saved");
   const known = groups.some(({ zones }) => zones.some(({ id }) => id === timeZone));
   return (
-    <Form action={action} className="grid gap-3">
+    <Form action={action} className="grid grid-cols-1 gap-3">
       <Label htmlFor="shop-clock">Time zone</Label>
       <div className="flex gap-2">
         <select

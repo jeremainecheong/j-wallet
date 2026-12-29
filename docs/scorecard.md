@@ -32,6 +32,10 @@ Half of requests are faster than the median, and 1 in 100 is slower than the 99%
 | A buyer's subscription | 120 / 220 ms | 58 / 104 ms |
 | A shop's subscriptions page | 330 / 600 ms | 166 / 294 ms |
 | Joining a subscription and paying | 580 / 1,100 ms | 291 / 475 ms |
+| Opening an online store | 200 / 450 ms | 106 / 217 ms |
+| Ordering ahead, up to paying | 350 / 650 ms | 176 / 320 ms |
+| A customer following an order | 90 / 200 ms | 45 / 87 ms |
+| The staff's queue, 40 orders waiting | 250 / 450 ms | 130 / 199 ms |
 | Payment made to shop's server told | 500 / 2,000 ms | 158 / 297 ms |
 
 The payout page missed its target at first (445 ms). It read the whole ledger to find one payout's lines, so it would

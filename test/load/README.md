@@ -86,6 +86,9 @@ a payout of 1,000 sales and 120 shops that may each pay out instantly once. Thei
 Four more are for subscriptions (`subscriptions.py`): 10 shops with 100 members each. Joining is one call that writes the
 subscription, its order and the payment together, so it takes about twice as long as creating an order and paying it.
 
+Four more are for the online store (`stores.py`): 4 shops with 24 items and 40 paid orders waiting at each. Placing an order
+holds the stock and makes the order to pay in one step.
+
 **Comparing two versions.** Run both cores at once on different ports (`CORE_GRPC_PORT`) against the same database and
 alternate `jwallet-loadgen run --target`. Numbers from different days, or before and after the database grew, do
 not compare.
