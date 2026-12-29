@@ -19,7 +19,6 @@ RSpec.describe "Dashboard billing", type: :request do
       limits: [PB::PlanLimit.new(name: "api_keys", used: 1, maximum: 15), PB::PlanLimit.new(name: "team_members", used: 0)]
     )
   end
-  let(:headers) { { "Authorization" => "Bearer #{session_token}" } }
   let(:base) { "/app/organisations/#{organisation_id}/billing" }
   let(:return_url) { "https://app.test/dashboard/billing" }
 
@@ -30,10 +29,11 @@ RSpec.describe "Dashboard billing", type: :request do
     allow(billing_stub).to receive(:get_billing).with(PB::GetBillingRequest.new(merchant_id:), any_args).and_return(billing)
     allow(billing_stub).to receive(:list_plans).and_return(PB::ListPlansResponse.new(plans: [growth]))
     sign_in_as(:owner)
+    member_of_organisation(:owner, permissions: %w[billing.manage])
   end
 
   it "shows the plan, rates, usage, limits and card" do
-    get base, headers:
+    get base, headers: session_headers
     expect(json).to include("id" => account_id, "status" => "active", "pending_plan" => nil, "has_portal" => true,
                             "rates" => { "card" => { "bps" => 310, "fixed" => 30 }, "wallet" => { "bps" => 100, "fixed" => 0 } },
                             "card" => include("last4" => "4242"), "current_period_end" => "2027-01-01T00:00:00Z")
@@ -45,7 +45,7 @@ RSpec.describe "Dashboard billing", type: :request do
   it "says free for a merchant that never subscribed" do
     billing.status = ""
     billing.plan.clear_included_payments
-    get base, headers:
+    get base, headers: session_headers
     expect(json).to include("status" => "free", "plan" => include("included_payments" => nil))
   end
 
@@ -53,19 +53,19 @@ RSpec.describe "Dashboard billing", type: :request do
     invoice = PB::BillingInvoice.new(id: "in_1", number: "JW-1", status: "open", amount_due: usd(4_900), amount_paid: usd(0),
                                      hosted_url: "https://stripe.test/in_1", issued_at: starts_at)
     allow(billing_stub).to receive(:list_billing_invoices).and_return(PB::ListBillingInvoicesResponse.new(invoices: [invoice]))
-    get base, headers:
+    get base, headers: session_headers
     expect(json["plans"].map { it["id"] }).to eq(["growth"])
-    get "#{base}/invoices", headers:
+    get "#{base}/invoices", headers: session_headers
     expect(json["data"]).to contain_exactly(include("id" => "in_1", "status" => "open", "paid_at" => nil, "pdf_url" => nil))
   end
 
   it "sends the merchant to a page to pay on, or shows the new plan" do
     allow(BillingWorkflows).to receive(:change_plan)
       .and_return({ "status" => "redirect", "url" => "https://stripe.test/cs_1" }, { "status" => "changed" })
-    post "#{base}/plan", params: { plan: "growth", return_url: }, headers:
+    post "#{base}/plan", params: { plan: "growth", return_url: }, headers: session_headers
     expect(json).to eq("url" => "https://stripe.test/cs_1")
     expect(BillingWorkflows).to have_received(:change_plan).with(account_id:, plan: "growth", return_url:)
-    post "#{base}/plan", params: { plan: "growth", return_url: }, headers:
+    post "#{base}/plan", params: { plan: "growth", return_url: }, headers: session_headers
     expect(json["id"]).to eq(account_id)
   end
 
@@ -76,27 +76,27 @@ RSpec.describe "Dashboard billing", type: :request do
       BillingWorkflows::Busy.new("busy") => [409, "billing_change_in_progress"],
       BillingWorkflows::StillWorking.new("slow") => [503, "service_unavailable"] }.each do |error, (status, code)|
       allow(BillingWorkflows).to receive(:change_plan).and_raise(error)
-      post "#{base}/plan", params: { plan: "scale", return_url: }, headers:
+      post "#{base}/plan", params: { plan: "scale", return_url: }, headers: session_headers
       expect([response.status, json.dig("error", "code")]).to eq([status, code])
       expect(response.body).not_to include("sk_test_1")
     end
   end
 
   it "needs a plan and a web address to come back to" do
-    post "#{base}/plan", params: { return_url: }, headers:
+    post "#{base}/plan", params: { return_url: }, headers: session_headers
     expect(json.dig("error", "param")).to eq("plan")
-    post "#{base}/plan", params: { plan: "growth", return_url: "javascript:alert(1)" }, headers:
+    post "#{base}/plan", params: { plan: "growth", return_url: "javascript:alert(1)" }, headers: session_headers
     expect(json.dig("error", "param")).to eq("return_url")
   end
 
   it "opens the portal for a customer, and syncs" do
     allow(BillingWorkflows).to receive(:portal).and_return("https://stripe.test/portal", nil)
     allow(BillingWorkflows).to receive(:sync)
-    post "#{base}/portal", params: { return_url: }, headers:
+    post "#{base}/portal", params: { return_url: }, headers: session_headers
     expect(json["url"]).to eq("https://stripe.test/portal")
-    post "#{base}/portal", params: { return_url: }, headers:
+    post "#{base}/portal", params: { return_url: }, headers: session_headers
     expect(response).to have_http_status(:conflict)
-    post "#{base}/sync", headers:
+    post "#{base}/sync", headers: session_headers
     expect(json["id"]).to eq(account_id)
     expect(BillingWorkflows).to have_received(:sync).with(account_id)
   end
@@ -104,24 +104,24 @@ RSpec.describe "Dashboard billing", type: :request do
   it "shows the live merchant's rates when asked, and nobody else's" do
     live = PB::GetBillingRequest.new(merchant_id: live_merchant_id)
     allow(billing_stub).to receive(:get_billing).with(live, any_args).and_return(billing)
-    get base, params: { merchant_id: live_merchant_id }, headers:
+    get base, params: { merchant_id: live_merchant_id }, headers: session_headers
     expect(response).to have_http_status(:ok)
-    get base, params: { merchant_id: SecureRandom.uuid }, headers:
+    get base, params: { merchant_id: SecureRandom.uuid }, headers: session_headers
     expect(response).to have_http_status(:not_found)
-    get "/app/organisations/#{SecureRandom.uuid}/billing", headers:
+    get "/app/organisations/#{SecureRandom.uuid}/billing", headers: session_headers
     expect(response).to have_http_status(:not_found)
   end
 
   it "lets everyone on the team look, and only owners and admins change" do
-    sign_in_as(:viewer)
-    get base, headers:
+    member_of_organisation(:viewer)
+    get base, headers: session_headers
     expect(response).to have_http_status(:ok)
-    post "#{base}/plan", params: { plan: "growth", return_url: }, headers:
+    post "#{base}/plan", params: { plan: "growth", return_url: }, headers: session_headers
     expect(response).to have_http_status(:forbidden)
 
-    sign_in_as(:owner)
+    member_of_organisation(:owner, permissions: %w[billing.manage])
     allow(BillingWorkflows).to receive(:change_plan).and_return({ "status" => "changed" })
-    post "#{base}/plan", params: { plan: "growth", return_url: }, headers:
+    post "#{base}/plan", params: { plan: "growth", return_url: }, headers: session_headers
     expect(response).to have_http_status(:ok)
     expect(accounts_stub).to have_received(:record_audit_event)
       .with(have_attributes(action: "billing.plan_requested"), any_args)

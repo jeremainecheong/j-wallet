@@ -82,7 +82,7 @@ module Jwallet
         Content.new(
           subject: "We could not charge your card for #{d['plan']}", preview: "Update your card to keep your plan.",
           eyebrow: "Your plan", title: "Your card was not accepted",
-          blocks: [[:text, "We could not take the payment for your #{d['plan']} plan. We will try again over the next two weeks."],
+          blocks: [[:text, "We could not take the payment for your #{d['plan']} plan. We will try again over two weeks."],
                    [:text, "Your shop keeps taking payments either way. If we still cannot charge your card, you move to the " \
                            "free plan and its rates."],
                    [:button, "Update your card", links.billing]],

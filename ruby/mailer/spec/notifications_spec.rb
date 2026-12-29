@@ -103,7 +103,8 @@ RSpec.describe Jwallet::Mailer::Notifications, :db do
     insert(:onboarding, :people, id: SecureRandom.uuid, merchant_id:, relationship: "representative", first_name: "Mei",
                                  last_name: "Tan", email: "mei@kinfolk.example")
     account = { account_id: SecureRandom.uuid, billing_merchant_id: merchant_id }
-    notify(event("billing.invoice_paid", invoice_id: "in_#{merchant_id}", number: "JW-1", amount_minor: 4_900, currency: "USD", **account))
+    notify(event("billing.invoice_paid", invoice_id: "in_#{merchant_id}", number: "JW-1", amount_minor: 4_900, currency: "USD",
+                                         **account))
     2.times { notify(event("billing.payment_failed", plan_name: "Growth", period_start: "2027-01-01T00:00:00Z", **account)) }
     expect(queued.map { it[:template] }).to eq(%w[invoice_paid billing_failed])
     expect(queued.first[:data]).to include("merchant" => "Kinfolk Coffee", "amount_minor" => 4_900)

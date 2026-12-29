@@ -32,9 +32,6 @@ module CoreDoubles
     permissions = { owner: %w[payments.manage developers.manage account.manage team.manage billing.manage],
                     developer: %w[payments.manage developers.manage], support: %w[payments.manage], viewer: [] }.fetch(role)
     allow(accounts_stub).to receive(:record_audit_event).and_return(PB::AccountsEmpty.new)
-    organisation = PB::Organisation.new(id: organisation_id, name: "Kinfolk", role: role.to_s.upcase, permissions:,
-                                        test_merchant_id: merchant_id, live_merchant_id:)
-    allow(accounts_stub).to receive(:get_profile).and_return(PB::Profile.new(organisations: [organisation]))
     allow(accounts_stub).to receive(:authenticate_session) do |request, **|
       raise grpc_error(GRPC::Unauthenticated, "sign in again", "session_invalid") unless request.token == session_token
 
@@ -45,6 +42,13 @@ module CoreDoubles
       PB::AuthenticateSessionResponse.new(session_id: "session-1", user: PB::TeamUser.new(id: user_id, email: "ana@example.com"),
                                           access: request.merchant_id.empty? ? nil : access)
     end
+  end
+
+  # What the member's profile says, for endpoints that check it.
+  def member_of_organisation(role, permissions: [])
+    organisation = PB::Organisation.new(id: organisation_id, name: "Kinfolk", role: role.to_s.upcase, permissions:,
+                                        test_merchant_id: merchant_id, live_merchant_id:)
+    allow(accounts_stub).to receive(:get_profile).and_return(PB::Profile.new(organisations: [organisation]))
   end
 
   def organisation_id = "55555555-5555-4555-8555-555555555555"
