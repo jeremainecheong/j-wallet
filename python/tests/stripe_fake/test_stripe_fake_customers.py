@@ -75,3 +75,15 @@ def test_an_expired_card_is_refused_and_unknown_ids_are_missing(client):
     assert status == 404
     status, _ = client.stripe("GET", "/v1/payment_methods/pm_card_visa")
     assert status == 200
+
+
+def test_a_deleted_customer_is_gone_and_loses_its_cards(client):
+    customer = _customer(client)
+    status, card = client.stripe("POST", "/v1/payment_methods/pm_card_visa/attach", {"customer": customer["id"]})
+    assert status == 200
+    status, body = client.stripe("DELETE", f"/v1/customers/{customer['id']}")
+    assert status == 200 and body["deleted"] is True
+    status, body = client.stripe("GET", f"/v1/payment_methods/{card['id']}")
+    assert status == 200 and body["customer"] is None
+    status, _ = client.stripe("POST", "/v1/payment_methods/pm_card_visa/attach", {"customer": customer["id"]})
+    assert status == 404
