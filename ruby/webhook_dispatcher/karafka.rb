@@ -10,6 +10,8 @@ class KarafkaApp < Karafka::App
     config.kafka = { "bootstrap.servers": ENV.fetch("KAFKA_BROKERS", "localhost:9092") }
     config.client_id = "jwallet-webhook-dispatcher"
     config.group_id = ENV.fetch("WEBHOOK_CONSUMER_GROUP", "webhook-dispatcher")
+    # How long a poll waits to fill a batch: the most this adds to a webhook.
+    config.max_wait_time = 50
     config.logger = Jwallet::WebhookDispatcher.logger
   end
 

@@ -66,7 +66,9 @@ def run_problems(conn: psycopg.Connection, actor: str, wallets: list[str], exp: 
         for merchant_id, want in exp.merchant_net.items():
             (got,) = conn.execute(
                 """SELECT COALESCE(sum(b.amount), 0)::INT8 FROM ledger.ledger_accounts a
-                     JOIN ledger.balances b ON b.ledger_account_id = a.id
+                     JOIN (SELECT ledger_account_id, amount FROM ledger.balances
+                           UNION ALL SELECT ledger_account_id, amount FROM ledger.balance_shards) b
+                       ON b.ledger_account_id = a.id
                     WHERE a.owner_type = 'merchant' AND a.owner_id = %s::UUID""",
                 (merchant_id,),
             ).fetchone()

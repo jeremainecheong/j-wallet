@@ -62,15 +62,16 @@ class Attempted:
 class Core:
     """Thread-safe facade: each thread gets its own Channel (connection)."""
 
-    def __init__(self, target: str, timeout: float = 5.0):
+    def __init__(self, target: str, timeout: float = 5.0, token: str | None = None):
         self.target = target
+        self.token = token  # which service to call as; loadgen itself when None
         self.timeout = timeout
         self._local = threading.local()
 
     def channel(self) -> grpc_h2.Channel:
         ch = getattr(self._local, "channel", None)
         if ch is None:
-            ch = self._local.channel = grpc_h2.Channel(self.target)
+            ch = self._local.channel = grpc_h2.Channel(self.target, token=self.token)
         return ch
 
     def close_thread_channel(self) -> None:

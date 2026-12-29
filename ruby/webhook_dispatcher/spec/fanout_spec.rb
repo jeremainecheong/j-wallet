@@ -38,6 +38,18 @@ RSpec.describe Jwallet::WebhookDispatcher::Fanout, :db do
     expect(body).to include("id" => event.event_id, "type" => "payment.succeeded")
   end
 
+  it "fans out a batch of several merchants' events, each to its own endpoints" do
+    mine = new_endpoint(merchant_id:, events: ["payment.succeeded"])
+    other = new_endpoint
+    events = [outbox_event(merchant_id:), outbox_event(merchant_id:, type: "order.created"),
+              outbox_event(merchant_id: other["merchant_id"])]
+
+    expect(wd::Fanout.call_all(db, events + [events.first])).to contain_exactly(events[0].event_id, events[2].event_id)
+    expect(db[wd::Tables::DELIVERIES].select_map(%i[event_id endpoint_id]))
+      .to contain_exactly([events[0].event_id, mine["id"]], [events[2].event_id, other["id"]])
+    expect(wd::Fanout.call_all(db, events)).to be_empty
+  end
+
   it "skips events with no merchant and disabled endpoints" do
     endpoint = new_endpoint(merchant_id:)
     wd::Endpoints.disable(db, endpoint["id"])

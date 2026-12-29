@@ -30,6 +30,17 @@ def test_drift_and_unbalanced_journal_become_exceptions(admin):
         "VALUES ('wallet', gen_random_uuid(), 'available', 'USD') RETURNING id"
     ).fetchone()[0]
     admin.execute("INSERT INTO ledger.balances (ledger_account_id, amount) VALUES (%s, 5000)", (acct,))
+    # An account without a floor keeps part of its balance in shards. This one
+    # has no postings to explain them.
+    sharded = admin.execute(
+        "INSERT INTO ledger.ledger_accounts (owner_type, owner_id, purpose, currency, non_negative) "
+        "VALUES ('merchant', gen_random_uuid(), 'pending', 'USD', false) RETURNING id"
+    ).fetchone()[0]
+    admin.execute("INSERT INTO ledger.balances (ledger_account_id, amount) VALUES (%s, 0)", (sharded,))
+    admin.execute(
+        "INSERT INTO ledger.balance_shards (ledger_account_id, shard, amount) VALUES (%s, 0, 30), (%s, 1, 12)",
+        (sharded, sharded),
+    )
     journal = admin.execute(
         "INSERT INTO ledger.journals (kind, reference_type, reference_id) "
         "VALUES ('test', 'test', gen_random_uuid()) RETURNING id"
@@ -62,11 +73,13 @@ def test_drift_and_unbalanced_journal_become_exceptions(admin):
             for r in admin.execute("SELECT reference FROM recon.exceptions WHERE run_id = %s", (run.id,)).fetchall()
         }
         assert f"ledger_account:{acct}" in refs
+        assert f"ledger_account:{sharded}" in refs
         assert f"journal:{journal}" in refs
     finally:
         # Take the broken books out again, or every later integrity run on this
         # database (the stack shares it) reports them.
         admin.execute("DELETE FROM ledger.postings WHERE journal_id = %s", (journal,))
         admin.execute("DELETE FROM ledger.journals WHERE id = %s", (journal,))
-        admin.execute("DELETE FROM ledger.balances WHERE ledger_account_id = %s", (acct,))
-        admin.execute("DELETE FROM ledger.ledger_accounts WHERE id = %s", (acct,))
+        admin.execute("DELETE FROM ledger.balance_shards WHERE ledger_account_id = %s", (sharded,))
+        admin.execute("DELETE FROM ledger.balances WHERE ledger_account_id IN (%s, %s)", (acct, sharded))
+        admin.execute("DELETE FROM ledger.ledger_accounts WHERE id IN (%s, %s)", (acct, sharded))

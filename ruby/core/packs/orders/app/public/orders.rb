@@ -32,11 +32,10 @@ module Orders
     params[:return_url] = return_url unless return_url.empty?
     Jwallet::Shared::Db.transaction(db) do
       Idempotency.run(db, actor:, operation: "orders.create", key:, params:) do
-        merchant = Merchants.lock_payable!(db, Merchants.find!(db, merchant_id)[:id])
-        order_id = SecureRandom.uuid
-        db[TABLE].insert(id: order_id, merchant_id: merchant[:id], intent:, amount: amount.amount_minor,
-                         currency: amount.currency, merchant_reference:, return_url:)
-        order = find!(db, order_id)
+        merchant = Merchants.lock_payable!(db, merchant_id)
+        order = db[TABLE].returning.insert(id: SecureRandom.uuid, merchant_id: merchant[:id], intent:,
+                                           amount: amount.amount_minor, currency: amount.currency, merchant_reference:,
+                                           return_url:).first
         publish(db, "order.created", order)
         to_h(order)
       end

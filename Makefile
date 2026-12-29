@@ -6,7 +6,7 @@ STACK   := docker compose $(if $(wildcard .env),--env-file .env) -f deploy/compo
            -f deploy/compose/docker-compose.apps.yml \
            $(if $(filter sandbox,$(STRIPE)),-f deploy/compose/docker-compose.sandbox.yml)
 
-.PHONY: up down reset stack stack-down kind kind-down migrate seed changefeeds sql proto test test-ruby test-python test-web test-sdks lint security
+.PHONY: up down reset stack stack-down kind kind-down migrate seed changefeeds sql proto test test-ruby test-python test-web test-sdks perf lint security
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -67,6 +67,11 @@ test-sdks:     ## generated types up to date, then each client library's and the
 	cd sdks/python && uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
 	cd sdks/ruby && bundle install --quiet && bundle exec rspec
 	cd examples/shop && npm ci && npm run typecheck && npm test
+
+perf:          ## time every journey against test/load/targets.json (needs the stack, with RATE_LIMIT_PER_SECOND raised)
+	cd python && ADMIN_DATABASE_URL=$${ADMIN_DATABASE_URL:-postgresql://root@localhost:26257/jwallet?sslmode=disable} \
+		CORE_TOKEN_LOADGEN=$${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token} \
+		uv run jwallet-loadgen check --targets ../test/load/targets.json
 
 lint:
 	cd ruby && bundle exec rubocop . ../sdks
