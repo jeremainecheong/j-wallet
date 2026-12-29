@@ -16,6 +16,9 @@ module Types
     value "CODE_INVALID", "The sign-in code is wrong; the buyer may try again"
     value "CODE_EXPIRED", "The sign-in code is used, expired or out of guesses; request a new one"
     value "CARD_DECLINED", "The card issuer or Stripe refused the card"
+    value "BANK_ACCOUNT_REFUSED", "The bank account cannot be used; link another one"
+    value "FUNDS_NOT_CLEARED", "Part of the balance is from a bank top-up still on its way: for shops, not people"
+    value "MONEY_OWED", "The wallet owes money for a top-up that came back; that is paid first"
     value "RATE_LIMITED", "Too many requests; wait and try again"
     value "RETRY", "The outcome is unknown; retry with the same idempotency key"
   end

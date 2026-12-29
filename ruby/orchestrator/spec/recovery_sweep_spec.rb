@@ -36,11 +36,11 @@ RSpec.describe Jwallet::Orchestrator::Recovery do
   end
 
   describe described_class::CardPayments, :db do
-    def attempt(status, age: 600, kind: "ORDER", split: false, payment_intent: nil)
+    def attempt(status, age: 600, kind: "ORDER", split: false, payment_intent: nil, method: "CARD")
       order_id = kind == "ORDER" ? new_order : nil
       SecureRandom.uuid.tap do |id|
         insert(%i[payments payment_attempts],
-               id:, kind:, status:, order_id:, funding_plan_id: split ? new_funding_plan(order_id) : nil,
+               id:, kind:, status:, method:, order_id:, funding_plan_id: split ? new_funding_plan(order_id) : nil,
                capture_method: "manual", amount: 1_000, currency: "USD", stripe_payment_method_id: "pm_card_visa",
                stripe_payment_intent_id: payment_intent, updated_at: ago(age), created_at: ago(age))
       end
@@ -57,12 +57,21 @@ RSpec.describe Jwallet::Orchestrator::Recovery do
       stuck = %w[PENDING UNKNOWN CAPTURE_REQUESTED CANCEL_REQUESTED].map { attempt(it) }
       stuck << attempt("PENDING", age: 60 * 24 * 3600)
       waiting = %w[REQUIRES_ACTION AUTHORIZED].map { attempt(it, age: 2 * 3600) }
+      waiting << attempt("PROCESSING", age: 2 * 3600, kind: "TOPUP", method: "BANK")
       left_alone = [attempt("PENDING", age: 10), attempt("AUTHORIZED"), attempt("CAPTURED"), attempt("FAILED")]
 
       ids = sweep(described_class).keys
 
       expect(ids).to include(*(stuck + waiting).map { "card-payment-#{it}" })
       expect(ids & left_alone.map { "card-payment-#{it}" }).to be_empty
+    end
+
+    it "says so when it is a bank payment" do
+      bank = attempt("PENDING", kind: "TOPUP", method: "BANK")
+      card = attempt("PENDING")
+      starts = sweep(described_class)
+      expect(starts.fetch("card-payment-#{bank}")[1]["payment_type"]).to eq("us_bank_account")
+      expect(starts.fetch("card-payment-#{card}")[1]).not_to have_key("payment_type")
     end
 
     it "tells the workflow how old the attempt is and which PaymentIntent it has" do

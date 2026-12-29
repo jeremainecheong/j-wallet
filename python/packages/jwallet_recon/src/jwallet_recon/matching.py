@@ -63,6 +63,8 @@ class ExternalItem:
     occurred_at: datetime
     type: str = ""
     account: str | None = None
+    # When a bank payment was decided, days after it was made. Waiting for the other side starts then.
+    settled_at: datetime | None = None
 
     @property
     def key(self) -> str:
@@ -163,7 +165,7 @@ def _status_reason(ins: list[InternalItem], exs: list[ExternalItem], policy: Pol
     if SUCCEEDED in ours and FAILED in theirs:
         return "Stripe shows a failure that we recorded as succeeded"
     if PENDING in ours | theirs and ours != theirs:
-        oldest = min(i.occurred_at for i in ins)
+        oldest = max(min(i.occurred_at for i in ins), *(e.settled_at or e.occurred_at for e in exs))
         if policy.overdue(ins[0].source, oldest):
             return "still pending on one side after the grace period"
         return "in_flight"
@@ -173,7 +175,8 @@ def _status_reason(ins: list[InternalItem], exs: list[ExternalItem], policy: Pol
 def _match_key(key: str, ins: list[InternalItem], exs: list[ExternalItem], policy: Policy, out: Result) -> None:
     if ins and exs:
         source = ins[0].source
-        if not (any(policy.in_window(i.occurred_at) for i in ins) or any(policy.in_window(e.occurred_at) for e in exs)):
+        times = [i.occurred_at for i in ins] + [t for e in exs for t in (e.occurred_at, e.settled_at) if t]
+        if not any(policy.in_window(t) for t in times):
             out.counts["out_of_window"] += 1
             return
         live = [i for i in ins if i.status != FAILED] or ins
@@ -213,6 +216,8 @@ def _match_key(key: str, ins: list[InternalItem], exs: list[ExternalItem], polic
                 )
             )
             out.counts["mismatch"] += 1
+        elif source == "capture" and PENDING in {i.status for i in ins}:
+            out.counts["in_flight"] += 1  # a bank payment both sides are still waiting for
         else:
             e = exs[0]
             out.matches.extend(Match(source, i.internal_id, e.stripe_id, e.object_id, i.journal_id) for i in ins)

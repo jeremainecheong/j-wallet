@@ -15,7 +15,8 @@ module Disputes
   # money Stripe takes back is a credit to them. disputes_outstanding nets to
   # zero once a dispute closes. When core cannot match the dispute to a
   # merchant, the platform bears it: the fee and the loss come from
-  # dispute_losses instead of the merchant.
+  # dispute_losses instead of the merchant. A top-up is such a payment; what
+  # was lost is then asked back from the wallet it went to.
   class Effects
     def initialize(db)
       @db = db
@@ -79,6 +80,8 @@ module Disputes
         insert("LOSS", @row[:amount], journal_id, hold_id:)
       else
         book("LOSS", @row[:amount]) { move("dispute_losses", "disputes_outstanding", @row[:amount]) }
+        Payments::CardPayments.charged_back(@db, payment_intent_id: @row[:stripe_payment_intent_id],
+                                                 amount_minor: @row[:amount], reason: @row[:reason])
       end
     end
 

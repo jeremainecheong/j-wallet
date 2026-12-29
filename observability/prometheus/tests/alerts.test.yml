@@ -38,6 +38,27 @@ tests:
         eval_time: 70m
         exp_samples: [{ labels: '{severity="warn"}', value: 1 }, { labels: '{severity="page"}', value: 1 }]
 
+  - name: bank returns need both a high share and more than a few
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_bank_topups_recent{result="returned"}', values: "4x60 6x120" }
+      - { series: 'jwallet_bank_topups_recent{result="cleared"}', values: "20x180" }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="BankReturnsSpike", alertstate="firing"})
+        eval_time: 60m
+      - expr: count(ALERTS{alertname="BankReturnsSpike", alertstate="firing"})
+        eval_time: 120m
+        exp_samples: [{ value: 1 }]
+
+  - name: advances that are not in the books page
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_bank_advances_difference_minor{currency="USD"}', values: 700x20 }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="BankAdvancesMismatch", alertstate="firing", severity="page"})
+        eval_time: 10m
+        exp_samples: [{ value: 1 }]
+
   - name: a reconciliation that never ran is noticed
     interval: 1m
     input_series: []
