@@ -10,6 +10,7 @@ require_relative "merchants_service"
 require_relative "onboarding_service"
 require_relative "card_payments_service"
 require_relative "funds_service"
+require_relative "deals_service"
 require_relative "discounts_service"
 require_relative "disputes_service"
 require_relative "payouts_service"
@@ -49,7 +50,7 @@ module Jwallet
                   CardPaymentsService, RefundsService, WebhooksService, DisputesService, FundingService, OnboardingService,
                   IdentityService, BuyersService, AccountsService, OperatorsService, EmailsService, BillingService,
                   MoneyRequestsService, BankTopupsService, TillService, PasskeysService, RewardsService,
-                  LocationsService, CustomersService, DiscountsService, SubscriptionsService,
+                  LocationsService, CustomersService, DealsService, DiscountsService, SubscriptionsService,
                   StaffService, SavingsService, TaxService, StoreService, InvoicesService].freeze
 
       # How long requests already running may take to finish once core is told
