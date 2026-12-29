@@ -3,6 +3,7 @@
 ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rspec/rails"
+require_relative "support/openapi_contract"
 
 # Core's protobuf messages. (V1 alone is the controllers' namespace.)
 PB = Jwallet::Core::V1
