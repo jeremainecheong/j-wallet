@@ -167,8 +167,9 @@ module Jwallet
       end
 
       # Somebody comes in for today's newspaper, and the till says so.
+      # Never one of a visitor's own.
       def use_pass
-        id = @actions.ready_to_use(except: [Catalog::INES]).sample(random: @rng) or return purchase
+        id = @actions.ready_to_use(crowd).sample(random: @rng) or return purchase
         @actions.use_pass(id)
       end
 
