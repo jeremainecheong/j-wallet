@@ -24,6 +24,7 @@ export default function OpsLayout({ children }: { children: React.ReactNode }) {
     <ConsoleShell
       area="Ops"
       items={items}
+      search={{ label: "Look up in the ledger", href: "/ledger?q=" }}
       identity={
         <Suspense>
           <OperatorIdentity />
