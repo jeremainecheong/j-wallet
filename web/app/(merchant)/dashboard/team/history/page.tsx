@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { List } from "@/lib/merchant/api";
-import { unixTime } from "@/lib/merchant/format";
+import { Time } from "@/components/Time";
 import { currentTeam, teamApi } from "@/lib/team/api";
 import { describeEvent } from "@/lib/team/format";
 import { can } from "@/lib/team/team";
@@ -61,7 +61,7 @@ async function Events({ searchParams }: { searchParams: SearchParams }) {
                 <p className="min-w-0 flex-1 text-sm break-words">
                   <span className="font-medium">{event.actor}</span> {describeEvent(event)}
                 </p>
-                <p className="text-muted-foreground shrink-0 text-xs">{unixTime(event.created)}</p>
+                <Time at={event.created} className="text-muted-foreground block shrink-0 text-xs" />
               </div>
             </li>
           ))}

@@ -32,7 +32,7 @@ module V1
       order = paid_order!(params[:order_id])
       amount = integer_param(:amount, required: false)
       request = V1::CreateRefundRequest.new(
-        idempotency:, order_id: order.id, reason: params[:reason].to_s,
+        idempotency:, order_id: order.id, reason: SharedDemo.on? ? SharedDemo::REASON : params[:reason].to_s,
         amount: amount && V1::Money.new(amount_minor: amount, currency: order.amount.currency)
       )
       created = CoreClient.refunds.create_refund(request, deadline: CoreClient.deadline)

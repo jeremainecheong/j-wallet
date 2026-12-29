@@ -8,7 +8,7 @@ export const ORDER_TABS = [
   { id: "all", label: "All", statuses: ["created", "approved", "completed", "voided"] },
   { id: "paid", label: "Paid", statuses: ["completed"] },
   { id: "waiting", label: "Awaiting payment", statuses: ["created", "approved"] },
-  { id: "voided", label: "Voided", statuses: ["voided"] },
+  { id: "voided", label: "Cancelled", statuses: ["voided"] },
 ] as const;
 export type OrderTab = (typeof ORDER_TABS)[number]["id"];
 

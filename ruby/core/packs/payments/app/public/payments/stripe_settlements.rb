@@ -13,11 +13,14 @@ module Payments
   module StripeSettlements
     BALANCE_TXNS = Sequel[:recon][:stripe_balance_txns]
     TABLE = Sequel[:payments][:stripe_settlements]
-    CHARGE_TYPES = %w[charge payment].freeze
+    # Everything core books against stripe_pending: money in, refunds out, and
+    # refunds the buyer's bank sent back. Disputes and transfers are booked
+    # against stripe_available straight away.
+    TYPES = %w[charge payment refund payment_refund refund_failure payment_refund_failure].freeze
 
     module_function
 
-    # Posts every available charge not yet settled, batch by batch. Safe to
+    # Posts every available transaction not yet settled, batch by batch. Safe to
     # run from several processes at once. Returns the number posted.
     #
     # A transaction that cannot be posted is reported to on_error and skipped,
@@ -49,7 +52,7 @@ module Payments
     def pending(db, limit, after)
       # available_on, not the mirrored status: Stripe fixes it when the
       # transaction is created, while the mirror may lag behind.
-      scope = db[BALANCE_TXNS].where(type: CHARGE_TYPES, stripe_account: "platform")
+      scope = db[BALANCE_TXNS].where(type: TYPES, stripe_account: "platform")
                               .where { available_on <= Sequel::CURRENT_TIMESTAMP }
                               .exclude(stripe_txn_id: db[TABLE].select(:stripe_txn_id))
                               .exclude(bounced(db).exists)
@@ -70,7 +73,8 @@ module Payments
     # Gross arrives as pending; when available, the platform holds the net
     # (amount - fee) and has paid Stripe's fee:
     #   stripe_pending +amount, stripe_available -(amount - fee), stripe_fees -fee
-    # (platform asset and expense accounts carry negative balances).
+    # (platform asset and expense accounts carry negative balances). A refund
+    # is the same with a negative amount.
     def post(db, txn)
       Jwallet::Shared::Db.transaction(db) do
         id = SecureRandom.uuid

@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { signInOperator } from "@/app/ops/actions";
+import { Form } from "@/components/Form";
 import { AlertCircle, Loader2 } from "@/components/icons";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -14,10 +15,12 @@ export function OperatorSignIn() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-xl">Staff sign-in</CardTitle>
+        <CardTitle className="text-xl">
+          <h1>Staff sign-in</h1>
+        </CardTitle>
         <CardDescription>Everything you open in the console is recorded under your name.</CardDescription>
       </CardHeader>
-      <form action={action}>
+      <Form action={action}>
         <CardContent className="space-y-4">
           <div className="grid gap-2">
             <Label htmlFor="ops-email">Work email</Label>
@@ -54,7 +57,7 @@ export function OperatorSignIn() {
             Sign in
           </Button>
         </CardFooter>
-      </form>
+      </Form>
     </Card>
   );
 }

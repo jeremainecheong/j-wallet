@@ -29,7 +29,7 @@ export function DemoDock() {
   const panelId = useId();
 
   // Pages show what just happened without being asked to.
-  const { status, events } = useDemoLive(role, role !== null, (fresh: DemoEvent[]) => {
+  const { status, events, shared } = useDemoLive(role, role !== null, (fresh: DemoEvent[]) => {
     const mine = fresh.filter((event) => concerns(event, role));
     if (mine.length === 0) return;
     if (role === "buyer") {
@@ -123,7 +123,7 @@ export function DemoDock() {
             <Link href="/inbox" onClick={() => setOpen(false)} className="text-vault-muted hover:text-vault-foreground inline-flex items-center gap-1.5 py-1">
               <Mail className="size-4" /> Everyone&apos;s email
             </Link>
-            <StartOver />
+            {!shared && <StartOver />}
           </div>
         </div>
       )}

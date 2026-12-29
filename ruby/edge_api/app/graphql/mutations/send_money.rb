@@ -67,7 +67,11 @@ module Mutations
                                        "Send by buyer id, or try again tomorrow.")
     end
 
-    def misses_key = "send-money:email-misses:#{@buyer_id}:#{Time.now.utc.to_date}"
+    # Visitors to the shared demo are all one buyer, so there it counts by address.
+    def misses_key
+      who = SharedDemo.on? ? CallerAddress.group(context[:address].to_s) : @buyer_id
+      "send-money:email-misses:#{who}:#{Time.now.utc.to_date}"
+    end
 
     # A refusal with its own user error code, so the app can say what to do.
     class Refused < StandardError

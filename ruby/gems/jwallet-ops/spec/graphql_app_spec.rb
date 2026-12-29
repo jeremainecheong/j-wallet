@@ -118,6 +118,15 @@ RSpec.describe Jwallet::Ops::GraphqlApp do
         events = body.dig("data", "auditEvents")
         expect(events.map { it["action"] }).to eq(%w[spec.second spec.first])
       end
+
+      it "can leave out the pages operators opened" do
+        actor = "spec-#{uuid}"
+        %w[console.viewed spec.refused].each do |action|
+          DbHelpers.admin[Sequel[:audit][:events]].insert(actor_type: "operator", actor_id: actor, action:)
+        end
+        body = gql("query($a: String) { auditEvents(actorId: $a, pageViews: false) { action } }", { a: actor })
+        expect(body.dig("data", "auditEvents").map { it["action"] }).to eq(%w[spec.refused])
+      end
     end
 
     it "answers the console's queries end to end" do

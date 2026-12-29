@@ -16,18 +16,28 @@ module Onboarding
     # row or nil. restrictions: active onboarding.restrictions rows.
     # Returns {"accept_payments" => {"eligible" => bool, "reasons" => [...]}, ...}.
     def decide(merchant:, account:, restrictions:)
-      shared = shared_reasons(merchant, account)
+      evidence = account_reasons(account)
       PRODUCTS.to_h do |product|
-        reasons = shared + product_reasons(product, account) + restriction_reasons(product, restrictions)
+        reasons = standing_reasons(merchant) + restriction_reasons(product, restrictions)
+        reasons += evidence + product_reasons(product, account) unless test_payments?(product, merchant)
         [product, { "eligible" => reasons.empty?, "reasons" => reasons }]
       end
     end
 
-    def shared_reasons(merchant, account)
-      reasons = []
-      reasons << "merchant_#{merchant[:status].downcase}" unless merchant[:status] == "ACTIVE"
-      return reasons << "no_connected_account" if account.nil? || account[:stripe_account_id].nil?
+    # A new business tries its first payment before it verifies anything: test
+    # payments move no real money. Paying out still needs a verified account.
+    def test_payments?(product, merchant)
+      product == "accept_payments" && merchant[:mode] == "TEST"
+    end
 
+    def standing_reasons(merchant)
+      merchant[:status] == "ACTIVE" ? [] : ["merchant_#{merchant[:status].downcase}"]
+    end
+
+    def account_reasons(account)
+      return ["no_connected_account"] if account.nil? || account[:stripe_account_id].nil?
+
+      reasons = []
       requirements = parse(account[:requirements])
       reasons << "stripe_disabled:#{requirements['disabled_reason']}" if requirements["disabled_reason"]
       reasons << "requirements_past_due" if Array(requirements["past_due"]).any?

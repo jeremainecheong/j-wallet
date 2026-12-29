@@ -1,5 +1,6 @@
 "use client";
 
+import { Form } from "@/components/Form";
 import { AlertCircle, ArrowRight, Loader2 } from "@/components/icons";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
@@ -33,17 +34,17 @@ export function OnboardingButton({ submitted, label }: { submitted: boolean; lab
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(startOnboarding, null);
   const form = (
-    <form action={action} className="grid gap-4">
+    <Form action={action} className="grid gap-4">
       <input type="hidden" name="submitted" value={submitted ? "1" : "0"} />
       {!submitted && (
         <>
           <div className="grid gap-2">
             <Label htmlFor="legal-name">Legal business name</Label>
-            <Input id="legal-name" name="legalName" required />
+            <Input id="legal-name" name="legalName" autoComplete="organization" required />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="support-email">Support email</Label>
-            <Input id="support-email" name="supportEmail" type="email" required />
+            <Label htmlFor="support-email">Email buyers can write to</Label>
+            <Input id="support-email" name="supportEmail" type="email" autoComplete="email" required />
           </div>
         </>
       )}
@@ -59,7 +60,7 @@ export function OnboardingButton({ submitted, label }: { submitted: boolean; lab
           Continue <ArrowRight />
         </Button>
       </DialogFooter>
-    </form>
+    </Form>
   );
   return (
     <Dialog open={open} onOpenChange={(next) => !pending && setOpen(next)}>
@@ -68,9 +69,9 @@ export function OnboardingButton({ submitted, label }: { submitted: boolean; lab
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Verify your business</DialogTitle>
+          <DialogTitle>Set up payouts</DialogTitle>
           <DialogDescription>
-            A short secure form collects the rest. You come back here when it is done.
+            Two answers here, then a short secure form for your bank details. You come back here when it is done.
           </DialogDescription>
         </DialogHeader>
         {form}

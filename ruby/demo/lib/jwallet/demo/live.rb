@@ -10,6 +10,8 @@ module Jwallet
       PAUSE = 3.0..8.0
       HOUSEKEEPING = 60
       KEEP = 60
+      # Ines never runs out, however many visitors spend her money.
+      POCKET_MONEY = { below: 300_00, top_up: 1_000_00 }.freeze
       # What each visitor is most likely to look at.
       HOME = { "merchant" => "fern-and-field" }.freeze
 
@@ -124,12 +126,18 @@ module Jwallet
         end
       end
 
+      def refill
+        ines = Catalog::INES
+        @actions.top_up(ines, POCKET_MONEY[:top_up]) if @actions.balance(ines) < POCKET_MONEY[:below]
+      end
+
       # Payouts made by the builder have no workflow of their own to notice
       # that the bank received them, so land them here. Webhooks for history
       # are still going out for a while after it is written.
       def housekeep
         @housekept = Time.now
         @backdate.date_deliveries
+        refill if Demo.shared?
         sent = @actions.db[Payouts::PAYOUTS].where(status: "TRANSFERRED").exclude(stripe_payout_id: nil).limit(50).all
         sent.each do |row|
           at_bank = @actions.stripe.get("payouts/#{row[:stripe_payout_id]}", {}, account: row[:stripe_account_id])

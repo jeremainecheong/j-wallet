@@ -36,6 +36,22 @@ RSpec.describe Payments::StripeSettlements, :db do
     expect(platform_balance("stripe_fees") - before["stripe_fees"]).to eq(-146)
   end
 
+  it "moves a refund, and one the bank sent back, out of Stripe pending too" do
+    before = %w[stripe_pending stripe_available].to_h { |p| [p, platform_balance(p)] }
+    mirror(available_on: Time.now - 60, type: "refund", amount: -1_500, fee: 0)
+
+    described_class.post_available(db)
+
+    expect(platform_balance("stripe_pending") - before["stripe_pending"]).to eq(-1_500)
+    expect(platform_balance("stripe_available") - before["stripe_available"]).to eq(1_500)
+
+    mirror(available_on: Time.now - 60, type: "refund_failure", amount: 1_500, fee: 0)
+    described_class.post_available(db)
+
+    expect(platform_balance("stripe_pending")).to eq(before["stripe_pending"])
+    expect(platform_balance("stripe_available")).to eq(before["stripe_available"])
+  end
+
   it "waits for available_on and skips other types and connected accounts" do
     future = mirror(available_on: Time.now + 86_400)
     payout = mirror(available_on: Time.now - 60, type: "payout")
