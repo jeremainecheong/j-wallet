@@ -17,6 +17,7 @@ module BuyerGraphqlHelpers
   def buyers_stub = @buyers_stub ||= instance_double(V1::BuyersService::Stub)
   def emails_stub = @emails_stub ||= instance_double(V1::EmailsService::Stub)
   def bank_topups_stub = @bank_topups_stub ||= instance_double(V1::BankTopupsService::Stub)
+  def money_requests_stub = @money_requests_stub ||= instance_double(V1::MoneyRequestsService::Stub)
   def payment_links_stub = @payment_links_stub ||= instance_double(V1::PaymentLinksService::Stub)
   def workflows = @workflows ||= class_double(PaymentWorkflows, start: true)
   def identity_checks = @identity_checks ||= class_double(IdentityVerifications)
@@ -28,9 +29,10 @@ module BuyerGraphqlHelpers
   def run_graphql(query, variables: {}, buyer_id: BUYER_ID, demo_sign_in: false, show_sign_in_codes: false,
                   demo_inbox: false, cookie_session: false)
     core = Struct.new(:orders, :wallet, :card_payments, :funding, :buyers, :identity, :emails, :payment_links,
-                      :bank_topups)
+                      :money_requests, :bank_topups)
                  .new(orders_stub, wallet_stub, card_payments_stub, funding_stub, buyers_stub,
-                      identity_stub, emails_stub, payment_links_stub, bank_topups_stub)
+                      identity_stub, emails_stub, payment_links_stub, money_requests_stub,
+                      bank_topups_stub)
     context = { core:, workflows:, identity_checks:, saved_cards:, buyer_id:, buyer_tokens: tokens, guest_tokens:,
                 cookie_session:, address: "203.0.113.1", user_agent: "Safari",
                 demo_sign_in:, show_sign_in_codes:, demo_inbox: }

@@ -8,7 +8,7 @@ module Mutations
 
     def ready?(**args)
       code, message = SharedDemo.refusal(SharedDemo::MUTATIONS, self.class.graphql_name, context[:address].to_s,
-                                         amount: args[:amount_minor])
+                                         amount: args[:amount_minor] || args[:total_minor])
       return true unless code
 
       raise GraphQL::ExecutionError.new(message, extensions: { "code" => code.upcase })

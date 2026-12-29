@@ -17,6 +17,7 @@ const entry = (kind: ActivityEntry["kind"], amountMinor: string, daysAgo: number
   cardBrand: null,
   cardLast4: null, bankName: null, bankLast4: null,
   pending: false,
+  note: null,
   ...extra,
 });
 

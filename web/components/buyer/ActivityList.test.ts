@@ -17,6 +17,7 @@ const entry = (over: Partial<ActivityEntry>): ActivityEntry => ({
   bankName: null,
   bankLast4: null,
   pending: false,
+  note: null,
   ...over,
 });
 
@@ -26,6 +27,7 @@ suite("describe", () => {
     expect(sent.detail).toBe("To bo@example.com");
     const got = describe(entry({ kind: "TRANSFER_RECEIVED", counterpartyId: "0b0b0b0b-0000-0000-0000-000000000000" }));
     expect(got.detail).toBe("From 0b0b0b0b…");
+    expect(describe(entry({ kind: "TRANSFER_SENT", counterpartyEmail: "bo@example.com", note: "Taxi" }))).toMatchObject({ title: "Taxi", detail: "To bo@example.com" });
   });
 
   it("names the bank a top-up came from, and went back to", () => {

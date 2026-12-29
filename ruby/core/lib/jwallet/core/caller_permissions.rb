@@ -76,6 +76,10 @@ module Jwallet
           # The dashboard uses revoke_team_api_key, which checks roles.
           %w[revoke_api_key] => NOBODY
         },
+        "MoneyRequestsService" => {
+          %w[create_ask list_asks list_incoming get_money_request pay_money_request decline_money_request
+             remind_money_request close_money_requests list_blocked_requesters unblock_requester] => %w[edge_api]
+        },
         "OnboardingService" => {
           %w[submit_application get_onboarding] => %w[edge_api],
           %w[get_connected_account_request record_connected_account apply_account_snapshot

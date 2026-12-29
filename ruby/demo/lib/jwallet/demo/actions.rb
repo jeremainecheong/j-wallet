@@ -60,6 +60,19 @@ module Jwallet
                             amount: usd(amount))
       end
 
+      # Asks people ({ buyer => amount }) for money and returns { buyer => request id }.
+      def ask(from, shares, note: "", own_share: 0, order_id: nil)
+        total = usd(own_share + shares.values.sum)
+        id = MoneyRequests.create(db, actor: ACTOR, key: key, requester_id: id_of(from), total:, own_share:, note:, order_id:,
+                                      shares: shares.map { |buyer, amount| { email: buyer.email, amount_minor: amount } })
+        requests = db[MoneyRequests::REQUESTS].where(ask_id: id).select_hash(:payer_email, :id)
+        shares.to_h { |buyer, _| [buyer, requests.fetch(buyer.email)] }
+      end
+
+      def pay_request(buyer, request_id)
+        MoneyRequests.pay(db, actor: ACTOR, key: key, request_id:, buyer_id: id_of(buyer))
+      end
+
       # ---- purchases -------------------------------------------------------
 
       def order(shop, item, amount, intent: "CAPTURE")

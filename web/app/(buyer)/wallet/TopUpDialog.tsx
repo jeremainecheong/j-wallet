@@ -32,7 +32,7 @@ import { formatMoney, parseMoney, type Money } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { TopUpStart } from "./BankNews";
 import { BankTopUp } from "./BankTopUp";
-import { AmountField } from "./WalletDialogs";
+import { AmountField } from "./parts";
 import { useIdempotencyKey } from "./useIdempotencyKey";
 
 const POLL_MS = 1500;
@@ -216,8 +216,12 @@ function CardTopUp({
     try {
       const choice = await card.current?.choice();
       if (!choice || "error" in choice) return setError(choice?.error ?? "Card entry is not ready.");
-      const cardId = "savedPaymentMethodId" in choice ? choice.savedPaymentMethodId : choice.stripePaymentMethodId;
-      const input = { ...parsed, ...choice, idempotencyKey: keys.keyFor(`topup:${parsed.amountMinor}:${cardId}`) };
+      // Only the card's id is sent: the picker's other notes about the choice are not part of the request.
+      const paidWith =
+        "savedPaymentMethodId" in choice
+          ? { savedPaymentMethodId: choice.savedPaymentMethodId }
+          : { stripePaymentMethodId: choice.stripePaymentMethodId };
+      const input = { ...parsed, ...paidWith, idempotencyKey: keys.keyFor(`topup:${parsed.amountMinor}:${Object.values(paidWith)[0]}`) };
       const { topUpWallet } = await graphql<TopUpWalletData, TopUpWalletVariables>(TOP_UP_WALLET_MUTATION, { input });
       const [refusal] = topUpWallet.errors;
       if (refusal?.code !== "RETRY") keys.settle();

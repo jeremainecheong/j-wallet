@@ -180,14 +180,14 @@ module Jwallet
       # Everyone, the same people every time: who joins when, how they
       # like to pay and where they shop follow from their place in the list.
       def buyers
-        @buyers ||= [MAYA, INES, WREN] + NAMES.each_with_index.map do |name, i|
+        @buyers ||= [MAYA, INES] + NAMES.each_with_index.map do |name, i|
           first, last = name.split("/")
           rng = Random.new(7919 * (i + 1))
           Buyer.new(slug: "#{first}.#{last}".downcase, first_name: first, last_name: last, country: COUNTRIES.sample(random: rng),
                     tier: tier(i), joins: i < 12 ? i / 4 : 5 + ((i - 12) * 165 / NAMES.size) + rng.rand(6),
                     habit: HABITS.sample(random: rng), cards: CARDS.sample(rng.rand(1..2), random: rng),
                     favourites: SHOPS.reject { |s| s.trait?("onboarding") }.map(&:slug).sample(3, random: rng))
-        end
+        end + [WREN]
       end
 
       # Who buys things of their own accord; Ines and Wren have their own stories.

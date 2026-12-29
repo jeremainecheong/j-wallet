@@ -121,9 +121,13 @@ message ActivityEntry {
   string counterparty_email = 12;
   // CARD_REFUND still on its way to the card.
   bool pending = 13;
+  // A transfer that paid a money request: what it was for.
+  string note = 14;
+  // Set for every transfer that paid a money request, note or not.
+  string money_request_id = 15;
   // The bank account behind a bank top-up or its return.
-  string bank_name = 14;
-  string bank_last4 = 15;
+  string bank_name = 16;
+  string bank_last4 = 17;
 }
 
 message ListActivityResponse {

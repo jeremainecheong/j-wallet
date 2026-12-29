@@ -1,6 +1,6 @@
 "use client";
 
-import { CreditCard, Plus, QrCode, RefreshCw, Send } from "@/components/icons";
+import { ArrowDownLeft, ChevronRight, CreditCard, Plus, QrCode, RefreshCw, Send } from "@/components/icons";
 import { ActivityRow, EmptyActivity } from "@/components/buyer/ActivityList";
 import { PocketPreview } from "@/components/buyer/Pocket";
 import { SpendWeek } from "@/components/buyer/SpendWeek";
@@ -13,22 +13,29 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { BankFunding } from "@/graphql/bank";
 import type { SavedCard } from "@/graphql/cards";
+import type { MoneyRequest } from "@/graphql/requests";
 import type { ActivityEntry, Wallet } from "@/graphql/wallet";
 import { personLabel, recentPeople } from "@/lib/insights";
+import { formatMoney } from "@/lib/money";
+import { askProgress, sum } from "@/lib/split";
 import { cn } from "@/lib/utils";
 import { BankNews, type TopUpStart } from "./BankNews";
+import { IncomingRequests } from "./IncomingRequests";
 import { LevelRow, Section, TextButton } from "./parts";
 import type { SheetName } from "./WalletHome";
 import type { History } from "./useHistory";
+import type { Requests } from "./useRequests";
 
 const place = (i: number, className?: string) => ({ className: cn("rise-in", className), style: { "--i": i } as React.CSSProperties });
 
 // One column on a phone in the order the classes give; two columns on a wide screen, money on the left, history on the right.
 export function HomeView({
   wallet,
+  payable,
   email,
   recent,
   history,
+  requests,
   cards,
   bank,
   refreshing,
@@ -38,12 +45,17 @@ export function HomeView({
   onWarm,
   onSend,
   onReceipt,
+  onPaid,
+  onShort,
   go,
 }: {
   wallet: Wallet;
+  // The same wallet with only what can be sent to people.
+  payable: Wallet;
   email: string | null;
   recent: ActivityEntry[];
   history: History;
+  requests: Requests;
   cards: SavedCard[] | null;
   bank: BankFunding | null;
   refreshing: boolean;
@@ -53,21 +65,25 @@ export function HomeView({
   onWarm: () => void;
   onSend: (email: string) => void;
   onReceipt: (entry: ActivityEntry) => void;
+  onPaid: (wallet: Wallet, request: MoneyRequest) => void;
+  onShort: (request: MoneyRequest) => void;
   go: (view: WalletView) => void;
 }) {
   const actions = [
     { sheet: "funds", icon: Plus, label: "Test funds" },
     { sheet: "topup", icon: CreditCard, label: "Top up" },
     { sheet: "send", icon: Send, label: "Send" },
+    { sheet: "request", icon: ArrowDownLeft, label: "Request" },
     { sheet: "receive", icon: QrCode, label: "Receive" },
   ] as const;
+  const between = <Between requests={requests} wallet={payable} onPaid={onPaid} onShort={onShort} onAll={() => go("requests")} />;
   return (
     <div className="flex flex-col gap-7 lg:grid lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:items-start lg:gap-10">
       <div className="contents lg:flex lg:flex-col lg:gap-7">
         <section {...place(0, "order-1 space-y-5")} aria-label="Balance">
           <BalanceCard wallet={wallet} email={email} refreshing={refreshing} onRefresh={onRefresh} />
           {/* The sheets load when a pointer or focus first comes near, so the first tap opens at once. */}
-          <div className="grid grid-cols-4 gap-2 big-text:grid-cols-2" onPointerEnter={onWarm} onPointerDown={onWarm} onFocus={onWarm}>
+          <div className="grid grid-cols-5 gap-1 big-text:grid-cols-2 big-text:gap-2" onPointerEnter={onWarm} onPointerDown={onWarm} onFocus={onWarm}>
             {actions.map(({ sheet, icon, label }, i) => (
               <QuickAction key={sheet} icon={icon} label={label} primary={i === 0} onClick={() => onSheet(sheet)} />
             ))}
@@ -76,25 +92,26 @@ export function HomeView({
         <div {...place(1, "order-2 empty:hidden")}>
           <BankNews bank={bank} entries={history.entries} onTopUp={onTopUp} />
         </div>
-        <div {...place(1, "order-2")}>
+        <div {...place(1, "order-3")}>
           <People history={history} onSend={onSend} onNew={() => onSheet("send")} />
         </div>
-        <div {...place(3, "order-5")}>
+        <div {...place(3, "order-6")}>
           <Section title="Cards" action={<TextButton onClick={() => go("cards")}>Manage</TextButton>}>
             <PocketPreview cards={cards} note={email ? "Add a card" : "Sign in to save cards"} onOpen={() => go("cards")} />
           </Section>
         </div>
-        <div {...place(4, "order-6")}>
+        <div {...place(4, "order-7")}>
           <LevelRow />
         </div>
       </div>
       <div className="contents lg:flex lg:flex-col lg:gap-7">
+        <div className="rise-in order-2 empty:hidden">{between}</div>
         {!(history.failed && !history.entries) && (
-          <div {...place(2, "order-3")}>
+          <div {...place(2, "order-4")}>
             <SpendWeek entries={history.entries} hasOlder={history.hasOlder} currency={wallet.currency} />
           </div>
         )}
-        <div {...place(3, "order-4")}>
+        <div {...place(3, "order-5")}>
           <Section
             title="Recent activity"
             action={recent.length > 0 ? <TextButton onClick={() => go("activity")}>See all</TextButton> : null}
@@ -112,6 +129,45 @@ export function HomeView({
         </div>
       </div>
     </div>
+  );
+}
+
+// What is open between the buyer and other people: requests to pay, and what is still to come in. Nothing when all is settled.
+function Between({
+  requests: { incoming, asks },
+  wallet,
+  onPaid,
+  onShort,
+  onAll,
+}: {
+  requests: Requests;
+  wallet: Wallet;
+  onPaid: (wallet: Wallet, request: MoneyRequest) => void;
+  onShort: (request: MoneyRequest) => void;
+  onAll: () => void;
+}) {
+  const open = (asks ?? []).filter((ask) => ask.total.currency === wallet.currency).map(askProgress);
+  const waiting = open.reduce((count, ask) => count + ask.waiting, 0);
+  const owed = sum(open.map((ask) => BigInt(ask.owed.amountMinor)));
+  if (!incoming?.length && waiting === 0) return null;
+  return (
+    <Section title="Requests" action={<TextButton onClick={onAll}>See all</TextButton>}>
+      {incoming && incoming.length > 0 && <IncomingRequests requests={incoming.slice(0, 3)} wallet={wallet} onPaid={onPaid} onShort={onShort} />}
+      {waiting > 0 && (
+        <button
+          type="button"
+          onClick={onAll}
+          data-testid="owed"
+          className="surface pressable hover:bg-accent/40 focus-visible:ring-ring/50 flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left text-sm outline-none focus-visible:ring-[3px]"
+        >
+          <span className="min-w-0 flex-1">
+            {waiting === 1 ? "1 person owes" : `${waiting} people owe`} you{" "}
+            <span className="tabular font-semibold">{formatMoney({ amountMinor: owed.toString(), currency: wallet.currency })}</span>
+          </span>
+          <ChevronRight className="text-muted-foreground size-5 shrink-0" aria-hidden />
+        </button>
+      )}
+    </Section>
   );
 }
 
@@ -196,12 +252,12 @@ function QuickAction({
   return (
     <button
       type="button"
-      className="pressable focus-visible:ring-ring/50 group flex flex-col items-center gap-2 rounded-xl py-1 text-[0.8rem] font-medium outline-none focus-visible:ring-[3px]"
+      className="pressable focus-visible:ring-ring/50 group flex flex-col items-center gap-2 rounded-xl py-1 text-xs font-medium whitespace-nowrap sm:text-[0.8rem] outline-none focus-visible:ring-[3px]"
       {...props}
     >
       <span
         className={cn(
-          "grid size-15 place-items-center rounded-full transition-transform duration-200 group-hover:-translate-y-0.5",
+          "grid size-14 place-items-center sm:size-15 rounded-full transition-transform duration-200 group-hover:-translate-y-0.5",
           primary
             ? "bg-gold text-gold-foreground shadow-[inset_0_1px_0_oklch(1_0_0/0.5),0_10px_24px_-12px_oklch(0_0_0/0.35)]"
             : "bg-vault text-gold shadow-[0_10px_24px_-12px_oklch(0.2_0_0/0.7)] ring-1 ring-white/10",
