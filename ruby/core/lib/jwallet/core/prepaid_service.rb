@@ -55,10 +55,11 @@ module Jwallet
       def given(text) = text.empty? ? nil : text
 
       def credit(row, merchant_name)
-        V1::PrepaidCredit.new(**row.slice(:id, :merchant_id, :kind, :status), merchant_name: merchant_name.to_s,
-                                                                              paid: V1::Money.new(amount_minor: row[:paid], currency: row[:currency]),
-                                                                              value_minor: row[:value], balance_minor: row[:balance],
-                                                                              created_at: moment(row[:created_at]))
+        V1::PrepaidCredit.new(
+          **row.slice(:id, :merchant_id, :kind, :status),
+          merchant_name: merchant_name.to_s, paid: V1::Money.new(amount_minor: row[:paid], currency: row[:currency]),
+          value_minor: row[:value], balance_minor: row[:balance], created_at: moment(row[:created_at])
+        )
       end
     end
   end
