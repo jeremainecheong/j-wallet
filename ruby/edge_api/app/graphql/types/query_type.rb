@@ -3,6 +3,8 @@
 module Types
   # Buyer queries.
   class QueryType < BaseObject
+    include Offers
+
     graphql_name "Query"
 
     field :viewer, BuyerType, description: "The signed-in buyer, or null"
@@ -48,34 +50,6 @@ module Types
     field :guest_payment, PaymentAttemptType,
           description: "A card payment made without an account, from the token payAsGuest returned; null once it expires" do
       argument :token, String, required: true
-    end
-
-    field :order_reward, OrderRewardType,
-          description: "What the order's shop gives back for paying, readable before sign-in; null if nothing" do
-      argument :order_id, ID, required: true
-    end
-
-    field :payment_link_reward, OrderRewardType,
-          description: "The same for a payment link, before there is an order; usable is capped by what the buyer will pay" do
-      argument :code, String, required: true
-    end
-
-    field :till_sale_reward, OrderRewardType,
-          description: "The same for a sale at the counter; usable covers what was sold, never the tip" do
-      argument :code, String, required: true
-    end
-
-    field :order_prepaid, MoneyType,
-          description: "What the buyer paid the order's shop ahead, with gift cards and deals, and can spend on it, or null" do
-      argument :order_id, ID, required: true
-    end
-
-    field :payment_link_prepaid, MoneyType, description: "The same for a payment link, before there is an order" do
-      argument :code, String, required: true
-    end
-
-    field :till_sale_prepaid, MoneyType, description: "The same for a sale at the counter" do
-      argument :code, String, required: true
     end
 
     field :earned_reward, EarnedRewardType,
@@ -154,14 +128,6 @@ payAsGuest, for whoever paid without an account" do
     rescue GRPC::NotFound, GRPC::InvalidArgument
       nil
     end
-
-    def order_reward(order_id:) = reward_in(offered(order_id:))
-    def payment_link_reward(code:) = reward_in(offered(payment_link_code: code))
-    def till_sale_reward(code:) = reward_in(offered(till_sale_code: code))
-
-    def order_prepaid(order_id:) = offered(order_id:)&.prepaid
-    def payment_link_prepaid(code:) = offered(payment_link_code: code)&.prepaid
-    def till_sale_prepaid(code:) = offered(till_sale_code: code)&.prepaid
 
     # A buyer sees what became theirs; a payer without an account, what they can claim.
     def earned_reward(order_id: nil, guest_token: nil)
@@ -251,24 +217,6 @@ payAsGuest, for whoever paid without an account" do
       topup if topup.wallet_id == own
     rescue GRPC::NotFound, GRPC::InvalidArgument
       nil
-    end
-
-    private
-
-    def reward_in(found)
-      return unless found&.reward
-
-      { shop: found.reward, usable: Checkout.money(found.usable_minor, found.reward.credit.currency) }
-    end
-
-    # The page reads several of these together, so core is asked once.
-    def offered(**subject)
-      return if subject.values.any?(&:blank?)
-
-      found = context[:offers] ||= {}
-      found.fetch(subject) do
-        found[subject] = Checkout.offer(core, **subject, buyer_id: context[:buyer_id], deadline: core_deadline)
-      end
     end
   end
 end
