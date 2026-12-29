@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
+import { returnLink } from "@/lib/returnUrl";
 import { cn } from "@/lib/utils";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import {
@@ -274,7 +275,8 @@ export function Checkout({ orderId }: { orderId: string }) {
           </CardContent>
         </Card>
       );
-    case "paid":
+    case "paid": {
+      const back = returnLink(state.order.returnUrl, orderId);
       return (
         <Card className={SURFACE}>
           <CardHeader className="items-center text-center">
@@ -291,15 +293,23 @@ export function Checkout({ orderId }: { orderId: string }) {
           <CardContent>
             <OrderSummary order={state.order} />
           </CardContent>
-          <CardFooter>
-            <Button asChild variant="outline" className="w-full">
+          <CardFooter className="flex-col gap-2">
+            {back && (
+              <Button asChild size="lg" className="w-full">
+                <a href={back}>
+                  Back to {payee ?? "the shop"} <ArrowRight />
+                </a>
+              </Button>
+            )}
+            <Button asChild variant={back ? "ghost" : "outline"} className="w-full">
               <Link href="/wallet">
-                View your wallet <ArrowRight />
+                View your wallet {!back && <ArrowRight />}
               </Link>
             </Button>
           </CardFooter>
         </Card>
       );
+    }
     case "ready":
     case "paying": {
       const busy = state.kind === "paying";
