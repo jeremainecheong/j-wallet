@@ -66,8 +66,8 @@ The scripts use plain kubectl, so they honour `KUBECONFIG`; set `KUBE_CONTEXT` t
   AWS demo overlays turn them on with `components/test-switches`; the plain `k3s` overlay does not.
 - **Images.** Manifests use `jwallet/<image>:dev` with `imagePullPolicy: IfNotPresent`, so nothing is pulled
   from a registry. `scripts/build-images.sh` builds them from `deploy/docker` (set `PLATFORM=linux/arm64`
-  for the Graviton box). Overlays can retag with Kustomize `images:`. Next.js fixes its `/graphql` rewrite
-  at build time, so `web` is built with `EDGE_API_URL=http://edge-api:3001`.
+  for the Graviton box). Overlays can retag with Kustomize `images:`. `web` finds edge-api
+  through `EDGE_API_URL` when it runs.
 - **Kafka** is one KRaft broker reachable as `kafka:19092`, the address `db/changefeeds.sql` uses.
 - **Sizing.** Requests total about 1.5 CPU and 4 GiB, so the whole stack fits one `t4g.xlarge` with room for
   load tests.

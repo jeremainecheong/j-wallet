@@ -3,11 +3,11 @@ import { ORDER_ID, earlyScript, requestBody, takeEarly } from "./earlyFetch";
 
 const ORDER = "11111111-1111-4111-8111-111111111111";
 
-function page(pathname: string, token: string | null) {
+function page(pathname: string, mark: string | null) {
   const fetch = vi.fn(async () => new Response("{}"));
   const window: Record<string, unknown> = {};
   vi.stubGlobal("window", window);
-  vi.stubGlobal("localStorage", { getItem: () => token });
+  vi.stubGlobal("localStorage", { getItem: () => mark });
   vi.stubGlobal("location", { pathname });
   vi.stubGlobal("fetch", fetch);
   return { fetch, run: (script: string) => new Function(script)() };
@@ -18,10 +18,11 @@ afterEach(() => vi.unstubAllGlobals());
 describe("early fetch", () => {
   const wallet = { query: "query Wallet { a }", variables: { currency: "USD" } };
 
-  it("hands over the answer once, for the same request and token", () => {
+  it("hands over the answer once, for the same request and sign-in", () => {
     const { fetch, run } = page("/wallet", "tok");
     run(earlyScript([wallet]));
     expect(fetch).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(fetch.mock.calls)).not.toContain("tok");
     expect(takeEarly(requestBody(wallet), "someone-else")).toBeNull();
     expect(takeEarly(requestBody(wallet), "tok")).toBeInstanceOf(Promise);
     expect(takeEarly(requestBody(wallet), "tok")).toBeNull();

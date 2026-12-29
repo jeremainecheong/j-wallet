@@ -22,9 +22,8 @@ module FundingPlans
       Ledger.account_for(db, owner_type: "wallet", owner_id: wallet[:id], purpose: HELD, currency: wallet[:currency])
     end
 
-    def fees(plan, fee_bps)
-      card_fee = Payments.fee_for(plan[:card_amount], fee_bps)
-      { card: card_fee, wallet: Payments.fee_for(plan[:wallet_amount] + plan[:card_amount], fee_bps) - card_fee }
+    def fees(plan, merchant)
+      Payments.split_fees(card_amount: plan[:card_amount], wallet_amount: plan[:wallet_amount], merchant:)
     end
 
     # Moves the wallet leg from spendable to held. Raises

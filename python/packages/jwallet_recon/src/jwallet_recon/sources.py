@@ -6,7 +6,8 @@ do not exist yet is skipped and reported in the run's stats instead of failing.
 
 Agreed shapes (contracts with the owning threads):
 - captures: payments.payments with method = 'CARD' (contracts/card-payments.md), plus
-  wallet top-ups: captured TOPUP payment attempts, which charge a card but create no payment
+  wallet top-ups: captured TOPUP payment attempts, which charge a card but create no payment,
+  plus paid plan invoices: billing.invoices
 - refunds: payments.refunds joined to its card payment; stripe_refund_id is set on success
 - transfers and payouts: funds.payouts, one row with both legs (tr_ and po_)
 """
@@ -76,6 +77,29 @@ SOURCES = [
          WHERE kind = 'TOPUP' AND status = 'CAPTURED' AND created_at >= %(lo)s AND created_at < %(hi)s
         """,
         {"CAPTURED": SUCCEEDED},
+    ),
+    # A plan invoice paid by card: money J-Wallet earned, not a merchant's payment.
+    # An invoice settled by credit charged nothing, so Stripe has nothing to match.
+    Source(
+        "capture",
+        {
+            "billing.invoices": {
+                "id",
+                "stripe_payment_intent_id",
+                "amount_charged",
+                "currency",
+                "status",
+                "paid_at",
+                "journal_id",
+            }
+        },
+        """
+        SELECT id::STRING, stripe_payment_intent_id, amount_charged, lower(currency), status, paid_at,
+               journal_id::STRING, NULL::STRING
+          FROM billing.invoices
+         WHERE status = 'PAID' AND amount_charged > 0 AND paid_at >= %(lo)s AND paid_at < %(hi)s
+        """,
+        {"PAID": SUCCEEDED},
     ),
     Source(
         "refund",
@@ -153,7 +177,7 @@ SOURCES = [
 COLUMNS_SQL = """
 SELECT table_schema || '.' || table_name, column_name
   FROM information_schema.columns
- WHERE table_schema IN ('payments', 'funds')
+ WHERE table_schema IN ('payments', 'funds', 'billing')
 """
 
 

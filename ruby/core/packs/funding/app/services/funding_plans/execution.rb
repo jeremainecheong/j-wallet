@@ -65,7 +65,7 @@ module FundingPlans
 
     # Wallet-only plan: pay now, no card attempt.
     def pay_from_wallet(plan, order, merchant, wallet)
-      fee = Books.fees(plan, merchant[:fee_bps])[:wallet]
+      fee = Books.fees(plan, merchant)[:wallet]
       sale = Books::Sale.new(plan:, order:, merchant:)
       payment_id = Books.pay_wallet_leg!(@db, sale, wallet, fee:, source_account: wallet[:ledger_account_id])
       Orders.complete!(@db, order[:id], payment_id:)

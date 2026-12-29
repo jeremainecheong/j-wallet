@@ -197,10 +197,11 @@ services:
     build:
       context: ../..
       dockerfile: deploy/docker/Dockerfile.web
-      args: { EDGE_API_URL: "http://edge-api:3001" }
     restart: unless-stopped
     environment:
+      EDGE_API_URL: http://edge-api:3001
       OPS_API_URL: http://edge-api:3001/ops/graphql
+      STRIPE_API_BASE: http://stripe-fake:12111
       OPS_API_TOKEN: ${OPS_API_TOKEN:-local-only-ops-token}
       # Plain http on localhost; without this browsers drop the session cookies.
       COOKIES_INSECURE: "1"

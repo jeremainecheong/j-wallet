@@ -123,6 +123,9 @@ module Merchants
     { "merchant_id" => row[:merchant_id], "api_key_id" => row[:id], "mode" => row[:mode], "expires_at" => row[:expires_at] }
   end
 
+  # The merchant's keys, not counting rolled ones in their grace period.
+  def api_key_count(db, merchant_id) = db[API_KEYS].where(merchant_id:, revoked_at: nil, expires_at: nil).count
+
   # Revoking twice is a no-op.
   def revoke_api_key(db, merchant_id:, api_key_id:)
     Jwallet::Shared::Db.transaction(db) { revoke_api_key!(db, merchant_id:, api_key_id:) }

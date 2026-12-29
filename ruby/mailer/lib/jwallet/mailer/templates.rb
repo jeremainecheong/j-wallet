@@ -25,6 +25,7 @@ module Jwallet
         def payout(id) = "#{base}/dashboard/payouts/#{id}"
         def payouts = "#{base}/dashboard/payouts"
         def dispute(id) = "#{base}/dashboard/disputes/#{id}"
+        def billing = "#{base}/dashboard/billing"
         def invite(token) = "#{base}/invite/#{token}"
       end
 
