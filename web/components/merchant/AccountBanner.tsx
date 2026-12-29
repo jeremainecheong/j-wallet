@@ -1,8 +1,8 @@
 import { ShieldAlert } from "@/components/icons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { merchantApi, merchantKey, type Account } from "@/lib/merchant/api";
-import { statusLabel } from "@/components/StatusBadge";
-import { OnboardingButton } from "./onboarding";
+import { neededInWords } from "@/lib/merchant/requirements";
+import { OnboardingButton, RefreshWhileChecking } from "./onboarding";
 
 // Shown until the merchant can both take payments and receive payouts.
 export async function AccountBanner() {
@@ -15,21 +15,27 @@ export async function AccountBanner() {
   }
   if (account.charges_enabled && account.payouts_enabled) return null;
   const submitted = account.onboarding_status !== "not_submitted";
-  const due = account.requirements.currently_due;
+  const needed = neededInWords(account.requirements.currently_due);
   return (
     <Alert variant="warning">
       <ShieldAlert />
       <AlertTitle>
-        {account.charges_enabled ? "Payouts are paused until Stripe verifies your account" : "Finish onboarding to take payments"}
+        {account.charges_enabled ? "Payouts are paused until your account is verified" : "Finish onboarding to take payments"}
       </AlertTitle>
       <AlertDescription className="gap-3">
         <span>
-          Status: {statusLabel(account.onboarding_status)}.
-          {due.length > 0 && ` Stripe still needs: ${due.map(statusLabel).join(", ").toLowerCase()}.`}
+          {account.onboarding_status === "rejected"
+            ? "Your application was not approved."
+            : needed
+              ? `Still needed: ${needed}.`
+              : submitted
+                ? "We are checking your details. This usually takes a moment."
+                : "Tell us about your business and where to send your money."}
         </span>
         {account.onboarding_status !== "rejected" && (
           <OnboardingButton submitted={submitted} label={submitted ? "Continue onboarding" : "Start onboarding"} />
         )}
+        {submitted && account.onboarding_status !== "rejected" && <RefreshWhileChecking />}
       </AlertDescription>
     </Alert>
   );

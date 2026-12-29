@@ -62,7 +62,9 @@ module PayoutFakes
 
   STRIPE = [
     fake("StripeCreateTransfer") do |_|
-      CONFIG[:reject_transfer] ? PayoutFakes.reject("StripeInvalidRequest", CONFIG[:reject_details] || {}) : { "id" => "tr_1" }
+      refused = CONFIG[:reject_transfer]
+      refused = PayoutFakes.calls.count { |name, _| name == "StripeCreateTransfer" } <= refused if refused.is_a?(Integer)
+      refused ? PayoutFakes.reject("StripeInvalidRequest", CONFIG[:reject_details] || {}) : { "id" => "tr_1" }
     end,
     fake("StripeCreatePayout") { |_| { "id" => "po_1", "status" => CONFIG.fetch(:created_status, "pending") } },
     fake("StripeRetrievePayout") { |_| { "id" => "po_1", "status" => CONFIG.fetch(:retrieved_status, "pending") } },
@@ -120,10 +122,28 @@ RSpec.describe Jwallet::Orchestrator::Payouts::PayoutWorkflow do
   end
 
   it "records Stripe's error code when it refuses the transfer" do
-    result = run_payout(reject_transfer: true, reject_details: { "code" => "balance_insufficient" })
+    result = run_payout(reject_transfer: true, reject_details: { "code" => "insufficient_capabilities_for_transfer" })
 
-    expect(result).to include("failure_code" => "balance_insufficient")
-    expect(PayoutFakes.calls.to_h["CoreMarkPayoutFailed"]).to include("failure_code" => "balance_insufficient")
+    expect(result).to include("failure_code" => "insufficient_capabilities_for_transfer")
+    expect(PayoutFakes.calls.to_h["CoreMarkPayoutFailed"]).to include("failure_code" => "insufficient_capabilities_for_transfer")
+  end
+
+  it "waits for the platform's Stripe balance to fill instead of failing the payout" do
+    result = run_payout(reject_transfer: 2, reject_details: { "code" => "balance_insufficient" }) do |h|
+      h.signal("stripe_event", stripe_event("payout.paid"))
+    end
+
+    expect(result).to include("status" => "PAID")
+    transfers = PayoutFakes.calls.filter_map { |name, i| i["ask"] if name == "StripeCreateTransfer" }
+    expect(transfers).to eq([2, 3])
+    expect(called).not_to include("CoreMarkPayoutFailed")
+  end
+
+  it "gives the money back when the platform's Stripe balance stays short" do
+    result = run_payout(args: input.merge("funds_wait" => 0), reject_transfer: true,
+                        reject_details: { "code" => "balance_insufficient" })
+
+    expect(result).to include("status" => "RELEASED", "failure_code" => "balance_insufficient")
   end
 
   it "marks failed, reverses the transfer and releases on payout.failed" do

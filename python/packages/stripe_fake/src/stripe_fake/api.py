@@ -11,6 +11,7 @@ import re
 import secrets
 import threading
 import time
+import urllib.parse
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -1023,7 +1024,7 @@ class StripeApi:
         if account is None:
             raise missing("account", p["account"], "account")
         now = self.clock.now()
-        query = f"?return_url={p.get('return_url', '')}"
+        query = "?" + urllib.parse.urlencode({"return_url": p.get("return_url", "")})
         return {
             "object": "account_link",
             "created": now,

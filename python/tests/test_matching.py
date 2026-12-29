@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 from jwallet_recon.matching import ExternalItem, InternalItem, Policy, match
+from jwallet_recon.stripe_match import fail_returned_refunds
 
 NOW = datetime(2026, 12, 6, 12, tzinfo=UTC)
 START = NOW - timedelta(days=1)
@@ -126,3 +127,13 @@ def test_parallel_result_equals_serial():
     many = match(ins, exs, POLICY, threads=8, shards=32)
     assert one.counts == many.counts
     assert kinds(one) == kinds(many)
+
+
+def test_a_refund_the_bank_returned_has_failed_on_both_sides():
+    out = theirs("refund", "re_1", -500, type_="refund")
+    back = theirs("refund", "re_1", 500, type_="refund_failure")
+    kept = theirs("refund", "re_2", -700, type_="refund")
+    marked = fail_returned_refunds([out, back, kept])
+    assert [i.status for i in marked] == ["failed", "failed", "succeeded"]
+    r = match([ours("refund", "re_1", 500, "failed"), ours("refund", "re_2", 700, iid="i2")], marked, POLICY)
+    assert not r.findings
