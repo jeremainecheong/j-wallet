@@ -56,7 +56,7 @@ export function KeepButton({ sub, onChange }: Changed) {
     <>
       <Button size="xl" disabled={busy} onClick={() => void change({ id: sub.id, change: "KEEP" }, "It carries on as before")}>
         {busy && <Loader2 className="animate-spin" />}
-        {sub.ends ? "Keep it after all" : "Do not pause"}
+        {sub.ends ? "Keep it after all" : sub.pauses ? "Do not pause" : `Stay on ${sub.plan.name}`}
       </Button>
       <MoveError message={error} />
     </>
@@ -129,7 +129,7 @@ export function PauseDialog({ sub, disabled, onChange }: Changed & { disabled: b
         <DialogHeader>
           <DialogTitle>Take a break?</DialogTitle>
           <DialogDescription>
-            You keep it until {until}. Then nothing is charged {months === 0 ? "until you start it again" : `for ${months === 1 ? "a month" : `${months} months`}, and it starts again for ${planPrice(sub.plan)}`}.
+            You keep it until {until}. Then nothing is charged {months === 0 ? "until you start it again" : `for ${months === 1 ? "a month" : `${months} months`}, and it starts again for ${planPrice(sub.nextPlan ?? sub.plan)}`}.
           </DialogDescription>
         </DialogHeader>
         <fieldset className="grid gap-2" disabled={busy}>

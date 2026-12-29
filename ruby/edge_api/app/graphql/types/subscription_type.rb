@@ -15,6 +15,7 @@ module Types
 
     field :id, ID, null: false
     field :plan, SubscriptionPlanType, null: false
+    field :next_plan, SubscriptionPlanType, description: "The plan that begins at periodEnd, when the buyer is moving to one"
     field :merchant_name, String, null: false
     field :status, SubscriptionStatusEnum, null: false
     field :pay_with, SubscriptionPayWithEnum, null: false

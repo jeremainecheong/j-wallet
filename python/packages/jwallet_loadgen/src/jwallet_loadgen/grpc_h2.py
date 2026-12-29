@@ -36,6 +36,10 @@ UNIMPLEMENTED = 12
 INTERNAL = 13
 UNAVAILABLE = 14
 
+# Core closes a connection after a minute, so that clients spread over its copies. h2 cannot finish a call on a
+# connection that is being closed, so ours are replaced well before, between two calls.
+MAX_AGE = 25.0
+
 CODE_NAMES = {v: k for k, v in dict(globals()).items() if k.isupper() and isinstance(v, int)}
 
 
@@ -69,6 +73,7 @@ class Channel:
         self._auth = [("authorization", f"Bearer {token}")] if token else []
         self._sock: socket.socket | None = None
         self._conn: h2.connection.H2Connection | None = None
+        self._opened = 0.0
 
     # -- connection ---------------------------------------------------------
 
@@ -79,6 +84,7 @@ class Channel:
         conn.initiate_connection()
         sock.sendall(conn.data_to_send())
         self._sock, self._conn = sock, conn
+        self._opened = time.monotonic()
 
     def close(self) -> None:
         if self._sock is not None:
@@ -96,6 +102,8 @@ class Channel:
     # -- calls --------------------------------------------------------------
 
     def _start(self, method: str, payload: bytes, timeout: float) -> int:
+        if time.monotonic() - self._opened > MAX_AGE:
+            self.close()
         if self._conn is None:
             self._connect()
         assert self._conn is not None and self._sock is not None

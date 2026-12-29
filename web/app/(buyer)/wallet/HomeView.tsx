@@ -5,6 +5,7 @@ import { lazily } from "@/components/app/lazily";
 import { InstallCard } from "@/components/app/InstallCard";
 import { ActivityRow, EmptyActivity } from "@/components/buyer/ActivityList";
 import { PocketPreview } from "@/components/buyer/Pocket";
+import { PrepaidShops } from "@/components/deals/PrepaidShops";
 import { ShopRewards } from "@/components/rewards/ShopRewards";
 import { YourSubscriptions } from "@/components/subscriptions/YourSubscriptions";
 import { SpendWeek } from "@/components/buyer/SpendWeek";
@@ -18,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { BankFunding } from "@/graphql/bank";
 import type { SavedCard } from "@/graphql/cards";
 import type { MoneyRequest } from "@/graphql/requests";
+import type { BuyerShop } from "@/graphql/deals";
 import type { ShopReward } from "@/graphql/rewards";
 import type { Savings } from "@/graphql/savings";
 import type { Subscription } from "@/graphql/subscriptions";
@@ -54,6 +56,7 @@ export function HomeView({
   requests,
   cards,
   rewards,
+  prepaid,
   savings,
   subscriptions,
   schedules,
@@ -81,6 +84,7 @@ export function HomeView({
   requests: Requests;
   cards: SavedCard[] | null;
   rewards: ShopReward[];
+  prepaid: BuyerShop[] | null;
   savings: Savings | null;
   subscriptions: Subscription[] | null;
   schedules: Schedule[] | null;
@@ -127,6 +131,11 @@ export function HomeView({
         <div {...place(1, "order-3")}>
           <People history={history} onSend={onSend} onNew={() => onSheet("send")} />
         </div>
+        {prepaid && prepaid.length > 0 && (
+          <div {...place(2, "order-4")}>
+            <PrepaidShops shops={prepaid} />
+          </div>
+        )}
         {subscriptions && subscriptions.length > 0 && (
           <div {...place(2, "order-4")}>
             <YourSubscriptions subscriptions={subscriptions} />

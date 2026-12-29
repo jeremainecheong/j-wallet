@@ -16,8 +16,8 @@ module Jwallet
       # The outbox is a log of what was published and feeds Kafka, and PostRoom sees to the emails.
       UNTOUCHED = %w[integration.outbox integration.emails integration.demo_inbox integration.idempotency_requests billing.plans
                      identity.sign_in_codes].freeze
-      SCHEMAS = %w[accounts billing cases customers funds identity integration ledger onboarding orders payments rewards risk
-                   subscriptions wallet].freeze
+      SCHEMAS = %w[accounts billing cases customers deals funds identity integration ledger onboarding orders payments prepaid
+                   rewards risk subscriptions wallet].freeze
       MOMENTS = Sequel[:demo][:moments]
 
       def initialize(admin, log: ->(message) { warn message })
@@ -86,6 +86,7 @@ module Jwallet
                                                               table_name: :table_name }, table_alias: :t)
                 .where(Sequel[:columns][:table_schema] => SCHEMAS, Sequel[:t][:table_type] => "BASE TABLE")
                 .where(Sequel.like(Sequel[:columns][:data_type], "timestamp%"))
+                .order(Sequel[:columns][:ordinal_position]) # what starts moves before what ends
                 .select_map([Sequel[:columns][:table_schema], Sequel[:columns][:table_name], Sequel[:columns][:column_name]])
         found.filter_map do |schema, table, column|
           next if UNTOUCHED.include?("#{schema}.#{table}") || RELATIVE.key?([schema, table, column])

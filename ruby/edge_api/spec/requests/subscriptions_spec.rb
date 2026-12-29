@@ -56,6 +56,23 @@ RSpec.describe "Subscriptions API", type: :request do
       end
     end
 
+    it "can be offered to members of the other plans, now or later" do
+      allow(service).to receive_messages(
+        create_subscription_plan: PB::CreateSubscriptionPlanResponse.new(plan: plan(switchable: true)),
+        update_subscription_plan: PB::UpdateSubscriptionPlanResponse.new(plan:)
+      )
+      post "/v1/subscription_plans", params: { name: "Pass", amount: 100, currency: "usd", switchable: true },
+                                     headers: auth_headers
+      expect(json).to include("switchable" => true)
+      expect(service).to have_received(:create_subscription_plan).with(having_attributes(switchable: true), anything)
+
+      post "/v1/subscription_plans/#{plan_id}", params: { switchable: false }, headers: auth_headers
+      expect(service).to have_received(:update_subscription_plan)
+        .with(having_attributes(has_switchable?: true, switchable: false), anything)
+      post "/v1/subscription_plans/#{plan_id}", params: { switchable: "maybe" }, headers: auth_headers
+      expect(json["error"]).to include("param" => "switchable")
+    end
+
     it "names the parameter that is wrong" do
       { period_unit: "day", trial_days: 9_999_999_999, period_count: "x" }.each do |name, value|
         post "/v1/subscription_plans", params: { name: "Pass", amount: 100, currency: "usd", name => value },

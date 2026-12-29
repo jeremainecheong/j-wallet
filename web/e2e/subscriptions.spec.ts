@@ -225,3 +225,67 @@ test("a member uses today's coffee at the counter, and the till shows the same n
   await expect(page.getByText("No coffees left today.")).toBeVisible();
   await expectUsable(page);
 });
+
+test("a customer moves up a plan and pays the difference, then plans to move down", async ({ page, browser }, info) => {
+  await openShop(page);
+  const address = await openPlan(page, { name: "Small box", price: "20" });
+  await openPlan(page, { name: "Large box", price: "30" });
+  await openPlan(page, { name: "Staff box", price: "1" });
+  await test.step("the shop keeps one plan to those with its link", async () => {
+    await page.reload();
+    await page.getByRole("link", { name: "Staff box" }).click();
+    await page.waitForURL("**/plans/*");
+    await page.getByRole("button", { name: "Edit" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Members of your other plans can switch to it").uncheck();
+    await expectUsable(page);
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Joined by link only")).toBeVisible();
+  });
+
+  const other = await browser.newContext(info.project.use);
+  const buyer = await other.newPage();
+  await buyer.goto(address);
+  await signInAsBuyer(buyer, newEmail("mover"));
+  await expect(buyer.getByRole("button", { name: "Join and pay $20.00" })).toBeVisible();
+  await buyer.goto("/wallet");
+  await buyer.getByRole("button", { name: "Test funds" }).click();
+  await buyer.locator("#fund-amount").fill("50");
+  await buyer.getByRole("button", { name: /^Add \$/ }).click();
+  await expect(buyer.getByTestId("wallet-balance")).toContainText("$50.00");
+  await buyer.goto(address);
+  await buyer.getByRole("button", { name: "Join and pay $20.00" }).click();
+  await buyer.getByRole("link", { name: "See your subscription" }).click();
+
+  const dialog = buyer.getByRole("dialog");
+  const standing = buyer.getByTestId("subscription-standing");
+  await buyer.getByRole("button", { name: "Switch plan" }).click();
+  await expect(dialog.getByText("Large box").first()).toBeVisible();
+  await expect(dialog.getByText("Staff box")).toHaveCount(0);
+  await expect(dialog.getByTestId("switch-sum")).toContainText("−$20.00");
+  await expectUsable(buyer);
+  await dialog.getByRole("button", { name: "Switch and pay $10.00" }).click();
+  await expect(standing).toContainText("for $30.00");
+  await expect(buyer.getByTestId("subscription-payments").getByRole("listitem").first()).toContainText("after $20.00 off");
+  await expectUsable(buyer);
+
+  await buyer.getByRole("button", { name: "Switch plan" }).click();
+  await expect(dialog.getByTestId("switch-terms")).toContainText("Nothing to pay today. You keep Large box until");
+  await expectUsable(buyer);
+  await dialog.getByRole("button", { name: /^Switch on / }).click();
+  await expect(standing).toContainText("Then Small box begins, at $20.00 a month");
+  await expectUsable(buyer);
+  await buyer.getByRole("button", { name: "Stay on Large box" }).click();
+  await expect(standing).toContainText("for $30.00");
+  await buyer.goto("/wallet");
+  await expect(buyer.getByTestId("wallet-balance")).toContainText("$20.00");
+  await other.close();
+
+  await page.goto("/dashboard/subscriptions");
+  await page.getByRole("link", { name: "Large box" }).click();
+  await page.waitForURL("**/plans/*");
+  await page.getByRole("link", { name: /mover-/ }).first().click();
+  await page.waitForURL("**/people/*");
+  await expect(page.getByText("after $20.00 off for switching")).toBeVisible();
+  await expectUsable(page);
+});

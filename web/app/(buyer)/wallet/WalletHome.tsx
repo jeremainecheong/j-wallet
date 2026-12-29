@@ -27,6 +27,7 @@ import { useFreshOnReturn } from "@/lib/app/fresh";
 import { LastKnown } from "./LastKnown";
 import { ActivityView } from "./ActivityView";
 import { HomeView } from "./HomeView";
+import { usePrepaid } from "./usePrepaid";
 import { useSubscriptions } from "./useSubscriptions";
 import { useBank } from "./useBank";
 import { useHistory } from "./useHistory";
@@ -244,6 +245,7 @@ function SignedIn({
 }) {
   const { buyerId, email, wallet, recent, rewards } = state;
   const history = useHistory(wallet.currency, version);
+  const prepaid = usePrepaid(version);
   const subscriptions = useSubscriptions(version);
   const requests = useRequests(version);
   const saved = useSavedCards(email !== null);
@@ -341,6 +343,7 @@ function SignedIn({
             requests={requests}
             cards={saved.failed ? [] : saved.cards}
             rewards={rewards}
+            prepaid={prepaid}
             savings={savings.savings}
             subscriptions={subscriptions}
             schedules={savings.schedules}

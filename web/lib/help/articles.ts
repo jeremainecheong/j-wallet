@@ -328,6 +328,26 @@ export const ARTICLES: Article[] = [
     ],
   },
   {
+    slug: "switch-plans",
+    audience: "customers",
+    section: "Paying",
+    title: "Switch to another plan",
+    summary: "Move up or down. What you have not used comes off the price.",
+    also: "upgrade downgrade change plan subscription bigger smaller credit difference",
+    body: [
+      {
+        steps: [
+          "Open your [wallet](/wallet), choose the subscription and press Switch plan. You see it when the shop has other plans for its members.",
+          "Choose the plan, and whether it begins today or when your paid time is over.",
+          "Check the amount and confirm.",
+        ],
+      },
+      "If it begins today, you pay the new price less what you have not used. Halfway through a $30 month, $15 comes off, and a new month begins. If your plan is a number of things to collect, we count what is left of those too.",
+      "If it begins later, you pay nothing today and keep what you have until then. You can change your mind until that day.",
+      { note: "When what you have left is worth more than the new plan, it can only begin later. That way you never lose money you paid." },
+    ],
+  },
+  {
     slug: "use-a-pass",
     audience: "customers",
     section: "Paying",
@@ -511,6 +531,7 @@ export const ARTICLES: Article[] = [
       },
       "A plan can include something to collect, such as one coffee a day. Members press a button on their phone, and your till shows a matching number under [Passes](/till/passes). Press Give back there if it was a mistake.",
       { note: "The price and the period cannot change later, because people agreed to them. Make a new plan instead, and close the old one to new people." },
+      "Members can [switch](/help/switch-plans) between your plans by themselves. What they have not used comes off the new price, and you are paid the difference like any other sale. To keep a plan out of that list, untick it under Edit.",
       "When a payment fails we try again and tell the customer. If it keeps failing, the subscription ends. You cannot charge someone by hand, and they can leave whenever they want.",
     ],
   },

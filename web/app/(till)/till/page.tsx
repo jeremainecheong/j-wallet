@@ -20,7 +20,7 @@ export default function SellPage() {
         {async (team) => {
           if (!can(team, "till.sell")) redirect("/till/sales");
           const till = await openTill(team.merchantId);
-          const question = whoAndWhere(till, team.merchantId);
+          const question = whoAndWhere(till, team);
           if (question) return question;
           return (
             <>

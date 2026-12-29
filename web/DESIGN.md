@@ -120,7 +120,8 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     offers no discount and asks no reason. What a plan includes ("1 coffee a day") is used at the counter: the button asks once whether you
     are there, then the phone turns into one dark screen with a running clock and four digits, and the till shows the same digits by
     itself. A picture has no running clock and its number is already crossed off. An overdue payment is said in plain words with one button to put it right. The shop sees what
-    comes in each month first, then who needs a word.
+    comes in each month first, then who needs a word. Switching plans is one dialog that reads like a receipt: the new price, what was not
+    used taken off, and today's amount, which is also on the button.
 28. **First screens.** A new shop's dashboard is not an empty table but its own stamp and three steps (`components/merchant/FirstSteps`), ticked as
     they are done. A wallet that has never paid a shop shows the empty card and the scanner (`FirstVisit`).
 29. **Invoices** are paper: white in both themes, ink, hairlines, the total as the heaviest line, and the same sheet in the editor, on the
@@ -159,3 +160,6 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     required. An order is a number short enough to shout, K47, and its page says one thing at a time: being made, ready, collected.
     Staff see only paid orders, soonest first, with one large button each for the next step and Undo instead of a question. Settings
     say what is still missing before the store can open, and opening it is its own button, never a side effect of saving.
+37. **Prepaid deals.** A deal is always one sentence with both numbers, "Pay $50, get $55", never a percentage. The word is "deal" where one is
+    sold and "Prepaid" where the money waits. Money for one shop never adds to the balance: it stands beside the shop's coin as "to spend
+    here". Next to every offer stands that it never runs out, and the shop's setup says it is paid as customers spend.

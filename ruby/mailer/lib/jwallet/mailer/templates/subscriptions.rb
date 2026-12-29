@@ -114,6 +114,26 @@ module Jwallet
                    s.rows(["Ends", ends]), s.button(shop ? "See your subscription" : "Changed your mind?")] }
       end
 
+      subscription_email("switched", needs: %w[from next_at]) do |d, s|
+        first = s.date("next_at")
+        paid = d["paid_minor"] && Format.money(d["paid_minor"], d["currency"])
+        off = Format.money(d["credit_minor"], d["currency"]) if d["credit_minor"].to_i.positive?
+        saved = "We took #{off} off for what you had not used of #{d['from']}." if off
+        words = "It is free until #{first}. Then it is #{s.rate}."
+        words = "You paid #{paid} today. It is #{s.rate}, next on #{first}." if paid
+        { subject: "You moved to #{s.plan} at #{s.shop}", preview: words, title: "You have switched", amount: paid,
+          blocks: [[:text, words], *([[:text, saved]] if saved), s.rows([paid ? "Next payment" : "First payment", first]),
+                   s.button("See your subscription")] }
+      end
+
+      subscription_email("switching", needs: %w[from at]) do |d, s|
+        day = s.date("at")
+        { subject: "You move to #{s.plan} on #{day}", preview: "Nothing to pay today.", title: "Your switch is set",
+          blocks: [[:text, "You keep #{d['from']} until #{day}, which is paid for. Then #{s.plan} begins, at #{s.rate}. " \
+                           "You can change your mind until then."],
+                   s.rows(["Begins", day]), s.button("See your subscription")] }
+      end
+
       ENDED_BECAUSE = {
         "payment_failed" => "We could not collect the last payment, so it has ended. You owe nothing.",
         "disputed" => "You asked your bank to take back a payment for it, so it has ended.",
