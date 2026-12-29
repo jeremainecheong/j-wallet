@@ -17,6 +17,7 @@ Most of the people who pay them have no account. Fern & Field also has a till (`
 2. `Builder` plays it day by day through core. `Timeline` notes which moment of the story each database transaction stands
    for, dates the events it publishes, and `Stripe-Fake-Now` tells the Stripe fake what day it is.
    `Splits` adds what Ines and her friends ask each other for; anyone she asks while you watch answers within a minute.
+   `Passes` opens what shops sell by subscription and lets people join, pause and leave; two payments are overdue when you arrive.
 3. `Backdate` moves every row to its moment. A row's timestamps are the `now()` of the transaction that wrote it, so this is a
    lookup, not a guess.
 4. `Watch` puts the finished history through the fraud checks, as each moment looked at the time.

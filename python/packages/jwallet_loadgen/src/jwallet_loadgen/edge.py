@@ -130,7 +130,7 @@ class World:
         def buyer(_: int) -> Buyer:
             status, data = edge.graphql(SIGN_IN)
             if status != 200:
-                raise RuntimeError("demoSignIn failed: is edge_api up with JWALLET_ALLOW_DEMO_SIGNIN=1?")
+                raise RuntimeError(f"demoSignIn failed ({status}): is edge_api up with JWALLET_ALLOW_DEMO_SIGNIN=1?")
             token, owner = data["demoSignIn"]["token"], data["demoSignIn"]["viewer"]["id"]
             wallet = core.open_wallet(owner, "USD")
             core.fund_for_test(actor, str(uuid.uuid4()), wallet, proto.Money(1_000_000, "USD"))

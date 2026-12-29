@@ -39,6 +39,16 @@ module Jwallet
     THROTTLING = { maxTokens: 1000, tokenRatio: 1 }.freeze
     HARMLESS = /\A((Get|List|Find|Authenticate|Preview|Explain)[A-Z]|OpenWallet\z)/
 
+    # An address may stand for several copies of core: "dns:///name:50051", or
+    # "10.0.0.1:50051,10.0.0.2:50051". Calls take turns, and one that finds
+    # its copy gone is sent to the next.
+    TAKE_TURNS = [{ round_robin: {} }].freeze
+
+    # Ask who the copies are again as soon as one is lost (gRPC waits 30
+    # seconds), and drop a copy whose machine has stopped answering.
+    COPIES = { "grpc.dns_min_time_between_resolutions_ms" => 1_000, "grpc.keepalive_time_ms" => 10_000,
+               "grpc.keepalive_timeout_ms" => 3_000 }.freeze
+
     # gRPC waits longer after every failed connection, up to two minutes. Core
     # would be back while its callers still slept.
     RECONNECT = { "grpc.initial_reconnect_backoff_ms" => 100, "grpc.min_reconnect_backoff_ms" => 1_000,
@@ -50,15 +60,15 @@ module Jwallet
     def build(service, address, caller:, interceptors: [])
       token = tokens(caller).first
       interceptors = [CallerToken.new(token), *interceptors] if token
+      address = "ipv4:#{address}" if address.include?(",")
       service::Stub.new(address, :this_channel_is_insecure, interceptors:, channel_args: channel_args(service::Service))
     end
 
     def channel_args(service)
       names = repeatable(service).map { |method| { service: service.service_name, method: } }
-      return RECONNECT if names.empty?
-
-      config = { methodConfig: [{ name: names, retryPolicy: RETRY }], retryThrottling: THROTTLING }
-      RECONNECT.merge("grpc.service_config" => JSON.generate(config))
+      config = { loadBalancingConfig: TAKE_TURNS }
+      config.merge!(methodConfig: [{ name: names, retryPolicy: RETRY }], retryThrottling: THROTTLING) if names.any?
+      { **RECONNECT, **COPIES, "grpc.service_config" => JSON.generate(config) }
     end
 
     # The names of the service's calls that may be sent twice.
@@ -66,6 +76,13 @@ module Jwallet
       service.rpc_descs.filter_map do |name, desc|
         name.to_s if name.to_s.match?(HARMLESS) || desc.input.descriptor.lookup("idempotency")
       end
+    end
+
+    # The same question about a call that core is answering: its request, and
+    # the name of the method that serves it (:get_balance).
+    def harmless_twice?(request, method)
+      method.to_s.split("_").map(&:capitalize).join.match?(HARMLESS) ||
+        (request.class.respond_to?(:descriptor) && !request.class.descriptor.lookup("idempotency").nil?)
     end
 
     def tokens(caller, env: ENV) = env.fetch("CORE_TOKEN_#{caller.upcase}", "").split(",").map(&:strip).reject(&:empty?)

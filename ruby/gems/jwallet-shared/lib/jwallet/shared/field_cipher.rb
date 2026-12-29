@@ -78,6 +78,10 @@ module Jwallet
         raise Undecryptable, "field does not decrypt for this context"
       end
 
+      # A separate key for another purpose from each listed key, newest first:
+      # {key id => key}.
+      def derive(label) = @keys.transform_values { |key| OpenSSL::HMAC.digest("SHA256", key, label) }
+
       private
 
       def unseal(key, bytes, context)

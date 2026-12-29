@@ -11,9 +11,9 @@ export function clockTime(seconds: number, timeZone: string): string {
   return timeZone === "UTC" ? `${text} UTC` : text;
 }
 
-// "December 29", for naming a thing by its day.
-export function dayIn(seconds: number, timeZone: string): string {
-  return new Date(seconds * 1000).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone });
+// "December 29", for naming a thing by its day; with the year when it may be far off.
+export function dayIn(seconds: number, timeZone: string, year = false): string {
+  return new Date(seconds * 1000).toLocaleDateString("en-US", { month: "long", day: "numeric", ...(year && { year: "numeric" }), timeZone });
 }
 
 export function shortId(id: string): string {

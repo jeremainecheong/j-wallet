@@ -170,6 +170,7 @@ export type AuditEvent = {
   occurredAt: string;
   actorType: string;
   actorId: string | null;
+  actorName: string | null;
   action: string;
   target: string | null;
   ip: string | null;
@@ -179,7 +180,38 @@ export type AuditEvent = {
 export const AUDIT_PAGE = /* GraphQL */ `
   query AuditPage($action: String, $actorId: String, $pageViews: Boolean!) {
     auditEvents(action: $action, actorId: $actorId, pageViews: $pageViews, limit: 200) {
-      id occurredAt actorType actorId action target ip details
+      id occurredAt actorType actorId actorName action target ip details
+    }
+  }
+`;
+
+export type TimelineEvent = {
+  type: string;
+  id: string;
+  at: string;
+  amountMinor: string | null;
+  rewardMinor: string | null;
+  currency: string | null;
+  status: string | null;
+  reason: string | null;
+  note: string | null;
+  actorName: string | null;
+  orderId: string | null;
+  orderReference: string | null;
+  merchantId: string | null;
+  merchantName: string | null;
+  personId: string | null;
+};
+
+export type TimelineData = { customerTimeline: { events: TimelineEvent[]; nextCursor: string | null } };
+
+export const CUSTOMER_TIMELINE = /* GraphQL */ `
+  query CustomerTimeline($kind: CustomerKind!, $id: ID!, $group: TimelineGroup, $cursor: String) {
+    customerTimeline(kind: $kind, id: $id, group: $group, cursor: $cursor) {
+      events {
+        type id at amountMinor rewardMinor currency status reason note actorName orderId orderReference merchantId merchantName personId
+      }
+      nextCursor
     }
   }
 `;

@@ -4,11 +4,12 @@ import { Suspense } from "react";
 import { BuyerShell } from "@/components/shell/BuyerShell";
 import { EarlyFetch } from "@/components/shell/EarlyFetch";
 import { Button } from "@/components/ui/button";
-import { LINK_BUYER_QUERY, type PaymentLink } from "@/graphql/paymentLinks";
+import { LINK_BUYER_QUERY } from "@/graphql/paymentLinks";
 import { paymentLink } from "@/lib/buyer/paymentLink";
 import { formatMoney } from "@/lib/money";
 import { Checkout } from "../../checkout/[orderId]/Checkout";
 import { CheckoutSkeleton, StatusCard } from "../../checkout/[orderId]/parts";
+import { NotForSale } from "./NotForSale";
 
 type Params = Promise<{ code: string }>;
 
@@ -42,34 +43,22 @@ async function BuyFromLink({ params }: { params: Params }) {
       </StatusCard>
     );
   }
-  if (link.availability !== "OPEN") return <Unavailable link={link} />;
+  if (link.availability !== "OPEN") {
+    return (
+      <NotForSale
+        link={link}
+        action={
+          <Button asChild variant="outline">
+            <Link href="/wallet">Go to your wallet</Link>
+          </Button>
+        }
+      />
+    );
+  }
   return (
     <>
       <EarlyFetch requests={[{ query: LINK_BUYER_QUERY, variables: { currency: (link.amount ?? link.minimum)?.currency ?? "USD", code: link.code } }]} />
       <Checkout link={link} />
     </>
-  );
-}
-
-const WHY = {
-  SOLD_OUT: ["Sold out", "has sold every one of these."],
-  CLOSED: ["No longer on sale", "has stopped selling this."],
-  PAUSED: ["Not taking payments right now", "cannot take payments at the moment. Try again later."],
-} as const;
-
-function Unavailable({ link }: { link: PaymentLink & { availability: string } }) {
-  const [title, reason] = WHY[link.availability as keyof typeof WHY];
-  return (
-    <StatusCard
-      art="receipt"
-      title={title}
-      action={
-        <Button asChild variant="outline">
-          <Link href="/wallet">Go to your wallet</Link>
-        </Button>
-      }
-    >
-      <span className="text-foreground font-medium">{link.title}</span>. {link.merchantName} {reason}
-    </StatusCard>
   );
 }

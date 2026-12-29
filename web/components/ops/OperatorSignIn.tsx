@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { signInOperator } from "@/app/ops/actions";
 import { Form } from "@/components/Form";
 import { AlertCircle, Loader2 } from "@/components/icons";
@@ -9,9 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { forgetSearch } from "@/lib/ops/customerSearch";
 
 export function OperatorSignIn() {
   const [state, action, pending] = useActionState(signInOperator, null);
+  // The next person at this desk may not see what the last one found.
+  useEffect(forgetSearch, []);
   return (
     <Card>
       <CardHeader>
