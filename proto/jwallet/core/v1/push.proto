@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+// Notifications on phones and computers: which devices want them, and what
+// about. As with email, sending needs no RPC; ruby/mailer reads the events.
+//
+// An owner is "buyer:<id>", or "user:<id>" for someone on a shop's team.
+service PushService {
+  // An endpoint that was turned on by someone else is let go: they no longer
+  // use this browser, so it must not show what is theirs.
+  rpc GetPushSettings(GetPushSettingsRequest) returns (PushSettings);
+  // Turns this device on, or changes it. INVALID_ARGUMENT unless the endpoint
+  // is one of the browsers' own push services.
+  rpc SavePushDevice(SavePushDeviceRequest) returns (PushSettings);
+  // Knowing the endpoint is enough, so signing out works after a session ran out.
+  rpc RemovePushDevice(RemovePushDeviceRequest) returns (RemovePushDeviceResponse);
+  rpc SetPushPreference(SetPushPreferenceRequest) returns (PushSettings);
+}
+
+message PushPreference {
+  // "transfers", "sales", ...
+  string category = 1;
+  string title = 2;
+  string description = 3;
+  bool enabled = 4;
+}
+
+message PushSettings {
+  // The key a browser needs to say yes, base64url.
+  string public_key = 1;
+  // Whether the device asked about is on.
+  bool on = 2;
+  // Whether it shows amounts and names on its lock screen.
+  bool show_details = 3;
+  repeated PushPreference preferences = 4;
+}
+
+message GetPushSettingsRequest {
+  string owner = 1;
+  // The browser's address for notifications; empty when it has none.
+  string endpoint = 2;
+  // The dashboard session in use, for a team member.
+  string session_id = 3;
+}
+
+message SavePushDeviceRequest {
+  string owner = 1;
+  string endpoint = 2;
+  // The browser's keys, base64url.
+  string p256dh = 3;
+  string auth = 4;
+  bool show_details = 5;
+  string session_id = 6;
+}
+
+message RemovePushDeviceRequest {
+  // "buyer" or "user".
+  string audience = 1;
+  string endpoint = 2;
+}
+
+message RemovePushDeviceResponse {}
+
+message SetPushPreferenceRequest {
+  string owner = 1;
+  string category = 2;
+  bool enabled = 3;
+  string endpoint = 4;
+}
