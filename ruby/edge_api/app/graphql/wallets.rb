@@ -18,14 +18,28 @@ module Wallets
     { currency:, **Checkout.wallet(core, buyer_id:, currency:, deadline:) }
   end
 
-  # A page of the wallet's statement: { entries:, next_cursor: }.
-  def activity(core, wallet_id:, first:, after:, deadline:)
+  # A page of what moved: { entries:, next_cursor: }. filter: search, kinds, from and before, each optional.
+  def activity(core, wallet_id:, first:, after:, deadline:, **filter)
     raise GraphQL::ExecutionError, "first must be between 1 and 100" unless first.between?(1, 100)
 
-    response = core.wallet.list_activity(V1::ListActivityRequest.new(wallet_id:, limit: first, cursor: after.to_s), deadline:)
+    request = V1::ListActivityRequest.new(wallet_id:, limit: first, cursor: after.to_s, **wanted(**filter))
+    response = core.wallet.list_activity(request, deadline:)
     { entries: response.entries.to_a, next_cursor: response.next_cursor.presence }
-  rescue GRPC::InvalidArgument
-    raise GraphQL::ExecutionError, "after is not a cursor from this list"
+  rescue GRPC::InvalidArgument => e
+    raise GraphQL::ExecutionError, e.details.include?("cursor") ? "after is not a cursor from this list" : e.details
+  end
+
+  def wanted(search: nil, kinds: nil, from: nil, before: nil)
+    { search: search.to_s, kinds: kinds.to_a.map { :"ACTIVITY_KIND_#{it}" }, from: stamp(from), before: stamp(before) }.compact
+  end
+
+  def stamp(time) = time && Google::Protobuf::Timestamp.new(seconds: time.to_i, nanos: time.nsec)
+
+  # The wallet's months, newest first.
+  def statements(core, wallet_id:, time_zone:, months:, deadline:)
+    core.wallet.list_statements(V1::ListStatementsRequest.new(wallet_id:, time_zone:, months:), deadline:).months.to_a
+  rescue GRPC::InvalidArgument => e
+    raise GraphQL::ExecutionError.new(e.details, extensions: { code: "INVALID" })
   end
 
   # Validates an amount from a mutation and returns it as core Money.
