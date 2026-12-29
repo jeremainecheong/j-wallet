@@ -35,7 +35,7 @@ export async function removeNote(_previous: ActionResult, form: FormData): Promi
   return change(`customers/${encodeURIComponent(text(form, "customer"))}/notes/${encodeURIComponent(text(form, "id"))}`, { method: "DELETE" });
 }
 
-const words = (form: FormData) => ({ title: text(form, "title"), body: text(form, "body"), payment_link_id: text(form, "payment_link_id") });
+const words = (form: FormData) => ({ title: text(form, "title"), body: text(form, "body"), payment_link_id: text(form, "payment_link_id"), shows_reward: text(form, "shows_reward") === "on" });
 
 export async function sendMessage(_previous: ActionResult, form: FormData): Promise<ActionResult> {
   const body = { ...words(form), audience: text(form, "audience"), customer_id: text(form, "customer_id") };
@@ -44,7 +44,7 @@ export async function sendMessage(_previous: ActionResult, form: FormData): Prom
 
 export async function setAutomatic(_previous: ActionResult, form: FormData): Promise<ActionResult> {
   const moment = encodeURIComponent(text(form, "moment"));
-  return change(`customer_messages/automatic/${moment}`, { method: "PUT", body: { ...words(form), after_visits: text(form, "after_visits") } });
+  return change(`customer_messages/automatic/${moment}`, { method: "PUT", body: { ...words(form), after_visits: text(form, "after_visits"), after_days: text(form, "after_days") } });
 }
 
 export async function stopAutomatic(_previous: ActionResult, form: FormData): Promise<ActionResult> {

@@ -24,6 +24,10 @@ what makes people pay in cash. It is also personal data, which needs a reason an
   phishing service with a trusted sender.
 - **Figures are worked out after the fact.** Visits and customers are read from orders, refunds and disputes when somebody looks,
   and by the recovery sweep. Paying for something does no extra work, and a wrong figure can always be counted again.
+- **"Came back" gives everybody the same 30 days.** A first-time customer came back when they were in again on another day, by the
+  shop's calendar, within 30 days. The figure leaves out people who still have time, or a shop's newest customers would drag it down.
+- **A message can mention a reward, and only the customer sees which.** The shop ticks one box; each email then says what that person has
+  waiting. The shop learns no more than it knew.
 - **"Followed", not "caused".** A visit within 14 days of a message counts as following it. Some of them would have come anyway,
   and the pages say so.
 

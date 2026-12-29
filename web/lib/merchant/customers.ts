@@ -25,6 +25,19 @@ export type Customer = {
   reachable: boolean;
 };
 
+/** Whether people who came once came again, on a later day within BACK_DAYS. */
+export type FirstVisits = {
+  /** First visits 30 to 120 days ago, and the 90 days before those. */
+  people: number;
+  back: number;
+  people_before: number;
+  back_before: number;
+  /** Null while no message goes out after a first visit. */
+  reminder_after_days: number | null;
+  /** The last 6, oldest first. Settled once everybody in it had their days. */
+  months: { starts_on: string; people: number; back: number; settled: boolean }[];
+};
+
 export type CustomerPage = {
   customers: Customer[];
   has_more: boolean;
@@ -35,6 +48,7 @@ export type CustomerPage = {
   month: number;
   /** The last 12, oldest first. */
   weeks: { starts_on: string; customers: number; returning: number }[];
+  first_visits: FirstVisits;
   /** False while a shop's older orders are still being counted. */
   complete: boolean;
   /** Whether this team member may see names, emails and notes. */
@@ -50,13 +64,20 @@ export type CustomerDetail = {
   messages: { id: string; title: string; body: string; automatic: boolean; sent_at: string; followed: boolean }[];
 };
 
-export type Audience = Group | "all" | "one" | "visits";
+/** What sets off a message that goes out by itself. */
+export const MOMENTS = ["first", "lapsed", "visits"] as const;
+export type Moment = (typeof MOMENTS)[number];
+export type Audience = Group | "all" | "one" | Moment;
 
 export type Campaign = {
   id: string;
   automatic: boolean;
   audience: Audience;
   after_visits: number | null;
+  /** After a first visit. */
+  after_days: number | null;
+  /** Each customer reads what reward they have waiting. */
+  shows_reward: boolean;
   customer_id: string | null;
   title: string;
   body: string;
@@ -72,12 +93,13 @@ export type Campaign = {
 export type CampaignReport = { campaigns: Campaign[]; groups: Groups; lapsed_days: number };
 
 /** What a page may ask to write: to a group, to one person, or a message that goes out by itself. */
-export type Draft = { kind: "group"; to: Group | "all" } | { kind: "one"; id: string; name: string | null } | { kind: "automatic"; moment: "lapsed" | "visits" };
+export type Draft = { kind: "group"; to: Group | "all" } | { kind: "one"; id: string; name: string | null } | { kind: "automatic"; moment: Moment };
 
 export const TITLE_MAX = 60;
 export const BODY_MAX = 400;
 export const REST_DAYS = 7;
 export const FOLLOW_DAYS = 14;
+export const BACK_DAYS = 30;
 
 export const GROUP_LABEL: Record<Group, string> = { regular: "Regular", new: "New", occasional: "Occasional", lapsed: "Lapsed" };
 export const GROUP_TAB: Record<Group, string> = { regular: "Regulars", new: "New", occasional: "Occasional", lapsed: "Lapsed" };
@@ -85,6 +107,8 @@ export const GROUP_TAB: Record<Group, string> = { regular: "Regulars", new: "New
 export const isGroup = (value: string | undefined): value is Group => GROUPS.includes(value as Group);
 export const seconds = (iso: string) => Math.floor(Date.parse(iso) / 1000);
 export const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString("en-US")} ${count === 1 ? one : many}`;
+export const isMoment = (value: unknown): value is Moment => MOMENTS.includes(value as Moment);
+export const percent = (part: number, of: number) => `${Math.round((part / of) * 100)}%`;
 export const customerName = (customer: Pick<Customer, "name" | "email" | "code">) => customer.name ?? customer.email ?? `Customer ${customer.code}`;
 
 export function sumGroups(groups: Groups, what: keyof GroupCounts, group: Group | "all" = "all"): number {
@@ -107,15 +131,16 @@ export function howOften({ visits, first_visit_at, last_visit_at }: Pick<Custome
   return days === 1 ? "Every day" : `Every ${days} days`;
 }
 
-export function audienceText({ audience, after_visits }: Pick<Campaign, "audience" | "after_visits">): string {
+export function audienceText({ audience, after_visits, after_days }: Pick<Campaign, "audience" | "after_visits" | "after_days">): string {
   if (audience === "all") return "Everyone who agreed";
   if (audience === "one") return "One customer";
   if (audience === "visits") return `After ${after_visits} visits`;
+  if (audience === "first") return `${after_days} days after a first visit`;
   return GROUP_TAB[audience];
 }
 
 /** The newest version of the message for this moment that is still on. */
-export const running = (campaigns: Campaign[], moment: "lapsed" | "visits") =>
+export const running = (campaigns: Campaign[], moment: Moment) =>
   campaigns.find((campaign) => campaign.automatic && campaign.audience === moment && campaign.status === "on") ?? null;
 
 // The API refuses these too. Said here as it is typed, before a send is lost to it.
@@ -129,6 +154,7 @@ export function trouble(title: string, body: string): string | null {
 }
 
 export const OPENERS: { id: string; label: string; title: string; body: (shop: string) => string }[] = [
+  { id: "again", label: "Come again", title: "It was good to meet you", body: (shop) => `Thank you for coming to ${shop}. We would love to see you again, and next time we will remember your face.` },
   { id: "miss", label: "We miss you", title: "It has been a while", body: (shop) => `We have not seen you at ${shop} lately, and we would like to. Come by this week and say hello.` },
   { id: "thanks", label: "Thank you", title: "Thank you for coming back", body: (shop) => `You are one of the people who keep ${shop} going. Thank you. See you next time.` },
   { id: "news", label: "Something new", title: "Something new this week", body: (shop) => `There is something new at ${shop}, and we wanted you to hear it first.` },

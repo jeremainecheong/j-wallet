@@ -13,22 +13,25 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type { ActionResult } from "@/lib/actionResult";
 import { BODY_MAX, GROUP_TAB, GROUPS, OPENERS, plural, sumGroups, TITLE_MAX, trouble, type Draft, type Group, type Groups } from "@/lib/merchant/customers";
 import { MessagePreview, NotificationPreview } from "./MessagePreview";
 
-type Start = { title: string; body: string; link: string; visits: number };
+export type Start = { title: string; body: string; link: string; visits: number; days: number; reward: boolean };
 const NO_LINK = "none";
 const MESSAGES = "/dashboard/customers/messages";
 
 // Writes to a group, to one customer, or a message that goes out by itself.
-export function Composer({ shop, draft, groups, lapsedDays, links, start }: { shop: string; draft: Draft; groups: Groups; lapsedDays: number; links: { id: string; title: string }[]; start: Start }) {
+export function Composer({ shop, draft, groups, lapsedDays, links, rewards, start }: { shop: string; draft: Draft; groups: Groups; lapsedDays: number; links: { id: string; title: string }[]; rewards: boolean; start: Start }) {
   const router = useRouter();
   const [title, setTitle] = useState(start.title);
   const [body, setBody] = useState(start.body);
   const [link, setLink] = useState(start.link || NO_LINK);
   const [visits, setVisits] = useState(String(start.visits));
+  const [days, setDays] = useState(String(start.days));
+  const [reward, setReward] = useState(start.reward);
   const [to, setTo] = useState<Group | "all">(draft.kind === "group" ? draft.to : "all");
   const [asking, setAsking] = useState<FormData | null>(null);
   const [shown, setShown] = useState(false);
@@ -73,6 +76,12 @@ export function Composer({ shop, draft, groups, lapsedDays, links, start }: { sh
             <Input id="after-visits" name="after_visits" type="number" inputMode="numeric" min={2} max={100} value={visits} onChange={(event) => setVisits(event.target.value)} className="h-11 w-28" required />
           </div>
         )}
+        {automatic && draft.moment === "first" && (
+          <div className="grid gap-2">
+            <Label htmlFor="after-days">How many days after the first visit</Label>
+            <Input id="after-days" name="after_days" type="number" inputMode="numeric" min={2} max={30} value={days} onChange={(event) => setDays(event.target.value)} className="h-11 w-28" required />
+          </div>
+        )}
         <fieldset className="grid gap-4">
           <legend className="mb-3 text-sm font-medium">Message</legend>
           <div className="flex flex-wrap gap-2">
@@ -105,6 +114,15 @@ export function Composer({ shop, draft, groups, lapsedDays, links, start }: { sh
               </span>
             </p>
           </div>
+          {rewards && (
+            <label className="flex cursor-pointer items-center justify-between gap-4">
+              <span className="text-sm">
+                <span className="block font-medium">Remind them of their reward</span>
+                <span className="text-muted-foreground block text-pretty">Each customer reads what they have waiting. Nothing is added for those who have none.</span>
+              </span>
+              <Switch name="shows_reward" checked={reward} onCheckedChange={setReward} />
+            </label>
+          )}
           {links.length > 0 && (
             <div className="grid gap-2">
               <Label htmlFor="link">Button</Label>
@@ -141,10 +159,10 @@ export function Composer({ shop, draft, groups, lapsedDays, links, start }: { sh
         </div>
         <p className="text-muted-foreground -mt-3 text-sm text-pretty">{footnote(draft, reach, lapsedDays)}</p>
       </Form>
-      <div className="grid min-w-0 gap-3 lg:sticky lg:top-8">
+      <div className="grid min-w-0 grid-cols-1 gap-3 lg:sticky lg:top-8">
         <h2 className="text-sm font-medium">What they get</h2>
         <NotificationPreview shop={shop} title={title} />
-        <MessagePreview shop={shop} name={draft.kind === "one" ? draft.name : "Ana"} title={title} body={body} button={link !== NO_LINK} />
+        <MessagePreview shop={shop} name={draft.kind === "one" ? draft.name : "Ana"} title={title} body={body} reward={rewards && reward} button={link !== NO_LINK} />
       </div>
       <Dialog open={asking !== null} onOpenChange={(open) => !open && !pending && setAsking(null)}>
         <DialogContent className="sm:max-w-md">
@@ -172,7 +190,9 @@ function footnote(draft: Draft, reach: number, lapsedDays: number): string {
     const when =
       draft.moment === "lapsed"
         ? `Each customer who agreed gets it once they have been away for ${lapsedDays} days, at the time of day they last came in.`
-        : "Each customer who agreed gets it about an hour after that visit.";
+        : draft.moment === "first"
+          ? "Each new customer who agreed gets it at the time of day they came in, unless they have been back before then."
+          : "Each customer who agreed gets it about an hour after that visit.";
     return `${when} It starts with the people this happens to from now on, never those it already happened to.`;
   }
   if (draft.kind === "group" && reach === 0) return "Nobody in this group can get a message now. They have not agreed to it, or heard from you in the last 7 days.";

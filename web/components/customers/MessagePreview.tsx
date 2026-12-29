@@ -1,7 +1,7 @@
 import { Coin } from "@/components/brand/Coin";
 import { cn } from "@/lib/utils";
 
-export type Words = { title: string; body: string; button: boolean };
+export type Words = { title: string; body: string; button: boolean; reward?: boolean };
 
 // The same words on a lock screen, for those who let jwallet show details there.
 export function NotificationPreview({ shop, title }: { shop: string; title: string }) {
@@ -18,7 +18,7 @@ export function NotificationPreview({ shop, title }: { shop: string; title: stri
 }
 
 // The email as the customer gets it. White in both themes, like the email.
-export function MessagePreview({ shop, name, title, body, button, className }: Words & { shop: string; name: string | null; className?: string }) {
+export function MessagePreview({ shop, name, title, body, button, reward, className }: Words & { shop: string; name: string | null; className?: string }) {
   const paragraphs = body.trim().split(/\n+/).filter(Boolean);
   return (
     <figure className={cn("overflow-hidden rounded-[1.75rem] border bg-white text-neutral-900 shadow-sm", className)} data-testid="message-preview">
@@ -41,6 +41,7 @@ export function MessagePreview({ shop, name, title, body, button, className }: W
         ) : (
           <p className="text-neutral-500">Your message</p>
         )}
+        {reward && <p className="rounded-2xl border border-dashed border-neutral-300 px-4 py-3 text-sm text-neutral-600">Their own reward goes here, such as $4.50 waiting to spend or 3 of 9 stamps.</p>}
         {button && <span className="mt-1 w-full rounded-full bg-neutral-950 py-3 text-center text-sm font-semibold text-white">See it</span>}
         <p className="mt-2 text-center text-sm text-neutral-500 underline">Stop messages from {shop}</p>
       </div>
