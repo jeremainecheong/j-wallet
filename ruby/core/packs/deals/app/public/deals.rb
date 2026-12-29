@@ -83,6 +83,10 @@ module Deals
     active(db, merchant_id).where(currency:).order(:price, :id).all
   end
 
+  # [{merchant_id:, name:, currency:, held:, offers:}]: where the buyer has
+  # something to spend, and what the shops they bought from lately sell ahead.
+  def shops_of(db, buyer_id) = BuyerShops.call(db, buyer_id)
+
   # Nobody can buy it from now on; whoever did keeps what they have. Repeating
   # it changes nothing. Returns the row.
   def stop(db, merchant_id:, id:)

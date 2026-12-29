@@ -51,6 +51,17 @@ module Jwallet
         end
       end
 
+      def list_buyer_shops(request, _call)
+        handle do
+          shops = ::Deals.shops_of(@db, request.buyer_id).map do |shop|
+            deals = shop[:offers].map { |offer| deal(offer) }
+            held = V1::Money.new(amount_minor: shop[:held], currency: shop[:currency])
+            V1::BuyerShop.new(merchant_id: shop[:merchant_id], merchant_name: shop[:name], held:, deals:)
+          end
+          V1::ListBuyerShopsResponse.new(shops:)
+        end
+      end
+
       def buy_deal(request, _call)
         handle do
           order_id = ::Deals.buy(@db, **idempotency(request), offer_id: request.deal_id, buyer_id: request.buyer_id)
