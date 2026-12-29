@@ -30,7 +30,7 @@ module EdgeApi
     # Common ones are `templates`, `generators`, or `middleware`, for example.
     config.autoload_lib(ignore: %w[assets tasks])
     # Middleware outlives a code reload, so it is loaded once, by hand (below).
-    Rails.autoloaders.main.ignore(Rails.root.join("app/lib/api_errors.rb"))
+    Rails.autoloaders.main.ignore(Rails.root.join("app/lib/error_envelope.rb"))
 
     # Configuration for the application, engines, and railties goes here.
     #
@@ -47,8 +47,8 @@ module EdgeApi
 
     # Innermost, so /v1 requests that fail before their controller runs still
     # answer with the API's error envelope.
-    require_relative "../app/lib/api_errors"
-    config.middleware.use ApiErrors
+    require_relative "../app/lib/error_envelope"
+    config.middleware.use ErrorEnvelope
 
     # Shared by API-key lookups and rate limits, so every Puma process and
     # replica sees the same counters. Falls back to per-process memory.

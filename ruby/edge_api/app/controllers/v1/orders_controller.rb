@@ -3,6 +3,8 @@
 module V1
   # Orders and their card payments (confirm, capture, void, card_payment).
   class OrdersController < BaseController
+    self.write_permission = "payments.manage"
+
     INTENTS = { "capture" => :ORDER_INTENT_CAPTURE, "authorize" => :ORDER_INTENT_AUTHORIZE }.freeze
 
     def index

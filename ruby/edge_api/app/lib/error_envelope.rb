@@ -6,7 +6,7 @@ require "json"
 # that fail before a controller runs: a body that is not valid JSON or form
 # data, and anything Rails would answer with its own error page. Only /v1 is
 # touched; GraphQL has its own error format.
-class ApiErrors
+class ErrorEnvelope
   UNREADABLE = [ActionDispatch::Http::Parameters::ParseError, ActionController::BadRequest, Rack::QueryParser::InvalidParameterError,
                 Rack::QueryParser::ParameterTypeError].freeze
 

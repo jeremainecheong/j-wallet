@@ -34,6 +34,27 @@ Rails.application.routes.draw do
     match "*path", to: "unknown_routes#show", via: :all, as: nil
   end
 
+  # Team accounts, for the dashboard: sign-in, organisations, members and the
+  # keys they manage (App::BaseController). Session tokens only.
+  scope "/app", module: :app, as: :app do
+    post "sign_in", to: "sign_ins#create"
+    post "sign_in/verify", to: "sign_ins#verify"
+    resource :session, only: %i[destroy]
+    resources :sessions, only: %i[index destroy]
+    resource :profile, only: %i[show update], controller: :profile
+    post "invites/preview", to: "invites#preview"
+    post "invites/:id/accept", to: "invites#accept"
+    resources :organisations, only: %i[create update] do
+      resource :team, only: %i[show], controller: :team
+      resources :members, only: %i[update destroy]
+      resources :invites, only: %i[create destroy]
+      resources :audit_events, only: %i[index]
+      resources :api_keys, only: %i[index create destroy] do
+        post :roll, on: :member
+      end
+    end
+  end
+
   # Buyer checkout GraphQL (the checkout thread's GraphqlController).
   post "/graphql", to: "graphql#execute"
 
