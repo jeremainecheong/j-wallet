@@ -15,6 +15,13 @@ module Types
                                                       description: "Saved cards, default first; empty for sandbox guests"
     field :identity, BuyerIdentityType, null: false, description: "KYC tier, wallet limits and what to do next"
 
+    field :email_preferences, [EmailPreferenceType], null: false,
+                                                     description: "Emails the buyer can turn off; empty for sandbox guests"
+
+    def email_preferences
+      EmailPreferences.list(context.fetch(:core), buyer_id: object.fetch(:id), deadline: CoreClient.deadline)
+    end
+
     def email
       return object[:email] if object.key?(:email)
 
