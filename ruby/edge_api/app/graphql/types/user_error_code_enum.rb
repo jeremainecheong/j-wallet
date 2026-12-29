@@ -29,6 +29,10 @@ module Types
     value "BANK_ACCOUNT_REFUSED", "The bank account cannot be used; link another one"
     value "FUNDS_NOT_CLEARED", "Part of the balance is from a bank top-up still on its way: for shops, not people"
     value "MONEY_OWED", "The wallet owes money for a top-up that came back; that is paid first"
+    value "UNDER_REVIEW", "Somebody is checking this first. Nothing moved; the buyer gets an email when they can try again"
+    value "STOPPED", "Refused for the buyer's or the shop's safety. Another way to pay may work"
+    value "SIGN_IN_TO_PAY", "Paying by card without an account is not possible here right now: sign in first"
+    value "TRY_LATER", "Nothing moved. Try again in a few minutes, with a new idempotency key"
     value "RATE_LIMITED", "Too many requests; wait and try again"
     value "RETRY", "The outcome is unknown; retry with the same idempotency key"
   end

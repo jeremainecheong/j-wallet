@@ -52,7 +52,7 @@ module CoreClient
   def subscriptions = @subscriptions ||= build(V1::SubscriptionsService)
   def operators = @operators ||= build(V1::OperatorsService)
 
-  def build(service) = Jwallet::CoreStub.build(service, address, caller: "edge_api")
+  def build(service) = Jwallet::CoreStub.build(service, address, caller: "edge_api", interceptors: [RequestOrigin::Sender.new])
 
   # Specs swap in doubles, by stub name: CoreClient.stub!(orders: double).
   def stub!(**stubs)

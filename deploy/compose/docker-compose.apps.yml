@@ -25,6 +25,8 @@ x-ruby-env: &ruby-env
   JWALLET_SHOW_SIGN_IN_CODES: "1"
   JWALLET_ALLOW_TEST_ONBOARDING: "1"
   JWALLET_ALLOW_TEST_VERIFICATION: "1"
+  # Fraud checks score everything here and stop nothing: tests move money as nobody would. `make demo` turns them on.
+  RISK_MODE: ${RISK_MODE:-observe}
   WEBHOOK_ALLOW_HTTP: "1"
   WEBHOOK_ALLOW_PRIVATE_HOSTS: "1"
   # Emails land in the demo inbox at /inbox and reach nobody. See ruby/mailer/README.md for a real provider.

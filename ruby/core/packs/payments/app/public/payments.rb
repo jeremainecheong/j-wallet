@@ -23,9 +23,10 @@ module Payments
 
   # The same in the caller's transaction and under its key, for packs that
   # take payments of their own (Subscriptions). Uses no reward.
-  def pay_with_wallet_within(db, order_id:, wallet_id:)
+  # risk is what Risk.check said before the transaction, when the buyer is here.
+  def pay_with_wallet_within(db, order_id:, wallet_id:, risk: Risk::Unchecked)
     Jwallet::Shared::Db.require_transaction!(db)
-    WalletPayment.new(db).within(order_id:, wallet_id:)
+    WalletPayment.new(db).within(order_id:, wallet_id:, risk:)
   end
 
   # The payment with its order's merchant_id, for reading.

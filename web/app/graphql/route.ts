@@ -1,4 +1,5 @@
 import { buyerApi } from "@/lib/buyer/api";
+import { deviceId } from "@/lib/buyer/device";
 import { buyerSession, setBuyerSession } from "@/lib/buyer/session";
 import { isSameOrigin } from "@/lib/sameOrigin";
 import { errorLine } from "@/lib/serverLog";
@@ -17,7 +18,7 @@ export async function POST(request: Request): Promise<Response> {
 
   let answer: Response;
   try {
-    answer = await buyerApi(body, { session: await buyerSession(), headers: request.headers });
+    answer = await buyerApi(body, { session: await buyerSession(), headers: request.headers, device: await deviceId() });
   } catch (error) {
     console.error(errorLine("buyer_api_unreachable", error));
     return refuse(503, "RETRY", "jwallet is busy, please try again.");

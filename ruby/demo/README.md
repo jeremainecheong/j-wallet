@@ -19,7 +19,8 @@ Most of the people who pay them have no account. Fern & Field also has a till (`
    `Splits` adds what Ines and her friends ask each other for; anyone she asks while you watch answers within a minute.
 3. `Backdate` moves every row to its moment. A row's timestamps are the `now()` of the transaction that wrote it, so this is a
    lookup, not a guess.
-4. `PostRoom` puts the last days' emails in the inbox, and `Books` has the reconciliation service check everything.
+4. `Watch` puts the finished history through the fraud checks, as each moment looked at the time.
+5. `PostRoom` puts the last days' emails in the inbox, and `Books` has the reconciliation service check everything.
 
 `Live` then uses the same flows without `Timeline`, for as long as a page keeps asking `/watch`.
 

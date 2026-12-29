@@ -66,12 +66,17 @@ module Jwallet
         :jwallet_requests_turned_away_total, labels: %i[kind],
                                              docstring: "Requests refused because too many waited: look, checkout or act (pay)"
       )
+      RISK_CHECKS = REGISTRY.histogram(
+        :jwallet_risk_check_duration_seconds, buckets: LATENCY, labels: %i[operation action degraded],
+                                              docstring: "Fraud checks: what they said, and whether they had to guess (degraded)"
+      )
+      RISK_UNSAVED = REGISTRY.counter(:jwallet_risk_unsaved_total, docstring: "Fraud checks that could not be kept for later")
       LOG_EVENTS = REGISTRY.counter(:jwallet_log_events_total, labels: %i[level], docstring: "Error and fatal log lines")
 
       # A loss that never happened yet must still be visible as zero, so that
       # increase() sees the very first one.
-      [DB_RETRIES, DB_EXHAUSTED].each { |counter| counter.increment(by: 0) }
       %i[look checkout act].each { |kind| TURNED_AWAY.increment(by: 0, labels: { kind: }) }
+      [DB_RETRIES, DB_EXHAUSTED, RISK_UNSAVED].each { |counter| counter.increment(by: 0) }
       %w[error fatal].each { |level| LOG_EVENTS.increment(by: 0, labels: { level: }) }
 
       @collectors = []

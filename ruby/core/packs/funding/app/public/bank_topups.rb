@@ -21,7 +21,7 @@ module BankTopups
   MAX_OPEN = 5
   SHOW_UNPAID = "5 days"
   # Final for the key: a bank must not be debited after its owner was told no.
-  REFUSALS = { Identity::LimitExceeded => %i[code message] }.freeze
+  REFUSALS = { Identity::LimitExceeded => %i[code message], **Risk::REFUSALS }.freeze
 
   # One bank account and how much of a top-up from it is usable at once.
   Account = Data.define(:account, :instant_left, :instant_limit)
@@ -33,9 +33,12 @@ module BankTopups
   # "payment_attempt" =>} like Topups.start; the caller runs PaymentWorkflow.
   def start(db, actor:, key:, wallet_id:, bank_account_id:, amount:)
     params = { wallet_id:, bank_account_id:, amount_minor: amount.amount_minor, currency: amount.currency }
-    Idempotency.settle(db, actor:, operation: "bank_topups.start", key:, params:, refusals: REFUSALS) do
-      Start.new(db).call(wallet_id:, bank_account_id:, amount:)
+    risk = Risk.check(operation: "top_up", actor:, key:, amount:, to_wallet_id: wallet_id)
+    result = Idempotency.settle(db, actor:, operation: "bank_topups.start", key:, params:, refusals: REFUSALS) do
+      Start.new(db).call(wallet_id:, bank_account_id:, amount:) { risk.enforce!(db) }
     end
+    risk.record(result.dig("payment_attempt", "attempt_id"))
+    result
   end
 
   # Everything the wallet's screens show about bank money.
