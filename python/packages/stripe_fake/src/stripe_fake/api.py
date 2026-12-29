@@ -52,6 +52,7 @@ class Request:
     idempotency_key: str | None = None
     api_version: str | None = None
     request_id: str = ""
+    now: int | None = None  # the time to run this request at, when a caller writes history (see Clock.pinned)
     extra_headers: dict = field(default_factory=dict)
 
 
@@ -173,7 +174,7 @@ class StripeApi(BillingApi):
 
     def handle(self, req: Request) -> Response:
         """Run one API request. Returns a Response whose body is already a private copy."""
-        with self.lock:
+        with self.lock, self.clock.pinned(req.now):
             self._current = None
             self._tick()
             if limited := self._rate_limited(req):
@@ -253,6 +254,8 @@ class StripeApi(BillingApi):
         )
 
     def _tick(self) -> None:
+        if not self.clock.runs:
+            return
         self.store.run_due()
         now = self.clock.now()
         while self._pending_bts and self._pending_bts[0][0] <= now:
