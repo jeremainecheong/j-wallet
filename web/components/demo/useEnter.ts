@@ -11,6 +11,8 @@ import { graphql } from "@/lib/graphql";
 
 const doors: Record<DemoRole, () => Promise<Entered>> = { buyer: enterBuyer, merchant: enterMerchant, operator: enterOperator };
 
+const TRIES = 5;
+
 async function walkIn(role: DemoRole): Promise<boolean> {
   const entered = await doors[role]();
   if (!entered.ok || !entered.signIn) return entered.ok;
@@ -31,8 +33,11 @@ export function useEnter() {
     if (entering) return;
     setEntering(role);
     try {
-      // A code stops working when somebody else comes in as the same person a moment before. The next one works.
-      if (!(await walkIn(role)) && !(await walkIn(role))) throw new Error("the door is shut");
+      // A code stops working when somebody else comes in as the same person a moment before, so take another.
+      for (let tries = 1; !(await walkIn(role)); tries++) {
+        if (tries === TRIES) throw new Error("the door is shut");
+        await new Promise((resolve) => window.setTimeout(resolve, Math.random() * 400 * tries));
+      }
       router.push(PERSONAS[role].home);
       router.refresh();
     } catch {
