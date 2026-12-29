@@ -24,7 +24,10 @@ MIGRATIONS = Path(__file__).resolve().parent / "migrations"
 NAME = r'(?P<name>[\w."@]+)'
 
 BREAKING = [
-    (r"\bDROP\s+(TABLE|COLUMN|SCHEMA|TYPE|USER|ROLE|VIEW|SEQUENCE|FUNCTION|DATABASE)\b", "drops something that may be in use"),
+    (
+        r"\bDROP\s+(TABLE|COLUMN|SCHEMA|TYPE|USER|ROLE|VIEW|SEQUENCE|FUNCTION|DATABASE)\b",
+        "drops something that may be in use",
+    ),
     (r"\bRENAME\b", "renames something that may be in use"),
     (r"\bSET\s+NOT\s+NULL\b", "refuses rows that the live version may still write"),
     (r"\bALTER\s+COLUMN\s+\S+\s+(SET\s+DATA\s+)?TYPE\b", "changes the type of a column in use"),
@@ -33,11 +36,20 @@ BREAKING = [
     (r"\bREVOKE\b", "takes away a permission that may be in use"),
 ]
 RERUN = [
-    (r"^CREATE\s+(UNIQUE\s+|INVERTED\s+)*(TABLE|INDEX|SCHEMA|DATABASE|SEQUENCE|TYPE|USER|ROLE|VIEW|MATERIALIZED\s+VIEW)\s+"
-     r"(?!IF\s+NOT\s+EXISTS)", "needs IF NOT EXISTS"),
+    (
+        r"^CREATE\s+(UNIQUE\s+|INVERTED\s+)*(TABLE|INDEX|SCHEMA|DATABASE|SEQUENCE|TYPE|USER|ROLE|VIEW|MATERIALIZED\s+VIEW)\s+"
+        r"(?!IF\s+NOT\s+EXISTS)",
+        "needs IF NOT EXISTS",
+    ),
     (r"\bADD\s+COLUMN\s+(?!IF\s+NOT\s+EXISTS)", "needs ADD COLUMN IF NOT EXISTS"),
-    (r"\bDROP\s+(TABLE|COLUMN|INDEX|CONSTRAINT|VIEW|SCHEMA|TYPE|SEQUENCE|USER|ROLE)\s+(?!IF\s+EXISTS)", "needs IF EXISTS"),
-    (r"^INSERT\s+(?!.*\b(ON\s+CONFLICT|NOT\s+EXISTS|NOT\s+IN|EXCEPT)\b)", "needs ON CONFLICT DO NOTHING, or it adds the rows twice"),
+    (
+        r"\bDROP\s+(TABLE|COLUMN|INDEX|CONSTRAINT|VIEW|SCHEMA|TYPE|SEQUENCE|USER|ROLE)\s+(?!IF\s+EXISTS)",
+        "needs IF EXISTS",
+    ),
+    (
+        r"^INSERT\s+(?!.*\b(ON\s+CONFLICT|NOT\s+EXISTS|NOT\s+IN|EXCEPT)\b)",
+        "needs ON CONFLICT DO NOTHING, or it adds the rows twice",
+    ),
 ]
 OK = re.compile(r"^\s*--\s*safe:\s*\S", re.I)
 

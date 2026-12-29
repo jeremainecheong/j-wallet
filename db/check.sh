@@ -19,5 +19,5 @@ for _ in $(seq 60); do
 done
 TWICE=1 ./migrate.sh migrations 2>&1 | grep -E "^applying|ERROR|SQLSTATE|DETAIL|HINT"
 TWICE=1 ./migrate.sh seeds 2>&1 | grep -E "^applying|ERROR|SQLSTATE|DETAIL|HINT"
-[[ -z "$(PENDING_ONLY=1 ./migrate.sh)" ]]
+[[ -z "$(PENDING_ONLY=1 ./migrate.sh 2>/dev/null)" ]]
 echo "every migration is safe on a live system and can be run again"
