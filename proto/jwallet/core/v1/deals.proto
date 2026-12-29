@@ -17,6 +17,9 @@ service DealsService {
   rpc StopDeal(StopDealRequest) returns (Deal);
   // What a customer of a shop can buy now, cheapest first.
   rpc ListShopDeals(ListShopDealsRequest) returns (ListShopDealsResponse);
+  // Where a buyer has something to spend, and what the shops they bought from
+  // lately sell ahead.
+  rpc ListBuyerShops(ListBuyerShopsRequest) returns (ListBuyerShopsResponse);
   // Makes the order that sells a deal. It is paid like any other order; the
   // buyer holds the value once it is.
   rpc BuyDeal(BuyDealRequest) returns (BuyDealResponse);
@@ -73,6 +76,24 @@ message ListShopDealsResponse {
   repeated Deal deals = 1;
   string merchant_id = 2;
   string merchant_name = 3;
+}
+
+message ListBuyerShopsRequest {
+  string buyer_id = 1;
+}
+
+// One shop in one currency.
+message BuyerShop {
+  string merchant_id = 1;
+  string merchant_name = 2;
+  // Paid for and not spent yet. 0 when there is nothing.
+  Money held = 3;
+  repeated Deal deals = 4;
+}
+
+message ListBuyerShopsResponse {
+  // Most to spend first, then the latest visit.
+  repeated BuyerShop shops = 1;
 }
 
 message BuyDealRequest {

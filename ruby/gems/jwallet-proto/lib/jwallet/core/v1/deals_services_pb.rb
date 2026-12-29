@@ -26,6 +26,9 @@ module Jwallet
           rpc :StopDeal, ::Jwallet::Core::V1::StopDealRequest, ::Jwallet::Core::V1::Deal
           # What a customer of a shop can buy now, cheapest first.
           rpc :ListShopDeals, ::Jwallet::Core::V1::ListShopDealsRequest, ::Jwallet::Core::V1::ListShopDealsResponse
+          # Where a buyer has something to spend, and what the shops they bought from
+          # lately sell ahead.
+          rpc :ListBuyerShops, ::Jwallet::Core::V1::ListBuyerShopsRequest, ::Jwallet::Core::V1::ListBuyerShopsResponse
           # Makes the order that sells a deal. It is paid like any other order; the
           # buyer holds the value once it is.
           rpc :BuyDeal, ::Jwallet::Core::V1::BuyDealRequest, ::Jwallet::Core::V1::BuyDealResponse
