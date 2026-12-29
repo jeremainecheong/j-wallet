@@ -2,8 +2,9 @@
 
 module App
   # /app/organisations/:organisation_id/billing: what the organisation pays
-  # J-Wallet. merchant_id picks whose rates and places taken to show, the test
-  # merchant's by default; plan, usage and invoices are the organisation's.
+  # J-Wallet. merchant_id picks whose rates and places taken to show: by default
+  # the live merchant's, or the test one's until live payments open. Plan,
+  # usage and invoices are the organisation's.
   #
   #   GET            plan, rates, usage this period, limits, card, and the plans on sale
   #   GET  invoices  newest first
@@ -79,7 +80,7 @@ module App
 
     def merchant_id
       own = [@organisation.test_merchant_id, @organisation.live_merchant_id].compact_blank
-      asked = string_param(:merchant_id).presence || own.first
+      asked = string_param(:merchant_id).presence || (@organisation.live_open ? own.last : own.first)
       return asked if own.include?(asked)
 
       raise api_error(404, "invalid_request_error", "resource_missing", "merchant not found", param: "merchant_id")
