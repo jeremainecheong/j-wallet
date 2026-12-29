@@ -24,6 +24,30 @@ module Types
       argument :id, ID, required: true
     end
 
+    field :demo_inbox, [DemoEmailType], description: "Sandbox only: emails sent, newest first; null where email is real" do
+      argument :to, String, required: false, description: "Only emails to this address"
+    end
+
+    field :demo_email, DemoEmailType, description: "Sandbox only: one sent email with its body" do
+      argument :id, ID, required: true
+    end
+
+    def demo_inbox(to: nil)
+      return unless context[:demo_inbox]
+
+      core.emails.list_demo_inbox(Jwallet::Core::V1::ListDemoInboxRequest.new(recipient: to.to_s), deadline: core_deadline).emails
+    rescue GRPC::FailedPrecondition
+      nil
+    end
+
+    def demo_email(id:)
+      return unless context[:demo_inbox]
+
+      core.emails.get_demo_email(Jwallet::Core::V1::GetDemoEmailRequest.new(id:), deadline: core_deadline).email
+    rescue GRPC::FailedPrecondition, GRPC::NotFound
+      nil
+    end
+
     def viewer
       context[:buyer_id] && { id: context[:buyer_id] }
     end

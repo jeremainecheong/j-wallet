@@ -17,6 +17,13 @@ RSpec.describe Accounts::SignIn, :db do
     expect(second["user"]).to include("id" => first["user"]["id"], "email" => email)
   end
 
+  it "emails the code, encrypted while it waits" do
+    started = start
+    mail = db[Jwallet::Mailer::Queue::TABLE].where(dedupe_key: "team_sign_in_code/#{started['sign_in_id']}").first
+    expect(mail).to include(recipient: email, template: "team_sign_in_code")
+    expect(mail.values.join(" ")).not_to include(started["code"])
+  end
+
   it "stores neither the code nor the session token" do
     started = start
     token = verify(started)["token"]

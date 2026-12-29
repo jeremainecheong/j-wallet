@@ -16,7 +16,8 @@ module Jwallet
       def start_sign_in(request, _call)
         sign_in_errors do
           result = BuyerAccounts.start_sign_in(@db, email: request.email)
-          V1::StartSignInResponse.new(sign_in_id: result.fetch("sign_in_id"), code: result.fetch("code"),
+          code = ENV["JWALLET_SHOW_SIGN_IN_CODES"] == "1" ? result.fetch("code") : ""
+          V1::StartSignInResponse.new(sign_in_id: result.fetch("sign_in_id"), code:,
                                       expires_at_unix: result.fetch("expires_at").to_i)
         end
       end

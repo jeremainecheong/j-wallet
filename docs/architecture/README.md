@@ -22,6 +22,7 @@ Mermaid sources in [`diagrams/`](diagrams/) render on GitHub:
 | Books always balance | Append-only postings (UPDATE and DELETE revoked from `ruby_core`), zero-sum check per journal at commit and in the integrity job |
 | Committed changes reach consumers | Transactional outbox published by CockroachDB changefeeds |
 | One Stripe object per logical operation | Durable id committed before calling Stripe; Stripe idempotency key derived from it; lookup by metadata after key expiry |
+| An email is sent once | `integration.emails`, one row per key, written with the change it is about; retried after an unknown outcome only while the provider still recognises its key |
 | Unknown outcomes are never guessed | `UNKNOWN` attempt state resolved by reading Stripe, waiting for the webhook, or reconciliation |
 | Webhooks applied once | Stored once by Stripe event id; effects keyed by resource and allowed state transitions |
 

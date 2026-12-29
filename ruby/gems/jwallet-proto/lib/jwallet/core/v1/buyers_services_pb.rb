@@ -18,9 +18,9 @@ module Jwallet
           self.unmarshal_class_method = :decode
           self.service_name = 'jwallet.core.v1.BuyersService'
 
-          # Creates a six-digit code for an email address. The code is in this
-          # response for the caller to deliver (J-Wallet has no mail sender yet, so
-          # edge_api shows it in sandbox mode). RESOURCE_EXHAUSTED
+          # Creates a six-digit code for an email address and queues the email that
+          # carries it. The code is also in this response when core runs with
+          # JWALLET_SHOW_SIGN_IN_CODES=1 (sandbox), else empty. RESOURCE_EXHAUSTED
           # (error-code too_many_codes) after 5 codes for one address in 15 minutes.
           rpc :StartSignIn, ::Jwallet::Core::V1::StartSignInRequest, ::Jwallet::Core::V1::StartSignInResponse
           # Checks a code. On success, returns the buyer, creating their account on
