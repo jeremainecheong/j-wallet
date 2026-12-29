@@ -26,7 +26,7 @@ import psycopg
 import psycopg.sql
 
 from . import metrics, proto, verify
-from .core import MERCHANTS, WALLET, Core
+from .core import MERCHANTS, ORDERS, WALLET, Core
 
 ACTIVITY = """entries { id kind amount { amountMinor currency } createdAt orderId orderReference merchantName
   counterpartyId counterpartyEmail cardBrand cardLast4 pending } nextCursor"""
@@ -83,6 +83,9 @@ class Edge:
         )
 
 
+SELLERS = 4
+
+
 @dataclass(slots=True)
 class Buyer:
     id: str
@@ -104,6 +107,7 @@ class World:
     buyers: list[Buyer]
     merchants: list[Merchant]
     open_orders: list[str] = field(default_factory=list)
+    sellers: list[Merchant] = field(default_factory=list)  # their latest 100 orders are paid, a quarter refunded
 
     @classmethod
     def build(cls, core: Core, edge: Edge, buyers: int, merchants: int, orders_each: int, threads: int) -> World:
@@ -130,7 +134,17 @@ class World:
             # A few transfers each way, so the wallet page has something to list.
             ring = [(b.wallet, world.buyers[(i + 1) % buyers].wallet) for i, b in enumerate(world.buyers)] * 4
             list(ex.map(lambda pair: world._transfer(core, *pair), ring))
+            # Shops of their own: other journeys would push unpaid orders to the top of the page.
+            world.sellers = list(ex.map(merchant, range(SELLERS)))
+            sales = [(m, i) for m in world.sellers for i in range(100)]
+            list(ex.map(lambda sale: world._sell(core, *sale), sales))
         return world
+
+    def _sell(self, core: Core, merchant: Merchant, i: int) -> None:
+        order, buyer = self.order(core, merchant), self.buyers[i % len(self.buyers)]
+        core._ok(ORDERS + "PayWithWallet", proto.pay_with_wallet(self.actor, str(uuid.uuid4()), order, buyer.wallet))
+        if i % 4 == 0:
+            core.refund_order(self.actor, str(uuid.uuid4()), order)
 
     def order(self, core: Core, merchant: Merchant, amount: int = 100) -> str:
         return core.create_order(self.actor, str(uuid.uuid4()), merchant.id, proto.Money(amount, "USD"), "loadgen")
@@ -195,6 +209,11 @@ def _get(path: str) -> Step:
     return step
 
 
+def _orders_page(world: World, core: Core, edge: Edge, rng: random.Random) -> Call:
+    key = rng.choice(world.sellers).key
+    return lambda: (edge.rest("GET", "/v1/orders?limit=100", key)[0] == 200, "")
+
+
 def _create_order(world: World, core: Core, edge: Edge, rng: random.Random) -> Call:
     key = rng.choice(world.merchants).key
     return lambda: (edge.rest("POST", "/v1/orders", key, {"amount": 1200, "currency": "usd"})[0] in (200, 201), "")
@@ -213,7 +232,7 @@ JOURNEYS: dict[str, Journey] = {
     "pay": Journey("paying an order from the wallet, many merchants", _pay, "payments.payments"),
     "send-money": Journey("sending money to another buyer", _send_money, "wallet.transfers"),
     "create-order": Journey("POST /v1/orders", _create_order),
-    "orders-page": Journey("the dashboard's orders page, 100 orders", _get("/v1/orders?limit=100")),
+    "orders-page": Journey("the dashboard's orders page, 100 sales", _orders_page),
     "balance": Journey("GET /v1/balance", _get("/v1/balance?currency=usd")),
     "payouts-page": Journey("the dashboard's payouts page", _get("/v1/payouts?limit=100")),
 }
