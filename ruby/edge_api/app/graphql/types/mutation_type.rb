@@ -35,6 +35,11 @@ module Types
     field :remind_money_request, mutation: Mutations::RemindMoneyRequest
     field :close_money_requests, mutation: Mutations::CloseMoneyRequests
     field :unblock_requester, mutation: Mutations::UnblockRequester
+    field :start_subscription, mutation: Mutations::StartSubscription
+    field :pay_subscription, mutation: Mutations::PaySubscription
+    field :change_subscription, mutation: Mutations::ChangeSubscription
+    field :set_subscription_payment, mutation: Mutations::SetSubscriptionPayment
+    field :stop_subscription_payment, mutation: Mutations::StopSubscriptionPayment
     field :top_up_wallet, mutation: Mutations::TopUpWallet
     field :link_bank_account, mutation: Mutations::LinkBankAccount
     field :remove_bank_account, mutation: Mutations::RemoveBankAccount

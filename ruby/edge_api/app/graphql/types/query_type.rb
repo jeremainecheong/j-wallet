@@ -56,6 +56,16 @@ module Types
       argument :order_id, ID, required: true
     end
 
+    field :subscription_offer, SubscriptionOfferType,
+          description: "What joining a plan means, readable by anyone with its address; null if there is no such plan" do
+      argument :code, String, required: true
+    end
+
+    field :subscription, SubscriptionDetailsType,
+          description: "One of the signed-in buyer's subscriptions with its payments; null if there is none" do
+      argument :id, ID, required: true
+    end
+
     field :payment_attempt, PaymentAttemptType, description: "A card payment attempt; null if no such attempt" do
       argument :id, ID, required: true
     end
@@ -139,6 +149,13 @@ module Types
     rescue GRPC::NotFound
       nil
     end
+
+    def subscription_offer(code:)
+      open_wallet!
+      Subscriptions.offer(core, code:, buyer_id: context[:buyer_id], deadline: core_deadline)
+    end
+
+    def subscription(id:) = Subscriptions.find(core, id:, buyer_id: buyer_id!, deadline: core_deadline)
 
     def guest_payment(token:)
       attempt_id = context.fetch(:guest_tokens).attempt_id(token) or return

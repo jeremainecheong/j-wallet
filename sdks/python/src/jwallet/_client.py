@@ -29,6 +29,8 @@ class JWallet:
         http = HttpClient(api_key, base_url, api_version, max_retries, timeout)
         self.orders = Orders(http)
         self.payment_links = PaymentLinks(http)
+        self.subscription_plans = SubscriptionPlans(http)
+        self.subscriptions = Subscriptions(http)
         self.refunds = Refunds(http)
         self.balance = Balance(http)
         self.holds = Holds(http)
@@ -151,6 +153,98 @@ class PaymentLinks(_Resource):
 
     def list_all(self, *, limit: int = 100) -> Iterator[t.PaymentLink]:
         return pages(lambda after: self.list(limit=limit, starting_after=after))
+
+
+class SubscriptionPlans(_Resource):
+    def create(
+        self,
+        *,
+        name: str,
+        amount: int,
+        currency: str,
+        description: str | None = None,
+        period_unit: Literal["week", "month", "year"] | None = None,
+        period_count: int | None = None,
+        trial_days: int | None = None,
+        idempotency_key: str | None = None,
+    ) -> t.SubscriptionPlan:
+        body = {
+            "name": name,
+            "amount": amount,
+            "currency": currency,
+            "description": description,
+            "period_unit": period_unit,
+            "period_count": period_count,
+            "trial_days": trial_days,
+        }
+        return cast(t.SubscriptionPlan, self._http.post("/v1/subscription_plans", body, idempotency_key))
+
+    def retrieve(self, id: str) -> t.SubscriptionPlan:
+        return cast(t.SubscriptionPlan, self._http.get(f"/v1/subscription_plans/{segment(id)}"))
+
+    def update(
+        self,
+        id: str,
+        *,
+        name: str | None = None,
+        description: str | None = None,
+        status: Literal["active", "closed", "ended"] | None = None,
+        idempotency_key: str | None = None,
+    ) -> t.SubscriptionPlan:
+        """Changes only what you pass. The price, period and trial cannot be changed."""
+        body = {"name": name, "description": description, "status": status}
+        path = f"/v1/subscription_plans/{segment(id)}"
+        return cast(t.SubscriptionPlan, self._http.post(path, body, idempotency_key))
+
+    def list(self, *, limit: int | None = None, starting_after: str | None = None) -> t.SubscriptionPlanList:
+        """One page, newest first."""
+        query = {"limit": limit, "starting_after": starting_after}
+        return cast(t.SubscriptionPlanList, self._http.get("/v1/subscription_plans", query))
+
+    def list_all(self, *, limit: int = 100) -> Iterator[t.SubscriptionPlan]:
+        return pages(lambda after: self.list(limit=limit, starting_after=after))
+
+
+class Subscriptions(_Resource):
+    """Customers begin a subscription on the plan's page, so there is no create."""
+
+    def retrieve(self, id: str) -> t.Subscription:
+        return cast(t.Subscription, self._http.get(f"/v1/subscriptions/{segment(id)}"))
+
+    def list(
+        self,
+        *,
+        limit: int | None = None,
+        starting_after: str | None = None,
+        status: str | None = None,
+        plan: str | None = None,
+    ) -> t.SubscriptionList:
+        """One page, newest first. status and plan keep only those that match."""
+        query = {"limit": limit, "starting_after": starting_after, "status": status, "plan": plan}
+        return cast(t.SubscriptionList, self._http.get("/v1/subscriptions", query))
+
+    def list_all(
+        self, *, limit: int = 100, status: str | None = None, plan: str | None = None
+    ) -> Iterator[t.Subscription]:
+        return pages(lambda after: self.list(limit=limit, starting_after=after, status=status, plan=plan))
+
+    def list_payments(self, id: str) -> t.SubscriptionPaymentList:
+        """The last 24 payments. Refund one through its order."""
+        return cast(t.SubscriptionPaymentList, self._http.get(f"/v1/subscriptions/{segment(id)}/payments"))
+
+    def cancel(self, id: str, *, immediately: bool | None = None, idempotency_key: str | None = None) -> t.Subscription:
+        """Ends it when the period that was paid for is over, or at once."""
+        path = f"/v1/subscriptions/{segment(id)}/cancel"
+        return cast(t.Subscription, self._http.post(path, {"immediately": immediately}, idempotency_key))
+
+    def pause(self, id: str, *, months: int | None = None, idempotency_key: str | None = None) -> t.Subscription:
+        """From the end of the period, for so many months, or until you resume it."""
+        path = f"/v1/subscriptions/{segment(id)}/pause"
+        return cast(t.Subscription, self._http.post(path, {"months": months}, idempotency_key))
+
+    def resume(self, id: str, *, idempotency_key: str | None = None) -> t.Subscription:
+        path = f"/v1/subscriptions/{segment(id)}/resume"
+        return cast(t.Subscription, self._http.post(path, {}, idempotency_key))
 
 
 class Refunds(_Resource):

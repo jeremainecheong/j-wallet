@@ -17,6 +17,9 @@ module Types
 
     field :rewards, [ShopRewardType], null: false, description: "Where the buyer stands at shops with rewards, latest visit first"
 
+    field :subscriptions, [SubscriptionType], null: false,
+                                              description: "What the buyer pays for regularly; ended ones for a while"
+
     field :shops, [ShopConsentType], null: false, description: "Shops the buyer shares their name and email with"
 
     field :email_preferences, [EmailPreferenceType], null: false,
@@ -61,6 +64,10 @@ module Types
       ).account.email
     rescue GRPC::NotFound
       nil
+    end
+
+    def subscriptions
+      Subscriptions.list(context.fetch(:core), buyer_id: object.fetch(:id), deadline: CoreClient.deadline)
     end
 
     def rewards

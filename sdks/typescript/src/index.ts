@@ -24,6 +24,13 @@ export interface DeliveryListParams extends ListParams {
   status?: T.WebhookDelivery["status"];
 }
 
+export interface SubscriptionListParams extends ListParams {
+  /** Only subscriptions in this state. */
+  status?: T.Subscription["status"];
+  /** Only subscriptions to this plan. */
+  plan?: string;
+}
+
 type PageSize = Pick<ListParams, "limit">;
 
 /**
@@ -37,6 +44,8 @@ type PageSize = Pick<ListParams, "limit">;
 export class JWallet {
   readonly orders: Orders;
   readonly paymentLinks: PaymentLinks;
+  readonly subscriptionPlans: SubscriptionPlans;
+  readonly subscriptions: Subscriptions;
   readonly refunds: Refunds;
   readonly balance: Balance;
   readonly holds: Holds;
@@ -51,6 +60,8 @@ export class JWallet {
     const http = new HttpClient(options);
     this.orders = new Orders(http);
     this.paymentLinks = new PaymentLinks(http);
+    this.subscriptionPlans = new SubscriptionPlans(http);
+    this.subscriptions = new Subscriptions(http);
     this.refunds = new Refunds(http);
     this.balance = new Balance(http);
     this.holds = new Holds(http);
@@ -123,6 +134,58 @@ export class PaymentLinks extends Resource {
   /** Changes only what you pass. The price cannot be changed. */
   update(id: string, params: T.PaymentLinkUpdateParams, options?: RequestOptions): Promise<T.PaymentLink> {
     return this.http.post(`/v1/payment_links/${segment(id)}`, params, options);
+  }
+}
+
+export class SubscriptionPlans extends Resource {
+  create(params: T.SubscriptionPlanCreateParams, options?: RequestOptions): Promise<T.SubscriptionPlan> {
+    return this.http.post("/v1/subscription_plans", params, options);
+  }
+  retrieve(id: string, options?: RequestOptions): Promise<T.SubscriptionPlan> {
+    return this.http.get(`/v1/subscription_plans/${segment(id)}`, {}, options);
+  }
+  /** One page, newest first. */
+  list(params: ListParams = {}, options?: RequestOptions): Promise<T.SubscriptionPlanList> {
+    return this.http.get("/v1/subscription_plans", params, options);
+  }
+  listAll(params: PageSize = {}, options?: RequestOptions): AsyncGenerator<T.SubscriptionPlan, void, undefined> {
+    return pages((starting_after) => this.list({ limit: 100, ...params, starting_after }, options), (plan) => plan.id);
+  }
+  /** Changes only what you pass. The price, period and trial cannot be changed. */
+  update(id: string, params: T.SubscriptionPlanUpdateParams, options?: RequestOptions): Promise<T.SubscriptionPlan> {
+    return this.http.post(`/v1/subscription_plans/${segment(id)}`, params, options);
+  }
+}
+
+/** Customers begin a subscription on the plan's page, so there is no create. */
+export class Subscriptions extends Resource {
+  retrieve(id: string, options?: RequestOptions): Promise<T.Subscription> {
+    return this.http.get(`/v1/subscriptions/${segment(id)}`, {}, options);
+  }
+  /** One page, newest first. */
+  list(params: SubscriptionListParams = {}, options?: RequestOptions): Promise<T.SubscriptionList> {
+    return this.http.get("/v1/subscriptions", params, options);
+  }
+  listAll(
+    params: Omit<SubscriptionListParams, "starting_after"> = {},
+    options?: RequestOptions,
+  ): AsyncGenerator<T.Subscription, void, undefined> {
+    return pages((starting_after) => this.list({ limit: 100, ...params, starting_after }, options), (one) => one.id);
+  }
+  /** The last 24 payments. Refund one through its order. */
+  listPayments(id: string, options?: RequestOptions): Promise<T.SubscriptionPaymentList> {
+    return this.http.get(`/v1/subscriptions/${segment(id)}/payments`, {}, options);
+  }
+  /** Ends it when the period that was paid for is over, or at once. */
+  cancel(id: string, params: T.SubscriptionCancelParams = {}, options?: RequestOptions): Promise<T.Subscription> {
+    return this.http.post(`/v1/subscriptions/${segment(id)}/cancel`, params, options);
+  }
+  /** From the end of the period, for so many months, or until you resume it. */
+  pause(id: string, params: T.SubscriptionPauseParams = {}, options?: RequestOptions): Promise<T.Subscription> {
+    return this.http.post(`/v1/subscriptions/${segment(id)}/pause`, params, options);
+  }
+  resume(id: string, options?: RequestOptions): Promise<T.Subscription> {
+    return this.http.post(`/v1/subscriptions/${segment(id)}/resume`, {}, options);
   }
 }
 

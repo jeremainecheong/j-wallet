@@ -23,6 +23,8 @@ module Types
     value "CODE_REFUSED", "The code cannot be used on this order; message says why"
     value "CODE_GONE", "The order's discount code stopped working and was taken off: order has the new price"
     value "PRICE_CHANGED", "The order no longer costs what the buyer was shown: order has the new price"
+    value "ALREADY_JOINED", "The buyer has this subscription already"
+    value "OFFER_CHANGED", "The amount the buyer was shown is not right any more; read subscriptionOffer again"
     value "BANK_ACCOUNT_REFUSED", "The bank account cannot be used; link another one"
     value "FUNDS_NOT_CLEARED", "Part of the balance is from a bank top-up still on its way: for shops, not people"
     value "MONEY_OWED", "The wallet owes money for a top-up that came back; that is paid first"

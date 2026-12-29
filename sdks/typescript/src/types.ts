@@ -53,6 +53,42 @@ export interface PaymentLinkUpdateParams {
   quantity?: number;
 }
 
+export interface SubscriptionPlanCreateParams {
+  /** What you are selling. The customer sees it first. */
+  name: string;
+  /** A sentence or two the customer sees under the name. */
+  description?: string;
+  /** The price of one period, in the smallest currency unit. */
+  amount: number;
+  /** Three-letter currency code, such as usd. */
+  currency: string;
+  /** What a period is counted in. */
+  period_unit?: "week" | "month" | "year";
+  /** How many units one period is. 3 with month charges every quarter. At most 1 with year. */
+  period_count?: number;
+  /** Free days before the first payment. Each customer gets one trial in your shop. */
+  trial_days?: number;
+}
+
+export interface SubscriptionPlanUpdateParams {
+  /** What you are selling. */
+  name?: string;
+  /** Send an empty string to remove it. */
+  description?: string;
+  /** closed takes nobody new. ended also ends it for everyone on it, for good. */
+  status?: "active" | "closed" | "ended";
+}
+
+export interface SubscriptionCancelParams {
+  /** End it now, and not when the period that was paid for is over. */
+  immediately?: boolean;
+}
+
+export interface SubscriptionPauseParams {
+  /** How long. 0 pauses until you resume it. */
+  months?: number;
+}
+
 export interface OrderConfirmParams {
   /** A card. In the sandbox use a test card such as pm_card_visa. */
   payment_method: string;
@@ -206,6 +242,139 @@ export interface PaymentLinkList {
   /** Whether there is another page. */
   has_more: boolean;
   data: PaymentLink[];
+}
+
+/** Something you sell that renews by itself. */
+export interface SubscriptionPlan {
+  /** Unique id. */
+  id: string;
+  object: "subscription_plan";
+  /** The page where customers join. Share it or print it as a QR code. */
+  url: string;
+  /** active can be joined, closed keeps its customers but takes nobody new, ended is over for everyone. */
+  status: "active" | "closed" | "ended";
+  /** What you are selling. */
+  name: string;
+  /** Shown under the name. Empty when you gave none. */
+  description: string;
+  /** The price of one period, in the smallest currency unit. */
+  amount: number;
+  /** Three-letter code in lower case, such as usd. */
+  currency: string;
+  /** What a period is counted in. */
+  period_unit: "week" | "month" | "year";
+  /** How many units one period is. */
+  period_count: number;
+  /** Free days before the first payment. 0 for none. */
+  trial_days: number;
+  /** How many customers are on the plan now. */
+  subscribers: Record<string, unknown>;
+  /** Unix time in seconds. */
+  created: number;
+}
+
+export interface SubscriptionPlanList {
+  object: "list";
+  url: string;
+  /** Whether there is another page. */
+  has_more: boolean;
+  data: SubscriptionPlan[];
+}
+
+/** One customer on one of your plans. */
+export interface Subscription {
+  /** Unique id. */
+  id: string;
+  object: "subscription";
+  /** The plan's id. */
+  plan: string;
+  /** The plan's name. */
+  plan_name: string;
+  /** The customer's id. The same person has the same id on all your plans. */
+  customer: string;
+  /** The customer agreed to share it when joining. null if you may not see it. */
+  customer_email: string | null;
+  /**
+   * joining has its first payment under way, trialing is free for now, active is paid up, past_due has a renewal
+   * that did not go through and is being tried again, paused is not charged for now, canceled is over.
+   */
+  status: "joining" | "trialing" | "active" | "past_due" | "paused" | "canceled";
+  /** The price of one period, in the smallest currency unit. */
+  amount: number;
+  /** Three-letter code in lower case, such as usd. */
+  currency: string;
+  /** What a period is counted in. */
+  period_unit: "week" | "month" | "year";
+  /** How many units one period is. */
+  period_count: number;
+  /** What the customer pays with. */
+  pay_with: "balance" | "card";
+  /** Unix time in seconds. */
+  current_period_start: number;
+  /** When the next payment is due, as Unix time in seconds. */
+  current_period_end: number;
+  /** Whether it ends then instead. */
+  cancel_at_period_end: boolean;
+  /** Whether it pauses then instead. */
+  pause_at_period_end: boolean;
+  /** When a pause is over. null when it waits for someone to resume it. */
+  resumes_at: number | null;
+  /** Who ended or paused it. */
+  stopped_by: "customer" | "shop" | "jwallet" | null;
+  /** When it ended. */
+  canceled_at: number | null;
+  /**
+   * Why it ended: requested, payment_failed, first_payment_failed, disputed or shop_unavailable. null while it
+   * runs.
+   */
+  cancel_reason: string | null;
+  /** Why the overdue payment did not go through. */
+  failure_code: string | null;
+  /** When the overdue payment is tried again. null when it waits for the customer. */
+  next_try_at: number | null;
+  /** Unix time in seconds. */
+  created: number;
+}
+
+export interface SubscriptionList {
+  object: "list";
+  url: string;
+  /** Whether there is another page. */
+  has_more: boolean;
+  data: Subscription[];
+}
+
+/** What a subscription was charged for one period. */
+export interface SubscriptionPayment {
+  /** Unique id. */
+  id: string;
+  object: "subscription_payment";
+  /** The order it was paid with. Refund it there. */
+  order: string;
+  /** In the smallest currency unit. */
+  amount: number;
+  /** Three-letter code in lower case, such as usd. */
+  currency: string;
+  /** open is still being tried, failed was given up. */
+  status: "open" | "paid" | "failed";
+  /** Unix time in seconds. */
+  period_start: number;
+  /** Unix time in seconds. */
+  period_end: number;
+  /** How often it was tried. */
+  tries: number;
+  /** Why the last try did not go through. */
+  failure_code: string | null;
+  /** When it was paid. */
+  paid_at: number | null;
+}
+
+export interface SubscriptionPaymentList {
+  object: "list";
+  url: string;
+  /** Whether there is another page. */
+  has_more: boolean;
+  data: SubscriptionPayment[];
 }
 
 /** One attempt to pay an order by card. */
@@ -887,6 +1056,53 @@ export interface PayoutEventData {
   stripe_reversal_id?: string | null;
 }
 
+/** The subscription when the event happened. */
+export interface SubscriptionSnapshot {
+  /** Unique id. */
+  id: string;
+  object: "subscription";
+  /** The plan's id. */
+  plan: string;
+  /** The plan's name. */
+  plan_name: string;
+  /** The customer's id. */
+  customer: string;
+  /** As on the subscription. */
+  status: "joining" | "trialing" | "active" | "past_due" | "paused" | "canceled";
+  /** The price of one period, in the smallest currency unit. */
+  amount: number;
+  /** Three-letter code in lower case, such as usd. */
+  currency: string;
+  /** Unix time in seconds. */
+  current_period_start: number;
+  /** Unix time in seconds. */
+  current_period_end: number;
+  /** Whether it ends then. */
+  cancel_at_period_end: boolean;
+  /** Whether it pauses then. */
+  pause_at_period_end: boolean;
+  /** When a pause is over. */
+  resumes_at: number | null;
+  /** When it ended. */
+  canceled_at: number | null;
+  /** Why it ended. */
+  cancel_reason: string | null;
+  /** Unix time in seconds. */
+  created: number;
+}
+
+export interface SubscriptionEventData {
+  /** Your account's id. */
+  merchant_id: string;
+  subscription: SubscriptionSnapshot;
+  /** The order of the payment, when there was one. */
+  order?: string;
+  /** On subscription.payment_failed. */
+  failure_code?: string | null;
+  /** On subscription.payment_failed. null when it waits for the customer. */
+  next_try_at?: number | null;
+}
+
 export interface HoldEventData {
   /** Your account's id. */
   merchant_id: string;
@@ -975,6 +1191,16 @@ export interface EventDataByType {
   "hold.released": HoldEventData;
   /** Held money was taken, for example after a lost dispute. */
   "hold.consumed": HoldEventData;
+  /** A customer joined one of your plans. Either their trial began or the first period is paid. */
+  "subscription.created": SubscriptionEventData;
+  /** The next period is paid. Keep giving the customer what they pay for. */
+  "subscription.renewed": SubscriptionEventData;
+  /** A renewal could not be charged. J-Wallet tries again at next_try_at and has told the customer. */
+  "subscription.payment_failed": SubscriptionEventData;
+  /** The customer or your shop paused it, resumed it, chose to end it, or changed what pays. */
+  "subscription.updated": SubscriptionEventData;
+  /** It is over. Stop giving the customer what they paid for. */
+  "subscription.canceled": SubscriptionEventData;
   /** Your application was received. */
   "merchant.onboarding_submitted": MerchantEventData;
   /** Your account with the card processor is ready to verify. */
