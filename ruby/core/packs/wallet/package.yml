@@ -4,3 +4,4 @@ dependencies:
   - packs/identity
   - packs/ledger
   - packs/integration
+  - packs/risk

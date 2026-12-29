@@ -27,6 +27,8 @@ export const PAGES = {
     "/till",
     "/till/sales",
     "/till/day",
+    "/till/day/closings",
+    "/till/close",
     "/till/items",
   ],
   operator: ["/recon", "/disputes", "/ledger", "/audit"],

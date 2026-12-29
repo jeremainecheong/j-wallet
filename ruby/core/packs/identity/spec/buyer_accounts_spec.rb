@@ -23,6 +23,18 @@ RSpec.describe BuyerAccounts, :db do
     expect(described_class.find!(db, again["account"]["buyer_id"])["email"]).to eq(address)
   end
 
+  it "mails somebody whose account was opened in another browser, and only then" do
+    address = email
+    mails = lambda do |device|
+      Risk.with_origin(Risk::Origin.new(address: nil, device:)) do
+        started = described_class.start_sign_in(db, email: address)
+        described_class.verify_sign_in(db, sign_in_id: started["sign_in_id"], code: started["code"])
+      end
+      db[Sequel[:integration][:emails]].where(recipient: address, template: "new_browser").count
+    end
+    expect([mails["phone"], mails["phone"], mails[nil], mails["laptop"], mails["phone"]]).to eq([0, 0, 0, 1, 1])
+  end
+
   it "finds an account by email in any case, and only one that exists" do
     address = email
     started = described_class.start_sign_in(db, email: address)

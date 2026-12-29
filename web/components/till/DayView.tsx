@@ -4,19 +4,23 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { AlertCircle, ChevronLeft, ChevronRight, RotateCcw } from "@/components/icons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { restMoney } from "@/lib/merchant/format";
 import { TillError, tillFetch } from "@/lib/till/browser";
 import { dayRange, openHours } from "@/lib/till/day";
-import type { Day } from "@/lib/till/types";
+import { registerName } from "@/lib/till/sale";
+import type { Day, Register } from "@/lib/till/types";
 
 const FRESH_MS = 20_000;
 const never = () => () => {};
 
+const WHOLE_SHOP = "all";
+
 const hourName = (hour: number) => new Date(2026, 0, 1, hour).toLocaleTimeString("en-US", { hour: "numeric" });
 
 // One day at the till, on the shop's own clock. Today keeps itself up to date.
-export function DayView({ shop }: { shop: string }) {
+export function DayView({ shop, registers }: { shop: string; registers: Register[] }) {
   // Which day it is depends on the browser's clock, so the server draws nothing.
   const ready = useSyncExternalStore(
     never,
@@ -24,7 +28,9 @@ export function DayView({ shop }: { shop: string }) {
     () => false,
   );
   const [ago, setAgo] = useState(0);
-  const [found, setFound] = useState<{ ago: number; day: Day } | null>(null);
+  const [place, setPlace] = useState(WHOLE_SHOP);
+  const [found, setFound] = useState<{ asked: string; day: Day } | null>(null);
+  const which = `${ago} ${place}`;
   const [problem, setProblem] = useState<string | null>(null);
   const [asked, setAsked] = useState(0);
 
@@ -33,9 +39,9 @@ export function DayView({ shop }: { shop: string }) {
     const read = async () => {
       const { from, to } = dayRange(new Date(), ago);
       try {
-        const day = await tillFetch<Day>(shop, `/day?from=${from}&to=${to}`, { signal: gone.signal });
+        const day = await tillFetch<Day>(shop, `/day?from=${from}&to=${to}${place === WHOLE_SHOP ? "" : `&${place}`}`, { signal: gone.signal });
         if (gone.signal.aborted) return;
-        setFound({ ago, day });
+        setFound({ asked: `${ago} ${place}`, day });
         setProblem(null);
       } catch (error) {
         if (!gone.signal.aborted) setProblem(error instanceof TillError ? error.message : "Something went wrong.");
@@ -47,11 +53,11 @@ export function DayView({ shop }: { shop: string }) {
       gone.abort();
       clearInterval(timer);
     };
-  }, [shop, ago, asked]);
+  }, [shop, ago, place, asked]);
 
   if (!ready) return <Skeleton className="h-[34rem] rounded-[2rem]" />;
   const date = new Date(dayRange(new Date(), ago).from * 1000).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
-  const day = found?.ago === ago ? found.day : null;
+  const day = found?.asked === which ? found.day : null;
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
@@ -66,6 +72,7 @@ export function DayView({ shop }: { shop: string }) {
           <ChevronRight />
         </Button>
       </div>
+      {registers.length > 1 && <PlacePicker registers={registers} place={place} onChange={setPlace} />}
       {problem && (
         <Alert variant="destructive">
           <AlertCircle />
@@ -80,6 +87,32 @@ export function DayView({ shop }: { shop: string }) {
       )}
       {day ? <Figures day={day} /> : !problem && <Skeleton className="h-[34rem] rounded-[2rem]" />}
     </div>
+  );
+}
+
+// The whole shop, one location or one till.
+function PlacePicker({ registers, place, onChange }: { registers: Register[]; place: string; onChange: (place: string) => void }) {
+  const locations = [...new Map(registers.flatMap((one) => (one.location ? [[one.location, one.location_name]] : [])))];
+  return (
+    <Select value={place} onValueChange={onChange}>
+      <SelectTrigger aria-label="Which tills" className="mx-auto h-11! w-full max-w-xs">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={WHOLE_SHOP}>The whole shop</SelectItem>
+        {locations.length > 1 &&
+          locations.map(([id, name]) => (
+            <SelectItem key={id} value={`location=${id}`}>
+              {name}
+            </SelectItem>
+          ))}
+        {registers.map((one) => (
+          <SelectItem key={one.id} value={`register=${one.id}`}>
+            {registerName(one)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 

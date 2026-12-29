@@ -21,6 +21,7 @@ module Jwallet
         @log = log
         @status = Status.new(state: "building", percent: 0, step: "Opening the shops")
         @lock = Mutex.new
+        Risk.mode = "observe" # people the demo plays are never stopped; visitors go through core, which decides itself
       end
 
       # "+0800" or "-0330", as `date +%z` prints it.
@@ -91,6 +92,7 @@ module Jwallet
         backdate.call(Timeline.drain, since:)
         show("building", 92, "Delivering the post")
         PostRoom.new(@admin).call(Timeline.drain_events, ends_at: Time.at(script.ends_at))
+        Watch.new(@admin, log: @log).look_back
         show("building", 94, "Checking the books")
         check_books(script)
         world.save(@admin, status: "READY")
@@ -104,7 +106,7 @@ module Jwallet
           show("building", 2 + (85 * day / days), day < days / 8 ? "Opening the shops" : "Living through month #{(day / 30) + 1}")
         end
         builder = Builder.new(actions:, script:, log: @log, progress:)
-        builder.play
+        Risk.with_mode("off") { builder.play } # Watch looks back afterwards, at the right dates
         @log.call("demo: #{builder.mishaps} mishaps") if builder.mishaps.positive?
       end
 

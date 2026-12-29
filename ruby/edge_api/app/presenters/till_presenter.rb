@@ -79,10 +79,29 @@ module TillPresenter
     { "object" => "till_day", "sales" => day.sales, "currency" => day.taken.currency.downcase, **amounts,
       "hours" => day.hours.to_a,
       "items" => day.items.map { { "name" => it.name, "quantity" => it.quantity, "amount" => it.amount.amount_minor } },
-      "people" => day.people.map do |person|
-        { "name" => person.name.presence, "sales" => person.sales, "amount" => person.amount.amount_minor,
-          "tips" => person.tips.amount_minor }
-      end }
+      "people" => people(day.people) }
+  end
+
+  def people(people)
+    people.map do |person|
+      { "name" => person.name.presence, "sales" => person.sales, "amount" => person.amount.amount_minor,
+        "tips" => person.tips.amount_minor }
+    end
+  end
+
+  # money: false for a cashier, who learns what was counted and not what the shop took.
+  def closing(closing, money:)
+    facts = { "id" => closing.id.presence, "object" => "till_closing", "number" => closing.number,
+              "register" => closing.register_name.presence, "location" => closing.location_name.presence,
+              "opened" => closing.opened_at&.seconds, "closed" => closing.closed_at&.seconds,
+              "closed_by" => closing.closed_by.presence, "sales" => closing.sales, "refunds" => closing.refunds,
+              "currency" => closing.taken.currency.downcase, "money" => nil }
+    money ? facts.merge("money" => closing_money(closing)) : facts
+  end
+
+  def closing_money(closing)
+    amounts = %w[taken discounts tips rewards refunded fees from_balance from_card].to_h { [it, closing[it].amount_minor] }
+    { **amounts, "taxes" => TaxPresenter.amounts(closing.taxes), "people" => people(closing.people) }
   end
 
   # The customer's page, on the same site as payment links.

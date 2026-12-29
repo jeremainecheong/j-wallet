@@ -1,5 +1,5 @@
 import { restMoney } from "@/lib/merchant/format";
-import type { Sale } from "./types";
+import type { Register, Sale } from "./types";
 
 // "2 × Flat white, Bun" for a list row.
 export const linesText = ({ lines }: { lines: { name: string; quantity: number }[] }) => lines.map(({ name, quantity }) => (quantity > 1 ? `${quantity} × ${name}` : name)).join(", ");
@@ -21,3 +21,6 @@ export function rewardText({ reward, total, currency }: Pick<Sale, "reward" | "t
 // "Wren, Harbour" under a sale in a list. Undefined when the shop keeps track of neither.
 export const takenText = ({ taken_by, location }: Pick<Sale, "taken_by" | "location">): string | undefined =>
   [taken_by && `Taken by ${taken_by}`, location && `at ${location.name}`].filter(Boolean).join(" ") || undefined;
+
+// "Harbour, Till 1", or only the till for a shop without locations.
+export const registerName = ({ name, location_name }: Pick<Register, "name" | "location_name">) => (location_name ? `${location_name}, ${name}` : name);

@@ -22,7 +22,7 @@ export const viewport: Viewport = { themeColor: "#0b0b0b" };
 export default function TillLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="bg-vault flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:px-6">
+      <header className="print:hidden bg-vault flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:px-6">
         <Suspense
           fallback={
             <>

@@ -17,6 +17,8 @@ module Subscriptions
     "subscription_not_now" => [:NOT_PAYABLE, "That is not possible any more. Reload the page to see where it stands."],
     "subscription_not_theirs" => [:NOT_ALLOWED, "The shop paused this, so only the shop can start it again."],
     "subscription_card_unusable" => [:CARD_DECLINED, "That card cannot be used. Choose another one."],
+    "payment_blocked" => [:STOPPED, "We could not take this payment. Try another way to pay."],
+    "check_unavailable" => [:TRY_LATER, "We could not check this just now. Nothing has moved. Try again in a few minutes."],
     "resource_missing" => [:NOT_FOUND, "There is no such subscription on your account."],
     "parameter_invalid" => [:INVALID, "That is not possible here. Reload the page and try again."],
     "idempotency_key_reused" => [:INVALID, "Reload the page and try again."]
