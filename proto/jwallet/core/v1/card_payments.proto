@@ -85,6 +85,9 @@ message StartCardPaymentRequest {
   string buyer_id = 5;
   // Where to send the receipt when someone without an account pays. Optional.
   string receipt_email = 6;
+  // The price as shown to the buyer. Refused with price_changed if it is not
+  // that any more; 0 to skip the check.
+  int64 expected_minor = 7;
 }
 
 message ApplyPaymentIntentRequest {
