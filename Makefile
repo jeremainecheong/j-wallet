@@ -4,9 +4,10 @@ SQL     := $(COMPOSE) exec -T cockroach ./cockroach sql --insecure
 # unless STRIPE=sandbox (then sk_test_ keys come from .env).
 STACK   := docker compose $(if $(wildcard .env),--env-file .env) -f deploy/compose/docker-compose.yml \
            -f deploy/compose/docker-compose.apps.yml \
-           $(if $(filter sandbox,$(STRIPE)),-f deploy/compose/docker-compose.sandbox.yml)
+           $(if $(filter sandbox,$(STRIPE)),-f deploy/compose/docker-compose.sandbox.yml) \
+           $(if $(OBSERVE),-f deploy/compose/docker-compose.observability.yml)
 
-.PHONY: up down reset stack stack-down kind kind-down migrate seed changefeeds sql proto test test-ruby test-python test-web test-sdks lint
+.PHONY: up down reset stack stack-down observe kind kind-down migrate seed changefeeds sql proto test test-ruby test-python test-web test-sdks lint
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -20,8 +21,12 @@ stack:         ## build and start every service with the Stripe fake (STRIPE=san
 	$(STACK) exec -T orchestrator bin/schedules
 	@echo "web http://localhost:3000  edge-api http://localhost:3001  stripe-fake http://localhost:12111"
 
+observe:       ## make stack, plus dashboards, alerts, logs and traces (observability/)
+	$(MAKE) stack OBSERVE=1
+	@echo "grafana http://localhost:3030  prometheus http://localhost:9090  alertmanager http://localhost:9093"
+
 stack-down:    ## stop every service, keep data
-	$(STACK) down
+	$(STACK) down --remove-orphans
 
 kind:          ## the same stack on a local kind cluster (deploy/k8s)
 	deploy/k8s/scripts/up-kind.sh
@@ -49,10 +54,10 @@ proto:         ## lint protos and regenerate the committed Ruby code
 	cd proto && buf lint && buf format --diff --exit-code
 	proto/generate.sh
 
-test: test-ruby test-python test-web test-sdks
+test: test-ruby test-python test-web test-observability test-sdks
 
 test-ruby:
-	@for d in ruby/gems/jwallet-shared ruby/gems/jwallet-ops ruby/core ruby/orchestrator ruby/stripe_bridge ruby/edge_api ruby/webhook_dispatcher ruby/mailer; do \
+	@for d in ruby/gems/jwallet-shared ruby/gems/jwallet-telemetry ruby/gems/jwallet-ops ruby/core ruby/orchestrator ruby/stripe_bridge ruby/edge_api ruby/webhook_dispatcher ruby/mailer; do \
 		echo "== $$d"; (cd $$d && bundle install --quiet && bundle exec rspec) || exit 1; done
 
 test-python:
@@ -66,6 +71,9 @@ test-sdks:     ## generated types up to date, then each client library's own che
 	cd sdks/typescript && npm ci && npm run typecheck && npm test
 	cd sdks/python && uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
 	cd sdks/ruby && bundle install --quiet && bundle exec rspec
+
+test-observability: ## alert rules, their tests, dashboards and runbook links
+	observability/check.sh
 
 lint:
 	cd ruby && bundle exec rubocop . ../sdks
