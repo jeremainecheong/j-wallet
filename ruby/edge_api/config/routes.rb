@@ -151,6 +151,8 @@ Rails.application.routes.draw do
       get "reports/journal", to: "reports#journal"
       get "reports/books", to: "reports#books"
       put "reports/books", to: "reports#save_books"
+      get "reports/emails", to: "reports#emails"
+      put "reports/emails", to: "reports#save_emails"
       get "reports/calendar", to: "reports#calendar"
       get "reports/entries", to: "reports#entries"
       put "reports/time_zone", to: "reports#time_zone"

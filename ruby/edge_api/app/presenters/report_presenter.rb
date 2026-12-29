@@ -43,6 +43,8 @@ module ReportPresenter
       "accounts" => books.accounts.to_h.transform_keys(&:downcase) }
   end
 
+  def emails(emails) = { "object" => "report_emails", "every" => emails.every.map(&:downcase), "address" => emails.address }
+
   def before(report)
     return if report.compare_from.empty?
 
