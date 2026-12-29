@@ -33,6 +33,7 @@ export async function createPlan(_previous: NewPlan, form: FormData): Promise<Ne
       idempotencyKey: text(form, "idempotencyKey"),
       body: {
         name, description: text(form, "description"), amount: amount.amountMinor, currency: "USD", period_unit: unit, period_count: Number(count) || 1, trial_days: trial,
+        switchable: form.has("switchable"),
         ...(includes ? { includes: { name: includes, count: uses, every: text(form, "includes_every") || "day" } } : {}),
       },
     });
@@ -45,7 +46,9 @@ export async function createPlan(_previous: NewPlan, form: FormData): Promise<Ne
 
 // Sends only the fields the form has, so closing a plan does not touch its name.
 export async function changePlan(_previous: ChangedPlan, form: FormData): Promise<ChangedPlan> {
-  const body = Object.fromEntries(["name", "description", "status"].filter((field) => form.has(field)).map((field) => [field, text(form, field)]));
+  const body: Record<string, string | boolean> = Object.fromEntries(["name", "description", "status"].filter((field) => form.has(field)).map((field) => [field, text(form, field)]));
+  // The browser leaves an unticked box out, so the form says that it had one.
+  if (form.has("asks_switchable")) body.switchable = form.has("switchable");
   if (body.name === "") return { ok: false, error: "Give it a name." };
   try {
     const plan = await merchantApi<Plan>(`/v1/subscription_plans/${encodeURIComponent(text(form, "id"))}`, { method: "POST", body });

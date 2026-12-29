@@ -28,11 +28,13 @@ import {
 import { useFreshOnReturn } from "@/lib/app/fresh";
 import { GraphQLRequestError, graphql } from "@/lib/graphql";
 import { covers, formatMoney } from "@/lib/money";
+import { isZero } from "@/lib/rewards";
 import { dayText, mark, standing, tryingNow } from "@/lib/subscriptions";
 import { attemptSucceeded, declineMessage } from "../../checkout/[orderId]/checkoutState";
 import { MoveError, Section } from "../../wallet/parts";
 import { useIdempotencyKey } from "../../wallet/useIdempotencyKey";
 import { CancelDialog, ChangePayment, KeepButton, PauseDialog } from "./changes";
+import { SwitchDialog } from "./switch";
 
 type State =
   | { kind: "loading" }
@@ -124,7 +126,7 @@ function Details({
   onChange: (subscription: Subscription) => void;
   onReload: () => void;
 }) {
-  const { subscription: sub, payments, uses, paymentAttempt } = details;
+  const { subscription: sub, payments, uses, switches, paymentAttempt } = details;
   // The payment started here, or the one jwallet says is under way, until it has ended.
   const [started, setStarted] = useState<PaymentAttempt | null>(null);
   const [ended, setEnded] = useState<string | null>(null);
@@ -179,6 +181,21 @@ function Details({
       ) : (
         <div className="grid gap-2">
           {waiting && (sub.ends || sub.pauses) && sub.stoppedBy === "BUYER" && <KeepButton sub={sub} onChange={onChange} />}
+          {waiting && sub.nextPlan && !sub.ends && !sub.pauses && <KeepButton sub={sub} onChange={onChange} />}
+          {!sub.nextPlan && (
+            <SwitchDialog
+              sub={sub}
+              switches={switches}
+              viewer={viewer}
+              disabled={attempt !== null}
+              onStale={onReload}
+              onSwitched={(answer) => {
+                setError(null);
+                if (answer.paymentAttempt) setStarted(answer.paymentAttempt);
+                else onChange(answer.subscription!);
+              }}
+            />
+          )}
           {waiting && !sub.ends && !sub.pauses && <PauseDialog sub={sub} disabled={attempt !== null} onChange={onChange} />}
           {!sub.ends && sub.status !== "JOINING" && <CancelDialog sub={sub} onChange={onChange} />}
         </div>
@@ -301,6 +318,8 @@ function Uses({ uses }: { uses: SubscriptionUse[] }) {
 
 function Payments({ payments }: { payments: SubscriptionPayment[] }) {
   const now = new Date();
+  // The plan is named once there has been more than one.
+  const several = new Set(payments.map(({ planName }) => planName)).size > 1;
   return (
     <Section title="Payments">
       <ul className="surface divide-y px-4" data-testid="subscription-payments">
@@ -309,10 +328,14 @@ function Payments({ payments }: { payments: SubscriptionPayment[] }) {
             <span>
               <span className="block font-medium">{payment.paid ? dayText(payment.at, now) : "Not paid yet"}</span>
               <span className="text-muted-foreground">
-                For {dayText(payment.periodStart, now)} to {dayText(payment.periodEnd, now)}
+                {several && payment.planName ? `${payment.planName}, ` : "For "}
+                {dayText(payment.periodStart, now)} to {dayText(payment.periodEnd, now)}
               </span>
             </span>
-            <span className={payment.paid ? "tabular font-semibold" : "tabular text-muted-foreground"}>{formatMoney(payment.amount)}</span>
+            <span className="tabular shrink-0 text-right">
+              <span className={payment.paid ? "block font-semibold" : "text-muted-foreground block"}>{formatMoney(payment.amount)}</span>
+              {!isZero(payment.credit) && <span className="text-muted-foreground">after {formatMoney(payment.credit)} off</span>}
+            </span>
           </li>
         ))}
       </ul>

@@ -120,7 +120,8 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     offers no discount and asks no reason. What a plan includes ("1 coffee a day") is used at the counter: the button asks once whether you
     are there, then the phone turns into one dark screen with a running clock and four digits, and the till shows the same digits by
     itself. A picture has no running clock and its number is already crossed off. An overdue payment is said in plain words with one button to put it right. The shop sees what
-    comes in each month first, then who needs a word.
+    comes in each month first, then who needs a word. Switching plans is one dialog that reads like a receipt: the new price, what was not
+    used taken off, and today's amount, which is also on the button.
 28. **First screens.** A new shop's dashboard is not an empty table but its own stamp and three steps (`components/merchant/FirstSteps`), ticked as
     they are done. A wallet that has never paid a shop shows the empty card and the scanner (`FirstVisit`).
 29. **Invoices** are paper: white in both themes, ink, hairlines, the total as the heaviest line, and the same sheet in the editor, on the

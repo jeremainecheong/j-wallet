@@ -59,18 +59,40 @@ export type Subscription = {
   // Of what the plan includes, for now.
   usesLeft: number;
   moreAt: string | null;
+  // Begins at periodEnd.
+  nextPlan: Plan | null;
+};
+
+// Another plan of the shop this can become.
+export type SubscriptionSwitch = {
+  plan: Plan;
+  // Null when what is paid for is worth more than this plan. credit is already out of dueToday.
+  now: { dueToday: Money; credit: Money; nextChargeAt: string } | null;
+  // Begins then for somebody who first uses up what they paid for.
+  laterAt: string;
 };
 
 // One of them, handed over. The shop's till shows the same number.
 export type SubscriptionUse = { id: string; number: string; usedAt: string; undone: boolean };
 
-export type SubscriptionPayment = { id: string; orderId: string; amount: Money; paid: boolean; at: string; periodStart: string; periodEnd: string };
+export type SubscriptionPayment = {
+  id: string;
+  orderId: string;
+  amount: Money;
+  // Taken off for what was not used of the plan before.
+  credit: Money;
+  planName: string | null;
+  paid: boolean;
+  at: string;
+  periodStart: string;
+  periodEnd: string;
+};
 
 const MONEY = "{ amountMinor currency }";
 const PLAN_FIELDS = `id code name description periodUnit periodCount trialDays includes includesCount includesEvery price ${MONEY}`;
 const SUBSCRIPTION_FIELDS = `
   id merchantName status payWith cardId ends pauses stoppedBy cancelReason failureCode paymentUnderWay
-  periodEnd createdAt resumesAt canceledAt nextTryAt retryUntil usesLeft moreAt plan { ${PLAN_FIELDS} }
+  periodEnd createdAt resumesAt canceledAt nextTryAt retryUntil usesLeft moreAt plan { ${PLAN_FIELDS} } nextPlan { ${PLAN_FIELDS} }
 `;
 const USE_FIELDS = "id number usedAt undone";
 const BUYER_FIELDS = `viewer { id email wallet(currency: $currency) { available ${MONEY} } }`;
@@ -98,13 +120,14 @@ export const SUBSCRIPTION_QUERY = `
     subscription(id: $id) {
       subscription { ${SUBSCRIPTION_FIELDS} }
       uses { ${USE_FIELDS} }
-      payments { id orderId paid at periodStart periodEnd amount ${MONEY} }
+      payments { id orderId planName paid at periodStart periodEnd amount ${MONEY} credit ${MONEY} }
+      switches { plan { ${PLAN_FIELDS} } laterAt now { nextChargeAt dueToday ${MONEY} credit ${MONEY} } }
       paymentAttempt { ${ATTEMPT_FIELDS} }
     }
     ${BUYER_FIELDS}
   }
 `;
-export type SubscriptionDetails = { subscription: Subscription; payments: SubscriptionPayment[]; uses: SubscriptionUse[]; paymentAttempt: PaymentAttempt | null };
+export type SubscriptionDetails = { subscription: Subscription; payments: SubscriptionPayment[]; uses: SubscriptionUse[]; switches: SubscriptionSwitch[]; paymentAttempt: PaymentAttempt | null };
 export type SubscriptionData = { subscription: SubscriptionDetails | null; viewer: SubscriptionBuyer | null };
 
 const paying = (name: string, input: string) => `
@@ -127,6 +150,10 @@ export type StartSubscriptionInput = HowToPay & { planId: string; dueTodayMinor:
 // What is overdue, or the first period after a pause.
 export const PAY_SUBSCRIPTION_MUTATION = paying("paySubscription", "PaySubscriptionInput");
 export type PaySubscriptionInput = { id: string; amountMinor: string; idempotencyKey: string };
+
+// dueTodayMinor is what the buyer was shown; "0" for PERIOD_END.
+export const SWITCH_SUBSCRIPTION_MUTATION = paying("switchSubscription", "SwitchSubscriptionInput");
+export type SwitchSubscriptionInput = { id: string; planId: string; when: "NOW" | "PERIOD_END"; dueTodayMinor: string; idempotencyKey: string };
 
 export const CHANGE_SUBSCRIPTION_MUTATION = changing("changeSubscription", "ChangeSubscriptionInput");
 export type ChangeSubscriptionInput = { id: string; change: "CANCEL" | "PAUSE" | "KEEP"; months?: number };
