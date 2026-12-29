@@ -67,7 +67,7 @@ export function ActivityView({ history, currency, version, onOpen, onStatements 
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 maxLength={100}
-                placeholder="Search a shop, a coffee or an amount"
+                placeholder="Search a shop, an item or an amount"
                 aria-label="Search your activity"
                 className="bg-card h-12 rounded-full pr-5 pl-12 [&::-webkit-search-cancel-button]:grayscale"
               />

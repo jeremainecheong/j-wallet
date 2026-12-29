@@ -166,7 +166,7 @@ module Jwallet
         note("transfer", buyer: from.name, to: to.name, amount:)
       end
 
-      # Somebody comes in for today's coffee, and the till says so.
+      # Somebody comes in for today's newspaper, and the till says so.
       def use_pass
         id = @actions.ready_to_use(except: [Catalog::INES]).sample(random: @rng) or return purchase
         @actions.use_pass(id)

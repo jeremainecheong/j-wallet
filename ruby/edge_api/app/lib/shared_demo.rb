@@ -20,7 +20,7 @@
 module SharedDemo
   MESSAGE = "This is switched off in the shared demo, so everyone finds it the way you did."
   TOO_MUCH = "That is a lot for one visitor. Look around, and try again in a while."
-  TOO_BIG = "The shared demo stops at 500 at a time, so one visitor cannot turn a coffee shop into a bank."
+  TOO_BIG = "The shared demo stops at 500 at a time, so one visitor cannot turn a small shop into a bank."
   MAX_AMOUNT = 500_00
   REFERENCE = "A visitor's order"
   NOTE = "A visitor's request"

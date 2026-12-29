@@ -24,10 +24,10 @@ module Jwallet
         def opens = places.map(&:opens).min
       end
       TILL = Till.new(shop: "fern-and-field", places: PLACES,
-                      items: [["Espresso", 325], ["Oat flat white", 525], ["Filter of the day", 400], ["Iced latte", 575],
-                              ["Hot chocolate", 475], ["Pot of tea", 375], ["Almond croissant", 450], ["Cardamom bun", 425],
-                              ["Banana bread", 395], ["Cheese toastie", 850], ["Ember espresso, 500 g", 1950],
-                              ["Ceramic keep cup", 2850]])
+                      items: [["Poppy seeds", 325], ["Olive oil soap", 525], ["Greeting card", 400], ["Beeswax candle", 575],
+                              ["Herb pot", 475], ["Garden twine", 375], ["Country loaf", 450], ["Wildflower honey", 425],
+                              ["Long matches", 395], ["Linen tea towel", 850], ["Olive oil, 750 ml", 1950],
+                              ["Stoneware vase", 2850]])
     end
   end
 end

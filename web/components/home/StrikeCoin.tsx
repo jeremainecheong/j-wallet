@@ -7,11 +7,11 @@ import { ArrowRight } from "@/components/icons";
 import { Tilt } from "@/components/motion/Tilt";
 import { Button } from "@/components/ui/button";
 
-const IDEAS = ["Pearl & Pine Tea", "Fern & Field Coffee", "Cloud Nine Boba"];
+const IDEAS = ["Fern & Field", "Ash & Comb Barbers", "Northside Books"];
 
 // Type a shop's name and its coin is struck: the engraving comes from the letters, so the same name always gives the same coin.
 export function StrikeCoin() {
-  const [name, setName] = useState("Pearl & Pine Tea");
+  const [name, setName] = useState("Fern & Field");
   const struck = useDeferredValue(name.trim() || "Your shop");
   return (
     <div className="bg-vault relative isolate grid items-center gap-10 overflow-hidden rounded-[2rem] px-6 py-12 md:grid-cols-2 md:gap-6 md:p-14">

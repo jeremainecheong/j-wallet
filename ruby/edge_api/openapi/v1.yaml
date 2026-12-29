@@ -30,7 +30,7 @@ tags:
       every payment arrives as an order.
   - name: Subscriptions
     description: >-
-      Sell what renews by itself, such as a monthly coffee pass. A plan has a page of its own where customers join, pay from
+      Sell what renews by itself, such as a monthly class pass. A plan has a page of its own where customers join, pay from
       their balance or a card, and leave again. Every payment arrives as an order.
   - name: Invoices
     description: >-
@@ -276,7 +276,7 @@ paths:
           application/json:
             schema: { $ref: "#/components/schemas/PaymentLinkCreateParams" }
             example:
-              title: Latte art class
+              title: Pottery class
               amount: 6500
               currency: usd
               quantity: 12
@@ -367,7 +367,7 @@ paths:
         content:
           application/json:
             schema: { $ref: "#/components/schemas/SubscriptionPlanCreateParams" }
-            example: { name: Coffee pass, amount: 2500, currency: usd, period_unit: month, trial_days: 7, includes: { name: coffee, count: 1, every: day } }
+            example: { name: Class pass, amount: 2500, currency: usd, period_unit: month, trial_days: 7, includes: { name: class, count: 1, every: day } }
           application/x-www-form-urlencoded:
             schema: { $ref: "#/components/schemas/SubscriptionPlanCreateParams" }
       responses:
@@ -1752,14 +1752,14 @@ x-events:
     example:
       merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
       order: 5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10
-      subscription: { id: 3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b, object: subscription, plan: 9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f, plan_name: Coffee pass, next_plan: null, customer: 1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6, status: active, amount: 2500, currency: usd, current_period_start: 1798531200, current_period_end: 1801209600, cancel_at_period_end: false, pause_at_period_end: false, resumes_at: null, canceled_at: null, cancel_reason: null, created: 1798531200 }
+      subscription: { id: 3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b, object: subscription, plan: 9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f, plan_name: Class pass, next_plan: null, customer: 1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6, status: active, amount: 2500, currency: usd, current_period_start: 1798531200, current_period_end: 1801209600, cancel_at_period_end: false, pause_at_period_end: false, resumes_at: null, canceled_at: null, cancel_reason: null, created: 1798531200 }
   subscription.renewed:
     description: The next period is paid. Keep giving the customer what they pay for.
     data: SubscriptionEventData
     example:
       merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
       order: 5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10
-      subscription: { id: 3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b, object: subscription, plan: 9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f, plan_name: Coffee pass, next_plan: null, customer: 1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6, status: active, amount: 2500, currency: usd, current_period_start: 1798531200, current_period_end: 1801209600, cancel_at_period_end: false, pause_at_period_end: false, resumes_at: null, canceled_at: null, cancel_reason: null, created: 1798531200 }
+      subscription: { id: 3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b, object: subscription, plan: 9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f, plan_name: Class pass, next_plan: null, customer: 1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6, status: active, amount: 2500, currency: usd, current_period_start: 1798531200, current_period_end: 1801209600, cancel_at_period_end: false, pause_at_period_end: false, resumes_at: null, canceled_at: null, cancel_reason: null, created: 1798531200 }
   subscription.payment_failed:
     description: A renewal could not be charged. J-Wallet tries again at next_try_at and has told the customer.
     data: SubscriptionEventData
@@ -1768,19 +1768,19 @@ x-events:
       order: 5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10
       failure_code: insufficient_funds
       next_try_at: 1801296000
-      subscription: { id: 3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b, object: subscription, plan: 9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f, plan_name: Coffee pass, next_plan: null, customer: 1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6, status: past_due, amount: 2500, currency: usd, current_period_start: 1798531200, current_period_end: 1801209600, cancel_at_period_end: false, pause_at_period_end: false, resumes_at: null, canceled_at: null, cancel_reason: null, created: 1798531200 }
+      subscription: { id: 3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b, object: subscription, plan: 9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f, plan_name: Class pass, next_plan: null, customer: 1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6, status: past_due, amount: 2500, currency: usd, current_period_start: 1798531200, current_period_end: 1801209600, cancel_at_period_end: false, pause_at_period_end: false, resumes_at: null, canceled_at: null, cancel_reason: null, created: 1798531200 }
   subscription.updated:
     description: The customer or your shop paused it, resumed it, chose to end it, changed what pays, or the customer switched to another of your plans.
     data: SubscriptionEventData
     example:
       merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
-      subscription: { id: 3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b, object: subscription, plan: 9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f, plan_name: Coffee pass, next_plan: null, customer: 1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6, status: active, amount: 2500, currency: usd, current_period_start: 1798531200, current_period_end: 1801209600, cancel_at_period_end: true, pause_at_period_end: false, resumes_at: null, canceled_at: null, cancel_reason: null, created: 1798531200 }
+      subscription: { id: 3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b, object: subscription, plan: 9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f, plan_name: Class pass, next_plan: null, customer: 1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6, status: active, amount: 2500, currency: usd, current_period_start: 1798531200, current_period_end: 1801209600, cancel_at_period_end: true, pause_at_period_end: false, resumes_at: null, canceled_at: null, cancel_reason: null, created: 1798531200 }
   subscription.canceled:
     description: It is over. Stop giving the customer what they paid for.
     data: SubscriptionEventData
     example:
       merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
-      subscription: { id: 3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b, object: subscription, plan: 9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f, plan_name: Coffee pass, next_plan: null, customer: 1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6, status: canceled, amount: 2500, currency: usd, current_period_start: 1798531200, current_period_end: 1801209600, cancel_at_period_end: true, pause_at_period_end: false, resumes_at: null, canceled_at: 1801209600, cancel_reason: requested, created: 1798531200 }
+      subscription: { id: 3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b, object: subscription, plan: 9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f, plan_name: Class pass, next_plan: null, customer: 1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6, status: canceled, amount: 2500, currency: usd, current_period_start: 1798531200, current_period_end: 1801209600, cancel_at_period_end: true, pause_at_period_end: false, resumes_at: null, canceled_at: 1801209600, cancel_reason: requested, created: 1798531200 }
   merchant.onboarding_submitted:
     description: Your application was received.
     data: MerchantEventData
@@ -2047,7 +2047,7 @@ components:
       description: What people on the plan get to use at the counter. Leave it out for nothing.
       required: [name]
       properties:
-        name: { type: string, maxLength: 40, description: "In the singular, such as coffee." }
+        name: { type: string, maxLength: 40, description: "In the singular, such as class." }
         count: { type: integer, minimum: 1, maximum: 100, default: 1, description: How many. }
         every: { type: string, enum: [day, period], default: day, description: "How often there is more. What is not used is not saved up." }
     SubscriptionPlanUpdateParams:
@@ -2237,7 +2237,7 @@ components:
         object: payment_link
         url: http://localhost:3000/pay/k7m2xq9rtb
         active: true
-        title: Latte art class
+        title: Pottery class
         description: Two hours, all beans included.
         pricing: fixed
         amount: 6500
@@ -2278,7 +2278,7 @@ components:
         period_count: { type: integer, description: How many units one period is. }
         trial_days: { type: integer, description: Free days before the first payment. 0 for none. }
         includes:
-          description: "What people on the plan get to use, such as one coffee a day. null for nothing."
+          description: "What people on the plan get to use, such as one class a day. null for nothing."
           oneOf: [{ $ref: "#/components/schemas/SubscriptionPlanIncludes" }, { type: "null" }]
         switchable: { type: boolean, description: Whether customers on your other plans are offered this one to switch to. }
         subscribers:
@@ -2296,23 +2296,23 @@ components:
         object: subscription_plan
         url: http://localhost:3000/join/k7m2xq9rtb
         status: active
-        name: Coffee pass
-        description: One coffee a day, any size.
+        name: Class pass
+        description: One class a day, any teacher.
         amount: 2500
         currency: usd
         period_unit: month
         period_count: 1
         trial_days: 7
-        includes: { name: coffee, count: 1, every: day }
+        includes: { name: class, count: 1, every: day }
         switchable: true
         subscribers: { active: 41, trialing: 6, past_due: 2, paused: 3 }
         created: 1798531200
     SubscriptionPlanIncludes:
       type: object
-      description: "What people on the plan get to use, such as one coffee a day. null for nothing."
+      description: "What people on the plan get to use, such as one class a day. null for nothing."
       required: [name, count, every]
       properties:
-        name: { type: string, description: "In the singular, such as coffee." }
+        name: { type: string, description: "In the singular, such as class." }
         count: { type: integer, description: How many. }
         every: { type: string, enum: [day, period], description: "How often there is more. A day begins at midnight in your time zone." }
     SubscriptionPlanList:
@@ -2367,7 +2367,7 @@ components:
         id: 3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b
         object: subscription
         plan: 9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f
-        plan_name: Coffee pass
+        plan_name: Class pass
         next_plan: null
         next_plan_name: null
         customer: 1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6
@@ -2388,14 +2388,14 @@ components:
         cancel_reason: null
         failure_code: null
         next_try_at: null
-        includes: { name: coffee, count: 1, every: day, left: 0, more_at: 1798606800 }
+        includes: { name: class, count: 1, every: day, left: 0, more_at: 1798606800 }
         created: 1798531200
     SubscriptionIncludes:
       type: object
       description: "What the customer gets to use, and what is left of it. null for nothing."
       required: [name, count, every, left, more_at]
       properties:
-        name: { type: string, description: "In the singular, such as coffee." }
+        name: { type: string, description: "In the singular, such as class." }
         count: { type: integer, description: How many. }
         every: { type: string, enum: [day, period], description: "How often there is more. A day begins at midnight in your time zone." }
         left: { type: integer, description: "How many are left for now. 0 while it is overdue, paused or over." }
@@ -2430,7 +2430,7 @@ components:
         id: 6d5c4b3a-2918-4706-95f4-e3d2c1b0a998
         object: subscription_payment
         order: 5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10
-        plan_name: Coffee pass
+        plan_name: Class pass
         amount: 2500
         credit: 0
         currency: usd
@@ -2457,7 +2457,7 @@ components:
         object: { const: subscription_use }
         subscription: { type: string, format: uuid, description: The subscription's id. }
         plan_name: { type: string, description: The plan's name. }
-        name: { type: string, description: "What it was, such as coffee." }
+        name: { type: string, description: "What it was, such as class." }
         number: { type: string, description: Four digits that the customer's phone shows too. }
         customer_email: { type: [string, "null"], description: "null if you may not see it." }
         used_by: { type: string, enum: [customer, shop], description: Who said so. }
@@ -2467,8 +2467,8 @@ components:
         id: 2f1e0d9c-8b7a-4695-8877-665544332211
         object: subscription_use
         subscription: 3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b
-        plan_name: Coffee pass
-        name: coffee
+        plan_name: Class pass
+        name: class
         number: "8081"
         customer_email: ana@example.com
         used_by: customer

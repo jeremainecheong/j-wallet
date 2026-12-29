@@ -10,15 +10,15 @@ import { PRICE_LIST, TYPICAL_CARD } from "@/lib/pricing";
 import { ordinal, roundCost } from "@/lib/rewards";
 import { cn } from "@/lib/utils";
 
-const SALES = [350, 500, 650, 800, 1_000, 1_400];
+const SALES = [500, 800, 1_500, 2_500, 4_000, 6_000];
 const EVERY = [6, 8, 10, 12];
 const usd = (minor: number) => ({ amountMinor: String(minor), currency: "USD" });
 const text = (minor: number) => formatMoney(usd(minor));
 
-// What the free drink costs the shop, in its own numbers: a round of the card, the one it gives away, and the card fees it
+// What the free visit costs the shop, in its own numbers: a round of the card, the one it gives away, and the card fees it
 // did not pay on the others. When the fees do not cover it, it says what is left.
 export function FreeOne() {
-  const [sale, setSale] = useState(650);
+  const [sale, setSale] = useState(800);
   const [every, setEvery] = useState(10);
   const program: RewardProgram = { kind: "STAMPS", every, rewardAmount: usd(sale), percentBps: null, minPurchase: usd(0), expiryMonths: 6 };
   const { sales, given, saved } = roundCost(program, sale, { card: TYPICAL_CARD, wallet: PRICE_LIST[0].rates.wallet });
@@ -37,7 +37,7 @@ export function FreeOne() {
         <div aria-live="polite">
           <p className="text-vault-muted text-[0.95rem]">{cost >= 0 ? `The ${ordinal(every)} one really costs you` : "You are ahead by"}</p>
           <RollingMoney amount={usd(Math.abs(cost))} className="mt-2 text-[3.4rem] leading-none font-semibold tracking-tight md:text-[4.4rem]" />
-          <p className="text-vault-muted mt-3 text-sm">for the whole round, paid from a balance, counting the free one at menu price</p>
+          <p className="text-vault-muted mt-3 text-sm">for the whole round, paid from a balance, counting the free one at full price</p>
         </div>
         <dl className="grid border-t border-white/12">
           {[

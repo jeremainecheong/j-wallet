@@ -86,7 +86,7 @@ function SettingsForm({ tax }: { tax: TaxSettings }) {
       <fieldset className="grid gap-3">
         <legend className="mb-3 text-sm font-medium">The prices on your items</legend>
         <RadioGroup name="inclusive" defaultValue={String(tax.inclusive)} className="grid gap-3 sm:grid-cols-2">
-          <PriceChoice value="true" title="Include the tax" text="A $4.50 coffee costs $4.50." />
+          <PriceChoice value="true" title="Include the tax" text="A $20.00 candle costs $20.00." />
           <PriceChoice value="false" title="Come before tax" text="The till adds it on top when you charge." />
         </RadioGroup>
         <p className="text-muted-foreground text-sm">Payment links and amounts you send always include the tax, so buyers pay what they were told.</p>

@@ -8,7 +8,7 @@ module Jwallet
     # because the checks read them.
     class Trouble
       HOUR = 3600
-      TRIED = "Oat flat white"
+      TRIED = "Olive oil soap"
       WORTHLESS = Array.new(5) { |i| "pm_card_stolen_#{i}" }.freeze # after those the bank declined
 
       def initialize(actions, ends_at, desk:, log: ->(message) { warn message })

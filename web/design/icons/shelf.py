@@ -1,4 +1,4 @@
-"""The demo cafe's items, engraved like the vignettes: pip install -r requirements.txt && python3 shelf.py
+"""The demo shop's items, engraved like the vignettes: pip install -r requirements.txt && python3 shelf.py
 
 Writes ruby/demo/photos/*.webp, which the demo shop puts on its items.
 """
@@ -36,197 +36,196 @@ def bowl(x, y0, y1, r0, r1, k=.24):          # the same with a belly
             f"C{x+r1} {y1+r1*k:.2f} {x-r1} {y1+r1*k:.2f} {x-r1} {y1}C{x-r1*1.35:.2f} {y1-h*.08:.2f} {x-r0} {y0+h*.62:.2f} {x-r0} {y0}Z")
 
 
-def saucer(p, x, y, r, k=.27):
-    low = ell(x, y + 2.4, r * .98, r * k); top = ell(x, y, r, r * k)
-    body = union(pp(low), pp(top)); p.put(body, edge(body, .9, .9), hatch(body, lambda u, v: lerp(.2, .8, u), 0, 1.5), gap=.4)
-    p.put(top, edge(top, .8, .5), hatch(top, lambda u, v: lerp(.05, .42, u * .7 + v * .3), 0, 1.9))
-    well = ell(x + .6, y + .6, r * .6, r * k * .6); p.add(edge(well, .5, .5), hatch(well, lambda u, v: lerp(.75, .2, u), 0, 1.5))
-
-
 def handle(p, x, y, w, h, t=3.4):
     d = f"M{x} {y}C{x+w*1.25} {y-h*.12} {x+w*1.2} {y+h*.8} {x-1.5} {y+h}"
     s = Nib(t + 2, t + 1.2, -18).sweep(d, 1, 'butt'); p.put(s, edge(s, .9, .8), hatch(s, lambda u, v: lerp(.1, .75, u * .5 + v * .5), 50, 1.5), gap=.4)
-
-
-def steam(p, x, y, h=18, n=3, gap=8):
-    for i in range(n):
-        q = x + (i - (n - 1) / 2) * gap; k = h * (1 if i == (n - 1) / 2 else .78)
-        p.add(ribbon(f"M{q} {y}C{q-6} {y-k*.38} {q+6.5} {y-k*.6} {q+.6} {y-k}", .5, .25, 1.9))
-
-
-def rosetta(p, x, y, r, k):                   # poured milk: leaves on a stem
-    for i in range(4):
-        t = i / 3; yy = y + (t - .42) * r * k * 1.25; w = r * (.62 - .34 * abs(t - .35)) * (1 if i else .62)
-        p.cut(f"M{x} {yy-r*k*.2:.2f}C{x-w*.8} {yy-r*k*.34:.2f} {x-w*1.1} {yy+r*k*.02:.2f} {x} {yy+r*k*.2:.2f}C{x+w*1.1} {yy+r*k*.02:.2f} {x+w*.8} {yy-r*k*.34:.2f} {x} {yy-r*k*.2:.2f}Z")
-        p.add(line(f"M{x-w*.7:.2f} {yy-r*k*.02:.2f}C{x-w*.3:.2f} {yy+r*k*.12:.2f} {x+w*.3:.2f} {yy+r*k*.12:.2f} {x+w*.7:.2f} {yy-r*k*.02:.2f}", .7))
-
-
-def surface(p, x, y, r, k, tone=.8):
-    e = ell(x, y, r, r * k); p.put(e, edge(e, .8, .6), hatch(e, lambda u, v: lerp(tone, tone * .55, u * .6 + v * .5), 0, 1.35, 1.2, 9, .3))
-
-
-@drawing("espresso")
-def _():
-    p = Plate(); table(p, 81, 48, 37); saucer(p, 48, 73, 35); handle(p, 64, 50, 13, 13, 2.8)
-    b = bowl(47, 45, 71, 19, 11); p.put(b, edge(b, 1.1, 1.1), hatch(b, cyl, 90, 1.8, 0, 9), gap=.7)
-    rim = ell(47, 45, 19, 5); p.put(rim, edge(rim, .9, .5)); surface(p, 47.3, 45.8, 16.4, .22, .95)
-    p.cut(ell(43, 45.2, 5.2, .9)); steam(p, 47, 37, 24)
-    spoon = "M70 74.6C74 72 79 72.6 79.4 74.8C79.7 77 75 78.6 70.6 77C62 79 56 80 50 80.2C56 78.6 63 76.8 70 74.6Z"; p.put(spoon, edge(spoon, .7, .6), gap=.5)
-    return p.ink
-
-
-@drawing("oat-flat-white")
-def _():
-    p = Plate(); table(p, 83, 48, 40); saucer(p, 48, 73, 39); handle(p, 70, 48, 15, 15, 3.2)
-    b = bowl(47, 42, 72, 27, 14); p.put(b, edge(b, 1.2, 1.2), hatch(b, cyl, 90, 2, 0, 9), gap=.7)
-    rim = ell(47, 42, 27, 9.4); p.put(rim, edge(rim, 1, .5)); surface(p, 47.2, 42.8, 24.2, .32, .78); rosetta(p, 47.2, 43, 26, .4)
-    steam(p, 47, 27, 18); return p.ink
-
-
-@drawing("filter-of-the-day")
-def _():
-    p = Plate(); table(p, 87, 48, 32)
-    b = "M37 47C37 52 24 60 24 74C24 82 28 86 34 86.6C42 87.6 54 87.6 62 86.6C68 86 72 82 72 74C72 60 59 52 59 47Z"
-    p.put(b, edge(b, 1.1, 1), gap=.6)
-    c = "M27.4 65C26.4 68 26 71 26 74C26 81 29 84 34.6 84.6C42 85.4 54 85.4 61.4 84.6C67 84 70 81 70 74C70 71 69.6 68 68.6 65C58 68 38 68 27.4 65Z"
-    p.add(hatch(c, lambda u, v: lerp(.62, .92, abs(u - .35) * 1.5), 90, 1.7, 0, 9, .4), edge(c, .6, .5)); p.cut(line("M31 70C30 75 31 79 33.4 81", 1.8))
-    neck = rr(35.4, 44.6, 25, 5.6, 2); p.put(neck, edge(neck, .9, .8), hatch(neck, cyl, 90, 1.5), gap=.4)
-    cone = "M24 20C36 24 60 24 72 20L57 45C52 47 44 47 39 45Z"; p.put(cone, edge(cone, 1.1, 1.1), hatch(cone, lambda u, v: lerp(.12, .72, u * .9 + v * .15), 78, 2.1, 4), gap=.6)
-    top = ell(48, 20, 24, 5.6); p.put(top, edge(top, 1, .6)); paper = "M26 19C27 13 34 10.6 48 10.6S69 13 70 19C62 24.6 34 24.6 26 19Z"
-    p.put(paper, edge(paper, .7, .5), hatch(paper, lambda u, v: .1 + .16 * math.sin(u * 40) ** 2, 90, 2.2), gap=.3); surface(p, 48, 19.4, 19.6, .2, .95)
-    handle(p, 69.6, 62, 13, 16, 3); return p.ink
-
-
-def tumbler(p, x, y0, y1, r0, r1, fill, tone=.7):   # a glass and what is in it, from height `fill` down
-    g = cylinder(x, y0, y1, r0, r1, .2); p.put(g, edge(g, .9, 1), gap=.6)
-    q = (fill - y0) / (y1 - y0); rf = r0 + (r1 - r0) * q - 2; drink = cylinder(x, fill, y1 - 2.4, rf, r1 - 1.8, .2)
-    p.add(hatch(drink, lambda u, v: lerp(tone * .3, tone, v ** .8) * (1.25 - .5 * math.sin(min(1, u * 1.1) * 3.1)), 0, 1.7, 3, 11, .08))
-    p.add(edge(drink, .5, .5)); top = ell(x, fill, rf, rf * .2); p.put(top, edge(top, .6, .4), hatch(top, lambda u, v: .18, 0, 1.6))
-    rim = ell(x, y0, r0, r0 * .2); p.add(edge(rim, .8, .4)); return rf
-
-
-@drawing("iced-latte")
-def _():
-    p = Plate(); table(p, 88, 48, 28); straw = "M55 40L63.4 5L66.6 5.8L58.4 41Z"
-    tumbler(p, 47, 21, 85, 20, 15, 31, .95)
-    for x, y, a in [(38, 35, 14), (52, 37, -16), (44, 48, 30), (55, 51, 8), (38, 59, -9)]:
-        c = moved(rr(x - 5.5, y - 5.5, 11, 11, 2), a, cx=x, cy=y); p.put(c, edge(c, .7, .6), hatch(c, lambda u, v: lerp(.02, .5, u * .6 + v * .5), a + 45, 1.8, 0, 7, .02), gap=.5)
-    p.put(straw, edge(straw, .7, .6), hatch(straw, lambda u, v: .45, 14, 3), gap=.5); p.cut(line("M31.6 30L35.4 72", 1.7)); return p.ink
-
-
-@drawing("hot-chocolate")
-def _():
-    p = Plate(); table(p, 86, 47, 33); ear = minus(pp(ell(68, 57.6, 14, 13)), pp(ell(68, 57.6, 8.6, 7.8)))
-    p.put(ear, edge(ear, .9, .9), hatch(ear, lambda u, v: lerp(.12, .75, u * .5 + v * .5), 50, 1.53), gap=.4)
-    b = cylinder(45, 38, 80, 23, 20, .22); p.put(b, edge(b, 1.2, 1.2), hatch(b, cyl, 90, 2, 0, 9), gap=.7)
-    band = "M22.6 55C30 60 60 60 67.4 55L66.8 62C59 67 31 67 23.2 62Z"; p.put(band, edge(band, .6, .6), hatch(band, lambda u, v: .8, 0, 1.4, 5), gap=.6)
-    rim = ell(45, 38, 23, 6.4); p.put(rim, edge(rim, 1, .5)); surface(p, 45, 38.8, 20.4, .25, .98)
-    for x, y, a in [(36, 36, -12), (47, 34.4, 10), (55, 38, 24), (42, 41, 4)]:
-        m = moved(rr(x - 4.6, y - 3.4, 9.2, 6.8, 1.8), a, cx=x, cy=y); p.put(m, edge(m, .7, .7), hatch(m, lambda u, v: lerp(0, .5, v), a, 1.5, 0, 7, .02), gap=.4)
-    steam(p, 45, 25, 18); return p.ink
-
-
-@drawing("pot-of-tea")
-def _():
-    p = Plate(); table(p, 81, 46, 38)
-    sp = "M65 56C72 56 74 46 80 37L87 39.6C84 50 80 66 66 70Z"; p.put(sp, edge(sp, 1, 1), hatch(sp, lambda u, v: lerp(.15, .8, v), 30, 1.8), gap=.5)
-    handle(p, 24, 43, -17, 24, 3.8)
-    b = "M18 58C18 44 30 37 44 37S70 44 70 58C70 70 62 78 54 79H34C26 78 18 70 18 58Z"; p.put(b, edge(b, 1.2, 1.3), hatch(b, lambda u, v: lerp(.1, .85, (u * .6 + v * .5) ** 1.7), 0, 2, 7), gap=.7)
-    lid = "M27 41C29 34 36 31.4 44 31.4S59 34 61 41C54 44.4 34 44.4 27 41Z"; p.put(lid, edge(lid, 1, .9), hatch(lid, side(.08, .6), 0, 1.7, 3), gap=.5)
-    k = ell(44, 27.6, 4, 3.8); p.put(k, edge(k, .9, .9), hatch(k, side(.1, .8), 0, 1.4), gap=.4)
-    for i in range(5):
-        x = 32 + i * 6; leaf = f"M{x} {61 - (i % 2) * 5}C{x+1} {55 - (i % 2) * 5} {x+4.4} {54 - (i % 2) * 5} {x+6.4} {55.6 - (i % 2) * 5}C{x+5.6} {59.8 - (i % 2) * 5} {x+3} {61.6 - (i % 2) * 5} {x} {61 - (i % 2) * 5}Z"; p.put(leaf, edge(leaf, .6, .5), gap=.6)
-    p.add(ribbon("M84 33C80 26 90 22 85 13", .5, .25, 1.9)); return p.ink
 
 
 def crumbs(p, pts):
     for x, y, r in pts: p.put(ell(x, y, r, r * .8), edge(ell(x, y, r, r * .8), .5, .4), gap=.2)
 
 
-@drawing("almond-croissant")
+def leaf(p, x, y, length, width, a, tone=.5):   # one leaf from its stalk at x, y, pointing up and turned by a
+    m = lambda d: moved(d, a, cx=x, cy=y)
+    d = f"M{x} {y}C{x-width} {y-length*.3:.2f} {x-width*.85:.2f} {y-length*.72:.2f} {x} {y-length}C{x+width*.85:.2f} {y-length*.72:.2f} {x+width} {y-length*.3:.2f} {x} {y}Z"
+    p.put(m(d), edge(m(d), .8, .8), hatch(m(d), lambda u, v: lerp(tone * .3, tone * 1.5, u * .7 + v * .3), a + 35, 1.5), gap=.45)
+    p.cut(m(line(f"M{x} {y-1}V{y-length*.86:.2f}", .8)))
+
+
+def sprig(p, x, y, h, n=4, w=4.2, long=11):
+    p.add(line(f"M{x} {y}V{y-h}", 1))
+    for i in range(n):
+        yy = y - h * (.22 + .7 * i / n); k = 1 - .1 * i
+        leaf(p, x, yy, long * k, w * k, -58); leaf(p, x, yy, long * k, w * k, 58)
+    leaf(p, x, y - h + 2, long * .9, w * .85, 0)
+
+
+@drawing("poppy-seeds")
 def _():
-    p = Plate(); table(p, 78, 48, 42)
-    # Five rolls of pastry, outermost first, folded over one another.
-    rolls = [("M6 70C5 60 10 51 20 47C27 50 30 58 28 67C22 73 12 74 6 70Z", 60), ("M90 70C91 60 86 51 76 47C69 50 66 58 68 67C74 73 84 74 90 70Z", -60),
-             ("M14 55C16 43 25 35 36 34C42 42 42 58 36 68C28 70 18 65 14 55Z", 72), ("M82 55C80 43 71 35 60 34C54 42 54 58 60 68C68 70 78 65 82 55Z", -72),
-             ("M32 37C38 27 58 27 64 37C69 48 67 62 61 70C53 74 43 74 35 70C29 62 27 48 32 37Z", 90)]
-    for d, a in rolls:
-        p.put(d, edge(d, 1.1, 1.2), hatch(d, lambda u, v: lerp(.12, .82, (v * .8 + abs(u - .4) * .5) ** 1.5), a, 1.9, 5, 9), gap=.6)
-    for x, y, a in [(40, 41, -20), (50, 38, 15), (57, 47, -40), (44, 51, 30), (25, 46, -50), (70, 47, 40), (52, 57, 5), (34, 58, -10)]:
-        f = moved(ell(x, y, 4.4, 2), a, cx=x, cy=y); p.put(f, edge(f, .6, .6), gap=.5)
-    crumbs(p, [(18, 80, 1.4), (76, 81, 1.7), (84, 78, 1), (30, 83, 1)]); return p.ink
-
-
-@drawing("cardamom-bun")
-def _():
-    p = Plate(); table(p, 83, 48, 40)
-    side_ = "M9 52C9 70 14 81 48 81S87 70 87 52Z"; p.put(side_, edge(side_, 1.2, 1.3), hatch(side_, cyl, 90, 1.9, 0, 9), gap=.6)
-    top = ell(48, 50, 39, 24); p.put(top, edge(top, 1.1, 1.1), gap=.7)
-    # One rope of dough, wound outwards.
-    at = lambda t, k=0: (48 + (3 + 2.62 * t + k) * math.cos(t), 49.4 + (3 + 2.62 * t + k) * .6 * math.sin(t))
-    turns = [i * .22 for i in range(58)]
-    for i in range(len(turns) - 1):      # shaded across the rope, darker away from the light
-        t = turns[i]; (x0, y0), (x1, y1) = at(t, 1.2), at(t, 14.2 if t < 6.4 else 11)
-        dark = lerp(.35, 1.5, (math.sin(t - .9) + 1) / 2)
-        p.add(inter(pp(ell(48, 50, 37.6, 22.6)), ribbon(f"M{x0:.2f} {y0:.2f}C{x0 + (x1-x0)*.3:.2f} {y0 + (y1-y0)*.3:.2f} {x0 + (x1-x0)*.6:.2f} {y0 + (y1-y0)*.6:.2f} {x1:.2f} {y1:.2f}", dark, .15)))
-    knots = [at(t) for t in turns]
-    p.add(inter(pp(ell(48, 50, 38.4, 23.4)), Nib(2.3, 1.4, -18).sweep("M%.2f %.2f" % knots[0] + smooth(knots), 1)))
-    for i in range(40):
-        a = i * 2.4; r = 5.2 * i ** .5 + 3; x, y = 48 + r * math.cos(a), 49.5 + r * .6 * math.sin(a)
-        g = moved(rr(x - 1.2, y - 1, 2.4, 2, .5), i * 37, cx=x, cy=y); p.put(g, edge(g, .45, .35), gap=.35)
-    crumbs(p, [(10, 84, 1.3), (85, 85, 1.5)]); return p.ink
-
-
-@drawing("banana-bread")
-def _():
-    p = Plate(); table(p, 81, 48, 40)
-    f = "M20 40C16 31 24 23 32 26C38 18 56 18 62 25C71 22 79 31 74 40V72C74 76 72 78 68 78H26C22 78 20 76 20 72Z"
-    back = moved(f, 0, 8, -5); p.put(back, edge(back, 1.1, 1.1), hatch(back, lambda u, v: .8, 90, 1.7), gap=.5)
-    p.put(f, edge(f, 1.9, 1.7), gap=.6); inner = moved(f, 0, 0, .6, 47, 50, .9); p.add(edge(inner, .5, .4), hatch(inner, lambda u, v: lerp(.05, .4, u * .5 + v * .5), 25, 2, 3, 9, .04))
-    for i in range(30):
-        x, y = 26 + (i * 17.3) % 42, 30 + (i * 11.7) % 43; r = .7 + (i % 4) * .35; p.put(ell(x, y, r * 1.3, r), hatch(ell(x, y, r * 1.3, r), lambda u, v: .8, 0, .9), gap=.1)
-    for x, y, a in [(35, 40, 20), (56, 36, -30), (62, 58, 60), (38, 62, -15), (49, 51, 80)]:
-        w = moved(f"M{x-5} {y}C{x-5} {y-4} {x-1} {y-4} {x} {y-1.6}C{x+1} {y-4} {x+5} {y-4} {x+5} {y}C{x+5} {y+3.6} {x+1} {y+4} {x} {y+1.6}C{x-1} {y+4} {x-5} {y+3.6} {x-5} {y}Z", a, cx=x, cy=y)
-        p.put(w, edge(w, .8, .7), hatch(w, side(.2, .8), a, 1.4), gap=.7)
-    crumbs(p, [(14, 81, 1.4), (82, 82, 1.6), (88, 79, .9)]); return p.ink
-
-
-@drawing("cheese-toastie")
-def _():
-    p = Plate(); table(p, 80, 48, 42)
-    def half(dx, dy, a):
-        m = lambda s: moved(s, a, dx, dy, 40, 55)
-        low = "M8 66L62 74C64 78 60 81 56 80.6L12 74.4C8 73.6 6 69 8 66Z"; p.put(m(low), edge(m(low), 1.1, 1.1), hatch(m(low), lambda u, v: .6, a + 8, 1.6), gap=.5)
-        cheese = "M7 61.6L63 69.4C64.6 72 63 74 61 74.4C60.6 79.6 57.4 80 56.6 75C52 75 49 73.6 46 73C45.6 80 41 80.4 40.6 72.4C34 71.6 30 71 26 70.4C25.6 75 22 75 21.6 69.6L9 67.6C6.6 66 6 63.4 7 61.6Z"
-        p.put(m(cheese), edge(m(cheese), .9, .8), hatch(m(cheese), lambda u, v: lerp(.02, .3, v), a, 1.8, 0, 9, .02), gap=.5)
-        top = "M6 58C4 54 6 51 10 49L40 30C43 28.4 45 28.6 47 31L64 62C66 66 64 70 60 69.6L10 62.4C8 62 6.6 60 6 58Z"; p.put(m(top), edge(m(top), 1.3, 1.2), gap=.6)
-        inn = moved(top, 0, 0, .4, 38, 53, .86); p.add(m(hatch(inn, lambda u, v: lerp(.1, .5, u * .6 + v * .3), 20, 2.2, 3, 9, .06)), m(edge(inn, .5, .3)))
-        for k in range(4): p.add(m(inter(pp(inn), Nib(3.2, 2.6, -18).sweep(f"M{10+k*13} {64-k*1}L{30+k*13} {26+k*2}", 1, 'butt'))))
-    half(20, -13, 6); half(0, 4, -4); crumbs(p, [(70, 84, 1.4), (14, 83, 1.2), (80, 80, 1)]); return p.ink
-
-
-@drawing("ember-espresso-500-g")
-def _():
-    p = Plate(); table(p, 88, 48, 29)
-    b = "M25 22C24 40 23 66 24.4 84C25 87 27 87.6 30 87.6H66C69 87.6 71 87 71.6 84C73 66 72 40 71 22Z"; p.put(b, edge(b, 1.2, 1.4), hatch(b, lambda u, v: lerp(.5, .9, abs(u - .32) * 1.5), 90, 1.8, 2, 9, .3), gap=.6)
-    t = "M25 22L27 9H69L71 22C60 24.6 36 24.6 25 22Z"; p.put(t, edge(t, 1.1, 1.1), hatch(t, lambda u, v: lerp(.2, .7, u), 90, 1.7), gap=.6); p.add(line("M26 15.6H70", .9))
-    lab = rr(31.6, 34, 33, 40, 1.4); p.put(lab, edge(lab, .8, .7), edge(rr(33.6, 36, 29, 36, .8), .35, .2), gap=.9)
-    flame = "M48 40C50 46 57 49 57 57C57 63 53 66 48 66S39 63 39 57C39 52 42.6 51 43.4 46.6C46 48 47 50 47 52C49 49 49 44 48 40Z"; p.put(flame, edge(flame, .9, .9), hatch(flame, side(.35, .9), 20, 1.5))
-    core = "M48.4 53C50 56 53 57 53 60.6C53 63.4 51 65 48.4 65S44 63.4 44 60.8C44 58 47.6 57 48.4 53Z"; p.cut(core); p.add(G("M37 69.4C42 69 52 69.8 59 69.4", 1.1, .8, .6))
-    for x, y, a in [(17, 83, 30), (79, 85, -35), (86, 80, 20), (10, 87, -15)]:
-        e = moved(ell(x, y, 4.6, 3.2), a, cx=x, cy=y); p.put(e, edge(e, .8, .8), hatch(e, side(.45, .85), a, 1.3), gap=.5); p.cut(moved(line(f"M{x-3.6} {y}C{x-1} {y-1.4} {x+1} {y+1.4} {x+3.6} {y}", .9), a, cx=x, cy=y))
+    p = Plate(); table(p, 88, 48, 30); a = -5; m = lambda d: moved(d, a, cx=48, cy=50)
+    b = "M26 12H70V87H26Z"; p.put(m(b), edge(m(b), 1.2, 1.4), hatch(m(b), lambda u, v: lerp(.06, .3, u), a, 2.3), gap=.6)
+    flap = "M26 12H70V21H26Z"; p.put(m(flap), edge(m(flap), .9, .8), hatch(m(flap), lambda u, v: .72, a, 1.5), gap=.4)
+    pic = rr(30.6, 26, 34.8, 42, 1); p.put(m(pic), edge(m(pic), .8, .7), gap=.5)
+    p.add(m(line("M48 67C49 60 46 55 48 48", 1.3))); leaf(p, 47, 63, 13, 3.6, -48); leaf(p, 48, 61, 12, 3.4, 52)
+    for d, t in [("M34 41C31 32 40 27 48 31C56 27 65 32 62 41C60 48 54 51 48 51S36 48 34 41Z", .34), ("M38 42C40 36 56 36 58 42C57 48 53 51 48 51S39 48 38 42Z", .62)]:
+        p.put(m(d), edge(m(d), .9, .9), hatch(m(d), lambda u, v, t=t: lerp(t * .4, t * 1.4, u * .5 + v * .6), 78, 1.6, 5), gap=.5)
+    p.put(m(ell(48, 42.4, 4, 3)), m(ell(48, 42.4, 3.4, 2.5)), gap=.5)
+    p.add(m(G("M34 74C41 73.4 54 74.4 62 74", 1.3, 1, .7)), m(G("M38 80C43 79.6 52 80.4 58 80", .9, .7, .5)))
+    for x, y in [(78, 85), (83, 82), (81, 89), (87, 87), (75, 90)]: p.put(ell(x, y, 1.3, 1), ell(x, y, 1.3, 1), gap=.2)
     return p.ink
 
 
-@drawing("ceramic-keep-cup")
+@drawing("olive-oil-soap")
 def _():
-    p = Plate(); table(p, 88, 48, 27)
-    b = cylinder(48, 26, 82, 22, 16.4, .2); p.put(b, edge(b, 1.2, 1.3), hatch(b, cyl, 90, 2, 0, 9), gap=.7)
-    glaze = "M26 26H70L67.6 47C64 50 62 45 58.6 48C55 52 52 46.6 48 49.6C44 53 41 47 37.4 49C34 51 31 46.4 28.4 47Z"; p.put(inter(pp(b), pp(glaze)), hatch(inter(pp(b), pp(glaze)), lambda u, v: lerp(.62, .92, abs(u - .3) * 1.5), 90, 1.7, 0, 9, .4), edge(inter(pp(b), pp(glaze)), .7, .6))
-    band = "M29.2 57C36 61.6 60 61.6 66.8 57L65.8 68C59 72.4 37 72.4 30.2 68Z"; p.put(band, edge(band, .9, .8), hatch(band, lambda u, v: lerp(.15, .6, u), 45, 1.9), gap=.6)
-    lid = "M24 22C24 17.6 72 17.6 72 22V26.4C72 33 24 33 24 26.4Z"; p.put(lid, edge(lid, 1.1, 1.1), hatch(lid, cyl, 90, 1.6), gap=.6)
-    top = ell(48, 21.4, 24, 4.6); p.put(top, edge(top, .9, .5), hatch(top, lambda u, v: lerp(.05, .4, u), 0, 1.6)); up = "M30 20C30 13.6 66 13.6 66 20C66 23.6 30 23.6 30 20Z"
-    p.put(up, edge(up, .9, .8), hatch(up, side(.08, .6), 0, 1.6), gap=.4); p.put(ell(57, 17.8, 3.4, 1), hatch(ell(57, 17.8, 3.4, 1), lambda u, v: .86, 0, .8)); return p.ink
+    p = Plate(); table(p, 78, 48, 42)
+    side_ = "M9 50C9 46 12 44 16 44.6L62 53C66 54 67 56 67 59V72C67 76 65 78 61 77.2L14 68C10.4 67 9 65 9 62Z"
+    p.put(side_, edge(side_, 1.2, 1.3), hatch(side_, lambda u, v: lerp(.3, .62, v), 10, 1.9), gap=.6)
+    end = "M62 53.4L85 41.6C88 40.4 89.6 42 89.6 45V58C89.6 61 88.6 62.6 86 64L66 76.6C67 74 67 72 67 70V59C67 56 66 54 62 53.4Z"
+    p.put(end, edge(end, 1.1, 1.2), hatch(end, lambda u, v: .74, 62, 1.6), gap=.5)
+    top = "M11 46C10 44.6 11 43.4 13 42.6L35 31.6C37 30.6 39 30.4 41 30.8L85 38.6C88 39.2 88.6 40.8 86 42.2L66 53C64.4 54 62.6 54 60.6 53.6L15 45.6C13 45.2 11.6 46.6 11 46Z"
+    p.put(top, edge(top, 1.1, 1), hatch(top, lambda u, v: lerp(.03, .24, u * .6 + v * .4), 10, 2.3), gap=.6)
+    # Its paper band, over the top and down the side.
+    band = "M25.6 38L49.6 32.6L63 34.8L40 47.6V73L25.4 70.2V47.6L25 46.6L46 35Z"
+    b = "M24 47L46.6 31.8L62.6 34.6L42 49.8V73.6L24 70Z"; p.put(b, edge(b, 1, 1), gap=.7)
+    p.add(line("M24.6 47L42 50L62 35", .7)); face = "M26.4 50.4L39.8 52.8V70.4L26.4 67.8Z"; p.add(edge(face, .5, .4)); leaf(p, 33, 67.4, 14, 3.6, 4, .55)
+    for x, y, r in [(80, 80, 3.4), (87, 76, 2.2), (74, 84, 1.8), (88, 83, 1.5)]: p.put(ell(x, y, r, r), edge(ell(x, y, r, r), .6, .7), gap=.4); p.add(line(f"M{x-r*.45:.2f} {y-r*.2:.2f}C{x-r*.4:.2f} {y-r*.5:.2f} {x-r*.2:.2f} {y-r*.6:.2f} {x} {y-r*.6:.2f}", .5))
+    return p.ink
+
+
+@drawing("greeting-card")
+def _():
+    p = Plate(); table(p, 86, 50, 40); a = 7; e = lambda d: moved(d, a, cx=54, cy=62)
+    env = "M22 40H90V84H22Z"; p.put(e(env), edge(e(env), 1.1, 1.2), hatch(e(env), lambda u, v: lerp(.4, .66, u), a, 1.8), gap=.6)
+    p.put(e("M22 40L56 66L90 40Z"), edge(e("M22 40L56 66L90 40Z"), 1, 1), hatch(e("M22 40L56 66L90 40Z"), lambda u, v: lerp(.18, .4, u), a, 2), gap=.5)
+    c = lambda d: moved(d, -8, cx=38, cy=46); card = rr(14, 12, 46, 62, 1.2); p.put(c(card), edge(c(card), 1.2, 1.4), gap=.8)
+    inn = rr(18, 16, 38, 54, .6); p.add(edge(c(inn), .45, .3))
+    for x, y, h, n in [(37, 62, 38, 5), (28, 62, 24, 3), (46, 62, 26, 3)]:
+        stem = f"M{x} {y}V{y-h}"; p.add(c(line(stem, .9)))
+        for i in range(n):
+            yy = y - 5 - (h - 9) * i / n
+            for t in (-50, 50):
+                d = pp(f"M{x} {yy}C{x-3} {yy-3} {x-2.6} {yy-7} {x} {yy-9.6}C{x+2.6} {yy-7} {x+3} {yy-3} {x} {yy}Z"); d = c(moved(d, t, cx=x, cy=yy)); p.put(d, edge(d, .6, .6), hatch(d, lambda u, v: .55, 30, 1.2), gap=.35)
+        for r, t in ((4.4, .3), (1.8, .86)): d = c(ell(x, y - h, r, r)); p.put(d, edge(d, .7, .7), hatch(d, lambda u, v, t=t: t, 20, 1.1), gap=.4)
+    return p.ink
+
+
+@drawing("beeswax-candle")
+def _():
+    p = Plate(); table(p, 88, 46, 32); g = cylinder(46, 38, 84, 24, 22.6, .2); p.put(g, edge(g, 1.1, 1.2), gap=.6)
+    wax = cylinder(46, 48, 81.6, 21.6, 20.6, .2); p.put(wax, edge(wax, .7, .7), hatch(wax, cyl, 90, 2, 0, 9)); top = ell(46, 48, 21.6, 4.6); p.put(top, edge(top, .7, .5), hatch(top, lambda u, v: lerp(.03, .3, u), 0, 1.7))
+    rim = ell(46, 38, 24, 5); p.add(edge(rim, .9, .5)); p.add(line("M46 48V41", 1.3))
+    f = "M46 42C40 38 41 31 44.4 26C46 23.4 46.6 20 46 16C51 21 53.4 27 52.6 33C52 38 49.6 41 46 42Z"; p.put(f, edge(f, .9, .9), hatch(f, lambda u, v: lerp(.04, .45, u), 80, 1.6), gap=1); core = "M46.4 41C43.6 38 44.6 34 46.8 31C49 34 49.4 38 46.4 41Z"; p.put(core, edge(core, .5, .5), hatch(core, lambda u, v: .6, 80, 1.1), gap=.4)
+    lab = rr(33, 57, 26, 16.4, 1); p.put(lab, edge(lab, .8, .7), edge(rr(34.6, 58.6, 22.8, 13.2, .6), .35, .2), gap=.8); p.add(G("M38.6 63.6C43 63 49 64 53.4 63.4", 1.2, .9, .6), G("M41 68.4C44 68 48 68.8 51 68.4", .8, .6, .4)); p.cut(line("M27.6 53V77", 1.6))
+    for i, (x, y) in enumerate([(76, 85), (83, 83)]): m = moved(rr(x - 9, y - 1, 18, 2, .5), -14 + i * 32, cx=x, cy=y); p.put(m, edge(m, .6, .6), gap=.4); h = moved(ell(x + 8.6, y, 2.6, 1.9), -14 + i * 32, cx=x, cy=y); p.put(h, h, gap=.3)
+    return p.ink
+
+
+def surface(p, x, y, r, k, tone=.8):
+    e = ell(x, y, r, r * k); p.put(e, edge(e, .8, .6), hatch(e, lambda u, v: lerp(tone, tone * .55, u * .6 + v * .5), 0, 1.35, 1.2, 9, .3))
+
+
+def pot(p, x, y0, y1, r0, r1):       # terracotta: a rim and what stands under it
+    b = cylinder(x, y0 + 6, y1, r0 - 2.4, r1, .2); p.put(b, edge(b, 1.2, 1.3), hatch(b, cyl, 90, 2, 0, 9), gap=.7)
+    r = cylinder(x, y0, y0 + 8, r0, r0 - .8, .2); p.put(r, edge(r, 1.1, 1.1), hatch(r, lambda u, v: cyl(u, v) * .72, 90, 1.7), gap=.6)
+    top = ell(x, y0, r0, r0 * .2); p.put(top, edge(top, .9, .5)); surface(p, x, y0 + .6, r0 - 2.6, .18, .95)
+
+
+@drawing("herb-pot")
+def _():
+    p = Plate(); table(p, 88, 48, 32); pot(p, 48, 54, 84, 22, 15)
+    for x, h, a in [(36, 24, -24), (60, 24, 24), (42, 33, -9), (54, 33, 9), (48, 40, 0)]:
+        q = Plate(); sprig(q, x, 55, h, 3, 4.6, 12); s = moved(q.ink, a, cx=x, cy=55)
+        hull = Path(s); hull.stroke(1.1, LineCap.ROUND_CAP, LineJoin.ROUND_JOIN, 4); hull.convertConicsToQuads(.01); p.ink = union(minus(p.ink, union(s, hull)), s)
+    return p.ink
+
+
+@drawing("garden-twine")
+def _():
+    p = Plate(); table(p, 84, 46, 36); ball = ell(46, 50, 33, 32); p.put(ball, edge(ball, 1.3, 1.4), gap=.7)
+    # Wound three ways, each turn crossing the one before.
+    for d, a in [(ball, 24), ("M13 50C16 28 34 17 50 18C70 20 80 38 79 52C62 34 36 34 13 50Z", -32), ("M15 58C32 40 62 42 78 57C72 74 58 82 45 82C31 82 19 73 15 58Z", 58)]:
+        s = inter(pp(d), pp(ball)); p.put(s, edge(s, .8, .8), hatch(s, lambda u, v: lerp(.22, .82, (u * .6 + v * .5) ** 1.5), a, 2.7, 9, 9, .14), gap=.6)
+    band = "M37 19.6C33 38 33 62 38 81.2C42 82.4 50 82.4 54 81.4C49 62 49 38 53 18.8C48 17.6 42 17.8 37 19.6Z"; p.put(band, edge(band, .9, .9), gap=.7); p.add(edge(moved(rr(37.4, 41, 10.6, 17, .8), 0), .5, .4), G("M39.6 46.6C41.6 46.4 44 46.8 46 46.6", .9, .8, .7), G("M39.6 50C41.6 50 44 50 46 50", .9, .8, .7), G("M39.6 53.4C41.6 53.4 44 53.4 46 53.4", .9, .8, .7))
+    t = Nib(2.4, 1.8, -18).sweep("M74 72C82 78 84 86 74 87C64 88 60 80 70 82C80 84 88 90 92 84", 1); p.put(t, t, gap=.6); return p.ink
+
+
+@drawing("country-loaf")
+def _():
+    p = Plate(); table(p, 80, 48, 43)
+    b = "M6 60C6 40 24 27 48 27S90 40 90 60C90 73 80 79 48 79S6 73 6 60Z"; p.put(b, edge(b, 1.3, 1.4), hatch(b, lambda u, v: lerp(.16, .9, (v * .75 + abs(u - .38) * .7) ** 1.35), 0, 2, -9, 11), gap=.6)
+    for x, w in [(22, 13), (37, 16), (53, 17), (69, 14)]:
+        s = f"M{x-4} 65C{x-5} {52-w*.3:.1f} {x+2} {41-w*.4:.1f} {x+9} {36-w*.15:.1f}C{x+10.6} {44} {x+6} 58 {x-4} 65Z"
+        p.put(s, edge(s, .9, 1), hatch(s, lambda u, v: lerp(.03, .34, u), 62, 1.9), gap=.8)
+    for i in range(34):                          # flour
+        x, y = 14 + (i * 23.7) % 68, 36 + (i * 13.1) % 34; p.cut(ell(x, y, .55 + (i % 3) * .3, .5))
+    crumbs(p, [(12, 83, 1.4), (84, 83, 1.7), (90, 79, 1), (24, 85, 1)]); return p.ink
+
+
+@drawing("wildflower-honey")
+def _():
+    p = Plate(); table(p, 88, 46, 32)
+    j = "M24 33C18 36 16.6 40 16.6 45V77C16.6 84 20 87 27 87H65C72 87 75.4 84 75.4 77V45C75.4 40 74 36 68 33Z"; p.put(j, edge(j, 1.2, 1.3), gap=.6)
+    h = "M19.4 45C28 48.6 64 48.6 72.6 45V76.6C72.6 82 70 84.4 65 84.4H27C22 84.4 19.4 82 19.4 76.6Z"; p.put(h, edge(h, .7, .7), hatch(h, lambda u, v: lerp(.42, .86, abs(u - .34) * 1.5), 90, 1.8, 0, 9, .2)); t = ell(46, 45, 26.6, 3.6); p.put(t, edge(t, .7, .4), hatch(t, lambda u, v: .2, 0, 1.6)); p.cut(line("M23.6 52V76", 2))
+    lid = "M21 17C21 12.6 71 12.6 71 17V29C71 34.6 21 34.6 21 29Z"; p.put(lid, edge(lid, 1.2, 1.2), hatch(lid, cyl, 90, 1.7), gap=.7); lt = ell(46, 17, 25, 4.2); p.put(lt, edge(lt, .9, .5), hatch(lt, lambda u, v: lerp(.04, .34, u), 0, 1.7))
+    lab = rr(31, 53, 32, 24, 1.4); p.put(lab, edge(lab, .9, .8), edge(rr(32.8, 54.8, 28.4, 20.4, .8), .35, .2), gap=.9)
+    w1 = moved(ell(42.6, 60.6, 6, 3), 32, cx=42.6, cy=60.6); w2 = moved(ell(51.4, 60.6, 6, 3), -32, cx=51.4, cy=60.6)
+    for w in (w1, w2): p.put(w, edge(w, .6, .6), hatch(w, lambda u, v: .12, 30, 1.5), gap=.3)
+    bee = ell(47, 65.6, 4, 6.4); p.put(bee, edge(bee, .8, .8), gap=.4); p.add(*[inter(pp(bee), pp(f"M40 {y}H54V{y+1.9}H40Z")) for y in (61.6, 65.2, 68.8)]); return p.ink
+
+
+@drawing("long-matches")
+def _():
+    p = Plate(); table(p, 84, 48, 41)
+    tray = "M20 24L74 14L84 28L30 40Z"; p.put(tray, edge(tray, 1, 1), hatch(tray, lambda u, v: .8, -11, 1.6), gap=.5)
+    for i in range(7):                           # a row of heads standing out of the tray
+        x, y = 27 + i * 8, 33.4 - i * 1.55; s = moved(rr(x - 1.3, y - 24, 2.6, 28, .3), 6 * (i - 3) * .5, cx=x, cy=y); p.put(s, edge(s, .6, .7), gap=.4)
+        k = moved(ell(x, y - 25, 2.5, 3.5), 6 * (i - 3) * .5, cx=x, cy=y); p.put(k, edge(k, .7, .7), hatch(k, side(.5, .9), 20, 1.1), gap=.35)
+    front = "M20 28L30 41V86L20 72Z"; p.put(front, edge(front, 1.1, 1.2), hatch(front, lambda u, v: .78, 54, 1.6), gap=.5)
+    b = "M30 41L85 29V73L30 86Z"; p.put(b, edge(b, 1.2, 1.3), hatch(b, lambda u, v: lerp(.05, .26, u), -12, 2.3), gap=.6)
+    fr = "M35 45L80 35.2V69.4L35 80Z"; p.add(edge(fr, .6, .5)); sun = moved(ell(57.5, 57.6, 9.4, 10), 0); p.put(sun, edge(sun, .9, .9), hatch(sun, lambda u, v: lerp(.3, .8, u * .6 + v * .4), -12, 1.5), gap=.5)
+    for i in range(16):
+        a = i * math.pi / 8; r = 14.6 if i % 2 else 16.6; at = lambda r, a: f"{57.5+r*math.cos(a):.2f} {57.6-.2*r*math.cos(a)+r*.92*math.sin(a):.2f}"
+        p.add(f"M{at(11.6, a-.09)}L{at(r, a)}L{at(11.6, a+.09)}Z")
+    return p.ink
+
+
+@drawing("linen-tea-towel")
+def _():
+    p = Plate(); table(p, 84, 48, 42)
+    for i, (y, t) in enumerate([(66, .3), (54, .14), (42, .22)]):     # folded in three
+        d = f"M9 {y+4}C9 {y-1} 12 {y-3} 16 {y-3}H82C87 {y-3} 89 {y} 89 {y+4.4}C89 {y+9} 87 {y+12} 82 {y+12}H14C10 {y+12} 9 {y+9} 9 {y+4}Z"
+        p.put(d, edge(d, 1.1, 1.3), hatch(d, lambda u, v, t=t: lerp(t * .3, t * 2.4, v), 0, 1.8, 1), gap=.6)
+        for x in (66, 71, 76): p.put(f"M{x} {y-3}H{x+2.6}V{y+12}H{x}Z", hatch(f"M{x} {y-3}H{x+2.6}V{y+12}H{x}Z", lambda u, v: .84, 90, 1.1, 0, 5, .4), gap=.3)
+        p.add(line(f"M84 {y-1}C87.4 {y+1} 87.4 {y+8} 84 {y+10}", .6))
+    top = "M16 39H82L74 22C73 20 71.6 19 69 19H27C24.6 19 23 20 22 22Z"; p.put(top, edge(top, 1.1, 1.1), hatch(top, lambda u, v: lerp(.05, .3, u), 0, 2.2, 1), gap=.6)
+    for x, k in ((66, 60.4), (71, 64), (76, 67.6)):
+        s = f"M{k} 19H{k+2.1}L{x+2.6} 39H{x}Z"; p.put(s, hatch(s, lambda u, v: .84, 78, 1.1, 0, 5, .4), gap=.3)
+    loop = Nib(2, 1.5, -18).sweep("M27 20C22 8 38 6 34 20", 1); p.put(loop, loop, gap=.5)
+    q = lambda d: moved(d, 0, -9, 0); sprig_ = Plate(); sprig(sprig_, 43, 36.4, 11, 2, 2.4, 6); p.put(ell(43, 30, 9, 7.6)); p.add(sprig_.ink); return p.ink
+
+
+@drawing("olive-oil-750-ml")
+def _():
+    p = Plate(); table(p, 90, 46, 28)
+    b = "M39.4 20V32C39.4 38 27 40 27 51V83C27 87 29 89 33 89H59C63 89 65 87 65 83V51C65 40 52.6 38 52.6 32V20Z"; p.put(b, edge(b, 1.2, 1.4), hatch(b, lambda u, v: lerp(.52, .92, abs(u - .3) * 1.5), 90, 1.8, 0, 9, .3), gap=.6); p.cut(line("M31.6 53V83", 1.8), line("M42.4 23V32", 1.1))
+    cap = rr(38.4, 8, 15.2, 13.6, 1.4); p.put(cap, edge(cap, 1, 1), hatch(cap, cyl, 90, 1.5), gap=.6); p.put(rr(37.4, 20, 17.2, 3.2, 1), edge(rr(37.4, 20, 17.2, 3.2, 1), .8, .7), gap=.4)
+    lab = "M27 54H65V80H27Z"; lab = rr(33.4, 53, 31.4, 28, .8); p.put(lab, edge(lab, .9, .8), edge(rr(35.2, 54.8, 27.8, 24.4, .5), .35, .2), gap=.8)
+    leaf(p, 48, 71, 14, 3.2, -38); leaf(p, 49, 71, 14, 3.2, 40); o = ell(49, 69, 4, 5); p.put(o, edge(o, .8, .8), hatch(o, side(.35, .9), 20, 1.2), gap=.5); p.add(G("M40 76.4C45 76 53 76.8 58 76.4", 1, .8, .6))
+    for x, y, a in [(76, 84, 25), (85, 81, -30)]:
+        e = moved(ell(x, y, 5.4, 4), a, cx=x, cy=y); p.put(e, edge(e, .9, .9), hatch(e, side(.35, .9), a, 1.3), gap=.5); p.cut(moved(ell(x - 2.2, y - 1.3, 1.1, .6), a, cx=x, cy=y))
+    return p.ink
+
+
+@drawing("stoneware-vase")
+def _():
+    p = Plate(); table(p, 90, 48, 28)
+    for x, h, a in [(42, 24, -20), (54, 24, 22), (48, 30, 0)]:
+        q = Plate(); sprig(q, x, 36, h, 3, 3, 9); p.ink = union(p.ink, moved(q.ink, a, cx=48, cy=40)) if a else union(minus(p.ink, pp(ell(48, 18, 8, 17))), q.ink)
+    b = "M39 34C40 42 24 46 24 63C24 78 33 88.4 48 88.4S72 78 72 63C72 46 56 42 57 34Z"; p.put(b, edge(b, 1.3, 1.4), hatch(b, cyl, 90, 2, 0, 9), gap=.8)
+    glaze = "M39 34H57C56 42 72 46 72 63C68 67 65 60 61 63.6C57 68 54 60.4 49 64C44 67.6 41 60 36.6 63.4C32 66.6 28 62 24 63C24 46 40 42 39 34Z"; g = inter(pp(b), pp(glaze)); p.put(g, hatch(g, lambda u, v: lerp(.55, .92, abs(u - .3) * 1.5), 90, 1.7, 0, 9, .4), edge(g, .7, .6)); p.cut(line("M31 55C32.6 50.6 35.4 48 38.6 45.4", 2))
+    rim = ell(48, 34, 9.6, 2.6); p.put(rim, edge(rim, 1, .8)); surface(p, 48, 34.2, 7.4, .24, .95)
+    for x, a in [(45, -8), (51, 9)]: p.add(moved(line(f"M{x} 34V28", 1), a, cx=48, cy=36))
+    return p.ink
 
 
 @drawing("shop")
