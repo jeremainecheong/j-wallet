@@ -23,6 +23,7 @@ module Types
     field :reward, MoneyType, description: "ORDER_PAYMENT or REFUND: the part a shop's reward covered, or got back"
     field :money_request_id, ID, description: "The money request a transfer paid"
     field :note, String, description: "What that request was for"
+    field :planned, Boolean, null: false, description: "TRANSFER: its sender had planned it ahead"
     field :pot_name, String, description: "The savings pot money went into or came out of"
 
     def kind = object.kind.to_s.delete_prefix("ACTIVITY_KIND_").then { |name| name == "UNSPECIFIED" ? "OTHER" : name }

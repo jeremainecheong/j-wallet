@@ -30,7 +30,7 @@ module SharedDemo
 
   # GraphQL mutations, and whether each one moves money.
   # Pots can be filled and emptied, but not opened or named: a name is words too.
-  # Linking banks and automatic top-ups stay out: they would outlive the visitor in a wallet everyone shares.
+  # Linking banks, automatic top-ups and planned payments stay out: they would outlive the visitor in a wallet everyone shares.
   MUTATIONS = { "VerifySignIn" => nil, "SignOut" => nil, "ApproveOrder" => :demo_moves, "SendMoney" => :demo_moves,
                 "AddTestFunds" => :demo_moves, "TopUpWallet" => :demo_moves, "RequestMoney" => :demo_moves,
                 "PayMoneyRequest" => :demo_moves, "DeclineMoneyRequest" => :demo_moves, "RemindMoneyRequest" => :demo_moves,

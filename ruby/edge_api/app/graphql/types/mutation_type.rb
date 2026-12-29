@@ -62,6 +62,10 @@ module Types
     field :set_round_ups, mutation: Mutations::SetRoundUps
     field :turn_off_round_ups, mutation: Mutations::TurnOffRoundUps
     field :move_round_ups, mutation: Mutations::MoveRoundUps
+    field :create_schedule, mutation: Mutations::CreateSchedule
+    field :update_schedule, mutation: Mutations::UpdateSchedule
+    field :change_schedule, mutation: Mutations::ChangeSchedule
+    field :set_budget, mutation: Mutations::SetBudget
     field :submit_buyer_profile, mutation: Mutations::SubmitBuyerProfile
     field :start_identity_verification, mutation: Mutations::StartIdentityVerification
     field :verify_identity_for_test, mutation: Mutations::VerifyIdentityForTest
