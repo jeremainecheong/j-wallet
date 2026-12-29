@@ -13,7 +13,7 @@ module Reports
       moves AS MATERIALIZED (
         SELECT p.journal_id, a.purpose, p.currency, p.amount, p.created_at
           FROM ledger.ledger_accounts AS a
-          INNER LOOKUP JOIN ledger.postings@postings_by_account AS p
+          INNER LOOKUP JOIN ledger.postings@postings_of_account AS p
                  ON p.ledger_account_id = a.id AND p.created_at >= :starts AND p.created_at < :ends
          WHERE a.owner_type = 'merchant' AND a.owner_id = :merchant_id)
     SQL
@@ -196,7 +196,7 @@ module Reports
     PAGE_ENDS = <<~SQL
       SELECT p.created_at FROM ledger.ledger_accounts AS a
         CROSS JOIN LATERAL (
-          SELECT created_at FROM ledger.postings@postings_by_account
+          SELECT created_at FROM ledger.postings@postings_of_account
            WHERE ledger_account_id = a.id AND created_at >= :starts AND created_at < :ends
            ORDER BY created_at LIMIT :size) AS p
        WHERE a.owner_type = 'merchant' AND a.owner_id = :merchant_id
