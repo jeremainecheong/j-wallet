@@ -12,6 +12,8 @@ module Reports
     WEEK = "SELECT 'week', extract(ISODOW FROM day)::INT4::STRING || ' ' || hour::STRING, type, #{SUMS} " \
            "FROM rows WHERE type = 'payment' GROUP BY 2, 3".freeze
 
+    WAYS = { "method" => "method", "channel" => "channel", "location" => "location_id::STRING" }.freeze
+
     KINDS = "SELECT 'kind' AS section, kind, tax_name, tax_ppm, refunded, NULL::STRING AS name, NULL::STRING AS detail, " \
             "NULL::UUID AS product_id, NULL::INT8 AS quantity, sum(amount)::INT8 AS amount, sum(tax)::INT8 AS tax, " \
             "NULL::INT8 AS of FROM rows GROUP BY 2, 3, 4, 5"
@@ -41,9 +43,10 @@ module Reports
     end
 
     def call
-      found = sections(@span, "method" => "method", "channel" => "channel", "location" => "location_id::STRING")
-      sold = @span.fetch(:items, "#{KINDS} UNION ALL (#{ITEMS})", item_limit: @item_limit).group_by { it[:section] }
-      kinds, items = sold.values_at("kind", "item").map(&:to_a)
+      hours, sold = @span.fetch_both({ hours: sections(WAYS), items: "#{KINDS} UNION ALL (#{ITEMS})" },
+                                     item_limit: @item_limit)
+      found = grouped(hours)
+      kinds, items = sold.group_by { it[:section] }.values_at("kind", "item").map(&:to_a)
       {
         bucket: @bucket, totals: Figures.of(found[:time]), parts: Figures.parts(kinds), times: series(@span, found),
         methods: Figures.by_key(paid(found[:method])), channels: Figures.by_key(paid(found[:channel])),
@@ -58,19 +61,21 @@ module Reports
     def before
       return {} unless @before
 
-      found = sections(@before)
+      found = grouped(@before.fetch(:hours, sections))
       { totals_before: Figures.of(found[:time]), times_before: series(@before, found),
         parts_before: Figures.parts(@before.fetch(:items, KINDS)) }
     end
 
     # Every way the rows are added up, in one read of them.
-    def sections(span, groups = {})
+    def sections(groups = {})
       sql = { "time" => BUCKETS.fetch(@bucket), **groups }.map do |name, key|
         "SELECT '#{name}' AS section, #{key} AS key, type, #{SUMS} FROM rows GROUP BY 2, 3"
       end
       sql << WEEK unless groups.empty?
-      Hash.new { [] }.update(span.fetch(:hours, sql.join(" UNION ALL ")).group_by { it[:section].to_sym })
+      sql.join(" UNION ALL ")
     end
+
+    def grouped(rows) = Hash.new { [] }.update(rows.group_by { it[:section].to_sym })
 
     # What is not about an order has no way it was paid, channel or place.
     def paid(rows) = rows.reject { %w[payout other].include?(it[:type]) }

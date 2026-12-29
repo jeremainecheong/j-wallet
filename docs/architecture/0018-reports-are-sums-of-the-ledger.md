@@ -30,4 +30,5 @@ keep what jwallet holds as an account of its own that payouts leave.
 
 - Taking a payment never waits for a report.
 - Changing a shop's time zone or a rule works out all its days again; raise `Rollup::VERSION` for the latter.
-- `Reports.differences` proves the stored days against the ledger, and the demo refuses to start if they differ.
+- `Reports.differences` proves the stored days against the ledger, the demo refuses to start if they
+  differ, and the ledger integrity run (`jwallet_recon`) checks every shop again each hour.
