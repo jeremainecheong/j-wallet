@@ -647,6 +647,16 @@ x-events:
   payout.paid: { description: The payout was sent to your bank., data: PayoutEventData }
   payout.failed: { description: Your bank or the payment network refused the payout., data: PayoutEventData }
   payout.released: { description: A failed payout's money is back in your available balance., data: PayoutEventData }
+  hold.placed: { description: Money in your balance was set aside for a dispute or as a reserve., data: HoldEventData }
+  hold.released: { description: Held money is back in your balance., data: HoldEventData }
+  hold.consumed: { description: "Held money was taken, for example after a lost dispute.", data: HoldEventData }
+  merchant.onboarding_submitted: { description: Your application was received., data: MerchantEventData }
+  merchant.connected_account_created: { description: Your account with the card processor is ready to verify., data: MerchantEventData }
+  merchant.verification_updated:
+    description: Your verification moved on. Read next_actions for anything you still need to send.
+    data: MerchantEventData
+  merchant.restriction_added: { description: Taking orders or receiving payouts was paused., data: MerchantEventData }
+  merchant.restriction_lifted: { description: A pause was lifted., data: MerchantEventData }
 components:
   securitySchemes:
     bearerKey: { type: http, scheme: bearer, description: "Your secret key, sk_test_..." }
@@ -1301,3 +1311,27 @@ components:
         stripe_payout_id: { type: string, description: On payout.paid. }
         failure_code: { type: string, description: On payout.failed. }
         stripe_reversal_id: { type: [string, "null"], description: On payout.released. }
+    HoldEventData:
+      type: object
+      required: [merchant_id, hold_id, kind, amount_minor, currency]
+      properties:
+        merchant_id: { type: string, format: uuid }
+        hold_id: { type: string, format: uuid }
+        kind: { type: string, enum: [HOLD, RESERVE] }
+        amount_minor: { type: integer }
+        currency: { type: string, description: "Upper case here, such as USD." }
+        reason: { type: string, description: On hold.placed. }
+    MerchantEventData:
+      type: object
+      required: [merchant_id]
+      properties:
+        merchant_id: { type: string, format: uuid }
+        stripe_account_id: { type: string, description: Your account with the card processor. }
+        capabilities: { type: array, items: { type: string }, description: On merchant.onboarding_submitted. }
+        verification_status: { type: string, description: "On merchant.verification_updated, such as VERIFIED." }
+        previous_status: { type: string, description: On merchant.verification_updated. }
+        next_actions: { type: array, items: { type: object }, description: On merchant.verification_updated. }
+        eligibility: { type: object, description: "On merchant.verification_updated: whether you can accept payments and receive payouts, with reasons." }
+        restriction_id: { type: string, format: uuid, description: On the restriction events. }
+        product: { type: string, enum: [accept_payments, receive_payouts], description: On the restriction events. }
+        reason: { type: string, description: On merchant.restriction_added. }

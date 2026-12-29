@@ -186,7 +186,13 @@ module V1
 
       code = (error.metadata["error-code"] if error.metadata.is_a?(Hash)) || default_code
       type = "idempotency_error" if code == "idempotency_key_reused"
-      render_error(status, type, code, error.details)
+      render_error(status, type, code, error.details, param: (param_at_fault(error.details) if code == "parameter_invalid"))
+    end
+
+    # core's messages open with the parameter they are about: "return_url must be ...".
+    def param_at_fault(message)
+      name = message[/\A[a-z_]+/]
+      name if name && request.request_parameters.key?(name)
     end
 
     def render_rate_limited
