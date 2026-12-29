@@ -191,22 +191,32 @@ module Jwallet
         end
       end
 
-      # Closes a Checkout session nobody should pay any more. input:
-      # checkout_session_id. Returns {"status", "subscription_id"}: when the
-      # customer paid it just before, status is "complete".
-      class CloseCheckoutSession < Base
+      # input: checkout_session_id. Returns {"status", "subscription_id"}.
+      class RetrieveCheckoutSession < Base
+        activity_name "StripeRetrieveCheckoutSession"
+
+        def execute(input) = answer(retrieve(fetch(input, :checkout_session_id)))
+
+        private
+
+        def retrieve(id) = stripe_call { |client, opts| client.v1.checkout.sessions.retrieve(id, {}, opts) }
+
+        def answer(session) = { "status" => session.status, "subscription_id" => session.subscription }
+      end
+
+      # Closes a Checkout session nobody should pay any more. Same input and
+      # answer: when the customer paid it just before, status is "complete".
+      class CloseCheckoutSession < RetrieveCheckoutSession
         activity_name "StripeCloseCheckoutSession"
 
         def execute(input)
           id = fetch(input, :checkout_session_id)
           session = retrieve(id)
           session = expire(id) if session.status == "open"
-          { "status" => session.status, "subscription_id" => session.subscription }
+          answer(session)
         end
 
         private
-
-        def retrieve(id) = stripe_call { |client, opts| client.v1.checkout.sessions.retrieve(id, {}, opts) }
 
         def expire(id)
           stripe_call { |client, opts| client.v1.checkout.sessions.expire(id, {}, opts) }

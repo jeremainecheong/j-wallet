@@ -41,6 +41,7 @@ module Jwallet
         EnsurePlanPrice,
         CreateBillingCustomer,
         CreateCheckoutSession,
+        RetrieveCheckoutSession,
         CloseCheckoutSession,
         RetrieveSubscription,
         UpdateSubscription,
