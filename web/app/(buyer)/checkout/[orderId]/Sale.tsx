@@ -85,7 +85,7 @@ export function SaleHeader({
   );
 }
 
-const lineName = ({ name, quantity }: TillSale["lines"][number]) => (quantity > 1 ? `${quantity} × ${name}` : name);
+const lineName = ({ name, detail, quantity }: TillSale["lines"][number]) => `${quantity > 1 ? `${quantity} × ` : ""}${name}${detail ? `, ${detail}` : ""}`;
 // Tax the shop adds to its prices, before any code: what the lines above it leave of the subtotal.
 const taxOnTop = ({ subtotal, lines }: TillSale): Money => ({
   ...subtotal,

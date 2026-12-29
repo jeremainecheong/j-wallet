@@ -19,10 +19,10 @@ module Jwallet
 
       V1 = Jwallet::Core::V1
       NOT_FOUND = [Wallet::NotFound, Merchants::NotFound, Orders::NotFound, PaymentLinks::NotFound, Funds::NotFound,
-                   Payments::NotFound, Refunds::NotFound, ::Till::NotFound, ::Locations::NotFound, ::Staff::NotFound,
-                   ::Tax::NotFound, Discounts::NotFound, WebhookDispatcher::Endpoints::NotFound].freeze
+                   Payments::NotFound, Refunds::NotFound, ::Till::NotFound, Catalog::NotFound, ::Locations::NotFound,
+                   ::Staff::NotFound, ::Tax::NotFound, Discounts::NotFound, WebhookDispatcher::Endpoints::NotFound].freeze
       INVALID_REQUESTS = [Wallet::InvalidRequest, Merchants::InvalidRequest, Orders::InvalidRequest, PaymentLinks::InvalidRequest,
-                          Payments::InvalidRequest, Funds::InvalidRequest, Refunds::InvalidRequest, ::Till::InvalidRequest,
+                          Payments::InvalidRequest, Funds::InvalidRequest, Refunds::InvalidRequest, Catalog::InvalidRequest,
                           ::Rewards::InvalidRequest, ::Locations::InvalidRequest, ::Customers::InvalidRequest, ::Staff::InvalidRequest,
                           ::Tax::InvalidRequest, Discounts::InvalidRequest,
                           WebhookDispatcher::Endpoints::InvalidRequest, ArgumentError].freeze

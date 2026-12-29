@@ -2,8 +2,8 @@
 
 RSpec.describe Till, :db do
   let(:merchant) { new_merchant }
-  let(:latte) { described_class.save_item(db, merchant_id: merchant, name: "Oat flat white", price: 525) }
-  let(:bun) { described_class.save_item(db, merchant_id: merchant, name: "Cardamom bun", price: 350) }
+  let(:latte) { Catalog.save(db, merchant_id: merchant, name: "Oat flat white", price: 525) }
+  let(:bun) { Catalog.save(db, merchant_id: merchant, name: "Cardamom bun", price: 350) }
 
   def ring_up(lines: [{ item_id: latte[:id], quantity: 2 }, { item_id: bun[:id], quantity: 1 }], subtotal: 1_400,
               key: SecureRandom.uuid, **)
@@ -31,27 +31,6 @@ RSpec.describe Till, :db do
 
   def cancel(sale) = Till::Sales.cancel(db, merchant_id: merchant, id: sale[:id])
 
-  describe "items" do
-    it "adds, changes and takes away, within one shop" do
-      latte
-      changed = described_class.save_item(db, merchant_id: merchant, id: bun[:id], name: " Cinnamon\u202E  bun ", price: 375)
-      expect(changed).to include(id: bun[:id], name: "Cinnamon bun", price: 375)
-      described_class.archive_item(db, merchant_id: merchant, id: latte[:id])
-      expect(described_class.open(db, merchant_id: merchant)[:items].map { it[:name] }).to eq(["Cinnamon bun"])
-      expect do
-        described_class.archive_item(db, merchant_id: new_merchant, id: bun[:id])
-      end.to raise_error(described_class::NotFound)
-    end
-
-    it "refuses names and prices that make no sense" do
-      [["", 100], ["x" * 61, 100], ["Tea", 0], ["Tea", 1_000_001]].each do |name, price|
-        expect do
-          described_class.save_item(db, merchant_id: merchant, name:, price:)
-        end.to raise_error(described_class::InvalidRequest)
-      end
-    end
-  end
-
   describe "ringing up" do
     it "fixes names and prices once per key" do
       key = SecureRandom.uuid
@@ -60,7 +39,7 @@ RSpec.describe Till, :db do
       expect(sale[:lines]).to eq([{ "name" => "Oat flat white", "price" => 525, "quantity" => 2, "item_id" => latte[:id] },
                                   { "name" => "Cardamom bun", "price" => 350, "quantity" => 1, "item_id" => bun[:id] }])
       expect(ring_up(key:)[:id]).to eq(sale[:id])
-      described_class.save_item(db, merchant_id: merchant, id: latte[:id], name: "Oat flat white", price: 600)
+      Catalog.save(db, merchant_id: merchant, id: latte[:id], name: "Oat flat white", price: 600)
       expect(reload(sale[:id])[:lines].first["price"]).to eq(525)
     end
 
@@ -70,12 +49,38 @@ RSpec.describe Till, :db do
 
     it "refuses a price that changed since the till loaded, and an item that is gone" do
       expect { ring_up(subtotal: 1_300) }.to closed("till_price_changed")
-      described_class.archive_item(db, merchant_id: merchant, id: bun[:id])
+      Catalog.archive(db, merchant_id: merchant, id: bun[:id])
       expect { ring_up }.to closed("till_item_gone")
     end
 
+    it "keeps typed amounts and items in the order they were rung up, choices included" do
+      choices = [{ name: "Oat milk", price: 60 }, { name: "Extra shot", price: 90 }]
+      tea = Catalog.save(db, merchant_id: merchant, name: "Tea", price: 300, options: [{ name: "Extras", kind: "ANY", choices: }])
+      oat = tea[:options].first["choices"].first["id"]
+      sale = ring_up(lines: [{ name: "Mug", price: 900, quantity: 1 }, { item_id: tea[:id], choices: [oat], quantity: 1 }],
+                     subtotal: 1_260)
+      expect(sale[:lines].map { it.values_at("name", "detail", "price") }).to eq([["Mug", nil, 900], ["Tea", "Oat milk", 360]])
+    end
+
+    it "refuses more than there are, and takes them only when the customer pays" do
+      Catalog.count(db, merchant_id: merchant, id: bun[:id], count: 1)
+      expect { ring_up(lines: [{ item_id: bun[:id], quantity: 2 }], subtotal: 700) }.to closed("till_sold_out")
+      left = -> { Catalog.on_sale(db, merchant).find { it[:id] == bun[:id] }[:stock] }
+      described_class.set_tips(db, merchant_id: merchant, tips: true)
+      first, second = Array.new(2) { ring_up }
+      open_order(first)
+      order = open_order(first, tip: 100)
+      expect(left.call).to eq(1)
+      attempt = start_card(order)
+      expect { pay(open_order(second)) }.to raise_error(Orders::SoldOut, "Cardamom bun is sold out")
+      decline(attempt)
+      expect(left.call).to eq(1)
+      pay(open_order(second))
+      expect(left.call).to eq(0)
+    end
+
     it "refuses what no till would ring up" do
-      foreign = described_class.save_item(db, merchant_id: new_merchant, name: "Theirs", price: 1)
+      foreign = Catalog.save(db, merchant_id: new_merchant, name: "Theirs", price: 1)
       expect { ring_up(lines: [{ item_id: foreign[:id], quantity: 1 }], subtotal: 1) }.to closed("till_item_gone")
       [[], [{ item_id: latte[:id], quantity: 0 }], [{ item_id: latte[:id], quantity: 100 }],
        [{ name: "x", price: 0, quantity: 1 }],

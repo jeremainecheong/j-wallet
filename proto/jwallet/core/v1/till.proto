@@ -31,6 +31,11 @@ service TillService {
   // Creates an item, or changes the one named by id.
   rpc SaveTillItem(SaveTillItemRequest) returns (TillItem);
   rpc ArchiveTillItem(ArchiveTillItemRequest) returns (TillItem);
+  // How many are left, from whoever just looked at the shelf.
+  rpc SetTillItemStock(SetTillItemStockRequest) returns (TillItem);
+  rpc AddProductPhoto(AddProductPhotoRequest) returns (AddProductPhotoResponse);
+  // Anyone may see it.
+  rpc GetProductPhoto(GetProductPhotoRequest) returns (GetProductPhotoResponse);
   rpc CreateTillSale(CreateTillSaleRequest) returns (TillSale);
   rpc GetTillSale(GetTillSaleRequest) returns (TillSale);
   // Paid sales, newest first, paged with a cursor.
@@ -70,6 +75,7 @@ message TillPerson {
   google.protobuf.Timestamp working_since = 3;
 }
 
+// A product: the till and the online store share one list.
 message TillItem {
   string id = 1;
   string name = 2;
@@ -77,6 +83,53 @@ message TillItem {
   bool archived = 4;
   // One of the shop's rates, "none" when never taxed, empty for the default.
   string tax_rate_id = 5;
+  string description = 6;
+  // The heading it stands under. Empty for none.
+  string category = 7;
+  repeated ItemOption options = 8;
+  // How many are left. Absent when the shop does not count this one.
+  optional int64 stock = 9;
+  // Whether the online store sells it.
+  bool online = 10;
+  // Empty for none.
+  string photo_id = 11;
+}
+
+// Size, milk, extras.
+message ItemOption {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    // Exactly one choice, the first unless the customer says otherwise.
+    KIND_ONE = 1;
+    // None, some or all.
+    KIND_ANY = 2;
+  }
+  // Empty for a new one.
+  string id = 1;
+  string name = 2;
+  Kind kind = 3;
+  repeated ItemChoice choices = 4;
+}
+
+message ItemChoice {
+  // Empty for a new one.
+  string id = 1;
+  string name = 2;
+  // Added to the item's price.
+  int64 price_minor = 3;
+  // For today, say: the oat milk ran out.
+  bool sold_out = 4;
+}
+
+message ItemOptions {
+  repeated ItemOption options = 1;
+}
+
+message StockCount {
+  // Absent to stop counting.
+  optional int64 count = 1;
+  // What the screen showed when it was typed. Sales since then are kept.
+  optional int64 seen = 2;
 }
 
 message Till {
@@ -104,6 +157,8 @@ message TillLine {
   // For one.
   Money price = 2;
   int32 quantity = 3;
+  // The choices: "Large, Oat milk".
+  string detail = 4;
 }
 
 enum TillSaleStatus {
@@ -268,8 +323,40 @@ message SaveTillItemRequest {
   string id = 2;
   string name = 3;
   int64 price_minor = 4;
-  // As TillItem.tax_rate_id.
-  string tax_rate_id = 5;
+  // As TillItem.tax_rate_id. Absent stays as it is, like all that follows.
+  optional string tax_rate_id = 5;
+  optional string description = 6;
+  optional string category = 7;
+  ItemOptions options = 8;
+  optional bool online = 9;
+  // Empty to take the photo away.
+  optional string photo_id = 10;
+  StockCount stock = 11;
+}
+
+message SetTillItemStockRequest {
+  string merchant_id = 1;
+  string id = 2;
+  StockCount stock = 3;
+}
+
+message AddProductPhotoRequest {
+  string merchant_id = 1;
+  // WebP, JPEG or PNG, at most 400 kB.
+  bytes image = 2;
+}
+
+message AddProductPhotoResponse {
+  string photo_id = 1;
+}
+
+message GetProductPhotoRequest {
+  string id = 1;
+}
+
+message GetProductPhotoResponse {
+  string type = 1;
+  bytes image = 2;
 }
 
 message ArchiveTillItemRequest {
@@ -283,6 +370,8 @@ message TillSaleLine {
   string name = 2;
   int64 price_minor = 3;
   int32 quantity = 4;
+  // The ids of the choices picked, for an item with options.
+  repeated string choices = 5;
 }
 
 message CreateTillSaleRequest {

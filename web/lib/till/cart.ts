@@ -1,9 +1,11 @@
 // What is being rung up. Kept free of React so it can be tested on its own.
 import { quote, rateFor, type TaxSettings } from "@/lib/tax";
-import type { Sale, TillItem } from "./types";
+import { detailOf, fits, lineKey, priceWith } from "@/lib/products/choices";
+import type { Product } from "@/lib/products/types";
+import type { Sale } from "./types";
 
-// item is the shop's item, or missing for an amount typed by hand.
-export type CartLine = { key: string; item?: string; name: string; price: number; quantity: number; tax_rate?: string | null };
+// item is the shop's product with what was chosen on it, or missing for an amount typed by hand.
+export type CartLine = { key: string; item?: string; choices?: string[]; name: string; detail?: string; price: number; quantity: number; tax_rate?: string | null };
 export type Cart = CartLine[];
 
 export const MAX_QUANTITY = 99;
@@ -23,19 +25,24 @@ export const priced = (cart: Cart, tax: TaxSettings) =>
     tax.inclusive,
   );
 export const count = (cart: Cart) => cart.reduce((sum, line) => sum + line.quantity, 0);
-export const quantityOf = (cart: Cart, item: string) => cart.find((line) => line.item === item)?.quantity ?? 0;
+export const quantityOf = (cart: Cart, item: string) => cart.reduce((sum, line) => (line.item === item ? sum + line.quantity : sum), 0);
 
 // The cart as it was when the change would break a limit.
 const within = (next: Cart, before: Cart) =>
   next.length > MAX_LINES || total(next) > MAX_TOTAL || next.some((line) => line.quantity > MAX_QUANTITY) ? before : next;
 
-export function addItem(cart: Cart, { id, name, price, tax_rate }: TillItem): Cart {
-  const found = cart.some((line) => line.item === id);
-  const next = found
-    ? cart.map((line) => (line.item === id ? { ...line, quantity: line.quantity + 1 } : line))
-    : [...cart, { key: id, item: id, name, price, tax_rate, quantity: 1 }];
-  return within(next, cart);
+export function addItem(cart: Cart, item: Product, choices: string[] = []): Cart {
+  const key = lineKey(item.id, choices);
+  if (cart.some((line) => line.key === key)) return changeQuantity(cart, key, 1);
+  return within([...cart, { key, item: item.id, quantity: 1, ...asSold(item, choices) }], cart);
 }
+
+const asSold = (item: Product, choices: string[]) => ({
+  name: item.name,
+  price: priceWith(item, choices),
+  tax_rate: item.tax_rate,
+  ...(choices.length > 0 && { choices, detail: detailOf(item, choices) }),
+});
 
 export function addAmount(cart: Cart, price: number, name: string, key: string): Cart {
   if (price <= 0) return cart;
@@ -47,19 +54,20 @@ export function changeQuantity(cart: Cart, key: string, by: number): Cart {
   return within(next, cart);
 }
 
-// After the shop's items changed: today's names and prices, without what is no longer sold.
-export function reprice(cart: Cart, items: TillItem[]): Cart {
+// After the shop's items changed: today's names and prices, without what is no longer sold, or not that way.
+export function reprice(cart: Cart, items: Product[]): Cart {
   return cart.flatMap((line) => {
     if (!line.item) return [line];
     const now = items.find((item) => item.id === line.item);
-    return now ? [{ ...line, name: now.name, price: now.price, tax_rate: now.tax_rate }] : [];
+    const choices = line.choices ?? [];
+    return now && fits(now, choices) ? [{ ...line, ...asSold(now, choices) }] : [];
   });
 }
 
 // amount is the total the customer was told.
 export const saleRequest = (cart: Cart, tax: TaxSettings) => ({
   amount: priced(cart, tax).total,
-  lines: cart.map(({ item, name, price, quantity }) => (item ? { item, quantity } : { name, price, quantity })),
+  lines: cart.map(({ item, choices, name, price, quantity }) => (item ? { item, choices, quantity } : { name, price, quantity })),
 });
 
 // Digits are typed from the right, as on any till: 4, 5, 0 reads 4.50.

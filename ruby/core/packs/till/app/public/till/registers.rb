@@ -27,7 +27,7 @@ module Till
 
     # Adds a till, or changes the one with this id. A shop with locations has to say which.
     def save(db, merchant_id:, name:, location_id: nil, id: nil)
-      name = Till.name!(name)
+      name = Catalog.name!(name)
       raise InvalidRequest, "name is required" if name.empty?
 
       Jwallet::Shared::Db.transaction(db) do

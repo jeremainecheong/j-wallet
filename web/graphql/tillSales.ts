@@ -9,7 +9,7 @@ export type TillSale = {
   code: string;
   merchantName: string;
   status: "WAITING" | "OPENED" | "PAYING" | "PAID" | "CANCELLED" | "EXPIRED";
-  lines: { name: string; quantity: number; price: Money }[];
+  lines: { name: string; detail: string | null; quantity: number; price: Money }[];
   // With any tax in it. taxAdded: the tax came on top of the prices of the lines.
   subtotal: Money;
   taxes: TaxLine[];
@@ -53,7 +53,7 @@ export const TILL_SALE_QUERY = `
   query TillSale($code: String!) {
     tillSale(code: $code) {
       code merchantName status tips confirmation orderId expiresAt paidAt paidWith soldAt
-      lines { name quantity price ${MONEY} }
+      lines { name detail quantity price ${MONEY} }
       taxAdded ${TAX_FIELDS}
       subtotal ${MONEY} tip ${MONEY} total ${MONEY}
       discount { code amount ${MONEY} }

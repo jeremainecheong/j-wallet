@@ -1,8 +1,7 @@
+import type { Product } from "@/lib/products/types";
 import type { TaxAmount, TaxSettings } from "@/lib/tax";
 
 // The till's own endpoints as edge_api answers them. Amounts are in minor units, times in unix seconds.
-// tax_rate is the item's own rate, "none", or null for the shop's usual one.
-export type TillItem = { id: string; name: string; price: number; archived: boolean; tax_rate?: string | null };
 // One device the shop sells on. location is null for a shop without locations.
 export type Register = { id: string; name: string; location: string | null; location_name: string | null };
 // working_since is set while they are clocked in.
@@ -11,7 +10,7 @@ export type Till = {
   merchant_name: string;
   currency: string;
   tips: boolean;
-  items: TillItem[];
+  items: Product[];
   registers: Register[];
   // Which one this device is. Null while it has to be chosen, and for a shop without any.
   register: string | null;
@@ -24,7 +23,8 @@ export type Till = {
 };
 
 export type SaleStatus = "waiting" | "opened" | "paying" | "paid" | "cancelled" | "expired";
-export type SaleLine = { name: string; price: number; quantity: number };
+// detail is what the customer chose: "Large, Oat milk".
+export type SaleLine = { name: string; detail?: string | null; price: number; quantity: number };
 export type Sale = {
   id: string;
   url: string;

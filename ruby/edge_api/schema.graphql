@@ -3416,6 +3416,10 @@ type TaxAmount {
 }
 
 type TillLine {
+  """
+  What the customer chose: "Large, Oat milk"
+  """
+  detail: String
   name: String!
 
   """

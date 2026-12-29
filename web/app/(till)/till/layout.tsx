@@ -65,7 +65,7 @@ async function Shop() {
     ...(can(team, "till.sell") ? [{ href: "/till", label: "Sell" }] : []),
     { href: "/till/sales", label: "Sales" },
     ...(sees ? [{ href: "/till/day", label: "Today" }] : []),
-    ...(can(team, "payments.manage") ? [{ href: "/till/items", label: "Items" }] : []),
+    { href: "/till/items", label: "Items" },
   ];
   return (
     <>

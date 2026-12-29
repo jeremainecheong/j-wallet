@@ -10,7 +10,7 @@ RSpec.describe "The till", type: :request do
 
   def sale(**)
     PB::TillSale.new(id: sale_id, code: "k7m2xq9rtb", merchant_id:,
-                     lines: [PB::TillLine.new(name: "Bun", price: usd(350), quantity: 2)],
+                     lines: [PB::TillLine.new(name: "Bun", detail: "Warm", price: usd(350), quantity: 2)],
                      subtotal: usd(700), total: usd(700), status: :TILL_SALE_STATUS_WAITING, confirmation: "0427",
                      created_at: at(1_796_000_000), expires_at: at(1_796_000_900), taken_by: "Ana", **)
   end
@@ -20,13 +20,14 @@ RSpec.describe "The till", type: :request do
   it "rings up a sale as the person signed in, and shows its number" do
     sign_in_as(:cashier)
     allow(till).to receive(:create_till_sale).and_return(sale)
-    lines = [{ item: "item-1", quantity: 2 }, { name: "Mug", price: 900, quantity: 1 }]
+    lines = [{ item: "item-1", choices: %w[a1b2c3], quantity: 2 }, { name: "Mug", price: 900, quantity: 1 }]
     headers = session_headers("Idempotency-Key" => "s1", "JWallet-Till" => "r1", "JWallet-Staff" => "stf_1")
     post "/till/sales", params: { lines:, amount: 1_600 }, headers:, as: :json
 
     expect(json).to eq(
       "id" => sale_id, "object" => "till_sale", "url" => "http://localhost:3000/t/k7m2xq9rtb", "status" => "waiting",
-      "lines" => [{ "name" => "Bun", "price" => 350, "quantity" => 2 }], "subtotal" => 700, "tip" => nil, "total" => 700,
+      "lines" => [{ "name" => "Bun", "detail" => "Warm", "price" => 350, "quantity" => 2 }],
+      "subtotal" => 700, "tip" => nil, "total" => 700,
       "currency" => "usd", "confirmation" => "0427", "order" => nil, "created" => 1_796_000_000, "expires" => 1_796_000_900,
       "paid" => nil, "paid_with" => nil, "refunded" => 0, "taken_by" => "Ana", "register" => nil,
       "location" => nil, "discount" => 0, "reward" => nil, "taxes" => [], "tax_added" => false
@@ -35,7 +36,7 @@ RSpec.describe "The till", type: :request do
       expect(request.idempotency.key).to eq("s1")
       expect(request).to have_attributes(merchant_id:, user_id: start_with("4444"), subtotal_minor: 1_600,
                                          place: PB::TillPlace.new(register_id: "r1", staff_token: "stf_1"))
-      expect(request.lines.map(&:to_h)).to eq([{ item_id: "item-1", quantity: 2 },
+      expect(request.lines.map(&:to_h)).to eq([{ item_id: "item-1", choices: ["a1b2c3"], quantity: 2 },
                                                { name: "Mug", price_minor: 900, quantity: 1 }])
     end
     expect(accounts_stub).not_to have_received(:record_audit_event)
@@ -86,7 +87,7 @@ RSpec.describe "The till", type: :request do
   it "refuses lines that are not lines" do
     sign_in_as(:cashier)
     [nil, "x", [1], [{ price: "nine", quantity: 1 }], [{ price: 1, quantity: 2**40 }],
-     [{ price: 1, quantity: 1 }] * 61].each do |lines|
+     [{ item: "x", choices: "all", quantity: 1 }], [{ price: 1, quantity: 1 }] * 61].each do |lines|
       post "/till/sales", params: { lines:, amount: 1 }, headers: session_headers, as: :json
       expect(json.dig("error", "param")).to eq("lines"), lines.inspect
     end
@@ -149,11 +150,60 @@ RSpec.describe "The till", type: :request do
     allow(till).to receive_messages(save_till_item: item, set_till_tips: PB::Till.new(currency: "USD", tips: true, items: [item]))
     post "/till/items/#{sale_id}", params: { name: "Bun", price: 350 }, headers: session_headers
     expect(json).to eq("id" => sale_id, "object" => "till_item", "name" => "Bun", "price" => 350, "archived" => false,
+                       "description" => "", "category" => "", "options" => [], "stock" => nil, "online" => false, "photo" => nil,
                        "tax_rate" => nil)
     expect(till).to have_received(:save_till_item).with(having_attributes(merchant_id:, id: sale_id, price_minor: 350), anything)
     post "/till/settings", params: { tips: true }, headers: session_headers
     expect(json).to include("tips" => true, "items" => [include("name" => "Bun")])
     expect(accounts_stub).to have_received(:record_audit_event).with(having_attributes(action: "till_item.changed"), anything)
+  end
+
+  it "takes everything there is to say about an item, and leaves out what was not said" do
+    sign_in_as(:support)
+    allow(till).to receive(:save_till_item) do |request, **|
+      PB::TillItem.new(id: sale_id, name: request.name, price: usd(request.price_minor), options: request.options.options.to_a,
+                       stock: request.stock.count, photo_id: request.photo_id)
+    end
+    options = [{ name: "Size", kind: "one",
+                 choices: [{ name: "Small", price: 0 }, { name: "Large", price: 80, sold_out: true }] }]
+    post "/till/items", params: { name: "Tea", price: 300, photo: "p1", options:, stock: { count: 0, seen: 4 } },
+                        headers: session_headers, as: :json
+    expect(json).to include("stock" => 0, "photo" => "p1",
+                            "options" => [include("kind" => "one", "choices" => [include("price" => 0),
+                                                                                 include("price" => 80, "sold_out" => true)])])
+    expect(till).to have_received(:save_till_item) do |request, **|
+      expect([request.has_description?, request.has_online?, request.stock.seen]).to eq([false, false, 4])
+    end
+    [{ options: "x" }, { options: [{ name: "a", kind: "some", choices: [] }] }, { stock: { count: -1 } },
+     { options: [{ name: "a", kind: "any", choices: [{ name: "b", price: "1" }] }] }].each do |bad|
+      post "/till/items", params: { name: "Tea", price: 300, **bad }, headers: session_headers, as: :json
+      expect(response).to have_http_status(:bad_request), bad.inspect
+    end
+  end
+
+  it "lets whoever sells say how many are left" do
+    sign_in_as(:cashier)
+    allow(till).to receive(:set_till_item_stock).and_return(PB::TillItem.new(id: sale_id, name: "Bun", price: usd(350), stock: 3))
+    post "/till/items/#{sale_id}/stock", params: { count: 3, seen: 5 }, headers: session_headers, as: :json
+    expect(json).to include("stock" => 3)
+    post "/till/items/#{sale_id}/stock", params: { count: nil }, headers: session_headers, as: :json
+    expect(till).to have_received(:set_till_item_stock).with(having_attributes(stock: PB::StockCount.new), anything)
+  end
+
+  it "takes a photo and shows it to anyone" do
+    sign_in_as(:support)
+    allow(till).to receive_messages(add_product_photo: PB::AddProductPhotoResponse.new(photo_id: "p1"),
+                                    get_product_photo: PB::GetProductPhotoResponse.new(type: "image/webp", image: "RIFF".b))
+    post "/till/photos", params: { image: Base64.strict_encode64("RIFF") }, headers: session_headers, as: :json
+    expect(json).to include("id" => "p1")
+    expect(till).to have_received(:add_product_photo).with(having_attributes(merchant_id:, image: "RIFF"), anything)
+    ["not base64!", nil, "A" * 560_004].each do |image|
+      post "/till/photos", params: { image: }, headers: session_headers, as: :json
+      expect(json.dig("error", "param")).to eq("image")
+    end
+    get "/photos/p1"
+    expect([response.body, response.media_type, response.headers["Cache-Control"]])
+      .to match(["RIFF", "image/webp", include("immutable")])
   end
 
   it "adds up a day" do

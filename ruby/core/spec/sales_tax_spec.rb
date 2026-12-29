@@ -52,9 +52,9 @@ RSpec.describe "Sales tax on orders", :db do # rubocop:disable RSpec/DescribeCla
 
   describe "at the till" do
     let(:till) { Jwallet::Core::TillService.new(db:) }
-    let(:latte) { Till.save_item(db, merchant_id:, name: "Latte", price: 500) }
+    let(:latte) { Catalog.save(db, merchant_id:, name: "Latte", price: 500) }
 
-    def item(name, price, tax_rate_id) = Till.save_item(db, merchant_id:, name:, price:, tax_rate_id:)
+    def item(name, price, tax_rate_id) = Catalog.save(db, merchant_id:, name:, price:, tax_rate_id:)
 
     def ring_up(subtotal, *items)
       id = Till::Sales.create(db, actor: "spec", key: SecureRandom.uuid, merchant_id:, subtotal:,

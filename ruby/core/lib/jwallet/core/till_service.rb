@@ -2,6 +2,7 @@
 
 require_relative "grpc_support"
 require_relative "order_proto"
+require_relative "product_calls"
 require_relative "tax_proto"
 
 module Jwallet
@@ -10,6 +11,7 @@ module Jwallet
     class TillService < Jwallet::Core::V1::TillService::Service
       include GrpcSupport
       include OrderProto
+      include ProductCalls
       include TaxProto
 
       def initialize(db: Core.db)
@@ -78,20 +80,12 @@ module Jwallet
         end
       end
 
-      def save_till_item(request, _call)
-        handle do
-          item(Till.save_item(@db, merchant_id: request.merchant_id, id: given(request.id), name: request.name,
-                                   price: request.price_minor, tax_rate_id: given(request.tax_rate_id)))
-        end
-      end
-
-      def archive_till_item(request, _call)
-        handle { item(Till.archive_item(@db, merchant_id: request.merchant_id, id: request.id)) }
-      end
-
       def create_till_sale(request, _call)
         handle do
-          lines = request.lines.map { { item_id: it.item_id, name: it.name, price: it.price_minor, quantity: it.quantity } }
+          lines = request.lines.map do |line|
+            { item_id: line.item_id, name: line.name, price: line.price_minor, quantity: line.quantity,
+              choices: line.choices.to_a }
+          end
           id = Till::Sales.create(@db, **idempotency(request), merchant_id: request.merchant_id, lines:,
                                                                taken_by: given(request.user_id), at: place(request.place),
                                                                subtotal: request.subtotal_minor)
@@ -175,12 +169,6 @@ module Jwallet
         rows.to_h { [it, staff[it[:staff_id]] || users[it[:taken_by]]] }
       end
 
-      def item(row)
-        V1::TillItem.new(id: row[:id], name: row[:name], price: price(row[:price], row[:currency]),
-                         archived: !row[:archived_at].nil?,
-                         tax_rate_id: row[:untaxed] ? ::Tax::UNTAXED : row[:tax_rate_id].to_s)
-      end
-
       # The merchant's own view: with the number the customer will show, and who rang it up.
       def own(sale, sellers = sellers([sale.slice(:staff_id, :taken_by)]))
         V1::TillSale.new(**facts(sale), confirmation: sale[:confirmation], refunded: price(sale[:refunded], sale[:currency]),
@@ -228,7 +216,8 @@ module Jwallet
       end
 
       def line(line, currency)
-        V1::TillLine.new(name: line["name"], price: price(line["price"], currency), quantity: line["quantity"])
+        V1::TillLine.new(name: line["name"], price: price(line["price"], currency), quantity: line["quantity"],
+                         detail: line["detail"].to_s)
       end
 
       def given(text) = text.empty? ? nil : text

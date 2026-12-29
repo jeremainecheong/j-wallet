@@ -14,7 +14,7 @@ module Orders
   class InvalidRequest < StandardError; end
   # The order is not in a state that can be paid (already paid, voided).
   class NotPayable < StandardError; end
-  # The order came from a payment link with nothing left to sell.
+  # The payment link it came from, or a product in it, has nothing left to sell.
   class SoldOut < NotPayable; end
   # The order's discount code stopped working after it was put on the order.
   class DiscountGone < NotPayable; end
@@ -58,17 +58,19 @@ module Orders
 
   # The same inside the caller's transaction, for packs that sell in their own
   # way. No payment can start after pay_before. location_id is where it was sold,
-  # already checked to be the merchant's (Locations.find!). Without lines, an order
-  # of a shop that charges tax is one amount with its default tax inside. Returns the row.
+  # already checked to be the merchant's (Locations.find!). stock is what the
+  # order takes out of stock, {product id => how many}. Without lines, an order of
+  # a shop that charges tax is one amount with its default tax inside. Returns the row.
   def create_within(db, merchant_id:, intent:, amount:, merchant_reference: "", return_url: "", payment_link_id: nil,
-                    pay_before: nil, location_id: nil, tip: 0, subscription_charge_id: nil, lines: nil)
+                    pay_before: nil, location_id: nil, tip: 0, subscription_charge_id: nil, stock: {}, lines: nil)
     Jwallet::Shared::Db.require_transaction!(db)
     merchant = Merchants.lock_payable!(db, merchant_id)
     order = db[TABLE].returning.insert(id: SecureRandom.uuid, merchant_id: merchant[:id], intent:,
                                        amount: amount.amount_minor, currency: amount.currency, merchant_reference:,
                                        return_url:, payment_link_id:, pay_before:, location_id:,
-                                       tip_amount: tip, subscription_charge_id:).first
+                                       tip_amount: tip, subscription_charge_id:, holds_stock: stock.any?).first
     Lines.add!(db, order, lines || Lines.for_amount(db, merchant, order))
+    Catalog::Stock.plan(db, order[:id], stock) if stock.any?
     publish(db, "order.created", order)
     order
   end
@@ -86,8 +88,9 @@ module Orders
   # For use inside the transaction that pays the order. Takes an exclusive
   # lock on the order row, so two payments for one order queue and the second
   # sees COMPLETED, then checks the order can be paid. An order from a payment
-  # link takes its unit here, and one with a discount code counts its use, so
-  # neither goes over its limit; reopen! and void! give them back.
+  # link takes its unit here, one for products takes them out of stock and one
+  # with a discount code counts its use, so none goes over its limit; reopen!
+  # and void! give them back.
   #
   # expected is the price the buyer agreed to in minor units, nil when the
   # caller did not say. The block, called only when it matters, returns who
@@ -243,11 +246,15 @@ module Orders
   def claim!(db, order, &)
     check_in_time!(order)
     PaymentLinks.take_unit!(db, order)
+    Catalog::Stock.take!(db, order[:id]) if order[:holds_stock]
     Discounts.claim!(db, order, &)
+  rescue Catalog::SoldOut => e
+    raise SoldOut, e.message
   end
 
   def give_back!(db, order)
     PaymentLinks.return_unit!(db, order)
+    Catalog::Stock.give_back!(db, order[:id]) if order[:holds_stock]
     Discounts.give_back!(db, order)
   end
 
