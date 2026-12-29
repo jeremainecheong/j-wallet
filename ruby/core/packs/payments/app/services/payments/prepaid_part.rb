@@ -17,12 +17,12 @@ module Payments
       Prepaid.activate!(db, order) if order[:prepaid_kind]
       return unless order[:prepaid_amount].positive?
 
-      Prepaid.spend!(db, order)
-      record(db, order, Orders.due(order).zero? ? payment_id : SecureRandom.uuid)
+      buyer_id = Prepaid.spend!(db, order)
+      record(db, order, Orders.due(order).zero? ? payment_id : SecureRandom.uuid, buyer_id)
     end
 
     # No fee: the shop paid that when it sold the credit.
-    def record(db, order, payment_id)
+    def record(db, order, payment_id, buyer_id)
       amount, currency, merchant_id = order.values_at(:prepaid_amount, :currency, :merchant_id)
       payload = { payment_id:, order_id: order[:id], merchant_id:, method: "PREPAID", amount_minor: amount, fee_minor: 0,
                   currency: }
@@ -30,7 +30,7 @@ module Payments
                       entries: [[Prepaid.account(db, merchant_id, currency), -amount],
                                 [Funds.merchant_pending_account(db, merchant_id, currency), amount]]) do |journal_id|
         [db[TABLE].insert_sql(id: payment_id, order_id: order[:id], method: "PREPAID", amount:, fee: 0, currency:,
-                              status: "SUCCEEDED", journal_id:),
+                              status: "SUCCEEDED", journal_id:, buyer_id:),
          Jwallet::Shared::Outbox.insert_sql(db, topic: EVENTS_TOPIC, partition_key: order[:id],
                                                 event_type: "payment.succeeded", payload:)]
       end

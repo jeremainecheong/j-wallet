@@ -20,14 +20,16 @@ const NAMES: Record<ActivityKind, string> = {
   REFUND: "Refund",
   CARD_PAYMENT: "Purchase by card",
   CARD_REFUND: "Refund to card",
+  PREPAID_PAYMENT: "Purchase, paid ahead",
+  PREPAID_REFUND: "Refund, to spend there",
   POT_DEPOSIT: "Into a pot",
   POT_WITHDRAWAL: "Out of a pot",
   ROUND_UP: "Round-ups",
   OTHER: "Other",
 };
 
-// A card paid and was paid back: listed, but the balance did not move.
-const onBalance = ({ kind }: ActivityEntry) => kind !== "CARD_PAYMENT" && kind !== "CARD_REFUND";
+// A card, gift card or deal paid and was paid back: listed, but the balance did not move.
+const onBalance = ({ kind }: ActivityEntry) => !["CARD_PAYMENT", "CARD_REFUND", "PREPAID_PAYMENT", "PREPAID_REFUND"].includes(kind);
 
 const who = (entry: ActivityEntry) => entry.merchantName ?? entry.counterpartyEmail ?? entry.potName ?? entry.bankName ?? "";
 const details = ({ orderReference, note, cardBrand, cardLast4, bankLast4 }: ActivityEntry) =>

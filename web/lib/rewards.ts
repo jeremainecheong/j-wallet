@@ -22,6 +22,8 @@ export const stampsNeeded = (program: RewardProgram) => (program.every ?? 1) - 1
 
 export const atMost = (reward: Money, amount: Money) => (minor(reward) > minor(amount) ? amount : reward);
 
+export const plus = (a: Money, b: Money) => like(a, minor(a) + minor(b));
+
 // The least a card can be charged, in minor units.
 export const CARD_MINIMUM = 50;
 

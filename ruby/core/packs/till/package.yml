@@ -6,6 +6,7 @@ dependencies:
   - packs/catalog
   - packs/orders
   - packs/payments
+  - packs/prepaid
   - packs/rewards
   - packs/onboarding
   - packs/integration

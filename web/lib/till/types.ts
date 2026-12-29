@@ -40,6 +40,8 @@ export type Sale = {
   // What a code took off, already gone from total.
   discount: number;
   total: number;
+  // The part of total that a gift card or a deal covered.
+  prepaid: number;
   currency: string;
   // What the customer's phone shows once they have paid.
   confirmation: string;
@@ -47,7 +49,7 @@ export type Sale = {
   created: number;
   expires: number;
   paid: number | null;
-  paid_with: "balance" | "card" | "split" | null;
+  paid_with: "balance" | "card" | "split" | "prepaid" | null;
   refunded: number;
   taken_by: string | null;
   register: string | null;
@@ -72,7 +74,7 @@ export type Closing = {
   refunds: number;
   currency: string;
   // Null for a cashier, who may close the till but not see what the shop took.
-  money: (Pick<Day, "taken" | "discounts" | "tips" | "rewards" | "refunded" | "fees" | "from_balance" | "from_card" | "people"> & { taxes: TaxAmount[] }) | null;
+  money: (Pick<Day, "taken" | "discounts" | "tips" | "rewards" | "refunded" | "fees" | "from_balance" | "from_card" | "from_prepaid" | "people"> & { taxes: TaxAmount[] }) | null;
 };
 
 export type Day = {
@@ -88,10 +90,12 @@ export type Day = {
   fees: number;
   from_balance: number;
   from_card: number;
+  // Gift cards and deals sold earlier.
+  from_prepaid: number;
   // What was taken in each hour of the day.
   hours: number[];
   items: { name: string; quantity: number; amount: number }[];
   people: { name: string | null; sales: number; amount: number; tips: number }[];
 };
 
-export const PAID_WITH = { balance: "jwallet balance", card: "Card", split: "Balance and card" } as const;
+export const PAID_WITH = { balance: "jwallet balance", card: "Card", split: "Balance and card", prepaid: "Gift card or deal" } as const;

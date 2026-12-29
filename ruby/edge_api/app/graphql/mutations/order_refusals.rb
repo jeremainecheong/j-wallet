@@ -27,23 +27,33 @@ module Mutations
     end
 
     def refused(error, order)
-      safety = SAFETY[error.metadata.to_h["error-code"]]
+      code = error.metadata.to_h["error-code"]
+      safety = SAFETY[code]
       return failure(safety, error.details, order) if safety
 
       if error.details.include?("insufficient funds")
         failure(:INSUFFICIENT_FUNDS, "Your J-Wallet balance does not cover this order", order)
-      elsif error.metadata.to_h["error-code"] == "reward_changed"
+      elsif code == "reward_changed"
         failure(:REWARD_CHANGED, "Your reward has changed since you opened this page. Nothing was charged.", order)
-      elsif error.metadata.to_h["error-code"] == "price_changed"
+      elsif code == "price_changed"
         failure(:PRICE_CHANGED, "The price has changed since you opened this page. Nothing was charged.", current_order(order))
-      elsif error.metadata.to_h["error-code"] == "discount_gone"
+      elsif code == "discount_gone"
         failure(:CODE_GONE, "The discount code no longer works, so this is the full price. Nothing was charged.",
                 without_code(order))
-      elsif error.metadata.to_h["error-code"] == "sold_out"
+      elsif code == "prepaid_gone"
+        failure(:PREPAID_CHANGED, "Part of what you paid ahead has just been spent. Nothing was charged.",
+                with_prepaid(order, true))
+      elsif code == "sold_out"
         failure(:SOLD_OUT, sold_out(error.details), order)
       else
         failure(:NOT_PAYABLE, "This order can no longer be paid", current_order(order))
       end
+    end
+
+    def with_prepaid(order, use)
+      Checkout.use_prepaid(core, order, buyer_id: context[:buyer_id], use:, deadline: core_deadline)
+    rescue GRPC::BadStatus
+      order
     end
 
     def current_order(order) = Checkout.find_order(core, order.id, deadline: core_deadline) || order

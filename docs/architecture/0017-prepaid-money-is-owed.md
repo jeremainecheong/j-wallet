@@ -24,6 +24,10 @@ left (`balance`, plus `held` for orders being paid right now).
 - **Held like stock.** Putting a credit on an order reserves nothing. `Orders.claim!` holds it when a payment starts,
   `give_back!` frees it when that payment falls through.
 - **Tax** is due when a credit is spent, on what it buys.
+- **At checkout it goes first**, by itself: at an order, a payment link or the till, the page counts everything this buyer
+  can spend at the shop, with a switch to keep it for later. The browser does the sum to show it, core does it again
+  (`UsePrepaid`) just before the payment, and a price other than the one shown is refused. That step also takes off
+  whatever somebody else put on the order, so nobody pays with another's money.
 
 Order of things: a discount code changes the price, prepaid money covers part of it, a reward covers part of the rest.
 

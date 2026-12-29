@@ -27,7 +27,7 @@ RSpec.describe "The till", type: :request do
     expect(json).to eq(
       "id" => sale_id, "object" => "till_sale", "url" => "http://localhost:3000/t/k7m2xq9rtb", "status" => "waiting",
       "lines" => [{ "name" => "Bun", "detail" => "Warm", "price" => 350, "quantity" => 2 }],
-      "subtotal" => 700, "tip" => nil, "total" => 700,
+      "subtotal" => 700, "tip" => nil, "total" => 700, "prepaid" => 0,
       "currency" => "usd", "confirmation" => "0427", "order" => nil, "created" => 1_796_000_000, "expires" => 1_796_000_900,
       "paid" => nil, "paid_with" => nil, "refunded" => 0, "taken_by" => "Ana", "register" => nil,
       "location" => nil, "discount" => 0, "reward" => nil, "taxes" => [], "tax_added" => false
@@ -208,7 +208,8 @@ RSpec.describe "The till", type: :request do
 
   it "adds up a day" do
     sign_in_as(:viewer)
-    totals = { discounts: 0, taken: 800, tips: 100, rewards: 300, refunded: 0, fees: 20, from_balance: 800, from_card: 0 }
+    totals = { discounts: 0, taken: 800, tips: 100, rewards: 300, refunded: 0, fees: 20, from_balance: 800, from_card: 0,
+               from_prepaid: 0 }
     day = PB::TillDay.new(sales: 1, hours: [0, 800], items: [PB::TillDay::Item.new(name: "Bun", quantity: 2, amount: usd(700))],
                           people: [PB::TillDay::Person.new(sales: 1, amount: usd(800), tips: usd(100))],
                           **totals.transform_values { usd(it) })
@@ -216,7 +217,7 @@ RSpec.describe "The till", type: :request do
     get "/till/day?from=1796000000&to=1796086400", headers: session_headers
     expect(json).to eq("object" => "till_day", "sales" => 1, "currency" => "usd", "taken" => 800, "discounts" => 0, "tips" => 100,
                        "rewards" => 300, "refunded" => 0, "fees" => 20, "from_balance" => 800, "from_card" => 0,
-                       "hours" => [0, 800],
+                       "from_prepaid" => 0, "hours" => [0, 800],
                        "items" => [{ "name" => "Bun", "quantity" => 2, "amount" => 700 }],
                        "people" => [{ "name" => nil, "sales" => 1, "amount" => 800, "tips" => 100 }])
     expect(till).to have_received(:get_till_day).with(having_attributes(from: at(1_796_000_000), to: at(1_796_086_400)), anything)
@@ -224,7 +225,8 @@ RSpec.describe "The till", type: :request do
 
   describe "the end of the day" do
     let(:closing) do
-      totals = { taken: 800, discounts: 0, tips: 100, rewards: 0, refunded: 50, fees: 20, from_balance: 800, from_card: 0 }
+      totals = { taken: 800, discounts: 0, tips: 100, rewards: 0, refunded: 50, fees: 20, from_balance: 800, from_card: 0,
+                 from_prepaid: 0 }
                .transform_values { usd(it) }
       PB::TillClosing.new(id: "c1", number: 4, register_name: "Front", location_name: "Harbour", opened_at: at(100),
                           closed_at: at(200), closed_by: "Wren", sales: 3, refunds: 1, **totals,
@@ -255,7 +257,7 @@ RSpec.describe "The till", type: :request do
                                       list_till_closings: PB::ListTillClosingsResponse.new(closings: [closing], has_more: true))
       get "/till/closings/now", headers: session_headers
       expect(json["money"]).to eq("taken" => 800, "discounts" => 0, "tips" => 100, "rewards" => 0, "refunded" => 50, "fees" => 20,
-                                  "from_balance" => 800, "from_card" => 0,
+                                  "from_balance" => 800, "from_card" => 0, "from_prepaid" => 0,
                                   "taxes" => [{ "name" => "VAT", "percent_ppm" => 200_000, "amount" => 116 }],
                                   "people" => [{ "name" => "Wren", "sales" => 3, "amount" => 800, "tips" => 100 }])
       get "/till/closings/c1", headers: session_headers

@@ -55,7 +55,8 @@ module Jwallet
       def get_order_reward(request, _call)
         handle do
           found = offer(request)
-          V1::GetOrderRewardResponse.new(reward: found && standing(found), usable_minor: found ? found["usable"] : 0)
+          V1::GetOrderRewardResponse.new(reward: found && standing(found), usable_minor: found ? found["usable"] : 0,
+                                         prepaid: paid_ahead(request))
         end
       end
 
@@ -95,6 +96,23 @@ module Jwallet
         return ::Rewards.for_link(@db, code: request.payment_link_code, buyer_id:) unless request.payment_link_code.empty?
 
         ::Rewards.for_order(@db, order_id: request.order_id, buyer_id:)
+      end
+
+      def paid_ahead(request)
+        return if request.buyer_id.empty?
+
+        purchase = purchase(request) or return
+        held = ::Prepaid.usable(@db, owner_id: request.buyer_id, **purchase.slice(:merchant_id, :currency))
+        V1::Money.new(amount_minor: held.sum { it[:balance] }, currency: purchase[:currency]) if held.any?
+      end
+
+      # What the buyer is about to pay, or nil when prepaid money cannot pay for it.
+      def purchase(request)
+        return Till::Sales.shop(@db, code: request.till_sale_code) unless request.till_sale_code.empty?
+        return PaymentLinks.find_by_code!(@db, request.payment_link_code) unless request.payment_link_code.empty?
+
+        order = Orders.find!(@db, request.order_id)
+        order if order[:status] == "CREATED" && ::Prepaid.accepted?(order)
       end
 
       def earned(found)

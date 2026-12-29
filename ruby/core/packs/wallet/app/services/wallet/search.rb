@@ -23,8 +23,9 @@ module Wallet
       test_funds: "added test money", card_top_up: "added top-up topup card", bank_top_up: "added top-up topup bank",
       top_up_returned: "returned top-up topup", owed_repaid: "repaid", transfer_sent: "sent", transfer_received: "received",
       order_payment: "purchase paid", card_payment: "purchase paid card", payment_released: "released back",
-      refund: "refund", card_refund: "refund card", pot_deposit: "savings pot saved", pot_withdrawal: "savings pot",
-      round_up: "savings pot round-ups roundups"
+      refund: "refund", card_refund: "refund card",
+      prepaid_payment: "purchase paid prepaid gift card deal", prepaid_refund: "refund prepaid",
+      pot_deposit: "savings pot saved", pot_withdrawal: "savings pot", round_up: "savings pot round-ups roundups"
     }.freeze
     KINDS = [*NAMES.keys, :other].freeze
 

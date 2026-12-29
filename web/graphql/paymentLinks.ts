@@ -37,6 +37,7 @@ export const LINK_BUYER_QUERY = `
   query LinkBuyer($currency: String!, $code: String!) {
     viewer { id wallet(currency: $currency) { available ${MONEY} } }
     paymentLinkReward(code: $code) { ${ORDER_REWARD_FIELDS} }
+    paymentLinkPrepaid(code: $code) ${MONEY}
   }
 `;
 
@@ -47,7 +48,7 @@ export const LINK_REWARD_QUERY = `
 
 export type LinkRewardData = { paymentLinkReward: OrderReward | null };
 
-export type LinkBuyerData = LinkRewardData & { viewer: { id: string; wallet: { available: Money } } | null };
+export type LinkBuyerData = LinkRewardData & { viewer: { id: string; wallet: { available: Money } } | null; paymentLinkPrepaid: Money | null };
 
 export const OPEN_PAYMENT_LINK_ORDER_MUTATION = `
   mutation OpenPaymentLinkOrder($input: OpenPaymentLinkOrderInput!) {

@@ -14,6 +14,10 @@ module Types
     field :merchant_name, String, description: "Who the buyer is paying"
     field :reward, MoneyType, description: "Once paid: how much a shop reward covered"
     field :discount, OrderDiscountType, description: "The code on it, already taken off amount; null without one"
+    field :prepaid, MoneyType, description: "The part of amount that a gift card or a deal covers; null without one"
+    field :due, MoneyType, null: false, description: "What a balance or a card pays: amount less prepaid"
+    field :prepaid_kind, String, description: "Set when paying it buys a GIFT_CARD or a DEAL to spend later"
+
     field :return_url, String, description: "The merchant's page to go back to after paying"
 
     field :payment_link_id, ID, description: "The payment link it was made from; its merchantReference is then the link's title"
@@ -37,6 +41,9 @@ module Types
         amount: Jwallet::Core::V1::Money.new(amount_minor: object.discount_minor, currency: object.amount.currency) }
     end
 
+    def prepaid = object.prepaid_minor.zero? ? nil : Checkout.money(object.prepaid_minor, object.amount.currency)
+    def due = Checkout.due(object)
+    def prepaid_kind = object.prepaid_kind.presence
     def return_url = object.return_url.presence
   end
 end
