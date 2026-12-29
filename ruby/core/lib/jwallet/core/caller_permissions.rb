@@ -118,7 +118,8 @@ module Jwallet
           %w[expire_rewards] => %w[orchestrator]
         },
         "TillService" => {
-          %w[get_till set_till_tips save_till_item archive_till_item create_till_sale get_till_sale list_till_sales
+          %w[get_till set_till_tips save_till_item archive_till_item set_till_item_stock add_product_photo
+             get_product_photo create_till_sale get_till_sale list_till_sales
              cancel_till_sale get_till_day resolve_till_sale open_till_order] => %w[edge_api]
         },
         "WalletService" => {

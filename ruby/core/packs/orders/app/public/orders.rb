@@ -13,7 +13,7 @@ module Orders
   class InvalidRequest < StandardError; end
   # The order is not in a state that can be paid (already paid, voided).
   class NotPayable < StandardError; end
-  # The order came from a payment link with nothing left to sell.
+  # The payment link it came from, or a product in it, has nothing left to sell.
   class SoldOut < NotPayable; end
 
   module_function
@@ -42,14 +42,16 @@ module Orders
   end
 
   # The same inside the caller's transaction, for packs that sell in their own
-  # way. No payment can start after pay_before. Returns the row.
+  # way. No payment can start after pay_before. stock is what the order takes
+  # out of stock, {product id => how many}. Returns the row.
   def create_within(db, merchant_id:, intent:, amount:, merchant_reference: "", return_url: "", payment_link_id: nil,
-                    pay_before: nil)
+                    pay_before: nil, stock: {})
     Jwallet::Shared::Db.require_transaction!(db)
     merchant = Merchants.lock_payable!(db, merchant_id)
     order = db[TABLE].returning.insert(id: SecureRandom.uuid, merchant_id: merchant[:id], intent:,
                                        amount: amount.amount_minor, currency: amount.currency, merchant_reference:,
-                                       return_url:, payment_link_id:, pay_before:).first
+                                       return_url:, payment_link_id:, pay_before:, holds_stock: stock.any?).first
+    Catalog::Stock.plan(db, order[:id], stock) if stock.any?
     publish(db, "order.created", order)
     order
   end
@@ -63,8 +65,9 @@ module Orders
   # For use inside the transaction that pays the order. Takes an exclusive
   # lock on the order row, so two payments for one order queue and the second
   # sees COMPLETED, then checks the order can be paid. An order from a payment
-  # link takes its unit here, so a limited link cannot sell more than it has;
-  # reopen! and void! give it back. Returns the row.
+  # link takes its unit here, and one for products takes them out of stock, so
+  # neither sells more than there is; reopen! and void! give it back. Returns
+  # the row.
   def lock_for_payment!(db, order_id)
     Jwallet::Shared::Db.require_transaction!(db)
     raise NotFound, "order #{order_id} not found" unless Jwallet::Shared::Ids.uuid?(order_id)
@@ -73,7 +76,7 @@ module Orders
     raise NotPayable, "order #{order_id} is #{order[:status]}" unless order[:status] == "CREATED"
 
     check_in_time!(order)
-    PaymentLinks.take_unit!(db, order)
+    take!(db, order)
     order
   end
 
@@ -93,7 +96,7 @@ module Orders
     return if order[:status] == "APPROVED"
 
     check_in_time!(order)
-    PaymentLinks.take_unit!(db, order)
+    take!(db, order)
     approve!(db, order[:id])
   end
 
@@ -146,7 +149,7 @@ module Orders
   def reopen!(db, order_id)
     Jwallet::Shared::Db.require_transaction!(db)
     order = db[TABLE].where(id: order_id, status: "APPROVED").returning.update(status: "CREATED").first
-    PaymentLinks.return_unit!(db, order) if order
+    give_back!(db, order) if order
   end
 
   # Voids an order whose authorization was released. A no-op if already voided.
@@ -154,7 +157,7 @@ module Orders
     Jwallet::Shared::Db.require_transaction!(db)
     before = db[TABLE].where(id: order_id, status: %w[CREATED APPROVED]).for_update.first or return
     order = db[TABLE].where(id: order_id).returning.update(status: "VOIDED").first
-    PaymentLinks.return_unit!(db, order) if before[:status] == "APPROVED"
+    give_back!(db, order) if before[:status] == "APPROVED"
     publish(db, "order.voided", order, reason:)
   end
 
@@ -192,5 +195,18 @@ module Orders
 
     raise NotPayable, "order #{order[:id]} was not paid in time"
   end
-  private_class_method :publish, :check_in_time!
+
+  # What the order sells is now this buyer's, until the payment falls through.
+  def take!(db, order)
+    PaymentLinks.take_unit!(db, order)
+    Catalog::Stock.take!(db, order[:id]) if order[:holds_stock]
+  rescue Catalog::SoldOut => e
+    raise SoldOut, e.message
+  end
+
+  def give_back!(db, order)
+    PaymentLinks.return_unit!(db, order)
+    Catalog::Stock.give_back!(db, order[:id]) if order[:holds_stock]
+  end
+  private_class_method :publish, :check_in_time!, :take!, :give_back!
 end

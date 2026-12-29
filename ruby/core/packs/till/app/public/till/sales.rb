@@ -15,7 +15,6 @@ module Till
     # Long enough to find a phone, short enough that nobody pays for a sale the shop has forgotten.
     TTL = 15 * 60
     MAX_LINES = 60
-    MAX_QUANTITY = 99
     MAX_TOTAL = 1_000_000
     MIN_TOTAL = 50 # the least a card can be charged
     # A tip may match the sale, or reach this on a small one. More is a slipped finger.
@@ -29,7 +28,7 @@ module Till
     module_function
 
     # Rings up a sale once per idempotency key. lines are {item_id:, quantity:}
-    # or {name:, price:, quantity:}; subtotal is what the till showed. Returns
+    # with choices:, or {name:, price:, quantity:}; subtotal is what the till showed. Returns
     # the sale's id.
     def create(db, actor:, key:, merchant_id:, lines:, subtotal:, taken_by: nil)
       Jwallet::Shared::Db.transaction(db) do
@@ -97,7 +96,8 @@ module Till
         Orders.void!(db, sale[:order_id], reason: "amount_changed") if sale[:order_id]
         amount = Jwallet::Shared::Money.new(amount_minor: total, currency: sale[:currency])
         order = Orders.create_within(db, merchant_id: sale[:merchant_id], intent: "CAPTURE", amount:,
-                                         merchant_reference: Lines.summary(sale[:lines]), pay_before: sale[:expires_at])
+                                         merchant_reference: Lines.summary(sale[:lines]), pay_before: sale[:expires_at],
+                                         stock: Catalog::Lines.stock(sale[:lines]))
         db[SALES].where(id: sale[:id]).update(order_id: order[:id])
         order
       end

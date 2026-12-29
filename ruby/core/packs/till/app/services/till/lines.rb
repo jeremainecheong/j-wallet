@@ -3,8 +3,8 @@
 require "json"
 
 module Till
-  # What was bought: [{"name", "price", "quantity"}], fixed when the sale is
-  # rung up, so a later price change does not rewrite it.
+  # What was bought: Catalog::Lines, and amounts typed by hand, which have only
+  # a name, a price and a quantity.
   module Lines
     UNNAMED = "Counter sale"
 
@@ -15,17 +15,17 @@ module Till
     def price(db, merchant_id, lines)
       raise InvalidRequest, "a sale needs 1 to #{Sales::MAX_LINES} lines" unless lines.size.between?(1, Sales::MAX_LINES)
 
-      items = Till.on_sale(db, merchant_id).where(id: lines.filter_map { item_id(it) }).as_hash(:id)
-      lines.map do |line|
-        unless line[:quantity].between?(1, Sales::MAX_QUANTITY)
-          raise InvalidRequest, "quantity must be between 1 and #{Sales::MAX_QUANTITY}"
-        end
-
-        { "quantity" => line[:quantity], **(item_id(line) ? listed(items, line) : typed(line)) }
-      end
+      items, typed = lines.partition { item?(it) }
+      listed = Catalog::Lines.price(db, merchant_id, items).each
+      typed = typed.map { typed(it) }.each
+      lines.map { item?(it) ? listed.next : typed.next }
+    rescue Catalog::Gone => e
+      raise SaleClosed.new(e.message, code: "till_item_gone")
+    rescue Catalog::SoldOut => e
+      raise SaleClosed.new(e.message, code: "till_sold_out")
     end
 
-    def total(lines) = lines.sum { it["price"] * it["quantity"] }
+    def total(lines) = Catalog::Lines.total(lines)
 
     # The sale row with its lines as Ruby values.
     def parse(sale)
@@ -39,22 +39,13 @@ module Till
       text.length > Sales::MAX_REFERENCE ? "#{text[0, Sales::MAX_REFERENCE - 3].rstrip}..." : text
     end
 
-    def item_id(line)
-      id = line[:item_id].to_s
-      return if id.empty?
-
-      Jwallet::Shared::Ids.uuid?(id) ? id : raise(InvalidRequest, "item #{id} not found")
-    end
-
-    def listed(items, line)
-      item = items[item_id(line)] or raise SaleClosed.new("an item is no longer on this till", code: "till_item_gone")
-      { "name" => item[:name], "price" => item[:price] }
-    end
+    def item?(line) = !line[:item_id].to_s.empty?
 
     def typed(line)
-      name = Till.name!(line[:name])
-      { "name" => name.empty? ? UNNAMED : name, "price" => Till.price!(line[:price]) }
+      name = Catalog.name!(line[:name])
+      { "name" => name.empty? ? UNNAMED : name, "price" => Catalog.price!(line[:price]),
+        "quantity" => Catalog::Lines.quantity!(line[:quantity]) }
     end
-    private_class_method :item_id, :listed, :typed
+    private_class_method :item?, :typed
   end
 end

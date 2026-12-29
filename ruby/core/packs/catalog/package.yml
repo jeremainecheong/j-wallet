@@ -1,0 +1,6 @@
+# What a shop sells, whether at the till or online: products, their options,
+# photos and stock. Orders calls Catalog::Stock inside its transactions.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/onboarding

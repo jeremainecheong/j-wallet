@@ -12,7 +12,7 @@ module Jwallet
     module GrpcSupport
       V1 = Jwallet::Core::V1
       INVALID_REQUESTS = [Wallet::InvalidRequest, Merchants::InvalidRequest, Orders::InvalidRequest, PaymentLinks::InvalidRequest,
-                          Payments::InvalidRequest, Funds::InvalidRequest, Refunds::InvalidRequest, ::Till::InvalidRequest,
+                          Payments::InvalidRequest, Funds::InvalidRequest, Refunds::InvalidRequest, Catalog::InvalidRequest,
                           ::Rewards::InvalidRequest,
                           WebhookDispatcher::Endpoints::InvalidRequest, ArgumentError].freeze
       # Refusals whose code precondition_code decides.
@@ -28,7 +28,7 @@ module Jwallet
       def handle
         yield
       rescue Wallet::NotFound, Merchants::NotFound, Orders::NotFound, PaymentLinks::NotFound, Funds::NotFound, Payments::NotFound,
-             Refunds::NotFound, ::Till::NotFound, WebhookDispatcher::Endpoints::NotFound => e
+             Refunds::NotFound, ::Till::NotFound, Catalog::NotFound, WebhookDispatcher::Endpoints::NotFound => e
         fail_with GRPC::NotFound, e.message, "resource_missing"
       rescue Idempotency::KeyReused => e
         fail_with GRPC::InvalidArgument, e.message, "idempotency_key_reused"
