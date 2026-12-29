@@ -83,6 +83,23 @@ RSpec.describe "Webhook endpoints API", type: :request do
     end
   end
 
+  it "retrieves one endpoint, without its secret" do
+    allow(webhooks_stub).to receive(:get_webhook_endpoint).and_return(PB::GetWebhookEndpointResponse.new(endpoint: grpc_endpoint))
+    get "/v1/webhook_endpoints/#{endpoint_id}", headers: auth_headers
+    expect(json).to include("id" => endpoint_id)
+    expect(json).not_to have_key("secret")
+  end
+
+  it "pages deliveries by event id" do
+    allow(webhooks_stub).to receive(:list_webhook_deliveries)
+      .and_return(PB::ListWebhookDeliveriesResponse.new(deliveries: [grpc_delivery], has_more: true))
+    get "/v1/webhook_endpoints/#{endpoint_id}/deliveries", params: { starting_after: event_id }, headers: auth_headers
+    expect(json["has_more"]).to be(true)
+    expect(webhooks_stub).to have_received(:list_webhook_deliveries) { |request, **|
+      expect(request.starting_after).to eq(event_id)
+    }
+  end
+
   it "reports another merchant's endpoint as missing" do
     allow(webhooks_stub).to receive(:resend_webhook_event)
       .and_raise(GRPC::NotFound.new("endpoint not found", { "error-code" => "resource_missing" }))

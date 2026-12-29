@@ -18,6 +18,8 @@ export type Order = {
   merchant_reference: string;
   created: number | null;
   payment: string | null;
+  checkout_url?: string;
+  return_url?: string | null;
 };
 
 export type CardPayment = {

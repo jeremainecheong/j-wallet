@@ -5,13 +5,10 @@ module V1
   # created by the daily payout schedule, not by the merchant.
   class PayoutsController < BaseController
     def index
-      page = CoreClient.payouts.list_payouts(
-        V1::ListPayoutsRequest.new(merchant_id:, limit: integer_param(:limit, required: false) || 0,
-                                   starting_after: params[:starting_after].to_s),
-        deadline: CoreClient.deadline
-      )
-      render json: { object: "list", url: v1_payouts_path, has_more: page.has_more,
-                     data: page.payouts.map { |payout| versioned(PayoutPresenter.call(payout)) } }
+      page = paged do |cursor|
+        CoreClient.payouts.list_payouts(V1::ListPayoutsRequest.new(merchant_id:, **cursor), deadline: CoreClient.deadline)
+      end
+      render_list(v1_payouts_path, page.payouts.map { |payout| PayoutPresenter.call(payout) }, has_more: page.has_more)
     end
 
     def show

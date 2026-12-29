@@ -1,15 +1,12 @@
 import { cn } from "@/lib/utils";
 
-// A small card-shaped mark for a saved card's brand. Text, not logos: brand
-// artwork belongs to the networks.
+// A small card-shaped mark for a saved card's brand, in our own metals. Text, not logos: brand artwork and brand
+// colours belong to the networks.
 const BRANDS: Record<string, { label: string; className: string }> = {
-  visa: {
-    label: "VISA",
-    className: "bg-[#1a1f71] text-white italic tracking-tight",
-  },
-  mastercard: { label: "MC", className: "bg-[#1f1f1f] text-[#f79e1b]" },
-  amex: { label: "AMEX", className: "bg-[#2e77bb] text-white" },
-  discover: { label: "DISC", className: "bg-[#ff6000] text-white" },
+  visa: { label: "VISA", className: "bg-neutral-900 text-white italic tracking-tight" },
+  mastercard: { label: "MC", className: "bg-gradient-to-br from-neutral-200 to-neutral-400 text-neutral-900" },
+  amex: { label: "AMEX", className: "bg-gradient-to-br from-neutral-500 to-neutral-700 text-white" },
+  discover: { label: "DISC", className: "bg-white text-neutral-900" },
 };
 
 export function brandName(brand: string): string {
@@ -23,15 +20,12 @@ export function brandName(brand: string): string {
 }
 
 export function CardBrand({ brand, className }: { brand: string; className?: string }) {
-  const known = BRANDS[brand] ?? {
-    label: brand.slice(0, 4).toUpperCase(),
-    className: "bg-muted text-foreground",
-  };
+  const known = BRANDS[brand] ?? { label: brand.slice(0, 4).toUpperCase(), className: "bg-muted text-foreground" };
   return (
     <span
       aria-hidden
       className={cn(
-        "inline-grid h-7 w-11 shrink-0 place-items-center rounded-[5px] text-[10px] font-bold shadow-sm ring-1 ring-black/5",
+        "inline-grid h-7 w-11 shrink-0 place-items-center rounded-[5px] text-[10px] font-bold shadow-sm ring-1 ring-black/10 dark:ring-white/15",
         known.className,
         className,
       )}

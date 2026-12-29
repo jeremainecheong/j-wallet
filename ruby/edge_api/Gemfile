@@ -19,5 +19,7 @@ gem "temporalio", "~> 1.12", require: false
 
 group :development, :test do
   gem "debug", "~> 1.11", require: "debug/prelude"
+  # Checks every /v1 response in the request specs against openapi/v1.yaml.
+  gem "json_schemer", "~> 2.4"
   gem "rspec-rails", "~> 8.0"
 end

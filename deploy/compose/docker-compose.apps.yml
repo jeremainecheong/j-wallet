@@ -69,8 +69,15 @@ services:
       dockerfile: deploy/docker/Dockerfile.ruby
       args: { SERVICE: core }
     command: ["bin/core"]
+    environment:
+      <<: *ruby-env
+      # One token per service allowed to call core (see .env.example).
+      CORE_TOKEN_EDGE_API: ${CORE_TOKEN_EDGE_API:-local-only-edge-api-caller-token}
+      CORE_TOKEN_ORCHESTRATOR: ${CORE_TOKEN_ORCHESTRATOR:-local-only-orchestrator-caller-token}
+      CORE_TOKEN_LOADGEN: ${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}
     ports:
-      - "50051:50051"
+      # This machine only, for loadgen and grpcurl.
+      - "127.0.0.1:50051:50051"
     healthcheck:
       test: ["CMD", "ruby", "-rsocket", "-e", "TCPSocket.new('127.0.0.1', 50051).close"]
       interval: 3s
@@ -131,6 +138,8 @@ services:
       RAILS_FORCE_SSL: "false"
       RAILS_ASSUME_SSL: "false"
       SECRET_KEY_BASE: ${SECRET_KEY_BASE:-local-only-not-a-secret-0123456789abcdef0123456789abcdef0123456789abcdef}
+      CORE_TOKEN_EDGE_API: ${CORE_TOKEN_EDGE_API:-local-only-edge-api-caller-token}
+      CHECKOUT_BASE_URL: ${CHECKOUT_BASE_URL:-http://localhost:3000/checkout}
       OPS_DATABASE_URL: postgresql://ops_reader@cockroach:26257/jwallet?sslmode=disable
       OPS_API_TOKEN: ${OPS_API_TOKEN:-local-only-ops-token}
     ports:
