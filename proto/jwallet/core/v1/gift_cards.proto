@@ -1,0 +1,160 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "google/protobuf/timestamp.proto";
+import "jwallet/core/v1/common.proto";
+import "jwallet/core/v1/orders.proto";
+
+// Gift cards: somebody pays a shop and gives the money to somebody else to
+// spend there. Refusals are FAILED_PRECONDITION with the reason as error code:
+// gift_claimed, gift_checking, gift_empty, gift_gone, gift_other_shop or
+// gift_not_here. A code is NOT_FOUND until its card is paid for.
+service GiftCardsService {
+  // Whether a shop sells them, and the code of the page that does.
+  rpc GetGiftShop(GetGiftShopRequest) returns (GiftShop);
+  rpc SetGiftShop(SetGiftShopRequest) returns (GiftShop);
+  // What a shop sold and still owes, newest first.
+  rpc GetGiftResults(GetGiftResultsRequest) returns (GetGiftResultsResponse);
+
+  // The shop behind a page that sells gift cards. NOT_FOUND while it sells none.
+  rpc GetGiftSeller(GetGiftSellerRequest) returns (GiftSeller);
+  // Makes the order that sells a card. It is paid like any other order.
+  rpc BuyGiftCard(BuyGiftCardRequest) returns (BuyGiftCardResponse);
+
+  // A card by its code.
+  rpc GetGiftCard(GetGiftCardRequest) returns (GiftCard);
+  // The card an order sold, paid or not. The caller has checked that this is who bought it.
+  rpc GetSoldGiftCard(GetSoldGiftCardRequest) returns (GiftCard);
+  // Saves a card to a buyer's wallet: nobody else can use it from then on. Repeating it changes nothing.
+  rpc ClaimGiftCard(ClaimGiftCardRequest) returns (GiftCard);
+  // Puts a card on an order nobody has started to pay. For a buyer it is also saved to their wallet.
+  rpc UseGiftCard(UseGiftCardRequest) returns (UseGiftCardResponse);
+  // Takes every card off an unpaid order.
+  rpc RemoveGiftCards(RemoveGiftCardsRequest) returns (RemoveGiftCardsResponse);
+}
+
+message GiftShop {
+  bool enabled = 1;
+  // Empty for a shop that never sold them.
+  string code = 2;
+  string currency = 3;
+}
+
+message GetGiftShopRequest {
+  string merchant_id = 1;
+}
+
+message SetGiftShopRequest {
+  string merchant_id = 1;
+  bool enabled = 2;
+}
+
+message GetGiftResultsRequest {
+  string merchant_id = 1;
+}
+
+// A card as its shop sees it.
+message SoldGiftCard {
+  string order_id = 1;
+  string last4 = 2;
+  Money value = 3;
+  int64 left_minor = 4;
+  // ACTIVE, FROZEN while its payment is disputed or checked, or CANCELLED.
+  string status = 5;
+  // In somebody's wallet.
+  bool claimed = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+
+message GetGiftResultsResponse {
+  repeated SoldGiftCard cards = 1;
+  int64 sold = 2;
+  // What customers paid, less refunds, and what is still to be spent.
+  Money taken = 3;
+  Money unspent = 4;
+}
+
+message GetGiftSellerRequest {
+  // One of them.
+  string code = 1;
+  string merchant_id = 2;
+}
+
+message GiftSeller {
+  string merchant_id = 1;
+  string merchant_name = 2;
+  string code = 3;
+  string currency = 4;
+  int64 least_minor = 5;
+  int64 most_minor = 6;
+}
+
+message BuyGiftCardRequest {
+  IdempotencyContext idempotency = 1;
+  string shop_code = 2;
+  int64 amount_minor = 3;
+  // All of these are optional. Names have at most 60 characters, the message 200; none may contain a web address.
+  string from_name = 4;
+  string to_name = 5;
+  string message = 6;
+  // Where the card is sent once it is paid. Empty when the buyer passes it on.
+  string to_email = 7;
+  // Empty without an account.
+  string buyer_id = 8;
+}
+
+message BuyGiftCardResponse {
+  Order order = 1;
+}
+
+message GiftCard {
+  string code = 1;
+  string merchant_id = 2;
+  string merchant_name = 3;
+  Money value = 4;
+  int64 left_minor = 5;
+  // WAITING until it is paid, ACTIVE, FROZEN or CANCELLED.
+  string status = 6;
+  string from_name = 7;
+  string to_name = 8;
+  string message = 9;
+  string to_email = 10;
+  // Whose wallet it is in. Empty while anyone with the code can use it.
+  string owner_id = 11;
+  // Who bought it. Empty without an account.
+  string buyer_id = 12;
+  string order_id = 13;
+}
+
+message GetGiftCardRequest {
+  string code = 1;
+}
+
+message GetSoldGiftCardRequest {
+  string order_id = 1;
+}
+
+message ClaimGiftCardRequest {
+  string code = 1;
+  string buyer_id = 2;
+}
+
+message UseGiftCardRequest {
+  string order_id = 1;
+  string code = 2;
+  // Empty before sign-in.
+  string buyer_id = 3;
+}
+
+message UseGiftCardResponse {
+  Order order = 1;
+}
+
+message RemoveGiftCardsRequest {
+  string order_id = 1;
+}
+
+message RemoveGiftCardsResponse {
+  Order order = 1;
+}

@@ -117,3 +117,8 @@ export function rememberedAttempt(orderId: string): RememberedAttempt | null {
 export function forgetAttempt(orderId: string): void {
   tab.removeItem(attemptName(orderId));
 }
+
+// Shows a gift card to whoever bought it without an account.
+const giftName = (orderId: string) => `jwallet.gift.${orderId}`;
+export const rememberGift = (orderId: string, token: string): void => tab.setItem(giftName(orderId), token);
+export const giftToken = (orderId: string): string | null => tab.getItem(giftName(orderId));

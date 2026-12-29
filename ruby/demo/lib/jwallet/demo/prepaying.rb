@@ -2,7 +2,7 @@
 
 module Jwallet
   module Demo
-    # Paying a shop ahead with one of its deals, and spending that first.
+    # Paying a shop ahead, with one of its deals or a gift card, and spending that first.
     module Prepaying
       # Prepaid deals: the day a shop starts them, and what each costs and is worth.
       DEALS = {
@@ -23,6 +23,21 @@ module Jwallet
         order_id = Deals.buy(db, actor: Actions::ACTOR, key: key, offer_id: offer[:id], buyer_id: id_of(buyer))
         pay(shop, buyer, Deals.name(offer), order_id, offer[:price], from_wallet:, prepaid: false)
       end
+
+      # Returns the card's code, or nil when the shop sells none or the bank refuses.
+      def buy_gift_card(shop, from, to, amount, message)
+        seller = GiftCards.shop(db, world.shop(shop).fetch("merchant_id"))
+        return unless seller[:enabled]
+
+        words = { from_name: from.first_name, to_name: to.first_name, message: }
+        order_id = GiftCards.buy(db, actor: Actions::ACTOR, key: key, shop_code: seller[:code], amount:, buyer_id: id_of(from),
+                                     **words)
+        Timeline.pass(90)
+        pay(shop, from, "Gift card", order_id, amount, from_wallet: 0, prepaid: false)
+        GiftCards.sold!(db, order_id)[:code]
+      end
+
+      def save_gift_card(buyer, code) = GiftCards.claim(db, code:, buyer_id: id_of(buyer))
 
       private
 

@@ -27,6 +27,7 @@ const items: NavItem[] = [
   { href: "/dashboard/customers", label: "Customers", icon: "customers" },
   { href: "/dashboard/rewards", label: "Rewards", icon: "rewards" },
   { href: "/dashboard/deals", label: "Deals", icon: "deals" },
+  { href: "/dashboard/gift-cards", label: "Gift cards", short: "Gifts", icon: "gifts" },
   { href: "/dashboard/discounts", label: "Discounts", icon: "discounts" },
   { href: "/dashboard/disputes", label: "Disputes", icon: "disputes" },
   { href: "/dashboard/protection", label: "Protection", icon: "protection" },

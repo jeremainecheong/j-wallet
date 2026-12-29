@@ -14,6 +14,9 @@ module Types
     field :place_store_order, mutation: Mutations::PlaceStoreOrder
     field :cancel_store_order, mutation: Mutations::CancelStoreOrder
     field :buy_deal, mutation: Mutations::BuyDeal
+    field :buy_gift_card, mutation: Mutations::BuyGiftCard
+    field :claim_gift_card, mutation: Mutations::ClaimGiftCard
+    field :remove_gift_cards, mutation: Mutations::RemoveGiftCards
     field :apply_code, mutation: Mutations::ApplyCode
     field :remove_code, mutation: Mutations::RemoveCode
     field :open_invoice_order, mutation: Mutations::OpenInvoiceOrder

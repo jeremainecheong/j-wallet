@@ -35,6 +35,9 @@ rules:
   - key: pickup_names
     what: Names, email addresses and notes on orders picked up at a shop
     keep: 1 year
+  - key: gift_card_words
+    what: Names, messages and email addresses on gift cards
+    keep: 1 year
   - key: browsers
     what: Browsers you signed in from and no longer use, as a code
     keep: 1 year

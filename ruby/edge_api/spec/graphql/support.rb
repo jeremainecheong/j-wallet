@@ -12,7 +12,7 @@ module BuyerGraphqlHelpers
   # The core services a query may call, each with its stub below.
   CORE = %i[
     orders wallet card_payments funding buyers identity emails payment_links money_requests bank_topups till push passkeys
-    rewards customers savings schedules spending discounts prepaid deals subscriptions store invoices personal_data
+    rewards customers savings schedules spending discounts prepaid deals gift_cards subscriptions store invoices personal_data
   ].freeze
 
   def orders_stub = @orders_stub ||= instance_double(V1::OrdersService::Stub)
@@ -38,6 +38,7 @@ module BuyerGraphqlHelpers
   def personal_data_stub = @personal_data_stub ||= instance_double(V1::PersonalDataService::Stub)
   def till_stub = @till_stub ||= instance_double(V1::TillService::Stub)
   def deals_stub = @deals_stub ||= instance_double(V1::DealsService::Stub)
+  def gift_cards_stub = @gift_cards_stub ||= instance_double(V1::GiftCardsService::Stub)
   def discounts_stub = @discounts_stub ||= instance_double(V1::DiscountsService::Stub)
   def prepaid_stub = @prepaid_stub ||= instance_double(V1::PrepaidService::Stub)
   def workflows = @workflows ||= class_double(PaymentWorkflows, start: true, signal: true)
@@ -45,12 +46,13 @@ module BuyerGraphqlHelpers
   def saved_cards = @saved_cards ||= class_double(SavedCardWorkflows)
 
   def tokens = @tokens ||= BuyerToken.new("x" * 32)
+  def gift_tokens = @gift_tokens ||= GiftToken.new("y" * 32)
   def guest_tokens = @guest_tokens ||= GuestPaymentToken.new("y" * 32)
 
   def run_graphql(query, variables: {}, buyer_id: BUYER_ID, demo_sign_in: false, show_sign_in_codes: false,
                   demo_inbox: false, cookie_session: false)
     core = Struct.new(*CORE).new(*CORE.map { public_send(:"#{it}_stub") })
-    context = { core:, workflows:, identity_checks:, saved_cards:, buyer_id:, buyer_tokens: tokens, guest_tokens:,
+    context = { core:, workflows:, identity_checks:, saved_cards:, buyer_id:, buyer_tokens: tokens, guest_tokens:, gift_tokens:,
                 cookie_session:, address: "203.0.113.1", user_agent: "Safari",
                 demo_sign_in:, show_sign_in_codes:, demo_inbox: }
     JwalletSchema.execute(query, variables:, context:).to_h

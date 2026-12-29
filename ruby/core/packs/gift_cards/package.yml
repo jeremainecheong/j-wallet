@@ -1,0 +1,11 @@
+# Gift cards a shop sells: the page that sells them, what is written on one and
+# the code that opens it. The money on a card is the prepaid pack's.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/identity
+  - packs/integration
+  - packs/ledger
+  - packs/onboarding
+  - packs/orders
+  - packs/prepaid

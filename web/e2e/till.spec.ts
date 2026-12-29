@@ -288,6 +288,8 @@ test("the demo shop's second location has a manager of its own", async ({ page }
   await expectUsable(page);
   await page.goto("/till/day/closings");
   await page.locator('main a[href^="/till/day/closings/"]').first().click();
+  // The list names the location too, so wait for the day itself.
+  await expect(page.getByRole("heading", { name: "Closed day", exact: true })).toBeVisible();
   await expect(page.locator("main")).toContainText("Canal Row");
   await expectUsable(page);
   await page.goto("/till/staff/hours");

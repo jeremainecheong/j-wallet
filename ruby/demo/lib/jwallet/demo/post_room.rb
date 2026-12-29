@@ -35,15 +35,19 @@ module Jwallet
         moment = event["created_at"]
         return if Mailer::Notifications.new(@admin, clock: -> { moment }).call(event).zero?
 
-        @admin[EMAILS].where { created_at > started }.update(created_at: moment)
+        # Out of the running sender's reach: it gives up on old emails, and erases the codes in them.
+        @admin[EMAILS].where { created_at > started }.update(created_at: moment, next_attempt_at: Sequel.lit("now() + '1 hour'"))
       rescue Sequel::NoMatchingRow
         nil # the event's transaction was rolled back
       end
 
       def deliver(started)
         @admin[EMAILS].where { created_at < started }.order(:created_at).each_slice(200) do |rows|
+          # Those the running sender was faster with have lost their secrets, and are in the inbox as they should be.
+          delivered, waiting = rows.partition { it[:status] == "SENT" }
+          delivered.each { |row| @admin[INBOX].where(id: row[:id]).update(sent_at: arrival(row)) }
           sent = Sequel[:excluded][:sent_at]
-          @admin[INBOX].insert_conflict(target: :id, update: { sent_at: sent }).multi_insert(rows.map { |row| letter(row) })
+          @admin[INBOX].insert_conflict(target: :id, update: { sent_at: sent }).multi_insert(waiting.map { |row| letter(row) })
           @admin[EMAILS].where(id: rows.map { it[:id] })
                         .update(status: "SENT", provider: "inbox", secrets: nil, sent_at: :created_at, last_error: nil)
         end
@@ -51,10 +55,13 @@ module Jwallet
 
       def letter(row)
         data = row[:data].is_a?(String) ? JSON.parse(row[:data]) : row[:data].to_h
+        data = data.merge(Mailer::Vault.open(row[:secrets].to_s, context: row[:dedupe_key])) if row[:secrets]
         message = Mailer.render(row[:template], data, id: row[:id], to: row[:recipient])
         { id: row[:id], recipient: message.to, sender: message.from, subject: message.subject, preview: message.preview,
-          html: message.html, text: message.text, sent_at: row[:created_at] + rand(3..20) }
+          html: message.html, text: message.text, sent_at: arrival(row) }
       end
+
+      def arrival(row) = row[:created_at] + rand(3..20)
     end
   end
 end

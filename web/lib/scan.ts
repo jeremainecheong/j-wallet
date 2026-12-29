@@ -3,10 +3,12 @@
 //
 // Codes use the letters payment links do (no 0, 1, i, l, o). Agreed with the till, whose codes are /t/<code>.
 const CODE = "[2-9a-hjkmnp-z]{10}";
+// A gift card, which opens like money and so has a longer one.
+const GIFT = "[2-9a-hjkmnp-z]{16}";
 const ID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 // A shop's own address: letters, numbers and single dashes.
 const SLUG = "[a-z0-9](?:-?[a-z0-9]){2,39}";
-const PAGES = [`/t/${CODE}`, `/pay/${CODE}`, `/join/${CODE}`, `/s/${SLUG}`, `/o/${CODE}`, `/checkout/${ID}`, `/requests/${ID}`].map((page) => new RegExp(`^${page}$`));
+const PAGES = [`/t/${CODE}`, `/pay/${CODE}`, `/join/${CODE}`, `/gift/${CODE}`, `/g/${GIFT}`, `/s/${SLUG}`, `/o/${CODE}`, `/checkout/${ID}`, `/requests/${ID}`].map((page) => new RegExp(`^${page}$`));
 
 // The page to open for a code's text, or null when it is not ours. Anything after ? or # is dropped.
 export function scannedPath(text: string, origin: string): string | null {

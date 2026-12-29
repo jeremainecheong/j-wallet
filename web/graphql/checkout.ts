@@ -128,10 +128,12 @@ export const ORDER_PREVIEW_QUERY = `
   query OrderPreview($orderId: ID!) {
     orderPreview(orderId: $orderId) { ${ORDER_FIELDS} ${TAX_FIELDS} }
     orderReward(orderId: $orderId) { ${ORDER_REWARD_FIELDS} }
+    orderPrepaid(orderId: $orderId) { amountMinor currency }
   }
 `;
 
-export type OrderPreviewData = { orderPreview: Order | null; orderReward: OrderReward | null };
+// orderPrepaid: before sign-in, what is on the gift cards somebody put on this order.
+export type OrderPreviewData = { orderPreview: Order | null; orderReward: OrderReward | null; orderPrepaid: Money | null };
 
 export const CHECKOUT_QUERY = `
   query Checkout($orderId: ID!) {
@@ -233,7 +235,7 @@ export type PayWithPrepaidVariables = { input: { orderId: string; expectedMinor:
 
 export const APPLY_CODE_MUTATION = `
   mutation ApplyCode($input: ApplyCodeInput!) {
-    applyCode(input: $input) { order { ${ORDER_FIELDS} ${TAX_FIELDS} } errors { code message } }
+    applyCode(input: $input) { giftCard order { ${ORDER_FIELDS} ${TAX_FIELDS} } errors { code message } }
   }
 `;
 
@@ -244,7 +246,8 @@ export const REMOVE_CODE_MUTATION = `
 `;
 
 type CodeChanged = { order: Order | null; errors: UserError[] };
-export type ApplyCodeData = { applyCode: CodeChanged };
+// giftCard: the code was a gift card's, not a discount's.
+export type ApplyCodeData = { applyCode: CodeChanged & { giftCard: boolean } };
 export type ApplyCodeVariables = { input: { orderId: string; code: string } };
 export type RemoveCodeData = { removeCode: CodeChanged };
 export type RemoveCodeVariables = { input: { orderId: string } };

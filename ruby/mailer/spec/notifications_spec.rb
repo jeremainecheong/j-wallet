@@ -52,6 +52,36 @@ RSpec.describe Jwallet::Mailer::Notifications, :db do
     [order_id, payment_id]
   end
 
+  describe "a gift card" do
+    let(:order_id) { paid_order(wallet(buyer_id)).first }
+
+    def sold(**words)
+      db_order = admin_db[Sequel[:orders][:orders]].where(id: order_id)
+      db_order.update(prepaid_kind: "GIFT_CARD")
+      id = SecureRandom.uuid
+      insert(:prepaid, :credits, id:, merchant_id:, kind: "GIFT_CARD", currency: "USD", paid: 2_500, value: 2_500, order_id:)
+      insert(:gifts, :cards, credit_id: id, merchant_id:, order_id:, last4: "wxyz", **words)
+      insert(:gifts, :codes, credit_id: id, code: "code#{id[0, 8]}wxyz")
+      event("order.completed", order: { id: order_id })
+    end
+
+    it "goes to whoever it is for, and the link to whoever bought it, once" do
+      paid = sold(to_email: "ana@example.com", from_name: "Theo", message: "Enjoy")
+      2.times { notify(paid) }
+      expect(queued.map { it.slice(:template, :recipient) })
+        .to contain_exactly({ template: "receipt", recipient: email }, { template: "gift_card_bought", recipient: email },
+                            { template: "gift_card", recipient: "ana@example.com" })
+      card = queued.find { it[:template] == "gift_card" }
+      expect(card[:data]).to include("from_name" => "Theo", "message" => "Enjoy", "amount_minor" => 2_500)
+      expect(card[:data]).not_to have_key("code")
+    end
+
+    it "goes only to the buyer who shares it themselves" do
+      notify(sold)
+      expect(queued.map { it[:template] }).to contain_exactly("receipt", "gift_card_bought")
+    end
+  end
+
   describe "an order placed ahead" do
     let(:order_id) { paid_order(wallet(buyer_id)).first }
 

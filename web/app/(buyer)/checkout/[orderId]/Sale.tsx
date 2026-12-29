@@ -28,6 +28,7 @@ export function SaleHeader({
   sale,
   amount,
   prepaid,
+  byCard,
   reward,
   discount,
   taxes,
@@ -39,6 +40,8 @@ export function SaleHeader({
   // What is left to pay after the code, what was paid ahead and the reward.
   amount: Money;
   prepaid: Money | null;
+  // That is from gift cards, by someone without an account.
+  byCard: boolean;
   reward: Money | null;
   discount: OrderDiscount | null;
   // What is in the price as it stands: a code lowers it.
@@ -78,7 +81,7 @@ export function SaleHeader({
         )}
         {prepaid && (
           <li className="flex justify-between gap-4 font-medium text-white">
-            <span>Paid ahead</span>
+            <span>{byCard ? "Gift card" : "Paid ahead"}</span>
             <span className="tabular">−{formatMoney(prepaid)}</span>
           </li>
         )}
@@ -274,7 +277,7 @@ export function SalePaid({
                 ]
               : taxRows(sale, sale.taxAdded)),
             ...(sale.tip && sale.tip.amountMinor !== "0" ? [["Tip", formatMoney(sale.tip)] as [string, string]] : []),
-            ...(ahead ? [["Paid ahead", `−${formatMoney(ahead)}`] as [string, string]] : []),
+            ...(ahead ? [[guest ? "Gift card" : "Paid ahead", `−${formatMoney(ahead)}`] as [string, string]] : []),
             ...(used ? [["Your reward", `−${formatMoney(used)}`] as [string, string]] : []),
             ...(sale.paidWith && !free ? [["Paid with", PAID_WITH[sale.paidWith.toLowerCase() as keyof typeof PAID_WITH]] as [string, string]] : []),
           ]}

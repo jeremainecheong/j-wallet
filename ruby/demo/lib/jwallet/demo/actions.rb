@@ -118,7 +118,7 @@ module Jwallet
         due = prepaid ? use_prepaid(shop, buyer, order_id, amount) : amount
         return pay_from_prepaid(**facts) if due.zero?
 
-        from_wallet = from_wallet == amount ? due : [from_wallet, due - Customer::SMALLEST_CARD_PAYMENT].min
+        from_wallet = from_wallet == amount ? due : [from_wallet, due - Customer::SMALLEST_CARD_PAYMENT].min.clamp(0..)
         by_card = due - from_wallet
         return pay_from_balance(due, **facts) if by_card.zero?
         return pay_by_card(card, due, **facts) if from_wallet.zero?

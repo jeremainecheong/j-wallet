@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import type { OrderDiscount } from "@/graphql/checkout";
 import { formatMoney } from "@/lib/money";
 
-// A code from the shop at checkout: a quiet line until someone has one to type, then what it took off.
+// A discount code or a gift card at checkout: a quiet line until someone has one to type, then what a discount took off.
+// What is on gift cards shows in PaidAhead.
 // onApply and onRemove answer with what went wrong, or null.
 export function CodeBox({
   discount,
@@ -33,7 +34,7 @@ export function CodeBox({
   useEffect(() => {
     if (!moved.current || busy) return;
     moved.current = false;
-    (applied.current ?? field.current ?? add.current)?.focus();
+    (field.current ?? applied.current ?? add.current)?.focus();
   }, [discount, open, busy]);
 
   const run = async (change: () => Promise<string | null>, after: () => void) => {
@@ -47,9 +48,9 @@ export function CodeBox({
     setBusy(false);
   };
 
-  if (discount) {
-    return (
-      <div className="space-y-2">
+  return (
+    <div className="space-y-3">
+      {discount && (
         <div ref={applied} tabIndex={-1} role="status" className="bg-muted/60 flex items-center gap-3 rounded-2xl py-2 pr-2 pl-4 outline-none" data-testid="code-applied">
           <Tag className="size-5 shrink-0" aria-hidden />
           <p className="min-w-0 flex-1 text-sm">
@@ -60,63 +61,65 @@ export function CodeBox({
             {busy ? <Loader2 className="animate-spin" /> : <X />}
           </Button>
         </div>
-        {problem && <Problem id={id}>{problem}</Problem>}
-      </div>
-    );
-  }
-  if (!open) {
-    return (
-      <Button
-        ref={add}
-        type="button"
-        variant="ghost"
-        className="-ml-3 h-11 px-3"
-        disabled={disabled}
-        onClick={() => {
-          moved.current = true;
-          setOpen(true);
-        }}
-      >
-        <Tag /> Add a code
-      </Button>
-    );
-  }
-  return (
-    <form
-      className="space-y-2"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void run(() => onApply(code.trim()), () => setCode(""));
-      }}
-    >
-      <label htmlFor={`${id}-code`} className="text-sm font-medium">
-        Code from the shop
-      </label>
-      <div className="flex gap-2">
-        <Input
-          ref={field}
-          id={`${id}-code`}
-          value={code}
-          onChange={(event) => {
-            setCode(event.target.value.toUpperCase());
-            setProblem(null);
+      )}
+      {open ? (
+        <form
+          className="space-y-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void run(
+              () => onApply(code.trim()),
+              () => {
+                setCode("");
+                setOpen(false);
+              },
+            );
           }}
-          maxLength={40}
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          enterKeyHint="done"
-          readOnly={busy}
-          aria-invalid={problem !== null || undefined}
-          aria-describedby={problem ? id : undefined}
-          className="h-11 min-w-0 flex-1"
-        />
-        <Button type="submit" variant="outline" className="h-11" disabled={busy || disabled || !code.trim()}>
-          {busy && <Loader2 className="animate-spin" />} Apply
+        >
+          <label htmlFor={`${id}-code`} className="text-sm font-medium">
+            Code or gift card
+          </label>
+          <div className="flex gap-2">
+            <Input
+              ref={field}
+              id={`${id}-code`}
+              value={code}
+              onChange={(event) => {
+                setCode(event.target.value.toUpperCase());
+                setProblem(null);
+              }}
+              maxLength={40}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              enterKeyHint="done"
+              readOnly={busy}
+              aria-invalid={problem !== null || undefined}
+              aria-describedby={problem ? id : undefined}
+              className="h-11 min-w-0 flex-1"
+            />
+            <Button type="submit" variant="outline" className="h-11" disabled={busy || disabled || !code.trim()}>
+              {busy && <Loader2 className="animate-spin" />} Apply
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <Button
+          ref={add}
+          type="button"
+          variant="ghost"
+          className="-ml-3 h-11 px-3"
+          disabled={disabled}
+          onClick={() => {
+            moved.current = true;
+            setOpen(true);
+          }}
+        >
+          <Tag /> {discount ? "Add a gift card" : "Add a code or gift card"}
         </Button>
-      </div>
+      )}
       {problem && <Problem id={id}>{problem}</Problem>}
-    </form>
+    </div>
   );
 }
 

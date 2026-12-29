@@ -26,6 +26,7 @@ module SharedDemo
   NOTE = "A visitor's request"
   STRANGERS = "In the shared demo you can only ask people Ines already splits bills with, like Maya, Theo or Priya."
   LINK_TITLE = "A visitor's payment link"
+  GIFT_WORDS = { from_name: "A visitor", message: "Something nice is on me." }.freeze
   REASON = "Refunded by a visitor"
 
   # GraphQL mutations, and whether each one moves money.
@@ -41,6 +42,7 @@ module SharedDemo
                 "PlaceStoreOrder" => :demo_moves, "CancelStoreOrder" => :demo_refunds,
                 "OpenInvoiceOrder" => :demo_moves, "AcceptQuote" => :demo_moves, "DeclineQuote" => :demo_moves,
                 "TopUpFromBank" => :demo_moves, "ApplyCode" => :demo_moves, "RemoveCode" => :demo_moves, "BuyDeal" => :demo_moves,
+                "BuyGiftCard" => :demo_moves, "ClaimGiftCard" => :demo_moves, "RemoveGiftCards" => :demo_moves,
                 "MovePotMoney" => :demo_moves, "MoveRoundUps" => :demo_moves, "UseSubscription" => :demo_moves,
                 "SwitchSubscription" => :demo_moves }.freeze
   # controller#action of the REST and dashboard endpoints.

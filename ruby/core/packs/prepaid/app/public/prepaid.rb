@@ -101,17 +101,35 @@ module Prepaid
   end
 
   # Works out afresh what an unpaid order takes from prepaid money: first the
-  # credits put on it by their code, then with use whatever else this buyer can
-  # spend at the shop, oldest first. An order that prepaid money cannot pay for
-  # stays as it is. Returns the order's row.
+  # unclaimed credits put on it by their code, then with use whatever else this buyer can
+  # spend at the shop, oldest first. A buyer who does not use it takes those off
+  # as well. An order that prepaid money cannot pay for stays as it is. Returns
+  # the order's row.
   def use!(db, order_id:, buyer_id: nil, use: true)
     order = Orders.lock_unpaid!(db, order_id)
     return order unless accepted?(order)
 
-    by_code = planned(db, order).select { it[:owner_id].nil? }
+    by_code = use || buyer_id.nil? ? unclaimed_on(db, order_id) : []
     own = use ? usable(db, owner_id: buyer_id, **order.slice(:merchant_id, :currency)) : []
     Plan.write!(db, order, by_code + own)
   end
+
+  # Puts one more unclaimed credit on an unpaid order, after those it has.
+  # Returns the order's row.
+  def add!(db, order_id:, credit_id:)
+    order = Orders.lock_unpaid!(db, order_id)
+    credit = find!(db, credit_id)
+    check_fit!(order, [credit])
+    raise NotFound, "prepaid credit #{credit_id} not found" if credit[:owner_id]
+
+    Plan.write!(db, order, (unclaimed_on(db, order_id) + [credit]).uniq { it[:id] })
+  end
+
+  # A credit nobody has claimed yet becomes this buyer's. False when somebody was faster.
+  def claim!(db, id:, owner_id:) = db[CREDITS].where(id:, owner_id: nil).exclude(status: "WAITING").update(owner_id:) == 1
+
+  # The credits on an unpaid order that nobody has claimed: put there by their code.
+  def unclaimed_on(db, order_id) = planned(db, { id: order_id }).select { it[:owner_id].nil? }
 
   # The same credits on the order that replaces an unpaid one. Returns the new order's row.
   def carry_over!(db, from:, to:)

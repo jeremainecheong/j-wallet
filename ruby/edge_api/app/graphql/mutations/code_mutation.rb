@@ -13,7 +13,8 @@ module Mutations
       "discount_min_spend" => "This order is too small for that code.",
       "discount_too_small" => "This order is too small for that code.",
       "discount_sign_in" => "That code works once per customer. Sign in to use it.",
-      "discount_already_used" => "You have already used that code."
+      "discount_already_used" => "You have already used that code.",
+      **GiftCardAnswers::WORDS
     }.freeze
 
     field :order, Types::OrderType

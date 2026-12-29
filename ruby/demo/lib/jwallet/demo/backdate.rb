@@ -16,8 +16,8 @@ module Jwallet
       # The outbox is a log of what was published and feeds Kafka, and PostRoom sees to the emails.
       UNTOUCHED = %w[integration.outbox integration.emails integration.demo_inbox integration.idempotency_requests billing.plans
                      identity.sign_in_codes].freeze
-      SCHEMAS = %w[accounts billing cases customers deals funds identity integration ledger onboarding orders payments prepaid
-                   rewards risk subscriptions wallet].freeze
+      SCHEMAS = %w[accounts billing cases customers deals funds gifts identity integration ledger onboarding orders payments
+                   prepaid rewards risk subscriptions wallet].freeze
       MOMENTS = Sequel[:demo][:moments]
 
       def initialize(admin, log: ->(message) { warn message })

@@ -110,6 +110,8 @@ module PersonalData
       Customers.forget!(@db, buyer_id: @id)
       @db[Sequel[:orders][:store_orders]].where(Sequel.|({ buyer_id: @id }, { email: @email }))
                                          .update(customer: Cleanup::NOBODY, email: nil, note: "")
+      theirs = @db[Sequel[:prepaid][:credits]].where(owner_id: @id, kind: "GIFT_CARD").select(:id)
+      @db[Sequel[:gifts][:cards]].where(Sequel.|({ buyer_id: @id }, { to_email: @email }, { credit_id: theirs })).update(Cleanup::NO_WORDS)
       @db[Sequel[:rewards][:members]].where(buyer_id: @id).update(expires_at: Sequel::CURRENT_TIMESTAMP)
       @db[Sequel[:rewards][:visits]].where(claim_email: @email).update(claim_email: nil)
     end

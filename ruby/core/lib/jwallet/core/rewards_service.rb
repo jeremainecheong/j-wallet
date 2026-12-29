@@ -99,10 +99,9 @@ module Jwallet
       end
 
       def paid_ahead(request)
-        return if request.buyer_id.empty?
-
         purchase = purchase(request) or return
         held = ::Prepaid.usable(@db, owner_id: request.buyer_id, **purchase.slice(:merchant_id, :currency))
+        held += ::Prepaid.unclaimed_on(@db, purchase[:order_id]) if purchase[:order_id]
         V1::Money.new(amount_minor: held.sum { it[:balance] }, currency: purchase[:currency]) if held.any?
       end
 
@@ -112,7 +111,10 @@ module Jwallet
         return PaymentLinks.find_by_code!(@db, request.payment_link_code) unless request.payment_link_code.empty?
 
         order = Orders.find!(@db, request.order_id)
-        order if order[:status] == "CREATED" && ::Prepaid.accepted?(order)
+        return unless order[:status] == "CREATED" && ::Prepaid.accepted?(order)
+
+        # Most orders have no prepaid money on them, and then there is nothing more to look up.
+        order.merge(order_id: (order[:id] if order[:prepaid_amount].positive?))
       end
 
       def earned(found)

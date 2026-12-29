@@ -267,6 +267,26 @@ export const ARTICLES: Article[] = [
     ],
   },
   {
+    slug: "gift-cards",
+    audience: "customers",
+    section: "Paying",
+    title: "Give or use a gift card",
+    summary: "Money for one shop, to spend all at once or bit by bit.",
+    also: "present voucher code birthday balance redeem claim lost",
+    body: [
+      "A shop that sells gift cards has a page for it, usually behind a code at the counter. Choose an amount, write a few words and pay. You need no account, and it can go by email or from you.",
+      { heading: "You were given one" },
+      {
+        list: [
+          "Save it to your wallet. From then on only you can spend it, and it is used first when you pay at that shop.",
+          "Or use it without an account: when you pay, choose Add a code or gift card and type the code. What you do not spend stays on it.",
+        ],
+      },
+      "It never runs out, and it works only at the shop that sold it. Until somebody saves it, whoever has the link can spend it, so treat the link like cash.",
+      "If something you paid for with it is refunded, the money goes back on the card. To give back a card nobody has used, ask the shop.",
+    ],
+  },
+  {
     slug: "planned-payments",
     audience: "customers",
     section: "Your money",
@@ -534,6 +554,28 @@ export const ARTICLES: Article[] = [
       { note: "The price and the period cannot change later, because people agreed to them. Make a new plan instead, and close the old one to new people." },
       "Members can [switch](/help/switch-plans) between your plans by themselves. What they have not used comes off the new price, and you are paid the difference like any other sale. To keep a plan out of that list, untick it under Edit.",
       "When a payment fails we try again and tell the customer. If it keeps failing, the subscription ends. You cannot charge someone by hand, and they can leave whenever they want.",
+    ],
+  },
+  {
+    slug: "sell-gift-cards",
+    audience: "shops",
+    section: "Getting paid",
+    title: "Sell gift cards",
+    summary: "A page that sells them, and money that reaches you as they are spent.",
+    also: "voucher present prepaid balance liability",
+    body: [
+      "Switch them on under [Gift cards](/dashboard/gift-cards). You get a link and a poster to show at the counter. People choose any amount from $5 to $500.",
+      "They work at your checkout, on payment links and at the till. The customer types the code, or has the card in their wallet. A discount code comes off first, then the gift card, then a reward.",
+      { heading: "The money" },
+      {
+        list: [
+          "You pay the usual fee once, when the card is sold. Spending it costs nothing more.",
+          "Until it is spent it belongs to whoever holds the card, so it is kept apart and joins your balance as they spend it.",
+          "Sales tax is due when it is spent, not when it is sold.",
+          "You can refund what has not been spent, from the payment that bought the card.",
+        ],
+      },
+      "You see the last four letters of a card, never the whole code. If you stop selling, cards you sold go on working.",
     ],
   },
   {

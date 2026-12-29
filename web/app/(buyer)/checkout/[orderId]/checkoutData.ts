@@ -33,6 +33,7 @@ import {
   type RemoveCodeVariables,
   type UserError,
 } from "@/graphql/checkout";
+import { REMOVE_GIFT_CARDS_MUTATION, type RemoveGiftCardsData } from "@/graphql/giftCards";
 import {
   LINK_BUYER_QUERY,
   LINK_REWARD_QUERY,
@@ -69,7 +70,7 @@ type Found = {
   options: FundingOption[];
   attempt: PaymentAttempt | null;
   offer: OrderReward | null;
-  // What the buyer paid the shop ahead and can spend on it.
+  // What the buyer paid the shop ahead and can spend on it. A guest's is the gift cards they put on it.
   credit: Money | null;
 };
 
@@ -94,7 +95,7 @@ export async function loadOrder(orderId: string, signal?: AbortSignal): Promise<
   // A reload while a card payment is in flight picks it back up.
   const remembered = order.status !== "CREATED" ? rememberedAttempt(orderId) : null;
   const attempt = remembered ? await loadAttempt(orderId, remembered.id, signal) : null;
-  return { guest: !mine, order, options: mine?.checkout?.fundingOptions ?? CARD_ONLY, attempt, offer: (mine ?? seen)?.orderReward ?? null, credit: mine?.orderPrepaid ?? null };
+  return { guest: !mine, order, options: mine?.checkout?.fundingOptions ?? CARD_ONLY, attempt, offer: (mine ?? seen)?.orderReward ?? null, credit: (mine ?? seen)?.orderPrepaid ?? null };
 }
 
 export const currencyOf = (link: PaymentLink) => (link.amount ?? link.minimum)?.currency ?? "USD";
@@ -171,9 +172,9 @@ export async function loadSale(sale: TillSale, tip: number, discount: OrderDisco
     remembered ? loadAttempt(sale.orderId!, remembered.id, signal) : null,
   ]);
   const order = saleOrder(sale, tip, discount);
-  const { tillSaleReward: offer } =
-    mine ?? (await graphql<TillRewardData, { code: string }>(TILL_REWARD_QUERY, { code }, { signal }).catch(() => ({ tillSaleReward: null })));
-  return { guest: !mine, order, options: draftOptions(mine?.viewer?.wallet.available ?? null, order.amount, offer?.usable), offer, attempt, credit: mine?.tillSalePrepaid ?? null };
+  const { tillSaleReward: offer, tillSalePrepaid: credit } =
+    mine ?? (await graphql<TillRewardData, { code: string }>(TILL_REWARD_QUERY, { code }, { signal }).catch(() => ({ tillSaleReward: null, tillSalePrepaid: null })));
+  return { guest: !mine, order, options: draftOptions(mine?.viewer?.wallet.available ?? null, order.amount, offer?.usable), offer, attempt, credit };
 }
 
 // Asking again with the same tip finds the same order; another tip replaces it, as long as nothing was paid.
@@ -185,12 +186,20 @@ export async function openSaleOrder(sale: TillSale, tip: number): Promise<{ orde
   return order ? { order: saleOrder(sale, tip, order.discount ?? null, order) } : { error: errors[0] ?? { code: "INTERNAL", message: "Payment was not completed." } };
 }
 
-// Puts a code on the order, or takes it off (null). The order comes back with its new price.
-export async function changeCode(orderId: string, code: string | null): Promise<{ order: Order } | { error: UserError }> {
-  const { order, errors } = code
-    ? (await graphql<ApplyCodeData, ApplyCodeVariables>(APPLY_CODE_MUTATION, { input: { orderId, code } })).applyCode
-    : (await graphql<RemoveCodeData, RemoveCodeVariables>(REMOVE_CODE_MUTATION, { input: { orderId } })).removeCode;
-  return order && !errors[0] ? { order } : { error: errors[0] ?? { code: "INTERNAL", message: "That did not work. Try again." } };
+// What somebody does with the codes on an order.
+export type CodeChange = { add: string } | { remove: "discount" | "giftCards" };
+
+async function sendCode(orderId: string, change: CodeChange): Promise<{ order: Order | null; errors: UserError[]; giftCard?: boolean }> {
+  if ("add" in change) return (await graphql<ApplyCodeData, ApplyCodeVariables>(APPLY_CODE_MUTATION, { input: { orderId, code: change.add } })).applyCode;
+  const input = { orderId };
+  if (change.remove === "giftCards") return (await graphql<RemoveGiftCardsData, RemoveCodeVariables>(REMOVE_GIFT_CARDS_MUTATION, { input })).removeGiftCards;
+  return (await graphql<RemoveCodeData, RemoveCodeVariables>(REMOVE_CODE_MUTATION, { input })).removeCode;
+}
+
+// Puts a discount or a gift card on the order, or takes them off. The order comes back with its new price.
+export async function changeCode(orderId: string, change: CodeChange): Promise<{ order: Order; giftCard: boolean } | { error: UserError }> {
+  const { order, errors, giftCard = false } = await sendCode(orderId, change);
+  return order && !errors[0] ? { order, giftCard } : { error: errors[0] ?? { code: "INTERNAL", message: "That did not work. Try again." } };
 }
 
 export type Outcome = {
@@ -231,9 +240,10 @@ export async function approve(
   return approveOrder;
 }
 
-export async function payAsGuest({ id: orderId, amount }: Order, stripePaymentMethodId: string, email: string): Promise<Outcome> {
+// due is what is left after gift cards.
+export async function payAsGuest({ id: orderId }: Order, due: Money, stripePaymentMethodId: string, email: string): Promise<Outcome> {
   const { payAsGuest: paid } = await graphql<PayAsGuestData, PayAsGuestVariables>(PAY_AS_GUEST_MUTATION, {
-    input: { orderId, stripePaymentMethodId, receiptEmail: email.trim() || undefined, expectedMinor: amount.amountMinor, idempotencyKey: attemptKey(orderId) },
+    input: { orderId, stripePaymentMethodId, receiptEmail: email.trim() || undefined, expectedMinor: due.amountMinor, idempotencyKey: attemptKey(orderId) },
   });
   return paid;
 }

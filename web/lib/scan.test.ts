@@ -6,7 +6,7 @@ const ID = "0b6f3a8c-1d2e-4f50-9a1b-2c3d4e5f6a7b";
 
 describe("scannedPath", () => {
   it("opens the pages where something can be paid", () => {
-    for (const path of ["/t/abcdefgh23", "/pay/zyxwvuts98", `/checkout/${ID}`, `/requests/${ID}`]) {
+    for (const path of ["/t/abcdefgh23", "/pay/zyxwvuts98", "/gift/abcdefgh23", "/g/abcdefgh23456789", `/checkout/${ID}`, `/requests/${ID}`]) {
       expect(scannedPath(HERE + path, HERE)).toBe(path);
     }
   });
