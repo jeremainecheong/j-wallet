@@ -91,3 +91,6 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     coin; the next one is dashed until the purchase is made, then struck in place, and the last ring is the reward. Cash back is one
     big amount. The offer is one plain sentence (`offerText`), the same in the wallet, at checkout and in the shop's setup, where
     the preview is the real card. Next to it stands what a round costs the shop against the card fees it saves, also when it is a loss.
+23. **Products.** One list for the till and the store (`components/products`). An item needs a name and a price; photo, heading, options and a
+    count wait below. Options are rows of pills with the usual one already chosen, so a flat white is still two taps. "3 left" shows from
+    five down, sold out is a flat grey tile that stays in its place, and anyone who sells may say how many are left, because they stand at the shelf.

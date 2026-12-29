@@ -63,6 +63,7 @@ payment and nothing else (`app/lib/guest_payment_token.rb`).
 
 The till (`/till`, `app/controllers/till`) is for signed-in team members only and is not part of the public API. A customer's side is
 GraphQL: `tillSale` and `openTillOrder`, then checkout as usual. The rules are in `ruby/core/packs/till/README.md`.
+What the shop sells is one list for the till and its store (`ruby/core/packs/catalog/README.md`); its photos are public at `/photos/:id`.
 
 Conventions (`V1::BaseController`):
 

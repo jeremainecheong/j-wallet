@@ -148,7 +148,7 @@ test("sizes, milk and how many are left", async ({ page, browser }, info) => {
 
   const ring = async (size: string, price: string) => {
     await page.getByRole("button", { name: /^Cold brew/ }).click();
-    await page.getByRole("radio", { name: new RegExp(size) }).click();
+    await page.getByRole("dialog").getByText(new RegExp(`^${size}`)).click();
     await page.getByRole("button", { name: `Add ${price}` }).click();
   };
   await page.goto("/till");
@@ -196,14 +196,14 @@ test("a cancelled sale cannot be paid", async ({ page, browser }, info) => {
 test("a regular pays from their balance and the till knows within a second", async ({ page, browser }, info) => {
   await enterDemo(page, "merchant");
   await page.goto("/till");
-  await page.getByRole("button", { name: /^Espresso/ }).click();
+  await page.getByRole("button", { name: /^Cheese toastie/ }).click();
   await charge(page).click();
   const buyer = await anotherPhone(browser, info);
   await enterDemo(buyer, "buyer");
   await buyer.goto(await customersPage(page));
   await expect(page.getByText("The customer has it open")).toBeVisible();
   const start = Date.now();
-  await buyer.getByRole("button", { name: "Pay $3.25" }).click();
+  await buyer.getByRole("button", { name: "Pay $8.50" }).click();
   await page.getByRole("heading", { name: "Paid", exact: true }).waitFor();
   const took = Date.now() - start;
   info.annotations.push({ type: "tap to till", description: `${took} ms` });

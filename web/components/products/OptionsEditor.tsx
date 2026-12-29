@@ -61,8 +61,8 @@ function Choices({ option, onChange }: { option: DraftOption; onChange: (choices
   return (
     <ul className="grid gap-2">
       {choices.map((choice, i) => (
-        <li key={choice.key} className="big-text:flex-wrap flex items-center gap-2">
-          <Input value={choice.name} onChange={(event) => change(choice.key, { name: event.target.value })} aria-label={`${option.name || "Option"}, choice ${i + 1}`} maxLength={40} placeholder={i === 0 ? "Small" : "Large"} autoComplete="off" className="h-10 min-w-0 flex-1" />
+        <li key={choice.key} className="big-text:flex-wrap flex items-center gap-2 max-[374px]:flex-wrap">
+          <Input value={choice.name} onChange={(event) => change(choice.key, { name: event.target.value })} aria-label={`${option.name || "Option"}, choice ${i + 1}`} maxLength={40} placeholder={i === 0 ? "Small" : "Large"} autoComplete="off" className="h-10 min-w-0 flex-1 max-[374px]:basis-full" />
           <Input value={choice.price} onChange={(event) => change(choice.key, { price: event.target.value })} aria-label={`What ${label(choice, i)} adds to the price`} inputMode="decimal" placeholder="+0.00" autoComplete="off" className="tabular h-10 w-20 shrink-0" />
           <Button
             type="button"
