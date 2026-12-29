@@ -33,6 +33,17 @@ RSpec.describe Billing, :db do
       expect(plans).to all(include("card_fee_bps" => be >= 290, "card_fee_fixed" => be >= 30))
     end
 
+    it "does not believe in plans whose publication was rolled back" do
+      described_class::Catalog.remember(nil)
+      allow(described_class::Catalog).to receive(:sync).and_call_original
+      Jwallet::Shared::Db.transaction(db) do
+        described_class.plans(db)
+        raise Sequel::Rollback
+      end
+      2.times { described_class.plans(db) }
+      expect(described_class::Catalog).to have_received(:sync).twice
+    end
+
     it "refuses to change a published version in place" do
       described_class.plans(db) # publish the real ones first, or an empty database would keep the edited price
       plans = described_class::Catalog.load_file

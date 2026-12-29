@@ -265,7 +265,8 @@ def journeys(core: Core, args: argparse.Namespace, names: list[str]) -> list[dic
     for name in names:
         row = edge.run(core, api, world, name, args.db, args.threads, args.duration)
         rows.append(row)
-        print(f"{name}: p50 {row['latency_ms']['p50']:.0f} ms, p99 {row['latency_ms']['p99']:.0f} ms", file=sys.stderr, flush=True)
+        took = row["latency_ms"]
+        print(f"{name}: p50 {took['p50']:.0f} ms, p99 {took['p99']:.0f} ms", file=sys.stderr, flush=True)
     return rows
 
 

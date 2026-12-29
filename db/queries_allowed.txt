@@ -1,4 +1,5 @@
 # Specs look at what was written. Nothing else asks this.
+^SELECT \* FROM subscriptions\.charges WHERE \(merchant_id = _\)$
 ^DELETE FROM recon\.stripe_balance_txns WHERE \(stripe_txn_id = _\)$
 ^SELECT \* FROM (accounts\.sessions|ops\.operator_sessions) ORDER BY created_at DESC LIMIT _$
 FROM integration\.(outbox|emails) WHERE
