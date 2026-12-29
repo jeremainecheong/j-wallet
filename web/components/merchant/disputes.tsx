@@ -3,7 +3,7 @@
 import { AlertCircle, Flag, Loader2, Save, Send } from "@/components/icons";
 import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { acceptDispute, saveDisputeEvidence, type ActionResult } from "@/app/(merchant)/dashboard/actions";
+import { acceptDispute, saveDisputeEvidence } from "@/app/(merchant)/dashboard/actions";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,6 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import type { ActionResult } from "@/lib/actionResult";
 import { EVIDENCE_FIELDS, LONG_FIELDS, evidenceLabel } from "@/lib/merchant/evidence";
 
 function Problem({ state }: { state: ActionResult<object> }) {

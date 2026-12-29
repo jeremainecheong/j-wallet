@@ -1,0 +1,19 @@
+{
+  "name": "jwallet-example-shop",
+  "description": "A small shop that takes payment with J-Wallet",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "jwallet": "file:../../sdks/typescript"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^5.9.0"
+  }
+}

@@ -290,6 +290,7 @@ paths:
       parameters:
         - name: status
           in: query
+          description: Only holds with this status. All of them when left out.
           schema: { type: string, enum: [active, released, consumed] }
         - name: currency
           in: query
@@ -764,7 +765,7 @@ components:
     DisputeUpdateParams:
       type: object
       properties:
-        evidence: { $ref: "#/components/schemas/DisputeEvidence" }
+        evidence: { $ref: "#/components/schemas/DisputeEvidence", description: What you send to the buyer's bank. }
         submit: { type: boolean, default: false, description: Send the saved evidence now. }
     DisputeCloseParams:
       type: object
@@ -777,8 +778,8 @@ components:
         support_email: { type: string, description: Where customers can reach you. Required on the first call. }
         business_type: { type: string, description: "Such as company or individual." }
         country: { type: string, description: Two-letter country code. }
-        first_name: { type: string }
-        last_name: { type: string }
+        first_name: { type: string, description: First name of the person who represents the business. }
+        last_name: { type: string, description: Their last name. }
         return_url: { type: string, description: Where to go after finishing. }
         refresh_url: { type: string, description: Where to go when the link has expired. return_url when left out. }
     WebhookEndpointCreateParams:
@@ -801,11 +802,14 @@ components:
       description: What you asked a buyer to pay.
       required: [id, object, amount, currency, intent, status, merchant_reference, created, payment, checkout_url, return_url]
       properties:
-        id: { type: string, format: uuid }
+        id: { type: string, format: uuid, description: Unique id. }
         object: { const: order }
         amount: { type: integer, description: In the smallest currency unit. }
-        currency: { type: string }
-        intent: { type: string, enum: [capture, authorize] }
+        currency: { type: string, description: "Three-letter code in lower case, such as usd." }
+        intent:
+          type: string
+          enum: [capture, authorize]
+          description: capture takes the money at once. authorize waits for you to capture.
         status:
           type: string
           enum: [created, approved, completed, voided]
@@ -843,11 +847,11 @@ components:
       required: [id, object, order, amount, currency, status, capture_method, payment_intent, client_secret, failure_code,
                  failure_message]
       properties:
-        id: { type: string, format: uuid }
+        id: { type: string, format: uuid, description: Unique id. }
         object: { const: card_payment }
-        order: { type: string, format: uuid }
-        amount: { type: integer }
-        currency: { type: string }
+        order: { type: string, format: uuid, description: The order's id. }
+        amount: { type: integer, description: In the smallest currency unit. }
+        currency: { type: string, description: "Three-letter code in lower case, such as usd." }
         status:
           type: string
           enum: [pending, requires_action, authorized, capture_requested, cancel_requested, captured, declined, canceled,
@@ -855,13 +859,16 @@ components:
           description: >-
             captured, declined, canceled and failed are final. unknown means the outcome is still being found out; it is not
             a failure, so do not start another payment.
-        capture_method: { type: string, enum: [automatic, manual] }
+        capture_method:
+          type: string
+          enum: [automatic, manual]
+          description: manual when the order was created with intent authorize.
         payment_intent: { type: [string, "null"], description: The card processor's id for this payment. }
         client_secret:
           type: [string, "null"]
           description: Set only while requires_action, for finishing the bank's check in the buyer's browser.
         failure_code: { type: [string, "null"], description: "Why the card was refused, such as card_declined." }
-        failure_message: { type: [string, "null"] }
+        failure_message: { type: [string, "null"], description: The same reason in words a buyer can read. }
       example:
         id: 2a0d3e6b-9a0c-4c57-9a4f-0d5f2f8f1e77
         object: card_payment
@@ -879,18 +886,18 @@ components:
       description: Money returned to a buyer.
       required: [id, object, order, payment, amount, currency, status, reason, failure_reason]
       properties:
-        id: { type: string, format: uuid }
+        id: { type: string, format: uuid, description: Unique id. }
         object: { const: refund }
-        order: { type: string, format: uuid }
-        payment: { type: string, format: uuid }
-        amount: { type: integer }
-        currency: { type: string }
+        order: { type: string, format: uuid, description: The order's id. }
+        payment: { type: string, format: uuid, description: The payment's id. }
+        amount: { type: integer, description: In the smallest currency unit. }
+        currency: { type: string, description: "Three-letter code in lower case, such as usd." }
         status:
           type: string
           enum: [pending, succeeded, failed]
           description: A failed refund returned nothing, and the amount can be refunded again.
-        reason: { type: [string, "null"] }
-        failure_reason: { type: [string, "null"] }
+        reason: { type: [string, "null"], description: Your note on why. }
+        failure_reason: { type: [string, "null"], description: Why the refund did not go through. }
         related_refunds:
           type: array
           items: { $ref: "#/components/schemas/Refund" }
@@ -920,24 +927,27 @@ components:
       required: [object, currency, pending, available, held, reserved, total]
       properties:
         object: { const: balance }
-        currency: { type: string }
+        currency: { type: string, description: "Three-letter code in lower case, such as usd." }
         pending: { type: integer, description: Taken from buyers but not yet ready to pay out. }
         available: { type: integer, description: Goes out with the next payout. }
         held: { type: integer, description: "Set aside, usually for a dispute." }
         reserved: { type: integer, description: Kept back for a while as a rolling reserve. }
-        total: { type: integer }
+        total: { type: integer, description: All of the above added up. }
       example: { object: balance, currency: usd, pending: 12800, available: 40250, held: 0, reserved: 0, total: 53050 }
     Hold:
       type: object
       description: Money set aside from your balance.
       required: [id, object, kind, amount, currency, reason, status, source_type, source, release_after]
       properties:
-        id: { type: string, format: uuid }
+        id: { type: string, format: uuid, description: Unique id. }
         object: { const: hold }
-        kind: { type: string, enum: [hold, reserve] }
-        amount: { type: integer }
-        currency: { type: string }
-        reason: { type: string }
+        kind:
+          type: string
+          enum: [hold, reserve]
+          description: hold is set aside for one case. reserve is a rolling reserve.
+        amount: { type: integer, description: In the smallest currency unit. }
+        currency: { type: string, description: "Three-letter code in lower case, such as usd." }
+        reason: { type: string, description: "Why it was set aside, such as dispute." }
         status:
           type: string
           enum: [active, released, consumed]
@@ -969,26 +979,26 @@ components:
       description: One line of a payout. Fees and refunds are negative.
       required: [kind, amount, source_type, source]
       properties:
-        kind: { type: string }
-        amount: { type: integer }
-        source_type: { type: string }
-        source: { type: string }
+        kind: { type: string, description: What this line is. }
+        amount: { type: integer, description: Negative when it lowers the payout. }
+        source_type: { type: string, description: "What the line came from, such as a payment or a refund." }
+        source: { type: string, description: That object's id. }
     Payout:
       type: object
       description: One transfer of your available balance to your bank.
       required: [id, object, amount, currency, status, component_count, destination, failure_code, created]
       properties:
-        id: { type: string, format: uuid }
+        id: { type: string, format: uuid, description: Unique id. }
         object: { const: payout }
-        amount: { type: integer }
-        currency: { type: string }
+        amount: { type: integer, description: In the smallest currency unit. }
+        currency: { type: string, description: "Three-letter code in lower case, such as usd." }
         status:
           type: string
           enum: [pending, in_transit, paid, failed, released]
           description: released means a failed payout's money is back in your available balance.
         component_count: { type: integer, description: How many lines the payout is made of. }
         destination: { type: [string, "null"], description: The connected account that receives it. }
-        failure_code: { type: [string, "null"] }
+        failure_code: { type: [string, "null"], description: Why the payout failed. }
         created: { type: [integer, "null"], description: Unix time in seconds. }
         components:
           type: array
@@ -1020,58 +1030,64 @@ components:
       type: object
       description: Your side of the story. Every field is text of up to 20,000 characters.
       properties:
-        access_activity_log: { type: string }
-        billing_address: { type: string }
-        cancellation_policy_disclosure: { type: string }
-        cancellation_rebuttal: { type: string }
-        customer_email_address: { type: string }
-        customer_name: { type: string }
-        customer_purchase_ip: { type: string }
-        duplicate_charge_explanation: { type: string }
-        duplicate_charge_id: { type: string }
-        product_description: { type: string }
-        refund_policy_disclosure: { type: string }
-        refund_refusal_explanation: { type: string }
-        service_date: { type: string }
-        shipping_address: { type: string }
-        shipping_carrier: { type: string }
-        shipping_date: { type: string }
-        shipping_tracking_number: { type: string }
-        uncategorized_text: { type: string }
+        access_activity_log: { type: string, description: Logs that show the buyer used the product. }
+        billing_address: { type: string, description: The buyer's billing address. }
+        cancellation_policy_disclosure: { type: string, description: How the buyer was shown your cancellation policy. }
+        cancellation_rebuttal: { type: string, description: Why the buyer is not owed a cancellation. }
+        customer_email_address: { type: string, description: The buyer's email address. }
+        customer_name: { type: string, description: The buyer's name. }
+        customer_purchase_ip: { type: string, description: The IP address the order came from. }
+        duplicate_charge_explanation: { type: string, description: Why this is not a duplicate of another payment. }
+        duplicate_charge_id: { type: string, description: "The other payment, if there is one." }
+        product_description: { type: string, description: What you sold. }
+        refund_policy_disclosure: { type: string, description: How the buyer was shown your refund policy. }
+        refund_refusal_explanation: { type: string, description: Why the buyer is not owed a refund. }
+        service_date: { type: string, description: When the service was given. }
+        shipping_address: { type: string, description: Where it was sent. }
+        shipping_carrier: { type: string, description: Who delivered it. }
+        shipping_date: { type: string, description: When it was sent. }
+        shipping_tracking_number: { type: string, description: The carrier's tracking number. }
+        uncategorized_text: { type: string, description: Anything else that helps. }
     DisputeEvidenceDetails:
       type: object
       required: [due_by, submitted_at, has_evidence]
       properties:
         due_by: { type: [integer, "null"], description: "The deadline, in Unix seconds." }
-        submitted_at: { type: [integer, "null"] }
-        has_evidence: { type: boolean }
+        submitted_at: { type: [integer, "null"], description: When the evidence was sent. Unix time in seconds. }
+        has_evidence: { type: boolean, description: Whether a draft is saved. }
     DisputeFundsMovement:
       type: object
       required: [kind, amount]
       properties:
-        kind: { type: string, enum: [hold, withdrawal, fee, reinstatement, hold_release, loss] }
-        amount: { type: integer }
+        kind:
+          type: string
+          enum: [hold, withdrawal, fee, reinstatement, hold_release, loss]
+          description: What moved the money.
+        amount: { type: integer, description: In the smallest currency unit. }
     Dispute:
       type: object
       description: A buyer's bank challenging a payment.
       required: [id, object, payment, amount, currency, reason, status, disposition, evidence, evidence_details, funds_movements,
                  created, closed_at]
       properties:
-        id: { type: string, format: uuid }
+        id: { type: string, format: uuid, description: Unique id. }
         object: { const: dispute }
-        payment: { type: [string, "null"], format: uuid }
-        amount: { type: integer }
-        currency: { type: string }
+        payment: { type: [string, "null"], format: uuid, description: The payment's id. }
+        amount: { type: integer, description: In the smallest currency unit. }
+        currency: { type: string, description: "Three-letter code in lower case, such as usd." }
         reason: { type: string, description: "The bank's reason, such as fraudulent or product_not_received." }
         status:
           type: string
           enum: [warning_needs_response, warning_under_review, needs_response, under_review, warning_closed, won, lost]
+          description: >-
+            needs_response waits for your answer, under_review for the bank's. won and lost are final. The warning statuses are
+            inquiries, before any money moves.
         disposition: { type: [string, "null"], enum: [won, lost, accepted, warning_closed, null], description: How it ended. }
-        evidence: { $ref: "#/components/schemas/DisputeEvidence" }
-        evidence_details: { $ref: "#/components/schemas/DisputeEvidenceDetails" }
-        funds_movements: { type: array, items: { $ref: "#/components/schemas/DisputeFundsMovement" } }
+        evidence: { $ref: "#/components/schemas/DisputeEvidence", description: What you send to the buyer's bank. }
+        evidence_details: { $ref: "#/components/schemas/DisputeEvidenceDetails", description: "Whether you have answered, and by when you must." }
+        funds_movements: { type: array, items: { $ref: "#/components/schemas/DisputeFundsMovement" }, description: Every change the dispute made to your balance. }
         created: { type: [integer, "null"], description: Unix time in seconds. }
-        closed_at: { type: [integer, "null"] }
+        closed_at: { type: [integer, "null"], description: "Unix time in seconds, once it is over." }
       example:
         id: 9b2f7c4d-3e1a-4f8b-a6d5-1c0e9f8a7b66
         object: dispute
@@ -1098,29 +1114,30 @@ components:
       type: object
       required: [currently_due, current_deadline, disabled_reasons]
       properties:
-        currently_due: { type: array, items: { type: string } }
-        current_deadline: { type: [integer, "null"] }
-        disabled_reasons: { type: array, items: { type: string } }
+        currently_due: { type: array, items: { type: string }, description: What to send now. }
+        current_deadline: { type: [integer, "null"], description: When it is due. Unix time in seconds. }
+        disabled_reasons: { type: array, items: { type: string }, description: Why something is switched off. }
     AccountRestriction:
       type: object
       required: [product, reason]
       properties:
-        product: { type: string }
-        reason: { type: string }
+        product: { type: string, description: What is paused. }
+        reason: { type: string, description: Why. }
     Account:
       type: object
       description: Your J-Wallet account.
       required: [id, object, onboarding_status, charges_enabled, payouts_enabled, requirements, restrictions]
       properties:
-        id: { type: string, format: uuid }
+        id: { type: string, format: uuid, description: Unique id. }
         object: { const: account }
         onboarding_status:
           type: string
           enum: [not_submitted, pending, action_required, verification_pending, verified, restricted, rejected]
+          description: How far your verification has come.
         charges_enabled: { type: boolean, description: Whether you can take orders. }
-        payouts_enabled: { type: boolean }
-        requirements: { $ref: "#/components/schemas/AccountRequirements" }
-        restrictions: { type: array, items: { $ref: "#/components/schemas/AccountRestriction" } }
+        payouts_enabled: { type: boolean, description: Whether you can receive payouts. }
+        requirements: { $ref: "#/components/schemas/AccountRequirements", description: What is still needed from you. }
+        restrictions: { type: array, items: { $ref: "#/components/schemas/AccountRestriction" }, description: What J-Wallet has paused on your account. }
       example:
         id: c0bae089-faf3-48b8-bb10-d58f36610a5c
         object: account
@@ -1135,7 +1152,7 @@ components:
       required: [object, url, expires_at]
       properties:
         object: { const: account_link }
-        url: { type: string }
+        url: { type: string, description: Open it in a browser. It works once. }
         expires_at: { type: integer, description: Unix time in seconds. }
       example: { object: account_link, url: "https://connect.stripe.com/setup/s/acct_1Q2w3E4r5T6y/abc", expires_at: 1798531500 }
     WebhookEndpoint:
@@ -1143,11 +1160,11 @@ components:
       description: A URL of yours that receives events.
       required: [id, object, url, enabled_events, status, created]
       properties:
-        id: { type: string, format: uuid }
+        id: { type: string, format: uuid, description: Unique id. }
         object: { const: webhook_endpoint }
-        url: { type: string }
-        enabled_events: { type: array, items: { type: string } }
-        status: { type: string, enum: [enabled, disabled] }
+        url: { type: string, description: Where events are sent. }
+        enabled_events: { type: array, items: { type: string }, description: "The event types it receives. \"*\" is every type." }
+        status: { type: string, enum: [enabled, disabled], description: A disabled endpoint receives nothing. }
         created: { type: integer, description: Unix time in seconds. }
         secret: { type: string, description: "Signs every event sent here. Only in the answer to create." }
       example:
@@ -1172,13 +1189,16 @@ components:
                  delivered, created]
       properties:
         object: { const: webhook_delivery }
-        event: { type: string, format: uuid }
-        webhook_endpoint: { type: string, format: uuid }
-        event_type: { type: string }
-        status: { type: string, enum: [pending, succeeded, failed, cancelled] }
-        attempts: { type: integer }
+        event: { type: string, format: uuid, description: The event's id. }
+        webhook_endpoint: { type: string, format: uuid, description: The endpoint's id. }
+        event_type: { type: string, description: Such as order.completed. }
+        status:
+          type: string
+          enum: [pending, succeeded, failed, cancelled]
+          description: pending is still being tried. failed ran out of attempts. cancelled belonged to an endpoint you disabled.
+        attempts: { type: integer, description: How many times it was sent. }
         last_response_status: { type: [integer, "null"], description: The HTTP status your server answered with. }
-        last_error: { type: [string, "null"] }
+        last_error: { type: [string, "null"], description: What went wrong the last time. }
         next_attempt: { type: [integer, "null"], description: "While pending, in Unix seconds." }
         delivered: { type: [integer, "null"], description: Unix time in seconds. }
         created: { type: integer, description: Unix time in seconds. }
@@ -1209,6 +1229,7 @@ components:
         type:
           type: string
           enum: [invalid_request_error, idempotency_error, authentication_error, rate_limit_error, api_error]
+          description: The kind of error. Branch on code instead when you need the reason.
         code: { type: string, description: A stable reason to branch on. }
         message: { type: string, description: For you to read. The wording can change. }
         param: { type: string, description: "The parameter at fault, when there is one." }
@@ -1223,7 +1244,7 @@ components:
       type: object
       required: [error]
       properties:
-        error: { $ref: "#/components/schemas/ApiError" }
+        error: { $ref: "#/components/schemas/ApiError", description: What went wrong. }
     Event:
       type: object
       description: What a webhook endpoint receives.
@@ -1231,8 +1252,8 @@ components:
       properties:
         id: { type: string, format: uuid, description: The same on every delivery of this event. }
         object: { const: event }
-        type: { type: string }
-        schema_version: { type: integer }
+        type: { type: string, description: Such as order.completed. }
+        schema_version: { type: integer, description: The version of the data. }
         created: { type: [integer, "null"], description: Unix time in seconds. }
         data: { type: object, description: "What happened. Its fields depend on type." }
     OrderSnapshot:
@@ -1240,71 +1261,71 @@ components:
       description: The order as it was when the event happened.
       required: [id, object, amount, currency, intent, status, merchant_reference, created]
       properties:
-        id: { type: string, format: uuid }
+        id: { type: string, format: uuid, description: Unique id. }
         object: { const: order }
-        amount: { type: integer }
-        currency: { type: string }
-        intent: { type: string, enum: [capture, authorize] }
-        status: { type: string, enum: [created, approved, completed, voided] }
-        merchant_reference: { type: string }
-        created: { type: integer }
+        amount: { type: integer, description: In the smallest currency unit. }
+        currency: { type: string, description: "Three-letter code in lower case, such as usd." }
+        intent: { type: string, enum: [capture, authorize], description: capture or authorize. }
+        status: { type: string, enum: [created, approved, completed, voided], description: At that moment. }
+        merchant_reference: { type: string, description: Your own order number. }
+        created: { type: integer, description: Unix time in seconds. }
     OrderEventData:
       type: object
       required: [merchant_id, order]
       properties:
-        merchant_id: { type: string, format: uuid }
-        order: { $ref: "#/components/schemas/OrderSnapshot" }
+        merchant_id: { type: string, format: uuid, description: Your account's id. }
+        order: { $ref: "#/components/schemas/OrderSnapshot", description: The order's id. }
         payment_id: { type: string, format: uuid, description: On order.completed. }
         reason: { type: string, description: On order.voided. }
     PaymentEventData:
       type: object
       required: [merchant_id, order_id]
       properties:
-        merchant_id: { type: string, format: uuid }
-        order_id: { type: string, format: uuid }
+        merchant_id: { type: string, format: uuid, description: Your account's id. }
+        order_id: { type: string, format: uuid, description: The order's id. }
         payment_id: { type: string, format: uuid, description: On payment.succeeded. }
         payment_attempt_id: { type: [string, "null"], description: The card payment's id. }
         payment_intent_id: { type: [string, "null"], description: The card processor's id. }
         funding_plan_id: { type: string, description: When the order was paid with a balance and a card together. }
-        method: { type: string, enum: [WALLET, CARD] }
+        method: { type: string, enum: [WALLET, CARD], description: What paid. }
         amount_minor: { type: [integer, "null"], description: In the smallest currency unit. }
         fee_minor: { type: integer, description: The J-Wallet fee taken from the amount. }
         currency: { type: string, description: "Upper case here, such as USD." }
         status: { type: string, description: "On payment.failed and payment.voided, the card payment's status." }
-        failure_code: { type: [string, "null"] }
-        source: { type: [string, "null"] }
+        failure_code: { type: [string, "null"], description: Why the card was refused. }
+        source: { type: [string, "null"], description: What caused the event. }
     RefundEventData:
       type: object
       required: [merchant_id, refund_id, payment_id, order_id, method, amount_minor, currency]
       properties:
-        merchant_id: { type: string, format: uuid }
-        refund_id: { type: string, format: uuid }
-        payment_id: { type: string, format: uuid }
-        order_id: { type: string, format: uuid }
-        method: { type: string, enum: [WALLET, CARD] }
-        amount_minor: { type: integer }
+        merchant_id: { type: string, format: uuid, description: Your account's id. }
+        refund_id: { type: string, format: uuid, description: The refund's id. }
+        payment_id: { type: string, format: uuid, description: The payment's id. }
+        order_id: { type: string, format: uuid, description: The order's id. }
+        method: { type: string, enum: [WALLET, CARD], description: Where the money went back to. }
+        amount_minor: { type: integer, description: In the smallest currency unit. }
         currency: { type: string, description: "Upper case here, such as USD." }
         stripe_payment_intent_id: { type: [string, "null"], description: On refund.requested. }
     DisputeEventData:
       type: object
       required: [merchant_id, dispute_id, payment_id, amount_minor, currency, reason, status, disposition, evidence_due_by]
       properties:
-        merchant_id: { type: string, format: uuid }
-        dispute_id: { type: string, format: uuid }
-        payment_id: { type: [string, "null"], format: uuid }
-        amount_minor: { type: integer }
+        merchant_id: { type: string, format: uuid, description: Your account's id. }
+        dispute_id: { type: string, format: uuid, description: The dispute's id. }
+        payment_id: { type: [string, "null"], format: uuid, description: The payment's id. }
+        amount_minor: { type: integer, description: In the smallest currency unit. }
         currency: { type: string, description: "Upper case here, such as USD." }
-        reason: { type: string }
+        reason: { type: string, description: "The bank's reason, such as fraudulent." }
         status: { type: string, description: "Upper case here, such as NEEDS_RESPONSE." }
-        disposition: { type: [string, "null"] }
+        disposition: { type: [string, "null"], description: How it ended. }
         evidence_due_by: { type: [string, "null"], description: ISO 8601 time. }
     PayoutEventData:
       type: object
       required: [merchant_id, payout_id, amount_minor, currency]
       properties:
-        merchant_id: { type: string, format: uuid }
-        payout_id: { type: string, format: uuid }
-        amount_minor: { type: integer }
+        merchant_id: { type: string, format: uuid, description: Your account's id. }
+        payout_id: { type: string, format: uuid, description: The payout's id. }
+        amount_minor: { type: integer, description: In the smallest currency unit. }
         currency: { type: string, description: "Upper case here, such as USD." }
         component_count: { type: integer, description: On payout.created. }
         journal_id: { type: string, description: On payout.created. }
@@ -1315,17 +1336,17 @@ components:
       type: object
       required: [merchant_id, hold_id, kind, amount_minor, currency]
       properties:
-        merchant_id: { type: string, format: uuid }
-        hold_id: { type: string, format: uuid }
-        kind: { type: string, enum: [HOLD, RESERVE] }
-        amount_minor: { type: integer }
+        merchant_id: { type: string, format: uuid, description: Your account's id. }
+        hold_id: { type: string, format: uuid, description: The hold's id. }
+        kind: { type: string, enum: [HOLD, RESERVE], description: "HOLD for one case, RESERVE for a rolling reserve." }
+        amount_minor: { type: integer, description: In the smallest currency unit. }
         currency: { type: string, description: "Upper case here, such as USD." }
         reason: { type: string, description: On hold.placed. }
     MerchantEventData:
       type: object
       required: [merchant_id]
       properties:
-        merchant_id: { type: string, format: uuid }
+        merchant_id: { type: string, format: uuid, description: Your account's id. }
         stripe_account_id: { type: string, description: Your account with the card processor. }
         capabilities: { type: array, items: { type: string }, description: On merchant.onboarding_submitted. }
         verification_status: { type: string, description: "On merchant.verification_updated, such as VERIFIED." }

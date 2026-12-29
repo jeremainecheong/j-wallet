@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
+import { returnLink } from "@/lib/returnUrl";
 import { cn } from "@/lib/utils";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
@@ -482,6 +483,7 @@ function Paid({
 }) {
   const authorized = attempt?.status === "AUTHORIZED";
   const amount = formatMoney(payment?.amount ?? order.amount);
+  const back = returnLink(order.returnUrl, order.id);
   const heading = useRef<HTMLHeadingElement>(null);
   // The form that had focus is gone, so say the outcome and start from here.
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
@@ -524,9 +526,16 @@ function Paid({
           </div>
         </div>
       </div>
-      <Button asChild size="xl" className="w-full">
+      {back && (
+        <Button asChild size="xl" className="mb-2 w-full">
+          <a href={back}>
+            Back to {name} <ArrowRight />
+          </a>
+        </Button>
+      )}
+      <Button asChild size="xl" variant={back ? "ghost" : "default"} className="w-full">
         <Link href="/wallet">
-          Back to your wallet <ArrowRight />
+          {back ? "View your wallet" : "Back to your wallet"} {!back && <ArrowRight />}
         </Link>
       </Button>
     </div>

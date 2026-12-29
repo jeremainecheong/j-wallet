@@ -623,6 +623,7 @@
           {
             "name": "status",
             "in": "query",
+            "description": "Only holds with this status. All of them when left out.",
             "schema": {
               "type": "string",
               "enum": [
@@ -1817,7 +1818,8 @@
         "type": "object",
         "properties": {
           "evidence": {
-            "$ref": "#/components/schemas/DisputeEvidence"
+            "$ref": "#/components/schemas/DisputeEvidence",
+            "description": "What you send to the buyer's bank."
           },
           "submit": {
             "type": "boolean",
@@ -1855,10 +1857,12 @@
             "description": "Two-letter country code."
           },
           "first_name": {
-            "type": "string"
+            "type": "string",
+            "description": "First name of the person who represents the business."
           },
           "last_name": {
-            "type": "string"
+            "type": "string",
+            "description": "Their last name."
           },
           "return_url": {
             "type": "string",
@@ -1923,7 +1927,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Unique id."
           },
           "object": {
             "const": "order"
@@ -1933,14 +1938,16 @@
             "description": "In the smallest currency unit."
           },
           "currency": {
-            "type": "string"
+            "type": "string",
+            "description": "Three-letter code in lower case, such as usd."
           },
           "intent": {
             "type": "string",
             "enum": [
               "capture",
               "authorize"
-            ]
+            ],
+            "description": "capture takes the money at once. authorize waits for you to capture."
           },
           "status": {
             "type": "string",
@@ -2041,20 +2048,24 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Unique id."
           },
           "object": {
             "const": "card_payment"
           },
           "order": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "The order's id."
           },
           "amount": {
-            "type": "integer"
+            "type": "integer",
+            "description": "In the smallest currency unit."
           },
           "currency": {
-            "type": "string"
+            "type": "string",
+            "description": "Three-letter code in lower case, such as usd."
           },
           "status": {
             "type": "string",
@@ -2077,7 +2088,8 @@
             "enum": [
               "automatic",
               "manual"
-            ]
+            ],
+            "description": "manual when the order was created with intent authorize."
           },
           "payment_intent": {
             "type": [
@@ -2104,7 +2116,8 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "The same reason in words a buyer can read."
           }
         },
         "example": {
@@ -2138,24 +2151,29 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Unique id."
           },
           "object": {
             "const": "refund"
           },
           "order": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "The order's id."
           },
           "payment": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "The payment's id."
           },
           "amount": {
-            "type": "integer"
+            "type": "integer",
+            "description": "In the smallest currency unit."
           },
           "currency": {
-            "type": "string"
+            "type": "string",
+            "description": "Three-letter code in lower case, such as usd."
           },
           "status": {
             "type": "string",
@@ -2170,13 +2188,15 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "Your note on why."
           },
           "failure_reason": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "Why the refund did not go through."
           },
           "related_refunds": {
             "type": "array",
@@ -2246,7 +2266,8 @@
             "const": "balance"
           },
           "currency": {
-            "type": "string"
+            "type": "string",
+            "description": "Three-letter code in lower case, such as usd."
           },
           "pending": {
             "type": "integer",
@@ -2265,7 +2286,8 @@
             "description": "Kept back for a while as a rolling reserve."
           },
           "total": {
-            "type": "integer"
+            "type": "integer",
+            "description": "All of the above added up."
           }
         },
         "example": {
@@ -2296,7 +2318,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Unique id."
           },
           "object": {
             "const": "hold"
@@ -2306,16 +2329,20 @@
             "enum": [
               "hold",
               "reserve"
-            ]
+            ],
+            "description": "hold is set aside for one case. reserve is a rolling reserve."
           },
           "amount": {
-            "type": "integer"
+            "type": "integer",
+            "description": "In the smallest currency unit."
           },
           "currency": {
-            "type": "string"
+            "type": "string",
+            "description": "Three-letter code in lower case, such as usd."
           },
           "reason": {
-            "type": "string"
+            "type": "string",
+            "description": "Why it was set aside, such as dispute."
           },
           "status": {
             "type": "string",
@@ -2398,16 +2425,20 @@
         ],
         "properties": {
           "kind": {
-            "type": "string"
+            "type": "string",
+            "description": "What this line is."
           },
           "amount": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Negative when it lowers the payout."
           },
           "source_type": {
-            "type": "string"
+            "type": "string",
+            "description": "What the line came from, such as a payment or a refund."
           },
           "source": {
-            "type": "string"
+            "type": "string",
+            "description": "That object's id."
           }
         }
       },
@@ -2428,16 +2459,19 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Unique id."
           },
           "object": {
             "const": "payout"
           },
           "amount": {
-            "type": "integer"
+            "type": "integer",
+            "description": "In the smallest currency unit."
           },
           "currency": {
-            "type": "string"
+            "type": "string",
+            "description": "Three-letter code in lower case, such as usd."
           },
           "status": {
             "type": "string",
@@ -2465,7 +2499,8 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "Why the payout failed."
           },
           "created": {
             "type": [
@@ -2539,58 +2574,76 @@
         "description": "Your side of the story. Every field is text of up to 20,000 characters.",
         "properties": {
           "access_activity_log": {
-            "type": "string"
+            "type": "string",
+            "description": "Logs that show the buyer used the product."
           },
           "billing_address": {
-            "type": "string"
+            "type": "string",
+            "description": "The buyer's billing address."
           },
           "cancellation_policy_disclosure": {
-            "type": "string"
+            "type": "string",
+            "description": "How the buyer was shown your cancellation policy."
           },
           "cancellation_rebuttal": {
-            "type": "string"
+            "type": "string",
+            "description": "Why the buyer is not owed a cancellation."
           },
           "customer_email_address": {
-            "type": "string"
+            "type": "string",
+            "description": "The buyer's email address."
           },
           "customer_name": {
-            "type": "string"
+            "type": "string",
+            "description": "The buyer's name."
           },
           "customer_purchase_ip": {
-            "type": "string"
+            "type": "string",
+            "description": "The IP address the order came from."
           },
           "duplicate_charge_explanation": {
-            "type": "string"
+            "type": "string",
+            "description": "Why this is not a duplicate of another payment."
           },
           "duplicate_charge_id": {
-            "type": "string"
+            "type": "string",
+            "description": "The other payment, if there is one."
           },
           "product_description": {
-            "type": "string"
+            "type": "string",
+            "description": "What you sold."
           },
           "refund_policy_disclosure": {
-            "type": "string"
+            "type": "string",
+            "description": "How the buyer was shown your refund policy."
           },
           "refund_refusal_explanation": {
-            "type": "string"
+            "type": "string",
+            "description": "Why the buyer is not owed a refund."
           },
           "service_date": {
-            "type": "string"
+            "type": "string",
+            "description": "When the service was given."
           },
           "shipping_address": {
-            "type": "string"
+            "type": "string",
+            "description": "Where it was sent."
           },
           "shipping_carrier": {
-            "type": "string"
+            "type": "string",
+            "description": "Who delivered it."
           },
           "shipping_date": {
-            "type": "string"
+            "type": "string",
+            "description": "When it was sent."
           },
           "shipping_tracking_number": {
-            "type": "string"
+            "type": "string",
+            "description": "The carrier's tracking number."
           },
           "uncategorized_text": {
-            "type": "string"
+            "type": "string",
+            "description": "Anything else that helps."
           }
         }
       },
@@ -2613,10 +2666,12 @@
             "type": [
               "integer",
               "null"
-            ]
+            ],
+            "description": "When the evidence was sent. Unix time in seconds."
           },
           "has_evidence": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether a draft is saved."
           }
         }
       },
@@ -2636,10 +2691,12 @@
               "reinstatement",
               "hold_release",
               "loss"
-            ]
+            ],
+            "description": "What moved the money."
           },
           "amount": {
-            "type": "integer"
+            "type": "integer",
+            "description": "In the smallest currency unit."
           }
         }
       },
@@ -2664,7 +2721,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Unique id."
           },
           "object": {
             "const": "dispute"
@@ -2674,13 +2732,16 @@
               "string",
               "null"
             ],
-            "format": "uuid"
+            "format": "uuid",
+            "description": "The payment's id."
           },
           "amount": {
-            "type": "integer"
+            "type": "integer",
+            "description": "In the smallest currency unit."
           },
           "currency": {
-            "type": "string"
+            "type": "string",
+            "description": "Three-letter code in lower case, such as usd."
           },
           "reason": {
             "type": "string",
@@ -2696,7 +2757,8 @@
               "warning_closed",
               "won",
               "lost"
-            ]
+            ],
+            "description": "needs_response waits for your answer, under_review for the bank's. won and lost are final. The warning statuses are inquiries, before any money moves."
           },
           "disposition": {
             "type": [
@@ -2713,16 +2775,19 @@
             "description": "How it ended."
           },
           "evidence": {
-            "$ref": "#/components/schemas/DisputeEvidence"
+            "$ref": "#/components/schemas/DisputeEvidence",
+            "description": "What you send to the buyer's bank."
           },
           "evidence_details": {
-            "$ref": "#/components/schemas/DisputeEvidenceDetails"
+            "$ref": "#/components/schemas/DisputeEvidenceDetails",
+            "description": "Whether you have answered, and by when you must."
           },
           "funds_movements": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DisputeFundsMovement"
-            }
+            },
+            "description": "Every change the dispute made to your balance."
           },
           "created": {
             "type": [
@@ -2735,7 +2800,8 @@
             "type": [
               "integer",
               "null"
-            ]
+            ],
+            "description": "Unix time in seconds, once it is over."
           }
         },
         "example": {
@@ -2813,19 +2879,22 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "What to send now."
           },
           "current_deadline": {
             "type": [
               "integer",
               "null"
-            ]
+            ],
+            "description": "When it is due. Unix time in seconds."
           },
           "disabled_reasons": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Why something is switched off."
           }
         }
       },
@@ -2837,10 +2906,12 @@
         ],
         "properties": {
           "product": {
-            "type": "string"
+            "type": "string",
+            "description": "What is paused."
           },
           "reason": {
-            "type": "string"
+            "type": "string",
+            "description": "Why."
           }
         }
       },
@@ -2859,7 +2930,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Unique id."
           },
           "object": {
             "const": "account"
@@ -2874,23 +2946,27 @@
               "verified",
               "restricted",
               "rejected"
-            ]
+            ],
+            "description": "How far your verification has come."
           },
           "charges_enabled": {
             "type": "boolean",
             "description": "Whether you can take orders."
           },
           "payouts_enabled": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether you can receive payouts."
           },
           "requirements": {
-            "$ref": "#/components/schemas/AccountRequirements"
+            "$ref": "#/components/schemas/AccountRequirements",
+            "description": "What is still needed from you."
           },
           "restrictions": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AccountRestriction"
-            }
+            },
+            "description": "What J-Wallet has paused on your account."
           }
         },
         "example": {
@@ -2920,7 +2996,8 @@
             "const": "account_link"
           },
           "url": {
-            "type": "string"
+            "type": "string",
+            "description": "Open it in a browser. It works once."
           },
           "expires_at": {
             "type": "integer",
@@ -2947,26 +3024,30 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Unique id."
           },
           "object": {
             "const": "webhook_endpoint"
           },
           "url": {
-            "type": "string"
+            "type": "string",
+            "description": "Where events are sent."
           },
           "enabled_events": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "The event types it receives. \"*\" is every type."
           },
           "status": {
             "type": "string",
             "enum": [
               "enabled",
               "disabled"
-            ]
+            ],
+            "description": "A disabled endpoint receives nothing."
           },
           "created": {
             "type": "integer",
@@ -3037,14 +3118,17 @@
           },
           "event": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "The event's id."
           },
           "webhook_endpoint": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "The endpoint's id."
           },
           "event_type": {
-            "type": "string"
+            "type": "string",
+            "description": "Such as order.completed."
           },
           "status": {
             "type": "string",
@@ -3053,10 +3137,12 @@
               "succeeded",
               "failed",
               "cancelled"
-            ]
+            ],
+            "description": "pending is still being tried. failed ran out of attempts. cancelled belonged to an endpoint you disabled."
           },
           "attempts": {
-            "type": "integer"
+            "type": "integer",
+            "description": "How many times it was sent."
           },
           "last_response_status": {
             "type": [
@@ -3069,7 +3155,8 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "What went wrong the last time."
           },
           "next_attempt": {
             "type": [
@@ -3147,7 +3234,8 @@
               "authentication_error",
               "rate_limit_error",
               "api_error"
-            ]
+            ],
+            "description": "The kind of error. Branch on code instead when you need the reason."
           },
           "code": {
             "type": "string",
@@ -3181,7 +3269,8 @@
         ],
         "properties": {
           "error": {
-            "$ref": "#/components/schemas/ApiError"
+            "$ref": "#/components/schemas/ApiError",
+            "description": "What went wrong."
           }
         }
       },
@@ -3206,10 +3295,12 @@
             "const": "event"
           },
           "type": {
-            "type": "string"
+            "type": "string",
+            "description": "Such as order.completed."
           },
           "schema_version": {
-            "type": "integer"
+            "type": "integer",
+            "description": "The version of the data."
           },
           "created": {
             "type": [
@@ -3240,23 +3331,27 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Unique id."
           },
           "object": {
             "const": "order"
           },
           "amount": {
-            "type": "integer"
+            "type": "integer",
+            "description": "In the smallest currency unit."
           },
           "currency": {
-            "type": "string"
+            "type": "string",
+            "description": "Three-letter code in lower case, such as usd."
           },
           "intent": {
             "type": "string",
             "enum": [
               "capture",
               "authorize"
-            ]
+            ],
+            "description": "capture or authorize."
           },
           "status": {
             "type": "string",
@@ -3265,13 +3360,16 @@
               "approved",
               "completed",
               "voided"
-            ]
+            ],
+            "description": "At that moment."
           },
           "merchant_reference": {
-            "type": "string"
+            "type": "string",
+            "description": "Your own order number."
           },
           "created": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Unix time in seconds."
           }
         }
       },
@@ -3284,10 +3382,12 @@
         "properties": {
           "merchant_id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Your account's id."
           },
           "order": {
-            "$ref": "#/components/schemas/OrderSnapshot"
+            "$ref": "#/components/schemas/OrderSnapshot",
+            "description": "The order's id."
           },
           "payment_id": {
             "type": "string",
@@ -3309,11 +3409,13 @@
         "properties": {
           "merchant_id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Your account's id."
           },
           "order_id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "The order's id."
           },
           "payment_id": {
             "type": "string",
@@ -3343,7 +3445,8 @@
             "enum": [
               "WALLET",
               "CARD"
-            ]
+            ],
+            "description": "What paid."
           },
           "amount_minor": {
             "type": [
@@ -3368,13 +3471,15 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "Why the card was refused."
           },
           "source": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "What caused the event."
           }
         }
       },
@@ -3392,29 +3497,35 @@
         "properties": {
           "merchant_id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Your account's id."
           },
           "refund_id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "The refund's id."
           },
           "payment_id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "The payment's id."
           },
           "order_id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "The order's id."
           },
           "method": {
             "type": "string",
             "enum": [
               "WALLET",
               "CARD"
-            ]
+            ],
+            "description": "Where the money went back to."
           },
           "amount_minor": {
-            "type": "integer"
+            "type": "integer",
+            "description": "In the smallest currency unit."
           },
           "currency": {
             "type": "string",
@@ -3445,28 +3556,33 @@
         "properties": {
           "merchant_id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Your account's id."
           },
           "dispute_id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "The dispute's id."
           },
           "payment_id": {
             "type": [
               "string",
               "null"
             ],
-            "format": "uuid"
+            "format": "uuid",
+            "description": "The payment's id."
           },
           "amount_minor": {
-            "type": "integer"
+            "type": "integer",
+            "description": "In the smallest currency unit."
           },
           "currency": {
             "type": "string",
             "description": "Upper case here, such as USD."
           },
           "reason": {
-            "type": "string"
+            "type": "string",
+            "description": "The bank's reason, such as fraudulent."
           },
           "status": {
             "type": "string",
@@ -3476,7 +3592,8 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "How it ended."
           },
           "evidence_due_by": {
             "type": [
@@ -3498,14 +3615,17 @@
         "properties": {
           "merchant_id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Your account's id."
           },
           "payout_id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "The payout's id."
           },
           "amount_minor": {
-            "type": "integer"
+            "type": "integer",
+            "description": "In the smallest currency unit."
           },
           "currency": {
             "type": "string",
@@ -3548,21 +3668,25 @@
         "properties": {
           "merchant_id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Your account's id."
           },
           "hold_id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "The hold's id."
           },
           "kind": {
             "type": "string",
             "enum": [
               "HOLD",
               "RESERVE"
-            ]
+            ],
+            "description": "HOLD for one case, RESERVE for a rolling reserve."
           },
           "amount_minor": {
-            "type": "integer"
+            "type": "integer",
+            "description": "In the smallest currency unit."
           },
           "currency": {
             "type": "string",
@@ -3582,7 +3706,8 @@
         "properties": {
           "merchant_id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Your account's id."
           },
           "stripe_account_id": {
             "type": "string",

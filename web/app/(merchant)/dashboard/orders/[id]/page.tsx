@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { ChevronLeft } from "@/components/icons";
 import { CheckoutLink, OrderActions, RefundDialog } from "@/components/merchant/forms";
 import { WithMerchant } from "@/components/merchant/guard";
+import { Can } from "@/components/team/Can";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -72,7 +73,9 @@ async function OrderDetail({ params }: { params: Params }) {
             </CardTitle>
             <CardAction className="flex gap-2">
               {order.status === "completed" && remaining > BigInt(0) && (
-                <RefundDialog orderId={order.id} currency={order.currency} remaining={restMoney(remaining.toString(), order.currency)} />
+                <Can permission="payments.manage">
+                  <RefundDialog orderId={order.id} currency={order.currency} remaining={restMoney(remaining.toString(), order.currency)} />
+                </Can>
               )}
             </CardAction>
           </CardHeader>
@@ -86,7 +89,9 @@ async function OrderDetail({ params }: { params: Params }) {
             {authorized && order.intent === "authorize" && (
               <div className="space-y-2">
                 <p className="text-sm font-medium">The card is authorized. Capture to take the money, or void to release it.</p>
-                <OrderActions orderId={order.id} canCapture canVoid />
+                <Can permission="payments.manage">
+                  <OrderActions orderId={order.id} canCapture canVoid />
+                </Can>
               </div>
             )}
             <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">

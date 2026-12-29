@@ -163,6 +163,8 @@ services:
     <<: *ruby-app
     image: jwallet/webhook-dispatcher:dev
     command: ["bundle", "exec", "bin/deliver"]
+    # Lets a shop running on this machine receive webhooks: http://host.docker.internal:4242/webhooks
+    extra_hosts: ["host.docker.internal:host-gateway"]
 
   mail-consumer: &mailer
     <<: *ruby-app
