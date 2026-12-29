@@ -10,16 +10,19 @@ module Jwallet
 
         COLUMNS = %i[id stripe_dispute_id stripe_charge_id stripe_payment_intent_id payment_id merchant_id amount
                      currency reason status disposition evidence_submitted_at evidence_due_by opened_at closed_at
-                     updated_at].freeze
+                     updated_at].map { Sequel[:disputes][it] }.freeze
 
         def initialize(db)
           @db = db
         end
 
+        # What a shop calls itself, for a dispute already matched to one.
+        SHOP_NAME = Sequel[:shops][:name].as(:merchant_name)
+
         # Open disputes first, soonest evidence deadline first; then closed
         # ones, newest first.
         def list(statuses: nil, merchant_id: nil, limit: 100)
-          ds = disputes.select(*COLUMNS)
+          ds = disputes.select(*COLUMNS, SHOP_NAME)
           ds = ds.where(status: statuses) if statuses&.any?
           ds = ds.where(merchant_id:) if merchant_id
           ds.order(Sequel.lit("closed_at IS NOT NULL"), Sequel.asc(:evidence_due_by, nulls: :last),
@@ -30,7 +33,7 @@ module Jwallet
         def find(id)
           return nil unless Uuid.valid?(id)
 
-          disputes.select(*COLUMNS, :evidence).where(id:).first
+          disputes.select(*COLUMNS, SHOP_NAME, :evidence).where(Sequel[:disputes][:id] => id).first
         end
 
         def events(dispute_id)
@@ -47,7 +50,10 @@ module Jwallet
 
         private
 
-        def disputes = @db[Sequel[:cases][:disputes]]
+        def disputes
+          @db.from(Sequel[:cases][:disputes].as(:disputes))
+             .left_join(Sequel[:onboarding][:shop_names].as(:shops), id: Sequel[:disputes][:merchant_id])
+        end
       end
     end
   end
