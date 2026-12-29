@@ -95,7 +95,7 @@ export function HoursView({ staff, locations, rules, manage }: Props) {
         </div>
         {locations.length > 1 && (
           <Select value={location} onValueChange={setLocation}>
-            <SelectTrigger aria-label="Location" className="h-11! w-44">
+            <SelectTrigger aria-label="Location" className="big-text:w-full h-11! w-44">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
