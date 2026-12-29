@@ -144,6 +144,7 @@ function Showing({
               <span className="min-w-0 truncate">
                 {line.quantity > 1 && `${line.quantity} × `}
                 {line.name}
+                {line.detail && `, ${line.detail}`}
               </span>
               <span className="tabular">{restMoney(line.price * line.quantity, sale.currency)}</span>
             </li>

@@ -1,7 +1,7 @@
 // One request from this server to jwallet's API, with errors as ApiError.
 import "server-only";
 
-const edgeApiUrl = () => process.env.EDGE_API_URL ?? "http://localhost:3001";
+export const edgeApiUrl = () => process.env.EDGE_API_URL ?? "http://localhost:3001";
 
 export class ApiError extends Error {
   constructor(

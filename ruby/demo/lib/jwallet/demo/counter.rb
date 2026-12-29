@@ -17,7 +17,7 @@ module Jwallet
       def open
         ::Till.set_tips(@db, merchant_id:, tips: true)
         @till.items.each do |name, price|
-          ::Till.save_item(@db, merchant_id:, name:, price:)
+          Catalog.save(@db, merchant_id:, name:, price:)
           Timeline.pass(20)
         end
       end

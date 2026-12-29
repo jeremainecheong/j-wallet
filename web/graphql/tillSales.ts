@@ -9,7 +9,7 @@ export type TillSale = {
   code: string;
   merchantName: string;
   status: "WAITING" | "OPENED" | "PAYING" | "PAID" | "CANCELLED" | "EXPIRED";
-  lines: { name: string; quantity: number; price: Money }[];
+  lines: { name: string; detail: string | null; quantity: number; price: Money }[];
   subtotal: Money;
   // Whether the shop takes tips; tip is set once the customer pressed Pay.
   tips: boolean;
@@ -45,7 +45,7 @@ export const TILL_SALE_QUERY = `
   query TillSale($code: String!) {
     tillSale(code: $code) {
       code merchantName status tips confirmation orderId expiresAt paidAt paidWith
-      lines { name quantity price ${MONEY} }
+      lines { name detail quantity price ${MONEY} }
       subtotal ${MONEY} tip ${MONEY} total ${MONEY}
       reward { used ${MONEY} earned ${MONEY} stampsEarned }
     }

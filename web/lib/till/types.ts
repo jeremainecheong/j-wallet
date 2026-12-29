@@ -1,9 +1,11 @@
+import type { Product } from "@/lib/products/types";
+
 // The till's own endpoints as edge_api answers them. Amounts are in minor units, times in unix seconds.
-export type TillItem = { id: string; name: string; price: number; archived: boolean };
-export type Till = { merchant_name: string; currency: string; tips: boolean; items: TillItem[] };
+export type Till = { merchant_name: string; currency: string; tips: boolean; items: Product[] };
 
 export type SaleStatus = "waiting" | "opened" | "paying" | "paid" | "cancelled" | "expired";
-export type SaleLine = { name: string; price: number; quantity: number };
+// detail is what the customer chose: "Large, Oat milk".
+export type SaleLine = { name: string; detail?: string | null; price: number; quantity: number };
 export type Sale = {
   id: string;
   url: string;
