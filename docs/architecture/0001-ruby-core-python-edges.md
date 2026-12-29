@@ -15,8 +15,7 @@ extension it imports declares support; one that does not turns the GIL back on a
 - Ruby: `core` (gRPC, the single writer of money tables), `orchestrator` (Temporal workflows),
   `stripe_bridge` (all Stripe calls and webhook intake), `edge_api` (Rails API: REST and GraphQL),
   `webhook_dispatcher` (Karafka).
-- Python 3.14t: `recon`, `projector`, `loadgen`, `stripe_fake`. They depend on pure-Python `psycopg`
-  (and, for `projector`, Kafka) and nothing that needs gRPC or the Temporal SDK.
+- Python 3.14t: `recon`, `monitor`, `loadgen`, `stripe_fake`. They depend on pure-Python `psycopg` and nothing that needs gRPC or the Temporal SDK.
 - Rails is used only in `edge_api`. `core` and the workers are plain Ruby, so money code has explicit
   transactions and no model callbacks.
 
@@ -24,4 +23,5 @@ extension it imports declares support; one that does not turns the GIL back on a
 
 - Money logic lives in one language. Python can be rewritten or benchmarked freely without risk to the books.
 - Ruby and Python meet only through database tables and Kafka topics with versioned schemas in `proto/`.
+- A `projector` (Kafka to `reporting` tables) was planned but is not built; nothing reads such tables yet.
 - Ruby has its own global lock (the GVL); `core` is I/O bound on CockroachDB, so Puma threads and fibers suffice.

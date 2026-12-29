@@ -1,7 +1,7 @@
 [project]
 name = "jwallet-python"
 version = "0.1.0"
-description = "Free-threaded Python services for J-Wallet: recon, monitor, projector, loadgen, stripe_fake"
+description = "Free-threaded Python services for J-Wallet: recon, monitor, loadgen, stripe_fake"
 requires-python = ">=3.14"
 dependencies = ["jwallet-common", "jwallet-recon", "stripe-fake", "jwallet-loadgen", "jwallet-monitor"]
 

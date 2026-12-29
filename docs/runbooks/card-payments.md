@@ -16,6 +16,8 @@ Paste the attempt id into **Find a payment** to see where it stopped.
 3. Still unknown after an hour: look the PaymentIntent up in Stripe (search metadata for the attempt id). Whatever
    Stripe says is the outcome, and the workflow records it as soon as it can read it; see [stuck-money-work](stuck-money-work.md).
 
+A declined payment is cancelled at Stripe before the order opens again, so the decline can take a moment to show.
+
 **Never** mark it failed because it is old, and never charge again.
 
 ## PaymentStuck
@@ -33,6 +35,7 @@ what never started, and each workflow reads the rest from Stripe. One that Strip
 **Means.** More than half of at least 20 recent card payments were declined.
 
 **Do.** Look at the codes: `SELECT failure_code, count(*) FROM payments.payment_attempts WHERE status = 'DECLINED' AND updated_at > now() - INTERVAL '1 hour' GROUP BY 1 ORDER BY 2 DESC;`
-- Many small amounts, new accounts, one merchant: someone is testing stolen cards. Block the buyers or pause the merchant in the ops console.
+- Many small amounts, new accounts, one merchant: someone is testing stolen cards. Pause the shop's payments with
+  [`bin/restrict`](README.md#stop-a-buyer-or-a-shop), and stop the buyers from topping up or sending money.
 - One code across all merchants, such as `processing_error`: check Stripe's status page and wait.
 - Began with a release: roll back.
