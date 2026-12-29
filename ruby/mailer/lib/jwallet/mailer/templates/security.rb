@@ -109,6 +109,38 @@ module Jwallet
           reason: MERCHANT_REASON
         )
       end
+
+      # Something we stopped to look at first. what: transfer, top_up or payout.
+      CHECKED = { "transfer" => "transfer", "top_up" => "top-up", "payout" => "payout" }.freeze
+
+      define("check_passed", "security", needs: %w[what amount_minor currency]) do |d, links|
+        what = CHECKED.fetch(d["what"])
+        payout = d["what"] == "payout"
+        Content.new(
+          subject: "Your #{what} is good to go", preview: "Thanks for waiting. Ask for it once more and it goes through.",
+          eyebrow: "Security", title: "All checked", amount: money(d),
+          blocks: [[:text, "We looked at your #{what} and everything is fine. Nothing has moved yet: " \
+                           "start it once more within three days and it goes through."],
+                   payout ? [:button, "Open your payouts", links.payouts] : [:button, "Open your wallet", links.wallet],
+                   [:note, "We stop a few payments that look unusual, so that nobody else can spend your money."]],
+          reason: SECURITY_REASON
+        )
+      end
+
+      define("check_failed", "security", needs: %w[what amount_minor currency]) do |d, links|
+        what = CHECKED.fetch(d["what"])
+        payout = d["what"] == "payout"
+        Content.new(
+          subject: "We could not make your #{what}", preview: "Nothing has moved. Your money is where it was.",
+          eyebrow: "Security", title: "We stopped this #{what}", amount: money(d),
+          blocks: [[:text, "We looked at your #{what} and could not let it go ahead, to keep money safe. " \
+                           "Nothing has moved, and your balance is where it was."],
+                   payout ? [:button, "Open your payouts", links.payouts] : [:button, "Check your account", links.account],
+                   [:note, "Did you not ask for this? Then somebody else may be in your account: sign out of all devices. " \
+                           "If you did, write to our support and we will look at it together."]],
+          reason: SECURITY_REASON
+        )
+      end
     end
   end
 end
