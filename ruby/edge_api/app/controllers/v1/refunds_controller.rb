@@ -12,9 +12,8 @@ module V1
     def index
       order = paid_order!(params[:order_id])
       page = CoreClient.refunds.list_refunds(V1::ListRefundsRequest.new(order_id: order.id), deadline: CoreClient.deadline)
-      render json: { object: "list", url: v1_order_refunds_path(params[:order_id]), has_more: false,
-                     data: page.refunds.map { |refund| versioned(RefundPresenter.call(refund)) },
-                     remaining: page.remaining.amount_minor }
+      render_list(v1_order_refunds_path(params[:order_id]), page.refunds.map { |refund| RefundPresenter.call(refund) },
+                  remaining: page.remaining.amount_minor)
     end
 
     def show

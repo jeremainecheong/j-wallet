@@ -24,13 +24,14 @@ Rails.application.routes.draw do
     resources :disputes, only: %i[index show]
     post "disputes/:id", to: "disputes#update", as: nil
     post "disputes/:id/close", to: "disputes#close", as: :close_dispute
-    resources :webhook_endpoints, only: %i[index create] do
+    resources :webhook_endpoints, only: %i[index show create] do
       member do
         post :disable
         post :resend
         get :deliveries
       end
     end
+    match "*path", to: "unknown_routes#show", via: :all, as: nil
   end
 
   # Buyer checkout GraphQL (the checkout thread's GraphqlController).

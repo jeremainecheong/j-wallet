@@ -545,6 +545,11 @@ type Order {
   """
   merchantName: String
   merchantReference: String
+
+  """
+  The merchant's page to go back to after paying
+  """
+  returnUrl: String
   status: OrderStatus!
 }
 
