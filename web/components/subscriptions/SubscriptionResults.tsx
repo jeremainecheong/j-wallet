@@ -41,11 +41,12 @@ export function SubscriptionResults({ results }: { results: Results }) {
           <span>This week so far</span>
         </div>
       </div>
-      <dl className="grid border-t border-white/12 max-sm:divide-y sm:grid-cols-2 xl:grid-cols-4 xl:divide-x [&>*]:border-white/12">
+      <dl className="grid border-t border-white/12 max-sm:divide-y sm:grid-cols-2 xl:auto-cols-fr xl:grid-flow-col xl:grid-cols-none xl:divide-x [&>*]:border-white/12">
         <Figure label="Taken" value={shortMoney(month.taken)} note="In 30 days, before fees" />
         <Figure label="Joined" value={String(month.joined)} note="In 30 days" />
         <Figure label="Left" value={String(month.left)} note="In 30 days" />
         <Figure label="Saved by trying again" value={shortMoney(month.recovered)} note="Failed at first, paid later" />
+        {month.used > 0 && <Figure label="Used at the counter" value={String(month.used)} note="In 30 days" />}
       </dl>
     </section>
   );

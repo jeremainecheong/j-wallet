@@ -70,6 +70,9 @@ module Subscriptions
       ids.to_h { |id| [id, rows.select { it[:plan_id] == id }.to_h { [it[:status], it[:count]] }] }
     end
 
+    # Whether the shop has a plan people can use something of.
+    def usable?(db, merchant_id) = !db[PLANS].where(merchant_id:).exclude(includes: nil).exclude(status: "ENDED").empty?
+
     # Changes what is given. An ENDED plan stays ended: its people have been told.
     def update(db, merchant_id:, id:, name: nil, description: nil, status: nil)
       raise InvalidRequest, "status must be one of #{STATUSES.join(', ')}" unless status.nil? || STATUSES.include?(status)

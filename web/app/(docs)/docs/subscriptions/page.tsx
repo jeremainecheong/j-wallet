@@ -46,6 +46,18 @@ export default function SubscriptionsGuide() {
         Everyone on the old plan stays at their price.
       </P>
 
+      <H2>Something to use at the counter</H2>
+      <P>
+        A plan can include something, such as one coffee a day or eight classes a month. The customer presses Use on their phone, and your
+        till shows it at the same moment with the same four digits. What is not used is not saved up, and a day begins at midnight in your
+        time zone.
+      </P>
+      <P>
+        If you have a till of your own, or a customer comes without their phone, use one for them. It answers <Ic>409</Ic> when none is
+        left.
+      </P>
+      <Samples samples={samplesFor(operationById("useSubscription"))} label="Use one in" />
+
       <H2>Giving people what they pay for</H2>
       <P>Listen to these events, and open or close the door when they arrive.</P>
       <Table

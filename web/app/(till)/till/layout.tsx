@@ -7,12 +7,13 @@ import { ThemeToggle } from "@/components/shell/ThemeToggle";
 import { BusinessMenu } from "@/components/team/BusinessMenu";
 import { AtTheTill } from "@/components/till/AtTheTill";
 import { SoundToggle } from "@/components/till/SoundToggle";
+import { PassWatch } from "@/components/till/PassWatch";
 import { TillNav, type TillTab } from "@/components/till/TillNav";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { currentTeamOrNull } from "@/lib/team/api";
 import { can, seesTakings } from "@/lib/team/team";
-import { openTill } from "@/lib/till/api";
+import { openTill, passesToday } from "@/lib/till/api";
 
 // Its own manifest, so a tablet at the counter opens straight to the till from its home screen.
 export const metadata: Metadata = { title: { template: "%s · jwallet till", default: "Till · jwallet" }, robots: { index: false }, manifest: "/till.webmanifest" };
@@ -61,10 +62,14 @@ async function Shop() {
   const team = await currentTeamOrNull();
   if (!team) return <span className="font-medium">Till</span>;
   const sees = can(team, "business.view");
+  // Only a shop whose plans include something has passes to look at. The till works without them.
+  const passes = await passesToday(team.merchantId).catch(() => null);
+  const offered = passes !== null && (passes.offered || passes.uses.length > 0);
   const tabs: TillTab[] = [
     ...(can(team, "till.sell") ? [{ href: "/till", label: "Sell" }] : []),
     { href: "/till/orders", label: "Orders" },
     { href: "/till/sales", label: "Sales" },
+    ...(offered ? [{ href: "/till/passes", label: "Passes" }] : []),
     ...(seesTakings(team) ? [{ href: "/till/day", label: "Today" }] : []),
     ...(can(team, "location.run") ? [{ href: "/till/staff", label: "Staff" }] : []),
     { href: "/till/items", label: "Items" },
@@ -77,6 +82,7 @@ async function Shop() {
       </div>
       <div className="max-sm:order-last max-sm:w-full">
         <TillNav tabs={tabs} shop={team.merchantId} />
+        {offered && can(team, "till.sell") && <PassWatch shop={team.merchantId} first={passes} />}
       </div>
       {sees && (
         <Button asChild variant="ghost" size="icon" className="hover:text-vault-foreground order-2 hover:bg-white/10 max-sm:-ml-3 sm:order-none">

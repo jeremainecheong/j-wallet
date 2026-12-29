@@ -7,8 +7,8 @@ module Till
     self.write_permission = "till.sell"
 
     def index
-      uses = service.list_subscription_uses(V1::ListSubscriptionUsesRequest.new(merchant_id:), deadline:).uses
-      render_list(till_passes_path, uses.map { present(it) })
+      found = service.list_subscription_uses(V1::ListSubscriptionUsesRequest.new(merchant_id:), deadline:)
+      render_resource({ "object" => "passes_today", "offered" => found.offered, "uses" => found.uses.map { present(it) } })
     end
 
     def undo
