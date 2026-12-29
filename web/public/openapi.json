@@ -29,6 +29,10 @@
       "description": "Sell without a website. A payment link has an address and a price of its own; share it or print it as a QR code, and every payment arrives as an order."
     },
     {
+      "name": "Subscriptions",
+      "description": "Sell what renews by itself, such as a monthly coffee pass. A plan has a page of its own where customers join, pay from their balance or a card, and leave again. Every payment arrives as an order."
+    },
+    {
       "name": "Card payments",
       "description": "The card payment behind an order. Most integrations use hosted checkout and only need these calls to capture or void an authorization, or to see why a card was declined."
     },
@@ -725,6 +729,541 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/subscription_plans": {
+      "post": {
+        "operationId": "createSubscriptionPlan",
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "Create a plan",
+        "description": "Share the plan's url with customers, who join there. The price, period and trial cannot be changed afterwards, because people agreed to them; make a new plan and close the old one instead.",
+        "x-sdk": {
+          "resource": "subscription_plans",
+          "method": "create"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionPlanCreateParams"
+              },
+              "example": {
+                "name": "Coffee pass",
+                "amount": 2500,
+                "currency": "usd",
+                "period_unit": "month",
+                "trial_days": 7
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionPlanCreateParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/SubscriptionPlan"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "get": {
+        "operationId": "listSubscriptionPlans",
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "List plans",
+        "description": "Your plans, newest first.",
+        "x-sdk": {
+          "resource": "subscription_plans",
+          "method": "list"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/StartingAfter"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of plans",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionPlanList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/subscription_plans/{id}": {
+      "get": {
+        "operationId": "retrieveSubscriptionPlan",
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "Retrieve a plan",
+        "x-sdk": {
+          "resource": "subscription_plans",
+          "method": "retrieve"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SubscriptionPlanId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/SubscriptionPlan"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "updateSubscriptionPlan",
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "Change a plan",
+        "description": "Changes only what you send. A closed plan takes nobody new, and everyone on it stays. Ending a plan cannot be taken back: everyone on it is told, keeps what they paid for, and is not charged again.",
+        "x-sdk": {
+          "resource": "subscription_plans",
+          "method": "update"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SubscriptionPlanId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionPlanUpdateParams"
+              },
+              "example": {
+                "status": "closed"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionPlanUpdateParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/SubscriptionPlan"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/subscriptions": {
+      "get": {
+        "operationId": "listSubscriptions",
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "List subscriptions",
+        "description": "Your subscribers, newest first. A subscription begins on the plan's page, where the customer agrees to it.",
+        "x-sdk": {
+          "resource": "subscriptions",
+          "method": "list"
+        },
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Only subscriptions in this state.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "joining",
+                "trialing",
+                "active",
+                "past_due",
+                "paused",
+                "canceled"
+              ]
+            }
+          },
+          {
+            "name": "plan",
+            "in": "query",
+            "description": "Only subscriptions to this plan.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/StartingAfter"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of subscriptions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/subscriptions/{id}": {
+      "get": {
+        "operationId": "retrieveSubscription",
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "Retrieve a subscription",
+        "x-sdk": {
+          "resource": "subscriptions",
+          "method": "retrieve"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SubscriptionId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Subscription"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/subscriptions/{id}/payments": {
+      "get": {
+        "operationId": "listSubscriptionPayments",
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "List a subscription's payments",
+        "description": "The last 24, newest first. Each one has an order, which is where you refund it.",
+        "x-sdk": {
+          "resource": "subscriptions",
+          "method": "list_payments"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SubscriptionId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The payments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionPaymentList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/subscriptions/{id}/cancel": {
+      "post": {
+        "operationId": "cancelSubscription",
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "Cancel a subscription",
+        "description": "Ends it when the period the customer paid for is over, or at once with immediately. One that is overdue or paused ends at once. Nothing is refunded; refund the order if you want to give money back. The customer gets an email.",
+        "x-sdk": {
+          "resource": "subscriptions",
+          "method": "cancel"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SubscriptionId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionCancelParams"
+              },
+              "example": {
+                "immediately": false
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionCancelParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Subscription"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/subscriptions/{id}/pause": {
+      "post": {
+        "operationId": "pauseSubscription",
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "Pause a subscription",
+        "description": "Stops charging from the end of the current period, for up to three months or until you resume it.",
+        "x-sdk": {
+          "resource": "subscriptions",
+          "method": "pause"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SubscriptionId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionPauseParams"
+              },
+              "example": {
+                "months": 1
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionPauseParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Subscription"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/subscriptions/{id}/resume": {
+      "post": {
+        "operationId": "resumeSubscription",
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "Resume a subscription",
+        "description": "Takes back a cancellation or pause of yours that has not happened yet, or ends a pause of yours. After a pause, the next period is charged within a minute or two.",
+        "x-sdk": {
+          "resource": "subscriptions",
+          "method": "resume"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SubscriptionId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Subscription"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -2163,6 +2702,136 @@
         "currency": "USD"
       }
     },
+    "subscription.created": {
+      "description": "A customer joined one of your plans. Either their trial began or the first period is paid.",
+      "data": "SubscriptionEventData",
+      "example": {
+        "merchant_id": "c0bae089-faf3-48b8-bb10-d58f36610a5c",
+        "order": "5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10",
+        "subscription": {
+          "id": "3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b",
+          "object": "subscription",
+          "plan": "9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
+          "plan_name": "Coffee pass",
+          "customer": "1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6",
+          "status": "active",
+          "amount": 2500,
+          "currency": "usd",
+          "current_period_start": 1798531200,
+          "current_period_end": 1801209600,
+          "cancel_at_period_end": false,
+          "pause_at_period_end": false,
+          "resumes_at": null,
+          "canceled_at": null,
+          "cancel_reason": null,
+          "created": 1798531200
+        }
+      }
+    },
+    "subscription.renewed": {
+      "description": "The next period is paid. Keep giving the customer what they pay for.",
+      "data": "SubscriptionEventData",
+      "example": {
+        "merchant_id": "c0bae089-faf3-48b8-bb10-d58f36610a5c",
+        "order": "5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10",
+        "subscription": {
+          "id": "3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b",
+          "object": "subscription",
+          "plan": "9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
+          "plan_name": "Coffee pass",
+          "customer": "1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6",
+          "status": "active",
+          "amount": 2500,
+          "currency": "usd",
+          "current_period_start": 1798531200,
+          "current_period_end": 1801209600,
+          "cancel_at_period_end": false,
+          "pause_at_period_end": false,
+          "resumes_at": null,
+          "canceled_at": null,
+          "cancel_reason": null,
+          "created": 1798531200
+        }
+      }
+    },
+    "subscription.payment_failed": {
+      "description": "A renewal could not be charged. J-Wallet tries again at next_try_at and has told the customer.",
+      "data": "SubscriptionEventData",
+      "example": {
+        "merchant_id": "c0bae089-faf3-48b8-bb10-d58f36610a5c",
+        "order": "5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10",
+        "failure_code": "insufficient_funds",
+        "next_try_at": 1801296000,
+        "subscription": {
+          "id": "3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b",
+          "object": "subscription",
+          "plan": "9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
+          "plan_name": "Coffee pass",
+          "customer": "1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6",
+          "status": "past_due",
+          "amount": 2500,
+          "currency": "usd",
+          "current_period_start": 1798531200,
+          "current_period_end": 1801209600,
+          "cancel_at_period_end": false,
+          "pause_at_period_end": false,
+          "resumes_at": null,
+          "canceled_at": null,
+          "cancel_reason": null,
+          "created": 1798531200
+        }
+      }
+    },
+    "subscription.updated": {
+      "description": "The customer or your shop paused it, resumed it, chose to end it, or changed what pays.",
+      "data": "SubscriptionEventData",
+      "example": {
+        "merchant_id": "c0bae089-faf3-48b8-bb10-d58f36610a5c",
+        "subscription": {
+          "id": "3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b",
+          "object": "subscription",
+          "plan": "9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
+          "plan_name": "Coffee pass",
+          "customer": "1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6",
+          "status": "active",
+          "amount": 2500,
+          "currency": "usd",
+          "current_period_start": 1798531200,
+          "current_period_end": 1801209600,
+          "cancel_at_period_end": true,
+          "pause_at_period_end": false,
+          "resumes_at": null,
+          "canceled_at": null,
+          "cancel_reason": null,
+          "created": 1798531200
+        }
+      }
+    },
+    "subscription.canceled": {
+      "description": "It is over. Stop giving the customer what they paid for.",
+      "data": "SubscriptionEventData",
+      "example": {
+        "merchant_id": "c0bae089-faf3-48b8-bb10-d58f36610a5c",
+        "subscription": {
+          "id": "3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b",
+          "object": "subscription",
+          "plan": "9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
+          "plan_name": "Coffee pass",
+          "customer": "1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6",
+          "status": "canceled",
+          "amount": 2500,
+          "currency": "usd",
+          "current_period_start": 1798531200,
+          "current_period_end": 1801209600,
+          "cancel_at_period_end": true,
+          "pause_at_period_end": false,
+          "resumes_at": null,
+          "canceled_at": 1801209600,
+          "cancel_reason": "requested",
+          "created": 1798531200
+        }
+      }
+    },
     "merchant.onboarding_submitted": {
       "description": "Your application was received.",
       "data": "MerchantEventData",
@@ -2293,6 +2962,24 @@
           "type": "string"
         }
       },
+      "SubscriptionPlanId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "The plan's id.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "SubscriptionId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "The subscription's id.",
+        "schema": {
+          "type": "string"
+        }
+      },
       "RefundId": {
         "name": "id",
         "in": "path",
@@ -2375,6 +3062,26 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/PaymentLink"
+            }
+          }
+        }
+      },
+      "SubscriptionPlan": {
+        "description": "The plan",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SubscriptionPlan"
+            }
+          }
+        }
+      },
+      "Subscription": {
+        "description": "The subscription",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Subscription"
             }
           }
         }
@@ -2600,6 +3307,106 @@
             "type": "integer",
             "minimum": 0,
             "description": "How many can be sold in total, not fewer than are sold already. 0 removes the limit."
+          }
+        }
+      },
+      "SubscriptionPlanCreateParams": {
+        "type": "object",
+        "required": [
+          "name",
+          "amount",
+          "currency"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "What you are selling. The customer sees it first."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 280,
+            "description": "A sentence or two the customer sees under the name."
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 1000000,
+            "description": "The price of one period, in the smallest currency unit."
+          },
+          "currency": {
+            "type": "string",
+            "description": "Three-letter currency code, such as usd."
+          },
+          "period_unit": {
+            "type": "string",
+            "enum": [
+              "week",
+              "month",
+              "year"
+            ],
+            "default": "month",
+            "description": "What a period is counted in."
+          },
+          "period_count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "default": 1,
+            "description": "How many units one period is. 3 with month charges every quarter. At most 1 with year."
+          },
+          "trial_days": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 90,
+            "default": 0,
+            "description": "Free days before the first payment. Each customer gets one trial in your shop."
+          }
+        }
+      },
+      "SubscriptionPlanUpdateParams": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "What you are selling."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 280,
+            "description": "Send an empty string to remove it."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "closed",
+              "ended"
+            ],
+            "description": "closed takes nobody new. ended also ends it for everyone on it, for good."
+          }
+        }
+      },
+      "SubscriptionCancelParams": {
+        "type": "object",
+        "properties": {
+          "immediately": {
+            "type": "boolean",
+            "default": false,
+            "description": "End it now, and not when the period that was paid for is over."
+          }
+        }
+      },
+      "SubscriptionPauseParams": {
+        "type": "object",
+        "properties": {
+          "months": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3,
+            "default": 0,
+            "description": "How long. 0 pauses until you resume it."
           }
         }
       },
@@ -3027,6 +3834,496 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PaymentLink"
+            }
+          }
+        }
+      },
+      "SubscriptionPlan": {
+        "type": "object",
+        "description": "Something you sell that renews by itself.",
+        "required": [
+          "id",
+          "object",
+          "url",
+          "status",
+          "name",
+          "description",
+          "amount",
+          "currency",
+          "period_unit",
+          "period_count",
+          "trial_days",
+          "subscribers",
+          "created"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique id."
+          },
+          "object": {
+            "const": "subscription_plan"
+          },
+          "url": {
+            "type": "string",
+            "description": "The page where customers join. Share it or print it as a QR code."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "closed",
+              "ended"
+            ],
+            "description": "active can be joined, closed keeps its customers but takes nobody new, ended is over for everyone."
+          },
+          "name": {
+            "type": "string",
+            "description": "What you are selling."
+          },
+          "description": {
+            "type": "string",
+            "description": "Shown under the name. Empty when you gave none."
+          },
+          "amount": {
+            "type": "integer",
+            "description": "The price of one period, in the smallest currency unit."
+          },
+          "currency": {
+            "type": "string",
+            "description": "Three-letter code in lower case, such as usd."
+          },
+          "period_unit": {
+            "type": "string",
+            "enum": [
+              "week",
+              "month",
+              "year"
+            ],
+            "description": "What a period is counted in."
+          },
+          "period_count": {
+            "type": "integer",
+            "description": "How many units one period is."
+          },
+          "trial_days": {
+            "type": "integer",
+            "description": "Free days before the first payment. 0 for none."
+          },
+          "subscribers": {
+            "type": "object",
+            "description": "How many customers are on the plan now.",
+            "required": [
+              "active",
+              "trialing",
+              "past_due",
+              "paused"
+            ],
+            "properties": {
+              "active": {
+                "type": "integer",
+                "description": "Paid up."
+              },
+              "trialing": {
+                "type": "integer",
+                "description": "In their free trial."
+              },
+              "past_due": {
+                "type": "integer",
+                "description": "With a renewal that has not gone through yet."
+              },
+              "paused": {
+                "type": "integer",
+                "description": "Not charged for now."
+              }
+            }
+          },
+          "created": {
+            "type": "integer",
+            "description": "Unix time in seconds."
+          }
+        },
+        "example": {
+          "id": "9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
+          "object": "subscription_plan",
+          "url": "http://localhost:3000/join/k7m2xq9rtb",
+          "status": "active",
+          "name": "Coffee pass",
+          "description": "One coffee a day, any size.",
+          "amount": 2500,
+          "currency": "usd",
+          "period_unit": "month",
+          "period_count": 1,
+          "trial_days": 7,
+          "subscribers": {
+            "active": 41,
+            "trialing": 6,
+            "past_due": 2,
+            "paused": 3
+          },
+          "created": 1798531200
+        }
+      },
+      "SubscriptionPlanList": {
+        "type": "object",
+        "required": [
+          "object",
+          "url",
+          "has_more",
+          "data"
+        ],
+        "properties": {
+          "object": {
+            "const": "list"
+          },
+          "url": {
+            "type": "string"
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": "Whether there is another page."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionPlan"
+            }
+          }
+        }
+      },
+      "Subscription": {
+        "type": "object",
+        "description": "One customer on one of your plans.",
+        "required": [
+          "id",
+          "object",
+          "plan",
+          "plan_name",
+          "customer",
+          "customer_email",
+          "status",
+          "amount",
+          "currency",
+          "period_unit",
+          "period_count",
+          "pay_with",
+          "current_period_start",
+          "current_period_end",
+          "cancel_at_period_end",
+          "pause_at_period_end",
+          "resumes_at",
+          "stopped_by",
+          "canceled_at",
+          "cancel_reason",
+          "failure_code",
+          "next_try_at",
+          "created"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique id."
+          },
+          "object": {
+            "const": "subscription"
+          },
+          "plan": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The plan's id."
+          },
+          "plan_name": {
+            "type": "string",
+            "description": "The plan's name."
+          },
+          "customer": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The customer's id. The same person has the same id on all your plans."
+          },
+          "customer_email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The customer agreed to share it when joining. null if you may not see it."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "joining",
+              "trialing",
+              "active",
+              "past_due",
+              "paused",
+              "canceled"
+            ],
+            "description": "joining has its first payment under way, trialing is free for now, active is paid up, past_due has a renewal that did not go through and is being tried again, paused is not charged for now, canceled is over."
+          },
+          "amount": {
+            "type": "integer",
+            "description": "The price of one period, in the smallest currency unit."
+          },
+          "currency": {
+            "type": "string",
+            "description": "Three-letter code in lower case, such as usd."
+          },
+          "period_unit": {
+            "type": "string",
+            "enum": [
+              "week",
+              "month",
+              "year"
+            ],
+            "description": "What a period is counted in."
+          },
+          "period_count": {
+            "type": "integer",
+            "description": "How many units one period is."
+          },
+          "pay_with": {
+            "type": "string",
+            "enum": [
+              "balance",
+              "card"
+            ],
+            "description": "What the customer pays with."
+          },
+          "current_period_start": {
+            "type": "integer",
+            "description": "Unix time in seconds."
+          },
+          "current_period_end": {
+            "type": "integer",
+            "description": "When the next payment is due, as Unix time in seconds."
+          },
+          "cancel_at_period_end": {
+            "type": "boolean",
+            "description": "Whether it ends then instead."
+          },
+          "pause_at_period_end": {
+            "type": "boolean",
+            "description": "Whether it pauses then instead."
+          },
+          "resumes_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When a pause is over. null when it waits for someone to resume it."
+          },
+          "stopped_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "customer",
+              "shop",
+              "jwallet",
+              null
+            ],
+            "description": "Who ended or paused it."
+          },
+          "canceled_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When it ended."
+          },
+          "cancel_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it ended: requested, payment_failed, first_payment_failed, disputed or shop_unavailable. null while it runs."
+          },
+          "failure_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the overdue payment did not go through."
+          },
+          "next_try_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When the overdue payment is tried again. null when it waits for the customer."
+          },
+          "created": {
+            "type": "integer",
+            "description": "Unix time in seconds."
+          }
+        },
+        "example": {
+          "id": "3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b",
+          "object": "subscription",
+          "plan": "9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
+          "plan_name": "Coffee pass",
+          "customer": "1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6",
+          "customer_email": "ana@example.com",
+          "status": "active",
+          "amount": 2500,
+          "currency": "usd",
+          "period_unit": "month",
+          "period_count": 1,
+          "pay_with": "balance",
+          "current_period_start": 1798531200,
+          "current_period_end": 1801209600,
+          "cancel_at_period_end": false,
+          "pause_at_period_end": false,
+          "resumes_at": null,
+          "stopped_by": null,
+          "canceled_at": null,
+          "cancel_reason": null,
+          "failure_code": null,
+          "next_try_at": null,
+          "created": 1798531200
+        }
+      },
+      "SubscriptionList": {
+        "type": "object",
+        "required": [
+          "object",
+          "url",
+          "has_more",
+          "data"
+        ],
+        "properties": {
+          "object": {
+            "const": "list"
+          },
+          "url": {
+            "type": "string"
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": "Whether there is another page."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Subscription"
+            }
+          }
+        }
+      },
+      "SubscriptionPayment": {
+        "type": "object",
+        "description": "What a subscription was charged for one period.",
+        "required": [
+          "id",
+          "object",
+          "order",
+          "amount",
+          "currency",
+          "status",
+          "period_start",
+          "period_end",
+          "tries",
+          "failure_code",
+          "paid_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique id."
+          },
+          "object": {
+            "const": "subscription_payment"
+          },
+          "order": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The order it was paid with. Refund it there."
+          },
+          "amount": {
+            "type": "integer",
+            "description": "In the smallest currency unit."
+          },
+          "currency": {
+            "type": "string",
+            "description": "Three-letter code in lower case, such as usd."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "paid",
+              "failed"
+            ],
+            "description": "open is still being tried, failed was given up."
+          },
+          "period_start": {
+            "type": "integer",
+            "description": "Unix time in seconds."
+          },
+          "period_end": {
+            "type": "integer",
+            "description": "Unix time in seconds."
+          },
+          "tries": {
+            "type": "integer",
+            "description": "How often it was tried."
+          },
+          "failure_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the last try did not go through."
+          },
+          "paid_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When it was paid."
+          }
+        },
+        "example": {
+          "id": "6d5c4b3a-2918-4706-95f4-e3d2c1b0a998",
+          "object": "subscription_payment",
+          "order": "5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10",
+          "amount": 2500,
+          "currency": "usd",
+          "status": "paid",
+          "period_start": 1798531200,
+          "period_end": 1801209600,
+          "tries": 1,
+          "failure_code": null,
+          "paid_at": 1798531200
+        }
+      },
+      "SubscriptionPaymentList": {
+        "type": "object",
+        "required": [
+          "object",
+          "url",
+          "has_more",
+          "data"
+        ],
+        "properties": {
+          "object": {
+            "const": "list"
+          },
+          "url": {
+            "type": "string"
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": "Whether there is another page."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionPayment"
             }
           }
         }
@@ -5235,6 +6532,149 @@
               "null"
             ],
             "description": "On payout.released."
+          }
+        }
+      },
+      "SubscriptionSnapshot": {
+        "type": "object",
+        "description": "The subscription when the event happened.",
+        "required": [
+          "id",
+          "object",
+          "plan",
+          "plan_name",
+          "customer",
+          "status",
+          "amount",
+          "currency",
+          "current_period_start",
+          "current_period_end",
+          "cancel_at_period_end",
+          "pause_at_period_end",
+          "resumes_at",
+          "canceled_at",
+          "cancel_reason",
+          "created"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique id."
+          },
+          "object": {
+            "const": "subscription"
+          },
+          "plan": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The plan's id."
+          },
+          "plan_name": {
+            "type": "string",
+            "description": "The plan's name."
+          },
+          "customer": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The customer's id."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "joining",
+              "trialing",
+              "active",
+              "past_due",
+              "paused",
+              "canceled"
+            ],
+            "description": "As on the subscription."
+          },
+          "amount": {
+            "type": "integer",
+            "description": "The price of one period, in the smallest currency unit."
+          },
+          "currency": {
+            "type": "string",
+            "description": "Three-letter code in lower case, such as usd."
+          },
+          "current_period_start": {
+            "type": "integer",
+            "description": "Unix time in seconds."
+          },
+          "current_period_end": {
+            "type": "integer",
+            "description": "Unix time in seconds."
+          },
+          "cancel_at_period_end": {
+            "type": "boolean",
+            "description": "Whether it ends then."
+          },
+          "pause_at_period_end": {
+            "type": "boolean",
+            "description": "Whether it pauses then."
+          },
+          "resumes_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When a pause is over."
+          },
+          "canceled_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When it ended."
+          },
+          "cancel_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it ended."
+          },
+          "created": {
+            "type": "integer",
+            "description": "Unix time in seconds."
+          }
+        }
+      },
+      "SubscriptionEventData": {
+        "type": "object",
+        "required": [
+          "merchant_id",
+          "subscription"
+        ],
+        "properties": {
+          "merchant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Your account's id."
+          },
+          "subscription": {
+            "$ref": "#/components/schemas/SubscriptionSnapshot"
+          },
+          "order": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The order of the payment, when there was one."
+          },
+          "failure_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "On subscription.payment_failed."
+          },
+          "next_try_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "On subscription.payment_failed. null when it waits for the customer."
           }
         }
       },
