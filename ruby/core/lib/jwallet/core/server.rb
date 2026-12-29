@@ -38,6 +38,10 @@ module Jwallet
                   IdentityService, BuyersService, AccountsService, OperatorsService, EmailsService, BillingService,
                   MoneyRequestsService, BankTopupsService, TillService].freeze
 
+      # How long requests already running may take to finish once core is told
+      # to stop. gRPC's default of one second cuts off payments under load.
+      DRAIN_SECONDS = 10
+
       # auth runs before any code of ours that acts on the request, so an
       # unknown caller is refused and only counted.
       def initialize(port: Integer(ENV.fetch("CORE_GRPC_PORT", "50051")), services: nil, auth: CallerAuth.from_env)
@@ -46,7 +50,7 @@ module Jwallet
         # Outermost first: telemetry counts refused callers and sees the status
         # DatabaseErrors settles on. It never records call metadata (tokens).
         interceptors = [Telemetry::Grpc::ServerInterceptor.new, auth, DatabaseErrors.new]
-        @server = GRPC::RpcServer.new(pool_size: Core.threads, interceptors:)
+        @server = GRPC::RpcServer.new(pool_size: Core.threads, poll_period: DRAIN_SECONDS, interceptors:)
         @health = Grpc::Health::Checker.new
       end
 

@@ -14,16 +14,16 @@ module Payments
   #   -> ledger balances (exclusive, by ledger account id)
   class WalletPayment
     OPERATION = "payments.wallet"
+    # Final for the key: a buyer told no must not find the order paid later.
+    REFUSALS = { Ledger::InsufficientFunds => %i[ledger_account_id], Orders::NotPayable => %i[message] }.freeze
 
     def initialize(db)
       @db = db
     end
 
     def call(actor:, key:, order_id:, wallet_id:)
-      Jwallet::Shared::Db.transaction(@db) do
-        Idempotency.run(@db, actor:, operation: OPERATION, key:, params: { order_id:, wallet_id: }) do
-          pay(Orders.lock_for_payment!(@db, order_id), wallet_id)
-        end
+      Idempotency.settle(@db, actor:, operation: OPERATION, key:, params: { order_id:, wallet_id: }, refusals: REFUSALS) do
+        pay(Orders.lock_for_payment!(@db, order_id), wallet_id)
       end
     end
 

@@ -12,6 +12,7 @@ whose ledger does not add up is VOID and its latencies do not count.
 import http.client
 import json
 import random
+import select
 import threading
 import time
 import uuid
@@ -54,6 +55,10 @@ class Edge:
     def request(self, method: str, path: str, headers: dict[str, str], body: object = None) -> tuple[int, dict]:
         """Returns (HTTP status, decoded body); status 0 when the connection failed."""
         conn = getattr(self._local, "conn", None)
+        if conn is not None and conn.sock is not None and select.select([conn.sock], [], [], 0)[0]:
+            # The server hung up while the connection was idle. Every HTTP library reconnects here; the request
+            # was never sent, so it is not a failed one.
+            conn.close()
         if conn is None:
             conn = self._local.conn = http.client.HTTPConnection(self.host, self.port, timeout=self.timeout)
         data = None if body is None else json.dumps(body)
@@ -70,7 +75,7 @@ class Edge:
         headers = {"Authorization": f"Bearer {token}"} if token else {}
         status, body = self.request("POST", "/graphql", headers, {"query": query, "variables": variables or {}})
         # GraphQL reports a failed operation inside a 200.
-        return (0 if body.get("errors") else status), body.get("data") or {}
+        return (0 if status == 200 and body.get("errors") else status), body.get("data") or {}
 
     def rest(self, method: str, path: str, key: str, body: object = None) -> tuple[int, dict]:
         return self.request(

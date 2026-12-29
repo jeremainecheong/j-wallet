@@ -5,6 +5,8 @@
     jwallet-loadgen api --journeys wallet-page,checkout-page,pay --threads 8
     jwallet-loadgen webhooks --threads 4
     jwallet-loadgen check --targets test/load/targets.json
+    jwallet-loadgen fuzz --seeds 1,2,3 --duration 45
+    jwallet-loadgen steady --rate 30 --duration 60 --burst 20:15:150
     jwallet-loadgen compare report-3.14.json report-3.14t.json
 
 Core address: --target or CORE_GRPC_TARGET (default localhost:50051).
@@ -16,12 +18,13 @@ import argparse
 import json
 import logging
 import os
+import random
 import sys
 from pathlib import Path
 
 from jwallet_common import runtime
 
-from . import edge, probe, report, runner, targets, webhook_lag
+from . import edge, fuzz, probe, report, runner, steady, targets, webhook_lag
 from .core import Core
 from .scenarios import SCENARIOS
 
@@ -69,6 +72,34 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--db", default=os.environ.get("LOADGEN_DATABASE_URL") or os.environ.get("ADMIN_DATABASE_URL"))
         p.add_argument("--json", type=Path, help="write the rows as JSON here")
 
+    p_fuzz = sub.add_parser("fuzz", help="random, sabotaged money movements against a second set of books")
+    p_fuzz.add_argument("--seeds", default="", help="comma list; default one new seed, printed so it can be repeated")
+    p_fuzz.add_argument("--threads", type=int, default=16)
+    p_fuzz.add_argument("--duration", type=float, default=45.0, help="seconds per seed")
+    p_fuzz.add_argument("--disrupt", default="", help="shell command run during the test, such as one that kills core")
+    p_fuzz.add_argument("--disrupt-every", type=float, default=20.0, help="seconds between disruptions")
+    p_fuzz.add_argument("--target", default=os.environ.get("CORE_GRPC_TARGET", "localhost:50051"))
+    p_fuzz.add_argument("--db", default=os.environ.get("LOADGEN_DATABASE_URL") or os.environ.get("ADMIN_DATABASE_URL"))
+    p_fuzz.add_argument("--json", type=Path)
+
+    p_steady = sub.add_parser("steady", help="everyday traffic at a fixed pace, with bursts and faults if asked")
+    p_steady.add_argument("--rate", type=float, default=30.0, help="requests per second")
+    p_steady.add_argument("--duration", type=float, default=60.0)
+    p_steady.add_argument("--burst", help="START:SECONDS:RATE, such as 20:15:150")
+    p_steady.add_argument("--hot-share", type=float, default=0.0, help="part of the sales that go to one shop, 0 to 1")
+    p_steady.add_argument("--event", action="append", default=[], help="SECONDS:COMMAND to run on the way; repeatable")
+    p_steady.add_argument("--watch", type=Path, help="directory of <service>.pid files whose memory to follow")
+    p_steady.add_argument("--threads", type=int, default=128, help="how many requests may be waiting at once")
+    p_steady.add_argument("--buyers", type=int, default=100)
+    p_steady.add_argument("--merchants", type=int, default=20)
+    p_steady.add_argument("--seed", type=int, default=1)
+    p_steady.add_argument("--edge", default=os.environ.get("LOADGEN_EDGE_URL", "http://127.0.0.1:3001"))
+    p_steady.add_argument("--target", default=os.environ.get("CORE_GRPC_TARGET", "localhost:50051"))
+    p_steady.add_argument(
+        "--db", default=os.environ.get("LOADGEN_DATABASE_URL") or os.environ.get("ADMIN_DATABASE_URL")
+    )
+    p_steady.add_argument("--json", type=Path)
+
     p_cmp = sub.add_parser("compare", help="compare report JSONs side by side")
     p_cmp.add_argument("reports", type=Path, nargs="+")
 
@@ -80,6 +111,14 @@ def main(argv: list[str] | None = None) -> int:
         print(report.compare(args.reports))
         return 0
 
+    if args.command == "fuzz":
+        if not args.db:
+            parser.error("fuzz needs --db or LOADGEN_DATABASE_URL")
+        return fuzz_command(args)
+    if args.command == "steady":
+        if not args.db:
+            parser.error("steady needs --db or LOADGEN_DATABASE_URL")
+        return steady_command(args)
     if args.command in ("api", "check", "webhooks"):
         if args.command != "webhooks" and not args.db:
             parser.error(f"{args.command} needs --db or LOADGEN_DATABASE_URL: runs that move money are reconciled")
@@ -101,6 +140,29 @@ def main(argv: list[str] | None = None) -> int:
     if args.markdown:
         args.markdown.write_text(markdown)
     return 1 if any(r["status"] == "VOID" for r in doc["runs"]) else 0
+
+
+def fuzz_command(args: argparse.Namespace) -> int:
+    seeds = [int(s) for s in args.seeds.split(",") if s.strip()] or [random.SystemRandom().randrange(1_000_000)]
+    core, rows = Core(args.target), []
+    for seed in seeds:
+        rows.append(fuzz.run(core, args.db, seed, args.duration, args.threads, args.disrupt, args.disrupt_every))
+        print(report.fuzz_markdown(rows[-1]), flush=True)
+    if args.json:
+        args.json.write_text(json.dumps(rows, indent=2))
+    return 1 if any(r["problems"] for r in rows) else 0
+
+
+def steady_command(args: argparse.Namespace) -> int:
+    burst = tuple(float(x) for x in args.burst.split(":")) if args.burst else None
+    events = [(float(at), command) for at, _, command in (e.partition(":") for e in args.event)]
+    plan = steady.Plan(args.rate, args.duration, burst, args.hot_share, events, args.watch)
+    api = edge.Edge(args.edge)
+    row = steady.run(Core(args.target), api, args.db, plan, args.threads, args.buyers, args.merchants, args.seed)
+    print(report.steady_markdown(row))
+    if args.json:
+        args.json.write_text(json.dumps(row, indent=2))
+    return 1 if row["problems"] else 0
 
 
 def edge_command(args: argparse.Namespace) -> int:

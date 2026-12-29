@@ -17,7 +17,7 @@ Mermaid sources in [`diagrams/`](diagrams/) render on GitHub:
 
 | Guarantee | Mechanism |
 | --- | --- |
-| One logical request runs once | `integration.idempotency_requests`, unique on (actor, operation, key) with an input fingerprint, written in the same transaction as the effect |
+| One logical request runs once | `integration.idempotency_requests`, unique on (actor, operation, key) with an input fingerprint, written in the same transaction as the effect. Sends, payments and refunds that were refused stay refused under that key, so a late copy cannot go through after the person was told no (`Idempotency.settle`) |
 | Two requests cannot spend the same money | Balance rows locked `FOR UPDATE` in ledger-account-id order, funds re-checked inside the transaction, whole transaction retried on `40001` |
 | Books always balance | Append-only postings (UPDATE and DELETE revoked from `ruby_core`), zero-sum check per journal at commit and in the integrity job |
 | Committed changes reach consumers | Transactional outbox published by CockroachDB changefeeds |

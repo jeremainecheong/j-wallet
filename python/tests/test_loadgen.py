@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 from jwallet_common import runtime
-from jwallet_loadgen import edge, grpc_h2, metrics, probe, proto, targets
+from jwallet_loadgen import edge, fuzz, grpc_h2, metrics, probe, proto, steady, targets
 from jwallet_loadgen.core import Attempted, Outcome, classify
 from jwallet_loadgen.grpc_h2 import Reply
 from jwallet_loadgen.scenarios import Expected, Op, Spread
@@ -111,3 +111,55 @@ def test_targets_that_would_check_nothing_are_refused(tmp_path, content):
     path.write_text(json.dumps(content))
     with pytest.raises(ValueError, match="targets.json"):
         targets.load(path, {"pay"})
+
+
+# -- steady and fuzz ----------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("amount", "bps", "fee"),
+    [
+        (100, 290, 3),  # 2.9 cents
+        (50, 100, 1),  # exactly half a cent goes up
+        (49, 100, 0),  # just under stays down
+        (17, 0, 0),
+        (17, 10_000, 17),  # never more than the amount
+        (3 * 10**12, 333, 99_900_000_000),  # past 32 bits
+    ],
+)
+def test_fuzz_works_fees_out_on_its_own(amount, bps, fee):
+    assert fuzz.fee_for(amount, bps) == fee
+
+
+def done(due, first_ok=True, latency=0.05, final_s=None):
+    return steady.Done(due, "pay", first_ok, latency, final_s or latency, True, 200 if first_ok else 0)
+
+
+def test_the_schedule_keeps_the_pace_and_the_burst():
+    due = [r.due for r in steady.Plan(rate=50, duration_s=100, burst=(40, 10, 500)).schedule(seed=3)]
+    assert due == sorted(due)
+    assert sum(40 <= t < 50 for t in due) == pytest.approx(5_000, rel=0.1)
+    assert sum(t < 40 for t in due) == pytest.approx(2_000, rel=0.1)
+
+
+def test_a_fault_is_charged_for_everyone_it_kept_waiting():
+    calm = [done(t / 10) for t in range(100)]
+    hit = [done(10.0, first_ok=False, final_s=2.5), done(11.0, latency=1.5), done(12.0), done(40.0, first_ok=False)]
+    assert steady.trouble_after(calm + hit, at=10, until=60) == {
+        "trouble_s": 1.0,
+        "failed": 1,
+        "failed_or_slow": 2,
+        "longest_wait_s": 2.5,
+    }
+    # The next event's failures are its own.
+    assert steady.trouble_after([*calm, done(30.0, first_ok=False)], at=10, until=30)["failed"] == 0
+
+
+def test_a_leak_shows_as_growth_after_warming_up():
+    def sizes(mb):
+        return [(t * 10.0, {"core": {"mb": mb(t), "files": 10, "threads": 5}}) for t in range(100)]
+
+    leaking = steady.growth(sizes(lambda t: 200 + t))
+    settled = steady.growth(sizes(lambda t: min(100 + 20 * t, 300)))
+    assert leaking["core"]["mb_per_hour"] == pytest.approx(360, rel=0.03)
+    assert settled["core"]["mb_per_hour"] == 0

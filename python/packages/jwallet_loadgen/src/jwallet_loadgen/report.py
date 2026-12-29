@@ -108,3 +108,49 @@ def journeys_markdown(rows: list[dict], threads: int) -> str:
         )
     lines += [f"- **{r['journey']} is VOID**: {p}" for r in rows for p in r["problems"]]
     return "\n".join(lines) + "\n"
+
+
+def fuzz_markdown(row: dict) -> str:
+    counts = ", ".join(f"{n:,} {what}" for what, n in sorted(row["counts"].items(), key=lambda c: -c[1]))
+    verdict = "books agree to the cent" if not row["problems"] else f"WRONG in {len(row['problems'])} ways"
+    return "\n".join([f"seed {row['seed']}: **{verdict}**. {counts}", *(f"  - {p}" for p in row["problems"][:20])])
+
+
+def steady_markdown(row: dict) -> str:
+    lat, told = row["latency_ms"], row["with_retries_ms"]
+    lines = [
+        f"{row['requests']:,} requests, {row['success_rate']:.4%} worked first time "
+        f"({row['failed_first_try']} did not: {row['first_try_statuses'] or 'none'}), "
+        f"{row['never_answered']} never did.",
+        f"From due to answered: p50 {lat['p50']} ms, p95 {lat['p95']}, p99 {lat['p99']}, p99.9 {lat['p99.9']}, "
+        f"slowest {lat['p100']}. With retries: p99 {told['p99']} ms, slowest {told['p100']}.",
+        f"{row['confirmed_money_moves']:,} payments and transfers were confirmed, "
+        f"{row['lost_money_moves']} are missing.",
+        "",
+        "| from | requests | failed | p50 ms | p99 ms |",
+        "|---:|---:|---:|---:|---:|",
+        *(f"| {w['from_s']} s | {w['requests']} | {w['failed']} | {w['p50']} | {w['p99']} |" for w in row["windows"]),
+        "",
+        "| request | p50 ms | p99 ms |",
+        "|---|---:|---:|",
+        *(f"| {kind} | {k['p50']} | {k['p99']} |" for kind, k in row["by_kind"].items()),
+    ]
+    if row["sent_late"] > row["requests"] / 100:
+        lines += [
+            "",
+            f"The load generator sent {row['sent_late']} requests late: raise --threads before trusting the times.",
+        ]
+    lines += [f"- event {e}" for e in row["events"]]
+    if row["sizes"]:
+        lines += [
+            "",
+            "| service | MB early | MB late | MB per hour | files | threads |",
+            "|---|---:|---:|---:|---|---|",
+        ]
+        lines += [
+            f"| {n} | {s['mb_early']} | {s['mb_late']} | {s['mb_per_hour']} | {s['files_early']} to {s['files_late']} "
+            f"| {s['threads_early']} to {s['threads_late']} |"
+            for n, s in row["sizes"].items()
+        ]
+    lines += [f"- **WRONG**: {p}" for p in row["problems"]]
+    return "\n".join(lines) + "\n"

@@ -52,6 +52,19 @@ RSpec.describe Payments, :db do
       expect(balance_of(buyer)).to eq(10_000)
     end
 
+    it "never carries out a payment it has already refused, and pays under a new key" do
+      order_id = new_order(merchant, 10_001)
+      key = SecureRandom.uuid
+      expect { pay(order_id, key:) }.to raise_error(Ledger::InsufficientFunds)
+      Wallet.transfer(db, actor: "spec", key: SecureRandom.uuid, from_wallet_id: new_wallet(balance: 100), to_wallet_id: buyer,
+                          amount: usd(100))
+
+      expect { pay(order_id, key:) }.to raise_error(Ledger::InsufficientFunds)
+      expect(balance_of(buyer)).to eq(10_100)
+      pay(order_id)
+      expect(balance_of(buyer)).to eq(99)
+    end
+
     it "rejects a frozen wallet, a suspended merchant, a currency mismatch and AUTHORIZE orders" do
       order_id = new_order(merchant, 100)
       db[Wallet::WALLETS].where(id: buyer).update(status: "FROZEN")
