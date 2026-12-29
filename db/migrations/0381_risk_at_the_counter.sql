@@ -16,5 +16,7 @@ CREATE INDEX IF NOT EXISTS assessments_by_sale ON risk.assessments (sale_id, cre
   STORING (operation, action, enforced, outcome, amount, buyer_id, counterparty_id, card_key)
   WHERE sale_id IS NOT NULL;
 
+-- safe: no query names this index
 DROP INDEX IF EXISTS risk.assessments@assessments_by_address;
+-- safe: no query names this index
 DROP INDEX IF EXISTS risk.assessments@assessments_by_merchant;

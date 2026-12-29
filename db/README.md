@@ -43,3 +43,11 @@ an applied file.
 A migration that changes how balances are stored must also replace, in the same file, the views that add
 them up: `ledger.account_totals` (reconciliation) and `monitoring.*` (alerts). Both keep running across a
 deploy, and would report missing money until they were restarted.
+
+## Queries must not read a whole table
+
+On a small database such a query is quick, so no other test notices. With 20 million payments a refund took minutes,
+because the index on a payment's order covered only the payments that had succeeded, and the refund asked for all of
+them. `make check-queries` runs core's specs on an empty database that believes every table has twenty million rows,
+and lists the queries that would then read all of one. Add an index, or say in `queries_allowed.txt` why it is fine.
+Run it after adding a query or an index. Queries that no spec runs are not seen.

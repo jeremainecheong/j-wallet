@@ -162,12 +162,15 @@ module Payouts
   end
 
   # Merchants with at least `minimum` available in a currency whose payout
-  # schedule names this date. Eligibility for payouts is checked again at create.
-  def due(db, currency:, minimum: 1, date: Time.now.utc.to_date)
+  # schedule names this date, in the order of their ids: a page of `limit` from `after`, or all. Eligibility
+  # for payouts is checked again at create.
+  def due(db, currency:, minimum: 1, date: Time.now.utc.to_date, after: nil, limit: nil)
+    owner = Sequel[:ledger_accounts][:owner_id]
     funded = db[Ledger::ACCOUNTS].join(Ledger::BALANCES, ledger_account_id: :id)
                                  .where(owner_type: "merchant", purpose: "available", currency:)
                                  .where { amount >= minimum }
-    Schedule.due_on(funded, Sequel[:ledger_accounts][:owner_id], date).order(:owner_id).select_map(:owner_id)
+    funded = funded.where { |o| o.>(owner, after) } if after
+    Schedule.due_on(funded, owner, date).order(:owner_id).limit(limit).select_map(:owner_id)
   end
 
   # Where the merchant's money goes on Stripe, from the onboarding pack:

@@ -12,7 +12,7 @@ module PersonalData
     EVERY = "20 hours"
     BATCH = 500
     # The most rows one rule removes in one run; the rest go in the next.
-    LIMIT = 20_000
+    LIMIT = 200_000
     # In place of the name on an order somebody picked up.
     NOBODY = "Customer"
 

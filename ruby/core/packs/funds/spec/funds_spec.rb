@@ -192,6 +192,69 @@ RSpec.describe Funds, :db do
     end
   end
 
+  describe ".release_all_pending, when time runs out" do
+    it "stops after the shop it is at, and goes on with the next one when asked again" do
+      shops = Array.new(3) { |i| "ffffffff-ffff-4fff-#{%w[8 9 a][i]}fff-#{SecureRandom.hex(6)}" }
+      shops.each do |shop|
+        db[Sequel[:onboarding][:merchants]].insert(id: shop, name: "Last in line")
+        pay(shop, 50)
+      end
+      after = "ffffffff-ffff-4fff-8000-000000000000"
+      runs = Array.new(3) do
+        described_class.release_all_pending(db, currency: "USD", as_of: Time.now + 5, after:, stop_at: described_class.clock)
+                       .tap { |run| after = run.fetch("last") }
+      end
+      expect(runs.map { |run| run.values_at("merchants", "last") }).to eq(shops.map { |shop| [1, shop] })
+      expect(runs.map { |run| run["more"] }).to eq([true, true, false])
+    end
+  end
+
+  describe ".release_pending, after an earlier release" do
+    # A sale of 40 that began before the block and ends after it.
+    def during_a_sale
+      began = Queue.new
+      go_on = Queue.new
+      late = Thread.new do
+        in_tx do
+          db.get(Sequel::CURRENT_TIMESTAMP) # the sale is dated now
+          began << true
+          go_on.pop
+          pending = described_class.merchant_account(db, merchant, :pending, "USD")
+          Ledger.post(db, kind: "spec_payment", reference_type: "spec", reference_id: SecureRandom.uuid, currency: "USD",
+                          entries: [[platform("test_funding"), -40], [pending, 40]])
+        end
+      end
+      began.pop
+      yield
+      go_on << true
+      late.join
+    end
+
+    it "finds a sale that was being written during that release" do
+      pay(merchant, 100)
+      release
+      during_a_sale do
+        pay(merchant, 700)
+        expect(release).to include("amount_minor" => 700)
+      end
+      expect(release).to include("amount_minor" => 40)
+      expect(balances).to include(pending: 0, available: 840)
+    end
+
+    it "reads only what came since" do
+      pay(merchant, 100)
+      release
+      pay(merchant, 700)
+      statements = []
+      allow(db).to receive(:log_connection_yield).and_wrap_original do |original, sql, *rest, &block|
+        statements << sql
+        original.call(sql, *rest, &block)
+      end
+      release
+      expect(statements.grep(/NOT IN \(SELECT/)).to contain_exactly(include('created_at" > '))
+    end
+  end
+
   it "validates the reserve policy" do
     expect do
       described_class.set_reserve_policy(db, actor: "spec", key: SecureRandom.uuid, merchant_id: merchant, reserve_bps: 10_001,

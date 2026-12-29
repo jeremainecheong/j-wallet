@@ -25,7 +25,8 @@ module Jwallet
       def list_due_payouts(request, _call)
         payouts do
           date = request.date.empty? ? Time.now.utc.to_date : Date.iso8601(request.date)
-          ids = Payouts.due(@db, currency: request.currency, minimum: [request.minimum_minor, 1].max, date:)
+          ids = Payouts.due(@db, currency: request.currency, minimum: [request.minimum_minor, 1].max, date:,
+                                 after: request.after_merchant_id[/.+/], limit: request.limit.nonzero?)
           V1::ListDuePayoutsResponse.new(merchant_ids: ids)
         end
       end

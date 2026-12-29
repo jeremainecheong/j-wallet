@@ -60,7 +60,7 @@ module PaymentWorkflows
   end
 
   def client
-    @client ||= Jwallet::Telemetry::Temporal.connect
+    @client ||= Jwallet::Telemetry::Temporal.connect_for_requests
   end
 
   # Specs swap in a double.

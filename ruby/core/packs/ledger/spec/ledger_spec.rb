@@ -18,8 +18,8 @@ RSpec.describe Ledger, :db do
   let(:wallet) { open_account }
 
   describe ".account_for" do
-    def open_for(owner_id)
-      Ledger.account_for(db, owner_type: "merchant", owner_id:, purpose: "pending", currency: "USD", non_negative: false)
+    def open_for(owner_id, purpose: "pending")
+      Ledger.account_for(db, owner_type: "merchant", owner_id:, purpose:, currency: "USD", non_negative: false)
     end
 
     it "remembers an account only once the transaction that opened it commits" do
@@ -35,6 +35,19 @@ RSpec.describe Ledger, :db do
       expect(opened).not_to eq(rolled_back)
       expect(db[Ledger::ACCOUNTS].where(id: opened).count).to eq(1)
       expect(Jwallet::Shared::Db.transaction(db) { open_for(owner) }).to eq(opened)
+    end
+
+    it "posts to an account that somebody else opened a moment after this transaction began" do
+      owner = SecureRandom.uuid
+      money = source
+      opened = nil
+      Jwallet::Shared::Db.transaction(db) do
+        db[Ledger::ACCOUNTS].where(id: money).get(:id) # from here on it sees the database as it was
+        opened ||= Thread.new { Jwallet::Shared::Db.transaction(db) { open_for(owner, purpose: "spec") } }.value
+        entries = [[money, -100], [open_for(owner, purpose: "spec"), 100]]
+        described_class.post(db, kind: "spec", reference_type: "spec", reference_id: SecureRandom.uuid, currency: "USD", entries:)
+      end
+      expect(described_class.balance(db, opened)).to eq(100)
     end
 
     it "forgets an account opened in a savepoint that rolled back, even when the transaction commits" do

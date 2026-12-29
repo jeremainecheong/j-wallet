@@ -1,0 +1,45 @@
+# Specs look at what was written. Nothing else asks this.
+^SELECT \* FROM subscriptions\.charges WHERE \(merchant_id = _\)$
+^DELETE FROM recon\.stripe_balance_txns WHERE \(stripe_txn_id = _\)$
+^SELECT \* FROM (accounts\.sessions|ops\.operator_sessions) ORDER BY created_at DESC LIMIT _$
+FROM integration\.(outbox|emails) WHERE
+^SELECT count\(\*\) AS count FROM ledger\.journals LIMIT _$
+^SELECT action.* FROM audit\.events WHERE \(target = _\) ORDER BY occurred_at$
+^SELECT _ AS one FROM customers\.messages WHERE \(buyer_id = _\) LIMIT _$
+^SELECT response FROM integration\.idempotency_requests WHERE \(idem_key = _\) LIMIT _$
+^SELECT stripe_event_id FROM integration\.stripe_events WHERE \(type = _\) LIMIT _$
+^SELECT username FROM system\.users$
+^UPDATE customers\.consents SET last_message_at = _$
+^UPDATE help_desk\.requests SET state = _$
+
+# Tables that stay small: our own staff, the rules they write, and the parts of jwallet on the status page.
+FROM ops\.operators ORDER BY email$
+status\.component(s|_days)\b
+^SELECT \S+ FROM personal_data\.cleanups\b
+^SELECT status, count\(\*\) AS count FROM personal_data\.deletions GROUP BY status$
+^SELECT \* FROM risk\.rules WHERE \(removed_at IS NULL\) ORDER BY created_at$
+
+# An index over only what is still open, read whole on purpose: people who owe money.
+^SELECT wallets\.id FROM wallet\.debts INNER JOIN wallet\.wallets .*debts\.amount != _
+
+# Once an hour, and one row for each shop that pays for a plan.
+^SELECT id FROM billing\.accounts WHERE \(\(stripe_subscription_id IS NOT NULL\)
+
+# risk-replay reads all of history, on a copy of the database.
+^SELECT (buyer_id|id), created_at FROM (identity\.buyer_accounts|onboarding\.merchants)$
+^SELECT _ AS operation, e\.\* FROM \(SELECT a\.id AS reference_id
+
+# Has an index for words, which the general plan listed here leaves out. The real one uses it (checked with 2 million
+# customers).
+name_tokens @> string_to_array\(_, _\)
+^SELECT id FROM onboarding\.merchants WHERE \(name ILIKE _\) ORDER BY name, id LIMIT _$
+
+# Everybody whose balance is topped up by itself, once a minute.
+^SELECT r\.wallet_id FROM wallet\.auto_topups AS r
+
+# After changing the key that seals secrets, by hand: rewrites the stored answers that hold one.
+^SELECT actor, idem_key, response->>_ AS id
+
+# The daily clean-up of old data. It reads each table once a day, as it was some seconds ago, so nobody waits for it.
+# An index on the time in each of these tables would make every payment slower instead.
+AS t AS OF SYSTEM TIME _ WHERE

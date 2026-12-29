@@ -62,6 +62,6 @@ module SavedCardWorkflows
   end
 
   def client
-    @client ||= Jwallet::Telemetry::Temporal.connect
+    @client ||= Jwallet::Telemetry::Temporal.connect_for_requests
   end
 end

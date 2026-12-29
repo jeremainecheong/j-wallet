@@ -3,21 +3,28 @@
 module PersonalData
   # The lists in a download, each the query that writes it.
   module Lists
+    # Each way of paying has its own index. Asked with OR, the database reads every payment there is.
+    PAYMENTS = <<~SQL
+      SELECT id FROM payments.payments WHERE wallet_id IN (SELECT id FROM wallet.wallets WHERE owner_id = :id)
+      UNION SELECT id FROM payments.payments WHERE buyer_id = :id
+      UNION SELECT id FROM payments.payments
+             WHERE payment_attempt_id IN (SELECT id FROM payments.payment_attempts WHERE buyer_id = :id)
+    SQL
+
     # What each list holds. :id is the buyer, :email their address.
     ALL = {
       "payments" => <<~SQL,
         SELECT o.created_at AS at, m.name AS shop, o.merchant_reference AS reference, p.amount, p.currency, lower(p.method) AS paid_with,
                lower(p.status) AS status, p.reward_amount AS reward_used
           FROM payments.payments AS p JOIN orders.orders AS o ON o.id = p.order_id JOIN onboarding.merchants AS m ON m.id = o.merchant_id
-          LEFT JOIN payments.payment_attempts AS a ON a.id = p.payment_attempt_id
-         WHERE a.buyer_id = :id OR p.buyer_id = :id OR p.wallet_id IN (SELECT id FROM wallet.wallets WHERE owner_id = :id)
+         WHERE p.id IN (#{PAYMENTS})
          ORDER BY p.created_at DESC LIMIT :limit
       SQL
       "refunds" => <<~SQL,
         SELECT r.created_at AS at, m.name AS shop, r.amount, r.currency, lower(r.status) AS status
-          FROM payments.refunds AS r JOIN payments.payments AS p ON p.id = r.payment_id JOIN orders.orders AS o ON o.id = r.order_id
-          JOIN onboarding.merchants AS m ON m.id = o.merchant_id LEFT JOIN payments.payment_attempts AS a ON a.id = p.payment_attempt_id
-         WHERE a.buyer_id = :id OR p.buyer_id = :id OR p.wallet_id IN (SELECT id FROM wallet.wallets WHERE owner_id = :id)
+          FROM payments.refunds AS r JOIN orders.orders AS o ON o.id = r.order_id
+          JOIN onboarding.merchants AS m ON m.id = o.merchant_id
+         WHERE r.payment_id IN (#{PAYMENTS})
          ORDER BY r.created_at DESC LIMIT :limit
       SQL
       "orders_to_pick_up" => <<~SQL,
@@ -47,7 +54,9 @@ module PersonalData
           FROM wallet.transfers AS t JOIN wallet.wallets AS f ON f.id = t.from_wallet_id JOIN wallet.wallets AS w ON w.id = t.to_wallet_id
           LEFT JOIN identity.buyer_accounts AS fb ON fb.buyer_id = f.owner_id
           LEFT JOIN identity.buyer_accounts AS tb ON tb.buyer_id = w.owner_id
-         WHERE f.owner_id = :id OR w.owner_id = :id ORDER BY t.created_at DESC LIMIT :limit
+         WHERE t.id IN (SELECT id FROM wallet.transfers WHERE from_wallet_id IN (SELECT id FROM wallet.wallets WHERE owner_id = :id)
+                        UNION SELECT id FROM wallet.transfers WHERE to_wallet_id IN (SELECT id FROM wallet.wallets WHERE owner_id = :id))
+         ORDER BY t.created_at DESC LIMIT :limit
       SQL
       "money_requests" => <<~SQL,
         SELECT r.created_at AS at, r.amount, r.currency, lower(r.status) AS status, IF(r.requester_id = :id, 'asked', 'was asked') AS direction,

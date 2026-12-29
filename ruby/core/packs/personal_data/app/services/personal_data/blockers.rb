@@ -18,8 +18,9 @@ module PersonalData
     def queries(db, buyer_id)
       wallets = db[WALLETS].where(owner_id: buyer_id).select(:id)
       attempts = db[ATTEMPTS].where(buyer_id:)
-      payments = db[PAYMENTS].where(payment_attempt_id: attempts.select(:id)).select(:id)
-                             .union(db[PAYMENTS].where(Sequel.|({ wallet_id: wallets }, { buyer_id: })).select(:id))
+      # One index each: asked with OR, the database reads every payment there is.
+      payments = [{ payment_attempt_id: attempts.select(:id) }, { wallet_id: wallets }, { buyer_id: }]
+                 .map { db[PAYMENTS].where(it).select(:id) }.reduce(:union)
       { **balances(db, buyer_id, wallets),
         "payment_under_way" => attempts.exclude(status: OVER),
         **under_way(db, wallets, payments),
