@@ -70,14 +70,16 @@ JWallet-Delivery-Attempt: 1
   checked. `WEBHOOK_ALLOW_HTTP=1` and `WEBHOOK_ALLOW_PRIVATE_HOSTS=1` relax this for local work only.
 - The dispatcher connects as its own `webhook_dispatcher` role, which can read the outbox and write
   only the three webhook tables.
-- Signing secrets are stored in the endpoints table for this local demo; a real deployment would
-  keep a reference to a secrets manager instead.
+- One delivery takes at most 20 seconds and reads at most the first kilobyte of the answer.
+- Signing secrets are encrypted in the endpoints table with `WEBHOOK_SECRET_KEYS`, which only core and
+  `bin/deliver` hold. `ruby/core/bin/encrypt-fields` moves them to a new key.
 
 ## Running
 
 ```sh
 make up migrate changefeeds                # from the repo root
 export DATABASE_URL=postgresql://webhook_dispatcher@localhost:26257/jwallet?sslmode=disable
+export $(grep ^WEBHOOK_SECRET_KEYS ../../.env.example)
 export WEBHOOK_ALLOW_HTTP=1 WEBHOOK_ALLOW_PRIVATE_HOSTS=1   # to deliver to a local test server
 bundle install
 bin/webhooks add <merchant_id> http://localhost:4242/hooks   # prints the secret once

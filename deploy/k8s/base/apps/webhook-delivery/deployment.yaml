@@ -27,6 +27,8 @@ spec:
           envFrom:
             - configMapRef:
                 name: jwallet-config
+            - secretRef:
+                name: jwallet-webhooks
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

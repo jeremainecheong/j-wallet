@@ -44,6 +44,12 @@ RSpec.describe Jwallet::StripeBridge::WebhookApp do
     post "/stripe/webhooks", body, "CONTENT_TYPE" => "application/json"
   end
 
+  it "refuses an oversized body before checking its signature" do
+    signed_post("x" * (described_class::MAX_BODY + 1))
+    expect(last_response.status).to eq(413)
+    expect(store.ids).to be_empty
+  end
+
   it "stores a correctly signed event once and dispatches it" do
     signed_post(payload)
     expect(last_response.status).to eq(200)

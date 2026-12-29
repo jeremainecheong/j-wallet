@@ -13,6 +13,10 @@ module Jwallet
     # business effect itself: answering 2xx quickly matters more than doing
     # work here, and Stripe may deliver an event twice or out of order.
     class WebhookApp
+      # Stripe's events are a few kilobytes. Anyone can post here, and the body
+      # has to be read before its signature can be checked.
+      MAX_BODY = 1024 * 1024
+
       JSON_HEADERS = { "content-type" => "application/json" }.freeze
 
       def initialize(store:, dispatcher:, secret: ENV.fetch("STRIPE_WEBHOOK_SECRET"), logger: Logger.new($stdout))
@@ -27,7 +31,9 @@ module Jwallet
         return [200, { "content-type" => "text/plain" }, ["ok"]] if req.get? && req.path_info == "/healthz"
         return [404, {}, []] unless req.post? && req.path_info == "/stripe/webhooks"
 
-        payload = req.body.read
+        payload = req.body.read(MAX_BODY + 1).to_s
+        return [413, JSON_HEADERS, [JSON.generate(error: "too large")]] if payload.bytesize > MAX_BODY
+
         event = Stripe::Webhook.construct_event(payload, env["HTTP_STRIPE_SIGNATURE"].to_s, @secret)
         stored = StoredEvent.from_stripe(event)
         first_time = @store.record(stored, payload:)
