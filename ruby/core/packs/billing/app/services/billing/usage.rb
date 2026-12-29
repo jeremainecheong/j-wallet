@@ -13,6 +13,8 @@ module Billing
     # A payment's time is its transaction's start, so a day is only final once
     # transactions begun before midnight have ended.
     SETTLE_SECONDS = 3600
+    # Days counted for a merchant in one go, so that one with a long history does not take minutes.
+    MOST_DAYS = 92
     EMPTY = { "payments" => 0, "volume" => 0, "fees" => 0 }.freeze
 
     module_function
@@ -30,11 +32,12 @@ module Billing
       totals.merge("days" => days.sort.map { |day, counts| { "day" => day }.merge(counts) })
     end
 
+    # Brings merchants closer to today, those furthest behind first. Returns how many it moved: 0 when all are there.
     def roll_up(db, limit:, now: Time.now)
       today = (now - SETTLE_SECONDS).utc.to_date
       start_tracking(db, limit)
       due = db[USAGE_ROLLUPS].where { rolled_through < today }.order(:rolled_through).limit(limit).all
-      due.each { |row| roll_merchant(db, row[:merchant_id], row[:rolled_through], today) }
+      due.each { |row| roll_merchant(db, row[:merchant_id], row[:rolled_through], [today, row[:rolled_through] + MOST_DAYS].min) }
       due.size
     end
 

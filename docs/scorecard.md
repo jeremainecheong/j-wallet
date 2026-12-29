@@ -11,33 +11,44 @@ Half of requests are faster than the median, and 1 in 100 is slower than the 99%
 
 | what people wait for | target: median / 99% | measured: median / 99% |
 |---|---|---|
-| The wallet home screen | 90 / 250 ms | 52 / 207 ms |
-| Opening a checkout link | 50 / 120 ms | 27 / 59 ms |
-| Paying from the wallet | 160 / 350 ms | 104 / 205 ms |
-| Sending money | 120 / 300 ms | 75 / 132 ms |
-| A shop creating an order | 65 / 160 ms | 33 / 65 ms |
-| A shop's list of 100 sales, a quarter of them refunded | 85 / 180 ms | 72 / 136 ms |
-| A shop's balance | 32 / 90 ms | 20 / 40 ms |
-| A shop's payouts | 25 / 60 ms | 13 / 25 ms |
-| One payout of 1,000 sales, line by line | 350 / 800 ms | 173 / 404 ms |
-| Paying out instantly | 250 / 600 ms | 132 / 271 ms |
-| The till: ringing up a sale | 95 / 200 ms | 47 / 78 ms |
-| The till: waiting for the customer to pay | 28 / 70 ms | 13 / 26 ms |
-| The till: the customer opens the sale | 45 / 120 ms | 20 / 47 ms |
-| The till: the customer pays | 240 / 500 ms | 129 / 252 ms |
-| Paying with a reward | 180 / 380 ms | 89 / 166 ms |
-| A buyer's rewards | 40 / 110 ms | 19 / 36 ms |
-| A shop's rewards page | 120 / 250 ms | 80 / 184 ms |
-| A month's sales report after a day of 600 sales | 800 / 1,700 ms | 398 / 878 ms |
-| Opening a subscription plan's link | 115 / 220 ms | 57 / 103 ms |
-| A buyer's subscription | 120 / 220 ms | 58 / 104 ms |
-| A shop's subscriptions page | 330 / 600 ms | 166 / 294 ms |
-| Joining a subscription and paying | 580 / 1,100 ms | 291 / 475 ms |
-| Opening an online store | 200 / 450 ms | 106 / 217 ms |
-| Ordering ahead, up to paying | 350 / 650 ms | 176 / 320 ms |
-| A customer following an order | 90 / 200 ms | 45 / 87 ms |
-| The staff's queue, 40 orders waiting | 250 / 450 ms | 130 / 199 ms |
+| The wallet home screen | 90 / 250 ms | 64 / 108 ms |
+| Opening a checkout link | 50 / 120 ms | 34 / 50 ms |
+| Paying from the wallet | 160 / 350 ms | 101 / 178 ms |
+| Sending money | 120 / 300 ms | 86 / 151 ms |
+| A shop creating an order | 65 / 160 ms | 28 / 48 ms |
+| A shop's list of 100 sales, a quarter of them refunded | 85 / 180 ms | 65 / 134 ms |
+| A shop's balance | 32 / 90 ms | 15 / 27 ms |
+| A shop's payouts | 25 / 60 ms | 11 / 21 ms |
+| One payout of 1,000 sales, line by line | 350 / 800 ms | 201 / 355 ms |
+| Paying out instantly | 250 / 600 ms | 159 / 226 ms |
+| The till: ringing up a sale | 95 / 200 ms | 68 / 108 ms |
+| The till: waiting for the customer to pay | 28 / 70 ms | 16 / 30 ms |
+| The till: the customer opens the sale | 45 / 120 ms | 24 / 47 ms |
+| The till: the customer pays | 240 / 500 ms | 177 / 288 ms |
+| Paying with a reward | 180 / 380 ms | 121 / 228 ms |
+| A buyer's rewards | 40 / 110 ms | 21 / 46 ms |
+| A shop's rewards page | 120 / 250 ms | 82 / 145 ms |
+| A month's sales report after a day of 600 sales | 800 / 1,700 ms | 304 / 564 ms |
+| Opening a subscription plan's link | 115 / 220 ms | 68 / 116 ms |
+| A buyer's subscription | 120 / 220 ms | 47 / 82 ms |
+| A shop's subscriptions page | 330 / 600 ms | 113 / 211 ms |
+| Joining a subscription and paying | 580 / 1,100 ms | 262 / 433 ms |
+| Opening an online store | 200 / 450 ms | 39 / 79 ms |
+| Ordering ahead, up to paying | 350 / 650 ms | 69 / 138 ms |
+| A customer following an order | 90 / 200 ms | 18 / 28 ms |
+| The staff's queue, 40 orders waiting | 250 / 450 ms | 63 / 150 ms |
+| Searching the longest history a buyer can look through | 450 / 650 ms | 234 / 311 ms |
+| A buyer's last twelve monthly statements | 85 / 180 ms | 41 / 75 ms |
+| A buyer's spending by month | 115 / 280 ms | 56 / 134 ms |
+| What a till took since it was closed | 200 / 400 ms | 66 / 148 ms |
+| A month of staff hours, sales and tips | 180 / 380 ms | 54 / 92 ms |
+| A shop's customers | 135 / 340 ms | 65 / 171 ms |
+| Finding a customer | 135 / 300 ms | 67 / 110 ms |
 | Payment made to shop's server told | 500 / 2,000 ms | 158 / 297 ms |
+
+These were timed with nothing else running on the machine. A busy one shows up to twice as much: paying out instantly
+took 156 and 210 ms in two runs on the version with gift cards, 264 ms with every background service at work beside
+it, and 1.5 seconds while Temporal was down.
 
 The payout page missed its target at first (445 ms). It read the whole ledger to find one payout's lines, so it would
 have become slower with every payment anyone made. It now reads only its own lines. The daily release of money to
@@ -47,6 +58,60 @@ Everyday traffic, 30 requests a second for 30 minutes (`make soak`): 53,655 requ
 Median 24 ms, 99% within 71 ms, 99.9% within 116 ms, slowest 206 ms. The last minutes were no slower than the first.
 Open files and threads did not grow. Core's memory rose from 140 to 154 MB; under heavier load afterwards it levelled
 off at 170 MB, so we see no leak.
+
+## With millions of customers and payments
+
+The speeds above are of a small database. These are with two years of business in the books: 2 million customers,
+20,000 shops, 20 million payments, 3 million transfers and 87 million ledger lines. One shop has a tenth of all sales,
+2 million payments from 59,000 customers. The shop pages are that shop's. `jwallet-loadgen history`, `test/load/README.md`
+
+| what people wait for, 8 asking at once | target: median / 99% | measured: median / 99% |
+|---|---|---|
+| The wallet home screen | 90 / 250 ms | 48 / 88 ms |
+| Paying from the wallet | 160 / 350 ms | 133 / 269 ms |
+| Sending money | 120 / 300 ms | 72 / 186 ms |
+| Opening a checkout link; a shop creating an order | 50 / 120; 65 / 160 ms | 36 / 60; 26 / 46 ms |
+| Paying out instantly; the till: the customer pays | 250 / 600; 240 / 500 ms | 143 / 184; 162 / 283 ms |
+| A shop's list of 100 sales; its balance | 85 / 180; 32 / 90 ms | 53 / 100; 16 / 38 ms |
+| Everything else around the till, the online store and subscriptions | as above | all within their targets |
+| Searching the longest history a buyer can look through | 450 / 650 ms | **1,248 / 1,457 ms**, 366 ms alone. It looks through 2,000 payments and never more |
+| A buyer's spending by month | 115 / 280 ms | **170 / 342 ms**, 63 ms alone |
+| A shop's payouts, 100 of them | 25 / 60 ms | **76 / 148 ms**, 16 ms alone |
+| One payout, 17,487 sales in it | 350 / 800 ms for 1,000 sales | **2,445 / 2,876 ms**. It grows with that payout's sales and nothing else |
+| A month's sales report, after a day of about 7,000 sales | 800 / 1,700 ms for 600 | **3,696 / 4,192 ms**. Finished days are ready; today is added up while they wait |
+| Its rewards page, on the same day | 120 / 250 ms | **244 / 2,513 ms**, for the same reason |
+| Its customers | 135 / 340 ms | **1,659 / 3,198 ms**, about half a second alone |
+
+Not timed here: telling a shop's server about a payment. Paying takes about 30% longer than with a small database, and
+stays inside its target. What is over its target is about one very busy
+shop or person, or eight people asking for the same heavy page at once.
+
+| work nobody waits for | before | now |
+|---|---|---|
+| The daily release of money to all 20,000 shops | gave up | 6 minutes, and half a second when run again |
+| Sales reports: finished days for every shop | 11 new shops a quarter of an hour, so it never caught up | It goes on until it is done |
+| Counting each shop's sales for its bill | a shop with two years to count held everybody up | Three months at a time, 30 seconds in all for that shop |
+| Checking that every balance and journal adds up | gave up | 2 minutes 23 seconds |
+| All of a day's database changes at once | not tried | 7 minutes |
+
+Filling the books found faults that no small test shows, all fixed: pages and jobs that read a whole table, a new
+shop's first payments failing, people who join the same plan at the same moment being turned away, and adding
+somebody to the staff failing when the database asked for the work to be done again. `make check-queries` now refuses
+a query that reads a whole table before it is merged.
+
+Then 99,245 payments at 200 shops and 423,674 transfers went through on top of those books, in 80 minutes and both at
+once (`jwallet-loadgen run --scenarios many-shops`). None failed, 43,971 more transfers were declined because the
+wallet was short, as they should be, and every wallet and every shop held to the cent what the
+requests added up to, and so did the 20 million payments that were there before. That is half a million, not a few
+million: at about 115 a second in all, with other tests running beside it for part of the time, three
+million would take this machine about seven hours.
+
+**What one machine proves, and what it does not.** It proves that the money is right, and that each page reads only
+what it needs, because that does not depend on the machine. It cannot show more than about 200 transfers a second,
+since the load, the services and the database share 4 processors, or the loss of a real machine. For that jwallet
+needs three database machines with 8 processors each, two or three for the services and one or two to make the load:
+about $2 to $2.50 an hour at list prices (AWS, us-east-1, December 2026) plus disks, so $10 to $20 for an afternoon.
+Nothing was rented.
 
 ## Fraud checks
 

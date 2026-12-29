@@ -65,13 +65,18 @@ def run_problems(conn: psycopg.Connection, actor: str, wallets: list[str], exp: 
         if payments != exp.payments or orders != payments:
             problems.append(f"{payments} payments over {orders} orders for {exp.payments} committed payments")
         for merchant_id, want in exp.merchant_net.items():
+            accounts = [
+                account
+                for (account,) in conn.execute(
+                    "SELECT id FROM ledger.ledger_accounts WHERE owner_type = 'merchant' AND owner_id = %s::UUID",
+                    (merchant_id,),
+                )
+            ]
             (got,) = conn.execute(
-                """SELECT COALESCE(sum(b.amount), 0)::INT8 FROM ledger.ledger_accounts a
-                     JOIN (SELECT ledger_account_id, amount FROM ledger.balances
-                           UNION ALL SELECT ledger_account_id, amount FROM ledger.balance_shards) b
-                       ON b.ledger_account_id = a.id
-                    WHERE a.owner_type = 'merchant' AND a.owner_id = %s::UUID""",
-                (merchant_id,),
+                """SELECT COALESCE(sum(amount), 0)::INT8 FROM (
+                     SELECT amount FROM ledger.balances WHERE ledger_account_id = ANY(%(accounts)s)
+                     UNION ALL SELECT amount FROM ledger.balance_shards WHERE ledger_account_id = ANY(%(accounts)s))""",
+                {"accounts": accounts},
             ).fetchone()
             if got != want:
                 problems.append(f"merchant {merchant_id}: ledger holds {got}, committed payments less fees {want}")

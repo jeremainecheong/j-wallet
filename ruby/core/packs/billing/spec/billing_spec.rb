@@ -161,6 +161,16 @@ RSpec.describe Billing, :db do
       expect(described_class::Usage.between(db, [merchant], from, later)).to include("payments" => 3, "volume" => 3_000)
     end
 
+    it "counts a long history three months at a time" do
+      today = (Time.now - described_class::Usage::SETTLE_SECONDS).utc.to_date
+      db[described_class::USAGE_ROLLUPS].insert(merchant_id: merchant, rolled_through: today - 100)
+      through = lambda do
+        described_class::Usage.roll_up(db, limit: 1_000)
+        db[described_class::USAGE_ROLLUPS].where(merchant_id: merchant).get(:rolled_through)
+      end
+      expect(Array.new(2) { through.call }).to eq([today - 8, today])
+    end
+
     it "bills overage of a finished period once" do
       sync
       db[described_class::PLANS].where(code: "tiny").first ||
