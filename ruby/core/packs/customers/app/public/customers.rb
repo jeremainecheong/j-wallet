@@ -88,6 +88,9 @@ module Customers
   def set_automatic(db, **) = Campaigns.set_automatic(db, **)
   def stop_automatic(db, merchant_id:, audience:) = Campaigns.stop_automatic(db, merchant_id:, audience:)
 
+  # Whether first-time customers come back, and since when. See Newcomers.
+  def newcomers(db, merchant_id) = Newcomers.new(db, Merchants.find!(db, merchant_id)).call
+
   # What was sent and what followed, newest first, with who can be reached now.
   def campaigns(db, merchant_id) = Results.new(db, merchant_id).call
 

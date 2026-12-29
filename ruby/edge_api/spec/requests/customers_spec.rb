@@ -10,6 +10,10 @@ RSpec.describe "Dashboard customers", type: :request do
   let(:weeks) do
     [PB::CustomerWeek.new(starts_on: "2026-12-28", customers: 4, returning: 2), PB::CustomerWeek.new(starts_on: "2027-01-04")]
   end
+  let(:first_visits) do
+    PB::FirstVisits.new(people: 9, back: 4, reminder_after_days: 5,
+                        months: [PB::FirstVisitMonth.new(starts_on: "2026-12-01", people: 2)])
+  end
   let(:groups) { [PB::CustomerGroup.new(name: "REGULAR", count: 5, agreed: 3, reachable: 2)] }
 
   def usd(amount_minor) = PB::Money.new(amount_minor:, currency: "USD")
@@ -18,7 +22,7 @@ RSpec.describe "Dashboard customers", type: :request do
   before do
     CoreClient.stub!(customers: customers_stub)
     allow(customers_stub).to receive_messages(
-      list_customers: PB::ListCustomersResponse.new(customers: [ana], groups:, weeks:, month: 4),
+      list_customers: PB::ListCustomersResponse.new(customers: [ana], groups:, weeks:, month: 4, first_visits:),
       get_customer: PB::GetCustomerResponse.new(
         customer: ana, visits: [PB::CustomerVisit.new(order_id: "o-1", paid: usd(900))],
         messages: [PB::CustomerMessage.new(id: "m-1", title: "Hi", followed: true)],
@@ -45,6 +49,9 @@ RSpec.describe "Dashboard customers", type: :request do
                             "groups" => { "regular" => { "count" => 5, "agreed" => 3, "reachable" => 2 } },
                             "weeks" => [{ "starts_on" => "2026-12-28", "customers" => 4, "returning" => 2 },
                                         { "starts_on" => "2027-01-04", "customers" => 0, "returning" => 0 }])
+    expect(json["first_visits"]).to include("people" => 9, "back" => 4, "people_before" => 0, "reminder_after_days" => 5,
+                                            "months" => [{ "starts_on" => "2026-12-01", "people" => 2, "back" => 0,
+                                                           "settled" => false }])
     expect(json["customers"].first).to include("name" => "Ana", "group" => "regular",
                                                "spent" => { "amount_minor" => 4_200, "currency" => "USD" })
     expect(customers_stub).to have_received(:list_customers)
@@ -124,6 +131,10 @@ RSpec.describe "Dashboard customers", type: :request do
                                                       headers: session_headers
     expect(customers_stub).to have_received(:set_automatic_message)
       .with(having_attributes(audience: "VISITS", after_visits: 10), any_args)
+    put "#{base}/customer_messages/automatic/first", params: { title: "Hi", body: "Hi", after_days: 5, shows_reward: true },
+                                                     headers: session_headers, as: :json
+    expect(customers_stub).to have_received(:set_automatic_message)
+      .with(having_attributes(audience: "FIRST", after_days: 5, shows_reward: true), any_args)
     delete "#{base}/customer_messages/automatic/visits", headers: session_headers
     expect(response).to have_http_status(:no_content)
     put "#{base}/customers/lapsed_days", params: { days: 30 }, headers: session_headers

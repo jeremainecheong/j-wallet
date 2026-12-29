@@ -14,6 +14,10 @@ module Jwallet
       RETURNED = { 80..100 => 151..160, 108..113 => 159..168 }.freeze
       VISITING = 40
       VISIT_LASTS = 4
+      # Came once, some weeks after joining. Some are back this many days later.
+      TRIED = 1..70
+      LIKED_IT = 6..20
+      TRYING_LASTS = 9
 
       module_function
 
@@ -26,9 +30,15 @@ module Jwallet
         when ...0.46
           left, back = RETURNED.to_a.sample(random: rng)
           buyer.joins > 60 || !(rng.rand(left)...rng.rand(back)).cover?(day)
-        when ...0.68 then (day + rng.rand(VISITING)) % VISITING < VISIT_LASTS
+        when ...0.52 then (day + rng.rand(VISITING)) % VISITING < VISIT_LASTS
+        when ...0.86 then tried?(buyer, day, rng)
         else true
         end
+      end
+
+      def tried?(buyer, day, rng)
+        first = buyer.joins + rng.rand(TRIED)
+        day.between?(first, first + TRYING_LASTS) || (rng.rand < 0.35 && day > first + TRYING_LASTS + rng.rand(LIKED_IT))
       end
     end
   end

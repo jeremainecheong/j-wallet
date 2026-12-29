@@ -5,17 +5,19 @@ module Customers
   # an automatic message ends it and starts another.
   module Campaigns
     ONCE = %w[ALL REGULAR NEW OCCASIONAL LAPSED ONE].freeze
-    AUTOMATIC = %w[LAPSED VISITS].freeze
+    AUTOMATIC = %w[LAPSED VISITS FIRST].freeze
     # Sent before the call returns; the sweep does the rest of a large group.
     AT_ONCE = 100
 
     module_function
 
-    def send_once(db, actor:, key:, merchant_id:, audience:, title:, body:, customer_id: nil, payment_link_id: nil)
+    def send_once(db, actor:, key:, merchant_id:, audience:, title:, body:, customer_id: nil, payment_link_id: nil,
+                  shows_reward: false)
       raise InvalidRequest, "audience must be one of #{ONCE.join(', ')}" unless ONCE.include?(audience)
 
       merchant = Merchants.find!(db, merchant_id)
-      values = { audience:, customer_id: (customer_id if audience == "ONE"), payment_link_id:, **Text.message!(title, body) }
+      values = { audience:, customer_id: (customer_id if audience == "ONE"), payment_link_id:, shows_reward:,
+                 **Text.message!(title, body) }
       Customers.sync(db, merchant_id:)
       id = Jwallet::Shared::Db.transaction(db) do
         Idempotency.run(db, actor: "merchant:#{merchant_id}", operation: "customers.send", key:, params: values) do
@@ -31,12 +33,16 @@ module Customers
     end
 
     # LAPSED: when a customer has been away for the shop's lapsed_days.
-    # VISITS: after visit number after_visits. Only what happens from now on
+    # VISITS: after visit number after_visits. FIRST: after_days after a first
+    # visit, to those who have not been back. Only what happens from now on
     # counts, so turning it on never writes to everyone who left long ago.
-    def set_automatic(db, actor:, merchant_id:, audience:, title:, body:, after_visits: nil, payment_link_id: nil)
-      check_moment!(audience, after_visits)
-      after_visits = nil unless audience == "VISITS"
-      values = { audience:, after_visits:, payment_link_id:, **Text.message!(title, body) }
+    def set_automatic(db, actor:, merchant_id:, audience:, title:, body:, after_visits: nil, after_days: nil,
+                      payment_link_id: nil, shows_reward: false)
+      raise InvalidRequest, "audience must be one of #{AUTOMATIC.join(', ')}" unless AUTOMATIC.include?(audience)
+
+      values = { audience:, after_visits: (within!("after_visits", after_visits, 2..100) if audience == "VISITS"),
+                 after_days: (within!("after_days", after_days, 2..30) if audience == "FIRST"),
+                 payment_link_id:, shows_reward:, **Text.message!(title, body) }
       Jwallet::Shared::Db.transaction(db) do
         Merchants.lock_active!(db, merchant_id)
         check_link!(db, merchant_id, payment_link_id)
@@ -55,11 +61,10 @@ module Customers
 
     def finish(db, id) = db[CAMPAIGNS].where(id:).update(status: "DONE", done_at: Sequel::CURRENT_TIMESTAMP)
 
-    def check_moment!(audience, after_visits)
-      raise InvalidRequest, "audience must be one of #{AUTOMATIC.join(', ')}" unless AUTOMATIC.include?(audience)
-      return if audience == "LAPSED" || (after_visits.is_a?(Integer) && after_visits.between?(2, 100))
+    def within!(name, number, range)
+      return number if number.is_a?(Integer) && range.cover?(number)
 
-      raise InvalidRequest, "after_visits must be between 2 and 100"
+      raise InvalidRequest, "#{name} must be between #{range.min} and #{range.max}"
     end
 
     def check_link!(db, merchant_id, id)
@@ -84,6 +89,6 @@ module Customers
       raise NotSendable.new("everyone who agreed to messages already got one from you in the last #{REST_DAYS} days, " \
                             "or nobody here has agreed yet", code: "nobody_to_message")
     end
-    private_class_method :check_moment!, :check_link!, :check_reach!
+    private_class_method :within!, :check_link!, :check_reach!
   end
 end
