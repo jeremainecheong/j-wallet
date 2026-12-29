@@ -100,7 +100,8 @@ module Till
 
     # Whose sale it is, and its currency.
     def shop(db, code:)
-      db[SALES].where(code: code.to_s.downcase).select(:merchant_id, :currency).first or raise NotFound, "sale #{code} not found"
+      db[SALES].where(code: code.to_s.downcase).select(:merchant_id, :currency, :order_id).first or
+        raise NotFound, "sale #{code} not found"
     end
 
     # The customer decided to pay total, tip included: the order to pay.

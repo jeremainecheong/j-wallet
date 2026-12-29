@@ -67,6 +67,12 @@ module PersonalData
           FROM prepaid.credits AS c JOIN onboarding.merchants AS m ON m.id = c.merchant_id
          WHERE c.owner_id = :id ORDER BY c.created_at DESC LIMIT :limit
       SQL
+      "gift_cards_you_bought" => <<~SQL,
+        SELECT g.created_at AS bought_at, m.name AS shop, c.value AS amount, c.currency, g.to_name AS bought_for, g.to_email AS sent_to,
+               g.from_name AS name_on_it, g.message
+          FROM gifts.cards AS g JOIN prepaid.credits AS c ON c.id = g.credit_id JOIN onboarding.merchants AS m ON m.id = g.merchant_id
+         WHERE g.buyer_id = :id ORDER BY g.created_at DESC LIMIT :limit
+      SQL
       "subscriptions" => <<~SQL,
         SELECT s.created_at AS joined_at, m.name AS shop, p.name AS plan, p.amount, p.currency, lower(s.status) AS status,
                lower(s.method) AS paid_with, s.period_end AS paid_until, s.canceled_at AS ended_at

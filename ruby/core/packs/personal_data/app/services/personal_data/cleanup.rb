@@ -15,6 +15,8 @@ module PersonalData
     LIMIT = 20_000
     # In place of the name on an order somebody picked up.
     NOBODY = "Customer"
+    # What was written on a gift card. The money on it stays.
+    NO_WORDS = { from_name: "", to_name: "", message: "", to_email: nil }.freeze
 
     # Rows of table that match old, found by key. keep is filled in from the rule.
     # With empty, those columns get these values and the row stays.
@@ -49,6 +51,9 @@ module PersonalData
       end,
       "pickup_names" => [Target.new(table: "orders.store_orders", old: "created_at < %s AND customer != '#{NOBODY}'",
                                     empty: { customer: NOBODY, email: nil, note: "" })],
+      "gift_card_words" => [Target.new(table: "gifts.cards", key: "credit_id", empty: NO_WORDS,
+                                       old: "created_at < %s AND (from_name != '' OR to_name != '' OR message != '' " \
+                                            "OR to_email IS NOT NULL)")],
       "browsers" => [Target.new(table: "risk.devices", key: "buyer_id, device_key", old: "last_seen_at < %s")],
       # What waits for our staff stays until they decided.
       "fraud_checks" => [Target.new(table: "risk.assessments", old: "created_at < %s"),

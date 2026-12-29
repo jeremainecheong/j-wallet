@@ -55,6 +55,10 @@ module Jwallet
         "DealsService" => {
           %w[create_deal list_deals stop_deal list_shop_deals list_buyer_shops buy_deal] => %w[edge_api]
         },
+        "GiftCardsService" => {
+          %w[get_gift_shop set_gift_shop get_gift_results get_gift_seller buy_gift_card get_gift_card get_sold_gift_card
+             claim_gift_card use_gift_card remove_gift_cards] => %w[edge_api]
+        },
         "DiscountsService" => {
           %w[create_discount list_discounts stop_discount apply_discount remove_discount] => %w[edge_api]
         },
