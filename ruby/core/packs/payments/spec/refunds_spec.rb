@@ -32,6 +32,24 @@ RSpec.describe Refunds, :db do
       expect(Payments.find!(db, payment_id)).to include(status: "SUCCEEDED")
     end
 
+    it "does not wait for refunds of other orders" do
+      mine, other = Array.new(2) { paid(1_000) }
+      locked, done = Array.new(2) { Queue.new }
+      holder = Thread.new do
+        db.transaction do
+          Payments.lock_for_refund!(db, other)
+          locked << true
+          done.pop(timeout: 10)
+        end
+      end
+      locked.pop
+      refunding = Thread.new { refund(mine) }
+      expect(refunding.join(5)&.value).to include("status" => "SUCCEEDED")
+    ensure
+      done << true
+      [holder, refunding].compact.each(&:join)
+    end
+
     it "allows partial refunds until nothing remains, and refunds the rest when no amount is given" do
       payment_id = paid(8_000)
       refund(payment_id, 5_000)
