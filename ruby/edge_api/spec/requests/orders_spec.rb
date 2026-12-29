@@ -24,6 +24,18 @@ RSpec.describe "Orders API", type: :request do
     end
   end
 
+  describe "an order that was refunded" do
+    it "keeps its status and says how much went back" do
+      { 0 => false, 500 => false, 2_000 => true }.each do |refunded_minor, whole|
+        order = grpc_order.tap { it.refunded_minor = refunded_minor }
+        order.status = :ORDER_STATUS_COMPLETED
+        allow(orders_stub).to receive(:get_order).and_return(PB::GetOrderResponse.new(order:))
+        get "/v1/orders/#{order.id}", headers: auth_headers
+        expect(json).to include("status" => "completed", "amount_refunded" => refunded_minor, "refunded" => whole)
+      end
+    end
+  end
+
   describe "POST /v1/orders" do
     let(:params) { { amount: 2_000, currency: "usd", intent: "capture", merchant_reference: "inv-7" } }
 
@@ -36,6 +48,7 @@ RSpec.describe "Orders API", type: :request do
       expect(json).to eq("id" => "22222222-2222-4222-8222-222222222222", "object" => "order", "amount" => 2_000,
                          "currency" => "usd", "intent" => "capture", "status" => "created",
                          "merchant_reference" => "inv-7", "created" => 1_796_000_000, "payment" => nil,
+                         "amount_refunded" => 0, "refunded" => false,
                          "checkout_url" => "http://localhost:3000/checkout/22222222-2222-4222-8222-222222222222",
                          "return_url" => nil)
       expect(response.headers["JWallet-Version"]).to eq(ApiVersion::LATEST)

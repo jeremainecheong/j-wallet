@@ -13,6 +13,7 @@ class OtherTenantCore
     ),
     get_refund: PB::GetRefundResponse.new(refund: PB::Refund.new(id: "x", merchant_id: B)),
     explain_payout: PB::ExplainPayoutResponse.new(payout: PB::Payout.new(id: "x", merchant_id: B)),
+    list_payout_transactions: PB::ListPayoutTransactionsResponse.new(payout: PB::Payout.new(id: "x", merchant_id: B)),
     get_dispute: PB::GetDisputeResponse.new(dispute: PB::Dispute.new(id: "x", merchant_id: B, status: "NEEDS_RESPONSE"))
   }.freeze
 
