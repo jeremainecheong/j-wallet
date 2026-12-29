@@ -17,7 +17,8 @@ export const settled = (page: Page) =>
 
 // No accessibility failures (WCAG 2.2 AA and good practice), one main heading, and nothing off the side of the screen.
 export async function expectUsable(page: Page) {
-  await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+  // What takes a placeholder's place fades in, so that has to have happened first.
+  await expect(page.locator("[aria-busy=true], [data-slot=skeleton]:visible")).toHaveCount(0);
   await expect(page.locator("h1:visible")).toHaveCount(1);
   await settled(page);
   const { violations } = await new AxeBuilder({ page })

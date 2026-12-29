@@ -11,7 +11,7 @@ module BuyerGraphqlHelpers
 
   # The core services a query may call, each with its stub below.
   CORE = %i[
-    orders wallet card_payments funding buyers identity emails payment_links money_requests bank_topups till passkeys
+    orders wallet card_payments funding buyers identity emails payment_links money_requests bank_topups till push passkeys
     rewards customers savings subscriptions
   ].freeze
 
