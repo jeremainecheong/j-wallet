@@ -15,6 +15,7 @@ import pytest
 from jwallet_common import db
 from jwallet_recon import stripe_match
 from jwallet_recon.stripe_client import StripeClient
+from jwallet_recon.stripe_sync import Syncer
 
 pytestmark = pytest.mark.skipif(
     not (os.environ.get("RECON_DATABASE_URL") and os.environ.get("ADMIN_DATABASE_URL")),
@@ -108,6 +109,34 @@ def test_unknown_stripe_charge_becomes_one_open_exception(admin, pool, stripe_st
     stats = admin.execute("SELECT stats FROM recon.runs WHERE id = %s", (run2,)).fetchone()[0]
     assert stats["cache_hits"] >= 1 and stats["missing_internal"] == 1 and stats["ignored"] == 1
     assert "gil_enabled" in stats
+
+
+def test_a_transaction_stripe_lists_late_is_still_mirrored(admin, pool, stripe_stub):
+    """Stripe's clock and list can run a little behind ours; a range read once must not hide what came in after."""
+    now = datetime.now(UTC)
+    account = f"acct_{uuid.uuid4().hex[:12]}"
+    stripe_stub.balance_txns[account] = []
+    syncer = Syncer(pool, StripeClient("sk_test_recon", stripe_stub.base, requests_per_second=1000))
+    syncer.balance_transactions((now - timedelta(days=1), now), account)
+
+    late = f"txn_{uuid.uuid4().hex[:12]}"
+    created = int((now - timedelta(seconds=30)).timestamp())
+    stripe_stub.balance_txns[account] = [
+        {
+            "id": late,
+            "type": "charge",
+            "amount": 500,
+            "fee": 45,
+            "currency": "usd",
+            "created": created,
+            "source": "ch_1",
+        }
+    ]
+    later = now + timedelta(minutes=5)
+    syncer.balance_transactions((later - timedelta(days=1), later), account)
+
+    found = admin.execute("SELECT count(*) FROM recon.stripe_balance_txns WHERE stripe_txn_id = %s", (late,)).fetchone()
+    assert found == (1,)
 
 
 def test_captured_wallet_topup_matches_its_stripe_charge(admin, pool, stripe_stub):
