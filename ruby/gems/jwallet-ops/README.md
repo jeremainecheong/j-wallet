@@ -6,6 +6,7 @@ Read-only queries and GraphQL schema behind the ops console (`web/app/(ops)`):
 | --- | --- |
 | Reconciliation | `recon.exceptions` (open items with value, age and owner, totals by kind and age bucket), `recon.runs` |
 | Disputes | `cases.disputes`, `cases.dispute_events`, `cases.dispute_movements` |
+| Audit log (ADMIN) | `audit.events` |
 | Ledger lookup | `ledger.journals`, `ledger.postings`, `ledger.ledger_accounts` by journal id, reference id or `type:id` |
 
 It connects as `ops_reader` (`db/migrations/0030_ops_reader.sql`), a role with SELECT only, and every
@@ -13,17 +14,21 @@ session is also `default_transaction_read_only` with a statement timeout. The sc
 assigning an exception owner, submitting dispute evidence and every money change go through the service
 that owns the data.
 
-`Jwallet::Ops::GraphqlApp` is a Rack app guarded by a bearer token (`OPS_API_TOKEN`); with no token set
-it refuses everything. edge_api mounts it at `/ops/graphql` and it connects to the database on first use,
-so edge_api boots without `OPS_DATABASE_URL`. It also runs on its own:
+`Jwallet::Ops::GraphqlApp` is a Rack app that edge_api mounts at `/ops/graphql`. It checks two things and
+refuses everything when either is missing: the bearer token (`OPS_API_TOKEN`), which proves the caller is the
+web server, and the `X-Ops-Session` header, which says which operator is asking. edge_api resolves the session
+through core's `OperatorsService`, which also writes each view to the audit log. It connects to the database on
+first use, so edge_api boots without `OPS_DATABASE_URL`.
+
+Operators are created on the command line, in `ruby/core`:
 
 ```sh
-make up migrate
-cd ruby/gems/jwallet-ops && bundle install
-OPS_DATABASE_URL=postgresql://ops_reader@localhost:26257/jwallet?sslmode=disable \
-OPS_API_TOKEN=dev-ops-token bundle exec rackup -p 4100
-# then, in web/: OPS_API_URL=http://localhost:4100 OPS_API_TOKEN=dev-ops-token npm run dev
+bin/operator create ada@example.com "Ada" ADMIN   # prints a password and an authenticator link, once
+bin/operator reset ada@example.com
+bin/operator disable ada@example.com
 ```
+
+VIEWER reads the console, OPERATOR may also act once the console has actions, ADMIN also reads the audit log.
 
 Specs need CockroachDB: fixtures are written as root, queries run as `ops_reader`.
 
