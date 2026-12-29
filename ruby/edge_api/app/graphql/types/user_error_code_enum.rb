@@ -15,6 +15,7 @@ module Types
     value "CODE_INVALID", "The sign-in code is wrong; the buyer may try again"
     value "CODE_EXPIRED", "The sign-in code is used, expired or out of guesses; request a new one"
     value "CARD_DECLINED", "The card issuer or Stripe refused the card"
+    value "REWARD_CHANGED", "The reward the buyer was shown is no longer there; read orderReward again"
     value "RATE_LIMITED", "Too many requests; wait and try again"
     value "RETRY", "The outcome is unknown; retry with the same idempotency key"
   end

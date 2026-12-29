@@ -29,9 +29,22 @@ module Checkout
     core.wallet.open_wallet(V1::OpenWalletRequest.new(owner_id: buyer_id, currency:), deadline:).wallet_id
   end
 
-  def funding_options(core, buyer_id:, order:, deadline:)
-    wallet = wallet_option(core, buyer_id:, order:, deadline:)
-    [wallet, card_option(order), split_option(order, wallet[:available])]
+  # reward: how much of the order the shop's reward can cover, when paid from
+  # the balance.
+  def funding_options(core, buyer_id:, order:, deadline:, reward: 0)
+    wallet = wallet_option(core, buyer_id:, order:, deadline:, reward:)
+    [wallet, card_option(order), split_option(order, wallet[:available], reward:)]
+  end
+
+  # What the order's shop offers this buyer (anyone before sign-in), as core's
+  # answer, or nil. Rewards are an extra: when core cannot say, checkout goes
+  # on without them.
+  def reward(core, order_id:, buyer_id:, deadline:)
+    found = core.rewards.get_order_reward(V1::GetOrderRewardRequest.new(order_id:, buyer_id: buyer_id.to_s), deadline:)
+    found if found.reward
+  rescue GRPC::BadStatus => e
+    Rails.logger.warn("rewards left out of checkout: #{e.class}") unless e.is_a?(GRPC::NotFound) || e.is_a?(GRPC::InvalidArgument)
+    nil
   end
 
   # The attempt, or nil when core has none with this id.
@@ -56,9 +69,9 @@ module Checkout
   # Cards can also authorize now and let the merchant capture later.
   def card_payable?(order) = order.status == :ORDER_STATUS_CREATED
 
-  def wallet_option(core, buyer_id:, order:, deadline:)
+  def wallet_option(core, buyer_id:, order:, deadline:, reward:)
     wallet_id, available = wallet(core, buyer_id:, currency: order.amount.currency, deadline:).values_at(:id, :available)
-    enabled = payable?(order) && available.amount_minor >= order.amount.amount_minor
+    enabled = payable?(order) && available.amount_minor >= order.amount.amount_minor - reward
     reason = if !card_payable?(order) then "This order cannot be paid"
              elsif !payable?(order) then "This order needs a card"
              elsif !enabled then "Your balance does not cover this order"
@@ -69,10 +82,11 @@ module Checkout
   # Part from the wallet, the rest by card, for a CAPTURE order the balance
   # covers only in part. The suggested split spends the whole balance; the
   # buyer may choose a smaller wallet leg (ApproveOrder walletAmountMinor).
-  def split_option(order, available)
+  # Rewards need the whole order paid from the balance, so a split has none.
+  def split_option(order, available, reward:)
     amount = order.amount.amount_minor
     balance = available.amount_minor
-    enabled = payable?(order) && balance.positive? && balance < amount
+    enabled = payable?(order) && balance.positive? && balance < amount - reward
     reason = if !card_payable?(order) then "This order cannot be paid"
              elsif !payable?(order) then "This order needs a card"
              elsif balance.zero? then "Your J-Wallet balance is empty"

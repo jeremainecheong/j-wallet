@@ -821,6 +821,11 @@ components:
         payment: { type: [string, "null"], format: uuid, description: The payment, once completed. }
         checkout_url: { type: string, description: Send the buyer here to pay. }
         return_url: { type: [string, "null"], description: Where checkout sends the buyer after paying. }
+        reward:
+          type: integer
+          description: >-
+            How much of the amount was covered by a reward from your shop, when one was used. The buyer paid the rest. Only
+            when you fetch one order.
       example:
         id: 7f1c0c1e-55a0-4d0e-8f6e-2b8b3a1f9c10
         object: order
@@ -1289,6 +1294,7 @@ components:
         funding_plan_id: { type: string, description: When the order was paid with a balance and a card together. }
         method: { type: string, enum: [WALLET, CARD], description: What paid. }
         amount_minor: { type: [integer, "null"], description: In the smallest currency unit. }
+        reward_minor: { type: integer, description: "How much of the amount a reward from your shop covered, when one was used." }
         fee_minor: { type: integer, description: The J-Wallet fee taken from the amount. }
         currency: { type: string, description: "Upper case here, such as USD." }
         status: { type: string, description: "On payment.failed and payment.voided, the card payment's status." }
@@ -1304,6 +1310,7 @@ components:
         order_id: { type: string, format: uuid, description: The order's id. }
         method: { type: string, enum: [WALLET, CARD], description: Where the money went back to. }
         amount_minor: { type: integer, description: In the smallest currency unit. }
+        reward_minor: { type: integer, description: "How much of the amount went back to the buyer's reward, not their balance." }
         currency: { type: string, description: "Upper case here, such as USD." }
         stripe_payment_intent_id: { type: [string, "null"], description: On refund.requested. }
     DisputeEventData:

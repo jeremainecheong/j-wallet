@@ -78,13 +78,7 @@ module App
 
     def account_id = @account_id ||= billing.account_id
 
-    def merchant_id
-      own = [@organisation.test_merchant_id, @organisation.live_merchant_id].compact_blank
-      asked = string_param(:merchant_id).presence || (@organisation.live_open ? own.last : own.first)
-      return asked if own.include?(asked)
-
-      raise api_error(404, "invalid_request_error", "resource_missing", "merchant not found", param: "merchant_id")
-    end
+    def merchant_id = merchant_of(@organisation)
 
     def return_url
       url = string_param(:return_url)
@@ -92,13 +86,6 @@ module App
 
       raise api_error(400, "invalid_request_error", "parameter_invalid", "return_url must be an http(s) URL without a query",
                       param: "return_url")
-    end
-
-    # The change has gone through, so a failure to note it only gets logged.
-    def record(action, target:)
-      accounts.record_audit_event(V1::RecordAuditEventRequest.new(actor:, action:, target:, detail_json: "{}"), deadline:)
-    rescue GRPC::BadStatus => e
-      Rails.logger.error("billing action not recorded: #{action} user=#{user_id} #{e.class}")
     end
   end
 end

@@ -16,6 +16,11 @@ module Types
       argument :order_id, ID, required: true
     end
 
+    field :order_reward, OrderRewardType,
+          description: "What the order's shop gives back for paying from a balance, readable before sign-in; null if nothing" do
+      argument :order_id, ID, required: true
+    end
+
     field :payment_attempt, PaymentAttemptType, description: "A card payment attempt; null if no such attempt" do
       argument :id, ID, required: true
     end
@@ -59,7 +64,15 @@ module Types
       order = Checkout.find_order(core, order_id, deadline: core_deadline)
       return unless order
 
-      { order:, funding_options: Checkout.funding_options(core, buyer_id:, order:, deadline: core_deadline) }
+      reward = reward_for(order_id)&.usable_minor.to_i
+      { order:, funding_options: Checkout.funding_options(core, buyer_id:, order:, reward:, deadline: core_deadline) }
+    end
+
+    def order_reward(order_id:)
+      found = reward_for(order_id) or return
+
+      currency = found.reward.credit.currency
+      { shop: found.reward, usable: Jwallet::Core::V1::Money.new(amount_minor: found.usable_minor, currency:) }
     end
 
     # The checkout link itself is the capability: the same order id that
@@ -87,6 +100,16 @@ module Types
       topup if topup.wallet_id == own
     rescue GRPC::NotFound, GRPC::InvalidArgument
       nil
+    end
+
+    private
+
+    # checkout and orderReward are read together, so core is asked once.
+    def reward_for(order_id)
+      found = context[:order_rewards] ||= {}
+      return found[order_id] if found.key?(order_id)
+
+      found[order_id] = Checkout.reward(core, order_id:, buyer_id: context[:buyer_id], deadline: core_deadline)
     end
   end
 end

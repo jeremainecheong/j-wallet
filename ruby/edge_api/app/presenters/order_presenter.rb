@@ -19,7 +19,9 @@ module OrderPresenter
       "payment" => order.payment_id.presence,
       # Send the buyer here to pay; they come back to return_url, if one was given.
       "checkout_url" => "#{ENV.fetch('CHECKOUT_BASE_URL', 'http://localhost:3000/checkout').chomp('/')}/#{order.id}",
-      "return_url" => order.return_url.presence
+      "return_url" => order.return_url.presence,
+      # Only on a paid order that a shop reward covered part of.
+      **(order.reward ? { "reward" => order.reward.amount_minor } : {})
     }
   end
 end

@@ -52,6 +52,11 @@ input ApproveOrderInput {
   orderId: ID!
 
   """
+  For WALLET: how much of the shop's reward to use, as shown in orderReward.usable (default: none)
+  """
+  rewardMinor: BigInt
+
+  """
   For CARD and SPLIT: one of the buyer's saved cards, instead of stripePaymentMethodId
   """
   savedPaymentMethodId: ID
@@ -92,6 +97,11 @@ type ApproveOrderPayload {
   Set for CARD and SPLIT; poll it for the outcome
   """
   paymentAttempt: PaymentAttempt
+
+  """
+  WALLET: what the payment used and earned, when the shop has rewards
+  """
+  reward: RewardOutcome
 }
 
 """
@@ -121,6 +131,11 @@ type Buyer {
   Saved cards, default first; empty for sandbox guests
   """
   paymentMethods: [SavedPaymentMethod!]!
+
+  """
+  Where the buyer stands at shops with rewards, latest visit first
+  """
+  rewards: [ShopReward!]!
 
   """
   The buyer's wallet in a currency, opened on first use
@@ -601,6 +616,11 @@ type Order {
   The merchant's page to go back to after paying
   """
   returnUrl: String
+
+  """
+  Once paid: how much a shop reward covered
+  """
+  reward: Money
   status: OrderStatus!
 }
 
@@ -614,6 +634,15 @@ enum OrderIntent {
   Take the money when the buyer approves
   """
   CAPTURE
+}
+
+type OrderReward {
+  shop: ShopReward!
+
+  """
+  What this order can use; pass it as approveOrder's rewardMinor
+  """
+  usable: Money!
 }
 
 enum OrderStatus {
@@ -688,6 +717,11 @@ type Query {
   orderPreview(orderId: ID!): Order
 
   """
+  What the order's shop gives back for paying from a balance, readable before sign-in; null if nothing
+  """
+  orderReward(orderId: ID!): OrderReward
+
+  """
   A card payment attempt; null if no such attempt
   """
   paymentAttempt(id: ID!): PaymentAttempt
@@ -728,6 +762,65 @@ type RemovePaymentMethodPayload {
   clientMutationId: String
   errors: [UserError!]!
   paymentMethods: [SavedPaymentMethod!]!
+}
+
+enum RewardKind {
+  """
+  A share of what was paid, to spend at the same shop
+  """
+  CASHBACK
+
+  """
+  Every so many visits, one is on the shop
+  """
+  STAMPS
+}
+
+type RewardOutcome {
+  """
+  Left to spend at this shop
+  """
+  credit: Money!
+
+  """
+  Credit earned, a full card's included
+  """
+  earned: Money!
+
+  """
+  On the card after this payment
+  """
+  stamps: Int!
+  stampsEarned: Int!
+  used: Money!
+}
+
+type RewardProgram {
+  """
+  STAMPS: which visit is on the shop, for example the 10th
+  """
+  every: Int
+
+  """
+  Stamps and credit end this long after the last visit
+  """
+  expiryMonths: Int!
+  kind: RewardKind!
+
+  """
+  The least purchase that earns; 0 when any does
+  """
+  minPurchase: Money!
+
+  """
+  CASHBACK: the share given back, in hundredths of a percent
+  """
+  percentBps: Int
+
+  """
+  STAMPS: what a full card is worth
+  """
+  rewardAmount: Money
 }
 
 """
@@ -888,6 +981,31 @@ type SetEmailPreferencePayload {
   """
   emailPreferences: [EmailPreference!]
   errors: [UserError!]!
+}
+
+type ShopReward {
+  """
+  To spend at this shop
+  """
+  credit: Money!
+
+  """
+  When stamps and credit end without another visit
+  """
+  expiresAt: ISO8601DateTime
+  merchantId: ID!
+  merchantName: String
+
+  """
+  Null when the shop has stopped its rewards; credit can still be spent
+  """
+  program: RewardProgram
+
+  """
+  On the current card
+  """
+  stamps: Int!
+  visits: Int!
 }
 
 """
@@ -1160,6 +1278,11 @@ enum UserErrorCode {
   RETRY
 
   """
+  The reward the buyer was shown is no longer there; read orderReward again
+  """
+  REWARD_CHANGED
+
+  """
   The buyer must verify (add a profile or an identity document) first
   """
   VERIFICATION_REQUIRED
@@ -1286,6 +1409,11 @@ type WalletActivityEntry {
   CARD_REFUND still on its way to the card
   """
   pending: Boolean!
+
+  """
+  ORDER_PAYMENT or REFUND: the part a shop's reward covered, or got back
+  """
+  reward: Money
 }
 
 enum WalletActivityKind {

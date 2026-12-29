@@ -18,6 +18,8 @@ module Types
     field :card_last4, String
     field :pending, Boolean, null: false, description: "CARD_REFUND still on its way to the card"
 
+    field :reward, MoneyType, description: "ORDER_PAYMENT or REFUND: the part a shop's reward covered, or got back"
+
     def kind = object.kind.to_s.delete_prefix("ACTIVITY_KIND_").then { |name| name == "UNSPECIFIED" ? "OTHER" : name }
     def created_at = Time.at(object.created_at.seconds, object.created_at.nanos, :nsec).utc
     def order_id = object.order_id.presence
@@ -27,5 +29,12 @@ module Types
     def counterparty_email = object.counterparty_email.presence
     def card_brand = object.card_brand.presence
     def card_last4 = object.card_last4.presence
+
+    def reward
+      return unless object.reward_minor.positive?
+
+      object.amount.class.new(amount_minor: object.reward_minor,
+                              currency: object.amount.currency)
+    end
   end
 end
