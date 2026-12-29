@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { DisableWebhookButton, NewWebhookDialog, ResendButton } from "@/components/merchant/forms";
 import { WithMerchant } from "@/components/merchant/guard";
@@ -33,7 +34,13 @@ async function Endpoints() {
   if (endpoints.length === 0) {
     return (
       <Card>
-        <CardContent className="text-muted-foreground py-16 text-center text-sm">No endpoints yet. Add one to receive events.</CardContent>
+        <CardContent className="text-muted-foreground py-16 text-center text-sm">
+          No endpoints yet. Add one to receive events. The{" "}
+          <Link href="/docs/webhooks" className="text-foreground font-medium underline underline-offset-4">
+            webhook guide
+          </Link>{" "}
+          shows how to handle them.
+        </CardContent>
       </Card>
     );
   }

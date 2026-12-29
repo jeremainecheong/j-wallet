@@ -35,6 +35,7 @@ class RefundCreateParams(TypedDict):
 
 
 class DisputeUpdateParams(TypedDict):
+    # What you send to the buyer's bank.
     evidence: NotRequired[DisputeEvidence]
     # Send the saved evidence now.
     submit: NotRequired[bool]
@@ -54,7 +55,9 @@ class OnboardingLinkParams(TypedDict):
     business_type: NotRequired[str]
     # Two-letter country code.
     country: NotRequired[str]
+    # First name of the person who represents the business.
     first_name: NotRequired[str]
+    # Their last name.
     last_name: NotRequired[str]
     # Where to go after finishing.
     return_url: NotRequired[str]
@@ -77,11 +80,14 @@ class WebhookResendParams(TypedDict):
 class Order(TypedDict):
     """What you asked a buyer to pay."""
 
+    # Unique id.
     id: str
     object: Literal["order"]
     # In the smallest currency unit.
     amount: int
+    # Three-letter code in lower case, such as usd.
     currency: str
+    # capture takes the money at once. authorize waits for you to capture.
     intent: Literal["capture", "authorize"]
     # created is waiting for the buyer, approved has a payment under way or authorized, completed is paid, voided
     # was cancelled.
@@ -109,10 +115,14 @@ class OrderList(TypedDict):
 class CardPayment(TypedDict):
     """One attempt to pay an order by card."""
 
+    # Unique id.
     id: str
     object: Literal["card_payment"]
+    # The order's id.
     order: str
+    # In the smallest currency unit.
     amount: int
+    # Three-letter code in lower case, such as usd.
     currency: str
     # captured, declined, canceled and failed are final. unknown means the outcome is still being found out; it is
     # not a failure, so do not start another payment.
@@ -128,6 +138,7 @@ class CardPayment(TypedDict):
         "unknown",
         "failed",
     ]
+    # manual when the order was created with intent authorize.
     capture_method: Literal["automatic", "manual"]
     # The card processor's id for this payment.
     payment_intent: str | None
@@ -135,21 +146,29 @@ class CardPayment(TypedDict):
     client_secret: str | None
     # Why the card was refused, such as card_declined.
     failure_code: str | None
+    # The same reason in words a buyer can read.
     failure_message: str | None
 
 
 class Refund(TypedDict):
     """Money returned to a buyer."""
 
+    # Unique id.
     id: str
     object: Literal["refund"]
+    # The order's id.
     order: str
+    # The payment's id.
     payment: str
+    # In the smallest currency unit.
     amount: int
+    # Three-letter code in lower case, such as usd.
     currency: str
     # A failed refund returned nothing, and the amount can be refunded again.
     status: Literal["pending", "succeeded", "failed"]
+    # Your note on why.
     reason: str | None
+    # Why the refund did not go through.
     failure_reason: str | None
     # Only when one refund covered both the balance and the card part of an order.
     related_refunds: NotRequired[list[Refund]]
@@ -168,6 +187,7 @@ class Balance(TypedDict):
     """Your money in one currency. total is the sum of the others."""
 
     object: Literal["balance"]
+    # Three-letter code in lower case, such as usd.
     currency: str
     # Taken from buyers but not yet ready to pay out.
     pending: int
@@ -177,17 +197,23 @@ class Balance(TypedDict):
     held: int
     # Kept back for a while as a rolling reserve.
     reserved: int
+    # All of the above added up.
     total: int
 
 
 class Hold(TypedDict):
     """Money set aside from your balance."""
 
+    # Unique id.
     id: str
     object: Literal["hold"]
+    # hold is set aside for one case. reserve is a rolling reserve.
     kind: Literal["hold", "reserve"]
+    # In the smallest currency unit.
     amount: int
+    # Three-letter code in lower case, such as usd.
     currency: str
+    # Why it was set aside, such as dispute.
     reason: str
     # released went back to your balance; consumed did not, for example after a lost dispute.
     status: Literal["active", "released", "consumed"]
@@ -209,18 +235,25 @@ class HoldList(TypedDict):
 class PayoutComponent(TypedDict):
     """One line of a payout. Fees and refunds are negative."""
 
+    # What this line is.
     kind: str
+    # Negative when it lowers the payout.
     amount: int
+    # What the line came from, such as a payment or a refund.
     source_type: str
+    # That object's id.
     source: str
 
 
 class Payout(TypedDict):
     """One transfer of your available balance to your bank."""
 
+    # Unique id.
     id: str
     object: Literal["payout"]
+    # In the smallest currency unit.
     amount: int
+    # Three-letter code in lower case, such as usd.
     currency: str
     # released means a failed payout's money is back in your available balance.
     status: Literal["pending", "in_transit", "paid", "failed", "released"]
@@ -228,6 +261,7 @@ class Payout(TypedDict):
     component_count: int
     # The connected account that receives it.
     destination: str | None
+    # Why the payout failed.
     failure_code: str | None
     # Unix time in seconds.
     created: int | None
@@ -248,48 +282,76 @@ class PayoutList(TypedDict):
 class DisputeEvidence(TypedDict):
     """Your side of the story. Every field is text of up to 20,000 characters."""
 
+    # Logs that show the buyer used the product.
     access_activity_log: NotRequired[str]
+    # The buyer's billing address.
     billing_address: NotRequired[str]
+    # How the buyer was shown your cancellation policy.
     cancellation_policy_disclosure: NotRequired[str]
+    # Why the buyer is not owed a cancellation.
     cancellation_rebuttal: NotRequired[str]
+    # The buyer's email address.
     customer_email_address: NotRequired[str]
+    # The buyer's name.
     customer_name: NotRequired[str]
+    # The IP address the order came from.
     customer_purchase_ip: NotRequired[str]
+    # Why this is not a duplicate of another payment.
     duplicate_charge_explanation: NotRequired[str]
+    # The other payment, if there is one.
     duplicate_charge_id: NotRequired[str]
+    # What you sold.
     product_description: NotRequired[str]
+    # How the buyer was shown your refund policy.
     refund_policy_disclosure: NotRequired[str]
+    # Why the buyer is not owed a refund.
     refund_refusal_explanation: NotRequired[str]
+    # When the service was given.
     service_date: NotRequired[str]
+    # Where it was sent.
     shipping_address: NotRequired[str]
+    # Who delivered it.
     shipping_carrier: NotRequired[str]
+    # When it was sent.
     shipping_date: NotRequired[str]
+    # The carrier's tracking number.
     shipping_tracking_number: NotRequired[str]
+    # Anything else that helps.
     uncategorized_text: NotRequired[str]
 
 
 class DisputeEvidenceDetails(TypedDict):
     # The deadline, in Unix seconds.
     due_by: int | None
+    # When the evidence was sent. Unix time in seconds.
     submitted_at: int | None
+    # Whether a draft is saved.
     has_evidence: bool
 
 
 class DisputeFundsMovement(TypedDict):
+    # What moved the money.
     kind: Literal["hold", "withdrawal", "fee", "reinstatement", "hold_release", "loss"]
+    # In the smallest currency unit.
     amount: int
 
 
 class Dispute(TypedDict):
     """A buyer's bank challenging a payment."""
 
+    # Unique id.
     id: str
     object: Literal["dispute"]
+    # The payment's id.
     payment: str | None
+    # In the smallest currency unit.
     amount: int
+    # Three-letter code in lower case, such as usd.
     currency: str
     # The bank's reason, such as fraudulent or product_not_received.
     reason: str
+    # needs_response waits for your answer, under_review for the bank's. won and lost are final. The warning
+    # statuses are inquiries, before any money moves.
     status: Literal[
         "warning_needs_response",
         "warning_under_review",
@@ -301,11 +363,15 @@ class Dispute(TypedDict):
     ]
     # How it ended.
     disposition: Literal["won", "lost", "accepted", "warning_closed"] | None
+    # What you send to the buyer's bank.
     evidence: DisputeEvidence
+    # Whether you have answered, and by when you must.
     evidence_details: DisputeEvidenceDetails
+    # Every change the dispute made to your balance.
     funds_movements: list[DisputeFundsMovement]
     # Unix time in seconds.
     created: int | None
+    # Unix time in seconds, once it is over.
     closed_at: int | None
 
 
@@ -318,21 +384,28 @@ class DisputeList(TypedDict):
 
 
 class AccountRequirements(TypedDict):
+    # What to send now.
     currently_due: list[str]
+    # When it is due. Unix time in seconds.
     current_deadline: int | None
+    # Why something is switched off.
     disabled_reasons: list[str]
 
 
 class AccountRestriction(TypedDict):
+    # What is paused.
     product: str
+    # Why.
     reason: str
 
 
 class Account(TypedDict):
     """Your J-Wallet account."""
 
+    # Unique id.
     id: str
     object: Literal["account"]
+    # How far your verification has come.
     onboarding_status: Literal[
         "not_submitted",
         "pending",
@@ -344,8 +417,11 @@ class Account(TypedDict):
     ]
     # Whether you can take orders.
     charges_enabled: bool
+    # Whether you can receive payouts.
     payouts_enabled: bool
+    # What is still needed from you.
     requirements: AccountRequirements
+    # What J-Wallet has paused on your account.
     restrictions: list[AccountRestriction]
 
 
@@ -353,6 +429,7 @@ class AccountLink(TypedDict):
     """A single-use onboarding link."""
 
     object: Literal["account_link"]
+    # Open it in a browser. It works once.
     url: str
     # Unix time in seconds.
     expires_at: int
@@ -361,10 +438,14 @@ class AccountLink(TypedDict):
 class WebhookEndpoint(TypedDict):
     """A URL of yours that receives events."""
 
+    # Unique id.
     id: str
     object: Literal["webhook_endpoint"]
+    # Where events are sent.
     url: str
+    # The event types it receives. "*" is every type.
     enabled_events: list[str]
+    # A disabled endpoint receives nothing.
     status: Literal["enabled", "disabled"]
     # Unix time in seconds.
     created: int
@@ -383,13 +464,19 @@ class WebhookDelivery(TypedDict):
     """One event on its way to one endpoint."""
 
     object: Literal["webhook_delivery"]
+    # The event's id.
     event: str
+    # The endpoint's id.
     webhook_endpoint: str
+    # Such as order.completed.
     event_type: str
+    # pending is still being tried. failed ran out of attempts. cancelled belonged to an endpoint you disabled.
     status: Literal["pending", "succeeded", "failed", "cancelled"]
+    # How many times it was sent.
     attempts: int
     # The HTTP status your server answered with.
     last_response_status: int | None
+    # What went wrong the last time.
     last_error: str | None
     # While pending, in Unix seconds.
     next_attempt: int | None
@@ -408,6 +495,7 @@ class WebhookDeliveryList(TypedDict):
 
 
 class ApiError(TypedDict):
+    # The kind of error. Branch on code instead when you need the reason.
     type: Literal["invalid_request_error", "idempotency_error", "authentication_error", "rate_limit_error", "api_error"]
     # A stable reason to branch on.
     code: str
@@ -420,6 +508,7 @@ class ApiError(TypedDict):
 
 
 class ErrorResponse(TypedDict):
+    # What went wrong.
     error: ApiError
 
 
@@ -429,7 +518,9 @@ class Event(TypedDict):
     # The same on every delivery of this event.
     id: str
     object: Literal["event"]
+    # Such as order.completed.
     type: str
+    # The version of the data.
     schema_version: int
     # Unix time in seconds.
     created: int | None
@@ -440,18 +531,27 @@ class Event(TypedDict):
 class OrderSnapshot(TypedDict):
     """The order as it was when the event happened."""
 
+    # Unique id.
     id: str
     object: Literal["order"]
+    # In the smallest currency unit.
     amount: int
+    # Three-letter code in lower case, such as usd.
     currency: str
+    # capture or authorize.
     intent: Literal["capture", "authorize"]
+    # At that moment.
     status: Literal["created", "approved", "completed", "voided"]
+    # Your own order number.
     merchant_reference: str
+    # Unix time in seconds.
     created: int
 
 
 class OrderEventData(TypedDict):
+    # Your account's id.
     merchant_id: str
+    # The order's id.
     order: OrderSnapshot
     # On order.completed.
     payment_id: NotRequired[str]
@@ -460,7 +560,9 @@ class OrderEventData(TypedDict):
 
 
 class PaymentEventData(TypedDict):
+    # Your account's id.
     merchant_id: str
+    # The order's id.
     order_id: str
     # On payment.succeeded.
     payment_id: NotRequired[str]
@@ -470,6 +572,7 @@ class PaymentEventData(TypedDict):
     payment_intent_id: NotRequired[str | None]
     # When the order was paid with a balance and a card together.
     funding_plan_id: NotRequired[str]
+    # What paid.
     method: NotRequired[Literal["WALLET", "CARD"]]
     # In the smallest currency unit.
     amount_minor: NotRequired[int | None]
@@ -479,16 +582,24 @@ class PaymentEventData(TypedDict):
     currency: NotRequired[str]
     # On payment.failed and payment.voided, the card payment's status.
     status: NotRequired[str]
+    # Why the card was refused.
     failure_code: NotRequired[str | None]
+    # What caused the event.
     source: NotRequired[str | None]
 
 
 class RefundEventData(TypedDict):
+    # Your account's id.
     merchant_id: str
+    # The refund's id.
     refund_id: str
+    # The payment's id.
     payment_id: str
+    # The order's id.
     order_id: str
+    # Where the money went back to.
     method: Literal["WALLET", "CARD"]
+    # In the smallest currency unit.
     amount_minor: int
     # Upper case here, such as USD.
     currency: str
@@ -497,23 +608,32 @@ class RefundEventData(TypedDict):
 
 
 class DisputeEventData(TypedDict):
+    # Your account's id.
     merchant_id: str
+    # The dispute's id.
     dispute_id: str
+    # The payment's id.
     payment_id: str | None
+    # In the smallest currency unit.
     amount_minor: int
     # Upper case here, such as USD.
     currency: str
+    # The bank's reason, such as fraudulent.
     reason: str
     # Upper case here, such as NEEDS_RESPONSE.
     status: str
+    # How it ended.
     disposition: str | None
     # ISO 8601 time.
     evidence_due_by: str | None
 
 
 class PayoutEventData(TypedDict):
+    # Your account's id.
     merchant_id: str
+    # The payout's id.
     payout_id: str
+    # In the smallest currency unit.
     amount_minor: int
     # Upper case here, such as USD.
     currency: str
@@ -530,9 +650,13 @@ class PayoutEventData(TypedDict):
 
 
 class HoldEventData(TypedDict):
+    # Your account's id.
     merchant_id: str
+    # The hold's id.
     hold_id: str
+    # HOLD for one case, RESERVE for a rolling reserve.
     kind: Literal["HOLD", "RESERVE"]
+    # In the smallest currency unit.
     amount_minor: int
     # Upper case here, such as USD.
     currency: str
@@ -541,6 +665,7 @@ class HoldEventData(TypedDict):
 
 
 class MerchantEventData(TypedDict):
+    # Your account's id.
     merchant_id: str
     # Your account with the card processor.
     stripe_account_id: NotRequired[str]

@@ -19,13 +19,13 @@ export interface VerifyOptions {
  */
 export function constructEvent(
   body: string | Uint8Array,
-  header: string | null | undefined,
+  header: string | string[] | null | undefined,
   secret: string | readonly string[],
   { tolerance = DEFAULT_TOLERANCE, now = Math.floor(Date.now() / 1000) }: VerifyOptions = {},
 ): KnownEvent {
   const secrets = typeof secret === "string" ? [secret] : secret;
   if (secrets.length === 0 || secrets.some((s) => !s)) throw new SignatureVerificationError("No webhook secret given");
-  const { timestamp, signatures } = parseHeader(header);
+  const { timestamp, signatures } = parseHeader(String(header ?? ""));
   if (Math.abs(now - Number(timestamp)) > tolerance) throw new SignatureVerificationError("The signature is too old");
 
   const matches = secrets.some((s) => {
@@ -53,8 +53,8 @@ function sign(body: string | Uint8Array, secret: string, timestamp: string): str
   return createHmac("sha256", secret).update(`${timestamp}.`).update(body).digest("hex");
 }
 
-function parseHeader(header: string | null | undefined): { timestamp: string; signatures: string[] } {
-  const pairs = (header ?? "").split(",").map((part) => {
+function parseHeader(header: string): { timestamp: string; signatures: string[] } {
+  const pairs = header.split(",").map((part) => {
     const at = part.indexOf("=");
     return [part.slice(0, at).trim(), part.slice(at + 1).trim()] as const;
   });

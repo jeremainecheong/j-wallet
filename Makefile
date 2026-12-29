@@ -66,11 +66,12 @@ test-python:
 test-web:
 	cd web && npm ci && npm run lint && npm test && npm run build
 
-test-sdks:     ## generated types up to date, then each client library's own checks
+test-sdks:     ## generated types up to date, then each client library's and the sample shop's checks
 	ruby sdks/generate.rb --check
 	cd sdks/typescript && npm ci && npm run typecheck && npm test
 	cd sdks/python && uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
 	cd sdks/ruby && bundle install --quiet && bundle exec rspec
+	cd examples/shop && npm ci && npm run typecheck && npm test
 
 test-observability: ## alert rules, their tests, dashboards and runbook links
 	observability/check.sh
