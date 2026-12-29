@@ -3,10 +3,9 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { WithTill } from "@/components/till/guard";
 import { AwayLock } from "@/components/till/AwayLock";
-import { ChooseTill } from "@/components/till/ChooseTill";
 import { Register } from "@/components/till/Register";
 import { StartWork } from "@/components/till/StartWork";
-import { WhoIsIt } from "@/components/till/WhoIsIt";
+import { whoAndWhere } from "@/components/till/whoAndWhere";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NO_TAX } from "@/lib/tax";
 import { can } from "@/lib/team/team";
@@ -21,8 +20,8 @@ export default function SellPage() {
         {async (team) => {
           if (!can(team, "till.sell")) redirect("/till/sales");
           const till = await openTill(team.merchantId);
-          if (till.registers.length > 0 && !till.register) return <ChooseTill shop={team.merchantId} registers={till.registers} />;
-          if (till.staff.length > 0 && !till.person) return <WhoIsIt shop={team.merchantId} staff={till.staff} />;
+          const question = whoAndWhere(till, team.merchantId);
+          if (question) return question;
           return (
             <>
               <AwayLock shop={team.merchantId} locks={till.staff.length > 0} />
