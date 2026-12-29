@@ -5,10 +5,11 @@ import { useState } from "react";
 import { ChevronRight, Loader2, Plus } from "@/components/icons";
 import type { Deal } from "@/graphql/deals";
 import { GraphQLRequestError } from "@/lib/graphql";
-import { buyDeal, dealText, itemText, plainMoney } from "@/lib/deals";
+import { buyDeal, comingBack, dealText, itemText, plainMoney } from "@/lib/deals";
 
-// One row for each deal a shop sells. A tap makes the order and goes to its checkout.
-export function DealButtons({ name, deals }: { name: string; deals: Deal[] }) {
+// One row for each deal a shop sells. A tap makes the order and goes to its checkout. comeBack returns here once it is
+// paid, and note says what a deal does for the buyer now.
+export function DealButtons({ name, deals, comeBack, note = usualNote }: { name: string; deals: Deal[]; comeBack?: boolean; note?: (deal: Deal) => string }) {
   const router = useRouter();
   const [buying, setBuying] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -18,7 +19,7 @@ export function DealButtons({ name, deals }: { name: string; deals: Deal[] }) {
     setProblem(null);
     try {
       const made = await buyDeal(deal);
-      if ("order" in made) return router.push(`/checkout/${made.order.id}`);
+      if ("order" in made) return router.push(`/checkout/${made.order.id}${comeBack ? comingBack() : ""}`);
       setProblem(made.error.message);
     } catch (error) {
       setProblem(error instanceof GraphQLRequestError ? error.message : "That did not go through. Check your connection and try again.");
@@ -40,7 +41,7 @@ export function DealButtons({ name, deals }: { name: string; deals: Deal[] }) {
           <Plus className="size-5 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1 text-sm">
             <span className="block font-medium">{deal.item ? itemText(deal.item) : dealText(deal)}</span>
-            <span className="text-muted-foreground block">{deal.item ? `${dealText(deal)} to spend. It never runs out` : `${plainMoney(bonus(deal))} extra, and it never runs out`}</span>
+            <span className="text-muted-foreground block">{note(deal)}</span>
           </span>
           {buying === deal.id ? <Loader2 className="size-5 shrink-0 animate-spin" aria-hidden /> : <ChevronRight className="text-muted-foreground size-5 shrink-0" aria-hidden />}
         </button>
@@ -54,4 +55,5 @@ export function DealButtons({ name, deals }: { name: string; deals: Deal[] }) {
   );
 }
 
+const usualNote = (deal: Deal) => (deal.item ? `${dealText(deal)} to spend. It never runs out` : `${plainMoney(bonus(deal))} extra, and it never runs out`);
 const bonus = ({ price, value }: Deal) => ({ ...value, amountMinor: String(BigInt(value.amountMinor) - BigInt(price.amountMinor)) });

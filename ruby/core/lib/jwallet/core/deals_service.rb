@@ -47,7 +47,7 @@ module Jwallet
       def list_shop_deals(request, _call)
         handle do
           merchant = Merchants.find!(@db, shop_of(request))
-          rows = ::Deals.on_offer(@db, merchant_id: merchant[:id], currency: request.currency)
+          rows = ::Deals.on_offer(@db, merchant_id: merchant[:id], currency: request.currency, paying_for: request.order_id)
           V1::ListShopDealsResponse.new(deals: rows.map { deal(it) }, merchant_id: merchant[:id], merchant_name: merchant[:name])
         end
       end

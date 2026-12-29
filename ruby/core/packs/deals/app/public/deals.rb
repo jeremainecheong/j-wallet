@@ -78,9 +78,11 @@ module Deals
     db[OFFERS].where(merchant_id:).order(:status, :price, Sequel.desc(:created_at)).limit(100).all
   end
 
-  # What a customer of the shop can buy now, cheapest first.
-  def on_offer(db, merchant_id:, currency:)
+  # What a customer of the shop can buy now, cheapest first. Nothing beside
+  # an order (paying_for) that sells a deal itself.
+  def on_offer(db, merchant_id:, currency:, paying_for: nil)
     return [] unless Jwallet::Shared::Ids.uuid?(merchant_id)
+    return [] if Jwallet::Shared::Ids.uuid?(paying_for) && db[SALES].where(order_id: paying_for).any?
 
     active(db, merchant_id).where(currency:).order(:price, :id).all
   end

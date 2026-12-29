@@ -28,6 +28,10 @@ export const PREPAID_QUERY = `
 `;
 export type PrepaidData = { viewer: { id: string; prepaid: BuyerShop[] } | null };
 
+// Right after paying: what the buyer has at that shop, and what it sells ahead.
+export const PREPAID_HERE_QUERY = PREPAID_QUERY.replace("query Prepaid {", "query PrepaidHere($orderId: ID!) { orderPreview(orderId: $orderId) { merchantId }");
+export type PrepaidHereData = PrepaidData & { orderPreview: { merchantId: string } | null };
+
 export const BUY_DEAL_MUTATION = `
   mutation BuyDeal($input: BuyDealInput!) {
     buyDeal(input: $input) { order { ${ORDER_FIELDS} } errors { code message } }

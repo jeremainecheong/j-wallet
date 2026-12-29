@@ -13,6 +13,13 @@ export const dealText = ({ price, value }: Deal) => `Pay ${plainMoney(price)}, g
 // "Flat white, 10 for the price of 9"
 export const itemText = ({ name, pieces, paidPieces }: NonNullable<Deal["item"]>) => `${name}, ${pieces} for the price of ${paidPieces}`;
 
+// A buyer who took a deal while paying for something goes back to it afterwards. Only to a page of ours that takes payment.
+export const comingBack = () => `?then=${encodeURIComponent(window.location.pathname)}`;
+export function backTo(search: string): string | null {
+  const path = new URLSearchParams(search).get("then");
+  return path && /^\/(checkout|pay|t)\/[\w-]+$/.test(path) ? path : null;
+}
+
 // Makes the order that sells the deal, to be paid like any other. The same press twice makes one order.
 export async function buyDeal(deal: Deal): Promise<{ order: Order } | { error: UserError }> {
   const purchase = `deal:${deal.id}`;
