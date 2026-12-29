@@ -47,9 +47,19 @@ module Jwallet
         endpoint
       end
 
-      # The endpoint's most recent deliveries, newest first.
-      def deliveries(db, endpoint_id, limit: 20)
-        db[Tables::DELIVERIES].where(endpoint_id:).reverse(:created_at).limit(limit.clamp(1, 100)).all
+      # The endpoint's deliveries, newest first. starting_after is the last
+      # event id of the previous page. Returns [rows, has_more].
+      def deliveries(db, endpoint_id, limit: 20, starting_after: nil)
+        limit = limit.clamp(1, 100)
+        scope = db[Tables::DELIVERIES].where(endpoint_id:)
+        unless starting_after.to_s.empty?
+          cursor = Event.uuid?(starting_after) && scope.where(event_id: starting_after).first
+          raise InvalidRequest, "event #{starting_after} was not delivered to this endpoint" unless cursor
+
+          scope = scope.where(Sequel.lit("(created_at, event_id) < (?, ?)", cursor[:created_at], cursor[:event_id]))
+        end
+        rows = scope.reverse(:created_at, :event_id).limit(limit + 1).all
+        [rows.first(limit), rows.length > limit]
       end
 
       def list(db, merchant_id:)
