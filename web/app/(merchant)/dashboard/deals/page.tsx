@@ -72,7 +72,7 @@ function Results({ deals }: { deals: Deal[] }) {
       <p className="tabular mt-2 text-[2.6rem] big-text:text-[12vw] leading-none font-semibold tracking-tight md:text-[3.4rem]">{restMoney(taken, currency)}</p>
       <p className="text-vault-muted mt-3 max-w-md text-sm text-pretty">
         {sold === 0
-          ? "Nobody has bought a deal yet. Customers are offered it when they pay."
+          ? "Nobody has bought a deal yet. Customers see it after paying and in their wallet."
           : `${sold.toLocaleString("en-US")} sold. Customers still have ${restMoney(unspent, currency)} to spend with you, and it reaches your balance as they do.`}
       </p>
     </section>

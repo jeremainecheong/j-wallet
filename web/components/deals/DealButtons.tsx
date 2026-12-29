@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { startTransition, useState } from "react";
 import { ChevronRight, Loader2, Plus } from "@/components/icons";
 import type { Deal } from "@/graphql/deals";
 import { GraphQLRequestError } from "@/lib/graphql";
@@ -19,7 +19,12 @@ export function DealButtons({ name, deals, comeBack, note = usualNote }: { name:
     setProblem(null);
     try {
       const made = await buyDeal(deal);
-      if ("order" in made) return router.push(`/checkout/${made.order.id}${comeBack ? comingBack() : ""}`);
+      if ("order" in made)
+        // Together with the page turn, so the row is ready again for whoever comes back to it.
+        return startTransition(() => {
+          router.push(`/checkout/${made.order.id}${comeBack ? comingBack() : ""}`);
+          setBuying(null);
+        });
       setProblem(made.error.message);
     } catch (error) {
       setProblem(error instanceof GraphQLRequestError ? error.message : "That did not go through. Check your connection and try again.");
@@ -34,13 +39,15 @@ export function DealButtons({ name, deals, comeBack, note = usualNote }: { name:
           type="button"
           disabled={buying !== null}
           aria-busy={buying === deal.id}
-          aria-label={`${deal.item ? itemText(deal.item) : dealText(deal)} at ${name}`}
           onClick={() => void buy(deal)}
           className="bg-muted/60 hover:bg-muted pressable focus-visible:ring-ring/50 flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-left outline-none focus-visible:ring-[3px]"
         >
           <Plus className="size-5 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1 text-sm">
-            <span className="block font-medium">{deal.item ? itemText(deal.item) : dealText(deal)}</span>
+            <span className="block font-medium">
+              {deal.item ? itemText(deal.item) : dealText(deal)}
+              <span className="sr-only"> at {name}. </span>
+            </span>
             <span className="text-muted-foreground block">{note(deal)}</span>
           </span>
           {buying === deal.id ? <Loader2 className="size-5 shrink-0 animate-spin" aria-hidden /> : <ChevronRight className="text-muted-foreground size-5 shrink-0" aria-hidden />}
