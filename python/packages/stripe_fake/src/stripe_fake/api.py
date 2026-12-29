@@ -14,6 +14,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from .billing import BillingApi
 from .clock import Clock
 from .errors import StripeError, invalid, missing
 from .store import Store, render
@@ -75,6 +76,8 @@ CARD_BEHAVIOUR: dict[str, tuple[str, str, str | None]] = {
     "pm_card_chargeDeclinedFraudulent": ("visa", "0019", "decline:card_declined:fraudulent"),
     "pm_card_chargeDeclinedExpiredCard": ("visa", "0069", "decline:expired_card:expired_card"),
     "pm_card_chargeDeclinedIncorrectCvc": ("visa", "0127", "decline:incorrect_cvc:incorrect_cvc"),
+    # Attaches like any card and is refused when charged.
+    "pm_card_chargeCustomerFail": ("visa", "0341", "decline:card_declined:generic_decline"),
 }
 DECLINE_MESSAGES = {
     "generic_decline": "Your card was declined.",
@@ -99,7 +102,7 @@ OPEN_DISPUTE = {"warning_needs_response", "warning_under_review", "needs_respons
 COMMON = {"expand", "metadata"}
 
 
-class StripeApi:
+class StripeApi(BillingApi):
     def __init__(self, config: Config | None = None, emit: Callable[[dict], None] | None = None) -> None:
         self.config = config or Config()
         self.emit = emit or (lambda event: None)
@@ -152,6 +155,7 @@ class StripeApi:
         r("GET", r"/v1/payment_methods/(pm_\w+)", self.get_payment_method)
         r("POST", r"/v1/payment_methods/(pm_\w+)/attach", self.attach_payment_method)
         r("POST", r"/v1/payment_methods/(pm_\w+)/detach", self.detach_payment_method)
+        self.billing_routes(r)
 
     def reset(self) -> None:
         self.clock = Clock()
@@ -252,6 +256,10 @@ class StripeApi:
         now = self.clock.now()
         while self._pending_bts and self._pending_bts[0][0] <= now:
             heapq.heappop(self._pending_bts)[2]["status"] = "available"
+
+    def _internal_request(self, params: dict) -> Request:
+        """A request the fake makes to itself, for example to charge a renewal."""
+        return Request("POST", "/internal", params)
 
     # ---- helpers ---------------------------------------------------------------------------
 
@@ -1592,6 +1600,7 @@ class StripeApi:
             {
                 "id": self.store.new_id("cus"),
                 "object": "customer",
+                "balance": 0,
                 "created": self.clock.now(),
                 "description": p.get("description"),
                 "email": p.get("email"),
