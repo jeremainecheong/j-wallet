@@ -36,10 +36,16 @@ module Jwallet
           { **invoice.slice("id", "status", "number", "amount_due", "amount_paid", "currency", "created"),
             "customer" => id_of(invoice.fetch("customer")), "amount_charged" => charges.sum { it.fetch("amount_paid") },
             "payment_intent_id" => charges.filter_map { id_of(it.dig("payment", "payment_intent")) }.first,
-            "description" => invoice["description"] || invoice.dig("lines", "data", 0, "description"),
+            "description" => invoice["description"] || main_line(invoice),
             "hosted_url" => invoice["hosted_invoice_url"], "pdf_url" => invoice["invoice_pdf"],
             "next_attempt_at" => (invoice["next_payment_attempt"] if invoice["status"] == "open"),
             "paid_at" => invoice.dig("status_transitions", "paid_at") }
+        end
+
+        # What most of the money is for: an upgrade's first line is the credit
+        # for the old plan.
+        def main_line(invoice)
+          Array(invoice.dig("lines", "data")).max_by { |line| line["amount"] }&.dig("description")
         end
 
         def id_of(value) = value.is_a?(Hash) ? value.fetch("id") : value
