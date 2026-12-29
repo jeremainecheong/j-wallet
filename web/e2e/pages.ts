@@ -14,6 +14,7 @@ export const PAGES = {
   ],
   merchant: [
     "/dashboard",
+    "/dashboard/reports",
     "/dashboard/links",
     "/dashboard/subscriptions",
     "/dashboard/website",

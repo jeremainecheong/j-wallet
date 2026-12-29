@@ -1,0 +1,344 @@
+# frozen_string_literal: true
+
+# Beside the packs, not in reports: it plays sales, refunds, disputes and
+# payouts to the end, and moves them to other days as the database's owner.
+RSpec.describe Reports, :db do
+  let(:shop) { new_merchant(fee_bps: 290) }
+  let(:buyer) { new_wallet(balance: 1_000_000) }
+  let(:zone) { "America/New_York" }
+  let(:today) { described_class::Rollup.state(db, shop)[:today] }
+  let(:admin) { Sequel.connect(ENV.fetch("ADMIN_DATABASE_URL")) }
+  let(:accounts) { db[Ledger::ACCOUNTS].where(owner_type: "merchant", owner_id: shop).select(:id) }
+
+  before do
+    skip "ADMIN_DATABASE_URL is not set" if ENV["ADMIN_DATABASE_URL"].to_s.empty?
+    Merchants.set_time_zone!(db, merchant_id: shop, time_zone: zone)
+  end
+
+  # An old sale left behind would be due for release in another test.
+  around do |example|
+    example.run
+    next if ENV["ADMIN_DATABASE_URL"].to_s.empty?
+
+    own = journals
+    [[Ledger::JOURNALS, :id], [Ledger::POSTINGS, :journal_id]].each do |table, id|
+      admin[table].where(id => own).update(created_at: Sequel.function(:now))
+    end
+    admin.disconnect
+  end
+
+  # Whatever happened: the stored days, the live sums and the ledger agree.
+  after do
+    next if ENV["ADMIN_DATABASE_URL"].to_s.empty?
+
+    live = whole
+    described_class::Rollup.new(db, shop).call(seconds: 60)
+    stored = whole
+    raise "stored days differ from live ones" unless stored == live
+    raise "the ledger differs" unless described_class.differences(db, shop).empty?
+
+    totals = stored[:totals]
+    balance = accounts.map { Ledger.balance(db, it[:id]) }.sum
+    raise "#{totals} is not #{balance}" unless totals[:kept] - totals[:payouts] == balance
+
+    # Selling a gift card is not a sale the tax office asks about, so it is in no rate.
+    cards = db[Sequel[:reports][:items]].where(merchant_id: shop, kind: "GIFT_CARD").sum(:amount).to_i
+    raise "items differ" unless stored[:taxes].sum { it[:sales] - it[:refunds] } + cards == totals[:sales] - totals[:refunds]
+  end
+
+  def whole(**) = report(today - 60, today, **).except(:today)
+  def report(from, to, **) = described_class.sales(db, merchant_id: shop, from:, to:, **)
+  def key = SecureRandom.uuid
+
+  # What the block does to the shop's money happens at this time of the shop's
+  # day. Nothing can happen on a day already worked out, so they are forgotten.
+  def at(days_ago, time = "12:00")
+    before = journals
+    result = yield
+    moment = db.get(Sequel.lit("(?::DATE + ?::TIME) AT TIME ZONE ?", today - days_ago, time, zone))
+    ids = journals - before
+    db[described_class::SHOPS].where(merchant_id: shop).delete
+    admin[Ledger::JOURNALS].where(id: ids).update(created_at: moment)
+    admin[Ledger::POSTINGS].where(journal_id: ids).update(created_at: moment)
+    result
+  end
+
+  def journals = db[Ledger::POSTINGS].where(ledger_account_id: accounts).distinct.select_map(:journal_id)
+
+  def order(amount, lines: nil, intent: "CAPTURE")
+    Orders.create(db, actor: "spec", key:, merchant_id: shop, intent:, amount: usd(amount), lines:)["id"]
+  end
+
+  def sell(amount, **)
+    order(amount, **).tap { pay(it) }
+  end
+
+  def pay(order_id) = Payments.pay_with_wallet(db, actor: "spec", key:, order_id:, wallet_id: buyer)
+
+  def refund(order_id, amount = nil) = Refunds.create_for_order(db, actor: "spec", key:, order_id:, amount: amount && usd(amount))
+
+  # Stripe reports on a card payment.
+  def card(attempt_id, status, amount, received: amount)
+    Payments::CardPayments.apply_payment_intent(db, attempt_id:, source: "lookup", payment_intent: {
+                                                  "id" => "pi_#{attempt_id.delete('-')[0, 24]}", "object" => "payment_intent",
+                                                  "status" => status, "amount" => amount, "amount_received" => received,
+                                                  "amount_capturable" => amount,
+                                                  "currency" => "usd", "latest_charge" => "ch_#{attempt_id[0, 8]}",
+                                                  "metadata" => { "jwallet_attempt_id" => attempt_id }
+                                                })
+  end
+
+  def basket(*lines)
+    Tax.save_rate(db, merchant_id: shop, name: "Sales tax", percent_ppm: 88_750) if Tax.settings(db,
+                                                                                                 merchant_id: shop)[:rates].empty?
+    Tax.quote(db, merchant: Merchants.find!(db, shop), lines:, inclusive: false)[:lines]
+  end
+
+  def sell_basket(*lines) = basket(*lines).then { |quoted| sell(quoted.sum { it[:amount] }, lines: quoted) }
+
+  it "counts a sale on the day and hour of the shop's own clock" do
+    at(3, "23:59:59") { sell(10_00) }
+    at(2, "00:00") { sell(20_00) }
+    expect(report(today - 3, today - 3)[:times].last).to include(key: "23", sales: 10_00)
+    expect(report(today - 2, today - 2)[:times].first).to include(key: "00", sales: 20_00)
+    days = report(today - 4, today - 1)[:times]
+    expect(days.map { it[:key] }).to eq([4, 3, 2, 1].map { (today - it).iso8601 })
+    expect(days.map { it[:sales] }).to eq([0, 10_00, 20_00, 0])
+  end
+
+  it "takes every cost off sales, and leaves out what only moves between the shop's own balances" do
+    at(9) { sell(100_00) }
+    at(8) { refund(sell(50_00), 20_00) }
+    at(2) { Funds.release_pending(db, merchant_id: shop, currency: "USD") }
+    expect(whole[:totals]).to include(orders: 2, sales: 150_00, refunds: 20_00, fees: 4_35, disputes: 0, other: 0, kept: 125_65)
+    expect(whole[:methods]).to contain_exactly(include(key: "WALLET", sales: 150_00, refunds: 20_00, fees: 4_35))
+  end
+
+  # A deal of $55 for $50, half of it spent and some of that given back.
+  def deal
+    tx = ->(&work) { Jwallet::Shared::Db.transaction(db, &work) }
+    sold, credit = tx.call { Prepaid.sell!(db, merchant_id: shop, kind: "DEAL", paid: usd(50_00), value: 55_00, name: "Deal") }
+    at(6) { pay(sold[:id]) }
+    spent = order(30_00).tap { |id| tx.call { Prepaid.put!(db, order_id: id, credit_ids: [credit[:id]]) } }
+    at(5) { Payments.pay_with_prepaid(db, actor: "spec", key:, order_id: spent) }
+    at(4) { refund(spent, 10_00) }
+    sold[:id]
+  end
+
+  it "counts prepaid money when it is bought, and takes it off when it is spent" do
+    sold = deal
+    fees = whole[:totals][:fees]
+    expect(whole[:totals]).to include(orders: 2, sales: 80_00, refunds: 10_00, prepaid: 20_00, other: 0, kept: 50_00 - fees)
+    expect(whole[:methods]).to contain_exactly(include(key: "WALLET", sales: 50_00),
+                                               include(key: "PREPAID", sales: 30_00, kept: 0))
+    at(3) { refund(sold) }
+    expect(whole[:totals]).to include(kept: 50_00 - fees - (35_00 * 50 / 55), other: 0)
+  end
+
+  it "says what was sold, with its tax" do
+    at(5) do
+      sell_basket({ kind: "SALE", name: "Bun", quantity: 2, amount: 7_00 },
+                  { kind: "SALE", name: "Pie", quantity: 1, amount: 9_00 })
+    end
+    at(4) do
+      sell_basket({ kind: "SALE", name: "Bun", quantity: 1, amount: 3_50 },
+                  { kind: "TIP", name: "Tip", quantity: 1, amount: 1_00, tax_rate_id: Tax::UNTAXED })
+    end
+    found = whole
+    expect(found[:items]).to match([include(name: "Bun", quantity: 3), include(name: "Pie", quantity: 1, amount: 9_80)])
+    expect(found[:parts]).to include(tips: 1_00, tax: 1_42 + 31)
+    expect(found[:taxes]).to match([include(name: "Sales tax", percent_ppm: 88_750, tax: 1_73),
+                                    include(name: "", sales: 1_00, tax: 0)])
+  end
+
+  it "takes back exactly the tax that was charged, however an order is refunded" do
+    id = at(6) do
+      sell_basket({ kind: "SALE", name: "Bun", quantity: 1, amount: 3_33 },
+                  { kind: "SALE", name: "Card", quantity: 1, amount: 1_01, tax_rate_id: Tax::UNTAXED })
+    end
+    [37, 1_11, 2, 95].each_with_index { |amount, i| at(5 - i) { refund(id, amount) } }
+    at(1) { refund(id) }
+    taxed, untaxed = whole[:taxes]
+    expect(taxed).to include(refunds: taxed[:sales], tax_refunded: taxed[:tax], tax: 30)
+    expect(untaxed).to include(refunds: 1_01, tax_refunded: 0)
+    expect(whole[:parts]).to eq(tax: 0, tips: 0, shipping: 0)
+  end
+
+  it "keeps every total right for any mix of baskets and refunds" do
+    random = Random.new(RSpec.configuration.seed)
+    orders = Array.new(12) do |i|
+      lines = Array.new(random.rand(1..4)) do |n|
+        { kind: "SALE", name: "Item #{n}", quantity: 1, amount: random.rand(1..2_000), tax_rate_id: [nil, Tax::UNTAXED].sample(random:) }
+      end
+      at(random.rand(1..40), format("%02d:30", i)) { lines.sum { it[:amount] } < 50 ? sell(75) : sell_basket(*lines) }
+    end
+    20.times do
+      at(random.rand(0..20)) { refund(orders.sample(random:), random.rand(1..900)) }
+    rescue Refunds::NotRefundable, Refunds::InvalidRequest
+      next
+    end
+    expect(whole[:totals]).to include(orders: 12)
+  end
+
+  it "works out finished days before anybody asks" do
+    at(3) { sell(5_00) }
+    expect(described_class.sweep(db, seconds: 0.5)).to be_positive
+  end
+
+  it "cuts what was sold in proportion when less was charged than ordered" do
+    lines = basket({ kind: "SALE", name: "Table", quantity: 1, amount: 60_00 },
+                   { kind: "SALE", name: "Chair", quantity: 2, amount: 40_01 })
+    order_id = order(lines.sum { it[:amount] }, lines:, intent: "AUTHORIZE")
+    attempt = Payments::CardPayments.start(db, actor: "spec", key:, order_id:, payment_method_id: "pm_card_visa")["attempt_id"]
+    card(attempt, "requires_capture", 108_89)
+    Payments::CardPayments.request_capture(db, actor: "spec", key:, order_id:)
+    at(3) { card(attempt, "succeeded", 108_89, received: 50_00) }
+    expect(whole[:totals]).to include(sales: 50_00, orders: 1)
+    expect(whole[:items].sum { it[:amount] }).to eq(50_00)
+    expect(whole[:parts][:tax]).to be_within(1).of(4_08)
+    at(1) { refund(order_id) }
+    expect(whole[:parts]).to include(tax: 0)
+  end
+
+  it "counts a sale paid in two ways once, and shows both" do
+    owner = owner_of(buyer)
+    order_id = order(30_00)
+    FundingPlans.approve(db, actor: "spec", key:, order_id:, buyer_id: owner, wallet_id: buyer, wallet_amount: 10_00,
+                             stripe_payment_method_id: "pm_card_visa", card_amount: 20_00)
+    attempt = FundingPlans.execute(db, actor: "spec", key:, order_id:).dig("payment_attempt", "attempt_id")
+    at(1) { card(attempt, "succeeded", 20_00) }
+    expect(whole[:totals]).to include(orders: 1, sales: 30_00)
+    expect(whole[:methods]).to match([include(key: "CARD", sales: 20_00), include(key: "WALLET", sales: 10_00)])
+  end
+
+  it "counts a reward when it is spent, not when it is set aside" do
+    Rewards.set_program(db, merchant_id: shop, actor: "spec",
+                            terms: { kind: "CASHBACK", currency: "USD", percent_bps: 1_000, min_purchase: 0, expiry_months: 6 })
+    at(4) { sell(100_00) }
+    expect(whole[:totals]).to include(rewards: 0, kept: 97_10)
+    spent = order(20_00)
+    at(3) { Payments.pay_with_wallet(db, actor: "spec", key:, order_id: spent, wallet_id: buyer, reward: 10_00) }
+    expect(whole[:totals]).to include(sales: 120_00, rewards: 10_00)
+    at(2) { refund(spent) }
+    expect(whole[:totals]).to include(sales: 120_00, refunds: 20_00, rewards: 0)
+  end
+
+  it "shows a lost dispute with its fee, and what was paid out" do
+    Payouts.destination_lookup = ->(_db, _id) { { stripe_account_id: "acct_spec", eligible: true, reasons: [] } }
+    payment = at(20) { Payments.pay_with_wallet(db, actor: "spec", key:, order_id: order(40_00), wallet_id: buyer) }
+    allow(Payments::CardPayments).to receive(:card_payment_for_intent)
+      .and_return("payment_id" => payment["payment_id"], "merchant_id" => shop, "amount_minor" => 40_00, "currency" => "USD")
+    dispute = { "id" => "dp_#{SecureRandom.hex(8)}", "object" => "dispute", "amount" => 40_00, "currency" => "usd",
+                "charge" => "ch_1", "payment_intent" => "pi_#{SecureRandom.hex(8)}", "reason" => "fraudulent",
+                "status" => "needs_response",
+                "created" => Time.now.to_i, "balance_transactions" => [{ "id" => "txn_w", "amount" => -40_00, "fee" => 15_00 }] }
+    at(12) { Disputes.apply_stripe_dispute(db, dispute:) }
+    expect(whole[:totals]).to include(disputes: 15_00)
+    at(10) { Disputes.apply_stripe_dispute(db, dispute: dispute.merge("status" => "lost")) }
+    at(9) { sell(100_00) }
+    at(5) { Funds.release_pending(db, merchant_id: shop, currency: "USD") }
+    payout_id = at(4) { Payouts.create(db, actor: "spec", key:, merchant_id: shop, currency: "USD") }["payout_id"]
+    Payouts.record_transfer(db, payout_id:, stripe_transfer_id: "tr_#{key}")
+    Payouts.record_payout_sent(db, payout_id:, stripe_payout_id: "po_#{payout_id}")
+    expect(whole[:totals]).to include(payouts: 0)
+    at(3) { Payouts.mark_paid(db, payout_id:, stripe_payout_id: "po_#{payout_id}") }
+    paid = Payouts.find!(db, payout_id)[:amount]
+    expect(whole[:totals]).to include(sales: 140_00, disputes: 55_00, payouts: paid, other: 0)
+    at(1) { Payouts.mark_failed(db, payout_id:, failure_code: "account_closed") }
+    expect(whole[:totals]).to include(payouts: 0)
+  ensure
+    Payouts.destination_lookup = nil
+  end
+
+  it "compares a day so far with as much of the other day" do
+    at(7, "00:00") { sell(5_00) }
+    at(7, "23:59:59") { sell(9_00) }
+    sell(1_00)
+    skip "the shop's day is ending" if db.get(Sequel.lit("(now() AT TIME ZONE ?)::TIME > '23:59'", zone))
+    found = report(today, today, compare_from: today - 7, compare_to: today - 7)
+    expect(found[:totals]).to include(sales: 1_00)
+    expect(found[:totals_before]).to include(sales: 5_00)
+    whole_day = report(today - 1, today - 1, compare_from: today - 7, compare_to: today - 7)
+    expect(whole_day[:totals_before]).to include(sales: 14_00)
+  end
+
+  it "narrows down to a place and a channel" do
+    place = Locations.save(db, merchant_id: shop, name: "Harbour", address: "1 Quay")
+    at(3) do
+      Jwallet::Shared::Db.transaction(db) { Orders.create_within(db, merchant_id: shop, intent: "CAPTURE", amount: usd(8_00), location_id: place[:id]) }
+                         .then { Payments.pay_with_wallet(db, actor: "spec", key:, order_id: it[:id], wallet_id: buyer) }
+    end
+    at(3) { sell(5_00) }
+    expect(whole[:locations]).to match([include(key: place[:id], sales: 8_00),
+                                        include(key: described_class::NOWHERE, sales: 5_00)])
+    expect(whole(location_id: place[:id])).to include(totals: include(sales: 8_00), items: [include(amount: 8_00)])
+    expect(whole(channel: "TILL")[:totals]).to include(sales: 0)
+    expect { whole(channel: "FAX") }.to raise_error(described_class::InvalidRequest)
+  end
+
+  it "tells invoices and the online store from the shop's own website" do
+    Tax.save_rate(db, merchant_id: shop, name: "Sales tax", percent_ppm: 100_000)
+    fields = { customer_name: "Ada", customer_email: "ada@lowe.example", due_on: (Time.now.utc.to_date + 14).iso8601,
+               lines: [{ name: "Garden plan", quantity: "1", price: 100_00 }], part_payments: true }
+    draft = Invoices.create(db, actor: "spec", key:, merchant_id: shop, kind: "INVOICE", fields:)
+    invoice = Invoices.send_out(db, merchant_id: shop, id: draft)
+    # In two parts, which bring in the invoice's tax between them.
+    [33_33, invoice[:total] - 33_33].each_with_index do |amount, i|
+      at(9 - i) { pay(Invoices::Customer.open_order(db, code: invoice[:code], amount:)[:id]) }
+    end
+
+    bun = Catalog.save(db, merchant_id: shop, name: "Bun", price: 3_50, online: true)
+    hours = Store::Calendar::DAYS.to_h { [it, [[0, 1440]]] }
+    Store.save(db, merchant_id: shop, slug: "s-#{key[0, 8]}", hours:, address: "1 Elm St", published: true) => { slug: }
+    lines = [{ item_id: bun[:id], choices: [], quantity: 2 }]
+    code = Store::Pickups.place(db, actor: "spec", key:, slug:, lines:, subtotal: 7_70, customer: "Ines", follow_url: "http://x/o/")
+    at(4) { pay(Store::Pickups.follow(db, code:)[:order_id]) }
+    at(3) { sell(5_00) }
+
+    expect(whole[:channels]).to match([include(key: "INVOICE", sales: invoice[:total]), include(key: "STORE"),
+                                       include(key: "ONLINE", sales: 5_00)])
+    expect(whole(channel: "INVOICE")).to include(taxes: [include(tax: invoice[:tax])])
+    expect(whole(channel: "STORE")[:items]).to match([include(name: "Bun", quantity: 2)])
+  end
+
+  it "is worked out again when the shop's clock changes" do
+    at(5, "23:00") { sell(10_00) }
+    described_class::Rollup.new(db, shop).call(seconds: 60)
+    Merchants.set_time_zone!(db, merchant_id: shop, time_zone: "UTC")
+    found = report(today - 4, today - 4)
+    expect(found).to include(time_zone: "UTC", totals: include(sales: 10_00))
+    Merchants.set_time_zone!(db, merchant_id: shop, time_zone: zone)
+    expect { Merchants.set_time_zone!(db, merchant_id: shop, time_zone: "Mars/Base") }.to raise_error(Merchants::InvalidRequest)
+  end
+
+  it "works a day out once however many people look at the same moment" do
+    at(40) { sell(10_00) }
+    at(2) { sell(3_00) }
+    results = race(6) { whole[:totals] }
+    expect(results).to all(include(sales: 13_00, orders: 2))
+    expect(db[described_class::HOURS].where(merchant_id: shop, type: "payment").sum(:gross)).to eq(13_00)
+  end
+
+  it "lists every change a page at a time, adding up to the report" do
+    3.times { |i| at(5 - i) { sell(10_00) } }
+    at(1) { refund(sell(6_00), 2_00) }
+    rows = []
+    after = nil
+    loop do
+      page = described_class.entries(db, merchant_id: shop, from: today - 6, to: today, after:, size: 2)
+      rows.concat(page[:entries])
+      after = page[:next] or break
+    end
+    expect(rows.map { it[:journal_id] }.uniq.size).to eq(5)
+    expect(rows.sum { it[:net] }).to eq(whole[:totals][:kept])
+    expect do
+      described_class.entries(db, merchant_id: shop, from: today, to: today,
+                                  after: "x")
+    end.to raise_error(described_class::InvalidRequest)
+  end
+
+  it "refuses days that make no sense" do
+    expect { report(today - 1_200, today) }.to raise_error(described_class::InvalidRequest)
+    expect { described_class.sales(db, merchant_id: SecureRandom.uuid, from: today, to: today) }.to raise_error(Merchants::NotFound)
+  end
+end

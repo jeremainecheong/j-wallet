@@ -170,6 +170,10 @@ module Jwallet
           %w[list_schedules create_schedule update_schedule change_schedule] => %w[edge_api],
           %w[run_schedules warn_schedules] => %w[orchestrator]
         },
+        "ReportsService" => {
+          %w[get_sales_report list_report_entries get_report_calendar set_report_time_zone] => %w[edge_api],
+          %w[build_reports] => %w[orchestrator]
+        },
         "TaxService" => {
           %w[get_tax_settings update_tax_settings save_tax_rate archive_tax_rate] => %w[edge_api]
         },

@@ -122,6 +122,7 @@ module Jwallet
       end
 
       def check_books(script)
+        Reporting.new(db: @db, admin: @admin).call(utc_offset: @options[:utc_offset])
         found = Books.new(admin: @admin, stripe: @stripe, ends_at: script.ends_at, log: @log).check(days: script.days) or return
         @log.call("demo: reconciliation found #{found}")
         raise "the demo ledger does not balance" if found["ledger_integrity"].positive?
