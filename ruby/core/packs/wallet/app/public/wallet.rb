@@ -5,9 +5,9 @@ require "securerandom"
 # Buyer wallets. A wallet's money is the balance of its own ledger account,
 # which may never go negative; this pack decides who may move it and why.
 #
-# Each public method here is a use case: it opens its own retrying
-# transaction, so call it from a transport (gRPC, a workflow activity), not
-# from inside another transaction.
+# Each public method here is a use case unless it says otherwise: it opens its
+# own retrying transaction, so call it from a transport (gRPC, a workflow
+# activity), not from inside another transaction.
 module Wallet
   WALLETS = Sequel[:wallet][:wallets]
   TRANSFERS = Sequel[:wallet][:transfers]
@@ -62,6 +62,13 @@ module Wallet
   # Returns {"transfer_id" => ..., "journal_id" => ...}.
   def transfer(db, actor:, key:, from_wallet_id:, to_wallet_id:, amount:)
     Transfer.new(db).call(actor:, key:, from_wallet_id:, to_wallet_id:, amount:)
+  end
+
+  # The same transfer for another pack's use case (paying a money request), in
+  # that pack's transaction and under its idempotency key.
+  def transfer_within(db, from_wallet_id:, to_wallet_id:, amount:)
+    Jwallet::Shared::Db.require_transaction!(db)
+    Transfer.new(db).within(from_wallet_id:, to_wallet_id:, amount:)
   end
 
   # Credits a wallet from the platform's test funding account, once per key.
