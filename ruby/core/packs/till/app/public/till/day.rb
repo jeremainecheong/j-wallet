@@ -22,6 +22,7 @@ module Till
       rewards = sales.sum { it[:reward] }
       {
         sales: sales.size, taken: sales.sum { paid_for(it) }, rewards:, tips: sales.sum { tip(it) },
+        discounts: sales.sum { it[:discount_amount] },
         refunded: refunded(db, merchant_id, from, to), fees: money.sum { it[:fees] },
         from_balance: money.sum { it[:method] == "WALLET" ? it[:amount] : 0 } - rewards,
         from_card: money.sum { it[:method] == "CARD" ? it[:amount] : 0 },
@@ -34,7 +35,8 @@ module Till
                              .where(Sequel[:s][:merchant_id] => merchant_id, Sequel[:o][:status] => "COMPLETED")
                              .where { (s[:created_at] >= from - LOOK_BACK) & (s[:created_at] < to) }
                              .where { (o[:completed_at] >= from) & (o[:completed_at] < to) }
-                             .select(Sequel[:s][:lines], :subtotal, :taken_by, :order_id, Sequel[:o][:amount], :completed_at)
+                             .select(Sequel[:s][:lines], :subtotal, :taken_by, :order_id, Sequel[:o][:amount], :discount_amount,
+                                     :completed_at)
       with_rewards(db, rows)
     end
 
@@ -73,7 +75,7 @@ module Till
       people.sort_by { -it[:amount] }
     end
 
-    def tip(sale) = sale[:amount] - sale[:subtotal]
+    def tip(sale) = sale[:amount] + sale[:discount_amount] - sale[:subtotal]
     def paid_for(sale) = sale[:amount] - sale[:reward]
     private_class_method :paid, :with_rewards, :refunded, :hours, :items, :people, :tip, :paid_for
   end

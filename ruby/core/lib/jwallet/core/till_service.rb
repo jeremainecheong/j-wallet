@@ -113,10 +113,17 @@ module Jwallet
         {
           id: sale[:id], code: sale[:code], merchant_id: sale[:merchant_id], status: :"TILL_SALE_STATUS_#{Till::Sales.status(sale)}",
           lines: sale[:lines].map { |line| line(line, currency) }, subtotal: price(sale[:subtotal], currency),
-          tip: tip && price(tip, currency), total: price(sale[:subtotal] + tip.to_i, currency), tips: sale[:tips],
+          tip: tip && price(tip, currency), total: price(sale[:order_amount] || sale[:subtotal], currency), tips: sale[:tips],
           order_id: sale[:order_id].to_s, created_at: moment(sale[:created_at]), expires_at: moment(sale[:expires_at]),
-          paid_at: moment(sale[:paid_at]), paid_with: sale[:paid_with].to_s, **reward(sale)
+          paid_at: moment(sale[:paid_at]), paid_with: sale[:paid_with].to_s,
+          **discount(sale), **reward(sale)
         }.compact
+      end
+
+      def discount(sale)
+        return {} unless sale[:order_discount].to_i.positive?
+
+        { discount_code: sale[:discount_code], discount: price(sale[:order_discount], sale[:currency]) }
       end
 
       def reward(sale)
@@ -127,7 +134,7 @@ module Jwallet
 
       def day(day)
         names = Accounts::Users.names(@db, day[:people].filter_map { it[:id] })
-        totals = %i[taken tips rewards refunded fees from_balance from_card].to_h { [it, price(day[it])] }
+        totals = %i[taken discounts tips rewards refunded fees from_balance from_card].to_h { [it, price(day[it])] }
         items = day[:items].map { V1::TillDay::Item.new(**it, amount: price(it[:amount])) }
         people = day[:people].map do |person|
           V1::TillDay::Person.new(name: names[person[:id]].to_s, sales: person[:sales], amount: price(person[:amount]),
