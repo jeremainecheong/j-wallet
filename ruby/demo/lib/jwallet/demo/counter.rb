@@ -19,7 +19,7 @@ module Jwallet
         @till.items.each do |name, price|
           tax_rate_id = ::Tax::UNTAXED if Catalog::UNTAXED.include?(name)
           photo_id = Shelf.photo(@db, merchant_id, name)
-          ::Catalog.save(@db, merchant_id:, name:, price:, tax_rate_id:, photo_id:, **Shelf.fields(name))
+          ::Catalog.save(@db, merchant_id:, name:, price:, tax_rate_id:, photo_id:, online: true, **Shelf.fields(name))
           Timeline.pass(20)
         end
       end
