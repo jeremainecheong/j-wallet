@@ -18,6 +18,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { EmailPreferences } from "@/components/buyer/EmailPreferences";
 import { CardBrand, brandName } from "@/components/buyer/CardBrand";
 import { SavedCardsPanel } from "@/components/buyer/SavedCardsPanel";
 import { SignInCard } from "@/components/buyer/SignInCard";
@@ -393,6 +394,11 @@ function AccountView({ state, onSignOut }: { state: Ready; onSignOut: () => void
           <CopyField value={buyerId} />
         </div>
       </Section>
+      {email && (
+        <Section title="Emails">
+          <EmailPreferences />
+        </Section>
+      )}
       <div className="surface divide-y">
         <div className="flex items-center justify-between px-4 py-2">
           <span className="text-sm font-medium">Appearance</span>
