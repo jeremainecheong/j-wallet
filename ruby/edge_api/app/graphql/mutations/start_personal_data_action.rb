@@ -13,7 +13,7 @@ module Mutations
 
     def resolve(action:)
       request = Jwallet::Core::V1::StartPersonalDataActionRequest.new(buyer_id: buyer_id!, action:)
-      ask(:start_sign_in, :start_personal_data_action, request) do |started|
+      ask(:confirmation_code, :start_personal_data_action, request) do |started|
         { confirmation_id: started.confirmation_id, dev_code: context[:show_sign_in_codes] ? started.code : nil, errors: [] }
       end
     end
