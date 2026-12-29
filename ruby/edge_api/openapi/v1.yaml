@@ -1752,14 +1752,14 @@ x-events:
     example:
       merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
       order: 5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10
-      subscription: { id: 3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b, object: subscription, plan: 9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f, plan_name: Coffee pass, customer: 1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6, status: active, amount: 2500, currency: usd, current_period_start: 1798531200, current_period_end: 1801209600, cancel_at_period_end: false, pause_at_period_end: false, resumes_at: null, canceled_at: null, cancel_reason: null, created: 1798531200 }
+      subscription: { id: 3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b, object: subscription, plan: 9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f, plan_name: Coffee pass, next_plan: null, customer: 1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6, status: active, amount: 2500, currency: usd, current_period_start: 1798531200, current_period_end: 1801209600, cancel_at_period_end: false, pause_at_period_end: false, resumes_at: null, canceled_at: null, cancel_reason: null, created: 1798531200 }
   subscription.renewed:
     description: The next period is paid. Keep giving the customer what they pay for.
     data: SubscriptionEventData
     example:
       merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
       order: 5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10
-      subscription: { id: 3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b, object: subscription, plan: 9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f, plan_name: Coffee pass, customer: 1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6, status: active, amount: 2500, currency: usd, current_period_start: 1798531200, current_period_end: 1801209600, cancel_at_period_end: false, pause_at_period_end: false, resumes_at: null, canceled_at: null, cancel_reason: null, created: 1798531200 }
+      subscription: { id: 3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b, object: subscription, plan: 9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f, plan_name: Coffee pass, next_plan: null, customer: 1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6, status: active, amount: 2500, currency: usd, current_period_start: 1798531200, current_period_end: 1801209600, cancel_at_period_end: false, pause_at_period_end: false, resumes_at: null, canceled_at: null, cancel_reason: null, created: 1798531200 }
   subscription.payment_failed:
     description: A renewal could not be charged. J-Wallet tries again at next_try_at and has told the customer.
     data: SubscriptionEventData
@@ -1768,19 +1768,19 @@ x-events:
       order: 5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10
       failure_code: insufficient_funds
       next_try_at: 1801296000
-      subscription: { id: 3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b, object: subscription, plan: 9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f, plan_name: Coffee pass, customer: 1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6, status: past_due, amount: 2500, currency: usd, current_period_start: 1798531200, current_period_end: 1801209600, cancel_at_period_end: false, pause_at_period_end: false, resumes_at: null, canceled_at: null, cancel_reason: null, created: 1798531200 }
+      subscription: { id: 3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b, object: subscription, plan: 9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f, plan_name: Coffee pass, next_plan: null, customer: 1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6, status: past_due, amount: 2500, currency: usd, current_period_start: 1798531200, current_period_end: 1801209600, cancel_at_period_end: false, pause_at_period_end: false, resumes_at: null, canceled_at: null, cancel_reason: null, created: 1798531200 }
   subscription.updated:
-    description: The customer or your shop paused it, resumed it, chose to end it, or changed what pays.
+    description: The customer or your shop paused it, resumed it, chose to end it, changed what pays, or the customer switched to another of your plans.
     data: SubscriptionEventData
     example:
       merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
-      subscription: { id: 3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b, object: subscription, plan: 9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f, plan_name: Coffee pass, customer: 1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6, status: active, amount: 2500, currency: usd, current_period_start: 1798531200, current_period_end: 1801209600, cancel_at_period_end: true, pause_at_period_end: false, resumes_at: null, canceled_at: null, cancel_reason: null, created: 1798531200 }
+      subscription: { id: 3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b, object: subscription, plan: 9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f, plan_name: Coffee pass, next_plan: null, customer: 1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6, status: active, amount: 2500, currency: usd, current_period_start: 1798531200, current_period_end: 1801209600, cancel_at_period_end: true, pause_at_period_end: false, resumes_at: null, canceled_at: null, cancel_reason: null, created: 1798531200 }
   subscription.canceled:
     description: It is over. Stop giving the customer what they paid for.
     data: SubscriptionEventData
     example:
       merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
-      subscription: { id: 3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b, object: subscription, plan: 9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f, plan_name: Coffee pass, customer: 1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6, status: canceled, amount: 2500, currency: usd, current_period_start: 1798531200, current_period_end: 1801209600, cancel_at_period_end: true, pause_at_period_end: false, resumes_at: null, canceled_at: 1801209600, cancel_reason: requested, created: 1798531200 }
+      subscription: { id: 3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b, object: subscription, plan: 9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f, plan_name: Coffee pass, next_plan: null, customer: 1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6, status: canceled, amount: 2500, currency: usd, current_period_start: 1798531200, current_period_end: 1801209600, cancel_at_period_end: true, pause_at_period_end: false, resumes_at: null, canceled_at: 1801209600, cancel_reason: requested, created: 1798531200 }
   merchant.onboarding_submitted:
     description: Your application was received.
     data: MerchantEventData
@@ -2041,6 +2041,7 @@ components:
         includes:
           description: What people on the plan get to use at the counter. Leave it out for nothing.
           $ref: "#/components/schemas/SubscriptionPlanIncludesParams"
+        switchable: { type: boolean, default: false, description: Whether customers on your other plans are offered this one to switch to. }
     SubscriptionPlanIncludesParams:
       type: object
       description: What people on the plan get to use at the counter. Leave it out for nothing.
@@ -2055,6 +2056,7 @@ components:
         name: { type: string, maxLength: 60, description: What you are selling. }
         description: { type: string, maxLength: 280, description: Send an empty string to remove it. }
         status: { type: string, enum: [active, closed, ended], description: "closed takes nobody new. ended also ends it for everyone on it, for good." }
+        switchable: { type: boolean, description: Whether customers on your other plans are offered this one to switch to. }
     SubscriptionCancelParams:
       type: object
       properties:
@@ -2259,7 +2261,7 @@ components:
     SubscriptionPlan:
       type: object
       description: Something you sell that renews by itself.
-      required: [id, object, url, status, name, description, amount, currency, period_unit, period_count, trial_days, includes, subscribers, created]
+      required: [id, object, url, status, name, description, amount, currency, period_unit, period_count, trial_days, includes, switchable, subscribers, created]
       properties:
         id: { type: string, format: uuid, description: Unique id. }
         object: { const: subscription_plan }
@@ -2278,6 +2280,7 @@ components:
         includes:
           description: "What people on the plan get to use, such as one coffee a day. null for nothing."
           oneOf: [{ $ref: "#/components/schemas/SubscriptionPlanIncludes" }, { type: "null" }]
+        switchable: { type: boolean, description: Whether customers on your other plans are offered this one to switch to. }
         subscribers:
           type: object
           description: How many customers are on the plan now.
@@ -2301,6 +2304,7 @@ components:
         period_count: 1
         trial_days: 7
         includes: { name: coffee, count: 1, every: day }
+        switchable: true
         subscribers: { active: 41, trialing: 6, past_due: 2, paused: 3 }
         created: 1798531200
     SubscriptionPlanIncludes:
@@ -2322,7 +2326,7 @@ components:
     Subscription:
       type: object
       description: One customer on one of your plans.
-      required: [id, object, plan, plan_name, customer, customer_email, status, amount, currency, period_unit, period_count, pay_with,
+      required: [id, object, plan, plan_name, next_plan, next_plan_name, customer, customer_email, status, amount, currency, period_unit, period_count, pay_with,
                  current_period_start, current_period_end, cancel_at_period_end, pause_at_period_end, resumes_at, stopped_by,
                  canceled_at, cancel_reason, failure_code, next_try_at, includes, created]
       properties:
@@ -2330,6 +2334,8 @@ components:
         object: { const: subscription }
         plan: { type: string, format: uuid, description: The plan's id. }
         plan_name: { type: string, description: The plan's name. }
+        next_plan: { type: [string, "null"], format: uuid, description: "The plan that begins at current_period_end, when the customer is switching to one." }
+        next_plan_name: { type: [string, "null"], description: "The name of the plan they are switching to." }
         customer: { type: string, format: uuid, description: The customer's id. The same person has the same id on all your plans. }
         customer_email: { type: [string, "null"], description: "The customer agreed to share it when joining. null if you may not see it." }
         status:
@@ -2362,6 +2368,8 @@ components:
         object: subscription
         plan: 9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f
         plan_name: Coffee pass
+        next_plan: null
+        next_plan_name: null
         customer: 1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6
         customer_email: ana@example.com
         status: active
@@ -2403,12 +2411,14 @@ components:
     SubscriptionPayment:
       type: object
       description: What a subscription was charged for one period.
-      required: [id, object, order, amount, currency, status, period_start, period_end, tries, failure_code, paid_at]
+      required: [id, object, order, plan_name, amount, credit, currency, status, period_start, period_end, tries, failure_code, paid_at]
       properties:
         id: { type: string, format: uuid, description: Unique id. }
         object: { const: subscription_payment }
         order: { type: string, format: uuid, description: "The order it was paid with. Refund it there." }
+        plan_name: { type: [string, "null"], description: What it was for. null on payments from before plans could be switched. }
         amount: { type: integer, description: In the smallest currency unit. }
+        credit: { type: integer, description: "Taken off the price for what the customer had not used of the plan before. Already out of amount." }
         currency: { type: string, description: "Three-letter code in lower case, such as usd." }
         status: { type: string, enum: [open, paid, failed], description: "open is still being tried, failed was given up." }
         period_start: { type: integer, description: Unix time in seconds. }
@@ -2420,7 +2430,9 @@ components:
         id: 6d5c4b3a-2918-4706-95f4-e3d2c1b0a998
         object: subscription_payment
         order: 5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10
+        plan_name: Coffee pass
         amount: 2500
+        credit: 0
         currency: usd
         status: paid
         period_start: 1798531200
@@ -3293,13 +3305,14 @@ components:
     SubscriptionSnapshot:
       type: object
       description: The subscription when the event happened.
-      required: [id, object, plan, plan_name, customer, status, amount, currency, current_period_start, current_period_end,
+      required: [id, object, plan, plan_name, next_plan, customer, status, amount, currency, current_period_start, current_period_end,
                  cancel_at_period_end, pause_at_period_end, resumes_at, canceled_at, cancel_reason, created]
       properties:
         id: { type: string, format: uuid, description: Unique id. }
         object: { const: subscription }
         plan: { type: string, format: uuid, description: The plan's id. }
         plan_name: { type: string, description: The plan's name. }
+        next_plan: { type: [string, "null"], format: uuid, description: "The plan that begins at current_period_end, when the customer is switching to one." }
         customer: { type: string, format: uuid, description: The customer's id. }
         status: { type: string, enum: [joining, trialing, active, past_due, paused, canceled], description: As on the subscription. }
         amount: { type: integer, description: "The price of one period, in the smallest currency unit." }
