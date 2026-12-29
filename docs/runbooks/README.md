@@ -15,13 +15,16 @@ confirm it, what to do and what never to do. `observability/check.sh` fails if a
 | [refunds-payouts-disputes](refunds-payouts-disputes.md) | Money going out |
 | [stripe-events](stripe-events.md) | Stripe's webhooks and Stripe being down |
 | [webhooks-and-emails](webhooks-and-emails.md) | What we tell merchants and buyers |
+| [personal-data](personal-data.md) | Deleted accounts, old data, and who asks for it |
 | [service-targets](service-targets.md) | Error budgets |
+| [status-page](status-page.md) | No alert: what everyone reads at /status, and how to write there |
 | [platform](platform.md) | Services, database, monitoring itself |
 
 Damaged data, or a lost demo box: [restore-the-database](restore-the-database.md).
 
 ## First five minutes
 
+0. If customers will notice, say so on the [status page](status-page.md). It takes a minute.
 1. Open Grafana's **Money** dashboard. If the books are not balanced, or any `page` alert names money,
    that comes first, whatever else is broken.
 2. Open **Services**: is one route or one service failing, or all of them? All of them means the
@@ -66,7 +69,7 @@ older key: run `bin/encrypt-fields` once where core runs.
 # SQL (Compose, then Kubernetes)
 make sql
 kubectl -n jwallet exec -it cockroach-0 -- ./cockroach sql --insecure -d jwallet
-# Run a Temporal schedule now: ledger-integrity, stripe-match, recovery-sweep, billing ...
+# Run a Temporal schedule now: ledger-integrity, stripe-match, recovery-sweep, status-check, billing ...
 docker exec jwallet-temporal-1 sh -c 'temporal schedule trigger --address $(hostname -i):7233 -s ledger-integrity'
 kubectl -n jwallet exec deployment/temporal -- sh -c 'temporal schedule trigger --address temporal:7233 -s ledger-integrity'
 ```
