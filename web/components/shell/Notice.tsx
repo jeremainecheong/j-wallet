@@ -8,7 +8,7 @@ export function Notice({ title, children, actions }: { title: string; children: 
         <span className="roll-to-rest mx-auto mb-10 block w-fit">
           <Coin name="jwallet" finish="silver" className="size-28 text-[2.6rem]" />
         </span>
-        <h1 className="font-display text-5xl leading-none text-balance md:text-6xl">{title}</h1>
+        <h1 className="font-display text-[2.5rem] leading-[1.1] text-balance md:text-5xl">{title}</h1>
         <p className="text-vault-muted mx-auto mt-5 max-w-sm text-pretty">{children}</p>
         <div className="mt-9 flex flex-wrap justify-center gap-3">{actions}</div>
       </div>

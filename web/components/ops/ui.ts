@@ -1,7 +1,7 @@
 // Tailwind classes for the ops pages, on the same tokens as the shadcn
 // components, so plain tables and definition lists match the rest of the app.
 export const ui = {
-  pageTitle: "font-display text-4xl leading-none md:text-[2.75rem]",
+  pageTitle: "font-display text-3xl leading-[1.1] md:text-[2.25rem]",
   // Pulled up against the page title (pages stack them in a space-y-6 parent).
   lead: "text-muted-foreground -mt-5 max-w-3xl text-[0.95rem] text-pretty",
   // A table inside a section runs flush to the section's edges: one frame, not two.

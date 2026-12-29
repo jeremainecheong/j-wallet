@@ -16,8 +16,8 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
    token is still named `--gold` for history but is now platinum white: the first quick action, the active tab and nav mark,
    hero calls to action (`Button variant="gold"`). Buyer side follows Link's shape: pill buttons, one big amount, one pay
    button. Console screens keep faint lines because they are dense tables; the lead KPI tile is vault.
-5. **Type, colour, key visual.** Instrument Serif (`font-display`) for hero headlines and page titles, with italic silver foil
-   (`text-foil`) on the second clause of a hero line only; Geist for everything else, Geist Mono only for ids. Amounts use Geist
+5. **Type, colour, key visual.** Hanken Grotesk for everything, semibold and tight (`font-display`) for hero headlines and page titles, with silver foil
+   (`text-foil`) on the second clause of a hero line only; Geist Mono only for ids. Amounts use its
    tabular figures: 50 px balance, 48 px amount due, 14-16 px body, nothing under 12 px. Section labels are 12 px uppercase with
    wide tracking. Colours: `bg-vault` and `bg-brand` for hero surfaces, `--primary` for actions, `--gold` (platinum) for the accent,
    `--success` / `--warning` / `--destructive` for money states only, no hue anywhere else (all other tokens have zero chroma). Generated art lives in `public/art/`
@@ -44,7 +44,7 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
    by finger, mouse or arrow keys (`TrendChart`), and dialogs are bottom sheets on a phone.
 10. **Speed.** The first screen's reads start in the HTML (`EarlyFetch`), dialogs load when first needed, and only the two
     faces every page opens with are preloaded. Fonts are split by alphabet, and code few visits need (the theme menu, dialogs, the quick menu) waits for a click.
-11. **Email.** Same ink and silver, in `ruby/mailer`: a vault header with the engraving, serif title and big amount, then white rows
+11. **Email.** Same ink and silver, in `ruby/mailer`: a vault header with the engraving, tight title and big amount, then white rows
     and one pill button. System fonts carry the body because mail apps drop web fonts. `/inbox` shows every email the demo sent.
 12. **Objects.** Saved cards live in a pocket whose front edge is the Flap's single curve, plain and never stitched (`components/buyer/Pocket`): closed on the home view, and a
     card is pulled out to act on it. Money that moved has a paper receipt (`ReceiptPaper`), white in both themes. Paying drops the
@@ -57,7 +57,7 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
 15. **Consoles.** One vault panel leads each page with the figure that matters and its chart; the list follows. Never a row of equal
     stat boxes. Orders are found by tab, by typing, or from anywhere with Cmd+K (`CommandMenu`). Operations lists the oldest
     problem first, says what it means in a sentence, and opens the evidence in place. Say when a figure covers only the latest orders.
-16. **Docs.** `/docs` is ink on paper: serif page titles, plain text, and code on black panels in both themes, shaded only by weight
+16. **Docs.** `/docs` is ink on paper: tight page titles, plain text, and code on black panels in both themes, shaded only by weight
     and grey (`lib/docs/highlight.ts`). Copy may be technical here. Reference pages come from `public/openapi.json`; guides use
     `components/docs/prose.tsx`. One language choice follows the reader through every sample.
 17. **Billing** answers "what would this cost me?" before it asks for a choice: the sales slider prices every plan with its fees, and the

@@ -36,7 +36,7 @@ async function InviteCard({ params }: { params: Params }) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-3xl">{gone ? "This invite no longer works" : "We could not open this invite"}</CardTitle>
+          <CardTitle className="font-display text-2xl">{gone ? "This invite no longer works" : "We could not open this invite"}</CardTitle>
           <CardDescription>
             {gone ? "It may have expired, been withdrawn or already been used. Ask the person who invited you to send a new one." : error.message}
           </CardDescription>
@@ -63,7 +63,7 @@ async function InviteCard({ params }: { params: Params }) {
       {signedIn ? (
         <Card>
           <CardHeader>
-            <CardTitle className="font-display text-3xl">Join {business}</CardTitle>
+            <CardTitle className="font-display text-2xl">Join {business}</CardTitle>
             <CardDescription>
               <Reason invite={invite} />
             </CardDescription>

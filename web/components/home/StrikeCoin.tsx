@@ -16,7 +16,7 @@ export function StrikeCoin() {
   return (
     <div className="bg-vault relative isolate grid items-center gap-10 overflow-hidden rounded-[2rem] px-6 py-12 md:grid-cols-2 md:gap-6 md:p-14">
       <div className="max-md:text-center">
-        <h2 className="font-display text-[2.8rem] leading-[1] text-balance md:text-[4rem]">
+        <h2 className="font-display text-[2.35rem] leading-[1.06] text-balance md:text-[3.3rem]">
           Every shop gets <em className="text-foil">its own coin.</em>
         </h2>
         <p className="text-vault-muted mt-5 max-w-sm text-[1.05rem] text-pretty max-md:mx-auto">
@@ -33,7 +33,7 @@ export function StrikeCoin() {
           autoComplete="off"
           spellCheck={false}
           placeholder="Your shop"
-          className="font-display mt-1 w-full border-b-2 border-white/30 bg-transparent py-2 text-3xl outline-none placeholder:text-white/35 focus:border-white max-md:text-center md:max-w-sm"
+          className="font-display mt-1 w-full border-b-2 border-white/30 bg-transparent py-2 text-2xl outline-none placeholder:text-white/35 focus:border-white max-md:text-center md:max-w-sm"
         />
         <div className="mt-4 flex flex-wrap gap-2 max-md:justify-center">
           {IDEAS.map((idea) => (

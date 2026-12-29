@@ -41,7 +41,7 @@ export function PlanPicker({
     <section aria-labelledby="billing-plans" className="grid gap-6">
       <div className="grid gap-5 md:grid-cols-[1fr_22rem] md:items-end">
         <div className="space-y-2">
-          <h2 id="billing-plans" className="font-display text-3xl leading-none md:text-4xl">
+          <h2 id="billing-plans" className="font-display text-2xl leading-[1.1] md:text-3xl">
             Find your plan
           </h2>
           <p className="text-muted-foreground text-sm text-pretty">

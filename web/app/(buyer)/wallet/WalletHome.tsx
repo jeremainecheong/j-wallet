@@ -90,7 +90,7 @@ export function WalletHome() {
             className="absolute -top-10 -right-24 -z-10 w-56 max-w-none opacity-75 [mask-image:radial-gradient(closest-side,black_55%,transparent)]"
           />
           <LogoMark className="size-11 shadow-lg" />
-          <h1 className="font-display mt-16 max-w-[15rem] text-[2.6rem] leading-[1.02]">
+          <h1 className="font-display mt-16 max-w-[15rem] text-[2.15rem] leading-[1.08]">
             Your wallet, <em className="text-foil">one tap</em> from paid.
           </h1>
           <p className="text-vault-muted mt-3 text-sm">A balance, saved cards and one-tap checkout. Sandbox money only.</p>
@@ -103,7 +103,7 @@ export function WalletHome() {
     return (
       <div role="alert" className="surface mx-auto flex max-w-md flex-col items-center px-6 py-12 text-center">
         <ArtIcon name="cracked" className="mb-4 size-32" />
-        <h1 className="font-display text-3xl">Could not load your wallet</h1>
+        <h1 className="font-display text-2xl">Could not load your wallet</h1>
         <p className="text-muted-foreground mt-2 max-w-xs text-pretty">{state.message}</p>
         <Button size="lg" className="mt-6" onClick={reload}>
           <RefreshCw /> Try again

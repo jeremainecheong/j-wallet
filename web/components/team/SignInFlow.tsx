@@ -104,7 +104,7 @@ export function SignInFlow({
           >
             <ArrowLeft /> Back
           </Button>
-          <CardTitle className="font-display text-3xl">
+          <CardTitle className="font-display text-2xl">
             <h1>Check your email</h1>
           </CardTitle>
           <CardDescription>
@@ -174,7 +174,7 @@ export function SignInFlow({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-display text-3xl">
+        <CardTitle className="font-display text-2xl">
           <h1>{title}</h1>
         </CardTitle>
         <CardDescription className="text-pretty">{description}</CardDescription>

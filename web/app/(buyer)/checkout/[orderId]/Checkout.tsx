@@ -280,7 +280,7 @@ export function Checkout({ orderId }: { orderId: string }) {
             <span className="coin-turn mx-auto mb-2 block">
               <Coin name={state.order.merchantName ?? payee} className="size-20 text-3xl" />
             </span>
-            <CardTitle className="font-display text-3xl font-normal">
+            <CardTitle className="font-display text-2xl">
               {state.attempt.status === "REQUIRES_ACTION" ? "Confirm with your bank" : "Processing your card"}
             </CardTitle>
             <CardDescription>
@@ -460,7 +460,7 @@ function StatusCard({
     <Card role={role} className={SURFACE}>
       <CardHeader className="items-center text-center">
         <ArtIcon name={art} className="mx-auto mb-2 size-32" />
-        <CardTitle className="font-display text-3xl font-normal">{title}</CardTitle>
+        <CardTitle className="font-display text-2xl">{title}</CardTitle>
         <CardDescription>{children}</CardDescription>
       </CardHeader>
       {action && <CardFooter className="justify-center">{action}</CardFooter>}
@@ -503,7 +503,7 @@ function Paid({
         </span>
         <PocketFront className="h-24 [--sag:0.95rem]" />
       </div>
-      <h1 ref={heading} tabIndex={-1} className="font-display rise-in mt-6 text-5xl leading-none text-balance outline-none" style={{ "--i": 6 } as React.CSSProperties}>
+      <h1 ref={heading} tabIndex={-1} className="font-display rise-in mt-6 text-[2.5rem] leading-[1.1] text-balance outline-none" style={{ "--i": 6 } as React.CSSProperties}>
         {authorized ? "Payment authorized" : "Paid. That was it."}
       </h1>
       <p className="text-muted-foreground rise-in mx-auto mt-3 max-w-xs text-pretty" style={{ "--i": 7 } as React.CSSProperties}>

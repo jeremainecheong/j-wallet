@@ -9,8 +9,7 @@ module Jwallet
     # inline styles because mail clients drop most else; the style block only
     # adds what may be missing (dark mode, small screens).
     class Layout
-      SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
-      SERIF = "'Instrument Serif',Georgia,'Times New Roman',serif"
+      SANS = "'Hanken Grotesk',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
       INK = "#0e0e0e"
       MUTED = "#6b6b6b"
       LINE = "#e6e6e6"
@@ -31,7 +30,7 @@ module Jwallet
           <meta name="supported-color-schemes" content="light dark">
           <title>#{h(@content.subject)}</title>
           <style>
-          @font-face { font-family: 'Instrument Serif'; src: url('#{h(@web)}/fonts/instrument-serif.woff2') format('woff2'); }
+          @font-face { font-family: 'Hanken Grotesk'; font-weight: 100 900; src: url('#{h(@web)}/fonts/hanken-grotesk.woff2') format('woff2'); }
           @media (prefers-color-scheme: dark) {
             .page { background: #000000 !important; }
             .card { background: #171717 !important; }
@@ -43,7 +42,7 @@ module Jwallet
           }
           @media (max-width: 520px) {
             .pad { padding-left: 24px !important; padding-right: 24px !important; }
-            .title { font-size: 34px !important; }
+            .title { font-size: 28px !important; }
           }
           </style>
           </head>
@@ -96,7 +95,7 @@ module Jwallet
           <td style="padding-left:10px;font:700 19px/36px #{SANS};letter-spacing:-0.8px;color:#ffffff;">jwallet</td>
           </tr></table>
           <div style="margin-top:44px;font:600 12px/16px #{SANS};letter-spacing:1.6px;text-transform:uppercase;color:#a8a8a8;">#{h(@content.eyebrow)}</div>
-          <div class="title" style="margin-top:8px;font:400 40px/1.05 #{SERIF};color:#f7f7f7;">#{h(@content.title)}</div>
+          <div class="title" style="margin-top:8px;font:600 32px/1.12 #{SANS};letter-spacing:-1px;color:#f7f7f7;">#{h(@content.title)}</div>
           #{amount}
         HTML
       end
