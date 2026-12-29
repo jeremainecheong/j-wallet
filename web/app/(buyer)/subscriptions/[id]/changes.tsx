@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useOnce } from "@/components/buyer/useOnce";
 import { toast } from "sonner";
 import { useSavedCards } from "@/app/(buyer)/wallet/useSavedCards";
 import { brandName } from "@/components/buyer/CardBrand";
@@ -165,6 +166,8 @@ export function ChangePayment({ sub, viewer, disabled, onChange }: Changed & { v
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const how = useRef<PayWithHandle>(null);
+  const [ready, setReady] = useState(false);
+  const once = useOnce();
   const { cards, add } = useSavedCards(viewer.email !== null);
   const card = cards?.find(({ id }) => id === sub.cardId);
   const cardName = card ? `${brandName(card.brand)} ending ${card.last4}` : "a card that is no longer saved";
@@ -216,7 +219,7 @@ export function ChangePayment({ sub, viewer, disabled, onChange }: Changed & { v
             className="grid grid-cols-1 gap-5"
             onSubmit={(event) => {
               event.preventDefault();
-              void save();
+              once(save);
             }}
           >
             <DialogHeader>
@@ -225,10 +228,10 @@ export function ChangePayment({ sub, viewer, disabled, onChange }: Changed & { v
                 {sub.status === "PAST_DUE" ? "The overdue payment is tried again as soon as you save." : `Used from the next payment on. Nothing is charged now.`}
               </DialogDescription>
             </DialogHeader>
-            <PayWith ref={how} viewer={viewer} due={{ ...sub.plan.price, amountMinor: "0" }} disabled={busy} current={sub} />
+            <PayWith ref={how} viewer={viewer} due={{ ...sub.plan.price, amountMinor: "0" }} disabled={busy} current={sub} onReady={setReady} />
             <MoveError message={error} />
             <DialogFooter>
-              <Button type="submit" size="lg" disabled={busy}>
+              <Button type="submit" size="lg" disabled={busy || !ready}>
                 {busy && <Loader2 className="animate-spin" />}
                 Save
               </Button>

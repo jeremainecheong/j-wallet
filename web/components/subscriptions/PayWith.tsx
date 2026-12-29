@@ -6,6 +6,7 @@ import { FundingOptionRow } from "@/app/(buyer)/checkout/[orderId]/parts";
 import { useSavedCards } from "@/app/(buyer)/wallet/useSavedCards";
 import { brandName } from "@/components/buyer/CardBrand";
 import type { PaymentMethodPickerHandle } from "@/components/buyer/PaymentMethodPicker";
+import { useReady } from "@/components/buyer/useReady";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { RadioGroup } from "@/components/ui/radio-group";
@@ -32,18 +33,23 @@ export function PayWith({
   due,
   disabled,
   current,
+  onReady,
 }: {
   ref: Ref<PayWithHandle>;
   viewer: SubscriptionBuyer;
   due: Money;
   disabled: boolean;
   current?: { payWith: Method; cardId: string | null };
+  onReady: (ready: boolean) => void;
 }) {
   const { available } = viewer.wallet;
   const enough = isZero(due) || covers(available, due);
   const [method, setMethod] = useState<Method>(current?.payWith ?? (enough || !viewer.email ? "WALLET" : "CARD"));
   const [backUp, setBackUp] = useState(current?.payWith === "WALLET" && current.cardId !== null);
-  const { cards } = useSavedCards(viewer.email !== null);
+  const { cards, failed } = useSavedCards(viewer.email !== null);
+  const [cardReady, setCardReady] = useState(false);
+  // A card behind the balance has to be known, or it would be left out.
+  useReady(method === "CARD" ? cardReady : !backUp || cards !== null || failed, onReady);
   const picker = useRef<PaymentMethodPickerHandle>(null);
   const spare = cards?.find((card) => card.id === current?.cardId) ?? cards?.find((card) => card.isDefault) ?? cards?.[0];
 
@@ -90,7 +96,7 @@ export function PayWith({
           </Label>
         </div>
       )}
-      {method === "CARD" && <PaymentMethodPicker ref={picker} disabled={disabled} keep current={current?.cardId} />}
+      {method === "CARD" && <PaymentMethodPicker ref={picker} disabled={disabled} keep current={current?.cardId} onReady={setCardReady} />}
     </div>
   );
 }

@@ -30,6 +30,7 @@ import {
 } from "@/lib/testCards";
 import { askBank, type BankDetails } from "./BankStep";
 import { CardBrand, brandName } from "./CardBrand";
+import { useReady } from "./useReady";
 
 export type CardEntryHandle = {
   // A PaymentMethod id, or an error message for the buyer.
@@ -52,20 +53,24 @@ export async function handleCardAction(clientSecret: string, details: BankDetail
   return true;
 }
 
-export function CardEntry({ ref, disabled }: { ref: Ref<CardEntryHandle>; disabled: boolean }) {
+type Fields = { ref: Ref<CardEntryHandle>; disabled: boolean; onReady?: (ready: boolean) => void };
+
+export function CardEntry({ ref, disabled, onReady }: Fields) {
   if (publishableKey) {
     return (
       <Elements stripe={getStripe()}>
-        <StripeCardFields ref={ref} disabled={disabled} />
+        <StripeCardFields ref={ref} disabled={disabled} onReady={onReady} />
       </Elements>
     );
   }
-  return <TestCardForm ref={ref} disabled={disabled} />;
+  return <TestCardForm ref={ref} disabled={disabled} onReady={onReady} />;
 }
 
-function StripeCardFields({ ref, disabled }: { ref: Ref<CardEntryHandle>; disabled: boolean }) {
+function StripeCardFields({ ref, disabled, onReady }: Fields) {
   const stripe = useStripe();
   const elements = useElements();
+  const [shown, setShown] = useState(false);
+  useReady(shown && stripe !== null, onReady);
 
   useImperativeHandle(
     ref,
@@ -82,12 +87,13 @@ function StripeCardFields({ ref, disabled }: { ref: Ref<CardEntryHandle>; disabl
 
   return (
     <div className="border-input dark:bg-input/30 rounded-md border px-3 py-3 shadow-xs">
-      <CardElement options={{ disabled, hidePostalCode: true, style: { base: { fontSize: "16px", color: textColor() } } }} />
+      <CardElement onReady={() => setShown(true)} options={{ disabled, hidePostalCode: true, style: { base: { fontSize: "16px", color: textColor() } } }} />
     </div>
   );
 }
 
-function TestCardForm({ ref, disabled }: { ref: Ref<CardEntryHandle>; disabled: boolean }) {
+function TestCardForm({ ref, disabled, onReady }: Fields) {
+  useReady(true, onReady);
   const id = useId();
   const [card, setCard] = useState<CardFields>({ number: "", expiry: "", cvc: "" });
   // The field to correct; the caller shows the message.
