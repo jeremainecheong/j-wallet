@@ -50,7 +50,7 @@ module Jwallet
             "currency" => row[:currency], "capture_method" => row[:capture_method],
             "stripe_payment_method_id" => row[:stripe_payment_method_id],
             "stripe_customer_id" => row[:stripe_customer_id], "created_at" => row[:created_at].utc.iso8601,
-            "payment_type" => ("us_bank_account" if row[:method] == "BANK"),
+            "recurring" => row[:recurring], "payment_type" => ("us_bank_account" if row[:method] == "BANK"),
             "payment_intent_id" => row[:stripe_payment_intent_id], "kind" => workflow_kind(row) }.compact
         end
 
