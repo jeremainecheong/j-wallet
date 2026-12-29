@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Search } from "@/components/icons";
+import { ChevronRight, Download, Loader2, Search } from "@/components/icons";
 import { useMemo, useState } from "react";
 import { ActivityRow, EmptyActivity, groupByDay } from "@/components/buyer/ActivityList";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -8,21 +8,46 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ActivityEntry } from "@/graphql/wallet";
-import { ACTIVITY_FILTERS, filterActivity, type ActivityFilter } from "@/lib/insights";
+import { ACTIVITY_FILTERS, ACTIVITY_TIMES, activityTime, filterActivity, type ActivityFilter, type ActivityTime } from "@/lib/insights";
 import { cn } from "@/lib/utils";
 import { Section, ViewHeader } from "./parts";
+import { useFind } from "./useFind";
 import type { History } from "./useHistory";
 
-export function ActivityView({ history, onOpen }: { history: History; onOpen: (entry: ActivityEntry) => void }) {
-  const { entries, failed, hasOlder, loadingMore, more } = history;
+type Props = { history: History; currency: string; version: number; onOpen: (entry: ActivityEntry) => void; onStatements: () => void };
+
+export function ActivityView({ history, currency, version, onOpen, onStatements }: Props) {
+  const { entries, failed } = history;
   const [filter, setFilter] = useState<ActivityFilter>("all");
   const [search, setSearch] = useState("");
-  const shown = useMemo(() => filterActivity(entries ?? [], filter, search), [entries, filter, search]);
-  const narrowed = filter !== "all" || search.trim() !== "";
+  const [time, setTime] = useState<ActivityTime>("any");
+  const narrowed = filter !== "all" || search.trim() !== "" || time !== "any";
+  const { from, before } = activityTime(time, new Date());
+  const wanted = {
+    currency,
+    search: search.trim(),
+    kinds: ACTIVITY_FILTERS.find(({ id }) => id === filter)?.kinds ?? undefined,
+    from: from?.toISOString() ?? null,
+    before: before?.toISOString() ?? null,
+  };
+  const find = useFind(narrowed ? wanted : null, version);
+  // What is already here answers at once; the whole history takes its place a moment later.
+  const nearby = useMemo(() => filterActivity(entries ?? [], filter, search, activityTime(time, new Date())), [entries, filter, search, time]);
+  const shown = narrowed ? (find.entries ?? nearby) : nearby;
+  const looking = narrowed && !find.entries && !find.failed;
+  const { hasOlder, loadingMore, more } = narrowed ? find : history;
 
   return (
     <div className="space-y-6">
-      <ViewHeader title="Activity" note="Everything that moved, newest first. Tap a row for its receipt." />
+      <ViewHeader
+        title="Activity"
+        note="Everything that moved, newest first. Tap a row for its receipt."
+        action={
+          <Button variant="outline" size="sm" onClick={onStatements}>
+            <Download /> Statements
+          </Button>
+        }
+      />
       {failed && !entries ? (
         <Alert variant="destructive">
           <AlertTitle>Could not load your activity</AlertTitle>
@@ -41,7 +66,8 @@ export function ActivityView({ history, onOpen }: { history: History; onOpen: (e
                 type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search a shop, a person or an amount"
+                maxLength={100}
+                placeholder="Search a shop, a coffee or an amount"
                 aria-label="Search your activity"
                 className="bg-card h-12 rounded-full pr-5 pl-12"
               />
@@ -62,10 +88,31 @@ export function ActivityView({ history, onOpen }: { history: History; onOpen: (e
                 </button>
               ))}
             </div>
+            <div className="flex min-h-9 items-center justify-between gap-3">
+              <label className="relative inline-flex items-center">
+                <span className="sr-only">When</span>
+                <select
+                  value={time}
+                  onChange={(event) => setTime(event.target.value as ActivityTime)}
+                  className={cn(
+                    "focus-visible:ring-ring/50 h-9 appearance-none rounded-full pr-9 pl-4 text-sm font-medium outline-none focus-visible:ring-[3px]",
+                    time === "any" ? "bg-foreground/6" : "bg-foreground text-background",
+                  )}
+                >
+                  {ACTIVITY_TIMES.map(({ id, label }) => (
+                    <option key={id} value={id} className="bg-background text-foreground">
+                      {label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronRight className={cn("pointer-events-none absolute right-3 size-4 rotate-90", time !== "any" && "text-background")} aria-hidden />
+              </label>
+              <p role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
+                {looking && <Loader2 className="size-4 animate-spin" aria-hidden />}
+                {narrowed && (looking ? "Looking" : find.failed ? "Only recent activity" : `${shown.length}${hasOlder ? "+" : ""} found`)}
+              </p>
+            </div>
           </div>
-          <p role="status" className="sr-only">
-            {narrowed ? `${shown.length} found` : ""}
-          </p>
           {groupByDay(shown).map(([day, group], index) => (
             <div key={day} className="rise-in" style={{ "--i": Math.min(index, 4) } as React.CSSProperties}>
               <Section title={day}>
@@ -77,15 +124,15 @@ export function ActivityView({ history, onOpen }: { history: History; onOpen: (e
               </Section>
             </div>
           ))}
-          {shown.length === 0 && (
+          {shown.length === 0 && !looking && (
             <EmptyActivity title="Nothing matches">
-              {hasOlder ? "Try other words, or load older activity below." : "Try other words, or show everything."}
+              {hasOlder ? "Not in this part of your history. Look further back below." : "Try other words, or show everything."}
             </EmptyActivity>
           )}
           {hasOlder && (
             <Button variant="outline" size="lg" className="w-full" onClick={() => void more()} disabled={loadingMore}>
               {loadingMore && <Loader2 className="animate-spin" />}
-              Show older activity
+              {narrowed ? "Look further back" : "Show older activity"}
             </Button>
           )}
         </>

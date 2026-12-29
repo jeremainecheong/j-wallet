@@ -62,11 +62,33 @@ export const ACTIVITY_FILTERS = [
 ] as const satisfies readonly { id: string; label: string; kinds: readonly ActivityKind[] | null }[];
 export type ActivityFilter = (typeof ACTIVITY_FILTERS)[number]["id"];
 
-export function filterActivity(entries: ActivityEntry[], filter: ActivityFilter, search: string): ActivityEntry[] {
+export const ACTIVITY_TIMES = [
+  { id: "any", label: "Any time" },
+  { id: "month", label: "This month" },
+  { id: "last-month", label: "Last month" },
+  { id: "year", label: "This year" },
+  { id: "last-year", label: "Last year" },
+] as const;
+export type ActivityTime = (typeof ACTIVITY_TIMES)[number]["id"];
+type Between = { from: Date | null; before: Date | null };
+
+// From the first moment, up to but not including the second, where the person is.
+export function activityTime(time: ActivityTime, now: Date): Between {
+  const [year, month] = [now.getFullYear(), now.getMonth()];
+  if (time === "month") return { from: new Date(year, month, 1), before: null };
+  if (time === "last-month") return { from: new Date(year, month - 1, 1), before: new Date(year, month, 1) };
+  if (time === "year") return { from: new Date(year, 0, 1), before: null };
+  if (time === "last-year") return { from: new Date(year - 1, 0, 1), before: new Date(year, 0, 1) };
+  return { from: null, before: null };
+}
+
+// Looks through the entries at hand. The whole history is searched by the server.
+export function filterActivity(entries: ActivityEntry[], filter: ActivityFilter, search: string, { from, before }: Between = { from: null, before: null }): ActivityEntry[] {
   const kinds: readonly ActivityKind[] | null = ACTIVITY_FILTERS.find((f) => f.id === filter)?.kinds ?? null;
   const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
   return entries.filter((entry) => {
     if (kinds && !kinds.includes(entry.kind)) return false;
+    if ((from && new Date(entry.createdAt) < from) || (before && new Date(entry.createdAt) >= before)) return false;
     const text = [entry.merchantName, entry.counterpartyEmail, entry.orderReference, entry.note, entry.potName, entry.cardBrand, entry.cardLast4, entry.bankName, entry.bankLast4, formatMoney(entry.amount)]
       .filter(Boolean)
       .join(" ")

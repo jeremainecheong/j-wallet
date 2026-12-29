@@ -65,6 +65,7 @@ const CardsView = lazily(() => import("./CardsView").then((m) => m.CardsView), v
 const PotsView = lazily(() => import("./PotsView").then((m) => m.PotsView), viewPart);
 const PlannedView = lazily(() => import("./PlannedView").then((m) => m.PlannedView), viewPart);
 const SpendingView = lazily(() => import("./SpendingView").then((m) => m.SpendingView), viewPart);
+const StatementsView = lazily(() => import("./StatementsView").then((m) => m.StatementsView), viewPart);
 const AccountView = lazily(() => import("./AccountView").then((m) => m.AccountView), viewPart);
 const warm = () => {
   // A failed early load is not an error: opening the sheet asks again.
@@ -348,7 +349,10 @@ function SignedIn({
           <PlannedView schedules={savings.schedules} failed={savings.failed} currency={wallet.currency} onChanged={onRefresh} onNew={planNew} />
         )}
         {view === "spending" && <SpendingView currency={wallet.currency} version={version} />}
-        {view === "activity" && <ActivityView history={history} onOpen={openReceipt} />}
+        {view === "activity" && (
+          <ActivityView history={history} currency={wallet.currency} version={version} onOpen={openReceipt} onStatements={() => go("statements")} />
+        )}
+        {view === "statements" && <StatementsView currency={wallet.currency} version={version} />}
         {view === "cards" && <CardsView hasAccount={email !== null} saved={saved} bank={bank} onBankChanged={onRefresh} />}
         {view === "account" && <AccountView buyerId={buyerId} email={email} onSignOut={onSignOut} />}
       </div>

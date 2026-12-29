@@ -128,3 +128,6 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
 30. **Spending.** One month at a time, chosen by tapping its bar; the big figure is that month's. This month is never called better or
     worse than the last until it is over or already ahead. A budget is one thin bar and what is left of it. Past its end it turns to the
     warning tone and says by how much, and nothing else changes: a budget keeps count, it does not scold or stop a payment.
+29. **Finding and keeping.** Search answers from what is on the screen at once, then from the whole history a moment later; the count says
+    "20+" while there may be more, and looking further back is one button. A statement is black on white paper, no decoration: four figures,
+    then every line with the balance after it. What a card paid is in grey, because it never touched the balance.
