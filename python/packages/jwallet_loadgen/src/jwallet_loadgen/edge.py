@@ -13,6 +13,7 @@ import http.client
 import json
 import random
 import select
+import socket
 import threading
 import time
 import uuid
@@ -20,6 +21,7 @@ from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
 import psycopg
@@ -27,6 +29,9 @@ import psycopg.sql
 
 from . import metrics, proto, verify
 from .core import MERCHANTS, ORDERS, WALLET, Core
+
+if TYPE_CHECKING:
+    from .shops import Shops
 
 ACTIVITY = """entries { id kind amount { amountMinor currency } createdAt orderId orderReference merchantName
   counterpartyId counterpartyEmail cardBrand cardLast4 pending } nextCursor"""
@@ -44,6 +49,12 @@ SEND = """mutation SendMoney($input: SendMoneyInput!) { sendMoney(input: $input)
 SIGN_IN = "mutation { demoSignIn(input: {}) { token viewer { id } } }"
 
 
+def _hung_up(sock: socket.socket) -> bool:
+    waiting = select.poll()  # not select(), which cannot watch more than 1,024 files
+    waiting.register(sock, select.POLLIN)
+    return bool(waiting.poll(0))
+
+
 class Edge:
     """edge_api over plain HTTP, one keep-alive connection per thread."""
 
@@ -55,7 +66,7 @@ class Edge:
     def request(self, method: str, path: str, headers: dict[str, str], body: object = None) -> tuple[int, dict]:
         """Returns (HTTP status, decoded body); status 0 when the connection failed."""
         conn = getattr(self._local, "conn", None)
-        if conn is not None and conn.sock is not None and select.select([conn.sock], [], [], 0)[0]:
+        if conn is not None and conn.sock is not None and _hung_up(conn.sock):
             # The server hung up while the connection was idle. Every HTTP library reconnects here; the request
             # was never sent, so it is not a failed one.
             conn.close()
@@ -108,6 +119,9 @@ class World:
     merchants: list[Merchant]
     open_orders: list[str] = field(default_factory=list)
     sellers: list[Merchant] = field(default_factory=list)  # their latest 100 orders are paid, a quarter refunded
+    journeys: dict[str, Journey] = field(default_factory=lambda: JOURNEYS)
+    shops: Shops | None = None  # built by the first journey that needs it (shops.py)
+    lock: threading.Lock = field(default_factory=threading.Lock)
 
     @classmethod
     def build(cls, core: Core, edge: Edge, buyers: int, merchants: int, orders_each: int, threads: int) -> World:
@@ -155,9 +169,10 @@ class World:
 
 
 # A step prepares whatever the call needs (untimed) and returns the timed call,
-# which answers (ok, id of the payment or transfer it made, if any).
+# which answers (ok, id of the payment or transfer it made, if any), or None
+# when there is nothing left to do.
 Call = Callable[[], tuple[bool, str]]
-Step = Callable[[World, Core, Edge, random.Random], Call]
+Step = Callable[[World, Core, Edge, random.Random], Call | None]
 
 
 def _wallet_page(world: World, core: Core, edge: Edge, rng: random.Random) -> Call:
@@ -242,7 +257,8 @@ def run(
     core: Core, edge: Edge, world: World, name: str, db_url: str, threads: int, duration_s: float, seed: int = 1
 ) -> dict:
     """Runs one journey and returns a row for the report."""
-    journey = JOURNEYS[name]
+    journey = world.journeys[name]
+    journey.step(world, core, edge, random.Random(seed))  # builds what it needs, before the clock starts
     latencies: list[list[float]] = [[] for _ in range(threads)]
     effects: list[list[str]] = [[] for _ in range(threads)]
     failures: Counter = Counter()
@@ -252,7 +268,8 @@ def run(
     def worker(i: int) -> None:
         rng = random.Random(seed * 10_007 + i)
         while time.perf_counter() < until:
-            call = journey.step(world, core, edge, rng)
+            if (call := journey.step(world, core, edge, rng)) is None:
+                break
             start = time.perf_counter()
             ok, effect = call()
             elapsed = time.perf_counter() - start

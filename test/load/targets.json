@@ -8,5 +8,14 @@
   "orders-page": {"p50_ms": 85, "p99_ms": 180, "per_s": 90},
   "balance": {"p50_ms": 32, "p99_ms": 90, "per_s": 220},
   "payouts-page": {"p50_ms": 25, "p99_ms": 60, "per_s": 350},
+  "payout-page": {"p50_ms": 350, "p99_ms": 800, "per_s": 20},
+  "instant-payout": {"p50_ms": 250, "p99_ms": 600, "per_s": 30},
+  "till-sale": {"p50_ms": 95, "p99_ms": 200, "per_s": 80},
+  "till-watch": {"p50_ms": 28, "p99_ms": 70, "per_s": 65},
+  "till-open": {"p50_ms": 45, "p99_ms": 120, "per_s": 50},
+  "till-pay": {"p50_ms": 240, "p99_ms": 500, "per_s": 22},
+  "reward-pay": {"p50_ms": 180, "p99_ms": 380, "per_s": 32},
+  "rewards-page": {"p50_ms": 40, "p99_ms": 110, "per_s": 180},
+  "rewards-desk": {"p50_ms": 120, "p99_ms": 250, "per_s": 60},
   "webhooks": {"p50_ms": 500, "p99_ms": 2000, "per_s": 60}
 }

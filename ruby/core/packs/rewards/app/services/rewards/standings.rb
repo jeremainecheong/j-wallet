@@ -46,23 +46,26 @@ module Rewards
     def by_order(db, order_ids)
       return {} if order_ids.empty?
 
-      rows = db[Sequel[:payments][:payments].as(:pay)].join(VISITS.as(:v), { payment_id: :id })
-                                                      .where(Sequel[:pay][:order_id] => order_ids)
-                                                      .select(Sequel[:pay][:order_id], Sequel[:v][:used], Sequel[:v][:earned],
-                                                              Sequel[:v][:stamps]).all
+      rows = paid(db, order_ids).join(VISITS.as(:v), { payment_id: :id })
+                                .select(Sequel[:pay][:order_id], Sequel[:v][:used], Sequel[:v][:earned],
+                                        Sequel[:v][:stamps]).all
       rows.to_h { [it[:order_id], it.slice(:used, :earned, :stamps)] }
     end
 
     # {"kind", "stamps_earned", "earned"} of the order, {"stamps", "credit", "ready"} as they are now.
     def after_order(db, order_id)
-      row = db[Sequel[:payments][:payments].as(:pay)]
-            .join(VISITS.as(:v), { payment_id: :id }).join(MEMBERS.as(:m), { id: Sequel[:v][:member_id] })
-            .join(PROGRAMS.as(:p), { id: Sequel[:v][:program_id] })
-            .where(Sequel[:pay][:order_id] => order_id)
-            .select(Sequel[:p][:kind], Sequel[:v][:stamps].as(:stamps_earned), Sequel[:v][:earned],
-                    Sequel[:m][:stamps], Sequel[:m][:credit]).first or return
+      row = paid(db, order_id).join(VISITS.as(:v), { payment_id: :id })
+                              .join(MEMBERS.as(:m), { id: Sequel[:v][:member_id] })
+                              .join(PROGRAMS.as(:p), { id: Sequel[:v][:program_id] })
+                              .select(Sequel[:p][:kind], Sequel[:v][:stamps].as(:stamps_earned), Sequel[:v][:earned],
+                                      Sequel[:m][:stamps], Sequel[:m][:credit]).first or return
       credit = Members.backing(row[:credit])
       { **row.transform_keys(&:to_s), "credit" => credit, "ready" => credit.positive? }
+    end
+
+    # Payments by order. The status is what lets the database use its index.
+    def paid(db, order_id)
+      db[Sequel[:payments][:payments]].where(order_id:, status: "SUCCEEDED").from_self(alias: :pay)
     end
 
     def member_of(db, order, buyer_id)
@@ -77,6 +80,6 @@ module Rewards
         "stamps" => member[:stamps], "credit" => Members.backing(member[:credit]), "currency" => member[:currency],
         "visits" => member[:visits], "expires_at" => member[:expires_at] }
     end
-    private_class_method :member_of, :to_h
+    private_class_method :paid, :member_of, :to_h
   end
 end
