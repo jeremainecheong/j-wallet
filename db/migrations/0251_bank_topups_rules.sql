@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS wallet.auto_topups (
 GRANT SELECT ON identity.bank_accounts, wallet.topups TO mailer;
 
 CREATE VIEW IF NOT EXISTS monitoring.bank_topups AS
-  SELECT status, amount, advanced, currency, created_at, accepted_at, expected_on, returned_at, shortfall
+  SELECT status, amount, advanced, currency, created_at, accepted_at, expected_on, completed_at, returned_at, shortfall
     FROM wallet.topups WHERE method = 'BANK';
 CREATE VIEW IF NOT EXISTS monitoring.wallet_debts AS SELECT amount, currency, since FROM wallet.debts WHERE amount > 0;
 GRANT USAGE ON SCHEMA wallet TO monitor;
