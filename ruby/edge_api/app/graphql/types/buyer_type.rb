@@ -25,6 +25,10 @@ module Types
     field :email_preferences, [EmailPreferenceType], null: false,
                                                      description: "Emails the buyer can turn off; empty for sandbox guests"
 
+    field :push, PushSettingsType, description: "Notifications on the device asking; null where there are none to turn on" do
+      argument :endpoint, String, required: false, description: "The browser's address for them, if it has one"
+    end
+
     field :money_requests, [MoneyRequestType], null: false,
                                                description: "Requests waiting for the buyer to pay, newest first"
     field :money_asks, MoneyAskPageType, null: false, description: "What the buyer asked others for, newest first" do
@@ -39,6 +43,10 @@ module Types
 
     def passkeys = Passkeys.list(context.fetch(:core), buyer_id: object.fetch(:id), deadline: CoreClient.deadline)
     def session_locks = context[:buyer_session]&.locks || false
+
+    def push(endpoint: nil)
+      PushDevice.settings(context.fetch(:core), owner: "buyer:#{object.fetch(:id)}", endpoint:, deadline: CoreClient.deadline)
+    end
 
     def money_requests
       MoneyRequests.incoming(context.fetch(:core), buyer_id: object.fetch(:id), deadline: CoreClient.deadline)

@@ -5,6 +5,17 @@ import { failure, text, type ActionResult } from "@/lib/actionResult";
 import type { StaffMember } from "@/lib/merchant/staff";
 import { currentTeam, teamApi } from "@/lib/team/api";
 
+export async function setRules(clock: boolean, shareTips: boolean): Promise<ActionResult> {
+  try {
+    const { organisation, merchantId } = await currentTeam();
+    await teamApi(`/app/organisations/${organisation.id}/staff_settings?merchant_id=${merchantId}`, { method: "PATCH", body: { clock, share_tips: shareTips } });
+    revalidatePath("/dashboard/staff");
+    return { ok: true };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
 type Changed = ActionResult<{ person: StaffMember }>;
 
 async function change(id: string, init: { method: "POST" | "PATCH" | "DELETE"; body?: Record<string, unknown> }): Promise<Changed> {

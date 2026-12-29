@@ -9,7 +9,6 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import dynamic from "next/dynamic";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { FundingOption, Order, OrderDiscount } from "@/graphql/checkout";
 import type { PaymentLink } from "@/graphql/paymentLinks";
@@ -25,6 +24,7 @@ import type { OrderReward, RewardOutcome } from "@/graphql/rewards";
 import { CodeBox } from "@/components/buyer/CodeBox";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import type { PaymentMethodPickerHandle } from "@/components/buyer/PaymentMethodPicker";
+import { lazily, PartMissing } from "@/components/app/lazily";
 import { Coin } from "@/components/brand/Coin";
 import { AmountField, amountProblem } from "./AmountField";
 import { approve, changeCode, currencyOf, draftOrder, loadAttempt, loadLink, loadOrder, loadSale, openOrder, openSaleOrder, payAsGuest, saleOrder, type CardChoice } from "./checkoutData";
@@ -34,9 +34,9 @@ import { CheckoutSkeleton, FundingOptionRow, OrderSummary, Paid, Payee, PayHeade
 
 // Card entry and Stripe load only for a buyer who pays by card.
 const cardForm = () => import("@/components/buyer/PaymentMethodPicker");
-const PaymentMethodPicker = dynamic(() => cardForm().then((m) => m.PaymentMethodPicker), {
-  ssr: false,
-  loading: () => <Skeleton className="h-24 rounded-xl" />,
+const PaymentMethodPicker = lazily(() => cardForm().then((m) => m.PaymentMethodPicker), {
+  loading: <Skeleton className="h-24 rounded-xl" />,
+  missing: PartMissing,
 });
 
 // Refusals after which the order costs something else than the page says.

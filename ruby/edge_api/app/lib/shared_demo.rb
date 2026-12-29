@@ -44,7 +44,7 @@ module SharedDemo
               "v1/webhook_endpoints#test" => :demo_moves,
               "till/sales#create" => :demo_moves, "till/sales#cancel" => :demo_moves,
               "app/billing#sync" => :demo_moves, "app/payouts#create" => :demo_moves,
-              "app/sessions#destroy" => nil }.freeze
+              "app/pushes#status" => nil, "app/sessions#destroy" => nil }.freeze
 
   module_function
 

@@ -19,6 +19,9 @@ module Types
     field :start_passkey_setup, mutation: Mutations::StartPasskeySetup
     field :add_passkey, mutation: Mutations::AddPasskey
     field :remove_passkey, mutation: Mutations::RemovePasskey
+    field :turn_on_push, mutation: Mutations::TurnOnPush
+    field :turn_off_push, mutation: Mutations::TurnOffPush
+    field :set_push_preference, mutation: Mutations::SetPushPreference
     field :sign_out, mutation: Mutations::SignOut
     field :sign_out_everywhere, mutation: Mutations::SignOutEverywhere
     field :set_email_preference, mutation: Mutations::SetEmailPreference

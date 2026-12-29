@@ -27,7 +27,7 @@ RSpec.describe Till, :db do
   def closed(code) = raise_error(Till::SaleClosed) { expect(it.code).to eq(code) }
 
   it "sells without tills or staff as before" do
-    expect(look).to eq(registers: [], register: nil, staff: [], person: nil)
+    expect(look).to include(registers: [], register: nil, staff: [], person: nil, clock: false)
     expect(ring_up).to include(register_id: nil, staff_id: nil, location_name: nil)
   end
 

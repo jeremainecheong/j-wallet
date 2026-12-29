@@ -159,6 +159,7 @@ module Till
       lines = Sequel.cast(JSON.generate(values.fetch(:lines)), :jsonb)
       db[SALES].insert(id:, code: new_code, **values, lines:, currency: CURRENCY,
                        tips: Till.tips?(db, values.fetch(:merchant_id)),
+                       share_tips: Staff::Shifts.settings(db, merchant_id: values.fetch(:merchant_id))[:share_tips],
                        confirmation: format("%04d", SecureRandom.random_number(10_000)),
                        expires_at: Sequel.lit("now() + ?::INTERVAL", "#{TTL} seconds"))
       id

@@ -8,7 +8,7 @@ module TillPresenter
     { "object" => "till", "merchant_name" => till.merchant_name, "currency" => till.currency.downcase, "tips" => till.tips,
       "items" => till.items.map { item(it) }, "registers" => till.registers.map { register(it) },
       "register" => till.register_id.presence, "staff" => till.staff.map { person(it) },
-      "person" => till.person && person(till.person),
+      "person" => till.person && person(till.person), "clock" => till.clock,
       "tax" => till.tax && TaxPresenter.settings(till.tax) }
   end
 
@@ -17,7 +17,7 @@ module TillPresenter
       "location_name" => register.location_name.presence }
   end
 
-  def person(person) = { "id" => person.id, "name" => person.name }
+  def person(person) = { "id" => person.id, "name" => person.name, "working_since" => person.working_since&.seconds }
 
   def item(item)
     { "id" => item.id, "object" => "till_item", "name" => item.name, "price" => item.price.amount_minor,

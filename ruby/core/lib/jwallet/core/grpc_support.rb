@@ -71,6 +71,12 @@ module Jwallet
         end
       end
 
+      # Timestamps to Ruby times and back. An unset one is nil.
+      def time(stamp) = stamp && Time.at(stamp.seconds, stamp.nanos, :nsec)
+      def moment(time) = time && Google::Protobuf::Timestamp.new(seconds: time.to_i, nanos: time.nsec)
+
+      def time!(stamp, name) = time(stamp) || raise(ArgumentError, "#{name} is required")
+
       def fail_with(status_class, message, code)
         raise status_class.new(message, { "error-code" => code })
       end

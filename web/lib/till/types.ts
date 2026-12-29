@@ -5,7 +5,8 @@ import type { TaxAmount, TaxSettings } from "@/lib/tax";
 export type TillItem = { id: string; name: string; price: number; archived: boolean; tax_rate?: string | null };
 // One device the shop sells on. location is null for a shop without locations.
 export type Register = { id: string; name: string; location: string | null; location_name: string | null };
-export type Person = { id: string; name: string };
+// working_since is set while they are clocked in.
+export type Person = { id: string; name: string; working_since: number | null };
 export type Till = {
   merchant_name: string;
   currency: string;
@@ -18,6 +19,8 @@ export type Till = {
   staff: Person[];
   person: Person | null;
   tax: TaxSettings | null;
+  // Whether staff clock in and out here.
+  clock: boolean;
 };
 
 export type SaleStatus = "waiting" | "opened" | "paying" | "paid" | "cancelled" | "expired";

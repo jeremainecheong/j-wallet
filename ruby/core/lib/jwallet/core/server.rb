@@ -33,6 +33,7 @@ require_relative "till_service"
 require_relative "locations_service"
 require_relative "staff_service"
 require_relative "passkeys_service"
+require_relative "push_service"
 require_relative "database_errors"
 require_relative "caller_auth"
 
@@ -42,7 +43,7 @@ module Jwallet
     # service per domain as each phase lands.
     class Server
       SERVICE_NAME = "jwallet.core.v1"
-      SERVICES = [WalletService, OrdersService, PaymentLinksService, MerchantsService, FundsService, PayoutsService,
+      SERVICES = [PushService, WalletService, OrdersService, PaymentLinksService, MerchantsService, FundsService, PayoutsService,
                   CardPaymentsService, RefundsService, WebhooksService, DisputesService, FundingService, OnboardingService,
                   IdentityService, BuyersService, AccountsService, OperatorsService, EmailsService, BillingService,
                   MoneyRequestsService, BankTopupsService, TillService, PasskeysService, RewardsService,

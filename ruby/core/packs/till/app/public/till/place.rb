@@ -11,12 +11,14 @@ module Till
     def look(db, merchant_id:, register_id: nil, staff_token: nil)
       registers = Registers.list(db, merchant_id:)
       register = Registers.pick(registers, register_id)
-      place = { registers:, register:, staff: [], person: nil }
+      place = { registers:, register:, staff: [], person: nil, **Staff::Shifts.settings(db, merchant_id:) }
       return place if registers.any? && register.nil?
 
       location_id = register&.fetch(:location_id)
-      place.merge(staff: Staff.list(db, merchant_id:, location_id:),
-                  person: Staff.at_till(db, merchant_id:, token: staff_token, location_id:))
+      working = place[:clock] ? Staff::Shifts.working(db, merchant_id:) : {}
+      person = Staff.at_till(db, merchant_id:, token: staff_token, location_id:)
+      place.merge(staff: Staff.list(db, merchant_id:, location_id:).map { it.merge(working_since: working[it[:id]]) },
+                  person: person&.merge(working_since: working[person[:id]]))
     end
 
     # Someone types their PIN at a till. Returns [person, token].
@@ -33,6 +35,15 @@ module Till
       return [register, person] if person || !Staff.used?(db, merchant_id:)
 
       raise SaleClosed.new("Type your PIN to go on.", code: "till_staff_needed")
+    end
+
+    # The person at the till starts or ends work. Returns the shift, or nil when there was none to end.
+    def clock(db, merchant_id:, working:, **at)
+      register, person = staffed!(db, merchant_id:, **at)
+      raise SaleClosed.new("Type your PIN to go on.", code: "till_staff_needed") unless person
+      return Staff::Shifts.clock_out(db, staff_id: person[:id]) unless working
+
+      Staff::Shifts.clock_in(db, merchant_id:, staff_id: person[:id], location_id: register&.fetch(:location_id))
     end
 
     def register!(db, merchant_id, id)

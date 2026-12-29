@@ -31,14 +31,18 @@ module Till
       }
     end
 
+    # Sales paid in that time, as :s joined to their orders as :o.
+    def paid_between(db, merchant_id, from, to)
+      db[SALES.as(:s)].join(Orders::TABLE.as(:o), id: Sequel[:s][:order_id])
+                      .where(Sequel[:s][:merchant_id] => merchant_id, Sequel[:o][:status] => "COMPLETED")
+                      .where { (s[:created_at] >= from - LOOK_BACK) & (s[:created_at] < to) }
+                      .where { (o[:completed_at] >= from) & (o[:completed_at] < to) }
+    end
+
     def paid(db, merchant_id, from, to)
-      rows = db[SALES.as(:s)].join(Orders::TABLE.as(:o), id: Sequel[:s][:order_id])
-                             .where(Sequel[:s][:merchant_id] => merchant_id, Sequel[:o][:status] => "COMPLETED")
-                             .where { (s[:created_at] >= from - LOOK_BACK) & (s[:created_at] < to) }
-                             .where { (o[:completed_at] >= from) & (o[:completed_at] < to) }
-                             .select(Sequel[:s][:lines], :subtotal, :taken_by, :staff_id, :order_id, Sequel[:o][:amount],
-                                     :discount_amount, :completed_at)
-      with_rewards(db, rows)
+      rows = paid_between(db, merchant_id, from, to)
+      with_rewards(db, rows.select(Sequel[:s][:lines], :subtotal, :taken_by, :staff_id, :order_id, Sequel[:o][:amount],
+                                   :discount_amount, :completed_at))
     end
 
     # :reward is the part of the sale a reward covered.
