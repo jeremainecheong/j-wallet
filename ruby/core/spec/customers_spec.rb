@@ -337,6 +337,39 @@ RSpec.describe Customers, :db do
     end
   end
 
+  describe "first-time customers" do
+    def newcomers = described_class.newcomers(db, merchant)
+
+    it "came back when they were in on another day within 30 days" do
+      again, late, same_day, before = %w[again late same before].map { account(it) }
+      [[again, 60], [again, 40], [late, 100], [late, 60], [same_day, 50], [same_day, 50], [before, 200], [before, 190],
+       [ana, 5], [ana, 3]].each { |buyer, days_ago| visit(buyer, days_ago:) }
+      recount
+      expect(newcomers).to include(people: 3, back: 1, people_before: 1, back_before: 1, reminder_after_days: nil)
+      months = newcomers[:months]
+      expect(months.size).to eq(6)
+      expect(months.last).to include(settled: false)
+      expect(months.sum { it[:people] }).to be_between(4, 5)
+      described_class.set_automatic(db, actor: "user:1", merchant_id: merchant, audience: "FIRST", after_days: 4,
+                                        title: "Hi", body: "Hi")
+      expect(newcomers[:reminder_after_days]).to eq(4)
+    end
+
+    it "goes by the days of the shop's own clock" do
+      Merchants.set_time_zone!(db, merchant_id: merchant, time_zone: "Pacific/Auckland")
+      visit(ana, days_ago: 50)
+      recount
+      first = db[described_class::PEOPLE].where(merchant_id: merchant).get(:first_visit_at)
+      midnight = Time.utc(first.year, first.month, first.day, 11) # just before a new day there, in either season
+      db[described_class::PEOPLE].where(merchant_id: merchant).update(first_visit_at: midnight - 1800)
+      db[described_class::VISITS].where(merchant_id: merchant).update(at: midnight - 1800)
+      visit(ana)
+      sync
+      db[described_class::VISITS].where(merchant_id: merchant).exclude(at: midnight - 1800).update(at: midnight + 5400)
+      expect(newcomers).to include(people: 1, back: 1)
+    end
+  end
+
   describe "a message that goes out by itself" do
     def automatic(audience, **)
       described_class.set_automatic(db, actor: "user:1", merchant_id: merchant, audience:, title: "Hello", body: "Come by.", **)
@@ -395,6 +428,41 @@ RSpec.describe Customers, :db do
       db[described_class::VISITS].where(merchant_id: merchant).delete
       expect(round).to include(sent: 1)
       expect(round).to include(sent: 0)
+    end
+
+    it "says hello some days after a first visit, to those who have not been back" do
+      early, back, new = %w[early back new].map { account(it) }
+      visit(early, days_ago: 30)
+      [ana, back].each { visit(it, days_ago: 6) }
+      visit(ana, days_ago: 6) # and a cake with it
+      visit(back, days_ago: 1)
+      visit(new, days_ago: 2)
+      recount
+      [early, ana, back, new].each { agree(it) }
+      automatic("FIRST", after_days: 5)
+      started(10)
+      expect(round).to include(sent: 1)
+      expect(round).to include(sent: 0)
+      expect(emails(ana).size).to eq(1)
+      expect { automatic("FIRST", after_days: 31) }.to raise_error(described_class::InvalidRequest)
+      expect { automatic("FIRST") }.to raise_error(described_class::InvalidRequest)
+    end
+
+    it "tells each customer about their own reward, and says nothing where there is none" do
+      Rewards.set_program(db, merchant_id: merchant, actor: "spec",
+                              terms: { kind: "STAMPS", currency: "USD", every: 10, reward_amount: 500, min_purchase: 500,
+                                       expiry_months: 6 })
+      visit(ana)
+      visit(poor = account("poor"), 100)
+      sync
+      [ana, poor].each { agree(it) }
+      write(shows_reward: true)
+      expect(emails(ana).first[:data]["reward"])
+        .to include("credit" => 0, "stamps" => 1, "needed" => 9, "reward" => 500, "currency" => "USD", "expires_at" => String)
+      expect(emails(poor).first[:data]).not_to have_key("reward")
+      db[described_class::CONSENTS].where(merchant_id: merchant).update(last_message_at: nil)
+      write
+      expect(emails(ana).count { it[:data].key?("reward") }).to eq(1)
     end
 
     it "keeps one per moment: the same words change nothing, new words replace, stopping stops" do
