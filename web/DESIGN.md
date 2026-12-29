@@ -49,3 +49,6 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     shop's coin in the pocket and prints the receipt. Card brands are named in type on our own metals, never in network colours.
 13. **Quick send** lists only people the buyer has paid, never people who only sent money in, and shows the whole address when two
     share a name, so a lookalike address cannot put itself one tap away.
+14. **Home is playable.** The hero phone takes real taps (`PlayPhone`, sample money kept on the page), a shop's coin is struck from
+    whatever name is typed (`StrikeCoin`), and the sellers' chart can be scrubbed. Clip with `overflow-clip`, not `overflow-hidden`,
+    around anything focusable: a hidden box still scrolls when something inside it takes focus.
