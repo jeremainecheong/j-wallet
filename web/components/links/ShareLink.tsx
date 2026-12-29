@@ -61,7 +61,7 @@ export function ShareLink({ url, title }: { url: string; title: string }) {
         </Button>
         <Button asChild variant="outline">
           <Link href={new URL(url).pathname} target="_blank">
-            <ExternalLink /> See it as a buyer
+            <ExternalLink /> Preview
           </Link>
         </Button>
         <Button
