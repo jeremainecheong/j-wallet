@@ -1,0 +1,54 @@
+// The demo's pages and controls exist only in a build made for it (`make demo`). Any other build leaves them out.
+export const demoEnabled = process.env.NEXT_PUBLIC_JWALLET_DEMO === "1";
+
+export type DemoRole = "buyer" | "merchant" | "operator";
+export const DEMO_ROLES = ["buyer", "merchant", "operator"] as const satisfies readonly DemoRole[];
+
+export type DemoStatus = { state: "building" | "ready" | "failed"; percent: number; step: string };
+
+export type DemoEvent = {
+  id: number;
+  kind: "payment" | "booking" | "declined" | "topup" | "transfer" | "refund";
+  /** Unix seconds. */
+  at: number;
+  buyer: string;
+  amount: number;
+  shop?: string;
+  to?: string;
+  item?: string;
+};
+
+export type DemoLive = DemoStatus & { cursor: number; events: DemoEvent[] };
+
+export const PERSONAS: Record<DemoRole, { name: string; title: string; home: string; pitch: string; enter: string }> = {
+  buyer: {
+    name: "Ines Calder",
+    title: "The buyer",
+    home: "/wallet",
+    pitch: "Check a balance, send a friend twenty dollars and look back over six months of coffee, books and candles.",
+    enter: "Open their wallet",
+  },
+  merchant: {
+    name: "Fern & Field Coffee",
+    title: "The shop",
+    home: "/dashboard",
+    pitch: "Watch orders come in, refund one, answer a dispute and see when the money reaches the bank.",
+    enter: "Open the dashboard",
+  },
+  operator: {
+    name: "Nadia Brook",
+    title: "The back office",
+    home: "/recon",
+    pitch: "Look behind the counter: every dollar traced, every mismatch flagged, every dispute followed to its end.",
+    enter: "Open the console",
+  },
+};
+
+// Whose view a page belongs to, or null for pages that are nobody's.
+export function roleAt(pathname: string): DemoRole | null {
+  const first = pathname.split("/")[1];
+  if (first === "dashboard") return "merchant";
+  if (["recon", "disputes", "ledger", "audit", "ops"].includes(first)) return "operator";
+  if (["wallet", "checkout", "inbox"].includes(first)) return "buyer";
+  return null;
+}

@@ -204,7 +204,7 @@ function Exceptions({ rows }: { rows: ReconException[] }) {
               </span>
               <span className="tabular text-right font-semibold">{formatMoney(row.amountMinor, row.currency)}</span>
               <span className="max-md:order-last max-md:text-right">
-                {row.owner === "unassigned" ? <Pill tone="warn">Unassigned</Pill> : <Pill>{humanize(row.owner)}</Pill>}
+                {row.owner === "unassigned" ? <Pill tone="warn">Unassigned</Pill> : <Pill>{row.owner.includes(" ") ? row.owner : humanize(row.owner)}</Pill>}
               </span>
               <span className="text-muted-foreground tabular text-sm md:text-right" title={`Opened ${formatTime(row.openedAt)}`}>
                 {row.resolvedAt ? "Resolved" : formatAge(row.ageSeconds)}
