@@ -15,6 +15,7 @@ cd python && uv run pytest ../test/chaos -v -rsx
 | `test_stripe_faults.py` | Stripe create answered with commit-then-drop, a dropped connection, 500, 409 lock_timeout | runs with `STRIPE_FAKE_URL` and `CHAOS_TEMPORAL_CLI` |
 | `test_worker_kill.py` | orchestrator and stripe-bridge workers SIGKILLed while every Stripe create is in flight | also needs `CHAOS_WORKERS_KILL_CMD` and `CHAOS_WORKERS_START_CMD` |
 | `test_recovery.py` | a workflow that never started, or was terminated while Stripe was charging, refunding or transferring; the same days later, when Stripe has forgotten the key; a dispute whose webhook never arrived | needs `STRIPE_FAKE_URL`, `CHAOS_TEMPORAL_CLI` and `ADMIN_DATABASE_URL`; the dispute also `CHAOS_BACKFILL_WITHIN` and stripe-bridge's `bin/sweeper` |
+| `test_payouts_on_demand.py` | shops asking for payouts at the same moment as the daily run, holds, sales with rewards and refunds; core, the workers, CockroachDB or Temporal killed while instant payouts are on their way, with some banks turning them down | needs `STRIPE_FAKE_URL`, `CHAOS_TEMPORAL_CLI` and `ADMIN_DATABASE_URL`; each crash its own command. `CHAOS_PAYOUT_SHOPS` sets the size (24) |
 | `test_consumer_lag.py` | merchant webhook consumer down while 40 payments pile up, then killed again mid-catch-up | needs `CHAOS_CONSUMER_KILL_CMD`, `CHAOS_CONSUMER_START_CMD`, `CHAOS_WEBHOOKS_CMD`, changefeeds and bin/deliver |
 
 A finding the storm test pinned down: a declined request does not burn its key. Core rolls the key's claim
