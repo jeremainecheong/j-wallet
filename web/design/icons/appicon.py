@@ -3,6 +3,7 @@ one centre, so the gap between them is even. Tiny (16 and 20 px) is drawn separa
 
 export() writes the favicon, app icons, email logo, sharing image and the paths for components/shell/Logo.tsx."""
 import io
+import pathlib
 
 import cairosvg
 from fontTools.ttLib import TTFont
@@ -12,6 +13,7 @@ from PIL import Image
 from pen import *
 
 INK, PAPER = "#0f0f0f", "#ffffff"
+FONT = pathlib.Path(__file__).parent / "fonts/HankenGrotesk-jwallet.ttf"  # only the letters of the name; licence beside it
 
 
 def plate(x, y, w, h, r):  # corners ease into the sides instead of starting at a point
@@ -30,24 +32,24 @@ def flap(tiny=False):
     return union(inter(body, parse(ell(x, y, r))), minus(body, parse(ell(x, y, r + gap))))
 
 
-def wordmark(web):
-    """Geist semibold, set tight, with a round dot on the j and the two l's sliced on a slope. In font units, y down."""
-    font = instantiateVariableFont(TTFont(web / "node_modules/next/dist/next-devtools/server/font/geist-latin.woff2"), {"wght": 600})
+def wordmark():
+    """Hanken Grotesk bold, the app's font, with a round dot on the j and the l's sliced to match the t. 1000 to the em, y down."""
+    font = instantiateVariableFont(TTFont(FONT), {"wght": 700})
     glyphs, cmap, x, mark = font.getGlyphSet(), font.getBestCmap(), 0, Path()
-    kern = {"jw": -6, "wa": -22, "al": -8, "ll": -14, "le": -8, "et": -14}
+    k, above = 1000 / font["head"].unitsPerEm, parse("M-500 565H900V1200H-500Z")
+    kern = {"jw": -10, "wa": -16, "al": -8, "ll": -8, "le": -8, "et": -10}
     for i, ch in enumerate("jwallet"):
         g = Path()
         glyphs[cmap[ord(ch)]].draw(g.getPen(glyphSet=glyphs))
-        g = union(g)
+        g = union(xf(g, (k, 0, 0, k, 0, 0)))
         if ch == "j":
-            above = parse("M-500 560H900V1200H-500Z")
             a, b, c, d = inter(g, above).bounds
-            g = union(minus(g, above), parse(ell((a + c) / 2, (b + d) / 2, (c - a) * 0.56)))
+            g = union(minus(g, above), parse(ell((a + c) / 2, (b + d) / 2, (c - a) * 0.54)))
         if ch == "l":
-            a, _, c, d = inter(g, parse("M-500 560H900V1200H-500Z")).bounds
-            g = minus(g, parse(f"M{a - 100} {d - (c - a) * 0.42 - 42}L{c + 100} {d + 42}V{d + 200}H{a - 100}Z"))
+            a, _, c, d = inter(g, above).bounds
+            g = minus(g, parse(f"M{a - 100} {d - (c - a) * 0.5 - 50}L{c + 100} {d + 50}V{d + 200}H{a - 100}Z"))
         mark = union(mark, xf(g, (1, 0, 0, 1, x, 0)))
-        x += glyphs[cmap[ord(ch)]].width + kern.get("jwallet"[i : i + 2], 0)
+        x += glyphs[cmap[ord(ch)]].width * k + kern.get("jwallet"[i : i + 2], 0)
     mark = xf(mark, (1, 0, 0, -1, 0, 0))
     return xf(mark, (1, 0, 0, 1, -mark.bounds[0], -mark.bounds[1]))
 
@@ -66,7 +68,7 @@ def png(svg, w, h=None):
 
 
 def export(web):
-    mark, tiny, word = flap(), flap(tiny=True), wordmark(web)
+    mark, tiny, word = flap(), flap(tiny=True), wordmark()
     full, small = f'<path d="{out(mark, 3)}"/>', f'<path d="{out(tiny, 3)}"/>'
     style = "<style>.t{display:none}@media(max-width:23px){.t{display:inline}.f{display:none}}</style>"
     (web / "app/icon.svg").write_text(tile(f'<g class="f">{full}</g><g class="t">{small}</g>', style=style) + "\n")
@@ -78,14 +80,24 @@ def export(web):
     png(tile(full), 512).save(brand / "icon-512.png", optimize=True)
     png(tile(full, 0, 0.92), 512).convert("RGB").save(brand / "icon-maskable-512.png", optimize=True)
     _, _, w, h = word.bounds
-    k = 150 / h
-    left = (1200 - 200 - 36 - w * k) / 2
-    share = (
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630"><rect width="1200" height="630" fill="{INK}"/><g fill="{PAPER}">'
-        f'<g transform="translate({left - 14 * 5.5:.1f} {315 - 32 * 5.5}) scale(5.5)">{full}</g>'
-        f'<g transform="translate({left + 234:.1f} {322 - 75}) scale({k:.4f})"><path d="{out(word, 1)}"/></g></g></svg>'
+
+    def lockup(symbol, y, x=0.0):  # symbol width in px; returns the drawing and its width
+        k, z = symbol * 0.75 / h, symbol / 36
+        body = (
+            f'<g fill="{PAPER}"><g transform="translate({x - 14 * z:.2f} {y - 32 * z:.2f}) scale({z:.4f})">{full}</g>'
+            f'<g transform="translate({x + symbol * 1.18:.2f} {y - symbol * 0.34:.2f}) scale({k:.5f})"><path d="{out(word, 1)}"/></g></g>'
+        )
+        return body, symbol * 1.18 + w * k
+
+    wide = lockup(200, 0)[1]
+    share = f'<rect width="1200" height="630" fill="{INK}"/>{lockup(200, 315, (1200 - wide) / 2)[0]}'
+    png(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">{share}</svg>', 1200, 630).convert("RGB").save(
+        web / "app/opengraph-image.png", optimize=True
     )
-    png(share, 1200, 630).convert("RGB").save(web / "app/opengraph-image.png", optimize=True)
+    body, wide = lockup(28, 16)  # the email header, 32 px tall, exported at three times the size
+    wide = math.ceil(wide) + 1
+    png(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {wide} 32">{body}</svg>', wide * 3, 96).save(brand / "email-logo.png", optimize=True)
+    print(f"email-logo.png is {wide} x 32 at 1x")
     (web / "components/shell/logo-paths.ts").write_text(
         "// Generated by web/design/icons/build.py from appicon.py. Do not edit by hand.\n"
         f'export const FLAP = "{out(mark, 2)}";\n'

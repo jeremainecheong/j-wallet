@@ -91,10 +91,8 @@ module Jwallet
           <div style="margin-top:14px;font:600 44px/48px #{SANS};letter-spacing:-1.5px;color:#ffffff;font-variant-numeric:tabular-nums;">#{h(@content.amount)}</div>
         HTML
         <<~HTML.chomp
-          <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-          <td><img src="#{h(@web)}/brand/icon-192.png" width="36" height="36" alt="" style="display:block;border-radius:9px;"></td>
-          <td style="padding-left:10px;font:700 19px/36px #{SANS};letter-spacing:-0.8px;color:#ffffff;">jwallet</td>
-          </tr></table>
+          <img src="#{h(@web)}/brand/email-logo.png" width="102" height="32" alt="jwallet"
+               style="display:block;border:0;font:700 19px/32px #{SANS};color:#ffffff;">
           <div style="margin-top:44px;font:600 12px/16px #{SANS};letter-spacing:1.6px;text-transform:uppercase;color:#a8a8a8;">#{h(@content.eyebrow)}</div>
           <div class="title" style="margin-top:8px;font:400 40px/1.05 #{SERIF};color:#f7f7f7;">#{h(@content.title)}</div>
           #{amount}
