@@ -69,7 +69,7 @@ export function ActivityView({ history, currency, version, onOpen, onStatements 
                 maxLength={100}
                 placeholder="Search a shop, a coffee or an amount"
                 aria-label="Search your activity"
-                className="bg-card h-12 rounded-full pr-5 pl-12"
+                className="bg-card h-12 rounded-full pr-5 pl-12 [&::-webkit-search-cancel-button]:grayscale"
               />
             </div>
             <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none]" role="group" aria-label="Show">

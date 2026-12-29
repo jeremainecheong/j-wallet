@@ -4,6 +4,7 @@
 import { AlertCircle, ChevronRight, Loader2, Plus, Repeat } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
+import { brandName } from "@/components/buyer/CardBrand";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -21,6 +22,7 @@ import {
   type SetAutoTopUpVariables,
   type TurnOffAutoTopUpData,
 } from "@/graphql/bank";
+import type { SavedCard } from "@/graphql/cards";
 import { graphql } from "@/lib/graphql";
 import { formatMoney, parseMoney, type Money } from "@/lib/money";
 import { BankMark, LinkBankDialog } from "./LinkBankForm";
@@ -30,7 +32,10 @@ import type { Bank } from "./useBank";
 const message = (err: unknown) => (err instanceof Error ? err.message : "Something went wrong.");
 const name = (account: BankAccount) => `${account.bankName} •••• ${account.last4}`;
 
-export function BankSection({ bank: { bank, failed }, onChanged }: { bank: Bank; onChanged: () => void }) {
+// Where automatic money can come from: a bank account or a saved card.
+type Source = { id: string; label: string; kind: "bank" | "card" };
+
+export function BankSection({ bank: { bank, failed }, cards, onChanged }: { bank: Bank; cards: SavedCard[]; onChanged: () => void }) {
   const [linking, setLinking] = useState(false);
   const [removing, setRemoving] = useState<BankAccount | null>(null);
   const [automatic, setAutomatic] = useState(false);
@@ -43,7 +48,10 @@ export function BankSection({ bank: { bank, failed }, onChanged }: { bank: Bank;
   }
   if (!bank) return <Skeleton className="h-40 rounded-3xl" />;
   const { accounts, autoTopUp } = bank;
-  const usable = accounts.filter((account) => !account.blocked);
+  const sources: Source[] = [
+    ...accounts.filter((account) => !account.blocked).map((account) => ({ id: account.id, label: name(account), kind: "bank" as const })),
+    ...cards.map((card) => ({ id: card.id, label: `${brandName(card.brand)} •••• ${card.last4}`, kind: "card" as const })),
+  ];
 
   return (
     <>
@@ -78,7 +86,7 @@ export function BankSection({ bank: { bank, failed }, onChanged }: { bank: Bank;
           </button>
         </div>
       </Section>
-      {usable.length > 0 && (
+      {sources.length > 0 && (
         <Section title="Automatic top-up">
           <button
             type="button"
@@ -91,7 +99,7 @@ export function BankSection({ bank: { bank, failed }, onChanged }: { bank: Bank;
               <span className="block font-medium">
                 {!autoTopUp ? "Never run low" : autoTopUp.paused ? "Paused" : `${formatMoney(autoTopUp.amount)} when you have under ${formatMoney(autoTopUp.threshold)}`}
               </span>
-              <span className="text-muted-foreground block text-pretty">{autoNote(autoTopUp, usable)}</span>
+              <span className="text-muted-foreground block text-pretty">{autoNote(autoTopUp, sources)}</span>
             </span>
             <ChevronRight className="text-muted-foreground size-5 shrink-0" aria-hidden />
           </button>
@@ -101,17 +109,21 @@ export function BankSection({ bank: { bank, failed }, onChanged }: { bank: Bank;
       {removing && (
         <RemoveBank account={removing} incoming={bank.incoming.length > 0} automatic={autoTopUp?.bankAccountId === removing.id} onClose={() => setRemoving(null)} onRemoved={onChanged} />
       )}
-      {automatic && <AutoTopUpDialog auto={autoTopUp} accounts={usable} onClose={() => setAutomatic(false)} onChanged={onChanged} />}
+      {automatic && <AutoTopUpDialog auto={autoTopUp} sources={sources} onClose={() => setAutomatic(false)} onChanged={onChanged} />}
     </>
   );
 }
 
-function autoNote(auto: AutoTopUp | null, accounts: BankAccount[]): string {
-  if (!auto) return "Refill from your bank when your balance gets small.";
+const sourceOf = (auto: AutoTopUp | null, sources: Source[]) => sources.find(({ id }) => id === (auto?.cardId ?? auto?.bankAccountId));
+
+function autoNote(auto: AutoTopUp | null, sources: Source[]): string {
+  if (!auto) return "Refill from your bank or card when your balance gets small.";
+  const source = sourceOf(auto, sources);
+  if (auto.cardId && (!source || auto.pausedReason === "card_removed")) return "Its card is gone. Choose another way to pay.";
+  if (auto.paused && auto.pausedReason === "card_declined") return "Your card said no, so we stopped. Choose another, or turn it on again.";
   if (auto.paused) return "A payment came back, so we stopped. Turn it on again when you are ready.";
   if (auto.reachedMonthlyCap) return `Reached your limit of ${formatMoney(auto.monthlyCap)} in 30 days. It goes on by itself.`;
-  const account = accounts.find((a) => a.id === auto.bankAccountId);
-  return `From ${account ? name(account) : "your bank"}, at most ${formatMoney(auto.monthlyCap)} in 30 days.`;
+  return `From ${source?.label ?? "your bank"}, at most ${formatMoney(auto.monthlyCap)} in 30 days.`;
 }
 
 function RemoveBank({
@@ -173,19 +185,19 @@ const typed = (money: Money) => (money.amountMinor.endsWith("00") ? money.amount
 
 function AutoTopUpDialog({
   auto,
-  accounts,
+  sources,
   onClose,
   onChanged,
 }: {
   auto: AutoTopUp | null;
-  accounts: BankAccount[];
+  sources: Source[];
   onClose: () => void;
   onChanged: () => void;
 }) {
   const [below, setBelow] = useState(auto ? typed(auto.threshold) : "20");
   const [amount, setAmount] = useState(auto ? typed(auto.amount) : "50");
   const [cap, setCap] = useState(auto ? typed(auto.monthlyCap) : "200");
-  const [from, setFrom] = useState((accounts.find((a) => a.id === auto?.bankAccountId) ?? accounts[0]).id);
+  const [from, setFrom] = useState((sourceOf(auto, sources) ?? sources[0]).id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -209,7 +221,8 @@ function AutoTopUpDialog({
     event.preventDefault();
     const [thresholdMinor, amountMinor, monthlyCapMinor] = [below, amount, cap].map((text) => parseMoney(text, "USD")?.amountMinor);
     if (!thresholdMinor || !amountMinor || !monthlyCapMinor) return setError("Enter amounts more than zero, like 20 or 20.50.");
-    const input = { bankAccountId: from, thresholdMinor, amountMinor, monthlyCapMinor };
+    const source = sources.find(({ id }) => id === from)?.kind === "card" ? { cardId: from } : { bankAccountId: from };
+    const input = { ...source, thresholdMinor, amountMinor, monthlyCapMinor };
     void run(
       async () => (await graphql<SetAutoTopUpData, SetAutoTopUpVariables>(SET_AUTO_TOP_UP_MUTATION, { input })).setAutoTopUp,
       "Automatic top-up is on",
@@ -249,16 +262,16 @@ function AutoTopUpDialog({
                 onChange={(event) => setFrom(event.target.value)}
                 className="focus-visible:ring-ring/50 min-w-0 rounded-lg bg-transparent py-1 text-right font-medium outline-none focus-visible:ring-[3px]"
               >
-                {accounts.map((account) => (
-                  <option key={account.id} value={account.id}>
-                    {name(account)}
+                {sources.map(({ id, label }) => (
+                  <option key={id} value={id}>
+                    {label}
                   </option>
                 ))}
               </select>
             </div>
           </div>
           <p className="text-muted-foreground text-xs text-pretty">
-            By turning this on you allow jwallet to take these amounts from your bank without asking each time, until you turn it off here.
+            By turning this on you allow jwallet to take these amounts from the bank account or card you choose, without asking each time, until you turn it off here.
           </p>
           {error && (
             <Alert variant="destructive">
