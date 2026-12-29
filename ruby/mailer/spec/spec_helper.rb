@@ -37,7 +37,8 @@ RSpec.configure do |config|
     if ENV["DATABASE_URL"].to_s.empty? || ENV["ADMIN_DATABASE_URL"].to_s.empty?
       skip "DATABASE_URL and ADMIN_DATABASE_URL are not set; run make up migrate and export them"
     end
-    %w[emails email_preferences demo_inbox].each { admin_db.run("DELETE FROM integration.#{it} WHERE true") }
+    tables = %w[emails email_preferences demo_inbox push_subscriptions push_preferences]
+    tables.each { admin_db.run("DELETE FROM integration.#{it} WHERE true") }
   end
   config.disable_monkey_patching!
   config.order = :random
