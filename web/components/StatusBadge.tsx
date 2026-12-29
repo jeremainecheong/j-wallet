@@ -34,6 +34,10 @@ const TONES: Record<string, Tone> = {
   warning_needs_response: "destructive",
   dead: "destructive",
   voided: "outline",
+  refunded: "outline",
+  paid: "success",
+  in_transit: "info",
+  transferred: "info",
   canceled: "outline",
   disabled: "outline",
 };

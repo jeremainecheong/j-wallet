@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { ChevronLeft } from "@/components/icons";
 import { AcceptDisputeDialog, EvidenceForm } from "@/components/merchant/disputes";
 import { WithMerchant } from "@/components/merchant/guard";
-import { StatusBadge, statusLabel } from "@/components/StatusBadge";
+import { Time } from "@/components/Time";
+import { StatusBadge } from "@/components/StatusBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,7 +14,8 @@ import { dueIn, respondable } from "@/lib/merchant/disputes";
 import { currentTeam } from "@/lib/team/api";
 import { can } from "@/lib/team/team";
 import { evidenceLabel } from "@/lib/merchant/evidence";
-import { restMoney, unixTime } from "@/lib/merchant/format";
+import { restMoney } from "@/lib/merchant/format";
+import { disputeMoney, disputeReason, disputeStatus } from "@/lib/merchant/words";
 
 type Params = Promise<{ id: string }>;
 
@@ -42,8 +44,10 @@ async function Detail({ params }: { params: Params }) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Dispute not found</CardTitle>
-          <CardDescription>No dispute with id {id} belongs to this merchant.</CardDescription>
+          <CardTitle>
+            <h1>Dispute not found</h1>
+          </CardTitle>
+          <CardDescription>This business has no such dispute. Check the link, or look for it in your disputes.</CardDescription>
         </CardHeader>
       </Card>
     );
@@ -58,11 +62,12 @@ async function Detail({ params }: { params: Params }) {
       <div className="min-w-0 space-y-6">
         <Card>
           <CardHeader>
-            <CardDescription>{statusLabel(dispute.reason)} dispute</CardDescription>
-            <CardTitle className="tabular flex flex-wrap items-center gap-3 text-3xl font-semibold">
-              {amount} <StatusBadge status={dispute.status} />
-              {dispute.disposition && <StatusBadge status={dispute.disposition} />}
-              {due && <Badge variant={due.urgent ? "destructive" : "outline"}>{due.label}</Badge>}
+            <CardTitle className="space-y-2">
+              <h1 className="text-muted-foreground text-sm font-normal">Dispute: {disputeReason(dispute.reason).toLowerCase()}</h1>
+              <p className="tabular flex flex-wrap items-center gap-3 text-3xl font-semibold">
+                {amount} <StatusBadge status={dispute.disposition ?? dispute.status} label={disputeStatus(dispute.disposition ?? dispute.status)} />
+                {due && <Badge variant={due.urgent ? "destructive" : "outline"}>{due.label}</Badge>}
+              </p>
             </CardTitle>
             {open && (
               <CardAction>
@@ -83,7 +88,7 @@ async function Detail({ params }: { params: Params }) {
                 ))}
               </dl>
             ) : (
-              <p className="text-muted-foreground text-sm">{respondable(dispute) ? "No evidence yet. Someone who handles disputes can add it." : "No evidence was submitted."}</p>
+              <p className="text-muted-foreground text-sm">{respondable(dispute) ? "No proof yet. Someone who handles disputes can add it." : "No proof was sent."}</p>
             )}
           </CardContent>
         </Card>
@@ -91,24 +96,30 @@ async function Detail({ params }: { params: Params }) {
       <div className="space-y-6">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Details</CardTitle>
+            <CardTitle className="text-base">
+              <h2>Details</h2>
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <dl className="grid gap-3 text-sm">
-              <Row label="Respond by">{unixTime(dispute.evidence_details.due_by)}</Row>
-              <Row label="Evidence submitted">{unixTime(dispute.evidence_details.submitted_at)}</Row>
-              <Row label="Opened">{unixTime(dispute.created)}</Row>
-              <Row label="Closed">{unixTime(dispute.closed_at)}</Row>
-              <Row label="Payment">
-                <span className="font-mono text-xs break-all">{dispute.payment ?? "—"}</span>
-              </Row>
+              <Row label="Answer by"><Time at={dispute.evidence_details.due_by} /></Row>
+              <Row label="Proof sent"><Time at={dispute.evidence_details.submitted_at} /></Row>
+              <Row label="Opened"><Time at={dispute.created} /></Row>
+              <Row label="Closed"><Time at={dispute.closed_at} /></Row>
+              {dispute.payment && (
+                <Row label="Payment number">
+                  <span className="font-mono text-xs break-all">{dispute.payment}</span>
+                </Row>
+              )}
             </dl>
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Effect on your balance</CardTitle>
-            <CardDescription>Held while open; released if you win, kept if you lose.</CardDescription>
+            <CardTitle className="text-base">
+              <h2>Effect on your balance</h2>
+            </CardTitle>
+            <CardDescription>The amount is set aside while the bank decides. You get it back if you win.</CardDescription>
           </CardHeader>
           <CardContent>
             {dispute.funds_movements.length === 0 ? (
@@ -116,8 +127,8 @@ async function Detail({ params }: { params: Params }) {
             ) : (
               <ul className="divide-y text-sm">
                 {dispute.funds_movements.map((m, i) => (
-                  <li key={i} className="flex justify-between py-2">
-                    <span>{statusLabel(m.kind)}</span>
+                  <li key={i} className="flex justify-between gap-4 py-2">
+                    <span>{disputeMoney(m.kind)}</span>
                     <span className="tabular">{restMoney(m.amount, dispute.currency)}</span>
                   </li>
                 ))}

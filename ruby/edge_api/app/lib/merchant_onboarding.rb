@@ -8,7 +8,7 @@ require "temporalio/client"
 # Stripe connected account and hands out the onboarding link.
 #
 # Against the Stripe fake, following the link completes verification, so the
-# merchant is ready to take payments when this returns. Against the Stripe
+# merchant can take payments and be paid out when this returns. Against the Stripe
 # sandbox a person must open the link and fill in Stripe's test form.
 module MerchantOnboarding
   WORKFLOW = "MerchantOnboarding"
@@ -94,7 +94,7 @@ module MerchantOnboarding
   end
 
   def eligible?(merchant_id)
-    get(merchant_id).eligibility.any? { |e| e.product == "accept_payments" && e.eligible }
+    get(merchant_id).eligibility.then { |all| all.any? && all.all?(&:eligible) }
   end
 
   def return_url = ENV.fetch("ONBOARDING_RETURN_URL", "http://localhost:3000/dashboard")

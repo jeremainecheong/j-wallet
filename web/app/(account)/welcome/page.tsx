@@ -34,7 +34,9 @@ async function Welcome() {
       {!nameOnly && invites.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>{invites.length === 1 ? "You have an invite" : "You have invites"}</CardTitle>
+            <CardTitle>
+              <h2>{invites.length === 1 ? "You have an invite" : "You have invites"}</h2>
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-5">
             {invites.map((invite) => (
@@ -46,7 +48,7 @@ async function Welcome() {
       <Card>
         <CardHeader>
           <CardTitle className="font-display text-2xl">
-            {nameOnly ? "What should we call you?" : member ? "Add a business" : "Set up your business"}
+            <h1>{nameOnly ? "What should we call you?" : member ? "Add a business" : "Set up your business"}</h1>
           </CardTitle>
           <CardDescription className="text-pretty">
             {nameOnly

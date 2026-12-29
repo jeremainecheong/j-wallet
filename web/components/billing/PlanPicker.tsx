@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { choosePlan } from "@/app/(merchant)/dashboard/billing/actions";
+import { Form } from "@/components/Form";
 import { Check, Loader2 } from "@/components/icons";
 import { FormError, useDialogState } from "@/components/merchant/formState";
 import { useToastAction } from "@/components/team/useToastAction";
@@ -176,14 +177,14 @@ function Settled({ children }: { children: React.ReactNode }) {
 function PlanForm({ plan, label, variant }: { plan: Plan; label: string; variant: "default" | "outline" }) {
   const [state, action, pending] = useToastAction(choosePlan, `You are on ${plan.name}`);
   return (
-    <form action={action} className="grid gap-2">
+    <Form action={action} className="grid gap-2">
       <input type="hidden" name="plan" value={plan.id} />
       <Button type="submit" size="lg" variant={variant} disabled={pending} className="w-full">
         {pending && <Loader2 className="animate-spin" />}
         {label}
       </Button>
       <FormError state={state} />
-    </form>
+    </Form>
   );
 }
 
@@ -199,7 +200,7 @@ function ChangeDialog({ plan, billing, upgrade, best }: { plan: Plan; billing: C
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
-        <form action={action} className="grid gap-5">
+        <Form action={action} className="grid gap-5">
           <DialogHeader>
             <DialogTitle>Move to {plan.name}?</DialogTitle>
             <DialogDescription>
@@ -216,7 +217,7 @@ function ChangeDialog({ plan, billing, upgrade, best }: { plan: Plan; billing: C
               {upgrade ? `Pay and move to ${plan.name}` : `Move on ${ends}`}
             </Button>
           </DialogFooter>
-        </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );
