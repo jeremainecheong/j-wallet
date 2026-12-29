@@ -178,6 +178,14 @@ export class Subscriptions extends Resource {
   listPayments(id: string, options?: RequestOptions): Promise<T.SubscriptionPaymentList> {
     return this.http.get(`/v1/subscriptions/${segment(id)}/payments`, {}, options);
   }
+  /** The last 30 times something the plan includes was used. */
+  listUses(id: string, options?: RequestOptions): Promise<T.SubscriptionUseList> {
+    return this.http.get(`/v1/subscriptions/${segment(id)}/uses`, {}, options);
+  }
+  /** Uses one of what the plan includes, such as today's coffee. */
+  use(id: string, options?: RequestOptions): Promise<T.SubscriptionUse> {
+    return this.http.post(`/v1/subscriptions/${segment(id)}/use`, {}, options);
+  }
   /** Ends it when the period that was paid for is over, or at once. */
   cancel(id: string, params: T.SubscriptionCancelParams = {}, options?: RequestOptions): Promise<T.Subscription> {
     return this.http.post(`/v1/subscriptions/${segment(id)}/cancel`, params, options);
