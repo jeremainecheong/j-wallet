@@ -333,6 +333,26 @@ test("a shop with two places knows which till sold, and who stood at it", async 
   await expect(page.getByRole("main").getByText("Harbour", { exact: true })).toBeVisible();
   await page.goto("/till/day");
   await expect(page.getByRole("main").getByText("Iris Lowe", { exact: true })).toBeVisible();
+  await page.getByRole("combobox", { name: "Which tills" }).click();
+  await page.getByRole("option", { name: "Mill Lane, Till 1" }).click();
+  await expect(page.getByText("No sales", { exact: true })).toBeVisible();
+  await expectUsable(page);
+
+  await page.goto("/till/sales");
+  await page.getByRole("link", { name: "End the day" }).click();
+  await expect(page.getByRole("heading", { name: "Harbour, Till 1" })).toBeVisible();
+  await expectUsable(page);
+  await page.getByRole("button", { name: "Close the day" }).click();
+  await expect(page.getByRole("heading", { name: "Closed day" })).toBeVisible();
+  await expect(page.getByRole("main").getByText("$7.00").first()).toBeVisible();
+  await expect(page.getByText("Day 1", { exact: true })).toBeVisible();
+  await expectUsable(page);
+  await page.getByRole("link", { name: "All closed days" }).click();
+  await expect(page.getByRole("link", { name: "Harbour, Till 1" }).first()).toBeVisible();
+  await expectUsable(page);
+  await page.goto("/till/close");
+  await expect(page.getByRole("heading", { name: "Nothing to close" })).toBeVisible();
+  await expectUsable(page);
 });
 
 test("people clock in at the till and share the tips", async ({ page, browser }, info) => {
