@@ -11,12 +11,19 @@ module Jwallet
 
       def recon = @recon ||= Queries::ReconExceptions.new(@db.call)
       def disputes = @disputes ||= Queries::Disputes.new(@db.call)
+      def audit = @audit ||= Queries::AuditLog.new(@db.call)
       def ledger = @ledger ||= Queries::LedgerLookup.new(@db.call)
     end
 
     class QueryType < GraphQL::Schema::Object
       graphql_name "Query"
 
+      field :operator, Types::Operator, null: false, description: "Who is signed in"
+      field :audit_events, [Types::AuditEvent], null: false, description: "Security events, newest first; ADMIN only" do
+        argument :action, String, required: false
+        argument :actor_id, String, required: false
+        argument :limit, Int, required: false, default_value: 100
+      end
       field :recon_exceptions, [Types::ReconException], null: false do
         argument :status, Types::ReconStatus, required: false, default_value: "open"
         argument :kind, String, required: false
@@ -40,6 +47,16 @@ module Jwallet
       field :ledger_lookup, Types::LedgerLookup, null: false do
         description "Journals for a journal id, a reference id, or type:reference_id"
         argument :query, String
+      end
+
+      def operator = context[:operator]
+
+      def audit_events(**)
+        unless context[:operator].role == "ADMIN"
+          raise GraphQL::ExecutionError.new("Only administrators can read the audit log", extensions: { "code" => "FORBIDDEN" })
+        end
+
+        queries.audit.list(**)
       end
 
       def recon_exceptions(**) = queries.recon.list(**)
