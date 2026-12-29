@@ -66,7 +66,10 @@ wait_port() { timeout "${2:-90}" bash -c "until (echo > /dev/tcp/127.0.0.1/$1) 2
 kill_svc() {
   local pidfile="$logs/$1.pid"
   [ -f "$pidfile" ] || return 0
-  kill -9 -- "-$(cat "$pidfile")" 2>/dev/null || true
+  local group; group="$(cat "$pidfile")"
+  kill -9 -- "-$group" 2>/dev/null || true
+  # Until the last process is gone its port still answers, and the next copy would look ready too soon.
+  for _ in $(seq 1 50); do ps -eo pgid=,stat= | awk -v g="$group" '$1 == g && $2 !~ /^Z/ { up = 1 } END { exit !up }' || break; sleep 0.1; done
   rm -f "$pidfile"
 }
 
