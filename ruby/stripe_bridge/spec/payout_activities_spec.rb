@@ -30,6 +30,13 @@ RSpec.describe "Stripe payout activities" do # rubocop:disable RSpec/DescribeCla
       )
     end
 
+    it "uses a new key when asking again after a refusal, because Stripe replays a refusal to the same key" do
+      allow(transfers).to receive_messages(list: list, create: obj(Stripe::Transfer, id: "tr_1", object: "transfer"))
+
+      activity.execute(input.merge("ask" => 2))
+      expect(transfers).to have_received(:create).with(anything, { idempotency_key: "payout:#{payout_id}:transfer:2" })
+    end
+
     it "returns the transfer already made for this payout instead of sending another" do
       found = obj(Stripe::Transfer, id: "tr_old", object: "transfer", metadata: { jwallet_payout_id: payout_id })
       allow(transfers).to receive(:list).with({ transfer_group: payout_id, limit: 10 }, {}).and_return(list(found))
