@@ -265,6 +265,82 @@ export const ARTICLES: Article[] = [
       "The shop decides how long they last after your last visit. If an order is refunded, what it earned is taken back, and a reward you used on it is returned.",
     ],
   },
+  {
+    slug: "planned-payments",
+    audience: "customers",
+    section: "Your money",
+    title: "Send money on a date you choose",
+    summary: "Rent on the 1st, an allowance every Friday, or once on a birthday.",
+    also: "schedule standing order recurring repeat automatic monthly later",
+    body: [
+      {
+        steps: [
+          "Choose Send in your wallet, and type who and how much.",
+          "Under When, pick a date, and whether it repeats every week, every two weeks or every month.",
+          "Read the sentence that says what will happen, and confirm.",
+        ],
+      },
+      "It goes at nine in the morning where you live. You can skip one, pause it or stop it under [Planned](/wallet?view=planned).",
+      { heading: "When there is not enough in your balance" },
+      "We try again every hour for a day, so money that arrives at noon is in time. After that the date is missed and we tell you. It is not sent late. Three missed in a row pause the plan.",
+    ],
+  },
+  {
+    slug: "savings-pots",
+    audience: "customers",
+    section: "Your money",
+    title: "Put money aside in pots",
+    summary: "For a trip, a gift or a rainy day, by hand or with the change from what you buy.",
+    also: "save savings goal round up change interest target",
+    body: [
+      "Choose [Pots](/wallet?view=pots) in your wallet, give one a name and put something in. Checkout does not touch it, and you can take it back any time.",
+      "Turn on round-ups and the change goes in by itself: pay $4.60, and $0.40 goes to the pot you chose.",
+      "Pots pay no interest. The names you give them are yours alone.",
+    ],
+  },
+  {
+    slug: "statements",
+    audience: "customers",
+    section: "Your money",
+    title: "Find a payment or get a statement",
+    summary: "Search everything you ever did, or download a month as a PDF.",
+    also: "history activity search pdf export spending budget month",
+    body: [
+      "Type a shop, a person or an amount in the search under [Activity](/wallet?view=activity). It looks through your whole history.",
+      "[Statements](/wallet?view=statements) has a page for every month, with what you had before and after each line. You can print it or keep the file.",
+      "[Spending](/wallet?view=spending) adds up what you paid shops each month. Set a budget there and we tell you when most of it is used. A budget never stops a payment.",
+    ],
+  },
+  {
+    slug: "stop-a-subscription",
+    audience: "customers",
+    section: "Paying",
+    title: "Pause or end a subscription",
+    summary: "In one step, any time, without asking the shop.",
+    also: "cancel membership pass recurring renew unsubscribe charged again",
+    body: [
+      {
+        steps: ["Open your [wallet](/wallet) and choose the subscription.", "Pause it or end it.", "You keep it until the time you paid for is over. Nothing is charged after that."],
+      },
+      "You can change how you pay there too, and keep a card as a backup for when your balance is short.",
+      "When a payment does not go through, we tell you and try again. If it still fails, the subscription ends by itself and you owe nothing.",
+      "To get back money you already paid, ask the shop. Any [refund](/help/refunds) arrives the way you paid.",
+    ],
+  },
+  {
+    slug: "what-shops-see",
+    audience: "customers",
+    section: "Paying",
+    title: "What a shop knows about you",
+    summary: "Your visits, but not your name, until you say yes.",
+    also: "privacy share marketing email messages unsubscribe stop consent",
+    body: [
+      "A shop sees how often you came and what you spent there, under a short code. It sees nothing about other shops, and never your balance or your card number.",
+      "After you pay, we ask once whether that shop may know your first name and email address and write to you. Both answers are fine, and we do not ask again.",
+      "Joining a shop's subscription shows it your email address, so it can reach you about it.",
+      "Changed your mind? Every message from a shop has a link that stops them at once, and your [account](/wallet?view=account) lists every shop you said yes to.",
+    ],
+  },
   // ---- shops ----
   {
     slug: "take-first-payment",
@@ -397,6 +473,76 @@ export const ARTICLES: Article[] = [
         ],
       },
       "If payments or payouts are stopped, your dashboard says so. [Write to us](/help/contact?topic=shop) and a person will tell you what we need.",
+    ],
+  },
+  {
+    slug: "sell-subscriptions",
+    audience: "shops",
+    section: "Getting paid",
+    title: "Sell a subscription",
+    summary: "People join once and pay by themselves after that.",
+    also: "membership pass recurring plan monthly weekly coffee",
+    body: [
+      {
+        steps: [
+          "Choose [Subscriptions](/dashboard/subscriptions) and make a plan: a name, a price and how often it is paid. Add free days if you like.",
+          "Send its link, or print the code and put it on the counter.",
+          "Customers join on their phone. You see who has joined, who is late and who left.",
+        ],
+      },
+      { note: "The price and the period cannot change later, because people agreed to them. Make a new plan instead, and close the old one to new people." },
+      "When a payment fails we try again and tell the customer. If it keeps failing, the subscription ends. You cannot charge someone by hand, and they can leave whenever they want.",
+    ],
+  },
+  {
+    slug: "send-an-invoice",
+    audience: "shops",
+    section: "Getting paid",
+    title: "Send an invoice or a quote",
+    summary: "Write it, send it, and get paid online. Reminders go out by themselves.",
+    also: "bill deposit due overdue reminder pdf estimate",
+    body: [
+      {
+        steps: [
+          "Choose [Invoices](/dashboard/invoices) and write a new one. You see the page your customer will get beside it.",
+          "Send it. It gets the next number, and its content cannot change after that.",
+          "Your customer pays from the email. They need no account to pay by card.",
+        ],
+      },
+      "We remind them three days before it is due, on the day, and three, seven and fourteen days after. Reminders stop when it is paid.",
+      "A quote becomes an invoice when the customer accepts it. If they pay you in cash or by bank, record that on the invoice.",
+    ],
+  },
+  {
+    slug: "know-your-customers",
+    audience: "shops",
+    section: "Your shop",
+    title: "See who comes back, and write to them",
+    summary: "Visits for everyone, names for those who said yes.",
+    also: "crm marketing campaign loyalty regulars email list lapsed",
+    body: [
+      "[Customers](/dashboard/customers) shows everyone who paid you signed in: how often they come, what they spend and when you last saw them. People who pay by card without an account are not in it.",
+      "Names and email addresses appear when a customer shares them. We ask them once, after they pay.",
+      "You can write to those who said yes, to one person or to a group such as people who stopped coming. Each customer gets at most one message from you in seven days, and can stop them with one tap.",
+    ],
+  },
+  {
+    slug: "tax-and-books",
+    audience: "shops",
+    section: "Your shop",
+    title: "Sales tax and your bookkeeping",
+    summary: "What to give the tax office, and files for Xero and QuickBooks.",
+    also: "vat gst accountant accounting report export csv statement xero quickbooks",
+    body: [
+      "Set your rates once under [Settings](/dashboard/settings). We work the tax out on every sale and show it on the receipt.",
+      {
+        list: [
+          "[Tax](/dashboard/reports/tax): what you collected for each rate, less what you refunded.",
+          "[Statement](/dashboard/reports/statement): what came in, what went out and what was left, month by month.",
+          "[Accounting](/dashboard/reports/accounting): your month as entries that Xero and QuickBooks can read.",
+        ],
+      },
+      { note: "We add the figures up. Which rate applies to what you sell, and when to file, is a question for your accountant." },
     ],
   },
 ];

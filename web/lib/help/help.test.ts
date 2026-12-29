@@ -37,6 +37,10 @@ describe("search", () => {
     expect(found("chargeback")).toEqual(expect.arrayContaining(["disputes", "problem-with-a-purchase"]));
     expect(found("sent to wrong person")[0]).toBe("send-money");
     expect(found("payout late")[0]).toBe("payouts");
+    expect(found("cancel my membership")[0]).toBe("stop-a-subscription");
+    expect(found("standing order")[0]).toBe("planned-payments");
+    expect(found("quickbooks export")[0]).toBe("tax-and-books");
+    expect(found("stop marketing emails")[0]).toBe("what-shops-see");
   });
 
   it("finds nothing rather than something unrelated", () => {
