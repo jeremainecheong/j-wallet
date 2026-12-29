@@ -1,12 +1,15 @@
 import { ShieldAlert } from "@/components/icons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { merchantApi, merchantKey, type Account } from "@/lib/merchant/api";
+import { merchantApi, type Account } from "@/lib/merchant/api";
 import { neededInWords } from "@/lib/merchant/requirements";
+import { currentTeamOrNull } from "@/lib/team/api";
+import { can } from "@/lib/team/team";
 import { OnboardingButton, RefreshWhileChecking } from "./onboarding";
 
 // Shown until the merchant can both take payments and receive payouts.
 export async function AccountBanner() {
-  if (!(await merchantKey())) return null;
+  const team = await currentTeamOrNull();
+  if (!team) return null;
   let account: Account;
   try {
     account = await merchantApi<Account>("/v1/account");
@@ -32,7 +35,8 @@ export async function AccountBanner() {
                 ? "We are checking your details. This usually takes a moment."
                 : "Tell us about your business and where to send your money."}
         </span>
-        {account.onboarding_status !== "rejected" && (
+        {!can(team, "account.manage") && <span>An owner or admin can finish this.</span>}
+        {account.onboarding_status !== "rejected" && can(team, "account.manage") && (
           <OnboardingButton submitted={submitted} label={submitted ? "Continue onboarding" : "Start onboarding"} />
         )}
         {submitted && account.onboarding_status !== "rejected" && <RefreshWhileChecking />}

@@ -1,60 +1,19 @@
 "use server";
 
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
-  KEY_COOKIE,
-  MerchantApiError,
   merchantApi,
   type CardPayment,
   type Dispute,
-  type List,
   type Order,
   type Refund,
   type WebhookEndpoint,
 } from "@/lib/merchant/api";
+import { failure, text, type ActionResult } from "@/lib/actionResult";
 import { EVIDENCE_FIELDS } from "@/lib/merchant/evidence";
 import { parseMoney } from "@/lib/money";
-
-export type ActionResult<T = object> = ({ ok: true } & T) | { ok: false; error: string; retry?: boolean } | null;
-
-function failure(error: unknown): { ok: false; error: string; retry?: boolean } {
-  if (error instanceof MerchantApiError) {
-    // 5xx and 409 contention: unknown outcome, the same key is safe to retry.
-    const retry = error.status >= 500 || error.code === "contention";
-    return { ok: false, error: error.message, retry };
-  }
-  console.error(error);
-  return { ok: false, error: "Something went wrong." };
-}
-
-const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
-
-export async function signIn(_prev: ActionResult, form: FormData): Promise<ActionResult> {
-  const key = text(form, "key");
-  if (!/^sk_(test|live)_\S{8,}$/.test(key)) return { ok: false, error: "Paste a secret key that starts with sk_test_." };
-  if (key.startsWith("sk_live_")) return { ok: false, error: "This dashboard is sandbox only. Use an sk_test_ key." };
-  try {
-    await merchantApi<List<Order>>("/v1/orders?limit=1", { key });
-  } catch (error) {
-    if (error instanceof MerchantApiError && error.status === 401) return { ok: false, error: "jwallet did not accept that key." };
-    return failure(error);
-  }
-  (await cookies()).set(KEY_COOKIE, key, {
-    httpOnly: true,
-    sameSite: "strict",
-    secure: process.env.NODE_ENV === "production" && process.env.COOKIES_INSECURE !== "1",
-    path: "/",
-    maxAge: 60 * 60 * 12,
-  });
-  redirect("/dashboard");
-}
-
-export async function signOut(): Promise<void> {
-  (await cookies()).delete(KEY_COOKIE);
-  redirect("/dashboard");
-}
 
 export async function createOrder(_prev: ActionResult<{ order: Order }>, form: FormData): Promise<ActionResult<{ order: Order }>> {
   const currency = text(form, "currency").toUpperCase() || "USD";

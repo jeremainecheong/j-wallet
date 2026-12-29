@@ -27,10 +27,13 @@ module Jwallet
               ::Billing.require_within_limit!(@db, ::Billing.account_id_for(@db, params[:merchant_id]), "webhook_endpoints",
                                               WD::Endpoints.active_count(@db, merchant_id: params[:merchant_id]))
               endpoint = WD::Endpoints.create(@db, **params)
-              endpoint.merge("created_at" => endpoint.fetch("created_at").utc.iso8601(6))
+              # Kept for replays, so the secret is encrypted here too.
+              endpoint.merge("created_at" => endpoint.fetch("created_at").utc.iso8601(6),
+                             "secret" => WD::Endpoints.seal(endpoint["id"], endpoint["secret"]))
             end
           end
-          V1::CreateWebhookEndpointResponse.new(endpoint: endpoint_proto(result), secret: result.fetch("secret"))
+          secret = WD::Endpoints.reveal(result["id"], result["secret"])
+          V1::CreateWebhookEndpointResponse.new(endpoint: endpoint_proto(result), secret:)
         end
       end
 

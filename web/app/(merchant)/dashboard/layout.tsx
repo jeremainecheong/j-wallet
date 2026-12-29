@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { LogOut } from "@/components/icons";
+import { Suspense } from "react";
 import { ConsoleShell } from "@/components/shell/ConsoleShell";
 import type { NavItem } from "@/components/shell/ConsoleNav";
-import { Button } from "@/components/ui/button";
-import { signOut } from "./actions";
+import { TeamMenu } from "@/components/team/TeamMenu";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: { template: "%s · jwallet merchant", default: "Merchant dashboard" } };
 
@@ -12,6 +12,10 @@ const items: NavItem[] = [
   { href: "/dashboard/payouts", label: "Balance & payouts", short: "Payouts", icon: "payouts" },
   { href: "/dashboard/disputes", label: "Disputes", icon: "disputes" },
   { href: "/dashboard/webhooks", label: "Webhooks", icon: "webhooks" },
+  { href: "/dashboard/api-keys", label: "API keys", short: "Keys", icon: "keys" },
+  { href: "/dashboard/team", label: "Team", icon: "team" },
+  { href: "/dashboard/billing", label: "Billing", icon: "billing" },
+  { href: "/dashboard/settings", label: "Settings", icon: "settings" },
 ];
 
 export default function MerchantLayout({ children }: { children: React.ReactNode }) {
@@ -19,12 +23,20 @@ export default function MerchantLayout({ children }: { children: React.ReactNode
     <ConsoleShell
       area="Merchant"
       items={items}
+      identity={
+        <div className="-mx-2">
+          <Suspense fallback={<Skeleton className="h-13 rounded-2xl bg-white/10" />}>
+            <TeamMenu />
+          </Suspense>
+        </div>
+      }
+      search={{ label: "Find an order", href: "/dashboard?q=" }}
       footer={
-        <form action={signOut}>
-          <Button type="submit" variant="ghost" size="icon" aria-label="Sign out" title="Sign out">
-            <LogOut />
-          </Button>
-        </form>
+        <div className="md:hidden">
+          <Suspense fallback={<Skeleton className="size-8 rounded-full bg-white/10" />}>
+            <TeamMenu compact />
+          </Suspense>
+        </div>
       }
     >
       {children}

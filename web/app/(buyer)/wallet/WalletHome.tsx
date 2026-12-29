@@ -1,5 +1,6 @@
 "use client";
 
+import { ArtIcon } from "@/components/art-icons";
 import { RefreshCw } from "@/components/icons";
 import dynamic from "next/dynamic";
 import Image from "next/image";
@@ -8,7 +9,6 @@ import { toast } from "sonner";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import { WalletNav, useWalletView, type WalletView } from "@/components/buyer/WalletNav";
 import { LogoMark } from "@/components/shell/Logo";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WALLET_QUERY, type ActivityEntry, type Wallet, type WalletData } from "@/graphql/wallet";
@@ -101,15 +101,14 @@ export function WalletHome() {
   }
   if (state.kind === "failed") {
     return (
-      <Alert variant="destructive" className="mx-auto max-w-md">
-        <AlertTitle>Could not load your wallet</AlertTitle>
-        <AlertDescription>
-          {state.message}
-          <Button variant="outline" size="sm" className="mt-3" onClick={reload}>
-            <RefreshCw /> Try again
-          </Button>
-        </AlertDescription>
-      </Alert>
+      <div role="alert" className="surface mx-auto flex max-w-md flex-col items-center px-6 py-12 text-center">
+        <ArtIcon name="cracked" className="mb-4 size-32" />
+        <h1 className="font-display text-3xl">Could not load your wallet</h1>
+        <p className="text-muted-foreground mt-2 max-w-xs text-pretty">{state.message}</p>
+        <Button size="lg" className="mt-6" onClick={reload}>
+          <RefreshCw /> Try again
+        </Button>
+      </div>
     );
   }
 

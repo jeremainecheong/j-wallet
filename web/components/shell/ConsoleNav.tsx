@@ -2,17 +2,23 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Gavel, Landmark, LayoutDashboard, Scale, ShieldCheck, Webhook, type Icon } from "@/components/icons";
+import { BookOpen, Gavel, Key, Landmark, LayoutDashboard, Receipt, Scale, ShieldCheck, Settings, Users, Webhook, type Icon } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 // Icons by name so server layouts can pass plain data.
-const ICONS = { dashboard: LayoutDashboard, payouts: Landmark, webhooks: Webhook, recon: Scale, disputes: Gavel, ledger: BookOpen, audit: ShieldCheck } satisfies Record<
+const ICONS = { dashboard: LayoutDashboard, payouts: Landmark, webhooks: Webhook, recon: Scale, disputes: Gavel, ledger: BookOpen, audit: ShieldCheck, keys: Key, team: Users, billing: Receipt, settings: Settings } satisfies Record<
   string,
   Icon
 >;
 
 // short is the label in the phone's top strip, where four items share 390 px.
 export type NavItem = { href: string; label: string; short?: string; icon: keyof typeof ICONS; exact?: boolean };
+
+// The phone's strip is wider than the screen: slide it so the open section shows.
+function showInStrip(link: HTMLAnchorElement | null) {
+  const strip = link?.parentElement;
+  if (link && strip) strip.scrollLeft = link.offsetLeft - strip.offsetLeft - (strip.clientWidth - link.clientWidth) / 2;
+}
 
 export function ConsoleNavLinks({ items, pathname }: { items: NavItem[]; pathname: string | null }) {
   return (
@@ -25,6 +31,7 @@ export function ConsoleNavLinks({ items, pathname }: { items: NavItem[]; pathnam
           <Link
             key={item.href}
             href={item.href}
+            ref={active ? showInStrip : undefined}
             aria-current={active ? "page" : undefined}
             className={cn(
               "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative flex items-center gap-2.5 rounded-full px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors md:rounded-xl md:py-2.5",

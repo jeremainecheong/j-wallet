@@ -41,7 +41,7 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
 9. **Touch.** Amounts that change roll (`RollingMoney`), hero cards lean toward the pointer (`Tilt`), trends can be scrubbed
    by finger, mouse or arrow keys (`TrendChart`), and dialogs are bottom sheets on a phone.
 10. **Speed.** The first screen's reads start in the HTML (`EarlyFetch`), dialogs load when first needed, and only the two
-    faces every page opens with are preloaded.
+    faces every page opens with are preloaded. Fonts are split by alphabet, and code few visits need (the theme menu, dialogs, the quick menu) waits for a click.
 11. **Email.** Same ink and silver, in `ruby/mailer`: a vault header with the engraving, serif title and big amount, then white rows
     and one pill button. System fonts carry the body because mail apps drop web fonts. `/inbox` shows every email the demo sent.
 12. **Objects.** Saved cards live in a stitched pocket, the logo made real (`components/buyer/Pocket`): closed on the home view, and a
@@ -52,3 +52,11 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
 14. **Home is playable.** The hero phone takes real taps (`PlayPhone`, sample money kept on the page), a shop's coin is struck from
     whatever name is typed (`StrikeCoin`), and the sellers' chart can be scrubbed. Clip with `overflow-clip`, not `overflow-hidden`,
     around anything focusable: a hidden box still scrolls when something inside it takes focus.
+15. **Consoles.** One vault panel leads each page with the figure that matters and its chart; the list follows. Never a row of equal
+    stat boxes. Orders are found by tab, by typing, or from anywhere with Cmd+K (`CommandMenu`). Operations lists the oldest
+    problem first, says what it means in a sentence, and opens the evidence in place. Say when a figure covers only the latest orders.
+16. **Docs.** `/docs` is ink on paper: serif page titles, plain text, and code on black panels in both themes, shaded only by weight
+    and grey (`lib/docs/highlight.ts`). Copy may be technical here. Reference pages come from `public/openapi.json`; guides use
+    `components/docs/prose.tsx`. One language choice follows the reader through every sample.
+17. **Billing** answers "what would this cost me?" before it asks for a choice: the sales slider prices every plan with its fees, and the
+    lowest one is outlined even when it is not the one on sale or in use. The plan in force sits on `bg-brand`, like a balance.

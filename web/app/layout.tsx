@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { GeistSans } from "geist/font/sans";
-import { Instrument_Serif } from "next/font/google";
-import localFont from "next/font/local";
+import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { ThemeProvider } from "@/components/shell/ThemeProvider";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
 // The display serif for hero headlines and page titles; Geist does everything else. Only the two faces every page opens
-// with are preloaded: the italic and the mono arrive when a page first uses them.
+// with are preloaded: the italic and the mono arrive when a page first uses them. Each face is split by alphabet, and a
+// browser fetches only the parts whose letters are on the page.
+const sans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
 const display = Instrument_Serif({ weight: "400", style: "normal", subsets: ["latin"], variable: "--font-instrument-serif" });
 const displayItalic = Instrument_Serif({
   weight: "400",
@@ -16,14 +16,7 @@ const displayItalic = Instrument_Serif({
   variable: "--font-instrument-serif-italic",
   preload: false,
 });
-const mono = localFont({
-  src: "../node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2",
-  variable: "--font-geist-mono",
-  weight: "100 900",
-  preload: false,
-  adjustFontFallback: false,
-  fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
-});
+const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", preload: false });
 
 export const metadata: Metadata = {
   title: { template: "%s · jwallet", default: "jwallet" },
@@ -43,7 +36,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${GeistSans.variable} ${mono.variable} ${display.variable} ${displayItalic.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${sans.variable} ${mono.variable} ${display.variable} ${displayItalic.variable}`}>
       <body className="min-h-dvh font-sans">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           {children}

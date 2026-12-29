@@ -6,7 +6,7 @@ STACK   := docker compose $(if $(wildcard .env),--env-file .env) -f deploy/compo
            -f deploy/compose/docker-compose.apps.yml \
            $(if $(filter sandbox,$(STRIPE)),-f deploy/compose/docker-compose.sandbox.yml)
 
-.PHONY: up down reset stack stack-down kind kind-down migrate seed changefeeds sql proto test test-ruby test-python test-web test-sdks lint
+.PHONY: up down reset stack stack-down kind kind-down migrate seed changefeeds sql proto test test-ruby test-python test-web test-sdks lint security
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -61,13 +61,17 @@ test-python:
 test-web:
 	cd web && npm ci && npm run lint && npm test && npm run build
 
-test-sdks:     ## generated types up to date, then each client library's own checks
+test-sdks:     ## generated types up to date, then each client library's and the sample shop's checks
 	ruby sdks/generate.rb --check
 	cd sdks/typescript && npm ci && npm run typecheck && npm test
 	cd sdks/python && uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
 	cd sdks/ruby && bundle install --quiet && bundle exec rspec
+	cd examples/shop && npm ci && npm run typecheck && npm test
 
 lint:
 	cd ruby && bundle exec rubocop . ../sdks
 	cd python && uv run ruff check . && uv run ruff format --check .
 	cd web && npm run lint
+
+security:      ## known holes in dependencies, and secrets in git history
+	test/security/scan.sh

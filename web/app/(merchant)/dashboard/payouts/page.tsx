@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ArtIcon } from "@/components/art-icons";
 import { ArrowRight } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
 import { PageHeader } from "@/components/shell/ConsoleShell";
@@ -37,39 +38,30 @@ async function Content() {
   const view = balanceView(balance);
   return (
     <>
-      <Card>
-        <CardHeader>
-          <CardDescription>{view.totalOwed ? "You owe" : "Total balance"}</CardDescription>
-          <CardTitle
-            className={`tabular text-3xl font-semibold ${view.totalOwed ? "text-destructive" : ""}`}
-            data-testid="merchant-total"
-          >
-            {restMoney(view.total.toString(), balance.currency)}
-          </CardTitle>
-          {view.totalOwed && (
-            <p className="text-muted-foreground text-sm">
-              Fees and dispute losses are bigger than your balance. Your next payments pay this down first.
-            </p>
-          )}
-        </CardHeader>
-        <CardContent>
-          <BalanceBar buckets={view.buckets} />
-          <dl className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {view.buckets.map((bucket, i) => (
-              <div key={bucket.key} className="space-y-1" data-testid={`bucket-${bucket.key}`} data-owed={bucket.owed}>
-                <dt className="text-muted-foreground flex items-center gap-2 text-sm">
-                  <span className={`size-2.5 rounded-full ${bucket.owed ? "bg-destructive" : SWATCH[i]}`} aria-hidden />
-                  {bucket.label}
-                </dt>
-                <dd className={`tabular text-xl font-semibold ${bucket.owed ? "text-destructive" : ""}`}>
-                  {restMoney(bucket.amount.toString(), balance.currency)}
-                </dd>
-                <dd className="text-muted-foreground text-xs">{bucket.hint}</dd>
-              </div>
-            ))}
-          </dl>
-        </CardContent>
-      </Card>
+      <section aria-label="Balance" className="bg-vault ring-foil rise-in rounded-[2rem] p-6 md:p-8">
+        <h2 className="text-vault-muted text-sm">{view.totalOwed ? "You owe" : "Total balance"}</h2>
+        <p className="tabular mt-2 text-[2.6rem] leading-none font-semibold tracking-tight md:text-[3.4rem]" data-testid="merchant-total">
+          {restMoney(view.total.toString(), balance.currency)}
+        </p>
+        {view.totalOwed && (
+          <p className="text-vault-muted mt-3 max-w-md text-sm">
+            Fees and dispute losses are bigger than your balance. Your next payments pay this down first.
+          </p>
+        )}
+        <BalanceBar buckets={view.buckets} />
+        <dl className="mt-6 grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+          {view.buckets.map((bucket, i) => (
+            <div key={bucket.key} className="max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:gap-x-4" data-testid={`bucket-${bucket.key}`} data-owed={bucket.owed}>
+              <dt className="text-vault-muted flex items-center gap-2 text-sm">
+                <span className={`size-2 rounded-full ${bucket.owed ? "ring-1 ring-white/70" : SWATCH[i]}`} aria-hidden />
+                {bucket.label}
+              </dt>
+              <dd className="tabular text-xl font-semibold tracking-tight sm:mt-1">{restMoney(bucket.amount.toString(), balance.currency)}</dd>
+              <dd className="text-vault-muted text-xs max-sm:col-span-2">{bucket.hint}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
       {holds.data.length > 0 && (
         <Card className="pb-0">
@@ -110,7 +102,8 @@ async function Content() {
 
       <Card className="py-0">
         {payouts.data.length === 0 ? (
-          <CardContent className="text-muted-foreground py-16 text-center text-sm">
+          <CardContent className="text-muted-foreground flex flex-col items-center px-6 py-12 text-center text-sm text-balance">
+            <ArtIcon name="bank" className="text-foreground mb-4 size-32" />
             No payouts yet. The daily payout sends your available balance once your account is onboarded.
           </CardContent>
         ) : (
@@ -154,16 +147,17 @@ async function Content() {
   );
 }
 
-const SWATCH = ["bg-success", "bg-primary", "bg-warning", "bg-muted-foreground"];
+// Brightest is the money closest to the shop's bank.
+const SWATCH = ["bg-white", "bg-white/60", "bg-white/35", "bg-white/18"];
 
 // One bar split by bucket, so the shape of the balance reads at a glance.
 // Owed buckets take no room: they are shown in the legend below.
 function BalanceBar({ buckets }: { buckets: BucketView[] }) {
   const shares = barShares(buckets);
-  if (shares.every((v) => v === 0)) return <div className="bg-muted h-2.5 rounded-full" aria-hidden />;
+  if (shares.every((v) => v === 0)) return <div className="mt-7 h-3 rounded-full bg-white/10" aria-hidden />;
   return (
-    <div className="bg-muted flex h-2.5 overflow-hidden rounded-full" aria-hidden>
-      {shares.map((share, i) => (share > 0 ? <div key={buckets[i].key} className={SWATCH[i]} style={{ width: `${share}%` }} /> : null))}
+    <div className="mt-7 flex h-3 gap-1" aria-hidden>
+      {shares.map((share, i) => (share > 0 ? <span key={buckets[i].key} className={`bar-grow min-w-1.5 rounded-full ${SWATCH[i]}`} style={{ flexGrow: share }} /> : null))}
     </div>
   );
 }

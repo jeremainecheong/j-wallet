@@ -42,6 +42,8 @@ Mermaid sources in [`diagrams/`](diagrams/) render on GitHub:
 | [0008](0008-stripe-billing-for-plans.md) | Stripe Billing charges for plans, J-Wallet decides what a plan means |
 | [0009](0009-resumable-workflows-and-one-recovery-sweep.md) | Every money workflow resumes, and one sweep restarts the lost ones |
 
+[Security](security.md): who may do what, where that is decided, and the known limits.
+
 ## Build phases
 
 | Phase | Delivers |
