@@ -4,6 +4,7 @@ import { Coin } from "@/components/brand/Coin";
 import { Monitor } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { ClockForm } from "@/components/reports/Clock";
 import { SalesTax } from "@/components/tax/SalesTax";
 import { TeamNotifications } from "@/components/team/TeamPush";
 import { NameForm, SignOutDeviceButton, SignOutEverywhereButton } from "@/components/team/settings";
@@ -11,6 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { List } from "@/lib/merchant/api";
+import { shopCalendar } from "@/lib/reports/api";
+import { zoneGroups } from "@/lib/reports/zones";
 import type { TaxSettings } from "@/lib/tax";
 import { currentTeam, teamApi } from "@/lib/team/api";
 import { ago, deviceName, nowUnix } from "@/lib/team/format";
@@ -23,7 +26,7 @@ export const metadata: Metadata = { title: "Settings" };
 export default function SettingsPage() {
   return (
     <>
-      <PageHeader title="Settings" description="Your business, sales tax, your name and where you are signed in." />
+      <PageHeader title="Settings" description="Your business and its clock, sales tax, your name and where you are signed in." />
       <Suspense fallback={<Skeleton className="h-96 rounded-2xl" />}>
         <WithMerchant>{() => Settings()}</WithMerchant>
       </Suspense>
@@ -37,9 +40,10 @@ const unheard = (team: Team) => [...(can(team, "account.manage") ? [] : ["payout
 async function Settings() {
   const team = await currentTeam();
   const { organisation, user } = team;
-  const [{ data: devices }, tax] = await Promise.all([
+  const [{ data: devices }, tax, { time_zone: timeZone }] = await Promise.all([
     teamApi<List<Device>>("/app/sessions"),
     teamApi<TaxSettings>(`/app/organisations/${organisation.id}/tax?merchant_id=${team.merchantId}`),
+    shopCalendar(),
   ]);
   const now = nowUnix();
 
@@ -50,9 +54,12 @@ async function Settings() {
           <CardTitle>Business</CardTitle>
           <CardDescription>What buyers see at checkout.</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-6">
           {can(team, "account.manage") ? (
-            <NameForm kind="business" name={organisation.name} />
+            <>
+              <NameForm kind="business" name={organisation.name} />
+              <ClockForm timeZone={timeZone} groups={zoneGroups(new Date())} />
+            </>
           ) : (
             <div className="flex items-center gap-3">
               <Coin name={organisation.name} />
