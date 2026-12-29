@@ -10,6 +10,12 @@ and change goes to `core` over gRPC (`app/lib/core_client.rb`).
 | `POST /graphql` buyer checkout (`app/graphql/`) | buyer checkout | buyer token |
 | `POST /ops/graphql` ops console (`app/graphql/ops/`) | ops console | ops |
 
+## Billing
+
+`/app/organisations/:id/billing` is what a business pays J-Wallet: its plan, usage and invoices. It is not part of the
+merchant API. Everyone on the team can look; changes need `billing.manage`. The prices are in
+`ruby/core/packs/billing/config/plans.yml`; give one merchant its own rates with `bin/rails jwallet:rates`.
+
 ## Merchant REST API
 
 Described in one file, [`openapi/v1.yaml`](openapi/v1.yaml). The docs site (`web/app/(docs)`), the

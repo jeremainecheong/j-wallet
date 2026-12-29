@@ -18,7 +18,7 @@ import uuid
 from dataclasses import fields
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import forms, hosted
+from . import billing_pages, forms, hosted
 from .api import Config, Request, Response, StripeApi
 from .errors import StripeError
 from .faults import Faults
@@ -213,6 +213,12 @@ class FakeStripe:
                 return 200, session, {}
             case "POST", ["identity", vs_id, "finish"]:
                 return 200, self._locked(api.finish_verification, vs_id, body.get("outcome", "verified")), {}
+            case "POST", ["checkout", cs_id, "complete"]:
+                card = body.get("payment_method", "pm_card_visa")
+                return 200, self._locked(api.complete_checkout, cs_id, card), {}
+            case "POST", ["portal", bps_id, "card"]:
+                card = body.get("payment_method", "pm_card_visa")
+                return 200, self._locked(api.replace_card, bps_id, card), {}
             case "POST", ["accounts", acct_id, "verify"]:
                 return 200, self._locked(api.set_account_status, acct_id, verified=True), {}
             case "POST", ["accounts", acct_id, "restrict"]:
@@ -302,10 +308,13 @@ class _Handler(BaseHTTPRequestHandler):
             if url.path == "/healthz":
                 return self._send(200, {"ok": True, **runtime_facts()})
             if url.path.startswith("/_fake/"):
+                form = dict(urllib.parse.parse_qsl(raw)) if "form" in (self.headers.get("Content-Type") or "") else {}
+                if page := billing_pages.handle(fake, method, url.path.split("/")[2:], form):
+                    return self._send_page(*page)
                 body = json.loads(raw) if raw.strip() else {}
                 query = dict(urllib.parse.parse_qsl(url.query))
                 if (page := self._hosted_page(method, url.path.split("/")[2:], query)) is not None:
-                    return self._send_page(page)
+                    return self._send_page(200, page.encode(), {"Content-Type": "text/html; charset=utf-8"})
                 status, out, headers = fake.control(method, url.path.split("/")[2:], body, query)
                 return self._send(status, out, headers)
             if url.path.startswith("/v1/"):
@@ -337,15 +346,6 @@ class _Handler(BaseHTTPRequestHandler):
                 case ["identity", vs_id] if session := store.get(vs_id, "identity.verification_session"):
                     return hosted.identity(session)
         return None
-
-    def _send_page(self, page: str) -> None:
-        data = page.encode()
-        self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(data)
 
     def _api(self, method: str, url, raw: str) -> None:
         fake = self.server.fake
@@ -407,6 +407,15 @@ class _Handler(BaseHTTPRequestHandler):
             self.connection.shutdown(socket.SHUT_RDWR)
         except OSError:
             pass
+
+    def _send_page(self, status: int, data: bytes, headers: dict) -> None:
+        self.send_response(status)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        for k, v in headers.items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(data)
 
     def _send(self, status: int, body: dict, headers: dict | None = None, req: Request | None = None) -> None:
         data = json.dumps(body, indent=2).encode()

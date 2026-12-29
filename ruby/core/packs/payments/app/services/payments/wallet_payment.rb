@@ -36,7 +36,7 @@ module Payments
       wallet, = Wallet.lock_for_movement!(@db, [wallet_id], order[:currency])
       amount = order[:amount]
       currency = order[:currency]
-      fee = Payments.fee_for(amount, merchant[:fee_bps])
+      fee = Payments.fee_for(amount, merchant, method: "WALLET")
       payment_id = SecureRandom.uuid
 
       # The order is locked and CREATED, so completing it first cannot fail

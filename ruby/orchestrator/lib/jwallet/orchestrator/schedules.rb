@@ -9,6 +9,7 @@ require_relative "workflows/stripe_match"
 require_relative "workflows/card_payment_sweep"
 require_relative "workflows/refund_sweep"
 require_relative "payouts/schedule_workflow"
+require_relative "billing"
 
 module Jwallet
   module Orchestrator
@@ -46,7 +47,13 @@ module Jwallet
           # External reconciliation against Stripe; reads are cached in recon.*,
           # so an hourly run costs few of the sandbox's Stripe reads.
           "stripe-match" => interval(Workflows::StripeMatch, stripe_match_every, id: "stripe-match")
-        }.merge("card-payment-sweeper" => card_payment_sweeper, "refund-sweeper" => refund_sweeper)
+        }.merge("card-payment-sweeper" => card_payment_sweeper, "refund-sweeper" => refund_sweeper, "billing" => billing)
+      end
+
+      # Counts finished days of usage and re-reads billing accounts that may
+      # have missed a webhook (Billing::Sweep).
+      def billing(every: Float(ENV.fetch("BILLING_SWEEP_EVERY_SECONDS", "3600")))
+        interval(Billing::Sweep, every, id: "billing-sweep")
       end
 
       # Restarts refund workflows whose start was lost after core committed
