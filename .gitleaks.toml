@@ -1,0 +1,15 @@
+# Secret scanning (test/security/scan.sh): gitleaks' own rules, plus ours.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "jwallet-merchant-key"
+description = "A merchant's jwallet API key"
+regex = '''\bsk_(?:live|test)_[0-9a-f]{48,}\b'''
+keywords = ["sk_live_", "sk_test_"]
+
+[[allowlists]]
+description = "Stripe price lookup keys are names, not credentials"
+targetRules = ["generic-api-key"]
+regexTarget = "match"
+regexes = ['''lookup_key["' =>:]+jwallet_[a-z]+_v\d+''']
