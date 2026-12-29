@@ -1,0 +1,113 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "jwallet/core/v1/support.proto";
+
+// Questions from the help centre and the conversations that follow. The
+// person needs no account: a secret in the link we mail them opens theirs.
+// Staff calls name the operator by their session, like SupportService.
+service HelpDeskService {
+  // Once per id. RESOURCE_EXHAUSTED (too_many_requests) when one address asks too often.
+  rpc AskForHelp(AskForHelpRequest) returns (AskForHelpResponse);
+  // NOT_FOUND for a link that is wrong or whose conversation was deleted.
+  rpc OpenHelpLink(OpenHelpLinkRequest) returns (HelpRequest);
+  // Once per id. Opens a closed conversation again.
+  rpc ReplyByLink(ReplyByLinkRequest) returns (HelpRequest);
+
+  rpc ListHelpRequests(ListHelpRequestsRequest) returns (ListHelpRequestsResponse);
+  rpc GetHelpRequest(GetHelpRequestRequest) returns (HelpRequest);
+  // Writes to the customer, or a note between staff. Once per id.
+  rpc AnswerHelpRequest(AnswerHelpRequestRequest) returns (HelpRequest);
+  rpc CloseHelpRequest(CloseHelpRequestRequest) returns (HelpRequest);
+}
+
+message AskForHelpRequest {
+  string id = 1;
+  string email = 2;
+  string name = 3;
+  string topic = 4;
+  string body = 5;
+}
+
+message AskForHelpResponse {
+  string reference = 1;
+}
+
+message OpenHelpLinkRequest {
+  string secret = 1;
+}
+
+message ReplyByLinkRequest {
+  string secret = 1;
+  string id = 2;
+  string body = 3;
+}
+
+message HelpRequest {
+  string id = 1;
+  string reference = 2;
+  string topic = 3;
+  // OPEN waits for us, ANSWERED waits for them, CLOSED.
+  string state = 4;
+  int64 created_at_unix = 5;
+  // For OPEN: how long they have waited for us.
+  int64 state_since_unix = 6;
+  // Oldest first. Empty in a list.
+  repeated HelpMessage messages = 7;
+  // Staff only, from here on.
+  string email = 8;
+  string name = 9;
+  // They opened the link we mailed to that address.
+  bool address_confirmed = 10;
+  // Buyers and shops with exactly this address. Empty in a list.
+  repeated HelpCustomer customers = 11;
+}
+
+message HelpMessage {
+  string id = 1;
+  // CUSTOMER or STAFF.
+  string author = 2;
+  string body = 3;
+  int64 created_at_unix = 4;
+  // Staff only.
+  bool internal = 5;
+  string staff_name = 6;
+}
+
+message HelpCustomer {
+  CustomerRef customer = 1;
+  string name = 2;
+}
+
+message ListHelpRequestsRequest {
+  StaffContext staff = 1;
+  // OPEN, ANSWERED or CLOSED.
+  string state = 2;
+  string cursor = 3;
+}
+
+message ListHelpRequestsResponse {
+  // Those waiting for us longest come first; the others newest first.
+  repeated HelpRequest requests = 1;
+  string next_cursor = 2;
+  int64 open_count = 3;
+}
+
+message GetHelpRequestRequest {
+  StaffContext staff = 1;
+  string request_id = 2;
+}
+
+message AnswerHelpRequestRequest {
+  StaffContext staff = 1;
+  string request_id = 2;
+  string id = 3;
+  string body = 4;
+  bool internal = 5;
+}
+
+message CloseHelpRequestRequest {
+  StaffContext staff = 1;
+  string request_id = 2;
+}

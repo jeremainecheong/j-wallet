@@ -145,3 +145,7 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     Filters live in the address. Every chart has its figures as text on the same page, and every file adds up to what the page says.
     A statement is one sum from what was held to what is held, ready to print, with no panel above it. The books say first whether the
     file is ready and what is missing, then what will land in which account, before anyone brings it into Xero or QuickBooks.
+    The email says one period and one sum, then five or six rows, and leads to the same figures on the page.
+35. **Status page.** One sentence on the vault says how things are, and "We cannot tell right now" is one of its answers. Below it, a
+    black bar for every day: colour only on days with trouble, and an empty bar for a day nobody measured. Uptime is cut off, never
+    rounded up. What went wrong is told in full, in the words a customer would use.

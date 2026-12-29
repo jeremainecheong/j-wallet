@@ -76,6 +76,11 @@ module Jwallet
           %w[set_reserve_policy] => NOBODY,
           %w[run_releases] => %w[orchestrator loadgen]
         },
+        # The staff calls also need an operator's session, and their role decides.
+        "HelpDeskService" => {
+          %w[ask_for_help open_help_link reply_by_link list_help_requests get_help_request answer_help_request
+             close_help_request] => %w[edge_api]
+        },
         "IdentityService" => {
           %w[get_buyer_identity submit_buyer_profile start_verification] => %w[edge_api],
           %w[get_verification_request record_verification_session apply_verification_snapshot] => %w[orchestrator],
@@ -130,6 +135,12 @@ module Jwallet
              mark_payout_failed downgrade_payout release_payout get_payout] => %w[orchestrator],
           %w[list_payouts explain_payout list_payout_transactions get_payout_options set_payout_schedule] => %w[edge_api]
         },
+        # The staff calls also need an operator's session, and their role decides.
+        "PersonalDataService" => {
+          %w[get_personal_data start_personal_data_action download_personal_data schedule_account_deletion
+             cancel_account_deletion get_data_cleanup look_up_deleted_account] => %w[edge_api],
+          %w[sweep_personal_data record_deleted_at_stripe] => %w[orchestrator]
+        },
         "PushService" => {
           %w[get_push_settings save_push_device remove_push_device set_push_preference] => %w[edge_api]
         },
@@ -144,6 +155,10 @@ module Jwallet
           %w[expire_rewards] => %w[orchestrator]
         },
         # Each call also needs an operator's session, and their role decides.
+        "StatusService" => {
+          %w[get_status open_incident update_incident] => %w[edge_api],
+          %w[record_status_check] => %w[orchestrator]
+        },
         "SupportService" => {
           %w[find_customers get_customer stop_product allow_product] => %w[edge_api]
         },
@@ -176,9 +191,9 @@ module Jwallet
           %w[run_schedules warn_schedules] => %w[orchestrator]
         },
         "ReportsService" => {
-          %w[get_sales_report get_statement get_journal get_books save_books list_report_entries get_report_calendar
-             set_report_time_zone] => %w[edge_api],
-          %w[build_reports] => %w[orchestrator]
+          %w[get_sales_report get_statement get_journal get_books save_books get_report_emails set_report_emails
+             list_report_entries get_report_calendar set_report_time_zone] => %w[edge_api],
+          %w[build_reports send_report_emails] => %w[orchestrator]
         },
         "TaxService" => {
           %w[get_tax_settings update_tax_settings save_tax_rate archive_tax_rate] => %w[edge_api]

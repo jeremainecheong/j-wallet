@@ -25,7 +25,7 @@ export function ItemsCard({ report }: { report: SalesReport }) {
         <TableHeader>
           <TableRow>
             <TableHead className="pl-6">Item</TableHead>
-            <TableHead className="text-right">Sold</TableHead>
+            <TableHead className="big-text:hidden text-right">Sold</TableHead>
             <TableHead className="pr-6 text-right">Sales</TableHead>
           </TableRow>
         </TableHeader>
@@ -33,13 +33,13 @@ export function ItemsCard({ report }: { report: SalesReport }) {
           {shown.map((item) => (
             <TableRow key={`${item.product}${item.name}${item.detail}`}>
               <TableCell className="w-full max-w-0 py-3 pl-6">
-                <span className="block truncate font-medium">{item.name || "Sales without a named item"}</span>
-                {item.detail && <span className="text-muted-foreground block truncate text-xs">{item.detail}</span>}
+                <span className="big-text:whitespace-normal block truncate font-medium">{item.name || "Sales without a named item"}</span>
+                {item.detail && <span className="text-muted-foreground big-text:whitespace-normal block truncate text-xs">{item.detail}</span>}
                 <span className="bg-foreground/6 mt-2 block h-1 rounded-full" aria-hidden>
                   <span className="bg-foreground/70 block h-full rounded-full" style={{ width: `${(item.amount / top) * 100}%`, minWidth: 3 }} />
                 </span>
               </TableCell>
-              <TableCell className="tabular text-muted-foreground text-right">{item.quantity.toLocaleString("en-US")}</TableCell>
+              <TableCell className="big-text:hidden tabular text-muted-foreground text-right">{item.quantity.toLocaleString("en-US")}</TableCell>
               <TableCell className="tabular pr-6 text-right font-medium">{restMoney(item.amount, currency)}</TableCell>
             </TableRow>
           ))}
@@ -71,7 +71,7 @@ export function TimesCard({ report, times }: { report: SalesReport; times: Keyed
           <TableRow>
             <TableHead className="pl-6">{bucket}</TableHead>
             <TableHead className="text-right max-md:hidden">Orders</TableHead>
-            <TableHead className="text-right">Sales</TableHead>
+            <TableHead className="big-text:hidden text-right">Sales</TableHead>
             <TableHead className="text-right max-md:hidden">Refunds</TableHead>
             <TableHead className="text-right max-md:hidden">Fees</TableHead>
             <TableHead className="pr-6 text-right">You keep</TableHead>
@@ -80,12 +80,12 @@ export function TimesCard({ report, times }: { report: SalesReport; times: Keyed
         <TableBody>
           {(all ? rows : rows.slice(0, FIRST)).map((row) => (
             <TableRow key={row.key}>
-              <TableCell className="py-3 pl-6">
+              <TableCell className="big-text:whitespace-normal py-3 pl-6">
                 <span className="block font-medium first-letter:capitalize">{bucketText(bucket, row.key, true)}</span>
                 <span className="text-muted-foreground block text-xs md:hidden">{ordersText(row.orders)}</span>
               </TableCell>
               <TableCell className="tabular text-right max-md:hidden">{row.orders.toLocaleString("en-US")}</TableCell>
-              <TableCell className="tabular text-right">{money(row.sales)}</TableCell>
+              <TableCell className="big-text:hidden tabular text-right">{money(row.sales)}</TableCell>
               <TableCell className="tabular text-muted-foreground text-right max-md:hidden">{less(row.refunds)}</TableCell>
               <TableCell className="tabular text-muted-foreground text-right max-md:hidden">{less(row.fees)}</TableCell>
               <TableCell className="tabular pr-6 text-right font-semibold">{money(row.kept)}</TableCell>

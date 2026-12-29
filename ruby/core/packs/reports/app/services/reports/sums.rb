@@ -89,13 +89,13 @@ module Reports
 
     # What is left of net once gross, fee and reward are taken off is what a
     # gift card had paid for before.
-    HOURS = <<~SQL.freeze
-      WITH #{EVENTS}
+    HOURLY = <<~SQL.freeze
       SELECT #{DAY} AS day, extract(HOUR FROM at AT TIME ZONE :zone)::INT4 AS hour, currency, type, method, channel, location_id,
              count(*) AS count, sum(orders)::INT8 AS orders, sum(gross)::INT8 AS gross, sum(fee)::INT8 AS fee,
              sum(reward)::INT8 AS reward, sum(net - gross - fee - reward)::INT8 AS prepaid, sum(net)::INT8 AS net
         FROM events GROUP BY 1, 2, 3, 4, 5, 6, 7
     SQL
+    HOURS = "WITH #{EVENTS} #{HOURLY}".freeze
 
     ACCOUNTS = <<~SQL.freeze
       WITH #{MOVES}
@@ -180,7 +180,8 @@ module Reports
         FROM parts GROUP BY 1, 2, 4, 8, 9, 10, 11
     SQL
 
-    ITEMS = "WITH #{EVENTS} (#{SOLD}) UNION ALL (#{REFUNDED})".freeze
+    ITEMIZED = "(#{SOLD}) UNION ALL (#{REFUNDED})".freeze
+    ITEMS = "WITH #{EVENTS} #{ITEMIZED}".freeze
 
     # One row per event, for a file of every transaction.
     ENTRIES = <<~SQL.freeze

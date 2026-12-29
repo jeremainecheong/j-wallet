@@ -4,7 +4,7 @@ import type { Location } from "@/lib/merchant/locations";
 import { currentTeam, teamApi } from "@/lib/team/api";
 import type { By } from "./books";
 import { readMonth, readPeriod, type Period, type PeriodId } from "./period";
-import type { Books, Calendar, EntryPage, Journal, Program, SalesReport, Statement } from "./types";
+import type { Books, Calendar, EntryPage, Journal, Program, ReportEmails, SalesReport, Statement } from "./types";
 import { CHANNELS } from "./view";
 
 export type Asked = Record<string, string | string[] | undefined>;
@@ -19,6 +19,7 @@ async function reports<T>(path: string, query: Record<string, string | undefined
 }
 
 export const shopCalendar = () => reports<Calendar>("reports/calendar");
+export const myReportEmails = () => reports<ReportEmails>("reports/emails");
 export const shopLocations = async () => (await reports<List<Location>>("locations")).data;
 
 const currencyOf = (query: Record<string, string | undefined>) => (/^[a-z]{3}$/.test(query.currency ?? "") ? query.currency : undefined);

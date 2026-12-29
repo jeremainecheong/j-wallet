@@ -21,6 +21,10 @@ module Jwallet
           Column.new(Sequel[:onboarding][:people], :id, :first_name, fields),
           Column.new(Sequel[:onboarding][:people], :id, :last_name, fields),
           Column.new(Sequel[:ops][:operators], :id, :totp_secret, fields),
+          Column.new(Sequel[:help_desk][:requests], :id, :name, fields),
+          Column.new(Sequel[:help_desk][:requests], :id, :secret, fields),
+          Column.new(Sequel[:help_desk][:messages], :id, :body, fields),
+          Column.new(Sequel[:personal_data][:kept_identities], :buyer_id, :facts, fields),
           Column.new(Sequel[:integration][:merchant_webhook_endpoints], :id, :secret, WebhookDispatcher.secrets)
         ]
       end

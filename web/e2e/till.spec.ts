@@ -65,7 +65,7 @@ test("a new shop fills its till and sells to someone without an account, who tip
   await test.step("the owner refunds part of it", async () => {
     await page.goto("/till/sales");
     await page.getByRole("link", { name: "Rye loaf, Counter sale" }).click();
-    await page.getByRole("button", { name: "Refund" }).click();
+    await page.getByRole("button", { name: "Refund", exact: true }).click();
     await page.getByLabel("Amount (USD)").fill("3.50");
     await page.getByRole("dialog").getByRole("button", { name: "Refund" }).click();
     await expect(page.getByText("Refunded", { exact: true }).first()).toBeVisible();
@@ -506,7 +506,7 @@ test("a manager runs their own location and sees no other", async ({ page, brows
     await manager.goto("/till/sales");
     await expect(manager.getByRole("link", { name: "Counter sale" })).toHaveCount(1);
     await manager.getByRole("link", { name: "Counter sale" }).click();
-    await manager.getByRole("button", { name: "Refund" }).click();
+    await manager.getByRole("button", { name: "Refund", exact: true }).click();
     await own.getByLabel(/^Amount/).fill("2");
     await own.getByRole("button", { name: "Refund" }).click();
     await expect(manager.getByText("Refund sent.")).toBeVisible();

@@ -1,7 +1,8 @@
 """Ledger integrity: does every materialised balance (its row plus any
 shards) equal the sum of its postings,
-does every journal sum to zero per currency, and do every shop's rewards and
-prepaid accounts hold what its customers can spend there?
+does every journal sum to zero per currency, do every shop's rewards and
+prepaid accounts hold what its customers can spend there, and do every shop's
+reports add up to what the ledger moved?
 
 Any difference becomes a recon.exceptions row. Nothing is ever corrected here:
 fixing the books is a human decision followed by a new correcting journal.
@@ -57,6 +58,33 @@ SET_ASIDE = {
     """,
 }
 
+# A shop's finished report days, as accounts and as the rows its reports are drawn from,
+# against the postings up to the end of the last of those days at the shop.
+REPORTS_SQL = """
+WITH shops AS (
+  SELECT merchant_id, built_through, ((built_through + 1)::TIMESTAMP AT TIME ZONE time_zone) AS ends
+    FROM reports.shops WHERE built_through IS NOT NULL
+), ledger AS (
+  SELECT s.merchant_id, a.currency, a.purpose, sum(p.amount)::INT8 AS amount
+    FROM shops s
+    JOIN ledger.ledger_accounts a ON a.owner_type = 'merchant' AND a.owner_id = s.merchant_id
+    JOIN ledger.postings p ON p.ledger_account_id = a.id AND p.created_at < s.ends
+   GROUP BY 1, 2, 3
+), expected AS (
+  SELECT * FROM ledger
+  UNION ALL SELECT merchant_id, currency, 'all', sum(amount)::INT8 FROM ledger GROUP BY 1, 2
+), reported AS (
+  SELECT s.merchant_id, r.currency, r.purpose, sum(r.change)::INT8 AS amount
+    FROM shops s JOIN reports.accounts r ON r.merchant_id = s.merchant_id AND r.day <= s.built_through GROUP BY 1, 2, 3
+  UNION ALL
+  SELECT s.merchant_id, r.currency, 'all', sum(r.net)::INT8
+    FROM shops s JOIN reports.hours r ON r.merchant_id = s.merchant_id AND r.day <= s.built_through GROUP BY 1, 2
+)
+SELECT merchant_id::STRING, currency, purpose, COALESCE(e.amount, 0)::INT8, COALESCE(r.amount, 0)::INT8
+  FROM expected e FULL JOIN reported r USING (merchant_id, currency, purpose)
+ WHERE COALESCE(e.amount, 0) <> COALESCE(r.amount, 0)
+"""
+
 INSERT_EXCEPTION_SQL = """
 INSERT INTO recon.exceptions (run_id, kind, reference, detail) VALUES (%s, 'drift', %s, %s::JSONB)
 """
@@ -93,6 +121,9 @@ def run(pool: ConnectionPool, run_id: str, threads: int = 8) -> int:
                         {"check": f"{purpose}_set_aside", "currency": currency, "held": held, "credit": credit},
                     )
                 )
+        for merchant_id, currency, purpose, ledger, reports in conn.execute(REPORTS_SQL).fetchall():
+            detail = {"currency": currency, "account": purpose, "ledger": ledger, "reports": reports}
+            findings.append((f"reports:{merchant_id}", {"check": "reports_vs_postings"} | detail))
         with conn.transaction():
             for reference, detail in findings:
                 conn.execute(INSERT_EXCEPTION_SQL, (run_id, reference, json.dumps(detail)))

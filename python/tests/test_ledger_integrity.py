@@ -70,6 +70,17 @@ def test_drift_and_unbalanced_journal_become_exceptions(admin):
         "VALUES (%s, 'GIFT_CARD', 'USD', 2000, 2000, 1500, 500, 'ACTIVE', %s)",
         (merchant, order),
     )
+    # Its reports say it sold something the ledger never saw.
+    admin.execute(
+        "INSERT INTO reports.shops (merchant_id, time_zone, version, built_through) "
+        "VALUES (%s, 'UTC', 1, '2020-01-02')",
+        (merchant,),
+    )
+    admin.execute(
+        "INSERT INTO reports.accounts (merchant_id, day, currency, purpose, change) "
+        "VALUES (%s, '2020-01-02', 'USD', 'pending', 900), (%s, '2020-01-03', 'USD', 'pending', 50)",
+        (merchant, merchant),
+    )
     key = f"test-{uuid.uuid4()}"
     # Queued as the oldest run, so this test claims its own run and never
     # one a running stack queued.
@@ -96,9 +107,16 @@ def test_drift_and_unbalanced_journal_become_exceptions(admin):
         assert f"journal:{journal}" in refs
         assert f"rewards:{merchant}" in refs
         assert f"prepaid:{merchant}" in refs
+        details = admin.execute(
+            "SELECT detail FROM recon.exceptions WHERE run_id = %s AND reference = %s", (run.id, f"reports:{merchant}")
+        ).fetchall()
+        # The day after built_through is not finished, so it does not count.
+        assert [(d["account"], d["ledger"], d["reports"]) for (d,) in details] == [("pending", 0, 900)]
     finally:
         # Take the broken books out again, or every later integrity run on this
         # database (the stack shares it) reports them.
+        admin.execute("DELETE FROM reports.accounts WHERE merchant_id = %s", (merchant,))
+        admin.execute("DELETE FROM reports.shops WHERE merchant_id = %s", (merchant,))
         admin.execute("DELETE FROM rewards.members WHERE merchant_id = %s", (merchant,))
         admin.execute("DELETE FROM prepaid.credits WHERE merchant_id = %s", (merchant,))
         admin.execute("DELETE FROM orders.orders WHERE id = %s", (order,))
