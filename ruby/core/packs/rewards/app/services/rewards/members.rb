@@ -5,6 +5,8 @@ module Rewards
   # an exclusive lock on the row, so two payments or refunds of one buyer at
   # one shop queue and none works from an old count.
   module Members
+    GRACE_DAYS = 30
+
     module_function
 
     def lock!(db, merchant_id, buyer_id, currency)
@@ -23,6 +25,27 @@ module Rewards
 
     # What must be set aside for this much credit: nothing while it is owed.
     def backing(credit) = [credit, 0].max
+
+    # The money stays in the rewards account: it is only no longer spendable.
+    def hold!(db, member, amount)
+      raise Changed, "the reward is no longer available" if amount > backing(member[:credit])
+
+      db[MEMBERS].where(id: member[:id]).update(credit: member[:credit] - amount, held: member[:held] + amount)
+    end
+
+    # A refund may have taken credit below zero meanwhile: then part of what
+    # comes back belongs to the shop again.
+    def release!(db, member, amount)
+      credit = member[:credit] + amount
+      write = db[MEMBERS].where(id: member[:id]).update_sql(credit:, held: member[:held] - amount, expires_at: grace)
+      owed = backing(credit) - backing(member[:credit]) - amount
+      return db.run(write) if owed.zero?
+
+      post(db, member, kind: "reward_taken_back", amount: owed) { write }
+    end
+
+    # A reward that comes back is worth having only with time to use it.
+    def grace = Sequel.lit("GREATEST(expires_at, now() + ?::INTERVAL)", "#{GRACE_DAYS} days")
 
     # Moves amount from the shop's pending balance to its rewards account, or
     # back when negative. The block's statements are written with the journal.

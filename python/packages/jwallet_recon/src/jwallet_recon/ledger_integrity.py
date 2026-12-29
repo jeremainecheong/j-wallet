@@ -50,7 +50,8 @@ SELECT COALESCE(c.merchant_id, h.merchant_id)::STRING, COALESCE(c.currency, h.cu
 """
 SET_ASIDE = {
     "rewards": """
-        SELECT merchant_id, currency, sum(greatest(credit, 0))::INT8 AS amount FROM rewards.members GROUP BY 1, 2
+        SELECT merchant_id, currency, sum(greatest(credit, 0) + held)::INT8 AS amount
+          FROM rewards.members GROUP BY 1, 2
     """,
     "prepaid": """
         SELECT merchant_id, currency, sum(balance + held)::INT8 AS amount FROM prepaid.credits GROUP BY 1, 2

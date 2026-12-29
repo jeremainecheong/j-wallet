@@ -12,6 +12,7 @@ import { LogoMark } from "@/components/shell/Logo";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { MoneyRequest } from "@/graphql/requests";
+import { REWARDS_QUERY, type RewardsData, type ShopReward } from "@/graphql/rewards";
 import { WALLET_QUERY, type ActivityEntry, type Wallet, type WalletData } from "@/graphql/wallet";
 import { markSignedIn, markSignedOut, signedInMark, signOut } from "@/lib/buyerSession";
 import { GraphQLRequestError, graphql } from "@/lib/graphql";
@@ -26,7 +27,6 @@ import { useFreshOnReturn } from "@/lib/app/fresh";
 import { LastKnown } from "./LastKnown";
 import { ActivityView } from "./ActivityView";
 import { HomeView } from "./HomeView";
-import { useRewards } from "./useRewards";
 import { useSubscriptions } from "./useSubscriptions";
 import { useBank } from "./useBank";
 import { useHistory } from "./useHistory";
@@ -42,7 +42,7 @@ type State =
   | { kind: "signedOut" }
   | { kind: "failed"; message: string }
   // at: when the balance was true. stale: a later look got no answer, so it may not be any more.
-  | { kind: "ready"; buyerId: string; email: string | null; wallet: Wallet; recent: ActivityEntry[]; at: number; stale: boolean };
+  | { kind: "ready"; buyerId: string; email: string | null; wallet: Wallet; recent: ActivityEntry[]; rewards: ShopReward[]; at: number; stale: boolean };
 
 type Ready = Extract<State, { kind: "ready" }>;
 
@@ -101,13 +101,30 @@ export function WalletHome() {
 
   useEffect(() => {
     const controller = new AbortController();
-    graphql<WalletData, { currency: string }>(WALLET_QUERY, { currency: "USD" }, { signal: controller.signal })
-      .then(({ viewer }) => {
+    const { signal } = controller;
+    // Rewards lead the page, so it waits for both. The wallet opens without them when they cannot be had.
+    Promise.all([
+      graphql<WalletData, { currency: string }>(WALLET_QUERY, { currency: "USD" }, { signal }),
+      graphql<RewardsData>(REWARDS_QUERY, {}, { signal }).then(
+        ({ viewer }) => viewer?.rewards ?? [],
+        () => null,
+      ),
+    ])
+      .then(([{ viewer }, rewards]) => {
         if (!viewer) return setState({ kind: "signedOut" });
         if (!signedInMark()) markSignedIn();
         const { activity, ...wallet } = viewer.wallet;
-        rememberBalance(wallet.available, signedInMark());
-        setState({ kind: "ready", buyerId: viewer.id, email: viewer.email, wallet, recent: activity.entries, at: Date.now(), stale: false });
+        setState((now) => ({
+          kind: "ready",
+          buyerId: viewer.id,
+          email: viewer.email,
+          wallet,
+          recent: activity.entries,
+          rewards: rewards ?? (now.kind === "ready" && now.buyerId === viewer.id ? now.rewards : []),
+          at: Date.now(),
+          stale: false,
+        }));
+        rememberBalance(wallet.available, signedInMark(), Date.now(), Boolean(rewards?.length));
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -186,7 +203,7 @@ export function WalletHome() {
       }}
       onMoved={(wallet) => {
         // A move returns the new balance at once; the statement catches up on reload.
-        rememberBalance(wallet.available, signedInMark());
+        rememberBalance(wallet.available, signedInMark(), Date.now(), state.rewards.length > 0);
         setState({ ...state, wallet, at: Date.now(), stale: false });
         reload();
       }}
@@ -225,9 +242,8 @@ function SignedIn({
   view: WalletView;
   go: (view: WalletView) => void;
 }) {
-  const { buyerId, email, wallet, recent } = state;
+  const { buyerId, email, wallet, recent, rewards } = state;
   const history = useHistory(wallet.currency, version);
-  const rewards = useRewards(version);
   const subscriptions = useSubscriptions(version);
   const requests = useRequests(version);
   const saved = useSavedCards(email !== null);
@@ -404,15 +420,16 @@ function SignedIn({
 // The app opening. A phone that has been here before shows its last balance while the real one is on its way.
 function Opening() {
   const balance = useSyncExternalStore(noChanges, kept, () => null);
-  return <WalletSkeleton top={balance && <LastKnown balance={balance} />} />;
+  return <WalletSkeleton shops={balance?.shops === true} top={balance && <LastKnown balance={balance} />} />;
 }
 
 // The same blocks the home view fills, so nothing jumps when the money arrives.
-function WalletSkeleton({ top }: { top: React.ReactNode }) {
+function WalletSkeleton({ top, shops }: { top: React.ReactNode; shops: boolean }) {
   return (
     <div className="mx-auto max-w-lg lg:max-w-5xl" aria-busy="true" aria-label="Loading wallet">
       <Skeleton className="mx-auto mb-8 hidden h-13 max-w-lg rounded-full md:block" />
       <div className="flex flex-col gap-7 lg:grid lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:gap-10">
+        {shops && <Skeleton className="h-60 rounded-[1.75rem] lg:col-span-2" />}
         <div className="space-y-5">
           {top || <Skeleton className="h-[12.9rem] w-full rounded-[2rem]" />}
           <div className="grid grid-cols-5 gap-1">
