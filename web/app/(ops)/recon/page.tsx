@@ -79,8 +79,8 @@ function Summary({ data }: { data: ReconPageData }) {
   const open = byKind.reduce((sum, row) => sum + row.count, 0);
   const value = new Map<string, bigint>();
   for (const row of byKind) {
-    const currency = row.currency ?? "???";
-    value.set(currency, (value.get(currency) ?? BigInt(0)) + BigInt(row.valueMinor));
+    // A balance that drifted has no amount to add up. It still counts as open.
+    if (row.currency) value.set(row.currency, (value.get(row.currency) ?? BigInt(0)) + BigInt(row.valueMinor));
   }
 
   if (open === 0) {
@@ -107,6 +107,7 @@ function Summary({ data }: { data: ReconPageData }) {
               {formatMoney(minor, currency)}
             </p>
           ))}
+          {value.size === 0 && <p className="mt-1 text-[2.2rem] leading-tight font-semibold tracking-tight md:text-[3rem]">Balances are off</p>}
         </div>
         <p className="text-vault-muted text-sm">
           <span className="text-vault-foreground font-medium">{open} open</span>
@@ -125,7 +126,7 @@ function Summary({ data }: { data: ReconPageData }) {
             </dt>
             <dd className="mt-1">
               <span className="font-semibold">{count === 0 ? "None" : `${count} open`}</span>
-              {rows.map((row) => (
+              {rows.filter((row) => row.currency).map((row) => (
                 <span key={row.currency} className="text-vault-muted tabular block text-sm">
                   {formatMoney(row.valueMinor, row.currency)}
                 </span>

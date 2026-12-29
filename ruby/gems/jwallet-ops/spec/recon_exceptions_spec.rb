@@ -58,6 +58,14 @@ RSpec.describe Jwallet::Ops::Queries::ReconExceptions, :db do
     expect(after[:oldest_opened_at]).to be <= Time.now - (10 * 86_400)
   end
 
+  it "summarises findings that have no currency, such as a drifting balance, beside those that do" do
+    recon_exception(run_id: run[:id], amount_minor: 1_000, opened_at: Time.now - 60)
+    recon_exception(run_id: run[:id], kind: "drift", source: nil, amount_minor: nil, currency: nil, opened_at: Time.now - 60)
+
+    today = recon.summary[:by_age].select { |row| row[:bucket] == "lt_1d" }
+    expect(today.map { |row| row[:currency] }).to include(nil, "USD")
+  end
+
   it "lists runs newest first with their stats" do
     old = recon_run(created_at: Time.now - 7200)
     run
