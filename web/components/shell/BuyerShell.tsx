@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Mail, Wallet } from "@/components/icons";
+import { AppRuntime } from "@/components/app/AppRuntime";
 import { BankStep } from "@/components/buyer/BankStep";
 import { Button } from "@/components/ui/button";
 import { SiteHeader } from "./SiteHeader";
@@ -33,6 +34,7 @@ export function BuyerShell({
           </Button>
         )}
       </SiteHeader>
+      <AppRuntime />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 md:py-10">{children}</main>
       <BankStep />
     </div>

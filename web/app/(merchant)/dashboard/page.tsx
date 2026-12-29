@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { InstallCard } from "@/components/app/InstallCard";
 import { AccountBanner } from "@/components/merchant/AccountBanner";
 import { CollectedPanel } from "@/components/merchant/CollectedPanel";
 import { NewOrderDialog } from "@/components/merchant/forms";
@@ -35,6 +36,9 @@ async function Orders(searchParams: SearchParams) {
   return (
     <>
       {page.data.some((order) => inTab(order, "waiting")) && <KeepFresh />}
+      {page.data.some((order) => inTab(order, "paid")) && (
+        <InstallCard title="Keep your shop on your phone">See each sale as it comes in, one tap from your home screen.</InstallCard>
+      )}
       {page.data.length > 0 && <CollectedPanel orders={page.data} more={page.has_more} now={now} />}
       <OrderList key={search} orders={page.data} more={page.has_more} now={now} initialSearch={search} first={<Can permission="payments.manage"><NewOrderDialog /></Can>} />
     </>
