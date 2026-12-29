@@ -109,39 +109,69 @@ export function groupByDay(entries: ActivityEntry[]): [string, ActivityEntry[]][
   return [...groups];
 }
 
-export function ActivityRow({ entry, withDay = false, i = 0 }: { entry: ActivityEntry; withDay?: boolean; i?: number }) {
+export function signedAmount(entry: ActivityEntry): string {
+  const credit = !entry.amount.amountMinor.startsWith("-");
+  return `${credit ? "+" : "−"}${formatMoney({ ...entry.amount, amountMinor: entry.amount.amountMinor.replace(/^-/, "") })}`;
+}
+
+// The round mark of a row: the shop's coin, or an icon for money that moved without a shop.
+export function ActivityMark({ entry, className, iconClass = "size-5" }: { entry: ActivityEntry; className?: string; iconClass?: string }) {
+  const look = describe(entry);
+  const Icon = look.icon;
+  if (!Icon) return <MerchantAvatar name={look.coin} className={className} />;
+  return (
+    <span className={cn("grid size-10 shrink-0 place-items-center rounded-full", look.tint, className)}>
+      <Icon className={iconClass} aria-hidden />
+    </span>
+  );
+}
+
+export function ActivityRow({
+  entry,
+  onOpen,
+  withDay = false,
+  i = 0,
+}: {
+  entry: ActivityEntry;
+  onOpen: (entry: ActivityEntry) => void;
+  withDay?: boolean;
+  i?: number;
+}) {
   const look = describe(entry);
   const credit = !entry.amount.amountMinor.startsWith("-");
-  const Icon = look.icon;
-  const abs = { ...entry.amount, amountMinor: entry.amount.amountMinor.replace(/^-/, "") };
   return (
-    <li className="stagger-in flex items-center gap-3 py-3.5" style={{ "--i": i } as React.CSSProperties} data-testid="activity-row">
-      <span className={cn("relative grid size-10 shrink-0 place-items-center rounded-full", look.tint)}>
-        {Icon ? <Icon className="size-5" aria-hidden /> : <MerchantAvatar name={look.coin} />}
-        {look.card && (
-          <span className="bg-card text-muted-foreground ring-background absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full ring-2">
-            <CreditCard className="size-3" aria-hidden />
-          </span>
-        )}
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm font-medium">{look.title}</span>
-        <span className="text-muted-foreground truncate text-sm">
-          {[look.detail, when(entry.createdAt, withDay)].filter(Boolean).join(" · ")}
-        </span>
-      </span>
-      <span className="flex flex-col items-end">
-        <span
-          className={cn(
-            "tabular text-sm font-semibold",
-            entry.pending ? "text-muted-foreground" : credit ? "text-success" : "text-foreground",
+    <li className="stagger-in" style={{ "--i": i } as React.CSSProperties} data-testid="activity-row">
+      <button
+        type="button"
+        onClick={() => onOpen(entry)}
+        className="pressable hover:bg-foreground/4 focus-visible:ring-ring/50 -mx-2.5 flex w-[calc(100%+1.25rem)] items-center gap-3 rounded-2xl px-2.5 py-3.5 text-left outline-none focus-visible:ring-[3px]"
+      >
+        <span className="relative">
+          <ActivityMark entry={entry} />
+          {look.card && (
+            <span className="bg-card text-muted-foreground ring-card absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full ring-2">
+              <CreditCard className="size-3" aria-hidden />
+            </span>
           )}
-        >
-          {credit ? "+" : "−"}
-          {formatMoney(abs)}
         </span>
-        {entry.pending && <span className="text-muted-foreground text-xs">Pending</span>}
-      </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-sm font-medium">{look.title}</span>
+          <span className="text-muted-foreground truncate text-sm">
+            {[look.detail, when(entry.createdAt, withDay)].filter(Boolean).join(" · ")}
+          </span>
+        </span>
+        <span className="flex flex-col items-end">
+          <span
+            className={cn(
+              "tabular text-sm font-semibold",
+              entry.pending ? "text-muted-foreground" : credit ? "text-success" : "text-foreground",
+            )}
+          >
+            {signedAmount(entry)}
+          </span>
+          {entry.pending && <span className="text-muted-foreground text-xs">Pending</span>}
+        </span>
+      </button>
     </li>
   );
 }
