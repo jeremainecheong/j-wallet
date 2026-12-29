@@ -1,6 +1,6 @@
 // A small GraphQL client for edge_api. The browser calls /graphql on this
-// origin; next.config.ts rewrites it to edge_api so no CORS is involved.
-import { readBuyerToken } from "./buyerSession";
+// origin; app/graphql/route.ts adds the session cookie and passes it on.
+import { signedInMark } from "./buyerSession";
 import { requestBody, takeEarly } from "./earlyFetch";
 
 export type GraphQLErrorBody = { message: string; extensions?: { code?: string } };
@@ -20,19 +20,17 @@ export async function graphql<TData, TVariables extends Record<string, unknown> 
   variables?: TVariables,
   { signal }: { signal?: AbortSignal } = {},
 ): Promise<TData> {
-  const token = readBuyerToken();
   const requested = requestBody({ query, variables });
   let response: Response;
   try {
     // An early answer that failed on the way is simply asked for again.
-    const early = await takeEarly(requested, token)?.catch(() => null);
+    const early = await takeEarly(requested, signedInMark())?.catch(() => null);
     if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
     response = early ?? (await fetch("/graphql", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Accept: "application/graphql-response+json, application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: requested,
       signal,

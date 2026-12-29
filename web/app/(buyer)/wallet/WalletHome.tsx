@@ -4,6 +4,7 @@ import { RefreshCw } from "@/components/icons";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import { WalletNav, useWalletView, type WalletView } from "@/components/buyer/WalletNav";
 import { LogoMark } from "@/components/shell/Logo";
@@ -11,7 +12,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WALLET_QUERY, type ActivityEntry, type Wallet, type WalletData } from "@/graphql/wallet";
-import { clearBuyerToken } from "@/lib/buyerSession";
+import { markSignedIn, markSignedOut, signedInMark, signOut } from "@/lib/buyerSession";
 import { GraphQLRequestError, graphql } from "@/lib/graphql";
 import { recentPeople } from "@/lib/insights";
 import { cn } from "@/lib/utils";
@@ -59,13 +60,14 @@ export function WalletHome() {
     graphql<WalletData, { currency: string }>(WALLET_QUERY, { currency: "USD" }, { signal: controller.signal })
       .then(({ viewer }) => {
         if (!viewer) return setState({ kind: "signedOut" });
+        if (!signedInMark()) markSignedIn();
         const { activity, ...wallet } = viewer.wallet;
         setState({ kind: "ready", buyerId: viewer.id, email: viewer.email, wallet, recent: activity.entries });
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         if (error instanceof GraphQLRequestError && error.code === "UNAUTHENTICATED") {
-          clearBuyerToken();
+          markSignedOut();
           return setState({ kind: "signedOut" });
         }
         setState({ kind: "failed", message: error instanceof Error ? error.message : "Something went wrong." });
@@ -126,8 +128,13 @@ export function WalletHome() {
         setState({ ...state, wallet });
         reload();
       }}
-      onSignOut={() => {
-        clearBuyerToken();
+      onSignOut={async () => {
+        try {
+          await signOut();
+        } catch {
+          toast.error("Could not sign you out. Check your connection and try again.");
+          return;
+        }
         go("home");
         setState({ kind: "signedOut" });
       }}
