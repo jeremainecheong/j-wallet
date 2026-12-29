@@ -22,7 +22,9 @@ browser, the bank's approval step is ours (`components/buyer/BankStep.tsx`, answ
 | `/wallet` | Buyer | GraphQL (`viewer.wallet`, `addTestFunds`, `topUpWallet` + `topup`, `sendMoney`) |
 | `/docs`, `/docs/api/[resource]` | Developers | nothing: built from `public/openapi.json` and `lib/docs` |
 | `/inbox` | Anyone, sandbox only | GraphQL (`demoInbox`, `demoEmail`; needs `JWALLET_DEMO_INBOX=1` on edge_api and core) |
+| `/sign-up`, `/sign-in`, `/welcome`, `/invite/[token]` | Business teams | `/app` endpoints from the server |
 | `/dashboard` (orders, onboarding banner), `/dashboard/orders/[id]`, `/dashboard/payouts(/[id])`, `/dashboard/disputes(/[id])`, `/dashboard/webhooks` | Merchant | REST `/v1` from the server |
+| `/dashboard/team(/history)`, `/dashboard/api-keys`, `/dashboard/settings` | Merchant | `/app` endpoints from the server |
 | `/recon`, `/disputes`, `/disputes/[id]`, `/ledger` | Ops (read-only) | ops GraphQL from the server |
 
 The buyer's session is in an httpOnly, SameSite=Strict cookie. Pages call `/graphql` on this server
@@ -37,9 +39,13 @@ opens at `/inbox`; with `JWALLET_SHOW_SIGN_IN_CODES=1` on edge_api and core the 
 address used on the device is filled in next time. "Try it as a sandbox guest" uses `demoSignIn` (edge_api
 needs `JWALLET_ALLOW_DEMO_SIGNIN=1`). Adding test funds needs core started with `JWALLET_ALLOW_TEST_FUNDING=1`.
 
-Merchants sign in by pasting a secret key (`sk_test_…`, from `rails jwallet:merchant` in `ruby/edge_api`).
-The key is kept in an httpOnly, SameSite=Strict cookie and used only by server actions and server
-components (`lib/merchant/api.ts`), so browser JavaScript never sees it. Every money-moving request
+Merchants sign up and sign in at `/sign-up` and `/sign-in` with their work email and a six-digit code. Two
+httpOnly, SameSite=Lax cookies follow: `jw_session`, the session token, and `jw_merchant`, the business that is
+open (`lib/team/session.ts`). Only this server reads them. `currentTeam()` in `lib/team/api.ts` gives a page the
+person, their business and role, or sends them to sign in; `merchantApi()` calls `/v1` for the open business and
+`teamApi()` calls `/app`. The API checks the role on every change; `<Can permission>` only hides buttons that
+would be refused. Businesses made with `rails jwallet:merchant` have an API key but no team, so they do not
+appear in the dashboard. Every money-moving request
 carries an Idempotency-Key that is reused when the outcome was unknown, so retrying never charges,
 captures or refunds twice. Behind plain HTTP in production, set `COOKIES_INSECURE=1`.
 

@@ -10,6 +10,8 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Skeleton } from "@/components/ui/skeleton";
 import { MerchantApiError, merchantApi, type Dispute } from "@/lib/merchant/api";
 import { dueIn, respondable } from "@/lib/merchant/disputes";
+import { currentTeam } from "@/lib/team/api";
+import { can } from "@/lib/team/team";
 import { evidenceLabel } from "@/lib/merchant/evidence";
 import { restMoney, unixTime } from "@/lib/merchant/format";
 
@@ -46,7 +48,7 @@ async function Detail({ params }: { params: Params }) {
       </Card>
     );
   }
-  const open = respondable(dispute);
+  const open = respondable(dispute) && can(await currentTeam(), "payments.manage");
   const due = dueIn(dispute);
   const amount = restMoney(dispute.amount, dispute.currency);
   const evidence = Object.entries(dispute.evidence);
@@ -81,7 +83,7 @@ async function Detail({ params }: { params: Params }) {
                 ))}
               </dl>
             ) : (
-              <p className="text-muted-foreground text-sm">No evidence was submitted.</p>
+              <p className="text-muted-foreground text-sm">{respondable(dispute) ? "No evidence yet. Someone who handles disputes can add it." : "No evidence was submitted."}</p>
             )}
           </CardContent>
         </Card>
