@@ -94,17 +94,19 @@ module Wallet
 
     module_function
 
-    # Returns a Page of up to limit entries older than cursor (nil for the newest).
-    def list(db, wallet_id:, limit: DEFAULT_LIMIT, cursor: nil)
+    # Returns a Page of up to limit entries older than cursor (nil for the
+    # newest). filter: what Search takes, to find some of them.
+    def list(db, wallet_id:, limit: DEFAULT_LIMIT, cursor: nil, **filter)
       wallet = Wallet.find!(db, wallet_id)
       limit = limit.to_i.zero? ? DEFAULT_LIMIT : limit.to_i
       raise InvalidRequest, "limit must be between 1 and #{MAX_LIMIT}" unless limit.between?(1, MAX_LIMIT)
+      return Search.new(db, wallet, **filter).page(limit:, cursor:) if filter.any?
 
       before_at, before_id = cursor.to_s.empty? ? NEWEST : decode(cursor)
       rows = movements(db, wallet, before_at:, before_id:, limit: limit + 1)
       more = rows.size > limit
       entries = Explain.new(db, wallet).call(rows.first(limit)).map { |row| entry(row) }
-      Page.new(entries:, next_cursor: more ? encode(rows[limit - 1]) : nil)
+      Page.new(entries:, next_cursor: more ? encode(*position(rows[limit - 1])) : nil)
     end
 
     def movements(db, wallet, **page)
@@ -141,9 +143,10 @@ module Wallet
       KINDS.fetch(row[:kind], :other)
     end
 
-    def encode(row)
-      Base64.urlsafe_encode64("#{row[:created_at].utc.iso8601(6)}|#{row[:id]}", padding: false)
-    end
+    # Where a row stands: what movements takes as before_at and before_id.
+    def position(row) = [row[:created_at].utc.iso8601(6), row[:id]]
+
+    def encode(before_at, before_id) = Base64.urlsafe_encode64("#{before_at}|#{before_id}", padding: false)
 
     def decode(cursor)
       at, id = Base64.urlsafe_decode64(cursor).split("|", 2)

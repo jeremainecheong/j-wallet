@@ -19,9 +19,19 @@ module Types
       argument :months, Integer, required: false, default_value: 6, description: "1 to 12, this month included"
     end
     field :activity, WalletActivityPageType, null: false,
-                                             description: "Balance movements from the ledger plus card purchases, newest first" do
+                                             description: "What moved, and card purchases, newest first. Narrowed, " \
+                                                          "a page may be short, even empty, and still have a nextCursor" do
       argument :first, Integer, required: false, default_value: 20, description: "1 to 100"
       argument :after, String, required: false, description: "nextCursor from the previous page"
+      argument :search, String, required: false, description: "Words that must all be in it: a shop, what was bought, an amount"
+      argument :kinds, [WalletActivityKindEnum], required: false
+      argument :from, GraphQL::Types::ISO8601DateTime, required: false, description: "From this moment on"
+      argument :before, GraphQL::Types::ISO8601DateTime, required: false,
+                                                         description: "Before this moment"
+    end
+    field :statements, [StatementMonthType], null: false, description: "Months since the wallet opened, newest first" do
+      argument :time_zone, String, required: true, description: 'Such as "Asia/Singapore"; a month starts at midnight there'
+      argument :months, Integer, required: false, default_value: 12, description: "1 to 24, this month included"
     end
 
     def bank = BankFunding.find(context.fetch(:core), wallet_id: object.fetch(:id), deadline: CoreClient.deadline)
@@ -40,8 +50,13 @@ module Types
       raise GraphQL::ExecutionError.new(e.details, extensions: { code: "INVALID" })
     end
 
-    def activity(first:, after: nil)
-      Wallets.activity(context.fetch(:core), wallet_id: object.fetch(:id), first:, after:, deadline: CoreClient.deadline)
+    def activity(first:, after: nil, **filter)
+      Wallets.activity(context.fetch(:core), wallet_id: object.fetch(:id), first:, after:, deadline: CoreClient.deadline,
+                                             **filter)
+    end
+
+    def statements(time_zone:, months:)
+      Wallets.statements(context.fetch(:core), wallet_id: object.fetch(:id), time_zone:, months:, deadline: CoreClient.deadline)
     end
   end
 end

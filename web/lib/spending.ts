@@ -10,6 +10,7 @@ const first = (month: string) => {
   return new Date(year, number - 1, 1);
 };
 export const monthName = (month: string) => first(month).toLocaleDateString("en-US", { month: "long" });
+export const monthTitle = (month: string) => first(month).toLocaleDateString("en-US", { month: "long", year: "numeric" });
 export const monthShort = (month: string) => first(month).toLocaleDateString("en-US", { month: "short" });
 
 // Each month's height next to the busiest one, 0 to 100. Any spending at all shows.

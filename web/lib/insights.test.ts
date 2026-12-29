@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ActivityEntry } from "@/graphql/wallet";
-import { filterActivity, personLabel, recentPeople, spendWeek } from "./insights";
+import { activityTime, filterActivity, personLabel, recentPeople, spendWeek } from "./insights";
 
 const NOW = new Date(2026, 11, 29, 15);
 let id = 0;
@@ -84,5 +84,12 @@ describe("filterActivity", () => {
     expect(filterActivity(list, "all", "books 1003")).toEqual([list[0]]);
     expect(filterActivity(list, "all", "42.50")).toEqual([list[1]]);
     expect(filterActivity(list, "people", "books")).toEqual([]);
+    expect(filterActivity(list, "all", "", activityTime("month", NOW))).toHaveLength(3);
+    expect(filterActivity(list, "all", "", activityTime("last-month", NOW))).toEqual([]);
+  });
+  it("knows where months and years start", () => {
+    expect(activityTime("last-month", new Date(2027, 0, 5))).toEqual({ from: new Date(2026, 11, 1), before: new Date(2027, 0, 1) });
+    expect(activityTime("last-year", NOW)).toEqual({ from: new Date(2025, 0, 1), before: new Date(2026, 0, 1) });
+    expect(activityTime("any", NOW)).toEqual({ from: null, before: null });
   });
 });

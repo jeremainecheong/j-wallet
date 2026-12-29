@@ -57,7 +57,7 @@ export type ActivityEntry = {
 
 export type ActivityPage = { entries: ActivityEntry[]; nextCursor: string | null };
 
-const ACTIVITY_FIELDS = `entries { id kind amount { amountMinor currency } createdAt orderId orderReference merchantName counterpartyId counterpartyEmail cardBrand cardLast4 bankName bankLast4 pending note planned potName reward { amountMinor currency } } nextCursor`;
+export const ACTIVITY_FIELDS = `entries { id kind amount { amountMinor currency } createdAt orderId orderReference merchantName counterpartyId counterpartyEmail cardBrand cardLast4 bankName bankLast4 pending note planned potName reward { amountMinor currency } } nextCursor`;
 
 export const WALLET_QUERY = `
   query Wallet($currency: String) {

@@ -185,7 +185,7 @@ module Jwallet
         },
         "WalletService" => {
           %w[open_wallet get_balance transfer fund_for_test] => %w[edge_api loadgen],
-          %w[list_activity] => %w[edge_api]
+          %w[list_activity list_statements] => %w[edge_api]
         },
         "WebhookEndpointsService" => {
           %w[create_webhook_endpoint] => %w[edge_api loadgen],
