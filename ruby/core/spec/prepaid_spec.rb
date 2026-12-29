@@ -107,13 +107,13 @@ RSpec.describe Prepaid, :db do
       expect(Orders.find!(db, id)[:status]).to eq("COMPLETED")
     end
 
-    it "covers part of an order, and the balance pays the rest and earns on it" do
+    it "covers part of an order, and the balance pays the rest; both earn" do
       Rewards.set_program(db, merchant_id: merchant, actor: "spec",
                               terms: { kind: "CASHBACK", currency: "USD", percent_bps: 1_000, min_purchase: 0, expiry_months: 6 })
       credit = sold(paid: 1_000)
       id = order(3_000, credit)
       expect { pay(id, expected: 3_000) }.to raise_error(Orders::PriceChanged)
-      expect(pay(id, expected: 2_000)["reward"]).to include("earned" => 200)
+      expect(pay(id, expected: 2_000)["reward"]).to include("earned" => 300)
       expect(payments(id)).to eq([["PREPAID", 1_000, 0], ["WALLET", 2_000, 60]])
       expect(balance_of(wallet)).to eq(100_000 - 1_000 - 2_000)
     end

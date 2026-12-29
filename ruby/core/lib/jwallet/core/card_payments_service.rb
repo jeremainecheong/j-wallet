@@ -25,7 +25,7 @@ module Jwallet
                                                   customer_id: presence(request.stripe_customer_id),
                                                   buyer_id: presence(request.buyer_id),
                                                   receipt_email: presence(request.receipt_email),
-                                                  expected: request.expected_minor.nonzero?)
+                                                  expected: request.expected_minor.nonzero?, reward: request.reward_minor)
         end
       end
 

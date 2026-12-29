@@ -17,6 +17,8 @@ module Refunds
     # Final for the key: a merchant told no may refund another way.
     REFUSALS = { NotRefundable => %i[message], Disputed => %i[message] }.freeze
 
+    KINDS = { "CARD" => "card_refund_requested", "WALLET" => "wallet_refund", "REWARD" => "refund_to_reward" }.freeze
+
     def initialize(db, dispute_check: nil)
       @db = db
       @dispute_check = dispute_check
@@ -130,9 +132,9 @@ module Refunds
       refund_id = SecureRandom.uuid
       card = payment[:method] == "CARD"
       reward = Refunds.reward_share(@db, payment, value)
-      wallet = Wallet.lock_for_movement!(@db, [payment[:wallet_id]], payment[:currency]).first unless card
-      rewards = Rewards.return!(@db, payment[:id]) unless card
-      journal_id = Ledger.post(@db, kind: card ? "card_refund_requested" : "wallet_refund", reference_type: "payments.refund",
+      wallet = Wallet.lock_for_movement!(@db, [payment[:wallet_id]], payment[:currency]).first if payment[:wallet_id]
+      rewards = Rewards.return!(@db, payment[:order_id])
+      journal_id = Ledger.post(@db, kind: KINDS.fetch(payment[:method]), reference_type: "payments.refund",
                                     reference_id: refund_id, currency: payment[:currency],
                                     entries: entries(payment, value, reward, wallet))
       cut = payment[:prepaid_kind] ? Prepaid.sale(@db, payment[:order_id]).refund!(value, refund_id:) : 0
@@ -145,10 +147,12 @@ module Refunds
     def return_prepaid(payment, value, reason)
       refund_id = SecureRandom.uuid
       merchant_id, currency = payment.values_at(:merchant_id, :currency)
+      rewards = Rewards.return!(@db, payment[:order_id])
       journal_id = Ledger.post(@db, kind: "prepaid_refund", reference_type: "payments.refund", reference_id: refund_id, currency:,
                                     entries: [[Funds.merchant_pending_account(@db, merchant_id, currency), -value],
                                               [Prepaid.account(@db, merchant_id, currency), value]])
       insert(payment, refund_id, value, reason:, journal_id:, done: true)
+      rewards&.settle!(refund_id:, money: value, reward: 0)
       Prepaid.give_back!(@db, payment[:order_id], value)
       announce(payment, refund_id, value, 0)
     end

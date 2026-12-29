@@ -3256,7 +3256,7 @@ components:
         refund_id: { type: string, format: uuid, description: The refund's id. }
         payment_id: { type: string, format: uuid, description: The payment's id. }
         order_id: { type: string, format: uuid, description: The order's id. }
-        method: { type: string, enum: [WALLET, CARD, PREPAID], description: Where the money went back to. }
+        method: { type: string, enum: [WALLET, CARD, PREPAID, REWARD], description: "Where the money went back to. REWARD: the credit your shop had given, used with a card." }
         amount_minor: { type: integer, description: In the smallest currency unit. }
         reward_minor: { type: integer, description: "How much of the amount went back to the buyer's reward, not their balance." }
         currency: { type: string, description: "Upper case here, such as USD." }

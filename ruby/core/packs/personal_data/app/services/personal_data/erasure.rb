@@ -109,6 +109,7 @@ module PersonalData
       @db[Sequel[:orders][:store_orders]].where(Sequel.|({ buyer_id: @id }, { email: @email }))
                                          .update(customer: Cleanup::NOBODY, email: nil, note: "")
       @db[Sequel[:rewards][:members]].where(buyer_id: @id).update(expires_at: Sequel::CURRENT_TIMESTAMP)
+      @db[Sequel[:rewards][:visits]].where(claim_email: @email).update(claim_email: nil)
     end
 
     def identity

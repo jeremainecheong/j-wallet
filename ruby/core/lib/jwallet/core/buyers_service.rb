@@ -25,7 +25,9 @@ module Jwallet
       def verify_sign_in(request, _call)
         sign_in_errors do
           result = BuyerAccounts.verify_sign_in(@db, sign_in_id: request.sign_in_id, code: request.code)
-          V1::VerifySignInResponse.new(account: account(result.fetch("account")), created: result.fetch("created"))
+          buyer = result.fetch("account")
+          claim_kept_rewards(buyer)
+          V1::VerifySignInResponse.new(account: account(buyer), created: result.fetch("created"))
         end
       end
 
@@ -100,6 +102,14 @@ module Jwallet
       end
 
       private
+
+      # What this address earned by paying without an account. The sign-in has
+      # worked by now: if this does not, the next one tries again.
+      def claim_kept_rewards(account)
+        ::Rewards.claim_kept(@db, buyer_id: account.fetch("buyer_id"), email: account.fetch("email"))
+      rescue Sequel::Error, Jwallet::Shared::Db::RetriesExhausted => e
+        warn "rewards kept for a buyer were not claimed: #{e.class}"
+      end
 
       def card_proto(card)
         V1::SavedPaymentMethod.new(id: card["id"], stripe_payment_method_id: card["stripe_payment_method_id"],

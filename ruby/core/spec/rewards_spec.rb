@@ -256,7 +256,8 @@ RSpec.describe Rewards, :db do
     coffee_card
     orders = Array.new(3) { order.call.tap { |id| pay(450, order: id) } }
     expect(described_class.earned(db, order_id: orders.first))
-      .to eq("kind" => "STAMPS", "stamps_earned" => 1, "earned" => 0, "stamps" => 0, "credit" => 500, "ready" => true)
+      .to eq("kind" => "STAMPS", "stamps_earned" => 1, "earned" => 0, "stamps" => 0, "credit" => 500, "ready" => true,
+             "used" => 0)
     expect(described_class.earned(db, order_id: orders.last)).to include("earned" => 500)
     expect(described_class.earned(db, order_id: order.call)).to be_nil
   end

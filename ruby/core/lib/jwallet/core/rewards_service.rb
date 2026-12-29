@@ -22,7 +22,8 @@ module Jwallet
           found = ::Rewards.results(@db, request.merchant_id)
           money = ->(name) { V1::Money.new(amount_minor: found[name], currency: found[:currency]) }
           V1::GetRewardsResponse.new(
-            program: program(found[:program]), **found.slice(:members, :returning_members, :visits), weeks: weeks(found[:weeks]),
+            program: program(found[:program]), **found.slice(:members, :returning_members, :visits, :unclaimed),
+            weeks: weeks(found[:weeks]),
             **%i[outstanding sales repeat_sales cost fees_saved].to_h { [it, money.call(it)] }
           )
         end
@@ -59,6 +60,28 @@ module Jwallet
         end
       end
 
+      def get_earned_reward(request, _call)
+        handle do
+          buyer_id = request.buyer_id.empty? ? nil : request.buyer_id
+          found = ::Rewards.earned_by(@db, order_id: request.order_id, buyer_id:) or
+            raise GRPC::NotFound, "order #{request.order_id} earned nothing"
+          earned(found)
+        end
+      end
+
+      def claim_reward(request, _call)
+        handle do
+          order_id = request.order_id
+          if request.buyer_id.empty?
+            ::Rewards.keep_for(@db, order_id:, email: request.email)
+            next V1::ClaimRewardResponse.new
+          end
+          V1::ClaimRewardResponse.new(reward: earned(::Rewards.claim(@db, order_id:, buyer_id: request.buyer_id)))
+        rescue BuyerAccounts::InvalidRequest => e
+          raise GRPC::InvalidArgument, e.message
+        end
+      end
+
       def expire_rewards(request, _call)
         handle do
           V1::ExpireRewardsResponse.new(expired: ::Rewards.expire(@db, limit: request.limit.zero? ? 200 : request.limit))
@@ -90,6 +113,14 @@ module Jwallet
 
         order = Orders.find!(@db, request.order_id)
         order if order[:status] == "CREATED" && ::Prepaid.accepted?(order)
+      end
+
+      def earned(found)
+        V1::EarnedReward.new(
+          merchant_name: found["merchant_name"], program: program(found["program"]),
+          used_minor: found["used"].to_i, earned_minor: found["earned"], stamps_earned: found["stamps_earned"],
+          stamps: found["stamps"].to_i, credit_minor: found["credit"].to_i, claim_until: timestamp(found["claim_until"])
+        )
       end
 
       def program(row)

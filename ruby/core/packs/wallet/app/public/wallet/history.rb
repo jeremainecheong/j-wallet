@@ -63,7 +63,7 @@ module Wallet
 
     CARDS_SQL = <<~SQL
       (SELECT a.id, -a.amount AS amount, a.currency, a.created_at, 'card_payment' AS kind, a.order_id,
-              a.stripe_payment_method_id, false AS pending
+              a.stripe_payment_method_id, false AS pending, a.reward_amount
          FROM payments.payment_attempts AS a
         WHERE a.buyer_id = :owner_id AND a.kind = 'ORDER' AND a.currency = :currency
           AND a.status IN ('CAPTURED', 'AUTHORIZED', 'CAPTURE_REQUESTED')
@@ -71,7 +71,7 @@ module Wallet
         ORDER BY a.created_at DESC, a.id DESC LIMIT :limit)
       UNION ALL
       (SELECT r.id, r.amount, r.currency, r.created_at, 'card_refund', a.order_id,
-              a.stripe_payment_method_id, r.status = 'PENDING'
+              a.stripe_payment_method_id, r.status = 'PENDING', 0::INT8
          FROM payments.payment_attempts AS a
          INNER LOOKUP JOIN payments.payments AS pay ON pay.payment_attempt_id = a.id AND pay.method = 'CARD'
          INNER LOOKUP JOIN payments.refunds AS r ON r.payment_id = pay.id AND r.status IN ('PENDING', 'SUCCEEDED')

@@ -49,11 +49,13 @@ module Refunds
     def fail(refund_id:, failure_reason:)
       resolve(refund_id, "FAILED", match: ->(_row) { true }, from: %w[PENDING SUCCEEDED]) do |refund, payment|
         merchant_account = Funds.merchant_pending_account(@db, payment[:merchant_id], refund[:currency])
+        rewards = Rewards.return!(@db, payment[:order_id])
         journal = if refund[:status] == "SUCCEEDED"
                     { return_journal_id: post(refund, "card_refund_returned", merchant_account, source: "stripe_pending") }
                   else
                     { resolution_journal_id: post(refund, "card_refund_failed", merchant_account) }
                   end
+        rewards&.refund_failed!(refund_id:, money: refund[:amount])
         Prepaid.sale(@db, refund[:order_id]).restore!(refund[:prepaid_cut], refund_id:) if refund[:prepaid_cut].positive?
         { **journal, failure_reason: failure_reason.to_s[0, REASON_MAX] }
       end

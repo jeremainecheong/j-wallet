@@ -1,6 +1,6 @@
 // What a shop's reward terms mean, in sums and in words. The sums are the ones core uses to pay out
 // (ruby/core/packs/rewards/app/services/rewards/terms.rb); change both together.
-import type { RewardOutcome, RewardProgram } from "@/graphql/rewards";
+import type { RewardOutcome, RewardProgram, ShopReward } from "@/graphql/rewards";
 import { feeOn } from "@/lib/pricing";
 import type { Rates } from "@/lib/billing/types";
 import { formatMoney, type Money } from "./money";
@@ -20,9 +20,23 @@ export function ordinal(n: number): string {
 // The visits to pay for before the one that is on the shop.
 export const stampsNeeded = (program: RewardProgram) => (program.every ?? 1) - 1;
 
-// What the buyer still pays once the reward is taken off.
 export const atMost = (reward: Money, amount: Money) => (minor(reward) > minor(amount) ? amount : reward);
 
+export const plus = (a: Money, b: Money) => like(a, minor(a) + minor(b));
+
+// The least a card can be charged, in minor units.
+export const CARD_MINIMUM = 50;
+
+// What one way of paying can use of the reward, or null. A card still has to be charged something. With a split the reward
+// would be a third way of paying, so it has none.
+export function usableWith(kind: "WALLET" | "CARD" | "SPLIT" | null, usable: Money | null, price: Money): Money | null {
+  if (!usable || !kind || kind === "SPLIT") return null;
+  const most = kind === "CARD" ? minor(price) - CARD_MINIMUM : minor(price);
+  const amount = Math.min(minor(usable), most);
+  return amount > 0 ? like(price, amount) : null;
+}
+
+// What the buyer still pays once the reward is taken off.
 export const afterReward = (amount: Money, reward: Money) => like(amount, Math.max(0, minor(amount) - minor(reward)));
 
 // "Every 10th visit is on us, up to $6" / "5% back to spend here"
@@ -33,7 +47,7 @@ export function offerText(program: RewardProgram): string {
 
 export type Earning = { stamp: boolean; stamps: number; credit: Money };
 
-// What paying this much from the balance would earn. Null when it earns nothing.
+// What paying this much would earn. Null when it earns nothing.
 export function earning(program: RewardProgram | null, stamps: number, paid: Money): Earning | null {
   if (!program || program.minPurchase.currency !== paid.currency) return null;
   const amount = minor(paid);
@@ -70,6 +84,27 @@ export function outcomeText(program: RewardProgram | null, outcome: RewardOutcom
   return null;
 }
 
+// For someone who paid without an account: what is waiting for them, and what it is worth once it is theirs.
+export function claimText(program: RewardProgram, earned: RewardOutcome): { title: string; body: string } {
+  if (program.kind === "CASHBACK") return { title: `${formatMoney(earned.earned)} of that is yours to spend here`, body: "Keep it for your next visit." };
+  const left = stampsNeeded(program) - 1;
+  return { title: "You earned a stamp", body: `Keep it. ${left} more and a visit is on them, up to ${plainMoney(program.rewardAmount ?? program.minPurchase)}.` };
+}
+
+// The wallet's order: something to spend, then the cards closest to full, then the latest visit (core's order).
+export function readyFirst(rewards: ShopReward[]): ShopReward[] {
+  const left = ({ program, stamps }: ShopReward) => (program?.kind === "STAMPS" && stamps > 0 ? stampsNeeded(program) - stamps : 100);
+  return [...rewards].sort((a, b) => Number(isZero(a.credit)) - Number(isZero(b.credit)) || (isZero(a.credit) ? left(a) - left(b) : 0));
+}
+
+// What there is to spend, in the first shop's currency, and at how many shops. Null when there is nothing.
+export function toSpend(rewards: ShopReward[]): { total: Money; shops: number } | null {
+  const ready = rewards.filter((reward) => !isZero(reward.credit));
+  if (!ready[0]) return null;
+  const same = ready.filter((reward) => reward.credit.currency === ready[0].credit.currency);
+  return { total: like(ready[0].credit, same.reduce((sum, reward) => sum + minor(reward.credit), 0)), shops: same.length };
+}
+
 const SOON_DAYS = 45;
 
 // "Use it by Mar 4", only when the end is near enough to matter.
@@ -88,7 +123,7 @@ export const mostReward = (every: number, minPurchase: number) => minPurchase * 
 export type RoundCost = { visits: number; sales: number; given: number; saved: number };
 
 // One round of a reward at a usual sale, all in minor units: what is sold, what is given, and what paying from a balance
-// instead of by card saves in fees. For cash back a round is ten visits, so the figures are easy to picture.
+// instead of by card would save in fees. For cash back a round is ten visits, so the figures are easy to picture.
 export function roundCost(program: RewardProgram, sale: number, rates: Rates): RoundCost {
   const saving = (paid: number) => (paid > 0 ? Math.max(0, feeOn(paid, rates.card) - feeOn(paid, rates.wallet)) : 0);
   if (program.kind === "CASHBACK") {

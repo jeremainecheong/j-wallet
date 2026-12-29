@@ -28,6 +28,10 @@ module Jwallet
       ListBuyerRewardsResponse = ::Google::Protobuf::DescriptorPool.generated_pool.lookup("jwallet.core.v1.ListBuyerRewardsResponse").msgclass
       GetOrderRewardRequest = ::Google::Protobuf::DescriptorPool.generated_pool.lookup("jwallet.core.v1.GetOrderRewardRequest").msgclass
       GetOrderRewardResponse = ::Google::Protobuf::DescriptorPool.generated_pool.lookup("jwallet.core.v1.GetOrderRewardResponse").msgclass
+      GetEarnedRewardRequest = ::Google::Protobuf::DescriptorPool.generated_pool.lookup("jwallet.core.v1.GetEarnedRewardRequest").msgclass
+      EarnedReward = ::Google::Protobuf::DescriptorPool.generated_pool.lookup("jwallet.core.v1.EarnedReward").msgclass
+      ClaimRewardRequest = ::Google::Protobuf::DescriptorPool.generated_pool.lookup("jwallet.core.v1.ClaimRewardRequest").msgclass
+      ClaimRewardResponse = ::Google::Protobuf::DescriptorPool.generated_pool.lookup("jwallet.core.v1.ClaimRewardResponse").msgclass
       ExpireRewardsRequest = ::Google::Protobuf::DescriptorPool.generated_pool.lookup("jwallet.core.v1.ExpireRewardsRequest").msgclass
       ExpireRewardsResponse = ::Google::Protobuf::DescriptorPool.generated_pool.lookup("jwallet.core.v1.ExpireRewardsResponse").msgclass
     end

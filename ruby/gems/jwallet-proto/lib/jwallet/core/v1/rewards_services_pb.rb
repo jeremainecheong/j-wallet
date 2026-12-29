@@ -8,7 +8,7 @@ module Jwallet
   module Core
     module V1
       module RewardsService
-        # Rewards a shop gives buyers for paying from their balance.
+        # Rewards a shop gives buyers for paying, however they pay.
         class Service
 
           include ::GRPC::GenericService
@@ -27,6 +27,13 @@ module Jwallet
           rpc :ListBuyerRewards, ::Jwallet::Core::V1::ListBuyerRewardsRequest, ::Jwallet::Core::V1::ListBuyerRewardsResponse
           # What the shop behind an order, a payment link or a till sale offers and, for a known buyer, what they can use now.
           rpc :GetOrderReward, ::Jwallet::Core::V1::GetOrderRewardRequest, ::Jwallet::Core::V1::GetOrderRewardResponse
+          # What paying an order earned. For an order paid without an account, what can be claimed.
+          # NOT_FOUND when that is nothing, or the payment is not finished.
+          rpc :GetEarnedReward, ::Jwallet::Core::V1::GetEarnedRewardRequest, ::Jwallet::Core::V1::EarnedReward
+          # Gives what an order paid without an account earned to its payer. The
+          # caller has checked that this is who paid. Repeating it changes nothing;
+          # FAILED_PRECONDITION with reward_not_claimable when it is too late or someone else has it.
+          rpc :ClaimReward, ::Jwallet::Core::V1::ClaimRewardRequest, ::Jwallet::Core::V1::ClaimRewardResponse
           # Ends rewards nobody came back for in time.
           rpc :ExpireRewards, ::Jwallet::Core::V1::ExpireRewardsRequest, ::Jwallet::Core::V1::ExpireRewardsResponse
         end

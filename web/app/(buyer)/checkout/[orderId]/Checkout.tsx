@@ -17,7 +17,7 @@ import { clearAttemptKey, forgetAttempt, markSignedOut, rememberAttempt, remembe
 import { noAnswer } from "@/lib/app/unsent";
 import { GraphQLRequestError } from "@/lib/graphql";
 import { covers, formatMoney, parseMoney, type Money } from "@/lib/money";
-import { afterReward, atMost, isZero } from "@/lib/rewards";
+import { afterReward, atMost, isZero, plus, usableWith } from "@/lib/rewards";
 import { minorToDecimal } from "@/lib/ops/format";
 import { CheckoutReward } from "@/components/rewards/CheckoutReward";
 import type { OrderReward, RewardOutcome } from "@/graphql/rewards";
@@ -146,8 +146,11 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
         if (stopped || !attempt) return;
         dispatch({ type: "attemptUpdated", attempt });
         if (attemptEnded(attempt)) {
-          forgetAttempt(orderId);
-          if (!attemptSucceeded(attempt)) cardFailed();
+          // One that went through is what shows the payer what it earned (EarnedByCard), also after a reload.
+          if (!attemptSucceeded(attempt)) {
+            forgetAttempt(orderId);
+            cardFailed();
+          }
           return;
         }
         if (attempt.status === "REQUIRES_ACTION" && attempt.clientSecret && !actedOn.has(attempt.clientSecret)) {
@@ -177,11 +180,17 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
   const price = state.kind === "ready" || state.kind === "paying" ? state.order.amount : null;
   const prepaid = price && useCredit ? prepaidPart(price, credit) : null;
   const left = price && afterPrepaid(price, prepaid);
-  const usable = offer && left && !isZero(offer.usable) && !isZero(left) ? atMost(offer.usable, left) : null;
   const reprice = (amount: Money, use = useCredit) => {
     const part = use ? prepaidPart(amount, credit) : null;
     dispatch({ type: "repriced", amount, prepaid: part, reward: offer && atMost(offer.usable, afterPrepaid(amount, part)) });
   };
+  const selected = state.kind === "ready" || state.kind === "paying" ? state.selected : null;
+  // What the reward can cover with the way of paying that is picked.
+  const usable = left && usableWith(selected, offer?.usable ?? null, left);
+  // Without it the balance may not be enough, and then there is nothing to choose.
+  const balance = state.kind === "ready" || state.kind === "paying" ? state.options.find((option) => option.kind === "WALLET")?.available : null;
+  const optional = selected !== "WALLET" || Boolean(left && balance && covers(balance, left));
+  const reward = useIt || !optional ? usable : null;
   // The order to pay or put a code on, made now if there is none yet.
   const drafted = useRef<{ price: string; order: Order } | null>(null);
   const open = useCallback(
@@ -241,7 +250,6 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
     const fundingKind = state.selected;
     // Nothing left for a balance or a card.
     const covered = prepaid !== null && isZero(left);
-    const reward = fundingKind === "WALLET" && useIt ? usable : null;
     const option = state.options.find((o) => o.kind === fundingKind);
     let order = state.order;
     const named = (answer: Order) => {
@@ -316,7 +324,7 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
       unsure.current = told.unsure;
       dispatch({ type: "rejected", error: { code: told.unsure ? "RETRY" : "OFFLINE", message: told.message }, order });
     }
-  }, [state, orderId, link, sale, tip, open, settleOn, reread, onClosed, guest, email, cardFailed, usable, useIt, prepaid, left]);
+  }, [state, orderId, link, sale, tip, open, settleOn, reread, onClosed, guest, email, cardFailed, reward, prepaid, left]);
 
   const busy = state.kind === "paying" || (state.kind === "processing" && !state.slow);
   useEffect(() => around?.busy(busy), [around, busy]);
@@ -472,16 +480,13 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
       const busy = state.kind === "paying" || opening;
       const problem = choosing && amountProblem(choosing, typed);
       const canPay = payable(state.order) && state.selected !== null && !problem && !coding;
-      const wallet = state.options.find((option) => option.kind === "WALLET");
-      const fromBalance = state.selected === "WALLET";
-      // Without the reward the balance may not be enough, and then there is nothing to choose.
       const rest = afterPrepaid(state.order.amount, prepaid);
       const covered = prepaid !== null && isZero(rest);
-      const optional = Boolean(wallet?.available && covers(wallet.available, rest));
-      const using = usable !== null && (useIt || !optional);
-      const balancePays = using ? afterReward(rest, usable) : rest;
-      const due = fromBalance ? balancePays : rest;
       const ahead = credit && prepaidPart(state.order.amount, credit);
+      const due = reward ? afterReward(rest, reward) : rest;
+      // Its row says what the balance would hold afterwards, also while another way is picked.
+      const fromBalance = useIt ? usableWith("WALLET", offer?.usable ?? null, rest) : null;
+      const balancePays = selected === "WALLET" ? due : fromBalance ? afterReward(rest, fromBalance) : rest;
       return (
         <Card className={cn(SURFACE, "overflow-hidden pt-0", payable(state.order) && "pb-0")}>
           <PayHeader
@@ -490,7 +495,7 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
             description={link?.description}
             due={due}
             prepaid={prepaid}
-            reward={fromBalance && using ? usable : null}
+            reward={reward}
             offer={guest && payable(state.order) ? offer?.shop.program : null}
           >
             {sale ? (
@@ -498,7 +503,7 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
                 sale={sale}
                 amount={due}
                 prepaid={prepaid}
-                reward={fromBalance && using ? usable : null}
+                reward={reward}
                 discount={state.order.discount ?? null}
                 taxes={(state.order.discount && state.order.taxes) || sale.taxes}
                 tip={tip}
@@ -585,12 +590,12 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
                     </RadioGroup>
                   </fieldset>
                 )}
-                {offer && !guest && !problem && !covered && (
+                {offer && !guest && !problem && !(covered && !isZero(offer.usable)) && (
                   <CheckoutReward
                     offer={offer}
-                    due={due}
-                    fromBalance={fromBalance}
-                    using={using}
+                    paying={prepaid ? plus(due, prepaid) : due}
+                    usable={usable}
+                    using={reward !== null}
                     onUse={
                       optional
                         ? (use) => {
@@ -652,7 +657,7 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
             <CardFooter className="bg-card sticky bottom-0 z-10 flex-col gap-2 rounded-b-3xl pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:static sm:pb-6">
               <Button form="checkout-form" type="submit" size="xl" className="w-full" disabled={busy || !canPay} aria-busy={busy}>
                 {busy ? <Loader2 className="animate-spin" /> : <ShieldCheck />}
-                {state.kind === "paying" ? "Paying…" : problem ? "Pay" : covered ? "Pay with what you paid ahead" : isZero(due) ? "Use your reward" : `Pay ${formatMoney(due)}`}
+                {state.kind === "paying" ? "Paying…" : problem ? "Pay" : covered ? "Pay with what you paid ahead" : isZero(due) ? "Get it free" : `Pay ${formatMoney(due)}`}
               </Button>
               {around && (
                 <Button type="button" variant="outline" size="lg" className="w-full" disabled={busy || Boolean(problem)} onClick={() => void payElsewhere()}>

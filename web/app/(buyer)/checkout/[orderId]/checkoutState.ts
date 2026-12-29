@@ -2,7 +2,7 @@
 // tested on its own.
 import type { FundingKind, FundingOption, FundingPlan, Order, Payment, PaymentAttempt, UserError } from "@/graphql/checkout";
 import type { Money } from "@/lib/money";
-import { afterReward, atMost } from "@/lib/rewards";
+import { afterReward, atMost, CARD_MINIMUM as CARD_MINIMUM_MINOR } from "@/lib/rewards";
 
 export type CheckoutState =
   | { kind: "loading" }
@@ -77,8 +77,8 @@ export function firstEnabled(options: FundingOption[]): FundingKind | null {
 
 export const CARD_ONLY: FundingOption[] = [{ kind: "CARD", walletId: null, available: null, enabled: true, disabledReason: null }];
 
-// The least a card can be charged, in minor units. A link's price is never lower.
-const CARD_MINIMUM = BigInt(50);
+// A link's price is never lower.
+const CARD_MINIMUM = BigInt(CARD_MINIMUM_MINOR);
 
 // The ways to pay an amount that has no order yet, from the buyer's balance (null: not signed in). The same rules as
 // Checkout.funding_options in edge_api, which decides once the order exists. reward is what the shop takes off the price

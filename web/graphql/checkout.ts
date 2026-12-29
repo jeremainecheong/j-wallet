@@ -73,7 +73,9 @@ export type CardPaymentStatus =
 export type PaymentAttempt = {
   id: string;
   status: CardPaymentStatus;
+  // What the card is charged. reward is what the shop's reward covers besides it.
   amount: Money;
+  reward?: Money | null;
   clientSecret: string | null;
   failureMessage: string | null;
 };
@@ -84,6 +86,7 @@ export const ATTEMPT_FIELDS = `
   clientSecret
   failureMessage
   amount { amountMinor currency }
+  reward { amountMinor currency }
 `;
 
 export const PAYMENT_ATTEMPT_QUERY = `

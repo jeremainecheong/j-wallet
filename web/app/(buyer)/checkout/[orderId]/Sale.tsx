@@ -7,7 +7,7 @@ import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
 import { ArrowRight, Check, Loader2 } from "@/components/icons";
 import { RollingMoney } from "@/components/motion/RollingMoney";
 import { HearFromShop } from "@/components/buyer/HearFromShop";
-import { RewardOutcomePanel } from "@/components/rewards/CheckoutReward";
+import { PaidReward } from "@/components/rewards/PaidReward";
 import { Time } from "@/components/Time";
 import { Button } from "@/components/ui/button";
 import type { OrderDiscount, TaxLine } from "@/graphql/checkout";
@@ -253,11 +253,9 @@ export function SalePaid({
           <Loader2 className="text-vault-muted mx-auto mt-6 size-6 animate-spin" aria-label="Getting your receipt" />
         )}
       </section>
-      {outcome && (
-        <div className="mt-6 -mb-4">
-          <RewardOutcomePanel offer={offer} outcome={outcome} />
-        </div>
-      )}
+      <div className="mt-6 -mb-2 empty:hidden">
+        <PaidReward orderId={sale.orderId} ask={allAhead && !guest} offer={offer} outcome={outcome} email={guest?.email} />
+      </div>
       {done && (
         <ReceiptPaper
           className="mx-4 mt-8 mb-6 text-left"
@@ -280,7 +278,7 @@ export function SalePaid({
             ...(sale.paidWith && !free ? [["Paid with", PAID_WITH[sale.paidWith.toLowerCase() as keyof typeof PAID_WITH]] as [string, string]] : []),
           ]}
           reference={sale.orderId ?? sale.code}
-          stamp="Paid"
+          stamp={free ? "On us" : "Paid"}
         />
       )}
       {done && !guest && sale.orderId && <HearFromShop orderId={sale.orderId} />}

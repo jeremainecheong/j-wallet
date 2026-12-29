@@ -23,6 +23,8 @@ module AddressLimits
     # stops floods; core's fraud checks tell somebody trying out stolen cards from the queue.
     guest_payment: [120, 15.minutes],
     payment_link_order: [120, 15.minutes],
+    # Each one with an address sends an email.
+    claim_reward: [120, 15.minutes],
     # Trying out codes. Everyone in a shop shares its Wi-Fi's one address.
     checkout_code: [120, 15.minutes],
     invoice: [60, 15.minutes],

@@ -37,6 +37,7 @@ module Jwallet
                                         "taxes" => [{ "name" => "GST", "percent_ppm" => 90_000, "amount_minor" => 1_061 }],
                                         "payments" => [{ "method" => "WALLET", "amount_minor" => 5_000 },
                                                        { "method" => "CARD", "amount_minor" => 7_850, **CARD }] },
+        "reward_kept" => { **SHOP, "kind" => "CASHBACK", "earned_minor" => 45, "currency" => "USD", "days" => 30 },
         "order_ready" => { **SHOP, "number" => "K47", "code" => "sample2345", "address" => "12 Elm Street",
                                    "pickup_note" => "Ring the bell at the side door." },
         "order_cancelled" => { **SHOP, "number" => "K47", "code" => "sample2345" },

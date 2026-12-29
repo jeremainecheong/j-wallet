@@ -5,7 +5,7 @@ package jwallet.core.v1;
 import "google/protobuf/timestamp.proto";
 import "jwallet/core/v1/common.proto";
 
-// Rewards a shop gives buyers for paying from their balance.
+// Rewards a shop gives buyers for paying, however they pay.
 service RewardsService {
   // The shop's terms and how they are doing.
   rpc GetRewards(GetRewardsRequest) returns (GetRewardsResponse);
@@ -17,6 +17,13 @@ service RewardsService {
   rpc ListBuyerRewards(ListBuyerRewardsRequest) returns (ListBuyerRewardsResponse);
   // What the shop behind an order, a payment link or a till sale offers and, for a known buyer, what they can use now.
   rpc GetOrderReward(GetOrderRewardRequest) returns (GetOrderRewardResponse);
+  // What paying an order earned. For an order paid without an account, what can be claimed.
+  // NOT_FOUND when that is nothing, or the payment is not finished.
+  rpc GetEarnedReward(GetEarnedRewardRequest) returns (EarnedReward);
+  // Gives what an order paid without an account earned to its payer. The
+  // caller has checked that this is who paid. Repeating it changes nothing;
+  // FAILED_PRECONDITION with reward_not_claimable when it is too late or someone else has it.
+  rpc ClaimReward(ClaimRewardRequest) returns (ClaimRewardResponse);
   // Ends rewards nobody came back for in time.
   rpc ExpireRewards(ExpireRewardsRequest) returns (ExpireRewardsResponse);
 }
@@ -50,7 +57,7 @@ message RewardWeek {
 message GetRewardsResponse {
   // Unset when rewards are off.
   RewardProgram program = 1;
-  // Buyers who have paid from their balance since rewards began, and those who came back.
+  // Buyers who have paid since rewards began, and those who came back.
   int64 members = 2;
   int64 returning_members = 3;
   // Set aside for rewards that buyers have not used yet.
@@ -66,6 +73,8 @@ message GetRewardsResponse {
   Money fees_saved = 9;
   // The last 12 weeks, oldest first, every week present.
   repeated RewardWeek weeks = 10;
+  // Payments of the last 30 days whose reward nobody has claimed.
+  int64 unclaimed = 11;
 }
 
 message SetRewardProgramRequest {
@@ -117,6 +126,39 @@ message GetOrderRewardResponse {
   int64 usable_minor = 2;
   // What the buyer paid the shop ahead, with gift cards and deals, and can spend on this. Unset when nothing.
   Money prepaid = 3;
+}
+
+message GetEarnedRewardRequest {
+  string order_id = 1;
+  // Who asks. Empty for someone without an account.
+  string buyer_id = 2;
+}
+
+message EarnedReward {
+  string merchant_name = 1;
+  // The terms it was earned under.
+  RewardProgram program = 2;
+  int64 used_minor = 3;
+  int64 earned_minor = 4;
+  int32 stamps_earned = 5;
+  // Where that leaves the buyer. Unset until it is claimed.
+  int32 stamps = 6;
+  int64 credit_minor = 7;
+  // Until when it can be claimed. Unset once it belongs to a buyer.
+  google.protobuf.Timestamp claim_until = 8;
+}
+
+message ClaimRewardRequest {
+  string order_id = 1;
+  // One of the two: the signed-in buyer, or an address to keep it for until
+  // someone signs in with it.
+  string buyer_id = 2;
+  string email = 3;
+}
+
+message ClaimRewardResponse {
+  // Set when claimed for buyer_id.
+  EarnedReward reward = 1;
 }
 
 message ExpireRewardsRequest {
