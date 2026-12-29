@@ -10,6 +10,7 @@ module Types
     field :start_sign_in, mutation: Mutations::StartSignIn
     field :verify_sign_in, mutation: Mutations::VerifySignIn
     field :sign_out_everywhere, mutation: Mutations::SignOutEverywhere
+    field :set_email_preference, mutation: Mutations::SetEmailPreference
     field :save_payment_method, mutation: Mutations::SavePaymentMethod
     field :set_default_payment_method, mutation: Mutations::SetDefaultPaymentMethod
     field :remove_payment_method, mutation: Mutations::RemovePaymentMethod

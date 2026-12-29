@@ -19,6 +19,8 @@ resources:
   - edge-api
   - webhook-dispatcher
   - webhook-delivery
+  - mail-consumer
+  - mail-sender
   # Python 3.14t: reads and computes only
   - recon
   - projector
