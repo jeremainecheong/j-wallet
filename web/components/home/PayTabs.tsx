@@ -55,7 +55,7 @@ export function PayTabs() {
         ))}
       </div>
       <div key={tab.id} id="pay-tab-panel" role="tabpanel" aria-labelledby={`tab-${tab.id}`} className="view-in">
-        <h2 className="font-display mt-10 text-[2.6rem] leading-[1.05] text-balance md:text-[3.25rem]">
+        <h2 className="font-display mt-10 text-[2.15rem] leading-[1.1] text-balance md:text-[2.7rem]">
           {tab.title[0]}
           <br />
           {tab.title[1]}

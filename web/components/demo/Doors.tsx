@@ -25,7 +25,7 @@ export function Doors() {
                 <BigCoin name={name} className="@container w-20 shrink-0 self-start md:mx-auto md:w-44" />
                 <div className="flex min-w-0 flex-1 flex-col md:mt-8">
                   <p className="text-vault-muted text-xs font-medium tracking-widest uppercase">{title}</p>
-                  <h2 className="font-display mt-1.5 text-2xl leading-tight md:text-[1.9rem]">{name}</h2>
+                  <h2 className="font-display mt-1.5 text-xl leading-tight md:text-[1.55rem]">{name}</h2>
                   <p className="text-vault-muted mt-2 text-[0.95rem] text-pretty">{pitch}</p>
                   <div className="mt-auto pt-5 md:pt-7">
                     <Button

@@ -11,7 +11,7 @@ const METAL: Record<string, string> = {
   amex: "from-neutral-400 via-neutral-500 to-neutral-700 text-white",
 };
 
-// The default card sits at the front, against the flap.
+// The default card sits at the front, against the front.
 const inPocketOrder = (cards: SavedCard[]) => [...cards].sort((a, b) => Number(a.isDefault) - Number(b.isDefault));
 
 // A saved card as an object: metal, engraving and its number. The name and last four run along the top edge, the part
@@ -39,12 +39,15 @@ export function PayCard({ card, className }: { card: SavedCard; className?: stri
   );
 }
 
-// The front of the pocket, stitched leather.
-function Flap({ children }: { children: React.ReactNode }) {
+// The front of the pocket: one plain shape whose top edge is the logo's single curve.
+export function PocketFront({ className, children }: { className?: string; children?: React.ReactNode }) {
   return (
-    <span className="pocket-flap absolute inset-x-0 bottom-0 z-20 flex h-(--flap) items-end rounded-t-xl rounded-b-[2rem] p-5 text-left text-white">
-      <span aria-hidden className="absolute inset-2.5 rounded-t-md rounded-b-[1.5rem] border-[1.5px] border-dashed border-white/30" />
-      <span className="relative flex w-full items-center gap-3 px-1.5">{children}</span>
+    <span className={cn("pocket-front absolute inset-x-0 bottom-0 z-20 block text-left text-white", className)}>
+      <span aria-hidden className="pocket-face absolute inset-0 rounded-b-[2rem]" />
+      <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" className="absolute inset-x-0 top-0 h-(--sag) w-full overflow-visible">
+        <path d="M0 0C18 62 39 100 61 100C76 100 88 87 100 62" stroke="white" strokeOpacity="0.28" vectorEffect="non-scaling-stroke" />
+      </svg>
+      {children && <span className="absolute inset-x-0 bottom-0 flex items-center gap-3 px-6 pb-5">{children}</span>}
     </span>
   );
 }
@@ -59,7 +62,7 @@ export function PocketPreview({ cards, note, onOpen }: { cards: SavedCard[] | nu
       type="button"
       onClick={onOpen}
       data-testid="default-card"
-      className="group focus-visible:ring-ring/50 relative block h-49 w-full rounded-[2rem] outline-none [--flap:6.25rem] focus-visible:ring-[3px]"
+      className="group focus-visible:ring-ring/50 relative block h-49 w-full rounded-[2rem] outline-none [--flap:6.75rem] focus-visible:ring-[3px]"
     >
       <span className="absolute inset-0 [clip-path:inset(-2rem_0_0_0_round_0_0_2rem_2rem)]">
         {shown.map((card, i) => (
@@ -77,7 +80,7 @@ export function PocketPreview({ cards, note, onOpen }: { cards: SavedCard[] | nu
           </span>
         )}
       </span>
-      <Flap>
+      <PocketFront className="h-(--flap)">
         <span className="min-w-0 flex-1">
           <span className="block font-medium">{front ? `${brandName(front.brand)} •••• ${front.last4}` : "No cards yet"}</span>
           <span className="block text-sm text-white/65">{front ? "Picked first at checkout" : "Saved cards live in this pocket"}</span>
@@ -85,7 +88,7 @@ export function PocketPreview({ cards, note, onOpen }: { cards: SavedCard[] | nu
         <span className="shrink-0 rounded-full bg-white/12 px-3 py-1 text-sm">
           {cards.length === 1 ? "1 card" : `${cards.length} cards`}
         </span>
-      </Flap>
+      </PocketFront>
     </button>
   );
 }
@@ -107,7 +110,7 @@ export function PocketStack({
   return (
     <div className="[container-type:inline-size]">
       <div
-        className="relative [--ch:calc((100cqw-2.5rem)/1.586)] [--flap:5.5rem] [--lift:calc(var(--ch)*0.94)] [--peek:3.1rem]"
+        className="relative [--ch:calc((100cqw-2.5rem)/1.586)] [--flap:6.25rem] [--lift:calc(var(--ch)*0.94)] [--peek:3.1rem]"
         style={{ height: `calc(var(--lift) + var(--peek) * ${order.length - 1} + var(--flap))` }}
       >
         <div
@@ -143,7 +146,7 @@ export function PocketStack({
             );
           })}
         </div>
-        <Flap>{children}</Flap>
+        <PocketFront className="h-(--flap)">{children}</PocketFront>
       </div>
     </div>
   );
