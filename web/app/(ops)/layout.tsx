@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Eye } from "@/components/icons";
+import { Suspense } from "react";
+import { OperatorIdentity, OperatorMenu } from "@/components/ops/OperatorMenu";
 import { ConsoleShell } from "@/components/shell/ConsoleShell";
 import type { NavItem } from "@/components/shell/ConsoleNav";
 
@@ -10,21 +11,25 @@ export const metadata: Metadata = {
 const items: NavItem[] = [
   { href: "/recon", label: "Reconciliation", icon: "recon" },
   { href: "/disputes", label: "Disputes", icon: "disputes" },
-  { href: "/ledger", label: "Ledger lookup", icon: "ledger" },
+  { href: "/ledger", label: "Ledger lookup", short: "Ledger", icon: "ledger" },
+  { href: "/audit", label: "Audit log", short: "Audit", icon: "audit" },
 ];
 
 // Ops console shell. Every page under (ops) is read-only: actions belong to
-// the service that owns the data (dispute workflow, recon, core).
+// the service that owns the data (dispute workflow, recon, core). OperatorIdentity
+// sends anyone without a live session to sign in, and the ops API refuses
+// every query without one, so no page shows data on its own say-so.
 export default function OpsLayout({ children }: { children: React.ReactNode }) {
   return (
     <ConsoleShell
       area="Ops"
       items={items}
-      footer={
-        <span className="text-sidebar-foreground/70 inline-flex items-center gap-1 text-xs" title="Read-only">
-          <Eye className="size-3.5" /> Read-only
-        </span>
+      identity={
+        <Suspense>
+          <OperatorIdentity />
+        </Suspense>
       }
+      footer={<OperatorMenu />}
     >
       {children}
     </ConsoleShell>
