@@ -9,6 +9,7 @@ deploy/k8s/
   base/                    namespace jwallet, shared config, data stores and service roles
     infra/                 cockroach, kafka (KRaft), kafka-ui, redis, temporal-postgres, temporal, temporal-ui
     apps/<role>/           one Deployment (and Service if it listens) per service role
+  components/test-switches/  test money and demo sign-in, for local and demo stacks only
   components/stripe-fake/  the offline Stripe fake, with every service pointed at it
   overlays/kind-sandbox/   NodePorts for kind, Stripe sandbox
   overlays/kind/           kind-sandbox with the offline Stripe fake instead (the default, used by CI)
@@ -53,9 +54,16 @@ The scripts use plain kubectl, so they honour `KUBECONFIG`; set `KUBE_CONTEXT` t
   and finally creates the Temporal schedules (`orchestrator bin/schedules`).
 - **Config.** `base/kustomization.yaml` generates the `jwallet-config` ConfigMap with the same variable
   names as `.env.example`, pointing at in-cluster service names. Every role loads it with `envFrom`.
-- **Secrets.** Stripe sandbox keys (plus edge-api's `SECRET_KEY_BASE`, the ops console's `OPS_API_TOKEN` and core's `JWALLET_FIELD_KEYS`,
-  generated when not given) live in the `jwallet-stripe` Secret,
-  created by `scripts/secrets.sh` from an env file and never committed. It refuses live keys.
+- **Secrets.** One per service (`jwallet-core`, `jwallet-edge-api`, `jwallet-orchestrator`, `jwallet-web`,
+  `jwallet-stripe`), so a pod holds only what it uses and the Stripe key reaches only the bridge and recon.
+  `scripts/secrets.sh` creates them: Stripe sandbox keys come from an env file, everything else is generated
+  once and kept. It refuses live keys.
+- **Calls to core.** Core moves the money, so it refuses any gRPC call without a caller token
+  (`CORE_TOKEN_*`), and each caller may use only the methods listed for it in
+  `ruby/core/lib/jwallet/core/caller_permissions.rb`. A NetworkPolicy also limits who can reach the port.
+  To replace a token, set `new,old` on core and the caller, restart both, then drop the old one.
+- **Test switches.** Test money, demo sign-in and on-screen sign-in codes are off in the base. The kind and
+  AWS demo overlays turn them on with `components/test-switches`; the plain `k3s` overlay does not.
 - **Images.** Manifests use `jwallet/<image>:dev` with `imagePullPolicy: IfNotPresent`, so nothing is pulled
   from a registry. `scripts/build-images.sh` builds them from `deploy/docker` (set `PLATFORM=linux/arm64`
   for the Graviton box). Overlays can retag with Kustomize `images:`. Next.js fixes its `/graphql` rewrite

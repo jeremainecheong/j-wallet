@@ -15,6 +15,8 @@ Documented in [`openapi/orders.v1.yaml`](openapi/orders.v1.yaml) and, for webhoo
 (`/v1/webhook_endpoints`: create, list, disable, deliveries, resend), [`openapi/webhooks.v1.yaml`](openapi/webhooks.v1.yaml).
 
 ```sh
+# Both terminals: how core knows who is calling
+export CORE_TOKEN_EDGE_API=local-only-edge-api-caller-token
 # Terminal 1: core (needs make up migrate seed)
 cd ruby/core && DATABASE_URL=postgresql://ruby_core@localhost:26257/jwallet?sslmode=disable bundle exec bin/core
 # Terminal 2: edge_api on :3001
