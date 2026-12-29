@@ -17,6 +17,15 @@ Who may do what, where that is decided, and what is left open on purpose.
   database (`ruby/gems/jwallet-shared/lib/jwallet/shared/field_cipher.rb`). To rotate, put a new key in front,
   restart, then run `ruby/core/bin/encrypt-fields`. Each service gets only the secrets it needs
   (`deploy/k8s/scripts/secrets.sh`). Card numbers and identity documents stay at Stripe.
+- **Finding someone by an encrypted name.** Beside each name core keeps a keyed fingerprint (HMAC) of every whole word in
+  it, and looks those up (`ruby/gems/jwallet-shared/lib/jwallet/shared/name_index.rb`). Without the key they say only
+  that two people share a word of their name. Parts of a word cannot be searched, on purpose: fingerprints of parts would
+  give the name away. The key comes from the field key, so rotating one rotates the other.
+- **What support staff can do.** Core's `SupportService` takes the operator's session, not the console's word for who is
+  asking, and decides by role (`ruby/core/packs/support`). VIEWER sees shortened names and addresses and changes nothing;
+  OPERATOR and ADMIN see all of it, and can stop and allow what a customer does. Every search, customer opened, change and
+  refused change is in the audit log: who was shown, never what was typed. A search travels in the body of a request, so
+  names and addresses stay out of URLs and access logs.
 - **Outgoing webhooks.** Only public https addresses, checked after the name is resolved
   (`ruby/webhook_dispatcher/lib/jwallet/webhook_dispatcher/url_guard.rb`).
 - **Scans.** `make security` checks every locked dependency and all of git history.

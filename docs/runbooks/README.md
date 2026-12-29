@@ -36,8 +36,11 @@ Damaged data, or a lost demo box: [restore-the-database](restore-the-database.md
 
 ## Stop a buyer or a shop
 
-The ops console only reads. To stop one product, run this where core runs, with your own operator email; it takes
-effect on the next request, and both steps are in the audit log.
+In the ops console, open **Customers**, find them by email, name, shop or any order or payment number, and press **Stop**
+beside what they should not do. It asks for a reason (they may be told it) and a note only staff see. **Allow again** on the
+same page undoes it. Both take effect on the next request and are in the audit log. It needs the OPERATOR or ADMIN role.
+
+When the console is down, run the same thing where core runs, with your own operator email:
 
 ```sh
 bin/restrict stop merchant <merchant id> accept_payments card_testing you@example.com    # or receive_payouts
@@ -48,6 +51,9 @@ kubectl -n jwallet exec deployment/core -- bin/restrict ...                     
 ```
 
 The shop sees the reason, so keep it neutral. A stopped buyer can still pay a shop by card.
+
+If a customer cannot be found by name but can by email, their name was saved before names could be searched, or under an
+older key: run `bin/encrypt-fields` once where core runs.
 
 ## Commands
 
