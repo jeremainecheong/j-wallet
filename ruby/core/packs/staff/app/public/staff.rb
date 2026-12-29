@@ -107,12 +107,19 @@ module Staff
   def at_till(db, merchant_id:, token:, location_id: nil)
     return if token.to_s.empty?
 
-    row = db[TABLE.as(:p)].join(SIGN_INS.as(:s), staff_id: Sequel[:p][:id])
-                          .where(Sequel[:s][:token_hash] => digest(token), Sequel[:p][:merchant_id] => merchant_id,
-                                 Sequel[:p][:archived_at] => nil)
-                          .where { s[:expires_at] > Sequel.function(:now) }.select_all(:p).first or return
-    person = with_places(db, [row]).first
-    person if works_at?(person, location_id)
+    person = holder(db, digest(token), merchant_id)
+    person if person && works_at?(person, location_id)
+  end
+
+  # In one question, because every sale asks this: a row for each place the person is kept to.
+  def holder(db, token_hash, merchant_id)
+    rows = db[TABLE.as(:p)].join(SIGN_INS.as(:s), staff_id: Sequel[:p][:id])
+                           .left_join(PLACES.as(:w), staff_id: Sequel[:p][:id])
+                           .where(Sequel[:s][:token_hash] => token_hash, Sequel[:p][:merchant_id] => merchant_id,
+                                  Sequel[:p][:archived_at] => nil)
+                           .where { s[:expires_at] > Sequel.function(:now) }
+                           .select_all(:p).select_append(Sequel[:w][:location_id]).order(Sequel[:w][:location_id]).all
+    rows.first&.except(:location_id)&.merge(location_ids: rows.filter_map { it[:location_id] })
   end
 
   # Refuses unless the person works at some of these places and at no others, now and after the change.
@@ -202,6 +209,6 @@ module Staff
   def sign_out_everywhere(db, id) = db[SIGN_INS].where(staff_id: id).delete
   def digest(token) = Sequel.blob(Digest::SHA256.digest(token.to_s))
   def uuids?(*ids) = ids.all? { Jwallet::Shared::Ids.uuid?(it) }
-  private_class_method :with_places, :only_theirs!, :add, :change, :check, :missed, :refuse_pin!, :at_work!, :name!,
+  private_class_method :holder, :with_places, :only_theirs!, :add, :change, :check, :missed, :refuse_pin!, :at_work!, :name!,
                        :sign_out_everywhere, :digest, :new_token, :uuids?
 end

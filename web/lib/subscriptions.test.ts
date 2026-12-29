@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Offer, Plan, Subscription } from "@/graphql/subscriptions";
-import { dayText, everyText, mark, moreText, nextText, offerText, planPrice, standing } from "./subscriptions";
+import { dayText, everyText, mark, moreText, nextText, offerText, planPrice, standing, switchText } from "./subscriptions";
 
 const now = new Date("2026-12-29T12:00:00Z");
 const usd = (amountMinor: string) => ({ amountMinor, currency: "USD" });
@@ -8,7 +8,7 @@ const plan: Plan = { id: "p", code: "abcdefgh23", name: "Coffee pass", descripti
 const sub = (over: Partial<Subscription> = {}): Subscription => ({
   id: "s", plan, merchantName: "Fern & Field", status: "ACTIVE", payWith: "WALLET", cardId: null, ends: false, pauses: false, stoppedBy: null,
   cancelReason: null, failureCode: null, paymentUnderWay: false, periodEnd: "2027-01-12T12:00:00Z", createdAt: "2026-12-12T12:00:00Z",
-  resumesAt: null, canceledAt: null, nextTryAt: null, retryUntil: null, usesLeft: 0, moreAt: null, ...over,
+  resumesAt: null, canceledAt: null, nextTryAt: null, retryUntil: null, usesLeft: 0, moreAt: null, nextPlan: null, ...over,
 });
 
 describe("prices and periods", () => {
@@ -37,6 +37,27 @@ describe("what it includes", () => {
     expect(moreText(sub({ plan: daily, moreAt: "2026-12-30T05:00:00Z" }), now)).toBe("There is more tomorrow.");
     expect(moreText(sub({ plan: { ...daily, includesEvery: "PERIOD" }, moreAt: "2027-01-12T12:00:00Z" }), now)).toBe("There is more from January 12, 2027.");
     expect(moreText(sub({ plan: daily, moreAt: null }), now)).toBe("That was the last one.");
+  });
+});
+
+describe("switching plans", () => {
+  const large = { ...plan, id: "l", name: "Large pass", price: usd("5000") };
+  const laterAt = "2027-01-12T12:00:00Z";
+  const today = { dueToday: usd("3800"), credit: usd("1200"), nextChargeAt: "2027-01-29T12:00:00Z" };
+
+  it("says what follows today's payment, or when the new one begins", () => {
+    expect(switchText(sub(), { plan: large, now: today, laterAt }, "NOW", now)).toBe("Starts today and is paid until January 29, 2027. Then $50.00 a month, until you end it.");
+    expect(switchText(sub(), { plan: large, now: today, laterAt }, "PERIOD_END", now)).toBe(
+      "Nothing to pay today. You keep Coffee pass until January 12, 2027, which is paid for. Then Large pass begins, at $50.00 a month. You can change your mind until then.",
+    );
+    expect(switchText(sub({ status: "TRIALING" }), { plan: large, now: { ...today, dueToday: usd("0"), credit: usd("0") }, laterAt }, "NOW", now)).toMatch(/^Nothing to pay today. Large pass is free until/);
+  });
+
+  it("keeps saying so until it happens", () => {
+    const moving = sub({ nextPlan: large });
+    expect(standing(moving, now)).toBe("Coffee pass until January 12, 2027. Then Large pass begins, at $50.00 a month.");
+    expect(mark(moving).label).toBe("Switching");
+    expect(nextText(moving, now)).toBe("Switches January 12, 2027");
   });
 });
 

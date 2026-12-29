@@ -52,6 +52,17 @@ export async function newShop(page: Page) {
   await page.waitForURL("**/dashboard");
 }
 
+// The address of a new payment link.
+export async function newLink(page: Page, title: string, amount: string): Promise<string> {
+  await page.goto("/dashboard/links");
+  await page.getByRole("button", { name: "New link" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("What are you selling?").fill(title);
+  await dialog.getByLabel("Amount (USD)").fill(amount);
+  await dialog.getByRole("button", { name: "Create link" }).click();
+  return (await dialog.getByRole("link", { name: "Preview" }).getAttribute("href"))!;
+}
+
 export const anotherPhone = async (browser: Browser, info: TestInfo) => (await browser.newContext(info.project.use)).newPage();
 
 // Tests share one address, and the fraud checks stop strangers from an address
@@ -74,6 +85,16 @@ export async function enterDemo(page: Page, role: "buyer" | "merchant" | "operat
   const doors = page.locator("article").getByRole("button");
   await doors.nth(["buyer", "merchant", "operator"].indexOf(role)).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/demo"), { timeout: 30_000 });
+}
+
+// At one of the demo shop's tills, as whoever is on shift there. Everybody's PIN there is 1234.
+export async function standAtTheTill(page: Page, till = "Front counter") {
+  await page.goto("/till");
+  await page.getByRole("button", { name: till, exact: true }).click();
+  await page.getByRole("button", { name: /Working$/ }).first().click();
+  await expect(page.getByText("everyone’s PIN is 1234")).toBeVisible();
+  await page.keyboard.type("1234");
+  await expect(page.getByRole("button", { name: /^Oat flat white/ })).toBeVisible();
 }
 
 // Every page of a role, the ones with an id in their address included.

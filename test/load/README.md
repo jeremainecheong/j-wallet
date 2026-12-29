@@ -86,6 +86,9 @@ a payout of 1,000 sales and 120 shops that may each pay out instantly once. Thei
 `reports` opens a month's sales report, next to the month before, of a shop that has sold 600 times today. Finished days are stored, so
 today's sales are most of the work: alone on the machine the figures take 125 ms, and the target is for 8 people asking at once.
 
+The till is timed as a busy shop uses it: at a location, by somebody who typed their PIN and is clocked in. `till-totals` adds up
+everything since the till was last closed, and `staff-hours` a month of hours, sales and shared tips.
+
 Four more are for subscriptions (`subscriptions.py`): 10 shops with 100 members each. Joining is one call that writes the
 subscription, its order and the payment together, so it takes about twice as long as creating an order and paying it.
 

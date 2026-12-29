@@ -31,7 +31,7 @@ module Subscriptions
         row = record.row
         waiting = row[:ends] || row[:pauses]
         resuming = by == "SHOP" && record.status == "PAUSED"
-        next if %w[TRIALING ACTIVE].include?(record.status) && !waiting
+        next stay(record, by) if %w[TRIALING ACTIVE].include?(record.status) && !waiting
         raise Refused, "not_now" unless (waiting || resuming) && record.plan[:status] != "ENDED"
         raise Refused, "not_theirs" unless row[:stopped_by] == by
 
@@ -74,6 +74,15 @@ module Subscriptions
 
     private
 
+    # On the plan they have, instead of the one they were going to.
+    def stay(record, by)
+      return if record.next_plan.nil? || by != "BUYER"
+      raise Refused, "not_now" if record.plan[:status] == "ENDED"
+
+      record.update(next_plan_id: nil)
+      News.event(@db, "updated", record)
+    end
+
     def check_pause!(record, by)
       raise Refused, "payment_under_way" if record.in_flight?
       raise Refused, "not_now" unless %w[TRIALING ACTIVE].include?(record.status) && !record.row[:ends]
@@ -104,10 +113,10 @@ module Subscriptions
 
     def stop(record, by)
       # The shop has the last word on ending it.
-      return if record.row[:ends] && [by, "SHOP"].include?(record.row[:stopped_by])
+      return if record.row[:ends] && [by, "SHOP"].include?(record.row[:stopped_by]) && !record.switching?
 
       timing = record.in_flight? ? { due_at: nil } : {}
-      record.update(ends: true, pauses: false, resumes_at: nil, stopped_by: by, **timing)
+      record.update(ends: true, pauses: false, resumes_at: nil, next_plan_id: nil, stopped_by: by, **timing)
       News.event(@db, "updated", record)
       News.email(@db, "ending", record, "#{record.row[:id]}/#{@now.to_i}", by:, ends_at: record.row[:period_end])
     end

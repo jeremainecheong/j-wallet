@@ -20,6 +20,8 @@ module Jwallet
       def buy(purchase)
         shop, buyer, item, amount = purchase.to_h.values_at(:shop, :buyer, :item, :amount)
         return buy_from_link(purchase) if purchase.link
+
+        pay_ahead(shop, buyer) unless purchase.twist
         return book(shop, buyer, item, amount) if shop.trait?("captures_later")
 
         order_id = @actions.order(shop, item, amount)
@@ -27,23 +29,25 @@ module Jwallet
 
         if purchase.twist == "declined"
           card = Actions::DECLINES.sample(random: @rng)
-          declined = @actions.pay(shop, buyer, item, order_id, amount, from_wallet: 0, card:)
+          declined = @actions.pay(shop, buyer, item, order_id, amount, from_wallet: 0, card:, prepaid: false)
           return declined if @rng.rand < 0.3
 
           Timeline.pass(@rng.rand(40..200))
         else
           amount = after_code(shop, order_id, buyer, amount)
         end
-        from_wallet = purchase.twist == "disputed" ? 0 : wallet_share(buyer, amount)
-        @actions.pay(shop, buyer, item, order_id, amount, from_wallet:)
+        disputed = purchase.twist == "disputed"
+        from_wallet = disputed ? 0 : wallet_share(buyer, amount)
+        @actions.pay(shop, buyer, item, order_id, amount, from_wallet:, prepaid: !disputed)
       end
 
       # Pays at the counter with their phone. Most have an account; the rest pay by card.
       def buy_at_counter(sale)
-        shop, buyer, basket, tip = sale.to_h.values_at(:shop, :buyer, :basket, :tip)
+        shop, buyer, basket, tip, stand = sale.to_h.values_at(:shop, :buyer, :basket, :tip, :stand)
         item = sale.item
         amount = sale.amount
-        order_id = Counter.new(@actions).order(basket, tip)
+        pay_ahead(shop, buyer) unless buyer.guest?
+        order_id = @actions.counter.order(basket, tip, stand)
         amount = after_code(shop, order_id, buyer, amount)
         return @actions.pay_as_guest(shop, item, order_id, amount, Catalog::CARDS.sample(random: @rng)) if buyer.guest?
 
@@ -74,6 +78,15 @@ module Jwallet
       end
 
       private
+
+      # Regulars take the shop's deal now and then. Ines, whom visitors sign in as, leaves it for them to try.
+      def pay_ahead(shop, buyer)
+        return if buyer == Catalog::INES || @rng.rand >= Prepaying::DEAL_CHANCE
+
+        offer = @actions.deals_for(shop, buyer).sample(random: @rng) or return
+        @actions.buy_deal(shop, buyer, offer, from_wallet: wallet_share(buyer, offer[:price]))
+        Timeline.pass(@rng.rand(20..90))
+      end
 
       # Some people have a code from the shop. Returns what they pay.
       def after_code(shop, order_id, buyer, amount)

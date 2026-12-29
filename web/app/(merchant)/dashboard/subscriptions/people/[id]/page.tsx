@@ -109,6 +109,8 @@ async function SubscriberDetail({ params }: { params: Params }) {
                   <span className="text-muted-foreground block">
                     {payment.status === "paid" ? "Paid" : payment.status === "failed" ? "Never paid" : "Not paid yet"}
                     {payment.tries > 1 && `, ${payment.tries} tries`}
+                    {payment.plan_name && payment.plan_name !== sub.plan_name && `, ${payment.plan_name}`}
+                    {payment.credit > 0 && `, after ${restMoney(payment.credit, payment.currency)} off for switching`}
                   </span>
                 </div>
                 <span className={payment.status === "paid" ? "tabular font-semibold" : "tabular text-muted-foreground"}>{restMoney(payment.amount, payment.currency)}</span>

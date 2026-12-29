@@ -153,6 +153,8 @@ class SubscriptionPlanCreateParams(TypedDict):
     trial_days: NotRequired[int]
     # What people on the plan get to use at the counter. Leave it out for nothing.
     includes: NotRequired[SubscriptionPlanIncludesParams]
+    # Whether customers on your other plans are offered this one to switch to.
+    switchable: NotRequired[bool]
 
 
 class SubscriptionPlanIncludesParams(TypedDict):
@@ -173,6 +175,8 @@ class SubscriptionPlanUpdateParams(TypedDict):
     description: NotRequired[str]
     # closed takes nobody new. ended also ends it for everyone on it, for good.
     status: NotRequired[Literal["active", "closed", "ended"]]
+    # Whether customers on your other plans are offered this one to switch to.
+    switchable: NotRequired[bool]
 
 
 class SubscriptionCancelParams(TypedDict):
@@ -393,6 +397,8 @@ class SubscriptionPlan(TypedDict):
     trial_days: int
     # What people on the plan get to use, such as one coffee a day. null for nothing.
     includes: SubscriptionPlanIncludes | None
+    # Whether customers on your other plans are offered this one to switch to.
+    switchable: bool
     # How many customers are on the plan now.
     subscribers: dict[str, Any]
     # Unix time in seconds.
@@ -428,6 +434,10 @@ class Subscription(TypedDict):
     plan: str
     # The plan's name.
     plan_name: str
+    # The plan that begins at current_period_end, when the customer is switching to one.
+    next_plan: str | None
+    # The name of the plan they are switching to.
+    next_plan_name: str | None
     # The customer's id. The same person has the same id on all your plans.
     customer: str
     # The customer agreed to share it when joining. null if you may not see it.
@@ -503,8 +513,12 @@ class SubscriptionPayment(TypedDict):
     object: Literal["subscription_payment"]
     # The order it was paid with. Refund it there.
     order: str
+    # What it was for. null on payments from before plans could be switched.
+    plan_name: str | None
     # In the smallest currency unit.
     amount: int
+    # Taken off the price for what the customer had not used of the plan before. Already out of amount.
+    credit: int
     # Three-letter code in lower case, such as usd.
     currency: str
     # open is still being tried, failed was given up.
@@ -1498,6 +1512,8 @@ class SubscriptionSnapshot(TypedDict):
     plan: str
     # The plan's name.
     plan_name: str
+    # The plan that begins at current_period_end, when the customer is switching to one.
+    next_plan: str | None
     # The customer's id.
     customer: str
     # As on the subscription.

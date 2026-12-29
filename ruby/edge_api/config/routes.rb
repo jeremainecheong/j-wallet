@@ -130,6 +130,9 @@ Rails.application.routes.draw do
         post :portal
         post :sync
       end
+      resources :deals, only: %i[index create] do
+        post :stop, on: :member
+      end
       resources :discounts, only: %i[index create] do
         post :stop, on: :member
       end

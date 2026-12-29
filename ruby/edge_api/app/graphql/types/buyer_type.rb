@@ -17,6 +17,9 @@ module Types
 
     field :rewards, [ShopRewardType], null: false, description: "Where the buyer stands at shops with rewards, latest visit first"
 
+    field :prepaid, [BuyerShopType], null: false,
+                                     description: "Money to spend at one shop only, and shops bought from lately that sell it"
+
     field :subscriptions, [SubscriptionType], null: false,
                                               description: "What the buyer pays for regularly; ended ones for a while"
 
@@ -87,6 +90,12 @@ module Types
       context.fetch(:core).rewards.list_buyer_rewards(
         Jwallet::Core::V1::ListBuyerRewardsRequest.new(buyer_id: object.fetch(:id)), deadline: CoreClient.deadline
       ).rewards
+    end
+
+    def prepaid
+      context.fetch(:core).deals.list_buyer_shops(
+        Jwallet::Core::V1::ListBuyerShopsRequest.new(buyer_id: object.fetch(:id)), deadline: CoreClient.deadline
+      ).shops
     end
 
     def shops

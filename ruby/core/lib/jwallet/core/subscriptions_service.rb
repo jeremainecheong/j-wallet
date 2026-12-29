@@ -28,7 +28,7 @@ module Jwallet
                                                           description: request.description, amount: price.amount_minor,
                                                           currency: price.currency, period_unit: request.period_unit,
                                                           period_count: count, trial_days: request.trial_days,
-                                                          included: included(request))
+                                                          included: included(request), switchable: request.switchable)
           V1::CreateSubscriptionPlanResponse.new(plan: own_plan(row))
         end
       end
@@ -50,7 +50,9 @@ module Jwallet
 
       def update_subscription_plan(request, _call)
         answer do
-          changes = %i[name description status].to_h { [it, (request.public_send(it) if request.public_send(:"has_#{it}?"))] }
+          changes = %i[name description status switchable].to_h do |name|
+            [name, (request.public_send(name) if request.public_send(:"has_#{name}?"))]
+          end
           row = PLANS.update(@db, merchant_id: request.merchant_id, id: request.id, **changes)
           V1::UpdateSubscriptionPlanResponse.new(plan: own_plan(row))
         end
@@ -80,7 +82,7 @@ module Jwallet
         answer do
           row = SUBS.find_for!(@db, request.id, **owner(request))
           V1::GetSubscriptionResponse.new(subscription: subscriptions_proto([row]).first,
-                                          charges: SUBS.charges(@db, row[:id]).map { charge_proto(it) },
+                                          charges: charges_proto(SUBS.charges(@db, row[:id])),
                                           uses: uses_proto(SUBS.uses(@db, row[:id])))
         end
       end
@@ -164,6 +166,21 @@ module Jwallet
         answer do
           done = SUBS.pay(@db, **idempotency(request), id: request.id, buyer_id: request.buyer_id, amount: request.amount_minor)
           V1::PaySubscriptionResponse.new(**paid(done))
+        end
+      end
+
+      def list_subscription_switches(request, _call)
+        answer do
+          row = SUBS.find_for!(@db, request.id, buyer_id: request.buyer_id)
+          V1::ListSubscriptionSwitchesResponse.new(switches: SUBS.switches(@db, row).map { switch_proto(**it) })
+        end
+      end
+
+      def switch_subscription(request, _call)
+        answer do
+          done = SUBS.switch(@db, **idempotency(request), id: request.id, buyer_id: request.buyer_id, plan_id: request.plan_id,
+                                                          at: request.when, due_today: request.due_today_minor)
+          V1::SwitchSubscriptionResponse.new(**paid(done))
         end
       end
 

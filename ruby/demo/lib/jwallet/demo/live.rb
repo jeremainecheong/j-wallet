@@ -115,7 +115,8 @@ module Jwallet
       def counter_sale(shop)
         return if shop.slug != Catalog::TILL.shop || @rng.rand > 0.33
 
-        @customer.buy_at_counter(Script.counter_sale(shop, crowd(shop), Time.now, @rng))
+        stand = @actions.counter.crew.someone(@rng) or return
+        @customer.buy_at_counter(Script.counter_sale(shop, crowd(shop), Time.now, @rng, stand))
       end
 
       # Nor when the store is closed, or a visitor paused it or changed its prices.
@@ -202,6 +203,12 @@ module Jwallet
         @actions.top_up(ines, POCKET_MONEY[:top_up]) if @actions.balance(ines) < POCKET_MONEY[:below]
       end
 
+      def mind_the_counter
+        @actions.counter.restock
+        @actions.counter.crew.change_over
+        @actions.counter.crew.forgive if Demo.shared?
+      end
+
       # Payouts made by the builder have no workflow of their own to notice
       # that the bank received them, so land them here. Webhooks for history
       # are still going out for a while after it is written.
@@ -209,7 +216,7 @@ module Jwallet
         @housekept = Time.now
         @backdate.date_deliveries
         refill if Demo.shared?
-        Counter.new(@actions).restock
+        mind_the_counter
         sent = @actions.db[Payouts::PAYOUTS].where(status: "TRANSFERRED").exclude(stripe_payout_id: nil).limit(50).all
         sent.each do |row|
           at_bank = @actions.stripe.get("payouts/#{row[:stripe_payout_id]}", {}, account: row[:stripe_account_id])

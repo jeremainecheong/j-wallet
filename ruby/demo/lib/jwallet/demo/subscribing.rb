@@ -27,6 +27,16 @@ module Jwallet
       def leave(id) = Subscriptions.cancel(db, id:, by: "BUYER", now: right_now)
       def take_a_break(id, months) = Subscriptions.pause(db, id:, by: "BUYER", months:, now: right_now)
 
+      # The ways one can change its plan now: {plan:, now:, later_at:}, cheapest first.
+      def ways_to_switch(id) = Subscriptions.switches(db, Subscriptions.find!(db, id), now: right_now)
+
+      # at: "NOW" or "PERIOD_END".
+      def switch_plan(buyer, id, plan_id, at:, due_today: 0)
+        moved = Subscriptions.switch(db, now: right_now, actor: Actions::ACTOR, key:, id:, buyer_id: id_of(buyer), plan_id:, at:,
+                                         due_today:)
+        moved["attempt"]&.then { charge(it) }
+      end
+
       # Subscriptions with something left to use now, such as today's coffee.
       def ready_to_use(except: [])
         rows = db[Subscriptions::TABLE].where(status: %w[TRIALING ACTIVE]).exclude(buyer_id: except.map { id_of(it) }).all
