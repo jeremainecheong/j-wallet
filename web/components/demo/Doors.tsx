@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { BigCoin } from "@/components/brand/Coin";
 import { ArrowRight, Loader2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -55,6 +56,9 @@ export function Doors() {
         {ready && (
           <div className="view-in flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
             <p className="text-vault-muted text-sm">Everyone and everything here is invented. No real money moves.</p>
+            <Link href="/demo/website" className="text-sm underline underline-offset-4">
+              See jwallet on a shop&apos;s own website
+            </Link>
             {!shared && <StartOver />}
           </div>
         )}

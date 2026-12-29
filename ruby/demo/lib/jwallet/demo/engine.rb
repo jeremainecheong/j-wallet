@@ -72,6 +72,13 @@ module Jwallet
 
       def watch(role:, since:) = @live ? @live.watch(role:, since:) : { "cursor" => 0, "events" => [] }
 
+      # What a shop sells from links, for the example website: slug to the link's public code.
+      def for_sale(shop)
+        return {} unless @status.state == "ready"
+
+        Catalog::LINKS.select { |link| link.shop == shop }.to_h { |link| [link.slug, @world.link(link)["code"]] }
+      end
+
       def door = Door.new(db: @db, admin: @admin, world: @world)
 
       private

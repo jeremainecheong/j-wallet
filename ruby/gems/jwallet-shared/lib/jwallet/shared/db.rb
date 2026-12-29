@@ -45,18 +45,36 @@ module Jwallet
         "SET enable_shared_locking_for_serializable = on"
       ].freeze
 
+      # Where one server of several may be gone: give up on it in seconds, start
+      # at a random one so the connections spread out, and notice a machine
+      # that vanished without closing its connections.
+      LIBPQ = { connect_timeout: 3, load_balance_hosts: "random", keepalives_idle: 2, keepalives_interval: 1,
+                keepalives_count: 2, tcp_user_timeout: 3_000 }.freeze
+
       # Connects with a pool sized for a threaded server. Sequel checks a
       # connection out per thread for the length of a transaction.
       #
       # A connection idle for more than validate_after seconds is checked
       # before use, so a pool left idle across a database restart reconnects
       # instead of failing the next request on each dead connection.
+      #
+      # The URL may name several servers, as libpq has it:
+      # postgresql://user@db-0:26257,db-1:26257,db-2:26257/jwallet
       def connect(url = ENV.fetch("DATABASE_URL"), max_connections: Integer(ENV.fetch("DB_POOL", "10")),
                   validate_after: Integer(ENV.fetch("DB_VALIDATE_AFTER_SECONDS", "5")), **)
-        db = Sequel.connect(url, max_connections:, after_connect: ->(conn) { SESSION_SETTINGS.each { |sql| conn.exec(sql) } }, **)
+        url, hosts = servers(url)
+        db = Sequel.connect(url, max_connections:, driver_options: LIBPQ.merge(hosts),
+                                 after_connect: ->(conn) { SESSION_SETTINGS.each { |sql| conn.exec(sql) } }, **)
         db.extension(:connection_validator)
         db.pool.connection_validation_timeout = validate_after
         db
+      end
+
+      # [a URL with one server, which is all Sequel can read, {host:, port:} for libpq]
+      def servers(url)
+        list = url[%r{\A\w+://(?:[^@/]*@)?([^/?]*,[^/?]*)}, 1] or return [url, {}]
+        names, ports = list.split(",").map { |server| server.split(":").then { |name, port| [name, port || 5432] } }.transpose
+        [url.sub(list, list[/[^,]+/]), { host: names.join(","), port: ports.join(",") }]
       end
 
       # Runs the block in one transaction and retries the whole block, with

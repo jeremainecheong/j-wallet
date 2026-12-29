@@ -113,6 +113,9 @@ export function StatusCard({
 }
 
 // Paid: the shop's coin drops into the pocket, then the receipt feeds out of it.
+// Opened by a checkout on a shop's website, to pay from a balance. That page is waiting.
+export const isPaymentWindow = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("window");
+
 export function Paid({
   name,
   order,
@@ -122,6 +125,7 @@ export function Paid({
   guest,
   offer,
   outcome,
+  onDone,
 }: {
   name: string;
   order: Order;
@@ -133,6 +137,8 @@ export function Paid({
   offer: OrderReward | null;
   // What paying did for the buyer's reward.
   outcome: RewardOutcome | null;
+  // On a shop's own website: closes the checkout.
+  onDone?: () => void;
 }) {
   const authorized = attempt?.status === "AUTHORIZED";
   const used = outcome && !isZero(outcome.used) ? outcome.used : null;
@@ -140,9 +146,14 @@ export function Paid({
   const paid = used ? afterReward(total, used) : total;
   const free = isZero(paid);
   const amount = formatMoney(paid);
+<<<<<<< HEAD
   // An order from a shop's jwallet store goes on: the same button leads to how far it is.
   const follow = order.returnUrl ? scannedPath(order.returnUrl, window.location.origin) : null;
   const back = follow?.startsWith("/o/") ? null : returnLink(order.returnUrl, order.id);
+=======
+  const back = returnLink(order.returnUrl, order.id);
+  const finish = onDone ?? (isPaymentWindow() ? () => window.close() : null);
+>>>>>>> origin/main
   const heading = useRef<HTMLHeadingElement>(null);
   // The form that had focus is gone, so say the outcome and start from here.
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
@@ -157,10 +168,11 @@ export function Paid({
           ["On your card", formatMoney(plan.cardAmount)],
         ]
       : [
-          ...(free ? [] : ([["Paid with", payment ? "jwallet balance" : "Card"]] as [string, string][])),
+          // Paid in another window, or before this page was opened: how is not known here.
+          ...(free || (!payment && !attempt) ? [] : ([["Paid with", payment ? "jwallet balance" : "Card"]] as [string, string][])),
         ];
   return (
-    <div className="text-center">
+    <div className={cn("text-center", onDone && "px-5 pt-5 pb-3")}>
       <div className="relative mx-auto h-44 w-40" aria-hidden>
         <span className="coin-drop absolute inset-x-0 top-3 mx-auto block w-fit">
           <Coin name={name} className="size-26 text-[2.6rem]" />
@@ -191,6 +203,7 @@ export function Paid({
         </div>
       </div>
       {outcome && <RewardOutcomePanel offer={offer} outcome={outcome} />}
+<<<<<<< HEAD
       {follow && !back && (
         <Button asChild size="xl" className="mb-2 w-full">
           <Link href={follow}>
@@ -199,15 +212,29 @@ export function Paid({
         </Button>
       )}
       {back && (
+=======
+      {finish ? (
+        <Button size="xl" className={cn("mb-2 w-full", onDone && "sticky bottom-3 z-20")} onClick={finish}>
+          {onDone ? "Done" : `Back to ${name}`}
+        </Button>
+      ) : back ? (
+>>>>>>> origin/main
         <Button asChild size="xl" className="mb-2 w-full">
           <a href={back}>
             Back to {name} <ArrowRight />
           </a>
         </Button>
+<<<<<<< HEAD
       )}
       <Button asChild size="xl" variant={back || follow ? "ghost" : "default"} className="w-full">
         <Link href="/wallet">
           {guest ? "Get a wallet and pay in one tap next time" : back || follow ? "View your wallet" : "Back to your wallet"} {!back && !follow && <ArrowRight />}
+=======
+      ) : null}
+      <Button asChild size="xl" variant={back || finish ? "ghost" : "default"} className="h-auto min-h-13 w-full whitespace-normal">
+        <Link href="/wallet" target={onDone && "_blank"}>
+          {guest ? "Get a wallet and pay in one tap next time" : back ? "View your wallet" : "Back to your wallet"} {!back && !finish && <ArrowRight />}
+>>>>>>> origin/main
         </Link>
       </Button>
     </div>
