@@ -11,11 +11,45 @@ module Jwallet
     # started them, and whose SDK metrics Prometheus can read on
     # TEMPORAL_METRICS_PORT.
     module Temporal
+      # Gives starting and signalling a workflow a time limit.
+      class TimeLimit
+        include Temporalio::Client::Interceptor
+
+        Outbound = Class.new(Temporalio::Client::Interceptor::Outbound) do
+          def initialize(next_interceptor, seconds)
+            super(next_interceptor)
+            @options = Temporalio::Client::RPCOptions.new(timeout: seconds)
+          end
+
+          %i[start_workflow signal_with_start_workflow signal_workflow].each do |call|
+            define_method(call) do |input|
+              super(input.with(rpc_options: input.rpc_options || @options))
+            rescue Temporalio::Internal::Bridge::Error => e
+              # The first call also connects, and that fails in its own way.
+              raise Temporalio::Error::RPCError.new(e.message, code: Temporalio::Error::RPCError::Code::UNAVAILABLE,
+                                                               raw_grpc_status: nil)
+            end
+          end
+        end
+
+        def initialize(seconds) = @seconds = seconds
+        def intercept_client(next_interceptor) = Outbound.new(next_interceptor, @seconds)
+      end
+
       class << self
+        # For a service with somebody waiting at the other end. What it starts is
+        # committed in core first, and the recovery sweeps start whatever
+        # Temporal missed, so it gives up after a few seconds instead of the
+        # usual ten and more. It also starts up while Temporal is away.
+        def connect_for_requests(seconds: 2)
+          rpc_retry = Temporalio::Client::Connection::RPCRetryOptions.new(max_elapsed_time: seconds)
+          connect(rpc_retry:, lazy_connect: true, extra: [TimeLimit.new(seconds)])
+        end
+
         def connect(address: ENV.fetch("TEMPORAL_ADDRESS", "localhost:7233"),
-                    namespace: ENV.fetch("TEMPORAL_NAMESPACE", "default"), **)
+                    namespace: ENV.fetch("TEMPORAL_NAMESPACE", "default"), extra: [], **)
           expose_sdk_metrics
-          Temporalio::Client.connect(address, namespace, logger: Telemetry.logger, interceptors:, **)
+          Temporalio::Client.connect(address, namespace, logger: Telemetry.logger, interceptors: interceptors + extra, **)
         end
 
         def interceptors

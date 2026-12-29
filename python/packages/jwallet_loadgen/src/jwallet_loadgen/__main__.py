@@ -261,7 +261,12 @@ def journeys(core: Core, args: argparse.Namespace, names: list[str]) -> list[dic
     api = edge.Edge(args.edge)
     world = edge.World.build(core, api, args.buyers, args.merchants, orders_each=100, threads=16)
     world.journeys = JOURNEYS
-    return [edge.run(core, api, world, name, args.db, args.threads, args.duration) for name in names]
+    rows = []
+    for name in names:
+        row = edge.run(core, api, world, name, args.db, args.threads, args.duration)
+        rows.append(row)
+        print(f"{name}: p50 {row['latency_ms']['p50']:.0f} ms, p99 {row['latency_ms']['p99']:.0f} ms", file=sys.stderr, flush=True)
+    return rows
 
 
 if __name__ == "__main__":
