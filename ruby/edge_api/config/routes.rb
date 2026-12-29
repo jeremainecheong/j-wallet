@@ -169,6 +169,9 @@ Rails.application.routes.draw do
   # Pictures of products, for anyone.
   get "photos/:id", to: "photos#show"
 
+  # What the public status page shows. Nothing in it is private.
+  get "/status", to: "status#show"
+
   # Buyer checkout GraphQL (the checkout thread's GraphqlController).
   post "/graphql", to: "graphql#execute"
 
@@ -183,6 +186,19 @@ Rails.application.routes.draw do
   get "/ops/customers/:kind/:id", to: "ops_customers#show"
   post "/ops/customers/:kind/:id/stops", to: "ops_customers#stop"
   post "/ops/customers/:kind/:id/stops/:stop_id/undo", to: "ops_customers#allow"
+  # Questions from the help centre: the form, the mailed link, and support's inbox.
+  post "/help/requests", to: "help#create"
+  post "/help/link", to: "help#open"
+  post "/help/link/replies", to: "help#reply"
+  get "/ops/help", to: "ops_help#index"
+  get "/ops/help/:id", to: "ops_help#show"
+  post "/ops/help/:id/answers", to: "ops_help#answer"
+  post "/ops/help/:id/close", to: "ops_help#close"
+  get "/ops/personal-data", to: "ops_personal_data#show"
+  post "/ops/personal-data/lookups", to: "ops_personal_data#look_up"
+  # Writing on the public status page. Core checks the operator's role.
+  post "/ops/incidents", to: "ops_incidents#create"
+  post "/ops/incidents/:id/updates", to: "ops_incidents#update"
   scope "/ops/risk", controller: :ops_risk do
     post "reviews/:id/decision", action: :decide
     post "entries", action: :add_entry

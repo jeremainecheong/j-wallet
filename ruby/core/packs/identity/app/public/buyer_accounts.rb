@@ -15,6 +15,7 @@ module BuyerAccounts
   ACCOUNTS = Sequel[:identity][:buyer_accounts]
   CODES = Sequel[:identity][:sign_in_codes]
 
+  SIGN_IN = "sign_in"
   CODE_TTL = 10 * 60
   MAX_ATTEMPTS = 5
   MAX_CODES = 5
@@ -53,8 +54,21 @@ module BuyerAccounts
 
   # Returns {"sign_in_id", "code", "expires_at"}. It answers the same whether
   # or not the address has an account, so it cannot be used to find accounts.
-  def start_sign_in(db, email:)
-    email = normalize_email(email)
+  def start_sign_in(db, email:) = mail_code(db, email: normalize_email(email), purpose: SIGN_IN)
+
+  # A code for something a signed-in browser alone may not do. action names
+  # it, and the code works for that and nothing else.
+  def start_confirmation(db, buyer_id:, action:)
+    mail_code(db, email: find_row!(db, buyer_id)[:email], purpose: action)
+  end
+
+  # Raises CodeInvalid or CodeExpired unless code is the one mailed for this buyer and action.
+  def confirm!(db, buyer_id:, action:, confirmation_id:, code:)
+    email = find_row!(db, buyer_id)[:email]
+    use_code!(db, confirmation_id, code, purpose: action, email:) { nil }
+  end
+
+  def mail_code(db, email:, purpose:)
     id = SecureRandom.uuid
     code = format("%06d", SecureRandom.random_number(1_000_000))
     Jwallet::Shared::Db.transaction(db) do
@@ -64,11 +78,11 @@ module BuyerAccounts
       failures = db[CODES].where(email:).where(Sequel.lit("created_at > now() - INTERVAL '24 hours'")).sum(:attempts).to_i
       raise TooManyCodes, "too many wrong codes for this address; try again tomorrow" if failures >= MAX_DAILY_FAILURES
 
-      db[CODES].insert(id:, email:, code_hash: Sequel.blob(code_hash(id, code)),
+      db[CODES].insert(id:, email:, purpose:, code_hash: Sequel.blob(code_hash(id, code)),
                        expires_at: Sequel.lit("now() + ?::INTERVAL", "#{CODE_TTL} seconds"))
       expires_at = db[CODES].where(id:).get(:expires_at)
-      Jwallet::Mailer.enqueue(db, template: "sign_in_code", to: email, dedupe_key: "sign_in_code/#{id}",
-                                  secrets: { code: }, expires_at:)
+      template, data = purpose == SIGN_IN ? ["sign_in_code", {}] : ["confirm_code", { action: purpose }]
+      Jwallet::Mailer.enqueue(db, template:, to: email, dedupe_key: "#{template}/#{id}", data:, secrets: { code: }, expires_at:)
       { "sign_in_id" => id, "code" => code, "expires_at" => expires_at }
     end
   end
@@ -77,29 +91,35 @@ module BuyerAccounts
   # committed before CodeInvalid is raised, so guesses count even though the
   # call fails.
   def verify_sign_in(db, sign_in_id:, code:)
-    raise CodeExpired, "this code has expired; request a new one" unless Jwallet::Shared::Ids.uuid?(sign_in_id)
+    account, created = use_code!(db, sign_in_id, code, purpose: SIGN_IN) { |email| sign_in(db, email) }
+    { "account" => account, "created" => created }
+  end
+
+  # Yields the address the code was mailed to, in the transaction that uses it up.
+  def use_code!(db, id, code, **mailed_for, &)
+    raise CodeExpired, "this code has expired; request a new one" unless Jwallet::Shared::Ids.uuid?(id)
     raise CodeInvalid, "enter the six-digit code" unless code.is_a?(String) && code.match?(/\A\d{6}\z/)
 
-    outcome, *rest = Jwallet::Shared::Db.transaction(db) { check_code(db, sign_in_id, code) }
+    outcome, result = Jwallet::Shared::Db.transaction(db) { check_code(db, id, code, mailed_for, &) }
     case outcome
     when :expired then raise CodeExpired, "this code has expired; request a new one"
-    when :invalid then wrong_code!(rest.first)
-    else { "account" => rest[0], "created" => rest[1] }
+    when :invalid then wrong_code!(result)
+    else result
     end
   end
 
-  def check_code(db, sign_in_id, code)
-    row = db[CODES].where(id: sign_in_id).select_append(Sequel.lit("expires_at <= now()").as(:expired)).for_update.first
+  def check_code(db, id, code, mailed_for)
+    row = db[CODES].where(id:, **mailed_for).select_append(Sequel.lit("expires_at <= now()").as(:expired)).for_update.first
     return [:expired] if row.nil? || row[:consumed_at] || row[:expired] || row[:attempts] >= MAX_ATTEMPTS
 
-    unless OpenSSL.fixed_length_secure_compare(row[:code_hash].to_s, code_hash(sign_in_id, code))
-      db[CODES].where(id: sign_in_id).update(attempts: Sequel[:attempts] + 1)
+    unless OpenSSL.fixed_length_secure_compare(row[:code_hash].to_s, code_hash(id, code))
+      db[CODES].where(id:).update(attempts: Sequel[:attempts] + 1)
       return [:invalid, MAX_ATTEMPTS - row[:attempts] - 1]
     end
 
-    # This code and any older ones for the address stop working.
-    db[CODES].where(email: row[:email], consumed_at: nil).update(consumed_at: Sequel.function(:now))
-    [:ok, *sign_in(db, row[:email])]
+    # This code and any older ones for the same thing stop working.
+    db[CODES].where(email: row[:email], purpose: row[:purpose], consumed_at: nil).update(consumed_at: Sequel.function(:now))
+    [:ok, yield(row[:email])]
   end
 
   def wrong_code!(left)
@@ -174,5 +194,5 @@ module BuyerAccounts
 
   def code_hash(id, code) = Digest::SHA256.digest("jwallet-sign-in:#{id}:#{code}")
 
-  private_class_method :check_code, :wrong_code!, :sign_in, :to_hash, :code_hash
+  private_class_method :mail_code, :use_code!, :check_code, :wrong_code!, :sign_in, :to_hash, :code_hash
 end

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AppRuntime } from "@/components/app/AppRuntime";
 import { ConsoleShell } from "@/components/shell/ConsoleShell";
 import type { NavItem } from "@/components/shell/ConsoleNav";
+import { StatusNotice } from "@/components/status/Notice";
 import { TeamMenu } from "@/components/team/TeamMenu";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -59,6 +60,9 @@ export default function MerchantLayout({ children }: { children: React.ReactNode
       }
     >
       <AppRuntime className="top-0" />
+      <Suspense>
+        <StatusNotice />
+      </Suspense>
       {children}
     </ConsoleShell>
   );

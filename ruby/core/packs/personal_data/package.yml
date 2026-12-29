@@ -1,0 +1,11 @@
+# A person's own data: downloading it, deleting it, and how long each kind is
+# kept. It reads and clears other packs' tables by SQL, listed in one place
+# (services/personal_data/erasure.rb); no other pack knows it.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/audit
+  - packs/customers
+  - packs/identity
+  - packs/ledger
+  - packs/operators

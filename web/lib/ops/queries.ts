@@ -215,3 +215,11 @@ export const CUSTOMER_TIMELINE = /* GraphQL */ `
     }
   }
 `;
+
+export type StatusCheck = { name: string; level: string; reading: string; causes: string[]; checkedAt: string };
+
+export const STATUS_CHECKS = /* GraphQL */ `
+  query StatusChecks {
+    statusChecks { name level reading causes checkedAt }
+  }
+`;

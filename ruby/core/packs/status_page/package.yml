@@ -1,0 +1,6 @@
+# The public status page: what the checks saw, and what staff said about it.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/audit
+  - packs/operators

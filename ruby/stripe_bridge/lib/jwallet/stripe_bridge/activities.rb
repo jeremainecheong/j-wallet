@@ -37,6 +37,7 @@ module Jwallet
         CreateVerificationSession,
         RetrieveVerificationSession,
         CreateCustomer,
+        DeleteCustomer,
         AttachPaymentMethod,
         DetachPaymentMethod,
         LinkBankAccount,

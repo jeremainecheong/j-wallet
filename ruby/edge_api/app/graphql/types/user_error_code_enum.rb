@@ -34,6 +34,7 @@ module Types
     value "STOPPED", "Refused for the buyer's or the shop's safety. Another way to pay may work"
     value "SIGN_IN_TO_PAY", "Paying by card without an account is not possible here right now: sign in first"
     value "TRY_LATER", "Nothing moved. Try again in a few minutes, with a new idempotency key"
+    value "NOT_DELETABLE", "Something must be settled before the account can be deleted; see PersonalData.blockers"
     value "RATE_LIMITED", "Too many requests; wait and try again"
     value "RETRY", "The outcome is unknown; retry with the same idempotency key"
   end

@@ -207,3 +207,13 @@ def test_a_failing_check_drops_its_old_numbers(pool):
 def test_the_monitor_role_cannot_read_the_tables_behind_the_views(table):
     with psycopg.connect(MONITOR_URL) as connection, pytest.raises(psycopg.errors.InsufficientPrivilege):
         connection.execute(f"SELECT * FROM {table} LIMIT 1")
+
+
+def test_a_clean_up_rule_that_has_not_run_for_days_shows_its_age(conn):
+    conn.execute("DELETE FROM personal_data.cleanups")
+    assert value(checks.data_cleanup(conn), "jwallet_data_cleanup_oldest_seconds") == 0
+    conn.execute(
+        "INSERT INTO personal_data.cleanups (rule, ran_at) VALUES "
+        "('fresh_rule', now()), ('stuck_rule', now() - INTERVAL '3 days')"
+    )
+    assert value(checks.data_cleanup(conn), "jwallet_data_cleanup_oldest_seconds") == pytest.approx(3 * 86400, abs=60)

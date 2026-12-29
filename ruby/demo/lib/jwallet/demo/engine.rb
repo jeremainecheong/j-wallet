@@ -101,14 +101,24 @@ module Jwallet
         show("building", 91, "Catching a thief")
         catch_thieves(world, script, backdate)
         show("building", 92, "Delivering the post")
-        ends_at = Time.at(script.ends_at)
-        regulars = ComingBack.new(db: @db, admin: @admin, world:, ends_at:)
-        regulars.call
-        PostRoom.new(@admin).call(Timeline.drain_events, ends_at:) { |since| regulars.post(since:) }
+        deliver(world, ends_at: Time.at(script.ends_at))
+        remember(script)
         show("building", 94, "Checking the books")
         check_books(script)
         world.save(@admin, status: "READY")
         world
+      end
+
+      def deliver(world, ends_at:)
+        regulars = ComingBack.new(db: @db, admin: @admin, world:, ends_at:)
+        regulars.call
+        PostRoom.new(@admin).call(Timeline.drain_events, ends_at:) { |since| regulars.post(since:) }
+      end
+
+      # What the status page and support's inbox remember.
+      def remember(script)
+        StatusHistory.new(@db, ends_at: script.ends_at).write
+        HelpQuestions.new(@db, @admin, ends_at: script.ends_at).write
       end
 
       def play(world, script)

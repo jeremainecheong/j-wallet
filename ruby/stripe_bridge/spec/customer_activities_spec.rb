@@ -45,6 +45,15 @@ RSpec.describe Jwallet::StripeBridge::Activities::AttachPaymentMethod do
       .to raise_error(Temporalio::Error::ApplicationError) { |e| expect([e.type, e.non_retryable]).to eq(["StripeCardError", true]) }
   end
 
+  it "deletes a Customer, and treats one that is gone as deleted" do
+    allow(customers).to receive(:delete).and_return(Stripe::Customer.construct_from(id: "cus_1", deleted: true))
+    activity = Jwallet::StripeBridge::Activities::DeleteCustomer.new(client:)
+    expect(activity.execute({ "customer_id" => "cus_1" })).to eq("deleted" => true)
+
+    allow(customers).to receive(:delete).and_raise(Stripe::InvalidRequestError.new("No such customer: 'cus_1'", "id"))
+    expect(activity.execute({ "customer_id" => "cus_1" })).to eq("deleted" => true)
+  end
+
   it "treats detaching a detached card as done" do
     allow(payment_methods).to receive(:detach)
       .and_raise(Stripe::InvalidRequestError.new("The payment method you provided is not attached to a customer", nil))

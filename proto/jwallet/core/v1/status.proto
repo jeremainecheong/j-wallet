@@ -1,0 +1,122 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "jwallet/core/v1/support.proto";
+
+// The public status page. RecordStatusCheck is called every minute with what
+// was seen from outside; core adds what it sees in the database, keeps the
+// history and opens and closes incidents by itself. Staff may write their own.
+//
+// UNAUTHENTICATED (session_ended) without a live staff session;
+// PERMISSION_DENIED (role_not_allowed) when the operator's role only looks.
+service StatusService {
+  // What the page shows. Nothing in it is private.
+  rpc GetStatus(GetStatusRequest) returns (GetStatusResponse);
+  rpc RecordStatusCheck(RecordStatusCheckRequest) returns (RecordStatusCheckResponse);
+  // Opens an incident or plans maintenance, once per id.
+  rpc OpenIncident(OpenIncidentRequest) returns (Incident);
+  // Adds an update, once per id. A final stage closes it.
+  rpc UpdateIncident(UpdateIncidentRequest) returns (Incident);
+}
+
+message GetStatusRequest {
+  // How many days of history, up to 90 (the default).
+  int32 days = 1;
+}
+
+message GetStatusResponse {
+  repeated StatusComponent components = 1;
+  // Not over yet, maintenance that is planned included. Soonest first.
+  repeated Incident open = 2;
+  // Over, newest first, as far back as the days asked for.
+  repeated Incident past = 3;
+  // 0 when nothing was ever checked.
+  int64 checked_at_unix = 4;
+}
+
+message StatusComponent {
+  // payments, wallets, topups, payouts, dashboard, developers or emails.
+  string name = 1;
+  // OPERATIONAL, DEGRADED, OUTAGE, or MAINTENANCE while planned work is on.
+  string level = 2;
+  int64 since_unix = 3;
+  // Oldest first. Days nobody measured are left out.
+  repeated StatusDay days = 4;
+}
+
+message StatusDay {
+  // 2026-12-29, in UTC.
+  string day = 1;
+  int32 operational_seconds = 2;
+  int32 degraded_seconds = 3;
+  int32 outage_seconds = 4;
+}
+
+message Incident {
+  string id = 1;
+  // INCIDENT or MAINTENANCE.
+  string kind = 2;
+  string title = 3;
+  string level = 4;
+  // INVESTIGATING, IDENTIFIED, MONITORING, RESOLVED; SCHEDULED, COMPLETED.
+  string stage = 5;
+  repeated string components = 6;
+  bool automatic = 7;
+  int64 starts_at_unix = 8;
+  int64 ends_at_unix = 9;
+  int64 resolved_at_unix = 10;
+  // Newest first.
+  repeated IncidentUpdate updates = 11;
+}
+
+message IncidentUpdate {
+  string id = 1;
+  string stage = 2;
+  string body = 3;
+  int64 created_at_unix = 4;
+}
+
+message RecordStatusCheckRequest {
+  repeated StatusProbe probes = 1;
+  // Alerts firing now, when an alert manager is there to ask.
+  repeated FiringAlert alerts = 2;
+}
+
+message StatusProbe {
+  // edge_api, web or stripe_bridge.
+  string name = 1;
+  bool ok = 2;
+}
+
+message FiringAlert {
+  string name = 1;
+  string severity = 2;
+  string service = 3;
+}
+
+message RecordStatusCheckResponse {
+  // The parts that did not look right this time.
+  repeated string troubled = 1;
+}
+
+message OpenIncidentRequest {
+  StaffContext staff = 1;
+  string id = 2;
+  string kind = 3;
+  string title = 4;
+  string level = 5;
+  repeated string components = 6;
+  string body = 7;
+  // Maintenance only.
+  int64 starts_at_unix = 8;
+  int64 ends_at_unix = 9;
+}
+
+message UpdateIncidentRequest {
+  StaffContext staff = 1;
+  string id = 2;
+  string incident_id = 3;
+  string stage = 4;
+  string body = 5;
+}

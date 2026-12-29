@@ -36,7 +36,7 @@ module Payments
       return CardPayments.to_h(row) if CardPayments::TERMINAL.include?(row[:status])
 
       row = note_decline(row, intent) if source == "webhook" && declined?(intent)
-      target = resolve(row, target_for(row, intent, source))
+      target = resolve(row, target_for(row, intent, source)) unless before_the_charge?(intent, source)
       return CardPayments.to_h(row) unless target && forward?(row[:status], target)
 
       transition(row, target, intent, source)
@@ -95,6 +95,10 @@ module Payments
       else REPORTED[intent["status"]]
       end
     end
+
+    # The payment_intent.created webhook shows the PaymentIntent before the card
+    # was tried, and may arrive at any time. It asks nothing of the buyer.
+    def before_the_charge?(intent, source) = source == "webhook" && intent["status"] == "requires_confirmation"
 
     def declined?(intent) = intent["status"] == "requires_payment_method" && !intent["last_payment_error"].nil?
 
