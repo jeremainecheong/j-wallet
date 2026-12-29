@@ -69,7 +69,7 @@ test("a buyer pays over the shop, and staff give some back", async ({ page, brow
     await payByCard(popUp(buyer), /^Declined/, "$48.00");
     await expect(popUp(buyer).getByText("Payment not completed")).toBeVisible();
     await popUp(buyer).getByRole("button", { name: "Add a code" }).click();
-    await popUp(buyer).getByLabel("Code from the shop").fill("BEANS5");
+    await popUp(buyer).getByLabel("Code from the shop").fill("TAKE5");
     await popUp(buyer).getByRole("button", { name: "Apply" }).click();
     await payByCard(popUp(buyer), /./, "$43.00");
     await buyer.waitForURL(/order-received\/\d+/);
@@ -87,7 +87,7 @@ test("a buyer pays over the shop, and staff give some back", async ({ page, brow
     await page.locator("#refund_amount").fill("8.00");
     await page.keyboard.press("Tab");
     await page.getByRole("button", { name: /^Refund .*8\.00.* via/ }).click();
-    await expect(page.getByText("Code BEANS5")).toBeVisible();
+    await expect(page.getByText("Code TAKE5")).toBeVisible();
     await expect(page.getByText(/^jwallet is sending 8\.00 USD back/)).toBeVisible();
   });
 
