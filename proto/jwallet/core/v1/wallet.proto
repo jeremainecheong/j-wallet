@@ -91,6 +91,12 @@ enum ActivityKind {
   ACTIVITY_KIND_CARD_PAYMENT = 9;
   // A merchant refunded a card payment back to the card: the balance is untouched.
   ACTIVITY_KIND_CARD_REFUND = 10;
+  // Money from a linked bank account: some at once, the rest when it arrives.
+  ACTIVITY_KIND_BANK_TOP_UP = 11;
+  // A top-up the bank took back.
+  ACTIVITY_KIND_TOP_UP_RETURNED = 12;
+  // Paid back what the wallet owed for a returned top-up.
+  ACTIVITY_KIND_OWED_REPAID = 13;
 }
 
 message ActivityEntry {
@@ -119,6 +125,9 @@ message ActivityEntry {
   string note = 14;
   // Set for every transfer that paid a money request, note or not.
   string money_request_id = 15;
+  // The bank account behind a bank top-up or its return.
+  string bank_name = 16;
+  string bank_last4 = 17;
 }
 
 message ListActivityResponse {

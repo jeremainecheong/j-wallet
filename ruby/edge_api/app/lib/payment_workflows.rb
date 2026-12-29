@@ -52,6 +52,8 @@ module PaymentWorkflows
       # create its PaymentIntent, or only to find it.
       "created_at" => attempt.created_at.presence
     }.compact
+    # Cards need no saying, so runs already recorded keep the input they had.
+    input["payment_type"] = attempt.payment_type unless ["", "card"].include?(attempt.payment_type)
     input["kind"] = attempt.kind if attempt.is_a?(Jwallet::Core::V1::CardAttemptToRun) && attempt.kind.present?
     input
   end

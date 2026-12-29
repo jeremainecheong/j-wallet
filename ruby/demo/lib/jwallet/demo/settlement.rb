@@ -2,11 +2,13 @@
 
 module Jwallet
   module Demo
-    # Stripe makes card money available two days after a charge. In the real
+    # Stripe makes card money available two days after a charge, and bank money when it arrives. In the real
     # app the reconciliation service mirrors Stripe's list and core settles
     # from the mirror; history cannot wait for either, so this copies each
     # charge across on the morning it became available and settles it then.
     class Settlement
+      # Card payments, bank payments, and the entries that undo bank payments that bounced.
+      TYPES = %w[charge payment payment_failure_refund].freeze
       MIRROR = Sequel[:recon][:stripe_balance_txns]
 
       def initialize(actions)
@@ -17,7 +19,9 @@ module Jwallet
 
       def settle
         now = Timeline.moment.to_i
-        @waiting.concat(@actions.stripe.all("balance_transactions", { type: "charge", created: { gte: @read_through, lt: now } }))
+        TYPES.each do |type|
+          @waiting.concat(@actions.stripe.all("balance_transactions", { type:, created: { gte: @read_through, lt: now } }))
+        end
         @read_through = now
         due, @waiting = @waiting.partition { |txn| txn["available_on"] <= now }
         return if due.empty?

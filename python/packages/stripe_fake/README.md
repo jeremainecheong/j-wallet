@@ -31,6 +31,7 @@ In pytest, start it in-process: `with FakeStripe(port=0, webhook_url=...) as fak
 | Disputes | retrieve, list, update (evidence, `submit`), close |
 | Balance | balance, balance_transactions (list with `type`, `created[...]`, `expand[]=data.source`) |
 | Billing | products, prices (`lookup_keys[]`), Checkout sessions (subscriptions), subscriptions (change price with or without proration, cancel at period end), invoice items, invoices (create, finalise, pay, void), customer portal |
+| Bank accounts | setup_intents (create with `confirm` and a mandate, retrieve), PaymentIntents with `us_bank_account` |
 | Events | list, retrieve |
 
 Behaviour that matters for J-Wallet:
@@ -50,6 +51,11 @@ Behaviour that matters for J-Wallet:
   `pm_card_visa`, `pm_card_mastercard`, `pm_card_amex`, `pm_card_bypassPending` (available at once),
   `pm_card_createDispute`, `pm_card_refundFail`, `pm_card_threeDSecure2Required`, and declines
   `pm_card_chargeDeclined`, `...InsufficientFunds`, `...Fraudulent`, `...ExpiredCard`, `...IncorrectCvc`.
+- Bank payments (`pm_usBankAccount_success` and Stripe's other tokens) are `processing` for four US business
+  days, then succeed or fail; the fee is 0.8%, at most $5. The balance transaction (`payment`, pending) is made
+  when the debit is submitted, and a `payment_failure_refund` undoes it when it fails. `..._dispute` succeeds
+  and is taken back a day later as a dispute that is lost from the start. Two differences from Stripe: each
+  customer's copy of a token has its own `fingerprint`, and the $4 fee for a returned payment is not charged.
 - Dispute evidence `uncategorized_text` of `winning_evidence` / `losing_evidence` decides the outcome, as in
   the sandbox.
 - A subscription renews on the fake's clock. The draft invoice is finalised and paid an hour after the period
@@ -77,6 +83,7 @@ Behaviour that matters for J-Wallet:
 | `GET`/`POST /_fake/checkout/{cs_id}`, `/_fake/portal/{bps_id}`, `/_fake/invoice/{in_id}` (and `/pdf`) | The hosted pages, for a person or a browser test. |
 | `POST /_fake/checkout/{cs_id}/complete`, `POST /_fake/portal/{bps_id}/card` `{"payment_method"}` | Pay a Checkout session, or change the customer's card, without the page. |
 | `POST /_fake/payment_intents/{id}/authenticate` `{"outcome": "succeed"\|"fail"}` | Complete or fail 3D Secure. |
+| `POST /_fake/payment_intents/{id}/settle`, `/return` `{"code"}` | The bank answers a processing payment now. `return` also takes back one that had already succeeded. |
 | `POST /_fake/charges/{id}/dispute`, `POST /_fake/disputes/{id}/resolve` `{"outcome": "won"\|"lost"}` | Open or decide a dispute. |
 | `POST /_fake/payouts/{id}/fail` `{"failure_code"}` | Bank rejects a payout, before or after it was paid. |
 | `POST /_fake/balance_transactions`, `POST`/`DELETE /_fake/balance_transactions/{id}` | Recon faults: add an unexpected transaction (or a test top-up), change an amount, hide one. |

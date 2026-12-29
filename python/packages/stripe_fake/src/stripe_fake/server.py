@@ -290,6 +290,10 @@ class FakeStripe:
             case "POST", ["charges", ch_id, "dispute"]:
                 amount = int(body["amount"]) if body.get("amount") else None
                 return 200, locked(api.open_dispute, ch_id, body.get("reason", "fraudulent"), amount), {}
+            case "POST", ["payment_intents", pi_id, "settle"]:
+                return 200, locked(api.finish_debit, pi_id, None), {}
+            case "POST", ["payment_intents", pi_id, "return"]:
+                return 200, locked(api.finish_debit, pi_id, body.get("code", "insufficient_funds")), {}
             case "POST", ["disputes", du_id, "resolve"]:
                 outcome = body.get("outcome")
                 if outcome not in ("won", "lost"):
