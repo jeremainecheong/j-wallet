@@ -146,6 +146,16 @@ RSpec.describe Jwallet::Mailer::Push, :db do
       expect(Array.new(3) { notify(event) }).to eq([1, 0, 0])
     end
 
+    it "tells the owner of a planned payment when it needs them" do
+      turn_on
+      about = { schedule_id: SecureRandom.uuid, wallet_id: wallet(buyer_id), due_on: "2027-01-01",
+                amount_minor: 900, currency: "USD" }
+      2.times { notify(event("wallet.schedule.short", free_minor: 10, **about)) }
+      notify(event("wallet.schedule.missed", why: "Short", paused: false, **about))
+      expect(messages.map { it[:content]["path"] }).to eq(["/wallet?view=planned"] * 2)
+      expect(messages.last[:content]["title"]).to eq("A planned payment did not go through")
+    end
+
     it "leaves out a kind that was turned off" do
       turn_on
       described_class::Choices.set(admin_db, owner, "transfers", false)
