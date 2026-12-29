@@ -36,9 +36,27 @@ module Wallet
 
   # Returns a Money for the wallet's available balance.
   def balance(db, wallet_id)
-    wallet = find!(db, wallet_id)
-    Jwallet::Shared::Money.new(amount_minor: Ledger.balance(db, wallet[:ledger_account_id]), currency: wallet[:currency])
+    raise NotFound, "wallet #{wallet_id} not found" unless Jwallet::Shared::Ids.uuid?(wallet_id)
+
+    view(db, id: wallet_id)&.fetch(:available) or raise NotFound, "wallet #{wallet_id} not found"
   end
+
+  # The owner's wallet in this currency, opened on first use, with what it
+  # holds: {id:, available:}. One statement for a wallet that exists, which is
+  # nearly always, because every buyer screen starts here.
+  def open_with_balance(db, owner_id:, currency:)
+    validate_currency!(currency)
+    raise InvalidRequest, "owner_id must be a UUID" unless Jwallet::Shared::Ids.uuid?(owner_id)
+
+    view(db, owner_id:, currency:) || view(db, id: Wallet.open(db, owner_id:, currency:))
+  end
+
+  def view(db, **which)
+    row = db[WALLETS].join(Ledger::BALANCES, ledger_account_id: :ledger_account_id).where(which)
+                     .select(:id, :currency, :amount).first
+    row && { id: row[:id], available: Jwallet::Shared::Money.new(amount_minor: row[:amount], currency: row[:currency]) }
+  end
+  private_class_method :view
 
   # Moves money between two wallets once per idempotency key.
   # Returns {"transfer_id" => ..., "journal_id" => ...}.

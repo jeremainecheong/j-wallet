@@ -66,8 +66,8 @@ module Jwallet
           %w[verify_buyer_for_test] => %w[edge_api loadgen]
         },
         "MerchantsService" => {
-          %w[create_merchant] => %w[edge_api loadgen],
-          %w[create_api_key authenticate_api_key revoke_api_key] => %w[edge_api]
+          %w[create_merchant create_api_key] => %w[edge_api loadgen],
+          %w[authenticate_api_key revoke_api_key] => %w[edge_api]
         },
         "OnboardingService" => {
           %w[submit_application get_onboarding] => %w[edge_api],
@@ -99,7 +99,8 @@ module Jwallet
           %w[list_activity] => %w[edge_api]
         },
         "WebhookEndpointsService" => {
-          %w[create_webhook_endpoint get_webhook_endpoint list_webhook_endpoints disable_webhook_endpoint list_webhook_deliveries
+          %w[create_webhook_endpoint] => %w[edge_api loadgen],
+          %w[get_webhook_endpoint list_webhook_endpoints disable_webhook_endpoint list_webhook_deliveries
              resend_webhook_event] => %w[edge_api]
         }
       }.freeze

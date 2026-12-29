@@ -45,6 +45,23 @@ RSpec.describe Ledger, :db do
     expect(journal_sums([journal_id])).to eq([0])
   end
 
+  it "spreads an account without a floor over shards, and still adds them up" do
+    12.times { |i| post([[source, -(i + 1)], [wallet, i + 1]]) }
+    shards = db[Ledger::BALANCE_SHARDS].where(ledger_account_id: source).select_map(:amount)
+    expect(shards.sum).to eq(-78)
+    expect(shards.size).to be > 1
+    expect(db[Ledger::BALANCE_SHARDS].where(ledger_account_id: wallet).count).to eq(0)
+    expect(described_class.balances(db, [source, wallet])).to eq(source => -78, wallet => 78)
+  end
+
+  it "keeps every posting when many threads post to one account without a floor" do
+    wallets = Array.new(8) { open_account }
+    source # opened before the threads start
+    wallets.map { |to| Thread.new { 10.times { post([[source, -3], [to, 3]]) } } }.each(&:join)
+    expect(described_class.balance(db, source)).to eq(-240)
+    expect(described_class.balances(db, wallets).values).to all(eq(30))
+  end
+
   it "rejects postings that do not sum to zero" do
     expect { post([[source, -500], [wallet, 400]]) }.to raise_error(Ledger::UnbalancedJournal, /sum to -100/)
   end

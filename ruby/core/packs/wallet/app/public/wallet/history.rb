@@ -30,70 +30,43 @@ module Wallet
                         :counterparty_owner_id, :counterparty_email, :journal_id, :card_brand, :card_last4, :pending)
     Page = Data.define(:entries, :next_cursor)
 
-    # Ledger postings on the wallet's account, then the owner's card payments
-    # of orders in the wallet's currency and the refunds of those card
-    # payments (no posting: the card paid and is paid back), merged into one
-    # list by time.
+    # What moved, newest first, without explaining it: ledger postings on the
+    # wallet's account in one statement, and in another the owner's card
+    # payments of orders in the wallet's currency and the refunds of those
+    # (no posting: the card paid and is paid back).
     #
     # Each source takes only its newest :limit rows before the cursor (an
-    # index range scan) and only those are joined, so a page costs the same
-    # for a wallet with ten postings as for one with a hundred thousand.
-    SQL = <<~SQL
-      WITH w AS (SELECT id, owner_id, currency, ledger_account_id FROM wallet.wallets WHERE id = :wallet_id),
-      recent AS (
-        SELECT p.id, p.amount, p.currency, p.created_at, p.journal_id
-        FROM w JOIN ledger.postings AS p ON p.ledger_account_id = w.ledger_account_id
-        WHERE (p.created_at, p.id) < (:before_at::TIMESTAMPTZ, :before_id::UUID)
-        ORDER BY p.created_at DESC, p.id DESC LIMIT :limit
-      ),
-      recent_cards AS (
-        SELECT a.id, a.amount, a.currency, a.created_at, a.order_id, a.stripe_payment_method_id
-        FROM w JOIN payments.payment_attempts AS a
-          ON a.buyer_id = w.owner_id AND a.kind = 'ORDER' AND a.currency = w.currency
-         AND a.status IN ('CAPTURED', 'AUTHORIZED', 'CAPTURE_REQUESTED')
-        WHERE (a.created_at, a.id) < (:before_at::TIMESTAMPTZ, :before_id::UUID)
-        ORDER BY a.created_at DESC, a.id DESC LIMIT :limit
-      ),
-      entries AS (
-        SELECT p.id, p.amount, p.currency, p.created_at, p.journal_id, j.kind,
-               o.id AS order_id, o.merchant_reference, m.name AS merchant_name,
-               CASE WHEN t.from_wallet_id = w.id THEN tw.owner_id ELSE fw.owner_id END AS counterparty_owner_id,
-               NULL::STRING AS card_brand, NULL::STRING AS card_last4, false AS pending
-        FROM w
-        JOIN recent AS p ON true
+    # index range scan), so a page costs the same for a wallet with ten
+    # postings as for one with a hundred thousand. Explain then looks up only
+    # the kinds of thing the page holds. One statement joining every table
+    # that could explain a row took CockroachDB longer to plan than all of
+    # these take to run.
+    POSTINGS_SQL = <<~SQL
+      SELECT p.id, p.amount, p.currency, p.created_at, p.journal_id, j.kind, j.reference_type, j.reference_id
+        FROM ledger.postings AS p
         INNER LOOKUP JOIN ledger.journals AS j ON j.id = p.journal_id
-        LEFT LOOKUP JOIN payments.payments AS pay ON j.reference_type = 'payments.payment' AND pay.id = j.reference_id
-        LEFT LOOKUP JOIN orders.funding_plans AS fp ON j.reference_type = 'orders.funding_plan' AND fp.id = j.reference_id
-        LEFT LOOKUP JOIN payments.refunds AS ref ON j.reference_type = 'payments.refund' AND ref.id = j.reference_id
-        LEFT LOOKUP JOIN orders.orders AS o ON o.id = COALESCE(pay.order_id, fp.order_id, ref.order_id)
-        LEFT LOOKUP JOIN onboarding.merchants AS m ON m.id = o.merchant_id
-        LEFT LOOKUP JOIN wallet.transfers AS t ON j.reference_type = 'wallet.transfer' AND t.id = j.reference_id
-        LEFT LOOKUP JOIN wallet.wallets AS tw ON tw.id = t.to_wallet_id
-        LEFT LOOKUP JOIN wallet.wallets AS fw ON fw.id = t.from_wallet_id
-        UNION ALL
-        SELECT a.id, -a.amount, a.currency, a.created_at, NULL::UUID, 'card_payment',
-               o.id, o.merchant_reference, m.name, NULL::UUID, spm.brand, spm.last4, false
-        FROM recent_cards AS a
-        INNER LOOKUP JOIN orders.orders AS o ON o.id = a.order_id
-        LEFT LOOKUP JOIN onboarding.merchants AS m ON m.id = o.merchant_id
-        LEFT LOOKUP JOIN identity.saved_payment_methods AS spm ON spm.stripe_payment_method_id = a.stripe_payment_method_id
-        UNION ALL
-        SELECT r.id, r.amount, r.currency, r.created_at, NULL::UUID, 'card_refund',
-               o.id, o.merchant_reference, m.name, NULL::UUID, spm.brand, spm.last4, r.status = 'PENDING'
-        FROM w
-        JOIN payments.payment_attempts AS a
-          ON a.buyer_id = w.owner_id AND a.kind = 'ORDER' AND a.currency = w.currency
-        INNER LOOKUP JOIN payments.payments AS pay ON pay.payment_attempt_id = a.id AND pay.method = 'CARD'
-        INNER LOOKUP JOIN payments.refunds AS r ON r.payment_id = pay.id AND r.status IN ('PENDING', 'SUCCEEDED')
-        INNER LOOKUP JOIN orders.orders AS o ON o.id = a.order_id
-        LEFT LOOKUP JOIN onboarding.merchants AS m ON m.id = o.merchant_id
-        LEFT LOOKUP JOIN identity.saved_payment_methods AS spm ON spm.stripe_payment_method_id = a.stripe_payment_method_id
-        WHERE (r.created_at, r.id) < (:before_at::TIMESTAMPTZ, :before_id::UUID)
-      )
-      SELECT e.*, ba.email AS counterparty_email
-        FROM entries AS e
-        LEFT LOOKUP JOIN identity.buyer_accounts AS ba ON ba.buyer_id = e.counterparty_owner_id
-       ORDER BY e.created_at DESC, e.id DESC LIMIT :limit
+       WHERE p.ledger_account_id = :ledger_account_id
+         AND (p.created_at, p.id) < (:before_at::TIMESTAMPTZ, :before_id::UUID)
+       ORDER BY p.created_at DESC, p.id DESC LIMIT :limit
+    SQL
+
+    CARDS_SQL = <<~SQL
+      (SELECT a.id, -a.amount AS amount, a.currency, a.created_at, 'card_payment' AS kind, a.order_id,
+              a.stripe_payment_method_id, false AS pending
+         FROM payments.payment_attempts AS a
+        WHERE a.buyer_id = :owner_id AND a.kind = 'ORDER' AND a.currency = :currency
+          AND a.status IN ('CAPTURED', 'AUTHORIZED', 'CAPTURE_REQUESTED')
+          AND (a.created_at, a.id) < (:before_at::TIMESTAMPTZ, :before_id::UUID)
+        ORDER BY a.created_at DESC, a.id DESC LIMIT :limit)
+      UNION ALL
+      (SELECT r.id, r.amount, r.currency, r.created_at, 'card_refund', a.order_id,
+              a.stripe_payment_method_id, r.status = 'PENDING'
+         FROM payments.payment_attempts AS a
+         INNER LOOKUP JOIN payments.payments AS pay ON pay.payment_attempt_id = a.id AND pay.method = 'CARD'
+         INNER LOOKUP JOIN payments.refunds AS r ON r.payment_id = pay.id AND r.status IN ('PENDING', 'SUCCEEDED')
+        WHERE a.buyer_id = :owner_id AND a.kind = 'ORDER' AND a.currency = :currency
+          AND (r.created_at, r.id) < (:before_at::TIMESTAMPTZ, :before_id::UUID)
+        ORDER BY r.created_at DESC, r.id DESC LIMIT :limit)
     SQL
 
     # Sorts after every real posting, so the first page starts at the newest.
@@ -103,22 +76,31 @@ module Wallet
 
     # Returns a Page of up to limit entries older than cursor (nil for the newest).
     def list(db, wallet_id:, limit: DEFAULT_LIMIT, cursor: nil)
-      Wallet.find!(db, wallet_id)
+      wallet = Wallet.find!(db, wallet_id)
       limit = limit.to_i.zero? ? DEFAULT_LIMIT : limit.to_i
       raise InvalidRequest, "limit must be between 1 and #{MAX_LIMIT}" unless limit.between?(1, MAX_LIMIT)
 
       before_at, before_id = cursor.to_s.empty? ? NEWEST : decode(cursor)
-      rows = page_rows(db, wallet_id:, before_at:, before_id:, limit: limit + 1)
+      rows = movements(db, wallet, before_at:, before_id:, limit: limit + 1)
       more = rows.size > limit
-      entries = rows.first(limit).map { |row| entry(row) }
+      entries = Explain.new(db, wallet).call(rows.first(limit)).map { |row| entry(row) }
       Page.new(entries:, next_cursor: more ? encode(rows[limit - 1]) : nil)
     end
 
-    # The values go as bind parameters, not literals, so the SQL text is the
-    # same on every call and CockroachDB reuses its plan: planning this query
-    # costs more than running it.
-    def page_rows(db, **params)
-      db.fetch(SQL, params.to_h { |name, _| [name, :"$#{name}"] }).call(:select, params)
+    def movements(db, wallet, **page)
+      postings = db.fetch(POSTINGS_SQL, ledger_account_id: wallet[:ledger_account_id], **page).all
+      cards = paid_by_card?(db, wallet) ? card_movements(db, wallet, **page) : []
+      (postings + cards).sort_by { |row| [row[:created_at], row[:id]] }.reverse.first(page.fetch(:limit))
+    end
+
+    # Most wallets have never paid by card. This check costs a sixth of what
+    # CockroachDB needs to plan CARDS_SQL and find nothing.
+    def paid_by_card?(db, wallet)
+      !db[Sequel[:payments][:payment_attempts]].where(buyer_id: wallet[:owner_id]).limit(1).get(1).nil?
+    end
+
+    def card_movements(db, wallet, **page)
+      db.fetch(CARDS_SQL, owner_id: wallet[:owner_id], currency: wallet[:currency], **page).all
     end
 
     def entry(row)

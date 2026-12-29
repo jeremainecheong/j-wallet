@@ -29,6 +29,9 @@ message OpenWalletRequest {
 
 message OpenWalletResponse {
   string wallet_id = 1;
+  // What the wallet can spend now, so a caller about to show or use the
+  // wallet does not need GetBalance as well.
+  Money available = 2;
 }
 
 message GetBalanceRequest {

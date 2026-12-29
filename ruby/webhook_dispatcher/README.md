@@ -54,8 +54,11 @@ JWallet-Delivery-Attempt: 1
 
 - Failed attempts retry with exponential backoff: 1 minute doubling to a 6 hour cap, jittered to
   50-100% of the delay, 20 attempts (about 3 days). Then the delivery is `FAILED`.
-- A worker claims a batch with `FOR UPDATE SKIP LOCKED`, increments the attempt number, pushes
-  `next_attempt_at` forward by a lease (60 s), and commits before sending. If it dies, another worker
+- One loop claims due deliveries for `WEBHOOK_CONCURRENCY` sending threads, never more than are free,
+  so a claimed delivery does not wait behind a slow one. An endpoint that already holds half of the
+  threads is passed over until some finish, so one hanging server cannot delay other merchants.
+- A claim is one statement: `FOR UPDATE SKIP LOCKED`, increment the attempt number, and push
+  `next_attempt_at` forward by a lease (60 s), committed before sending. If it dies, another worker
   sends again after the lease. The attempt number is a fencing token: a late worker cannot overwrite
   a newer attempt's outcome.
 - Resend (`Resend.call` or `bin/webhooks resend`) works on any delivery, including succeeded and
@@ -98,7 +101,7 @@ Specs: `ADMIN_DATABASE_URL=postgresql://root@localhost:26257/jwallet?sslmode=dis
 | `WEBHOOK_MAX_ATTEMPTS` | `20` |
 | `WEBHOOK_RETRY_BASE_SECONDS` / `WEBHOOK_RETRY_MAX_SECONDS` | `60` / `21600` |
 | `WEBHOOK_LEASE_SECONDS` | `60` |
-| `WEBHOOK_CONCURRENCY` / `WEBHOOK_BATCH_SIZE` / `WEBHOOK_POLL_SECONDS` | `4` / `20` / `1` |
+| `WEBHOOK_CONCURRENCY` / `WEBHOOK_BATCH_SIZE` / `WEBHOOK_POLL_SECONDS` | `32` / `8` / `0.1` |
 
 Merchants manage endpoints through edge_api (`/v1/webhook_endpoints`), which calls core's
 `WebhookEndpointsService`; core uses this library as a gem. Not built yet:

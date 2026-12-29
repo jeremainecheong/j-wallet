@@ -14,8 +14,17 @@ module Checkout
     nil
   end
 
-  # The buyer's wallet in the order's currency, opened on first use. Opening
-  # is idempotent in core (one wallet per owner and currency).
+  # The buyer's wallet in the order's currency and what it holds, as
+  # { id:, available: }, opened on first use. Opening is idempotent in core
+  # (one wallet per owner and currency).
+  def wallet(core, buyer_id:, currency:, deadline:)
+    opened = core.wallet.open_wallet(V1::OpenWalletRequest.new(owner_id: buyer_id, currency:), deadline:)
+    # A core from before OpenWallet returned the balance (mid-deploy) leaves it out.
+    available = opened.available ||
+                core.wallet.get_balance(V1::GetBalanceRequest.new(wallet_id: opened.wallet_id), deadline:).available
+    { id: opened.wallet_id, available: }
+  end
+
   def wallet_id(core, buyer_id:, currency:, deadline:)
     core.wallet.open_wallet(V1::OpenWalletRequest.new(owner_id: buyer_id, currency:), deadline:).wallet_id
   end
@@ -48,8 +57,7 @@ module Checkout
   def card_payable?(order) = order.status == :ORDER_STATUS_CREATED
 
   def wallet_option(core, buyer_id:, order:, deadline:)
-    wallet_id = wallet_id(core, buyer_id:, currency: order.amount.currency, deadline:)
-    available = core.wallet.get_balance(V1::GetBalanceRequest.new(wallet_id:), deadline:).available
+    wallet_id, available = wallet(core, buyer_id:, currency: order.amount.currency, deadline:).values_at(:id, :available)
     enabled = payable?(order) && available.amount_minor >= order.amount.amount_minor
     reason = if !card_payable?(order) then "This order cannot be paid"
              elsif !payable?(order) then "This order needs a card"

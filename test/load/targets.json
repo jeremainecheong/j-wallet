@@ -1,0 +1,12 @@
+{
+  "about": "Speed limits for jwallet-loadgen check, for one 4 vCPU machine running everything. test/load/README.md says how they were chosen.",
+  "wallet-page": {"p50_ms": 90, "p99_ms": 250, "per_s": 80},
+  "checkout-page": {"p50_ms": 50, "p99_ms": 120, "per_s": 150},
+  "pay": {"p50_ms": 160, "p99_ms": 350, "per_s": 35},
+  "send-money": {"p50_ms": 120, "p99_ms": 300, "per_s": 60},
+  "create-order": {"p50_ms": 65, "p99_ms": 160, "per_s": 115},
+  "orders-page": {"p50_ms": 85, "p99_ms": 180, "per_s": 90},
+  "balance": {"p50_ms": 32, "p99_ms": 90, "per_s": 220},
+  "payouts-page": {"p50_ms": 25, "p99_ms": 60, "per_s": 350},
+  "webhooks": {"p50_ms": 500, "p99_ms": 2000, "per_s": 60}
+}
