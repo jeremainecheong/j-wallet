@@ -1,5 +1,7 @@
 // Someone who stands at the shop's tills, as the dashboard's API returns them. No locations means all of them.
 export type StaffMember = { id: string; name: string; locations: string[]; locked: boolean };
+// How the shop keeps hours. Tips can be shared only when it does.
+export type StaffRules = { clock: boolean; share_tips: boolean };
 
 export const worksAt = (person: StaffMember, locations: { id: string; name: string }[]): string => {
   const names = locations.filter(({ id }) => person.locations.includes(id)).map(({ name }) => name);

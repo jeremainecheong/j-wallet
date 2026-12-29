@@ -9,7 +9,7 @@ module App
   #   PATCH   /:id change them; without a pin the old one stays
   #   DELETE  /:id they leave; their past sales keep their name
   class StaffController < BaseController
-    before_action { @organisation = request.get? ? require_membership! : require_permission!("team.manage") }
+    before_action { @organisation = require_permission!(request.get? ? "business.view" : "team.manage") }
 
     MAX_LOCATIONS = 200
 

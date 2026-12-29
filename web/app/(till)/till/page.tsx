@@ -5,6 +5,7 @@ import { WithTill } from "@/components/till/guard";
 import { AwayLock } from "@/components/till/AwayLock";
 import { ChooseTill } from "@/components/till/ChooseTill";
 import { Register } from "@/components/till/Register";
+import { StartWork } from "@/components/till/StartWork";
 import { WhoIsIt } from "@/components/till/WhoIsIt";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NO_TAX } from "@/lib/tax";
@@ -25,16 +26,18 @@ export default function SellPage() {
           return (
             <>
               <AwayLock shop={team.merchantId} locks={till.staff.length > 0} />
-              <Register
-              key={team.merchantId}
-              shop={team.merchantId}
-              name={till.merchant_name}
-              currency={till.currency.toUpperCase()}
-              items={till.items.filter((item) => !item.archived)}
-              tax={till.tax ?? NO_TAX}
-              test={team.mode === "test"}
-              mayEdit={can(team, "payments.manage")}
-            />
+              <StartWork key={`${team.merchantId} ${till.person?.id}`} shop={team.merchantId} person={till.clock ? till.person : null}>
+                <Register
+                  key={team.merchantId}
+                  shop={team.merchantId}
+                  name={till.merchant_name}
+                  currency={till.currency.toUpperCase()}
+                  items={till.items.filter((item) => !item.archived)}
+                  tax={till.tax ?? NO_TAX}
+                  test={team.mode === "test"}
+                  mayEdit={can(team, "payments.manage")}
+                />
+              </StartWork>
             </>
           );
         }}

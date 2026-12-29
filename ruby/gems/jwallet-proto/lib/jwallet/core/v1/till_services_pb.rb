@@ -31,6 +31,10 @@ module Jwallet
           # staff_pin_wrong, staff_pin_wait, staff_pin_locked or staff_elsewhere.
           rpc :SignInTill, ::Jwallet::Core::V1::SignInTillRequest, ::Jwallet::Core::V1::SignInTillResponse
           rpc :SignOutTill, ::Jwallet::Core::V1::SignOutTillRequest, ::Jwallet::Core::V1::SignOutTillResponse
+          # Whoever is at the till starts or ends work.
+          rpc :ClockTill, ::Jwallet::Core::V1::ClockTillRequest, ::Jwallet::Core::V1::ClockTillResponse
+          # What each person sold, worked and got in tips, over at most 35 days.
+          rpc :GetTillPeople, ::Jwallet::Core::V1::GetTillPeopleRequest, ::Jwallet::Core::V1::GetTillPeopleResponse
           rpc :SetTillTips, ::Jwallet::Core::V1::SetTillTipsRequest, ::Jwallet::Core::V1::Till
           # Creates an item, or changes the one named by id.
           rpc :SaveTillItem, ::Jwallet::Core::V1::SaveTillItemRequest, ::Jwallet::Core::V1::TillItem

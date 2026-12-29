@@ -54,7 +54,7 @@ async function Seller() {
   const till = await openTill(team.merchantId).catch(() => null);
   const register = till?.registers.find((one) => one.id === till.register);
   if (!till || (!till.person && !register)) return null;
-  return <AtTheTill shop={team.merchantId} person={till.person} register={register ?? null} several={till.registers.length > 1} />;
+  return <AtTheTill shop={team.merchantId} person={till.person} register={register ?? null} several={till.registers.length > 1} clock={till.clock} />;
 }
 
 async function Shop() {
