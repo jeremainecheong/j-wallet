@@ -13,6 +13,7 @@ console to find. The build stops if the books do not balance.
 1. `Script` decides who sets out to do what, and when. It is pure: the same seed tells the same story.
 2. `Builder` plays it day by day through core. `Timeline` notes which moment of the story each database transaction stands
    for, dates the events it publishes, and `Stripe-Fake-Now` tells the Stripe fake what day it is.
+   `Splits` adds what Ines and her friends ask each other for; anyone she asks while you watch answers within a minute.
 3. `Backdate` moves every row to its moment. A row's timestamps are the `now()` of the transaction that wrote it, so this is a
    lookup, not a guess.
 4. `PostRoom` puts the last days' emails in the inbox, and `Books` has the reconciliation service check everything.
