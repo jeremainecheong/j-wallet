@@ -23,7 +23,8 @@ module Jwallet
           raise ArgumentError, "price and value must be in one currency" unless price.currency == value.currency
 
           row = ::Deals.create(@db, **idempotency(request), merchant_id: request.merchant_id, currency: price.currency,
-                                                            price: price.amount_minor, value: value.amount_minor)
+                                                            price: price.amount_minor, value: value.amount_minor,
+                                                            **item(request.item))
           deal(row, results([row]))
         end
       end
@@ -83,14 +84,21 @@ module Jwallet
 
       def results(rows) = ::Deals.results(@db, rows.map { it[:id] })
 
+      def item(message)
+        return {} unless message
+
+        { item: message.name, pieces: message.pieces, paid_pieces: message.paid_pieces }
+      end
+
       # found: from results, only for the shop itself.
       def deal(row, found = nil)
         amount = ->(amount_minor) { V1::Money.new(amount_minor:, currency: row[:currency]) }
         doing = found ? found[row[:id]] : {}
         money = doing.slice(:taken, :unspent).transform_values(&amount)
-        V1::Deal.new(**row.slice(:id, :merchant_id), price: amount.call(row[:price]), value: amount.call(row[:value]),
-                                                     active: row[:status] == "ACTIVE", created_at: moment(row[:created_at]),
-                                                     sold: doing[:sold].to_i, **money)
+        item = V1::DealItem.new(name: row[:item], **row.slice(:pieces, :paid_pieces)) if row[:item]
+        V1::Deal.new(item:, **row.slice(:id, :merchant_id), price: amount.call(row[:price]), value: amount.call(row[:value]),
+                     active: row[:status] == "ACTIVE", created_at: moment(row[:created_at]),
+                     sold: doing[:sold].to_i, **money)
       end
     end
   end

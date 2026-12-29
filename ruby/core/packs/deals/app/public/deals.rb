@@ -13,6 +13,8 @@ require "securerandom"
 # - A refund returns the unspent share of what was paid. After $11 of a $55
 #   deal that cost $50, that is $40.
 # - Terms never change. A shop stops a deal and makes another.
+# - "10 flat whites for the price of 9" is the same deal put in things. What the
+#   customer holds is still money, so they can also have a tea.
 # - Only a signed-in buyer can hold prepaid money, so only they can buy a deal.
 #
 # The prepaid pack holds the money and keeps these rules; this pack decides
@@ -101,8 +103,12 @@ module Deals
   # order's id; the buyer holds the value once it is paid.
   def buy(db, actor:, key:, offer_id:, buyer_id:) = Purchase.new(db).call(actor:, key:, offer_id:, buyer_id:)
 
-  # "$55 to spend for $50", as orders and receipts name it.
-  def name(offer) = "#{amount(offer, :value)} to spend for #{amount(offer, :price)}"
+  # "$55 to spend for $50" or "Flat white, 10 for the price of 9", as orders and receipts name it.
+  def name(offer)
+    return "#{offer[:item]}, #{offer[:pieces]} for the price of #{offer[:paid_pieces]}" if offer[:item]
+
+    "#{amount(offer, :value)} to spend for #{amount(offer, :price)}"
+  end
 
   def amount(offer, column)
     text = Kernel.format("%.2f", offer[column] / 100.0).delete_suffix(".00")
