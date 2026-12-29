@@ -39,7 +39,7 @@ module SharedDemo
                 "PlaceStoreOrder" => :demo_moves, "CancelStoreOrder" => :demo_refunds,
                 "OpenInvoiceOrder" => :demo_moves, "AcceptQuote" => :demo_moves, "DeclineQuote" => :demo_moves,
                 "TopUpFromBank" => :demo_moves, "ApplyCode" => :demo_moves, "RemoveCode" => :demo_moves,
-                "MovePotMoney" => :demo_moves, "MoveRoundUps" => :demo_moves }.freeze
+                "MovePotMoney" => :demo_moves, "MoveRoundUps" => :demo_moves, "UseSubscription" => :demo_moves }.freeze
   # controller#action of the REST and dashboard endpoints.
   ACTIONS = { "v1/orders#create" => :demo_moves, "v1/orders#confirm" => :demo_moves, "v1/orders#capture" => :demo_moves,
               "v1/orders#void" => :demo_refunds, "v1/refunds#create" => :demo_refunds,
@@ -48,7 +48,7 @@ module SharedDemo
               "v1/webhook_endpoints#resend" => :demo_moves,
               "v1/webhook_endpoints#test" => :demo_moves,
               "till/sales#create" => :demo_moves, "till/sales#cancel" => :demo_moves,
-              "till/refunds#create" => :demo_refunds,
+              "till/refunds#create" => :demo_refunds, "till/passes#undo" => :demo_moves,
               "till/orders#stage" => :demo_moves, "till/orders#cancel" => :demo_refunds,
               "app/billing#sync" => :demo_moves, "app/payouts#create" => :demo_moves,
               "app/pushes#status" => nil, "app/sessions#destroy" => nil }.freeze
