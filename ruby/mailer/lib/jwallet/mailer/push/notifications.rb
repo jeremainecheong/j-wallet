@@ -10,7 +10,7 @@ module Jwallet
       class Notifications
         HOUR = 60 * 60
         # Shown later than this, it is no longer news. A shop only wants to hear of a sale while it is fresh.
-        NEWS_FOR = Hash.new(24 * HOUR).merge("order.completed" => 4 * HOUR).freeze
+        NEWS_FOR = Hash.new(24 * HOUR).merge("order.completed" => 4 * HOUR, "store_order.ready" => 4 * HOUR).freeze
 
         HANDLERS = {
           "wallet.transfer.completed" => :received,
@@ -19,6 +19,8 @@ module Jwallet
           "wallet.request.declined" => :declined,
           "refund.succeeded" => :refunded,
           "order.completed" => :sold,
+          "store_order.ready" => :ready,
+          "store_order.cancelled" => :order_cancelled,
           "payout.paid" => :paid_out,
           "payout.failed" => :payout_failed,
           "dispute.created" => :disputed,
@@ -26,7 +28,8 @@ module Jwallet
         }.freeze
 
         # Who on a team hears about what: nobody learns from a notification what their role hides from them.
-        ROLES = { "sales" => %w[OWNER ADMIN DEVELOPER SUPPORT VIEWER], "payouts" => %w[OWNER ADMIN],
+        ROLES = { "orders" => %w[OWNER ADMIN DEVELOPER SUPPORT VIEWER CASHIER],
+                  "sales" => %w[OWNER ADMIN DEVELOPER SUPPORT VIEWER], "payouts" => %w[OWNER ADMIN],
                   "disputes" => %w[OWNER ADMIN DEVELOPER SUPPORT] }.freeze
 
         REQUEST = <<~SQL
@@ -47,6 +50,12 @@ module Jwallet
             LEFT JOIN payments.payment_attempts a ON a.id = p.payment_attempt_id
             LEFT JOIN wallet.wallets w ON w.id = p.wallet_id
            WHERE p.id = ? AND p.order_id = ?
+        SQL
+
+        PICKUP = <<~SQL
+          SELECT p.id, p.code, p.number, p.stage, p.buyer_id, m.name AS merchant
+            FROM orders.store_orders p JOIN onboarding.merchants m ON m.id = p.merchant_id
+           WHERE p.id = ?
         SQL
 
         SHOP = <<~SQL
@@ -130,11 +139,53 @@ module Jwallet
         def sold(payload, expires_at)
           order = @db[Sequel[:orders][:orders]].where(id: payload.fetch("order").fetch("id"))
                                                .select(:id, :merchant_id, :amount, :currency).first!
+          ahead = @db[Sequel[:orders][:store_orders]].where(order_id: order[:id]).select(:id, :number, :lines).first
+          return ordered(order[:merchant_id], ahead, expires_at) if ahead
+
           team(order[:merchant_id], "sales", "sold/#{order[:id]}",
                path: "/dashboard/orders/#{order[:id]}", tag: "sales/#{order[:merchant_id]}", expires_at:) do |shop|
             [{ title: "New sale", body: shop },
              { title: "New sale: #{Format.money(order[:amount], order[:currency])}", body: shop }]
           end
+        end
+
+        # Something to make, so each one stays on the screen.
+        def ordered(merchant_id, order, expires_at)
+          team(merchant_id, "orders", "ordered/#{order[:id]}", path: "/till/orders", expires_at:) do |shop|
+            title = "New online order #{order[:number]}"
+            [{ title:, body: shop }, { title:, body: basket(order[:lines]) }]
+          end
+        end
+
+        def basket(lines)
+          lines = JSON.parse(lines) if lines.is_a?(String)
+          lines.map { it["quantity"] == 1 ? it["name"] : "#{it['quantity']} #{it['name']}" }.join(", ")
+        end
+
+        def ready(payload, expires_at)
+          pickup(payload, "ready", expires_at) do |order|
+            next unless order[:stage] == "READY"
+
+            [{ title: "Your order is ready", body: "Your number is #{order[:number]}." },
+             { title: "Order #{order[:number]} is ready", body: "#{order[:merchant]} has it waiting for you." }]
+          end
+        end
+
+        def order_cancelled(payload, expires_at)
+          pickup(payload, "cancelled", expires_at) do |order|
+            [{ title: "Your order was cancelled", body: "You get your money back." },
+             { title: "Order #{order[:number]} was cancelled",
+               body: "#{order[:merchant]} could not make it. You get your money back." }]
+          end
+        end
+
+        def pickup(payload, event, expires_at)
+          order = @db.fetch(PICKUP, payload.fetch("store_order_id")).first!
+          plain, detailed = yield(order)
+          return unless plain
+
+          buyer(order[:buyer_id], "pickups", "#{event}/#{order[:id]}", path: "/o/#{order[:code]}", tag: "pickup/#{order[:id]}",
+                                                                       expires_at:, plain:, detailed:)
         end
 
         def paid_out(payload, expires_at) = payout(payload, expires_at, "paid_out", "Your payout has arrived")

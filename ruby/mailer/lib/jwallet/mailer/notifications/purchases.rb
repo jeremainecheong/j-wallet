@@ -33,8 +33,14 @@ module Jwallet
           to_payer(legs, "receipt", "receipt/#{order[:id]}",
                    merchant: order[:merchant], merchant_reference: order[:merchant_reference], order_id: order[:id],
                    amount_minor: order[:amount] - reward, reward_minor: reward, currency: order[:currency],
-                   paid_at: order[:completed_at].utc.iso8601, **tax_on(order),
+                   paid_at: order[:completed_at].utc.iso8601, **tax_on(order), **pickup(order[:id]),
                    payments: legs.map { paid_with(it) })
+        end
+
+        # An order placed ahead also says its number and where to follow it.
+        def pickup(order_id)
+          ahead = @db[Sequel[:orders][:store_orders]].where(order_id:).select(:number, :code).first
+          ahead ? { pickup_number: ahead[:number], pickup_code: ahead[:code] } : {}
         end
 
         def paid_with(leg)
