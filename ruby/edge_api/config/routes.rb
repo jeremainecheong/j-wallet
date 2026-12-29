@@ -56,6 +56,7 @@ Rails.application.routes.draw do
     get "/", to: "registers#show"
     post "settings", to: "registers#update"
     get "day", to: "registers#day"
+    post "clock", to: "people#clock"
     post "person", to: "people#create"
     delete "person", to: "people#destroy"
     resources :items, only: %i[create]
@@ -96,6 +97,9 @@ Rails.application.routes.draw do
       end
       resource :rewards, only: %i[show update destroy]
       resource :subscriptions, only: %i[show]
+      resource :staff_settings, only: %i[show update], controller: :staff_settings
+      get "staff_report", to: "staff_settings#report"
+      resources :shifts, only: %i[index create update destroy]
       resources :locations, :tills, :staff, only: %i[index create update destroy]
       put "customers/lapsed_days", to: "customers#lapsed_days"
       resources :customers, only: %i[index show] do
