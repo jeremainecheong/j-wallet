@@ -86,6 +86,7 @@ module Jwallet
                                                               table_name: :table_name }, table_alias: :t)
                 .where(Sequel[:columns][:table_schema] => SCHEMAS, Sequel[:t][:table_type] => "BASE TABLE")
                 .where(Sequel.like(Sequel[:columns][:data_type], "timestamp%"))
+                .order(Sequel[:columns][:ordinal_position]) # what starts moves before what ends
                 .select_map([Sequel[:columns][:table_schema], Sequel[:columns][:table_name], Sequel[:columns][:column_name]])
         found.filter_map do |schema, table, column|
           next if UNTOUCHED.include?("#{schema}.#{table}") || RELATIVE.key?([schema, table, column])

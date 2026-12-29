@@ -38,7 +38,8 @@ module Jwallet
       def open(utc_offset)
         Merchants.set_time_zone!(@db, merchant_id:, time_zone: Takeaway.zone(utc_offset))
         photo_id = Shelf.photo(@db, merchant_id, "shop")
-        ::Store.save(@db, merchant_id:, slug: @shop.slug, about: ABOUT, address: "9 Quay Street", pickup_note: PICKUP_NOTE,
+        location_id = ::Locations.list(@db, merchant_id:).first.fetch(:id) # where the first tills are
+        ::Store.save(@db, merchant_id:, slug: @shop.slug, about: ABOUT, location_id:, pickup_note: PICKUP_NOTE,
                           hours: ALL_DAY, prep_minutes: 10, slot_minutes: 15, days_ahead: 2, published: true,
                           **{ photo_id: }.compact)
       end

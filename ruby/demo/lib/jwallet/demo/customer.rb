@@ -43,11 +43,11 @@ module Jwallet
 
       # Pays at the counter with their phone. Most have an account; the rest pay by card.
       def buy_at_counter(sale)
-        shop, buyer, basket, tip = sale.to_h.values_at(:shop, :buyer, :basket, :tip)
+        shop, buyer, basket, tip, stand = sale.to_h.values_at(:shop, :buyer, :basket, :tip, :stand)
         item = sale.item
         amount = sale.amount
         pay_ahead(shop, buyer) unless buyer.guest?
-        order_id = Counter.new(@actions).order(basket, tip)
+        order_id = @actions.counter.order(basket, tip, stand)
         amount = after_code(shop, order_id, buyer, amount)
         return @actions.pay_as_guest(shop, item, order_id, amount, Catalog::CARDS.sample(random: @rng)) if buyer.guest?
 

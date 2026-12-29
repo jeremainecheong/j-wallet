@@ -172,15 +172,6 @@ module Jwallet
                  rate: 1.1, opens: 150)
       ].freeze
 
-      # What Fern & Field sells over its counter, at a till that opened in the last months of the story.
-      # rate: sales on an ordinary day; opens as for shops; staff: who takes the money, by first name.
-      Till = Data.define(:shop, :opens, :rate, :staff, :items)
-      TILL = Till.new(shop: "fern-and-field", opens: 118, rate: 7.0, staff: %w[wren wren iris],
-                      items: [["Espresso", 325], ["Oat flat white", 525], ["Filter of the day", 400], ["Iced latte", 575],
-                              ["Hot chocolate", 475], ["Pot of tea", 375], ["Almond croissant", 450], ["Cardamom bun", 425],
-                              ["Banana bread", 395], ["Cheese toastie", 850], ["Ember espresso, 500 g", 1950],
-                              ["Ceramic keep cup", 2850]])
-
       # Someone who pays a link by card without an account.
       GUEST = Buyer.new(slug: "guest", first_name: "Someone", last_name: "", country: "US", tier: "GUEST", joins: 0,
                         habit: "card", cards: %w[pm_card_visa], favourites: [])

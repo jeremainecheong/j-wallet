@@ -37,6 +37,11 @@ module Jwallet
         Catalog::TAX[shop.slug]&.then { |tax| charge_tax(shop, **tax) }
       end
 
+      # Runs these locations and sees no other.
+      def add_manager(shop, name, location_ids)
+        add_teammate(shop, @actions.world.shop(shop).fetch("organisation_id"), name, "MANAGER", location_ids:)
+      end
+
       # Someone from the team signs in, and the shop's website is using its key.
       def look_in(shop)
         ids = @actions.world.shop(shop)
@@ -117,11 +122,11 @@ module Jwallet
         end
       end
 
-      def add_teammate(shop, organisation_id, name, role)
+      def add_teammate(shop, organisation_id, name, role, location_ids: nil)
         Timeline.pass(rand(4..60) * 60)
         first, last = name.split
         sign_up(first, last, shop, role:) do |user|
-          Accounts::Members.add!(@db, organisation_id:, user_id: user["id"], role:)
+          Accounts::Members.add!(@db, organisation_id:, user_id: user["id"], role:, location_ids:)
           Accounts::Audit.record!(@db, organisation_id:, user_id: user["id"], action: "member.joined", target: user["email"],
                                        detail: { role: })
         end

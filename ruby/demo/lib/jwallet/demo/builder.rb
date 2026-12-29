@@ -35,6 +35,7 @@ module Jwallet
         @paydays = Paydays.new(self, actions, script)
         @pots = Pots.new(self, actions, script)
         @passes = Passes.new(self, actions, script)
+        @counters = CounterDays.new(actions, script)
         @mishaps = 0
         @takeaway = Takeaway.new(actions)
         @bank_money = BankMoney.new(self, actions, script)
@@ -54,7 +55,8 @@ module Jwallet
           @passes.plan(day)
           @bills.plan(day)
           ask_for_payouts(day)
-          run(@script.events(day).map { |event| [event.at, lane(event), -> { act(event, day) }] } + @agenda.delete(day).to_a)
+          run(events(day) + @counters.shifts(day) + @agenda.delete(day).to_a)
+          run(@counters.closings(day))
           @progress.call(day, @script.days)
         end
         Finale.new(@actions, @script.ends_at).play
@@ -62,7 +64,7 @@ module Jwallet
       end
 
       def fill_shelves
-        Counter.new(@actions).restock if @script.till_open?
+        @actions.counter.restock if @script.till_open?
         @takeaway.settle if @script.store_open?
       end
 
@@ -79,18 +81,15 @@ module Jwallet
 
       private
 
+      def events(day) = @script.events(day).map { |event| [event.at, lane(event), -> { act(event, day) }] }
+
       def newcomers(day)
         front = ShopFront.new(@actions)
         run(@script.shops_opening(day).map { |s| [@script.time(day, 7, @rng.rand(50)), s.slug, -> { welcome(front, s, day) }] })
         run(@script.links_opening(day).map { |l| [@script.time(day, 7, 55), l.shop, -> { @actions.open_link(l) }] })
-        open_counter(day)
+        run(@counters.openings(day))
+        run([[@script.time(day, 7, 59), "store", -> { @takeaway.open(@script.utc_offset) }]]) if @script.store_opens?(day)
         run(@script.buyers_joining(day).map { |b| [@script.time(day, 8, @rng.rand(59)), b.slug, -> { @actions.join(b) }] })
-      end
-
-      def open_counter(day)
-        shop = Catalog::TILL.shop
-        run([[@script.time(day, 7, 56), shop, -> { Counter.new(@actions).open }]]) if @script.till_opens?(day)
-        run([[@script.time(day, 7, 58), shop, -> { @takeaway.open(@script.utc_offset) }]]) if @script.store_opens?(day)
       end
 
       def welcome(front, shop, day)

@@ -24,7 +24,7 @@ export default function ClosePage() {
 async function Close(team: Team) {
   if (!can(team, "till.sell")) redirect("/till/day/closings");
   const till = await openTill(team.merchantId);
-  const question = whoAndWhere(till, team.merchantId);
+  const question = whoAndWhere(till, team);
   if (question) return question;
   const now = await tillApi<Closing>("/closings/now", team.merchantId);
   return (

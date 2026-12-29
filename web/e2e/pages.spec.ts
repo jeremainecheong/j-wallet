@@ -4,7 +4,7 @@ import { enterDemo, expectUsable, pagesOf } from "./support";
 for (const role of ["buyer", "merchant", "operator"] as const) {
   for (const theme of ["light", "dark"] as const) {
     test(`every ${role} page can be used by everyone, ${theme}`, async ({ page, isMobile }) => {
-      test.slow();
+      test.slow(); // some thirty pages one after another
       await page.emulateMedia({ colorScheme: theme });
       // The narrowest phone still sold, which is also a desktop zoomed to 400%.
       if (isMobile && theme === "dark") await page.setViewportSize({ width: 320, height: 640 });
