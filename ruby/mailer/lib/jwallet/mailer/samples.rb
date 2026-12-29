@@ -27,6 +27,7 @@ module Jwallet
                                         "taxes" => [{ "name" => "GST", "percent_ppm" => 90_000, "amount_minor" => 1_061 }],
                                         "payments" => [{ "method" => "WALLET", "amount_minor" => 5_000 },
                                                        { "method" => "CARD", "amount_minor" => 7_850, **CARD }] },
+        "reward_kept" => { **SHOP, "kind" => "CASHBACK", "earned_minor" => 45, "currency" => "USD", "days" => 30 },
         "refund" => { **MONEY, **SHOP, **CARD, "order_id" => ID, "refunded_at" => AT, "method" => "CARD" },
         "top_up" => { **MONEY, **CARD },
         "auto_top_up" => { **MONEY, **BANK },
