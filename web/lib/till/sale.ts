@@ -17,3 +17,7 @@ export function rewardText({ reward, total, currency }: Pick<Sale, "reward" | "t
   if (reward.stamps > 0) return reward.earned > 0 ? "Their card is full, so their next visit is on you." : "They earned a stamp.";
   return reward.earned > 0 ? `They got ${restMoney(reward.earned, currency)} back to spend here.` : null;
 }
+
+// "Wren, Harbour" under a sale in a list. Undefined when the shop keeps track of neither.
+export const takenText = ({ taken_by, location }: Pick<Sale, "taken_by" | "location">): string | undefined =>
+  [taken_by && `Taken by ${taken_by}`, location && `at ${location.name}`].filter(Boolean).join(" ") || undefined;

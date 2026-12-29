@@ -284,6 +284,18 @@ main:focus {
   }
 }
 
+/* A PIN that was wrong. */
+@keyframes shake {
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+@utility shake {
+  animation: shake 0.32s ease-in-out;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 /* Payment success: the badge pops in, then its tick draws itself. */
 @keyframes pop {
   0% {
