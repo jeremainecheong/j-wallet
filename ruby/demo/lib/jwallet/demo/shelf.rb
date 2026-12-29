@@ -5,6 +5,7 @@ module Jwallet
     # What the shop with a till says about each thing it sells, beyond its name
     # and price: a heading, a line of text, options, and how many it keeps.
     module Shelf
+      PHOTOS = File.expand_path("../../../photos", __dir__)
       Item = Data.define(:category, :description, :options, :keeps)
 
       choice = ->(name, price = 0, **more) { { name:, price:, **more } }
@@ -40,6 +41,20 @@ module Jwallet
 
       # What Catalog.save takes besides a name and a price.
       def fields(name) = ITEMS.fetch(name).to_h.slice(:category, :description, :options)
+
+      # What a sale takes for [[name, price], ...], each as most people have it.
+      def lines(db, merchant_id, basket)
+        on_sale = ::Catalog.on_sale(db, merchant_id).to_h { |item| [item[:name], item] }
+        basket.tally.map do |(name, _), quantity|
+          { item_id: on_sale.fetch(name)[:id], choices: usual(on_sale[name]), quantity: }
+        end
+      end
+
+      # Puts the picture of something in the shop's files and returns its id, or nil without one.
+      def photo(db, merchant_id, name)
+        file = File.join(PHOTOS, "#{name.downcase.gsub(/[^a-z0-9]+/, '-').delete_suffix('-')}.webp")
+        ::Catalog::Photos.add(db, merchant_id:, bytes: File.binread(file)) if File.exist?(file)
+      end
 
       # The first of each option, which costs nothing extra: what most people order.
       def usual(product) = product[:options].select { it["kind"] == "ONE" }.map { it["choices"].first["id"] }
