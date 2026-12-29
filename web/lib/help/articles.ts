@@ -328,6 +328,25 @@ export const ARTICLES: Article[] = [
     ],
   },
   {
+    slug: "use-a-pass",
+    audience: "customers",
+    section: "Paying",
+    title: "Use a pass at the counter",
+    summary: "How to get what your subscription includes, such as a coffee a day.",
+    also: "coffee pass redeem today number till daily free drink left",
+    body: [
+      {
+        steps: [
+          "At the counter, open your [wallet](/wallet) and choose the subscription.",
+          "Press Use. Your phone shows a running clock and a four-digit number.",
+          "The shop sees the same number and hands it over.",
+        ],
+      },
+      { note: "Press it only when you are at the counter, because it counts as used straight away. If you pressed by mistake, ask the shop to give it back." },
+      "A daily one comes back at midnight on the shop's clock. What you do not use does not add up. When a payment is late, the pass works again once it is paid.",
+    ],
+  },
+  {
     slug: "what-shops-see",
     audience: "customers",
     section: "Paying",
@@ -490,6 +509,7 @@ export const ARTICLES: Article[] = [
           "Customers join on their phone. You see who has joined, who is late and who left.",
         ],
       },
+      "A plan can include something to collect, such as one coffee a day. Members press a button on their phone, and your till shows a matching number under [Passes](/till/passes). Press Give back there if it was a mistake.",
       { note: "The price and the period cannot change later, because people agreed to them. Make a new plan instead, and close the old one to new people." },
       "When a payment fails we try again and tell the customer. If it keeps failing, the subscription ends. You cannot charge someone by hand, and they can leave whenever they want.",
     ],

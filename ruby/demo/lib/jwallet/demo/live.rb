@@ -65,9 +65,10 @@ module Jwallet
         return if answer_ines
 
         case @rng.rand
-        when ...0.76 then purchase
-        when ...0.86 then top_up
-        when ...0.95 then transfer
+        when ...0.72 then purchase
+        when ...0.81 then top_up
+        when ...0.89 then transfer
+        when ...0.95 then use_pass
         else refund
         end
       rescue Identity::LimitExceeded, Ledger::InsufficientFunds
@@ -162,6 +163,12 @@ module Jwallet
         @customer.top_up(from, at_least: amount) if @actions.balance(from) < amount
         @actions.send_money(from, to, amount)
         note("transfer", buyer: from.name, to: to.name, amount:)
+      end
+
+      # Somebody comes in for today's coffee, and the till says so.
+      def use_pass
+        id = @actions.ready_to_use(except: [Catalog::INES]).sample(random: @rng) or return purchase
+        @actions.use_pass(id)
       end
 
       def refund

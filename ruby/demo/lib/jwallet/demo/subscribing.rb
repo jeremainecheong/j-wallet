@@ -27,6 +27,16 @@ module Jwallet
       def leave(id) = Subscriptions.cancel(db, id:, by: "BUYER", now: right_now)
       def take_a_break(id, months) = Subscriptions.pause(db, id:, by: "BUYER", months:, now: right_now)
 
+      # Subscriptions with something left to use now, such as today's coffee.
+      def ready_to_use(except: [])
+        rows = db[Subscriptions::TABLE].where(status: %w[TRIALING ACTIVE]).exclude(buyer_id: except.map { id_of(it) }).all
+        left = Subscriptions.uses_left(db, rows, Subscriptions::Plans.by_id(db, rows.map { it[:plan_id] }), now: right_now)
+        rows.select { left.dig(it[:id], :left).to_i.positive? }.map { it[:id] }
+      end
+
+      # ago: seconds, so that not everybody comes in at the same moment.
+      def use_pass(id, ago: 0) = Subscriptions.use(db, id:, by: "BUYER", actor: Actions::ACTOR, key:, now: right_now - ago)
+
       # What the schedule does every minute: renew, remind, try again.
       def renew_subscriptions
         nil until renew_some < BATCH

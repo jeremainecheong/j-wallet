@@ -11,11 +11,13 @@ module Jwallet
       Plan = Data.define(:slug, :shop, :opens, :wanted, :terms)
       PLANS = [
         Plan.new(slug: "coffee-pass", shop: "fern-and-field", opens: 38, wanted: 22,
-                 terms: { name: "Coffee pass", description: "One coffee a day, every day we are open. Bring your own cup.",
-                          amount: 3900, period_unit: "MONTH", trial_days: 7 }),
+                 terms: { name: "Coffee pass", description: "Any size, every day we are open. Bring your own cup.",
+                          amount: 3900, period_unit: "MONTH", trial_days: 7,
+                          included: { includes: "coffee", includes_count: 1, includes_every: "DAY" } }),
         Plan.new(slug: "bean-box", shop: "fern-and-field", opens: 70, wanted: 9,
-                 terms: { name: "Bean box", description: "A fresh bag of this fortnight's roast, waiting at the counter.",
-                          amount: 1650, period_unit: "WEEK", period_count: 2 }),
+                 terms: { name: "Bean box", description: "This fortnight's roast, waiting at the counter.",
+                          amount: 1650, period_unit: "WEEK", period_count: 2,
+                          included: { includes: "bag of beans", includes_count: 1, includes_every: "PERIOD" } }),
         Plan.new(slug: "friends", shop: "fern-and-field", opens: 104, wanted: 6,
                  terms: { name: "Friends of Fern & Field", description: "10% off everything, and first pick of the small lots.",
                           amount: 6000, period_unit: "YEAR" }),
@@ -32,6 +34,10 @@ module Jwallet
       # Hours at which what is due gets done. In the app that is every minute.
       ROUNDS = [6, 13, 20].freeze
       LANE = "subscriptions"
+      # Members come in for their coffee in the morning, or at lunch, on most
+      # days. Pages look back a month, so only the last weeks are written.
+      VISITS = [9, 12].freeze
+      VISITED_DAYS = 32
 
       def initialize(builder, actions, script)
         @builder = builder
@@ -51,6 +57,7 @@ module Jwallet
           @builder.later(day, 15, buyer.slug) { join(day, plan, buyer, fate) }
         end
         ines(day)
+        VISITS.each { |hour| @builder.later(day, hour, LANE) { visit(day) } } if @script.days - day <= VISITED_DAYS
         ROUNDS.each { |hour| @builder.later(day, hour, LANE) { @actions.renew_subscriptions } }
       end
 
@@ -116,6 +123,14 @@ module Jwallet
         by_card = !dry && (buyer.habit == "card" || buyer.tier == "UNVERIFIED")
         by_card = !@customer.top_up(buyer, at_least: amount) && !dry unless by_card || @actions.balance(buyer) >= amount
         @actions.subscribe(buyer, plan_id, by: by_card ? "CARD" : "WALLET", backed: !by_card && !dry && buyer.slug.sum.even?)
+      end
+
+      # Ines still has hers today: the visitor is the one to use it.
+      def visit(day)
+        rng = Random.new(day)
+        @actions.ready_to_use(except: day == @script.days ? [INES] : []).each do |id|
+          @actions.use_pass(id, ago: rng.rand(1500)) if rng.rand < 0.45
+        end
       end
 
       # The visitor's own: one she has kept for months, one on its free days, one she is taking a break from.
