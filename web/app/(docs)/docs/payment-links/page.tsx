@@ -70,6 +70,7 @@ export default function PaymentLinksGuide() {
 
       <Next
         links={[
+          { href: "/docs/website", title: "On your website", text: "The same link as a button on a page of yours." },
           { href: "/docs/api/payment-links", title: "Payment links", text: "Every field and call." },
           { href: "/docs/webhooks", title: "Webhooks", text: "Hear about each sale the moment it is paid." },
         ]}

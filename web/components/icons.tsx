@@ -115,6 +115,7 @@ export const Receipt = /* @__PURE__ */ icon("money/receipt", paths.Receipt);
 export const Award = /* @__PURE__ */ icon("money/reward", paths.Award);
 export const Tag = /* @__PURE__ */ icon("money/code", paths.Tag);
 export const Gift = /* @__PURE__ */ icon("money/gift", paths.Gift);
+export const Browser = /* @__PURE__ */ icon("objects/website", paths.Browser);
 export const Store = /* @__PURE__ */ icon("money/shop", paths.Store);
 export const MapPin = /* @__PURE__ */ icon("objects/place", paths.MapPin);
 export const IdBadge = /* @__PURE__ */ icon("objects/id-badge", paths.IdBadge);
