@@ -4,6 +4,7 @@
 import { ArtIcon } from "@/components/art-icons";
 import { Loader2, Plus } from "@/components/icons";
 import { useRef, useState } from "react";
+import { useOnce } from "@/components/buyer/useOnce";
 import { toast } from "sonner";
 import { brandName } from "@/components/buyer/CardBrand";
 import { CardEntry, type CardEntryHandle } from "@/components/buyer/CardEntry";
@@ -134,10 +135,11 @@ function AddCardDialog({ onSaved, children }: { onSaved: (card: SavedCard) => vo
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const entry = useRef<CardEntryHandle>(null);
+  const [ready, setReady] = useState(false);
+  const once = useOnce();
   const key = useRef<{ pm: string; key: string } | null>(null);
 
-  async function save(event: React.FormEvent) {
-    event.preventDefault();
+  async function save() {
     setBusy(true);
     setError(null);
     try {
@@ -175,21 +177,28 @@ function AddCardDialog({ onSaved, children }: { onSaved: (card: SavedCard) => vo
     >
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="sm:max-w-md">
-        <form onSubmit={save} noValidate className="grid gap-4">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            once(save);
+          }}
+          noValidate
+          className="grid gap-4"
+        >
           <DialogHeader>
             <DialogTitle>Add a card</DialogTitle>
             <DialogDescription>
               Stripe keeps the card number. jwallet stores only the brand, last four digits and expiry.
             </DialogDescription>
           </DialogHeader>
-          <CardEntry ref={entry} disabled={busy} />
+          <CardEntry ref={entry} disabled={busy} onReady={setReady} />
           {error && (
             <Alert variant="destructive">
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
           <DialogFooter>
-            <Button type="submit" disabled={busy} size="lg" className="w-full">
+            <Button type="submit" disabled={busy || !ready} size="lg" className="w-full">
               {busy && <Loader2 className="animate-spin" />}
               Save card
             </Button>

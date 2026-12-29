@@ -24,6 +24,7 @@ import { graphql } from "@/lib/graphql";
 import { cn } from "@/lib/utils";
 import { CardBrand, brandName } from "./CardBrand";
 import { CardEntry, type CardEntryHandle } from "./CardEntry";
+import { useReady } from "./useReady";
 
 // fresh marks a card saved by this very choice: if the payment then fails,
 // the caller drops it again with discardCard, so a declined card is never kept.
@@ -58,6 +59,7 @@ export function PaymentMethodPicker({
   guest = false,
   keep = false,
   current,
+  onReady,
 }: {
   ref: Ref<PaymentMethodPickerHandle>;
   disabled: boolean;
@@ -69,12 +71,16 @@ export function PaymentMethodPicker({
   keep?: boolean;
   // Starts on this card instead of the default one.
   current?: string | null;
+  // Whether choice() has something to give.
+  onReady?: (ready: boolean) => void;
 }) {
   const [cards, setCards] = useState<SavedCard[] | null>(guest ? [] : null);
   const [hasAccount, setHasAccount] = useState(false);
   const [selected, setSelected] = useState<string>(NEW);
   const [save, setSave] = useState(true);
   const entry = useRef<CardEntryHandle>(null);
+  const [entryReady, setEntryReady] = useState(false);
+  useReady(cards !== null && (selected !== NEW || entryReady), onReady);
   // One key per new card being saved, so a retry joins the same save.
   const saveKey = useRef<{ pm: string; key: string } | null>(null);
 
@@ -158,7 +164,7 @@ export function PaymentMethodPicker({
       )}
       {selected === NEW && (
         <div className={cn("space-y-3", cards.length > 0 && "bg-muted/50 rounded-xl p-3")}>
-          <CardEntry ref={entry} disabled={disabled} />
+          <CardEntry ref={entry} disabled={disabled} onReady={setEntryReady} />
           {keep ? (
             <p className="text-muted-foreground text-sm">It is kept with your cards, and the shop never sees its number.</p>
           ) : hasAccount && (

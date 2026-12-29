@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useOnce } from "@/components/buyer/useOnce";
 import { Coin } from "@/components/brand/Coin";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import { PocketFront } from "@/components/buyer/Pocket";
@@ -45,6 +46,8 @@ export function Join({ offer: seen }: { offer: Offer }) {
   const [paying, setPaying] = useState<Paying | null>(null);
   const [joined, setJoined] = useState<Subscription | null>(null);
   const how = useRef<PayWithHandle>(null);
+  const [ready, setReady] = useState(false);
+  const once = useOnce();
   const keys = useIdempotencyKey();
   const { code, price } = seen.plan;
   const reload = useCallback(() => setVersion((v) => v + 1), []);
@@ -152,12 +155,12 @@ export function Join({ offer: seen }: { offer: Offer }) {
           className="surface space-y-5 p-6"
           onSubmit={(event) => {
             event.preventDefault();
-            void join(offer);
+            once(() => join(offer));
           }}
         >
-          <PayWith key={version} ref={how} viewer={mine.viewer} due={offer.dueToday} disabled={busy} />
+          <PayWith key={version} ref={how} viewer={mine.viewer} due={offer.dueToday} disabled={busy} onReady={setReady} />
           <MoveError message={error} />
-          <Button type="submit" size="xl" className="w-full" disabled={busy} aria-busy={busy}>
+          <Button type="submit" size="xl" className="w-full" disabled={busy || !ready} aria-busy={busy}>
             {busy && <Loader2 className="animate-spin" />}
             {isZero(offer.dueToday) ? "Start for free" : `Join and pay ${formatMoney(offer.dueToday)}`}
           </Button>

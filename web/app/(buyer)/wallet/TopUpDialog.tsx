@@ -2,6 +2,7 @@
 
 import { AlertCircle, Loader2 } from "@/components/icons";
 import { useEffect, useRef, useState } from "react";
+import { useOnce } from "@/components/buyer/useOnce";
 import { toast } from "sonner";
 import { handleCardAction } from "@/components/buyer/CardEntry";
 import { PaymentMethodPicker, type PaymentMethodPickerHandle } from "@/components/buyer/PaymentMethodPicker";
@@ -154,6 +155,8 @@ function CardTopUp({
   const [error, setError] = useState<string | null>(null);
   const [following, setFollowing] = useState<Topup | null>(null);
   const card = useRef<PaymentMethodPickerHandle>(null);
+  const [ready, setReady] = useState(false);
+  const once = useOnce();
   // The parent's callbacks change every render; polling should not restart.
   const done = useRef({ onDone, close: onClose });
   useEffect(() => {
@@ -205,8 +208,7 @@ function CardTopUp({
     };
   }, [followingId, buyerId]);
 
-  async function submit(event: React.FormEvent) {
-    event.preventDefault();
+  async function submit() {
     if (!parsed) return setError("Enter an amount more than zero, like 25 or 25.50.");
     if (BigInt(parsed.amountMinor) < LEAST_MINOR) return setError("Cards need at least $0.50.");
     if (BigInt(parsed.amountMinor) > LIMIT_MINOR) return setError("Top-ups are limited to $10,000.00 at a time in the sandbox.");
@@ -237,9 +239,16 @@ function CardTopUp({
 
   const processing = following !== null;
   return (
-    <form onSubmit={submit} noValidate className="grid gap-4">
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        once(submit);
+      }}
+      noValidate
+      className="grid gap-4"
+    >
       {amountField}
-      <PaymentMethodPicker ref={card} disabled={busy || processing} />
+      <PaymentMethodPicker ref={card} disabled={busy || processing} onReady={setReady} />
       {processing && (
         <Alert>
           <Loader2 className="animate-spin" />
@@ -252,7 +261,7 @@ function CardTopUp({
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
-      <Button type="submit" disabled={busy || processing} size="lg" className="w-full">
+      <Button type="submit" disabled={busy || processing || !ready} size="lg" className="w-full">
         {(busy || processing) && <Loader2 className="animate-spin" />}
         {parsed ? `Top up ${formatMoney(parsed)}` : "Top up"}
       </Button>

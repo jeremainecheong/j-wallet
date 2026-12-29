@@ -154,8 +154,8 @@ test("a refused card does not cost the customer their place", async ({ page, bro
 test("the demo's regular sees her subscriptions in her wallet", async ({ page }) => {
   await enterDemo(page, "buyer");
   await page.goto("/wallet");
-  await expect(page.getByRole("link", { name: /Day pass/ })).toBeVisible();
-  await page.getByRole("link", { name: /Day pass/ }).click();
+  await expect(page.getByRole("link", { name: /Daily paper/ })).toBeVisible();
+  await page.getByRole("link", { name: /Daily paper/ }).click();
   await expect(page.getByTestId("subscription-payments").getByRole("listitem").nth(2)).toBeVisible();
 });
 
