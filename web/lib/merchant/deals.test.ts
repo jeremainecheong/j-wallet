@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { costPercent, dealText, problemWith, totals, type Deal } from "./deals";
+import { costPercent, dealName, dealText, packProblem, packTerms, problemWith, totals, type Deal } from "./deals";
 
 const terms = (price: number, value: number) => ({ currency: "USD", price, value });
 
@@ -17,6 +17,17 @@ describe("prepaid deals", () => {
     expect(problemWith(terms(5_000, 5_000))).toBe("Give them more than they pay.");
     expect(problemWith(terms(499, 550))).toBe("Customers can pay between $5 and $500.");
     expect(problemWith(terms(NaN, 550))).toBe("Customers can pay between $5 and $500.");
+  });
+
+  it("puts a deal in things", () => {
+    const pack = { name: "Flat white", pieces: 10, paid_pieces: 9 };
+    expect(packTerms({ currency: "USD", one: 500, ...pack })).toEqual(terms(4_500, 5_000));
+    expect(dealName({ ...terms(4_500, 5_000), item: pack })).toBe("Flat white, 10 for the price of 9");
+    expect(packProblem(pack, 500, "USD")).toBeNull();
+    expect(packProblem({ ...pack, name: "" }, 500, "USD")).toBe("Say what it is, like Flat white.");
+    expect(packProblem({ ...pack, paid_pieces: 10 }, 500, "USD")).toBe("They pay for fewer than they get.");
+    expect(packProblem({ ...pack, paid_pieces: 5 }, 500, "USD")).toBe("That is more than a third off. Give fewer free.");
+    expect(packProblem(pack, 20, "USD")).toBe("That comes to $1.80. Customers can pay between $5 and $500.");
   });
 
   it("adds up what was sold and what is still to spend", () => {
