@@ -18,11 +18,13 @@ module Jwallet
       end
 
       # events: as Timeline.events hands them over.
+      # A block writes more letters to the queue, dated by itself, given the time from which they matter.
       def call(events, ends_at:)
         [EMAILS, INBOX].each { |table| @admin[table].delete } # sign-in codes from the story, no use to anyone
         started = @admin.get(Sequel.lit("clock_timestamp()"))
         recent = events.select { |e| e["created_at"] > ends_at - SINCE }.sort_by { |e| e["created_at"] }
         recent.each { |event| write(event, started) }
+        yield ends_at - SINCE if block_given?
         deliver(started)
         recent.size
       end

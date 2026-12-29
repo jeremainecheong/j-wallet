@@ -4,7 +4,8 @@ module Customers
   # Brings a shop's visits and customers up to date with its orders, refunds
   # and lost disputes since the last time. Each changed order is worked out
   # again from the payments, so doing it twice changes nothing. A renewal of a
-  # subscription is spending but no visit: nobody came in.
+  # subscription is spending but no visit: nobody came in. So is buying prepaid
+  # money; using it is a visit that spends nothing more.
   #
   # The orders are read a moment in the past (AS OF SYSTEM TIME), so this never
   # makes a payment wait or start over, however busy the shop.
@@ -29,16 +30,17 @@ module Customers
         SELECT p.order_id FROM cases.disputes d JOIN payments.payments p ON p.id = d.payment_id
          WHERE d.merchant_id = :merchant_id AND d.updated_at > :from AND d.updated_at <= :to
       ), paid AS (
-        SELECT p.order_id, sum(p.amount)::INT8 AS price, sum(p.amount - p.reward_amount)::INT8 AS paid,
-               min(COALESCE(w.owner_id, a.buyer_id)::STRING)::UUID AS buyer_id
+        SELECT p.order_id, sum(p.amount)::INT8 AS price, sum(IF(p.method = 'PREPAID', 0, p.amount - p.reward_amount))::INT8 AS paid,
+               min(COALESCE(w.owner_id, a.buyer_id, p.buyer_id)::STRING)::UUID AS buyer_id
           FROM changed c
           JOIN payments.payments p ON p.order_id = c.id AND p.status = 'SUCCEEDED'
           LEFT JOIN wallet.wallets w ON w.id = p.wallet_id
           LEFT JOIN payments.payment_attempts a ON a.id = p.payment_attempt_id
          GROUP BY p.order_id
       ), refunded AS (
-        SELECT r.order_id, sum(r.amount)::INT8 AS price, sum(r.amount - r.reward_amount)::INT8 AS money
+        SELECT r.order_id, sum(r.amount)::INT8 AS price, sum(IF(p.method = 'PREPAID', 0, r.amount - r.reward_amount))::INT8 AS money
           FROM changed c JOIN payments.refunds r ON r.order_id = c.id AND r.status IN ('PENDING', 'SUCCEEDED')
+          JOIN payments.payments p ON p.id = r.payment_id
          GROUP BY r.order_id
       ), lost AS (
         SELECT p.order_id, sum(d.amount)::INT8 AS money
@@ -49,7 +51,7 @@ module Customers
       SELECT o.id AS order_id, paid.buyer_id, o.completed_at AS at, o.currency, paid.paid,
              LEAST(paid.paid, COALESCE(refunded.money, 0) + COALESCE(lost.money, 0)) AS returned,
              COALESCE(refunded.price, 0) + COALESCE(lost.money, 0) < paid.price
-               AND o.subscription_charge_id IS NULL AS kept
+               AND o.subscription_charge_id IS NULL AND o.prepaid_kind IS NULL AS kept
         FROM paid JOIN orders.orders o ON o.id = paid.order_id
         LEFT JOIN refunded ON refunded.order_id = o.id
         LEFT JOIN lost ON lost.order_id = o.id

@@ -10,6 +10,7 @@ console to find. The build stops if the books do not balance.
 
 Some shops also sell from payment links (`Catalog::LINKS`): a tip jar, a class with a few places left, a box that sold out.
 Most of the people who pay them have no account. Fern & Field also has a till (`Catalog::TILL`), with tips and a cashier.
+It bills offices and parties as well (`Bills`): paid, late, part paid and draft invoices, and quotes.
 
 ## How history is written
 
@@ -20,8 +21,10 @@ Most of the people who pay them have no account. Fern & Field also has a till (`
    `Passes` opens what shops sell by subscription and lets people join, pause and leave; two payments are overdue when you arrive.
 3. `Backdate` moves every row to its moment. A row's timestamps are the `now()` of the transaction that wrote it, so this is a
    lookup, not a guess.
-4. `Watch` puts the finished history through the fraud checks, as each moment looked at the time.
-5. `PostRoom` puts the last days' emails in the inbox, and `Books` has the reconciliation service check everything.
+4. `ComingBack` lets core work out Fern & Field's customers, then writes what they agreed to, what the shop sent and what followed.
+   `Habits` decides who drifts away from the shop and who returns.
+5. `Watch` puts the finished history through the fraud checks, as each moment looked at the time.
+6. `PostRoom` puts the last days' emails in the inbox, and `Books` has the reconciliation service check everything.
 
 `Live` then uses the same flows without `Timeline`, for as long as a page keeps asking `/watch`.
 

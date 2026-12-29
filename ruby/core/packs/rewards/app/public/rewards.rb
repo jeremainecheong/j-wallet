@@ -12,8 +12,8 @@
 # of its members' credit (reconciliation checks it).
 #
 # The rules, in one place:
-# - A visit earns once per order, on the money paid for it: balance, card or
-#   both. What a reward paid for earns nothing, so rewards never earn rewards.
+# - A visit earns once per order, on the money paid for it: balance, card,
+#   prepaid money. Buying prepaid money is not a visit; spending it is. What a reward paid for earns nothing, so rewards never earn rewards.
 # - Someone who pays without an account has CLAIM_DAYS to claim what they
 #   earned. Until then the shop sets nothing aside.
 # - Shares are rounded down, so splitting an order never earns more.
@@ -107,18 +107,23 @@ module Rewards
   # Ends stamps and credit whose time is up. Returns how many members.
   def expire(db, limit: 200) = Expiry.new(db).call(limit)
 
-  # Opens the visit that a payment makes, using `use` of the buyer's credit, or
+  # Opens the visit that paying a locked order makes, using `use` of the buyer's credit, or
   # what hold! has `held` for it. buyer_id is nil without an account. Returns a
   # Visit, or nil when the shop has no rewards.
-  def visit!(db, merchant:, buyer_id:, currency:, use: 0, held: 0)
+  def visit!(db, order:, merchant:, buyer_id:, use: 0, held: 0)
     raise InvalidRequest, "a reward cannot be negative" if use.negative?
+    raise InvalidRequest, "a reward cannot buy prepaid money" if order[:prepaid_kind] && (use + held).positive?
+    return if order[:prepaid_kind]
+
+    currency, prepaid = order.values_at(:currency, :prepaid_amount)
 
     program = Programs.active(db, merchant)
     program = nil unless program && program[:currency] == currency
     return if program.nil? && (use + held).zero?
-    return UnclaimedVisit.new(db, merchant_id: merchant[:id], program:) unless buyer_id
+    return UnclaimedVisit.new(db, merchant_id: merchant[:id], program:, prepaid:) unless buyer_id
 
-    Visit.new(db, merchant_id: merchant[:id], program:, member: Members.lock!(db, merchant[:id], buyer_id, currency), use:, held:)
+    Visit.new(db, merchant_id: merchant[:id], program:, member: Members.lock!(db, merchant[:id], buyer_id, currency),
+                  use:, held:, prepaid:)
   end
 
   # Sets part of the buyer's credit aside for a payment that takes a while.

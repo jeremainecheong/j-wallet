@@ -77,7 +77,7 @@ module Payments
                      expected: nil, risk: Risk::Unchecked, reward: 0)
       Jwallet::Shared::Db.require_transaction!(db)
       order = Orders.lock_for_payment!(db, order_id, expected:) { buyer_id }
-      amount = order[:amount] - reward
+      amount = Orders.due(order) - reward
       raise Orders::NotPayable, "a card payment must be at least #{MINIMUM} minor units" if amount < MINIMUM
 
       Merchants.lock_payable!(db, order[:merchant_id])
@@ -202,6 +202,7 @@ module Payments
       raise Rewards::InvalidRequest, "a reward cannot be negative" if reward.negative?
       raise Rewards::InvalidRequest, "a reward needs a signed-in buyer" unless buyer_id
       raise Rewards::InvalidRequest, "a reward can only pay for an order charged at once" unless order[:intent] == "CAPTURE"
+      raise Rewards::InvalidRequest, "a reward cannot buy prepaid money" if order[:prepaid_kind]
 
       Rewards.hold!(db, merchant_id: order[:merchant_id], buyer_id:, currency: order[:currency], amount: reward)
     end

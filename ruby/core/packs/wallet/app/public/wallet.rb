@@ -78,9 +78,10 @@ module Wallet
     TestFunding.new(db).call(actor:, key:, wallet_id:, amount:)
   end
 
-  # The wallet's statement, newest first. Returns a History::Page.
-  def activity(db, wallet_id:, limit: History::DEFAULT_LIMIT, cursor: nil)
-    History.list(db, wallet_id:, limit:, cursor:)
+  # What moved, newest first. Returns a History::Page. filter: kinds, words,
+  # from and before, each optional (Search).
+  def activity(db, wallet_id:, limit: History::DEFAULT_LIMIT, cursor: nil, **filter)
+    History.list(db, wallet_id:, limit:, cursor:, **filter)
   end
 
   def find!(db, wallet_id)

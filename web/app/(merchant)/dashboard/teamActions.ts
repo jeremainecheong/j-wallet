@@ -15,6 +15,14 @@ const refused = (error: unknown) => ({ ok: false as const, error: failure(error)
 const id = (form: FormData, name: string) => encodeURIComponent(text(form, name));
 const organisationPath = async () => `/app/organisations/${(await currentTeam()).organisation.id}`;
 
+const NOWHERE = "Choose at least one location.";
+
+// Where a manager or cashier may be, as the role picker sends it.
+function places(form: FormData): { locations?: string[] } {
+  if (text(form, "where") !== "some") return {};
+  return { locations: form.getAll("location").map(String) };
+}
+
 export async function openBusiness(merchantId: string): Promise<void> {
   const profile = await currentTeam();
   // Only a business this person has; anything else opens their first one.
@@ -24,10 +32,12 @@ export async function openBusiness(merchantId: string): Promise<void> {
 }
 
 export async function inviteMember(_prev: ActionResult<{ invite: Invite }>, form: FormData): Promise<ActionResult<{ invite: Invite }>> {
+  const where = places(form);
+  if (where.locations?.length === 0) return { ok: false, error: NOWHERE };
   try {
     const invite = await teamApi<Invite>(`${await organisationPath()}/invites`, {
       method: "POST",
-      body: { email: text(form, "email"), role: text(form, "role") },
+      body: { email: text(form, "email"), role: text(form, "role"), ...where },
     });
     revalidatePath("/dashboard/team");
     return { ok: true, invite };
@@ -47,8 +57,10 @@ export async function withdrawInvite(_prev: ActionResult, form: FormData): Promi
 }
 
 export async function changeRole(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const where = places(form);
+  if (where.locations?.length === 0) return { ok: false, error: NOWHERE };
   try {
-    await teamApi(`${await organisationPath()}/members/${id(form, "memberId")}`, { method: "PATCH", body: { role: text(form, "role") } });
+    await teamApi(`${await organisationPath()}/members/${id(form, "memberId")}`, { method: "PATCH", body: { role: text(form, "role"), ...where } });
     revalidatePath("/dashboard/team");
     return { ok: true };
   } catch (error) {

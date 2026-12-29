@@ -10,6 +10,7 @@ One command per question. Results against our targets are in [docs/scorecard.md]
 | Does anything leak or slow down over time? | `make soak`, `MINUTES=30` | 30 min |
 | How long do people notice a dead service, and is anything lost? | `make kill-drill` | 2 min |
 | The same with two copies of everything and three database servers | `make copies`, then `make copies-drill` | 4 min, then 4 |
+| A release and its database changes, and then back, on Kubernetes | `test/recovery/release_drill.sh OVERLAY TAG` | 5 min |
 | Can we get the database back? | `make restore-drill` | 1 min |
 | What does a burst, a busy shop or a deploy do? | `jwallet-loadgen steady`, below | you choose |
 | How does core behave when many writers want the same rows? | `jwallet-loadgen run` | 1 min |
@@ -81,6 +82,9 @@ that got twice as slow, not one that got 10% slower.
 
 Nine journeys came later, for payouts, the till and rewards (`shops.py`). Their setup takes most of a minute: it builds
 a payout of 1,000 sales and 120 shops that may each pay out instantly once. Their numbers are on the scorecard.
+
+Four more are for subscriptions (`subscriptions.py`): 10 shops with 100 members each. Joining is one call that writes the
+subscription, its order and the payment together, so it takes about twice as long as creating an order and paying it.
 
 **Comparing two versions.** Run both cores at once on different ports (`CORE_GRPC_PORT`) against the same database and
 alternate `jwallet-loadgen run --target`. Numbers from different days, or before and after the database grew, do

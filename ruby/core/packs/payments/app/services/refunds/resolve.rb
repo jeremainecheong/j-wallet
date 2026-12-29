@@ -56,6 +56,7 @@ module Refunds
                     { resolution_journal_id: post(refund, "card_refund_failed", merchant_account) }
                   end
         rewards&.refund_failed!(refund_id:, money: refund[:amount])
+        Prepaid.sale(@db, refund[:order_id]).restore!(refund[:prepaid_cut], refund_id:) if refund[:prepaid_cut].positive?
         { **journal, failure_reason: failure_reason.to_s[0, REASON_MAX] }
       end
     end

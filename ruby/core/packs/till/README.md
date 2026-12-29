@@ -34,5 +34,9 @@ Sales at the counter: what was rung up, and one day's totals. The items are the 
   through. Only the last 35 days are looked at. A lost dispute is not the till's: it shows in payouts.
 - Refunds are ordinary ones on the order (`Payments`).
 
-Who may do what is in the accounts pack: a CASHIER has `till.sell` alone. Items, tips and refunds need `payments.manage`, the day's totals
-`business.view`.
+Who may do what is in the accounts pack: a CASHIER has `till.sell` alone. Items and tips need `payments.manage`. The day's totals,
+closings and refunds of till sales are also open to a MANAGER (`location.run`).
+
+**People kept to some locations** (accounts pack, `Accounts::Reach`): every call that reads or changes something at a location takes
+`within`, the ids they may be at, nil for everywhere. A new one has to take it too. Tills elsewhere are not there for them, sales and
+closings elsewhere are "not found", and totals add up only theirs. Without a till at their location they cannot sell (`till_not_here`).

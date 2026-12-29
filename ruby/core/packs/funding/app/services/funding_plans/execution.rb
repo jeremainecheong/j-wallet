@@ -68,7 +68,7 @@ module FundingPlans
     def pay_from_wallet(plan, order, merchant, wallet)
       fee = Books.fees(plan, merchant)[:wallet]
       sale = Books::Sale.new(plan:, order:, merchant:)
-      visit = Rewards.visit!(@db, merchant:, buyer_id: plan[:buyer_id], currency: plan[:currency])
+      visit = Rewards.visit!(@db, order:, merchant:, buyer_id: plan[:buyer_id])
       payment_id = Books.pay_wallet_leg!(@db, sale, wallet, fee:, source_account: wallet[:ledger_account_id])
       Orders.complete!(@db, order[:id], payment_id:)
       Books.record_visit!(visit, sale, payment_id, { wallet: fee })

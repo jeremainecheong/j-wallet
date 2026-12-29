@@ -151,6 +151,19 @@ class SubscriptionPlanCreateParams(TypedDict):
     period_count: NotRequired[int]
     # Free days before the first payment. Each customer gets one trial in your shop.
     trial_days: NotRequired[int]
+    # What people on the plan get to use at the counter. Leave it out for nothing.
+    includes: NotRequired[SubscriptionPlanIncludesParams]
+
+
+class SubscriptionPlanIncludesParams(TypedDict):
+    """What people on the plan get to use at the counter. Leave it out for nothing."""
+
+    # In the singular, such as coffee.
+    name: str
+    # How many.
+    count: NotRequired[int]
+    # How often there is more. What is not used is not saved up.
+    every: NotRequired[Literal["day", "period"]]
 
 
 class SubscriptionPlanUpdateParams(TypedDict):
@@ -378,10 +391,23 @@ class SubscriptionPlan(TypedDict):
     period_count: int
     # Free days before the first payment. 0 for none.
     trial_days: int
+    # What people on the plan get to use, such as one coffee a day. null for nothing.
+    includes: SubscriptionPlanIncludes | None
     # How many customers are on the plan now.
     subscribers: dict[str, Any]
     # Unix time in seconds.
     created: int
+
+
+class SubscriptionPlanIncludes(TypedDict):
+    """What people on the plan get to use, such as one coffee a day. null for nothing."""
+
+    # In the singular, such as coffee.
+    name: str
+    # How many.
+    count: int
+    # How often there is more. A day begins at midnight in your time zone.
+    every: Literal["day", "period"]
 
 
 class SubscriptionPlanList(TypedDict):
@@ -440,8 +466,25 @@ class Subscription(TypedDict):
     failure_code: str | None
     # When the overdue payment is tried again. null when it waits for the customer.
     next_try_at: int | None
+    # What the customer gets to use, and what is left of it. null for nothing.
+    includes: SubscriptionIncludes | None
     # Unix time in seconds.
     created: int
+
+
+class SubscriptionIncludes(TypedDict):
+    """What the customer gets to use, and what is left of it. null for nothing."""
+
+    # In the singular, such as coffee.
+    name: str
+    # How many.
+    count: int
+    # How often there is more. A day begins at midnight in your time zone.
+    every: Literal["day", "period"]
+    # How many are left for now. 0 while it is overdue, paused or over.
+    left: int
+    # When there is more. null when it is over by then.
+    more_at: int | None
 
 
 class SubscriptionList(TypedDict):
@@ -484,6 +527,38 @@ class SubscriptionPaymentList(TypedDict):
     # Whether there is another page.
     has_more: bool
     data: list[SubscriptionPayment]
+
+
+class SubscriptionUse(TypedDict):
+    """One of what a plan includes, handed over."""
+
+    # Unique id.
+    id: str
+    object: Literal["subscription_use"]
+    # The subscription's id.
+    subscription: str
+    # The plan's name.
+    plan_name: str
+    # What it was, such as coffee.
+    name: str
+    # Four digits that the customer's phone shows too.
+    number: str
+    # null if you may not see it.
+    customer_email: str | None
+    # Who said so.
+    used_by: Literal["customer", "shop"]
+    # Unix time in seconds.
+    used_at: int
+    # When you gave it back at the till, so it does not count.
+    undone_at: int | None
+
+
+class SubscriptionUseList(TypedDict):
+    object: Literal["list"]
+    url: str
+    # Whether there is another page.
+    has_more: bool
+    data: list[SubscriptionUse]
 
 
 class InvoiceLine(TypedDict):
@@ -812,7 +887,7 @@ class Payout(TypedDict):
 
 
 class PayoutSummary(TypedDict):
-    """A payout in a few figures. Money you paid out is negative, so the nine amounts add up to the payout."""
+    """A payout in a few figures. Money you paid out is negative, so the ten amounts add up to the payout."""
 
     # What buyers paid
     payments: int
@@ -822,6 +897,8 @@ class PayoutSummary(TypedDict):
     refunds: int
     # Set aside for rewards your buyers earned, less what came back unused.
     rewards: int
+    # Set aside for gift cards and prepaid deals you sold, until buyers spend them. Less what came back.
+    prepaid: int
     # Disputed payments and dispute fees, less what came back from disputes you won.
     disputes: int
     # Other money set aside or given back to you.
@@ -845,16 +922,19 @@ class PayoutTransaction(TypedDict):
     id: str
     object: Literal["payout_transaction"]
     # refund_failed gives back a refund that did not go through, reward is money set aside for a reward a buyer
-    # earned, reward_returned is one that ran out or was taken back, dispute_released gives back the money of a
-    # dispute you won, payout_fee is what an instant payout costs, kept is the part of your balance this payout
-    # leaves for a later one, where it comes back as carried_over, and payout_returned is an earlier payout your
-    # bank sent back.
+    # earned, reward_returned is one that ran out or was taken back, prepaid is what a gift card or prepaid deal you
+    # sold can still buy, prepaid_returned is the unspent part of one that was refunded or charged back,
+    # dispute_released gives back the money of a dispute you won, payout_fee is what an instant payout costs, kept
+    # is the part of your balance this payout leaves for a later one, where it comes back as carried_over, and
+    # payout_returned is an earlier payout your bank sent back.
     type: Literal[
         "payment",
         "refund",
         "refund_failed",
         "reward",
         "reward_returned",
+        "prepaid",
+        "prepaid_returned",
         "dispute",
         "dispute_fee",
         "dispute_released",
@@ -1321,8 +1401,8 @@ class PaymentEventData(TypedDict):
     payment_intent_id: NotRequired[str | None]
     # When the order was paid with a balance and a card together.
     funding_plan_id: NotRequired[str]
-    # What paid.
-    method: NotRequired[Literal["WALLET", "CARD"]]
+    # What paid. PREPAID is a gift card or prepaid deal; it has no fee, because its sale had one.
+    method: NotRequired[Literal["WALLET", "CARD", "PREPAID"]]
     # In the smallest currency unit.
     amount_minor: NotRequired[int | None]
     # How much of the amount a reward from your shop covered, when one was used.
@@ -1348,8 +1428,8 @@ class RefundEventData(TypedDict):
     payment_id: str
     # The order's id.
     order_id: str
-    # Where the money went back to. REWARD: the credit your shop had given, used with a card.
-    method: Literal["WALLET", "CARD", "REWARD"]
+    # Where the money went back to.
+    method: Literal["WALLET", "CARD", "PREPAID"]
     # In the smallest currency unit.
     amount_minor: int
     # How much of the amount went back to the buyer's reward, not their balance.

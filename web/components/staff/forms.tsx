@@ -14,8 +14,10 @@ import { Label } from "@/components/ui/label";
 import type { Location } from "@/lib/merchant/locations";
 import { newPin, type StaffMember } from "@/lib/merchant/staff";
 
-// Adds someone, or changes the person given.
-export function StaffDialog({ person, locations }: { person?: StaffMember; locations: Location[] }) {
+type Props = { person?: StaffMember; locations: Location[]; everywhere: boolean };
+
+// Adds someone, or changes the person given. everywhere: whether they may be let work at every location.
+export function StaffDialog({ person, locations, everywhere }: Props) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -31,13 +33,13 @@ export function StaffDialog({ person, locations }: { person?: StaffMember; locat
         )}
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
-        <StaffForm person={person} locations={locations} onDone={() => setOpen(false)} />
+        <StaffForm person={person} locations={locations} everywhere={everywhere} onDone={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );
 }
 
-function StaffForm({ person, locations, onDone }: { person?: StaffMember; locations: Location[]; onDone: () => void }) {
+function StaffForm({ person, locations, everywhere, onDone }: Props & { onDone: () => void }) {
   const [removing, setRemoving] = useState(false);
   const [pin, setPin] = useState(() => (person ? "" : newPin()));
   const [saved, save, saving] = useToastAction(saveStaff, ({ person: { name } }) => {
@@ -105,11 +107,11 @@ function StaffForm({ person, locations, onDone }: { person?: StaffMember; locati
           <legend className="mb-2 text-sm font-medium">Works at</legend>
           {locations.map((location) => (
             <Label key={location.id} className="flex items-center gap-3 font-normal">
-              <Checkbox name="location" value={location.id} defaultChecked={person?.locations.includes(location.id)} className="size-5" />
+              <Checkbox name="location" value={location.id} defaultChecked={person ? person.locations.includes(location.id) : !everywhere && locations.length === 1} className="size-5" />
               <span className="min-w-0 break-words">{location.name}</span>
             </Label>
           ))}
-          <p className="text-muted-foreground text-sm">Choose none to let them sell everywhere.</p>
+          {everywhere && <p className="text-muted-foreground text-sm">Choose none to let them sell everywhere.</p>}
         </fieldset>
       )}
       <FormError state={saved} />

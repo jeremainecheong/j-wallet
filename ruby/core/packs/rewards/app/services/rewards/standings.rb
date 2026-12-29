@@ -23,6 +23,8 @@ module Rewards
     # nil unless the shop's rewards apply to the order's currency or the buyer
     # has credit left.
     def for_order(db, order, buyer_id)
+      return if order[:prepaid_kind]
+
       merchant = Merchants.find!(db, order[:merchant_id])
       program = Programs.active(db, merchant)
       running = !program.nil? && program[:currency] == order[:currency]
@@ -31,7 +33,7 @@ module Rewards
 
       shop = merchant.merge(rewards_program_id: running ? program[:id] : nil)
       payable = order[:intent] == "CAPTURE" && order[:status] == "CREATED"
-      { **to_h(db, member, shop), "usable" => payable ? [member[:credit], order[:amount]].min.clamp(0..) : 0 }
+      { **to_h(db, member, shop), "usable" => payable ? [member[:credit], Orders.due(order)].min.clamp(0..) : 0 }
     end
 
     # An open link has no price yet, so all of the credit counts as usable.
@@ -41,7 +43,9 @@ module Rewards
     end
 
     # purchase is {merchant_id:, currency:, amount:}.
-    def for_purchase(db, purchase, buyer_id) = for_order(db, { **purchase, intent: "CAPTURE", status: "CREATED" }, buyer_id)
+    def for_purchase(db, purchase, buyer_id)
+      for_order(db, { prepaid_amount: 0, **purchase, intent: "CAPTURE", status: "CREATED" }, buyer_id)
+    end
 
     def by_order(db, order_ids)
       return {} if order_ids.empty?

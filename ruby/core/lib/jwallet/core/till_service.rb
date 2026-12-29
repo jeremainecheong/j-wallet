@@ -43,8 +43,8 @@ module Jwallet
 
       def sign_in_till(request, _call)
         handle do
-          who, token = Till::Place.sign_in(@db, merchant_id: request.merchant_id, id: request.person_id, pin: request.pin,
-                                                register_id: given(request.register_id))
+          who, token = Till::Place.sign_in(@db, **asked(request), id: request.person_id, pin: request.pin,
+                                                                  register_id: given(request.register_id))
           V1::SignInTillResponse.new(person: person(who), token:)
         end
       end
@@ -66,8 +66,8 @@ module Jwallet
       def get_till_people(request, _call)
         handle do
           from, to = range(request)
-          people = Till::People.summary(@db, merchant_id: request.merchant_id, from:, to:,
-                                             location_id: given(request.location_id))
+          people = Till::People.summary(@db, **asked(request), from:, to:,
+                                                               location_id: given(request.location_id))
           sellers = sellers(people.map { it.slice(:staff_id, :taken_by) })
           V1::GetTillPeopleResponse.new(people: people.map { person_summary(it, sellers) })
         end
@@ -94,27 +94,27 @@ module Jwallet
       end
 
       def get_till_sale(request, _call)
-        handle { own(Till::Sales.find!(@db, merchant_id: request.merchant_id, id: request.id)) }
+        handle { own(Till::Sales.find!(@db, **asked(request), id: request.id)) }
       end
 
       def list_till_sales(request, _call)
         handle do
-          sales, has_more = Till::Sales.list(@db, merchant_id: request.merchant_id, limit: request.limit,
-                                                  starting_after: request.starting_after)
+          sales, has_more = Till::Sales.list(@db, **asked(request), limit: request.limit,
+                                                                    starting_after: request.starting_after)
           sellers = sellers(sales.map { it.slice(:staff_id, :taken_by) })
           V1::ListTillSalesResponse.new(sales: sales.map { own(it, sellers) }, has_more:)
         end
       end
 
       def cancel_till_sale(request, _call)
-        handle { own(Till::Sales.cancel(@db, merchant_id: request.merchant_id, id: request.id)) }
+        handle { own(Till::Sales.cancel(@db, **asked(request), id: request.id)) }
       end
 
       def get_till_day(request, _call)
         handle do
           from, to = range(request)
-          day(Till::Day.summary(@db, merchant_id: request.merchant_id, from:, to:, register_id: given(request.register_id),
-                                     location_id: given(request.location_id)))
+          day(Till::Day.summary(@db, **asked(request), from:, to:, register_id: given(request.register_id),
+                                                       location_id: given(request.location_id)))
         end
       end
 
@@ -130,15 +130,15 @@ module Jwallet
       end
 
       def get_till_closing(request, _call)
-        handle { closing(Till::Closings.find!(@db, merchant_id: request.merchant_id, id: request.id)) }
+        handle { closing(Till::Closings.find!(@db, **asked(request), id: request.id)) }
       end
 
       def list_till_closings(request, _call)
         handle do
-          rows, has_more = Till::Closings.list(@db, merchant_id: request.merchant_id, limit: request.limit,
-                                                    register_id: given(request.register_id),
-                                                    location_id: given(request.location_id),
-                                                    starting_after: request.starting_after)
+          rows, has_more = Till::Closings.list(@db, **asked(request), limit: request.limit,
+                                                                      register_id: given(request.register_id),
+                                                                      location_id: given(request.location_id),
+                                                                      starting_after: request.starting_after)
           closers = sellers(rows.map { closer(it) })
           V1::ListTillClosingsResponse.new(closings: rows.map { closing(it, closers) }, has_more:)
         end
@@ -173,7 +173,13 @@ module Jwallet
                      tax: tax_settings(till[:tax]))
       end
 
-      def place(place) = place ? { register_id: given(place.register_id), staff_token: given(place.staff_token) } : {}
+      def place(place)
+        return {} unless place
+
+        { register_id: given(place.register_id), staff_token: given(place.staff_token), within: within(place.within) }
+      end
+
+      def asked(request) = { merchant_id: request.merchant_id, within: within(request.within) }
       def range(request) = [time!(request.from, "from"), time!(request.to, "to")]
 
       def given(text) = text.empty? ? nil : text

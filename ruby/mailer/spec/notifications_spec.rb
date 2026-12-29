@@ -98,6 +98,32 @@ RSpec.describe Jwallet::Mailer::Notifications, :db do
     expect(queued.first).to include(template: "pot_goal_reached", recipient: email, data: include("pot" => "Lisbon"))
   end
 
+  it "warns and explains about planned payments, once for each date" do
+    wallet_id = wallet(buyer_id)
+    friend = SecureRandom.uuid
+    insert(:identity, :buyer_accounts, buyer_id: friend, email: "#{friend}@example.com")
+    id = SecureRandom.uuid
+    insert(:wallet, :schedules, id:, wallet_id:, to_wallet_id: wallet(friend), amount: 45_000, currency: "USD", note: "Rent",
+                                every: "MONTH", first_on: "2027-01-01", next_on: "2027-01-01", next_at: Time.now,
+                                time_zone: "UTC")
+    about = { schedule_id: id, wallet_id:, due_on: "2027-01-01", amount_minor: 45_000, currency: "USD" }
+    2.times { notify(event("wallet.schedule.short", free_minor: 1_000, **about)) }
+    notify(event("wallet.schedule.missed", why: "There was not enough in your balance", paused: true, **about))
+    expect(queued.map { [it[:template], it[:recipient], it[:data]["destination"]] })
+      .to eq([["planned_payment_short", email, "#{friend}@example.com"],
+              ["planned_payment_missed", email, "#{friend}@example.com"]])
+  end
+
+  it "tells about a budget once for each line crossed in a month" do
+    insert(:wallet, :budgets, id: (id = SecureRandom.uuid), wallet_id: wallet(buyer_id), merchant_id:, amount: 6_000,
+                              time_zone: "UTC")
+    about = { budget_id: id, month: "2027-01", budget_minor: 6_000, spent_minor: 6_100, currency: "USD" }
+    [80, 80, 100].each { notify(event("wallet.budget.reached", level: it, **about)) }
+    expect(queued.map { [it[:template], it[:data]["shop"], it[:data]["level"]] })
+      .to eq([["budget_reached", "Kinfolk Coffee", 80], ["budget_reached", "Kinfolk Coffee", 100]])
+    expect(notify(event("wallet.budget.reached", level: 80, **about, budget_id: SecureRandom.uuid))).to eq(0)
+  end
+
   it "sends the buyer one receipt per order, however often the event arrives" do
     order_id, = paid_order(wallet(buyer_id))
     3.times { notify(event("order.completed", merchant_id:, order: { id: order_id })) }

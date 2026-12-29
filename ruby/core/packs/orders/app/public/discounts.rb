@@ -140,6 +140,8 @@ module Discounts
     raise Refused.new("a subscription's payment", code: "discount_unknown") if order[:subscription_charge_id]
     # So do invoices: what a customer owes is what the shop wrote down.
     raise Refused.new("an invoice's payment", code: "discount_unknown") if order[:invoice_id]
+    # Its value is a promise of money, not a price.
+    raise Refused.new("a sale of prepaid money", code: "discount_unknown") if order[:prepaid_kind]
 
     check_open!(db, discount, buyer_id, customer: !trusted)
     raise Refused.new("used up", code: "discount_used_up") if discount[:max_uses] && discount[:uses] >= discount[:max_uses]

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
 import { ArrowRight, Check, Loader2 } from "@/components/icons";
 import { RollingMoney } from "@/components/motion/RollingMoney";
+import { HearFromShop } from "@/components/buyer/HearFromShop";
 import { PaidReward } from "@/components/rewards/PaidReward";
 import { Time } from "@/components/Time";
 import { Button } from "@/components/ui/button";
@@ -268,6 +269,7 @@ export function SalePaid({
           stamp={free ? "On us" : "Paid"}
         />
       )}
+      {done && !guest && sale.orderId && <HearFromShop orderId={sale.orderId} />}
       <p className="text-muted-foreground mx-auto mb-5 max-w-xs text-sm text-pretty">
         {guest?.email ? `Your receipt is on its way to ${guest.email}. This page keeps it too.` : "This page is your receipt. Keep the address to see it again."}
       </p>

@@ -23,7 +23,7 @@ module Payments
       currency = attempt[:currency]
       fee = Payments.fee_for(amount, merchant, method: "CARD")
       reward = attempt[:reward_amount]
-      visit = Rewards.visit!(db, merchant:, buyer_id: attempt[:buyer_id], currency:, held: reward)
+      visit = Rewards.visit!(db, order:, merchant:, buyer_id: attempt[:buyer_id], held: reward)
       payment_id = SecureRandom.uuid
 
       journal_id = Ledger.post(db, kind: "card_capture", reference_type: "payments.payment", reference_id: payment_id,

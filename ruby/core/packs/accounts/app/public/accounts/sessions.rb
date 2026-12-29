@@ -85,11 +85,12 @@ module Accounts
 
       row = db[MEMBERSHIPS].join(Merchants::TABLE, organisation_id: :organisation_id)
                            .where(user_id:, Sequel[:merchants][:id] => merchant_id)
-                           .select(Sequel[:memberships][:organisation_id], :role, :mode, :status).first
+                           .select(Sequel[:memberships][:organisation_id], :role, :location_ids, :mode, :status).first
       raise NotFound, "merchant not found" unless row
       raise NotFound, "live mode is not open" if row[:mode] == "LIVE" && !Merchants.live_mode?
 
       { "organisation_id" => row[:organisation_id], "merchant_id" => merchant_id, "mode" => row[:mode], "role" => row[:role],
+        "location_ids" => Reach.load(row[:location_ids]),
         "permissions" => Roles.permissions(row[:role]).select { row[:status] == "ACTIVE" || it == "business.view" } }
     end
 

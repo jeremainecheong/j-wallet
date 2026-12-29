@@ -18,6 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { BankFunding } from "@/graphql/bank";
+import { CREATE_SCHEDULE_MUTATION, type ScheduleAnswer, type SchedulePlan } from "@/graphql/schedules";
 import {
   ADD_TEST_FUNDS_MUTATION,
   SEND_MONEY_MUTATION,
@@ -33,6 +34,7 @@ import { formatMoney, parseMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { AmountField, CopyField, MoveError } from "./parts";
 import { useWalletMove } from "./useWalletMove";
+import { NOW, WhenField, badDate, timeZone, type When } from "./WhenField";
 
 type SheetProps = { open: boolean; onOpenChange: (open: boolean) => void };
 type MoveProps = SheetProps & { wallet: Wallet; onDone: (wallet: Wallet) => void };
@@ -94,6 +96,9 @@ export function SendMoneyDialog({
   wallet,
   bank,
   onDone,
+  onPlanned,
+  when,
+  onWhen,
   to,
   onTo,
   people,
@@ -104,6 +109,9 @@ export function SendMoneyDialog({
   // The signed-in buyer's email, so Send can refuse their own address.
   email: string | null;
   bank: BankFunding | null;
+  onPlanned: () => void;
+  when: When;
+  onWhen: (when: When) => void;
   to: string;
   onTo: (to: string) => void;
   people: string[];
@@ -129,9 +137,11 @@ export function SendMoneyDialog({
       return move.setError("That is your own wallet.");
     }
     if (!parsed) return move.setError("Enter an amount more than zero, like 25 or 25.50.");
+    const person = byEmail ? { toEmail: recipient } : { toBuyerId: recipient };
+    if (when.every !== "NOW") return plan(parsed.amountMinor, person);
     if (BigInt(parsed.amountMinor) > BigInt(can.amountMinor)) return move.setError(`You can send up to ${formatMoney(can)}.`);
     const result = await move.run(`send:${recipient}:${parsed.amountMinor}`, async (idempotencyKey) => {
-      const input = { ...parsed, idempotencyKey, ...(byEmail ? { toEmail: recipient } : { toBuyerId: recipient }) };
+      const input = { ...parsed, idempotencyKey, ...person };
       return (await graphql<SendMoneyData, { input: typeof input }>(SEND_MONEY_MUTATION, { input })).sendMoney;
     });
     if (!result?.wallet) return;
@@ -139,6 +149,22 @@ export function SendMoneyDialog({
     toast.success(`Sent ${formatMoney(parsed)} to ${to.trim()}`);
     onOpenChange(false);
     setAmount("");
+  }
+
+  async function plan(amountMinor: string, person: Pick<SchedulePlan, "toEmail" | "toBuyerId">) {
+    const wrong = badDate(when);
+    if (wrong || when.every === "NOW") return move.setError(wrong);
+    const terms: SchedulePlan = { amountMinor, every: when.every, firstOn: when.on, timeZone: timeZone(), note: when.note.trim(), ...person };
+    const result = await move.run(`plan:${JSON.stringify(terms)}`, async (idempotencyKey) => {
+      const input = { ...terms, idempotencyKey };
+      return (await graphql<ScheduleAnswer, { input: typeof input }>(CREATE_SCHEDULE_MUTATION, { input })).answer;
+    });
+    if (!result) return;
+    toast.success("Planned");
+    onOpenChange(false);
+    setAmount("");
+    onWhen(NOW);
+    onPlanned();
   }
 
   return (
@@ -155,9 +181,11 @@ export function SendMoneyDialog({
         ) : (
           <form onSubmit={submit} noValidate className="grid gap-4">
             <DialogHeader>
-              <DialogTitle>Send money</DialogTitle>
+              <DialogTitle>{when.every === "NOW" ? "Send money" : "Plan a payment"}</DialogTitle>
               <DialogDescription>
-                {waiting
+                {when.every !== "NOW"
+                  ? "It leaves by itself. The money only has to be there on the day."
+                  : waiting
                   ? `You can send ${formatMoney(can)} now. The rest of your balance is waiting for your bank.`
                   : `Moves money between jwallet balances instantly. You have ${formatMoney(wallet.available)}.`}
               </DialogDescription>
@@ -198,11 +226,12 @@ export function SendMoneyDialog({
               )}
             </div>
             <AmountField id="send-amount" value={amount} onChange={setAmount} currency={wallet.currency} />
+            <WhenField id="send-when" value={when} onChange={onWhen} withNote />
             <MoveError message={move.error} />
             <DialogFooter>
               <Button type="submit" disabled={move.busy} size="lg" className="w-full">
                 {move.busy && <Loader2 className="animate-spin" />}
-                {parsed ? `Send ${formatMoney(parsed)}` : "Send"}
+                {when.every === "NOW" ? "Send" : "Plan"} {parsed && formatMoney(parsed)}
               </Button>
             </DialogFooter>
           </form>

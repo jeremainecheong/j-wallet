@@ -12,6 +12,7 @@ const org = (id: string, over: Partial<Organisation> = {}): Organisation => ({
   test_merchant: `${id}-test`,
   live_merchant: `${id}-live`,
   live_open: false,
+  locations: null,
   ...over,
 });
 const profile = (...organisations: Organisation[]): Profile => ({ user: { id: "u", email: "a@b.co", name: "" }, organisations, invites: [] });

@@ -6,11 +6,21 @@
 module Payments
   TABLE = Sequel[:payments][:payments]
   EVENTS_TOPIC = "jwallet.payments.v1"
+  # Money goes back first, and to where it cost the buyer most.
+  REFUND_ORDER = %w[CARD WALLET PREPAID REWARD].freeze
 
   class InvalidRequest < StandardError; end
+
+  # Final for the key: a buyer told no must not find the order paid later.
+  PREPAID_REFUSALS = { Orders::NotPayable => %i[message] }.freeze
   class NotFound < StandardError; end
 
   module_function
+
+  # Orders tells us about the prepaid part of orders. Called once at boot.
+  def register!
+    Orders.register_prepaid(PrepaidPart)
+  end
 
   # Pays a CREATED order in full from a wallet, once per idempotency key.
   # reward is how much of the buyer's credit at this shop to use (minor units).
@@ -27,6 +37,30 @@ module Payments
   def pay_with_wallet_within(db, order_id:, wallet_id:, risk: Risk::Unchecked)
     Jwallet::Shared::Db.require_transaction!(db)
     WalletPayment.new(db).within(order_id:, wallet_id:, risk:)
+  end
+
+  # Pays a CREATED order whose prepaid money covers all of it, once per
+  # idempotency key. expected is the order's price the buyer saw. Without an
+  # account buyer_id is nil and the receipt goes to receipt_email, if they gave
+  # one. Returns {"payment_id", "order_id"}.
+  def pay_with_prepaid(db, actor:, key:, order_id:, expected: nil, buyer_id: nil, receipt_email: nil)
+    if receipt_email && !Jwallet::Mailer::Queue.address?(receipt_email)
+      raise InvalidRequest, "receipt_email is not an email address"
+    end
+
+    Idempotency.settle(db, actor:, operation: "payments.prepaid", key:, params: { order_id: }, refusals: PREPAID_REFUSALS) do
+      order = Orders.lock_for_payment!(db, order_id) { buyer_id }
+      raise Orders::PriceChanged, "order #{order_id} now costs #{order[:amount]}" if expected && expected != order[:amount]
+      raise Orders::NotPayable, "prepaid money does not cover order #{order_id}" unless Orders.due(order).zero?
+
+      merchant = Merchants.lock_payable!(db, order[:merchant_id])
+      visit = Rewards.visit!(db, order:, merchant:, buyer_id:)
+      payment_id = SecureRandom.uuid
+      Orders.complete!(db, order_id, payment_id:)
+      visit&.record!(payment_id:, paid: 0, fee_saved: 0)
+      db[TABLE].where(id: payment_id).update(buyer_id:, receipt_email:) if buyer_id || receipt_email
+      { "payment_id" => payment_id, "order_id" => order_id }
+    end
   end
 
   # The payment with its order's merchant_id, for reading.
@@ -53,23 +87,23 @@ module Payments
     raise NotFound, "payment #{payment_id} not found" unless Jwallet::Shared::Ids.uuid?(payment_id)
 
     payment = dataset.first or raise NotFound, "payment #{payment_id} not found"
-    payment.merge(merchant_id: Orders.find!(db, payment[:order_id])[:merchant_id])
+    payment.merge(Orders.find!(db, payment[:order_id]).slice(:merchant_id, :prepaid_kind))
   end
   private_class_method :with_merchant
 
   # Locks every captured payment of an order for refunding, card legs first
-  # and what a reward covered last (a split order has a CARD and a WALLET
-  # payment), in id order within a method so concurrent refunds take the locks in the same order. Returns the
+  # then prepaid money and rewards (a split order has more than one), in id order within a
+  # method so concurrent refunds take the locks in the same order. Returns the
   # rows with merchant_id; empty if the order has no captured payment.
   def lock_order_for_refund!(db, order_id)
     Jwallet::Shared::Db.require_transaction!(db)
     raise NotFound, "order #{order_id} not found" unless Jwallet::Shared::Ids.uuid?(order_id)
 
     ids = db[TABLE].where(order_id:, status: "SUCCEEDED").order(:id).select_map(%i[id method])
-    ids.sort_by { |id, method| [Refunds::ORDER.index(method), id] }.map { |id, _| lock_for_refund!(db, id) }
+    ids.sort_by { |id, method| [REFUND_ORDER.index(method), id] }.map { |id, _| lock_for_refund!(db, id) }
   end
 
-  # An order's captured payments (one, or two for a split order). Read only.
+  # An order's captured payments (more than one for a split order). Read only.
   def succeeded_for_order(db, order_id)
     db[TABLE].where(order_id:, status: "SUCCEEDED").order(:method, :id).all
   end
@@ -92,7 +126,7 @@ module Payments
              end
   end
 
-  # Order id => the methods it was paid with (WALLET, CARD or both), whatever
+  # Order id => the methods it was paid with (WALLET, CARD, PREPAID), whatever
   # part a reward had in it. Read only.
   def methods_by_order(db, order_ids)
     return {} if order_ids.empty?

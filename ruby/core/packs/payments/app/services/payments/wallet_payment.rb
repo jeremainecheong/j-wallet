@@ -49,11 +49,12 @@ module Payments
 
       merchant = Merchants.lock_payable!(@db, order[:merchant_id])
       wallet, = Wallet.lock_for_movement!(@db, [wallet_id], order[:currency])
-      amount = order[:amount]
+      amount = Orders.due(order)
       currency = order[:currency]
+      raise InvalidRequest, "prepaid money covers this order; pay with that" if amount.zero?
       raise Rewards::InvalidRequest, "a reward cannot cover more than the order" if reward > amount
 
-      visit = Rewards.visit!(@db, merchant:, buyer_id: wallet[:owner_id], currency:, use: reward)
+      visit = Rewards.visit!(@db, order:, merchant:, buyer_id: wallet[:owner_id], use: reward)
       paid = amount - reward
       fee = Payments.fee_for(paid, merchant, method: "WALLET")
       payment_id = SecureRandom.uuid

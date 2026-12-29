@@ -19,6 +19,7 @@ const entry = (over: Partial<ActivityEntry>): ActivityEntry => ({
   pending: false,
   reward: null,
   note: null,
+  planned: false,
   potName: null,
   ...over,
 });

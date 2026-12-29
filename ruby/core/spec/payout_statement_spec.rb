@@ -62,7 +62,7 @@ RSpec.describe Payouts::Statement, :db do
                "merchant_reference" => "HM-1")]
     )
     expect(summary(paid_out)).to eq("payments_minor" => 10_333, "fees_minor" => -300, "refunds_minor" => -2_500,
-                                    "rewards_minor" => 0,
+                                    "rewards_minor" => 0, "prepaid_minor" => 0,
                                     "disputes_minor" => 0, "held_minor" => 0, "carried_over_minor" => 0,
                                     "kept_minor" => 0, "other_minor" => 0,
                                     "payment_count" => 2, "transaction_count" => 3)

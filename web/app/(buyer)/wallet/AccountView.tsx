@@ -8,6 +8,7 @@ import { PhoneNotifications } from "@/components/app/PhoneNotifications";
 import { BlockedPeople } from "@/components/buyer/BlockedPeople";
 import { EmailPreferences } from "@/components/buyer/EmailPreferences";
 import { QuickUnlock } from "@/components/buyer/QuickUnlock";
+import { Shops } from "@/components/buyer/Shops";
 import { Coin } from "@/components/brand/Coin";
 import { ThemeToggle } from "@/components/shell/ThemeToggle";
 import { Button } from "@/components/ui/button";
@@ -65,6 +66,7 @@ export function AccountView({ buyerId, email, onSignOut }: { buyerId: string; em
           <EmailPreferences />
         </Section>
       )}
+      {email && <Shops />}
       {email && <BlockedPeople />}
       <div className="surface divide-y">
         <div className="flex items-center justify-between px-4 py-2">

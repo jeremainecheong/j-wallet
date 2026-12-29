@@ -18,6 +18,8 @@
 # - A shop can end or pause a subscription, but only the buyer can start one,
 #   restart one they paused, or change what pays for it.
 # - A disputed payment ends the subscription.
+# - A plan can include something, such as one coffee a day. What is not used is
+#   not saved up, and nothing can be used while a payment is overdue.
 #
 # Time comes in as now:, so the demo and specs can tell the story of a year.
 #
@@ -27,6 +29,7 @@ module Subscriptions
   PLANS = Sequel[:subscriptions][:plans]
   TABLE = Sequel[:subscriptions][:subscriptions]
   CHARGES = Sequel[:subscriptions][:charges]
+  USES = Sequel[:subscriptions][:uses]
   EVENTS_TOPIC = "jwallet.payments.v1"
   METHODS = %w[WALLET CARD].freeze
   MAX_PAUSE_MONTHS = 3
@@ -43,7 +46,10 @@ module Subscriptions
       "payment_under_way" => "a payment for this subscription is under way",
       "not_now" => "the subscription is not in a state that allows this",
       "not_theirs" => "only whoever stopped the subscription can restart it",
-      "card_unusable" => "that card cannot be charged"
+      "card_unusable" => "that card cannot be charged",
+      "nothing_included" => "the plan includes nothing to use",
+      "payment_due" => "a payment is overdue",
+      "used_up" => "everything the plan includes has been used for now"
     }.freeze
 
     attr_reader :code
@@ -112,6 +118,13 @@ module Subscriptions
   # The buyer pays now: what is overdue, or the first period after a pause.
   # Once per idempotency key. Returns the same as join.
   def pay(db, now: Time.now, **) = PayNow.new(db, now:).call(**)
+
+  # What a plan includes. See Uses. by is "BUYER" or "SHOP"; uses are rows, newest first.
+  def use(db, id:, by:, actor:, key:, now: Time.now) = Uses.new(db, now:).use(id, by:, actor:, key:)
+  def undo_use(db, id:, merchant_id:, now: Time.now) = Uses.new(db, now:).undo(id, merchant_id:)
+  def uses(db, id) = Uses.new(db, now: Time.now).of(id)
+  def uses_today(db, merchant_id, now: Time.now) = Uses.new(db, now:).today(merchant_id)
+  def uses_left(db, rows, plans, now: Time.now) = Uses.new(db, now:).left(rows, plans)
 
   # Does what is due. See Run.
   def run(db, now: Time.now, **) = Run.new(db, now:).call(**)

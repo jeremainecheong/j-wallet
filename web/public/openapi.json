@@ -750,7 +750,7 @@
           "Subscriptions"
         ],
         "summary": "Create a plan",
-        "description": "Share the plan's url with customers, who join there. The price, period and trial cannot be changed afterwards, because people agreed to them; make a new plan and close the old one instead.",
+        "description": "Share the plan's url with customers, who join there. The price, period, trial and what it includes cannot be changed afterwards, because people agreed to them; make a new plan and close the old one instead.",
         "x-sdk": {
           "resource": "subscription_plans",
           "method": "create"
@@ -775,7 +775,12 @@
                 "amount": 2500,
                 "currency": "usd",
                 "period_unit": "month",
-                "trial_days": 7
+                "trial_days": 7,
+                "includes": {
+                  "name": "coffee",
+                  "count": 1,
+                  "every": "day"
+                }
               }
             },
             "application/x-www-form-urlencoded": {
@@ -1097,6 +1102,100 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/subscriptions/{id}/uses": {
+      "get": {
+        "operationId": "listSubscriptionUses",
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "List what a customer used",
+        "description": "The last 30 times the customer used something the plan includes, newest first.",
+        "x-sdk": {
+          "resource": "subscriptions",
+          "method": "list_uses"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SubscriptionId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The uses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionUseList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/subscriptions/{id}/use": {
+      "post": {
+        "operationId": "useSubscription",
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "Use one of what the plan includes",
+        "description": "For your own till, or a customer without their phone. Customers usually do it themselves on their phone, and you see it at /till/passes. Answers 409 with subscription_used_up when none is left for now, and subscription_payment_due while a payment is overdue.",
+        "x-sdk": {
+          "resource": "subscriptions",
+          "method": "use"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SubscriptionId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/SubscriptionUse"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -3854,6 +3953,16 @@
           }
         }
       },
+      "SubscriptionUse": {
+        "description": "What was used",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SubscriptionUse"
+            }
+          }
+        }
+      },
       "Invoice": {
         "description": "The invoice",
         "content": {
@@ -4332,6 +4441,40 @@
             "maximum": 90,
             "default": 0,
             "description": "Free days before the first payment. Each customer gets one trial in your shop."
+          },
+          "includes": {
+            "description": "What people on the plan get to use at the counter. Leave it out for nothing.",
+            "$ref": "#/components/schemas/SubscriptionPlanIncludesParams"
+          }
+        }
+      },
+      "SubscriptionPlanIncludesParams": {
+        "type": "object",
+        "description": "What people on the plan get to use at the counter. Leave it out for nothing.",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "In the singular, such as coffee."
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 1,
+            "description": "How many."
+          },
+          "every": {
+            "type": "string",
+            "enum": [
+              "day",
+              "period"
+            ],
+            "default": "day",
+            "description": "How often there is more. What is not used is not saved up."
           }
         }
       },
@@ -4931,6 +5074,7 @@
           "period_unit",
           "period_count",
           "trial_days",
+          "includes",
           "subscribers",
           "created"
         ],
@@ -4989,6 +5133,17 @@
             "type": "integer",
             "description": "Free days before the first payment. 0 for none."
           },
+          "includes": {
+            "description": "What people on the plan get to use, such as one coffee a day. null for nothing.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionPlanIncludes"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "subscribers": {
             "type": "object",
             "description": "How many customers are on the plan now.",
@@ -5034,6 +5189,11 @@
           "period_unit": "month",
           "period_count": 1,
           "trial_days": 7,
+          "includes": {
+            "name": "coffee",
+            "count": 1,
+            "every": "day"
+          },
           "subscribers": {
             "active": 41,
             "trialing": 6,
@@ -5041,6 +5201,33 @@
             "paused": 3
           },
           "created": 1798531200
+        }
+      },
+      "SubscriptionPlanIncludes": {
+        "type": "object",
+        "description": "What people on the plan get to use, such as one coffee a day. null for nothing.",
+        "required": [
+          "name",
+          "count",
+          "every"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "In the singular, such as coffee."
+          },
+          "count": {
+            "type": "integer",
+            "description": "How many."
+          },
+          "every": {
+            "type": "string",
+            "enum": [
+              "day",
+              "period"
+            ],
+            "description": "How often there is more. A day begins at midnight in your time zone."
+          }
         }
       },
       "SubscriptionPlanList": {
@@ -5096,6 +5283,7 @@
           "cancel_reason",
           "failure_code",
           "next_try_at",
+          "includes",
           "created"
         ],
         "properties": {
@@ -5233,6 +5421,17 @@
             ],
             "description": "When the overdue payment is tried again. null when it waits for the customer."
           },
+          "includes": {
+            "description": "What the customer gets to use, and what is left of it. null for nothing.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionIncludes"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created": {
             "type": "integer",
             "description": "Unix time in seconds."
@@ -5261,7 +5460,54 @@
           "cancel_reason": null,
           "failure_code": null,
           "next_try_at": null,
+          "includes": {
+            "name": "coffee",
+            "count": 1,
+            "every": "day",
+            "left": 0,
+            "more_at": 1798606800
+          },
           "created": 1798531200
+        }
+      },
+      "SubscriptionIncludes": {
+        "type": "object",
+        "description": "What the customer gets to use, and what is left of it. null for nothing.",
+        "required": [
+          "name",
+          "count",
+          "every",
+          "left",
+          "more_at"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "In the singular, such as coffee."
+          },
+          "count": {
+            "type": "integer",
+            "description": "How many."
+          },
+          "every": {
+            "type": "string",
+            "enum": [
+              "day",
+              "period"
+            ],
+            "description": "How often there is more. A day begins at midnight in your time zone."
+          },
+          "left": {
+            "type": "integer",
+            "description": "How many are left for now. 0 while it is overdue, paused or over."
+          },
+          "more_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When there is more. null when it is over by then."
+          }
         }
       },
       "SubscriptionList": {
@@ -5402,6 +5648,114 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SubscriptionPayment"
+            }
+          }
+        }
+      },
+      "SubscriptionUse": {
+        "type": "object",
+        "description": "One of what a plan includes, handed over.",
+        "required": [
+          "id",
+          "object",
+          "subscription",
+          "plan_name",
+          "name",
+          "number",
+          "customer_email",
+          "used_by",
+          "used_at",
+          "undone_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique id."
+          },
+          "object": {
+            "const": "subscription_use"
+          },
+          "subscription": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The subscription's id."
+          },
+          "plan_name": {
+            "type": "string",
+            "description": "The plan's name."
+          },
+          "name": {
+            "type": "string",
+            "description": "What it was, such as coffee."
+          },
+          "number": {
+            "type": "string",
+            "description": "Four digits that the customer's phone shows too."
+          },
+          "customer_email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "null if you may not see it."
+          },
+          "used_by": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "shop"
+            ],
+            "description": "Who said so."
+          },
+          "used_at": {
+            "type": "integer",
+            "description": "Unix time in seconds."
+          },
+          "undone_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When you gave it back at the till, so it does not count."
+          }
+        },
+        "example": {
+          "id": "2f1e0d9c-8b7a-4695-8877-665544332211",
+          "object": "subscription_use",
+          "subscription": "3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b",
+          "plan_name": "Coffee pass",
+          "name": "coffee",
+          "number": "8081",
+          "customer_email": "ana@example.com",
+          "used_by": "customer",
+          "used_at": 1798531200,
+          "undone_at": null
+        }
+      },
+      "SubscriptionUseList": {
+        "type": "object",
+        "required": [
+          "object",
+          "url",
+          "has_more",
+          "data"
+        ],
+        "properties": {
+          "object": {
+            "const": "list"
+          },
+          "url": {
+            "type": "string"
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": "Whether there is another page."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionUse"
             }
           }
         }
@@ -6476,6 +6830,7 @@
             "fees": -1100,
             "refunds": -2250,
             "rewards": 0,
+            "prepaid": 0,
             "disputes": 0,
             "held": 0,
             "carried_over": 0,
@@ -6497,12 +6852,13 @@
       },
       "PayoutSummary": {
         "type": "object",
-        "description": "A payout in a few figures. Money you paid out is negative, so the nine amounts add up to the payout.",
+        "description": "A payout in a few figures. Money you paid out is negative, so the ten amounts add up to the payout.",
         "required": [
           "payments",
           "fees",
           "refunds",
           "rewards",
+          "prepaid",
           "disputes",
           "held",
           "carried_over",
@@ -6528,6 +6884,10 @@
           "rewards": {
             "type": "integer",
             "description": "Set aside for rewards your buyers earned, less what came back unused."
+          },
+          "prepaid": {
+            "type": "integer",
+            "description": "Set aside for gift cards and prepaid deals you sold, until buyers spend them. Less what came back."
           },
           "disputes": {
             "type": "integer",
@@ -6592,6 +6952,8 @@
               "refund_failed",
               "reward",
               "reward_returned",
+              "prepaid",
+              "prepaid_returned",
               "dispute",
               "dispute_fee",
               "dispute_released",
@@ -6606,7 +6968,7 @@
               "payout_returned",
               "adjustment"
             ],
-            "description": "refund_failed gives back a refund that did not go through, reward is money set aside for a reward a buyer earned, reward_returned is one that ran out or was taken back, dispute_released gives back the money of a dispute you won, payout_fee is what an instant payout costs, kept is the part of your balance this payout leaves for a later one, where it comes back as carried_over, and payout_returned is an earlier payout your bank sent back."
+            "description": "refund_failed gives back a refund that did not go through, reward is money set aside for a reward a buyer earned, reward_returned is one that ran out or was taken back, prepaid is what a gift card or prepaid deal you sold can still buy, prepaid_returned is the unspent part of one that was refunded or charged back, dispute_released gives back the money of a dispute you won, payout_fee is what an instant payout costs, kept is the part of your balance this payout leaves for a later one, where it comes back as carried_over, and payout_returned is an earlier payout your bank sent back."
           },
           "amount": {
             "type": "integer",
@@ -7975,9 +8337,10 @@
             "type": "string",
             "enum": [
               "WALLET",
-              "CARD"
+              "CARD",
+              "PREPAID"
             ],
-            "description": "What paid."
+            "description": "What paid. PREPAID is a gift card or prepaid deal; it has no fee, because its sale had one."
           },
           "amount_minor": {
             "type": [
@@ -8055,7 +8418,7 @@
             "enum": [
               "WALLET",
               "CARD",
-              "REWARD"
+              "PREPAID"
             ],
             "description": "Where the money went back to. REWARD: the credit your shop had given, used with a card."
           },

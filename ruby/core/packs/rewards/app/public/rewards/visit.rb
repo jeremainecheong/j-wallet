@@ -7,7 +7,7 @@ module Rewards
   class Visit
     attr_reader :used
 
-    def initialize(db, merchant_id:, program:, member:, use: 0, held: 0)
+    def initialize(db, merchant_id:, program:, member:, use: 0, held: 0, prepaid: 0)
       raise Changed, "the reward is no longer available" if use > Members.backing(member[:credit])
 
       @db = db
@@ -17,11 +17,13 @@ module Rewards
       @use = use
       @held = held
       @used = use + held
+      @prepaid = prepaid
     end
 
-    # paid: all the money, whatever it came from. fee_saved: see rewards.visits.
+    # paid: the money, whatever it came from; the order's prepaid part is added here. fee_saved: see rewards.visits.
     # Returns what the buyer is told: {"used", "earned", "stamps_earned", "stamps", "credit"}.
     def record!(payment_id:, paid:, fee_saved:)
+      paid += @prepaid
       outcome = earn(paid)
       after_use = @member[:credit] - @use
       credit = after_use + outcome[:earned]

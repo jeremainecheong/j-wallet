@@ -20,7 +20,8 @@ const WHOLE_SHOP = "all";
 const hourName = (hour: number) => new Date(2026, 0, 1, hour).toLocaleTimeString("en-US", { hour: "numeric" });
 
 // One day at the till, on the shop's own clock. Today keeps itself up to date.
-export function DayView({ shop, registers }: { shop: string; registers: Register[] }) {
+// all: what every till they may see is called.
+export function DayView({ shop, registers, all }: { shop: string; registers: Register[]; all: string }) {
   // Which day it is depends on the browser's clock, so the server draws nothing.
   const ready = useSyncExternalStore(
     never,
@@ -72,7 +73,7 @@ export function DayView({ shop, registers }: { shop: string; registers: Register
           <ChevronRight />
         </Button>
       </div>
-      {registers.length > 1 && <PlacePicker registers={registers} place={place} onChange={setPlace} />}
+      {registers.length > 1 && <PlacePicker registers={registers} all={all} place={place} onChange={setPlace} />}
       {problem && (
         <Alert variant="destructive">
           <AlertCircle />
@@ -90,8 +91,8 @@ export function DayView({ shop, registers }: { shop: string; registers: Register
   );
 }
 
-// The whole shop, one location or one till.
-function PlacePicker({ registers, place, onChange }: { registers: Register[]; place: string; onChange: (place: string) => void }) {
+// Everything, one location or one till.
+function PlacePicker({ registers, all, place, onChange }: { registers: Register[]; all: string; place: string; onChange: (place: string) => void }) {
   const locations = [...new Map(registers.flatMap((one) => (one.location ? [[one.location, one.location_name]] : [])))];
   return (
     <Select value={place} onValueChange={onChange}>
@@ -99,7 +100,7 @@ function PlacePicker({ registers, place, onChange }: { registers: Register[]; pl
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={WHOLE_SHOP}>The whole shop</SelectItem>
+        <SelectItem value={WHOLE_SHOP}>{all}</SelectItem>
         {locations.length > 1 &&
           locations.map(([id, name]) => (
             <SelectItem key={id} value={`location=${id}`}>

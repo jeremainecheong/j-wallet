@@ -8,6 +8,7 @@ module Types
 
     field :subscription, SubscriptionType, null: false
     field :payments, [SubscriptionPaymentType], null: false, method: :charges, description: "Newest first, at most 24"
+    field :uses, [SubscriptionUseType], null: false, description: "Newest first, at most 30"
     field :payment_attempt, PaymentAttemptType,
           description: "The card payment that is under way; the bank may be waiting for the buyer"
 

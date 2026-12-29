@@ -141,6 +141,18 @@ export interface SubscriptionPlanCreateParams {
   period_count?: number;
   /** Free days before the first payment. Each customer gets one trial in your shop. */
   trial_days?: number;
+  /** What people on the plan get to use at the counter. Leave it out for nothing. */
+  includes?: SubscriptionPlanIncludesParams;
+}
+
+/** What people on the plan get to use at the counter. Leave it out for nothing. */
+export interface SubscriptionPlanIncludesParams {
+  /** In the singular, such as coffee. */
+  name: string;
+  /** How many. */
+  count?: number;
+  /** How often there is more. What is not used is not saved up. */
+  every?: "day" | "period";
 }
 
 export interface SubscriptionPlanUpdateParams {
@@ -374,10 +386,22 @@ export interface SubscriptionPlan {
   period_count: number;
   /** Free days before the first payment. 0 for none. */
   trial_days: number;
+  /** What people on the plan get to use, such as one coffee a day. null for nothing. */
+  includes: SubscriptionPlanIncludes | null;
   /** How many customers are on the plan now. */
   subscribers: Record<string, unknown>;
   /** Unix time in seconds. */
   created: number;
+}
+
+/** What people on the plan get to use, such as one coffee a day. null for nothing. */
+export interface SubscriptionPlanIncludes {
+  /** In the singular, such as coffee. */
+  name: string;
+  /** How many. */
+  count: number;
+  /** How often there is more. A day begins at midnight in your time zone. */
+  every: "day" | "period";
 }
 
 export interface SubscriptionPlanList {
@@ -439,8 +463,24 @@ export interface Subscription {
   failure_code: string | null;
   /** When the overdue payment is tried again. null when it waits for the customer. */
   next_try_at: number | null;
+  /** What the customer gets to use, and what is left of it. null for nothing. */
+  includes: SubscriptionIncludes | null;
   /** Unix time in seconds. */
   created: number;
+}
+
+/** What the customer gets to use, and what is left of it. null for nothing. */
+export interface SubscriptionIncludes {
+  /** In the singular, such as coffee. */
+  name: string;
+  /** How many. */
+  count: number;
+  /** How often there is more. A day begins at midnight in your time zone. */
+  every: "day" | "period";
+  /** How many are left for now. 0 while it is overdue, paused or over. */
+  left: number;
+  /** When there is more. null when it is over by then. */
+  more_at: number | null;
 }
 
 export interface SubscriptionList {
@@ -482,6 +522,37 @@ export interface SubscriptionPaymentList {
   /** Whether there is another page. */
   has_more: boolean;
   data: SubscriptionPayment[];
+}
+
+/** One of what a plan includes, handed over. */
+export interface SubscriptionUse {
+  /** Unique id. */
+  id: string;
+  object: "subscription_use";
+  /** The subscription's id. */
+  subscription: string;
+  /** The plan's name. */
+  plan_name: string;
+  /** What it was, such as coffee. */
+  name: string;
+  /** Four digits that the customer's phone shows too. */
+  number: string;
+  /** null if you may not see it. */
+  customer_email: string | null;
+  /** Who said so. */
+  used_by: "customer" | "shop";
+  /** Unix time in seconds. */
+  used_at: number;
+  /** When you gave it back at the till, so it does not count. */
+  undone_at: number | null;
+}
+
+export interface SubscriptionUseList {
+  object: "list";
+  url: string;
+  /** Whether there is another page. */
+  has_more: boolean;
+  data: SubscriptionUse[];
 }
 
 /** One thing on an invoice. */
@@ -781,7 +852,7 @@ export interface Payout {
   reconciled?: boolean;
 }
 
-/** A payout in a few figures. Money you paid out is negative, so the nine amounts add up to the payout. */
+/** A payout in a few figures. Money you paid out is negative, so the ten amounts add up to the payout. */
 export interface PayoutSummary {
   /** What buyers paid */
   payments: number;
@@ -791,6 +862,8 @@ export interface PayoutSummary {
   refunds: number;
   /** Set aside for rewards your buyers earned, less what came back unused. */
   rewards: number;
+  /** Set aside for gift cards and prepaid deals you sold, until buyers spend them. Less what came back. */
+  prepaid: number;
   /** Disputed payments and dispute fees, less what came back from disputes you won. */
   disputes: number;
   /** Other money set aside or given back to you. */
@@ -814,12 +887,13 @@ export interface PayoutTransaction {
   object: "payout_transaction";
   /**
    * refund_failed gives back a refund that did not go through, reward is money set aside for a reward a buyer
-   * earned, reward_returned is one that ran out or was taken back, dispute_released gives back the money of a
-   * dispute you won, payout_fee is what an instant payout costs, kept is the part of your balance this payout
-   * leaves for a later one, where it comes back as carried_over, and payout_returned is an earlier payout your
-   * bank sent back.
+   * earned, reward_returned is one that ran out or was taken back, prepaid is what a gift card or prepaid deal you
+   * sold can still buy, prepaid_returned is the unspent part of one that was refunded or charged back,
+   * dispute_released gives back the money of a dispute you won, payout_fee is what an instant payout costs, kept
+   * is the part of your balance this payout leaves for a later one, where it comes back as carried_over, and
+   * payout_returned is an earlier payout your bank sent back.
    */
-  type: "payment" | "refund" | "refund_failed" | "reward" | "reward_returned" | "dispute" | "dispute_fee" | "dispute_released" | "hold" | "hold_released" | "reserve" | "reserve_released" | "payout_fee" | "payout_fee_returned" | "kept" | "carried_over" | "payout_returned" | "adjustment";
+  type: "payment" | "refund" | "refund_failed" | "reward" | "reward_returned" | "prepaid" | "prepaid_returned" | "dispute" | "dispute_fee" | "dispute_released" | "hold" | "hold_released" | "reserve" | "reserve_released" | "payout_fee" | "payout_fee_returned" | "kept" | "carried_over" | "payout_returned" | "adjustment";
   /** Before the fee. Negative when it lowers the payout. */
   amount: number;
   /** The J-Wallet fee */
@@ -1247,8 +1321,8 @@ export interface PaymentEventData {
   payment_intent_id?: string | null;
   /** When the order was paid with a balance and a card together. */
   funding_plan_id?: string;
-  /** What paid. */
-  method?: "WALLET" | "CARD";
+  /** What paid. PREPAID is a gift card or prepaid deal; it has no fee, because its sale had one. */
+  method?: "WALLET" | "CARD" | "PREPAID";
   /** In the smallest currency unit. */
   amount_minor?: number | null;
   /** How much of the amount a reward from your shop covered, when one was used. */
@@ -1274,8 +1348,8 @@ export interface RefundEventData {
   payment_id: string;
   /** The order's id. */
   order_id: string;
-  /** Where the money went back to. REWARD: the credit your shop had given, used with a card. */
-  method: "WALLET" | "CARD" | "REWARD";
+  /** Where the money went back to. */
+  method: "WALLET" | "CARD" | "PREPAID";
   /** In the smallest currency unit. */
   amount_minor: number;
   /** How much of the amount went back to the buyer's reward, not their balance. */

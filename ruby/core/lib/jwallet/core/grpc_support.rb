@@ -12,6 +12,7 @@ module Jwallet
     module GrpcSupport
       PRECONDITION_CODES = {
         Orders::SoldOut => "sold_out", Orders::DiscountGone => "discount_gone", Orders::PriceChanged => "price_changed",
+        ::Prepaid::Gone => "prepaid_gone",
         Onboarding::NotEligible => "merchant_not_eligible", Refunds::Disputed => "payment_disputed",
         Merchants::LiveModeClosed => "live_mode_unavailable", ::Billing::LimitReached => "plan_limit_reached",
         ::Rewards::Changed => "reward_changed", ::Rewards::NotClaimable => "reward_not_claimable",
@@ -22,11 +23,12 @@ module Jwallet
       NOT_FOUND = [Wallet::NotFound, Merchants::NotFound, Orders::NotFound, PaymentLinks::NotFound, Funds::NotFound,
                    Payments::NotFound, Refunds::NotFound, ::Till::NotFound, Catalog::NotFound, ::Locations::NotFound,
                    ::Staff::NotFound, ::Tax::NotFound, ::Store::NotFound, Discounts::NotFound, ::Invoices::NotFound,
-                   WebhookDispatcher::Endpoints::NotFound].freeze
+                   ::Prepaid::NotFound, WebhookDispatcher::Endpoints::NotFound].freeze
       INVALID_REQUESTS = [Wallet::InvalidRequest, Merchants::InvalidRequest, Orders::InvalidRequest, PaymentLinks::InvalidRequest,
                           Payments::InvalidRequest, Funds::InvalidRequest, Refunds::InvalidRequest, Catalog::InvalidRequest,
                           ::Rewards::InvalidRequest, ::Locations::InvalidRequest, ::Customers::InvalidRequest, ::Staff::InvalidRequest,
                           ::Tax::InvalidRequest, Discounts::InvalidRequest, ::Store::InvalidRequest, ::Invoices::InvalidRequest,
+                          ::Prepaid::InvalidRequest,
                           WebhookDispatcher::Endpoints::InvalidRequest, ArgumentError].freeze
       # Refusals whose code precondition_code decides.
       PRECONDITION_ERRORS = [Orders::NotPayable, Onboarding::NotEligible, Identity::LimitExceeded, Refunds::Disputed,
@@ -79,6 +81,9 @@ module Jwallet
       def moment(time) = time && Google::Protobuf::Timestamp.new(seconds: time.to_i, nanos: time.nsec)
 
       def time!(stamp, name) = time(stamp) || raise(ArgumentError, "#{name} is required")
+
+      # The ids of a LocationLimit; nil when there is none.
+      def within(limit) = limit&.location_ids&.to_a
 
       def fail_with(status_class, message, code)
         raise status_class.new(message, { "error-code" => code })

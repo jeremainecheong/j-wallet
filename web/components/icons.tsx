@@ -112,6 +112,7 @@ export const Settings = /* @__PURE__ */ icon("navigation/settings", paths.Settin
 export const Users = /* @__PURE__ */ icon("navigation/team", paths.Users);
 export const Bell = /* @__PURE__ */ icon("status/alerts", paths.Bell);
 export const Receipt = /* @__PURE__ */ icon("money/receipt", paths.Receipt);
+export const Invoice = /* @__PURE__ */ icon("money/invoice", paths.Invoice);
 export const Award = /* @__PURE__ */ icon("money/reward", paths.Award);
 export const Tag = /* @__PURE__ */ icon("money/code", paths.Tag);
 export const Gift = /* @__PURE__ */ icon("money/gift", paths.Gift);
@@ -121,6 +122,7 @@ export const MapPin = /* @__PURE__ */ icon("objects/place", paths.MapPin);
 export const IdBadge = /* @__PURE__ */ icon("objects/id-badge", paths.IdBadge);
 export const Key = /* @__PURE__ */ icon("objects/key", paths.Key);
 export const Calendar = /* @__PURE__ */ icon("objects/calendar", paths.Calendar);
+export const Contacts = /* @__PURE__ */ icon("objects/customers", paths.Contacts);
 
 // the app on a phone
 export const Scan = /* @__PURE__ */ icon("action/scan", paths.Scan);
