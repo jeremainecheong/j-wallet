@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One command to a local cluster: creates the kind cluster if needed, builds
-# and loads the images, sets the Stripe secret and brings everything up.
+# and loads the images, sets the secrets and brings everything up.
 # Usage: up-kind.sh [ENV_FILE]
 #   Uses the offline Stripe fake. OVERLAY=kind-sandbox uses the Stripe sandbox
 #   with the sk_test_ keys from ENV_FILE instead.
@@ -17,5 +17,5 @@ list="$(mktemp)"
 mapfile -t images < "${list}"; rm -f "${list}"
 kind load docker-image --name "${cluster}" "${images[@]}"
 
-"$(dirname "$0")/secrets.sh" "${1:-}"
+LOADGEN=1 "$(dirname "$0")/secrets.sh" "${1:-}"
 "$(dirname "$0")/up.sh" "${OVERLAY:-kind}"

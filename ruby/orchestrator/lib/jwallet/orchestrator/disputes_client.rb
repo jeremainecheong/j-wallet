@@ -69,9 +69,9 @@ module Jwallet
 
       def stub
         @stub ||= begin
-          require "grpc"
+          require "jwallet/core_stub"
           require "jwallet/core/v1/disputes_services_pb"
-          Jwallet::Core::V1::DisputesService::Stub.new(@address, :this_channel_is_insecure)
+          Jwallet::CoreStub.build(Jwallet::Core::V1::DisputesService, @address, caller: "orchestrator")
         end
       end
     end

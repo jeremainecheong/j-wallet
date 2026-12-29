@@ -32,8 +32,7 @@ spec:
             - configMapRef:
                 name: jwallet-config
             - secretRef:
-                name: jwallet-stripe
-                optional: true
+                name: jwallet-mail
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
