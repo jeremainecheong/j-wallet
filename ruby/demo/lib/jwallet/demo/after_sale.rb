@@ -45,9 +45,9 @@ module Jwallet
 
       private
 
-      # A later dispute picks from these. Its evidence speaks of a parcel, so nothing sold over the counter.
+      # A later dispute picks from these. Its evidence speaks of a parcel, so nothing sold at the shop.
       def remember(sale, event, day)
-        return if sale.paid_by != "card" || event.is_a?(Script::CounterSale)
+        return if sale.paid_by != "card" || [Script::CounterSale, Script::OrderAhead].include?(event.class)
 
         @builder.sales[sale.shop.slug] << [day, sale]
       end

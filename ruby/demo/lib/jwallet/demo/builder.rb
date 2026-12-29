@@ -36,6 +36,7 @@ module Jwallet
         @pots = Pots.new(self, actions, script)
         @passes = Passes.new(self, actions, script)
         @mishaps = 0
+        @takeaway = Takeaway.new(actions)
         @bank_money = BankMoney.new(self, actions, script)
         @bills = Bills::Clerk.new(self, actions, script)
       end
@@ -57,7 +58,12 @@ module Jwallet
           @progress.call(day, @script.days)
         end
         Finale.new(@actions, @script.ends_at).play
+        fill_shelves
+      end
+
+      def fill_shelves
         Counter.new(@actions).restock if @script.till_open?
+        @takeaway.settle if @script.store_open?
       end
 
       # Something to do on a later day, unless the story ends first.
@@ -77,8 +83,14 @@ module Jwallet
         front = ShopFront.new(@actions)
         run(@script.shops_opening(day).map { |s| [@script.time(day, 7, @rng.rand(50)), s.slug, -> { welcome(front, s, day) }] })
         run(@script.links_opening(day).map { |l| [@script.time(day, 7, 55), l.shop, -> { @actions.open_link(l) }] })
-        run([[@script.time(day, 7, 56), Catalog::TILL.shop, -> { Counter.new(@actions).open }]]) if @script.till_opens?(day)
+        open_counter(day)
         run(@script.buyers_joining(day).map { |b| [@script.time(day, 8, @rng.rand(59)), b.slug, -> { @actions.join(b) }] })
+      end
+
+      def open_counter(day)
+        shop = Catalog::TILL.shop
+        run([[@script.time(day, 7, 56), shop, -> { Counter.new(@actions).open }]]) if @script.till_opens?(day)
+        run([[@script.time(day, 7, 58), shop, -> { @takeaway.open(@script.utc_offset) }]]) if @script.store_opens?(day)
       end
 
       def welcome(front, shop, day)
@@ -169,14 +181,29 @@ module Jwallet
       def act(event, day)
         case event
         when Script::Transfer then give(event)
-        when Script::CounterSale then AfterSale.new(self, @actions, @rng).follow(shopper.buy_at_counter(event), event, day)
-        when Script::Purchase then AfterSale.new(self, @actions, @rng).follow(shopper.buy(event), event, day)
+        when Script::CounterSale then follow(shopper.buy_at_counter(event), event, day)
+        when Script::OrderAhead then serve(event, day)
+        when Script::Purchase then follow(shopper.buy(event), event, day)
+        end
+      end
+
+      def follow(sale, event, day) = AfterSale.new(self, @actions, @rng).follow(sale, event, day)
+
+      def serve(event, day)
+        sale, id = shopper.order_ahead(event, @takeaway)
+        if event.twist == "cancelled"
+          Timeline.pass(180)
+          @actions.refund(sale, sale.amount, "Item out of stock")
+          @takeaway.cancel(id)
+        else
+          @takeaway.make(id, ends_at: @script.ends_at, rng: shopper.rng)
+          follow(sale, event, day)
         end
       end
 
       # Everyone does one thing at a time. Guests are different people, and only queue for the same link.
       def lane(event)
-        return "till" if event.is_a?(Script::CounterSale) && event.buyer.guest?
+        return "till" if [Script::CounterSale, Script::OrderAhead].include?(event.class) && event.buyer.guest?
 
         event.is_a?(Script::Purchase) && event.link ? event.link.slug : event.buyer.slug
       end
