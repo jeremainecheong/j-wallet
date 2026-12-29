@@ -164,15 +164,26 @@ module JWallet
 
     def disable(id) = @http.post("/v1/webhook_endpoints/#{segment(id)}/disable")
 
-    def list_deliveries(id, limit: nil, starting_after: nil)
-      @http.get("/v1/webhook_endpoints/#{segment(id)}/deliveries", { limit:, starting_after: })
+    def list_deliveries(id, status: nil, limit: nil, starting_after: nil)
+      @http.get("/v1/webhook_endpoints/#{segment(id)}/deliveries", { status:, limit:, starting_after: })
     end
 
-    def list_all_deliveries(id, limit: 100)
-      every(cursor: :event) { |after| list_deliveries(id, limit:, starting_after: after) }
+    def list_all_deliveries(id, status: nil, limit: 100)
+      every(cursor: :event) { |after| list_deliveries(id, status:, limit:, starting_after: after) }
+    end
+
+    # One delivery with the body that was sent and what your server answered each time.
+    def retrieve_delivery(id, event_id)
+      @http.get("/v1/webhook_endpoints/#{segment(id)}/deliveries/#{segment(event_id)}")
     end
 
     # Queues one more delivery of an event.
     def resend(id, event_id:) = @http.post("/v1/webhook_endpoints/#{segment(id)}/resend", { event_id: })
+
+    # Queues everything that ran out of attempts, up to 1,000 at a time.
+    def resend_failed(id) = @http.post("/v1/webhook_endpoints/#{segment(id)}/resend_failed")
+
+    # Sends an invented event, signed like a real one. order.completed unless you name another.
+    def send_test(id, event_type: nil) = @http.post("/v1/webhook_endpoints/#{segment(id)}/test", { event_type: })
   end
 end
