@@ -230,6 +230,15 @@ RSpec.describe Mutations::ApproveOrder do
       expect(workflows).to have_received(:start).with(card_leg)
     end
 
+    it "leaves the card enough to charge when the balance almost covers the order" do
+      stub_wallet(balance: 2_490)
+
+      approve(funding_kind: "SPLIT", payment_method: "pm_card_visa")
+
+      expect(funding_stub).to have_received(:approve_funding_plan)
+        .with(having_attributes(wallet_amount_minor: 2_450, card_amount_minor: 50), anything)
+    end
+
     it "uses the wallet amount the buyer chose" do
       approve(funding_kind: "SPLIT", payment_method: "pm_card_visa", wallet_amount: 400)
 

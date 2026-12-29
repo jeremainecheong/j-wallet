@@ -4,6 +4,10 @@
 # and mutation resolvers so both see the same funding rules.
 module Checkout
   V1 = Jwallet::Core::V1
+  # The least Stripe charges to a card, in minor units ($0.50). Core refuses
+  # less (Payments::CardPayments::MINIMUM).
+  CARD_MINIMUM = 50
+  TOO_SMALL = "This order is too small for a card"
 
   module_function
 
@@ -80,27 +84,36 @@ module Checkout
   end
 
   # Part from the wallet, the rest by card, for a CAPTURE order the balance
-  # covers only in part. The suggested split spends the whole balance; the
-  # buyer may choose a smaller wallet leg (ApproveOrder walletAmountMinor).
-  # Rewards need the whole order paid from the balance, so a split has none.
+  # covers only in part. The suggested split spends the balance; the buyer may
+  # choose a smaller wallet leg (ApproveOrder walletAmountMinor). Rewards need
+  # the whole order paid from the balance, so a split has none.
   def split_option(order, available, reward:)
     amount = order.amount.amount_minor
     balance = available.amount_minor
-    enabled = payable?(order) && balance.positive? && balance < amount - reward
+    from_wallet = wallet_leg(order, balance)
+    covered = balance >= amount - reward
+    enabled = payable?(order) && from_wallet.positive? && !covered
     reason = if !card_payable?(order) then "This order cannot be paid"
              elsif !payable?(order) then "This order needs a card"
              elsif balance.zero? then "Your J-Wallet balance is empty"
-             elsif !enabled then "Your balance covers this order"
+             elsif covered then "Your balance covers this order"
+             elsif !enabled then TOO_SMALL
              end
     currency = order.amount.currency
-    legs = enabled ? { wallet_amount: money(balance, currency), card_amount: money(amount - balance, currency) } : {}
+    legs = enabled ? { wallet_amount: money(from_wallet, currency), card_amount: money(amount - from_wallet, currency) } : {}
     { kind: "SPLIT", wallet_id: nil, available:, enabled:, disabled_reason: reason, **legs }
   end
+
+  # The most of an order the wallet can pay in a split: the balance, less
+  # whatever the card needs to be charged at all.
+  def wallet_leg(order, balance) = [balance, order.amount.amount_minor - CARD_MINIMUM].min
 
   def money(amount_minor, currency) = V1::Money.new(amount_minor:, currency:)
 
   def card_option(order)
-    enabled = card_payable?(order)
-    { kind: "CARD", wallet_id: nil, available: nil, enabled:, disabled_reason: enabled ? nil : "This order cannot be paid" }
+    reason = if !card_payable?(order) then "This order cannot be paid"
+             elsif order.amount.amount_minor < CARD_MINIMUM then TOO_SMALL
+             end
+    { kind: "CARD", wallet_id: nil, available: nil, enabled: reason.nil?, disabled_reason: reason }
   end
 end

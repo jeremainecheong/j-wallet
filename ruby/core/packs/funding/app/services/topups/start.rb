@@ -46,7 +46,8 @@ module Topups
     end
 
     def validate!(amount, stripe_payment_method_id)
-      raise InvalidRequest, "amount must be positive" unless amount.positive?
+      minimum = Payments::CardPayments::MINIMUM
+      raise InvalidRequest, "a top-up must be at least #{minimum} minor units" if amount.amount_minor < minimum
       raise InvalidRequest, "a top-up may add at most #{MAX_AMOUNT_MINOR} minor units" if amount.amount_minor > MAX_AMOUNT_MINOR
       raise InvalidRequest, "stripe_payment_method_id is required" if stripe_payment_method_id.to_s.empty?
     end
