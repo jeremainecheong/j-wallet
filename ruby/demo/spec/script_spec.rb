@@ -34,6 +34,18 @@ RSpec.describe Jwallet::Demo::Script do
     expect(days.sum { |day| short.buyers_joining(day).size }).to eq(Jwallet::Demo::Catalog.buyers.size)
   end
 
+  it "sells from every payment link, mostly to people without an account" do
+    sales = (0..180).flat_map { |day| script.events(day) }.select { |e| e.is_a?(described_class::Purchase) && e.link }
+    expect(sales.map(&:link).uniq).to match_array(Jwallet::Demo::Catalog::LINKS)
+    expect(sales.count { |sale| sale.buyer.guest? }).to be_between(sales.size * 0.5, sales.size * 0.7)
+  end
+
+  it "sells out one of the visitor's limited links and leaves some of the other" do
+    sold = (0..180).flat_map { |day| script.events(day) }.grep(described_class::Purchase).filter_map(&:link).map(&:slug).tally
+    expect(sold["harvest-box"]).to be > 15
+    expect(sold["latte-art"]).to be_between(3, 11)
+  end
+
   it "only uses addresses that can never belong to anyone" do
     addresses = Jwallet::Demo::Catalog::SHOPS.map(&:email) + Jwallet::Demo::Catalog.buyers.map(&:email)
     expect(addresses).to all(end_with(".example"))

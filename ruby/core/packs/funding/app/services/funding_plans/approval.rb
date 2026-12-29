@@ -35,7 +35,7 @@ module FundingPlans
       @db[TABLE].insert(id: plan_id, order_id:, buyer_id:, currency: order[:currency],
                         wallet_id: wallet_amount.positive? ? wallet_id : nil, wallet_amount:,
                         stripe_payment_method_id: card_amount.positive? ? stripe_payment_method_id : nil, card_amount:)
-      Orders.transition!(@db, order_id, from: %w[CREATED APPROVED], to: "APPROVED")
+      Orders.approve_plan!(@db, order)
       FundingPlans.to_h(FundingPlans.find!(@db, plan_id))
     end
 

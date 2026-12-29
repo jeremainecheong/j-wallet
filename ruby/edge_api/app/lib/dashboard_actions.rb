@@ -9,6 +9,7 @@ module DashboardActions
     "orders#void" => "order.voided", "refunds#create" => "refund.created", "disputes#update" => "dispute.updated",
     "disputes#close" => "dispute.accepted", "webhook_endpoints#create" => "webhook.created",
     "webhook_endpoints#disable" => "webhook.disabled", "webhook_endpoints#resend" => "webhook.resent",
+    "payment_links#create" => "payment_link.created", "payment_links#update" => "payment_link.changed",
     "accounts#onboarding_link" => "business.verification_opened"
   }.freeze
 

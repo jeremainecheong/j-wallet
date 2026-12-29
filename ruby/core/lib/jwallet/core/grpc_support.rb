@@ -22,12 +22,12 @@ module Jwallet
       # edge_api turns into the error code of its REST response.
       def handle
         yield
-      rescue Wallet::NotFound, Merchants::NotFound, Orders::NotFound, Funds::NotFound, Payments::NotFound,
+      rescue Wallet::NotFound, Merchants::NotFound, Orders::NotFound, PaymentLinks::NotFound, Funds::NotFound, Payments::NotFound,
              Refunds::NotFound, WebhookDispatcher::Endpoints::NotFound => e
         fail_with GRPC::NotFound, e.message, "resource_missing"
       rescue Idempotency::KeyReused => e
         fail_with GRPC::InvalidArgument, e.message, "idempotency_key_reused"
-      rescue Wallet::InvalidRequest, Merchants::InvalidRequest, Orders::InvalidRequest, Payments::InvalidRequest,
+      rescue Wallet::InvalidRequest, Merchants::InvalidRequest, Orders::InvalidRequest, PaymentLinks::InvalidRequest, Payments::InvalidRequest,
              Funds::InvalidRequest, Refunds::InvalidRequest, WebhookDispatcher::Endpoints::InvalidRequest, ArgumentError => e
         fail_with GRPC::InvalidArgument, e.message, "parameter_invalid"
       rescue Merchants::Unauthenticated => e
@@ -52,6 +52,7 @@ module Jwallet
       def precondition_code(error)
         case error
         when Identity::LimitExceeded then error.code
+        when Orders::SoldOut then "sold_out"
         when Onboarding::NotEligible then "merchant_not_eligible"
         when Refunds::Disputed then "payment_disputed"
         when Merchants::LiveModeClosed then "live_mode_unavailable"

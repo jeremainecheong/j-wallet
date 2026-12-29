@@ -37,7 +37,7 @@ RSpec.describe "Orders API", type: :request do
                          "currency" => "usd", "intent" => "capture", "status" => "created",
                          "merchant_reference" => "inv-7", "created" => 1_796_000_000, "payment" => nil,
                          "checkout_url" => "http://localhost:3000/checkout/22222222-2222-4222-8222-222222222222",
-                         "return_url" => nil)
+                         "return_url" => nil, "payment_link" => nil)
       expect(response.headers["JWallet-Version"]).to eq(ApiVersion::LATEST)
       expect(orders_stub).to have_received(:create_order) do |request, **|
         expect(request.idempotency.to_h).to eq(actor: "merchant:#{merchant_id}", key: "order-inv-7")

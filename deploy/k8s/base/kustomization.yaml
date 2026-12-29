@@ -33,6 +33,7 @@ configMapGenerator:
       - METRICS_PORT=9394
       # Where a buyer pays: an order's checkout_url is this plus its id.
       - CHECKOUT_BASE_URL=http://localhost:3000/checkout
+      - PAYMENT_LINK_BASE_URL=http://localhost:3000/pay
       # Ops console: edge-api serves the read-only API, web calls it server-side.
       - OPS_DATABASE_URL=postgresql://ops_reader@cockroach:26257/jwallet?sslmode=disable
       - EDGE_API_URL=http://edge-api:3001

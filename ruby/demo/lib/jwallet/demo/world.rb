@@ -27,12 +27,13 @@ module Jwallet
         new(facts, status: row[:status])
       end
 
-      attr_reader :shops, :buyers, :status
+      attr_reader :shops, :buyers, :links, :status
       attr_accessor :stripe_seed
 
       def initialize(facts = {}, status: "BUILDING")
         @shops = facts.fetch("shops", {})
         @buyers = facts.fetch("buyers", {})
+        @links = facts.fetch("links", {})
         @stripe_seed = facts["stripe_seed"]
         @status = status
         @lock = Mutex.new
@@ -44,9 +45,12 @@ module Jwallet
       def remember_shop(who, facts) = @lock.synchronize { (shops[slug(who)] ||= {}).merge!(facts) }
       def remember_buyer(who, facts) = @lock.synchronize { (buyers[slug(who)] ||= {}).merge!(facts) }
 
+      def link(what) = links.fetch(slug(what))
+      def remember_link(what, facts) = @lock.synchronize { (links[slug(what)] ||= {}).merge!(facts) }
+
       def save(admin, status:)
         @status = status
-        facts = Sequel.cast(JSON.generate(shops:, buyers:, stripe_seed:), :jsonb)
+        facts = Sequel.cast(JSON.generate(shops:, buyers:, links:, stripe_seed:), :jsonb)
         built_at = ready? ? Sequel::CURRENT_TIMESTAMP : nil
         admin[TABLE].insert_conflict(target: :id, update: { status:, facts:, built_at: })
                     .insert(id: 1, status:, facts:, built_at:)

@@ -42,9 +42,16 @@ module Payments
     # Starts paying a CREATED order by card, once per idempotency key. The
     # order becomes APPROVED, so no other payment can start until this one
     # ends. The caller then starts PaymentWorkflow for the returned attempt.
-    def start(db, actor:, key:, order_id:, payment_method_id:, customer_id: nil, buyer_id: nil)
+    #
+    # Someone without an account may pay: buyer_id stays nil, and the receipt
+    # goes to receipt_email if they gave one.
+    def start(db, actor:, key:, order_id:, payment_method_id:, customer_id: nil, buyer_id: nil, receipt_email: nil)
       raise InvalidState, "stripe_payment_method_id is required" if payment_method_id.to_s.empty?
       raise ArgumentError, "buyer_id must be a UUID" if buyer_id && !Jwallet::Shared::Ids.uuid?(buyer_id)
+
+      if receipt_email && !Jwallet::Mailer::Queue.address?(receipt_email)
+        raise ArgumentError, "receipt_email is not an email address"
+      end
 
       params = { order_id:, payment_method_id:, customer_id: }
       Jwallet::Shared::Db.transaction(db) do
@@ -57,7 +64,7 @@ module Payments
                                            currency: order[:currency],
                                            capture_method: order[:intent] == "AUTHORIZE" ? "manual" : "automatic",
                                            stripe_payment_method_id: payment_method_id, stripe_customer_id: customer_id,
-                                           buyer_id:)
+                                           buyer_id:, receipt_email:)
           Orders.approve!(db, order[:id])
           to_h(find_row!(db, attempt_id))
         end
@@ -142,11 +149,11 @@ module Payments
     # packs that start card payments of their own (top-ups, split funding),
     # which also register a settlement for them.
     def insert_attempt!(db, kind:, amount:, currency:, capture_method:, stripe_payment_method_id:, order_id: nil,
-                        wallet_id: nil, funding_plan_id: nil, stripe_customer_id: nil, buyer_id: nil)
+                        wallet_id: nil, funding_plan_id: nil, stripe_customer_id: nil, buyer_id: nil, receipt_email: nil)
       Jwallet::Shared::Db.require_transaction!(db)
       attempt_id = SecureRandom.uuid
       db[ATTEMPTS].insert(id: attempt_id, kind:, order_id:, wallet_id:, funding_plan_id:, capture_method:, amount:,
-                          currency:, stripe_payment_method_id:, stripe_customer_id:, buyer_id:)
+                          currency:, stripe_payment_method_id:, stripe_customer_id:, buyer_id:, receipt_email:)
       attempt_id
     rescue Sequel::UniqueConstraintViolation
       raise Orders::NotPayable, "order #{order_id} already has a card payment in progress"

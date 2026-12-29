@@ -15,7 +15,8 @@ module Jwallet
       end
 
       Buyer = Data.define(:slug, :first_name, :last_name, :country, :tier, :joins, :habit, :cards, :favourites) do
-        def name = "#{first_name} #{last_name}"
+        def name = "#{first_name} #{last_name}".strip
+        def guest? = slug == "guest"
         def email = "#{slug}@post.example"
         def verified? = tier == "VERIFIED"
         def can_send? = tier != "UNVERIFIED"
@@ -116,6 +117,35 @@ module Jwallet
         )
       ].freeze
 
+      # Things sold at an address of their own (payment links).
+      # amount:   the price, or nil when the buyer chooses, usually near suggested
+      # quantity: how many there are, or nil for no limit
+      # rate:     sales on an ordinary day; opens as for shops
+      Link = Data.define(:slug, :shop, :title, :description, :amount, :suggested, :quantity, :rate, :opens)
+      LINKS = [
+        Link.new(slug: "tips", shop: "fern-and-field", title: "Tip the baristas", amount: nil, suggested: 500, quantity: nil,
+                 description: "Every cent goes to the people behind the bar.", rate: 1.3, opens: 60),
+        Link.new(slug: "latte-art", shop: "fern-and-field", title: "Latte art class, Saturday 10 am", amount: 6500,
+                 suggested: nil, quantity: 12, description: "Two hours with Iris. Beans, milk and a lot of practice included.",
+                 rate: 0.9, opens: 167),
+        Link.new(slug: "harvest-box", shop: "fern-and-field", title: "Harvest box, first pick", amount: 4800, suggested: nil,
+                 quantity: 15, description: "Three small lots, roasted once and never again.", rate: 1.6, opens: 128),
+        Link.new(slug: "market-stall", shop: "fern-and-field", title: "Market stall: cold brew", amount: 650, suggested: nil,
+                 quantity: nil, description: "Scan, pay, take a bottle from the ice.", rate: 1.8, opens: 140),
+        Link.new(slug: "signed-edition", shop: "northside-books", title: "Low Winter Sun, signed", amount: 6400, suggested: nil,
+                 quantity: 30, description: "Signed and numbered at the shop. One each, please.", rate: 0.7, opens: 135),
+        Link.new(slug: "loaf-forward", shop: "marrow-street-bakery", title: "Buy a loaf for a neighbour", amount: nil,
+                 suggested: 850, quantity: nil, description: "We bake it and hand it to someone who needs it.", rate: 0.6,
+                 opens: 90),
+        Link.new(slug: "session-night", shop: "velvet-anchor", title: "In-store session, Friday 8 pm", amount: 2500,
+                 suggested: nil, quantity: 40, description: "Forty seats among the records. Doors at half past seven.",
+                 rate: 1.1, opens: 150)
+      ].freeze
+
+      # Someone who pays a link by card without an account.
+      GUEST = Buyer.new(slug: "guest", first_name: "Someone", last_name: "", country: "US", tier: "GUEST", joins: 0,
+                        habit: "card", cards: %w[pm_card_visa], favourites: [])
+
       # The two people the demo is told through: the visitor signs in as Ines.
       INES = Buyer.new(slug: "ines.calder", first_name: "Ines", last_name: "Calder", country: "US", tier: "VERIFIED", joins: 4,
                        habit: "wallet", cards: %w[pm_card_visa pm_card_amex],
@@ -139,6 +169,9 @@ module Jwallet
       module_function
 
       def shop(slug) = SHOPS.find { |s| s.slug == slug } || raise(KeyError, "no shop #{slug}")
+
+      # What someone pays at a link: its price, or an amount near the suggested one.
+      def price(link, rng) = link.amount || [300, link.suggested, link.suggested, 1000, 1500].sample(random: rng)
 
       # Everyone else, the same people every time: who joins when, how they
       # like to pay and where they shop follow from their place in the list.
