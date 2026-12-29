@@ -6,7 +6,7 @@ RSpec.describe Jwallet::Core::TillService, :db do
   subject(:service) { described_class.new(db:) }
 
   let(:merchant) { new_merchant }
-  let(:latte) { Till.save_item(db, merchant_id: merchant, name: "Oat flat white", price: 525) }
+  let(:latte) { Catalog.save(db, merchant_id: merchant, name: "Oat flat white", price: 525) }
 
   def v1 = Jwallet::Core::V1
 
