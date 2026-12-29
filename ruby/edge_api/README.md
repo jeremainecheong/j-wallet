@@ -132,6 +132,7 @@ call does not check roles calls `require_permission!("billing.manage")` first.
 | `PUT`, `DELETE .../customer_messages/automatic/:moment` | The message for `lapsed` customers, or after `visits` (`account.manage`) |
 | `.../discounts` (`GET`, `POST`), `.../discounts/:id/stop` | Discount codes and what they brought in; start one; stop one (`account.manage`) |
 | `.../deals` (`GET`, `POST`), `.../deals/:id/stop` | Prepaid deals and what customers still have to spend; put one on sale; stop one (`account.manage`) |
+| `.../gift_cards` (`GET`, `PUT`) | Whether the shop sells gift cards, its page, what it sold and what is still on them; start or stop selling (`account.manage`) |
 | `GET .../audit_events` | Who did what |
 
 `...` is `/app/organisations/:organisation_id`. With `JWALLET_SHOW_SIGN_IN_CODES=1` (sandbox) responses include the

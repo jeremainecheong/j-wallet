@@ -51,6 +51,7 @@ Mermaid sources in [`diagrams/`](diagrams/) render on GitHub:
 | [0017](0017-planned-payments.md) | A planned payment pays each date once, and is never late |
 | [0017](0017-prepaid-money-is-owed.md) | Prepaid money is owed until it is spent |
 | [0018](0018-prepaid-deals.md) | A deal is an order that sells money to spend at one shop |
+| [0019](0019-a-gift-card-is-its-code.md) | A gift card belongs to whoever has its code, until somebody saves it |
 
 [Security](security.md): who may do what, where that is decided, and the known limits.
 
