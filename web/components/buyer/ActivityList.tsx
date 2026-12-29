@@ -7,10 +7,10 @@ import type { ActivityEntry } from "@/graphql/wallet";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { brandName } from "./CardBrand";
-import { merchantTint } from "./MerchantAvatar";
+import { MerchantAvatar } from "./MerchantAvatar";
 
 // card: settled on a card, so the row is history only and the balance did not move.
-type Look = { title: string; detail: string | null; icon?: Icon; initial?: string; tint: string; card?: boolean };
+type Look = { title: string; detail: string | null; icon?: Icon; coin?: string; tint?: string; card?: boolean };
 
 const TINTS = {
   emerald: "bg-foreground text-background",
@@ -53,15 +53,13 @@ export function describe(entry: ActivityEntry): Look {
       return {
         title: entry.merchantName ?? "Order payment",
         detail: orderLabel(entry),
-        initial: (entry.merchantName ?? "?").charAt(0).toUpperCase(),
-        tint: merchantTint(entry.merchantName ?? "?"),
+        coin: entry.merchantName ?? "?",
       };
     case "CARD_PAYMENT":
       return {
         title: entry.merchantName ?? "Card payment",
         detail: cardLabel(entry) ?? "Paid by card",
-        initial: (entry.merchantName ?? "?").charAt(0).toUpperCase(),
-        tint: merchantTint(entry.merchantName ?? "?"),
+        coin: entry.merchantName ?? "?",
         card: true,
       };
     case "CARD_REFUND": {
@@ -69,8 +67,7 @@ export function describe(entry: ActivityEntry): Look {
       return {
         title: `Refund from ${merchant}`,
         detail: entry.pending ? `On its way to ${card}` : `Back to ${card}`,
-        initial: (entry.merchantName ?? "?").charAt(0).toUpperCase(),
-        tint: merchantTint(entry.merchantName ?? "?"),
+        coin: entry.merchantName ?? "?",
         card: true,
       };
     }
@@ -119,8 +116,8 @@ export function ActivityRow({ entry, withDay = false, i = 0 }: { entry: Activity
   const abs = { ...entry.amount, amountMinor: entry.amount.amountMinor.replace(/^-/, "") };
   return (
     <li className="stagger-in flex items-center gap-3 py-3.5" style={{ "--i": i } as React.CSSProperties} data-testid="activity-row">
-      <span className={cn("relative grid size-10 shrink-0 place-items-center rounded-full text-sm font-semibold", look.tint)}>
-        {Icon ? <Icon className="size-5" aria-hidden /> : look.initial}
+      <span className={cn("relative grid size-10 shrink-0 place-items-center rounded-full", look.tint)}>
+        {Icon ? <Icon className="size-5" aria-hidden /> : <MerchantAvatar name={look.coin} />}
         {look.card && (
           <span className="bg-card text-muted-foreground ring-background absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full ring-2">
             <CreditCard className="size-3" aria-hidden />
