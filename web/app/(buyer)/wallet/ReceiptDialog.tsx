@@ -14,6 +14,8 @@ const STAMP: Partial<Record<ActivityEntry["kind"], string>> = {
   CARD_PAYMENT: "Paid",
   REFUND: "Refunded",
   CARD_REFUND: "Refunded",
+  PREPAID_PAYMENT: "Paid",
+  PREPAID_REFUND: "Refunded",
 };
 
 export function ReceiptDialog({
@@ -44,6 +46,8 @@ export function ReceiptDialog({
     entry.bankName && [entry.kind === "TOP_UP_RETURNED" ? "Back to" : "From", `${entry.bankName} •••• ${entry.bankLast4}`],
     entry.reward && [entry.kind === "REFUND" ? "Back to your reward" : "Your reward", `${entry.kind === "REFUND" ? "" : "−"}${formatMoney(entry.reward)}`],
     entry.kind === "ORDER_PAYMENT" && entry.amount.amountMinor !== "0" && ["Paid with", "jwallet balance"],
+    entry.kind === "PREPAID_PAYMENT" && ["Paid with", "What you paid ahead"],
+    entry.kind === "PREPAID_REFUND" && ["Back to", "What you paid ahead"],
     ["Status", entry.pending ? "On its way" : "Complete"],
   ].filter(Boolean) as [string, string][];
 

@@ -54,11 +54,11 @@ export function personLabel(email: string, everyone: string[]): string {
 
 export const ACTIVITY_FILTERS = [
   { id: "all", label: "All", kinds: null },
-  { id: "shops", label: "Shops", kinds: SPENDING },
+  { id: "shops", label: "Shops", kinds: [...SPENDING, "PREPAID_PAYMENT"] },
   { id: "people", label: "People", kinds: ["TRANSFER_SENT", "TRANSFER_RECEIVED"] },
   { id: "added", label: "Added", kinds: ["CARD_TOP_UP", "BANK_TOP_UP", "TOP_UP_RETURNED", "OWED_REPAID", "TEST_FUNDS"] },
   { id: "saved", label: "Saved", kinds: ["POT_DEPOSIT", "POT_WITHDRAWAL", "ROUND_UP"] },
-  { id: "refunds", label: "Refunds", kinds: ["REFUND", "CARD_REFUND", "PAYMENT_RELEASED"] },
+  { id: "refunds", label: "Refunds", kinds: ["REFUND", "CARD_REFUND", "PREPAID_REFUND", "PAYMENT_RELEASED"] },
 ] as const satisfies readonly { id: string; label: string; kinds: readonly ActivityKind[] | null }[];
 export type ActivityFilter = (typeof ACTIVITY_FILTERS)[number]["id"];
 

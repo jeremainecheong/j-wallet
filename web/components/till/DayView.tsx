@@ -145,6 +145,7 @@ function Figures({ day }: { day: Day }) {
           {day.taken > 0 && (
             <p className="text-muted-foreground mt-4 text-sm text-pretty">
               {money(day.from_balance)} came from jwallet balances and {money(day.from_card)} from cards.
+              {day.from_prepaid > 0 && ` ${money(day.from_prepaid)} had been paid ahead, with gift cards and deals.`}
             </p>
           )}
         </section>

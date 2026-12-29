@@ -14,6 +14,8 @@ module Types
     value "REFUND", "A merchant refunded an order"
     value "CARD_PAYMENT", "Paid an order by card: part of the purchase history, the balance is untouched"
     value "CARD_REFUND", "A merchant refunded a card payment to the card: the balance is untouched"
+    value "PREPAID_PAYMENT", "Paid an order with a gift card or a deal: the balance is untouched"
+    value "PREPAID_REFUND", "Came back to a gift card or a deal: the balance is untouched"
     value "BANK_TOP_UP", "Money added from a bank account: part at once, the rest when it arrives"
     value "TOP_UP_RETURNED", "A top-up that went back to where it came from"
     value "OWED_REPAID", "Paid back what the wallet owed for a returned top-up"

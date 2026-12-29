@@ -3,6 +3,8 @@
 module Types
   # Buyer queries.
   class QueryType < BaseObject
+    include Offers
+
     graphql_name "Query"
 
     field :viewer, BuyerType, description: "The signed-in buyer, or null"
@@ -48,21 +50,6 @@ module Types
     field :guest_payment, PaymentAttemptType,
           description: "A card payment made without an account, from the token payAsGuest returned; null once it expires" do
       argument :token, String, required: true
-    end
-
-    field :order_reward, OrderRewardType,
-          description: "What the order's shop gives back for paying, readable before sign-in; null if nothing" do
-      argument :order_id, ID, required: true
-    end
-
-    field :payment_link_reward, OrderRewardType,
-          description: "The same for a payment link, before there is an order; usable is capped by what the buyer will pay" do
-      argument :code, String, required: true
-    end
-
-    field :till_sale_reward, OrderRewardType,
-          description: "The same for a sale at the counter; usable covers what was sold, never the tip" do
-      argument :code, String, required: true
     end
 
     field :shop_deals, ShopDealsType,
@@ -137,7 +124,7 @@ payAsGuest, for whoever paid without an account" do
       order = Checkout.find_order(core, order_id, deadline: core_deadline)
       return unless order
 
-      reward = reward_for(order_id)&.usable_minor.to_i
+      reward = [offered(order_id:)&.usable_minor.to_i, Checkout.due(order).amount_minor].min
       { order:, funding_options: Checkout.funding_options(core, buyer_id:, order:, reward:, deadline: core_deadline) }
     end
 
@@ -149,8 +136,6 @@ payAsGuest, for whoever paid without an account" do
     end
 
     def shop_deals(shop:, currency:) = ShopDeals.find(core, shop.to_h, currency:, deadline: core_deadline)
-
-    def order_reward(order_id:) = offer(reward_for(order_id))
 
     # A buyer sees what became theirs; a payer without an account, what they can claim.
     def earned_reward(order_id: nil, guest_token: nil)
@@ -166,9 +151,6 @@ payAsGuest, for whoever paid without an account" do
     rescue GRPC::NotFound, GRPC::InvalidArgument
       nil
     end
-
-    def payment_link_reward(code:) = offer_before_order(payment_link_code: code)
-    def till_sale_reward(code:) = offer_before_order(till_sale_code: code)
 
     # The checkout link itself is the capability: the same order id that
     # opens checkout shows the amount and merchant, nothing about any buyer.
@@ -243,29 +225,6 @@ payAsGuest, for whoever paid without an account" do
       topup if topup.wallet_id == own
     rescue GRPC::NotFound, GRPC::InvalidArgument
       nil
-    end
-
-    private
-
-    def offer(found)
-      return unless found
-
-      currency = found.reward.credit.currency
-      { shop: found.reward, usable: Jwallet::Core::V1::Money.new(amount_minor: found.usable_minor, currency:) }
-    end
-
-    def offer_before_order(**subject)
-      return if subject.values.any?(&:blank?)
-
-      offer(Checkout.reward(core, **subject, buyer_id: context[:buyer_id], deadline: core_deadline))
-    end
-
-    # checkout and orderReward are read together, so core is asked once.
-    def reward_for(order_id)
-      found = context[:order_rewards] ||= {}
-      return found[order_id] if found.key?(order_id)
-
-      found[order_id] = Checkout.reward(core, order_id:, buyer_id: context[:buyer_id], deadline: core_deadline)
     end
   end
 end

@@ -42,9 +42,9 @@ function orderRef(order: Order) {
 }
 
 // "Order #1048", without doubling the word when the merchant's reference already starts with it. An order from a payment
-// link is named after what it sells.
+// link is named after what it sells, and so is money paid ahead.
 function orderLine(order: Order) {
-  if (order.paymentLinkId) return orderRef(order);
+  if (order.paymentLinkId || order.prepaidKind) return orderRef(order);
   const ref = orderRef(order);
   return /^(order|invoice)\b/i.test(ref) ? ref : `Order ${ref}`;
 }
@@ -145,10 +145,12 @@ export function Paid({
 }) {
   const authorized = attempt?.status === "AUTHORIZED";
   const used = attempt?.reward ?? (outcome && !isZero(outcome.used) ? outcome.used : null);
-  const total = payment?.amount ?? order.amount;
-  const paid = used ? afterReward(total, used) : total;
-  const free = isZero(paid);
-  const amount = formatMoney(paid);
+  const ahead = order.prepaid ?? null;
+  const rest = afterReward(afterReward(order.amount, ahead ?? { ...order.amount, amountMinor: "0" }), used ?? { ...order.amount, amountMinor: "0" });
+  const free = isZero(rest);
+  // Covered by what was paid ahead alone, that is what was paid.
+  const allAhead = ahead !== null && free && !used;
+  const amount = formatMoney(allAhead ? ahead : rest);
   // Took a deal on the way to paying for something: back to that first.
   const [onward] = useState(() => backTo(window.location.search));
   // An order from a shop's jwallet store goes on: the same button leads to how far it is.
@@ -160,8 +162,9 @@ export function Paid({
   // The form that had focus is gone, so say the outcome and start from here.
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
   const off = order.discount;
-  const priced: [string, string][] = off || used ? [["Price", formatMoney(off ? fullPrice(order) : total)]] : [];
+  const priced: [string, string][] = off || used || (ahead && !allAhead) ? [["Price", formatMoney(fullPrice(order))]] : [];
   if (off) priced.push([off.code, `−${formatMoney(off.amount)}`]);
+  if (ahead && !allAhead) priced.push(["Paid ahead", `−${formatMoney(ahead)}`]);
   if (used) priced.push(["Your reward", `−${formatMoney(used)}`]);
   const paidWith: [string, string][] =
     plan && attempt
@@ -171,7 +174,7 @@ export function Paid({
         ]
       : [
           // Paid in another window, or before this page was opened: how is not known here.
-          ...(free || (!payment && !attempt) ? [] : ([["Paid with", payment ? "jwallet balance" : "Card"]] as [string, string][])),
+          ...(allAhead ? ([["Paid with", "What you paid ahead"]] as [string, string][]) : free || (!payment && !attempt) ? [] : ([["Paid with", payment ? "jwallet balance" : "Card"]] as [string, string][])),
         ];
   return (
     <div className={cn("text-center", onDone && "px-5 pt-5 pb-3")}>
@@ -182,14 +185,14 @@ export function Paid({
         <PocketFront className="h-24 [--sag:0.95rem]" />
       </div>
       <h1 ref={heading} tabIndex={-1} className="font-display rise-in mt-6 text-[2.5rem] big-text:text-4xl leading-[1.1] text-balance outline-none" style={{ "--i": 6 } as React.CSSProperties}>
-        {authorized ? "Payment authorized" : free ? "This one was on them." : "Paid. That was it."}
+        {authorized ? "Payment authorized" : free && !ahead ? "This one was on them." : "Paid. That was it."}
       </h1>
       <p className="text-muted-foreground rise-in mx-auto mt-3 max-w-xs text-pretty" style={{ "--i": 7 } as React.CSSProperties}>
-        {authorized ? `${name} takes the ${amount} when your order ships.` : free ? `Your reward covered it at ${name}.` : `${amount} is with ${name}.`}
+        {authorized ? `${name} takes the ${amount} when your order ships.` : ahead && free ? `What you paid ahead ${used ? "and your reward covered" : "covered"} it at ${name}.` : free ? `Your reward covered it at ${name}.` : `${amount} is with ${name}.`}
         {guest?.email && ` Your receipt is on its way to ${guest.email}.`}
       </p>
       <div className="mt-7 -mb-3 empty:hidden">
-        <PaidReward orderId={order.id} offer={offer} outcome={outcome} email={guest?.email} />
+        <PaidReward orderId={order.id} ask={allAhead && !guest} offer={offer} outcome={outcome} email={guest?.email} />
       </div>
       <div className="relative mt-7">
         <div aria-hidden className="relative z-10 mx-2 h-3 rounded-full bg-gradient-to-b from-neutral-950 to-neutral-700 ring-1 ring-black/10 dark:ring-white/15" />
@@ -200,7 +203,7 @@ export function Paid({
               name={name}
               coin={<ReceiptCoin name={name} />}
               amount={amount}
-              rows={[[order.paymentLinkId ? "For" : "Order", orderRef(order).replace(/^order\s+/i, "")], ...priced, ...taxRows(order), ...paidWith, ["Status", authorized ? "Authorized" : "Paid"]]}
+              rows={[[order.paymentLinkId || order.prepaidKind ? "For" : "Order", orderRef(order).replace(/^order\s+/i, "")], ...priced, ...taxRows(order), ...paidWith, ["Status", authorized ? "Authorized" : "Paid"]]}
               reference={payment?.id ?? attempt?.id ?? order.id}
               stamp={authorized ? undefined : free ? "On us" : "Paid"}
             />
@@ -242,7 +245,7 @@ export function OrderSummary({ order }: { order: Order }) {
   return (
     <dl className="bg-muted/60 divide-border/60 divide-y rounded-xl text-sm">
       <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-        <dt className="text-muted-foreground">{order.paymentLinkId ? "For" : "Order"}</dt>
+        <dt className="text-muted-foreground">{order.paymentLinkId || order.prepaidKind ? "For" : "Order"}</dt>
         <dd className="truncate font-medium">{orderRef(order)}</dd>
       </div>
       <div className="flex items-center justify-between gap-4 px-4 py-2.5">
@@ -307,11 +310,15 @@ export function FundingOptionRow({ option, amount, checked, note }: { option: Fu
   );
 }
 
+const listed = (parts: (string | null | undefined | false)[]) => new Intl.ListFormat("en-US").format(parts.filter((part): part is string => Boolean(part)));
+
 // Who is paid, for what and how much. children replaces the amount, for a link where the buyer types it.
 export function PayHeader({
   name,
   order,
   description,
+  due = order.amount,
+  prepaid,
   reward,
   offer,
   children,
@@ -319,7 +326,9 @@ export function PayHeader({
   name: string | null;
   order: Order;
   description?: string | null;
-  // Taken off the amount.
+  // What is left to pay once prepaid money and a reward are taken off the amount.
+  due?: Money;
+  prepaid?: Money | null;
   reward?: Money | null;
   // Named before sign-in, when there is nothing to choose yet.
   offer?: RewardProgram | null;
@@ -333,12 +342,16 @@ export function PayHeader({
         <div className="space-y-2">
           <CardDescription className="text-xs font-semibold tracking-[0.12em] text-white/70 uppercase">Amount due</CardDescription>
           <CardTitle className="text-[3.4rem] big-text:text-[13vw] leading-none font-semibold tracking-[-0.035em]">
-            <RollingMoney amount={reward ? afterReward(order.amount, reward) : order.amount} testId="amount-due" />
+            <RollingMoney amount={due} testId="amount-due" />
           </CardTitle>
-          {(reward || order.discount) && (
+          {(reward || prepaid || order.discount) && (
             <p className="text-sm text-white/75">
               {formatMoney(fullPrice(order))} less{" "}
-              {[order.discount && `${formatMoney(order.discount.amount)} with ${order.discount.code}`, reward && `your ${formatMoney(reward)} reward`].filter(Boolean).join(" and ")}
+              {listed([
+                order.discount && `${formatMoney(order.discount.amount)} with ${order.discount.code}`,
+                prepaid && `${formatMoney(prepaid)} you paid ahead`,
+                reward && `your ${formatMoney(reward)} reward`,
+              ])}
             </p>
           )}
           {taxText(order) && <p className="text-sm text-white/75">{taxText(order)}</p>}

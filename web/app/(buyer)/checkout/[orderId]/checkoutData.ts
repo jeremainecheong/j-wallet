@@ -7,6 +7,7 @@ import {
   GUEST_PAYMENT_QUERY,
   ORDER_PREVIEW_QUERY,
   PAY_AS_GUEST_MUTATION,
+  PAY_WITH_PREPAID_MUTATION,
   PAYMENT_ATTEMPT_QUERY,
   REMOVE_CODE_MUTATION,
   type ApplyCodeData,
@@ -23,6 +24,8 @@ import {
   type OrderPreviewData,
   type PayAsGuestData,
   type PayAsGuestVariables,
+  type PayWithPrepaidData,
+  type PayWithPrepaidVariables,
   type Payment,
   type PaymentAttempt,
   type PaymentAttemptData,
@@ -60,7 +63,15 @@ import { CARD_ONLY, draftOptions } from "./checkoutState";
 
 export type CardChoice = { stripePaymentMethodId: string } | { savedPaymentMethodId: string };
 
-type Found = { guest: boolean; order: Order; options: FundingOption[]; attempt: PaymentAttempt | null; offer: OrderReward | null };
+type Found = {
+  guest: boolean;
+  order: Order;
+  options: FundingOption[];
+  attempt: PaymentAttempt | null;
+  offer: OrderReward | null;
+  // What the buyer paid the shop ahead and can spend on it.
+  credit: Money | null;
+};
 
 // null when nobody is signed in, or the session has ended.
 async function asBuyer<T extends { viewer: unknown }>(read: () => Promise<T>): Promise<T | null> {
@@ -83,7 +94,7 @@ export async function loadOrder(orderId: string, signal?: AbortSignal): Promise<
   // A reload while a card payment is in flight picks it back up.
   const remembered = order.status !== "CREATED" ? rememberedAttempt(orderId) : null;
   const attempt = remembered ? await loadAttempt(orderId, remembered.id, signal) : null;
-  return { guest: !mine, order, options: mine?.checkout?.fundingOptions ?? CARD_ONLY, attempt, offer: (mine ?? seen)?.orderReward ?? null };
+  return { guest: !mine, order, options: mine?.checkout?.fundingOptions ?? CARD_ONLY, attempt, offer: (mine ?? seen)?.orderReward ?? null, credit: mine?.orderPrepaid ?? null };
 }
 
 export const currencyOf = (link: PaymentLink) => (link.amount ?? link.minimum)?.currency ?? "USD";
@@ -111,7 +122,7 @@ export async function loadLink(link: PaymentLink, chosen: Money | null, signal: 
   const { paymentLinkReward: offer } =
     mine ?? (await graphql<LinkRewardData, { code: string }>(LINK_REWARD_QUERY, { code }, { signal }).catch(() => ({ paymentLinkReward: null })));
   const options = draftOptions(mine?.viewer?.wallet.available ?? null, order.amount, offer && atMost(offer.usable, order.amount));
-  return { guest: !mine, order, options, attempt: null, offer };
+  return { guest: !mine, order, options, attempt: null, offer, credit: mine?.paymentLinkPrepaid ?? null };
 }
 
 export async function loadAttempt(orderId: string, id: string, signal?: AbortSignal): Promise<PaymentAttempt | null> {
@@ -162,7 +173,7 @@ export async function loadSale(sale: TillSale, tip: number, discount: OrderDisco
   const order = saleOrder(sale, tip, discount);
   const { tillSaleReward: offer } =
     mine ?? (await graphql<TillRewardData, { code: string }>(TILL_REWARD_QUERY, { code }, { signal }).catch(() => ({ tillSaleReward: null })));
-  return { guest: !mine, order, options: draftOptions(mine?.viewer?.wallet.available ?? null, order.amount, offer?.usable), offer, attempt };
+  return { guest: !mine, order, options: draftOptions(mine?.viewer?.wallet.available ?? null, order.amount, offer?.usable), offer, attempt, credit: mine?.tillSalePrepaid ?? null };
 }
 
 // Asking again with the same tip finds the same order; another tip replaces it, as long as nothing was paid.
@@ -192,9 +203,12 @@ export type Outcome = {
   errors: UserError[];
 };
 
-// Only the price the page shows is charged. reward is what the page took off it: all of it is used, or nothing is paid.
+// Only the price the page shows is charged: due is what is left after money paid ahead. reward is what the page took off
+// that: all of it is used, or nothing is paid.
 export async function approve(
-  { id: orderId, amount }: Order,
+  { id: orderId }: Order,
+  due: Money,
+  usePrepaid: boolean,
   fundingKind: FundingKind,
   card: CardChoice | null,
   walletAmount: Money | null,
@@ -205,7 +219,8 @@ export async function approve(
       orderId,
       fundingKind,
       idempotencyKey: attemptKey(orderId),
-      expectedMinor: amount.amountMinor,
+      expectedMinor: due.amountMinor,
+      usePrepaid,
       ...card,
       // Pin the wallet leg shown to the buyer, so a balance change in between
       // cannot silently move more onto the card.
@@ -221,4 +236,13 @@ export async function payAsGuest({ id: orderId, amount }: Order, stripePaymentMe
     input: { orderId, stripePaymentMethodId, receiptEmail: email.trim() || undefined, expectedMinor: amount.amountMinor, idempotencyKey: attemptKey(orderId) },
   });
   return paid;
+}
+
+// Nothing is left to pay: what was paid ahead covers the order.
+export async function payWithPrepaid({ id: orderId, amount }: Order, email: string): Promise<Outcome> {
+  const { payWithPrepaid: paid } = await graphql<PayWithPrepaidData, PayWithPrepaidVariables>(PAY_WITH_PREPAID_MUTATION, {
+    input: { orderId, receiptEmail: email.trim() || undefined, expectedMinor: amount.amountMinor, idempotencyKey: attemptKey(orderId) },
+  });
+  const payment = paid.paymentId ? { id: paid.paymentId, fundingKind: "WALLET" as const, amount: { ...amount, amountMinor: "0" } } : null;
+  return { ...paid, payment, paymentAttempt: null };
 }

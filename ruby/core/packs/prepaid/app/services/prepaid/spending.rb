@@ -29,9 +29,15 @@ module Prepaid
       mark("HELD", "PLANNED")
     end
 
+    # Returns whose money it was, if anyone's.
     def spend!
-      each("HELD") { |use, credit| move(credit, held: -use[:amount]) }
+      owners = []
+      each("HELD") do |use, credit|
+        move(credit, held: -use[:amount])
+        owners << credit[:owner_id]
+      end
       mark("HELD", "SPENT")
+      owners.compact.first
     end
 
     # Last used, first returned.

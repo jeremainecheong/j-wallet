@@ -29,6 +29,8 @@ module Wallet
       "wallet_refund" => :refund,
       "card_payment" => :card_payment,
       "card_refund" => :card_refund,
+      "prepaid_payment" => :prepaid_payment,
+      "prepaid_refund" => :prepaid_refund,
       "pot_deposit" => :pot_deposit,
       "pot_withdrawal" => :pot_withdrawal,
       "pot_round_up" => :round_up
@@ -89,6 +91,23 @@ module Wallet
        ORDER BY created_at DESC, id DESC LIMIT :limit
     SQL
 
+    # Bought with a gift card or a deal, and what came back to it. The wallet's
+    # balance never moved.
+    PREPAID_SQL = <<~SQL
+      (SELECT id, -amount AS amount, currency, created_at, 'prepaid_payment' AS kind, order_id
+         FROM payments.payments@payments_prepaid_by_buyer
+        WHERE buyer_id = :owner_id AND method = 'PREPAID' AND currency = :currency
+          AND (created_at, id) < (:before_at::TIMESTAMPTZ, :before_id::UUID)
+        ORDER BY created_at DESC, id DESC LIMIT :limit)
+      UNION ALL
+      (SELECT r.id, r.amount, r.currency, r.created_at, 'prepaid_refund', p.order_id
+         FROM payments.payments@payments_prepaid_by_buyer AS p
+         INNER LOOKUP JOIN payments.refunds AS r ON r.payment_id = p.id
+        WHERE p.buyer_id = :owner_id AND p.method = 'PREPAID' AND p.currency = :currency
+          AND (r.created_at, r.id) < (:before_at::TIMESTAMPTZ, :before_id::UUID)
+        ORDER BY r.created_at DESC, r.id DESC LIMIT :limit)
+    SQL
+
     # Sorts after every real posting, so the first page starts at the newest.
     NEWEST = ["9999-12-31T00:00:00Z", "ffffffff-ffff-ffff-ffff-ffffffffffff"].freeze
 
@@ -113,13 +132,18 @@ module Wallet
       postings = db.fetch(POSTINGS_SQL, ledger_account_id: wallet[:ledger_account_id], **page).all
       cards = paid_by_card?(db, wallet) ? card_movements(db, wallet, **page) : []
       free = db.fetch(REWARDS_SQL, wallet_id: wallet[:id], **page).all
-      (postings + cards + free).sort_by { |row| [row[:created_at], row[:id]] }.reverse.first(page.fetch(:limit))
+      ahead = pays_ahead?(db, wallet) ? db.fetch(PREPAID_SQL, **wallet.slice(:owner_id, :currency), **page).all : []
+      (postings + cards + free + ahead).sort_by { |row| [row[:created_at], row[:id]] }.reverse.first(page.fetch(:limit))
     end
 
     # Most wallets have never paid by card. This check costs a sixth of what
     # CockroachDB needs to plan CARDS_SQL and find nothing.
     def paid_by_card?(db, wallet)
       !db[Sequel[:payments][:payment_attempts]].where(buyer_id: wallet[:owner_id]).limit(1).get(1).nil?
+    end
+
+    def pays_ahead?(db, wallet)
+      !db[Sequel[:prepaid][:credits]].where(owner_id: wallet[:owner_id]).limit(1).get(1).nil?
     end
 
     def card_movements(db, wallet, **page)

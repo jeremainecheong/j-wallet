@@ -27,6 +27,7 @@ const LINES_SHOWN = 4;
 export function SaleHeader({
   sale,
   amount,
+  prepaid,
   reward,
   discount,
   taxes,
@@ -35,8 +36,9 @@ export function SaleHeader({
   onTip,
 }: {
   sale: TillSale;
-  // What is left to pay after the code and the reward.
+  // What is left to pay after the code, what was paid ahead and the reward.
   amount: Money;
+  prepaid: Money | null;
   reward: Money | null;
   discount: OrderDiscount | null;
   // What is in the price as it stands: a code lowers it.
@@ -72,6 +74,12 @@ export function SaleHeader({
           <li className="flex justify-between gap-4 font-medium text-white">
             <span className="min-w-0 break-all">{discount.code}</span>
             <span className="tabular">−{formatMoney(discount.amount)}</span>
+          </li>
+        )}
+        {prepaid && (
+          <li className="flex justify-between gap-4 font-medium text-white">
+            <span>Paid ahead</span>
+            <span className="tabular">−{formatMoney(prepaid)}</span>
           </li>
         )}
         {reward && (
@@ -193,7 +201,10 @@ export function SalePaid({
   const [sale, setSale] = useState(first);
   const done = sale.status === "PAID";
   const used = sale.reward && !isZero(sale.reward.used) ? sale.reward.used : null;
-  const paid = used ? afterReward(sale.total, used) : sale.total;
+  // Covered by what was paid ahead alone, that is what was paid.
+  const allAhead = sale.paidWith === "PREPAID";
+  const ahead = allAhead ? null : sale.prepaid;
+  const paid = [ahead, used].reduce((left: Money, part) => (part ? afterReward(left, part) : left), sale.total);
   const free = isZero(paid);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
@@ -244,7 +255,7 @@ export function SalePaid({
         )}
       </section>
       <div className="mt-6 -mb-2 empty:hidden">
-        <PaidReward orderId={sale.orderId} offer={offer} outcome={outcome} email={guest?.email} />
+        <PaidReward orderId={sale.orderId} ask={allAhead && !guest} offer={offer} outcome={outcome} email={guest?.email} />
       </div>
       {done && (
         <ReceiptPaper
@@ -263,6 +274,7 @@ export function SalePaid({
                 ]
               : taxRows(sale, sale.taxAdded)),
             ...(sale.tip && sale.tip.amountMinor !== "0" ? [["Tip", formatMoney(sale.tip)] as [string, string]] : []),
+            ...(ahead ? [["Paid ahead", `−${formatMoney(ahead)}`] as [string, string]] : []),
             ...(used ? [["Your reward", `−${formatMoney(used)}`] as [string, string]] : []),
             ...(sale.paidWith && !free ? [["Paid with", PAID_WITH[sale.paidWith.toLowerCase() as keyof typeof PAID_WITH]] as [string, string]] : []),
           ]}
