@@ -1,7 +1,7 @@
 "use client";
 
 import { TrendChart } from "@/components/charts/TrendChart";
-import { GROUPS, plural, sumGroups, type CustomerPage } from "@/lib/merchant/customers";
+import { plural, sumGroups, type CustomerPage } from "@/lib/merchant/customers";
 
 const weekLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
@@ -15,7 +15,6 @@ export function CustomersPanel({ page }: { page: Pick<CustomerPage, "weeks" | "m
     note: String(week.returning),
   }));
   const all = sumGroups(groups, "count");
-  const back = GROUPS.reduce((sum, name) => sum + (name === "new" ? 0 : (groups[name]?.count ?? 0)), 0);
   return (
     <section aria-label="How many customers come" className="bg-vault ring-foil rise-in relative isolate overflow-hidden rounded-[2rem]" data-testid="customers-panel">
       <div className="p-6 md:p-8">
@@ -38,7 +37,7 @@ export function CustomersPanel({ page }: { page: Pick<CustomerPage, "weeks" | "m
         </div>
       </div>
       <dl className="grid border-t border-white/12 max-sm:divide-y sm:grid-cols-3 sm:divide-x [&>*]:border-white/12">
-        <Figure label="Came back" value={all ? `${Math.round((back / all) * 100)}%` : "None yet"} note={`${back.toLocaleString("en-US")} of ${plural(all, "customer")}`} />
+        <Figure label="Regulars" value={sumGroups(groups, "count", "regular").toLocaleString("en-US")} note="Four visits or more, and still coming" />
         <Figure label="Stopped coming" value={sumGroups(groups, "count", "lapsed").toLocaleString("en-US")} note={`No visit in ${lapsed_days} days`} />
         <Figure label="Agreed to hear from you" value={sumGroups(groups, "agreed").toLocaleString("en-US")} note="They say so after paying" />
       </dl>

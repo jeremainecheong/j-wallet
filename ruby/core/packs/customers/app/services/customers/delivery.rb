@@ -11,6 +11,7 @@ module Customers
     # A thank-you waits until the customer has left the counter.
     AFTER_VISIT_MINUTES = 60
     EXPIRES_DAYS = 2
+    SAME_VISIT_HOURS = 12
 
     def initialize(db, campaign_id)
       @db = db
@@ -39,6 +40,7 @@ module Customers
                when "ALL" then people
                when "ONE" then people.where(id: @campaign[:customer_id])
                when "VISITS" then after_visit(people)
+               when "FIRST" then after_first(people)
                when "LAPSED" then @campaign[:kind] == "ONCE" ? people.where(group: "LAPSED") : just_lapsed(people)
                else people.where(group: @campaign[:audience])
                end
@@ -59,12 +61,20 @@ module Customers
             .where(Sequel.lit("last_visit_at < now() - INTERVAL '#{AFTER_VISIT_MINUTES} minutes'"))
     end
 
+    # Only ever in on one day, and that was after_days ago, at this time of day. Two orders on it are one visit here.
+    def after_first(people)
+      due_at = Sequel.lit("first_visit_at + ? * INTERVAL '1 day'", @campaign[:after_days])
+      people.where(Sequel.lit("? <= now() AND ? > ?", due_at, due_at, recently))
+            .where(Sequel.lit("last_visit_at < first_visit_at + INTERVAL '#{SAME_VISIT_HOURS} hours'"))
+    end
+
     def recently = Sequel.lit("GREATEST(?::TIMESTAMPTZ, now() - INTERVAL '#{LATE_DAYS} days')", @campaign[:created_at])
 
     # What makes this message the same as one already sent.
     def occasion
       return @campaign[:id] if @campaign[:kind] == "ONCE"
       return "VISITS/#{@campaign[:after_visits]}" if @campaign[:audience] == "VISITS"
+      return "FIRST" if @campaign[:audience] == "FIRST"
 
       Sequel.lit("'LAPSED/' || people.visits::STRING")
     end
@@ -82,7 +92,10 @@ module Customers
       @db[MESSAGES].multi_insert(people.map { message(it).merge(id: ids.fetch(it[:buyer_id])) })
       names = Identity.first_names(@db, ids.keys)
       emails = @db[BuyerAccounts::ACCOUNTS].where(buyer_id: ids.keys).select_hash(:buyer_id, :email)
-      ids.each { |buyer_id, id| write(id, buyer_id, emails[buyer_id], names[buyer_id], allowed.fetch(buyer_id)) }
+      rewards = @campaign[:shows_reward] ? Rewards.waiting(@db, merchant_id: @merchant[:id], buyer_ids: ids.keys) : {}
+      ids.each do |buyer_id, id|
+        write(id, buyer_id, emails[buyer_id], allowed.fetch(buyer_id), name: names[buyer_id], reward: rewards[buyer_id])
+      end
       ids.size
     end
 
@@ -101,12 +114,12 @@ module Customers
         occasion: occasion_of(person) }
     end
 
-    def write(id, buyer_id, email, name, stop_code)
+    def write(id, buyer_id, email, stop_code, **personal)
       notify(id, buyer_id)
       return unless email
 
-      data = { merchant: @merchant[:name], title: @campaign[:title], body: @campaign[:body], stop_code:, name:,
-               link_code: }.compact
+      data = { merchant: @merchant[:name], title: @campaign[:title], body: @campaign[:body], stop_code:, link_code:,
+               **personal }.compact
       Jwallet::Mailer.enqueue(@db, template: "shop_message", to: email, dedupe_key: "shop_message/#{id}",
                                    owner: "buyer:#{buyer_id}", data:, expires_at: Time.now + (EXPIRES_DAYS * 86_400))
     end

@@ -10,7 +10,7 @@ RSpec.describe Jwallet::Demo::Habits do
     early = crowd.select { |buyer| buyer.joins <= 60 }
     long_gone = early.reject { |buyer| (130..180).any? { described_class.around?(buyer, it) } }
     back = early.select { |buyer| away_for(buyer).size.between?(45, 90) && described_class.around?(buyer, 175) }
-    expect(long_gone.size).to be_between(3, 12)
+    expect(long_gone.size).to be_between(8, 22) # those who only tried it once among them
     expect(back.size).to be_between(3, 12)
   end
 

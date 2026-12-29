@@ -94,6 +94,30 @@ message ListCustomersResponse {
   repeated CustomerWeek weeks = 7;
   // False while a shop's older orders are still being counted.
   bool complete = 8;
+  FirstVisits first_visits = 9;
+}
+
+// Whether first-time customers come back: on a later day, within 30 days.
+message FirstVisits {
+  // First visits 30 to 120 days ago, and how many of those people came back.
+  int64 people = 1;
+  int64 back = 2;
+  // The same for the 90 days before those.
+  int64 people_before = 3;
+  int64 back_before = 4;
+  // The last 6, oldest first.
+  repeated FirstVisitMonth months = 5;
+  // When the message after a first visit goes out; 0 while it is off.
+  int32 reminder_after_days = 6;
+}
+
+message FirstVisitMonth {
+  // YYYY-MM-DD, the first of the month.
+  string starts_on = 1;
+  int64 people = 2;
+  int64 back = 3;
+  // Everybody in it has had their 30 days.
+  bool settled = 4;
 }
 
 message GetCustomerRequest {
@@ -159,7 +183,7 @@ message RemoveCustomerNoteResponse {}
 message Campaign {
   string id = 1;
   bool automatic = 2;
-  // ALL, REGULAR, NEW, OCCASIONAL, LAPSED, ONE or VISITS.
+  // ALL, REGULAR, NEW, OCCASIONAL, LAPSED, ONE, VISITS or FIRST.
   string audience = 3;
   // VISITS: after how many.
   int32 after_visits = 4;
@@ -176,6 +200,10 @@ message Campaign {
   // Customers who paid within 14 days of getting it, and what the shop kept.
   int64 came_back = 13;
   Money sales = 14;
+  // FIRST: how many days after the first visit.
+  int32 after_days = 15;
+  // Tells each customer what reward they have waiting.
+  bool shows_reward = 16;
 }
 
 message ListCampaignsRequest {
@@ -198,6 +226,7 @@ message SendCustomerMessageRequest {
   string body = 6;
   // What the button opens; empty for no button.
   string payment_link_id = 7;
+  bool shows_reward = 8;
 }
 
 message SendCustomerMessageResponse {
@@ -207,12 +236,14 @@ message SendCustomerMessageResponse {
 message SetAutomaticMessageRequest {
   string merchant_id = 1;
   string actor = 2;
-  // LAPSED or VISITS.
+  // LAPSED, VISITS or FIRST.
   string audience = 3;
   int32 after_visits = 4;
   string title = 5;
   string body = 6;
   string payment_link_id = 7;
+  int32 after_days = 8;
+  bool shows_reward = 9;
 }
 
 message SetAutomaticMessageResponse {

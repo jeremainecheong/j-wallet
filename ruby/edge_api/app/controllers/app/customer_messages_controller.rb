@@ -33,7 +33,8 @@ module App
 
     def automatic
       request = V1::SetAutomaticMessageRequest.new(merchant_id:, actor: "user:#{user_id}", audience: moment, **words,
-                                                   after_visits: params[:after_visits].to_i.clamp(0, 10_000))
+                                                   after_visits: params[:after_visits].to_i.clamp(0, 10_000),
+                                                   after_days: params[:after_days].to_i.clamp(0, 10_000))
       id = customers.set_automatic_message(request, deadline:).campaign_id
       record("customers.automatic_on", target: moment.downcase)
       render json: { "id" => id }
@@ -52,7 +53,8 @@ module App
     def moment = params[:moment].to_s.upcase
 
     def words
-      { title: string_param(:title), body: string_param(:body), payment_link_id: string_param(:payment_link_id) }
+      { title: string_param(:title), body: string_param(:body), payment_link_id: string_param(:payment_link_id),
+        shows_reward: params[:shows_reward] == true }
     end
 
     def idempotency
