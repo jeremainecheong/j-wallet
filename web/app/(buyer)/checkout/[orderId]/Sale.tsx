@@ -9,12 +9,13 @@ import { RollingMoney } from "@/components/motion/RollingMoney";
 import { RewardOutcomePanel } from "@/components/rewards/CheckoutReward";
 import { Time } from "@/components/Time";
 import { Button } from "@/components/ui/button";
+import type { OrderDiscount, TaxLine } from "@/graphql/checkout";
 import type { OrderReward, RewardOutcome } from "@/graphql/rewards";
 import { TILL_SALE_QUERY, type TillSale, type TillSaleData } from "@/graphql/tillSales";
 import { graphql } from "@/lib/graphql";
 import { formatMoney, parseMoney, type Money } from "@/lib/money";
 import { afterReward, isZero } from "@/lib/rewards";
-import { taxRows, taxText } from "@/lib/taxText";
+import { taxName, taxRows, taxText } from "@/lib/taxText";
 import { mostTip, tipChoices } from "@/lib/till/tip";
 import { PAID_WITH } from "@/lib/till/types";
 import { cn } from "@/lib/utils";
@@ -25,14 +26,19 @@ export function SaleHeader({
   sale,
   amount,
   reward,
+  discount,
+  taxes,
   tip,
   disabled,
   onTip,
 }: {
   sale: TillSale;
-  // What is left to pay after the reward.
+  // What is left to pay after the code and the reward.
   amount: Money;
   reward: Money | null;
+  discount: OrderDiscount | null;
+  // What is in the price as it stands: a code lowers it.
+  taxes: TaxLine[];
   tip: number;
   disabled: boolean;
   onTip: (tip: number) => void;
@@ -54,20 +60,25 @@ export function SaleHeader({
           </li>
         ))}
         {more > 0 && <li>and {more} more</li>}
-        {sale.taxAdded &&
-          sale.taxes.map((tax) => (
-            <li key={`${tax.name} ${tax.percentPpm}`} className="flex justify-between gap-4">
-              <span className="min-w-0 truncate">{tax.name}</span>
-              <span className="tabular">{formatMoney(tax.amount)}</span>
-            </li>
-          ))}
+        {sale.taxAdded && (
+          <li className="flex justify-between gap-4">
+            <span className="min-w-0 truncate">{taxName(sale.taxes)}</span>
+            <span className="tabular">{formatMoney(taxOnTop(sale))}</span>
+          </li>
+        )}
+        {discount && (
+          <li className="flex justify-between gap-4 font-medium text-white">
+            <span className="min-w-0 break-all">{discount.code}</span>
+            <span className="tabular">−{formatMoney(discount.amount)}</span>
+          </li>
+        )}
         {reward && (
           <li className="flex justify-between gap-4 font-medium text-white">
             <span>Your reward</span>
             <span className="tabular">−{formatMoney(reward)}</span>
           </li>
         )}
-        {!sale.taxAdded && taxText(sale) && <li className="text-white/70">{taxText(sale)}</li>}
+        {(discount || !sale.taxAdded) && taxText({ taxes }) && <li className="text-white/70">{taxText({ taxes })}</li>}
       </ul>
       {sale.tips && <TipPicker subtotal={sale.subtotal} tip={tip} disabled={disabled} onTip={onTip} />}
     </div>
@@ -75,6 +86,11 @@ export function SaleHeader({
 }
 
 const lineName = ({ name, detail, quantity }: TillSale["lines"][number]) => `${quantity > 1 ? `${quantity} × ` : ""}${name}${detail ? `, ${detail}` : ""}`;
+// Tax the shop adds to its prices, before any code: what the lines above it leave of the subtotal.
+const taxOnTop = ({ subtotal, lines }: TillSale): Money => ({
+  ...subtotal,
+  amountMinor: String(BigInt(subtotal.amountMinor) - lines.reduce((sum, line) => sum + BigInt(lineTotal(line).amountMinor), BigInt(0))),
+});
 const lineTotal = ({ price, quantity }: TillSale["lines"][number]): Money => ({ ...price, amountMinor: String(BigInt(price.amountMinor) * BigInt(quantity)) });
 
 const choiceStyle = (on: boolean) =>
@@ -239,7 +255,13 @@ export function SalePaid({
           rows={[
             ...(sale.soldAt ? [["At", sale.soldAt] as [string, string]] : []),
             ...sale.lines.map((line): [string, string] => [lineName(line), formatMoney(lineTotal(line))]),
-            ...taxRows(sale, sale.taxAdded),
+            ...(sale.discount
+              ? [
+                  ...(sale.taxAdded ? [[taxName(sale.taxes), formatMoney(taxOnTop(sale))] as [string, string]] : []),
+                  [sale.discount.code, `−${formatMoney(sale.discount.amount)}`] as [string, string],
+                  ...taxRows(sale),
+                ]
+              : taxRows(sale, sale.taxAdded)),
             ...(sale.tip && sale.tip.amountMinor !== "0" ? [["Tip", formatMoney(sale.tip)] as [string, string]] : []),
             ...(used ? [["Your reward", `−${formatMoney(used)}`] as [string, string]] : []),
             ...(sale.paidWith && !free ? [["Paid with", PAID_WITH[sale.paidWith.toLowerCase() as keyof typeof PAID_WITH]] as [string, string]] : []),

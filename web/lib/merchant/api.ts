@@ -33,6 +33,8 @@ export type Order = {
   refunded: boolean;
   checkout_url?: string;
   return_url?: string | null;
+  /** The code the buyer used, already taken off the amount. */
+  discount?: { code: string; amount: number } | null;
   /** The part a reward from the shop covered. Only on one order read by itself. */
   reward?: number;
   /** What was sold, when it is known, and the tax inside the amount. Only on one order read by itself. */

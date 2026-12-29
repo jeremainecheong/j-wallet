@@ -25,10 +25,16 @@ module OrderPresenter
       "checkout_url" => "#{ENV.fetch('CHECKOUT_BASE_URL', 'http://localhost:3000/checkout').chomp('/')}/#{order.id}",
       "return_url" => order.return_url.presence,
       "payment_link" => order.payment_link_id.presence,
+      # The code the buyer used. amount is what is left to pay.
+      "discount" => discount(order),
       # Only on a paid order that a shop reward covered part of.
       **(order.reward ? { "reward" => order.reward.amount_minor } : {}),
       **made_of(order)
     }
+  end
+
+  def discount(order)
+    order.discount_minor.zero? ? nil : { "code" => order.discount_code, "amount" => order.discount_minor }
   end
 
   # Only on one order read by itself, and only when there is something to say.

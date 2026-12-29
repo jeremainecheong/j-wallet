@@ -23,6 +23,7 @@ module Till
       rewards = sales.sum { it[:reward] }
       {
         sales: sales.size, taken: sales.sum { paid_for(it) }, rewards:, tips: sales.sum { tip(it) },
+        discounts: sales.sum { it[:discount_amount] },
         refunded: refunded(db, merchant_id, from, to), fees: money.sum { it[:fees] },
         from_balance: money.sum { it[:method] == "WALLET" ? it[:amount] : 0 } - rewards,
         from_card: money.sum { it[:method] == "CARD" ? it[:amount] : 0 },
@@ -41,7 +42,7 @@ module Till
     def paid(db, merchant_id, from, to)
       rows = paid_between(db, merchant_id, from, to)
       with_rewards(db, rows.select(Sequel[:s][:lines], :subtotal, :taken_by, :staff_id, :order_id, Sequel[:o][:amount],
-                                   :completed_at))
+                                   :discount_amount, :completed_at))
     end
 
     # :reward is the part of the sale a reward covered.
@@ -79,7 +80,7 @@ module Till
       people.sort_by { -it[:amount] }
     end
 
-    def tip(sale) = sale[:amount] - sale[:subtotal]
+    def tip(sale) = sale[:amount] + sale[:discount_amount] - sale[:subtotal]
     def paid_for(sale) = sale[:amount] - sale[:reward]
     private_class_method :paid, :with_rewards, :refunded, :hours, :items, :people, :tip, :paid_for
   end

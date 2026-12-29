@@ -13,6 +13,9 @@ export function taxText(sold: Taxed): string | null {
   return parts.length ? `Includes ${new Intl.ListFormat("en", { type: "conjunction" }).format(parts)}` : null;
 }
 
+// The one row for tax a shop adds to its prices.
+export const taxName = (taxes: { name: string }[]) => (new Set(taxes.map(({ name }) => name)).size === 1 ? taxes[0].name : "Tax");
+
 // added: the tax is not in the prices listed above it.
 export function taxRows(sold: Taxed, added = false): [string, string][] {
   const rows = charged(sold).map(({ name, percentPpm, amount }): [string, string] => [`${added ? "" : "Includes "}${name} ${percent(percentPpm)}`, formatMoney(amount)]);

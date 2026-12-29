@@ -69,12 +69,13 @@ module TillPresenter
   end
 
   def amounts(sale)
-    { "subtotal" => sale.subtotal.amount_minor, "tip" => sale.tip&.amount_minor, "total" => sale.total.amount_minor,
-      "refunded" => sale.refunded&.amount_minor.to_i, "currency" => sale.subtotal.currency.downcase }
+    { "subtotal" => sale.subtotal.amount_minor, "tip" => sale.tip&.amount_minor, "discount" => sale.discount&.amount_minor.to_i,
+      "total" => sale.total.amount_minor, "refunded" => sale.refunded&.amount_minor.to_i,
+      "currency" => sale.subtotal.currency.downcase }
   end
 
   def day(day)
-    amounts = %w[taken tips rewards refunded fees from_balance from_card].to_h { [it, day[it].amount_minor] }
+    amounts = %w[taken discounts tips rewards refunded fees from_balance from_card].to_h { [it, day[it].amount_minor] }
     { "object" => "till_day", "sales" => day.sales, "currency" => day.taken.currency.downcase, **amounts,
       "hours" => day.hours.to_a,
       "items" => day.items.map { { "name" => it.name, "quantity" => it.quantity, "amount" => it.amount.amount_minor } },

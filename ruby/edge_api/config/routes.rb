@@ -97,6 +97,9 @@ Rails.application.routes.draw do
         post :portal
         post :sync
       end
+      resources :discounts, only: %i[index create] do
+        post :stop, on: :member
+      end
       resource :rewards, only: %i[show update destroy]
       resource :subscriptions, only: %i[show]
       resource :staff_settings, only: %i[show update], controller: :staff_settings

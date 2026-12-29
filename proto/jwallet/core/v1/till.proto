@@ -187,7 +187,7 @@ message TillSale {
   Money subtotal = 6;
   // Set once there is an order.
   Money tip = 7;
-  // subtotal, plus the tip once there is an order.
+  // subtotal, plus the tip once there is an order, less its discount.
   Money total = 8;
   bool tips = 9;
   TillSaleStatus status = 10;
@@ -215,11 +215,14 @@ message TillSale {
   string location_address = 23;
   // The till, for the merchant only.
   string register_name = 24;
-  // The tax inside subtotal, by rate.
+  // The tax in it by rate, after any discount.
   repeated TaxAmount taxes = 25;
   // The tax was added to the prices of the lines, not already in them.
   bool tax_added = 26;
   string tax_number = 27;
+  // The discount code on its order, and what it took off. Unset without one.
+  string discount_code = 28;
+  Money discount = 29;
 }
 
 message ListTillRegistersRequest {
@@ -444,6 +447,8 @@ message TillDay {
   repeated Person people = 10;
   // What rewards covered.
   Money rewards = 11;
+  // What discount codes took off. Not part of taken.
+  Money discounts = 12;
 }
 
 message ResolveTillSaleRequest {
@@ -453,7 +458,7 @@ message ResolveTillSaleRequest {
 message OpenTillOrderRequest {
   string code = 1;
   int64 tip_minor = 2;
-  // What the customer agreed to pay: the subtotal and the tip.
+  // The subtotal and the tip, before any discount code on the order.
   int64 total_minor = 3;
 }
 

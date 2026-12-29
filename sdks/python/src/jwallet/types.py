@@ -9,6 +9,15 @@ from __future__ import annotations
 from typing import Any, Literal, NotRequired, TypedDict
 
 
+class Discount(TypedDict):
+    """A discount code a buyer used."""
+
+    # The code.
+    code: str
+    # What it took off, in the currency's smallest unit.
+    amount: int
+
+
 class OrderCreateParams(TypedDict):
     # What the buyer pays, in the smallest currency unit. 4200 is $42.00.
     amount: int
@@ -177,6 +186,9 @@ class Order(TypedDict):
     return_url: str | None
     # The payment link it was made from.
     payment_link: str | None
+    # The discount code the buyer used at checkout, if any. It has already been taken off the amount, so the amount
+    # can be lower than what you created the order with.
+    discount: NotRequired[Discount | None]
     # How much of the amount was covered by a reward from your shop, when one was used. The buyer paid the rest.
     # Only when you fetch one order.
     reward: NotRequired[int]
@@ -1021,6 +1033,8 @@ class OrderSnapshot(TypedDict):
     created: int
     # The payment link it was made from.
     payment_link: NotRequired[str | None]
+    # The discount code the buyer used, already taken off the amount.
+    discount: NotRequired[Discount | None]
 
 
 class OrderEventData(TypedDict):

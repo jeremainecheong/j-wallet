@@ -61,15 +61,19 @@ module Till
     end
 
     # A refund takes back what was sold first; only what goes beyond that comes out of the tip.
-    def tip_left(sale) = sale[:amount] - sale[:subtotal] - [sale[:refunded] - sale[:subtotal], 0].max
+    def tip_left(sale)
+      sold = sale[:subtotal] - sale[:discount_amount]
+      sale[:amount] - sold - [sale[:refunded] - sold, 0].max
+    end
+
     def seller(sale) = sale[:staff_id] ? { staff_id: sale[:staff_id] } : { taken_by: sale[:taken_by] }
 
     # Paid sales with :location_id, :reward and :refunded.
     def sales(db, merchant_id, location_id, from, to)
       rows = Day.paid_between(db, merchant_id, from, to)
       rows = rows.where(Sequel[:o][:location_id] => location_id) if location_id
-      rows.select(Sequel[:s][:id], :subtotal, :taken_by, :staff_id, :share_tips, :order_id, Sequel[:o][:amount], :completed_at,
-                  Sequel[:o][:location_id]).all.each_slice(BATCH).flat_map { with_refunds(db, it) }
+      rows.select(Sequel[:s][:id], :subtotal, :taken_by, :staff_id, :share_tips, :order_id, Sequel[:o][:amount], :discount_amount,
+                  :completed_at, Sequel[:o][:location_id]).all.each_slice(BATCH).flat_map { with_refunds(db, it) }
     end
 
     def with_refunds(db, sales)

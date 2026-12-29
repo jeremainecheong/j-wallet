@@ -64,6 +64,10 @@ message Order {
   repeated TaxAmount taxes = 16;
   // The shop's tax registration number. GetOrder only.
   string tax_number = 17;
+  // The discount code on it, and what that took off: amount is what is left
+  // to pay. Empty and 0 without one.
+  string discount_code = 18;
+  int64 discount_minor = 19;
 }
 
 message OrderLine {
@@ -135,6 +139,9 @@ message PayWithWalletRequest {
   // How much of the buyer's reward at this shop to use, in minor units, as
   // shown to them. Refused with reward_changed if they no longer have it.
   int64 reward_minor = 4;
+  // The order's price as shown to the buyer, before the reward. Refused with
+  // price_changed if it is not that any more; 0 to skip the check.
+  int64 expected_minor = 5;
 }
 
 message PayWithWalletResponse {

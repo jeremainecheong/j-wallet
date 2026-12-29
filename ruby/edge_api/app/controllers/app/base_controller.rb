@@ -73,6 +73,15 @@ module App
 
     def string_param(name) = params[name].is_a?(String) ? params[name] : ""
 
+    # A whole number, 0 when left out. Core says which numbers make sense.
+    def number(name, most: 1_000_000_000)
+      value = params[name].presence or return 0
+      number = Integer(value.to_s, 10, exception: false)
+      return number if number&.between?(0, most)
+
+      raise api_error(400, "invalid_request_error", "parameter_invalid", "#{name} must be a whole number", param: name.to_s)
+    end
+
     def list(data, has_more: false) = { object: "list", data:, has_more: }
   end
 end

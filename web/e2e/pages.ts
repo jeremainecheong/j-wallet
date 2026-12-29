@@ -14,6 +14,7 @@ export const PAGES = {
     "/dashboard/links",
     "/dashboard/payouts",
     "/dashboard/rewards",
+    "/dashboard/discounts",
     "/dashboard/disputes",
     "/dashboard/webhooks",
     "/dashboard/api-keys",

@@ -11,7 +11,7 @@ RSpec.describe Till::People, :db do
   def rule(share_tips:) = Staff::Shifts.set_settings(db, merchant_id: merchant, clock: true, share_tips:)
   def clock_in(id, location_id = harbour) = Staff::Shifts.clock_in(db, merchant_id: merchant, staff_id: id, location_id:)
 
-  def sell(by, tip: 0)
+  def sell(by, tip: 0, code: nil)
     register = Till::Registers.list(db, merchant_id: merchant).first ||
                Till::Registers.save(db, merchant_id: merchant, name: "Till 1", location_id: harbour)
     _, token = Staff.sign_in(db, merchant_id: merchant, id: by, pin: "4821")
@@ -20,6 +20,7 @@ RSpec.describe Till::People, :db do
                                 at: { register_id: register[:id], staff_token: token })
     sale = Till::Sales.find!(db, merchant_id: merchant, id:)
     order = Till::Sales.open_order(db, code: sale[:code], tip:, total: 1_000 + tip)
+    Discounts.apply(db, order_id: order[:id], code:) if code
     Payments.pay_with_wallet(db, actor: "spec", key: SecureRandom.uuid, order_id: order[:id],
                                  wallet_id: new_wallet(balance: 100_00))
     order[:id]
@@ -75,6 +76,16 @@ RSpec.describe Till::People, :db do
     expect(people[wren]).to include(refunded: 1_000, tips: 200)
     refund(first, 150)
     expect(people[wren]).to include(amount: 1_200, refunded: 1_150, tips: 50, tips_due: 50)
+  end
+
+  it "leaves the tip whole when a code made the sale cheaper" do
+    rule(share_tips: false)
+    Discounts.create(db, actor: "spec", key: SecureRandom.uuid, merchant_id: merchant,
+                         terms: { code: "HALF", kind: "PERCENT", currency: "USD", percent_bps: 5_000, min_spend: 0 })
+    order = sell(wren, tip: 200, code: "HALF")
+    expect(people[wren]).to include(amount: 700, tips: 200)
+    refund(order, 600)
+    expect(people[wren]).to include(tips: 100)
   end
 
   it "splits any tip among any number without losing a cent" do
