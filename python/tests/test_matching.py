@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 from jwallet_recon.matching import ExternalItem, InternalItem, Policy, match
-from jwallet_recon.stripe_match import fail_returned_refunds
+from jwallet_recon.stripe_match import external_from_txn, fail_returned_refunds
 
 NOW = datetime(2026, 12, 6, 12, tzinfo=UTC)
 START = NOW - timedelta(days=1)
@@ -127,6 +127,28 @@ def test_parallel_result_equals_serial():
     many = match(ins, exs, POLICY, threads=8, shards=32)
     assert one.counts == many.counts
     assert kinds(one) == kinds(many)
+
+
+def test_disputes_and_returned_transfers_match_their_adjustments():
+    def txn(id_, type_, source, amount, category):
+        return external_from_txn(id_, type_, source, None, amount, "usd", OLD, "platform", category)
+
+    r = match(
+        [
+            ours("dispute", "du_1", 500),
+            ours("dispute_reversal", "du_1", 500, iid="i2"),
+            ours("transfer_reversal", "trr_1", 900, iid="i3"),
+        ],
+        [
+            txn("txn_1", "adjustment", "du_1", -500, "dispute"),
+            txn("txn_2", "adjustment", "du_1", 500, "dispute_reversal"),
+            txn("txn_3", "transfer_refund", "trr_1", 900, "transfer_reversal"),
+            txn("txn_4", "adjustment", None, -40, "adjustment"),
+        ],
+        POLICY,
+    )
+    assert r.counts["matched"] == 3
+    assert kinds(r) == [("missing_internal", "other:txn_4")]
 
 
 def test_a_refund_the_bank_returned_has_failed_on_both_sides():
