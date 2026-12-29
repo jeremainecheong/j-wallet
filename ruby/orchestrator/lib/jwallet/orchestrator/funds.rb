@@ -33,7 +33,8 @@ module Jwallet
         activity_name "CoreRunFundReleases"
         REJECTIONS = [GRPC::InvalidArgument, GRPC::NotFound, GRPC::FailedPrecondition].freeze
 
-        MAX_SECONDS = 60
+        # Core ends connections that are a minute old.
+        MAX_SECONDS = 30
 
         def execute(input)
           request = Jwallet::Core::V1::RunReleasesRequest.new(currency: input.fetch("currency"),

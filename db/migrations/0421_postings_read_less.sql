@@ -3,7 +3,7 @@
 -- postings the nightly check of the books took 44 seconds, and now takes 8.
 --
 -- The old one goes last, so there is always one to read from. The version before this one names
--- postings_by_journal in a query, so that one stays until 0422.
+-- postings_by_journal in a query, so that one stays until this version is live everywhere.
 USE jwallet;
 
 CREATE INDEX IF NOT EXISTS postings_of_account ON ledger.postings (ledger_account_id, created_at)

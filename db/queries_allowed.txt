@@ -1,0 +1,29 @@
+# Specs look at what was written. Nothing else asks this.
+^DELETE FROM recon\.stripe_balance_txns WHERE \(stripe_txn_id = _\)$
+^SELECT \* FROM (accounts\.sessions|ops\.operator_sessions) ORDER BY created_at DESC LIMIT _$
+FROM integration\.(outbox|emails) WHERE
+^SELECT count\(\*\) AS count FROM ledger\.journals LIMIT _$
+^SELECT action.* FROM audit\.events WHERE \(target = _\) ORDER BY occurred_at$
+^SELECT _ AS one FROM customers\.messages WHERE \(buyer_id = _\) LIMIT _$
+^SELECT response FROM integration\.idempotency_requests WHERE \(idem_key = _\) LIMIT _$
+^SELECT stripe_event_id FROM integration\.stripe_events WHERE \(type = _\) LIMIT _$
+^UPDATE customers\.consents SET last_message_at = _$
+
+# Tables that stay small: our own staff, and the rules they write.
+FROM ops\.operators ORDER BY email$
+^SELECT \* FROM risk\.rules WHERE \(removed_at IS NULL\) ORDER BY created_at$
+
+# An index over only what is still open, read whole on purpose: people who owe money.
+^SELECT wallets\.id FROM wallet\.debts INNER JOIN wallet\.wallets .*debts\.amount != _
+
+# Once an hour, and one row for each shop that pays for a plan.
+^SELECT id FROM billing\.accounts WHERE \(\(stripe_subscription_id IS NOT NULL\)
+
+# risk-replay reads all of history, on a copy of the database.
+^SELECT (buyer_id|id), created_at FROM (identity\.buyer_accounts|onboarding\.merchants)$
+^SELECT _ AS operation, e\.\* FROM \(SELECT a\.id AS reference_id
+
+# Has an index for words, which the general plan listed here leaves out. The real one uses it (checked with 2 million
+# customers).
+name_tokens @> string_to_array\(_, _\)
+^SELECT id FROM onboarding\.merchants WHERE \(name ILIKE _\) ORDER BY name, id LIMIT _$

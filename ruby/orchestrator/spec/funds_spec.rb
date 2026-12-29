@@ -29,7 +29,7 @@ RSpec.describe Jwallet::Orchestrator::Funds do
 
     it "says where to go on when core ran out of time" do
       allow(stub).to receive(:run_releases) do |request|
-        expect(request).to have_attributes(after_merchant_id: "m-1", max_seconds: 60)
+        expect(request).to have_attributes(after_merchant_id: "m-1", max_seconds: 30)
         v1::RunReleasesResponse.new(merchants_released: 1, more: true, last_merchant_id: "m-2")
       end
       result = env.run(described_class.new, { "currency" => "USD", "settle_delay_seconds" => 0, "after" => "m-1" })

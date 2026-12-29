@@ -14,7 +14,7 @@ DEMO    := DEMO_UTC_OFFSET=$${DEMO_UTC_OFFSET:-$$(date +%z)} docker compose -f d
 LOADGEN := ADMIN_DATABASE_URL=$${ADMIN_DATABASE_URL:-postgresql://root@localhost:26257/jwallet?sslmode=disable} \
            CORE_TOKEN_LOADGEN=$${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}
 
-.PHONY: up down reset demo stack stack-down observe kind kind-down migrate check-migrations seed changefeeds sql proto test test-ruby test-python test-web test-browser test-sdks test-observability perf ramp fuzz soak kill-drill copies copies-drill copies-down restore-drill lint security
+.PHONY: up down reset demo stack stack-down observe kind kind-down migrate check-migrations check-queries seed changefeeds sql proto test test-ruby test-python test-web test-browser test-sdks test-observability perf ramp fuzz soak kill-drill copies copies-drill copies-down restore-drill lint security
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -56,6 +56,9 @@ migrate:       ## apply pending SQL migrations
 
 check-migrations: ## can every migration run on a live system, and run again after an interruption? (3 min)
 	db/check.sh
+
+check-queries: ## does any query read a whole table that keeps growing? (5 min)
+	db/check_queries.sh
 
 seed:          ## apply pending seed files
 	db/migrate.sh seeds
