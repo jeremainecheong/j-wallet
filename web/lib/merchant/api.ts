@@ -119,6 +119,18 @@ export type Payout = {
   destination: string | null;
   failure_code: string | null;
   created: number | null;
+  method: "standard" | "instant";
+  requested_method: "standard" | "instant";
+  automatic: boolean;
+  fee: number;
+  waived_fee: number;
+  bank_name: string | null;
+  bank_last4: string | null;
+  sent_at: number | null;
+  arrival_date: number | null;
+  paid_at: number | null;
+  failed_at: number | null;
+  released_at: number | null;
 };
 
 export type PayoutComponent = { kind: string; amount: number | string; source_type: string; source: string };

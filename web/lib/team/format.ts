@@ -79,6 +79,8 @@ const SENTENCES: Record<string, string> = {
   "webhook.resent": "sent a webhook event again",
   "billing.plan_requested": "asked to move to the {target} plan",
   "billing.portal_opened": "opened the card and invoice page",
+  "payout.requested": "asked for payout {id}",
+  "payout.schedule_changed": "changed when payouts go out",
   "business.verification_opened": "opened business verification",
 };
 

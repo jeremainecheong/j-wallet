@@ -82,6 +82,8 @@ const PAYOUT_LINE: Record<string, string> = {
   dispute_fee: "Dispute fee",
   dispute_withdrawal: "Dispute, taken by the bank",
   dispute_reinstatement: "Dispute won, money returned",
+  payout_remainder: "Left over from an earlier payout",
+  payout_fee_returned: "Instant fee returned",
   subscription_invoice: "Your plan",
 };
 export const payoutLine = (kind: string) => say(PAYOUT_LINE, kind);
