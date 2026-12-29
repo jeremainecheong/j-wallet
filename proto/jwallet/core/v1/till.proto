@@ -76,7 +76,7 @@ message TillSale {
   Money subtotal = 6;
   // Set once there is an order.
   Money tip = 7;
-  // subtotal, plus the tip once there is an order.
+  // subtotal, plus the tip once there is an order, less its discount.
   Money total = 8;
   bool tips = 9;
   TillSaleStatus status = 10;
@@ -98,6 +98,9 @@ message TillSale {
   Money reward_used = 19;
   Money reward_earned = 20;
   int32 stamps_earned = 21;
+  // The discount code on its order, and what it took off. Unset without one.
+  string discount_code = 22;
+  Money discount = 23;
 }
 
 message GetTillRequest {
@@ -200,6 +203,8 @@ message TillDay {
   repeated Person people = 10;
   // What rewards covered.
   Money rewards = 11;
+  // What discount codes took off. Not part of taken.
+  Money discounts = 12;
 }
 
 message ResolveTillSaleRequest {
@@ -209,7 +214,7 @@ message ResolveTillSaleRequest {
 message OpenTillOrderRequest {
   string code = 1;
   int64 tip_minor = 2;
-  // What the customer agreed to pay: the subtotal and the tip.
+  // The subtotal and the tip, before any discount code on the order.
   int64 total_minor = 3;
 }
 

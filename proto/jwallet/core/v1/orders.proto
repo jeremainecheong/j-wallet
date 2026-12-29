@@ -56,6 +56,10 @@ message Order {
   Money reward = 13;
   // Where it was sold. Empty for anything not sold at a location.
   string location_id = 14;
+  // The discount code on it, and what that took off: amount is what is left
+  // to pay. Empty and 0 without one.
+  string discount_code = 15;
+  int64 discount_minor = 16;
 }
 
 message CreateOrderRequest {
@@ -114,6 +118,9 @@ message PayWithWalletRequest {
   // How much of the buyer's reward at this shop to use, in minor units, as
   // shown to them. Refused with reward_changed if they no longer have it.
   int64 reward_minor = 4;
+  // The order's price as shown to the buyer, before the reward. Refused with
+  // price_changed if it is not that any more; 0 to skip the check.
+  int64 expected_minor = 5;
 }
 
 message PayWithWalletResponse {
