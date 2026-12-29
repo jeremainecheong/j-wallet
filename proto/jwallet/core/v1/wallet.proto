@@ -19,6 +19,10 @@ service WalletService {
   // from the ledger, plus the owner's card purchases in its currency, newest
   // first. Paged with an opaque cursor.
   rpc ListActivity(ListActivityRequest) returns (ListActivityResponse);
+  // The wallet month by month, newest first: what it held at the start and the
+  // end, and what went in and out. ListActivity between the same two moments
+  // gives the lines, and they add up.
+  rpc ListStatements(ListStatementsRequest) returns (ListStatementsResponse);
 }
 
 message OpenWalletRequest {
@@ -71,6 +75,44 @@ message ListActivityRequest {
   int32 limit = 2;
   // next_cursor from the previous page; empty for the newest entries.
   string cursor = 3;
+  // All of these are optional. With any of them a page may be short, even
+  // empty, and still have a next_cursor: a request looks through a couple of
+  // thousand movements at most.
+  // Only these kinds.
+  repeated ActivityKind kinds = 4;
+  // Every word must be in what the entry says: a shop, a person, a note, what was bought, an amount.
+  string search = 5;
+  // From this moment on, and before that one.
+  google.protobuf.Timestamp from = 6;
+  google.protobuf.Timestamp before = 7;
+}
+
+message ListStatementsRequest {
+  string wallet_id = 1;
+  // Where the owner is, such as "Asia/Singapore": a month starts at midnight there.
+  string time_zone = 2;
+  // 1 to 24, this month included; 0 means 12.
+  int32 months = 3;
+}
+
+message StatementMonth {
+  // Such as "2027-01".
+  string month = 1;
+  // Its first moment, and the first moment after it.
+  google.protobuf.Timestamp starts_at = 2;
+  google.protobuf.Timestamp ends_at = 3;
+  Money opening = 4;
+  // The balance now for the month that is not over.
+  Money closing = 5;
+  // Both positive. Moves in and out of the owner's pots count: the money left the balance.
+  Money money_in = 6;
+  Money money_out = 7;
+  // What pots held at the end.
+  Money saved = 8;
+}
+
+message ListStatementsResponse {
+  repeated StatementMonth months = 1;
 }
 
 enum ActivityKind {
