@@ -8,7 +8,16 @@ module CustomerPresenter
   def page(found)
     { "customers" => found.customers.map { customer(it) }, "has_more" => found.has_more, "total" => found.total,
       "groups" => groups(found.groups), "lapsed_days" => found.lapsed_days, "month" => found.month, "complete" => found.complete,
+      "first_visits" => first_visits(found.first_visits || Jwallet::Core::V1::FirstVisits.new),
       "weeks" => found.weeks.map { { "starts_on" => it.starts_on, "customers" => it.customers, "returning" => it.returning } } }
+  end
+
+  def first_visits(found)
+    { "people" => found.people, "back" => found.back, "people_before" => found.people_before, "back_before" => found.back_before,
+      "reminder_after_days" => found.reminder_after_days.nonzero?,
+      "months" => found.months.map do |month|
+        { "starts_on" => month.starts_on, "people" => month.people, "back" => month.back, "settled" => month.settled }
+      end }
   end
 
   def one(found)
@@ -46,7 +55,8 @@ module CustomerPresenter
 
   def campaign(row)
     { "id" => row.id, "automatic" => row.automatic, "audience" => row.audience.downcase,
-      "after_visits" => row.after_visits.nonzero?, "customer_id" => row.customer_id.presence, "title" => row.title,
+      "after_visits" => row.after_visits.nonzero?, "after_days" => row.after_days.nonzero?,
+      "shows_reward" => row.shows_reward, "customer_id" => row.customer_id.presence, "title" => row.title,
       "body" => row.body, "payment_link_id" => row.payment_link_id.presence, "status" => row.status.downcase, "sent" => row.sent,
       "came_back" => row.came_back, "sales" => BillingPresenter.money(row.sales),
       "created_at" => BillingPresenter.time(row.created_at), "last_sent_at" => BillingPresenter.time(row.last_sent_at) }
