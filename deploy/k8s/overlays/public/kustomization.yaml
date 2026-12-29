@@ -54,15 +54,3 @@ patches:
       kind: Service
       metadata:
         name: kafka-ui
-  # Keep serving for a few seconds after a pod is told to stop, while Traefik
-  # and kube-proxy drop it from their backends, so a deploy loses no requests.
-  - target:
-      kind: Deployment
-      name: ^(core|edge-api|stripe-bridge|web)$
-    patch: |-
-      - op: add
-        path: /spec/template/spec/containers/0/lifecycle
-        value:
-          preStop:
-            sleep:
-              seconds: 5
