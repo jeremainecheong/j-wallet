@@ -3,7 +3,7 @@
 // The wallet statement as a list: one row per ledger movement, with who or
 // what it was for, when, and a signed amount.
 import { ArtIcon } from "@/components/art-icons";
-import { ArrowDownLeft, ArrowUpRight, CircleDashed, CreditCard, Landmark, Plus, RotateCcw, Undo2, type Icon } from "@/components/icons";
+import { ArrowDownLeft, ArrowUpRight, CircleDashed, CircleDollarSign, CreditCard, Landmark, Plus, RotateCcw, Undo2, type Icon } from "@/components/icons";
 import type { ActivityEntry } from "@/graphql/wallet";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -83,6 +83,12 @@ export function describe(entry: ActivityEntry): Look {
       return { title: "Top-up came back", detail: bankLabel(entry) ?? "Returned to your card", icon: Undo2, tint: TINTS.slate };
     case "OWED_REPAID":
       return { title: "Paid back", detail: "What you owed for a top-up", icon: Undo2, tint: TINTS.slate };
+    case "POT_DEPOSIT":
+      return { title: entry.potName ?? "Savings", detail: "Set aside", icon: ArrowDownLeft, tint: TINTS.slate };
+    case "POT_WITHDRAWAL":
+      return { title: entry.potName ?? "Savings", detail: "Back to your balance", icon: ArrowUpRight, tint: TINTS.slate };
+    case "ROUND_UP":
+      return { title: entry.potName ?? "Savings", detail: "Round-ups", icon: CircleDollarSign, tint: TINTS.slate };
     default:
       return { title: "Balance adjustment", detail: null, icon: CircleDashed, tint: TINTS.slate };
   }

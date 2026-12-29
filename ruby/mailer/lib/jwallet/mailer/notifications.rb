@@ -21,6 +21,7 @@ module Jwallet
         "wallet.request.created" => :money_requested,
         "wallet.request.reminded" => :request_reminder,
         "wallet.request.declined" => :request_declined,
+        "wallet.pot.goal_reached" => :pot_goal,
         "payout.paid" => :payout_paid,
         "payout.failed" => :payout_failed,
         "payout.updated" => :payout_slower,
@@ -133,6 +134,15 @@ module Jwallet
           .left_join(Sequel[:identity][:saved_payment_methods].as(:c),
                      { stripe_payment_method_id: Sequel[:a][:stripe_payment_method_id] })
           .where(Sequel[:a][:id] => payload["payment_attempt_id"]).select(Sequel[:c][:brand], Sequel[:c][:last4]).first.to_h
+      end
+
+      # Raising a goal starts a new one, so the amount is part of what is sent once.
+      def pot_goal(payload, _at)
+        pot = @db[Sequel[:wallet][:pots]].where(id: payload.fetch("pot_id"), status: "OPEN").first or return
+        goal = payload.fetch("goal_minor")
+        to_buyer(wallet_owner(pot[:wallet_id]), "pot_goal_reached", "pot_goal/#{pot[:id]}/#{goal}",
+                 pot_id: pot[:id], pot: pot[:name], amount_minor: goal, currency: payload.fetch("currency"),
+                 since: pot[:created_at].utc.iso8601)
       end
 
       def transfer(payload, at)

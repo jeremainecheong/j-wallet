@@ -1,6 +1,6 @@
 """Tries to make the ledger wrong by a cent.
 
-Threads throw random money movements at core: transfers, order payments,
+Threads throw random money movements at core: transfers, savings, order payments,
 partial and racing refunds, holds and releases, with awkward amounts and fee
 rates. Many requests are sabotaged on the way: the answer is thrown away and
 the request sent again, sent twice at once, replayed minutes later, or sent
@@ -28,13 +28,15 @@ from dataclasses import dataclass, field
 import psycopg
 
 from . import grpc_h2, proto, verify
-from .core import FUNDS, ORDERS, REFUNDS, WALLET, Attempted, Core, Outcome
+from .core import FUNDS, ORDERS, REFUNDS, SAVINGS, WALLET, Attempted, Core, Outcome
 
 USD = "USD"
 # Rates where rounding goes wrong first: nothing, everything, and shares that land on half a cent.
 FEE_BPS = (0, 1, 50, 290, 333, 2_500, 9_999, 10_000)
 AMOUNTS = (1, 2, 3, 17, 49, 50, 51, 99, 100, 101, 149, 150, 151, 1_234, 9_999, 10_000)
 FUNDING = 50_000
+# Answered with how things stand now, so a repeat may differ in that and must only agree on yes or no.
+ANSWERED_WITH_STATE = {SAVINGS + "MovePotMoney"}
 BIG_FUNDING = 2_000_000_000_000  # one wallet with sums far past 32 bits
 
 
@@ -57,6 +59,7 @@ class Books:
     """Our own copy of the books. One lock: this is the referee, not the thing being raced."""
 
     wallets: dict[int, int] = field(default_factory=lambda: defaultdict(int))
+    pots: dict[int, int] = field(default_factory=lambda: defaultdict(int))
     merchants: dict[int, int] = field(default_factory=lambda: defaultdict(int))
     held: dict[int, int] = field(default_factory=lambda: defaultdict(int))
     refunded: dict[str, int] = field(default_factory=lambda: defaultdict(int))
@@ -78,6 +81,7 @@ class Fuzzer:
         self.actor = f"fuzz-{uuid.uuid4()}"
         self.books = Books()
         self.wallet_ids: list[str] = []
+        self.pot_ids: list[str] = []  # one for each wallet
         self.merchant_ids: list[str] = []
         self.wallet_count = wallets
         self.refused: list[bytes] = []  # requests whose final answer was no
@@ -97,9 +101,15 @@ class Fuzzer:
             return wallet_id
 
         self.wallet_ids = [wallet(i) for i in range(self.wallet_count)]
+        self.pot_ids = [self.open_pot(wallet_id) for wallet_id in self.wallet_ids]
         self.merchant_ids = [
             self.core.create_merchant(self.actor, str(uuid.uuid4()), f"fuzz {bps}", bps) for bps in FEE_BPS
         ]
+
+    def open_pot(self, wallet_id: str) -> str:
+        request = proto.encode({1: proto.idempotency(self.actor, str(uuid.uuid4())), 2: wallet_id, 3: "fuzz"})
+        fields = self.core._ok(SAVINGS + "CreatePot", request)
+        return proto.text(proto.decode(fields.get(1, b"")), 1)
 
     # -- sending, with sabotage -----------------------------------------------
 
@@ -140,7 +150,7 @@ class Fuzzer:
         other.join()
         both = [mine, *answers]
         committed = [a for a in both if a.outcome is Outcome.COMMITTED]
-        if len({(a.outcome, a.reply.body) for a in both}) > 1:
+        if len({(a.outcome, method in ANSWERED_WITH_STATE or a.reply.body) for a in both}) > 1:
             self.books.wrong(f"{method}: one key, two different answers: {[a.reply for a in both]}")
         return committed[0] if committed else mine
 
@@ -172,6 +182,18 @@ class Fuzzer:
                 self.books.counts["transfers"] += 1
             if rng.random() < 0.1:
                 self.reuse_key(WALLET + "Transfer", request(key, amount + 1))
+
+    def save(self, rng: random.Random) -> None:
+        """Into a pot or back out of it, often more than there is."""
+        owner, amount, out = rng.randrange(self.wallet_count), self.amount(rng), rng.random() < 0.45
+        ids = {2: self.wallet_ids[owner], 3: self.pot_ids[owner]}
+        money = proto.Money(amount, USD).wire()
+        request = proto.encode({1: proto.idempotency(self.actor, self.key(rng)), **ids, 4: money, 5: int(out)})
+        if self.send(rng, SAVINGS + "MovePotMoney", request).outcome is Outcome.COMMITTED:
+            with self.books.lock:
+                self.books.wallets[owner] += amount if out else -amount
+                self.books.pots[owner] -= amount if out else -amount
+                self.books.counts["savings moves"] += 1
 
     def reuse_key(self, method: str, altered: bytes) -> None:
         """An old key with a new amount must be refused, not paid and not answered as if it were the first."""
@@ -277,7 +299,7 @@ class Fuzzer:
             method, request, first = rng.choice(self.history)
         again = self.core.submit(method, request, give_up_after_s=120)
         self.count("old request replayed")
-        if again.reply.body != first:
+        if again.reply.body != first and (method not in ANSWERED_WITH_STATE or again.outcome is not Outcome.COMMITTED):
             self.books.wrong(f"{method}: a replay got a different answer: {again.reply}")
 
     def together(self, fn, n: int) -> list[Attempted]:
@@ -295,7 +317,16 @@ class Fuzzer:
         with ThreadPoolExecutor(max_workers=n) as ex:
             return list(ex.map(go, range(n)))
 
-    MOVES = ((transfer, 34), (pay, 30), (refund, 16), (hold, 6), (release_hold, 6), (replay, 7), (release_funds, 1))
+    MOVES = (
+        (transfer, 26),
+        (save, 10),
+        (pay, 28),
+        (refund, 16),
+        (hold, 6),
+        (release_hold, 6),
+        (replay, 7),
+        (release_funds, 1),
+    )
 
     # -- running ----------------------------------------------------------------
 
@@ -353,6 +384,10 @@ class Fuzzer:
         for i, wallet_id in enumerate(self.wallet_ids):
             if (got := self.core.balance(wallet_id).amount_minor) != books.wallets[i]:
                 books.problems.append(f"wallet {wallet_id} holds {got}, should hold {books.wallets[i]}")
+            request = proto.encode({1: wallet_id, 2: self.pot_ids[i]})
+            pot = proto.decode(self.core._ok(SAVINGS + "GetPot", request).get(1, b""))
+            if (saved := proto.Money.parse(pot.get(3, b"")).amount_minor) != books.pots[i]:
+                books.problems.append(f"pot of wallet {wallet_id} holds {saved}, should hold {books.pots[i]}")
         for i, merchant_id in enumerate(self.merchant_ids):
             f = self.core._ok(FUNDS + "GetMerchantBalances", proto.encode({1: merchant_id, 2: USD}))
             held, total = (proto.Money.parse(f.get(n, b"")).amount_minor for n in (3, 5))

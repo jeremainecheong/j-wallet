@@ -54,6 +54,12 @@ RSpec.describe Jwallet::Orchestrator::Schedules do
     schedule = described_class.definitions.fetch("subscriptions")
     expect(schedule.spec.intervals.map(&:every)).to eq([60])
     expect(schedule.action.workflow).to eq("SubscriptionsSweep")
+  end
+
+  it "looks after what wallets do by themselves every minute" do
+    schedule = described_class.definitions.fetch("wallet-habits")
+    expect(schedule.spec.intervals.map(&:every)).to eq([60])
+    expect(schedule.action.workflow).to eq("WalletHabitsSweep")
     expect(schedule.policy.overlap).to eq(Temporalio::Client::Schedule::OverlapPolicy::SKIP)
   end
 

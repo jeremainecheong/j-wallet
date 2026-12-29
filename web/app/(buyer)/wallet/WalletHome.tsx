@@ -32,6 +32,7 @@ import { useHistory } from "./useHistory";
 import type { RequestDraft } from "./RequestDialog";
 import { useRequests } from "./useRequests";
 import { useSavedCards } from "./useSavedCards";
+import { useSavings } from "./useSavings";
 
 type State =
   | { kind: "loading" }
@@ -57,6 +58,7 @@ const TopUpDialog = dynamic(() => topUp().then((m) => m.TopUpDialog), { ssr: fal
 const Scanner = dynamic(() => import("@/components/app/Scanner").then((m) => m.Scanner), { ssr: false });
 const ReceiptDialog = dynamic(() => import("./ReceiptDialog").then((m) => m.ReceiptDialog), { ssr: false });
 const CardsView = dynamic(() => import("./CardsView").then((m) => m.CardsView), { loading: () => <Skeleton className="h-96 rounded-3xl" /> });
+const PotsView = dynamic(() => import("./PotsView").then((m) => m.PotsView), { loading: () => <Skeleton className="h-96 rounded-3xl" /> });
 const AccountView = dynamic(() => import("./AccountView").then((m) => m.AccountView), { loading: () => <Skeleton className="h-96 rounded-3xl" /> });
 const warm = () => {
   // A failed early load is not an error: opening the sheet asks again.
@@ -221,6 +223,7 @@ function SignedIn({
   const rewards = useRewards(version);
   const requests = useRequests(version);
   const saved = useSavedCards(email !== null);
+  const savings = useSavings(wallet.currency, version);
   const bank = useBank(email !== null, wallet.currency, version);
   const [topUpStart, setTopUpStart] = useState<TopUpStart | null>(null);
   const [sheet, setSheet] = useState<SheetName | null>(null);
@@ -298,6 +301,7 @@ function SignedIn({
             requests={requests}
             cards={saved.failed ? [] : saved.cards}
             rewards={rewards}
+            savings={savings.savings}
             refreshing={refreshing}
             onRefresh={onRefresh}
             bank={bank.bank}
@@ -314,6 +318,7 @@ function SignedIn({
         {view === "requests" && (
           <RequestsView requests={requests} wallet={payable} onRequest={ask} onPaid={paid} onShort={topUpFor} onRetry={onRefresh} />
         )}
+        {view === "pots" && <PotsView savings={savings} wallet={payable} onMoved={onMoved} onRetry={onRefresh} />}
         {view === "activity" && <ActivityView history={history} onOpen={openReceipt} />}
         {view === "cards" && <CardsView hasAccount={email !== null} saved={saved} bank={bank} onBankChanged={onRefresh} />}
         {view === "account" && <AccountView buyerId={buyerId} email={email} onSignOut={onSignOut} />}

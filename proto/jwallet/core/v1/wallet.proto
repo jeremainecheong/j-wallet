@@ -97,6 +97,11 @@ enum ActivityKind {
   ACTIVITY_KIND_TOP_UP_RETURNED = 12;
   // Paid back what the wallet owed for a returned top-up.
   ACTIVITY_KIND_OWED_REPAID = 13;
+  // Set aside in a savings pot, and taken back out of one.
+  ACTIVITY_KIND_POT_DEPOSIT = 40;
+  ACTIVITY_KIND_POT_WITHDRAWAL = 41;
+  // A day's spare change from purchases, set aside in a pot.
+  ACTIVITY_KIND_ROUND_UP = 42;
 }
 
 message ActivityEntry {
@@ -130,6 +135,8 @@ message ActivityEntry {
   string bank_last4 = 17;
   // ORDER_PAYMENT: the part a reward covered, on top of amount.
   int64 reward_minor = 18;
+  // The savings pot money went into or came out of.
+  string pot_name = 40;
 }
 
 message ListActivityResponse {

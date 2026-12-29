@@ -16,6 +16,7 @@ module Wallet
   # was checked when the top-up started, counting other pending top-ups).
   module Limits
     TOPUPS = Sequel[:wallet][:topups]
+    POTS = Sequel[:wallet][:pots]
     # Window limit => [error code, verb for the message].
     WINDOWS = { send_window: %w[send_limit_exceeded send], topup_window: ["topup_limit_exceeded", "top up"] }.freeze
 
@@ -42,22 +43,38 @@ module Wallet
       end
     end
 
+    # Money about to be set aside in a savings pot. The same rule as for
+    # sending: a pot must not shelter money from a debt or a bounced top-up.
+    def check_set_aside!(db, wallet, amount)
+      settled!(db, wallet, amount, doing: "saving money") do |held, left|
+        "#{held} of your balance is from a bank top-up still on its way. You can save up to #{left} now"
+      end
+    end
+
+    # What of the balance is the owner's to send or set aside, in minor units.
+    def free(db, wallet)
+      held, owed = held_and_owed(db, wallet[:id])
+      owed.positive? ? 0 : [Ledger.balance(db, wallet[:ledger_account_id]) - held, 0].max
+    end
+
     # Money given ahead of a bank top-up may be spent in shops but not sent on:
     # once it has reached somebody else there is no taking it back. And a
     # wallet that owes money pays that first.
-    def settled!(db, wallet, amount)
+    def settled!(db, wallet, amount, doing: "sending money")
       held, owed = held_and_owed(db, wallet[:id])
       if owed.positive?
-        raise Identity::LimitExceeded.new("money_owed", "Pay back the #{money(owed, amount)} you owe before sending money")
+        raise Identity::LimitExceeded.new("money_owed", "Pay back the #{money(owed, amount)} you owe before #{doing}")
       end
       return if held.zero?
 
       left = [Ledger.balance(db, wallet[:ledger_account_id]) - held, 0].max
       return if amount.amount_minor <= left
 
-      raise Identity::LimitExceeded.new("funds_not_cleared",
-                                        "#{money(held, amount)} of your balance is from a bank top-up still on its way. " \
-                                        "You can pay shops with it now, and send up to #{money(left, amount)} to people")
+      held, left = [held, left].map { |minor| money(minor, amount) }
+      message = yield(held, left) if block_given?
+      message ||= "#{held} of your balance is from a bank top-up still on its way. " \
+                  "You can pay shops with it now, and send up to #{left} to people"
+      raise Identity::LimitExceeded.new("funds_not_cleared", message)
     end
 
     def held_and_owed(db, wallet_id)
@@ -96,9 +113,15 @@ module Wallet
 
     def balance!(db, wallet, incoming, policy, code)
       return if policy.max_balance.nil?
-      return if Ledger.balance(db, wallet[:ledger_account_id]) + incoming.amount_minor <= policy.max_balance
+      return if holdings(db, wallet) + incoming.amount_minor <= policy.max_balance
 
       raise Identity::LimitExceeded.new(code, yield)
+    end
+
+    # The balance and what is set aside in savings pots: both are stored value.
+    def holdings(db, wallet)
+      pots = db[POTS].where(wallet_id: wallet[:id], status: "OPEN").select_map(:ledger_account_id)
+      Ledger.balances(db, [wallet[:ledger_account_id], *pots]).values.sum
     end
 
     def sent(db, wallet_id)

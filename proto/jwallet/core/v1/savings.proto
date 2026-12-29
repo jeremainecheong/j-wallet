@@ -1,0 +1,161 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "google/protobuf/timestamp.proto";
+import "jwallet/core/v1/common.proto";
+
+// Savings pots: money a buyer sets aside from their wallet, and round-ups.
+// Every pot belongs to one wallet; a pot of another wallet reads as missing.
+service SavingsService {
+  rpc ListPots(ListPotsRequest) returns (ListPotsResponse);
+  // A pot and what went in and out of it, newest first.
+  rpc GetPot(GetPotRequest) returns (GetPotResponse);
+  // Opens a pot, with a first amount from the wallet when one is given.
+  rpc CreatePot(CreatePotRequest) returns (PotResponse);
+  rpc UpdatePot(UpdatePotRequest) returns (PotResponse);
+  rpc MovePotMoney(MovePotMoneyRequest) returns (PotResponse);
+  // Moves what the pot holds back to the wallet and closes it for good.
+  rpc ClosePot(ClosePotRequest) returns (PotResponse);
+  rpc SetRoundUps(SetRoundUpsRequest) returns (RoundUpsResponse);
+  rpc TurnOffRoundUps(TurnOffRoundUpsRequest) returns (RoundUpsResponse);
+  // Moves the change that is waiting now instead of at the end of the day.
+  rpc MoveRoundUps(MoveRoundUpsRequest) returns (RoundUpsResponse);
+  // Moves the change of every wallet whose day is up. Called on a schedule.
+  rpc RunRoundUps(RunRoundUpsRequest) returns (RunRoundUpsResponse);
+}
+
+message Pot {
+  string id = 1;
+  string name = 2;
+  Money balance = 3;
+  // Unset when the pot has no goal.
+  Money goal = 4;
+  // YYYY-MM-DD, empty when there is no date.
+  string target_on = 5;
+  bool goal_reached = 6;
+  bool closed = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+enum PotMoveKind {
+  POT_MOVE_KIND_UNSPECIFIED = 0;
+  POT_MOVE_KIND_BY_HAND = 1;
+  POT_MOVE_KIND_ROUND_UP = 2;
+  POT_MOVE_KIND_SCHEDULED = 3;
+  POT_MOVE_KIND_CLOSING = 4;
+}
+
+message PotMove {
+  string id = 1;
+  // Signed: positive went into the pot.
+  Money amount = 2;
+  PotMoveKind kind = 3;
+  // ROUND_UP: how many purchases the change is from.
+  int64 purchases = 4;
+  google.protobuf.Timestamp created_at = 5;
+}
+
+message RoundUps {
+  string pot_id = 1;
+  // 1, 2 or 5: how many times the change of each purchase is set aside.
+  int64 multiple = 2;
+  // Change from purchases that has not moved yet.
+  Money waiting = 3;
+  int64 purchases = 4;
+}
+
+message ListPotsRequest {
+  string wallet_id = 1;
+}
+
+message ListPotsResponse {
+  // Open pots, oldest first.
+  repeated Pot pots = 1;
+  Money total = 2;
+  // Unset when round-ups are off.
+  RoundUps round_ups = 3;
+}
+
+message GetPotRequest {
+  string wallet_id = 1;
+  string pot_id = 2;
+  // 1 to 100; 0 means 20.
+  int32 limit = 3;
+  string cursor = 4;
+}
+
+message GetPotResponse {
+  Pot pot = 1;
+  repeated PotMove moves = 2;
+  string next_cursor = 3;
+}
+
+message CreatePotRequest {
+  IdempotencyContext idempotency = 1;
+  string wallet_id = 2;
+  // 1 to 40 characters.
+  string name = 3;
+  // 0 for no goal.
+  int64 goal_minor = 4;
+  string target_on = 5;
+  // What to put in right away; 0 for nothing.
+  int64 first_minor = 6;
+}
+
+message UpdatePotRequest {
+  string wallet_id = 1;
+  string pot_id = 2;
+  string name = 3;
+  int64 goal_minor = 4;
+  string target_on = 5;
+}
+
+message MovePotMoneyRequest {
+  IdempotencyContext idempotency = 1;
+  string wallet_id = 2;
+  string pot_id = 3;
+  Money amount = 4;
+  // From the pot back to the wallet, instead of into the pot.
+  bool out = 5;
+}
+
+message ClosePotRequest {
+  IdempotencyContext idempotency = 1;
+  string wallet_id = 2;
+  string pot_id = 3;
+}
+
+message PotResponse {
+  Pot pot = 1;
+}
+
+message SetRoundUpsRequest {
+  string wallet_id = 1;
+  string pot_id = 2;
+  int64 multiple = 3;
+}
+
+message TurnOffRoundUpsRequest {
+  string wallet_id = 1;
+}
+
+message MoveRoundUpsRequest {
+  IdempotencyContext idempotency = 1;
+  string wallet_id = 2;
+}
+
+message RoundUpsResponse {
+  RoundUps round_ups = 1;
+}
+
+message RunRoundUpsRequest {
+  // Wallets to look at in this call; 0 means 200.
+  int32 limit = 1;
+}
+
+message RunRoundUpsResponse {
+  // Wallets looked at. Fewer than the limit means none are left.
+  int32 looked_at = 1;
+  int32 moved = 2;
+}

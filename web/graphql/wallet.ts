@@ -20,6 +20,9 @@ export type ActivityKind =
   | "BANK_TOP_UP"
   | "TOP_UP_RETURNED"
   | "OWED_REPAID"
+  | "POT_DEPOSIT"
+  | "POT_WITHDRAWAL"
+  | "ROUND_UP"
   | "OTHER";
 
 // One movement of the balance, from the ledger. amount is signed.
@@ -46,11 +49,13 @@ export type ActivityEntry = {
   reward: Money | null;
   // What a money request that a transfer paid was for.
   note: string | null;
+  // The savings pot money went into or came out of.
+  potName: string | null;
 };
 
 export type ActivityPage = { entries: ActivityEntry[]; nextCursor: string | null };
 
-const ACTIVITY_FIELDS = `entries { id kind amount { amountMinor currency } createdAt orderId orderReference merchantName counterpartyId counterpartyEmail cardBrand cardLast4 bankName bankLast4 pending note reward { amountMinor currency } } nextCursor`;
+const ACTIVITY_FIELDS = `entries { id kind amount { amountMinor currency } createdAt orderId orderReference merchantName counterpartyId counterpartyEmail cardBrand cardLast4 bankName bankLast4 pending note potName reward { amountMinor currency } } nextCursor`;
 
 export const WALLET_QUERY = `
   query Wallet($currency: String) {
