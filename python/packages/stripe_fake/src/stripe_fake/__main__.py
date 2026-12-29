@@ -3,6 +3,8 @@
 import argparse
 import logging
 import os
+import signal
+from pathlib import Path
 
 from .api import Config
 from .server import FakeStripe, runtime_facts
@@ -22,6 +24,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--payout-days", type=int, default=int(env("STRIPE_FAKE_PAYOUT_DAYS", "2")))
     platform_funds = int(env("STRIPE_FAKE_PLATFORM_FUNDS", "10000000"))
     p.add_argument("--platform-funds", type=int, default=platform_funds, help="the platform's own USD cents at Stripe")
+    p.add_argument("--state-file", default=env("STRIPE_FAKE_STATE_FILE"), help="keep everything here across restarts")
     p.add_argument("--rate-limit", type=int, default=None, help="max /v1 requests per second (the sandbox allows 25)")
     p.add_argument("--lenient", action="store_true", help="ignore unknown parameters instead of rejecting them")
     p.add_argument("--verbose", action="store_true")
@@ -45,8 +48,9 @@ def main(argv: list[str] | None = None) -> None:
         webhook_url=args.webhook_url or None,
         webhook_secret=args.webhook_secret,
         connect_webhook_url=args.connect_webhook_url,
+        state_file=Path(args.state_file) if args.state_file else None,
     )
-    if args.platform_funds:
+    if args.platform_funds and not fake.restored:
         with fake.api.lock:
             fake.api.add_balance_transaction({"type": "topup", "amount": args.platform_funds})
     facts = runtime_facts()
@@ -54,12 +58,14 @@ def main(argv: list[str] | None = None) -> None:
     log.info("listening on %s, webhooks to %s, runtime %s", fake.url, args.webhook_url or "nowhere", facts)
     if facts["free_threaded_build"] and facts["gil_enabled"]:
         log.warning("free-threaded build but the GIL is ON; something re-enabled it")
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     try:
         fake.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
         fake.webhooks.stop()
+        fake.save()
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ J-Wallet reads are kept up to date.
 
 import heapq
 import json
+import pickle
 import re
 import secrets
 import threading
@@ -166,6 +167,28 @@ class StripeApi(BillingApi):
         self._pending_bts: list[tuple[int, str, dict]] = []  # heap by available_on
         self._rate_window: tuple[int, int, int] = (0, 0, 0)  # second, all calls, reads
 
+    def dump(self) -> bytes:
+        """Everything a restart would forget. Caller holds the lock."""
+        return pickle.dumps(
+            {
+                "offset": self.clock.offset,
+                "seed": self.seed,
+                "store": self.store.dump(),
+                "idempotency": {k: (at, fp, vars(r)) for k, (at, fp, r) in self.idempotency.items()},
+                "pending_bts": self._pending_bts,
+            }
+        )
+
+    def load(self, data: bytes) -> None:
+        """Take over a dump() made by an earlier process. Caller holds the lock."""
+        state = pickle.loads(data)
+        clock = Clock()
+        clock.offset = state["offset"]
+        store = Store(state["seed"], clock)
+        store.load(state["store"])
+        self.idempotency = {k: (at, fp, Response(**r)) for k, (at, fp, r) in state["idempotency"].items()}
+        self.clock, self.seed, self.store, self._pending_bts = clock, state["seed"], store, state["pending_bts"]
+
     def _route(self, method: str, pattern: str, fn: Callable) -> None:
         self.routes.append((method, re.compile(pattern + "$"), fn))
 
@@ -253,7 +276,8 @@ class StripeApi(BillingApi):
         )
 
     def _tick(self) -> None:
-        self.store.run_due()
+        for name, args in self.store.due():
+            getattr(self, name)(*args)
         now = self.clock.now()
         while self._pending_bts and self._pending_bts[0][0] <= now:
             heapq.heappop(self._pending_bts)[2]["status"] = "available"
@@ -690,7 +714,7 @@ class StripeApi(BillingApi):
             pi["status"] = "requires_capture"
             pi["amount_capturable"] = pi["amount"]
             self._event("payment_intent.amount_capturable_updated", pi)
-            self.store.at(now + self.config.auth_expiry_days * DAY, lambda: self._expire_authorisation(pi))
+            self.store.at(now + self.config.auth_expiry_days * DAY, "_expire_authorisation", pi)
         else:
             self._capture(pi, charge, pi["amount"], manual=False)
 
@@ -895,7 +919,7 @@ class StripeApi(BillingApi):
         self._event("refund.created", refund)
         self._event("charge.refunded", charge)
         if charge["_behaviour"] == "refund_fail":
-            self.store.at(self.clock.now(), lambda: self._fail_refund(refund, charge))
+            self.store.at(self.clock.now(), "_fail_refund", refund, charge)
         return refund
 
     def _fail_refund(self, refund: dict, charge: dict) -> None:
@@ -1358,7 +1382,7 @@ class StripeApi(BillingApi):
             },
         )
         self._event("payout.created", payout, account=req.account)
-        self.store.at(payout["arrival_date"], lambda: self._arrive(payout))
+        self.store.at(payout["arrival_date"], "_arrive", payout)
         return payout
 
     def _arrive(self, payout: dict) -> None:
@@ -1469,7 +1493,7 @@ class StripeApi(BillingApi):
         charge["disputed"] = True
         self._event("charge.dispute.created", dispute)
         self._event("charge.dispute.funds_withdrawn", dispute)
-        self.store.at(now + 7 * DAY, lambda: self._dispute_deadline(dispute))
+        self.store.at(now + 7 * DAY, "_dispute_deadline", dispute)
         return dispute
 
     def _dispute_deadline(self, dispute: dict) -> None:
@@ -1539,7 +1563,7 @@ class StripeApi(BillingApi):
         # The sandbox's magic evidence strings decide the outcome, so the same test works in both.
         text = dispute["evidence"].get("uncategorized_text")
         if dispute["status"] == "under_review" and text in ("winning_evidence", "losing_evidence"):
-            self.store.at(self.clock.now(), lambda: self.resolve_dispute(du_id, won=text == "winning_evidence"))
+            self.store.at(self.clock.now(), "resolve_dispute", du_id, text == "winning_evidence")
         return dispute
 
     def close_dispute(self, req: Request, du_id: str):
