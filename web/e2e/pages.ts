@@ -12,6 +12,7 @@ export const PAGES = {
   merchant: [
     "/dashboard",
     "/dashboard/links",
+    "/dashboard/subscriptions",
     "/dashboard/website",
     "/dashboard/payouts",
     "/dashboard/rewards",
@@ -40,5 +41,8 @@ export const PAGES = {
 export const OPENED_FROM: { role: keyof typeof PAGES; list: string; link: string }[] = [
   { role: "merchant", list: "/dashboard", link: "/dashboard/orders/" },
   { role: "merchant", list: "/dashboard/payouts", link: "/dashboard/payouts/" },
+  { role: "buyer", list: "/wallet", link: "/subscriptions/" },
+  { role: "merchant", list: "/dashboard/subscriptions", link: "/dashboard/subscriptions/plans/" },
+  { role: "merchant", list: "/dashboard/subscriptions", link: "/dashboard/subscriptions/people/" },
   { role: "merchant", list: "/dashboard/webhooks", link: "/dashboard/webhooks/" },
 ];

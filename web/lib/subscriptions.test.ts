@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import type { Offer, Plan, Subscription } from "@/graphql/subscriptions";
+import { dayText, everyText, mark, nextText, offerText, planPrice, standing } from "./subscriptions";
+
+const now = new Date("2026-12-29T12:00:00Z");
+const usd = (amountMinor: string) => ({ amountMinor, currency: "USD" });
+const plan: Plan = { id: "p", code: "abcdefgh23", name: "Coffee pass", description: null, price: usd("2400"), periodUnit: "MONTH", periodCount: 1, trialDays: 7 };
+const sub = (over: Partial<Subscription> = {}): Subscription => ({
+  id: "s", plan, merchantName: "Fern & Field", status: "ACTIVE", payWith: "WALLET", cardId: null, ends: false, pauses: false, stoppedBy: null,
+  cancelReason: null, failureCode: null, paymentUnderWay: false, periodEnd: "2027-01-12T12:00:00Z", createdAt: "2026-12-12T12:00:00Z",
+  resumesAt: null, canceledAt: null, nextTryAt: null, retryUntil: null, ...over,
+});
+
+describe("prices and periods", () => {
+  it("says how often in plain words", () => {
+    expect(everyText({ unit: "MONTH", count: 1 })).toBe("a month");
+    expect(everyText({ unit: "WEEK", count: 2 })).toBe("every 2 weeks");
+    expect(planPrice({ ...plan, periodUnit: "YEAR" })).toBe("$24.00 a year");
+  });
+
+  it("names the year only when it is another one", () => {
+    expect(dayText("2026-12-31T12:00:00Z", now, "UTC")).toBe("December 31");
+    expect(dayText("2027-01-12T12:00:00Z", now, "UTC")).toBe("January 12, 2027");
+  });
+});
+
+describe("the offer", () => {
+  const offer: Offer = { plan, merchantName: "Fern & Field", joinable: true, trial: true, dueToday: usd("0"), firstChargeAt: "2027-01-05T12:00:00Z", nextChargeAt: "2027-01-05T12:00:00Z", subscriptionId: null };
+
+  it("says when the free days end and what follows", () => {
+    expect(offerText(offer, now)).toBe("Free until January 5, 2027. Then $24.00 a month, until you end it.");
+  });
+
+  it("says what is due today", () => {
+    expect(offerText({ ...offer, trial: false, dueToday: usd("2400"), nextChargeAt: "2027-01-29T12:00:00Z" }, now)).toBe(
+      "$24.00 today. Then $24.00 a month from January 29, 2027, until you end it.",
+    );
+  });
+});
+
+describe("where it stands", () => {
+  it.each([
+    [sub(), "Renews on January 12, 2027 for $24.00.", "Active"],
+    [sub({ status: "TRIALING" }), "Free until January 12, 2027. Then $24.00 a month.", "Free trial"],
+    [sub({ ends: true, stoppedBy: "BUYER" }), "Yours until January 12, 2027. Nothing more is charged.", "Ending"],
+    [sub({ pauses: true, resumesAt: "2027-02-12T12:00:00Z" }), "Paid until January 12, 2027, then it pauses. It starts again on February 12, 2027.", "Pausing"],
+    [sub({ status: "PAUSED", stoppedBy: "SHOP" }), "The shop paused this. Nothing is charged.", "Paused"],
+    [
+      sub({ status: "PAST_DUE", failureCode: "insufficient_funds", nextTryAt: "2026-12-30T12:00:00Z", retryUntil: "2027-01-14T12:00:00Z" }),
+      "The last payment did not go through. There was not enough money. We try again on December 30.",
+      "Payment due",
+    ],
+    [
+      sub({ status: "PAST_DUE", failureCode: "insufficient_funds", nextTryAt: "2026-12-01T00:00:00Z", retryUntil: "2027-01-14T12:00:00Z" }),
+      "The last payment did not go through. There was not enough money. We are trying again now.",
+      "Payment due",
+    ],
+    [
+      sub({ status: "PAST_DUE", failureCode: "expired_card", retryUntil: "2027-01-14T12:00:00Z" }),
+      "The last payment did not go through. The card has expired. It ends on January 14, 2027 if it stays unpaid.",
+      "Payment due",
+    ],
+    [
+      sub({ status: "CANCELED", canceledAt: "2026-12-20T12:00:00Z", cancelReason: "payment_failed", stoppedBy: "JWALLET" }),
+      "Ended on December 20, because the payment did not go through. You owe nothing.",
+      "Ended",
+    ],
+  ])("is one plain sentence or two", (given, sentence, label) => {
+    expect(standing(given, now)).toBe(sentence);
+    expect(mark(given).label).toBe(label);
+  });
+
+  it("is short in a list", () => {
+    expect(nextText(sub(), now)).toBe("Renews January 12, 2027");
+    expect(nextText(sub({ ends: true }), now)).toBe("Ends January 12, 2027");
+  });
+});
