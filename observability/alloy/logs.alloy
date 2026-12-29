@@ -1,0 +1,47 @@
+// Shared by the Docker and Kubernetes log sources. Our services write one JSON
+// object per line; level becomes a label, trace ids become structured metadata
+// (searchable without a new stream per trace). Other lines pass unchanged.
+loki.process "containers" {
+	stage.json {
+		expressions = {level = "", trace_id = "", event = "", time = ""}
+	}
+
+	stage.timestamp {
+		source            = "time"
+		format            = "RFC3339Nano"
+		action_on_failure = "skip"
+	}
+
+	stage.labels {
+		values = {level = ""}
+	}
+
+	stage.structured_metadata {
+		values = {trace_id = "", event = ""}
+	}
+
+	// Our services mask their own lines. This covers everyone else's: keys and
+	// webhook secrets, bearer tokens, email addresses.
+	stage.replace {
+		expression = "((?:(?:sk|rk|pk|jw)_(?:test|live)_|whsec_)[A-Za-z0-9+/=_]+|(?:pi|seti|vs|cs)_[A-Za-z0-9]+_secret_[A-Za-z0-9]+)"
+		replace    = "[redacted]"
+	}
+
+	stage.replace {
+		expression = "(?i)bearer\\s+([A-Za-z0-9._~+/=-]+)"
+		replace    = "[redacted]"
+	}
+
+	stage.replace {
+		expression = "([A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,})"
+		replace    = "[redacted]"
+	}
+
+	forward_to = [loki.write.loki.receiver]
+}
+
+loki.write "loki" {
+	endpoint {
+		url = "http://loki:3100/loki/api/v1/push"
+	}
+}

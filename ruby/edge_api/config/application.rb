@@ -45,6 +45,9 @@ module EdgeApi
     # Skip views, helpers and assets when generating a new resource.
     config.api_only = true
 
+    # Outermost, so it also times and records requests that fail in Rails.
+    config.middleware.insert_before 0, Jwallet::Telemetry::Rack
+
     # Innermost, so /v1 requests that fail before their controller runs still
     # answer with the API's error envelope.
     require_relative "../app/lib/error_envelope"

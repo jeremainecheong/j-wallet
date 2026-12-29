@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "temporalio/client"
+require "jwallet/telemetry/temporal"
 
 # Starts and signals PaymentWorkflow (ruby/orchestrator) for card payment
 # attempts that core has committed. The workflow id is derived from the
@@ -55,8 +55,7 @@ module PaymentWorkflows
   end
 
   def client
-    @client ||= Temporalio::Client.connect(ENV.fetch("TEMPORAL_ADDRESS", "localhost:7233"),
-                                           ENV.fetch("TEMPORAL_NAMESPACE", "default"))
+    @client ||= Jwallet::Telemetry::Temporal.connect
   end
 
   # Specs swap in a double.

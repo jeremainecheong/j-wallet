@@ -29,6 +29,8 @@ configMapGenerator:
       - CORE_GRPC_ADDRESS=core:50051
       - CORE_GRPC_ADDR=core:50051
       - LOG_LEVEL=INFO
+      # /metrics, /healthz and /readyz on a port no Service exposes.
+      - METRICS_PORT=9394
       # Where a buyer pays: an order's checkout_url is this plus its id.
       - CHECKOUT_BASE_URL=http://localhost:3000/checkout
       # Ops console: edge-api serves the read-only API, web calls it server-side.

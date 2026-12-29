@@ -1,0 +1,93 @@
+# Platform
+
+## ServiceDown
+
+**Means.** A service stopped answering its private metrics port for three minutes, or is gone.
+
+**Confirm.** `kubectl -n jwallet get pods`, then `kubectl -n jwallet logs deployment/<service> --previous`.
+
+**Do.** Crash loop after a deploy: roll back. `OOMKilled`: raise its memory limit. Not ready: `/readyz` on port 9394 names the
+dependency that fails. What each one stops: `core`, everything; `edge-api`, checkout and the merchant API; `orchestrator` or
+`stripe-bridge-worker`, card payments, refunds and payouts; `stripe-bridge`, Stripe's webhooks (Stripe retries for three days); `monitor`, the money alerts.
+
+## MoneyMonitorBlind
+
+**Means.** One of the money checks cannot run, so its alerts would stay silent even if money were wrong. Treat it as an outage of the alarm.
+
+**Do.** The monitor's logs name the error. Permission denied: a migration changed a table behind a `monitoring.*` view. Timeout: a query
+needs an index; it may read for at most ten seconds.
+
+## CockroachDown
+
+**Means.** The database is not answering. No payment can start; nothing committed is lost.
+
+**Do.** `kubectl -n jwallet logs cockroach-0`. Disk full is the usual cause, see [DatabaseDiskFilling](#databasediskfilling). Services
+reconnect by themselves and must not be restarted. Afterwards trigger `ledger-integrity`.
+
+## CockroachRangesUnavailable
+
+**Means.** Some data has no working copy. On one node this means damaged storage.
+
+**Do.** Do not delete the volume. The CockroachDB console lists the ranges under Problem Ranges. Restore from backup if the node cannot recover.
+
+## DatabaseDiskFilling
+
+**Means.** Under 15% of the disk is free. CockroachDB stops accepting writes when it is full.
+
+**Do.** Grow the volume first. Then find what grew: `SHOW TABLES FROM integration;` and the console's Databases page.
+
+## DatabasePoolExhausted
+
+**Means.** Requests queue for a database connection.
+
+**Do.** Usually the database is slow, not the pool small: compare "Statement time" and "CPU used" on **Infrastructure**. Only with spare CPU raise
+`CORE_DB_POOL`.
+
+## DatabaseConflicts
+
+**Means.** A transaction lost to others touching the same balance so often that it gave up. The caller got a retryable error; no money moved.
+
+**Do.** A few under load are harmless. Constant ones mean one hot account: open a trace with "serialization conflict" events to see whose.
+
+## CallerRefused
+
+**Means.** Core refuses a service without a valid token. Either a deploy left a token out, or something that is not ours is calling core.
+
+**Do.** Core logs `refused <method> from <caller>`. A service of ours: compare `CORE_TOKEN_*` in its Secret and in core's; `deploy/k8s/scripts/secrets.sh`
+puts them right. An unknown caller: find which pod it is and treat it as a break-in until explained.
+
+## WorkflowFailures
+
+**Means.** Workflows of one type end in failure, after all their retries.
+
+**Do.** Temporal, filter by the type and status Failed, open one: the last event has the error. Fix it, then reset or let the matching sweeper start it again.
+
+## LoopStalled
+
+**Means.** A background loop (settlements, event sweep, webhook delivery, mail) has not finished a pass in 15 minutes. Its health check restarts it when it hangs, so it is probably failing.
+
+**Do.** Read its error lines in **Services**. Every pass is safe to repeat; restart it once fixed.
+
+## ErrorLogSpike
+
+**Means.** A service logs many errors. This is a hint about the cause, not a customer problem by itself.
+
+**Do.** **Services**, Errors, grouped by `event`. Lines carry a trace id.
+
+## GilEnabled
+
+**Means.** A Python service runs with the GIL on: correct, but slower. A new dependency without free-threading support usually switched it on.
+
+**Do.** The first log line shows the build. Start it with `-X importtime -W default` to see which module re-enabled the GIL, and pin the previous version. See ADR 0003.
+
+## TelemetryDropped
+
+**Means.** Logs, traces or alert messages are being lost. Payments are not affected.
+
+**Do.** Look at the Alloy, Loki and Tempo pods: full disk or memory limit. For alert messages, check the address in Secret `alertmanager-webhook`.
+
+## Watchdog
+
+**Means.** Always firing, on purpose. If it is missing from Alertmanager, alerts do not arrive and silence means nothing.
+
+**Do.** Check Prometheus is up and its Status, Rules page shows no errors.

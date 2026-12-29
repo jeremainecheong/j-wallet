@@ -44,7 +44,7 @@ module Jwallet
 
       def row(event, endpoint, trigger: "AUTOMATIC")
         { event_id: event.event_id, endpoint_id: endpoint[:id], merchant_id: endpoint[:merchant_id],
-          event_type: event.event_type, body: event.to_body, pending_trigger: trigger }
+          event_type: event.event_type, body: event.to_body, pending_trigger: trigger, traceparent: event.traceparent }
       end
     end
   end

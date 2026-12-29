@@ -2,6 +2,7 @@
 
 require "grpc"
 require "grpc/health/checker"
+require "jwallet/telemetry/grpc"
 require_relative "wallet_service"
 require_relative "orders_service"
 require_relative "merchants_service"
@@ -32,12 +33,15 @@ module Jwallet
                   RefundsService, WebhooksService, DisputesService, FundingService, OnboardingService, IdentityService,
                   BuyersService, AccountsService, OperatorsService, EmailsService, BillingService].freeze
 
-      # auth comes first, so an unknown caller is refused before anything
-      # else happens.
+      # auth runs before any code of ours that acts on the request, so an
+      # unknown caller is refused and only counted.
       def initialize(port: Integer(ENV.fetch("CORE_GRPC_PORT", "50051")), services: nil, auth: CallerAuth.from_env)
         @port = port
         @services = services
-        @server = GRPC::RpcServer.new(pool_size: Core.threads, interceptors: [auth, DatabaseErrors.new])
+        # Outermost first: telemetry counts refused callers and sees the status
+        # DatabaseErrors settles on. It never records call metadata (tokens).
+        interceptors = [Telemetry::Grpc::ServerInterceptor.new, auth, DatabaseErrors.new]
+        @server = GRPC::RpcServer.new(pool_size: Core.threads, interceptors:)
         @health = Grpc::Health::Checker.new
       end
 
@@ -52,7 +56,7 @@ module Jwallet
         (@services || SERVICES.map(&:new)).each { |service| @server.handle(service) }
         @health.set_status_for_services(Grpc::Health::V1::HealthCheckResponse::ServingStatus::SERVING, "", SERVICE_NAME)
         mark_not_serving_on_exit
-        warn "core listening on :#{@port}"
+        Telemetry.logger.info(event: "core.listening", port: @port)
         @server.run_till_terminated_or_interrupted(%w[INT TERM])
       end
 

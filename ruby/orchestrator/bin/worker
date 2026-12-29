@@ -5,6 +5,9 @@
 # and the core activities they call. Stripe activities run in stripe_bridge.
 require "bundler/setup"
 require "jwallet/shared"
+require "jwallet/telemetry/database"
+require "jwallet/telemetry/grpc"
+require "jwallet/telemetry/temporal"
 require "temporalio/client"
 require "temporalio/worker"
 require_relative "../lib/jwallet/orchestrator"
@@ -30,6 +33,12 @@ require_relative "../lib/jwallet/orchestrator/saved_cards"
 require_relative "../lib/jwallet/orchestrator/billing"
 
 include Jwallet::Orchestrator # rubocop:disable Style/MixinUsage
+
+Jwallet::Telemetry.setup("orchestrator")
+Jwallet::Telemetry::Grpc.instrument_clients!
+Jwallet::Telemetry::Database.install!
+Jwallet::Telemetry::Database.watch(Jwallet::Orchestrator.db)
+Jwallet::Telemetry::Temporal.watch(Jwallet::Orchestrator.temporal_client)
 
 core = CoreClient.new
 disputes = DisputesClient.new
@@ -66,5 +75,5 @@ worker = Temporalio::Worker.new(
     *Billing::ACTIVITIES
   ]
 )
-warn "orchestrator polling #{TASK_QUEUE}"
+Jwallet::Telemetry.logger.info(event: "worker.polling", task_queue: TASK_QUEUE)
 worker.run(shutdown_signals: %w[SIGINT SIGTERM])

@@ -5,6 +5,8 @@
 name: jwallet
 
 x-ruby-env: &ruby-env
+  # /metrics, /healthz and /readyz, inside the network only.
+  METRICS_PORT: "9394"
   DATABASE_URL: postgresql://ruby_core@cockroach:26257/jwallet?sslmode=disable
   KAFKA_BROKERS: kafka:19092
   REDIS_URL: redis://redis:6379/0
@@ -34,6 +36,15 @@ x-ruby-env: &ruby-env
   SMTP_URL: ${SMTP_URL:-}
   WEB_BASE_URL: ${WEB_BASE_URL:-http://localhost:3000}
   JWALLET_DEMO_INBOX: "1"
+
+# Alive and able to reach what it needs, for services without a public port.
+x-worker-health: &worker-health
+  healthcheck:
+    test: ["CMD", "ruby", "-rnet/http", "-e", "exit Net::HTTP.get_response(URI('http://127.0.0.1:9394/readyz')).is_a?(Net::HTTPSuccess)"]
+    interval: 10s
+    timeout: 5s
+    start_period: 30s
+    retries: 6
 
 x-ruby-app: &ruby-app
   restart: unless-stopped
@@ -86,18 +97,21 @@ services:
       retries: 60
 
   core-settlements:
-    <<: *ruby-app
+    <<: [*ruby-app, *worker-health]
     image: jwallet/core:dev
     command: ["bin/stripe-settlements"]
 
   orchestrator:
-    <<: *ruby-app
+    <<: [*ruby-app, *worker-health]
     image: jwallet/orchestrator:dev
     build:
       context: ../..
       dockerfile: deploy/docker/Dockerfile.ruby
       args: { SERVICE: orchestrator }
     command: ["bin/worker"]
+    environment:
+      <<: *ruby-env
+      CORE_TOKEN_ORCHESTRATOR: ${CORE_TOKEN_ORCHESTRATOR:-local-only-orchestrator-caller-token}
 
   stripe-bridge:
     <<: *ruby-app
@@ -116,12 +130,12 @@ services:
       retries: 60
 
   stripe-bridge-worker:
-    <<: *ruby-app
+    <<: [*ruby-app, *worker-health]
     image: jwallet/stripe-bridge:dev
     command: ["bin/worker"]
 
   stripe-bridge-sweeper:
-    <<: *ruby-app
+    <<: [*ruby-app, *worker-health]
     image: jwallet/stripe-bridge:dev
     command: ["bin/sweeper"]
 
@@ -152,7 +166,7 @@ services:
       retries: 60
 
   webhook-dispatcher:
-    <<: *ruby-app
+    <<: [*ruby-app, *worker-health]
     image: jwallet/webhook-dispatcher:dev
     build:
       context: ../..
@@ -161,14 +175,14 @@ services:
     command: ["bundle", "exec", "karafka", "server"]
 
   webhook-delivery:
-    <<: *ruby-app
+    <<: [*ruby-app, *worker-health]
     image: jwallet/webhook-dispatcher:dev
     command: ["bundle", "exec", "bin/deliver"]
     # Lets a shop running on this machine receive webhooks: http://host.docker.internal:4242/webhooks
     extra_hosts: ["host.docker.internal:host-gateway"]
 
   mail-consumer: &mailer
-    <<: *ruby-app
+    <<: [*ruby-app, *worker-health]
     image: jwallet/mailer:dev
     build:
       context: ../..
@@ -188,6 +202,7 @@ services:
     restart: unless-stopped
     command: ["jwallet-recon"]
     environment:
+      METRICS_PORT: "9394"
       RECON_DATABASE_URL: postgresql://python_recon@cockroach:26257/jwallet?sslmode=disable
       STRIPE_API_BASE: http://stripe-fake:12111
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-sk_test_jwallet_fake}

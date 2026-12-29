@@ -1,0 +1,147 @@
+# Can the services do their job? Causes, mostly warnings: the money and service
+# target alerts decide whether anyone needs waking.
+groups:
+  - name: platform
+    rules:
+      - alert: ServiceDown
+        expr: |
+          up{job="jwallet"} == 0
+          or absent(up{service="core", job="jwallet"})
+          or absent(up{service="edge-api", job="jwallet"})
+          or absent(up{service="orchestrator", job="jwallet"})
+          or absent(up{service="stripe-bridge", job="jwallet"})
+          or absent(up{service="monitor", job="jwallet"})
+        for: 3m
+        labels: { severity: page }
+        annotations:
+          summary: "{{ $labels.service }} is not answering"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#servicedown
+      - alert: MoneyMonitorBlind
+        expr: jwallet_monitor_check_success == 0
+        for: 3m
+        labels: { severity: page }
+        annotations:
+          summary: "The {{ $labels.check }} money check cannot read the database, so its alerts are silent"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#moneymonitorblind
+      - alert: CockroachDown
+        expr: up{job="cockroach"} == 0
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "CockroachDB is not answering; no payment can complete"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#cockroachdown
+      - alert: CockroachRangesUnavailable
+        expr: sum(ranges_unavailable) > 0
+        for: 2m
+        labels: { severity: page }
+        annotations:
+          summary: "Part of the database cannot be read or written"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#cockroachrangesunavailable
+      - alert: DatabaseDiskFilling
+        expr: min by (service) (capacity_available{job="cockroach"} / capacity{job="cockroach"}) < 0.15
+        for: 15m
+        labels: { severity: warn }
+        annotations:
+          summary: "Under 15% of the database disk is free"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#databasediskfilling
+      - alert: DatabasePoolExhausted
+        expr: min_over_time(jwallet_db_pool_waiting[3m]) > 0
+        for: 2m
+        labels: { severity: warn }
+        annotations:
+          summary: "Requests in {{ $labels.service }} keep waiting for a database connection"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#databasepoolexhausted
+      - alert: DatabaseConflicts
+        expr: increase(jwallet_db_transaction_retries_exhausted_total[10m]) > 0
+        labels: { severity: warn }
+        annotations:
+          summary: "{{ $labels.service }} gave up on transactions after repeated conflicts"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#databaseconflicts
+      - alert: CallerRefused
+        expr: sum by (service) (increase(jwallet_grpc_server_duration_seconds_count{code="PERMISSION_DENIED"}[10m])) > 0
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "{{ $labels.service }} is refusing calls from a service without a valid token"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#callerrefused
+      - alert: StripeUnavailable
+        expr: |
+          sum(rate(jwallet_stripe_request_duration_seconds_count{outcome="transient"}[5m]))
+            / sum(rate(jwallet_stripe_request_duration_seconds_count[5m])) > 0.2
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of calls to Stripe are failing"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/stripe-events.md#stripeunavailable
+      - alert: WorkflowFailures
+        expr: sum by (workflow_type) (increase(temporal_workflow_failed_total[15m])) > 3
+        labels: { severity: warn }
+        annotations:
+          summary: "{{ $labels.workflow_type }} keeps failing"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#workflowfailures
+      - alert: LoopStalled
+        expr: time() - jwallet_loop_last_success_timestamp_seconds > 900
+        for: 1m
+        labels: { severity: warn }
+        annotations:
+          summary: "The {{ $labels.loop }} loop has not finished a pass for {{ $value | humanizeDuration }}"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#loopstalled
+      - alert: ErrorLogSpike
+        expr: sum by (service) (increase(jwallet_log_events_total[10m])) > 20
+        labels: { severity: warn }
+        annotations:
+          summary: "{{ $labels.service }} logged {{ $value | humanize }} errors in ten minutes"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#errorlogspike
+      - alert: GilEnabled
+        expr: jwallet_recon_gil_enabled == 1 or jwallet_monitor_gil_enabled == 1
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "{{ $labels.service }} is running with the GIL on and will be slower"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#gilenabled
+      - alert: ChangefeedBehind
+        expr: |
+          max(changefeed_max_behind_nanos) / 1e9 > 300
+          or sum(changefeed_running) < 2
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "Events are not leaving the database, so webhooks and emails are late"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/webhooks-and-emails.md#changefeedbehind
+      - alert: ConsumerBehind
+        expr: sum by (service, topic) (jwallet_kafka_consumer_lag) > 1000
+        for: 10m
+        labels: { severity: warn }
+        annotations:
+          summary: "{{ $labels.service }} is {{ $value }} messages behind on {{ $labels.topic }}"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/webhooks-and-emails.md#consumerbehind
+      - alert: WebhookBacklog
+        expr: jwallet_merchant_webhooks_oldest_due_seconds > 300
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "Merchant webhooks are going out {{ $value | humanizeDuration }} late"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/webhooks-and-emails.md#webhookbacklog
+      - alert: EmailBacklog
+        expr: jwallet_emails_oldest_due_seconds > 300
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "Emails, sign-in codes included, are going out {{ $value | humanizeDuration }} late"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/webhooks-and-emails.md#emailbacklog
+      - alert: TelemetryDropped
+        expr: |
+          sum(rate(loki_write_dropped_entries_total[10m])) > 0
+          or sum(rate(otelcol_exporter_send_failed_spans_total[10m])) > 0
+          or sum(rate(alertmanager_notifications_failed_total[10m])) > 0
+        for: 10m
+        labels: { severity: warn }
+        annotations:
+          summary: "Logs, traces or alert messages are being lost"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#telemetrydropped
+      - alert: Watchdog
+        expr: vector(1)
+        labels: { severity: none }
+        annotations:
+          summary: "Always firing. If it stops, alerting itself is broken"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#watchdog

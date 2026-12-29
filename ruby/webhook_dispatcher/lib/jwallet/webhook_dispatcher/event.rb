@@ -8,7 +8,7 @@ module Jwallet
     # One outbox event as published by the changefeed in db/changefeeds.sql.
     # A CDC query changefeed sends the selected columns as a bare JSON object;
     # a plain changefeed wraps them in {"after": ...}. Both are accepted.
-    Event = Data.define(:event_id, :event_type, :schema_version, :partition_key, :payload, :created_at) do
+    Event = Data.define(:event_id, :event_type, :schema_version, :partition_key, :payload, :created_at, :traceparent) do
       def self.parse(raw)
         return nil if raw.nil? || raw.empty?
 
@@ -29,7 +29,8 @@ module Jwallet
           schema_version: Integer(row.fetch("schema_version", 1)),
           partition_key: row["partition_key"].to_s,
           payload:,
-          created_at: row["created_at"]
+          created_at: row["created_at"],
+          traceparent: row["traceparent"]
         )
       end
 

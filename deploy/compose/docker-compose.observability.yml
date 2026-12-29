@@ -1,0 +1,131 @@
+# Logs, metrics, traces, alerts and dashboards for the whole stack, all
+# self-hosted (observability/README.md). On top of docker-compose.yml and
+# docker-compose.apps.yml:
+#   make observe        Grafana http://localhost:3030
+# Ports are bound to this machine only: none of these tools has a login here.
+name: jwallet
+
+x-traced: &traced
+  environment:
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
+
+x-worker: &worker
+  environment:
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
+    TEMPORAL_METRICS_PORT: "9395"
+
+services:
+  core: *traced
+  core-settlements: *traced
+  orchestrator: *worker
+  stripe-bridge: *traced
+  stripe-bridge-worker: *worker
+  stripe-bridge-sweeper: *traced
+  edge-api: *traced
+  webhook-dispatcher: *traced
+  webhook-delivery: *traced
+  mail-consumer: *traced
+  mail-sender: *traced
+  web: *traced
+  temporal:
+    environment:
+      PROMETHEUS_ENDPOINT: 0.0.0.0:9090
+
+  # Reads the ledger as a role that sees amounts and states, never people.
+  monitor:
+    image: jwallet/python:dev
+    restart: unless-stopped
+    command: ["jwallet-monitor"]
+    environment:
+      MONITOR_DATABASE_URL: postgresql://monitor@cockroach:26257/jwallet?sslmode=disable
+      METRICS_PORT: "9394"
+    depends_on:
+      cockroach: { condition: service_healthy }
+
+  alloy:
+    image: grafana/alloy:v1.23.0
+    restart: unless-stopped
+    command: ["run", "--server.http.listen-addr=0.0.0.0:12345", "--storage.path=/var/lib/alloy", "--disable-reporting", "/etc/alloy.d"]
+    user: root # reads the Docker socket; nothing in the Kubernetes setup does
+    volumes:
+      - ../../observability/alloy/traces.alloy:/etc/alloy.d/traces.alloy:ro
+      - ../../observability/alloy/logs.alloy:/etc/alloy.d/logs.alloy:ro
+      - ../../observability/alloy/compose/source.alloy:/etc/alloy.d/source.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  loki:
+    image: grafana/loki:3.7.11
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki.yml"]
+    volumes:
+      - ../../observability/loki/loki.yml:/etc/loki/loki.yml:ro
+      - loki-data:/loki
+
+  tempo:
+    image: grafana/tempo:3.1.2
+    restart: unless-stopped
+    command: ["-config.file=/etc/tempo/tempo.yml"]
+    volumes:
+      - ../../observability/tempo/tempo.yml:/etc/tempo/tempo.yml:ro
+      - tempo-data:/var/tempo
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.size=4GB
+      - --web.external-url=http://localhost:9090
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ../../observability/prometheus/prometheus.compose.yml:/etc/prometheus/prometheus.yml:ro
+      - ../../observability/prometheus/rules:/etc/prometheus/rules:ro
+      - prometheus-data:/prometheus
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    restart: unless-stopped
+    # ALERTMANAGER_CONFIG=alertmanager.slack.yml (or .discord.yml) to be notified.
+    command: ["--config.file=/etc/alertmanager/${ALERTMANAGER_CONFIG:-alertmanager.yml}", "--storage.path=/alertmanager"]
+    ports:
+      - "127.0.0.1:9093:9093"
+    volumes:
+      - ../../observability/alertmanager:/etc/alertmanager:ro
+      - ../../observability/alertmanager/secrets:/etc/alertmanager-secrets:ro
+      - alertmanager-data:/alertmanager
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    restart: unless-stopped
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Editor # Explore needs it; dashboards stay read-only
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_UNIFIED_ALERTING_ENABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/money.json
+    ports:
+      - "127.0.0.1:3030:3000"
+    volumes:
+      - ../../observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../../observability/grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:3000/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+
+volumes:
+  loki-data:
+  tempo-data:
+  prometheus-data:
+  alertmanager-data:
+  grafana-data:

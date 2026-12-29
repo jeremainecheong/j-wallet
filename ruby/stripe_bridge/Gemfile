@@ -5,6 +5,7 @@ source "https://rubygems.org"
 ruby "~> 4.0"
 
 gem "jwallet-shared", path: "../gems/jwallet-shared"
+gem "jwallet-telemetry", path: "../gems/jwallet-telemetry"
 gem "puma", "~> 8.1"
 gem "rack", "~> 3.2"
 gem "stripe", "~> 21.1"

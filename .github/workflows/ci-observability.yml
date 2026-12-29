@@ -1,0 +1,14 @@
+name: observability
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ["observability/**", "docs/runbooks/**", "deploy/compose/**", ".github/workflows/ci-observability.yml"]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: observability/check.sh

@@ -21,8 +21,8 @@ module Jwallet
       # (workflow code itself must use Temporalio::Workflow instead).
       def temporal_client
         @temporal_client ||= begin
-          require "temporalio/client"
-          Temporalio::Client.connect(ENV.fetch("TEMPORAL_ADDRESS", "localhost:7233"), "default")
+          require "jwallet/telemetry/temporal"
+          Jwallet::Telemetry::Temporal.connect
         end
       end
     end

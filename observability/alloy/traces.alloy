@@ -1,0 +1,43 @@
+logging {
+	level  = "warn"
+	format = "json"
+}
+
+// Services send OpenTelemetry traces here; Alloy batches them to Tempo, so a
+// service never waits for Tempo and only Alloy knows where it lives.
+otelcol.receiver.otlp "services" {
+	http {
+		endpoint = "0.0.0.0:4318"
+	}
+
+	output {
+		traces = [otelcol.processor.memory_limiter.traces.input]
+	}
+}
+
+otelcol.processor.memory_limiter "traces" {
+	check_interval = "1s"
+	limit          = "128MiB"
+
+	output {
+		traces = [otelcol.processor.batch.traces.input]
+	}
+}
+
+otelcol.processor.batch "traces" {
+	timeout = "2s"
+
+	output {
+		traces = [otelcol.exporter.otlphttp.tempo.input]
+	}
+}
+
+otelcol.exporter.otlphttp "tempo" {
+	client {
+		endpoint = "http://tempo:4318"
+
+		tls {
+			insecure = true
+		}
+	}
+}

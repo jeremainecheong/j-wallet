@@ -38,6 +38,7 @@ Mermaid sources in [`diagrams/`](diagrams/) render on GitHub:
 | [0006](0006-stripe-connect-funds-flow.md) | Stripe Connect separate charges and transfers, manual payouts |
 | [0007](0007-sequel-for-ruby-data-access.md) | Sequel for Ruby data access, with whole-transaction retries |
 | [0008](0008-stripe-billing-for-plans.md) | Stripe Billing charges for plans, J-Wallet decides what a plan means |
+| [0009](0009-self-hosted-observability.md) | Self-hosted observability, and money is watched from the database |
 
 [Security](security.md): who may do what, where that is decided, and the known limits.
 

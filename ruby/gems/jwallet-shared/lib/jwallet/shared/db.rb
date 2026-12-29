@@ -14,6 +14,23 @@ module Jwallet
     module Db
       class RetriesExhausted < StandardError; end
 
+      # Sees every transaction without changing it; jwallet-telemetry sets one
+      # to trace transactions and count retries. It must answer transaction
+      # (yields), retried(attempt) and exhausted.
+      module NoObserver
+        module_function
+
+        def transaction = yield
+        def retried(_attempt) = nil
+        def exhausted = nil
+      end
+
+      class << self
+        attr_writer :observer
+
+        def observer = @observer || NoObserver
+      end
+
       module_function
 
       # Settings applied to every new connection, so no session can quietly
@@ -56,13 +73,23 @@ module Jwallet
       def retrying(db, max_attempts: 5, base_delay: 0.01, sleeper: ->(s) { sleep(s) })
         raise ArgumentError, "Db.transaction must be the outermost transaction" if db.in_transaction?
 
+        Db.observer.transaction do
+          with_retries(max_attempts, base_delay, sleeper) { yield db }
+        end
+      end
+
+      def with_retries(max_attempts, base_delay, sleeper)
         attempt = 0
         begin
           attempt += 1
-          yield db
+          yield
         rescue Sequel::SerializationFailure => e
-          raise RetriesExhausted, "gave up after #{attempt} attempts: #{e.message}" if attempt >= max_attempts
+          if attempt >= max_attempts
+            Db.observer.exhausted
+            raise RetriesExhausted, "gave up after #{attempt} attempts: #{e.message}"
+          end
 
+          Db.observer.retried(attempt)
           sleeper.call(backoff(attempt, base_delay))
           retry
         end

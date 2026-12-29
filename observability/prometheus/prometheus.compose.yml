@@ -1,0 +1,59 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files: [/etc/prometheus/rules/*.yml]
+alerting:
+  alertmanagers:
+    - static_configs: [{ targets: ["alertmanager:9093"] }]
+
+scrape_configs:
+  - job_name: jwallet
+    static_configs:
+      - targets:
+          - core:9394
+          - core-settlements:9394
+          - orchestrator:9394
+          - stripe-bridge:9394
+          - stripe-bridge-worker:9394
+          - stripe-bridge-sweeper:9394
+          - edge-api:9394
+          - webhook-dispatcher:9394
+          - webhook-delivery:9394
+          - mail-consumer:9394
+          - mail-sender:9394
+          - recon:9394
+          - monitor:9394
+    relabel_configs: &service_from_host
+      - { source_labels: [__address__], regex: "([^:]+):.*", target_label: service }
+
+  # Workflow and activity metrics from the Temporal SDK inside our workers.
+  - job_name: temporal-worker
+    static_configs: [{ targets: ["orchestrator:9395", "stripe-bridge-worker:9395"] }]
+    relabel_configs: *service_from_host
+
+  - job_name: temporal
+    static_configs: [{ targets: ["temporal:9090"] }]
+    relabel_configs: *service_from_host
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: service_(requests|errors.*|latency_bucket)|workflow_(success|failed|timeout|terminate|cancel)|persistence_(requests|errors.*)|approximate_backlog_.*
+        action: keep
+
+  - job_name: cockroach
+    metrics_path: /_status/vars
+    static_configs: [{ targets: ["cockroach:8080"] }]
+    relabel_configs: *service_from_host
+    # CockroachDB exports thousands of series; keep the ones we look at.
+    metric_relabel_configs: &cockroach_keep
+      - source_labels: [__name__]
+        regex: sql_(service_latency_bucket|query_count|conns|txn_restart_.*|statements_active)|sys_cpu_combined_percent_normalized|sys_rss|sys_uptime|capacity(_available|_used)?|liveness_livenodes|ranges_(unavailable|underreplicated)|changefeed_(running|max_behind_nanos|failures|error_retries|emitted_messages)|jobs_changefeed_currently_(running|paused)
+        action: keep
+
+  - job_name: observability
+    static_configs: [{ targets: ["localhost:9090", "alertmanager:9093", "loki:3100", "tempo:3200", "alloy:12345", "grafana:3000"] }]
+    relabel_configs: *service_from_host
+    metric_relabel_configs: &observability_keep
+      - source_labels: [__name__]
+        regex: up|scrape_.*|prometheus_(notifications_dropped_total|rule_evaluation_failures_total|tsdb_head_series)|alertmanager_notifications.*|otelcol_.*(sent|refused|failed).*_total|loki_write_.*_total
+        action: keep
