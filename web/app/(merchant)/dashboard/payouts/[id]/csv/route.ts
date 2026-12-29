@@ -1,4 +1,5 @@
 import { unstable_rethrow } from "next/navigation";
+import { csvHeaders } from "@/lib/csv";
 import { MerchantApiError, merchantApi, type List, type PayoutDetail, type PayoutTransaction } from "@/lib/merchant/api";
 import { netOf, payoutCsv } from "@/lib/merchant/payouts";
 
@@ -23,13 +24,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       return sorry("This payout is still being checked. Try again later.", 503);
     }
     const day = payout.created ? new Date(payout.created * 1000).toISOString().slice(0, 10) : "";
-    return new Response(payoutCsv(payout, lines), {
-      headers: {
-        "content-type": "text/csv; charset=utf-8",
-        "content-disposition": `attachment; filename="payout-${day}-${payout.id.slice(0, 8)}.csv"`,
-        "cache-control": "private, no-store",
-      },
-    });
+    return new Response(payoutCsv(payout, lines), { headers: csvHeaders(`payout-${day}-${payout.id.slice(0, 8)}`) });
   } catch (error) {
     unstable_rethrow(error);
     if (!(error instanceof MerchantApiError)) throw error;

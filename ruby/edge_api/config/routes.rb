@@ -149,6 +149,10 @@ Rails.application.routes.draw do
       put "customer_messages/automatic/:moment", to: "customer_messages#automatic"
       delete "customer_messages/automatic/:moment", to: "customer_messages#stop_automatic"
       resources :customer_messages, only: %i[index create]
+      get "reports/sales", to: "reports#sales"
+      get "reports/calendar", to: "reports#calendar"
+      get "reports/entries", to: "reports#entries"
+      put "reports/time_zone", to: "reports#time_zone"
       resource :tax, only: %i[show update], controller: :tax do
         post :rates, action: :save_rate
         post "rates/:id", action: :save_rate, as: :rate

@@ -27,7 +27,7 @@ module Jwallet
                           Payments::InvalidRequest, Funds::InvalidRequest, Refunds::InvalidRequest, Catalog::InvalidRequest,
                           ::Rewards::InvalidRequest, ::Locations::InvalidRequest, ::Customers::InvalidRequest, ::Staff::InvalidRequest,
                           ::Tax::InvalidRequest, Discounts::InvalidRequest, ::Store::InvalidRequest, ::Invoices::InvalidRequest,
-                          ::Prepaid::InvalidRequest, ::Deals::InvalidRequest,
+                          ::Prepaid::InvalidRequest, ::Deals::InvalidRequest, ::Reports::InvalidRequest,
                           WebhookDispatcher::Endpoints::InvalidRequest, ArgumentError].freeze
       # Refusals whose code precondition_code decides.
       PRECONDITION_ERRORS = [Orders::NotPayable, Onboarding::NotEligible, Identity::LimitExceeded, Refunds::Disputed,

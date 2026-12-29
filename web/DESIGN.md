@@ -137,6 +137,9 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     tap in the email (`/stop/<code>` acts at once and offers Undo) and one switch in the wallet. Writing shows the email as it will
     arrive, says how many people get it before the button does, and asks once more. What followed is counted as "came in within
     14 days", never as earned by the message: some would have come anyway.
-34. **Prepaid deals.** A deal is always one sentence with both numbers, "Pay $50, get $55", never a percentage. The word is "deal" where one is
+34. **Reports.** Sales stand on top of the same stretch before: a full line now, a thin broken one then, never a second colour. The
+    costs hang under the sales like steps down to "You keep", so the sum can be checked by eye. Busy hours are one ink, darker for more.
+    Filters live in the address. Every chart has its figures as text on the same page, and every file adds up to what the page says.
+35. **Prepaid deals.** A deal is always one sentence with both numbers, "Pay $50, get $55", never a percentage. The word is "deal" where one is
     sold and "Prepaid" where the money waits. Money for one shop never adds to the balance: it stands beside the shop's coin as "to spend
     here". Next to every offer stands that it never runs out, and the shop's setup says it is paid as customers spend.

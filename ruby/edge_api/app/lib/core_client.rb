@@ -24,6 +24,7 @@ module CoreClient
   def payment_links = @payment_links ||= build(V1::PaymentLinksService)
   def tax = @tax ||= build(V1::TaxService)
   def invoices = @invoices ||= build(V1::InvoicesService)
+  def reports = @reports ||= build(V1::ReportsService)
   def till = @till ||= build(V1::TillService)
   def staff = @staff ||= build(V1::StaffService)
   def store = @store ||= build(V1::StoreService)

@@ -12,11 +12,14 @@ const TOP = 14;
 // A trend you can run a finger along: the figure, its day and a marker follow. Arrow keys do the same.
 export function TrendChart({
   points,
+  before,
   label,
   className,
   children,
 }: {
   points: TrendPoint[];
+  // The same stretch of an earlier time, drawn behind as a thin broken line.
+  before?: number[];
   // What the line shows, for screen readers.
   label: string;
   className?: string;
@@ -26,7 +29,8 @@ export function TrendChart({
   const id = useId();
   const [at, setAt] = useState<number | null>(null);
   const active = at === null ? null : (points[Math.min(at, points.length - 1)] ?? null);
-  const max = Math.max(1, ...points.map((p) => p.value));
+  const earlier = before?.slice(0, points.length) ?? [];
+  const max = Math.max(1, ...points.map((p) => p.value), ...earlier);
   const x = (i: number) => (points.length < 2 ? W / 2 : (i / (points.length - 1)) * W);
   const y = (value: number) => H - 2 - (value / max) * (H - TOP - 2);
   const line = smooth(points.map((p, i) => [x(i), y(p.value)]));
@@ -74,6 +78,9 @@ export function TrendChart({
             </linearGradient>
           </defs>
           <path d={`${line}L${W} ${H}L0 ${H}Z`} fill={`url(#${id})`} className="fade-in-late" />
+          {earlier.length > 1 && (
+            <path d={smooth(earlier.map((value, i) => [x(i), y(value)]))} fill="none" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.5" strokeDasharray="1 6" vectorEffect="non-scaling-stroke" strokeLinecap="round" className="fade-in-late" />
+          )}
           <path d={line} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
         </svg>
         <span
