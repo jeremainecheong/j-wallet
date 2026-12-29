@@ -66,6 +66,29 @@ module Jwallet
           reason: MERCHANT_REASON
         )
       end
+
+      define("invoice_paid", "account", needs: %w[merchant amount_minor currency number at]) do |d, links|
+        rows = [["Shop", d["merchant"]], ["Paid on", Format.date(d["at"])], ["Invoice", d["number"]]]
+        rows.insert(1, ["For", d["description"]]) unless d["description"].to_s.empty?
+        Content.new(
+          subject: "Receipt for your #{money(d)} jwallet plan", preview: "Paid. Thank you for running your shop on jwallet.",
+          eyebrow: "Your plan", title: "Thanks, your plan is paid", amount: money(d),
+          blocks: [[:rows, rows], [:button, "See your invoices", links.billing]],
+          reason: MERCHANT_REASON
+        )
+      end
+
+      define("billing_failed", "account", needs: %w[plan]) do |d, links|
+        Content.new(
+          subject: "We could not charge your card for #{d['plan']}", preview: "Update your card to keep your plan.",
+          eyebrow: "Your plan", title: "Your card was not accepted",
+          blocks: [[:text, "We could not take the payment for your #{d['plan']} plan. We will try again over two weeks."],
+                   [:text, "Your shop keeps taking payments either way. If we still cannot charge your card, you move to the " \
+                           "free plan and its rates."],
+                   [:button, "Update your card", links.billing]],
+          reason: MERCHANT_REASON
+        )
+      end
     end
   end
 end

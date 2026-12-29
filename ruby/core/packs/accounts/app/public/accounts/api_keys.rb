@@ -17,6 +17,7 @@ module Accounts
     def create(db, user_id:, organisation_id:, merchant_id:, name:)
       name = Accounts.normalize_name(name, "key name")
       authorized(db, user_id:, organisation_id:, merchant_id:) do |mode|
+        Billing.require_within_limit!(db, organisation_id, "api_keys", Merchants.api_key_count(db, merchant_id))
         key = Merchants.add_api_key!(db, merchant_id:, name:, created_by: user_id)
         Audit.record!(db, organisation_id:, user_id:, action: "api_key.created", target: name, detail: { mode: })
         key

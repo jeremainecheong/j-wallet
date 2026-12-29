@@ -29,7 +29,10 @@ module Jwallet
         "payout_failed" => { **MONEY, **SHOP, "payout_id" => ID },
         "dispute_opened" => { **MONEY, **SHOP, "dispute_id" => ID, "reason" => "product_not_received",
                                                "evidence_due_by" => "2027-01-08T23:59:00Z" },
-        "dispute_closed" => { **MONEY, **SHOP, "dispute_id" => ID, "disposition" => "WON" }
+        "dispute_closed" => { **MONEY, **SHOP, "dispute_id" => ID, "disposition" => "WON" },
+        "invoice_paid" => { **MONEY, **SHOP, "number" => "JW-0001", "description" => "1 x J-Wallet Growth (at $49.00 / month)",
+                                             "at" => "2027-01-01T09:00:00Z" },
+        "billing_failed" => { "plan" => "Growth" }
       }.freeze
 
       module_function

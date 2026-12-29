@@ -72,8 +72,37 @@ module Payments
     db[TABLE].where(order_id: ids, status: "SUCCEEDED").select_hash(:order_id, :id)
   end
 
-  # The platform fee for an amount, in minor units, rounded half up.
-  def fee_for(amount_minor, fee_bps)
-    ((amount_minor * fee_bps) + 5_000) / 10_000
+  # The platform fee for a payment, in minor units: a share rounded half up
+  # plus a fixed part, never more than the payment. merchant is the merchant
+  # row, which carries the rates billing gave it; wallet payments have their
+  # own rate when one is set.
+  def fee_for(amount_minor, merchant, method:)
+    bps, fixed = rate_for(merchant, method)
+    [share(amount_minor * bps) + fixed, amount_minor].min
   end
+
+  # The fees of an order paid part by card and part from a wallet. The fixed
+  # part is charged once, on the card leg, and the shares are rounded
+  # together, so an order costs the same however it is split when both
+  # methods have one rate.
+  def split_fees(card_amount:, wallet_amount:, merchant:)
+    return { card: 0, wallet: fee_for(wallet_amount, merchant, method: "WALLET") } if card_amount.zero?
+
+    card_bps, = rate_for(merchant, "CARD")
+    wallet_bps, = rate_for(merchant, "WALLET")
+    card_share = share(card_amount * card_bps)
+    both = share((card_amount * card_bps) + (wallet_amount * wallet_bps))
+    { card: fee_for(card_amount, merchant, method: "CARD"), wallet: [both - card_share, wallet_amount].min }
+  end
+
+  def rate_for(merchant, method)
+    card = [merchant[:fee_bps], merchant[:fee_fixed]]
+    return card unless method == "WALLET"
+
+    [merchant[:wallet_fee_bps] || card[0], merchant[:wallet_fee_fixed] || card[1]]
+  end
+
+  # Basis-point products to minor units, rounded half up.
+  def share(amount_times_bps) = (amount_times_bps + 5_000) / 10_000
+  private_class_method :rate_for, :share
 end

@@ -49,6 +49,12 @@ Rails.application.routes.draw do
       resources :members, only: %i[update destroy]
       resources :invites, only: %i[create destroy]
       resources :audit_events, only: %i[index]
+      resource :billing, only: %i[show], controller: :billing do
+        get :invoices
+        post :plan
+        post :portal
+        post :sync
+      end
       resources :api_keys, only: %i[index create destroy] do
         post :roll, on: :member
       end
