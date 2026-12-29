@@ -52,10 +52,19 @@ module Payments
       scope = db[BALANCE_TXNS].where(type: CHARGE_TYPES, stripe_account: "platform")
                               .where { available_on <= Sequel::CURRENT_TIMESTAMP }
                               .exclude(stripe_txn_id: db[TABLE].select(:stripe_txn_id))
+                              .exclude(bounced(db).exists)
       if after
         scope = scope.where(Sequel.lit("(available_on, stripe_txn_id) > (?, ?)", after[:available_on], after[:stripe_txn_id]))
       end
       scope.order(:available_on, :stripe_txn_id).limit(limit).all
+    end
+
+    # A bank payment gets its transaction when it is sent, and a second one
+    # that undoes it if it bounces. Such a payment never became our money.
+    def bounced(db)
+      db[Sequel.as(BALANCE_TXNS, :back)].where(type: "payment_failure_refund", stripe_account: "platform")
+                                        .where(Sequel[:back][:source_id] => Sequel[:recon][:stripe_balance_txns][:source_id])
+                                        .select(1)
     end
 
     # Gross arrives as pending; when available, the platform holds the net
@@ -85,6 +94,6 @@ module Payments
         [Ledger.platform_account(db, "stripe_fees", currency), -txn[:fee]]
       ].reject { |_, value| value.zero? }
     end
-    private_class_method :pending, :report, :post_or_skip, :entries
+    private_class_method :pending, :bounced, :report, :post_or_skip, :entries
   end
 end

@@ -14,6 +14,7 @@ require_relative "payouts_service"
 require_relative "refunds_service"
 require_relative "webhooks_service"
 require_relative "funding_service"
+require_relative "bank_topups_service"
 require_relative "identity_service"
 require_relative "buyers_service"
 require_relative "billing_service"
@@ -31,7 +32,8 @@ module Jwallet
       SERVICE_NAME = "jwallet.core.v1"
       SERVICES = [WalletService, OrdersService, MerchantsService, FundsService, PayoutsService, CardPaymentsService,
                   RefundsService, WebhooksService, DisputesService, FundingService, OnboardingService, IdentityService,
-                  BuyersService, AccountsService, OperatorsService, EmailsService, BillingService].freeze
+                  BuyersService, AccountsService, OperatorsService, EmailsService, BillingService,
+                  BankTopupsService].freeze
 
       # auth runs before any code of ours that acts on the request, so an
       # unknown caller is refused and only counted.

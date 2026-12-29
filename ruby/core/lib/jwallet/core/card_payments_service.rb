@@ -85,7 +85,8 @@ module Jwallet
           stripe_payment_method_id: attempt["stripe_payment_method_id"].to_s,
           stripe_customer_id: attempt["stripe_customer_id"].to_s, failure_code: attempt["failure_code"].to_s,
           failure_message: attempt["failure_message"].to_s, buyer_id: attempt["buyer_id"].to_s,
-          wallet_id: attempt["wallet_id"].to_s, created_at: attempt["created_at"].to_s
+          wallet_id: attempt["wallet_id"].to_s, created_at: attempt["created_at"].to_s,
+          payment_type: attempt["payment_type"]
         )
       end
 

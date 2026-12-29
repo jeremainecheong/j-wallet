@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-# Card top-ups: a buyer adds money to their wallet by card through Stripe.
+# Top-ups: a buyer adds money to their wallet through Stripe, by card here or
+# from their bank (BankTopups).
 #
 # start creates the top-up and its card payment attempt in one transaction;
 # the caller then runs PaymentWorkflow for the attempt, as for any card
@@ -36,7 +37,10 @@ module Topups
   def to_h(row)
     {
       "id" => row[:id], "wallet_id" => row[:wallet_id], "payment_attempt_id" => row[:payment_attempt_id],
-      "amount_minor" => row[:amount], "currency" => row[:currency], "status" => row[:status], "journal_id" => row[:journal_id]
+      "amount_minor" => row[:amount], "currency" => row[:currency], "status" => row[:status], "journal_id" => row[:journal_id],
+      "method" => row[:method], "bank_account_id" => row[:bank_account_id], "advanced_minor" => row[:advanced],
+      "expected_on" => row[:expected_on]&.iso8601, "return_code" => row[:return_code], "shortfall_minor" => row[:shortfall],
+      "auto" => row[:auto], "accepted" => !row[:accepted_at].nil?, "created_at" => row[:created_at]&.utc&.iso8601
     }
   end
 end

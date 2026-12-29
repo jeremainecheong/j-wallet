@@ -3,7 +3,7 @@
 module Wallet
   # Adds to a page of wallet movements what explains each one: the order and
   # merchant behind a payment, release or refund, the other buyer in a
-  # transfer, the card behind a card payment. A read model, like History: it
+  # transfer, the card or bank account behind a payment. A read model, like History: it
   # reads the tables that own each kind of reference by SQL.
   #
   # One statement per kind of thing the page holds, each a lookup by primary
@@ -19,6 +19,10 @@ module Wallet
     MERCHANTS = Sequel[:onboarding][:merchants]
     ACCOUNTS = Sequel[:identity][:buyer_accounts]
     CARDS = Sequel[:identity][:saved_payment_methods]
+    TOPUPS = Sequel[:wallet][:topups]
+    BANKS = Sequel[:identity][:bank_accounts]
+
+    BANK_KINDS = %w[bank_topup_advance bank_topup bank_topup_return topup_chargeback].freeze
 
     def initialize(db, wallet)
       @db = db
@@ -30,6 +34,7 @@ module Wallet
       add_orders(rows)
       add_counterparties(rows)
       add_cards(rows)
+      add_banks(rows)
       rows
     end
 
@@ -75,6 +80,18 @@ module Wallet
       rows.each do |row|
         card = cards[row[:stripe_payment_method_id]] or next
         row.update(card_brand: card[:brand], card_last4: card[:last4])
+      end
+    end
+
+    def add_banks(rows)
+      moved = rows.select { |row| BANK_KINDS.include?(row[:kind]) }
+      return if moved.empty?
+
+      banks = @db[TOPUPS].join(BANKS, id: :bank_account_id).where(Sequel[:topups][:id] => moved.map { |row| row[:reference_id] })
+                         .select(Sequel[:topups][:id], :bank_name, :last4).as_hash(:id)
+      moved.each do |row|
+        bank = banks[row[:reference_id]] or next
+        row.update(bank_name: bank[:bank_name], bank_last4: bank[:last4])
       end
     end
 

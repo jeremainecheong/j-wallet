@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "grpc_support"
+require_relative "topup_messages"
 
 module Jwallet
   module Core
@@ -9,6 +10,7 @@ module Jwallet
     # caller starts PaymentWorkflow.
     class FundingService < Jwallet::Core::V1::FundingService::Service
       include GrpcSupport
+      include TopupMessages
 
       def initialize(db: Core.db)
         super()
@@ -88,8 +90,6 @@ module Jwallet
 
       def presence(value) = value.to_s.empty? ? nil : value
 
-      def minor(amount, currency) = V1::Money.new(amount_minor: amount, currency:)
-
       def option_proto(option, currency)
         V1::FundingOption.new(kind: :"FUNDING_PLAN_KIND_#{option['kind']}",
                               wallet_amount: minor(option["wallet_amount_minor"], currency),
@@ -104,23 +104,6 @@ module Jwallet
                             stripe_payment_method_id: plan["stripe_payment_method_id"].to_s,
                             card_amount: minor(plan["card_amount_minor"], currency), status: plan["status"],
                             payment_attempt_id: plan["payment_attempt_id"].to_s, failure_code: plan["failure_code"].to_s)
-      end
-
-      def attempt_proto(attempt)
-        return nil unless attempt
-
-        V1::CardAttemptToRun.new(attempt_id: attempt["attempt_id"], kind: attempt["kind"], order_id: attempt["order_id"].to_s,
-                                 amount: minor(attempt["amount_minor"], attempt["currency"]),
-                                 capture_method: attempt["capture_method"],
-                                 stripe_payment_method_id: attempt["stripe_payment_method_id"],
-                                 stripe_customer_id: attempt["stripe_customer_id"].to_s,
-                                 created_at: attempt["created_at"].to_s)
-      end
-
-      def topup_proto(topup)
-        V1::Topup.new(id: topup["id"], wallet_id: topup["wallet_id"], amount: minor(topup["amount_minor"], topup["currency"]),
-                      status: topup["status"], payment_attempt_id: topup["payment_attempt_id"],
-                      journal_id: topup["journal_id"].to_s)
       end
     end
   end
