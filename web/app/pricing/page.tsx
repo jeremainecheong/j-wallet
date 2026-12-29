@@ -4,10 +4,11 @@ import { PlanTable } from "@/components/home/PlanTable";
 import { PublicFooter } from "@/components/site/PublicFooter";
 import { PublicHeader } from "@/components/site/PublicHeader";
 import { cents, INSTANT_PAYOUT } from "@/lib/pricing";
+import { shared } from "@/lib/share";
 
 export const metadata: Metadata = {
   title: "Pricing",
-  description: "Stamps and cash back in every plan, the free one too. 1.5% when a regular pays from their jwallet balance, 3.3% + 30¢ by card.",
+  ...shared("jwallet pricing", "Stamps and cash back in every plan, the free one too. 1.5% when a regular pays from their jwallet balance, 3.3% + 30¢ by card."),
 };
 
 const EVERY_PLAN = [

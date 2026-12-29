@@ -1,0 +1,24 @@
+import { expect, test } from "@playwright/test";
+import { expectUsable } from "./support";
+
+test("the film waits to be asked for, then plays with sound", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (request) => request.url().endsWith(".mp4") && asked.push(request.url()));
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Big chain loyalty, for every shop." })).toBeVisible();
+  await expectUsable(page);
+  const still = page.getByRole("link", { name: /Watch the film/ });
+  expect(asked).toEqual([]);
+
+  await still.click();
+  const film = page.locator("video");
+  await expect.poll(() => film.evaluate((video: HTMLVideoElement) => video.currentTime)).toBeGreaterThan(0.5);
+  expect(await film.evaluate((video: HTMLVideoElement) => video.muted)).toBe(false);
+  await expect(still).toBeHidden();
+
+  // Over, it goes back to the still, ready to be watched again.
+  await film.evaluate((video: HTMLVideoElement) => void (video.currentTime = video.duration - 0.3));
+  await expect(still).toBeVisible();
+  await still.click();
+  await expect(still).toBeHidden();
+});

@@ -78,7 +78,7 @@ export function StampPhone() {
   };
 
   return (
-    <div className="relative mx-auto w-fit">
+    <div className="relative mx-auto w-fit lg:mx-0">
       <section
         aria-label="Try paying with sample money"
         className="w-[20rem] rounded-[2.9rem] bg-white p-3 pb-6 text-left text-neutral-950 shadow-[0_40px_80px_-30px_oklch(0_0_0/0.6)] ring-1 ring-black/5 max-[22rem]:w-[17.5rem] sm:w-[22rem]"

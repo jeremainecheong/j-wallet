@@ -34,6 +34,7 @@ function icon(name: string, d: string): Icon {
 export const Plus = /* @__PURE__ */ icon("action/add", paths.Plus);
 export const Minus = /* @__PURE__ */ icon("action/remove-one", paths.Minus);
 export const Backspace = /* @__PURE__ */ icon("action/delete-digit", paths.Backspace);
+export const Play = /* @__PURE__ */ icon("media/play", paths.Play);
 export const Sound = /* @__PURE__ */ icon("media/volume-notice", paths.Sound);
 export const SoundOff = /* @__PURE__ */ icon("media/volume-mute", paths.SoundOff);
 export const X = /* @__PURE__ */ icon("action/close", paths.X);
