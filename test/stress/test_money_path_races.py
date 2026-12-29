@@ -3,6 +3,7 @@ wallet top-ups, merchant holds and disputes. Each path must move money once
 however its requests are duplicated or interleaved."""
 
 import json
+import os
 import subprocess
 import threading
 import uuid
@@ -10,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from conftest import chaos, wait_for
 from jwallet_loadgen import proto
-from jwallet_loadgen.core import ORDERS, Outcome
+from jwallet_loadgen.core import ORDERS, Core, Outcome
 
 FUNDING = "/jwallet.core.v1.FundingService/"
 FUNDS = "/jwallet.core.v1.FundsService/"
@@ -254,7 +255,10 @@ def available_merchant(core, actor, amount: int) -> str:
 
 
 def create_payout(core, actor, merchant, key=None):
-    return call(core, PAYOUTS + "CreatePayout", {1: idem(actor, key), 2: merchant, 3: USD, 4: 1})
+    # Core takes payouts only from the orchestrator, whose workflow starts them.
+    token = os.environ.get("CORE_TOKEN_ORCHESTRATOR", "local-only-orchestrator-caller-token")
+    orchestrator = Core(core.target, token=token)
+    return call(orchestrator, PAYOUTS + "CreatePayout", {1: idem(actor, key), 2: merchant, 3: USD, 4: 1})
 
 
 def test_racing_payouts_pay_the_balance_out_once(core, db, actor):
