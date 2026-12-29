@@ -89,7 +89,7 @@ module Jwallet
         return cancel(claim, "endpoint disabled") unless endpoint && endpoint[:status] == "ENABLED"
 
         started_at = @clock.call
-        result = @sender.post(endpoint[:url], claim.body, headers(claim, endpoint[:secret]))
+        result = @sender.post(endpoint[:url], claim.body, headers(claim, Endpoints.reveal(endpoint[:id], endpoint[:secret])))
         record(claim, result, started_at)
         log(claim, result)
         result

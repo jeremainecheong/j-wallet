@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "net/http"
+require "timeout"
 
 module Jwallet
   module WebhookDispatcher
@@ -15,13 +16,18 @@ module Jwallet
 
       USER_AGENT = "JWallet-Webhooks/1.0"
       MAX_BODY = 1024
+      # For the whole exchange. The timeouts below only bound each wait, so an
+      # answer sent one byte at a time could hold a worker for hours.
+      MAX_SECONDS = 20
 
       def initialize(allow_private_hosts: false, allow_http: false, open_timeout: 5, read_timeout: 10,
+                     max_seconds: MAX_SECONDS,
                      resolver: UrlGuard.method(:addresses))
         @allow_private_hosts = allow_private_hosts
         @allow_http = allow_http
         @open_timeout = open_timeout
         @read_timeout = read_timeout
+        @max_seconds = max_seconds
         @resolver = resolver
       end
 
@@ -29,8 +35,10 @@ module Jwallet
         started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         uri = UrlGuard.parse!(url, allow_http: @allow_http)
         ip = UrlGuard.resolve!(uri, allow_private: @allow_private_hosts, resolver: @resolver)
-        response = request(uri, ip, body, headers)
-        Result.new(status: response.code.to_i, body: truncate(response.body), error: nil, duration_ms: elapsed_ms(started))
+        status, answer = Timeout.timeout(@max_seconds, Timeout::Error, "no complete answer in #{@max_seconds}s") do
+          request(uri, ip, body, headers)
+        end
+        Result.new(status:, body: answer, error: nil, duration_ms: elapsed_ms(started))
       rescue UrlGuard::Rejected, StandardError => e
         Result.new(status: nil, body: nil, error: "#{e.class}: #{e.message}"[0, MAX_BODY], duration_ms: elapsed_ms(started))
       end
@@ -47,14 +55,26 @@ module Jwallet
         req = Net::HTTP::Post.new(uri.request_uri)
         req["Content-Type"] = "application/json"
         req["User-Agent"] = USER_AGENT
+        req["Accept-Encoding"] = "identity"
         headers.each { |k, v| req[k] = v }
         req.body = body
-        http.start { |h| h.request(req) }
+        http.start { |h| exchange(h, req) }
+      end
+
+      # The status and the start of the answer. The rest is never read, however
+      # much there is: leaving closes the connection.
+      def exchange(http, req)
+        http.request(req) do |response|
+          answer = +""
+          response.read_body do |chunk|
+            answer << chunk
+            return [response.code.to_i, truncate(answer)] if answer.bytesize >= MAX_BODY
+          end
+          return [response.code.to_i, truncate(answer)]
+        end
       end
 
       def truncate(text)
-        return nil if text.nil?
-
         text.byteslice(0, MAX_BODY).scrub
       end
 
