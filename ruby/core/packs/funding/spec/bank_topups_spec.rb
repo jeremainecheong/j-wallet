@@ -16,6 +16,19 @@ RSpec.describe BankTopups, :db do
   def row(started) = Topups.find!(db, started.dig("topup", "id"))
   def owed = Wallet::Owed.amount(db, wallet)
 
+  it "never debits the bank for a top-up it has already refused" do
+    key = SecureRandom.uuid
+    start = lambda do
+      described_class.start(db, actor: "spec", key:, wallet_id: wallet, bank_account_id: account, amount: usd(1_000))
+    end
+    allow(Wallet::Limits).to receive(:check_topup!).and_raise(Identity::LimitExceeded.new("topup_limit_exceeded", "too much"))
+    expect(&start).to raise_error(Identity::LimitExceeded)
+    allow(Wallet::Limits).to receive(:check_topup!)
+
+    expect(&start).to raise_error(Identity::LimitExceeded, "too much")
+    expect(described_class.in_flight(db, wallet)).to be_empty
+  end
+
   describe "what is usable when" do
     it "gives nothing until Stripe has accepted the payment" do
       topup(5_000)
