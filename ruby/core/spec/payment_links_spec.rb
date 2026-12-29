@@ -49,6 +49,7 @@ RSpec.describe PaymentLinks, :db do
 
   it "needs a merchant that can take payments" do
     unverified = new_merchant(verified: false)
+    db[Sequel[:onboarding][:merchants]].where(id: unverified).update(mode: "LIVE")
     expect { create(merchant_id: unverified) }.to raise_error(Onboarding::NotEligible)
   end
 
