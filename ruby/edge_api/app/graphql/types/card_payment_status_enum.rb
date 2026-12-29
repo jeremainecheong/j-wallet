@@ -8,6 +8,7 @@ module Types
 
     value "PENDING", "Sent to Stripe, waiting for the result", value: :CARD_PAYMENT_STATUS_PENDING
     value "REQUIRES_ACTION", "The buyer must finish 3-D Secure", value: :CARD_PAYMENT_STATUS_REQUIRES_ACTION
+    value "PROCESSING", "A bank payment is on its way; this takes days", value: :CARD_PAYMENT_STATUS_PROCESSING
     value "AUTHORIZED", "The card is authorized; the merchant captures later", value: :CARD_PAYMENT_STATUS_AUTHORIZED
     value "CAPTURE_REQUESTED", "Capture is in progress", value: :CARD_PAYMENT_STATUS_CAPTURE_REQUESTED
     value "CANCEL_REQUESTED", "Cancel is in progress", value: :CARD_PAYMENT_STATUS_CANCEL_REQUESTED

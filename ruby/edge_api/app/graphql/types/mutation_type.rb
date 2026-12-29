@@ -18,6 +18,11 @@ module Types
     field :add_test_funds, mutation: Mutations::AddTestFunds
     field :send_money, mutation: Mutations::SendMoney
     field :top_up_wallet, mutation: Mutations::TopUpWallet
+    field :link_bank_account, mutation: Mutations::LinkBankAccount
+    field :remove_bank_account, mutation: Mutations::RemoveBankAccount
+    field :top_up_from_bank, mutation: Mutations::TopUpFromBank
+    field :set_auto_top_up, mutation: Mutations::SetAutoTopUp
+    field :turn_off_auto_top_up, mutation: Mutations::TurnOffAutoTopUp
     field :submit_buyer_profile, mutation: Mutations::SubmitBuyerProfile
     field :start_identity_verification, mutation: Mutations::StartIdentityVerification
     field :verify_identity_for_test, mutation: Mutations::VerifyIdentityForTest

@@ -38,6 +38,7 @@ class GraphqlController < ApplicationController
       workflows: PaymentWorkflows,
       identity_checks: IdentityVerifications,
       saved_cards: SavedCardWorkflows,
+      user_agent: request.user_agent.to_s.first(500).presence || "unknown",
       demo_sign_in: ENV["JWALLET_ALLOW_DEMO_SIGNIN"] == "1",
       show_sign_in_codes: ENV["JWALLET_SHOW_SIGN_IN_CODES"] == "1",
       demo_inbox: ENV["JWALLET_DEMO_INBOX"] == "1"

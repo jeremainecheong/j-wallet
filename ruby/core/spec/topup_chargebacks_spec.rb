@@ -4,7 +4,7 @@ require_relative "../packs/funding/spec/support/bank_helpers"
 
 # A top-up Stripe takes back after it was credited: how a card chargeback and
 # a bank payment that bounces late both arrive.
-RSpec.describe Topups, "taken back after they arrived", :db do
+RSpec.describe Topups::Settlement, :db do
   include BankHelpers
 
   let(:buyer_id) { new_buyer }

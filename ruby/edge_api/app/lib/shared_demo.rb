@@ -22,7 +22,8 @@ module SharedDemo
 
   # GraphQL mutations, and whether each one moves money.
   MUTATIONS = { "VerifySignIn" => nil, "SignOut" => nil, "ApproveOrder" => :demo_moves, "SendMoney" => :demo_moves,
-                "AddTestFunds" => :demo_moves, "TopUpWallet" => :demo_moves }.freeze
+                "AddTestFunds" => :demo_moves, "TopUpWallet" => :demo_moves,
+                "TopUpFromBank" => :demo_moves }.freeze
   # controller#action of the REST and dashboard endpoints.
   ACTIONS = { "v1/orders#create" => :demo_moves, "v1/orders#confirm" => :demo_moves, "v1/orders#capture" => :demo_moves,
               "v1/orders#void" => :demo_refunds, "v1/refunds#create" => :demo_refunds,
