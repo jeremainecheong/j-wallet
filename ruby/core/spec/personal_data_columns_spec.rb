@@ -35,7 +35,7 @@ RSpec.describe PersonalData::Erasure, :db do
       rewards.members.buyer_id wallet.asks.requester_id
       wallet.money_requests.requester_id wallet.wallets.owner_id ledger.ledger_accounts.owner_id personal_data.deletions.buyer_id
       personal_data.kept_identities.buyer_id subscriptions.subscriptions.buyer_id
-      orders.discount_uses.buyer_id
+      orders.discount_uses.buyer_id deals.sales.buyer_id
       risk.assessments.buyer_id risk.assessments.counterparty_id risk.assessments.card_key risk.assessments.address_key
       risk.assessments.device_key risk.reviews.buyer_id risk.reviews.counterparty_id
     ]
