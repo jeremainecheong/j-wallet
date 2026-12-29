@@ -1,0 +1,11 @@
+# Deals a shop sells to its regulars: pay $50, get $55. A deal is sold with an
+# ordinary order; what the customer then holds is the prepaid pack's.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/identity
+  - packs/integration
+  - packs/ledger
+  - packs/onboarding
+  - packs/orders
+  - packs/prepaid

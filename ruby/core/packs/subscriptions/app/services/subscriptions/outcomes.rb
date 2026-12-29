@@ -19,7 +19,10 @@ module Subscriptions
       record = record_for(db, order)
       charge = record.charge
       joining = record.status == "JOINING"
+      switching = record.switching?
       record.update_charge(status: "PAID", paid_at: Sequel::CURRENT_TIMESTAMP, next_try_at: nil)
+      return Switch.paid(db, record, charge) if switching
+
       record.update(status: "ACTIVE", period_start: charge[:period_start], period_end: charge[:period_end], resumes_at: nil,
                     reminded_for: nil, stopped_by: record.row[:ends] || record.row[:pauses] ? record.row[:stopped_by] : nil)
       News.event(db, joining ? "created" : "renewed", record, order: order[:id])
@@ -36,9 +39,11 @@ module Subscriptions
     # Also for a "no" that came before any payment (Collect::Refusal).
     def refuse(db, record, code:, with_buyer: false)
       return record.cancel(by: "JWALLET", reason: "first_payment_failed") if record.status == "JOINING"
+      # Still on the plan they had, which is paid for.
+      return drop(record) if record.switching?
       # They asked to end it while the payment was under way.
       return record.cancel(by: record.row[:stopped_by], reason: "requested") if record.row[:ends]
-      return still_paused(record) if with_buyer && record.status == "PAUSED"
+      return drop(record) if with_buyer && record.status == "PAUSED"
 
       charge = record.update_charge(failure_code: code, **(FINAL.include?(code) ? { next_try_at: nil } : {}))
       # A try by hand changes nothing about the ones to come.
@@ -49,7 +54,7 @@ module Subscriptions
       tell(db, record)
     end
 
-    def still_paused(record)
+    def drop(record)
       record.drop_charge
       record.update
     end
@@ -70,6 +75,6 @@ module Subscriptions
       id = db[CHARGES].where(id: order[:subscription_charge_id]).get(:subscription_id)
       Record.lock!(db, id)
     end
-    private_class_method :still_paused, :tell, :over?, :next_step, :record_for
+    private_class_method :drop, :tell, :over?, :next_step, :record_for
   end
 end

@@ -87,7 +87,12 @@ module Subscriptions
       Collect.new(@db).call(record, with_buyer: true, risk:)
     end
 
-    def mine(plan, buyer_id) = theirs(buyer_id).where(plan_id: plan[:id]).exclude(status: "CANCELED").first
+    # On this plan, or on the way to it.
+    def mine(plan, buyer_id)
+      moving = @db[CHARGES].where(plan_id: plan[:id], merchant_id: plan[:merchant_id], status: "OPEN").select(:subscription_id)
+      theirs(buyer_id).where(Sequel.|({ plan_id: plan[:id] }, { next_plan_id: plan[:id] }, { id: moving }))
+                      .exclude(status: "CANCELED").first
+    end
 
     def tried_before?(plan, buyer_id)
       !theirs(buyer_id).where(merchant_id: plan[:merchant_id])

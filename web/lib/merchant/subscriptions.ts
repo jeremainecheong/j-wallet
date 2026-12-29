@@ -17,6 +17,8 @@ export type Plan = Terms & {
   trial_days: number;
   /** What people get to use at the counter; null for nothing. */
   includes: Includes | null;
+  /** Offered to members of the shop's other plans. */
+  switchable: boolean;
   subscribers: HeadCount;
   created: number;
 };
@@ -25,6 +27,9 @@ export type Subscriber = Terms & {
   id: string;
   plan: string;
   plan_name: string;
+  /** Begins at current_period_end. */
+  next_plan: string | null;
+  next_plan_name: string | null;
   customer: string;
   /** null for a role that may not see who customers are. */
   customer_email: string | null;
@@ -64,7 +69,11 @@ export type PassesToday = { offered: boolean; uses: PassUse[] };
 export type SubscriberPayment = {
   id: string;
   order: string;
+  /** null on old payments. */
+  plan_name: string | null;
   amount: number;
+  /** Taken off for what was not used of the plan before. */
+  credit: number;
   currency: string;
   status: "open" | "paid" | "failed";
   period_start: number;
@@ -134,6 +143,7 @@ export function nextStep(sub: Subscriber): { label: string; at: number | null } 
     default:
       if (sub.cancel_at_period_end) return { label: "Ends", at: sub.current_period_end };
       if (sub.pause_at_period_end) return { label: "Pauses", at: sub.current_period_end };
+      if (sub.next_plan_name) return { label: `Switches to ${sub.next_plan_name}`, at: sub.current_period_end };
       return { label: sub.status === "trialing" ? "First payment" : "Renews", at: sub.current_period_end };
   }
 }

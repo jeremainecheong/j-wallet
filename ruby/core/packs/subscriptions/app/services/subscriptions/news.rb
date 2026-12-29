@@ -16,7 +16,7 @@ module Subscriptions
     # reference makes the email go out once.
     def email(db, template, record, reference, **extra)
       row = record.row
-      plan = record.plan
+      plan = record.upcoming
       account = BuyerAccounts.find_row!(db, row[:buyer_id])
       BuyerAccounts.notify(db, account, "subscription_#{template}", reference,
                            subscription_id: row[:id], merchant: Merchants.find!(db, row[:merchant_id])[:name], plan: plan[:name],
@@ -31,7 +31,7 @@ module Subscriptions
         "customer" => row[:buyer_id], "status" => row[:status].downcase, "amount" => plan[:amount],
         "currency" => plan[:currency].downcase, "current_period_start" => row[:period_start].to_i,
         "current_period_end" => row[:period_end].to_i, "cancel_at_period_end" => row[:ends],
-        "pause_at_period_end" => row[:pauses], "resumes_at" => row[:resumes_at]&.to_i,
+        "next_plan" => row[:next_plan_id], "pause_at_period_end" => row[:pauses], "resumes_at" => row[:resumes_at]&.to_i,
         "canceled_at" => row[:canceled_at]&.to_i, "cancel_reason" => row[:cancel_reason], "created" => row[:created_at].to_i
       }
     end

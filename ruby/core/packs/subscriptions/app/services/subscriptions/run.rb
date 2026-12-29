@@ -49,12 +49,12 @@ module Subscriptions
       record = Record.lock!(@db, id)
       return if record.row[:due_at].nil? || record.row[:due_at] > @now
 
-      return end_with_plan(record) if record.plan[:status] == "ENDED" && !record.row[:ends]
+      return end_with_plan(record) if record.upcoming[:status] == "ENDED" && !record.row[:ends]
 
       case record.status
       when "PAST_DUE" then again(record)
       when "PAUSED" then ahead?(record) ? remind(record) : renew(record, restart: true)
-      when "TRIALING", "ACTIVE" then ahead?(record) ? remind(record) : turn(record)
+      when "TRIALING", "ACTIVE" then ahead?(record) ? look_ahead(record) : turn(record)
       end
     end
 
@@ -66,10 +66,20 @@ module Subscriptions
 
     def ahead?(record) = Schedule.turning_point(record.row) > @now
 
+    # Made due early because its plan ended, there may be nothing to say yet.
+    def look_ahead(record)
+      return remind(record) if Schedule.due_at(record.row, record.plan) <= @now
+
+      record.update
+      nil
+    end
+
     # The paid or free period is over.
     def turn(record)
       row = record.row
       return finish(record, by: row[:stopped_by], reason: "requested") if row[:ends]
+
+      Switch.begin_next(@db, record) if record.next_plan
       return rest(record) if row[:pauses]
 
       renew(record)
@@ -82,7 +92,7 @@ module Subscriptions
     end
 
     def renew(record, restart: false)
-      return finish(record, by: "JWALLET", reason: "disputed") if disputed?(record)
+      return finish(record, by: "JWALLET", reason: "disputed") if record.disputed?
       return postpone(record) unless shop_open?(record)
 
       bill = Bill.new(@db, now: @now)
@@ -128,18 +138,11 @@ module Subscriptions
         balance = Wallet.open_with_balance(@db, owner_id: row[:buyer_id],
                                                 currency: record.plan[:currency])[:available].amount_minor
         News.email(@db, "balance_low", record, "#{row[:id]}/#{at.to_i}", at:, balance_minor: balance) if
-          balance < record.plan[:amount]
+          balance < record.upcoming[:amount]
       else
         News.email(@db, "reminder", record, "#{row[:id]}/#{at.to_i}", at:, after: row[:status])
       end
       nil
-    end
-
-    def disputed?(record)
-      # Ids and a status, so the database reads only these payments. Reading
-      # them all would make this wait for everybody else's.
-      orders = @db[CHARGES].where(subscription_id: record.row[:id], status: "PAID").select_map(:order_id)
-      Disputes.refund_blocker(@db, @db[Payments::TABLE].where(order_id: orders, status: "SUCCEEDED").select_map(:id))
     end
 
     def shop_open?(record)

@@ -71,6 +71,7 @@ async function PlanDetail({ params, searchParams }: { params: Params; searchPara
             {plan.includes && <span className="text-foreground font-medium">{planIncludes(plan)}</span>}
             {plan.trial_days > 0 && <span>First {freeDays(plan.trial_days)}</span>}
             <StatusBadge status={status} label={label} />
+            {plan.status === "active" && !plan.switchable && <span>Joined by link only</span>}
           </p>
           {plan.description && <p className="text-muted-foreground max-w-2xl text-[0.95rem] text-pretty">{plan.description}</p>}
         </div>

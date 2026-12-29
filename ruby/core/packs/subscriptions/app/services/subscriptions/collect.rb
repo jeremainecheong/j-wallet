@@ -39,7 +39,7 @@ module Subscriptions
         wallet = Wallet.open_with_balance(@db, owner_id: row[:buyer_id], currency: record.charge[:currency])
         # Without a card behind it, trying is what gives a buyer the right error.
         if (with_buyer && row[:card_id].nil?) || wallet[:available].amount_minor >= record.charge[:amount]
-          return from_wallet(record, wallet[:id], risk)
+          return from_wallet(record, wallet[:id], with_buyer:, risk:)
         end
         return Refusal.new(code: "insufficient_funds") if row[:card_id].nil?
       end
@@ -48,12 +48,12 @@ module Subscriptions
 
     private
 
-    def from_wallet(record, wallet_id, risk)
+    def from_wallet(record, wallet_id, with_buyer:, risk:)
       Payments.pay_with_wallet_within(@db, order_id: record.charge[:order_id], wallet_id:, risk:)
       nil
     rescue Wallet::InvalidRequest
       # Frozen or closed. Found before anything was written.
-      raise if record.row[:card_id].nil? && record.status == "JOINING"
+      raise if with_buyer
 
       Refusal.new(code: "wallet_unavailable")
     end

@@ -48,6 +48,9 @@ module Jwallet
           rpc :SetSubscriptionPayment, ::Jwallet::Core::V1::SetSubscriptionPaymentRequest, ::Jwallet::Core::V1::SetSubscriptionPaymentResponse
           # Pays what is overdue, or the first period after a pause.
           rpc :PaySubscription, ::Jwallet::Core::V1::PaySubscriptionRequest, ::Jwallet::Core::V1::PaySubscriptionResponse
+          # The plans of the same shop the buyer can move to, with what each would cost now.
+          rpc :ListSubscriptionSwitches, ::Jwallet::Core::V1::ListSubscriptionSwitchesRequest, ::Jwallet::Core::V1::ListSubscriptionSwitchesResponse
+          rpc :SwitchSubscription, ::Jwallet::Core::V1::SwitchSubscriptionRequest, ::Jwallet::Core::V1::SwitchSubscriptionResponse
           # --- The schedule ---
           # Does what is due. Overlapping or repeated calls do each thing once.
           rpc :RunSubscriptions, ::Jwallet::Core::V1::RunSubscriptionsRequest, ::Jwallet::Core::V1::RunSubscriptionsResponse

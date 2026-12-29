@@ -8,6 +8,7 @@ import { ShareLink } from "@/components/links/ShareLink";
 import { FormError, useDialogState, useRequestKey } from "@/components/merchant/formState";
 import { useToastAction } from "@/components/team/useToastAction";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -125,6 +126,7 @@ export function NewPlanDialog() {
                 <Input {...field("trial_days")} inputMode="numeric" className="tabular" placeholder="None" autoComplete="off" />
               </div>
             </div>
+            <OfferToMembers checked={typed.switchable !== "no"} onChange={(on) => setTyped((all) => ({ ...all, switchable: on ? "yes" : "no" }))} />
             <FormError state={dialog.shown} />
             <DialogFooter>
               <Button type="submit" disabled={pending}>
@@ -136,6 +138,19 @@ export function NewPlanDialog() {
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+// Whether people on another plan find this one under Switch plan.
+function OfferToMembers({ checked, onChange }: { checked: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <div className="flex items-start gap-3">
+      <Checkbox id="plan-switchable" name="switchable" value="1" checked={checked} onCheckedChange={(next) => onChange(next === true)} className="mt-0.5" />
+      <Label htmlFor="plan-switchable" className="grid gap-1 leading-snug font-normal">
+        <span className="font-medium">Members of your other plans can switch to it</span>
+        <span className="text-muted-foreground">Off means only people with the link can join.</span>
+      </Label>
+    </div>
   );
 }
 
@@ -190,6 +205,7 @@ function useClosingDialog<T extends object>(state: ActionResult<T>, pending: boo
 
 export function EditPlanDialog({ plan }: { plan: Plan }) {
   const [state, action, pending] = useToastAction(changePlan, "Saved");
+  const [switchable, setSwitchable] = useState(plan.switchable);
   const dialog = useClosingDialog(state, pending);
   return (
     <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
@@ -211,6 +227,8 @@ export function EditPlanDialog({ plan }: { plan: Plan }) {
             <Label htmlFor="edit-plan-description">What do people get? (optional)</Label>
             <Textarea id="edit-plan-description" name="description" defaultValue={plan.description} maxLength={280} />
           </div>
+          <input type="hidden" name="asks_switchable" value="1" />
+          <OfferToMembers checked={switchable} onChange={setSwitchable} />
           <FormError state={dialog.shown} />
           <DialogFooter>
             <Button type="submit" disabled={pending}>

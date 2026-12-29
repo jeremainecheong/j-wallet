@@ -40,8 +40,9 @@ module SharedDemo
                 "ClaimReward" => nil,
                 "PlaceStoreOrder" => :demo_moves, "CancelStoreOrder" => :demo_refunds,
                 "OpenInvoiceOrder" => :demo_moves, "AcceptQuote" => :demo_moves, "DeclineQuote" => :demo_moves,
-                "TopUpFromBank" => :demo_moves, "ApplyCode" => :demo_moves, "RemoveCode" => :demo_moves,
-                "MovePotMoney" => :demo_moves, "MoveRoundUps" => :demo_moves, "UseSubscription" => :demo_moves }.freeze
+                "TopUpFromBank" => :demo_moves, "ApplyCode" => :demo_moves, "RemoveCode" => :demo_moves, "BuyDeal" => :demo_moves,
+                "MovePotMoney" => :demo_moves, "MoveRoundUps" => :demo_moves, "UseSubscription" => :demo_moves,
+                "SwitchSubscription" => :demo_moves }.freeze
   # controller#action of the REST and dashboard endpoints.
   ACTIONS = { "v1/orders#create" => :demo_moves, "v1/orders#confirm" => :demo_moves, "v1/orders#capture" => :demo_moves,
               "v1/orders#void" => :demo_refunds, "v1/refunds#create" => :demo_refunds,

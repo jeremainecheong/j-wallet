@@ -52,6 +52,17 @@ export async function newShop(page: Page) {
   await page.waitForURL("**/dashboard");
 }
 
+// The address of a new payment link.
+export async function newLink(page: Page, title: string, amount: string): Promise<string> {
+  await page.goto("/dashboard/links");
+  await page.getByRole("button", { name: "New link" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("What are you selling?").fill(title);
+  await dialog.getByLabel("Amount (USD)").fill(amount);
+  await dialog.getByRole("button", { name: "Create link" }).click();
+  return (await dialog.getByRole("link", { name: "Preview" }).getAttribute("href"))!;
+}
+
 export const anotherPhone = async (browser: Browser, info: TestInfo) => (await browser.newContext(info.project.use)).newPage();
 
 // Tests share one address, and the fraud checks stop strangers from an address

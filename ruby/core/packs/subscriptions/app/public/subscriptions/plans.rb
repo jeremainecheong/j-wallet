@@ -21,11 +21,13 @@ module Subscriptions
 
     # Creates a plan once per idempotency key. Returns its row. included is what
     # people get, or nil: {includes: "coffee", includes_count: 1, includes_every: "DAY"}.
+    # switchable: offered to members of the shop's other plans.
     def create(db, actor:, key:, merchant_id:, name:, amount:, currency:, period_unit:, period_count: 1, trial_days: 0,
-               description: "", included: nil)
+               description: "", included: nil, switchable: false)
       terms = { amount:, currency:, period_unit:, period_count:, trial_days: }
       check!(db, terms)
-      values = { merchant_id:, **words(name:, description:), **terms, **included(included) }
+      values = { merchant_id:, **words(name:, description:), **terms, **included(included),
+                 **(switchable ? { switchable: } : {}) }
       id = Jwallet::Shared::Db.transaction(db) do
         Idempotency.run(db, actor:, operation: "subscriptions.plans.create", key:, params: values) do
           Merchants.lock_payable!(db, merchant_id)
@@ -74,20 +76,25 @@ module Subscriptions
     def usable?(db, merchant_id) = !db[PLANS].where(merchant_id:).exclude(includes: nil).exclude(status: "ENDED").empty?
 
     # Changes what is given. An ENDED plan stays ended: its people have been told.
-    def update(db, merchant_id:, id:, name: nil, description: nil, status: nil)
+    def update(db, merchant_id:, id:, name: nil, description: nil, status: nil, switchable: nil)
       raise InvalidRequest, "status must be one of #{STATUSES.join(', ')}" unless status.nil? || STATUSES.include?(status)
 
       find!(db, merchant_id:, id:)
-      changes = { **words(name:, description:), status: }.compact
+      changes = { **words(name:, description:), status:, switchable: }.compact
       Jwallet::Shared::Db.transaction(db) do
         plan = db[PLANS].where(id:).for_update.first
         raise InvalidRequest, "this plan has ended" if plan[:status] == "ENDED" && ![nil, "ENDED"].include?(status)
 
         db[PLANS].where(id:).update(changes) unless changes.empty?
         # Run tells everybody on it, a few at a time.
-        db[TABLE].where(plan_id: id).exclude(due_at: nil).update(due_at: Time.now) if status == "ENDED" && plan[:status] != status
+        end_soon(db, id) if status == "ENDED" && plan[:status] != status
       end
       find!(db, merchant_id:, id:)
+    end
+
+    # Those on it, and those who were going to it.
+    def end_soon(db, id)
+      db[TABLE].where(Sequel.|({ plan_id: id }, { next_plan_id: id })).exclude(due_at: nil).update(due_at: Time.now)
     end
 
     # Whether the shop can take payments now.
@@ -133,6 +140,6 @@ module Subscriptions
 
       raise InvalidRequest, "#{name} must be between #{range.min} and #{range.max}"
     end
-    private_class_method :words, :included, :check!, :within!
+    private_class_method :end_soon, :words, :included, :check!, :within!
   end
 end

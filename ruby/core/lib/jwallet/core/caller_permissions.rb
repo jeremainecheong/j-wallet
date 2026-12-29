@@ -52,6 +52,9 @@ module Jwallet
         "PrepaidService" => {
           %w[list_credits use_prepaid pay_with_prepaid] => %w[edge_api]
         },
+        "DealsService" => {
+          %w[create_deal list_deals stop_deal list_shop_deals list_buyer_shops buy_deal] => %w[edge_api]
+        },
         "DiscountsService" => {
           %w[create_discount list_discounts stop_discount apply_discount remove_discount] => %w[edge_api]
         },
@@ -170,7 +173,7 @@ module Jwallet
           %w[create_subscription_plan get_subscription_plan list_subscription_plans update_subscription_plan list_subscriptions
              get_subscription_results get_subscription change_subscription get_subscription_offer start_subscription
              list_buyer_subscriptions set_subscription_payment pay_subscription use_subscription
-             list_subscription_uses undo_subscription_use] => %w[edge_api],
+             list_subscription_uses undo_subscription_use list_subscription_switches switch_subscription] => %w[edge_api],
           %w[run_subscriptions] => %w[orchestrator]
         },
         "RiskService" => {

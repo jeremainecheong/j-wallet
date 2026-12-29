@@ -21,6 +21,8 @@ export type Order = {
   returnUrl?: string | null;
   // Set when it was made from a payment link; merchantReference is then what the link sells.
   paymentLinkId?: string | null;
+  // Set when it buys money to spend at the shop later, a gift card or a deal, named by merchantReference. No codes.
+  prepaidKind?: "GIFT_CARD" | "DEAL" | null;
   // Set when it pays an invoice, which is owed as written: no codes.
   invoiceId?: string | null;
   discount?: OrderDiscount | null;
@@ -115,6 +117,7 @@ export const ORDER_FIELDS = `
   returnUrl
   paymentLinkId
   invoiceId
+  prepaidKind
   amount { amountMinor currency }
   discount { code amount { amountMinor currency } }
   prepaid { amountMinor currency }

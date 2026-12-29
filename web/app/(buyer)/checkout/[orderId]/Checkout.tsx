@@ -527,7 +527,7 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
             ) : null}
           </PayHeader>
           <CardContent className="space-y-6">
-            {payable(state.order) && !elsewhere && !state.order.invoiceId && (
+            {payable(state.order) && !elsewhere && !state.order.invoiceId && !state.order.prepaidKind && (
               <CodeBox discount={state.order.discount ?? null} disabled={busy || coding || Boolean(problem)} onApply={setCode} onRemove={() => setCode(null)} />
             )}
             {payable(state.order) && elsewhere ? (
