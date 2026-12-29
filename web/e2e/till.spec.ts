@@ -1,28 +1,8 @@
-import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
-import { enterDemo, expectUsable, fillInCode, newEmail, signInAsBuyer } from "./support";
-
-async function newShop(page: Page) {
-  await page.goto("/sign-up");
-  await page.locator("#team-email").fill(newEmail("till"));
-  await page.keyboard.press("Enter");
-  await fillInCode(page);
-  await page.waitForURL("**/welcome");
-  await page.getByLabel("Your name").fill("Sam Reed");
-  await page.getByLabel("Business name").fill("Reed Bakes");
-  await page.getByRole("button", { name: "Open my business" }).click();
-  await page.waitForURL("**/dashboard");
-}
-
-const anotherPhone = async (browser: Browser, info: TestInfo) => (await browser.newContext(info.project.use)).newPage();
+import { expect, test, type Page } from "@playwright/test";
+import { anotherPhone, enterDemo, expectUsable, fillInCode, newEmail, newShop, payByCard, signInAsBuyer } from "./support";
 
 const charge = (page: Page) => page.getByRole("button", { name: /^Charge/ }).filter({ visible: true });
 const customersPage = async (page: Page) => (await page.getByRole("link", { name: "Open the customer's page" }).getAttribute("href"))!;
-
-async function payByCard(buyer: Page, total: string) {
-  await buyer.getByText("Fill in a test card").click();
-  await buyer.getByRole("menuitem").first().click();
-  await buyer.getByRole("button", { name: `Pay ${total}` }).click();
-}
 
 test("a new shop fills its till and sells to someone without an account, who tips", async ({ page, browser }, info) => {
   await newShop(page);
