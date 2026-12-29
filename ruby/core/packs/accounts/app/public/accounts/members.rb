@@ -8,7 +8,7 @@ module Accounts
 
     def list(db, user_id:, organisation_id:)
       Jwallet::Shared::Db.transaction(db) do
-        Access.role!(db, user_id:, organisation_id:)
+        Access.require!(db, "business.view", user_id:, organisation_id:)
         db[MEMBERSHIPS].join(USERS, id: :user_id).where(organisation_id:)
                        .order(Sequel[:memberships][:created_at], :user_id)
                        .select(:user_id, :email, :name, :role, Sequel[:memberships][:created_at], :last_sign_in_at).all

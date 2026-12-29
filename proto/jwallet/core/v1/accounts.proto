@@ -140,7 +140,7 @@ message RenameUserRequest {
 message Organisation {
   string id = 1;
   string name = 2;
-  // The acting user's role: OWNER, ADMIN, DEVELOPER, SUPPORT or VIEWER.
+  // The acting user's role: OWNER, ADMIN, DEVELOPER, SUPPORT, VIEWER or CASHIER.
   string role = 3;
   // payments.manage, developers.manage, account.manage, team.manage,
   // billing.manage.

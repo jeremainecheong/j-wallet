@@ -30,9 +30,9 @@ export function pickTeam(profile: Profile, merchantId: string | null): Team | nu
 
 export const can = (team: Team, permission: Permission) => team.organisation.permissions.includes(permission);
 
-// Where to go after signing in. Only pages of the dashboard, so a crafted
-// link cannot send anyone to another site.
+// Where to go after signing in. Only pages of the dashboard or the till, so a
+// crafted link cannot send anyone to another site.
 export function safeNext(next: string | null | undefined): string {
-  if (!next || !/^\/dashboard(\/[\w-]+)*$/.test(next)) return "/dashboard";
+  if (!next || !/^\/(dashboard|till)(\/[\w-]+)*$/.test(next)) return "/dashboard";
   return next;
 }
