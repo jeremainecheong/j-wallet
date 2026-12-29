@@ -147,6 +147,14 @@ module V1
                       "#{name} must be an integer", param: name.to_s)
     end
 
+    def currency_param
+      currency = params[:currency].to_s
+      return currency.upcase if currency.match?(/\A[a-zA-Z]{3}\z/)
+
+      raise api_error(400, "invalid_request_error", currency.empty? ? "parameter_missing" : "parameter_invalid",
+                      "currency must be a three-letter ISO code", param: "currency")
+    end
+
     # limit (1 to 100) and starting_after (the last id of the previous page),
     # the same on every paged list. limit 0 tells core to use its default.
     def page_params

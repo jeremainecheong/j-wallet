@@ -9,7 +9,8 @@ module V1
 
     def index
       page = paged do |cursor|
-        CoreClient.orders.list_orders(V1::ListOrdersRequest.new(merchant_id:, **cursor), deadline: CoreClient.deadline)
+        request = V1::ListOrdersRequest.new(merchant_id:, payment_link_id: params[:payment_link].to_s, **cursor)
+        CoreClient.orders.list_orders(request, deadline: CoreClient.deadline)
       end
       render_list(v1_orders_path, page.orders.map { |order| OrderPresenter.call(order) }, has_more: page.has_more)
     end
@@ -79,14 +80,6 @@ module V1
                                                           deadline: CoreClient.deadline).attempt
       PaymentWorkflows.signal(attempt, name, payload)
       attempt
-    end
-
-    def currency_param
-      currency = params[:currency].to_s
-      return currency.upcase if currency.match?(/\A[a-zA-Z]{3}\z/)
-
-      raise api_error(400, "invalid_request_error", currency.empty? ? "parameter_missing" : "parameter_invalid",
-                      "currency must be a three-letter ISO code", param: "currency")
     end
 
     def intent_param

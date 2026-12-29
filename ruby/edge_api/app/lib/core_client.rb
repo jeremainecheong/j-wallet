@@ -19,6 +19,7 @@ module CoreClient
   def deadline = Time.now + Float(ENV.fetch("CORE_GRPC_TIMEOUT", "5"))
 
   def orders = @orders ||= build(V1::OrdersService)
+  def payment_links = @payment_links ||= build(V1::PaymentLinksService)
   def wallet = @wallet ||= build(V1::WalletService)
   def merchants = @merchants ||= build(V1::MerchantsService)
   def card_payments = @card_payments ||= build(V1::CardPaymentsService)
