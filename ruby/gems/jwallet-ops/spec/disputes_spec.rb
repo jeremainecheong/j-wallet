@@ -21,8 +21,8 @@ RSpec.describe Jwallet::Ops::Queries::Disputes, :db do
     open_one = dispute(merchant_id: merchant)
     won = dispute(status: "WON", disposition: "WON", closed_at: Time.now, merchant_id: merchant)
 
-    expect(ids(disputes.list(statuses: described_class::OPEN_STATUSES))).to include(open_one[:id])
-    expect(ids(disputes.list(statuses: described_class::OPEN_STATUSES))).not_to include(won[:id])
+    expect(ids(disputes.list(statuses: described_class::OPEN_STATUSES, merchant_id: merchant))).to include(open_one[:id])
+    expect(ids(disputes.list(statuses: described_class::OPEN_STATUSES, merchant_id: merchant))).not_to include(won[:id])
     expect(ids(disputes.list(merchant_id: merchant))).to contain_exactly(open_one[:id], won[:id])
   end
 

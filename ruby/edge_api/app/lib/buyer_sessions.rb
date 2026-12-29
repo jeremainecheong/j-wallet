@@ -1,17 +1,20 @@
 # frozen_string_literal: true
 
-# Refuses buyer tokens issued before the account's last sign-out
-# everywhere. Core holds that time; it is cached briefly so a request costs
-# no extra core call, and a sign-out on this process clears the cache at
+require "digest"
+
+# Refuses buyer tokens that were signed out, or issued before the account's
+# last sign-out everywhere. Core holds that time; it is cached briefly so a
+# request costs no extra core call, and a sign-out on this process clears the cache at
 # once (other processes catch up within TTL).
 module BuyerSessions
   TTL = 15.seconds
 
   module_function
 
-  # The buyer id when the session is still good, else nil.
-  def buyer_id(core, session)
-    return unless session
+  # The buyer id when the session is still good, else nil. token is the text
+  # session was read from.
+  def buyer_id(core, session, token)
+    return if session.nil? || Rails.cache.exist?(ended_key(token))
 
     session.buyer_id if session.issued_at_ms >= valid_after_ms(core, session.buyer_id)
   rescue GRPC::Unavailable, GRPC::DeadlineExceeded => e
@@ -20,6 +23,9 @@ module BuyerSessions
     Rails.logger.warn("buyer session check skipped: #{e.class}")
     session.buyer_id
   end
+
+  # Ends one session, for as long as its token could still be used.
+  def end(token) = Rails.cache.write(ended_key(token), 1, expires_in: BuyerToken::TTL)
 
   def forget(buyer_id) = Rails.cache.delete(key(buyer_id))
 
@@ -32,5 +38,6 @@ module BuyerSessions
     end
   end
 
+  def ended_key(token) = "buyer-sessions/ended/#{Digest::SHA256.hexdigest(token)}"
   def key(buyer_id) = "buyer-sessions/#{buyer_id}"
 end

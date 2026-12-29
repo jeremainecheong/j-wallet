@@ -7,7 +7,7 @@ Radix primitives, lucide icons, Geist, and light and dark themes through `next-t
 
 ```sh
 npm install
-npm run dev     # http://localhost:3000; /graphql is proxied to EDGE_API_URL (default http://localhost:3001)
+npm run dev     # http://localhost:3000; edge_api at EDGE_API_URL (default http://localhost:3001); needs OPS_API_TOKEN
 npm test        # vitest
 ```
 
@@ -25,6 +25,13 @@ browser, the bank's approval step is ours (`components/buyer/BankStep.tsx`, answ
 | `/dashboard` (orders, onboarding banner), `/dashboard/orders/[id]`, `/dashboard/payouts(/[id])`, `/dashboard/disputes(/[id])`, `/dashboard/webhooks` | Merchant | REST `/v1` from the server |
 | `/dashboard/team(/history)`, `/dashboard/api-keys`, `/dashboard/settings` | Merchant | `/app` endpoints from the server |
 | `/recon`, `/disputes`, `/disputes/[id]`, `/ledger` | Ops (read-only) | ops GraphQL from the server |
+
+The buyer's session is in an httpOnly, SameSite=Strict cookie. Pages call `/graphql` on this server
+(`app/graphql/route.ts`), which refuses requests from other sites, adds the session and passes the call on, so
+page scripts never hold the token. This server proves itself to edge_api with `OPS_API_TOKEN` (the same value on
+both; without it buyers cannot sign in). `localStorage` keeps only a mark that someone is signed in.
+Security headers, the content policy included, are in `next.config.ts`: anything loaded from another site has to
+be added there.
 
 Buyers sign in with their email and a six-digit code (`startSignIn` / `verifySignIn`). The email with it
 opens at `/inbox`; with `JWALLET_SHOW_SIGN_IN_CODES=1` on edge_api and core the page also shows the code with a "Fill in" button. The last

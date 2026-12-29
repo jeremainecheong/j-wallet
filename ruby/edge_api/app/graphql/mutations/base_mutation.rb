@@ -15,6 +15,18 @@ module Mutations
       context[:buyer_id] or raise GraphQL::ExecutionError.new("Sign in to continue", extensions: { "code" => "UNAUTHENTICATED" })
     end
 
+    # What to answer a sign-in with: the token itself, or, for our web server,
+    # "cookie" (the controller hands it the token in a header).
+    def issue_token(buyer_id)
+      token = context.fetch(:buyer_tokens).issue(buyer_id)
+      return token unless context[:cookie_session]
+
+      context[:new_session] = token
+      "cookie"
+    end
+
+    def within_limit?(name) = AddressLimits.allow?(name, context[:address].to_s)
+
     def user_error(code, message) = { code:, message: }
   end
 end

@@ -17,14 +17,18 @@ export async function teamApi<T>(path: string, { token, ...init }: EdgeRequest &
 }
 
 // Sign-in calls have no session yet. They pass on who is asking, for rate
-// limits and the list of signed-in devices.
+// limits and the list of signed-in devices; edge_api believes the address
+// because this server proves itself with OPS_API_TOKEN.
 export async function publicApi<T>(path: string, body: Record<string, unknown>): Promise<T> {
   const incoming = await headers();
-  const ip = clientIp(incoming.get("x-forwarded-for"));
   return edgeRequest<T>(path, {
     method: "POST",
     body,
-    headers: { "user-agent": incoming.get("user-agent") ?? "", ...(ip ? { "x-forwarded-for": ip } : {}) },
+    headers: {
+      "user-agent": incoming.get("user-agent") ?? "",
+      "x-web-token": process.env.OPS_API_TOKEN ?? "",
+      "x-client-ip": clientIp(incoming.get("x-forwarded-for")),
+    },
   });
 }
 
