@@ -1,0 +1,329 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "google/protobuf/timestamp.proto";
+import "jwallet/core/v1/card_payments.proto";
+import "jwallet/core/v1/common.proto";
+
+// Subscriptions: a shop sells something that renews by itself. The rules are
+// in ruby/core/packs/subscriptions/app/public/subscriptions.rb.
+service SubscriptionsService {
+  // --- The shop ---
+  rpc CreateSubscriptionPlan(CreateSubscriptionPlanRequest) returns (CreateSubscriptionPlanResponse);
+  rpc GetSubscriptionPlan(GetSubscriptionPlanRequest) returns (GetSubscriptionPlanResponse);
+  // Newest first, paged with a cursor.
+  rpc ListSubscriptionPlans(ListSubscriptionPlansRequest) returns (ListSubscriptionPlansResponse);
+  // Changes the fields that are set. Price, period and trial never change.
+  rpc UpdateSubscriptionPlan(UpdateSubscriptionPlanRequest) returns (UpdateSubscriptionPlanResponse);
+  // A shop's subscribers, newest first, paged with a cursor.
+  rpc ListSubscriptions(ListSubscriptionsRequest) returns (ListSubscriptionsResponse);
+  rpc GetSubscriptionResults(GetSubscriptionResultsRequest) returns (GetSubscriptionResultsResponse);
+
+  // --- Either side, named in the request ---
+  // With what it was charged for.
+  rpc GetSubscription(GetSubscriptionRequest) returns (GetSubscriptionResponse);
+  // Repeating a change does nothing more.
+  rpc ChangeSubscription(ChangeSubscriptionRequest) returns (ChangeSubscriptionResponse);
+
+  // --- The buyer ---
+  // What the plan's public page shows.
+  rpc GetSubscriptionOffer(GetSubscriptionOfferRequest) returns (GetSubscriptionOfferResponse);
+  rpc StartSubscription(StartSubscriptionRequest) returns (StartSubscriptionResponse);
+  rpc ListBuyerSubscriptions(ListBuyerSubscriptionsRequest) returns (ListBuyerSubscriptionsResponse);
+  // What pays from now on. Repeating it does nothing more.
+  rpc SetSubscriptionPayment(SetSubscriptionPaymentRequest) returns (SetSubscriptionPaymentResponse);
+  // Pays what is overdue, or the first period after a pause.
+  rpc PaySubscription(PaySubscriptionRequest) returns (PaySubscriptionResponse);
+
+  // --- The schedule ---
+  // Does what is due. Overlapping or repeated calls do each thing once.
+  rpc RunSubscriptions(RunSubscriptionsRequest) returns (RunSubscriptionsResponse);
+}
+
+message SubscriptionPlan {
+  string id = 1;
+  // The public part of the address, /join/<code>.
+  string code = 2;
+  string merchant_id = 3;
+  string name = 4;
+  string description = 5;
+  Money price = 6;
+  // WEEK, MONTH or YEAR; charged every period_count of them.
+  string period_unit = 7;
+  int32 period_count = 8;
+  int32 trial_days = 9;
+  // ACTIVE; CLOSED, nobody new can join; ENDED, and everybody on it is leaving.
+  string status = 10;
+  google.protobuf.Timestamp created_at = 11;
+  // The shop's own view only.
+  int64 active = 12;
+  int64 trialing = 13;
+  int64 past_due = 14;
+  int64 paused = 15;
+}
+
+message Subscription {
+  string id = 1;
+  SubscriptionPlan plan = 2;
+  string merchant_name = 3;
+  string buyer_id = 4;
+  string buyer_email = 5;
+  // JOINING, TRIALING, ACTIVE, PAST_DUE, PAUSED or CANCELED.
+  string status = 6;
+  // WALLET or CARD.
+  string pay_with = 7;
+  // The card that pays, or that steps in when the balance is too low.
+  string card_id = 8;
+  google.protobuf.Timestamp period_start = 9;
+  google.protobuf.Timestamp period_end = 10;
+  // Ends or pauses at period_end.
+  bool ends = 11;
+  bool pauses = 12;
+  google.protobuf.Timestamp resumes_at = 13;
+  // BUYER, SHOP or JWALLET.
+  string stopped_by = 14;
+  string cancel_reason = 15;
+  google.protobuf.Timestamp canceled_at = 16;
+  google.protobuf.Timestamp created_at = 17;
+  // Set while a payment is overdue.
+  string failure_code = 18;
+  google.protobuf.Timestamp next_try_at = 19;
+  google.protobuf.Timestamp retry_until = 20;
+  // A card payment is with the bank.
+  bool payment_under_way = 21;
+}
+
+message SubscriptionCharge {
+  string id = 1;
+  string order_id = 2;
+  Money amount = 3;
+  google.protobuf.Timestamp period_start = 4;
+  google.protobuf.Timestamp period_end = 5;
+  // OPEN, PAID or FAILED.
+  string status = 6;
+  int32 tries = 7;
+  string failure_code = 8;
+  google.protobuf.Timestamp paid_at = 9;
+}
+
+message CreateSubscriptionPlanRequest {
+  IdempotencyContext idempotency = 1;
+  string merchant_id = 2;
+  string name = 3;
+  string description = 4;
+  Money price = 5;
+  string period_unit = 6;
+  // 0 means 1.
+  int32 period_count = 7;
+  int32 trial_days = 8;
+}
+
+message CreateSubscriptionPlanResponse {
+  SubscriptionPlan plan = 1;
+}
+
+message GetSubscriptionPlanRequest {
+  string merchant_id = 1;
+  string id = 2;
+}
+
+message GetSubscriptionPlanResponse {
+  SubscriptionPlan plan = 1;
+}
+
+message ListSubscriptionPlansRequest {
+  string merchant_id = 1;
+  // 1 to 100; 0 means 10.
+  int32 limit = 2;
+  string starting_after = 3;
+}
+
+message ListSubscriptionPlansResponse {
+  repeated SubscriptionPlan plans = 1;
+  bool has_more = 2;
+}
+
+message UpdateSubscriptionPlanRequest {
+  string merchant_id = 1;
+  string id = 2;
+  optional string name = 3;
+  optional string description = 4;
+  // ENDED cannot be taken back.
+  optional string status = 5;
+}
+
+message UpdateSubscriptionPlanResponse {
+  SubscriptionPlan plan = 1;
+}
+
+message ListSubscriptionsRequest {
+  string merchant_id = 1;
+  // 1 to 100; 0 means 20.
+  int32 limit = 2;
+  string starting_after = 3;
+  // Empty for all.
+  string status = 4;
+  string plan_id = 5;
+}
+
+message ListSubscriptionsResponse {
+  repeated Subscription subscriptions = 1;
+  bool has_more = 2;
+}
+
+message GetSubscriptionResultsRequest {
+  string merchant_id = 1;
+}
+
+message SubscriptionWeek {
+  // Monday, YYYY-MM-DD.
+  string starts_on = 1;
+  int64 taken_minor = 2;
+  int64 payments = 3;
+}
+
+message GetSubscriptionResultsResponse {
+  // What those who pay bring in per month. Leaves out trials, pauses and
+  // people on their way out.
+  Money monthly = 1;
+  int64 active = 2;
+  int64 trialing = 3;
+  int64 past_due = 4;
+  int64 paused = 5;
+  // The last 30 days.
+  int64 joined = 6;
+  int64 left = 7;
+  Money taken = 8;
+  // Paid after first being refused.
+  Money recovered = 9;
+  // The last 12, oldest first.
+  repeated SubscriptionWeek weeks = 10;
+}
+
+message GetSubscriptionRequest {
+  string id = 1;
+  // Exactly one: whose subscription it must be.
+  string merchant_id = 2;
+  string buyer_id = 3;
+}
+
+message GetSubscriptionResponse {
+  Subscription subscription = 1;
+  // Newest first, at most 24.
+  repeated SubscriptionCharge charges = 2;
+}
+
+enum SubscriptionChange {
+  SUBSCRIPTION_CHANGE_UNSPECIFIED = 0;
+  // When what is paid for runs out; at once if overdue or paused.
+  SUBSCRIPTION_CHANGE_CANCEL = 1;
+  // The shop only.
+  SUBSCRIPTION_CHANGE_CANCEL_NOW = 2;
+  // When what is paid for runs out, for `months`.
+  SUBSCRIPTION_CHANGE_PAUSE = 3;
+  // Takes back a cancel or pause that is still to come. For the shop, also
+  // ends a pause it began.
+  SUBSCRIPTION_CHANGE_KEEP = 4;
+}
+
+message ChangeSubscriptionRequest {
+  string id = 1;
+  // Exactly one: who is asking.
+  string merchant_id = 2;
+  string buyer_id = 3;
+  SubscriptionChange change = 4;
+  // PAUSE only, 0 to 3; 0 means until somebody resumes it.
+  int32 months = 5;
+}
+
+message ChangeSubscriptionResponse {
+  Subscription subscription = 1;
+}
+
+message GetSubscriptionOfferRequest {
+  string code = 1;
+  // Empty when nobody is signed in.
+  string buyer_id = 2;
+}
+
+message GetSubscriptionOfferResponse {
+  SubscriptionPlan plan = 1;
+  string merchant_name = 2;
+  // Whether it can be joined now.
+  bool joinable = 3;
+  // Whether this buyer gets the free trial.
+  bool trial = 4;
+  Money due_today = 5;
+  google.protobuf.Timestamp first_charge_at = 6;
+  // The one after what is due today.
+  google.protobuf.Timestamp next_charge_at = 7;
+  // The one this buyer already has.
+  string subscription_id = 8;
+}
+
+message StartSubscriptionRequest {
+  IdempotencyContext idempotency = 1;
+  string plan_id = 2;
+  string buyer_id = 3;
+  // WALLET or CARD.
+  string pay_with = 4;
+  // A saved card. With WALLET it steps in when the balance is too low.
+  string card_id = 5;
+  // What the buyer was shown, so nobody pays another amount.
+  int64 due_today_minor = 6;
+}
+
+message StartSubscriptionResponse {
+  Subscription subscription = 1;
+  // The card payment for the caller to run. Unset when there is none.
+  CardPaymentAttempt attempt = 2;
+}
+
+message ListBuyerSubscriptionsRequest {
+  string buyer_id = 1;
+}
+
+message ListBuyerSubscriptionsResponse {
+  repeated Subscription subscriptions = 1;
+}
+
+message SetSubscriptionPaymentRequest {
+  string id = 1;
+  string buyer_id = 2;
+  string pay_with = 3;
+  string card_id = 4;
+}
+
+message SetSubscriptionPaymentResponse {
+  Subscription subscription = 1;
+}
+
+message PaySubscriptionRequest {
+  IdempotencyContext idempotency = 1;
+  string id = 2;
+  string buyer_id = 3;
+  // What the buyer was shown.
+  int64 amount_minor = 4;
+}
+
+message PaySubscriptionResponse {
+  Subscription subscription = 1;
+  CardPaymentAttempt attempt = 2;
+}
+
+message RunSubscriptionsRequest {
+  // 0 means 100.
+  int32 limit = 1;
+  // Splits the work between callers side by side: lane 0 to lanes - 1.
+  int32 lane = 2;
+  int32 lanes = 3;
+}
+
+message RunSubscriptionsResponse {
+  // How many were due. As many as the limit means there may be more.
+  int32 due = 1;
+  // Card payments for the caller to run.
+  repeated CardPaymentAttempt attempts = 2;
+  int32 set_aside = 3;
+}
