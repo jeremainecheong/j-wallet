@@ -16,12 +16,6 @@ export const metadata: Metadata = {
 export default function DocsLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-dvh">
-      <a
-        href="#content"
-        className="bg-primary text-primary-foreground sr-only z-50 rounded-full px-4 py-2 text-sm font-medium focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
-      >
-        Skip to content
-      </a>
       <div className="bg-background/85 sticky top-0 z-40 backdrop-blur-xl">
         <header className="mx-auto flex h-16 max-w-[90rem] items-center gap-3 px-4 md:px-8">
           <Logo suffix="Docs" />

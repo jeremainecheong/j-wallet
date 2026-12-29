@@ -19,7 +19,7 @@ export function PlanTable() {
   const best = bestPlan(month);
   return (
     <>
-      <ul className="grid gap-4 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {PRICE_LIST.map((plan) => (
           <PlanCard key={plan.id} plan={plan} best={plan === best} cost={monthOn(plan, month)} />
         ))}
@@ -45,7 +45,7 @@ function PlanCard({ plan, best, cost }: { plan: Plan; best: boolean; cost: numbe
   return (
     <li
       className={cn(
-        "bg-card flex flex-col rounded-3xl border p-6 transition-[border-color,box-shadow] duration-300 md:p-7",
+        "bg-card flex flex-col rounded-3xl border p-6 max-[22rem]:p-5 transition-[border-color,box-shadow] duration-300 md:p-7",
         best && "border-foreground shadow-[0_24px_60px_-36px_oklch(0_0_0/0.5)]",
       )}
     >

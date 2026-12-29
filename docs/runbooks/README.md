@@ -34,6 +34,21 @@ Damaged data, or a lost demo box: [restore-the-database](restore-the-database.md
   idempotency key; a new one can move the money twice.
 - Restarting a service is safe at any time. Every step is recorded before it is attempted.
 
+## Stop a buyer or a shop
+
+The ops console only reads. To stop one product, run this where core runs, with your own operator email; it takes
+effect on the next request, and both steps are in the audit log.
+
+```sh
+bin/restrict stop merchant <merchant id> accept_payments card_testing you@example.com    # or receive_payouts
+bin/restrict stop buyer <buyer id> send_money stolen_card you@example.com                # or top_up
+bin/restrict list merchant <merchant id>
+bin/restrict lift merchant <restriction id> you@example.com
+kubectl -n jwallet exec deployment/core -- bin/restrict ...                              # on Kubernetes
+```
+
+The shop sees the reason, so keep it neutral. A stopped buyer can still pay a shop by card.
+
 ## Commands
 
 ```sh

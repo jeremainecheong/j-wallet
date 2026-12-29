@@ -23,17 +23,5 @@ resources:
   - mail-sender
   # Python 3.14t: reads and computes only
   - recon
-  - projector
   # Next.js
   - web
-
-# Roles whose code has not landed yet run zero replicas, so the cluster comes
-# up without their images. Delete a role's entry when its service ships.
-patches:
-  - target:
-      kind: Deployment
-      name: projector
-    patch: |-
-      - op: replace
-        path: /spec/replicas
-        value: 0

@@ -27,6 +27,9 @@ Restarting is only safe if it cannot move money twice. Stripe forgets idempotenc
 - **Stripe's event list is compared with ours** every 15 minutes, and missing events are stored and applied
   like webhooks.
 
+A declined card attempt is cancelled at Stripe before the order opens again, so a PaymentIntent we have given up
+on can never be paid later. A decline heard from a webhook is only noted; the workflow does the closing.
+
 A card attempt that Stripe has no record of, more than a day after the buyer started it, is failed rather
 than charged: nobody expects a charge a day after they left.
 
