@@ -68,6 +68,9 @@ running beside it. The checkout page gained in one run and not in the other, and
 and payouts pages did not change beyond noise: the orders query takes 3 ms of its 50, the rest is outside the
 database.
 
+These orders-page numbers are for unpaid orders. The journey now lists 100 paid ones, a quarter refunded, which takes
+about 72 ms: do not compare it with this table.
+
 Measured 2026-12-29 on a 4 vCPU, 16 GB cloud VM running the load, every service and a single CockroachDB node, so
 the parts compete for CPU and absolute numbers on real hardware will differ. A merchant's server takes 100 ms to
 answer in the webhooks row, which is part of the lag. Targets are roughly twice the measured median: the same build
