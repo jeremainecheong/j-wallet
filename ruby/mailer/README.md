@@ -40,6 +40,20 @@ Emails about money are not queued by core. The consumer (`Notifications`) reads 
 | The provider refuses the address | `FAILED`, not retried. `bin/mail retry ID` after fixing the cause |
 | A timeout or crash leaves the outcome unknown | Retried only while the provider still recognises the email's idempotency key (Resend: 23 hours). SMTP has no such key, so it is not sent again |
 
+## Notifications on phones
+
+The same consumer and sender also tell people about money on the devices where they turned that on (`lib/jwallet/mailer/push`).
+Events become rows in `integration.push_messages`, one per event and device, and `bin/sender` hands them to the push service
+the browser named.
+
+- Nothing to set up: the key pair comes from `MAIL_SECRETS_KEY`. A new `MAIL_SECRETS_KEY` means every device has to turn
+  notifications on again; the app does it by itself the next time it is opened. The sender needs to reach the internet on port 443.
+- A notification says what happened and never how much or who, unless that device's owner asked for it.
+- Addresses and keys of devices are encrypted. We only send to the push services in `Push::Devices`; tests add theirs with
+  `PUSH_EXTRA_HOSTS`.
+- A device the push service no longer knows is forgotten. A notification may very rarely arrive twice, and then replaces itself.
+- On a team, `Push::Notifications::ROLES` says who hears about what.
+
 ## Using a real provider
 
 Set these on core, the consumer and the sender, then restart them. No code changes.
