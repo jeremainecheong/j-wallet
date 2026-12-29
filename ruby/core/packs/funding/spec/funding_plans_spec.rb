@@ -49,6 +49,30 @@ RSpec.describe FundingPlans, :db do
     end
   end
 
+  describe "a card part too small for Stripe to charge" do
+    it "takes less from the wallet so that the card part can be charged" do
+      expect(described_class.options(db, order_id: new_order(merchant, 6_010), wallet_id: wallet,
+                                         stripe_payment_method_id: card).first)
+        .to eq("kind" => "SPLIT", "wallet_amount_minor" => 5_960, "card_amount_minor" => 50)
+    end
+
+    it "offers the card for an order only from the smallest amount it can charge" do
+      kinds = [49, 50].map do |amount|
+        described_class.options(db, order_id: new_order(merchant, amount), wallet_id: wallet, stripe_payment_method_id: card)
+                       .map { it["kind"] }
+      end
+      expect(kinds).to eq([%w[WALLET], %w[WALLET CARD]])
+    end
+
+    it "is refused before the wallet is touched, and the order can still be paid" do
+      order_id = new_order(merchant, 6_010)
+      expect { approve(order_id, wallet_amount: 6_000, card_amount: 10) }
+        .to raise_error(described_class::InvalidRequest, /at least 50/)
+      expect(Orders.find!(db, order_id)).to include(status: "CREATED")
+      expect(balance_of(wallet)).to eq(6_000)
+    end
+  end
+
   describe ".expire_unexecuted" do
     def backdate(plan)
       db[described_class::TABLE].where(id: plan["id"]).update(approved_at: Sequel.lit("now() - INTERVAL '1 hour'"))

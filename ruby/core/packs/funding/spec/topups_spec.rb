@@ -54,6 +54,11 @@ RSpec.describe Topups, :db do
     expect(balance_of(wallet)).to eq(0)
   end
 
+  it "refuses an amount too small for Stripe to charge" do
+    expect { start(49) }.to raise_error(described_class::InvalidRequest, /at least 50/)
+    expect(start(50)["topup"]).to include("amount_minor" => 50)
+  end
+
   it "replays a retried start instead of creating a second attempt" do
     key = SecureRandom.uuid
     first = start(key:)
@@ -65,7 +70,7 @@ RSpec.describe Topups, :db do
     expect { start(0) }.to raise_error(Topups::InvalidRequest)
     expect { start(Topups::MAX_AMOUNT_MINOR + 1) }.to raise_error(Topups::InvalidRequest, /at most/)
     expect do
-      described_class.start(db, actor: "spec", key: "k", wallet_id: wallet, amount: usd(1), stripe_payment_method_id: "")
+      described_class.start(db, actor: "spec", key: "k", wallet_id: wallet, amount: usd(50), stripe_payment_method_id: "")
     end.to raise_error(Topups::InvalidRequest, /stripe_payment_method_id/)
     db[Wallet::WALLETS].where(id: wallet).update(status: "FROZEN")
     expect { start }.to raise_error(Wallet::InvalidRequest, /FROZEN/)

@@ -62,6 +62,31 @@ RSpec.describe Types::QueryType, "#checkout" do
                              "cardAmount" => { "amountMinor" => "1500" })
   end
 
+  it "leaves the card enough to charge when the balance almost covers the order" do
+    stub_order
+    stub_wallet(balance: 2_490)
+
+    split = run_graphql(query, variables: { "orderId" => BuyerGraphqlHelpers::ORDER_ID })
+            .dig("data", "checkout", "fundingOptions", 2)
+
+    expect(split).to include("enabled" => true, "walletAmount" => { "amountMinor" => "2450" },
+                             "cardAmount" => { "amountMinor" => "50" })
+  end
+
+  it "offers neither a card nor a split for an order too small for a card" do
+    stub_order(order_proto(amount: 49))
+    stub_wallet(balance: 20)
+
+    options = run_graphql(query, variables: { "orderId" => BuyerGraphqlHelpers::ORDER_ID })
+              .dig("data", "checkout", "fundingOptions")
+
+    expect(options.map { it.values_at("kind", "enabled", "disabledReason") }).to eq(
+      [["WALLET", false, "Your balance does not cover this order"],
+       ["CARD", false, "This order is too small for a card"],
+       ["SPLIT", false, "This order is too small for a card"]]
+    )
+  end
+
   it "does not offer a split when the balance is empty or covers the order" do
     stub_order
     [[0, "Your J-Wallet balance is empty"], [2_500, "Your balance covers this order"]].each do |balance, reason|
