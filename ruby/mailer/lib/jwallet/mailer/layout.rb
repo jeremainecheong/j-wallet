@@ -52,7 +52,7 @@ module Jwallet
           <table role="presentation" class="page" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f1f1;">
           <tr><td align="center" style="padding:32px 12px 40px;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
-          <tr><td class="pad" bgcolor="#{INK}" background="#{h(@web)}/art/guilloche.webp" style="#{header_style}">
+          <tr><td class="pad" bgcolor="#{INK}" background="#{h(@web)}/email/guilloche.jpg" style="#{header_style}">
           #{header}
           </td></tr>
           <tr><td class="card pad" style="background:#ffffff;border-radius:0 0 28px 28px;padding:28px 36px 36px;">
@@ -82,7 +82,7 @@ module Jwallet
 
       def header_style
         "background-color:#{INK};background-image:linear-gradient(rgba(14,14,14,.1),rgba(14,14,14,.6))," \
-          "url('#{h(@web)}/art/guilloche.webp');background-size:cover;background-position:center;" \
+          "url('#{h(@web)}/email/guilloche.jpg');background-size:cover;background-position:center;" \
           "border-radius:28px 28px 0 0;padding:32px 36px 36px;"
       end
 

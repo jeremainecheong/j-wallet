@@ -36,3 +36,5 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
    by finger, mouse or arrow keys (`TrendChart`), and dialogs are bottom sheets on a phone.
 10. **Speed.** The first screen's reads start in the HTML (`EarlyFetch`), dialogs load when first needed, and only the two
     faces every page opens with are preloaded.
+11. **Email.** Same ink and silver, in `ruby/mailer`: a vault header with the engraving, serif title and big amount, then white rows
+    and one pill button. System fonts carry the body because mail apps drop web fonts. `/inbox` shows every email the demo sent.

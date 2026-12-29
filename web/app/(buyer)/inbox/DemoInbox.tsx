@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTheme } from "next-themes";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Mail, RefreshCw, X } from "@/components/icons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -18,6 +19,7 @@ import {
 } from "@/graphql/emails";
 import { graphql } from "@/lib/graphql";
 import { cn } from "@/lib/utils";
+import { frameHtml } from "./frameHtml";
 import { useInboxUrl } from "./useInboxUrl";
 
 const REFRESH_MS = 3_000;
@@ -126,9 +128,9 @@ export function DemoInbox() {
           )}
         </Notice>
       ) : (
-        <div className="grid items-start gap-6 md:grid-cols-[19rem_minmax(0,1fr)]">
+        <div className="grid items-start gap-6 md:grid-cols-[21rem_minmax(0,1fr)]">
           <div className={cn(url.id && "max-md:hidden")}>
-            {emails ? <EmailList emails={emails} shown={shown} onOpen={(id) => go({ to, id })} /> : <ListSkeleton />}
+            {emails ? <EmailList emails={emails} shown={shown} showTo={!to} onOpen={(id) => go({ to, id })} /> : <ListSkeleton />}
           </div>
           <div className={cn(!url.id && "max-md:hidden")}>
             {shown ? <Reader key={shown} id={shown} onBack={() => go({ to, id: "" })} /> : <ReaderSkeleton />}
@@ -179,7 +181,17 @@ function AddressFilter({ to, onChange }: { to: string; onChange: (to: string) =>
   );
 }
 
-function EmailList({ emails, shown, onOpen }: { emails: DemoEmailSummary[]; shown?: string; onOpen: (id: string) => void }) {
+function EmailList({
+  emails,
+  shown,
+  showTo,
+  onOpen,
+}: {
+  emails: DemoEmailSummary[];
+  shown?: string;
+  showTo: boolean;
+  onOpen: (id: string) => void;
+}) {
   return (
     <ul className="surface max-h-[calc(100dvh-14rem)] overflow-y-auto p-1.5" aria-label="Emails, newest first">
       {emails.map((email) => (
@@ -199,7 +211,7 @@ function EmailList({ emails, shown, onOpen }: { emails: DemoEmailSummary[]; show
               <Time at={email.sentAt} className="shrink-0 text-xs" />
             </span>
             <span className="text-muted-foreground mt-0.5 block truncate text-sm">{email.preview}</span>
-            <span className="text-muted-foreground mt-1 block truncate text-xs">To {email.to}</span>
+            {showTo && <span className="text-muted-foreground mt-1 block truncate text-xs">To {email.to}</span>}
           </button>
         </li>
       ))}
@@ -250,6 +262,7 @@ function Reader({ id, onBack }: { id: string; onBack: () => void }) {
 // The email in a frame of its own, as tall as its content. The sandbox runs
 // no scripts; links open in a new tab.
 function EmailBody({ email }: { email: DemoEmail }) {
+  const { resolvedTheme } = useTheme();
   const frame = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(640);
 
@@ -274,8 +287,8 @@ function EmailBody({ email }: { email: DemoEmail }) {
       ref={frame}
       title={`Email: ${email.subject}`}
       sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-      srcDoc={email.html.replace(/<head>/i, '<head><base target="_blank">')}
-      className="block w-full [color-scheme:light] dark:[color-scheme:dark]"
+      srcDoc={frameHtml(email.html, resolvedTheme === "dark")}
+      className="block w-full"
       style={{ height }}
     />
   );
