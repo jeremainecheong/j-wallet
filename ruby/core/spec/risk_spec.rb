@@ -90,6 +90,17 @@ RSpec.describe Risk, :db do
       expect(balance_of(friend)).to eq(100_00)
     end
 
+    it "stops a planned payment until staff approve it" do
+      id = Schedules.create(db, actor: "spec", key:, wallet_id: sender, amount: usd(100_00), every: "MONTH", time_zone: "UTC",
+                                first_on: Date.today.iso8601, note: "", to_wallet_id: friend)
+      due = -> { db[Schedules::TABLE].where(id:).update(next_at: Sequel.lit("now() - INTERVAL '1 hour'"), retry_at: nil) }
+      due.call
+      expect([Schedules::Run.new(db).call(id), balance_of(friend)]).to eq([:retrying, 0])
+      decide(reviews(subject_of(sender, friend)).first, "APPROVED")
+      due.call
+      expect([Schedules::Run.new(db).call(id), balance_of(friend)]).to eq([:done, 100_00])
+    end
+
     it "opens one review when several requests arrive at once" do
       errors = race(6) { send_money }
       expect(errors.map(&:class).uniq).to eq([Risk::Refused])
