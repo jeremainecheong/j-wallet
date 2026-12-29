@@ -20,6 +20,7 @@ module Mutations
       request = Jwallet::Core::V1::VerifySignInRequest.new(sign_in_id:, code: code.gsub(/\s/, ""))
       response = core.buyers.verify_sign_in(request, deadline: core_deadline)
       account = response.account
+      SignInCodeLimits.answered(account.email, **from)
       { token: issue_token(account.buyer_id),
         viewer: { id: account.buyer_id, email: account.email }, created: response.created, errors: [] }
     rescue GRPC::Unauthenticated => e

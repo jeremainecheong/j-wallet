@@ -12,6 +12,8 @@ Who may do what, where that is decided, and what is left open on purpose.
 | Stripe | Signed webhooks | `ruby/stripe_bridge/lib/jwallet/stripe_bridge/webhook_app.rb` |
 
 - **Limits.** Per merchant key, per email address for codes, and per network address (`ruby/edge_api/app/lib/address_limits.rb`).
+  Sign-in codes are counted by people mailed who have not typed the code back: 8 for a browser, 30 for a network, 150 a day for a network
+  (`sign_in_code_limits.rb`). So a cafe full of people joining is served, and nobody can mail a long list of strangers.
 - **Fraud.** Core scores every payment, top-up, transfer and payout first ([ADR 0016](0016-fraud-checks.md)). It learns where a person is
   only as keyed hashes (`ruby/edge_api/app/lib/request_origin.rb`), and believes a browser id only from our own web server. Buyers are
   mailed when their account is opened in a browser it was never used in.
@@ -51,6 +53,8 @@ Who may do what, where that is decided, and what is left open on purpose.
 ## Known limits
 
 - Someone who knows a buyer's email can use up that address's sign-in codes for 15 minutes.
+- Somebody on a shop's Wi-Fi who clears the browser again and again can use up its 30 unanswered codes, and new people there cannot join for
+  up to 15 minutes.
 - Emails are readable in the database, because accounts are found by them.
 - Clearing the browser makes it look new to fraud checks, so somebody careful can shed what one browser did. The rules on cards, accounts and
   shops still hold.

@@ -34,6 +34,12 @@ RSpec.describe "Buyer sessions and address limits", type: :request do
     Array.new(times) { post_graphql(start, headers).dig("data", "startSignIn", "errors", 0, "code") }
   end
 
+  # Asks for a code. The error's code, or nil.
+  def join(email, headers)
+    query = "mutation { startSignIn(input: { email: \"#{email}\" }) { errors { code } } }"
+    post_graphql(query, headers).dig("data", "startSignIn", "errors", 0, "code")
+  end
+
   it "gives our web server the token in a header, never in the answer" do
     body = post_graphql(demo_sign_in, web_server)
     token = response.headers["X-Buyer-Session"]
@@ -89,23 +95,88 @@ RSpec.describe "Buyer sessions and address limits", type: :request do
     expect(post_graphql("{ viewer { id } }", bearer(other)).dig("data", "viewer")).not_to be_nil
   end
 
-  it "limits codes per browser address, also when one request asks many times" do
-    aliased = "mutation { #{(1..12).map do |i|
+  it "limits people mailed a code per address, also when one request asks many times" do
+    aliased = "mutation { #{(1..32).map do |i|
       "a#{i}: startSignIn(input: { email: \"a#{i}@example.com\" }) { errors { code } }"
     end.join(' ')} }"
     codes = post_graphql(aliased, web_server).fetch("data").values.map { it.dig("errors", 0, "code") }
 
-    expect(codes).to eq(([nil] * 10) + (["RATE_LIMITED"] * 2))
+    expect(codes).to eq(([nil] * 30) + (["RATE_LIMITED"] * 2))
     expect(start_codes(1, web_server.merge("X-Client-Ip" => "198.51.100.8"))).to eq([nil])
   end
 
   it "counts an IPv6 network as one address, and ignores addresses other clients claim" do
-    ipv6 = (1..10).flat_map { |i| start_codes(1, web_server.merge("X-Client-Ip" => "2001:db8:1:1::#{i}")) }
+    ipv6 = (1..30).map { |i| join("b#{i}@example.com", web_server.merge("X-Client-Ip" => "2001:db8:1:1::#{i}")) }
     expect(ipv6).to all(be_nil)
-    expect(start_codes(1, web_server.merge("X-Client-Ip" => "2001:db8:1:1::ff"))).to eq(["RATE_LIMITED"])
+    expect(join("c@example.com", web_server.merge("X-Client-Ip" => "2001:db8:1:1::ff"))).to eq("RATE_LIMITED")
 
-    spoofed = (1..11).flat_map { |i| start_codes(1, "X-Client-Ip" => "198.51.100.#{i}") }
+    spoofed = (1..31).map { |i| join("d#{i}@example.com", "X-Client-Ip" => "198.51.100.#{i}") }
     expect(spoofed.last).to eq("RATE_LIMITED")
+  end
+
+  describe "a busy cafe on one Wi-Fi" do
+    before do
+      travel_to Time.utc(2027, 5, 1, 12)
+      allow(buyers_stub).to receive(:start_sign_in) { |request, **| PB::StartSignInResponse.new(sign_in_id: request.email) }
+      allow(buyers_stub).to receive(:verify_sign_in) do |request, **|
+        account = PB::BuyerAccount.new(buyer_id: SecureRandom.uuid, email: request.sign_in_id)
+        PB::VerifySignInResponse.new(account:, created: true)
+      end
+    end
+
+    def phone(id) = web_server.merge("X-Client-Device" => "phone-number-#{id.to_s.rjust(8, '0')}")
+
+    def type_code(email, headers)
+      query = "mutation { verifySignIn(input: { signInId: \"#{email}\", code: \"123456\" }) { errors { code } } }"
+      post_graphql(query, headers).dig("data", "verifySignIn", "errors", 0, "code")
+    end
+
+    it "lets a hundred people join within a quarter of an hour, one in five of whom gives up" do
+      answers = (1..100).flat_map do |n|
+        travel 8.seconds
+        asked = join("guest#{n}@example.com", phone(n))
+        [asked, (type_code("Guest#{n}@example.com".downcase, phone(n)) unless (n % 5).zero?)]
+      end
+      expect(answers.uniq).to eq([nil])
+    end
+
+    it "stops one browser there from writing to strangers, while the others go on joining" do
+      strangers = (1..40).map { join("stranger#{it}@example.com", phone("spammer")) }
+      expect(strangers).to eq(([nil] * 8) + (["RATE_LIMITED"] * 32))
+      guests = (1..50).flat_map { [join("guest#{it}@example.com", phone(it)), type_code("guest#{it}@example.com", phone(it))] }
+      expect(guests.uniq).to eq([nil])
+    end
+
+    it "mails no more strangers when the browser is cleaned each time, or own addresses are confirmed in between" do
+      mailed = (1..80).count do |n|
+        join("own#{n}@example.com", phone("own#{n}"))
+        type_code("own#{n}@example.com", phone("own#{n}"))
+        join("stranger#{n}@example.com", phone("fresh#{n}")).nil?
+      end
+      expect(mailed).to eq(30)
+    end
+
+    it "gives nothing extra for a code typed back after the period ended" do
+      (1..30).each { join("own#{it}@example.com", phone(it)) }
+      travel 14.minutes
+      (1..30).each { type_code("own#{it}@example.com", phone(it)) }
+      travel 1.minute
+      expect((1..40).count { join("stranger#{it}@example.com", phone("s#{it}")).nil? }).to eq(30)
+    end
+
+    it "mails at most 150 strangers in a day" do
+      mailed = (0...96).sum do |quarter|
+        travel_to(Time.utc(2027, 5, 1) + (quarter * 15.minutes))
+        (1..10).count { join("stranger#{quarter}-#{it}@example.com", phone("s#{quarter}-#{it}")).nil? }
+      end
+      expect(mailed).to eq(150)
+    end
+
+    it "counts asking again for the same address once" do
+      9.times { expect(join(" Guest@example.com", phone(1))).to be_nil }
+      7.times { expect(join("guest#{it}@example.com", phone(1))).to be_nil }
+      expect(join("one-more@example.com", phone(1))).to eq("RATE_LIMITED")
+    end
   end
 
   it "limits the whole buyer API per address" do
