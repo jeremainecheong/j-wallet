@@ -8,8 +8,8 @@ const DEAL_FIELDS = `id price ${MONEY} value ${MONEY}`;
 // price is what the buyer pays, value what they can then spend at the shop.
 export type Deal = { id: string; price: Money; value: Money };
 export type ShopDeals = { merchantId: string; merchantName: string | null; deals: Deal[] };
-// held is paid for and not spent yet; deals is empty when the shop sells none.
-export type BuyerShop = ShopDeals & { held: Money };
+// held is paid for and not spent yet, frozen the part of it that waits while the payment for it is checked; deals is empty when the shop sells none.
+export type BuyerShop = ShopDeals & { held: Money; frozen: Money };
 
 // Exactly one of these.
 export type DealShop = { merchantId: string } | { orderId: string } | { paymentLinkCode: string } | { tillSaleCode: string };
@@ -23,7 +23,7 @@ export type ShopDealsData = { shopDeals: ShopDeals | null };
 export type ShopDealsVariables = { shop: DealShop; currency: string };
 
 export const PREPAID_QUERY = `
-  query Prepaid { viewer { id prepaid { merchantId merchantName held ${MONEY} deals { ${DEAL_FIELDS} } } } }
+  query Prepaid { viewer { id prepaid { merchantId merchantName held ${MONEY} frozen ${MONEY} deals { ${DEAL_FIELDS} } } } }
 `;
 export type PrepaidData = { viewer: { id: string; prepaid: BuyerShop[] } | null };
 

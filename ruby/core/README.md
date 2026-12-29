@@ -11,6 +11,7 @@ dependencies in each `package.yml` and that privacy. Zeitwerk loads the packs (`
 | --- | --- |
 | ledger | `Ledger.post` (balanced journal, ordered row locks, funds check), `Ledger.open_account`, `Ledger.balance` / `Ledger.balances` |
 | integration | `Idempotency.run` (claim key and effect in one transaction, replay stored response) |
+| risk | `Risk.check` (scores a payment, top-up, transfer or payout before it happens), `Risk::Reviews`, `Risk::Replay` ([ADR 0016](../../docs/architecture/0016-fraud-checks.md)) |
 | wallet | `Wallet.open`, `Wallet.balance`, `Wallet.transfer`, `Wallet.fund_for_test`, `Wallet.lock_for_movement!` |
 | requests | `MoneyRequests.create` (ask one person or split a bill), `pay`, `decline`, `remind`, `close`, `unblock`, and the reads `ask!`, `asks`, `incoming`, `find!`, `blocked` |
 | onboarding | `Merchants.create`, `Merchants.find!`, `Merchants.lock_active!` |

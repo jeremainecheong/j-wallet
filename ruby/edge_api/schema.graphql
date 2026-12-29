@@ -475,6 +475,11 @@ type BuyerShop {
   deals: [Deal!]!
 
   """
+  The part of held that waits while the payment for it is checked
+  """
+  frozen: Money!
+
+  """
   Paid for and not spent yet: only this shop takes it
   """
   held: Money!
@@ -4719,9 +4724,19 @@ enum UserErrorCode {
   REWARD_CHANGED
 
   """
+  Paying by card without an account is not possible here right now: sign in first
+  """
+  SIGN_IN_TO_PAY
+
+  """
   There is not enough left, or it is not sold any more
   """
   SOLD_OUT
+
+  """
+  Refused for the buyer's or the shop's safety. Another way to pay may work
+  """
+  STOPPED
 
   """
   The pickup time is not on offer any more; choose another
@@ -4732,6 +4747,16 @@ enum UserErrorCode {
   The account holds as many of these as it can
   """
   TOO_MANY
+
+  """
+  Nothing moved. Try again in a few minutes, with a new idempotency key
+  """
+  TRY_LATER
+
+  """
+  Somebody is checking this first. Nothing moved; the buyer gets an email when they can try again
+  """
+  UNDER_REVIEW
 
   """
   The buyer must verify (add a profile or an identity document) first

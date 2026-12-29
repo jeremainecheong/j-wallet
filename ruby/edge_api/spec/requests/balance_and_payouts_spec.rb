@@ -88,6 +88,7 @@ RSpec.describe "Balance and payouts API", type: :request do
       expect(json).to include("id" => payout_id, "reconciled" => true, "paid_at" => Time.utc(2026, 12, 7, 2).to_i,
                               "summary" => { "payments" => 12_500, "fees" => -300, "refunds" => -700, "disputes" => 0,
                                              "held" => 0, "carried_over" => 0, "kept" => 0, "other" => 0, "rewards" => 0,
+                                             "prepaid" => 0,
                                              "payment_count" => 2, "transaction_count" => 3 },
                               "components" => [{ "kind" => "funds_release", "amount" => 11_500, "source_type" => "funds.release",
                                                  "source" => "rel-1" }])

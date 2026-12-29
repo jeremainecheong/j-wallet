@@ -3,8 +3,17 @@
 ENV["JWALLET_FIELD_KEYS"] ||= "local:6c6f63616c2d6f6e6c792d6e6f742d612d7365637265742d6b65792d30303031"
 ENV["WEBHOOK_SECRET_KEYS"] ||= "local:6c6f63616c2d776562686f6f6b2d6b6579732d6e6f742d612d73656372657431"
 ENV["MAIL_SECRETS_KEY"] ||= "spec-only-not-a-secret-0123456789abcdef"
+# Specs send money about in ways no honest person would. The ones about fraud
+# checks turn them on.
+ENV["RISK_MODE"] ||= "observe"
 require "securerandom"
 require "jwallet/core"
+
+# A check that fails falls back quietly by design. In specs that would hide a
+# mistake, so it is said out loud.
+Risk.observer = Object.new.extend(Risk::Listening).tap do |observer|
+  observer.define_singleton_method(:failed) { |error| warn("fraud check fell back: #{error.class}: #{error.message}") }
+end
 
 # Specs tagged :db run against a real CockroachDB with migrations and seeds
 # applied (make up migrate seed), as the ruby_core role in DATABASE_URL. CI

@@ -35,13 +35,14 @@ module Deals
     end
 
     def check_room!(offer, buyer_id)
-      held = Prepaid.usable(@db, merchant_id: offer[:merchant_id], buyer_id:, currency: offer[:currency]).sum { it[:balance] }
-      raise Refused, "deal_too_much_held" if held + offer[:value] > MAX_HELD
+      credits = Prepaid.usable(@db, **offer.slice(:merchant_id, :currency), owner_id: buyer_id)
+      raise Refused, "deal_too_much_held" if credits.sum { it[:balance] } + offer[:value] > MAX_HELD
     end
 
     def sell(offer, merchant, buyer_id)
-      order, credit = Prepaid.sell_within(@db, merchant:, kind: "DEAL", paid: offer[:price], value: offer[:value],
-                                               currency: offer[:currency], buyer_id:, name: Deals.name(offer))
+      paid = Jwallet::Shared::Money.new(amount_minor: offer[:price], currency: offer[:currency])
+      order, credit = Prepaid.sell!(@db, merchant_id: merchant[:id], kind: "DEAL", paid:, value: offer[:value],
+                                         owner_id: buyer_id, name: Deals.name(offer))
       @db[SALES].insert(order_id: order[:id], offer_id: offer[:id], merchant_id: merchant[:id], buyer_id:, credit_id: credit[:id])
       order[:id]
     end

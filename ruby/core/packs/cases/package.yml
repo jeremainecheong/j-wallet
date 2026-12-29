@@ -2,6 +2,8 @@ enforce_dependencies: true
 enforce_privacy: true
 dependencies:
   - packs/payments
+  - packs/prepaid
   - packs/funds
   - packs/ledger
   - packs/integration
+  - packs/risk

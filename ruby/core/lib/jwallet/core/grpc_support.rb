@@ -12,6 +12,7 @@ module Jwallet
     module GrpcSupport
       PRECONDITION_CODES = {
         Orders::SoldOut => "sold_out", Orders::DiscountGone => "discount_gone", Orders::PriceChanged => "price_changed",
+        ::Prepaid::Gone => "prepaid_gone",
         Onboarding::NotEligible => "merchant_not_eligible", Refunds::Disputed => "payment_disputed",
         Merchants::LiveModeClosed => "live_mode_unavailable", ::Billing::LimitReached => "plan_limit_reached",
         ::Rewards::Changed => "reward_changed", Merchants::TooManyKeys => "too_many_api_keys"
@@ -20,18 +21,19 @@ module Jwallet
       V1 = Jwallet::Core::V1
       NOT_FOUND = [Wallet::NotFound, Merchants::NotFound, Orders::NotFound, PaymentLinks::NotFound, Funds::NotFound,
                    Payments::NotFound, Refunds::NotFound, ::Till::NotFound, Catalog::NotFound, ::Locations::NotFound,
-                   ::Staff::NotFound, ::Tax::NotFound, ::Store::NotFound, Discounts::NotFound, ::Deals::NotFound, ::Invoices::NotFound,
-                   WebhookDispatcher::Endpoints::NotFound].freeze
+                   ::Staff::NotFound, ::Tax::NotFound, ::Store::NotFound, Discounts::NotFound, ::Invoices::NotFound,
+                   ::Prepaid::NotFound, ::Deals::NotFound, WebhookDispatcher::Endpoints::NotFound].freeze
       INVALID_REQUESTS = [Wallet::InvalidRequest, Merchants::InvalidRequest, Orders::InvalidRequest, PaymentLinks::InvalidRequest,
                           Payments::InvalidRequest, Funds::InvalidRequest, Refunds::InvalidRequest, Catalog::InvalidRequest,
                           ::Rewards::InvalidRequest, ::Locations::InvalidRequest, ::Customers::InvalidRequest, ::Staff::InvalidRequest,
-                          ::Tax::InvalidRequest, Discounts::InvalidRequest, ::Deals::InvalidRequest, ::Store::InvalidRequest, ::Invoices::InvalidRequest,
+                          ::Tax::InvalidRequest, Discounts::InvalidRequest, ::Store::InvalidRequest, ::Invoices::InvalidRequest,
+                          ::Prepaid::InvalidRequest, ::Deals::InvalidRequest,
                           WebhookDispatcher::Endpoints::InvalidRequest, ArgumentError].freeze
       # Refusals whose code precondition_code decides.
       PRECONDITION_ERRORS = [Orders::NotPayable, Onboarding::NotEligible, Identity::LimitExceeded, Refunds::Disputed,
                              Merchants::LiveModeClosed, Merchants::TooManyKeys, ::Billing::LimitReached, ::Till::SaleClosed,
                              ::Rewards::Changed, ::Store::Refused, ::Customers::NotSendable, ::Staff::Refused,
-                             Discounts::Refused, ::Invoices::Refused, ::Deals::Refused].freeze
+                             Discounts::Refused, ::Invoices::Refused, ::Risk::Refused, ::Deals::Refused].freeze
 
       private
 
@@ -68,7 +70,7 @@ module Jwallet
       def precondition_code(error)
         case error
         when Identity::LimitExceeded, ::Till::SaleClosed, ::Store::Refused, ::Customers::NotSendable, ::Staff::Refused,
-             Discounts::Refused, ::Invoices::Refused, ::Deals::Refused then error.code
+             Discounts::Refused, ::Invoices::Refused, ::Risk::Refused, ::Deals::Refused then error.code
         else PRECONDITION_CODES.find { |type, _| error.is_a?(type) }&.last || "order_not_payable"
         end
       end

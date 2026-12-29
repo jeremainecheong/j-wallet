@@ -55,8 +55,8 @@ module Jwallet
         handle do
           shops = ::Deals.shops_of(@db, request.buyer_id).map do |shop|
             deals = shop[:offers].map { |offer| deal(offer) }
-            held = V1::Money.new(amount_minor: shop[:held], currency: shop[:currency])
-            V1::BuyerShop.new(merchant_id: shop[:merchant_id], merchant_name: shop[:name], held:, deals:)
+            held, frozen = shop.values_at(:held, :frozen).map { V1::Money.new(amount_minor: it, currency: shop[:currency]) }
+            V1::BuyerShop.new(merchant_id: shop[:merchant_id], merchant_name: shop[:name], held:, frozen:, deals:)
           end
           V1::ListBuyerShopsResponse.new(shops:)
         end

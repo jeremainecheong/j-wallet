@@ -10,8 +10,9 @@ require_relative "merchants_service"
 require_relative "onboarding_service"
 require_relative "card_payments_service"
 require_relative "funds_service"
-require_relative "deals_service"
 require_relative "discounts_service"
+require_relative "deals_service"
+require_relative "prepaid_service"
 require_relative "disputes_service"
 require_relative "payouts_service"
 require_relative "refunds_service"
@@ -39,6 +40,8 @@ require_relative "push_service"
 require_relative "invoices_service"
 require_relative "database_errors"
 require_relative "caller_auth"
+require_relative "request_origin"
+require_relative "risk_metrics"
 
 module Jwallet
   module Core
@@ -50,7 +53,7 @@ module Jwallet
                   CardPaymentsService, RefundsService, WebhooksService, DisputesService, FundingService, OnboardingService,
                   IdentityService, BuyersService, AccountsService, OperatorsService, EmailsService, BillingService,
                   MoneyRequestsService, BankTopupsService, TillService, PasskeysService, RewardsService,
-                  LocationsService, CustomersService, DealsService, DiscountsService, SubscriptionsService,
+                  LocationsService, CustomersService, DiscountsService, PrepaidService, DealsService, SubscriptionsService,
                   StaffService, SavingsService, TaxService, StoreService, InvoicesService].freeze
 
       # How long requests already running may take to finish once core is told
@@ -64,7 +67,7 @@ module Jwallet
         @services = services
         # Outermost first: telemetry counts refused callers and sees the status
         # DatabaseErrors settles on. It never records call metadata (tokens).
-        interceptors = [Telemetry::Grpc::ServerInterceptor.new, auth, DatabaseErrors.new]
+        interceptors = [Telemetry::Grpc::ServerInterceptor.new, auth, DatabaseErrors.new, RequestOrigin.new]
         @server = GRPC::RpcServer.new(pool_size: Core.threads, poll_period: DRAIN_SECONDS, interceptors:)
         @health = Grpc::Health::Checker.new
       end
@@ -74,6 +77,8 @@ module Jwallet
       def start
         # A missing key stops core here, not the first request that needs it.
         Jwallet::Shared::FieldCipher.default
+        ::Risk.mode
+        ::Risk.observer = RiskMetrics
         WebhookDispatcher.secrets
         @server.add_http2_port("0.0.0.0:#{@port}", :this_port_is_insecure)
         @server.handle(@health)

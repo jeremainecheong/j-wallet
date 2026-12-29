@@ -39,6 +39,22 @@ Median 24 ms, 99% within 71 ms, 99.9% within 116 ms, slowest 206 ms. The last mi
 Open files and threads did not grow. Core's memory rose from 140 to 154 MB; under heavier load afterwards it levelled
 off at 170 MB, so we see no leak.
 
+## Fraud checks
+
+What they would do to six months of the demo's history (`ruby/core/bin/risk-replay --places` on its database), and to
+attacks we made up, 20 of each kind.
+
+| test | result |
+|---|---|
+| Honest payments, top-ups, transfers and payouts stopped or kept back | 0 of 3,163, so probably under 0.1%. The first run found 123: one rule was too hard on people who had once disputed a payment. The demo's people are calmer than real ones, and the rule was changed on the same data, so expect more in real life |
+| Card testing: from one browser, from a new place each time, through a new account | 91%, 74% and 89% of the stolen cards that worked were refused before the thief could learn it |
+| A stolen account sends money to somebody new, or shops | All of it paused. Of large purchases 75% kept back |
+| A stolen card added to a wallet and sent on; a new shop with invented sales | All of it paused |
+| Many people tricked into paying one new account | 58%: the first five get through |
+| One small purchase with a stolen card that works | 0%. Nothing about it looks odd. The bank's own checks and the dispute process cover this |
+| Time added, one payment at a time | 9 ms at the median, 10 to 18 ms for the slowest 5% |
+| The same with 8 people never pausing, two runs with and two without | Paying 100 to 102 ms without, 114 ms with. Sending money 88 to 96 ms without, 102 ms with. Both stay inside their targets |
+
 ## Accuracy
 
 Target: the ledger is never wrong, not by a cent.

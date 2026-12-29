@@ -29,7 +29,7 @@ export function PrepaidShops({ shops }: { shops: BuyerShop[] | null }) {
   );
 }
 
-function Shop({ shop: { merchantName, held, deals } }: { shop: BuyerShop }) {
+function Shop({ shop: { merchantName, held, frozen, deals } }: { shop: BuyerShop }) {
   const name = merchantName ?? "A shop";
   const has = !isZero(held);
   return (
@@ -38,7 +38,7 @@ function Shop({ shop: { merchantName, held, deals } }: { shop: BuyerShop }) {
         <Coin name={merchantName} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{name}</p>
-          <p className="text-muted-foreground text-sm text-pretty">{has ? "Used first when you pay here" : "Pay ahead and get a little more"}</p>
+          <p className="text-muted-foreground text-sm text-pretty">{!isZero(frozen) ? `${formatMoney(frozen)} is being checked` : has ? "Used first when you pay here" : "Pay ahead and get a little more"}</p>
         </div>
         {has && (
           <p className="shrink-0 text-right">

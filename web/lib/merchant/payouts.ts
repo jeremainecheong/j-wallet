@@ -13,6 +13,7 @@ export function summaryLines(summary: PayoutSummary): SummaryLine[] {
     { key: "fees", label: "jwallet fees", amount: summary.fees },
     { key: "refunds", label: "Refunds", amount: summary.refunds },
     { key: "rewards", label: Number(summary.rewards) < 0 ? "Set aside for rewards" : "Rewards not used", amount: summary.rewards },
+    { key: "prepaid", label: Number(summary.prepaid) < 0 ? "Set aside for gift cards sold" : "Gift cards refunded", amount: summary.prepaid },
     { key: "disputes", label: "Disputes", amount: summary.disputes },
     { key: "held", label: Number(summary.held) < 0 ? "Set aside" : "No longer set aside", amount: summary.held },
     { key: "carried_over", label: "Left over from earlier", amount: summary.carried_over },

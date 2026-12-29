@@ -88,6 +88,8 @@ message BuyerShop {
   string merchant_name = 2;
   // Paid for and not spent yet. 0 when there is nothing.
   Money held = 3;
+  // The part of held that waits for a check of the payment that bought it.
+  Money frozen = 5;
   repeated Deal deals = 4;
 }
 

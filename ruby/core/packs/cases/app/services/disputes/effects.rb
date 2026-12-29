@@ -34,9 +34,24 @@ module Disputes
       book("FEE", fee) { [[merchant_or_platform_source, -fee], [platform("stripe_available"), fee]] } if fee.positive?
       reinstate! if object.reinstatement
       close!(hold_id)
+      settle_prepaid
     end
 
     private
+
+    # Prepaid money bought with a disputed payment waits for the outcome, and
+    # is gone when the payment is.
+    def settle_prepaid
+      payment = Payments::CardPayments.card_payment_for_intent(@db, @row[:stripe_payment_intent_id]) if @row[:payment_id]
+      return unless payment && payment["order_id"]
+
+      sale = Prepaid.sale(@db, payment["order_id"])
+      case @row[:status]
+      when "LOST" then sale.charge_back!(dispute_id: @row[:id])
+      when "WON", "WARNING_CLOSED" then sale.unfreeze!
+      else sale.freeze!
+      end
+    end
 
     def reinstate!
       amount = @row[:amount]
@@ -59,10 +74,19 @@ module Disputes
       # ever release the merchant's money again.
       return if movement("LOSS")
 
+      overtake_review
       hold = Funds.hold!(@db, merchant_id: @row[:merchant_id], currency: @currency, amount_minor: @row[:amount],
                               reason: "dispute", reference_type: "cases.dispute", reference_id: @row[:id], kind: "HOLD")
       insert("HOLD", @row[:amount], hold.fetch("journal_id"), hold_id: hold.fetch("hold_id"))
       hold.fetch("hold_id")
+    end
+
+    # The bank is asking for the money now, so our own look at the payment is
+    # over, and what was kept back for it is what the dispute keeps instead.
+    def overtake_review
+      order_id = @db[Payments::TABLE].where(id: @row[:payment_id]).get(:order_id) or return
+      Payments::KeptBack.overtaken(@db, order_id, "Disputed by the card's owner")
+      Risk.disputed(order_id) if @row[:reason] == "fraudulent"
     end
 
     def release!(hold_id)

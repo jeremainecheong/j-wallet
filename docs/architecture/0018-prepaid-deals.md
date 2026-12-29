@@ -1,4 +1,4 @@
-# 0016. A deal is an order that sells money to spend at one shop
+# 0018. A deal is an order that sells money to spend at one shop
 
 Status: accepted (2026-12-29)
 

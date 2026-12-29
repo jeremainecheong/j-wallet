@@ -81,7 +81,8 @@ module PayoutPresenter
   def summary(summary)
     {
       "payments" => summary.payments_minor, "fees" => summary.fees_minor, "refunds" => summary.refunds_minor,
-      "rewards" => summary.rewards_minor, "disputes" => summary.disputes_minor, "held" => summary.held_minor,
+      "rewards" => summary.rewards_minor, "prepaid" => summary.prepaid_minor,
+      "disputes" => summary.disputes_minor, "held" => summary.held_minor,
       "carried_over" => summary.carried_over_minor, "kept" => summary.kept_minor, "other" => summary.other_minor,
       "payment_count" => summary.payment_count, "transaction_count" => summary.transaction_count
     }

@@ -7,6 +7,7 @@ module Deals
     # How many of their latest purchases to look at, and how many shops to name.
     LATEST = 50
     MOST = 12
+    NONE = { held: 0, frozen: 0 }.freeze
 
     LATELY_SQL = <<~SQL
       WITH paid AS (
@@ -29,13 +30,14 @@ module Deals
       visited = db[LATELY_SQL, { buyer_id:, latest: LATEST }].as_hash(:merchant_id, :at)
       offers = db[OFFERS].where(merchant_id: visited.keys | held.map { it[:merchant_id] }, status: "ACTIVE").order(:price, :id)
                          .to_hash_groups(%i[merchant_id currency])
-      named(db, shops(held.to_h { [it.values_at(:merchant_id, :currency), it[:held]] }, offers, visited))
+      named(db, shops(held.to_h { [it.values_at(:merchant_id, :currency), it] }, offers, visited))
     end
 
     # Most to spend first, then the latest visit.
     def shops(held, offers, visited)
       found = (held.keys | offers.keys).map do |shop|
-        { merchant_id: shop.first, currency: shop.last, held: held.fetch(shop, 0), offers: offers.fetch(shop, []) }
+        { merchant_id: shop.first, currency: shop.last, offers: offers.fetch(shop, []),
+          **held.fetch(shop, NONE).slice(:held, :frozen) }
       end
       found.sort_by { [-it[:held], -visited[it[:merchant_id]].to_i] }.first(MOST)
     end

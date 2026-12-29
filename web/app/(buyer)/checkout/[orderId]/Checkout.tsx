@@ -521,7 +521,14 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
                   <Alert variant="destructive" id="checkout-error" tabIndex={-1} className="outline-none">
                     <AlertCircle />
                     <AlertTitle>{state.error.code === "RETRY" ? "We could not confirm the payment" : "Payment not completed"}</AlertTitle>
-                    <AlertDescription>{state.error.message}</AlertDescription>
+                    <AlertDescription>
+                      {state.error.message}
+                      {state.error.code === "SIGN_IN_TO_PAY" && guest && (
+                        <Button type="button" className="mt-3" onClick={() => dispatch({ type: "signIn" })}>
+                          Sign in to pay
+                        </Button>
+                      )}
+                    </AlertDescription>
                   </Alert>
                 )}
               </form>

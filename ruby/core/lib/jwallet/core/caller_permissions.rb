@@ -49,6 +49,9 @@ module Jwallet
              set_shop_consent answer_by_stop_code] => %w[edge_api],
           %w[run_customer_messages] => %w[orchestrator]
         },
+        "PrepaidService" => {
+          %w[list_credits put_prepaid pay_with_prepaid] => %w[edge_api]
+        },
         "DealsService" => {
           %w[create_deal list_deals stop_deal list_shop_deals list_buyer_shops buy_deal] => %w[edge_api]
         },
