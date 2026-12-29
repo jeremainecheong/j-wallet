@@ -114,7 +114,8 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
   }, []);
 
   // Whoever came here to pay from their balance starts with signing in.
-  const askToSignIn = useRef(isPaymentWindow());
+  const [small] = useState(isPaymentWindow);
+  const askToSignIn = useRef(small);
   useEffect(() => {
     if (state.kind !== "loading") return;
     const controller = new AbortController();
@@ -662,7 +663,7 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
                 </Alert>
               </>
             )}
-            {payable(state.order) && !guest && !around && !problem && !covered && !isZero(due) && (useCredit || !ahead) && (
+            {payable(state.order) && !guest && !around && !small && !problem && !covered && !isZero(due) && (useCredit || !ahead) && (
               <DealOffer
                 shop={dealShop(state.order.id, link, sale)}
                 name={state.order.merchantName ?? payee ?? "this shop"}
