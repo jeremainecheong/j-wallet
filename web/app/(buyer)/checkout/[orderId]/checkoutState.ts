@@ -70,6 +70,9 @@ export function firstEnabled(options: FundingOption[]): FundingKind | null {
 
 export const CARD_ONLY: FundingOption[] = [{ kind: "CARD", walletId: null, available: null, enabled: true, disabledReason: null }];
 
+// The least a card can be charged, in minor units. A link's price is never lower.
+const CARD_MINIMUM = BigInt(50);
+
 // The ways to pay an amount that has no order yet, from the buyer's balance (null: not signed in). The same rules as
 // Checkout.funding_options in edge_api, which decides once the order exists.
 export function draftOptions(available: Money | null, amount: Money): FundingOption[] {
@@ -84,12 +87,16 @@ export function draftOptions(available: Money | null, amount: Money): FundingOpt
     enabled: enough,
     disabledReason: enough ? null : "Your balance does not cover this",
   };
-  if (enough || balance <= BigInt(0)) return [wallet, ...CARD_ONLY];
-  const cardAmount = { ...amount, amountMinor: String(price - balance) };
+  // The card part has to be enough to charge at all, so the balance may pay a little less than it holds.
+  const most = price - CARD_MINIMUM;
+  const fromWallet = balance < most ? balance : most;
+  if (enough || fromWallet <= BigInt(0)) return [wallet, ...CARD_ONLY];
+  const walletAmount = { ...amount, amountMinor: String(fromWallet) };
+  const cardAmount = { ...amount, amountMinor: String(price - fromWallet) };
   return [
     wallet,
     ...CARD_ONLY,
-    { kind: "SPLIT", walletId: null, available, walletAmount: available, cardAmount, enabled: true, disabledReason: null },
+    { kind: "SPLIT", walletId: null, available, walletAmount, cardAmount, enabled: true, disabledReason: null },
   ];
 }
 

@@ -179,6 +179,11 @@ describe("draftOptions", () => {
     expect(options.find((option) => option.kind === "SPLIT")).toMatchObject({ walletAmount: usd("200"), cardAmount: usd("300") });
   });
 
+  it("leaves the card enough to be charged at all", () => {
+    const split = draftOptions(usd("490"), usd("500")).find((option) => option.kind === "SPLIT");
+    expect(split).toMatchObject({ walletAmount: usd("450"), cardAmount: usd("50") });
+  });
+
   it("offers only the card on an empty balance", () => {
     expect(enabled(draftOptions(usd("0"), usd("500")))).toEqual(["CARD"]);
   });
