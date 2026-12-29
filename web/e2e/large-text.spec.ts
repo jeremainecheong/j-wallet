@@ -10,7 +10,7 @@ async function expectNothingCutOff(page: Page) {
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const text = node.textContent?.trim();
       const parent = node.parentElement;
-      if (!text || !parent?.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || parent.closest(".sr-only, .big-text\\:sr-only, .roll, [aria-hidden=true]:not(.tabular)")) continue;
+      if (!text || !parent?.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || parent.closest(".sr-only, .big-text\\:sr-only, .max-sm\\:sr-only, .roll, [aria-hidden=true]:not(.tabular)")) continue;
       const range = document.createRange();
       range.selectNodeContents(node);
       const { right, width } = range.getBoundingClientRect();
@@ -30,7 +30,7 @@ async function expectNothingCutOff(page: Page) {
 
 for (const role of ["buyer", "merchant", "operator"] as const) {
   test(`every ${role} page still fits with text at double size`, async ({ page }) => {
-    test.slow();
+    test.slow(); // as in pages.spec.ts
     await enterDemo(page, role);
     for await (const path of pagesOf(page, role)) {
       await page.goto(path);
