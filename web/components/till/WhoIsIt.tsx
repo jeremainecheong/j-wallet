@@ -12,9 +12,10 @@ const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "back"];
 const LENGTH = 4;
 
 // The locked till: tap your name, type your PIN, sell. A sale in progress is still there afterwards.
-export function WhoIsIt({ shop, staff }: { shop: string; staff: Person[] }) {
+// pin is the one everybody has in the demo shop, so that a visitor gets past it.
+export function WhoIsIt({ shop, staff, pin }: { shop: string; staff: Person[]; pin?: string }) {
   const [chosen, setChosen] = useState<Person | null>(staff.length === 1 ? staff[0] : null);
-  if (chosen) return <PinPad key={chosen.id} shop={shop} person={chosen} onBack={staff.length > 1 ? () => setChosen(null) : undefined} />;
+  if (chosen) return <PinPad key={chosen.id} shop={shop} person={chosen} hint={pin} onBack={staff.length > 1 ? () => setChosen(null) : undefined} />;
   return (
     <div className="view-in mx-auto w-full max-w-4xl px-4 py-10 md:py-14">
       <h1 className="font-display text-center text-3xl leading-[1.1]">Who is selling?</h1>
@@ -37,7 +38,7 @@ export function WhoIsIt({ shop, staff }: { shop: string; staff: Person[] }) {
   );
 }
 
-function PinPad({ shop, person, onBack }: { shop: string; person: Person; onBack?: () => void }) {
+function PinPad({ shop, person, hint, onBack }: { shop: string; person: Person; hint?: string; onBack?: () => void }) {
   const { busy, problem, forgetProblem, signIn } = usePlace(shop);
   const [pin, setPin] = useState("");
 
@@ -66,7 +67,7 @@ function PinPad({ shop, person, onBack }: { shop: string; person: Person; onBack
     <div className="view-in mx-auto flex w-full max-w-xs flex-col items-center px-4 py-8 md:py-12">
       <Coin name={person.name} className="size-16 text-2xl" />
       <h1 className="font-display mt-4 max-w-full text-center text-2xl break-words">{person.name}</h1>
-      <p className="text-muted-foreground mt-1">Type your PIN</p>
+      <p className="text-muted-foreground mt-1">{hint ? `In this demo, everyone’s PIN is ${hint}` : "Type your PIN"}</p>
       <div key={problem} role="img" aria-label={`${pin.length} of ${LENGTH} digits typed`} className={cn("mt-6 flex gap-4", problem && "shake")}>
         {Array.from({ length: LENGTH }, (_, i) => (
           <span key={i} className={cn("border-foreground size-4 rounded-full border-2 transition-colors", i < pin.length && "bg-foreground", busy && "opacity-50")} />
