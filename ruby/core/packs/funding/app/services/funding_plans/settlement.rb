@@ -21,7 +21,7 @@ module FundingPlans
 
       merchant = Merchants.find!(db, order[:merchant_id])
       sale = Books::Sale.new(plan:, order:, merchant:)
-      fees = Books.fees(plan, merchant[:fee_bps])
+      fees = Books.fees(plan, merchant)
       payment_id = Books.pay_card_leg!(db, sale, attempt, capture, fee: fees[:card])
       if plan[:wallet_amount].positive?
         wallet = Wallet.find!(db, plan[:wallet_id])

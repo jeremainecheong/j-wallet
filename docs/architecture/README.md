@@ -37,6 +37,7 @@ Mermaid sources in [`diagrams/`](diagrams/) render on GitHub:
 | [0005](0005-temporal-own-postgres.md) | Temporal keeps its own Postgres |
 | [0006](0006-stripe-connect-funds-flow.md) | Stripe Connect separate charges and transfers, manual payouts |
 | [0007](0007-sequel-for-ruby-data-access.md) | Sequel for Ruby data access, with whole-transaction retries |
+| [0008](0008-stripe-billing-for-plans.md) | Stripe Billing charges for plans, J-Wallet decides what a plan means |
 
 ## Build phases
 

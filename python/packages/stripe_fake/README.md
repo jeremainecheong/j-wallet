@@ -12,7 +12,8 @@ STRIPE_API_BASE=http://127.0.0.1:12111 STRIPE_SECRET_KEY=sk_test_x STRIPE_WEBHOO
 
 Flags (or env): `--port` (`STRIPE_FAKE_PORT`), `--webhook-url` (`STRIPE_FAKE_WEBHOOK_URL`, empty to turn
 off), `--webhook-secret` (`STRIPE_WEBHOOK_SECRET`), `--connect-webhook-url`, `--seed` (`STRIPE_FAKE_SEED`; random by default, set it for repeatable ids), `--settlement-days`
-(default 2), `--payout-days` (default 2), `--rate-limit` (requests/s; the sandbox allows 25), `--lenient`.
+(default 2), `--payout-days` (default 2), `--platform-funds` (`STRIPE_FAKE_PLATFORM_FUNDS`, default 100,000.00 USD; Stripe's fees come out
+of the platform's own balance, so without any the last payout would wait for funds), `--rate-limit` (requests/s; the sandbox allows 25), `--lenient`.
 
 In pytest, start it in-process: `with FakeStripe(port=0, webhook_url=...) as fake:` and talk to it with
 `FakeClient(fake.url)`. See `python/tests/stripe_fake/` for examples of every feature.
@@ -27,6 +28,7 @@ In pytest, start it in-process: `with FakeStripe(port=0, webhook_url=...) as fak
 | Connect | accounts create/retrieve/update/list, account_links, transfers (`source_transaction`, `transfer_group`), transfer reversals, payouts (with `Stripe-Account`) and cancel |
 | Disputes | retrieve, list, update (evidence, `submit`), close |
 | Balance | balance, balance_transactions (list with `type`, `created[...]`, `expand[]=data.source`) |
+| Billing | products, prices (`lookup_keys[]`), Checkout sessions (subscriptions), subscriptions (change price with or without proration, cancel at period end), invoice items, invoices (create, finalise, pay, void), customer portal |
 | Events | list, retrieve |
 
 Behaviour that matters for J-Wallet:
@@ -45,6 +47,10 @@ Behaviour that matters for J-Wallet:
   `pm_card_chargeDeclined`, `...InsufficientFunds`, `...Fraudulent`, `...ExpiredCard`, `...IncorrectCvc`.
 - Dispute evidence `uncategorized_text` of `winning_evidence` / `losing_evidence` decides the outcome, as in
   the sandbox.
+- A subscription renews on the fake's clock. The draft invoice is finalised and paid an hour after the period
+  ends, so usage can be added first. A refused renewal (`pm_card_chargeCustomerFail` saves but never pays) is
+  retried after 3, 5 and 7 days while the subscription is `past_due`, then the subscription is cancelled.
+- Checkout, portal and invoice URLs open working pages that take Stripe's documented test card numbers.
 - Webhooks are signed exactly like Stripe's (`Stripe-Signature: t=..,v1=..`), so
   `Stripe::Webhook.construct_event` verifies them. Connect events carry the top-level `account`. Failed
   deliveries are retried. Object timestamps use fake time; signatures use real time.
@@ -58,9 +64,11 @@ Behaviour that matters for J-Wallet:
 | `POST /_fake/webhooks/hold`, `/release` `{"order": "reverse"\|"shuffle"\|"fifo"}` | Queue events, then let them go out of order. |
 | `POST /_fake/webhooks/replay` `{"event_id", "times", "delay_ms", "shuffle"}` | Redeliver an event. |
 | `POST /_fake/webhooks/flush`, `GET /_fake/webhooks/deliveries`, `POST /_fake/webhooks/config` | Wait for delivery, inspect attempts, change URL or secret. |
-| `POST /_fake/clock/advance` `{"days", "seconds"}` | Move fake time; settles funds, lands payouts, expires authorisations. |
-| `POST /_fake/accounts/{id}/verify`, `/restrict` `{"disabled_reason", "past_due"}`; `GET /_fake/onboard/{id}` | Finish or block onboarding; sends `account.updated` and `capability.updated`. Account links point at `onboard`. |
-| `GET /_fake/identity/{vs_id}?outcome=`; `POST /_fake/identity/{vs_id}/finish` `{"outcome"}` | Submit a Stripe Identity session: `verified` (default) passes, an error code such as `document_expired` or `selfie_face_mismatch` fails it back to `requires_input`. Sends `identity.verification_session.processing` then `.verified` or `.requires_input`. Session URLs point at the `GET`, which then redirects to the session's `return_url`. |
+| `POST /_fake/clock/advance` `{"days", "seconds"}` | Move fake time; settles funds, lands payouts, expires authorisations, renews subscriptions (add an hour to collect the renewal). |
+| `POST /_fake/accounts/{id}/verify`, `/restrict` `{"disabled_reason", "past_due"}`; `GET /_fake/onboard/{id}` | Finish or block onboarding; sends `account.updated` and `capability.updated`. Account links point at `onboard`: a browser gets a page to review and submit, any other client finishes at once. |
+| `GET /_fake/identity/{vs_id}?outcome=`; `POST /_fake/identity/{vs_id}/finish` `{"outcome"}` | Submit a Stripe Identity session: `verified` (default) passes, an error code such as `document_expired` or `selfie_face_mismatch` fails it back to `requires_input`. Sends `identity.verification_session.processing` then `.verified` or `.requires_input`. Session URLs point at the `GET`: a browser gets a page with the outcomes as buttons; any other client submits at once and is redirected to the session's `return_url`. |
+| `GET`/`POST /_fake/checkout/{cs_id}`, `/_fake/portal/{bps_id}`, `/_fake/invoice/{in_id}` (and `/pdf`) | The hosted pages, for a person or a browser test. |
+| `POST /_fake/checkout/{cs_id}/complete`, `POST /_fake/portal/{bps_id}/card` `{"payment_method"}` | Pay a Checkout session, or change the customer's card, without the page. |
 | `POST /_fake/payment_intents/{id}/authenticate` `{"outcome": "succeed"\|"fail"}` | Complete or fail 3D Secure. |
 | `POST /_fake/charges/{id}/dispute`, `POST /_fake/disputes/{id}/resolve` `{"outcome": "won"\|"lost"}` | Open or decide a dispute. |
 | `POST /_fake/payouts/{id}/fail` `{"failure_code"}` | Bank rejects a payout, before or after it was paid. |

@@ -614,3 +614,29 @@
     animation: none;
   }
 }
+
+/* Home: a payment lands at the top of the phone's list, and a coin is struck when its name changes. */
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-1.25rem);
+  }
+}
+@utility row-in {
+  animation: row-in 0.45s var(--ease-out-expo) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: fade 0.16s ease-out both;
+  }
+}
+@keyframes strike {
+  from {
+    transform: scale(1.05) rotate(-3deg);
+    filter: brightness(1.5);
+  }
+}
+@utility strike {
+  animation: strike 0.4s var(--ease-out-expo) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}

@@ -26,4 +26,6 @@ RSpec.configure do |config|
   config.order = :random
   # Database specs need CockroachDB with migrations applied; CI provides it.
   config.filter_run_excluding(:db) unless ENV["DATABASE_URL"]
+  # Contract specs run the activities against python/packages/stripe_fake.
+  config.filter_run_excluding(:stripe_fake) unless ENV["STRIPE_FAKE_URL"]
 end

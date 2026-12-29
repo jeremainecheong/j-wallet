@@ -1,0 +1,257 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "google/protobuf/timestamp.proto";
+import "jwallet/core/v1/common.proto";
+
+// What J-Wallet charges its merchants: plans, rates, usage, subscriptions and
+// invoices. Merchants read it through edge_api. The billing workflows make
+// the Stripe calls and report what Stripe says; core decides the plan.
+service BillingService {
+  rpc ListPlans(ListPlansRequest) returns (ListPlansResponse);
+  // Opens the merchant's billing account on the free plan if it has none.
+  rpc GetBilling(GetBillingRequest) returns (Billing);
+  rpc ListBillingInvoices(ListBillingInvoicesRequest) returns (ListBillingInvoicesResponse);
+  // Rates agreed with one merchant. Unset rates go back to the plan's.
+  rpc SetMerchantRates(SetMerchantRatesRequest) returns (Rates);
+
+  // For the workflows.
+  rpc GetPlanChange(GetPlanChangeRequest) returns (PlanChange);
+  rpc GetBillingRefs(GetBillingRefsRequest) returns (BillingRefs);
+  rpc RecordBillingCustomer(RecordBillingCustomerRequest) returns (BillingRefs);
+  rpc RecordCheckoutSession(RecordCheckoutSessionRequest) returns (BillingRefs);
+  // account_id is empty when the object is not one of ours.
+  rpc ApplySubscriptionSnapshot(ApplySubscriptionSnapshotRequest) returns (BillingState);
+  rpc ApplyInvoiceSnapshot(ApplyInvoiceSnapshotRequest) returns (BillingState);
+  rpc ListUsageCharges(ListUsageChargesRequest) returns (ListUsageChargesResponse);
+  rpc RecordUsageCharge(RecordUsageChargeRequest) returns (RecordUsageChargeResponse);
+  rpc ListAccountsToSync(ListAccountsToSyncRequest) returns (ListAccountsToSyncResponse);
+  // Stores finished days of usage. Call until merchants is 0.
+  rpc RollUpUsage(RollUpUsageRequest) returns (RollUpUsageResponse);
+}
+
+// Basis points (290 = 2.90%) plus a fixed amount in minor units per order.
+message Rates {
+  int32 card_fee_bps = 1;
+  int64 card_fee_fixed = 2;
+  int32 wallet_fee_bps = 3;
+  int64 wallet_fee_fixed = 4;
+}
+
+message Plan {
+  string code = 1;
+  int32 version = 2;
+  string name = 3;
+  string description = 4;
+  Money monthly_price = 5;
+  Rates rates = 6;
+  // Unset: unlimited.
+  optional int64 included_payments = 7;
+  Money overage_price = 8;
+  // A limit that is missing is unlimited.
+  map<string, int64> limits = 9;
+}
+
+message UsageDay {
+  // ISO 8601 date, UTC.
+  string day = 1;
+  int64 payments = 2;
+  int64 volume_minor = 3;
+}
+
+message Usage {
+  google.protobuf.Timestamp from = 1;
+  google.protobuf.Timestamp to = 2;
+  int64 payments = 3;
+  Money volume = 4;
+  Money fees = 5;
+  optional int64 included_payments = 6;
+  int64 overage_payments = 7;
+  Money overage_amount = 8;
+  // Days with payments only, oldest first.
+  repeated UsageDay days = 9;
+}
+
+message PlanLimit {
+  string name = 1;
+  optional int64 maximum = 2;
+  // Unset when core does not count it.
+  optional int64 used = 3;
+}
+
+message BillingCard {
+  string brand = 1;
+  string last4 = 2;
+  int32 exp_month = 3;
+  int32 exp_year = 4;
+}
+
+message Billing {
+  string account_id = 1;
+  Plan plan = 2;
+  // Takes effect at current_period_end.
+  Plan pending_plan = 3;
+  // active, trialing or past_due; empty without a subscription.
+  string status = 4;
+  google.protobuf.Timestamp current_period_start = 5;
+  google.protobuf.Timestamp current_period_end = 6;
+  // What the merchant's payments are charged now.
+  Rates rates = 7;
+  bool custom_rates = 8;
+  BillingCard card = 9;
+  Usage usage = 10;
+  repeated PlanLimit limits = 11;
+  // Whether a billing portal can be opened.
+  bool has_customer = 12;
+}
+
+message BillingInvoice {
+  // Stripe's id, in_...
+  string id = 1;
+  string number = 2;
+  // open, paid, uncollectible or void.
+  string status = 3;
+  Money amount_due = 4;
+  Money amount_paid = 5;
+  string description = 6;
+  string hosted_url = 7;
+  string pdf_url = 8;
+  google.protobuf.Timestamp issued_at = 9;
+  google.protobuf.Timestamp paid_at = 10;
+  google.protobuf.Timestamp next_attempt_at = 11;
+}
+
+message ListPlansRequest {}
+
+message ListPlansResponse {
+  repeated Plan plans = 1;
+}
+
+message GetBillingRequest {
+  string merchant_id = 1;
+}
+
+message ListBillingInvoicesRequest {
+  string merchant_id = 1;
+  // 1 to 100; 0 means 12.
+  int32 limit = 2;
+}
+
+message ListBillingInvoicesResponse {
+  repeated BillingInvoice invoices = 1;
+}
+
+message SetMerchantRatesRequest {
+  string actor = 1;
+  string merchant_id = 2;
+  Rates rates = 3;
+  string reason = 4;
+}
+
+message GetPlanChangeRequest {
+  string account_id = 1;
+  string plan_code = 2;
+}
+
+// A plan as the workflows present it to Stripe.
+message StripePlan {
+  string code = 1;
+  int32 version = 2;
+  string name = 3;
+  int64 monthly_price = 4;
+  string currency = 5;
+  string lookup_key = 6;
+}
+
+message PlanChange {
+  // checkout, upgrade, downgrade, cancel, resume or none.
+  string kind = 1;
+  string account_id = 2;
+  StripePlan plan = 3;
+  StripePlan current_plan = 4;
+  bool has_pending_change = 5;
+  string stripe_customer_id = 6;
+  string stripe_subscription_id = 7;
+  string checkout_session_id = 8;
+  string name = 9;
+  string email = 10;
+}
+
+message GetBillingRefsRequest {
+  string account_id = 1;
+}
+
+message BillingRefs {
+  string account_id = 1;
+  string stripe_customer_id = 2;
+  string stripe_subscription_id = 3;
+  string checkout_session_id = 4;
+}
+
+message RecordBillingCustomerRequest {
+  string account_id = 1;
+  string stripe_customer_id = 2;
+}
+
+message RecordCheckoutSessionRequest {
+  string account_id = 1;
+  string checkout_session_id = 2;
+}
+
+message ApplySubscriptionSnapshotRequest {
+  // As returned by the StripeRetrieveSubscription activity.
+  string snapshot_json = 1;
+  // ISO 8601, taken before Stripe was read.
+  string observed_at = 2;
+}
+
+message ApplyInvoiceSnapshotRequest {
+  string snapshot_json = 1;
+  string observed_at = 2;
+}
+
+message BillingState {
+  string account_id = 1;
+  string plan = 2;
+  string subscription_status = 3;
+  bool has_usage_to_bill = 4;
+}
+
+message ListUsageChargesRequest {
+  string account_id = 1;
+}
+
+message UsageCharge {
+  string period_id = 1;
+  string stripe_customer_id = 2;
+  int64 amount = 3;
+  string currency = 4;
+  string description = 5;
+}
+
+message ListUsageChargesResponse {
+  repeated UsageCharge charges = 1;
+}
+
+message RecordUsageChargeRequest {
+  string period_id = 1;
+  string stripe_invoice_item_id = 2;
+}
+
+message RecordUsageChargeResponse {}
+
+message ListAccountsToSyncRequest {}
+
+message ListAccountsToSyncResponse {
+  repeated string account_ids = 1;
+}
+
+message RollUpUsageRequest {
+  // Merchants per call; 0 means 100.
+  int32 limit = 1;
+}
+
+message RollUpUsageResponse {
+  int32 merchants = 1;
+}

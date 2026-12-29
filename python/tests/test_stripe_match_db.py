@@ -152,6 +152,57 @@ def test_captured_wallet_topup_matches_its_stripe_charge(admin, pool, stripe_stu
     assert stats["sources_ready"].count("capture") == 1
 
 
+def test_paid_plan_invoice_matches_its_stripe_charge(admin, pool, stripe_stub):
+    now = datetime.now(UTC)
+    start = datetime(2018, 1, 1, tzinfo=UTC) + timedelta(days=uuid.uuid4().int % 1000)
+    end = start + timedelta(days=1)
+    at = start + timedelta(hours=3)
+    pi = f"pi_{uuid.uuid4().hex[:12]}"
+    plan = admin.execute(
+        "INSERT INTO billing.plans (code, version, name, description, position, currency, monthly_price, card_fee_bps, "
+        "card_fee_fixed, wallet_fee_bps, wallet_fee_fixed) "
+        "VALUES (%s, 1, 'Test', '', 9, 'USD', 3000, 0, 0, 0, 0) RETURNING id",
+        (f"recon-{pi}",),
+    ).fetchone()[0]
+    account = uuid.uuid4()
+    admin.execute("INSERT INTO billing.accounts (id, plan_id) VALUES (%s, %s)", (account, plan))
+    # A credit covered part of the invoice: the charge is what counts.
+    admin.execute(
+        "INSERT INTO billing.invoices (account_id, stripe_invoice_id, status, amount_due, amount_paid, currency, "
+        "stripe_payment_intent_id, amount_charged, observed_at, issued_at, paid_at) "
+        "VALUES (%s, %s, 'PAID', 4900, 4900, 'USD', %s, 3000, %s, %s, %s)",
+        (account, f"in_{pi}", pi, at, at, at),
+    )
+    created = int(at.timestamp())
+    stripe_stub.balance_txns["platform"] = [
+        {
+            "id": f"txn_{uuid.uuid4().hex[:12]}",
+            "type": "charge",
+            "amount": 3000,
+            "fee": 117,
+            "net": 2883,
+            "currency": "usd",
+            "status": "pending",
+            "created": created,
+            "available_on": created + 172800,
+            "reporting_category": "charge",
+            "source": {"id": f"ch_{pi[3:]}", "payment_intent": pi, "metadata": {}},
+        }
+    ]
+    client = StripeClient("sk_test_recon", stripe_stub.base, requests_per_second=1000)
+
+    run = enqueue(admin, start, end)
+    assert stripe_match.run(pool, run, client=client, now=now) == 0
+
+    open_rows = admin.execute(
+        "SELECT kind FROM recon.exceptions WHERE reference = %s AND resolved_at IS NULL", (f"capture:{pi}",)
+    ).fetchall()
+    assert open_rows == []
+    stats = admin.execute("SELECT stats FROM recon.runs WHERE id = %s", (run,)).fetchone()[0]
+    assert stats["matched"] == 1 and stats.get("missing_internal", 0) == 0
+    assert stats["sources_ready"].count("capture") == 1
+
+
 def test_python_role_still_cannot_write_money(pool):
     with pool.connection() as conn, pytest.raises(psycopg.errors.InsufficientPrivilege):
         conn.execute(

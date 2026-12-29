@@ -15,3 +15,8 @@ services:
   webhook-dispatcher: *sandbox
   webhook-delivery: *sandbox
   recon: *sandbox
+  web:
+    <<: *sandbox
+    build:
+      args:
+        NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:?set STRIPE_PUBLISHABLE_KEY (pk_test_...) in .env}

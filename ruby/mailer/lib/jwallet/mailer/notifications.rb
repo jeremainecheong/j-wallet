@@ -20,7 +20,9 @@ module Jwallet
         "payout.paid" => :payout_paid,
         "payout.failed" => :payout_failed,
         "dispute.created" => :dispute_opened,
-        "dispute.closed" => :dispute_closed
+        "dispute.closed" => :dispute_closed,
+        "billing.invoice_paid" => :invoice_paid,
+        "billing.payment_failed" => :billing_failed
       }.freeze
 
       # How an order was paid: one row, or two for a wallet and card split.
@@ -109,6 +111,22 @@ module Jwallet
       def dispute_closed(payload, _at)
         to_merchant(payload, "dispute_closed", payload.fetch("dispute_id"), dispute_id: payload["dispute_id"],
                                                                             disposition: payload["disposition"])
+      end
+
+      # What the shop pays us. The account may cover a test and a live
+      # merchant; one of them stands for it.
+      def invoice_paid(payload, at)
+        to_merchant({ **payload, "merchant_id" => payload.fetch("billing_merchant_id") }, "invoice_paid",
+                    payload.fetch("invoice_id"), number: payload["number"], description: payload["description"], at:)
+      end
+
+      def billing_failed(payload, _at)
+        merchant_id = payload.fetch("billing_merchant_id")
+        Contacts.merchant_emails(@db, merchant_id).map do |email|
+          key = "billing_failed/#{payload.fetch('account_id')}/#{payload.fetch('period_start')}/#{email}"
+          Queue.enqueue(@db, template: "billing_failed", to: email, dedupe_key: key, owner: "merchant:#{merchant_id}",
+                             data: { plan: payload.fetch("plan_name") })
+        end
       end
 
       def to_buyer(buyer_id, template, dedupe_key, **data)
