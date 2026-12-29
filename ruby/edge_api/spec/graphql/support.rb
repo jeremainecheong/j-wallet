@@ -12,7 +12,7 @@ module BuyerGraphqlHelpers
   # The core services a query may call, each with its stub below.
   CORE = %i[
     orders wallet card_payments funding buyers identity emails payment_links money_requests bank_topups till push passkeys
-    rewards customers savings schedules spending discounts subscriptions store invoices
+    rewards customers savings schedules spending discounts prepaid subscriptions store invoices
   ].freeze
 
   def orders_stub = @orders_stub ||= instance_double(V1::OrdersService::Stub)
@@ -37,6 +37,7 @@ module BuyerGraphqlHelpers
   def invoices_stub = @invoices_stub ||= instance_double(V1::InvoicesService::Stub)
   def till_stub = @till_stub ||= instance_double(V1::TillService::Stub)
   def discounts_stub = @discounts_stub ||= instance_double(V1::DiscountsService::Stub)
+  def prepaid_stub = @prepaid_stub ||= instance_double(V1::PrepaidService::Stub)
   def workflows = @workflows ||= class_double(PaymentWorkflows, start: true, signal: true)
   def identity_checks = @identity_checks ||= class_double(IdentityVerifications)
   def saved_cards = @saved_cards ||= class_double(SavedCardWorkflows)
@@ -58,8 +59,8 @@ module BuyerGraphqlHelpers
 
   def usd(minor) = V1::Money.new(amount_minor: minor, currency: "USD")
 
-  def order_proto(status: :ORDER_STATUS_CREATED, intent: :ORDER_INTENT_CAPTURE, amount: 2_500)
-    V1::Order.new(id: ORDER_ID, merchant_id: "m-1", intent:, amount: usd(amount), status:, merchant_reference: "INV-7")
+  def order_proto(status: :ORDER_STATUS_CREATED, intent: :ORDER_INTENT_CAPTURE, amount: 2_500, **)
+    V1::Order.new(id: ORDER_ID, merchant_id: "m-1", intent:, amount: usd(amount), status:, merchant_reference: "INV-7", **)
   end
 
   def shop_reward(usable: 0, credit: usable, stamps: 0, program: stamp_card)
