@@ -36,7 +36,7 @@ module Jwallet
         "order_cancelled" => { **SHOP, "number" => "K47", "code" => "sample2345" },
         "refund" => { **MONEY, **SHOP, **CARD, "order_id" => ID, "refunded_at" => AT, "method" => "CARD" },
         "top_up" => { **MONEY, **CARD },
-        "auto_top_up" => { **MONEY, **BANK },
+        "auto_top_up" => { **MONEY, **BANK }, "auto_top_up_stopped" => MONEY,
         "top_up_returned" => { **MONEY, **BANK, "return_code" => "insufficient_funds", "owed_minor" => 4_200 },
         "bank_account_added" => BANK, "bank_account_removed" => BANK,
         "planned_payment_short" => { **MONEY, "destination" => "tom@example.com", "due_on" => "2027-01-01",

@@ -36,18 +36,35 @@ module AutoTopups
       return skip(rule, "monthly_limit") if spent(wallet_id) + rule[:amount] > rule[:monthly_cap]
 
       amount = Jwallet::Shared::Money.new(amount_minor: rule[:amount], currency: rule[:currency])
-      started = BankTopups::Start.new(@db).call(wallet_id:, bank_account_id: rule[:bank_account_id], amount:, auto: true) { check(rule, amount) }
+      started = rule[:card_id] ? by_card(rule, amount) : from_bank(rule, amount)
       ran(wallet_id, skipped_reason: nil)
-      notify(wallet_id, started.fetch("topup"))
       started.fetch("payment_attempt")
+    rescue SavedPaymentMethods::NotFound
+      AutoTopups.pause(@db, wallet_id, "card_removed")
+      nil
     rescue Identity::LimitExceeded => e
       skip(rule, e.code)
     rescue Risk::Refused
       skip(rule, "being_checked")
     end
 
-    def check(rule, amount)
-      risk = Risk.check(operation: "top_up", actor: "auto_topup", key: SecureRandom.uuid, amount:, to_wallet_id: rule[:wallet_id])
+    def from_bank(rule, amount)
+      started = BankTopups::Start.new(@db).call(wallet_id: rule[:wallet_id], bank_account_id: rule[:bank_account_id], amount:,
+                                                auto: true) { check(rule, amount) }
+      notify(rule[:wallet_id], started.fetch("topup"))
+      started
+    end
+
+    # A card pays at once or not at all, and the email about the money says so.
+    def by_card(rule, amount)
+      owner_id = Wallet.find!(@db, rule[:wallet_id])[:owner_id]
+      card = SavedPaymentMethods.find!(@db, buyer_id: owner_id, id: rule[:card_id])["stripe_payment_method_id"]
+      Topups::Start.new(@db).within(rule[:wallet_id], amount, card, auto: true) { check(rule, amount, card:) }
+    end
+
+    def check(rule, amount, **card)
+      risk = Risk.check(operation: "top_up", actor: "auto_topup", key: SecureRandom.uuid, amount:, to_wallet_id: rule[:wallet_id],
+                        **card)
       risk.enforce!(@db)
       risk.record
     end

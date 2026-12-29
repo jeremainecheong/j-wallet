@@ -53,7 +53,7 @@ module Jwallet
           { "attempt_id" => attempt.attempt_id, "kind" => attempt.kind, "amount_minor" => attempt.amount.amount_minor,
             "currency" => attempt.amount.currency, "capture_method" => attempt.capture_method,
             "stripe_payment_method_id" => attempt.stripe_payment_method_id, "stripe_customer_id" => attempt.stripe_customer_id,
-            "payment_type" => attempt.payment_type, "created_at" => attempt.created_at }
+            "payment_type" => attempt.payment_type, "recurring" => attempt.recurring.to_s, "created_at" => attempt.created_at }
         end
       end
 

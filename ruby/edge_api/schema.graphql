@@ -226,7 +226,16 @@ type ApproveOrderPayload {
 
 type AutoTopUp {
   amount: Money!
-  bankAccountId: ID!
+
+  """
+  Where the money comes from: a bank account
+  """
+  bankAccountId: ID
+
+  """
+  Or a saved card
+  """
+  cardId: ID
 
   """
   The most to add in any 30 days
@@ -234,9 +243,14 @@ type AutoTopUp {
   monthlyCap: Money!
 
   """
-  A payment came back; the buyer must turn it on again
+  A payment came back or a card said no; the buyer must turn it on again
   """
   paused: Boolean!
+
+  """
+  returned, card_declined or card_removed
+  """
+  pausedReason: String
   reachedMonthlyCap: Boolean!
   threshold: Money!
 }
@@ -3298,7 +3312,12 @@ input SetAutoTopUpInput {
   How much to add each time
   """
   amountMinor: BigInt!
-  bankAccountId: ID!
+  bankAccountId: ID
+
+  """
+  A saved card, instead of a bank account
+  """
+  cardId: ID
 
   """
   A unique identifier for the client performing the mutation.
@@ -5189,8 +5208,7 @@ type VerifySignInPayload {
 
 type Wallet {
   """
-  Balance movements from the ledger plus card purchases, newest first. Narrowed,
-  a page may be short, even empty, and still have a nextCursor
+  What moved, and card purchases, newest first. Narrowed, a page may be short, even empty, and still have a nextCursor
   """
   activity(
     """
