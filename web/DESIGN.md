@@ -24,7 +24,7 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
    all black-and-white studio photographs of money, never landscapes or nature: `guilloche.avif` (engraving, also faintly under every `bg-vault` surface), `money-hero`
    (coins and engraved notes), `money-coins` (coin stack, also the signed-out wallet), `money-notes` (fanned notes) and
    `money-vault` (vault door); it is decoration, `alt=""`. Logo: "Flap", a wallet reduced to one shape and one curve. Flat, one colour, never with coins, stitches or a gradient. `Lockup` sets the bare symbol
-   beside the drawn wordmark and is the default; `LogoMark` is the symbol on its near-black tile, for when it stands alone. Icons: our own set, drawn like banknote engraving.
+   beside the drawn wordmark (based on Hanken Grotesk bold, the app's font) and is the default; `LogoMark` is the symbol on its near-black tile, for when it stands alone. Icons: our own set, drawn like banknote engraving.
    Small set, `components/icons.tsx`: 24 grid, filled outlines and never plain strokes. Bodies are lit from the top left, so a line is
    about 1.3 on the light side and 2.2 in shadow; open strokes follow a slanted nib with flat ends; one solid black detail
    anchors most drawings. Use them at 16, 20 or 24 px. Large set, `ArtIcon` in `components/art-icons.tsx`: shaded only with
