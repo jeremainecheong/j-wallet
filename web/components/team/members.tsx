@@ -37,7 +37,7 @@ export function InviteDialog({ actorRole }: { actorRole: Role }) {
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         {invite ? (
-          <div className="grid gap-5">
+          <div className="grid min-w-0 gap-5">
             <DialogHeader>
               <DialogTitle>Invite ready</DialogTitle>
               <DialogDescription>
@@ -92,7 +92,7 @@ function InviteLink({ token }: { token: string }) {
   );
   const link = `${origin}/invite/${token}`;
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex min-w-0 items-center gap-2">
       <code className="bg-muted min-w-0 flex-1 truncate rounded-md border px-3 py-2 font-mono text-xs" data-testid="invite-link">
         {link}
       </code>

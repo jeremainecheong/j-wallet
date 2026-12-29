@@ -73,8 +73,8 @@ async function Members() {
                     {self && <Badge variant="secondary">You</Badge>}
                   </p>
                   <p className="text-muted-foreground truncate text-sm">
-                    {member.name ? member.email : "No name yet"}
-                    <span className="sm:hidden">, {roleLabel(member.role).toLowerCase()}</span>
+                    <span className="sm:hidden">{roleLabel(member.role)}, </span>
+                    {member.name ? member.email : "no name yet"}
                   </p>
                 </div>
                 <div className="hidden w-40 text-sm sm:block">
