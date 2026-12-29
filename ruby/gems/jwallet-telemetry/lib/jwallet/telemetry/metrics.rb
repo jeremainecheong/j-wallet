@@ -62,11 +62,16 @@ module Jwallet
         :jwallet_loop_last_success_timestamp_seconds, labels: %i[loop], docstring: "When a background loop last finished a pass",
                                                       store_settings: SHARED ? { aggregation: :max } : {}
       )
+      TURNED_AWAY = REGISTRY.counter(
+        :jwallet_requests_turned_away_total, labels: %i[kind],
+                                             docstring: "Requests refused because too many waited: look, checkout or act (pay)"
+      )
       LOG_EVENTS = REGISTRY.counter(:jwallet_log_events_total, labels: %i[level], docstring: "Error and fatal log lines")
 
       # A loss that never happened yet must still be visible as zero, so that
       # increase() sees the very first one.
       [DB_RETRIES, DB_EXHAUSTED].each { |counter| counter.increment(by: 0) }
+      %i[look checkout act].each { |kind| TURNED_AWAY.increment(by: 0, labels: { kind: }) }
       %w[error fatal].each { |level| LOG_EVENTS.increment(by: 0, labels: { level: }) }
 
       @collectors = []

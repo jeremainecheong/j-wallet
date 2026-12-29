@@ -129,6 +129,20 @@ groups:
         annotations:
           summary: "Emails, sign-in codes included, are going out {{ $value | humanizeDuration }} late"
           runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/webhooks-and-emails.md#emailbacklog
+      - alert: TurningPeopleAway
+        expr: sum(rate(jwallet_requests_turned_away_total{kind!="act"}[5m])) > 0.5
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "More visitors than we can serve: {{ $value | humanize }} requests a second are told to come back"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#turningpeopleaway
+      - alert: PaymentsTurnedAway
+        expr: sum(rate(jwallet_requests_turned_away_total{kind="act"}[2m])) > 0.1
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "So busy that payments are told to come back: {{ $value | humanize }} a second"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#paymentsturnedaway
       - alert: TelemetryDropped
         expr: |
           sum(rate(loki_write_dropped_entries_total[10m])) > 0
