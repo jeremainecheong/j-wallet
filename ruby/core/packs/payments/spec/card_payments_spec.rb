@@ -113,6 +113,29 @@ RSpec.describe Payments::CardPayments, :db do
       apply(retry_attempt, "succeeded")
       expect(only(card_payments(order_id))[:payment_attempt_id]).to eq(retry_attempt["attempt_id"])
     end
+
+    it "keeps the order closed on a declined webhook, because Stripe can still charge that PaymentIntent" do
+      attempt = apply(start(order_id), "requires_action")
+      error = { "code" => "payment_intent_authentication_failure", "message" => "We could not authenticate your card." }
+
+      expect(apply(attempt, "requires_payment_method", source: "webhook", last_payment_error: error))
+        .to include("status" => "REQUIRES_ACTION", "failure_code" => "payment_intent_authentication_failure")
+      expect { start(order_id) }.to raise_error(Orders::NotPayable)
+
+      # The workflow has canceled it. Stripe may have dropped the error by then.
+      expect(apply(attempt, "canceled", cancellation_reason: "abandoned"))
+        .to include("status" => "DECLINED", "failure_code" => "payment_intent_authentication_failure",
+                    "failure_message" => "We could not authenticate your card.")
+      expect(order_status(order_id)).to eq("CREATED")
+    end
+
+    it "takes the payment when the buyer pays a declined PaymentIntent before it is canceled" do
+      attempt = apply(start(order_id), "requires_action")
+      apply(attempt, "requires_payment_method", source: "webhook", last_payment_error: { "code" => "card_declined" })
+
+      expect(apply(attempt, "succeeded", source: "webhook")).to include("status" => "CAPTURED", "failure_code" => nil)
+      expect(card_payments(order_id).size).to eq(1)
+    end
   end
 
   describe "unknown outcomes" do
