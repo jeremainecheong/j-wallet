@@ -111,7 +111,7 @@ export function payable(order: Order): boolean {
   return order.status === "CREATED";
 }
 
-function declineMessage(attempt: PaymentAttempt): string {
+export function declineMessage(attempt: PaymentAttempt): string {
   if (attempt.status === "CANCELED") return "The card payment was canceled. Nothing was charged.";
   const reason = attempt.failureMessage ? ` ${attempt.failureMessage.replace(/\.?$/, ".")}` : "";
   return `Your card was not charged.${reason} Try another card or your wallet.`;
