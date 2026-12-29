@@ -6,7 +6,7 @@ import { PayTabs } from "@/components/home/PayTabs";
 import { PlayPhone } from "@/components/home/PlayPhone";
 import { StrikeCoin } from "@/components/home/StrikeCoin";
 import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
-import { LogoMark, Wordmark } from "@/components/shell/Logo";
+import { Lockup } from "@/components/shell/Logo";
 import { SandboxBadge } from "@/components/shell/SandboxBadge";
 import { Button } from "@/components/ui/button";
 
@@ -42,9 +42,8 @@ export default function Home() {
       <section className="relative isolate overflow-clip bg-[#e2e1df] text-neutral-950">
         <Image src="/art/money-hero.webp" alt="" fill priority sizes="100vw" className="-z-10 object-cover object-[center_62%]" />
         <header className="relative z-30 mx-auto flex h-18 max-w-6xl items-center gap-3 px-5">
-          <Link href="/" className="flex items-center gap-2.5" aria-label="jwallet home">
-            <LogoMark className="size-9" />
-            <Wordmark className="text-[1.3rem]" />
+          <Link href="/" aria-label="jwallet home">
+            <Lockup className="text-[1.4rem]" />
           </Link>
           <SandboxBadge className="hidden text-neutral-700 sm:inline-flex" />
           <nav className="ml-auto flex items-center gap-1 text-[0.95rem]">
@@ -190,10 +189,7 @@ export default function Home() {
 
         <div className="mx-auto grid max-w-6xl gap-10 px-5 pb-12 md:grid-cols-[1fr_auto]">
           <div>
-            <div className="flex items-center gap-3">
-              <LogoMark className="size-11" />
-              <Wordmark className="text-2xl" />
-            </div>
+            <Lockup className="text-[1.7rem]" />
             <p className="mt-4 text-sm text-white/60">Sandbox demo. No real money moves.</p>
           </div>
           <nav className="grid grid-cols-2 gap-10 text-sm sm:gap-16" aria-label="Footer">

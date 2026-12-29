@@ -1,10 +1,12 @@
 """Builds the icon outlines from the drawings: pip install -r requirements.txt && python3 build.py
 
-Writes web/components/icon-paths.ts (small set) and web/public/art/icons/*.svg (large engraved set).
+Writes web/components/icon-paths.ts (small set), web/public/art/icons/*.svg (large engraved set)
+and the logo, favicon and app icons (see appicon.py). Needs web/node_modules for the wordmark's font.
 """
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+from appicon import export
 from glyphs import C
 from pen import out
 from vignettes import V
@@ -27,3 +29,4 @@ if __name__ == "__main__":
     with ProcessPoolExecutor() as pool:
         for name, d in pool.map(vignette, V):
             (folder / f"{name}.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><path d="{d}"/></svg>\n')
+    export(WEB)
