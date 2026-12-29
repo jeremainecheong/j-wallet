@@ -52,6 +52,15 @@ module Jwallet
           # payment is under way.
           rpc :CancelTillSale, ::Jwallet::Core::V1::CancelTillSaleRequest, ::Jwallet::Core::V1::TillSale
           rpc :GetTillDay, ::Jwallet::Core::V1::GetTillDayRequest, ::Jwallet::Core::V1::TillDay
+          # What a till took since its last closing: a closing without an id.
+          rpc :GetOpenTillDay, ::Jwallet::Core::V1::GetTillRequest, ::Jwallet::Core::V1::TillClosing
+          # Ends the day at a till. Its totals are fixed from then on. The same id
+          # again gives the same closing. FAILED_PRECONDITION with till_empty when
+          # nothing was sold or refunded since the last one.
+          rpc :CloseTillDay, ::Jwallet::Core::V1::CloseTillDayRequest, ::Jwallet::Core::V1::TillClosing
+          rpc :GetTillClosing, ::Jwallet::Core::V1::GetTillClosingRequest, ::Jwallet::Core::V1::TillClosing
+          # Newest first, paged with a cursor.
+          rpc :ListTillClosings, ::Jwallet::Core::V1::ListTillClosingsRequest, ::Jwallet::Core::V1::ListTillClosingsResponse
           # What the customer who scanned the code may see.
           rpc :ResolveTillSale, ::Jwallet::Core::V1::ResolveTillSaleRequest, ::Jwallet::Core::V1::TillSale
           # The customer decided to pay: their order, with their tip in it.

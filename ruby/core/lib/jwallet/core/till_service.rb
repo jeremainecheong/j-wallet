@@ -3,7 +3,7 @@
 require_relative "grpc_support"
 require_relative "order_proto"
 require_relative "product_calls"
-require_relative "tax_proto"
+require_relative "till_proto"
 
 module Jwallet
   module Core
@@ -12,7 +12,7 @@ module Jwallet
       include GrpcSupport
       include OrderProto
       include ProductCalls
-      include TaxProto
+      include TillProto
 
       def initialize(db: Core.db)
         super()
@@ -113,7 +113,34 @@ module Jwallet
       def get_till_day(request, _call)
         handle do
           from, to = range(request)
-          day(Till::Day.summary(@db, merchant_id: request.merchant_id, from:, to:))
+          day(Till::Day.summary(@db, merchant_id: request.merchant_id, from:, to:, register_id: given(request.register_id),
+                                     location_id: given(request.location_id)))
+        end
+      end
+
+      def get_open_till_day(request, _call)
+        handle { closing(Till::Closings.so_far(@db, merchant_id: request.merchant_id, **place(request.place))) }
+      end
+
+      def close_till_day(request, _call)
+        handle do
+          closing(Till::Closings.create(@db, id: request.id, merchant_id: request.merchant_id, closed_by: given(request.user_id),
+                                             at: place(request.place)))
+        end
+      end
+
+      def get_till_closing(request, _call)
+        handle { closing(Till::Closings.find!(@db, merchant_id: request.merchant_id, id: request.id)) }
+      end
+
+      def list_till_closings(request, _call)
+        handle do
+          rows, has_more = Till::Closings.list(@db, merchant_id: request.merchant_id, limit: request.limit,
+                                                    register_id: given(request.register_id),
+                                                    location_id: given(request.location_id),
+                                                    starting_after: request.starting_after)
+          closers = sellers(rows.map { closer(it) })
+          V1::ListTillClosingsResponse.new(closings: rows.map { closing(it, closers) }, has_more:)
         end
       end
 
@@ -147,81 +174,9 @@ module Jwallet
       end
 
       def place(place) = place ? { register_id: given(place.register_id), staff_token: given(place.staff_token) } : {}
-      def person(row) = V1::TillPerson.new(**row.slice(:id, :name), working_since: moment(row[:working_since]))
       def range(request) = [time!(request.from, "from"), time!(request.to, "to")]
 
-      def person_summary(person, sellers)
-        amounts = person.slice(:amount, :refunded, :tips, :tips_due).transform_values { price(it) }
-        name = sellers[person.slice(:staff_id, :taken_by)].to_s
-        V1::GetTillPeopleResponse::Person.new(staff_id: person[:staff_id].to_s, name:, **amounts,
-                                              **person.slice(:sales, :seconds, :working))
-      end
-
-      def register(row)
-        V1::TillRegister.new(id: row[:id], name: row[:name], location_id: row[:location_id].to_s,
-                             location_name: row[:location_name].to_s)
-      end
-
-      # What the shop calls whoever sold: [staff_id, user_id] => name.
-      def sellers(rows)
-        staff = Staff.names(@db, rows.filter_map { it[:staff_id] }.uniq)
-        users = Accounts::Users.names(@db, rows.filter_map { it[:taken_by] }.uniq)
-        rows.to_h { [it, staff[it[:staff_id]] || users[it[:taken_by]]] }
-      end
-
-      # The merchant's own view: with the number the customer will show, and who rang it up.
-      def own(sale, sellers = sellers([sale.slice(:staff_id, :taken_by)]))
-        V1::TillSale.new(**facts(sale), confirmation: sale[:confirmation], refunded: price(sale[:refunded], sale[:currency]),
-                                        register_name: sale[:register_name].to_s,
-                                        taken_by: sellers[sale.slice(:staff_id, :taken_by)].to_s)
-      end
-
-      def facts(sale)
-        currency = sale[:currency]
-        tip = Till::Sales.tip(sale)
-        {
-          id: sale[:id], code: sale[:code], merchant_id: sale[:merchant_id], status: :"TILL_SALE_STATUS_#{Till::Sales.status(sale)}",
-          lines: sale[:lines].map { |line| line(line, currency) }, subtotal: price(sale[:subtotal], currency),
-          tip: tip && price(tip, currency), total: price(sale[:order_amount] || sale[:subtotal], currency), tips: sale[:tips],
-          order_id: sale[:order_id].to_s, created_at: moment(sale[:created_at]), expires_at: moment(sale[:expires_at]),
-          paid_at: moment(sale[:paid_at]), paid_with: sale[:paid_with].to_s,
-          location_name: sale[:location_name].to_s, location_address: sale[:location_address].to_s,
-          **taxes(sale), **discount(sale), **reward(sale)
-        }.compact
-      end
-
-      def discount(sale)
-        return {} unless sale[:order_discount].to_i.positive?
-
-        { discount_code: sale[:discount_code], discount: price(sale[:order_discount], sale[:currency]) }
-      end
-
-      def taxes(sale) = { taxes: tax_amounts(::Till::Sales.taxes(sale)), tax_added: ::Till::Sales.tax_added?(sale) }
-
-      def reward(sale)
-        reward = sale[:reward] or return {}
-        { reward_used: price(reward[:used], sale[:currency]), reward_earned: price(reward[:earned], sale[:currency]),
-          stamps_earned: reward[:stamps] }
-      end
-
-      def day(day)
-        sellers = sellers(day[:people].map { it.slice(:staff_id, :taken_by) })
-        totals = %i[taken discounts tips rewards refunded fees from_balance from_card].to_h { [it, price(day[it])] }
-        items = day[:items].map { V1::TillDay::Item.new(**it, amount: price(it[:amount])) }
-        people = day[:people].map do |person|
-          V1::TillDay::Person.new(name: sellers[person.slice(:staff_id, :taken_by)].to_s, sales: person[:sales],
-                                  amount: price(person[:amount]), tips: price(person[:tips]))
-        end
-        V1::TillDay.new(sales: day[:sales], hours: day[:hours], items:, people:, **totals)
-      end
-
-      def line(line, currency)
-        V1::TillLine.new(name: line["name"], price: price(line["price"], currency), quantity: line["quantity"],
-                         detail: line["detail"].to_s)
-      end
-
       def given(text) = text.empty? ? nil : text
-      def price(amount, currency = Till::CURRENCY) = V1::Money.new(amount_minor: amount, currency:)
     end
   end
 end

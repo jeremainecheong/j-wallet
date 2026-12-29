@@ -28,6 +28,10 @@ Sales at the counter: what was rung up, and one day's totals. The items are the 
   made. A shared tip is split equally, at the time it was paid, between everyone clocked in at that location; odd cents go to people the
   sale's id picks, so the parts always add up to the tip. A refund comes out of the tip only beyond what was sold, and a lost dispute never
   does: that is the shop's loss. This says who is owed what; it moves no money.
+- **End of the day** (`Till::Closings`, tables `orders.till_closings` and `till_closing_refunds`): closing a till fixes its totals. A sale
+  belongs to the closing that took it (`till_sales.closing_id`), not to a stretch of time, so a payment that finishes while the till is
+  being closed is in this closing or the next, never both and never neither. The same goes for refunds, which count once they went
+  through. Only the last 35 days are looked at. A lost dispute is not the till's: it shows in payouts.
 - Refunds are ordinary ones on the order (`Payments`).
 
 Who may do what is in the accounts pack: a CASHIER has `till.sell` alone. Items, tips and refunds need `payments.manage`, the day's totals
