@@ -35,7 +35,7 @@ export function StoreForm({ store, locations, mayEdit }: { store: StoreSettings 
   const place = locations.find((one) => one.id === location);
   const off = !mayEdit;
   return (
-    <Form action={save} className="grid gap-6">
+    <Form action={save} className="grid grid-cols-1 gap-6">
       <Section title="Your window" hint="What customers see first.">
         <div className="flex flex-wrap gap-6">
           <PhotoField initial={store?.photo ?? null} onBusy={setUploading} />
@@ -61,7 +61,7 @@ export function StoreForm({ store, locations, mayEdit }: { store: StoreSettings 
       </Section>
 
       <Section title="Where to pick up">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {locations.length > 0 ? (
             <div className="grid content-start gap-2">
               <Label htmlFor={`${id}-location`}>Location</Label>
@@ -90,7 +90,7 @@ export function StoreForm({ store, locations, mayEdit }: { store: StoreSettings 
 
       <Section title="Opening hours" hint="Customers pick a time while you are open.">
         <HoursEditor initial={store?.hours ?? []} disabled={off} />
-        <div className="mt-4 grid gap-4 border-t pt-5 sm:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-4 border-t pt-5 sm:grid-cols-2">
           <div className="grid content-start gap-2">
             <Label htmlFor={`${id}-zone`}>Time zone</Label>
             <select id={`${id}-zone`} name="time_zone" value={zone ?? here} onChange={(event) => setZone(event.target.value)} disabled={off} className={SELECT}>
@@ -107,7 +107,7 @@ export function StoreForm({ store, locations, mayEdit }: { store: StoreSettings 
       </Section>
 
       <Section title="Pickup times" hint="Keep it to what the kitchen can do.">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="grid content-start gap-2">
             <Label htmlFor={`${id}-prep`}>Minutes an order takes</Label>
             <Input id={`${id}-prep`} name="prep_minutes" defaultValue={store?.prep_minutes ?? 10} disabled={off} inputMode="numeric" pattern="\d{1,3}" className="tabular h-11" required />
@@ -180,11 +180,11 @@ function ClosedDates({ id, dates, onChange, disabled }: { id: string; dates: str
     setNext("");
   };
   return (
-    <div className="grid content-start gap-2">
+    <div className="grid grid-cols-1 content-start gap-2">
       <Label htmlFor={`${id}-closed`}>Closed on (optional)</Label>
       {!disabled && (
         <div className="flex gap-2">
-          <Input id={`${id}-closed`} type="date" value={next} onChange={(event) => setNext(event.target.value)} className="tabular h-11" />
+          <Input id={`${id}-closed`} type="date" value={next} onChange={(event) => setNext(event.target.value)} className="tabular h-11 min-w-0" />
           <Button type="button" variant="outline" className="h-11" disabled={!next} onClick={add}>
             <Plus /> Add
           </Button>
