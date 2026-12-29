@@ -13,7 +13,8 @@ module Jwallet
       class SweepWorkflow < Temporalio::Workflow::Definition
         workflow_name "RecoverySweepWorkflow"
 
-        SWEEPS = %w[RecoverCardPayments RecoverRefunds RecoverPayouts RecoverDisputes RecoverFundingPlans ExpireRewards].freeze
+        SWEEPS = %w[RecoverCardPayments RecoverRefunds RecoverPayouts RecoverDisputes RecoverFundingPlans ExpireRewards
+                    SendShopMessages].freeze
 
         def execute(input = {})
           failed = []
