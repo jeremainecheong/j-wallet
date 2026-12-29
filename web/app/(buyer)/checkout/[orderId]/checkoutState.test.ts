@@ -30,6 +30,12 @@ const attempt = (status: PaymentAttempt["status"], extra: Partial<PaymentAttempt
 const ready = (): CheckoutState => checkoutReducer({ kind: "loading" }, { type: "loaded", order, options: [card, wallet] });
 
 describe("checkoutReducer", () => {
+  it("keeps the refusal on screen when the order is read again, and drops a way to pay that is gone", () => {
+    const refused: CheckoutState = { kind: "ready", order, options: [wallet], selected: "WALLET", error: { code: "REWARD_CHANGED", message: "x" } };
+    const again = checkoutReducer(refused, { type: "refreshed", order, options: [{ ...wallet, enabled: false }, cardOn] });
+    expect(again).toMatchObject({ kind: "ready", selected: "CARD", error: { code: "REWARD_CHANGED" } });
+  });
+
   it("preselects the first enabled funding option", () => {
     expect(ready()).toMatchObject({ kind: "ready", selected: "WALLET" });
   });
