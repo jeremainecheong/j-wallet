@@ -57,8 +57,8 @@ RSpec.describe Till, :db do
       key = SecureRandom.uuid
       sale = ring_up(key:)
       expect(sale).to include(subtotal: 1_400, tips: false, order_id: nil, confirmation: match(/\A\d{4}\z/))
-      expect(sale[:lines]).to eq([{ "name" => "Oat flat white", "price" => 525, "quantity" => 2 },
-                                  { "name" => "Cardamom bun", "price" => 350, "quantity" => 1 }])
+      expect(sale[:lines]).to eq([{ "name" => "Oat flat white", "price" => 525, "quantity" => 2, "item_id" => latte[:id] },
+                                  { "name" => "Cardamom bun", "price" => 350, "quantity" => 1, "item_id" => bun[:id] }])
       expect(ring_up(key:)[:id]).to eq(sale[:id])
       described_class.save_item(db, merchant_id: merchant, id: latte[:id], name: "Oat flat white", price: 600)
       expect(reload(sale[:id])[:lines].first["price"]).to eq(525)

@@ -2,6 +2,7 @@
 
 require_relative "grpc_support"
 require_relative "order_proto"
+require_relative "tax_proto"
 
 module Jwallet
   module Core
@@ -9,6 +10,7 @@ module Jwallet
     class OrdersService < Jwallet::Core::V1::OrdersService::Service
       include GrpcSupport
       include OrderProto
+      include TaxProto
 
       INTENTS = { ORDER_INTENT_CAPTURE: "CAPTURE", ORDER_INTENT_AUTHORIZE: "AUTHORIZE" }.freeze
 
@@ -32,8 +34,7 @@ module Jwallet
           order = Orders.to_h(Orders.find!(@db, request.id))
           proto = order_proto(order, money: money_by_order([order]))
           proto.reward = reward_paid(order)
-          proto.merchant_name = Merchants.find!(@db, order["merchant_id"])[:name].to_s
-          V1::GetOrderResponse.new(order: proto)
+          V1::GetOrderResponse.new(order: itemize(proto))
         end
       end
 

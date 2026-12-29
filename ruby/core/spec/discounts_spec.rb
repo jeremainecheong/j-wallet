@@ -29,6 +29,43 @@ RSpec.describe Discounts, :db do
     Payments::CardPayments.fail(db, attempt_id: attempt.fetch("attempt_id"), code: "card_declined", message: "No")
   end
 
+  describe "tax" do
+    def lines(id) = Orders.lines(db, id).map { it.values_at(:amount, :tax) }
+
+    before { Tax.save_rate(db, merchant_id: merchant, name: "Sales tax", percent_ppm: 88_750) }
+
+    it "goes down with the price, and comes back to the cent when the code is taken off" do
+      code(percent_bps: 3_333)
+      amount = Jwallet::Shared::Money.new(amount_minor: 1_089, currency: "USD")
+      asked = [333, 333, 334].each_with_index.map { |price, i| { name: "Bun #{i}", quantity: 1, amount: price } }
+      quoted = Tax.quote(db, merchant: Merchants.find!(db, merchant), lines: asked)
+      id = Orders.create(db, actor: "spec", key: SecureRandom.uuid, merchant_id: merchant, intent: "CAPTURE", amount:,
+                             lines: quoted[:lines])["id"]
+      before = lines(id)
+
+      priced = apply(id)
+      expect(lines(id).sum(&:first)).to eq(priced[:amount])
+      expect(lines(id).sum(&:last)).to eq((priced[:amount] * 88_750 / 1_088_750.0).round)
+      code("FIVER", kind: "AMOUNT", percent_bps: nil, amount: 500)
+      apply(id, "FIVER")
+      expect(lines(id).sum(&:first)).to eq(589)
+      described_class.remove(db, order_id: id)
+      expect(lines(id)).to eq(before)
+    end
+
+    it "leaves the tip's line alone, and the till says what tax is left" do
+      code(percent_bps: 5_000)
+      Till.set_tips(db, merchant_id: merchant, tips: true)
+      sale = Till::Sales.create(db, actor: "spec", key: SecureRandom.uuid, merchant_id: merchant, subtotal: 1_089,
+                                    lines: [{ name: "Cake", price: 1_000, quantity: 1 }])
+      shown = Till::Sales.find!(db, merchant_id: merchant, id: sale)
+      id = Till::Sales.open_order(db, code: shown[:code], tip: 200, total: 1_289)[:id]
+      expect(apply(id)).to include(amount: 745, discount_amount: 544)
+      expect(lines(id)).to eq([[545, 44], [200, 0]])
+      expect(Till::Sales.taxes(Till::Sales.find!(db, merchant_id: merchant, id: sale)).sum { it[:amount] }).to eq(44)
+    end
+  end
+
   describe "the price" do
     it "drops to what the code leaves, and everything after follows from it" do
       code

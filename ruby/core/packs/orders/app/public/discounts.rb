@@ -98,7 +98,7 @@ module Discounts
   # The code on one unpaid order moves to the order that replaces it, if it
   # still works. Returns the new order's row.
   def carry_over!(db, from:, to:)
-    return to unless from[:discount_id]
+    return to unless from && from[:discount_id]
 
     put!(db, to, db[TABLE].where(id: from[:discount_id]).first, nil, trusted: true)
   rescue Refused

@@ -143,6 +143,9 @@ module Jwallet
           %w[create_pot get_pot move_pot_money] => %w[edge_api loadgen],
           %w[run_round_ups] => %w[orchestrator]
         },
+        "TaxService" => {
+          %w[get_tax_settings update_tax_settings save_tax_rate archive_tax_rate] => %w[edge_api]
+        },
         "TillService" => {
           %w[get_till set_till_tips save_till_item archive_till_item create_till_sale get_till_sale list_till_sales
              cancel_till_sale get_till_day resolve_till_sale open_till_order

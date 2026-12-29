@@ -32,10 +32,12 @@ module Till
 
   module_function
 
-  # What the till screen starts with: {merchant_name:, tips:, items: [rows]}.
+  # What the till screen starts with: {merchant_name:, tips:, items: [rows],
+  # tax: Tax.settings}.
   def open(db, merchant_id:)
     merchant = Merchants.find!(db, merchant_id)
-    { merchant_name: merchant[:name].to_s, tips: tips?(db, merchant[:id]), items: on_sale(db, merchant[:id]).all }
+    { merchant_name: merchant[:name].to_s, tips: tips?(db, merchant[:id]), items: on_sale(db, merchant[:id]).all,
+      tax: Tax.settings(db, merchant_id: merchant[:id]) }
   end
 
   def tips?(db, merchant_id) = db[SETTINGS].where(merchant_id:).get(:tips) || false
@@ -45,9 +47,10 @@ module Till
     db[SETTINGS].insert_conflict(target: :merchant_id, update: { tips: }).insert(merchant_id:, tips:)
   end
 
-  # Creates an item, or renames and reprices the one with this id. Returns the row.
-  def save_item(db, merchant_id:, name:, price:, id: nil)
-    values = { name: name!(name), price: price!(price) }
+  # Creates an item, or changes the one with this id. tax_rate_id is one of
+  # the shop's rates, Tax::UNTAXED, or nil for its default. Returns the row.
+  def save_item(db, merchant_id:, name:, price:, id: nil, tax_rate_id: nil)
+    values = { name: name!(name), price: price!(price), **tax_of!(db, merchant_id, tax_rate_id) }
     raise InvalidRequest, "name is required" if values[:name].empty?
 
     return change_item(db, merchant_id, id, values) if id
@@ -81,11 +84,17 @@ module Till
     raise InvalidRequest, "price must be between 1 and #{MAX_PRICE}"
   end
 
+  def tax_of!(db, merchant_id, tax_rate_id)
+    return { tax_rate_id: nil, untaxed: tax_rate_id == Tax::UNTAXED } if [nil, Tax::UNTAXED].include?(tax_rate_id)
+
+    { tax_rate_id: Tax.find!(db, merchant_id, tax_rate_id)[:id], untaxed: false }
+  end
+
   # Another merchant's item is reported as missing.
   def change_item(db, merchant_id, id, values)
     known = [merchant_id, id].all? { Jwallet::Shared::Ids.uuid?(it) }
     row = on_sale(db, merchant_id).unordered.where(id:).returning.update(values).first if known
     row or raise NotFound, "item #{id} not found"
   end
-  private_class_method :change_item
+  private_class_method :change_item, :tax_of!
 end

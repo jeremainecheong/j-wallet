@@ -4,11 +4,13 @@ import { Coin } from "@/components/brand/Coin";
 import { Monitor } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { SalesTax } from "@/components/tax/SalesTax";
 import { NameForm, SignOutDeviceButton, SignOutEverywhereButton } from "@/components/team/settings";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { List } from "@/lib/merchant/api";
+import type { TaxSettings } from "@/lib/tax";
 import { currentTeam, teamApi } from "@/lib/team/api";
 import { ago, deviceName, nowUnix } from "@/lib/team/format";
 import { roleLabel } from "@/lib/team/roles";
@@ -20,7 +22,7 @@ export const metadata: Metadata = { title: "Settings" };
 export default function SettingsPage() {
   return (
     <>
-      <PageHeader title="Settings" description="Your business, your name and where you are signed in." />
+      <PageHeader title="Settings" description="Your business, sales tax, your name and where you are signed in." />
       <Suspense fallback={<Skeleton className="h-96 rounded-2xl" />}>
         <WithMerchant>{() => Settings()}</WithMerchant>
       </Suspense>
@@ -31,7 +33,10 @@ export default function SettingsPage() {
 async function Settings() {
   const team = await currentTeam();
   const { organisation, user } = team;
-  const { data: devices } = await teamApi<List<Device>>("/app/sessions");
+  const [{ data: devices }, tax] = await Promise.all([
+    teamApi<List<Device>>("/app/sessions"),
+    teamApi<TaxSettings>(`/app/organisations/${organisation.id}/tax?merchant_id=${team.merchantId}`),
+  ]);
   const now = nowUnix();
 
   return (
@@ -65,6 +70,13 @@ async function Settings() {
         <CardContent>
           <NameForm kind="you" name={user.name} />
         </CardContent>
+      </Card>
+      <Card id="tax" className="scroll-mt-6 lg:col-span-2">
+        <CardHeader>
+          <CardTitle>Sales tax</CardTitle>
+          <CardDescription>Worked out on every sale and shown on receipts.</CardDescription>
+        </CardHeader>
+        <SalesTax tax={tax} mayEdit={can(team, "account.manage")} />
       </Card>
       <Card className="gap-2 lg:col-span-2">
         <CardHeader>

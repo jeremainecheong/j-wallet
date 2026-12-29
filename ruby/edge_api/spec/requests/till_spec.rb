@@ -29,7 +29,7 @@ RSpec.describe "The till", type: :request do
       "lines" => [{ "name" => "Bun", "price" => 350, "quantity" => 2 }], "subtotal" => 700, "tip" => nil, "total" => 700,
       "currency" => "usd", "confirmation" => "0427", "order" => nil, "created" => 1_796_000_000, "expires" => 1_796_000_900,
       "paid" => nil, "paid_with" => nil, "refunded" => 0, "taken_by" => "Ana", "register" => nil,
-      "location" => nil, "discount" => 0, "reward" => nil
+      "location" => nil, "discount" => 0, "reward" => nil, "taxes" => [], "tax_added" => false
     )
     expect(till).to have_received(:create_till_sale) do |request, **|
       expect(request.idempotency.key).to eq("s1")
@@ -138,7 +138,8 @@ RSpec.describe "The till", type: :request do
     item = PB::TillItem.new(id: sale_id, name: "Bun", price: usd(350))
     allow(till).to receive_messages(save_till_item: item, set_till_tips: PB::Till.new(currency: "USD", tips: true, items: [item]))
     post "/till/items/#{sale_id}", params: { name: "Bun", price: 350 }, headers: session_headers
-    expect(json).to eq("id" => sale_id, "object" => "till_item", "name" => "Bun", "price" => 350, "archived" => false)
+    expect(json).to eq("id" => sale_id, "object" => "till_item", "name" => "Bun", "price" => 350, "archived" => false,
+                       "tax_rate" => nil)
     expect(till).to have_received(:save_till_item).with(having_attributes(merchant_id:, id: sale_id, price_minor: 350), anything)
     post "/till/settings", params: { tips: true }, headers: session_headers
     expect(json).to include("tips" => true, "items" => [include("name" => "Bun")])

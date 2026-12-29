@@ -23,6 +23,8 @@ module Jwallet
         "team_invite" => { "organisation" => "Kinfolk Coffee", "inviter" => "Mei Tan", "role" => "ADMIN", "token" => "sample" },
         "welcome" => {},
         "receipt" => { **MONEY, **SHOP, "merchant_reference" => "INV-2041", "order_id" => ID, "paid_at" => AT,
+                                        "tax_number" => "M9-0012345-6",
+                                        "taxes" => [{ "name" => "GST", "percent_ppm" => 90_000, "amount_minor" => 1_061 }],
                                         "payments" => [{ "method" => "WALLET", "amount_minor" => 5_000 },
                                                        { "method" => "CARD", "amount_minor" => 7_850, **CARD }] },
         "refund" => { **MONEY, **SHOP, **CARD, "order_id" => ID, "refunded_at" => AT, "method" => "CARD" },

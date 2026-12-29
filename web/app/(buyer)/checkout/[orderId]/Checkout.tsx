@@ -218,7 +218,10 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
     const reward = fundingKind === "WALLET" && useIt ? usable : null;
     const option = state.options.find((o) => o.kind === fundingKind);
     let order = state.order;
-    const named = (answer: Order) => (sale ? saleOrder(sale, tip, answer.discount ?? null, answer) : answer);
+    const named = (answer: Order) => {
+      const taxed = { ...answer, taxes: answer.taxes ?? state.order.taxes, taxNumber: answer.taxNumber ?? state.order.taxNumber };
+      return sale ? saleOrder(sale, tip, answer.discount ?? null, taxed) : taxed;
+    };
     dispatch({ type: "submit" });
     let choice: CardChoice | null = null;
     if (fundingKind !== "WALLET") {
@@ -421,6 +424,7 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
                 amount={due}
                 reward={fromBalance && using ? usable : null}
                 discount={state.order.discount ?? null}
+                taxes={(state.order.discount && state.order.taxes) || sale.taxes}
                 tip={tip}
                 disabled={busy || coding}
                 onTip={(next) => {

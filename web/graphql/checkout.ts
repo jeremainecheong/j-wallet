@@ -22,7 +22,13 @@ export type Order = {
   // Set when it was made from a payment link; merchantReference is then what the link sells.
   paymentLinkId?: string | null;
   discount?: OrderDiscount | null;
+  // The tax inside the amount, by rate. Only when the order is read by itself.
+  taxes?: TaxLine[];
+  taxNumber?: string | null;
 };
+
+export type TaxLine = { name: string; percentPpm: number; amount: Money };
+export const TAX_FIELDS = `taxes { name percentPpm amount { amountMinor currency } } taxNumber`;
 
 export type FundingOption = {
   kind: FundingKind;
@@ -108,7 +114,7 @@ export const ORDER_FIELDS = `
 // Readable before sign-in: the checkout link shows what and whom you pay.
 export const ORDER_PREVIEW_QUERY = `
   query OrderPreview($orderId: ID!) {
-    orderPreview(orderId: $orderId) { ${ORDER_FIELDS} }
+    orderPreview(orderId: $orderId) { ${ORDER_FIELDS} ${TAX_FIELDS} }
     orderReward(orderId: $orderId) { ${ORDER_REWARD_FIELDS} }
   }
 `;
@@ -119,7 +125,7 @@ export const CHECKOUT_QUERY = `
   query Checkout($orderId: ID!) {
     viewer { id }
     checkout(orderId: $orderId) {
-      order { ${ORDER_FIELDS} }
+      order { ${ORDER_FIELDS} ${TAX_FIELDS} }
       fundingOptions {
         kind
         walletId
@@ -200,13 +206,13 @@ export type PayAsGuestVariables = {
 
 export const APPLY_CODE_MUTATION = `
   mutation ApplyCode($input: ApplyCodeInput!) {
-    applyCode(input: $input) { order { ${ORDER_FIELDS} } errors { code message } }
+    applyCode(input: $input) { order { ${ORDER_FIELDS} ${TAX_FIELDS} } errors { code message } }
   }
 `;
 
 export const REMOVE_CODE_MUTATION = `
   mutation RemoveCode($input: RemoveCodeInput!) {
-    removeCode(input: $input) { order { ${ORDER_FIELDS} } errors { code message } }
+    removeCode(input: $input) { order { ${ORDER_FIELDS} ${TAX_FIELDS} } errors { code message } }
   }
 `;
 

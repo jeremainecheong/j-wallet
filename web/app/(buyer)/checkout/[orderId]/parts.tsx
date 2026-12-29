@@ -20,6 +20,7 @@ import type { FundingOption, FundingPlan, Order, PaymentAttempt } from "@/graphq
 import { covers, formatMoney, type Money } from "@/lib/money";
 import { returnLink } from "@/lib/returnUrl";
 import { afterReward, isZero, offerText } from "@/lib/rewards";
+import { taxRows, taxText } from "@/lib/taxText";
 import { cn } from "@/lib/utils";
 import { RewardOutcomePanel } from "@/components/rewards/CheckoutReward";
 import type { OrderReward, RewardOutcome, RewardProgram } from "@/graphql/rewards";
@@ -179,7 +180,7 @@ export function Paid({
               name={name}
               coin={<ReceiptCoin name={name} />}
               amount={amount}
-              rows={[[order.paymentLinkId ? "For" : "Order", orderRef(order).replace(/^order\s+/i, "")], ...priced, ...paidWith, ["Status", authorized ? "Authorized" : "Paid"]]}
+              rows={[[order.paymentLinkId ? "For" : "Order", orderRef(order).replace(/^order\s+/i, "")], ...priced, ...taxRows(order), ...paidWith, ["Status", authorized ? "Authorized" : "Paid"]]}
               reference={payment?.id ?? attempt?.id ?? order.id}
               stamp={authorized ? undefined : "Paid"}
             />
@@ -306,6 +307,7 @@ export function PayHeader({
               {[order.discount && `${formatMoney(order.discount.amount)} with ${order.discount.code}`, reward && `your ${formatMoney(reward)} reward`].filter(Boolean).join(" and ")}
             </p>
           )}
+          {taxText(order) && <p className="text-sm text-white/75">{taxText(order)}</p>}
         </div>
       )}
       {offer && (

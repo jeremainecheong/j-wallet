@@ -28,12 +28,24 @@ module OrderPresenter
       # The code the buyer used. amount is what is left to pay.
       "discount" => discount(order),
       # Only on a paid order that a shop reward covered part of.
-      **(order.reward ? { "reward" => order.reward.amount_minor } : {})
+      **(order.reward ? { "reward" => order.reward.amount_minor } : {}),
+      **made_of(order)
     }
   end
 
   def discount(order)
     order.discount_minor.zero? ? nil : { "code" => order.discount_code, "amount" => order.discount_minor }
+  end
+
+  # Only on one order read by itself, and only when there is something to say.
+  def made_of(order)
+    return {} if order.lines.empty?
+
+    lines = order.lines.map do |line|
+      { "kind" => line.kind.downcase, "name" => line.name, "detail" => line.detail.presence, "quantity" => line.quantity,
+        "amount" => line.amount_minor, "tax" => line.tax_minor }
+    end
+    { "lines" => lines, "amount_tax" => order.taxes.sum(&:amount_minor), "taxes" => TaxPresenter.amounts(order.taxes) }
   end
 
   def refunded?(order) = order.refunded_minor.positive? && order.refunded_minor >= order.amount.amount_minor

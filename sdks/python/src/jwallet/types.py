@@ -192,6 +192,37 @@ class Order(TypedDict):
     # How much of the amount was covered by a reward from your shop, when one was used. The buyer paid the rest.
     # Only when you fetch one order.
     reward: NotRequired[int]
+    # What was sold, when it is known. The amounts add up to the order's amount and have the tax in them. Only when
+    # you fetch one order.
+    lines: NotRequired[list[OrderLine]]
+    # The sales tax inside the amount. Comes with lines.
+    amount_tax: NotRequired[int]
+    # The sales tax inside the amount, by rate. Comes with lines.
+    taxes: NotRequired[list[TaxAmount]]
+
+
+class OrderLine(TypedDict):
+    """One thing an order was made of."""
+
+    # amount is a sale nobody listed the items of.
+    kind: Literal["sale", "tip", "shipping", "gift_card", "amount"]
+    name: str
+    # What sets it apart, such as a size.
+    detail: str | None
+    quantity: int
+    # For all of them, with the tax in it.
+    amount: int
+    # The sales tax inside the amount.
+    tax: int
+
+
+class TaxAmount(TypedDict):
+    # What your shop calls the tax, such as GST.
+    name: str
+    # The rate in parts per million: 88750 is 8.875%.
+    percent_ppm: int
+    # In the smallest currency unit.
+    amount: int
 
 
 class OrderList(TypedDict):

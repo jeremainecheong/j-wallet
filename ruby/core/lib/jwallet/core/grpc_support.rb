@@ -18,10 +18,13 @@ module Jwallet
       }.freeze
 
       V1 = Jwallet::Core::V1
+      NOT_FOUND = [Wallet::NotFound, Merchants::NotFound, Orders::NotFound, PaymentLinks::NotFound, Funds::NotFound,
+                   Payments::NotFound, Refunds::NotFound, ::Till::NotFound, ::Locations::NotFound, ::Staff::NotFound,
+                   ::Tax::NotFound, Discounts::NotFound, WebhookDispatcher::Endpoints::NotFound].freeze
       INVALID_REQUESTS = [Wallet::InvalidRequest, Merchants::InvalidRequest, Orders::InvalidRequest, PaymentLinks::InvalidRequest,
                           Payments::InvalidRequest, Funds::InvalidRequest, Refunds::InvalidRequest, ::Till::InvalidRequest,
                           ::Rewards::InvalidRequest, ::Locations::InvalidRequest, ::Customers::InvalidRequest, ::Staff::InvalidRequest,
-                          Discounts::InvalidRequest,
+                          ::Tax::InvalidRequest, Discounts::InvalidRequest,
                           WebhookDispatcher::Endpoints::InvalidRequest, ArgumentError].freeze
       # Refusals whose code precondition_code decides.
       PRECONDITION_ERRORS = [Orders::NotPayable, Onboarding::NotEligible, Identity::LimitExceeded, Refunds::Disputed,
@@ -35,9 +38,7 @@ module Jwallet
       # edge_api turns into the error code of its REST response.
       def handle
         yield
-      rescue Wallet::NotFound, Merchants::NotFound, Orders::NotFound, PaymentLinks::NotFound, Funds::NotFound, Payments::NotFound,
-             Refunds::NotFound, ::Till::NotFound, ::Locations::NotFound, ::Staff::NotFound, Discounts::NotFound,
-             WebhookDispatcher::Endpoints::NotFound => e
+      rescue *NOT_FOUND => e
         fail_with GRPC::NotFound, e.message, "resource_missing"
       rescue Idempotency::KeyReused => e
         fail_with GRPC::InvalidArgument, e.message, "idempotency_key_reused"

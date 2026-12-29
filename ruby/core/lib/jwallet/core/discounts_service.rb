@@ -2,6 +2,7 @@
 
 require_relative "grpc_support"
 require_relative "order_proto"
+require_relative "tax_proto"
 
 module Jwallet
   module Core
@@ -9,6 +10,7 @@ module Jwallet
     class DiscountsService < Jwallet::Core::V1::DiscountsService::Service
       include GrpcSupport
       include OrderProto
+      include TaxProto
 
       # Message field => column. 0 on the wire means not set.
       OPTIONAL = { percent_bps: :percent_bps, amount_minor: :amount, max_uses: :max_uses }.freeze
@@ -44,20 +46,18 @@ module Jwallet
         handle do
           buyer_id = request.buyer_id.empty? ? nil : request.buyer_id
           order = Discounts.apply(@db, order_id: request.order_id, code: request.code, buyer_id:)
-          V1::ApplyDiscountResponse.new(order: named(order))
+          V1::ApplyDiscountResponse.new(order: itemize(order_proto(Orders.to_h(order))))
         end
       end
 
       def remove_discount(request, _call)
-        handle { V1::RemoveDiscountResponse.new(order: named(Discounts.remove(@db, order_id: request.order_id))) }
+        handle do
+          order = Discounts.remove(@db, order_id: request.order_id)
+          V1::RemoveDiscountResponse.new(order: itemize(order_proto(Orders.to_h(order))))
+        end
       end
 
       private
-
-      # The order as checkout shows it, with the shop's name.
-      def named(row)
-        order_proto(Orders.to_h(row)).tap { it.merchant_name = Merchants.find!(@db, row[:merchant_id])[:name].to_s }
-      end
 
       def discount(row, result = Discounts.results(@db, [row[:id]])[row[:id]])
         money = ->(amount_minor) { V1::Money.new(amount_minor:, currency: row[:currency]) }

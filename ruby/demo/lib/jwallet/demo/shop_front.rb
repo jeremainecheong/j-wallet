@@ -34,6 +34,7 @@ module Jwallet
         TEAMS.fetch(shop.slug, []).each { |name, role| add_teammate(shop, organisation["id"], name, role) }
         onboard(shop, merchant_id)
         Merchants.create_api_key(@db, merchant_id:, name: "Online shop")
+        Catalog::TAX[shop.slug]&.then { |tax| charge_tax(shop, **tax) }
       end
 
       # Someone from the team signs in, and the shop's website is using its key.
@@ -67,6 +68,12 @@ module Jwallet
         id = Discounts.list(@db, merchant_id:).find { it[:code] == code }.fetch(:id)
         Discounts.stop(@db, merchant_id:, id:)
         note(ids, "discount.stopped", code)
+      end
+
+      def charge_tax(shop, name:, percent_ppm:, number:)
+        merchant_id = @actions.world.shop(shop).fetch("merchant_id")
+        rate = Tax.save_rate(@db, merchant_id:, name:, percent_ppm:)
+        Tax.update(@db, merchant_id:, default_rate_id: rate[:id], inclusive: false, number:)
       end
 
       # The newest colleague has not answered yet.

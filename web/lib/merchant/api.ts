@@ -3,10 +3,20 @@
 // stays on this server; the browser never sees it.
 import "server-only";
 import { edgeRequest } from "@/lib/edge";
+import type { TaxAmount } from "@/lib/tax";
 import { sessionToken } from "@/lib/team/session";
 import { currentTeam, visitorHeaders } from "@/lib/team/api";
 
 export { ApiError as MerchantApiError } from "@/lib/edge";
+
+export type OrderLine = {
+  kind: "sale" | "tip" | "shipping" | "gift_card" | "amount";
+  name: string;
+  detail: string | null;
+  quantity: number;
+  amount: number;
+  tax: number;
+};
 
 export type Order = {
   id: string;
@@ -27,6 +37,10 @@ export type Order = {
   discount?: { code: string; amount: number } | null;
   /** The part a reward from the shop covered. Only on one order read by itself. */
   reward?: number;
+  /** What was sold, when it is known, and the tax inside the amount. Only on one order read by itself. */
+  lines?: OrderLine[];
+  amount_tax?: number;
+  taxes?: TaxAmount[];
   // The payment link it was made from.
   payment_link?: string | null;
 };

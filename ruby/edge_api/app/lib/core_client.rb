@@ -20,6 +20,7 @@ module CoreClient
 
   def orders = @orders ||= build(V1::OrdersService)
   def payment_links = @payment_links ||= build(V1::PaymentLinksService)
+  def tax = @tax ||= build(V1::TaxService)
   def till = @till ||= build(V1::TillService)
   def staff = @staff ||= build(V1::StaffService)
   def locations = @locations ||= build(V1::LocationsService)

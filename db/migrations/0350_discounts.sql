@@ -37,6 +37,8 @@ ALTER TABLE orders.orders ADD COLUMN IF NOT EXISTS discount_code STRING;
 ALTER TABLE orders.orders ADD COLUMN IF NOT EXISTS discount_amount INT8 NOT NULL DEFAULT 0 CHECK (discount_amount >= 0);
 -- The part of amount that is a tip. Staff get all of it: codes never reduce it.
 ALTER TABLE orders.orders ADD COLUMN IF NOT EXISTS tip_amount INT8 NOT NULL DEFAULT 0 CHECK (tip_amount >= 0);
+-- What its lines (orders.order_lines) came to before the code: [[amount, tax], ...], in order.
+ALTER TABLE orders.orders ADD COLUMN IF NOT EXISTS full_lines JSONB;
 
 -- A code's results: how often it was used and what that sold.
 CREATE INDEX IF NOT EXISTS orders_by_discount ON orders.orders (discount_id)
