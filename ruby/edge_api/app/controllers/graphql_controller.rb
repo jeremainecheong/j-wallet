@@ -48,8 +48,8 @@ class GraphqlController < ApplicationController
   def limit_address!
     return if AddressLimits.allow?(:buyer_api, address)
 
-    render json: { errors: [{ message: "Too many requests. Wait a minute and try again.", extensions: { code: "RATE_LIMITED" } }] },
-           status: :too_many_requests
+    error = { message: "Too many requests. Wait a minute and try again.", extensions: { code: "RATE_LIMITED" } }
+    render json: { errors: [error] }, status: :too_many_requests
   end
 
   def bad_request(message)
