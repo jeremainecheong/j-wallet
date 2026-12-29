@@ -24,7 +24,7 @@ export type Invite = {
   inviter?: string;
   created: number;
   expires_at: number;
-  /** Only in the sandbox, where no email is sent. */
+  /** Only in the sandbox, so the link can be shared without a mailbox. */
   dev_token?: string;
 };
 

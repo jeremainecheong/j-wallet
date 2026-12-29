@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 module Mutations
-  # Step 1 of email sign-in: sends a six-digit code to the address. J-Wallet
-  # has no mail sender yet, so on servers with JWALLET_SHOW_SIGN_IN_CODES=1
-  # (sandbox) the code comes back in devCode for the page to show.
+  # Step 1 of email sign-in: core emails a six-digit code to the address. On
+  # servers with JWALLET_SHOW_SIGN_IN_CODES=1 (sandbox) the code also comes
+  # back in devCode, so the page can fill it in.
   class StartSignIn < BaseMutation
     description "Email a one-time sign-in code"
 
@@ -15,7 +15,7 @@ module Mutations
           deprecation_reason: "Always false: sign-in does not reveal whether an address has an account. " \
                               "Use verifySignIn.created after the code is checked."
     field :expires_at, GraphQL::Types::ISO8601DateTime
-    field :dev_code, String, description: "Sandbox only: the code, since no email is sent"
+    field :dev_code, String, description: "Sandbox only: the code, so the page can fill it in"
     field :errors, [Types::UserErrorType], null: false
 
     def resolve(email:)

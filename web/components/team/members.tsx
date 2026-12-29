@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { changeRole, inviteMember, leaveTeam, removeMember, withdrawInvite } from "@/app/(merchant)/dashboard/teamActions";
@@ -41,9 +42,17 @@ export function InviteDialog({ actorRole }: { actorRole: Role }) {
             <DialogHeader>
               <DialogTitle>Invite ready</DialogTitle>
               <DialogDescription>
-                {invite.dev_token
-                  ? `Sandbox: no email is sent. Give ${invite.email} this link instead.`
-                  : `We emailed ${invite.email} a link to join. It works for 7 days.`}
+                We emailed {invite.email} a link to join. It works for 7 days.
+                {invite.dev_token && (
+                  <>
+                    {" "}
+                    In the sandbox, find it in the{" "}
+                    <Link href={`/inbox?to=${encodeURIComponent(invite.email)}`} target="_blank" className="text-foreground underline underline-offset-4">
+                      demo inbox
+                    </Link>{" "}
+                    or share it yourself:
+                  </>
+                )}
               </DialogDescription>
             </DialogHeader>
             {invite.dev_token && <InviteLink token={invite.dev_token} />}

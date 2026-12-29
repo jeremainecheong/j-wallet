@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { finishSignIn, startSignIn } from "@/app/(account)/actions";
@@ -104,11 +105,18 @@ export function SignInFlow({
             <div className="bg-muted flex items-center gap-3 rounded-xl p-3 text-sm">
               <Sparkles className="size-4 shrink-0" aria-hidden />
               <span className="flex-1">
-                Sandbox: no email is sent. Your code is{" "}
+                Sandbox: your code is{" "}
                 <span className="tabular font-semibold" data-testid="dev-code">
                   {step.devCode}
                 </span>
-                .
+                .{" "}
+                <Link
+                  href={`/inbox?to=${encodeURIComponent(step.email)}`}
+                  target="_blank"
+                  className="font-medium underline underline-offset-4"
+                >
+                  See the email
+                </Link>
               </span>
               <Button
                 size="sm"

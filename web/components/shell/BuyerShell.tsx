@@ -1,13 +1,29 @@
 import Link from "next/link";
-import { Wallet } from "@/components/icons";
+import { Mail, Wallet } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { SiteHeader } from "./SiteHeader";
 
-// walletLink is off on the wallet itself, which has its own tab bar.
-export function BuyerShell({ children, walletLink = true }: { children: React.ReactNode; walletLink?: boolean }) {
+// walletLink is off on the wallet itself, which has its own tab bar. The inbox
+// holds the demo's emails; beside the wallet link there is no room for it on a phone.
+export function BuyerShell({
+  children,
+  walletLink = true,
+  inboxLink = true,
+}: {
+  children: React.ReactNode;
+  walletLink?: boolean;
+  inboxLink?: boolean;
+}) {
   return (
     <div className="bg-aurora flex min-h-dvh flex-col">
       <SiteHeader>
+        {inboxLink && (
+          <Button asChild variant="ghost" size="sm" className={walletLink ? "max-sm:hidden" : undefined}>
+            <Link href="/inbox">
+              <Mail /> Inbox
+            </Link>
+          </Button>
+        )}
         {walletLink && (
           <Button asChild variant="ghost" size="sm">
             <Link href="/wallet">

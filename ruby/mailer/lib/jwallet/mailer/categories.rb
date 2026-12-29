@@ -1,0 +1,34 @@
+# frozen_string_literal: true
+
+module Jwallet
+  module Mailer
+    # What kind of email a template is: how soon it is sent, and whether the
+    # person may turn it off. Emails someone must act on (codes, security
+    # notices, a dispute with a deadline, a failed payout) cannot be.
+    Category = Data.define(:name, :priority, :audience, :title, :description) do
+      def optional? = !audience.nil?
+    end
+
+    module Categories
+      ALL = [
+        ["sign_in", 0, nil, "Sign-in codes", nil],
+        ["security", 1, nil, "Security notices", nil],
+        ["account", 1, nil, "Account notices", nil],
+        ["receipts", 2, "buyer", "Receipts", "When you pay a shop"],
+        ["refunds", 2, "buyer", "Refunds", "When a shop sends money back"],
+        ["transfers", 2, "buyer", "Wallet money", "Top-ups, and money sent or received"],
+        ["payouts", 2, "merchant", "Payouts", "When a payout reaches your bank"],
+        ["disputes", 2, "merchant", "Dispute results", "When a dispute is won, lost or closed"]
+      ].to_h do |name, priority, audience, title, description|
+        [name, Category.new(name:, priority:, audience:, title:, description:)]
+      end.freeze
+
+      module_function
+
+      def fetch(name) = ALL.fetch(name)
+
+      # The categories this kind of owner may turn off, in display order.
+      def optional_for(audience) = ALL.values.select { it.audience == audience }
+    end
+  end
+end

@@ -1,0 +1,27 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Operator commands:
+#   bin/mail stats                queued, sent and failed counts, oldest pending age
+#   bin/mail retry EMAIL_ID       try a failed email again
+#   bin/mail preview DIR          write every template to DIR as HTML and text
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+require "fileutils"
+require "json"
+require "jwallet/mailer"
+require "jwallet/mailer/samples"
+
+command, argument = ARGV
+case command
+when "stats" then puts JSON.pretty_generate(Jwallet::Mailer::Queue.stats(Jwallet::Mailer.db))
+when "retry" then puts Jwallet::Mailer::Queue.retry_failed(Jwallet::Mailer.db, argument) ? "queued" : "not a failed email"
+when "preview"
+  FileUtils.mkdir_p(argument)
+  Jwallet::Mailer::Samples.each_message do |name, message|
+    File.write(File.join(argument, "#{name}.html"), message.html)
+    File.write(File.join(argument, "#{name}.txt"), message.text)
+  end
+else
+  warn File.read(__FILE__).lines.grep(/^#   /).join.gsub("#   ", "")
+  exit 64
+end
