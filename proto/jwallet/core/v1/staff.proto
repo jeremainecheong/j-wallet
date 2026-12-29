@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+// The people who stand at a shop's tills. They have a name and a PIN and need
+// no email address; the dashboard's accounts are in accounts.proto.
+service StaffService {
+  // By name.
+  rpc ListStaff(ListStaffRequest) returns (ListStaffResponse);
+  // Adds someone, or changes the person named by id.
+  rpc SaveStaff(SaveStaffRequest) returns (StaffMember);
+  // Their past sales keep their name.
+  rpc RemoveStaff(RemoveStaffRequest) returns (StaffMember);
+}
+
+message StaffMember {
+  string id = 1;
+  string name = 2;
+  // Where they work. Empty for everywhere.
+  repeated string location_ids = 3;
+  // Too many wrong PINs: they need a new one.
+  bool locked = 4;
+}
+
+message ListStaffRequest {
+  string merchant_id = 1;
+}
+
+message ListStaffResponse {
+  repeated StaffMember staff = 1;
+}
+
+message SaveStaffRequest {
+  string merchant_id = 1;
+  // Empty to add someone.
+  string id = 2;
+  string name = 3;
+  // Four digits. Empty keeps the one they have.
+  string pin = 4;
+  repeated string location_ids = 5;
+}
+
+message RemoveStaffRequest {
+  string merchant_id = 1;
+  string id = 2;
+}
