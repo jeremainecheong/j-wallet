@@ -397,6 +397,11 @@ type Buyer {
   paymentMethods: [SavedPaymentMethod!]!
 
   """
+  Money to spend at one shop only, and shops bought from lately that sell it
+  """
+  prepaid: [BuyerShop!]!
+
+  """
   Notifications on the device asking; null where there are none to turn on
   """
   push(
@@ -461,6 +466,20 @@ type BuyerProfile {
   country: String!
   firstName: String!
   lastName: String!
+}
+
+type BuyerShop {
+  """
+  On offer now, cheapest first
+  """
+  deals: [Deal!]!
+
+  """
+  Paid for and not spent yet: only this shop takes it
+  """
+  held: Money!
+  merchantId: ID!
+  merchantName: String
 }
 
 enum BuyerTier {
