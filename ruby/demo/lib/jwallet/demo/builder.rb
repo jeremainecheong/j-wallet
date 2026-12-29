@@ -171,7 +171,7 @@ module Jwallet
           recent = @sales[slug].select { |sold, sale| day - sold <= 30 && sale.amount >= 1500 }
           chosen = recent.sample(random: @rng) or next
           @sales[slug].delete(chosen)
-          AfterSale.new(self, @actions, @rng).dispute(chosen.last, day + 1, reason:, ending:)
+          AfterSale.new(self, @actions, @rng, last_day: @script.days).dispute(chosen.last, day + 1, reason:, ending:)
         end
       end
 
@@ -192,7 +192,7 @@ module Jwallet
         end
       end
 
-      def follow(sale, event, day) = AfterSale.new(self, @actions, @rng).follow(sale, event, day)
+      def follow(sale, event, day) = AfterSale.new(self, @actions, @rng, last_day: @script.days).follow(sale, event, day)
 
       def serve(event, day)
         sale, id = shopper.order_ahead(event, @takeaway)
