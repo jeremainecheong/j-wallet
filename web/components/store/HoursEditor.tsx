@@ -29,16 +29,16 @@ export function HoursEditor({ initial, disabled }: { initial: Range[]; disabled:
                 <Switch checked={stretches.length > 0} disabled={disabled} aria-label={`Open on ${name}`} onCheckedChange={(open) => set(day, open ? [nextStretch([], usual)] : [])} />
                 {name}
               </label>
-              <div className="grid min-w-0 flex-1 gap-2">
-                {stretches.length === 0 && <p className="text-muted-foreground flex min-h-10 items-center text-sm">Closed</p>}
+              <div className="grid min-w-0 basis-full gap-2 sm:flex-1 sm:basis-0">
+                {stretches.length === 0 && <p className="max-sm:sr-only text-muted-foreground flex min-h-10 items-center text-sm">Closed</p>}
                 {stretches.map((stretch, i) => {
                   const change = (part: Partial<Stretch>) => set(day, stretches.map((one, at) => (at === i ? { ...one, ...part } : one)));
                   const which = i ? `, stretch ${i + 1}` : "";
                   return (
                     <div key={i} className="flex flex-wrap items-center gap-2">
-                      <Input type="time" value={stretch.opens} disabled={disabled} required aria-label={`${name} opens${which}`} className="tabular h-10 w-32" onChange={(event) => change({ opens: event.target.value })} />
+                      <Input type="time" value={stretch.opens} disabled={disabled} required aria-label={`${name} opens${which}`} className="tabular h-10 min-w-26 max-w-36 flex-1" onChange={(event) => change({ opens: event.target.value })} />
                       <span className="text-muted-foreground text-sm">to</span>
-                      <Input type="time" value={stretch.closes} disabled={disabled} required aria-label={`${name} closes${which}`} className="tabular h-10 w-32" onChange={(event) => change({ closes: event.target.value })} />
+                      <Input type="time" value={stretch.closes} disabled={disabled} required aria-label={`${name} closes${which}`} className="tabular h-10 min-w-26 max-w-36 flex-1" onChange={(event) => change({ closes: event.target.value })} />
                       {!disabled && i > 0 && (
                         <Button type="button" variant="ghost" size="icon" aria-label={`Remove this stretch on ${name}`} onClick={() => set(day, stretches.filter((_, at) => at !== i))}>
                           <X />

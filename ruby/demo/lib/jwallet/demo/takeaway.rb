@@ -30,16 +30,17 @@ module Jwallet
         @shop = Catalog.shop(Catalog::TILL.shop)
       end
 
-      # History is written in a few minutes, whatever the time, so until settle the doors never close.
+      # History is written in a few minutes, whatever the time, so until settle the doors
+      # never close and nobody waits for a free time.
       def open(utc_offset)
         Merchants.set_time_zone!(@db, merchant_id:, time_zone: Takeaway.zone(utc_offset))
         photo_id = Shelf.photo(@db, merchant_id, "shop")
         ::Store.save(@db, merchant_id:, slug: @shop.slug, about: ABOUT, address: "9 Quay Street", pickup_note: PICKUP_NOTE,
-                          hours: ALL_DAY, prep_minutes: 10, slot_minutes: 15, slot_limit: 12, days_ahead: 2, published: true,
+                          hours: ALL_DAY, prep_minutes: 10, slot_minutes: 15, days_ahead: 2, published: true,
                           **{ photo_id: }.compact)
       end
 
-      def settle = ::Store.save(@db, merchant_id:, hours: HOURS)
+      def settle = ::Store.save(@db, merchant_id:, hours: HOURS, slot_limit: 12)
 
       # Places an order for [[name, price], ...]. Later ones wait for one of the times on offer.
       def order(buyer, basket, later: false)

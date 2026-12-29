@@ -42,7 +42,7 @@ export function StoreForm({ store, locations, mayEdit }: { store: StoreSettings 
           <div className="grid min-w-0 flex-1 basis-64 content-start gap-4">
             {store && (
               <div className="grid gap-2">
-                <Label htmlFor={`${id}-slug`}>Address</Label>
+                <Label htmlFor={`${id}-slug`}>Web address</Label>
                 <div className="flex items-center gap-1.5">
                   <span className="text-muted-foreground font-mono text-sm">/s/</span>
                   <Input id={`${id}-slug`} name="slug" defaultValue={store.slug} disabled={off} minLength={3} maxLength={40} autoComplete="off" autoCapitalize="none" spellCheck={false} className="h-11 font-mono" required aria-describedby={`${id}-slug-hint`} />
@@ -143,7 +143,7 @@ export function StoreForm({ store, locations, mayEdit }: { store: StoreSettings 
 
       <FormError state={state} />
       {mayEdit ? (
-        <div className="bg-background/90 sticky bottom-0 z-10 -mx-4 flex justify-end border-t px-4 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">
+        <div className="flex justify-end">
           <Button type="submit" size="lg" disabled={saving || uploading} className="max-sm:w-full">
             {saving && <Loader2 className="animate-spin" />} {store ? "Save changes" : "Save"}
           </Button>

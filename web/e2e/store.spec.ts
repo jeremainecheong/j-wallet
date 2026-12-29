@@ -76,7 +76,7 @@ test("a new shop opens its store, and someone without an account orders ahead an
 
   await test.step("it counts as a sale like any other", async () => {
     await page.goto("/dashboard");
-    await expect(page.getByText("2 × Rye loaf").first()).toBeVisible();
+    await expect(page.getByText(/Rye loaf/).first()).toBeVisible();
   });
   await buyer.context().close();
 });

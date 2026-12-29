@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AlertCircle, ArrowLeft, ArrowRight, Loader2 } from "@/components/icons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -48,6 +48,9 @@ export function PlaceOrder({ store, now }: { store: StoreFront; now: string }) {
   const [problem, setProblem] = useState<string | null>(null);
   // The same request keeps its key, so pressing again after a lost answer never orders twice.
   const sent = useRef<{ body: string; key: string } | null>(null);
+
+  // The page is kept when someone moves on to pay. Coming back finds it as it was, ready to press again.
+  useEffect(() => () => setBusy(false), []);
 
   const money = (minor: number) => restMoney(minor, currency);
   const { total } = due(cart, tax);

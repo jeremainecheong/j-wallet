@@ -11,11 +11,10 @@ import { StoreForm } from "@/components/store/StoreForm";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Location } from "@/lib/merchant/locations";
-import type { Product } from "@/lib/products/types";
 import type { StoreSettings } from "@/lib/store/types";
 import { currentTeam, teamApi } from "@/lib/team/api";
 import { can } from "@/lib/team/team";
-import { tillApi } from "@/lib/till/api";
+import { openTill, tillApi } from "@/lib/till/api";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Online store" };
@@ -33,9 +32,9 @@ export default function StorePage() {
 
 async function Store() {
   const team = await currentTeam();
-  const [{ store }, { data: items }, { data: locations }] = await Promise.all([
+  const [{ store }, { items }, { data: locations }] = await Promise.all([
     tillApi<{ store: StoreSettings | null }>("/store", team.merchantId),
-    tillApi<{ data: Product[] }>("/items", team.merchantId),
+    openTill(team.merchantId),
     teamApi<{ data: Location[] }>(`/app/organisations/${team.organisation.id}/locations?merchant_id=${team.merchantId}`),
   ]);
   const online = items.filter((item) => item.online && !item.archived).length;

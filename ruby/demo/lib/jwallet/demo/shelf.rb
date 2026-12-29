@@ -53,7 +53,10 @@ module Jwallet
       # Puts the picture of something in the shop's files and returns its id, or nil without one.
       def photo(db, merchant_id, name)
         file = File.join(PHOTOS, "#{name.downcase.gsub(/[^a-z0-9]+/, '-').delete_suffix('-')}.webp")
-        ::Catalog::Photos.add(db, merchant_id:, bytes: File.binread(file)) if File.exist?(file)
+        return unless File.exist?(file)
+
+        # In a transaction of its own, which gives it a date in the story.
+        Jwallet::Shared::Db.transaction(db) { ::Catalog::Photos.add(it, merchant_id:, bytes: File.binread(file)) }
       end
 
       # The first of each option, which costs nothing extra: what most people order.

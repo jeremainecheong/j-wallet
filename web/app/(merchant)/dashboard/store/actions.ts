@@ -31,7 +31,8 @@ export async function saveStore(_previous: Saved, form: FormData): Promise<Saved
   const limit = text(form, "slot_limit");
   if (limit && !(whole(limit)! >= 1 && whole(limit)! <= 1000)) return refuse("Enter how many orders you can make at once, like 6, or leave it empty.");
   return send({
-    slug: text(form, "slug"),
+    // Nothing to send before the first save, which makes one from the shop's name.
+    ...(form.has("slug") && { slug: text(form, "slug") }),
     about: text(form, "about"),
     photo: text(form, "photo"),
     // One or the other: a location brings its own address.

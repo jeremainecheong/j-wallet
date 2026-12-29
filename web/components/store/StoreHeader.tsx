@@ -16,7 +16,7 @@ export function StoreHeader({ store, now }: { store: StoreFront; now: string }) 
         {photoId && (
           <>
             <Photo id={photoId} eager className="absolute inset-0 -z-10 size-full" />
-            <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/40 to-black/5" />
+            <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-black/95 via-black/70 to-black/10" />
           </>
         )}
         <div className="flex items-end gap-4">

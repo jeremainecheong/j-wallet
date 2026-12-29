@@ -47,6 +47,7 @@ module Jwallet
       def load_moments(notes)
         @admin.run("TRUNCATE demo.moments")
         notes.uniq(&:first).each_slice(1000) { |slice| @admin[MOMENTS].import(%i[wall story], slice) }
+        @moments = @admin[MOMENTS].order(:wall).select_map(%i[wall story])
       end
 
       def move_relative(table, column, anchor)
@@ -56,17 +57,26 @@ module Jwallet
 
       # Returns how many rows were written outside a noted transaction.
       def move(table, column, since)
-        @admin.run("UPDATE #{table} AS t SET #{column} = m.story FROM demo.moments AS m WHERE t.#{column} = m.wall")
-        name = Sequel.lit(table)
-        strays = @admin.from(name).where(Sequel.identifier(column) => since..Time.now)
-        count = strays.count
-        return 0 if count.zero?
+        move_exactly(table, column)
+        strays = @admin.from(Sequel.lit(table)).where(Sequel.identifier(column) => since..Time.now).select_map(column.to_sym)
+        return 0 if strays.empty? || settle(strays).zero?
 
-        own = "#{table.split('.').last}.#{column}"
-        nearest = "(SELECT m.story FROM demo.moments AS m WHERE m.wall <= #{own} ORDER BY m.wall DESC LIMIT 1)"
-        @admin.run("UPDATE #{table} SET #{column} = COALESCE(#{nearest}, #{column}) " \
-                   "WHERE #{column} >= #{@admin.literal(since)} AND #{column} <= now()")
-        count
+        move_exactly(table, column)
+        strays.size
+      end
+
+      def move_exactly(table, column)
+        @admin.run("UPDATE #{table} AS t SET #{column} = m.story FROM demo.moments AS m WHERE t.#{column} = m.wall")
+      end
+
+      # Gives times without a moment of their own the one before them. Returns how many got one.
+      def settle(times)
+        found = times.uniq.filter_map do |time|
+          after = @moments.bsearch_index { |wall, _| wall > time } || @moments.size
+          [time, @moments[after - 1].last] if after.positive?
+        end
+        @admin[MOMENTS].insert_conflict.import(%i[wall story], found)
+        found.size
       end
 
       def columns

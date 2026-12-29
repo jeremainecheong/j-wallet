@@ -39,7 +39,7 @@ module Jwallet
       def get_product_photo(request, _call)
         handle do
           photo = Catalog::Photos.find!(@db, request.id)
-          V1::GetProductPhotoResponse.new(type: photo[:type], image: photo[:bytes])
+          V1::GetProductPhotoResponse.new(type: photo[:type], image: String.new(photo[:bytes]))
         end
       end
 
