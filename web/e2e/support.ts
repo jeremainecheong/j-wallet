@@ -1,0 +1,44 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page } from "@playwright/test";
+
+export const newEmail = (who: string) => `${who}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
+
+// No accessibility failures (WCAG 2.2 AA and good practice), one main heading, and nothing off the side of the screen.
+export async function expectUsable(page: Page) {
+  await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+  await expect(page.locator("h1:visible")).toHaveCount(1);
+  // Text fading in has less contrast than it will have in a moment.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished.catch(() => {})),
+    ),
+  );
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+    .analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((node) => node.target.join(" ")).join(", ")}`), page.url()).toEqual([]);
+  const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(sideways, `${page.url()} scrolls sideways`).toBeLessThanOrEqual(1);
+}
+
+// The sandbox offers the emailed code on the page.
+export async function fillInCode(page: Page) {
+  await page.getByRole("button", { name: "Fill in", exact: true }).click();
+}
+
+export async function signInAsBuyer(page: Page, email: string) {
+  await page.locator("#sign-in-email").fill(email);
+  await page.keyboard.press("Enter");
+  await fillInCode(page);
+}
+
+// Through the demo's doors, as one of the people already living there.
+export async function enterDemo(page: Page, role: "buyer" | "merchant" | "operator") {
+  await page.goto("/demo");
+  const doors = page.locator("article").getByRole("button");
+  await doors.nth(["buyer", "merchant", "operator"].indexOf(role)).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/demo"), { timeout: 30_000 });
+}

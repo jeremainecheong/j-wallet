@@ -10,7 +10,7 @@ STACK   := docker compose $(if $(wildcard .env),--env-file .env) -f deploy/compo
 DEMO    := DEMO_UTC_OFFSET=$${DEMO_UTC_OFFSET:-$$(date +%z)} docker compose -f deploy/compose/docker-compose.yml \
            -f deploy/compose/docker-compose.apps.yml -f deploy/compose/docker-compose.demo.yml
 
-.PHONY: up down reset demo stack stack-down observe kind kind-down migrate seed changefeeds sql proto test test-ruby test-python test-web test-sdks test-observability perf lint security
+.PHONY: up down reset demo stack stack-down observe kind kind-down migrate seed changefeeds sql proto test test-ruby test-python test-web test-browser test-sdks test-observability perf lint security
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -72,6 +72,9 @@ test-ruby:
 
 test-python:
 	cd python && uv sync && uv run pytest
+
+test-browser:  ## the main journeys in a real browser (needs `make demo` running)
+	cd web && npm ci && npx playwright install chromium && npm run test:e2e
 
 test-web:
 	cd web && npm ci && npm run lint && npm test && npm run build
