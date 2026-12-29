@@ -9,7 +9,7 @@ dependencies in each `package.yml` and that privacy. Zeitwerk loads the packs (`
 
 | Pack | Public API so far |
 | --- | --- |
-| ledger | `Ledger.post` (balanced journal, ordered row locks, funds check), `Ledger.open_account`, `Ledger.balance` |
+| ledger | `Ledger.post` (balanced journal, ordered row locks, funds check), `Ledger.open_account`, `Ledger.balance` / `Ledger.balances` |
 | integration | `Idempotency.run` (claim key and effect in one transaction, replay stored response) |
 | wallet | `Wallet.open`, `Wallet.balance`, `Wallet.transfer`, `Wallet.fund_for_test`, `Wallet.lock_for_movement!` |
 | onboarding | `Merchants.create`, `Merchants.find!`, `Merchants.lock_active!` |
@@ -55,6 +55,10 @@ it sees to `CardPaymentsService` (proto `jwallet/core/v1/card_payments.proto`):
   CockroachDB ignores `FOR SHARE` under SERIALIZABLE unless `enable_shared_locking_for_serializable` is on.
 - Locks are always taken in this order, so no two transactions can wait on each other in a cycle:
   order (exclusive) → merchant (shared) → wallets (shared, by id) → ledger balances (exclusive, by ledger account id).
+  Only accounts with a floor (`non_negative`) are locked. The others, such as fee revenue and a merchant's pending
+  balance, take part in every payment, so each posting adds to one of 16 `ledger.balance_shards` rows instead of
+  queueing for one row. Read a balance with `Ledger.balance(s)`, which adds the shards up, never from
+  `ledger.balances` alone.
 - Anything that must be unique is claimed with `INSERT ... ON CONFLICT DO NOTHING` (idempotency keys,
   wallets per owner and currency, ledger accounts), never with a read followed by an insert.
 - Concurrency: `CORE_DB_POOL` (default 16) is how many transactions run at once. `CORE_GRPC_THREADS`
