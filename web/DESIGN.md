@@ -72,3 +72,7 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     code is always drawn dark on white with its quiet margin (`components/links/QrImage`), and never with a logo over it.
 18. **Billing** answers "what would this cost me?" before it asks for a choice: the sales slider prices every plan with its fees, and the
     lowest one is outlined even when it is not the one on sale or in use. The plan in force sits on `bg-brand`, like a balance.
+19. **Payouts.** The balance panel carries the only gold button on the page, Pay out now, and when it cannot be used the reason stands
+    beside it. The dialog starts with everything that is ready, shows what leaves, the fee and what reaches the bank before the button, and the
+    button repeats the last figure. Standard and free is chosen until the shop picks Instant. A payout then has one line of steps with
+    times (`PayoutProgress`) and the page follows it by itself.
