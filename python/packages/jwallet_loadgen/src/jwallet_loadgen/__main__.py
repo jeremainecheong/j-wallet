@@ -2,6 +2,9 @@
 
     jwallet-loadgen probe
     jwallet-loadgen run --scenarios spread,hot-wallet --threads 16 --duration 15
+    jwallet-loadgen api --journeys wallet-page,checkout-page,pay --threads 8
+    jwallet-loadgen webhooks --threads 4
+    jwallet-loadgen check --targets test/load/targets.json
     jwallet-loadgen compare report-3.14.json report-3.14t.json
 
 Core address: --target or CORE_GRPC_TARGET (default localhost:50051).
@@ -18,7 +21,7 @@ from pathlib import Path
 
 from jwallet_common import runtime
 
-from . import probe, report, runner
+from . import edge, probe, report, runner, targets, webhook_lag
 from .core import Core
 from .scenarios import SCENARIOS
 
@@ -43,6 +46,29 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--markdown", type=Path, help="write the report as Markdown here")
     p_run.add_argument("--no-probe", action="store_true")
 
+    p_api = sub.add_parser("api", help="time what buyers and merchants wait for, through edge_api")
+    p_api.add_argument("--journeys", default=",".join(edge.JOURNEYS), help=f"comma list of {', '.join(edge.JOURNEYS)}")
+
+    p_check = sub.add_parser("check", help="measure every journey that has a target and fail on a miss")
+    p_check.add_argument("--targets", type=Path, required=True, help="JSON of limits, such as test/load/targets.json")
+    for p in (p_api, p_check):
+        p.add_argument("--threads", type=int, default=8)
+        p.add_argument("--duration", type=float, default=5.0, help="seconds per journey")
+        p.add_argument("--buyers", type=int, default=100)
+        p.add_argument("--merchants", type=int, default=20)
+        p.add_argument("--edge", default=os.environ.get("LOADGEN_EDGE_URL", "http://127.0.0.1:3001"))
+
+    p_hooks = sub.add_parser("webhooks", help="time order commit to merchant webhook")
+    p_hooks.add_argument("--threads", type=int, default=4)
+    p_hooks.add_argument("--duration", type=float, default=10.0)
+    p_hooks.add_argument(
+        "--sink-delay-ms", type=float, default=100.0, help="how long a merchant's server takes to answer"
+    )
+    for p in (p_api, p_check, p_hooks):
+        p.add_argument("--target", default=os.environ.get("CORE_GRPC_TARGET", "localhost:50051"))
+        p.add_argument("--db", default=os.environ.get("LOADGEN_DATABASE_URL") or os.environ.get("ADMIN_DATABASE_URL"))
+        p.add_argument("--json", type=Path, help="write the rows as JSON here")
+
     p_cmp = sub.add_parser("compare", help="compare report JSONs side by side")
     p_cmp.add_argument("reports", type=Path, nargs="+")
 
@@ -53,6 +79,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "compare":
         print(report.compare(args.reports))
         return 0
+
+    if args.command in ("api", "check", "webhooks"):
+        if args.command != "webhooks" and not args.db:
+            parser.error(f"{args.command} needs --db or LOADGEN_DATABASE_URL: runs that move money are reconciled")
+        return edge_command(args)
 
     env = runner.environment()
     probe_result = None if args.no_probe else probe.run()
@@ -70,6 +101,34 @@ def main(argv: list[str] | None = None) -> int:
     if args.markdown:
         args.markdown.write_text(markdown)
     return 1 if any(r["status"] == "VOID" for r in doc["runs"]) else 0
+
+
+def edge_command(args: argparse.Namespace) -> int:
+    core = Core(args.target)
+    limits = targets.load(args.targets, {*edge.JOURNEYS, "webhooks"}) if args.command == "check" else {}
+    if args.command == "webhooks":
+        rows = [webhook_lag.run(core, args.threads, args.duration, sink_delay_s=args.sink_delay_ms / 1000)]
+    else:
+        names = list(limits) if limits else [n.strip() for n in args.journeys.split(",") if n.strip()]
+        rows = journeys(core, args, [n for n in names if n != "webhooks"])
+        if "webhooks" in names:
+            rows.append(webhook_lag.run(core, 4, args.duration, sink_delay_s=0.1))
+    print(report.journeys_markdown(rows, args.threads))
+    if args.json:
+        args.json.write_text(json.dumps(rows, indent=2))
+    if limits:
+        missed = [miss for row in rows for miss in targets.misses(row, limits[row["journey"]])]
+        print("\n".join(f"- MISSED {miss}" for miss in missed) or "Every target met.")
+        return 1 if missed else 0
+    return 1 if any(r["status"] == "VOID" or r["failed"] for r in rows) else 0
+
+
+def journeys(core: Core, args: argparse.Namespace, names: list[str]) -> list[dict]:
+    if not names:
+        return []
+    api = edge.Edge(args.edge)
+    world = edge.World.build(core, api, args.buyers, args.merchants, orders_each=100, threads=16)
+    return [edge.run(core, api, world, name, args.db, args.threads, args.duration) for name in names]
 
 
 if __name__ == "__main__":
