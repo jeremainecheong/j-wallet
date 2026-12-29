@@ -86,7 +86,7 @@ module Accounts
       raise NotFound, "live mode is not open" if row[:mode] == "LIVE" && !Merchants.live_mode?
 
       { "organisation_id" => row[:organisation_id], "merchant_id" => merchant_id, "mode" => row[:mode], "role" => row[:role],
-        "permissions" => row[:status] == "ACTIVE" ? Roles.permissions(row[:role]) : [] }
+        "permissions" => Roles.permissions(row[:role]).select { row[:status] == "ACTIVE" || it == "business.view" } }
     end
 
     def hash(token) = Digest::SHA256.digest(token)

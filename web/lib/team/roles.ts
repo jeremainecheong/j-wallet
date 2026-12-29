@@ -6,6 +6,7 @@ export const ROLES: { value: Role; label: string; description: string }[] = [
   { value: "developer", label: "Developer", description: "API keys, webhooks and payments." },
   { value: "support", label: "Support", description: "Orders, refunds and disputes." },
   { value: "viewer", label: "Viewer", description: "Sees everything, changes nothing." },
+  { value: "cashier", label: "Cashier", description: "Takes payments at the till. Sees nothing else." },
 ];
 
 export const roleLabel = (role: Role) => ROLES.find((r) => r.value === role)?.label ?? role;

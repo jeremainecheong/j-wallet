@@ -31,7 +31,7 @@ RSpec.describe Accounts::Sessions, :db do
     member = join(organisation, "SUPPORT")
     session = open_session(member)
     merchant_id = organisation["test_merchant_id"]
-    expect(access(session["token"], merchant_id)["permissions"]).to eq(%w[payments.manage])
+    expect(access(session["token"], merchant_id)["permissions"]).to eq(%w[business.view till.sell payments.manage])
 
     Accounts::Members.remove(db, **actor(organisation, user), member_id: member)
     expect { access(session["token"], merchant_id) }.to raise_error(Accounts::NotFound)
@@ -72,7 +72,9 @@ RSpec.describe Accounts::Sessions, :db do
     token = open_session["token"]
     expect { access(token, organisation["live_merchant_id"]) }.to raise_error(Accounts::NotFound)
     db[Merchants::TABLE].where(id: organisation["test_merchant_id"]).update(status: "SUSPENDED")
-    expect(access(token, organisation["test_merchant_id"])["permissions"]).to be_empty
+    expect(access(token, organisation["test_merchant_id"])["permissions"]).to eq(%w[business.view])
+    cashier = open_session(join(organisation, "CASHIER"))["token"]
+    expect(access(cashier, organisation["test_merchant_id"])["permissions"]).to be_empty
   end
 
   it "refuses anything that is not a session token" do

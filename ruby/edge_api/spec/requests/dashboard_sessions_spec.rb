@@ -18,6 +18,17 @@ RSpec.describe "Dashboard sessions on the merchant API", type: :request do
     expect(orders_stub).not_to have_received(:create_order)
   end
 
+  it "shows a cashier nothing of the business" do
+    sign_in_as(:cashier)
+    %w[orders balance payouts payment_links disputes account webhook_endpoints].each do |page|
+      get "/v1/#{page}", headers: session_headers
+      expect(response).to have_http_status(:forbidden), page
+    end
+    member_of_organisation(:cashier, permissions: %w[till.sell])
+    get "/app/organisations/#{organisation_id}/billing", headers: session_headers
+    expect(response).to have_http_status(:forbidden)
+  end
+
   it "holds each write to its own permission" do
     sign_in_as(:support)
     create_order

@@ -100,11 +100,18 @@ module Jwallet
 
       def purchase
         shop = pick_shop
-        sale = @customer.buy(link_purchase(shop) || shelf_purchase(shop)) or return
+        sale = counter_sale(shop) || @customer.buy(link_purchase(shop) || shelf_purchase(shop)) or return
         buyer, item, amount = sale.to_h.values_at(:buyer, :item, :amount)
         kind = { "CAPTURED" => "payment", "COMPLETED" => "payment", "AUTHORIZED" => "booking" }.fetch(sale.status, "declined")
         @last_sale = sale if kind == "payment"
         note(kind, buyer: buyer.name, shop: shop.name, item:, amount:, paid_by: sale.paid_by)
+      end
+
+      # One in three sales at the shop with a till is made over the counter.
+      def counter_sale(shop)
+        return if shop.slug != Catalog::TILL.shop || @rng.rand > 0.33
+
+        @customer.buy_at_counter(Script.counter_sale(shop, crowd, Time.now, @rng))
       end
 
       def shelf_purchase(shop)

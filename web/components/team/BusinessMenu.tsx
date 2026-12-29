@@ -15,7 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { roleLabel } from "@/lib/team/roles";
-import type { Team } from "@/lib/team/team";
+import { can, type Team } from "@/lib/team/team";
 
 // Which business is open, switching between them, and signing out. A full row
 // in the sidebar, just the coin in the phone's top bar.
@@ -84,11 +84,13 @@ export function BusinessMenu({ team, compact }: { team: Team; compact?: boolean 
             <Plus /> Add a business
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem asChild className="rounded-lg py-2">
-          <Link href="/dashboard/settings">
-            <Settings /> Settings
-          </Link>
-        </DropdownMenuItem>
+        {can(team, "business.view") && (
+          <DropdownMenuItem asChild className="rounded-lg py-2">
+            <Link href="/dashboard/settings">
+              <Settings /> Settings
+            </Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem className="rounded-lg py-2" onSelect={() => startTransition(() => signOut())}>
           <LogOut /> Sign out
         </DropdownMenuItem>

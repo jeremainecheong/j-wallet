@@ -42,13 +42,14 @@ RSpec.describe "Tenant isolation", :off_contract, type: :request do # its core r
   # Enough to get every write past its own validation.
   let(:params) do
     { amount: 100, currency: "usd", payment_method: "pm_card_visa", reason: "x", title: "x", url: "https://example.com/hook",
-      event_id: "e", legal_name: "A", support_email: "a@example.com", submit: true, evidence: { product_description: "x" } }
+      event_id: "e", legal_name: "A", support_email: "a@example.com", submit: true, name: "x", price: 1, tips: true,
+      from: 1, to: 2, lines: [{ name: "x", price: 100, quantity: 1 }], evidence: { product_description: "x" } }
   end
 
   before do
     sign_in_as(:owner)
     stubs = %i[orders card_payments webhooks refunds funds payouts funding disputes onboarding wallet buyers
-               identity payment_links]
+               identity payment_links till]
     CoreClient.stub!(**stubs.to_h { [it, core] })
     [PaymentWorkflows, RefundWorkflows, DisputeWorkflows].each do |workflows|
       workflows.singleton_methods(false).each do |name|
@@ -58,11 +59,12 @@ RSpec.describe "Tenant isolation", :off_contract, type: :request do # its core r
   end
 
   # Every route but the catch-all 404, so a new endpoint is covered the day it is added.
-  Rails.application.routes.routes.select { it.path.spec.to_s.start_with?("/v1/") && it.verb.present? }.each do |route|
+  Rails.application.routes.routes.select { it.path.spec.to_s.start_with?("/v1/", "/till") && it.verb.present? }.each do |route|
     describe "#{route.verb} #{route.path.spec}" do
       let(:path) { route.path.spec.to_s.delete_suffix("(.:format)").gsub(/:\w+/, "77777777-7777-4777-8777-777777777777") }
 
-      credentials.each do |credential, headers|
+      own = route.path.spec.to_s.start_with?("/till") ? credentials.except("an API key") : credentials
+      own.each do |credential, headers|
         it "never reaches another merchant's data with #{credential}" do
           public_send(route.verb.downcase, path, params:, headers: public_send(headers))
           expect(core.leaks).to be_empty

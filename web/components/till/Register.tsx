@@ -1,0 +1,278 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { ArtIcon } from "@/components/art-icons";
+import { AlertCircle, Loader2, Minus, Plus, Trash } from "@/components/icons";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { restMoney } from "@/lib/merchant/format";
+import { TillError, tillFetch } from "@/lib/till/browser";
+import { addAmount, addItem, changeQuantity, count, quantityOf, MIN_TOTAL, reprice, saleRequest, total, type Cart } from "@/lib/till/cart";
+import { readySound } from "@/lib/till/chime";
+import { useOnline, useSaved } from "@/lib/till/store";
+import type { Sale, TillItem } from "@/lib/till/types";
+import { AmountPad } from "./AmountPad";
+import { SaleScreen } from "./SaleScreen";
+
+const TRIES = 4;
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Asks for the sale until the till knows whether it exists. The key is the same each time, so there is only ever one.
+async function openSale(shop: string, cart: Cart): Promise<Sale> {
+  const key = crypto.randomUUID();
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await tillFetch<Sale>(shop, "/sales", { method: "POST", body: saleRequest(cart), key });
+    } catch (error) {
+      if (!(error instanceof TillError) || !error.unreachable || attempt === TRIES) throw error;
+      await pause(attempt * 400);
+    }
+  }
+}
+
+export function Register({
+  shop,
+  name,
+  currency,
+  items,
+  test,
+  mayEdit,
+}: {
+  shop: string;
+  name: string;
+  currency: string;
+  items: TillItem[];
+  test: boolean;
+  mayEdit: boolean;
+}) {
+  const router = useRouter();
+  const online = useOnline();
+  const [saved, save] = useSaved(shop);
+  const cart = reprice(saved.cart, items);
+  // Digits typed on the amount pad and not added yet. Charging takes them along.
+  const [typed, setTyped] = useState(0);
+  const [note, setNote] = useState("");
+  const [charging, setCharging] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [showCart, setShowCart] = useState(false);
+
+  const money = (minor: number) => restMoney(minor, currency);
+  const setCart = (next: Cart) => {
+    setProblem(null);
+    save(() => ({ cart: next }));
+  };
+  const withTyped = (key: string) => addAmount(cart, typed, note, key);
+  const addTyped = () => {
+    setCart(withTyped(crypto.randomUUID()));
+    setTyped(0);
+    setNote("");
+  };
+
+  const charge = async () => {
+    readySound();
+    const ringing = withTyped(crypto.randomUUID());
+    setCart(ringing);
+    setTyped(0);
+    setNote("");
+    setCharging(true);
+    try {
+      const sale = await openSale(shop, ringing);
+      setShowCart(false);
+      save(() => ({ sale }));
+    } catch (error) {
+      const { code, message, unreachable } = error instanceof TillError ? error : new TillError("Something went wrong.", "unknown");
+      if (code === "session_missing" || code === "unauthorized") router.push("/sign-in?next=/till");
+      if (code === "till_price_changed" || code === "till_item_gone") {
+        router.refresh();
+        setProblem("The shop's items just changed. Check the new total, then charge again.");
+      } else {
+        setProblem(unreachable ? "No connection, so nobody was charged. Your items are still here. Try again in a moment." : message);
+      }
+    } finally {
+      setCharging(false);
+    }
+  };
+
+  if (saved.sale) {
+    return (
+      <SaleScreen
+        key={saved.sale.id}
+        shop={shop}
+        name={name}
+        sale={saved.sale}
+        test={test}
+        onSale={(sale) => save((now) => (now.sale?.id === sale.id ? { sale } : {}))}
+        onBack={() => save(() => ({ sale: null }))}
+        onNext={() => save(() => ({ sale: null, cart: [] }))}
+      />
+    );
+  }
+
+  const due = total(cart) + typed;
+  const chargeButton = (
+    <Button size="xl" className="h-14 w-full text-lg" disabled={due < MIN_TOTAL || charging} aria-busy={charging} onClick={charge}>
+      {charging && <Loader2 className="animate-spin" />}
+      {due > 0 ? `Charge ${money(due)}` : "Charge"}
+    </Button>
+  );
+  const notices = (
+    <>
+      {!online && !problem && (
+        <Alert>
+          <AlertCircle />
+          <AlertDescription>No connection. You can keep adding items, and charge once it is back.</AlertDescription>
+        </Alert>
+      )}
+      {due > 0 && due < MIN_TOTAL && <p className="text-muted-foreground text-center text-sm">Sales start at {money(MIN_TOTAL)}.</p>}
+      {problem && (
+        <Alert variant="destructive">
+          <AlertCircle />
+          <AlertDescription>{problem}</AlertDescription>
+        </Alert>
+      )}
+    </>
+  );
+  const lines = <Lines cart={cart} money={money} onChange={(key, by) => setCart(changeQuantity(cart, key, by))} />;
+
+  return (
+    <div className="flex flex-1 max-lg:flex-col">
+      <h1 className="sr-only">Sell</h1>
+      <Tabs defaultValue={items.length ? "items" : "amount"} className="min-w-0 flex-1 gap-4 p-4 md:p-6">
+        <TabsList className="h-11 w-full sm:w-72">
+          <TabsTrigger value="items">Items</TabsTrigger>
+          <TabsTrigger value="amount">Amount</TabsTrigger>
+        </TabsList>
+        <TabsContent value="items">
+          {items.length ? (
+            <ul className="big-text:grid-cols-1 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+              {items.map((item, i) => (
+                <li key={item.id} className="stagger-in" style={{ "--i": i } as React.CSSProperties}>
+                  <ItemTile item={item} quantity={quantityOf(cart, item.id)} price={money(item.price)} onAdd={() => setCart(addItem(cart, item))} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <NoItems mayEdit={mayEdit} />
+          )}
+        </TabsContent>
+        <TabsContent value="amount">
+          <AmountPad value={typed} onValue={setTyped} note={note} onNote={setNote} onAdd={addTyped} text={money(typed)} />
+        </TabsContent>
+      </Tabs>
+
+      <aside aria-label="This sale" className="bg-card hidden w-[22rem] shrink-0 flex-col border-l lg:sticky lg:top-0 lg:flex lg:h-[calc(100dvh-3.75rem)] xl:w-[26rem]">
+        <div className="flex h-16 items-center justify-between px-6">
+          <h2 className="font-display text-xl">This sale</h2>
+          {cart.length > 0 && <ClearButton onClear={() => setCart([])} />}
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-6">{lines}</div>
+        <div className="space-y-3 border-t p-6">
+          {notices}
+          {chargeButton}
+        </div>
+      </aside>
+
+      <div className="bg-card/95 sticky bottom-0 z-10 space-y-3 border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
+        {notices}
+        <div className="big-text:flex-col flex gap-3">
+          <Button variant="outline" size="xl" className="h-14" disabled={cart.length === 0} onClick={() => setShowCart(true)}>
+            {count(cart)} {count(cart) === 1 ? "item" : "items"}
+          </Button>
+          <div className="flex-1">{chargeButton}</div>
+        </div>
+      </div>
+      <Dialog open={showCart && cart.length > 0} onOpenChange={setShowCart}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>This sale</DialogTitle>
+            <DialogDescription className="tabular">{money(due)} in total</DialogDescription>
+          </DialogHeader>
+          {lines}
+          {chargeButton}
+          <ClearButton
+            onClear={() => {
+              setShowCart(false);
+              setCart([]);
+            }}
+          />
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+const ClearButton = ({ onClear }: { onClear: () => void }) => (
+  <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={onClear}>
+    <Trash /> Clear
+  </Button>
+);
+
+function ItemTile({ item, quantity, price, onAdd }: { item: TillItem; quantity: number; price: string; onAdd: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onAdd}
+      className="surface pressable focus-visible:ring-ring/60 relative flex min-h-28 w-full touch-manipulation flex-col justify-between gap-3 p-4 text-left outline-none select-none focus-visible:ring-[3px]"
+    >
+      <span className="pr-9 leading-snug font-medium text-balance break-words">{item.name}</span>
+      <span className="tabular text-muted-foreground text-sm">{price}</span>
+      {quantity > 0 && (
+        <span
+          key={quantity}
+          className="bg-primary text-primary-foreground tabular animate-in zoom-in-75 absolute top-3 right-3 grid h-7 min-w-7 place-items-center rounded-full px-2 text-sm font-semibold duration-200 motion-reduce:animate-none"
+        >
+          {quantity}
+          <span className="sr-only"> in this sale</span>
+        </span>
+      )}
+    </button>
+  );
+}
+
+function Lines({ cart, money, onChange }: { cart: Cart; money: (minor: number) => string; onChange: (key: string, by: number) => void }) {
+  if (cart.length === 0) return <p className="text-muted-foreground py-10 text-center text-sm text-pretty">Tap an item, or type an amount.</p>;
+  return (
+    <ul className="divide-y">
+      {cart.map((line) => (
+        <li key={line.key} className="flex items-center gap-3 py-3">
+          <div className="min-w-0 flex-1">
+            <p className="font-medium break-words">{line.name}</p>
+            <p className="tabular text-muted-foreground text-sm">{money(line.price * line.quantity)}</p>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <Button variant="outline" size="icon" className="size-10" aria-label={`One ${line.name} less`} onClick={() => onChange(line.key, -1)}>
+              {line.quantity === 1 ? <Trash /> : <Minus />}
+            </Button>
+            <span className="tabular w-8 text-center font-semibold">{line.quantity}</span>
+            <Button variant="outline" size="icon" className="size-10" aria-label={`One ${line.name} more`} onClick={() => onChange(line.key, 1)}>
+              <Plus />
+            </Button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function NoItems({ mayEdit }: { mayEdit: boolean }) {
+  return (
+    <div className="surface flex flex-col items-center px-6 py-14 text-center">
+      <ArtIcon name="coin" className="mb-4 size-28" />
+      <h2 className="font-display text-2xl">Put your items here</h2>
+      <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
+        {mayEdit ? "Add what you sell most and ring it up with a tap. Until then, type an amount." : "A manager can add what you sell. Until then, type an amount."}
+      </p>
+      {mayEdit && (
+        <Button asChild className="mt-5">
+          <Link href="/till/items">
+            <Plus /> Add items
+          </Link>
+        </Button>
+      )}
+    </div>
+  );
+}

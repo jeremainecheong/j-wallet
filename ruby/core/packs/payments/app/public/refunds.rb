@@ -55,6 +55,14 @@ module Refunds
     db[TABLE].where(order_id:).order(:created_at, :id).map { |row| to_h(row) }
   end
 
+  # Order id => how much of it is refunded or on its way back. Read only.
+  def totals_by_order(db, order_ids)
+    return {} if order_ids.empty?
+
+    db[TABLE].where(order_id: order_ids, status: %w[PENDING SUCCEEDED]).group(:order_id)
+             .select_hash(:order_id, Sequel.function(:sum, :amount).as(:amount)).transform_values(&:to_i)
+  end
+
   # Stores Stripe's re_ id on a PENDING card refund as soon as Stripe returns
   # it, before the outcome is known. Repeating it returns the refund unchanged.
   def attach_stripe_refund(db, refund_id:, stripe_refund_id:)

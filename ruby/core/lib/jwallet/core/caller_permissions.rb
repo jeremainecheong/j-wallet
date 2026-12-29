@@ -109,6 +109,10 @@ module Jwallet
           %w[get_refund list_refunds] => %w[edge_api],
           %w[attach_stripe_refund complete_card_refund fail_card_refund] => %w[orchestrator]
         },
+        "TillService" => {
+          %w[get_till set_till_tips save_till_item archive_till_item create_till_sale get_till_sale list_till_sales
+             cancel_till_sale get_till_day resolve_till_sale open_till_order] => %w[edge_api]
+        },
         "WalletService" => {
           %w[open_wallet get_balance transfer fund_for_test] => %w[edge_api loadgen],
           %w[list_activity] => %w[edge_api]

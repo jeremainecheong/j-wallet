@@ -1,0 +1,138 @@
+# frozen_string_literal: true
+
+RSpec.describe "The till", type: :request do
+  let(:till) { instance_double(PB::TillService::Stub) }
+  let(:sale_id) { "0c9d1f52-6b1e-4c53-9a75-3e4f0c7a2b18" }
+  let(:order_id) { "22222222-2222-4222-8222-222222222222" }
+
+  def usd(minor) = PB::Money.new(amount_minor: minor, currency: "USD")
+  def at(seconds) = Google::Protobuf::Timestamp.new(seconds:)
+
+  def sale(**)
+    PB::TillSale.new(id: sale_id, code: "k7m2xq9rtb", merchant_id:,
+                     lines: [PB::TillLine.new(name: "Bun", price: usd(350), quantity: 2)],
+                     subtotal: usd(700), total: usd(700), status: :TILL_SALE_STATUS_WAITING, confirmation: "0427",
+                     created_at: at(1_796_000_000), expires_at: at(1_796_000_900), taken_by: "Ana", **)
+  end
+
+  before { CoreClient.stub!(till:) }
+
+  it "rings up a sale as the person signed in, and shows its number" do
+    sign_in_as(:cashier)
+    allow(till).to receive(:create_till_sale).and_return(sale)
+    lines = [{ item: "item-1", quantity: 2 }, { name: "Mug", price: 900, quantity: 1 }]
+    post "/till/sales", params: { lines:, amount: 1_600 }, headers: session_headers("Idempotency-Key" => "s1"), as: :json
+
+    expect(json).to eq(
+      "id" => sale_id, "object" => "till_sale", "url" => "http://localhost:3000/t/k7m2xq9rtb", "status" => "waiting",
+      "lines" => [{ "name" => "Bun", "price" => 350, "quantity" => 2 }], "subtotal" => 700, "tip" => nil, "total" => 700,
+      "currency" => "usd", "confirmation" => "0427", "order" => nil, "created" => 1_796_000_000, "expires" => 1_796_000_900,
+      "paid" => nil, "paid_with" => nil, "refunded" => 0, "taken_by" => "Ana"
+    )
+    expect(till).to have_received(:create_till_sale) do |request, **|
+      expect(request.idempotency.key).to eq("s1")
+      expect(request).to have_attributes(merchant_id:, user_id: start_with("4444"), subtotal_minor: 1_600)
+      expect(request.lines.map(&:to_h)).to eq([{ item_id: "item-1", quantity: 2 },
+                                               { name: "Mug", price_minor: 900, quantity: 1 }])
+    end
+    expect(accounts_stub).not_to have_received(:record_audit_event)
+  end
+
+  it "refuses lines that are not lines" do
+    sign_in_as(:cashier)
+    [nil, "x", [1], [{ price: "nine", quantity: 1 }], [{ price: 1, quantity: 2**40 }],
+     [{ price: 1, quantity: 1 }] * 61].each do |lines|
+      post "/till/sales", params: { lines:, amount: 1 }, headers: session_headers, as: :json
+      expect(json.dig("error", "param")).to eq("lines"), lines.inspect
+    end
+  end
+
+  it "passes on why a sale cannot be rung up" do
+    sign_in_as(:cashier)
+    allow(till).to receive(:create_till_sale)
+      .and_raise(grpc_error(GRPC::FailedPrecondition, "a price has changed", "till_price_changed"))
+    post "/till/sales", params: { lines: [{ item: "i", quantity: 1 }], amount: 1 }, headers: session_headers, as: :json
+    expect([response.status, json.dig("error", "code")]).to eq([409, "till_price_changed"])
+  end
+
+  it "says when a sale is paid, and how" do
+    sign_in_as(:viewer)
+    paid = sale(status: :TILL_SALE_STATUS_PAID, order_id:, tip: usd(100), total: usd(800), paid_at: at(1_796_000_030),
+                paid_with: "BALANCE", refunded: usd(200))
+    allow(till).to receive_messages(get_till_sale: paid,
+                                    list_till_sales: PB::ListTillSalesResponse.new(
+                                      sales: [paid], has_more: true
+                                    ))
+    get "/till/sales/#{sale_id}", headers: session_headers
+    expect(json).to include("status" => "paid", "order" => order_id, "tip" => 100, "total" => 800, "paid" => 1_796_000_030,
+                            "paid_with" => "balance", "refunded" => 200)
+    get "/till/sales?limit=1", headers: session_headers
+    expect(json).to include("has_more" => true, "data" => [include("id" => sale_id)])
+  end
+
+  it "keeps each job to those allowed to do it" do
+    allow(till).to receive_messages(get_till: PB::Till.new(merchant_name: "Kinfolk", currency: "USD"), cancel_till_sale: sale)
+    allowed = lambda do |role|
+      sign_in_as(role)
+      Rails.cache.clear
+      get "/till", headers: session_headers
+      open = response.status
+      post "/till/sales/#{sale_id}/cancel", headers: session_headers
+      sell = response.status
+      statuses = ["/till/items", "/till/items/x", "/till/items/x/archive", "/till/settings"].map do |path|
+        post path, headers: session_headers
+        response.status
+      end
+      get "/till/day", headers: session_headers
+      [open, sell, statuses.uniq, response.status]
+    end
+    allow(till).to receive(:archive_till_item).and_raise(grpc_error(GRPC::InvalidArgument, "no", "parameter_invalid"))
+    expect(allowed[:cashier]).to eq([200, 200, [403], 403])
+    expect(allowed[:viewer]).to eq([200, 403, [403], 400])
+    expect(allowed[:support]).to eq([200, 200, [400], 400])
+  end
+
+  it "needs a person, not a key" do
+    get "/till", headers: auth_headers
+    expect(response).to have_http_status(:unauthorized)
+  end
+
+  it "keeps the shop's items and tips, and notes who changed them" do
+    sign_in_as(:support)
+    item = PB::TillItem.new(id: sale_id, name: "Bun", price: usd(350))
+    allow(till).to receive_messages(save_till_item: item, set_till_tips: PB::Till.new(currency: "USD", tips: true, items: [item]))
+    post "/till/items/#{sale_id}", params: { name: "Bun", price: 350 }, headers: session_headers
+    expect(json).to eq("id" => sale_id, "object" => "till_item", "name" => "Bun", "price" => 350, "archived" => false)
+    expect(till).to have_received(:save_till_item).with(having_attributes(merchant_id:, id: sale_id, price_minor: 350), anything)
+    post "/till/settings", params: { tips: true }, headers: session_headers
+    expect(json).to include("tips" => true, "items" => [include("name" => "Bun")])
+    expect(accounts_stub).to have_received(:record_audit_event).with(having_attributes(action: "till_item.changed"), anything)
+  end
+
+  it "adds up a day" do
+    sign_in_as(:viewer)
+    totals = { taken: 800, tips: 100, refunded: 0, fees: 20, from_balance: 800, from_card: 0 }.transform_values { usd(it) }
+    day = PB::TillDay.new(sales: 1, hours: [0, 800], items: [PB::TillDay::Item.new(name: "Bun", quantity: 2, amount: usd(700))],
+                          people: [PB::TillDay::Person.new(sales: 1, amount: usd(800), tips: usd(100))], **totals)
+    allow(till).to receive(:get_till_day).and_return(day)
+    get "/till/day?from=1796000000&to=1796086400", headers: session_headers
+    expect(json).to eq("object" => "till_day", "sales" => 1, "currency" => "usd", "taken" => 800, "tips" => 100, "refunded" => 0,
+                       "fees" => 20, "from_balance" => 800, "from_card" => 0, "hours" => [0, 800],
+                       "items" => [{ "name" => "Bun", "quantity" => 2, "amount" => 700 }],
+                       "people" => [{ "name" => nil, "sales" => 1, "amount" => 800, "tips" => 100 }])
+    expect(till).to have_received(:get_till_day).with(having_attributes(from: at(1_796_000_000), to: at(1_796_086_400)), anything)
+  end
+
+  it "keeps a shared-demo visitor's words off the till" do
+    ENV["JWALLET_SHARED_DEMO"] = "1"
+    sign_in_as(:owner)
+    allow(till).to receive(:create_till_sale).and_return(sale)
+    post "/till/sales", params: { lines: [{ name: "rude", price: 100, quantity: 1 }], amount: 100 }, headers: session_headers,
+                        as: :json
+    expect(till).to have_received(:create_till_sale) { |request, **| expect(request.lines.first.name).to eq("") }
+    post "/till/sales", params: { lines: [], amount: 50_001 }, headers: session_headers, as: :json
+    expect(response).to have_http_status(:forbidden)
+  ensure
+    ENV.delete("JWALLET_SHARED_DEMO")
+  end
+end
