@@ -33,7 +33,7 @@ export const PAGES = {
     "/till/close",
     "/till/items",
   ],
-  operator: ["/recon", "/disputes", "/ledger", "/audit"],
+  operator: ["/customers", "/recon", "/disputes", "/ledger", "/audit"],
 } as const;
 
 // Pages with an id in their address: the first link that starts like this on

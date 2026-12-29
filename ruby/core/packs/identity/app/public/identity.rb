@@ -150,16 +150,17 @@ module Identity
     }
   end
 
-  # Ops stop one product for a buyer, once per key. Returns the restriction.
-  def restrict(db, actor:, key:, buyer_id:, product:, reason:)
+  # Ops stop one product for a buyer, once per key. The buyer may see the
+  # reason; note is for staff only. Returns the restriction.
+  def restrict(db, actor:, key:, buyer_id:, product:, reason:, note: "")
     raise InvalidRequest, "unknown product #{product}" unless PRODUCTS.include?(product)
     raise InvalidRequest, "reason is required" if reason.to_s.strip.empty?
     raise InvalidRequest, "buyer_id must be a UUID" unless Jwallet::Shared::Ids.uuid?(buyer_id)
 
     Jwallet::Shared::Db.transaction(db) do
-      Idempotency.run(db, actor:, operation: "identity.restrict", key:, params: { buyer_id:, product:, reason: }) do
+      Idempotency.run(db, actor:, operation: "identity.restrict", key:, params: { buyer_id:, product:, reason:, note: }) do
         id = SecureRandom.uuid
-        db[RESTRICTIONS].insert(id:, buyer_id:, product:, reason:, created_by: actor)
+        db[RESTRICTIONS].insert(id:, buyer_id:, product:, reason:, note:, created_by: actor)
         emit(db, buyer_id, "buyer.restriction_added", restriction_id: id, product:, reason:)
         audit(db, "buyer.restricted", actor, buyer_id, restriction_id: id, product:, reason:)
         restriction_view(db[RESTRICTIONS].where(id:).first)

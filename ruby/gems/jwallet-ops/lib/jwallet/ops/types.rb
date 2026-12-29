@@ -163,10 +163,44 @@ module Jwallet
         field :occurred_at, Time, null: false
         field :actor_type, String, null: false, description: "operator, buyer, merchant, service or anonymous"
         field :actor_id, String
+        field :actor_name, String, description: "The member of staff, when it was one"
         field :action, String, null: false
         field :target, String
         field :ip, String
         field :details, Json
+      end
+
+      class CustomerKind < GraphQL::Schema::Enum
+        Queries::Timeline::KINDS.each { value it.upcase, value: it }
+      end
+
+      class TimelineGroup < GraphQL::Schema::Enum
+        Queries::Timeline::GROUPS.each { value it.upcase, value: it }
+      end
+
+      class TimelineEvent < BaseObject
+        field :type, String, null: false, description: "order, wallet_payment, card_payment, topup, " \
+                                                       "transfer_sent, transfer_received, refund, dispute, payout, " \
+                                                       "identity_check, stopped or allowed"
+        field :id, ID, null: false, description: "The record's own id. A stop and its undoing share one"
+        field :at, Time, null: false
+        field :amount_minor, Money, hash_key: :amount
+        field :reward_minor, Money, hash_key: :reward, description: "What a shop's reward covered on top of the amount"
+        field :currency, String
+        field :status, String, description: "Where it stands now; the product, for stopped and allowed"
+        field :reason, String
+        field :note, String, description: "What staff wrote for each other"
+        field :actor_name, String, description: "The member of staff who did it"
+        field :order_id, ID
+        field :order_reference, String
+        field :merchant_id, ID, description: "The shop, on a buyer's timeline"
+        field :merchant_name, String
+        field :person_id, ID, description: "The other person in a transfer, or who paid, on a shop's timeline"
+      end
+
+      class Timeline < BaseObject
+        field :events, [TimelineEvent], null: false
+        field :next_cursor, String
       end
 
       class LedgerLookup < BaseObject

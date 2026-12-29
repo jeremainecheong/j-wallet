@@ -156,7 +156,7 @@ export function SetUpReward({
           )}
         </div>
       </Form>
-      <div className="grid gap-8 lg:sticky lg:top-8 lg:self-start">
+      <div className="grid min-w-0 grid-cols-1 gap-8 lg:sticky lg:top-8 lg:self-start">
         <Preview terms={shown} shop={shop} />
         {!problem && <Cost terms={terms} rates={rates} usual={usual} />}
       </div>

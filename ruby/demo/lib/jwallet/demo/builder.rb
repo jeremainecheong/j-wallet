@@ -31,6 +31,7 @@ module Jwallet
         @sales = Hash.new { |hash, slug| hash[slug] = [] }
         @lock = Mutex.new
         @splits = Splits.new(self, actions, script)
+        @support_desk = SupportDesk.new(self, actions, script)
         @paydays = Paydays.new(self, actions, script)
         @pots = Pots.new(self, actions, script)
         @passes = Passes.new(self, actions, script)
@@ -44,6 +45,7 @@ module Jwallet
           newcomers(day)
           morning(day)
           open_cases(day)
+          @support_desk.plan(day)
           @bank_money.plan(day)
           @splits.plan(day)
           @pots.plan(day)
