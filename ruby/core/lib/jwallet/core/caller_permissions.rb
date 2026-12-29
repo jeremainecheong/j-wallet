@@ -148,7 +148,8 @@ module Jwallet
           %w[get_tax_settings update_tax_settings save_tax_rate archive_tax_rate] => %w[edge_api]
         },
         "TillService" => {
-          %w[get_till set_till_tips save_till_item archive_till_item create_till_sale get_till_sale list_till_sales
+          %w[get_till set_till_tips save_till_item archive_till_item set_till_item_stock add_product_photo
+             get_product_photo create_till_sale get_till_sale list_till_sales
              cancel_till_sale get_till_day resolve_till_sale open_till_order
              list_till_registers save_till_register close_till_register
              sign_in_till sign_out_till clock_till get_till_people] => %w[edge_api]

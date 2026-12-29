@@ -67,7 +67,7 @@ module Till
 
     def items(sales)
       sold = sales.flat_map { it[:lines] }.group_by { it["name"] }.map do |name, lines|
-        { name:, quantity: lines.sum { it["quantity"] }, amount: Lines.total(lines) }
+        { name:, quantity: lines.sum { it["quantity"] }, amount: Catalog::Lines.total(lines) }
       end
       sold.sort_by { [-it[:amount], it[:name]] }.first(BEST_SELLERS)
     end

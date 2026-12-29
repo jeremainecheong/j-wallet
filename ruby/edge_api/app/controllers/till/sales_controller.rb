@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Till
-  # POST /till/sales            {lines: [{item, quantity} or {name, price, quantity}], amount}
+  # POST /till/sales            {lines: [{item, choices, quantity} or {name, price, quantity}], amount}
   # GET  /till/sales            paid sales, newest first
   # GET  /till/sales/:id        what the till asks until it is paid
   # POST /till/sales/:id/cancel
@@ -10,6 +10,7 @@ module Till
     self.write_permission = "till.sell"
 
     MAX_LINES = 60
+    MAX_CHOICES = 120
 
     def index
       page = paged { |cursor| till.list_till_sales(V1::ListTillSalesRequest.new(merchant_id:, **cursor), deadline:) }
@@ -42,10 +43,20 @@ module Till
 
     def line(given)
       quantity = number(given[:quantity])
-      return V1::TillSaleLine.new(item_id: given[:item].to_s, quantity:) if given[:item].present?
+      if given[:item].present?
+        return V1::TillSaleLine.new(item_id: given[:item].to_s, choices: choices(given[:choices]),
+                                    quantity:)
+      end
 
       # Words a visitor to the shared demo types would greet the next one.
       V1::TillSaleLine.new(name: SharedDemo.on? ? "" : given[:name].to_s, price_minor: number(given[:price]), quantity:)
+    end
+
+    def choices(given)
+      return [] if given.nil?
+      return given if given.is_a?(Array) && given.size <= MAX_CHOICES && given.all?(String)
+
+      raise bad_lines
     end
 
     # core checks the amounts; this only makes sure they are numbers it can be sent.

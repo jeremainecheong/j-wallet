@@ -1,6 +1,6 @@
 # Till
 
-Sales at the counter: a shop's items, what was rung up, and one day's totals.
+Sales at the counter: what was rung up, and one day's totals. The items are the shop's products (`Catalog`).
 
 - **A sale is paid when its order is COMPLETED, and never for another reason.** The till shows what that says, so it cannot run ahead of
   the money. Status is worked out when read (`Till::Sales.status`), not stored.
@@ -11,7 +11,8 @@ Sales at the counter: a shop's items, what was rung up, and one day's totals.
 - **`confirmation`** is four digits the till knows from the start and the customer sees only after paying. It is how staff check a payment
   while the till has no connection. `ResolveTillSale` never returns it for an unpaid sale.
 - **Prices** come from the shop's list at the time of sale and are kept on the sale. When the till shows an older price the sale is refused
-  (`till_price_changed`) and nothing is charged.
+  (`till_price_changed`) and nothing is charged. A sale is refused when too few are left (`till_sold_out`), but stock only goes down
+  when the customer pays.
 - **Tax** is worked out by the tax pack at the shop's rates. `subtotal` is what the customer pays before a tip, tax included; the lines keep
   the shop's own prices, and `tax_added` says whether the tax came on top of them.
 - **Tips** are off until the shop turns them on, at most the sale itself or $20. A sale is $0.50 to $10,000.

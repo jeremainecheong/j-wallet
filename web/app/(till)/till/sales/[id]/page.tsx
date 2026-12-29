@@ -57,7 +57,7 @@ async function Details(team: Team, params: Params) {
         coin={<ReceiptCoin name={name} />}
         amount={money(sale.total - (sale.reward?.used ?? 0))}
         rows={[
-          ...sale.lines.map((line): [string, React.ReactNode] => [line.quantity > 1 ? `${line.quantity} × ${line.name}` : line.name, money(line.price * line.quantity)]),
+          ...sale.lines.map((line): [string, React.ReactNode] => [`${line.quantity > 1 ? `${line.quantity} × ` : ""}${line.name}${line.detail ? `, ${line.detail}` : ""}`, money(line.price * line.quantity)]),
           ...(sale.taxes ?? []).filter((tax) => tax.amount).map((tax): [string, React.ReactNode] => [`${sale.tax_added ? "" : "Includes "}${tax.name} ${percent(tax.percent_ppm)}`, money(tax.amount)]),
           ...(sale.tip ? [["Tip", money(sale.tip)] as [string, React.ReactNode]] : []),
           ...(sale.reward?.used ? [["Their reward", `−${money(sale.reward.used)}`] as [string, React.ReactNode]] : []),

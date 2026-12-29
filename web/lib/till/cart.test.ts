@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
+import type { Product } from "@/lib/products/types";
 import { NO_TAX, UNTAXED } from "@/lib/tax";
-import { addAmount, addItem, changeQuantity, count, pressKey, priced, readSaved, reprice, saleRequest, total, type Cart } from "./cart";
+import { addAmount, addItem, changeQuantity, count, pressKey, priced, quantityOf, readSaved, reprice, saleRequest, total, type Cart } from "./cart";
 
-const latte = { id: "latte", name: "Latte", price: 450, archived: false };
-const bun = { id: "bun", name: "Bun", price: 350, archived: false };
+const product = (id: string, name: string, price: number, options: Product["options"] = []): Product => ({ id, name, price, options, archived: false, description: "", category: "", stock: null, online: false, photo: null });
+const latte = product("latte", "Latte", 450);
+const bun = product("bun", "Bun", 350);
+const tea = product("tea", "Tea", 300, [{ id: "x", name: "Extras", kind: "any", choices: [{ id: "oat", name: "Oat milk", price: 60, sold_out: false }] }]);
 const cart = () => addItem(addItem(addItem([], latte), bun), latte);
 
 describe("ringing up", () => {
@@ -34,6 +37,17 @@ describe("ringing up", () => {
       ["Latte", 500],
       ["Mug", 900],
     ]);
+  });
+
+  it("keeps a product chosen two ways apart, and drops what cannot be had that way any more", () => {
+    const two = addItem(addItem(addItem([], tea), tea, ["oat"]), tea, ["oat"]);
+    expect(two.map(({ detail, price, quantity }) => [detail, price, quantity])).toEqual([
+      [undefined, 300, 1],
+      ["Oat milk", 360, 2],
+    ]);
+    expect(quantityOf(two, "tea")).toBe(3);
+    expect(saleRequest(two, NO_TAX).lines[1]).toEqual({ item: "tea", choices: ["oat"], quantity: 2 });
+    expect(reprice(two, [{ ...tea, options: [] }]).length).toBe(1);
   });
 
   it("asks the server for items by id, and says what the customer was told", () => {

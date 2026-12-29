@@ -54,6 +54,7 @@ module Jwallet
       def shops_opening(day) = Catalog::SHOPS.select { |s| on_stage(s.opens) == day }
       def links_opening(day) = Catalog::LINKS.select { |link| on_stage(link.opens) == day }
       def till_opens?(day) = on_stage(Catalog::TILL.opens) == day
+      def till_open? = on_stage(Catalog::TILL.opens) <= days
       def buyers_joining(day) = Catalog.buyers.select { |b| on_stage(b.joins) == day }
 
       # Everything people set out to do on a day, in order.
