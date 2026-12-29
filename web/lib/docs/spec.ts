@@ -166,17 +166,20 @@ export const tags: Tag[] = (root.tags as { name: string; description: string }[]
   operations: operations.filter((op) => op.tag === name),
 }));
 
-export const events: EventType[] = Object.entries(root["x-events"] as Record<string, { description: string; data: string }>).map(
-  ([type, { description, data }]) => {
+export const events: EventType[] = Object.entries(root["x-events"] as Record<string, { description: string; data: string; example: Json }>).map(
+  ([type, { description, data, example }]) => {
     const schema = { $ref: `#/components/schemas/${data}` };
     return {
       type,
       description,
       fields: fieldsOf(schema),
-      example: { id: UUID, object: "event", type, schema_version: 1, created: 1798531200, data: exampleOf(schema) },
+      example: { id: UUID, object: "event", type, schema_version: 1, livemode: false, created: 1798531200, data: example },
     };
   },
 );
+
+/** Only what a list to choose from needs. */
+export const eventChoices = events.map(({ type, description }) => ({ type, description }));
 
 export const version = (root.info as { version: string }).version;
 export const operationById = (id: string): Operation => {

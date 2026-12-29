@@ -9,6 +9,8 @@ import {
   type Order,
   type PaymentLink,
   type Refund,
+  type WebhookDelivery,
+  type WebhookDeliveryDetail,
   type WebhookEndpoint,
 } from "@/lib/merchant/api";
 import { failure, text, type ActionResult } from "@/lib/actionResult";
@@ -190,13 +192,46 @@ export async function resendWebhook(_prev: ActionResult, form: FormData): Promis
       method: "POST",
       body: { event_id: text(form, "eventId") },
     });
-    revalidatePath("/dashboard/webhooks");
+    revalidatePath("/dashboard/webhooks", "layout");
     return { ok: true };
   } catch (error) {
     return failure(error);
   }
 }
 
+export async function resendFailedWebhooks(_prev: ActionResult<{ count: number; more: boolean }>, form: FormData): Promise<ActionResult<{ count: number; more: boolean }>> {
+  try {
+    const { count, has_more } = await merchantApi<{ count: number; has_more: boolean }>(
+      `/v1/webhook_endpoints/${encodeURIComponent(text(form, "endpointId"))}/resend_failed`,
+      { method: "POST" },
+    );
+    revalidatePath("/dashboard/webhooks", "layout");
+    return { ok: true, count, more: has_more };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function sendTestWebhook(_prev: ActionResult<{ delivery: WebhookDelivery }>, form: FormData): Promise<ActionResult<{ delivery: WebhookDelivery }>> {
+  try {
+    const delivery = await merchantApi<WebhookDelivery>(`/v1/webhook_endpoints/${encodeURIComponent(text(form, "endpointId"))}/test`, {
+      method: "POST",
+      body: { event_type: text(form, "eventType") },
+    });
+    return { ok: true, delivery };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+// How a delivery went, or null while it is on its way.
+export async function deliveryOutcome(endpointId: string, eventId: string): Promise<WebhookDeliveryDetail | null> {
+  const path = `/v1/webhook_endpoints/${encodeURIComponent(endpointId)}/deliveries/${encodeURIComponent(eventId)}`;
+  const delivery = await merchantApi<WebhookDeliveryDetail>(path);
+  if (delivery.status === "pending") return null;
+  revalidatePath("/dashboard/webhooks", "layout");
+  return delivery;
+}
 
 export async function saveDisputeEvidence(
   _prev: ActionResult<{ dispute: Dispute; submitted: boolean }>,

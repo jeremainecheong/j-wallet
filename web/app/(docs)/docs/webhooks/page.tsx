@@ -87,6 +87,8 @@ export default function Webhooks() {
         any event again.
       </P>
       <Samples samples={samplesFor(operationById("resendWebhookEvent"))} label="Send an event again in" />
+      <P>After a long outage, send everything that ran out of tries in one go.</P>
+      <Samples samples={samplesFor(operationById("resendFailedWebhookEvents"))} label="Resend everything that failed in" />
 
       <H2>Change the secret</H2>
       <P>
@@ -96,14 +98,20 @@ export default function Webhooks() {
       </P>
 
       <H2>Test your handler</H2>
-      <P>Each library can sign a body the way jwallet does, so your tests need no network.</P>
+      <P>
+        The <A href="/dashboard/webhooks">Webhooks</A> page sends your server any event you pick and shows what it answered. Such an event is
+        invented: its body has <Ic>test_event</Ic> set to true and its ids belong to nothing. Answer 2xx and do no work for it. It is
+        sent once.
+      </P>
+      <Samples samples={samplesFor(operationById("sendTestWebhookEvent"))} label="Send a test event in" />
+      <P>For your own test suite, each library can sign a body the way jwallet does, so no network is needed.</P>
       <Samples samples={TEST_HEADER} label="Sign a test webhook in" />
       <Note>Never switch the signature check off, not even in a test. Sign the test body instead.</Note>
 
       <Next
         links={[
           { href: "/docs/events", title: "Event types", text: "All of them, with their fields." },
-          { href: "/docs/api/webhook-endpoints", title: "Endpoint reference", text: "List deliveries, resend, disable." },
+          { href: "/docs/api/webhook-endpoints", title: "Endpoint reference", text: "Test, list deliveries, resend, disable." },
         ]}
       />
     </div>

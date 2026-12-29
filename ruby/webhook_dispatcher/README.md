@@ -39,7 +39,7 @@ JWallet-Event-Type: payment.succeeded
 JWallet-Delivery-Attempt: 1
 
 {"id":"<event id>","object":"event","type":"payment.succeeded","schema_version":1,
- "created":1733475600,"data":{ ...the outbox payload... }}
+ "livemode":false,"created":1733475600,"data":{ ...the outbox payload... }}
 ```
 
 - Any 2xx is success. Anything else (including 3xx: redirects are not followed), a timeout or a
@@ -64,6 +64,9 @@ JWallet-Delivery-Attempt: 1
 - Resend (`Resend.call` or `bin/webhooks resend`) works on any delivery, including succeeded and
   failed ones, and on an endpoint created after the event (the body is rebuilt from the outbox row).
   It is recorded as a `RESEND` attempt.
+- `Resend.all_failed` queues everything an endpoint missed, up to 1,000 at a time and never test events.
+- A test event (`TestEvent`) is invented on request and takes the same road as a real one, so it proves the address, the
+  signature and the answer. It has no outbox row, its body says `"test_event": true`, and it is tried once.
 - Disabling an endpoint cancels its pending deliveries.
 
 ## Safety
