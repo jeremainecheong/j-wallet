@@ -1,8 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, CreditCard, Plus, QrCode, Send, UserRound } from "@/components/icons";
+import { ArrowRight, ArrowUpRight } from "@/components/icons";
 import { CollectedWidget } from "@/components/home/CollectedWidget";
 import { PayTabs } from "@/components/home/PayTabs";
+import { PlayPhone } from "@/components/home/PlayPhone";
+import { StrikeCoin } from "@/components/home/StrikeCoin";
+import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
 import { LogoMark, Wordmark } from "@/components/shell/Logo";
 import { SandboxBadge } from "@/components/shell/SandboxBadge";
 import { Button } from "@/components/ui/button";
@@ -35,7 +38,7 @@ export default function Home() {
   return (
     <div className="flex min-h-dvh flex-col">
       {/* Hero: engraved note paper above, a still life of silver coins and notes below, the wallet standing among them. */}
-      <section className="relative isolate overflow-hidden bg-[#e2e1df] text-neutral-950">
+      <section className="relative isolate overflow-clip bg-[#e2e1df] text-neutral-950">
         <Image src="/art/money-hero.webp" alt="" fill priority sizes="100vw" className="-z-10 object-cover object-[center_62%]" />
         <header className="relative z-30 mx-auto flex h-18 max-w-6xl items-center gap-3 px-5">
           <Link href="/" className="flex items-center gap-2.5" aria-label="jwallet home">
@@ -78,12 +81,12 @@ export default function Home() {
             </Button>
           </div>
 
-          <div className="rise-in mt-14 -mb-40 md:mt-16 md:-mb-32" style={{ "--i": 3 } as React.CSSProperties}>
-            <PhoneMock />
+          <div className="rise-in mt-12 mb-12 md:mt-14 md:mb-16" style={{ "--i": 3 } as React.CSSProperties}>
+            <PlayPhone />
           </div>
         </div>
 
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-24 bg-gradient-to-t from-[#141414] to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#141414] to-transparent" />
       </section>
 
       <main className="flex-1">
@@ -97,14 +100,32 @@ export default function Home() {
               </Link>
             </Button>
           </div>
-          <Image
-            src="/art/money-coins.webp"
-            alt=""
-            width={1254}
-            height={1254}
-            sizes="(min-width: 768px) 560px, 100vw"
-            className="aspect-[1/1.04] w-full rounded-[2rem] object-cover"
-          />
+          <div className="relative pb-14 md:pb-10" aria-hidden>
+            <Image
+              src="/art/money-coins.webp"
+              alt=""
+              width={1254}
+              height={1254}
+              sizes="(min-width: 768px) 560px, 100vw"
+              className="aspect-[1/1.04] w-full rounded-[2rem] object-cover"
+            />
+            <ReceiptPaper
+              className="absolute right-3 bottom-0 w-64 rotate-[5deg] md:-left-12 md:right-auto md:w-72 md:-rotate-6"
+              name="Osteria Lume"
+              coin={<ReceiptCoin name="Osteria Lume" />}
+              amount="$64.00"
+              rows={[
+                ["Order", "#1004"],
+                ["Paid with", "jwallet balance"],
+              ]}
+              reference="JW 1004 6400"
+              stamp="Paid"
+            />
+          </div>
+        </section>
+
+        <section className="reveal mx-auto max-w-6xl px-5 pb-24 md:pb-32">
+          <StrikeCoin />
         </section>
 
         {/* Sellers: one figure that matters, over a fanned stack of engraved notes. */}
@@ -193,70 +214,6 @@ export default function Home() {
           <p className="text-xs text-white/40 md:col-span-2">© 2026 jwallet</p>
         </div>
       </footer>
-    </div>
-  );
-}
-
-// The wallet's home screen drawn as a phone, with sample figures. Decoration only: the real wallet is one tap away.
-function PhoneMock() {
-  const actions = [
-    { label: "Add", icon: Plus },
-    { label: "Top up", icon: CreditCard },
-    { label: "Send", icon: Send },
-    { label: "Receive", icon: QrCode },
-  ];
-  const rows = [
-    { initial: "F", tone: "bg-neutral-800 text-white", name: "Fern & Field Coffee", when: "Today, 10:24", amount: "-$4.50" },
-    { initial: null, tone: "bg-neutral-100", name: "From Maya", when: "Today, 09:07", amount: "+$20.00" },
-    { initial: "N", tone: "bg-neutral-500 text-white", name: "Northside Books", when: "Yesterday", amount: "-$18.90" },
-  ];
-  return (
-    <div
-      aria-hidden
-      className="w-[19.5rem] rounded-[2.75rem] bg-white p-3 text-left text-neutral-950 shadow-[0_40px_80px_-30px_oklch(0_0_0/0.55)] ring-1 ring-black/5 sm:w-[21.5rem]"
-    >
-      <div className="flex items-center justify-between px-5 pt-2 text-xs font-semibold">
-        <span>9:41</span>
-        <span className="h-5 w-20 rounded-full bg-neutral-950" />
-        <span className="h-2.5 w-5 rounded-sm bg-neutral-950" />
-      </div>
-      <div className="flex items-center justify-between px-3 pt-5">
-        <Wordmark className="text-xl" />
-        <UserRound className="size-5" />
-      </div>
-      <div className="bg-brand mt-4 rounded-3xl p-5 text-white">
-        <p className="text-xs text-white/70">Available balance</p>
-        <p className="tabular mt-2 text-[2.1rem] leading-none font-semibold tracking-tight">$1,284.60</p>
-      </div>
-      <div className="mt-5 grid grid-cols-4 gap-1 px-1">
-        {actions.map(({ label, icon: Icon }, i) => (
-          <div key={label} className="flex flex-col items-center gap-1.5 text-[0.7rem] font-medium">
-            <span
-              className={
-                i === 0 ? "grid size-11 place-items-center rounded-full bg-neutral-950 text-white" : "grid size-11 place-items-center rounded-full bg-neutral-100"
-              }
-            >
-              <Icon className="size-4" />
-            </span>
-            {label}
-          </div>
-        ))}
-      </div>
-      <p className="px-3 pt-6 text-sm font-semibold">Activity</p>
-      <ul className="px-3 pb-6">
-        {rows.map((row) => (
-          <li key={row.name} className="flex items-center gap-3 py-3">
-            <span className={`grid size-9 place-items-center rounded-full text-sm font-semibold ${row.tone}`}>
-              {row.initial ?? <ArrowDownLeft className="size-4" />}
-            </span>
-            <span className="flex-1">
-              <span className="block text-sm font-medium">{row.name}</span>
-              <span className="block text-xs text-neutral-500">{row.when}</span>
-            </span>
-            <span className="tabular text-sm font-medium">{row.amount}</span>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }
