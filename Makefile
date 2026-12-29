@@ -10,7 +10,11 @@ STACK   := docker compose $(if $(wildcard .env),--env-file .env) -f deploy/compo
 DEMO    := DEMO_UTC_OFFSET=$${DEMO_UTC_OFFSET:-$$(date +%z)} docker compose -f deploy/compose/docker-compose.yml \
            -f deploy/compose/docker-compose.apps.yml -f deploy/compose/docker-compose.demo.yml
 
-.PHONY: up down reset demo stack stack-down observe kind kind-down migrate seed changefeeds sql proto test test-ruby test-python test-web test-browser test-sdks test-observability perf lint security
+# For everything that runs jwallet-loadgen.
+LOADGEN := ADMIN_DATABASE_URL=$${ADMIN_DATABASE_URL:-postgresql://root@localhost:26257/jwallet?sslmode=disable} \
+           CORE_TOKEN_LOADGEN=$${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}
+
+.PHONY: up down reset demo stack stack-down observe kind kind-down migrate seed changefeeds sql proto test test-ruby test-python test-web test-browser test-sdks test-observability perf fuzz soak kill-drill restore-drill lint security
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -90,9 +94,20 @@ test-observability: ## alert rules, their tests, dashboards and runbook links
 	observability/check.sh
 
 perf:          ## time every journey against test/load/targets.json (needs the stack, with RATE_LIMIT_PER_SECOND raised)
-	cd python && ADMIN_DATABASE_URL=$${ADMIN_DATABASE_URL:-postgresql://root@localhost:26257/jwallet?sslmode=disable} \
-		CORE_TOKEN_LOADGEN=$${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token} \
-		uv run jwallet-loadgen check --targets ../test/load/targets.json
+	cd python && $(LOADGEN) uv run jwallet-loadgen check --targets ../test/load/targets.json
+
+fuzz:          ## try to make the ledger wrong by a cent, for 45 seconds (SEED=n repeats a run)
+	cd python && $(LOADGEN) uv run jwallet-loadgen fuzz --seeds "$(SEED)"
+
+soak:          ## everyday traffic for MINUTES (30): speed, memory and lost payments
+	cd python && $(LOADGEN) uv run jwallet-loadgen steady --rate 30 --duration $$(( $(or $(MINUTES),30) * 60 )) \
+		--threads 300 --watch $${STRESS_LOG_DIR:-/tmp/stress}
+
+kill-drill:    ## kill core, edge, Redis and the database while payments run
+	$(LOADGEN) test/recovery/kill_drill.sh
+
+restore-drill: ## lose the database while payments run, and restore it from its backups
+	$(LOADGEN) test/recovery/restore_drill.sh
 
 lint:
 	cd ruby && bundle exec rubocop . ../sdks

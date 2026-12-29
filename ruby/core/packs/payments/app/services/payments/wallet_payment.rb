@@ -16,6 +16,9 @@ module Payments
   #   -> reward member (exclusive) -> ledger balances (exclusive, by ledger account id)
   class WalletPayment
     OPERATION = "payments.wallet"
+    # Final for the key: a buyer told no must not find the order paid later.
+    REFUSALS = { Ledger::InsufficientFunds => %i[ledger_account_id], Orders::NotPayable => %i[message],
+                 Rewards::Changed => %i[message] }.freeze
 
     def initialize(db)
       @db = db
@@ -25,10 +28,8 @@ module Payments
       params = { order_id:, wallet_id: }
       # Only when used, so keys from before rewards existed still replay.
       params[:reward] = reward unless reward.zero?
-      Jwallet::Shared::Db.transaction(@db) do
-        Idempotency.run(@db, actor:, operation: OPERATION, key:, params:) do
-          pay(Orders.lock_for_payment!(@db, order_id), wallet_id, reward)
-        end
+      Idempotency.settle(@db, actor:, operation: OPERATION, key:, params:, refusals: REFUSALS) do
+        pay(Orders.lock_for_payment!(@db, order_id), wallet_id, reward)
       end
     end
 

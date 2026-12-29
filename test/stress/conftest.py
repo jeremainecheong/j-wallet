@@ -148,7 +148,7 @@ def books_still_balance(request):
         conn = request.getfixturevalue("db")
         assert verify.ledger_problems(conn) == []
         (stuck,) = conn.execute(
-            "SELECT count(*) FROM integration.idempotency_requests WHERE status <> 'DONE' "
+            "SELECT count(*) FROM integration.idempotency_requests WHERE status = 'IN_PROGRESS' "
             "AND created_at < now() - INTERVAL '2 minutes'"
         ).fetchone()
         assert stuck == 0, f"{stuck} requests stuck IN_PROGRESS"

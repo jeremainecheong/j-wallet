@@ -238,6 +238,16 @@ RSpec.describe Rewards, :db do
       .to include("usable" => 0)
   end
 
+  it "never carries out a payment it refused because the reward had changed, even once the reward is there" do
+    cashback
+    order = new_order(merchant, 1_000)
+    key = SecureRandom.uuid
+    expect { pay(1_000, reward: 50, key:, order:) }.to raise_error(Rewards::Changed)
+    pay(1_000)
+    expect { pay(1_000, reward: 50, key:, order:) }.to raise_error(Rewards::Changed)
+    expect(pay(1_000, reward: 50, order:)["reward"]).to include("used" => 50)
+  end
+
   it "says what paying an order earned, and where that leaves the buyer" do
     order = -> { new_order(merchant, 450) }
     plain = order.call

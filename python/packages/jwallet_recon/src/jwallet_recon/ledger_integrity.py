@@ -14,16 +14,12 @@ from psycopg_pool import ConnectionPool
 
 SHARDS = 16
 
+# account_totals is a view that the migrations keep in step with how balances are stored (0241),
+# so this process need not be replaced together with core when that changes.
 BALANCE_DRIFT_SQL = """
-WITH held AS (
-  SELECT ledger_account_id, sum(amount)::INT8 AS amount
-    FROM (SELECT ledger_account_id, amount FROM ledger.balances
-          UNION ALL SELECT ledger_account_id, amount FROM ledger.balance_shards)
-   GROUP BY ledger_account_id
-)
 SELECT a.id::STRING AS account_id, b.amount AS balance, COALESCE(sum(p.amount), 0)::INT8 AS posted
   FROM ledger.ledger_accounts a
-  JOIN held b ON b.ledger_account_id = a.id
+  JOIN ledger.account_totals b ON b.ledger_account_id = a.id
   LEFT JOIN ledger.postings p ON p.ledger_account_id = a.id
  WHERE mod(crc32ieee(a.id::STRING), %(shards)s) = %(shard)s
  GROUP BY a.id, b.amount

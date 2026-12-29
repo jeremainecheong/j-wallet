@@ -81,6 +81,8 @@ def run_problems(conn: psycopg.Connection, actor: str, wallets: list[str], exp: 
             WHERE actor = %s GROUP BY operation, status""",
         (actor,),
     ):
+        if status == "REFUSED":
+            continue  # the final answer to a declined request
         if status != "DONE":
             problems.append(f"{count} {operation} requests left {status}")
         else:
