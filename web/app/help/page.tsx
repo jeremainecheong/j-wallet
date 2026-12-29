@@ -15,7 +15,7 @@ export default function HelpPage() {
       <h1 className="font-display rise-in text-[2.6rem] leading-[1.04] text-balance md:text-[4.25rem]">How can we help?</h1>
       <HelpSearch entries={ARTICLES.map(entry)}>
         {(Object.keys(AUDIENCES) as Audience[]).map((audience) => (
-          <section key={audience} className="mt-16 md:mt-20">
+          <section key={audience} id={audience} className="mt-16 scroll-mt-6 md:mt-20">
             <h2 className="font-display text-[1.75rem] leading-tight md:text-[2.15rem]">{AUDIENCES[audience]}</h2>
             <div className="mt-6 space-y-10">
               {sections(audience).map(([title, articles]) => (
