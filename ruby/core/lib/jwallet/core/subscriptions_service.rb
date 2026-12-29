@@ -112,7 +112,8 @@ module Jwallet
       def list_subscription_uses(request, _call)
         answer do
           merchant_id = Merchants.find!(@db, request.merchant_id)[:id]
-          V1::ListSubscriptionUsesResponse.new(uses: uses_proto(SUBS.uses_today(@db, merchant_id)))
+          V1::ListSubscriptionUsesResponse.new(uses: uses_proto(SUBS.uses_today(@db, merchant_id)),
+                                               offered: PLANS.usable?(@db, merchant_id))
         end
       end
 

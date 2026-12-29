@@ -17,6 +17,16 @@ module Accounts
       end
     end
 
+    # {email:, name:} of someone on the team of a merchant's organisation whose
+    # role has the permission, or nil. For what is sent to them later.
+    def reader(db, merchant_id:, user_id:, permission:)
+      return unless [merchant_id, user_id].all? { Jwallet::Shared::Ids.uuid?(it) }
+
+      organisation_id = db[Merchants::TABLE].where(id: merchant_id).get(:organisation_id)
+      row = db[MEMBERSHIPS].join(USERS, id: :user_id).where(organisation_id:, user_id:).select(:email, :name, :role).first
+      row.slice(:email, :name) if row && Roles.permissions(row[:role]).include?(permission)
+    end
+
     # Places on the team in use: members, and people invited but not yet in.
     def places_taken(db, organisation_id:)
       invited = db[INVITES].where(organisation_id:, accepted_at: nil, revoked_at: nil).where(Sequel.lit("expires_at > now()"))

@@ -18,17 +18,15 @@ module Jwallet
         ::Till.set_tips(@db, merchant_id:, tips: true)
         @till.items.each do |name, price|
           tax_rate_id = ::Tax::UNTAXED if Catalog::UNTAXED.include?(name)
-          ::Catalog.save(@db, merchant_id:, name:, price:, tax_rate_id:, **Shelf.fields(name))
+          photo_id = Shelf.photo(@db, merchant_id, name)
+          ::Catalog.save(@db, merchant_id:, name:, price:, tax_rate_id:, photo_id:, online: true, **Shelf.fields(name))
           Timeline.pass(20)
         end
       end
 
       # Rings up [[name, price], ...]; the customer scans the code and adds a tip. Returns their order's id.
       def order(basket, tip)
-        on_sale = ::Catalog.on_sale(@db, merchant_id).to_h { |item| [item[:name], item] }
-        lines = basket.tally.map do |(name, _), quantity|
-          { item_id: on_sale.fetch(name)[:id], choices: Shelf.usual(on_sale[name]), quantity: }
-        end
+        lines = Shelf.lines(@db, merchant_id, basket)
         subtotal = basket.sum(&:last) + Catalog.counter_tax(basket)
         id = ::Till::Sales.create(@db, actor: Actions::ACTOR, key: SecureRandom.uuid, merchant_id:, lines:, subtotal:,
                                        taken_by: cashier)

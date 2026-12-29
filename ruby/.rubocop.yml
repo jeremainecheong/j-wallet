@@ -42,6 +42,7 @@ Metrics/PerceivedComplexity:
 Metrics/ClassLength:
   Max: 200
 Metrics/ModuleLength:
+  CountAsOne: [hash] # a table of who may call what is one thing
   Max: 200
 Metrics/BlockLength:
   Exclude:

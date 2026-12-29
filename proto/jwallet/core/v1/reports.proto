@@ -1,0 +1,282 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// What a shop's sales came to, worked out from the ledger. Days are the shop's
+// own calendar days, YYYY-MM-DD, and amounts are in minor units.
+service ReportsService {
+  rpc GetSalesReport(GetSalesReportRequest) returns (SalesReport);
+  // A report with what jwallet held for the shop before its days and after.
+  rpc GetStatement(GetStatementRequest) returns (Statement);
+  // The days as entries for a bookkeeping program.
+  rpc GetJournal(GetJournalRequest) returns (Journal);
+  rpc GetBooks(GetBooksRequest) returns (Books);
+  rpc SaveBooks(Books) returns (Books);
+  // What one person on the team gets by email.
+  rpc GetReportEmails(GetReportEmailsRequest) returns (ReportEmails);
+  rpc SetReportEmails(SetReportEmailsRequest) returns (ReportEmails);
+  // Queues the emails that are due.
+  rpc SendReportEmails(SendReportEmailsRequest) returns (SendReportEmailsResponse);
+  // Every payment, refund, dispute, payout and other change, oldest first.
+  rpc ListReportEntries(ListReportEntriesRequest) returns (ListReportEntriesResponse);
+  // What day it is at the shop.
+  rpc GetReportCalendar(GetReportCalendarRequest) returns (ReportCalendar);
+  // The clock the shop's days go by. Its reports are worked out again.
+  rpc SetReportTimeZone(SetReportTimeZoneRequest) returns (ReportCalendar);
+  // Works out finished days of shops that are behind.
+  rpc BuildReports(BuildReportsRequest) returns (BuildReportsResponse);
+}
+
+message GetSalesReportRequest {
+  string merchant_id = 1;
+  string from = 2;
+  string to = 3;
+  // The days to compare with. Empty for none.
+  string compare_from = 4;
+  string compare_to = 5;
+  // Empty for all.
+  string location_id = 6;
+  // TILL, STORE, LINK, INVOICE, SUBSCRIPTION or ONLINE. Empty for all.
+  string channel = 7;
+  // Empty for the shop's usual one.
+  string currency = 8;
+  // How many items at most, 100 unless given.
+  int32 item_limit = 9;
+}
+
+// kept = sales - refunds - rewards - fees - disputes - prepaid + other.
+message ReportFigures {
+  // What they are about: a bucket's first day (or hour, 00 to 23), a way to
+  // pay, a channel, a location's id, or "weekday hour" with Monday as 1.
+  string key = 1;
+  int64 orders = 2;
+  // What orders came to, with tax and tips.
+  int64 sales = 3;
+  // Less any that failed and came back.
+  int64 refunds = 4;
+  // The part customers paid with rewards.
+  int64 rewards = 5;
+  int64 fees = 6;
+  // Lost disputes and their fees.
+  int64 disputes = 7;
+  // The part paid with gift cards, which were sold earlier.
+  int64 prepaid = 8;
+  int64 other = 9;
+  int64 kept = 10;
+  // What reached the bank, and the fees of instant payouts.
+  int64 payouts = 11;
+  // The part of payouts that was fees.
+  int64 payout_fees = 12;
+}
+
+message ReportItem {
+  // Empty for sales of an amount without a name.
+  string name = 1;
+  string detail = 2;
+  string product_id = 3;
+  int64 quantity = 4;
+  int64 amount = 5;
+  int64 tax = 6;
+}
+
+message ReportTax {
+  // Empty for what was sold without tax.
+  string name = 1;
+  int32 percent_ppm = 2;
+  // With the tax inside, refunds not taken off.
+  int64 sales = 3;
+  int64 tax = 4;
+  int64 refunds = 5;
+  int64 tax_refunded = 6;
+}
+
+// Of the sales, after refunds.
+message ReportParts {
+  int64 tax = 1;
+  int64 tips = 2;
+  int64 shipping = 3;
+}
+
+message SalesReport {
+  string from = 1;
+  string to = 2;
+  // Empty when nothing is compared. compare_to may be earlier than asked: a
+  // report that ends today is compared with as many days, up to the same time.
+  string compare_from = 3;
+  string compare_to = 4;
+  string today = 5;
+  string time_zone = 6;
+  string currency = 7;
+  repeated string currencies = 8;
+  // HOUR, DAY, WEEK or MONTH: what one of times is.
+  string bucket = 9;
+  ReportFigures totals = 10;
+  ReportFigures totals_before = 11;
+  ReportParts parts = 12;
+  ReportParts parts_before = 13;
+  // One for every bucket, also when nothing was sold.
+  repeated ReportFigures times = 14;
+  repeated ReportFigures times_before = 15;
+  repeated ReportFigures methods = 16;
+  repeated ReportFigures channels = 17;
+  repeated ReportFigures locations = 18;
+  // Only orders and sales.
+  repeated ReportFigures week = 19;
+  // The ones that sold for most, and how many there are.
+  repeated ReportItem items = 20;
+  int64 item_count = 21;
+  repeated ReportTax taxes = 22;
+}
+
+message GetStatementRequest {
+  string merchant_id = 1;
+  string from = 2;
+  string to = 3;
+  string currency = 4;
+}
+
+// opening + report.totals.kept - report.totals.payouts = closing.
+message Statement {
+  SalesReport report = 1;
+  int64 opening = 2;
+  int64 closing = 3;
+  repeated StatementAccount accounts = 4;
+}
+
+message StatementAccount {
+  // pending, available, payout_in_transit, rewards and so on.
+  string purpose = 1;
+  int64 opening = 2;
+  int64 closing = 3;
+}
+
+message GetJournalRequest {
+  string merchant_id = 1;
+  string from = 2;
+  string to = 3;
+  string currency = 4;
+  // DAY or MONTH: what one entry is about.
+  string by = 5;
+}
+
+message Journal {
+  string currency = 1;
+  repeated JournalEntry entries = 2;
+}
+
+// Its lines add up to zero.
+message JournalEntry {
+  string day = 1;
+  repeated JournalLine lines = 2;
+}
+
+message JournalLine {
+  // BALANCE, SALES, REFUNDS, TIPS, SHIPPING, TAX, GIFT_CARDS, REWARDS, FEES, DISPUTES or OTHER.
+  string account = 1;
+  // The tax's.
+  string name = 2;
+  // A debit is above zero.
+  int64 amount = 3;
+}
+
+message GetBooksRequest {
+  string merchant_id = 1;
+  // Empty for the one the shop uses.
+  string program = 2;
+}
+
+message Books {
+  string merchant_id = 1;
+  // XERO or QUICKBOOKS.
+  string program = 2;
+  // Account to code or name, as in JournalLine. Empty where the shop has to choose.
+  map<string, string> accounts = 3;
+  // What the program calls no tax.
+  string untaxed = 4;
+  // Whether the shop has chosen, or these are guesses.
+  bool saved = 5;
+}
+
+message GetReportEmailsRequest {
+  string merchant_id = 1;
+  string user_id = 2;
+}
+
+message SetReportEmailsRequest {
+  string merchant_id = 1;
+  string user_id = 2;
+  // All that the person wants: DAY, WEEK and MONTH. Empty stops them.
+  repeated string every = 3;
+}
+
+message ReportEmails {
+  repeated string every = 1;
+  // Where they go: the address the person signs in with.
+  string address = 2;
+}
+
+message SendReportEmailsRequest {}
+
+message SendReportEmailsResponse {
+  // How many were due, sent or not.
+  int32 due = 1;
+}
+
+message ListReportEntriesRequest {
+  string merchant_id = 1;
+  string from = 2;
+  string to = 3;
+  // The last page's next. Empty for the first page.
+  string after = 4;
+}
+
+// net = gross + fee + reward + prepaid: what the shop's balance changed by.
+message ReportEntry {
+  string id = 1;
+  google.protobuf.Timestamp at = 2;
+  // payment, refund, refund_failed, dispute, dispute_fee, payout or other.
+  string type = 3;
+  // WALLET or CARD, or empty.
+  string paid_with = 4;
+  string channel = 5;
+  string location_id = 6;
+  string currency = 7;
+  string order_id = 8;
+  string merchant_reference = 9;
+  int64 gross = 10;
+  int64 fee = 11;
+  int64 reward = 12;
+  int64 prepaid = 13;
+  int64 net = 14;
+}
+
+message ListReportEntriesResponse {
+  // Some pages may hold none.
+  repeated ReportEntry entries = 1;
+  // Empty on the last page.
+  string next = 2;
+  string time_zone = 3;
+}
+
+message GetReportCalendarRequest {
+  string merchant_id = 1;
+}
+
+message SetReportTimeZoneRequest {
+  string merchant_id = 1;
+  // An IANA name, such as Europe/Paris.
+  string time_zone = 2;
+}
+
+message ReportCalendar {
+  string time_zone = 1;
+  string today = 2;
+}
+
+message BuildReportsRequest {}
+
+message BuildReportsResponse {
+  int32 shops = 1;
+}

@@ -17,9 +17,14 @@
   "reward-pay": {"p50_ms": 180, "p99_ms": 380, "per_s": 32},
   "rewards-page": {"p50_ms": 40, "p99_ms": 110, "per_s": 180},
   "rewards-desk": {"p50_ms": 120, "p99_ms": 250, "per_s": 60},
+  "reports": {"p50_ms": 800, "p99_ms": 1700, "per_s": 8},
   "join-page": {"p50_ms": 115, "p99_ms": 220, "per_s": 65},
   "subscription-page": {"p50_ms": 120, "p99_ms": 220, "per_s": 65},
   "subscriptions-desk": {"p50_ms": 330, "p99_ms": 600, "per_s": 23},
   "subscribe": {"p50_ms": 580, "p99_ms": 1100, "per_s": 13},
+  "store-page": {"p50_ms": 200, "p99_ms": 450, "per_s": 45},
+  "store-order": {"p50_ms": 350, "p99_ms": 650, "per_s": 22},
+  "store-follow": {"p50_ms": 90, "p99_ms": 200, "per_s": 85},
+  "store-queue": {"p50_ms": 250, "p99_ms": 450, "per_s": 30},
   "webhooks": {"p50_ms": 500, "p99_ms": 2000, "per_s": 60}
 }

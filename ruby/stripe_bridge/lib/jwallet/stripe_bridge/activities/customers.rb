@@ -48,6 +48,22 @@ module Jwallet
         end
       end
 
+      # Deletes the Customer of a deleted account, which also detaches their
+      # cards and bank accounts. One that is already gone counts as done.
+      class DeleteCustomer < Base
+        activity_name "StripeDeleteCustomer"
+
+        # input: customer_id. Returns {"deleted" => true}.
+        def execute(input)
+          stripe_call { |client, opts| client.v1.customers.delete(fetch(input, :customer_id), {}, opts) }
+          { "deleted" => true }
+        rescue Temporalio::Error::ApplicationError => e
+          raise unless e.type == "StripeInvalidRequest" && e.message.include?("No such customer")
+
+          { "deleted" => true }
+        end
+      end
+
       # Detaches a removed card. Detaching one that is already detached
       # counts as done.
       class DetachPaymentMethod < Base

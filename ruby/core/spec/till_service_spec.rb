@@ -36,6 +36,12 @@ RSpec.describe Jwallet::Core::TillService, :db do
     expect { service.resolve_till_sale(v1::ResolveTillSaleRequest.new(code: "nope"), nil) }.to raise_error(GRPC::NotFound)
   end
 
+  it "hands a photo back as it came" do
+    image = "RIFF\x00\x00\x00\x00WEBP\xFF".b
+    id = service.add_product_photo(v1::AddProductPhotoRequest.new(merchant_id: merchant, image:), nil).photo_id
+    expect(service.get_product_photo(v1::GetProductPhotoRequest.new(id:), nil)).to have_attributes(type: "image/webp", image:)
+  end
+
   it "keeps the shop's items and settings" do
     item = service.save_till_item(v1::SaveTillItemRequest.new(merchant_id: merchant, name: "Tea", price_minor: 300), nil)
     till = service.set_till_tips(v1::SetTillTipsRequest.new(merchant_id: merchant, tips: true), nil)

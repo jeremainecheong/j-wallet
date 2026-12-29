@@ -19,11 +19,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { FundingOption, FundingPlan, Order, PaymentAttempt } from "@/graphql/checkout";
 import { covers, formatMoney, type Money } from "@/lib/money";
 import { returnLink } from "@/lib/returnUrl";
+import { scannedPath } from "@/lib/scan";
 import { afterReward, isZero, offerText } from "@/lib/rewards";
 import { taxRows, taxText } from "@/lib/taxText";
 import { cn } from "@/lib/utils";
 import { HearFromShop } from "@/components/buyer/HearFromShop";
-import { RewardOutcomePanel } from "@/components/rewards/CheckoutReward";
+import { PaidReward } from "@/components/rewards/PaidReward";
 import type { OrderReward, RewardOutcome, RewardProgram } from "@/graphql/rewards";
 
 // Buyer surfaces sit on space, not borders (DESIGN.md).
@@ -141,12 +142,15 @@ export function Paid({
   onDone?: () => void;
 }) {
   const authorized = attempt?.status === "AUTHORIZED";
-  const used = outcome && !isZero(outcome.used) ? outcome.used : null;
+  const used = attempt?.reward ?? (outcome && !isZero(outcome.used) ? outcome.used : null);
   const total = payment?.amount ?? order.amount;
   const paid = used ? afterReward(total, used) : total;
   const free = isZero(paid);
   const amount = formatMoney(paid);
-  const back = returnLink(order.returnUrl, order.id);
+  // An order from a shop's jwallet store goes on: the same button leads to how far it is.
+  const own = order.returnUrl ? scannedPath(order.returnUrl, window.location.origin) : null;
+  const follow = own?.startsWith("/o/") ? own : null;
+  const back = follow ? null : returnLink(order.returnUrl, order.id);
   const finish = onDone ?? (isPaymentWindow() ? () => window.close() : null);
   const heading = useRef<HTMLHeadingElement>(null);
   // The form that had focus is gone, so say the outcome and start from here.
@@ -180,6 +184,9 @@ export function Paid({
         {authorized ? `${name} takes the ${amount} when your order ships.` : free ? `Your reward covered it at ${name}.` : `${amount} is with ${name}.`}
         {guest?.email && ` Your receipt is on its way to ${guest.email}.`}
       </p>
+      <div className="mt-7 -mb-3 empty:hidden">
+        <PaidReward orderId={order.id} offer={offer} outcome={outcome} email={guest?.email} />
+      </div>
       <div className="relative mt-7">
         <div aria-hidden className="relative z-10 mx-2 h-3 rounded-full bg-gradient-to-b from-neutral-950 to-neutral-700 ring-1 ring-black/10 dark:ring-white/15" />
         <div className="-mt-1.5 overflow-hidden px-6 pb-8">
@@ -191,12 +198,18 @@ export function Paid({
               amount={amount}
               rows={[[order.paymentLinkId ? "For" : "Order", orderRef(order).replace(/^order\s+/i, "")], ...priced, ...taxRows(order), ...paidWith, ["Status", authorized ? "Authorized" : "Paid"]]}
               reference={payment?.id ?? attempt?.id ?? order.id}
-              stamp={authorized ? undefined : "Paid"}
+              stamp={authorized ? undefined : free ? "On us" : "Paid"}
             />
           </div>
         </div>
       </div>
-      {outcome && <RewardOutcomePanel offer={offer} outcome={outcome} />}
+      {!finish && follow && (
+        <Button asChild size="xl" className="mb-2 w-full">
+          <Link href={follow}>
+            Follow your order <ArrowRight />
+          </Link>
+        </Button>
+      )}
       {!guest && <HearFromShop orderId={order.id} />}
       {finish ? (
         <Button size="xl" className={cn("mb-2 w-full", onDone && "sticky bottom-3 z-20")} onClick={finish}>
@@ -209,9 +222,9 @@ export function Paid({
           </a>
         </Button>
       ) : null}
-      <Button asChild size="xl" variant={back || finish ? "ghost" : "default"} className="h-auto min-h-13 w-full whitespace-normal">
+      <Button asChild size="xl" variant={back || follow || finish ? "ghost" : "default"} className="h-auto min-h-13 w-full whitespace-normal">
         <Link href="/wallet" target={onDone && "_blank"}>
-          {guest ? "Get a wallet and pay in one tap next time" : back ? "View your wallet" : "Back to your wallet"} {!back && !finish && <ArrowRight />}
+          {guest ? "Get a wallet and pay in one tap next time" : back || follow ? "View your wallet" : "Back to your wallet"} {!back && !follow && !finish && <ArrowRight />}
         </Link>
       </Button>
     </div>

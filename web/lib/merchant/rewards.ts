@@ -19,6 +19,8 @@ export type RewardsReport = {
   program: Program | null;
   members: number;
   returning_members: number;
+  /** Card payments without an account in the last 30 days whose reward nobody has kept. */
+  unclaimed: number;
   /** Set aside for rewards that customers have not used yet. */
   outstanding: Amount;
   last_30_days: { visits: number; sales: Amount; repeat_sales: Amount; cost: Amount; fees_saved: Amount };

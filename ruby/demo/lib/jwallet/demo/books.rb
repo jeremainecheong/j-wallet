@@ -28,6 +28,20 @@ module Jwallet
       # Returns {"ledger_integrity" => findings, "stripe_match" => findings}, or nil when recon is not running.
       def check(days:, timeout: 120)
         plant
+        tries = 0
+        begin
+          compare(days, timeout)
+        rescue Interrupted
+          (tries += 1) < 3 ? retry : raise
+        end
+      end
+
+      private
+
+      # The database asked a check to start over because the world was still being written.
+      class Interrupted < StandardError; end
+
+      def compare(days, timeout)
         checks = { "ledger_integrity" => {}, "stripe_match" => { window_start: Time.at(@ends_at - ((days + 2) * DAY)) } }
         runs = checks.map { |type, window| enqueue(type, **window) }
         return unless wait_for(runs, timeout)
@@ -35,8 +49,6 @@ module Jwallet
         age_exceptions
         checks.keys.zip(runs).to_h { |type, id| [type, findings(id)] }
       end
-
-      private
 
       def plant
         STRAY_TXNS.each do |days_ago, amount, type, description|
@@ -63,7 +75,10 @@ module Jwallet
 
       def findings(run_id)
         run = @admin[RUNS].where(id: run_id).first
-        run[:status] == "DONE" ? @admin[EXCEPTIONS].where(run_id:).count : raise("#{run[:run_type]} failed: #{run[:error]}")
+        return @admin[EXCEPTIONS].where(run_id:).count if run[:status] == "DONE"
+
+        raise run[:error].to_s.include?("SerializationFailure") ? Interrupted : RuntimeError,
+              "#{run[:run_type]} failed: #{run[:error]}"
       end
 
       # Each exception opened the morning after its transaction, and someone has started on the oldest.

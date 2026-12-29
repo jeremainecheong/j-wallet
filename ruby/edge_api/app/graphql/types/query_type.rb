@@ -51,7 +51,7 @@ module Types
     end
 
     field :order_reward, OrderRewardType,
-          description: "What the order's shop gives back for paying from a balance, readable before sign-in; null if nothing" do
+          description: "What the order's shop gives back for paying, readable before sign-in; null if nothing" do
       argument :order_id, ID, required: true
     end
 
@@ -63,6 +63,13 @@ module Types
     field :till_sale_reward, OrderRewardType,
           description: "The same for a sale at the counter; usable covers what was sold, never the tip" do
       argument :code, String, required: true
+    end
+
+    field :earned_reward, EarnedRewardType,
+          description: "What a finished payment earned, or null. For the buyer who paid the order, or, with the token from \
+payAsGuest, for whoever paid without an account" do
+      argument :order_id, ID, required: false
+      argument :guest_token, String, required: false
     end
 
     field :shop_consent, ShopConsentType,
@@ -136,6 +143,21 @@ module Types
     end
 
     def order_reward(order_id:) = offer(reward_for(order_id))
+
+    # A buyer sees what became theirs; a payer without an account, what they can claim.
+    def earned_reward(order_id: nil, guest_token: nil)
+      buyer_id = ""
+      if guest_token
+        attempt = guest_payment(token: guest_token) or return
+        order_id = attempt.order_id
+      else
+        buyer_id = buyer_id!
+      end
+      core.rewards.get_earned_reward(Jwallet::Core::V1::GetEarnedRewardRequest.new(order_id: order_id.to_s, buyer_id:),
+                                     deadline: core_deadline)
+    rescue GRPC::NotFound, GRPC::InvalidArgument
+      nil
+    end
 
     def payment_link_reward(code:) = offer_before_order(payment_link_code: code)
     def till_sale_reward(code:) = offer_before_order(till_sale_code: code)

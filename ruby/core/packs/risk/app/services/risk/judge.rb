@@ -13,17 +13,25 @@ module Risk
 
     # rules: CustomRules.
     def call(attempt, picture, signals, rules: [])
-      listed(picture) || declined_before(picture) || shop_limit(attempt, picture) || custom(attempt, signals, rules) ||
-        scored(attempt, picture, signals)
+      listed(attempt, picture, signals) || declined_before(picture) || shop_limit(attempt, picture) ||
+        custom(attempt, signals, rules) || scored(attempt, picture, signals)
     end
 
-    def listed(picture)
+    def listed(attempt, picture, signals)
       blocked = picture.entries.find { it["treatment"] == "BLOCK" }
-      return Verdict.for_reason("BLOCK", "blocked_list", "This #{blocked['kind']} is on the blocked list", score: 100) if blocked
+      return Verdict.for_reason("BLOCK", "blocked_list", "This #{word(blocked)} is on the blocked list", score: 100) if blocked
 
-      trusted = picture.entries.find { it["treatment"] == "TRUST" } or return
-      Verdict.for_reason("ALLOW", "trusted_list", "This #{trusted['kind']} is on the trusted list", score: 0)
+      trusted = picture.entries.find { it["treatment"] == "TRUST" && it["value"] == trusted_as(attempt) } or return
+      # Trust is in the person, and a new browser may be somebody else.
+      return if signals["new_device"]
+
+      Verdict.for_reason("ALLOW", "trusted_list", "This #{word(trusted)} is on the trusted list", score: 0)
     end
+
+    # Whoever acts. Trusting a shop says nothing about who pays there, nor
+    # trusting a person about who sends to them.
+    def trusted_as(attempt) = attempt.operation == "payout" ? attempt.merchant_id : attempt.buyer_id
+    def word(entry) = Entries::WORDS.fetch(entry["kind"])
 
     def declined_before(picture)
       return unless picture.declined_before

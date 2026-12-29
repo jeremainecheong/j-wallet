@@ -15,12 +15,13 @@ module Payments
     # The order's payment went through. Keeps back what the shop got for it.
     def paid(db, order_id)
       review = Risk::Reviews.for_order(db, order_id, status: "WAITING") or return
-      payments = db[TABLE].where(order_id:).order(:created_at, :id).all
+      # A reward used with a card is a payment beside it, and not what anyone has to look at.
+      payments = db[TABLE].where(order_id:).order(:created_at, :id).all.partition { it[:method] != "REWARD" }.flatten
       net = payments.sum { it[:amount] - it[:fee] }
       return unless net.positive?
 
       hold = Funds.hold!(db, merchant_id: review[:merchant_id], currency: review[:currency], amount_minor: net, reason: REASON,
-                             reference_type: REFERENCE, reference_id: review[:id])
+                             reference_type: REFERENCE, reference_id: review[:id], uncleared: true)
       Risk::Reviews.open!(db, review[:id], hold_id: hold.fetch("hold_id"), reference_id: payments.first[:id],
                                            amount: payments.sum { it[:amount] })
       # Prepaid money is as good as cash, so a doubtful card must not buy any.

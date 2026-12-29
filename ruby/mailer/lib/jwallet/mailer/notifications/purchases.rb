@@ -10,7 +10,8 @@ module Jwallet
           "refund.succeeded" => :refund
         }.freeze
 
-        # How an order was paid: one row, or more when it was split.
+        # How an order was paid: one row, or more when it was split or a reward
+        # was used with a card.
         # The buyer is whoever owns the wallet, or started the card payment; a
         # guest has no account, only the address they left for the receipt.
         PAYMENT_LEGS = <<~SQL
@@ -49,10 +50,10 @@ module Jwallet
 
         def refund(payload, at)
           order = order(payload.fetch("order_id"))
-          leg = payment_legs(order[:id]).find { it[:id] == payload["payment_id"] }
-          return unless leg
+          legs = payment_legs(order[:id])
+          leg = legs.find { it[:id] == payload["payment_id"] } or return
 
-          to_payer([leg], "refund", "refund/#{payload.fetch('refund_id')}",
+          to_payer(legs, "refund", "refund/#{payload.fetch('refund_id')}",
                    merchant: order[:merchant], order_id: order[:id], method: leg[:method], brand: leg[:brand],
                    last4: leg[:last4], refunded_at: at, currency: payload.fetch("currency"),
                    amount_minor: payload.fetch("amount_minor") - payload["reward_minor"].to_i,

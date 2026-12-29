@@ -91,9 +91,10 @@ module Risk
     end
 
     # ---- Moving stolen money on ----------------------------------------
+    # From $100: new customers top up and pay a friend back for dinner.
     rule("card_money_straight_out", 45, %w[transfer],
          "Sending on money added by card today (%<card_money_today>s), new account") do |s|
-      under?(s["account_age_days"], 14) && at_least?(s["amount"], 50_00) && s["card_money_today"] * 2 >= s["amount"]
+      under?(s["account_age_days"], 14) && at_least?(s["amount"], 100_00) && s["card_money_today"] * 2 >= s["amount"]
     end
     rule("collecting_account", 45, %w[transfer],
          "%<recipient_senders>s people paid this %<recipient_age_days>s day old account today") do |s|

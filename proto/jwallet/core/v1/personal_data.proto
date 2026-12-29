@@ -1,0 +1,124 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "jwallet/core/v1/support.proto";
+
+// Downloading and deleting a buyer's data, and the clean-up of what is too
+// old. The buyer's two actions each need a code from their inbox.
+service PersonalDataService {
+  // Whether a deletion is under way, and what stands in the way of one.
+  rpc GetPersonalData(GetPersonalDataRequest) returns (PersonalDataStanding);
+  // Mails a code for one action. FAILED_PRECONDITION (error-code
+  // not_deletable, blockers in the metadata) when deleting must wait.
+  // RESOURCE_EXHAUSTED (too_many_codes) as for StartSignIn.
+  rpc StartPersonalDataAction(StartPersonalDataActionRequest) returns (StartPersonalDataActionResponse);
+  // UNAUTHENTICATED (code_invalid, code_expired) as for VerifySignIn.
+  rpc DownloadPersonalData(ConfirmPersonalDataActionRequest) returns (DownloadPersonalDataResponse);
+  rpc ScheduleAccountDeletion(ConfirmPersonalDataActionRequest) returns (PersonalDataStanding);
+  // Keeps the account. Nothing happens when no deletion is under way.
+  rpc CancelAccountDeletion(GetPersonalDataRequest) returns (PersonalDataStanding);
+
+  // Orchestrator only: deletes the accounts whose time has come, removes what
+  // is too old, and returns the Stripe customers to delete next.
+  rpc SweepPersonalData(SweepPersonalDataRequest) returns (SweepPersonalDataResponse);
+  rpc RecordDeletedAtStripe(RecordDeletedAtStripeRequest) returns (RecordDeletedAtStripeResponse);
+
+  // Staff, by their session.
+  rpc GetDataCleanup(GetDataCleanupRequest) returns (DataCleanup);
+  // Who a deleted account belonged to. Administrators only, with a reason,
+  // which goes to the audit log.
+  rpc LookUpDeletedAccount(LookUpDeletedAccountRequest) returns (DeletedAccount);
+}
+
+message GetPersonalDataRequest {
+  string buyer_id = 1;
+}
+
+message PersonalDataStanding {
+  // 0 when no deletion is under way.
+  int64 delete_at_unix = 1;
+  // money_left, money_owed, payment_under_way, top_up_under_way,
+  // refund_under_way, dispute_open, subscription_open, account_stopped.
+  repeated string blockers = 2;
+}
+
+message StartPersonalDataActionRequest {
+  string buyer_id = 1;
+  // download or delete.
+  string action = 2;
+}
+
+message StartPersonalDataActionResponse {
+  string confirmation_id = 1;
+  int64 expires_at_unix = 2;
+  // Sandbox only, like StartSignInResponse.code.
+  string code = 3;
+}
+
+message ConfirmPersonalDataActionRequest {
+  string buyer_id = 1;
+  string confirmation_id = 2;
+  string code = 3;
+}
+
+message DownloadPersonalDataResponse {
+  // Gzipped JSON.
+  bytes file = 1;
+}
+
+message SweepPersonalDataRequest {}
+
+message SweepPersonalDataResponse {
+  message Customer {
+    string deletion_id = 1;
+    string stripe_customer_id = 2;
+  }
+  repeated Customer customers = 1;
+  // Accounts whose deletion failed. They are tried again.
+  int64 failed = 2;
+}
+
+message RecordDeletedAtStripeRequest {
+  string deletion_id = 1;
+}
+
+message RecordDeletedAtStripeResponse {}
+
+message GetDataCleanupRequest {
+  StaffContext staff = 1;
+}
+
+message DataCleanup {
+  message Rule {
+    string key = 1;
+    string what = 2;
+    // "90 days"
+    string keep = 3;
+    // 0 before the first run.
+    int64 ran_at_unix = 4;
+    int64 removed = 5;
+    int64 removed_total = 6;
+  }
+  repeated Rule rules = 1;
+  // Accounts to be deleted, how many of those are held up, and those deleted.
+  int64 scheduled = 2;
+  int64 held = 3;
+  int64 deleted = 4;
+  bool may_look_up = 5;
+}
+
+message LookUpDeletedAccountRequest {
+  StaffContext staff = 1;
+  string buyer_id = 2;
+  string reason = 3;
+}
+
+message DeletedAccount {
+  string email = 1;
+  string first_name = 2;
+  string last_name = 3;
+  string country = 4;
+  string verified = 5;
+  string opened_at = 6;
+}

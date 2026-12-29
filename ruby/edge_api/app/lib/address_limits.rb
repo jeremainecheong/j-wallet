@@ -12,13 +12,19 @@
 module AddressLimits
   LIMITS = {
     buyer_api: [1_200, 1.minute],
-    start_sign_in: [10, 15.minutes],
-    verify_sign_in: [30, 15.minutes],
-    passkey: [60, 15.minutes],
+    # Who may be mailed a code to sign in with is SignInCodeLimits.
+    confirmation_code: [10, 15.minutes],
+    # Everyone in a shop shares its Wi-Fi's one address. What stops guessing is that core allows few
+    # guesses per code and per email, and that few unanswered codes leave one address.
+    verify_sign_in: [240, 15.minutes],
+    passkey: [240, 15.minutes],
     demo_sign_in: [30, 15.minutes],
-    # Paying without an account. Low enough to be useless for trying out stolen cards.
-    guest_payment: [20, 15.minutes],
-    payment_link_order: [40, 15.minutes],
+    # Paying without an account. A whole cafe may do so from its Wi-Fi's one address, so this only
+    # stops floods; core's fraud checks tell somebody trying out stolen cards from the queue.
+    guest_payment: [120, 15.minutes],
+    payment_link_order: [120, 15.minutes],
+    # Each one with an address sends an email.
+    claim_reward: [120, 15.minutes],
     # Trying out codes. Everyone in a shop shares its Wi-Fi's one address.
     checkout_code: [120, 15.minutes],
     invoice: [60, 15.minutes],
@@ -28,6 +34,9 @@ module AddressLimits
     stop_code: [120, 15.minutes],
     team_start_sign_in: [10, 15.minutes],
     team_verify_sign_in: [30, 15.minutes],
+    # Each question mails the address that was typed in.
+    help_question: [10, 1.hour],
+    help_link: [120, 15.minutes],
     api_key_refusals: [60, 5.minutes],
     # One visitor to the shared demo (SharedDemo).
     demo_moves: [60, 1.hour],

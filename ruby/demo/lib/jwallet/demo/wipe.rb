@@ -8,7 +8,7 @@ module Jwallet
     # because Kafka's changefeed reads it. Core keeps the price list in memory,
     # so its rows stay too.
     class Wipe
-      SCHEMAS = Backdate::SCHEMAS + %w[ops recon]
+      SCHEMAS = Backdate::SCHEMAS + %w[ops recon reports status help_desk personal_data]
       KEPT = %w[integration.outbox billing.plans ledger.ledger_accounts ledger.balances].freeze
 
       def initialize(admin)

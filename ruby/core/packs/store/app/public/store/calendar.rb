@@ -25,6 +25,13 @@ module Store
     # When it closes, if it is open now.
     def closes_at = ranges(today).find { |opens, closes| opens <= @now && @now < closes }&.last
 
+    # The same, but a store whose next day begins where this one ends does not close at midnight.
+    def open_until
+      closes = closes_at or return
+      tomorrow = ranges(today + 1).find { |opens, _| opens == closes }
+      tomorrow ? tomorrow.last : closes
+    end
+
     # The next time it opens within a week, or nil.
     def opens_at
       (0..7).each do |ahead|
@@ -37,7 +44,7 @@ module Store
     # When an order placed now could be ready, or nil when the shop is closed
     # or has too little time left today.
     def soonest
-      closes = closes_at or return
+      closes = open_until or return
       ready = @now + @prep
       ready = Time.at(slot_of(ready) + @slot) until ready > closes || room?(ready)
       ready unless ready > closes

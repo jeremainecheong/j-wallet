@@ -34,7 +34,8 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
    (`app/`, `public/brand/`) and sharing image come from `design/icons/appicon.py` through the same `build.py`.
 6. **Voice.** The public pages (`/`, `/pricing`) talk to one reader: the owner of a cafe or a bubble tea shop. One idea comes first and
    has to be clear in five seconds: turn first-time customers into regulars, with a stamp card built into paying. Lower fees come second, as
-   what pays for part of the free drink. Nobody is ever told to load money first; a balance is a choice regulars make. Say what the app does
+   what pays for part of the free drink. Nobody is ever told to load money first: every way of paying earns, someone new keeps theirs with an email, and a balance is a choice
+   regulars make. Say what the app does
    and nothing more: no invented customers, ratings or certificates, and say it when a card service would be cheaper. Never how it is built (no
    ledger, idempotency, reconciliation or webhook talk there). Prices come from `lib/pricing.ts`, which a test holds to what core charges, and
    reward sums from `lib/rewards.ts`. Ops is internal and is not linked from the home page.
@@ -95,7 +96,10 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
 22. **Rewards** are the shop's coin again. A stamp card (`components/rewards/StampCard`) is a row of empty rings that fill with that
     coin; the next one is dashed until the purchase is made, then struck in place, and the last ring is the reward. Cash back is one
     big amount. The offer is one plain sentence (`offerText`), the same in the wallet, at checkout and in the shop's setup, where
-    the preview is the real card. Next to it stands what a round costs the shop against the card fees it saves, also when it is a loss.
+    the preview is the real card. Next to it stands what a round costs the shop, by card and from a balance.
+    The wallet opens with a row of them, one card per shop, ready ones first, as money to spend there. Someone who paid without an account
+    keeps what they earned on the paid screen: one field, one button (`PaidReward`). When a reward covers everything the button says
+    "Get it free" and the receipt is stamped "On us".
 23. **Several people, several tills.** The till locks to a wall of names (their coins), then four digits: two taps and a PIN between one
     person and the next, and the sale in progress is still there. It locks itself after five minutes untouched, never while a customer is
     paying. A shop without staff or locations sees none of it.
@@ -113,7 +117,9 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
 27. **Subscriptions.** A plan is a black pass with the shop's coin (`components/subscriptions/Pass`), the same card when joining, in the
     wallet and on its own page, and its last line always says what happens next and when. Before the button stands everything agreed
     to: what is taken today, what comes after, and that it ends in one step. Ending is one dialog, says what is kept and until when, and
-    offers no discount and asks no reason. An overdue payment is said in plain words with one button to put it right. The shop sees what
+    offers no discount and asks no reason. What a plan includes ("1 coffee a day") is used at the counter: the button asks once whether you
+    are there, then the phone turns into one dark screen with a running clock and four digits, and the till shows the same digits by
+    itself. A picture has no running clock and its number is already crossed off. An overdue payment is said in plain words with one button to put it right. The shop sees what
     comes in each month first, then who needs a word.
 28. **First screens.** A new shop's dashboard is not an empty table but its own stamp and three steps (`components/merchant/FirstSteps`), ticked as
     they are done. A wallet that has never paid a shop shows the empty card and the scanner (`FirstVisit`).
@@ -136,4 +142,20 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     The question comes once, after Paid, with both answers the same size; "No thanks" is kept and never asked again. The way out is one
     tap in the email (`/stop/<code>` acts at once and offers Undo) and one switch in the wallet. Writing shows the email as it will
     arrive, says how many people get it before the button does, and asks once more. What followed is counted as "came in within
-    14 days", never as earned by the message: some would have come anyway.
+    14 days", never as earned by the message: some would have come anyway. Whether first-timers
+    return gets its own card: one percentage, the people behind it, and a bar per month that stays pale until everybody in it has had 30 days.
+34. **Reports.** Sales stand on top of the same stretch before: a full line now, a thin broken one then, never a second colour. The
+    costs hang under the sales like steps down to "You keep", so the sum can be checked by eye. Busy hours are one ink, darker for more.
+    Filters live in the address. Every chart has its figures as text on the same page, and every file adds up to what the page says.
+    A statement is one sum from what was held to what is held, ready to print, with no panel above it. The books say first whether the
+    file is ready and what is missing, then what will land in which account, before anyone brings it into Xero or QuickBooks.
+    The email says one period and one sum, then five or six rows, and leads to the same figures on the page.
+35. **Status page.** One sentence on the vault says how things are, and "We cannot tell right now" is one of its answers. Below it, a
+    black bar for every day: colour only on days with trouble, and an empty bar for a day nobody measured. Uptime is cut off, never
+    rounded up. What went wrong is told in full, in the words a customer would use.
+36. **The online store** is the shop's window: its picture, whether it is open and when an order could be ready, then what it sells.
+    Item pictures are drawn like the engraving on a note (`design/icons/shelf.py`), and an item without one is just its
+    words, never an empty frame. The basket is one bar at the thumb. Ordering asks for a name to call out and nothing else that is
+    required. An order is a number short enough to shout, K47, and its page says one thing at a time: being made, ready, collected.
+    Staff see only paid orders, soonest first, with one large button each for the next step and Undo instead of a question. Settings
+    say what is still missing before the store can open, and opening it is its own button, never a side effect of saving.

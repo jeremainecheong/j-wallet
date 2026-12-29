@@ -12,6 +12,8 @@ Who may do what, where that is decided, and what is left open on purpose.
 | Stripe | Signed webhooks | `ruby/stripe_bridge/lib/jwallet/stripe_bridge/webhook_app.rb` |
 
 - **Limits.** Per merchant key, per email address for codes, and per network address (`ruby/edge_api/app/lib/address_limits.rb`).
+  Sign-in codes are counted by people mailed who have not typed the code back: 8 for a browser, 30 for a network, 150 a day for a network
+  (`sign_in_code_limits.rb`). So a cafe full of people joining is served, and nobody can mail a long list of strangers.
 - **Fraud.** Core scores every payment, top-up, transfer and payout first ([ADR 0016](0016-fraud-checks.md)). It learns where a person is
   only as keyed hashes (`ruby/edge_api/app/lib/request_origin.rb`), and believes a browser id only from our own web server. Buyers are
   mailed when their account is opened in a browser it was never used in.
@@ -42,12 +44,22 @@ Who may do what, where that is decided, and what is left open on purpose.
   (`ruby/webhook_dispatcher/lib/jwallet/webhook_dispatcher/url_guard.rb`).
 - **Scans.** `make security` checks every locked dependency and all of git history.
 
+- **A person's own data.** Buyers download everything we hold and delete their account, each with a fresh emailed code
+  (`ruby/core/packs/personal_data`). Deletion waits two weeks and until no money is open. It removes the person and keeps the
+  payments. Who it was stays encrypted for five years; only ADMIN can look, with a reason, on record. What is too old is removed
+  daily by `config/retention.yml`, which the public privacy page repeats. `core/spec/personal_data_columns_spec.rb` fails when
+  a migration adds a column that can name a buyer and nobody decided what deletion does to it.
+
 ## Known limits
 
 - Someone who knows a buyer's email can use up that address's sign-in codes for 15 minutes.
+- Somebody on a shop's Wi-Fi who clears the browser again and again can use up its 30 unanswered codes, and new people there cannot join for
+  up to 15 minutes.
 - Emails are readable in the database, because accounts are found by them.
 - Clearing the browser makes it look new to fraud checks, so somebody careful can shed what one browser did. The rules on cards, accounts and
   shops still hold.
 - Pages are built ahead of time, so the content policy has to allow inline scripts. Sessions are out of scripts' reach.
 - Calls between services are not encrypted by the app. Production needs TLS from the platform.
-- There is no self-service export or deletion of a person's data.
+- Team members and shop owners cannot delete themselves; an owner removes a team member, and a shop's records stay.
+- Deleting a buyer also deletes them at Stripe as a customer, but Stripe keeps identity documents by its own rules.
+- The outbox and the audit log are never cleaned. They name people only by id.

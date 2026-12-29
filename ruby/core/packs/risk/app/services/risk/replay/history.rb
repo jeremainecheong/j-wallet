@@ -18,13 +18,14 @@ module Risk
                  NULL::UUID AS counterparty_id, o.id AS order_id, a.stripe_payment_method_id AS card_key,
                  CASE WHEN a.status IN ('DECLINED', 'FAILED') THEN 'DECLINED' END AS outcome,
                  (SELECT min(d.opened_at) FROM payments.payments AS p JOIN cases.disputes AS d ON d.payment_id = p.id
-                   WHERE p.payment_attempt_id = a.id AND d.reason = 'fraudulent') AS disputed_at, a.created_at AS at
+                   WHERE p.payment_attempt_id = a.id AND d.reason = 'fraudulent') AS disputed_at, a.created_at AS at,
+                 (SELECT s.id FROM orders.till_sales AS s WHERE s.order_id = o.id) AS sale_id
             FROM payments.payment_attempts AS a JOIN orders.orders AS o ON o.id = a.order_id
                  LEFT JOIN orders.funding_plans AS f ON f.id = a.funding_plan_id
            WHERE a.kind = 'ORDER'
         SQL
         "wallet_payment" => <<~SQL,
-          SELECT p.id, o.amount, o.currency, w.owner_id, o.merchant_id, NULL, o.id, NULL, NULL, NULL, p.created_at
+          SELECT p.id, o.amount, o.currency, w.owner_id, o.merchant_id, NULL, o.id, NULL, NULL, NULL, p.created_at, NULL
             FROM payments.payments AS p JOIN orders.orders AS o ON o.id = p.order_id JOIN wallet.wallets AS w ON w.id = p.wallet_id
                  LEFT JOIN orders.funding_plans AS f ON f.id = p.funding_plan_id
            WHERE p.method = 'WALLET' AND COALESCE(f.card_amount, 0) = 0
@@ -32,17 +33,18 @@ module Risk
         "top_up" => <<~SQL,
           SELECT t.id, t.amount, t.currency, w.owner_id, NULL, NULL, NULL,
                  CASE WHEN a.method = 'CARD' THEN a.stripe_payment_method_id END,
-                 CASE WHEN a.method = 'CARD' AND a.status IN ('DECLINED', 'FAILED') THEN 'DECLINED' END, NULL, t.created_at
+                 CASE WHEN a.method = 'CARD' AND a.status IN ('DECLINED', 'FAILED') THEN 'DECLINED' END, NULL, t.created_at, NULL
             FROM wallet.topups AS t JOIN wallet.wallets AS w ON w.id = t.wallet_id
                  LEFT JOIN payments.payment_attempts AS a ON a.id = t.payment_attempt_id
         SQL
         "transfer" => <<~SQL,
-          SELECT t.id, t.amount, t.currency, f.owner_id, NULL, r.owner_id, NULL, NULL, NULL, NULL, t.created_at
+          SELECT t.id, t.amount, t.currency, f.owner_id, NULL, r.owner_id, NULL, NULL, NULL, NULL, t.created_at, NULL
             FROM wallet.transfers AS t JOIN wallet.wallets AS f ON f.id = t.from_wallet_id
                  JOIN wallet.wallets AS r ON r.id = t.to_wallet_id
         SQL
         "payout" => <<~SQL
-          SELECT p.id, p.amount, p.currency, NULL, p.merchant_id, NULL, NULL, NULL, NULL, NULL, p.created_at FROM funds.payouts AS p
+          SELECT p.id, p.amount, p.currency, NULL, p.merchant_id, NULL, NULL, NULL, NULL, NULL, p.created_at, NULL
+            FROM funds.payouts AS p
         SQL
       }.freeze
 

@@ -38,6 +38,7 @@ from . import (
     runner,
     shops,
     steady,
+    stores,
     subscriptions,
     targets,
     verify,
@@ -46,7 +47,7 @@ from . import (
 from .core import Core
 from .scenarios import SCENARIOS
 
-JOURNEYS = edge.JOURNEYS | shops.JOURNEYS | subscriptions.JOURNEYS | looking_back.JOURNEYS
+JOURNEYS = edge.JOURNEYS | shops.JOURNEYS | stores.JOURNEYS | subscriptions.JOURNEYS | looking_back.JOURNEYS
 
 
 def main(argv: list[str] | None = None) -> int:

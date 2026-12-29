@@ -28,7 +28,7 @@ export function FreeOne() {
       <div>
         <h2 className="font-display text-[2.35rem] leading-[1.06] text-balance md:text-[3.1rem]">What does the free one cost you?</h2>
         <p className="text-vault-muted mt-5 max-w-sm text-[1.05rem] text-pretty">
-          Less than you think. A visit paid from a jwallet balance skips the card fee, and that pays for part of it.
+          Less than you think when regulars pay from a balance. Those visits skip the card fee, and that pays for part of it. When they pay by card, the free one is all on you.
         </p>
         <Choice legend="A usual sale" options={SALES} value={sale} onChange={setSale} label={text} />
         <Choice legend="Which visit is free?" options={EVERY} value={every} onChange={setEvery} label={ordinal} />
@@ -37,7 +37,7 @@ export function FreeOne() {
         <div aria-live="polite">
           <p className="text-vault-muted text-[0.95rem]">{cost >= 0 ? `The ${ordinal(every)} one really costs you` : "You are ahead by"}</p>
           <RollingMoney amount={usd(Math.abs(cost))} className="mt-2 text-[3.4rem] leading-none font-semibold tracking-tight md:text-[4.4rem]" />
-          <p className="text-vault-muted mt-3 text-sm">for the whole round, counting the free one at menu price</p>
+          <p className="text-vault-muted mt-3 text-sm">for the whole round, paid from a balance, counting the free one at menu price</p>
         </div>
         <dl className="grid border-t border-white/12">
           {[

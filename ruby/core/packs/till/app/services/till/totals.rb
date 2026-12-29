@@ -25,7 +25,7 @@ module Till
       paid_with = ->(method) { money.sum { it[:method] == method ? it[:amount] : 0 } }
       { sales: sales.size, taken: sales.sum { paid_for(it) }, rewards:, tips: sales.sum { tip(it) },
         discounts: sales.sum { it[:discount_amount] }, fees: money.sum { it[:fees] },
-        from_balance: paid_with["WALLET"] - rewards, from_card: paid_with["CARD"] }
+        from_balance: paid_with["WALLET"], from_card: paid_with["CARD"] }
     end
 
     # Who stood at the till, most sold first: a staff_id, or without one the

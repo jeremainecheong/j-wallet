@@ -124,3 +124,21 @@ test("no thanks is kept", async ({ page, browser }, info) => {
   await expect(asked).toHaveCount(0);
   await buyer.context().close();
 });
+
+test("a shop says hello after a first visit by itself, and stops", async ({ page }) => {
+  await openShop(page, "Reed Buns");
+  await page.goto("/dashboard/customers/messages");
+  const moment = page.getByTestId("automatic-first");
+  await expect(moment).toContainText("Off");
+  await moment.getByRole("link", { name: "Write it" }).click();
+  await expect(page.getByLabel("Title")).toHaveValue("It was good to meet you");
+  await page.getByLabel("How many days after the first visit").fill("4");
+  await expectUsable(page);
+  await page.getByRole("button", { name: "Turn on" }).click();
+  await expect(moment).toContainText("On");
+  await moment.getByRole("link", { name: "Change" }).click();
+  await expect(page.getByLabel("How many days after the first visit")).toHaveValue("4");
+  await page.goto("/dashboard/customers/messages");
+  await moment.getByRole("button", { name: "Turn off" }).click();
+  await expect(moment).toContainText("Off");
+});

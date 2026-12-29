@@ -1348,8 +1348,8 @@ export interface RefundEventData {
   payment_id: string;
   /** The order's id. */
   order_id: string;
-  /** Where the money went back to. */
-  method: "WALLET" | "CARD" | "PREPAID";
+  /** Where the money went back to. REWARD: the credit your shop had given, used with a card. */
+  method: "WALLET" | "CARD" | "PREPAID" | "REWARD";
   /** In the smallest currency unit. */
   amount_minor: number;
   /** How much of the amount went back to the buyer's reward, not their balance. */

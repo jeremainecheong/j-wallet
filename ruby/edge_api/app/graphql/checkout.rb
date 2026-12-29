@@ -33,8 +33,7 @@ module Checkout
     core.wallet.open_wallet(V1::OpenWalletRequest.new(owner_id: buyer_id, currency:), deadline:).wallet_id
   end
 
-  # reward: how much of the order the shop's reward can cover, when paid from
-  # the balance.
+  # reward: how much of the order the shop's reward can cover.
   def funding_options(core, buyer_id:, order:, deadline:, reward: 0)
     wallet = wallet_option(core, buyer_id:, order:, deadline:, reward:)
     [wallet, card_option(order), split_option(order, wallet[:available], reward:)]
@@ -86,8 +85,8 @@ module Checkout
 
   # Part from the wallet, the rest by card, for a CAPTURE order the balance
   # covers only in part. The suggested split spends the balance; the buyer may
-  # choose a smaller wallet leg (ApproveOrder walletAmountMinor). Rewards need
-  # the whole order paid from the balance, so a split has none.
+  # choose a smaller wallet leg (ApproveOrder walletAmountMinor). A reward goes
+  # with one way of paying, so a split earns but uses none.
   def split_option(order, available, reward:)
     amount = order.amount.amount_minor
     balance = available.amount_minor

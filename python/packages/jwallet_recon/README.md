@@ -2,7 +2,8 @@
 
 Python 3.14t workers that claim `recon.runs` rows (ADR 0004) and write only to `recon.*` (ADR 0003).
 
-- `ledger_integrity`: our books against themselves (balances vs postings, journals sum to zero).
+- `ledger_integrity`: our books against themselves (balances vs postings, journals sum to zero, what shops set
+  aside for rewards and gift cards, and every shop's finished report days vs postings).
 - `stripe_match`: our captures, refunds, transfers and payouts against Stripe's balance transactions and
   connected-account payouts, by reference, amount, currency and window. See
   `docs/runbooks/stripe-reconciliation-exception.md`.

@@ -21,6 +21,7 @@ module Jwallet
                                         limit: request.limit.zero? ? 25 : request.limit)
           V1::ListCustomersResponse.new(
             customers: found[:people].map { customer(it) }, groups: groups(found[:groups]), complete:,
+            first_visits: first_visits(::Customers.newcomers(@db, request.merchant_id)),
             weeks: found[:weeks].map { |week| V1::CustomerWeek.new(**week, starts_on: week[:starts_on].iso8601) },
             **found.slice(:has_more, :total, :lapsed_days, :month)
           )
@@ -79,7 +80,8 @@ module Jwallet
       def set_automatic_message(request, _call)
         answer do
           id = ::Customers.set_automatic(@db, actor: request.actor, merchant_id: request.merchant_id, audience: request.audience,
-                                              after_visits: request.after_visits.nonzero?, **words(request))
+                                              after_visits: request.after_visits.nonzero?,
+                                              after_days: request.after_days.nonzero?, **words(request))
           V1::SetAutomaticMessageResponse.new(campaign_id: id)
         end
       end
@@ -128,7 +130,8 @@ module Jwallet
       def given(text) = text.empty? ? nil : text
 
       def words(request)
-        { title: request.title, body: request.body, payment_link_id: given(request.payment_link_id) }
+        { title: request.title, body: request.body, payment_link_id: given(request.payment_link_id),
+          shows_reward: request.shows_reward }
       end
 
       def customer(row)
@@ -139,6 +142,11 @@ module Jwallet
       end
 
       def groups(counts) = counts.map { |name, numbers| V1::CustomerGroup.new(name:, **numbers) }
+
+      def first_visits(found)
+        months = found[:months].map { |month| V1::FirstVisitMonth.new(**month, starts_on: month[:starts_on].iso8601) }
+        V1::FirstVisits.new(**found, months:, reminder_after_days: found[:reminder_after_days].to_i)
+      end
 
       def visit(row)
         V1::CustomerVisit.new(order_id: row[:order_id], at: timestamp(row[:at]), returned_minor: row[:returned],
@@ -156,10 +164,11 @@ module Jwallet
 
       def campaign(row, currency)
         V1::Campaign.new(automatic: row[:kind] == "AUTOMATIC", after_visits: row[:after_visits].to_i,
+                         after_days: row[:after_days].to_i,
                          customer_id: row[:customer_id].to_s, payment_link_id: row[:payment_link_id].to_s,
                          created_at: timestamp(row[:created_at]), last_sent_at: timestamp(row[:last_sent_at]),
                          sales: V1::Money.new(amount_minor: row[:sales], currency:),
-                         **row.slice(:id, :audience, :title, :body, :status, :sent, :came_back))
+                         **row.slice(:id, :audience, :title, :body, :status, :sent, :came_back, :shows_reward))
       end
 
       def consent(found)

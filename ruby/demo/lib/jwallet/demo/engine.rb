@@ -98,16 +98,27 @@ module Jwallet
         backdate = Backdate.new(@admin, log: @log)
         backdate.call(Timeline.drain, since:)
         Bills.plan_reminders(@db)
+        show("building", 91, "Catching a thief")
+        catch_thieves(world, script, backdate)
         show("building", 92, "Delivering the post")
-        ends_at = Time.at(script.ends_at)
-        regulars = ComingBack.new(db: @db, admin: @admin, world:, ends_at:)
-        regulars.call
-        PostRoom.new(@admin).call(Timeline.drain_events, ends_at:) { |since| regulars.post(since:) }
-        Watch.new(@admin, log: @log).look_back
+        deliver(world, ends_at: Time.at(script.ends_at))
+        remember(script)
         show("building", 94, "Checking the books")
         check_books(script)
         world.save(@admin, status: "READY")
         world
+      end
+
+      def deliver(world, ends_at:)
+        regulars = ComingBack.new(db: @db, admin: @admin, world:, ends_at:)
+        regulars.call
+        PostRoom.new(@admin).call(Timeline.drain_events, ends_at:) { |since| regulars.post(since:) }
+      end
+
+      # What the status page and support's inbox remember.
+      def remember(script)
+        StatusHistory.new(@db, ends_at: script.ends_at).write
+        HelpQuestions.new(@db, @admin, ends_at: script.ends_at).write
       end
 
       def play(world, script)
@@ -121,7 +132,18 @@ module Jwallet
         @log.call("demo: #{builder.mishaps} mishaps") if builder.mishaps.positive?
       end
 
+      # The events of both parts stay together for PostRoom.
+      def catch_thieves(world, script, backdate)
+        Watch.new(@admin, log: @log).look_back
+        since = @admin.get(Sequel.lit("clock_timestamp()"))
+        actions = Actions.new(db: @db, admin: @admin, stripe: @stripe, world:)
+        desk = Door.new(db: @db, admin: @admin, world:)
+        Trouble.new(actions, script.ends_at, desk: -> { desk.operator.fetch("session_token") }, log: @log).play
+        backdate.call(Timeline.drain, since:)
+      end
+
       def check_books(script)
+        Reporting.new(db: @db, admin: @admin).call(utc_offset: @options[:utc_offset])
         found = Books.new(admin: @admin, stripe: @stripe, ends_at: script.ends_at, log: @log).check(days: script.days) or return
         @log.call("demo: reconciliation found #{found}")
         raise "the demo ledger does not balance" if found["ledger_integrity"].positive?

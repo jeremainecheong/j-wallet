@@ -11,6 +11,9 @@ npm run dev     # http://localhost:3000; edge_api at EDGE_API_URL (default http:
 npm test        # vitest
 ```
 
+`PUBLIC_API_URL` is the merchant API's address as shops' own servers reach it (default `http://localhost:3001`). The
+Website page shows it to shops that install the WooCommerce plugin.
+
 Set `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (a `pk_test_` key) to take card details with Stripe Elements.
 Without it, the card form takes Stripe's test card numbers only and matches them to test PaymentMethods in the
 browser, the bank's approval step is ours (`components/buyer/BankStep.tsx`, answered through the Stripe fake at
@@ -46,6 +49,9 @@ the list in `e2e/pages.spec.ts`.
 | `/till`, `/till/sales(/[id])`, `/till/day(/closings)`, `/till/close`, `/till/items`, `/till/staff(/hours)` | Shop staff. A cashier sells; a manager also has the day and the staff | `/till` endpoints from the server; the screen asks `/till/api/*` here, which adds the session |
 | `/photos/[id]` | Anyone | edge_api `/photos/:id`, passed on with a year of caching: a photo never changes |
 | `/t/[code]` | A customer at the counter, signed in or not | GraphQL (`tillSale`, `tillSaleReward`, `openTillOrder`, then as checkout) |
+| `/s/[slug](/checkout)`, `/o/[code]` | A customer ordering ahead, signed in or not | GraphQL (`store`, `placeStoreOrder`, `storeOrder`, `cancelStoreOrder`) |
+| `/s/[slug]/poster` | The shop, to print | GraphQL (`store`) |
+| `/till/orders`, `/dashboard/store` | Shop staff: orders to make; a manager sets the store up | REST (`/till/orders`, `/till/store`) |
 | `/recon`, `/disputes`, `/disputes/[id]`, `/ledger` | Ops (read-only) | ops GraphQL from the server |
 
 The buyer's session is in an httpOnly, SameSite=Strict cookie. Pages call `/graphql` on this server
@@ -63,7 +69,7 @@ be added there.
 - `lib/app/lastBalance.ts` is the figure shown while the real one loads. A browser tab keeps none.
 - `lib/graphql.ts` refuses to send a change while the phone is offline. Use `useWalletMove` or `useIdempotencyKey` for anything that
   moves money: they tell "nothing was sent" from "it may have gone through".
-- `lib/scan.ts` lists the codes the scanner opens: our own `/t/<till>`, `/pay/<code>`, `/checkout/<id>` and `/requests/<id>` links on
+- `lib/scan.ts` lists the codes the scanner opens: our own `/t/<till>`, `/s/<shop>`, `/o/<order>`, `/pay/<code>`, `/checkout/<id>` and `/requests/<id>` links on
   this site, nothing else. A new kind of QR code belongs in that list. Scanning opens a page and never pays.
 - With a passkey (`lib/passkeys.ts`) the wallet locks after five minutes without a request. edge_api refuses with `LOCKED`, `graphql()`
   holds the request, `components/app/LockScreen` asks, and the same request goes out again. Passkeys belong to the address in

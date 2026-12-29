@@ -1,0 +1,11 @@
+# What a shop's sales came to: figures worked out from the ledger and kept by
+# day. It reads after the fact; nothing here runs while somebody pays, and no
+# money pack calls it.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/accounts
+  - packs/ledger
+  - packs/onboarding
+  - packs/orders
+  - packs/payments

@@ -21,6 +21,8 @@ module Jwallet
         @backdate = backdate
         @customer = Customer.new(actions)
         @log = log
+        @takeaway = Takeaway.new(actions)
+        @staff = Staff.new(@takeaway, crowd_ids: crowd.map { actions.id_of(it) })
         @rng = Random.new
         @events = []
         @next_id = 0
@@ -59,12 +61,14 @@ module Jwallet
       def watched? = Time.now < @watched_until
 
       def step
+        @staff.work(role: @role)
         return if answer_ines
 
         case @rng.rand
-        when ...0.76 then purchase
-        when ...0.86 then top_up
-        when ...0.95 then transfer
+        when ...0.72 then purchase
+        when ...0.81 then top_up
+        when ...0.89 then transfer
+        when ...0.95 then use_pass
         else refund
         end
       rescue Identity::LimitExceeded, Ledger::InsufficientFunds
@@ -100,7 +104,7 @@ module Jwallet
 
       def purchase
         shop = pick_shop
-        sale = counter_sale(shop) || @customer.buy(link_purchase(shop) || shelf_purchase(shop)) or return
+        sale = counter_sale(shop) || order_ahead(shop) || @customer.buy(link_purchase(shop) || shelf_purchase(shop)) or return
         buyer, item, amount = sale.to_h.values_at(:buyer, :item, :amount)
         kind = { "CAPTURED" => "payment", "COMPLETED" => "payment", "AUTHORIZED" => "booking" }.fetch(sale.status, "declined")
         @last_sale = sale if kind == "payment"
@@ -112,6 +116,18 @@ module Jwallet
         return if shop.slug != Catalog::TILL.shop || @rng.rand > 0.33
 
         @customer.buy_at_counter(Script.counter_sale(shop, crowd(shop), Time.now, @rng))
+      end
+
+      # Nor when the store is closed, or a visitor paused it or changed its prices.
+      def order_ahead(shop)
+        return if shop.slug != Catalog::TILL.shop || @rng.rand > 0.25
+
+        order = Script.order_ahead(shop, crowd, Time.now, @rng)
+        sale, id = @customer.order_ahead(order, @takeaway, later: @rng.rand < 0.25)
+        @staff.expect(id)
+        sale
+      rescue ::Store::Refused, ::Store::NotFound
+        nil
       end
 
       def shelf_purchase(shop)
@@ -147,6 +163,12 @@ module Jwallet
         @customer.top_up(from, at_least: amount) if @actions.balance(from) < amount
         @actions.send_money(from, to, amount)
         note("transfer", buyer: from.name, to: to.name, amount:)
+      end
+
+      # Somebody comes in for today's coffee, and the till says so.
+      def use_pass
+        id = @actions.ready_to_use(except: [Catalog::INES]).sample(random: @rng) or return purchase
+        @actions.use_pass(id)
       end
 
       def refund

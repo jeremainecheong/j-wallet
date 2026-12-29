@@ -54,6 +54,13 @@ module FundingPlans
                          source_account: Ledger.platform_account(db, "stripe_pending", sale.plan[:currency]))
     end
 
+    # The buyer earns the shop's reward on all of the order, once.
+    def record_visit!(visit, sale, payment_id, fees)
+      paid = sale.order[:amount]
+      by_card = Payments.fee_for(paid, sale.merchant, method: "CARD")
+      visit&.record!(payment_id:, paid:, fee_saved: [by_card - fees.values.sum, 0].max)
+    end
+
     def pay_leg!(db, sale, method:, amount:, fee:, source_account:, kind:, row:)
       plan, order, merchant = sale.deconstruct
       payment_id = SecureRandom.uuid

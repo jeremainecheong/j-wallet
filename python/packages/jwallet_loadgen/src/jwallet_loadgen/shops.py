@@ -12,14 +12,18 @@ import uuid
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from urllib.parse import urlencode
 
 from . import proto
 from .core import FUNDS, ONBOARDING, ORDERS, Core
 from .edge import APPROVE, SELLERS, Call, Edge, Journey, Merchant, World
+from .grpc_h2 import UNAVAILABLE
 
 PAYOUTS = "/jwallet.core.v1.PayoutsService/"
 ORGS_PER_OWNER = 10  # core lets one person own this many businesses
 PAYOUT_SALES = 1000  # sales behind the payout whose page is timed
+BUSY_DAY = 600  # sales the reports shop made today
 INSTANT = 2  # PayoutMethod
 TILL_PRICE = 450
 
@@ -52,6 +56,7 @@ class Shop:
 @dataclass(slots=True)
 class Shops:
     counters: list[Shop]  # with a till and cash back for regulars
+    busy: Shop  # has sold BUSY_DAY times today
     payout: tuple[Merchant, str] = field(default_factory=lambda: (Merchant("", ""), ""))
     ready: deque[tuple[Shop, int]] = field(default_factory=deque)  # may pay out instantly, once each
 
@@ -59,16 +64,17 @@ class Shops:
     def build(cls, core: Core, edge: Edge, world: World, payout_shops: int = 120) -> Shops:
         with ThreadPoolExecutor(max_workers=16) as ex:
             old = [Shop(s["id"], s["organisation"], s["token"]) for s in world.books.get("shops", [])[:SELLERS]]
-            owners = -(-(SELLERS - len(old) + payout_shops) // ORGS_PER_OWNER)
+            old = old[:1] + old  # with books, the busiest shop has a till as well
+            owners = -(-(1 + SELLERS + payout_shops - len(old)) // ORGS_PER_OWNER)
             new = [shop for few in ex.map(lambda _: open_shops(core, edge, world.actor), range(owners)) for shop in few]
             shops = old + new
-            counters, paying = shops[:SELLERS], shops[SELLERS:]
+            busy, counters, paying = shops[0], shops[1 : SELLERS + 1], shops[SELLERS + 1 :]
             for shop in counters:
                 terms = {"kind": "cashback", "currency": "usd", "percent_bps": 500, "expiry_months": 6}
                 _good(edge.request("PUT", f"/app/organisations/{shop.organisation}/rewards", shop.headers(), terms))
 
             big = world.merchants[0]
-            settled = [big.id] * PAYOUT_SALES + [shop.id for shop in paying]
+            settled = [big.id] * PAYOUT_SALES + [busy.id] * BUSY_DAY + [shop.id for shop in paying]
             list(ex.map(lambda sale: _sell(core, world, *sale), enumerate(settled)))
             _settle(core)
             payout = _pay_out(core, world, big.id)
@@ -78,7 +84,7 @@ class Shops:
             _settle(core)
             options = ex.map(lambda s: _good(edge.request("GET", "/app/payouts/options", s.headers())), paying)
             ready = deque((shop, found["payable"]) for shop, found in zip(paying, options, strict=True))
-        return cls(counters, (big, payout), ready)
+        return cls(counters, busy, (big, payout), ready)
 
 
 def _good(answer: tuple[int, dict]) -> dict:
@@ -114,7 +120,11 @@ def _sell(core: Core, world: World, i: int, merchant_id: str) -> None:
 
 def _settle(core: Core) -> None:
     """Turns everything sold so far into money that can be paid out."""
-    reply = core.call(FUNDS + "RunReleases", proto.encode({1: "USD", 2: 0}), timeout=120.0)
+    # The core closes a connection after a minute, maybe in the middle of this. The next sweep does what is left.
+    for _ in range(5):
+        reply = core.call(FUNDS + "RunReleases", proto.encode({1: "USD", 2: 0}), timeout=120.0)
+        if reply.code != UNAVAILABLE:
+            break
     if not reply.ok:
         raise RuntimeError(f"RunReleases: {reply.code_name}: {reply.message}")
 
@@ -236,6 +246,16 @@ def _rewards_desk(world: World, core: Core, edge: Edge, rng: random.Random) -> C
     return lambda: (edge.request("GET", path, shop.headers())[0] == 200, "")
 
 
+def _reports(world: World, core: Core, edge: Edge, rng: random.Random) -> Call:
+    """A month beside the one before, at the end of a busy day: today is the part worked out while they wait."""
+    shop = _shops(world, core, edge).busy
+    today = datetime.now(UTC).date()
+    asked = {"merchant_id": shop.id, "from": today - timedelta(29), "to": today, "items": 10}
+    asked |= {"compare_from": today - timedelta(59), "compare_to": today - timedelta(30)}
+    path = f"/app/organisations/{shop.organisation}/reports/sales?{urlencode(asked)}"
+    return lambda: (edge.request("GET", path, shop.headers())[0] == 200, "")
+
+
 def pay(edge: Edge, order: str, token: str) -> tuple[bool, str]:
     payment = {"orderId": order, "fundingKind": "WALLET", "idempotencyKey": str(uuid.uuid4())}
     status, data = edge.graphql(APPROVE, {"input": payment}, token)
@@ -253,4 +273,5 @@ JOURNEYS: dict[str, Journey] = {
     "reward-pay": Journey("paying a shop that gives cash back", _reward_pay, "payments.payments"),
     "rewards-page": Journey("a buyer's rewards", _rewards_page),
     "rewards-desk": Journey("a shop's own rewards page", _rewards_desk),
+    "reports": Journey(f"a month's sales report after a day of {BUSY_DAY} sales", _reports),
 }

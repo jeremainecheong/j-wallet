@@ -116,6 +116,8 @@ services:
     command: ["bin/worker"]
     environment:
       <<: *ruby-env
+      # The front doors the public status page watches.
+      STATUS_PROBES: edge_api=http://edge-api:3001/up,web=http://web:3000/,stripe_bridge=http://stripe-bridge:4010/healthz
       CORE_TOKEN_ORCHESTRATOR: ${CORE_TOKEN_ORCHESTRATOR:-local-only-orchestrator-caller-token}
 
   stripe-bridge:

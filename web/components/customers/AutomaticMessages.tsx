@@ -9,22 +9,23 @@ import { useToastAction } from "@/components/team/useToastAction";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { shortMoney } from "@/lib/billing/plans";
-import { plural, running, type Campaign } from "@/lib/merchant/customers";
+import { plural, running, type Campaign, type Moment as When } from "@/lib/merchant/customers";
 
-const MOMENTS = [
+const WORDS = [
+  { moment: "first", title: "After a first visit", idea: () => "A hello to each new customer who has not been back, five days later or whenever you like." },
   { moment: "lapsed", title: "When someone stops coming", idea: (days: number) => `A short hello to each customer who has been away for ${days} days.` },
   { moment: "visits", title: "When someone keeps coming", idea: () => "A thank-you after their tenth visit, or whichever number you like." },
 ] as const;
 
-// Two messages worth having on: write them once and they find their moment.
+// Three messages worth having on: write them once and they find their moment.
 export function AutomaticMessages({ campaigns, lapsedDays, canManage }: { campaigns: Campaign[]; lapsedDays: number; canManage: boolean }) {
   return (
     <section aria-labelledby="automatic" className="rise-in space-y-4" style={{ "--i": 1 } as React.CSSProperties}>
       <h2 id="automatic" className="font-display text-xl">
         Sent for you
       </h2>
-      <div className="grid gap-4 md:grid-cols-2">
-        {MOMENTS.map(({ moment, title, idea }) => (
+      <div className="grid gap-4 lg:grid-cols-3">
+        {WORDS.map(({ moment, title, idea }) => (
           <Moment key={moment} moment={moment} title={title} idea={idea(lapsedDays)} campaign={running(campaigns, moment)} canManage={canManage} />
         ))}
       </div>
@@ -32,7 +33,7 @@ export function AutomaticMessages({ campaigns, lapsedDays, canManage }: { campai
   );
 }
 
-function Moment({ moment, title, idea, campaign, canManage }: { moment: "lapsed" | "visits"; title: string; idea: string; campaign: Campaign | null; canManage: boolean }) {
+function Moment({ moment, title, idea, campaign, canManage }: { moment: When; title: string; idea: string; campaign: Campaign | null; canManage: boolean }) {
   const [stopped, stop, stopping] = useToastAction(stopAutomatic, "Turned off");
   const write = `/dashboard/customers/messages/new?automatic=${moment}`;
   return (
@@ -45,6 +46,7 @@ function Moment({ moment, title, idea, campaign, canManage }: { moment: "lapsed"
         <>
           <p className="font-display mt-4 text-lg leading-snug break-words">{campaign.title}</p>
           <p className="text-muted-foreground mt-1 line-clamp-3 text-sm break-words whitespace-pre-line">{campaign.body}</p>
+          {campaign.shows_reward && <p className="text-muted-foreground mt-1 text-sm">With the reward they have waiting.</p>}
           <p className="mt-4 text-sm">
             {campaign.sent === 0 ? "Nobody has reached this moment yet." : `${plural(campaign.sent, "message")} sent, ${plural(campaign.came_back, "customer")} came in after, ${shortMoney(campaign.sales)} in sales.`}
           </p>

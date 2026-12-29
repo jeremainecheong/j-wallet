@@ -11,7 +11,7 @@ export function FirstVisit({ onScan }: { onScan: () => void }) {
           Your first stamp is one coffee away
         </h2>
         <p className="text-muted-foreground mt-2 text-sm text-pretty">
-          Add test funds, then scan the code at a shop with rewards. Pay from your balance and its stamp lands here. Fill the card and the next one is free.
+          Scan the code at a shop with rewards and pay by card or from your balance. Its stamp lands here. Fill the card and the next one is free.
         </p>
       </div>
       <StampCard name={null} every={10} stamps={0} next />

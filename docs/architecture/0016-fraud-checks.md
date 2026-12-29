@@ -31,8 +31,18 @@ every payment is one more thing that can break a payment.
   After five failures in a row core stops asking for five seconds, so a broken check costs nothing.
 - **Places are compared, never known.** edge_api sends core keyed hashes of the network address and of a random id kept in the
   browser. Addresses many honest people share (a market, a phone network) count only with declined cards, and only for somebody we do not know.
+- **One person's declined cards are not the whole cafe's.** On a shared network a browser counts once however often it is declined, not at
+  all once a card of its works, and nobody is stopped unless most browsers there were declined. A payment for a sale rung up at the till
+  leaves the network out entirely: only the phone's own declines, that one sale (five cards) and a till where most sales are declined count.
+  The shop's pages and its counter are judged apart, so an attack on one leaves the other open. What remains: while somebody on the cafe's Wi-Fi
+  cleans the browser for every card, a newcomer there who pays on a page and not at the counter may be stopped for up to an hour.
 - **Refusals do not teach.** The customer hears what they can do, never which rule it was. A refusal is final for its
   idempotency key, like every other.
+- **Staff decide in the ops console, core decides who may.** A decision goes to core with the operator's own session, moves the money, writes to
+  the customer and to the audit log in one transaction (`RiskDesk`). Operators settle reviews and keep the lists; only
+  administrators write rules, and a rule is tried on the last 30 days before it can be switched on.
+- **A shop sees results, not suspicions.** Its Protection page has what was stopped or is being checked, with reasons in its own words, never a name
+  or a score. It chooses between three levels of care and may ask strangers to sign in above an amount.
 - **The past is a test.** `ruby/core/bin/risk-replay` puts all history through the current rules, as it was at each moment, and
   counts the honest people stopped. Run it before changing a rule.
 

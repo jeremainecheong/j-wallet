@@ -48,6 +48,15 @@ RSpec.describe Jwallet::Mailer::Templates do
     expect(render("receipt", taxes: nil, tax_number: nil).text).not_to include("Tax number")
   end
 
+  it "keeps a reward for someone without an account, or says it is in their wallet" do
+    waiting = render("reward_kept")
+    expect(waiting.subject).to eq("You earned $0.45 back at #{Jwallet::Mailer::Samples::DATA.dig('reward_kept', 'merchant')}")
+    expect(waiting.text).to include("within 30 days", "Keep my reward")
+    stamp = render("reward_kept", kind: "STAMPS", every: 10, days: nil)
+    expect(stamp.subject).to include("a stamp")
+    expect(stamp.text).to include("Visit number 10 is on them", "Open your wallet")
+  end
+
   it "shows what a reward covered, and what came back to it" do
     wallet = { "method" => "WALLET", "amount_minor" => 350 }
     text = render("receipt", amount_minor: 350, reward_minor: 450, payments: [wallet]).text
@@ -67,6 +76,13 @@ RSpec.describe Jwallet::Mailer::Templates do
     expect(render("shop_message", link_code: nil, name: nil).text).not_to match(%r{/pay/|Hi })
   end
 
+  it "tells a customer what they have waiting at the shop" do
+    expect(render("shop_message").text).to match(/You have \$4\.50 waiting to spend at .+\. Yours until \d+ \w+ \d{4}\./)
+    card = { "credit" => 0, "stamps" => 3, "needed" => 9, "reward" => 500, "currency" => "USD" }
+    expect(render("shop_message", reward: card).text).to include("You have 3 of 9 stamps on your card.", "up to $5.00")
+    expect(render("shop_message", reward: nil).text).not_to include("You have")
+  end
+
   it "formats money by currency" do
     format = Jwallet::Mailer::Format
     expect(format.money(1_234_567, "USD")).to eq("$12,345.67")
@@ -74,5 +90,13 @@ RSpec.describe Jwallet::Mailer::Templates do
     expect(format.money(1_500, "JPY")).to eq("¥1,500")
     expect(format.money(1_234, "KWD")).to eq("KWD 1.234")
     expect(format.money(-250, "CHF")).to eq("-CHF 2.50")
+  end
+
+  it "says in words how a shop did next to the period before" do
+    said = ->(now, was) { render("sales_report", sales_minor: now, before_minor: was).text }
+    expect(said.call(15_000, 10_000)).to include("50% more than the week before.")
+    expect(said.call(9_000, 10_000)).to include("10% less than")
+    expect(said.call(320_000, 10_000)).to include("32 times the week before.")
+    expect(said.call(10_000, 0)).to include("Nothing was sold the week before.")
   end
 end

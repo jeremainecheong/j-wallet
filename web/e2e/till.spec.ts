@@ -65,7 +65,7 @@ test("a new shop fills its till and sells to someone without an account, who tip
   await test.step("the owner refunds part of it", async () => {
     await page.goto("/till/sales");
     await page.getByRole("link", { name: "Rye loaf, Counter sale" }).click();
-    await page.getByRole("button", { name: "Refund" }).click();
+    await page.getByRole("button", { name: "Refund", exact: true }).click();
     await page.getByLabel("Amount (USD)").fill("3.50");
     await page.getByRole("dialog").getByRole("button", { name: "Refund" }).click();
     await expect(page.getByText("Refunded", { exact: true }).first()).toBeVisible();
@@ -184,7 +184,7 @@ test("a regular pays from their balance and the till knows within a second", asy
   await expect(page.getByText("The customer has it open")).toBeVisible();
   const start = Date.now();
   // Other tests shop here as the same regular, so a reward may cover some or all of it.
-  await buyer.getByRole("button", { name: /^(Pay \$[\d.]+|Use your reward)$/ }).click();
+  await buyer.getByRole("button", { name: /^(Pay \$[\d.]+|Get it free)$/ }).click();
   await page.getByRole("heading", { name: "Paid", exact: true }).waitFor();
   const took = Date.now() - start;
   info.annotations.push({ type: "tap to till", description: `${took} ms` });
@@ -233,7 +233,7 @@ test("a regular earns at the counter, and spends it on the next visit", async ({
   // The reward covers what was sold; the tip is still theirs to give.
   await ringUp(["1", "00"]);
   await expect(buyer.getByRole("switch", { name: "Use your reward" })).toBeChecked();
-  await expect(buyer.getByRole("button", { name: "Use your reward", exact: true })).toBeVisible();
+  await expect(buyer.getByRole("button", { name: "Get it free" })).toBeVisible();
   await buyer.getByRole("button", { name: "$1", exact: true }).click();
   await expect(buyer.getByTestId("sale-total")).toHaveText("$1.00");
   await expectUsable(buyer);
@@ -506,7 +506,7 @@ test("a manager runs their own location and sees no other", async ({ page, brows
     await manager.goto("/till/sales");
     await expect(manager.getByRole("link", { name: "Counter sale" })).toHaveCount(1);
     await manager.getByRole("link", { name: "Counter sale" }).click();
-    await manager.getByRole("button", { name: "Refund" }).click();
+    await manager.getByRole("button", { name: "Refund", exact: true }).click();
     await own.getByLabel(/^Amount/).fill("2");
     await own.getByRole("button", { name: "Refund" }).click();
     await expect(manager.getByText("Refund sent.")).toBeVisible();

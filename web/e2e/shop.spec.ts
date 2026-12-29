@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
-import { enterDemo, expectUsable, fillInCode, newEmail, signInAsBuyer } from "./support";
+import { enterDemo, expectUsable, fillInCode, fromElsewhere, newEmail, signInAsBuyer } from "./support";
 
 test("a new shop signs up, sends a link and is paid by a new buyer", async ({ page, browser }, info) => {
   await page.goto("/sign-up");
@@ -38,6 +38,7 @@ test("a new shop signs up, sends a link and is paid by a new buyer", async ({ pa
   await expect(page.getByText("Not paid yet").locator("visible=true")).toBeVisible();
 
   const other = await browser.newContext(info.project.use);
+  await fromElsewhere(other);
   const buyer = await other.newPage();
   await buyer.goto(link);
   await expect(buyer.getByText("$24.50").first()).toBeVisible();
