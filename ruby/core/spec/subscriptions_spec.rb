@@ -413,6 +413,13 @@ RSpec.describe Subscriptions, :db do
     end
   end
 
+  it "puts the plan on the order, with the shop's sales tax inside the price" do
+    Tax.save_rate(db, merchant_id: shop, name: "Sales tax", percent_ppm: 88_750)
+    joined
+    order = db[Orders::TABLE].where(merchant_id: shop).first
+    expect(Orders.lines(db, order[:id])).to contain_exactly(include(kind: "SALE", name: "Coffee pass", amount: 25_00, tax: 2_04))
+  end
+
   it "waits, blaming nobody, while the shop cannot take payments, then gives up" do
     id = joined
     db[Merchants::TABLE].where(id: shop).update(status: "SUSPENDED")
