@@ -52,7 +52,7 @@ module Support
       "cus_" => ["buyer", "identity.buyer_accounts", "buyer_id", "stripe_customer_id"],
       "acct_" => ["merchant", "onboarding.connected_accounts", "merchant_id", "stripe_account_id"]
     }.freeze
-    STRIPE_NUMBER = /\A(#{Regexp.union((BY_STRIPE_NUMBER.keys + CUSTOMERS_AT_STRIPE.keys))})\w+\z/
+    STRIPE_NUMBER = /\A(#{Regexp.union(BY_STRIPE_NUMBER.keys + CUSTOMERS_AT_STRIPE.keys)})\w+\z/
 
     # Everyone who paid or tried to pay an order, whoever got furthest first.
     BUYERS_SQL = <<~SQL
@@ -104,16 +104,20 @@ module Support
 
     def found(rows, matched_on)
       order_ids = rows.filter_map { it[:order_id] }.uniq
-      buyers = order_ids.empty? ? {} : @db.fetch(BUYERS_SQL, order_ids:).all.group_by { it[:order_id] }
-      shops = order_ids.empty? ? {} : @db[Sequel[:orders][:orders]].where(id: order_ids).select_hash(:id, :merchant_id)
+      buyers, shops = order_ids.empty? ? [{}, {}] : behind(order_ids)
       rows.flat_map do |row|
         record = Record.new(type: row[:type], id: row[:record_id], amount_minor: row[:amount], currency: row[:currency])
-        people = [row[:buyer_id], *buyers.fetch(row[:order_id], []).map { it[:buyer_id] }].compact.uniq
-        refs = people.map { Ref.new(kind: "buyer", id: it) }
+        people = [row[:buyer_id], *buyers[row[:order_id]]].compact.uniq
         shop = row[:merchant_id] || shops[row[:order_id]]
-        refs << Ref.new(kind: "merchant", id: shop) if shop
+        refs = people.map { Ref.new(kind: "buyer", id: it) } + [shop && Ref.new(kind: "merchant", id: shop)].compact
         refs.map { |ref| Search::Found.new(ref:, matched_on:, record:) }
       end
+    end
+
+    # [{order_id => buyer ids}, {order_id => shop id}]
+    def behind(order_ids)
+      [@db.fetch(BUYERS_SQL, order_ids:).to_hash_groups(:order_id, :buyer_id),
+       @db[Sequel[:orders][:orders]].where(id: order_ids).select_hash(:id, :merchant_id)]
     end
   end
 end

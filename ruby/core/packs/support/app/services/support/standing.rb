@@ -4,6 +4,8 @@ module Support
   # Where a customer stands now: who they are, what they hold and what they
   # may do.
   class Standing
+    SHOP_BUCKETS = %i[available pending held reserved].freeze
+
     def initialize(db)
       @db = db
     end
@@ -64,10 +66,11 @@ module Support
     def staff = @staff ||= Operators.list(@db).to_h { [it[:id], it[:name]] }
 
     def shop_balances(id)
-      currencies = @db[Ledger::ACCOUNTS].where(owner_type: "merchant", owner_id: id).distinct.order(:currency).select_map(:currency)
+      accounts = @db[Ledger::ACCOUNTS].where(owner_type: "merchant", owner_id: id)
+      currencies = accounts.distinct.order(:currency).select_map(:currency)
       currencies.flat_map do |currency|
         held = Funds.balances(@db, id, currency)
-        %i[available pending held reserved].map do |bucket|
+        SHOP_BUCKETS.map do |bucket|
           [bucket.to_s, Jwallet::Shared::Money.new(amount_minor: held.fetch(bucket), currency:)]
         end
       end

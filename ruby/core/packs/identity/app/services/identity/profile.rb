@@ -44,7 +44,9 @@ module Identity
     # Names are encrypted in the database; the country, which limits depend
     # on, is not.
     def sealed(buyer_id, facts)
-      row = facts.to_h { |name, value| [name, NAMES.include?(name) ? cipher.encrypt(value, context: context(name, buyer_id)) : value] }
+      row = facts.to_h do |name, value|
+        [name, NAMES.include?(name) ? cipher.encrypt(value, context: context(name, buyer_id)) : value]
+      end
       # So that support can find the buyer by a name nobody can read here.
       row.merge(name_tokens: Jwallet::Shared::NameIndex.default.column(*facts.values_at(*NAMES)))
     end

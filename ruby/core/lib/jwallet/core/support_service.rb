@@ -56,7 +56,7 @@ module Jwallet
       def ref(ref) = V1::CustomerRef.new(kind: ref.kind, id: ref.id)
 
       def match(found)
-        V1::CustomerMatch.new(customer: ref(found.ref), name: found.name, email: found.email, stopped: found.stopped,
+        V1::CustomerMatch.new(customer: ref(found.ref), **found.to_h.slice(:name, :email, :mode, :stopped),
                               matched_on: found.matched_on, record: found.record && record(found.record))
       end
 

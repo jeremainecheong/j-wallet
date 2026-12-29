@@ -42,7 +42,7 @@ module Support
   def find(db, token:, text:, ip: nil)
     operator = Operators.authenticate(db, token:)
     matches, more = Search.new(db).call(text)
-    record(db, operator, "customer.searched", nil, ip,
+    record(db, operator, "customer.searched", nil, ip:,
            matched_on: matches.map(&:matched_on).uniq, shown: matches.map { it.ref.to_s })
     matches = matches.map { |match| match.with(name: person(match), email: Privacy.email(match.email)) } unless full?(operator)
     [matches, more]
@@ -51,7 +51,7 @@ module Support
   def open(db, token:, kind:, id:, ip: nil)
     operator = Operators.authenticate(db, token:)
     customer = Standing.new(db).call(ref!(kind, id))
-    record(db, operator, "customer.opened", customer.ref, ip)
+    record(db, operator, "customer.opened", customer.ref, ip:)
     present(customer, operator)
   end
 
@@ -86,7 +86,7 @@ module Support
     ref = ref!(kind, id)
     return [operator, ref] if ACTING_ROLES.include?(operator["role"])
 
-    record(db, operator, "customer.change_refused", ref, nil, role: operator["role"])
+    record(db, operator, "customer.change_refused", ref, role: operator["role"])
     raise NotAllowed, "your role can look but not stop or allow anything"
   end
 
@@ -110,9 +110,9 @@ module Support
     customer.with(name: person(customer), email: Privacy.email(customer.email), people:, details_hidden: true)
   end
 
-  def record(db, operator, action, ref, ip, **details)
-    Audit.record(db, action:, actor_type: "operator", actor_id: operator["operator_id"], target: ref, ip:,
-                     details: { actor_name: operator["name"], **details })
+  def record(db, operator, action, ref, **details)
+    Audit.record(db, action:, actor_type: "operator", actor_id: operator["operator_id"], target: ref, ip: details[:ip],
+                     details: { actor_name: operator["name"], **details.except(:ip) })
   end
 
   private_class_method :acting!, :ref!, :pack, :full?, :person, :present, :record

@@ -5,7 +5,8 @@ module Support
   # mean. What was typed decides where to look:
   #
   #   a number of ours or Stripe's   what it belongs to, and so whose it is
-  #   something with an @            addresses that are it or begin with it
+  #   something with an @            addresses that are it or begin with it,
+  #                                  and receipts sent to exactly it
   #   anything else                  people's names, parts of shop names, a
   #                                  shop's own order number, and the
   #                                  beginning of an address
@@ -18,7 +19,7 @@ module Support
     # Shorter pieces match too much to be a search, and no trigram index helps.
     SHORTEST_PART = 3
 
-    Match = Data.define(:ref, :name, :email, :stopped, :matched_on, :record)
+    Match = Data.define(:ref, :name, :email, :mode, :stopped, :matched_on, :record)
     Found = Data.define(:ref, :matched_on, :record)
 
     def initialize(db)
@@ -62,15 +63,33 @@ module Support
     # ---- addresses -------------------------------------------------------
 
     def by_email(text)
-      starts = ->(column) { Sequel.like(column, "#{@db.dataset.escape_like(text)}%") }
-      buyers = capped(@db[Sequel[:identity][:buyer_accounts]].where(starts[:email]).order(:email), :buyer_id)
-      team = @db[Sequel[:accounts][:users]].where(starts[:email]).order(:email).limit(PER_SOURCE)
-      shops = @db[Sequel[:onboarding][:merchants]]
-              .where(organisation_id: @db[Sequel[:accounts][:memberships]].where(user_id: team.select(:id)).select(:organisation_id))
-      others = { people: :email, legal_entities: :support_email }.flat_map do |table, column|
-        capped(@db[Sequel[:onboarding][table]].where(starts[column]).order(column), :merchant_id)
+      buyers = capped(@db[Sequel[:identity][:buyer_accounts]].where(starts(:email, text)).order(:email), :buyer_id)
+      refs("buyer", buyers, "email") + refs("merchant", team_shops(text) + applicants(text), "email") + by_receipt(text)
+    end
+
+    # Shops whose dashboard someone with this address may open.
+    def team_shops(text)
+      team = @db[Sequel[:accounts][:users]].where(starts(:email, text)).order(:email).limit(PER_SOURCE)
+      organisations = @db[Sequel[:accounts][:memberships]].where(user_id: team.select(:id)).select(:organisation_id)
+      capped(@db[Sequel[:onboarding][:merchants]].where(organisation_id: organisations).order(:created_at), :id)
+    end
+
+    # Shops that gave this address when they applied.
+    def applicants(text)
+      { people: :email, legal_entities: :support_email }.flat_map do |table, column|
+        capped(@db[Sequel[:onboarding][table]].where(starts(column, text)).order(column), :merchant_id)
       end
-      refs("buyer", buyers, "email") + refs("merchant", capped(shops.order(:created_at), :id) + others, "email")
+    end
+
+    def starts(column, text) = Sequel.like(column, "#{@db.dataset.escape_like(text)}%")
+
+    # Someone who paid by card without an account: their payments, at the shop.
+    def by_receipt(text)
+      return [] unless text.include?("@")
+
+      attempts = @db[Sequel[:payments][:payment_attempts]].where(Sequel.function(:lower, :receipt_email) => text)
+                                                          .exclude(receipt_email: nil).reverse(:created_at)
+      Records.new(@db).of_orders(capped(attempts, :order_id).uniq, matched_on: "receipt_email")
     end
 
     # ---- shops and their order numbers ------------------------------------

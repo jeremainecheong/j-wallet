@@ -16,7 +16,7 @@ module Support
 
     # A shop's address is its first owner's, or else what it gave when it applied.
     MERCHANTS_SQL = <<~SQL
-      SELECT m.id, m.name, COALESCE(owners.email, e.support_email) AS email,
+      SELECT m.id, m.name, m.mode, COALESCE(owners.email, e.support_email) AS email,
              EXISTS (SELECT 1 FROM onboarding.restrictions AS r WHERE r.merchant_id = m.id AND r.lifted_at IS NULL) AS stopped
         FROM onboarding.merchants AS m
         LEFT JOIN onboarding.legal_entities AS e ON e.merchant_id = m.id
@@ -31,19 +31,19 @@ module Support
       @db = db
     end
 
-    # {id => {name:, email:, stopped:}}
+    # {id => {name:, email:, mode:, stopped:}}
     def buyers(ids)
       return {} if ids.empty?
 
       @db.fetch(BUYERS_SQL, ids: ids.join(" ")).to_h do |row|
-        [row[:id], { name: buyer_name(row[:id], row), email: row[:email].to_s, stopped: row[:stopped] }]
+        [row[:id], { name: buyer_name(row[:id], row), email: row[:email].to_s, mode: "", stopped: row[:stopped] }]
       end
     end
 
     def merchants(ids)
       return {} if ids.empty?
 
-      @db.fetch(MERCHANTS_SQL, ids:).to_h { [it[:id], { name: it[:name], email: it[:email].to_s, stopped: it[:stopped] }] }
+      @db.fetch(MERCHANTS_SQL, ids:).to_h { [it[:id], it.slice(:name, :mode, :stopped).merge(email: it[:email].to_s)] }
     end
 
     private
