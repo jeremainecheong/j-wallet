@@ -1,0 +1,93 @@
+# promtool test rules: the alerts that matter most fire when they should, and
+# stay quiet when all is well.
+rule_files: [../rules/money.yml, ../rules/platform.yml, ../rules/service-targets.yml]
+evaluation_interval: 1m
+
+tests:
+  - name: healthy books raise nothing
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_ledger_imbalance_minor{currency="USD"}', values: 0x20 }
+      - { series: 'jwallet_ledger_negative_accounts', values: 0x20 }
+      - { series: 'jwallet_recon_open_exceptions{kind="drift", source="ledger", currency=""}', values: 0x20 }
+    alert_rule_test:
+      - { eval_time: 15m, alertname: LedgerOutOfBalance }
+      - { eval_time: 15m, alertname: NegativeBalance }
+      - { eval_time: 15m, alertname: LedgerDrift }
+
+  - name: one missing cent pages
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_ledger_imbalance_minor{currency="USD"}', values: "0x5 -1x5" }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="LedgerOutOfBalance", alertstate="firing", severity="page"})
+        eval_time: 8m
+        exp_samples: [{ value: 1 }]
+
+  - name: an unknown card outcome warns, then pages
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_card_attempts_oldest_seconds{status="UNKNOWN"}', values: 0+60x90 }
+    promql_expr_test:
+      - expr: count by (severity) (ALERTS{alertname="PaymentOutcomeUnknown", alertstate="firing"})
+        eval_time: 9m
+      - expr: count by (severity) (ALERTS{alertname="PaymentOutcomeUnknown", alertstate="firing"})
+        eval_time: 15m
+        exp_samples: [{ labels: '{severity="warn"}', value: 1 }]
+      - expr: count by (severity) (ALERTS{alertname="PaymentOutcomeUnknown", alertstate="firing"})
+        eval_time: 70m
+        exp_samples: [{ labels: '{severity="warn"}', value: 1 }, { labels: '{severity="page"}', value: 1 }]
+
+  - name: a reconciliation that never ran is noticed
+    interval: 1m
+    input_series: []
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="ReconciliationNotRunning", alertstate="firing"})
+        eval_time: 20m
+        exp_samples: [{ value: 2 }]
+
+  - name: declines need both a high share and enough payments
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_card_attempts_recent{status="DECLINED"}', values: "3x10 18x20" }
+      - { series: 'jwallet_card_attempts_recent{status="CAPTURED"}', values: "1x10 10x20" }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="CardDeclineSpike", alertstate="firing"})
+        eval_time: 9m
+      - expr: count(ALERTS{alertname="CardDeclineSpike", alertstate="firing"})
+        eval_time: 20m
+        exp_samples: [{ value: 1 }]
+
+  - name: a missing service pages, not only one that answers with an error
+    interval: 1m
+    input_series:
+      - { series: 'up{job="jwallet", service="core"}', values: "1x5 _x20" }
+      - { series: 'up{job="jwallet", service="edge-api"}', values: 1x30 }
+      - { series: 'up{job="jwallet", service="orchestrator"}', values: 1x30 }
+      - { series: 'up{job="jwallet", service="stripe-bridge"}', values: 1x30 }
+      - { series: 'up{job="jwallet", service="monitor"}', values: 1x30 }
+    promql_expr_test:
+      - expr: count by (service) (ALERTS{alertname="ServiceDown", alertstate="firing"})
+        eval_time: 20m
+        exp_samples: [{ labels: '{service="core"}', value: 1 }]
+
+  - name: an API outage burns the budget fast, and one failure in a quiet hour does not
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_http_request_duration_seconds_count{service="edge-api", route="/graphql me", outcome="ok"}', values: 0+100x120 }
+      - { series: 'jwallet_http_request_duration_seconds_count{service="edge-api", route="/graphql me", outcome="error"}', values: "0x59 0+20x60" }
+    promql_expr_test:
+      - expr: count by (slo) (ALERTS{alertname="BudgetBurningFast", alertstate="firing"})
+        eval_time: 55m
+      - expr: count by (slo) (ALERTS{alertname="BudgetBurningFast", alertstate="firing"})
+        eval_time: 90m
+        exp_samples: [{ labels: '{slo="api"}', value: 1 }]
+
+  - name: quiet hours do not page
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_http_request_duration_seconds_count{service="edge-api", outcome="ok"}', values: 0+0.1x90 }
+      - { series: 'jwallet_http_request_duration_seconds_count{service="edge-api", outcome="error"}', values: "0x59 1x30" }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="BudgetBurningFast", alertstate="firing"})
+        eval_time: 62m
