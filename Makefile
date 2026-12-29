@@ -7,7 +7,10 @@ STACK   := docker compose $(if $(wildcard .env),--env-file .env) -f deploy/compo
            $(if $(filter sandbox,$(STRIPE)),-f deploy/compose/docker-compose.sandbox.yml) \
            $(if $(OBSERVE),-f deploy/compose/docker-compose.observability.yml)
 
-.PHONY: up down reset stack stack-down observe kind kind-down migrate seed changefeeds sql proto test test-ruby test-python test-web test-sdks test-observability perf lint security
+DEMO    := DEMO_UTC_OFFSET=$${DEMO_UTC_OFFSET:-$$(date +%z)} docker compose -f deploy/compose/docker-compose.yml \
+           -f deploy/compose/docker-compose.apps.yml -f deploy/compose/docker-compose.demo.yml
+
+.PHONY: up down reset demo stack stack-down observe kind kind-down migrate seed changefeeds sql proto test test-ruby test-python test-web test-sdks test-observability perf lint security
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -20,6 +23,13 @@ stack:         ## build and start every service with the Stripe fake (STRIPE=san
 	$(STACK) up -d --build --wait
 	$(STACK) exec -T orchestrator bin/schedules
 	@echo "web http://localhost:3000  edge-api http://localhost:3001  stripe-fake http://localhost:12111"
+
+demo:          ## everything with six months of invented shops and people; open http://localhost:3000/demo
+	$(MAKE) up migrate seed changefeeds
+	$(DEMO) up -d --build --wait
+	$(DEMO) exec -T orchestrator bin/schedules
+	$(DEMO) up -d --build --wait demo
+	@echo "The demo is at http://localhost:3000/demo (the first start takes a few minutes to live through six months)"
 
 observe:       ## make stack, plus dashboards, alerts, logs and traces (observability/)
 	$(MAKE) stack OBSERVE=1
@@ -57,7 +67,7 @@ proto:         ## lint protos and regenerate the committed Ruby code
 test: test-ruby test-python test-web test-observability test-sdks
 
 test-ruby:
-	@for d in ruby/gems/jwallet-shared ruby/gems/jwallet-telemetry ruby/gems/jwallet-ops ruby/core ruby/orchestrator ruby/stripe_bridge ruby/edge_api ruby/webhook_dispatcher ruby/mailer; do \
+	@for d in ruby/gems/jwallet-shared ruby/gems/jwallet-telemetry ruby/gems/jwallet-ops ruby/core ruby/orchestrator ruby/stripe_bridge ruby/edge_api ruby/webhook_dispatcher ruby/mailer ruby/demo; do \
 		echo "== $$d"; (cd $$d && bundle install --quiet && bundle exec rspec) || exit 1; done
 
 test-python:

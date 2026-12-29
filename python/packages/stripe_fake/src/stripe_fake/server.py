@@ -16,10 +16,13 @@ import time
 import urllib.parse
 import uuid
 from dataclasses import fields
+from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 from . import billing_pages, forms, hosted
 from .api import Config, Request, Response, StripeApi
+from .clock import PIN_HEADER
 from .errors import StripeError
 from .faults import Faults
 from .store import render
@@ -54,6 +57,7 @@ class FakeStripe:
         webhook_secret: str = "whsec_jwallet_fake",
         connect_webhook_url: str | None = None,
         retry_delays: tuple[float, ...] = (1.0, 5.0, 30.0),
+        state_file: Path | None = None,
     ) -> None:
         self.config = config or Config()
         self.webhooks = WebhookSender(
@@ -64,6 +68,9 @@ class FakeStripe:
             retry_delays=retry_delays,
         )
         self.api = StripeApi(self.config, emit=self.webhooks.enqueue)
+        self.state_file = state_file
+        self._saved = b""
+        self.restored = self._load()
         self.faults = Faults(self.config.seed or secrets.token_hex(8))
         self.httpd = _Server((host, port), _Handler)
         self.httpd.fake = self
@@ -89,14 +96,43 @@ class FakeStripe:
 
     def _keep_time(self) -> None:
         """Let due work (a refund the bank returns, funds that settle) happen while nobody calls."""
+        next_save = 0.0
         while True:
             time.sleep(1)
             try:
                 with self.api.lock:
                     self.api._current = None
                     self.api._tick()
+                if (started := time.monotonic()) >= next_save:
+                    self.save()
+                    # A large state takes longer to copy, so copy it less often.
+                    next_save = started + 20 * (time.monotonic() - started)
             except Exception:
                 log.exception("clock tick failed")
+
+    def _load(self) -> bool:
+        if self.state_file is None or not self.state_file.exists():
+            return False
+        try:
+            with self.api.lock:
+                self.api.load(self.state_file.read_bytes())
+            return True
+        except Exception:
+            log.exception("cannot read %s; starting empty", self.state_file)
+            self.state_file.replace(self.state_file.with_suffix(".unreadable"))
+            return False
+
+    def save(self) -> None:
+        if self.state_file is None:
+            return
+        with self.api.lock:
+            data = self.api.dump()
+        if data == self._saved:
+            return
+        new = self.state_file.with_suffix(".new")
+        new.write_bytes(data)
+        new.replace(self.state_file)
+        self._saved = data
 
     def stop(self) -> None:
         self.httpd.shutdown()
@@ -115,9 +151,12 @@ class FakeStripe:
         self.faults.remove()
         self.webhooks.reset()
 
-    def control(self, method: str, parts: list[str], body: dict, query: dict) -> tuple[int, dict, dict]:
-        """Handle /_fake/<parts>. Returns (status, body, extra headers)."""
+    def control(
+        self, method: str, parts: list[str], body: dict, query: dict, now: int | None = None
+    ) -> tuple[int, dict, dict]:
+        """Handle /_fake/<parts>. Returns (status, body, extra headers). ``now`` pins the fake clock for this call."""
         api = self.api
+        locked = partial(self._locked, now=now)
         match method, parts:
             case "GET", ["state"]:
                 with api.lock:
@@ -161,6 +200,10 @@ class FakeStripe:
                 return 200, {"removed": self.faults.remove(rule_id)}, {}
             case "GET", ["clock"]:
                 return 200, {"now": api.clock.now(), "offset": api.clock.offset}, {}
+            case "POST", ["clock", "rest"]:
+                with api.lock:
+                    api.clock.resting = bool(body.get("resting", True))
+                return 200, {"resting": api.clock.resting}, {}
             case "POST", ["clock", "advance"]:
                 seconds = int(body.get("seconds", 0)) + int(body.get("days", 0)) * 86_400
                 with api.lock:
@@ -197,7 +240,7 @@ class FakeStripe:
             case "POST", ["webhooks", "flush"]:
                 return 200, {"drained": self.webhooks.flush(float(body.get("timeout", 10)))}, {}
             case "GET", ["onboard", acct_id]:
-                self._locked(api.set_account_status, acct_id, verified=True)
+                locked(api.set_account_status, acct_id, verified=True)
                 target = (query.get("return_url") or "").strip()
                 if target:
                     return 302, {"redirect": target}, {"Location": target}
@@ -206,23 +249,23 @@ class FakeStripe:
                 # The hosted verification page: submits at once with ?outcome=
                 # (default verified), then returns to the session's return_url.
                 outcome = query.get("outcome") or "verified"
-                session = self._locked(api.finish_verification, vs_id, outcome)
+                session = locked(api.finish_verification, vs_id, outcome)
                 target = (session.get("return_url") or "").strip()
                 if target:
                     return 302, {"redirect": target}, {"Location": target}
                 return 200, session, {}
             case "POST", ["identity", vs_id, "finish"]:
-                return 200, self._locked(api.finish_verification, vs_id, body.get("outcome", "verified")), {}
+                return 200, locked(api.finish_verification, vs_id, body.get("outcome", "verified")), {}
             case "POST", ["checkout", cs_id, "complete"]:
                 card = body.get("payment_method", "pm_card_visa")
-                return 200, self._locked(api.complete_checkout, cs_id, card), {}
+                return 200, locked(api.complete_checkout, cs_id, card), {}
             case "POST", ["portal", bps_id, "card"]:
                 card = body.get("payment_method", "pm_card_visa")
-                return 200, self._locked(api.replace_card, bps_id, card), {}
+                return 200, locked(api.replace_card, bps_id, card), {}
             case "POST", ["accounts", acct_id, "verify"]:
-                return 200, self._locked(api.set_account_status, acct_id, verified=True), {}
+                return 200, locked(api.set_account_status, acct_id, verified=True), {}
             case "POST", ["accounts", acct_id, "restrict"]:
-                result = self._locked(
+                result = locked(
                     api.set_account_status, acct_id, verified=False,
                     disabled_reason=body.get("disabled_reason"), past_due=body.get("past_due"),
                 )  # fmt: skip
@@ -230,27 +273,27 @@ class FakeStripe:
             case "POST", ["payment_intents", pi_id, "authenticate"]:
                 succeed = body.get("outcome", "succeed") in ("succeed", "success", "succeeded")
                 try:
-                    return 200, self._locked(api.finish_authentication, pi_id, succeed), {}
+                    return 200, locked(api.finish_authentication, pi_id, succeed), {}
                 except StripeError as e:
                     if e.status == 402:  # a 3DS-passed card can still decline; the PI says so
                         return 200, e.extra["payment_intent"], {}
                     raise
             case "POST", ["charges", ch_id, "dispute"]:
                 amount = int(body["amount"]) if body.get("amount") else None
-                return 200, self._locked(api.open_dispute, ch_id, body.get("reason", "fraudulent"), amount), {}
+                return 200, locked(api.open_dispute, ch_id, body.get("reason", "fraudulent"), amount), {}
             case "POST", ["disputes", du_id, "resolve"]:
                 outcome = body.get("outcome")
                 if outcome not in ("won", "lost"):
                     raise StripeError(400, "outcome must be won or lost")
-                return 200, self._locked(api.resolve_dispute, du_id, outcome == "won"), {}
+                return 200, locked(api.resolve_dispute, du_id, outcome == "won"), {}
             case "POST", ["payouts", po_id, "fail"]:
-                return 200, self._locked(api.fail_payout, po_id, body.get("failure_code", "account_closed")), {}
+                return 200, locked(api.fail_payout, po_id, body.get("failure_code", "account_closed")), {}
             case "POST", ["balance_transactions"]:
-                return 200, self._locked(api.add_balance_transaction, body), {}
+                return 200, locked(api.add_balance_transaction, body), {}
             case "POST", ["balance_transactions", txn_id]:
-                return 200, self._locked(api.tamper_balance_transaction, txn_id, body), {}
+                return 200, locked(api.tamper_balance_transaction, txn_id, body), {}
             case "DELETE", ["balance_transactions", txn_id]:
-                return 200, self._locked(api.tamper_balance_transaction, txn_id, None), {}
+                return 200, locked(api.tamper_balance_transaction, txn_id, None), {}
             case "GET", ["objects", kind, ident]:
                 with api.lock:
                     obj = api.store.get(ident, kind)
@@ -266,8 +309,8 @@ class FakeStripe:
                 return 200, {"idempotency_key": key, "applied": applied}, {}
         raise StripeError(404, f"no fake control {method} /_fake/{'/'.join(parts)}")
 
-    def _locked(self, fn, *args, **kwargs) -> dict:
-        with self.api.lock:
+    def _locked(self, fn, *args, now: int | None = None, **kwargs) -> dict:
+        with self.api.lock, self.api.clock.pinned(now):
             self.api._current = None
             self.api._tick()
             return render(fn(*args, **kwargs))
@@ -315,7 +358,7 @@ class _Handler(BaseHTTPRequestHandler):
                 query = dict(urllib.parse.parse_qsl(url.query))
                 if (page := self._hosted_page(method, url.path.split("/")[2:], query)) is not None:
                     return self._send_page(200, page.encode(), {"Content-Type": "text/html; charset=utf-8"})
-                status, out, headers = fake.control(method, url.path.split("/")[2:], body, query)
+                status, out, headers = fake.control(method, url.path.split("/")[2:], body, query, self._pinned_now())
                 return self._send(status, out, headers)
             if url.path.startswith("/v1/"):
                 return self._api(method, url, raw)
@@ -360,6 +403,7 @@ class _Handler(BaseHTTPRequestHandler):
             idempotency_key=self.headers.get("Idempotency-Key") or None,
             api_version=self.headers.get("Stripe-Version"),
             request_id=f"req_{uuid.uuid4().hex[:14]}",
+            now=self._pinned_now(),
         )
         rule = fake.faults.pick(method, req.path)
         if rule and rule.action == "delay":
@@ -384,6 +428,10 @@ class _Handler(BaseHTTPRequestHandler):
         else:
             e = StripeError(status, "An unknown error occurred (injected by stripe_fake).", type="api_error")
         return status, e.body(), {"Stripe-Should-Retry": "true"}
+
+    def _pinned_now(self) -> int | None:
+        raw = self.headers.get(PIN_HEADER)
+        return int(raw) if raw else None
 
     def _auth_problem(self) -> str | None:
         header = self.headers.get("Authorization", "")

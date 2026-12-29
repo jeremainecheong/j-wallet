@@ -1,4 +1,4 @@
-"""In-memory state: objects, per-account balance transactions, events and deferred work.
+"""The fake's state: objects, per-account balance transactions, events and deferred work.
 
 Everything here is guarded by one lock held by the caller (the API layer). Request parsing, JSON
 encoding, webhook signing and delivery all happen outside it, so on a free-threaded build those run
@@ -7,8 +7,7 @@ truly in parallel while state changes stay serialised and easy to reason about.
 
 import hashlib
 import heapq
-import itertools
-from collections.abc import Callable
+from collections.abc import Iterator
 
 from .clock import Clock
 
@@ -22,15 +21,16 @@ class Store:
         self.objects: dict[str, dict] = {}
         self.order: dict[str, list[str]] = {}  # object type -> ids, oldest first
         self.events: list[dict] = []
-        self._counter = itertools.count(1)
-        self._timers: list[tuple[int, int, Callable[[], None]]] = []
-        self._timer_seq = itertools.count()
+        self._ids_made = 0
+        self._timers: list[tuple[int, int, str, tuple]] = []  # due, sequence, StripeApi method, arguments
+        self._timers_made = 0
         # Effects actually applied per (account, idempotency key): replays do not count.
         self.effects: dict[str, int] = {}
 
     # ids are deterministic for a given seed and request order, so a scripted test sees the same ids.
     def new_id(self, prefix: str) -> str:
-        n = next(self._counter)
+        self._ids_made += 1
+        n = self._ids_made
         digest = hashlib.blake2b(f"{self.seed}:{prefix}:{n}".encode(), digest_size=16).digest()
         num = int.from_bytes(digest)
         chars = []
@@ -53,14 +53,21 @@ class Store:
     def all(self, kind: str) -> list[dict]:
         return [o for i in self.order.get(kind, []) if not (o := self.objects[i]).get("_hidden")]
 
-    def at(self, due: int, fn: Callable[[], None]) -> None:
-        heapq.heappush(self._timers, (due, next(self._timer_seq), fn))
+    def at(self, due: int, method: str, *args) -> None:
+        self._timers_made += 1
+        heapq.heappush(self._timers, (due, self._timers_made, method, args))
 
-    def run_due(self) -> None:
+    def due(self) -> Iterator[tuple[str, tuple]]:
         now = self.clock.now()
         while self._timers and self._timers[0][0] <= now:
-            _, _, fn = heapq.heappop(self._timers)
-            fn()
+            _, _, method, args = heapq.heappop(self._timers)
+            yield method, args
+
+    def dump(self) -> dict:
+        return {k: v for k, v in vars(self).items() if k not in ("seed", "clock")}
+
+    def load(self, state: dict) -> None:
+        vars(self).update(state)
 
 
 def render(value):

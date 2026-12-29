@@ -50,14 +50,43 @@ variable "root_volume_gb" {
 }
 
 variable "auto_stop_hours" {
-  description = "The box powers itself off this many hours after each boot unless extended (bin/jw-aws extend). 0 disables."
+  description = "The box powers itself off this many hours after each boot unless extended (bin/jw-aws extend). 0 disables. Default: 4, or 0 when public_host is set."
   type        = number
-  default     = 4
+  default     = null
 
   validation {
-    condition     = var.auto_stop_hours >= 0 && var.auto_stop_hours <= 24
+    condition     = var.auto_stop_hours == null ? true : var.auto_stop_hours >= 0 && var.auto_stop_hours <= 24
     error_message = "auto_stop_hours must be between 0 and 24."
   }
+}
+
+variable "public_host" {
+  description = "Host name to serve the app on over HTTPS, for example pay.example.com. Empty keeps the box closed to the internet. Set it before the first `up`."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.public_host == "" || can(regex("^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$", var.public_host))
+    error_message = "public_host must be a lower-case host name without https:// or a path."
+  }
+}
+
+variable "acme_email" {
+  description = "Address Let's Encrypt may write to about the certificate. Required with public_host."
+  type        = string
+  default     = ""
+}
+
+variable "backup_days" {
+  description = "How long database backups stay in S3 (public box only)."
+  type        = number
+  default     = 14
+}
+
+variable "delete_backups_on_destroy" {
+  description = "Let `destroy` delete the backup bucket while it still holds backups."
+  type        = bool
+  default     = false
 }
 
 variable "k3s_channel" {

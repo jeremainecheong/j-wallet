@@ -55,6 +55,12 @@ export function WalletHome() {
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 
+  // Money moved, or someone else signed in, outside this page.
+  useEffect(() => {
+    window.addEventListener("jwallet:changed", reload);
+    return () => window.removeEventListener("jwallet:changed", reload);
+  }, [reload]);
+
   useEffect(() => {
     const controller = new AbortController();
     graphql<WalletData, { currency: string }>(WALLET_QUERY, { currency: "USD" }, { signal: controller.signal })

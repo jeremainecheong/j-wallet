@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { Geist_Mono, Hanken_Grotesk } from "next/font/google";
+import { DemoDock } from "@/components/demo/DemoDock";
 import { ThemeProvider } from "@/components/shell/ThemeProvider";
 import { Toaster } from "@/components/ui/sonner";
+import { demoEnabled } from "@/lib/demo/config";
 import "./globals.css";
 
 // One family for everything, in weights from regular to bold, and a mono for ids. Only the sans is preloaded: the mono
@@ -34,6 +37,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="min-h-dvh font-sans">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           {children}
+          {demoEnabled && (
+            <Suspense>
+              <DemoDock />
+            </Suspense>
+          )}
           <Toaster richColors closeButton mobileOffset={{ bottom: "calc(5rem + env(safe-area-inset-bottom))" }} />
         </ThemeProvider>
       </body>

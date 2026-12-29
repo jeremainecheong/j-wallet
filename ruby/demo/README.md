@@ -1,0 +1,42 @@
+# demo
+
+The demo world: fourteen invented shops and fifty-two invented customers with six months behind them, and a new purchase
+every few seconds while someone is looking. `make demo`, then open http://localhost:3000/demo and walk in as a buyer, a shop
+or the operations desk. "Start over" builds it afresh.
+
+Nothing is faked on the way in. Every payment, refund, dispute, top-up, transfer and payout goes through core's own code and
+the Stripe fake, so the ledger balances and reconciliation agrees with Stripe, apart from three strays planted for the ops
+console to find. The build stops if the books do not balance.
+
+## How history is written
+
+1. `Script` decides who sets out to do what, and when. It is pure: the same seed tells the same story.
+2. `Builder` plays it day by day through core. `Timeline` notes which moment of the story each database transaction stands
+   for, dates the events it publishes, and `Stripe-Fake-Now` tells the Stripe fake what day it is.
+3. `Backdate` moves every row to its moment. A row's timestamps are the `now()` of the transaction that wrote it, so this is a
+   lookup, not a guess.
+4. `PostRoom` puts the last days' emails in the inbox, and `Books` has the reconciliation service check everything.
+
+`Live` then uses the same flows without `Timeline`, for as long as a page keeps asking `/watch`.
+
+## Where it may run
+
+It wipes and rewrites a whole database and lets anyone in, so `Guard` refuses to start unless `JWALLET_DEMO=1`, Stripe is the
+offline fake, no variable holds a live key, and the database is empty or already the demo's own. Its port is never published:
+the web server calls it, and only in a build made with `JWALLET_DEMO=1`. It is not part of the Kubernetes manifests.
+
+## Settings
+
+| Variable | |
+| --- | --- |
+| `DEMO_DAYS` | Length of the story, 180 |
+| `DEMO_SCALE` | How busy the shops are, 0.6. The build takes about as long as there are payments to make |
+| `DEMO_UTC_OFFSET` | The audience's time zone, as `date +%z` prints it, so shops are busy during its day |
+| `DATABASE_URL`, `ADMIN_DATABASE_URL` | Core's role, and root for moving dates and starting over |
+| `STRIPE_API_BASE`, `TEMPORAL_ADDRESS`, `DEMO_HOOKS_URL`, `DEMO_STRIPE_WEBHOOK_URL` | Where the rest of the stack is |
+
+A webhook endpoint of Northside Books fails now and then on purpose, so its page has retries to show.
+
+## Tests
+
+`bundle exec rspec` needs no services.
