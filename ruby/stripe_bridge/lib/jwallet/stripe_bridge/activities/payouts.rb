@@ -41,8 +41,9 @@ module Jwallet
         end
       end
 
-      # input: payout_id, workflow_id, amount_minor, currency, stripe_account_id
-      # Returns the Transfer to the connected account.
+      # input: payout_id, workflow_id, amount_minor, currency, stripe_account_id,
+      # ask (optional: 2 and up when an earlier ask was refused for lack of
+      # funds). Returns the Transfer to the connected account.
       class CreateTransfer < Base
         include PayoutSupport
 
@@ -57,7 +58,8 @@ module Jwallet
 
           params = { amount: Integer(fetch(input, :amount_minor)), currency: fetch(input, :currency).downcase,
                      destination: fetch(input, :stripe_account_id), transfer_group: payout_id, metadata: metadata(input) }
-          stripe_call(idempotency_key: "payout:#{payout_id}:transfer") do |client, opts|
+          key = ["payout:#{payout_id}:transfer", optional(input, :ask)].compact.join(":")
+          stripe_call(idempotency_key: key) do |client, opts|
             Base.plain(client.v1.transfers.create(params, opts))
           end
         end

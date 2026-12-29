@@ -89,8 +89,8 @@ export function TopUpDialog({ buyerId, wallet, onDone, open, onOpenChange }: Pro
         const secret = topup.paymentAttempt.clientSecret;
         if (topup.paymentAttempt.status === "REQUIRES_ACTION" && secret && !actedOn.has(secret)) {
           actedOn.add(secret);
-          if (!(await handleCardAction(secret))) {
-            setError("Your bank needs to confirm this payment, which this sandbox page cannot show.");
+          if (!(await handleCardAction(secret, { amount: topup.amount, payee: "your jwallet balance" }))) {
+            setError("Your bank needs to confirm this payment. Close this window and try again.");
           }
         }
       } catch {
@@ -146,7 +146,7 @@ export function TopUpDialog({ buyerId, wallet, onDone, open, onOpenChange }: Pro
           <DialogHeader>
             <DialogTitle>Top up by card</DialogTitle>
             <DialogDescription>
-              Charges your card through Stripe&apos;s sandbox and adds the money to your balance once the charge succeeds.
+              The money is in your balance as soon as your card is charged. This is a sandbox, so no real money moves.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-2">
