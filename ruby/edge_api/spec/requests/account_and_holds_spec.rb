@@ -29,7 +29,8 @@ RSpec.describe "Account and holds API", type: :request do
     get "/v1/account", headers: auth_headers
 
     expect(json).to eq(
-      "id" => merchant_id, "object" => "account", "onboarding_status" => "action_required",
+      "id" => merchant_id, "object" => "account", "livemode" => false,
+      "onboarding_status" => "action_required",
       "charges_enabled" => false, "payouts_enabled" => false,
       "requirements" => { "currently_due" => ["external_account"], "current_deadline" => nil,
                           "disabled_reasons" => ["verification_pending"] },

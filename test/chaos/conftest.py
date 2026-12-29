@@ -15,6 +15,8 @@ Environment:
     CHAOS_TEMPORAL_ADDRESS    Temporal frontend as that CLI sees it (default localhost:7233)
     CHAOS_WORKERS_KILL_CMD    kills the orchestrator and stripe-bridge workers hard
     CHAOS_WORKERS_START_CMD   starts them again
+    CHAOS_DATABASE_RESTART_CMD  restarts CockroachDB (for example: docker restart -t 0 jwallet-cockroach-1)
+    CHAOS_TEMPORAL_RESTART_CMD  restarts Temporal
     CHAOS_CONSUMER_KILL_CMD   kills the webhook dispatcher's Karafka consumer hard
     CHAOS_CONSUMER_START_CMD  starts it again
     CHAOS_WEBHOOKS_CMD        the dispatcher's bin/webhooks (to register a test endpoint)

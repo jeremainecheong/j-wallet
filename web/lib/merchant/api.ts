@@ -76,6 +76,7 @@ export type WebhookEndpoint = {
   url: string;
   enabled_events: string[];
   status: string;
+  livemode: boolean;
   created: number | null;
   secret?: string;
 };
@@ -91,7 +92,22 @@ export type WebhookDelivery = {
   next_attempt: number | null;
   delivered: number | null;
   created: number | null;
+  // Invented, because the shop asked for a test.
+  test_event: boolean;
 };
+
+export type WebhookAttempt = {
+  number: number;
+  trigger: "automatic" | "resend";
+  succeeded: boolean;
+  response_status: number | null;
+  response_body: string | null;
+  error: string | null;
+  started: number;
+  duration_ms: number;
+};
+
+export type WebhookDeliveryDetail = WebhookDelivery & { body: string; attempt_log: WebhookAttempt[] };
 
 export type List<T> = { object: "list"; data: T[]; has_more: boolean };
 
@@ -175,6 +191,7 @@ export type Dispute = {
 
 export type Account = {
   id: string;
+  livemode: boolean;
   onboarding_status: string;
   charges_enabled: boolean;
   payouts_enabled: boolean;

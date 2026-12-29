@@ -26,8 +26,8 @@ RSpec.describe "Webhook endpoints API", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(json).to eq("id" => endpoint_id, "object" => "webhook_endpoint", "url" => "https://shop.example/hooks",
-                       "enabled_events" => ["payment.succeeded"], "status" => "enabled", "created" => 1_796_000_000,
-                       "secret" => "whsec_abc")
+                       "enabled_events" => ["payment.succeeded"], "status" => "enabled", "livemode" => false,
+                       "created" => 1_796_000_000, "secret" => "whsec_abc")
     expect(webhooks_stub).to have_received(:create_webhook_endpoint) do |request, **|
       expect(request.idempotency.to_h).to eq(actor: "merchant:#{merchant_id}", key: "hook-1")
       expect(request.to_h).to include(merchant_id:, url: "https://shop.example/hooks", enabled_events: ["payment.succeeded"])
@@ -106,5 +106,47 @@ RSpec.describe "Webhook endpoints API", type: :request do
     post "/v1/webhook_endpoints/#{endpoint_id}/resend", params: { event_id: }, headers: auth_headers
     expect(response).to have_http_status(:not_found)
     expect(json["error"]["code"]).to eq("resource_missing")
+  end
+
+  it "sends a test event with the documented example, order.completed unless told otherwise" do
+    sent = []
+    allow(webhooks_stub).to receive(:send_test_webhook_event) do |request, **|
+      sent << request
+      PB::SendTestWebhookEventResponse.new(delivery: grpc_delivery)
+    end
+    post "/v1/webhook_endpoints/#{endpoint_id}/test", headers: auth_headers
+    post "/v1/webhook_endpoints/#{endpoint_id}/test", params: { event_type: "dispute.created" }, headers: auth_headers
+    expect(response).to have_http_status(:ok)
+
+    expect(sent.map(&:event_type)).to eq(%w[order.completed dispute.created])
+    expect(JSON.parse(sent.last.data_json)).to include("reason" => "fraudulent")
+
+    post "/v1/webhook_endpoints/#{endpoint_id}/test", params: { event_type: "order.eaten" }, headers: auth_headers
+    expect(response).to have_http_status(:bad_request)
+    expect(json["error"]).to include("param" => "event_type")
+  end
+
+  it "shows one delivery with its body and every attempt" do
+    attempt = PB::WebhookAttempt.new(number: 1, trigger: "automatic", response_status: 0, error: "Net::ReadTimeout",
+                                     started_at: Google::Protobuf::Timestamp.new(seconds: 1_796_000_001), duration_ms: 10_000)
+    allow(webhooks_stub).to receive(:get_webhook_delivery)
+      .and_return(PB::GetWebhookDeliveryResponse.new(delivery: grpc_delivery, body: '{"id":"x"}', attempts: [attempt]))
+    get "/v1/webhook_endpoints/#{endpoint_id}/deliveries/#{event_id}", headers: auth_headers
+    expect(json).to include("event" => event_id, "body" => '{"id":"x"}')
+    expect(json["attempt_log"].sole).to include("response_status" => nil, "error" => "Net::ReadTimeout", "succeeded" => false)
+  end
+
+  it "resends everything that failed, and filters deliveries by status" do
+    allow(webhooks_stub).to receive_messages(
+      resend_failed_webhook_events: PB::ResendFailedWebhookEventsResponse.new(count: 7),
+      list_webhook_deliveries: PB::ListWebhookDeliveriesResponse.new
+    )
+    post "/v1/webhook_endpoints/#{endpoint_id}/resend_failed", headers: auth_headers
+    expect(json).to eq("object" => "webhook_resend", "count" => 7, "has_more" => false)
+
+    get "/v1/webhook_endpoints/#{endpoint_id}/deliveries?status=failed", headers: auth_headers
+    expect(webhooks_stub).to have_received(:list_webhook_deliveries) { |request, **| expect(request.status).to eq("failed") }
+    get "/v1/webhook_endpoints/#{endpoint_id}/deliveries?status=lost", headers: auth_headers
+    expect(response).to have_http_status(:bad_request)
   end
 end

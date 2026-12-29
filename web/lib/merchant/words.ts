@@ -69,6 +69,29 @@ export const disputeMoney = (kind: string, reader: Reader = "shop") =>
 const PAYOUT_STATUS: Record<string, string> = { pending: "Getting ready", in_transit: "On its way", transferred: "On its way", paid: "In your bank", released: "Returned to balance" };
 export const payoutStatus = (status: string) => say(PAYOUT_STATUS, status);
 
+const DELIVERY_STATUS: Record<string, string> = { pending: "Trying", succeeded: "Received", failed: "Not received", cancelled: "Stopped" };
+export const deliveryStatus = (status: string) => say(DELIVERY_STATUS, status);
+
+// What to look at when a shop's server did not take an event. Errors start with the class that raised them.
+export function deliveryProblem(status: number | null, error: string | null): string | null {
+  if (status !== null) {
+    if (status >= 200 && status < 300) return null;
+    if (status >= 300 && status < 400) return "Your server sent us to another address. Use the final address, since we do not follow redirects.";
+    if (status === 401 || status === 403) return "Your server refused us. Let this address through without a sign-in, and check our signature instead.";
+    if (status === 404 || status === 410) return "Nothing answers at this address. Check it for a typing mistake.";
+    if (status === 405) return "This address does not accept POST requests.";
+    if (status === 400) return "Your server did not accept the event. An old signing secret is the usual reason.";
+    return "Something went wrong on your server. Its own log will say what.";
+  }
+  if (!error) return null;
+  if (/non-public address/.test(error)) return "This address is private, so we cannot reach it from the internet.";
+  if (/does not resolve/.test(error)) return "We could not find this website. Check the address.";
+  if (/SSL|certificate/i.test(error)) return "The site's security certificate is not valid.";
+  if (/Timeout|no complete answer/.test(error)) return "Your server took too long. Answer first, then do the slow work.";
+  if (/ECONNREFUSED|EHOSTUNREACH|ECONNRESET|EOFError/.test(error)) return "Your server did not take the connection. Is it running?";
+  return "We could not reach your server.";
+}
+
 const PAYOUT_LINE: Record<string, string> = {
   payment: "Sale",
   refund: "Refund",

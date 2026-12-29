@@ -19,6 +19,12 @@ service WebhookEndpointsService {
   rpc ListWebhookDeliveries(ListWebhookDeliveriesRequest) returns (ListWebhookDeliveriesResponse);
   // Queues one more attempt of an event to an endpoint, whatever its state.
   rpc ResendWebhookEvent(ResendWebhookEventRequest) returns (ResendWebhookEventResponse);
+  // Queues every delivery to the endpoint that ran out of attempts.
+  rpc ResendFailedWebhookEvents(ResendFailedWebhookEventsRequest) returns (ResendFailedWebhookEventsResponse);
+  // Queues an invented event, sent once and signed like a real one.
+  rpc SendTestWebhookEvent(SendTestWebhookEventRequest) returns (SendTestWebhookEventResponse);
+  // One delivery with the body that was sent and what each attempt met.
+  rpc GetWebhookDelivery(GetWebhookDeliveryRequest) returns (GetWebhookDeliveryResponse);
 }
 
 message WebhookEndpoint {
@@ -30,6 +36,8 @@ message WebhookEndpoint {
   // "enabled" or "disabled".
   string status = 5;
   google.protobuf.Timestamp created_at = 6;
+  // Whether its events are about real money.
+  bool livemode = 7;
 }
 
 message WebhookDelivery {
@@ -45,6 +53,22 @@ message WebhookDelivery {
   google.protobuf.Timestamp next_attempt_at = 8;
   google.protobuf.Timestamp delivered_at = 9;
   google.protobuf.Timestamp created_at = 10;
+  // An invented event the merchant asked for.
+  bool test_event = 11;
+}
+
+message WebhookAttempt {
+  int32 number = 1;
+  // "automatic" or "resend".
+  string trigger = 2;
+  bool succeeded = 3;
+  // 0 when there was no HTTP response.
+  int32 response_status = 4;
+  // The start of the answer.
+  string response_body = 5;
+  string error = 6;
+  google.protobuf.Timestamp started_at = 7;
+  int32 duration_ms = 8;
 }
 
 message CreateWebhookEndpointRequest {
@@ -93,6 +117,8 @@ message ListWebhookDeliveriesRequest {
   // Return deliveries created before this event's (the last event id of the
   // previous page).
   string starting_after = 4;
+  // Only deliveries in this state; empty for all.
+  string status = 5;
 }
 
 message ListWebhookDeliveriesResponse {
@@ -108,4 +134,41 @@ message ResendWebhookEventRequest {
 
 message ResendWebhookEventResponse {
   WebhookDelivery delivery = 1;
+}
+
+message ResendFailedWebhookEventsRequest {
+  string merchant_id = 1;
+  string endpoint_id = 2;
+}
+
+message ResendFailedWebhookEventsResponse {
+  int32 count = 1;
+  // More failed than one call queues.
+  bool has_more = 2;
+}
+
+message SendTestWebhookEventRequest {
+  string merchant_id = 1;
+  string endpoint_id = 2;
+  string event_type = 3;
+  // The event's data, a JSON object. core sets its merchant_id.
+  string data_json = 4;
+}
+
+message SendTestWebhookEventResponse {
+  WebhookDelivery delivery = 1;
+}
+
+message GetWebhookDeliveryRequest {
+  string merchant_id = 1;
+  string endpoint_id = 2;
+  string event_id = 3;
+}
+
+message GetWebhookDeliveryResponse {
+  WebhookDelivery delivery = 1;
+  // The exact JSON sent on every attempt.
+  string body = 2;
+  // Newest first, at most 50.
+  repeated WebhookAttempt attempts = 3;
 }

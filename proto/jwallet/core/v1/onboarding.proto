@@ -84,6 +84,8 @@ message Onboarding {
   int64 current_deadline = 9;
   repeated ProductEligibility eligibility = 10;
   repeated Restriction restrictions = 11;
+  // Whether the merchant takes real money.
+  bool livemode = 12;
 }
 
 message GetOnboardingRequest {

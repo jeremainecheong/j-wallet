@@ -42,9 +42,10 @@ module Jwallet
                               .flat_map { |sql| db.fetch(sql).select_map(:event_id) }
       end
 
-      def row(event, endpoint, trigger: "AUTOMATIC")
+      def row(event, endpoint, trigger: "AUTOMATIC", test: false)
         { event_id: event.event_id, endpoint_id: endpoint[:id], merchant_id: endpoint[:merchant_id],
-          event_type: event.event_type, body: event.to_body, pending_trigger: trigger, traceparent: event.traceparent }
+          event_type: event.event_type, test:, pending_trigger: trigger,
+          body: event.to_body(livemode: endpoint[:livemode], test:), traceparent: event.traceparent }
       end
     end
   end

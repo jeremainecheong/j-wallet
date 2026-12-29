@@ -11,19 +11,21 @@ module Jwallet
       class InvalidRequest < StandardError; end
 
       EVENT_TYPE = /\A(\*|[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+)\z/
+      STATUSES = %w[PENDING SUCCEEDED FAILED CANCELLED].freeze
+      MAX_ATTEMPTS_SHOWN = 50
 
       module_function
 
       # Registers an endpoint. Returns it as a Hash including the signing
       # secret, which is the only time the secret is returned.
-      def create(db, merchant_id:, url:, enabled_events: ["*"], config: WebhookDispatcher.config)
+      def create(db, merchant_id:, url:, enabled_events: ["*"], livemode: false, config: WebhookDispatcher.config)
         raise InvalidRequest, "merchant_id must be a UUID" unless Event.uuid?(merchant_id)
 
         uri = UrlGuard.parse!(url, allow_http: config.allow_http)
         events = validate_events!(enabled_events)
         secret = "whsec_#{SecureRandom.hex(32)}"
         id = SecureRandom.uuid
-        db[Tables::ENDPOINTS].insert(id:, merchant_id:, url: uri.to_s, secret: seal(id, secret),
+        db[Tables::ENDPOINTS].insert(id:, merchant_id:, url: uri.to_s, secret: seal(id, secret), livemode:,
                                      enabled_events: Sequel.pg_array(events, :text))
         to_h(find!(db, id)).merge("secret" => secret)
       rescue UrlGuard::Rejected => e
@@ -54,17 +56,35 @@ module Jwallet
 
       # The endpoint's deliveries, newest first. starting_after is the last
       # event id of the previous page. Returns [rows, has_more].
-      def deliveries(db, endpoint_id, limit: 20, starting_after: nil)
+      def deliveries(db, endpoint_id, limit: 20, starting_after: nil, status: nil)
         limit = limit.clamp(1, 100)
         scope = db[Tables::DELIVERIES].where(endpoint_id:)
+        scope = scope.where(status: status!(status)) unless status.to_s.empty?
         unless starting_after.to_s.empty?
-          cursor = Event.uuid?(starting_after) && scope.where(event_id: starting_after).first
+          cursor = Event.uuid?(starting_after) && find_delivery(db, endpoint_id, starting_after)
           raise InvalidRequest, "event #{starting_after} was not delivered to this endpoint" unless cursor
 
           scope = scope.where(Sequel.lit("(created_at, event_id) < (?, ?)", cursor[:created_at], cursor[:event_id]))
         end
         rows = scope.reverse(:created_at, :event_id).limit(limit + 1).all
         [rows.first(limit), rows.length > limit]
+      end
+
+      def status!(status)
+        STATUSES.find { it == status.to_s.upcase } or
+          raise InvalidRequest, "status must be one of #{STATUSES.map(&:downcase).join(', ')}"
+      end
+
+      def find_delivery(db, endpoint_id, event_id)
+        db[Tables::DELIVERIES].where(endpoint_id:, event_id:).first
+      end
+
+      # One delivery and what its latest attempts met: [row, attempts].
+      def delivery!(db, endpoint_id, event_id)
+        row = Event.uuid?(event_id) && find_delivery(db, endpoint_id, event_id)
+        raise NotFound, "event #{event_id} was not sent to this endpoint" unless row
+
+        [row, db[Tables::ATTEMPTS].where(endpoint_id:, event_id:).reverse(:attempt).limit(MAX_ATTEMPTS_SHOWN).all]
       end
 
       def list(db, merchant_id:)
@@ -111,7 +131,8 @@ module Jwallet
       def to_h(row)
         {
           "id" => row[:id], "merchant_id" => row[:merchant_id], "url" => row[:url],
-          "enabled_events" => row[:enabled_events].to_a, "status" => row[:status], "created_at" => row[:created_at]
+          "enabled_events" => row[:enabled_events].to_a, "status" => row[:status],
+          "livemode" => row[:livemode], "created_at" => row[:created_at]
         }
       end
     end

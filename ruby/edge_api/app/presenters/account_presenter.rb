@@ -15,7 +15,7 @@ module AccountPresenter
   def call(merchant_id, onboarding)
     eligibility = onboarding.eligibility.to_h { |e| [e.product, e] }
     {
-      "id" => merchant_id, "object" => "account",
+      "id" => merchant_id, "object" => "account", "livemode" => onboarding.livemode,
       "onboarding_status" => STATUSES.fetch(onboarding.verification_status, onboarding.verification_status.downcase),
       "charges_enabled" => eligible?(eligibility["accept_payments"]),
       "payouts_enabled" => eligible?(eligibility["receive_payouts"]),

@@ -132,7 +132,8 @@ module Jwallet
         "WebhookEndpointsService" => {
           %w[create_webhook_endpoint] => %w[edge_api loadgen],
           %w[get_webhook_endpoint list_webhook_endpoints disable_webhook_endpoint list_webhook_deliveries
-             resend_webhook_event] => %w[edge_api]
+             resend_webhook_event resend_failed_webhook_events send_test_webhook_event
+             get_webhook_delivery] => %w[edge_api]
         }
       }.freeze
 

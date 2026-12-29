@@ -46,7 +46,7 @@ function call(head: string, args: string[], tail: string, trailing: boolean, wid
 
 function curl(op: Operation, id: string): string {
   const query = op.queryFields.some((field) => field.name === "limit") ? "?limit=3" : "";
-  const lines = [`curl ${BASE}${op.path.replace("{id}", id)}${query} \\`, `  -H "Authorization: Bearer $JWALLET_API_KEY"`];
+  const lines = [`curl ${BASE}${op.path.replace("{id}", id).replace("{event_id}", "$EVENT_ID")}${query} \\`, `  -H "Authorization: Bearer $JWALLET_API_KEY"`];
   if (op.verb === "post") {
     if (!op.bodyExample) lines[0] = lines[0].replace("curl ", "curl -X POST ");
     if (op.takesIdempotencyKey) lines.push(`  -H "Idempotency-Key: a-key-of-your-own"`);
@@ -61,7 +61,8 @@ function answerName({ sdk }: Operation): string {
   if (method === "retrieve_card_payment" || method === "confirm" || method === "capture" || method === "void") return "payment";
   if (method === "list_deliveries") return "deliveries";
   if (method === "list_transactions") return "transactions";
-  if (method === "resend") return "delivery";
+  if (["resend", "retrieve_delivery", "send_test"].includes(method)) return "delivery";
+  if (method === "resend_failed") return "queued";
   if (method === "create_onboarding_link") return "link";
   const plural = resource === "webhook_endpoints" ? "endpoints" : resource;
   return method === "list" ? plural : plural.replace(/s$/, "");
@@ -72,22 +73,23 @@ export function samplesFor(op: Operation): Samples {
   const { resource, method } = op.sdk;
   const params = op.bodyExample ?? (op.queryFields.some((field) => field.name === "limit") ? { limit: 3 } : {});
   const hasId = op.path.includes("{id}");
+  const second = op.path.includes("{event_id}");
   const name = answerName(op);
 
   const ts = STYLES.typescript;
   const fields = Object.entries(params).map(([key, value]) => `${ts.key(key)}${literal(value, ts)}`);
-  const head = `const ${name} = await jwallet.${camel(resource)}.${camel(method)}(${hasId ? camel(id) : ""}`;
+  const head = `const ${name} = await jwallet.${camel(resource)}.${camel(method)}(${hasId ? camel(id) : ""}${second ? ", eventId" : ""}`;
   const typescript = fields.length ? call(`${head}${hasId ? ", " : ""}{ `, fields, " });", true).replace(/\{ \n/, "{\n").replace(/\n \}\);$/, "\n});") : `${head});`;
 
   const keywords = (style: Style, separator: string) =>
     Object.entries(params).map(([key, value]) => `${key}${separator}${literal(value, style)}`);
   const python = call(
     `${name} = jwallet.${resource}.${method}(`,
-    [...(hasId ? [id] : []), ...keywords(STYLES.python, "=")],
+    [...(hasId ? [id] : []), ...(second ? ["event_id"] : []), ...keywords(STYLES.python, "=")],
     ")",
     true,
   ).replace(/^ {2}/gm, "    ");
-  const rubyArgs = [...(hasId ? [id] : []), ...keywords(STYLES.ruby, ": ")];
+  const rubyArgs = [...(hasId ? [id] : []), ...(second ? ["event_id"] : []), ...keywords(STYLES.ruby, ": ")];
   const ruby = rubyArgs.length ? call(`${name} = jwallet.${resource}.${method}(`, rubyArgs, ")", false) : `${name} = jwallet.${resource}.${method}`;
 
   return { curl: curl(op, `$${id.toUpperCase()}`), typescript, python, ruby };

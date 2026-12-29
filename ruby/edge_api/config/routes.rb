@@ -32,7 +32,10 @@ Rails.application.routes.draw do
       member do
         post :disable
         post :resend
+        post :resend_failed
+        post :test
         get :deliveries
+        get "deliveries/:event_id", action: :delivery, as: :delivery
       end
     end
     match "*path", to: "unknown_routes#show", via: :all, as: nil
