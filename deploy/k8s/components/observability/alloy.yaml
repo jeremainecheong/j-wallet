@@ -1,0 +1,72 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: alloy }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: alloy }
+rules:
+  - { apiGroups: [""], resources: [pods], verbs: [get, list, watch] }
+  - { apiGroups: [""], resources: [pods/log], verbs: [get, list, watch] }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: alloy }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: alloy }
+subjects:
+  - { kind: ServiceAccount, name: alloy, namespace: jwallet }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alloy
+  labels: &labels { app.kubernetes.io/name: alloy }
+spec:
+  selector: *labels
+  ports:
+    - { name: http, port: 12345 }
+    - { name: otlp, port: 4318 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alloy
+  labels: &labels { app.kubernetes.io/name: alloy, jwallet.dev/tier: observability }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: alloy }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: alloy }
+    spec:
+      enableServiceLinks: false
+      serviceAccountName: alloy
+      securityContext: { runAsNonRoot: true, runAsUser: 473, runAsGroup: 473, fsGroup: 473 }
+      containers:
+        - name: alloy
+          image: grafana/alloy:v1.23.0
+          args:
+            - run
+            - --server.http.listen-addr=0.0.0.0:12345
+            - --storage.path=/var/lib/alloy
+            - --disable-reporting
+            - /etc/alloy.d
+          ports:
+            - { name: http, containerPort: 12345 }
+            - { name: otlp, containerPort: 4318 }
+          readinessProbe:
+            httpGet: { path: /-/ready, port: http }
+            periodSeconds: 10
+          volumeMounts:
+            - { name: config, mountPath: /etc/alloy.d }
+            - { name: data, mountPath: /var/lib/alloy }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { memory: 384Mi }
+      volumes:
+        - { name: config, configMap: { name: alloy-config } }
+        - { name: data, emptyDir: {} }

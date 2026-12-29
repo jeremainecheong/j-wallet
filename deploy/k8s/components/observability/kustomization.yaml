@@ -1,0 +1,62 @@
+# Logs, metrics, traces, alerts and dashboards inside the cluster. Requests
+# about 0.4 CPU and 1 GiB; stays under 3.5 GiB at its limits. Configuration comes from /observability, the
+# same files Compose uses. Grafana: user admin, password in Secret grafana-admin.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - ../../../../observability
+  - prometheus.yaml
+  - alertmanager.yaml
+  - loki.yaml
+  - tempo.yaml
+  - alloy.yaml
+  - grafana.yaml
+  - monitor.yaml
+
+configMapGenerator:
+  - name: jwallet-config
+    behavior: merge
+    literals:
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://alloy:4318
+
+patches:
+  # Temporal's own metrics, and those of its SDK inside our workers.
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: temporal }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: temporal
+                env: [{ name: PROMETHEUS_ENDPOINT, value: "0.0.0.0:9090" }]
+  - patch: |-
+      apiVersion: v1
+      kind: Service
+      metadata: { name: temporal }
+      spec:
+        ports: [{ name: metrics, port: 9090 }]
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: orchestrator }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: orchestrator
+                env: [{ name: TEMPORAL_METRICS_PORT, value: "9395" }]
+                ports: [{ name: temporal-sdk, containerPort: 9395 }]
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: stripe-bridge-worker }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: stripe-bridge-worker
+                env: [{ name: TEMPORAL_METRICS_PORT, value: "9395" }]
+                ports: [{ name: temporal-sdk, containerPort: 9395 }]

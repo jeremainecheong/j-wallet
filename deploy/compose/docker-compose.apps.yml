@@ -108,6 +108,9 @@ services:
       dockerfile: deploy/docker/Dockerfile.ruby
       args: { SERVICE: orchestrator }
     command: ["bin/worker"]
+    environment:
+      <<: *ruby-env
+      CORE_TOKEN_ORCHESTRATOR: ${CORE_TOKEN_ORCHESTRATOR:-local-only-orchestrator-caller-token}
 
   stripe-bridge:
     <<: *ruby-app

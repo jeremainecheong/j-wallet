@@ -7,6 +7,7 @@
 #   jwallet-edge-api      SECRET_KEY_BASE, OPS_API_TOKEN, CORE_TOKEN_EDGE_API
 #   jwallet-orchestrator  CORE_TOKEN_ORCHESTRATOR
 #   jwallet-web           OPS_API_TOKEN
+#   grafana-admin         GRAFANA_ADMIN_PASSWORD (components/observability)
 #   jwallet-loadgen       CORE_TOKEN_LOADGEN, only with LOADGEN=1 (test stacks)
 # Values come from an env file (Stripe sandbox keys only). What it leaves out
 # is kept from the cluster's existing Secrets, or generated the first time.
@@ -62,6 +63,7 @@ put jwallet-edge-api OPS_API_TOKEN "${ops_token}"
 put jwallet-edge-api CORE_TOKEN_EDGE_API "${edge_token}"
 put jwallet-orchestrator CORE_TOKEN_ORCHESTRATOR "${orchestrator_token}"
 put jwallet-web OPS_API_TOKEN "${ops_token}"
+put grafana-admin GRAFANA_ADMIN_PASSWORD "$(value GRAFANA_ADMIN_PASSWORD grafana-admin "$(random)")"
 if [[ "${LOADGEN:-}" == 1 ]]; then
   loadgen_token="$(value CORE_TOKEN_LOADGEN jwallet-core "$(random)")"
   put jwallet-core CORE_TOKEN_LOADGEN "${loadgen_token}"
@@ -70,7 +72,7 @@ fi
 
 # jwallet-stripe goes last: until then it may still hold the only copy of the
 # keys being moved out of it.
-for name in jwallet-core jwallet-mail jwallet-edge-api jwallet-orchestrator jwallet-web jwallet-loadgen jwallet-stripe; do
+for name in jwallet-core jwallet-mail jwallet-edge-api jwallet-orchestrator jwallet-web grafana-admin jwallet-loadgen jwallet-stripe; do
   [[ -f "${tmp}/${name}" ]] || continue
   kc create secret generic "${name}" --from-env-file="${tmp}/${name}" --dry-run=client -o yaml | kc apply -f -
 done

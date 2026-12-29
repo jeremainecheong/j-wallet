@@ -1,0 +1,41 @@
+# The money monitor. It is an app role: it needs the migrations (its database
+# user) before it can start.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: monitor
+  labels: { app.kubernetes.io/name: monitor, app.kubernetes.io/part-of: jwallet, jwallet.dev/tier: app }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: monitor }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: monitor }
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001 }
+      containers:
+        - name: monitor
+          image: jwallet/python:dev
+          imagePullPolicy: IfNotPresent
+          command: ["jwallet-monitor"]
+          env:
+            - { name: MONITOR_DATABASE_URL, value: "postgresql://monitor@cockroach:26257/jwallet?sslmode=disable" }
+            - { name: METRICS_PORT, value: "9394" }
+          ports:
+            - { name: metrics, containerPort: 9394 }
+          readinessProbe:
+            httpGet: { path: /readyz, port: metrics }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: metrics }
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 25m, memory: 64Mi }
+            limits: { memory: 256Mi }

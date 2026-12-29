@@ -45,6 +45,8 @@ spec:
           ports:
             - name: http
               containerPort: 3001
+            - name: metrics
+              containerPort: 9394
           readinessProbe:
             httpGet:
               path: /up

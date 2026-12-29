@@ -39,6 +39,9 @@ spec:
           image: ${image}
           imagePullPolicy: IfNotPresent
 ${cmd}
+          ports:
+            - name: metrics
+              containerPort: 9394
           envFrom:
             - configMapRef:
                 name: jwallet-config
@@ -59,7 +62,7 @@ sed -i '/^$/d' "${dir}/deployment.yaml"
 resources="  - deployment.yaml"
 if [[ -n "${port}" ]]; then
   # Insert the port after imagePullPolicy and add a Service.
-  sed -i "s|^          imagePullPolicy: IfNotPresent|&\n          ports:\n            - name: http\n              containerPort: ${port}|" "${dir}/deployment.yaml"
+  sed -i "s|^          ports:|&\n            - name: http\n              containerPort: ${port}|" "${dir}/deployment.yaml"
   cat > "${dir}/service.yaml" <<YAML
 apiVersion: v1
 kind: Service

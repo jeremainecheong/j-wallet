@@ -45,12 +45,12 @@ services:
   alloy:
     image: grafana/alloy:v1.23.0
     restart: unless-stopped
-    command: ["run", "--server.http.listen-addr=0.0.0.0:12345", "--storage.path=/var/lib/alloy", "--disable-reporting", "/etc/alloy"]
+    command: ["run", "--server.http.listen-addr=0.0.0.0:12345", "--storage.path=/var/lib/alloy", "--disable-reporting", "/etc/alloy.d"]
     user: root # reads the Docker socket; nothing in the Kubernetes setup does
     volumes:
-      - ../../observability/alloy/traces.alloy:/etc/alloy/traces.alloy:ro
-      - ../../observability/alloy/logs.alloy:/etc/alloy/logs.alloy:ro
-      - ../../observability/alloy/compose/source.alloy:/etc/alloy/source.alloy:ro
+      - ../../observability/alloy/traces.alloy:/etc/alloy.d/traces.alloy:ro
+      - ../../observability/alloy/logs.alloy:/etc/alloy.d/logs.alloy:ro
+      - ../../observability/alloy/compose/source.alloy:/etc/alloy.d/source.alloy:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
 
   loki:
@@ -94,6 +94,7 @@ services:
       - "127.0.0.1:9093:9093"
     volumes:
       - ../../observability/alertmanager:/etc/alertmanager:ro
+      - ../../observability/alertmanager/secrets:/etc/alertmanager-secrets:ro
       - alertmanager-data:/alertmanager
 
   grafana:
