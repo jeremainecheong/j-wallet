@@ -13,7 +13,7 @@ module Jwallet
     # token: a worker that outlived its lease cannot overwrite the outcome of a
     # newer attempt.
     class DeliveryWorker
-      Claim = Data.define(:event_id, :endpoint_id, :attempt, :trigger, :body, :event_type)
+      Claim = Data.define(:event_id, :endpoint_id, :attempt, :trigger, :body, :event_type, :traceparent)
 
       def initialize(db: WebhookDispatcher.db, config: WebhookDispatcher.config, sender: nil,
                      logger: WebhookDispatcher.logger, clock: -> { Time.now })
@@ -43,10 +43,11 @@ module Jwallet
           begin
             sent = work_once
             errors = 0
+            Jwallet::Telemetry::Metrics.beat("webhook-delivery")
           rescue StandardError => e
             errors += 1
             pause = [@config.poll_interval * (2**errors), MAX_ERROR_PAUSE].min
-            @logger.error("delivery batch failed (#{e.class}: #{e.message}); retrying in #{pause.round(1)}s")
+            @logger.error(event: "delivery.batch_failed", error: e.class.name, message: e.message, retry_in_s: pause.round(1))
             sleep(pause) unless @stopping
             next
           end
@@ -72,19 +73,35 @@ module Jwallet
                  .where(Sequel.lit("next_attempt_at <= now()"))
                  .order(:next_attempt_at).limit(limit)
                  .for_update.skip_locked
-                 .select(:event_id, :endpoint_id, :attempts, :pending_trigger, :body, :event_type)
+                 .select(:event_id, :endpoint_id, :attempts, :pending_trigger, :body, :event_type, :traceparent)
                  .all
           rows.map do |row|
             attempt = row[:attempts] + 1
             @db[Tables::DELIVERIES].where(event_id: row[:event_id], endpoint_id: row[:endpoint_id])
                                    .update(attempts: attempt, next_attempt_at: in_seconds(@config.lease_seconds))
             Claim.new(event_id: row[:event_id], endpoint_id: row[:endpoint_id], attempt:,
-                      trigger: row[:pending_trigger], body: row[:body], event_type: row[:event_type])
+                      trigger: row[:pending_trigger], body: row[:body], event_type: row[:event_type],
+                      traceparent: row[:traceparent])
           end
         end
       end
 
+      # Each attempt continues the trace of the payment the event is about. The
+      # merchant's server is not told: our trace ids are not its business.
       def deliver(claim)
+        parent = Jwallet::Telemetry::Tracing.parent_from("traceparent" => claim.traceparent)
+        Jwallet::Telemetry::Tracing.in_span("deliver #{claim.event_type}", kind: :client, parent:) do |span|
+          result = send_to_endpoint(claim)
+          span.add_attributes({ "jwallet.event_id" => claim.event_id, "jwallet.delivery_attempt" => claim.attempt,
+                                "http.response.status_code" => result&.status }.compact)
+          span.status = OpenTelemetry::Trace::Status.error("not delivered") if result && !result.success?
+          result
+        end
+      end
+
+      private
+
+      def send_to_endpoint(claim)
         endpoint = @db[Tables::ENDPOINTS].where(id: claim.endpoint_id).first
         return cancel(claim, "endpoint disabled") unless endpoint && endpoint[:status] == "ENABLED"
 
@@ -94,8 +111,6 @@ module Jwallet
         log(claim, result)
         result
       end
-
-      private
 
       def headers(claim, secret)
         {
@@ -145,9 +160,11 @@ module Jwallet
       def in_seconds(seconds) = Sequel.lit("now() + ?::INTERVAL", "#{seconds.round(3)} seconds")
 
       def log(claim, result)
-        outcome = result.success? ? "delivered" : "failed (#{result.status || result.error})"
-        @logger.info("event=#{claim.event_id} endpoint=#{claim.endpoint_id} attempt=#{claim.attempt} #{outcome} " \
-                     "in #{result.duration_ms}ms")
+        outcome = result.success? ? "delivered" : "failed"
+        Jwallet::Telemetry::Metrics::WEBHOOK_ATTEMPTS.observe(result.duration_ms / 1000.0, labels: { outcome: })
+        @logger.info({ event: "webhook.#{outcome}", event_id: claim.event_id, event_type: claim.event_type,
+                       endpoint_id: claim.endpoint_id, attempt: claim.attempt, status: result.status, error: result.error,
+                       duration_ms: result.duration_ms }.compact)
       end
     end
   end

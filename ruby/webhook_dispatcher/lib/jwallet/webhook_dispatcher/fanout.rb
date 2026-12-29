@@ -27,7 +27,7 @@ module Jwallet
         Jwallet::Shared::Db.require_transaction!(db)
         db[Tables::DELIVERIES].insert_conflict(target: %i[event_id endpoint_id]).returning(:event_id).insert(
           event_id: event.event_id, endpoint_id: endpoint[:id], merchant_id: endpoint[:merchant_id],
-          event_type: event.event_type, body: event.to_body, pending_trigger: trigger
+          event_type: event.event_type, body: event.to_body, pending_trigger: trigger, traceparent: event.traceparent
         ).size
       end
     end
