@@ -111,7 +111,7 @@ stripe_account_id: result["stripe_account_id"].to_s)
 
       def onboarding(status)
         V1::Onboarding.new(
-          **status.slice("merchant_id", "submitted", "verification_status", "charges_enabled", "payouts_enabled",
+          **status.slice("merchant_id", "livemode", "submitted", "verification_status", "charges_enabled", "payouts_enabled",
                          "next_actions").transform_keys(&:to_sym),
           stripe_account_id: status["stripe_account_id"].to_s,
           capabilities: status["capabilities"],
