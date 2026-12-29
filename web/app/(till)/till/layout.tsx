@@ -62,7 +62,7 @@ async function Shop() {
         <TillNav tabs={tabs} />
       </div>
       {sees && (
-        <Button asChild variant="ghost" size="icon" className="hover:text-vault-foreground order-2 hover:bg-white/10 max-sm:ml-auto max-sm:-mr-3 sm:order-none">
+        <Button asChild variant="ghost" size="icon" className="hover:text-vault-foreground order-2 hover:bg-white/10 max-sm:-ml-3 sm:order-none">
           <Link href="/dashboard" aria-label="Back to the dashboard" title="Back to the dashboard">
             <LayoutDashboard />
           </Link>

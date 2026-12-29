@@ -164,3 +164,23 @@ test("a regular pays from their balance and the till knows within a second", asy
   expect(took).toBeLessThan(2500);
   await buyer.context().close();
 });
+
+test("a cashier has the till and nothing else", async ({ page }) => {
+  await page.goto("/sign-in");
+  await page.locator("#team-email").fill("wren@fern-and-field.example");
+  await page.keyboard.press("Enter");
+  await fillInCode(page);
+  await page.waitForURL("**/till");
+  await expect(page.getByRole("button", { name: /^Oat flat white/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Today" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Back to the dashboard" })).toHaveCount(0);
+  await expectUsable(page);
+  await page.getByRole("link", { name: "Sales" }).click();
+  await page.locator("tbody a").first().click();
+  await expect(page.getByText("Ask a manager.")).toBeVisible();
+  await expectUsable(page);
+  for (const closed of ["/dashboard", "/till/day", "/till/items"]) {
+    await page.goto(closed);
+    await page.waitForURL("**/till");
+  }
+});
