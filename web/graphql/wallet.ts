@@ -61,6 +61,9 @@ export const ACTIVITY_QUERY = `
 export type ActivityData = { viewer: { id: string; wallet: { id: string; activity: ActivityPage } } | null };
 export type ActivityVariables = { currency: string; first: number; after?: string | null };
 
+// The first page the wallet reads: enough for the week's spending and recent people. 50 is the server's largest page.
+export const historyVariables = (currency: string): ActivityVariables => ({ currency, first: 50, after: null });
+
 export const ADD_TEST_FUNDS_MUTATION = `
   mutation AddTestFunds($input: AddTestFundsInput!) {
     addTestFunds(input: $input) { wallet { ${WALLET_FIELDS} } errors { code message } }

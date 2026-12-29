@@ -1,0 +1,65 @@
+"use client";
+
+import { ActivityMark, describe, signedAmount } from "@/components/buyer/ActivityList";
+import { brandName } from "@/components/buyer/CardBrand";
+import { ReceiptPaper } from "@/components/buyer/ReceiptPaper";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import type { ActivityEntry } from "@/graphql/wallet";
+
+// STAMP covers money that is finished; a pending refund gets no seal.
+const STAMP: Partial<Record<ActivityEntry["kind"], string>> = {
+  ORDER_PAYMENT: "Paid",
+  CARD_PAYMENT: "Paid",
+  REFUND: "Refunded",
+  CARD_REFUND: "Refunded",
+};
+
+export function ReceiptDialog({
+  entry,
+  open,
+  onOpenChange,
+  onSendAgain,
+}: {
+  entry: ActivityEntry;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSendAgain: (email: string) => void;
+}) {
+  const look = describe(entry);
+  const card = entry.cardLast4 ? `${brandName(entry.cardBrand ?? "card")} •••• ${entry.cardLast4}` : null;
+  const person = entry.counterpartyEmail;
+  const sent = entry.kind === "TRANSFER_SENT";
+  const rows = [
+    ["When", new Date(entry.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })],
+    entry.orderReference && ["Order", entry.orderReference.replace(/^order\s+/i, "")],
+    person && [sent ? "To" : "From", person],
+    card && [entry.kind === "CARD_REFUND" ? "Back to" : "Paid with", card],
+    entry.kind === "ORDER_PAYMENT" && ["Paid with", "jwallet balance"],
+    ["Status", entry.pending ? "On its way" : "Complete"],
+  ].filter(Boolean) as [string, string][];
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="bg-muted sm:max-w-sm">
+        <DialogTitle>Receipt</DialogTitle>
+        <DialogDescription className="sr-only">
+          {look.title}, {signedAmount(entry)}
+        </DialogDescription>
+        <ReceiptPaper
+          name={look.title}
+          coin={<ActivityMark entry={entry} className={look.coin ? "size-16 text-2xl" : "size-16 bg-neutral-900 text-white"} iconClass="size-6" />}
+          amount={signedAmount(entry)}
+          rows={rows}
+          reference={entry.id}
+          stamp={entry.pending ? undefined : STAMP[entry.kind]}
+        />
+        {person && (
+          <Button size="lg" onClick={() => onSendAgain(person)}>
+            {sent ? "Send again" : "Send money back"}
+          </Button>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

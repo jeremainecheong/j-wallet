@@ -14,7 +14,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -40,14 +39,14 @@ type Props = {
   buyerId: string;
   wallet: Wallet;
   onDone: (wallet: Wallet) => void;
-  children: React.ReactNode;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 };
 
 // Adds money to the wallet with a card. The card is charged through Stripe
 // (PaymentWorkflow), and the wallet is credited only once J-Wallet records the
 // charge, so the dialog follows the top-up until it settles.
-export function TopUpDialog({ buyerId, wallet, onDone, children }: Props) {
-  const [open, setOpen] = useState(false);
+export function TopUpDialog({ buyerId, wallet, onDone, open, onOpenChange }: Props) {
   const [amount, setAmount] = useState("25");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,11 +54,11 @@ export function TopUpDialog({ buyerId, wallet, onDone, children }: Props) {
   const card = useRef<PaymentMethodPickerHandle>(null);
   const keys = useIdempotencyKey();
   const parsed = parseMoney(amount, wallet.currency);
-  // The parent's callback changes every render; polling should not restart.
-  const done = useRef(onDone);
+  // The parent's callbacks change every render; polling should not restart.
+  const done = useRef({ onDone, close: () => onOpenChange(false) });
   useEffect(() => {
-    done.current = onDone;
-  }, [onDone]);
+    done.current = { onDone, close: () => onOpenChange(false) };
+  }, [onDone, onOpenChange]);
 
   // Follow the top-up until Stripe's outcome is recorded.
   const followingId = following?.id ?? null;
@@ -75,10 +74,10 @@ export function TopUpDialog({ buyerId, wallet, onDone, children }: Props) {
         if (topup.status === "SUCCEEDED") {
           const { viewer } = await graphql<WalletData, { currency: string }>(WALLET_QUERY, { currency: topup.amount.currency });
           if (stopped || !viewer) return;
-          done.current(viewer.wallet);
+          done.current.onDone(viewer.wallet);
           toast.success(`Added ${formatMoney(topup.amount)} from your card`);
           setFollowing(null);
-          setOpen(false);
+          done.current.close();
           return;
         }
         if (topup.status === "FAILED") {
@@ -135,14 +134,13 @@ export function TopUpDialog({ buyerId, wallet, onDone, children }: Props) {
       open={open}
       onOpenChange={(next) => {
         if (busy) return;
-        setOpen(next);
+        onOpenChange(next);
         if (!next) {
           setFollowing(null);
           setError(null);
         }
       }}
     >
-      <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <form onSubmit={submit} noValidate className="grid gap-4">
           <DialogHeader>
@@ -180,7 +178,7 @@ export function TopUpDialog({ buyerId, wallet, onDone, children }: Props) {
             </Alert>
           )}
           <DialogFooter>
-            <Button type="submit" disabled={busy || processing} className="w-full sm:w-auto">
+            <Button type="submit" disabled={busy || processing} size="lg" className="w-full">
               {(busy || processing) && <Loader2 className="animate-spin" />}
               {parsed ? `Top up ${formatMoney(parsed)}` : "Top up"}
             </Button>
