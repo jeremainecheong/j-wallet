@@ -50,7 +50,7 @@ attacks we made up, 20 of each kind.
 
 | test | result |
 |---|---|
-| Honest payments, top-ups, transfers and payouts stopped or kept back | 0 of 3,163, so probably under 0.1%. The first run found 123: one rule was too hard on people who had once disputed a payment. The demo's people are calmer than real ones, and the rule was changed on the same data, so expect more in real life |
+| Honest payments, top-ups, transfers and payouts stopped or kept back | 0 of 3,163, so probably under 0.1%. The first run found 123: one rule was too hard on people who had once disputed a payment. A shorter history, where everybody is newer, then showed 3 of 939: new customers who sent a friend $50 to $75 of money just added by card, from a second browser. That rule now starts at $100, and that history has none (2 large sales to strangers there are kept back, as they should be). The price: a thief who sends under $100 at a time meets fewer rules. The demo's people are calmer than real ones, and the rule was changed on the same data, so expect more in real life |
 | Card testing: from one browser, from a new place each time, through a new account | 91%, 74% and 89% of the stolen cards that worked were refused before the thief could learn it |
 | A stolen account sends money to somebody new, or shops | All of it paused. Of large purchases 75% kept back |
 | A stolen card added to a wallet and sent on; a new shop with invented sales | All of it paused |
