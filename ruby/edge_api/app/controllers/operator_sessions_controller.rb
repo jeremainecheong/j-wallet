@@ -4,10 +4,11 @@
 # X-Ops-Session) signs them out. Only the web server calls these, with
 # OPS_API_TOKEN, and it passes the browser's address in X-Client-Ip.
 class OperatorSessionsController < ApplicationController
+  include WebServerOnly
+
   V1 = Jwallet::Core::V1
   ATTEMPTS_PER_ADDRESS = 20
 
-  before_action :require_web_server!
   rate_limit to: ATTEMPTS_PER_ADDRESS, within: 15.minutes, only: :create, by: -> { client_ip }, name: "operator-sign-in",
              with: -> { refuse(:too_many_requests, "RATE_LIMITED", "Too many attempts. Wait a few minutes and try again.") }
 
@@ -31,16 +32,5 @@ class OperatorSessionsController < ApplicationController
 
   private
 
-  def require_web_server!
-    expected = ENV.fetch("OPS_API_TOKEN", "")
-    presented = request.authorization.to_s.delete_prefix("Bearer ")
-    return if expected.present? && ActiveSupport::SecurityUtils.secure_compare(presented, expected)
-
-    refuse(:unauthorized, "UNAUTHORIZED", "unauthorized")
-  end
-
   def field(name) = OperatorSessions.text(params[name])
-  def client_ip = OperatorSessions.text(request.headers["X-Client-Ip"])
-
-  def refuse(status, code, message) = render(json: { error: { code:, message: } }, status:)
 end

@@ -1,5 +1,5 @@
-// Server-side client for the read-only ops API (served by edge_api under
-// /ops). Only server code calls it. Every request carries two credentials:
+// Server-side client for the ops API (served by edge_api under /ops): read-only
+// GraphQL, and the customer endpoints, where staff can also stop something. Only server code calls it. Every request carries two credentials:
 // this server's own token (OPS_API_TOKEN) and the signed-in operator's
 // session. Neither reaches browser JavaScript.
 import "server-only";
@@ -56,4 +56,26 @@ export async function opsQuery<T>(query: string, variables: Record<string, unkno
   if (body.errors?.length) throw new OpsApiError(body.errors.map((e) => e.message).join("; "));
   if (!body.data) throw new OpsApiError("The ops API returned no data.");
   return body.data;
+}
+
+// A refusal worth showing: what the API said, and its code.
+export class OpsRefusal extends OpsApiError {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export async function opsRest<T>(path: string, init: { method: string; body?: unknown } = { method: "GET" }): Promise<T> {
+  const session = await opsSession();
+  if (!session) throw new OpsSignInRequired();
+
+  const response = await opsFetch(path, { ...init, session });
+  if (response.ok) return (await response.json()) as T;
+  const error = (await response.json().catch(() => null))?.error;
+  if (response.status === 401) throw new OpsSignInRequired();
+  throw new OpsRefusal(response.status, error?.code ?? "UNKNOWN", error?.message ?? "The ops API did not answer. Try again.");
 }

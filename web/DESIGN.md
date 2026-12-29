@@ -103,3 +103,12 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
 25. **Products.** One list for the till and the store (`components/products`). An item needs a name and a price; photo, heading, options and a
     count wait below. Options are rows of pills with the usual one already chosen, so a flat white is still two taps. "3 left" shows from
     five down, sold out is a flat grey tile that stays in its place, and anyone who sells may say how many are left, because they stand at the shelf.
+26. **On other people's websites** we are a guest. The buy button (`public/embed/v1.js`) takes the page's typeface, and its colours and corners
+    if the page sets them; ours is only the small Flap beside the words. The checkout opens over the page as our own ink header and
+    white form, a sheet from below on a phone, with one close button and nothing that leads away. It never knows who is signed in:
+    paying from a balance happens in a window of ours. `/demo/website` is a shop's own site, on purpose nothing like jwallet.
+27. **Subscriptions.** A plan is a black pass with the shop's coin (`components/subscriptions/Pass`), the same card when joining, in the
+    wallet and on its own page, and its last line always says what happens next and when. Before the button stands everything agreed
+    to: what is taken today, what comes after, and that it ends in one step. Ending is one dialog, says what is kept and until when, and
+    offers no discount and asks no reason. An overdue payment is said in plain words with one button to put it right. The shop sees what
+    comes in each month first, then who needs a word.

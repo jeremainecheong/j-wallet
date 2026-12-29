@@ -38,10 +38,13 @@ module Jwallet
           "session_expires_at" => session["expires_at"].to_i }
       end
 
+      def self.operator_id(db)
+        db[Operators::TABLE].where(email: OPERATOR[:email]).get(:id) ||
+          Operators.create(db, **OPERATOR, actor: "demo").fetch("operator_id")
+      end
+
       def operator
-        id = @db[Operators::TABLE].where(email: OPERATOR[:email]).get(:id) ||
-             Operators.create(@db, **OPERATOR, actor: "demo").fetch("operator_id")
-        session = Operators.open_session(@db, operator_id: id, via: "demo")
+        session = Operators.open_session(@db, operator_id: self.class.operator_id(@db), via: "demo")
         { "name" => OPERATOR[:name], "session_token" => session["token"], "session_expires_at" => session["expires_at"].to_i }
       end
     end

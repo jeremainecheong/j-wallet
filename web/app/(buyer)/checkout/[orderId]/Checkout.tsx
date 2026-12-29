@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Loader2, RotateCcw, ShieldCheck } from "@/components/icons";
+import { AlertCircle, Loader2, RotateCcw, ShieldCheck, Wallet } from "@/components/icons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,7 +13,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { FundingOption, Order, OrderDiscount } from "@/graphql/checkout";
 import type { PaymentLink } from "@/graphql/paymentLinks";
 import type { TillSale } from "@/graphql/tillSales";
-import { clearAttemptKey, forgetAttempt, markSignedOut, rememberAttempt, rememberedEmail } from "@/lib/buyerSession";
+import { clearAttemptKey, forgetAttempt, markSignedOut, rememberAttempt, rememberedEmail, stayGuest } from "@/lib/buyerSession";
 import { noAnswer } from "@/lib/app/unsent";
 import { GraphQLRequestError } from "@/lib/graphql";
 import { covers, formatMoney, parseMoney } from "@/lib/money";
@@ -30,7 +30,7 @@ import { AmountField, amountProblem } from "./AmountField";
 import { approve, changeCode, currencyOf, draftOrder, loadAttempt, loadLink, loadOrder, loadSale, openOrder, openSaleOrder, payAsGuest, saleOrder, type CardChoice } from "./checkoutData";
 import { attemptEnded, attemptSucceeded, checkoutReducer, offered, payable } from "./checkoutState";
 import { SaleHeader, SalePaid } from "./Sale";
-import { CheckoutSkeleton, FundingOptionRow, OrderSummary, Paid, Payee, PayHeader, StatusCard, STATUS_LABEL, SURFACE } from "./parts";
+import { CheckoutSkeleton, FundingOptionRow, isPaymentWindow, OrderSummary, Paid, Payee, PayHeader, StatusCard, STATUS_LABEL, SURFACE } from "./parts";
 
 // Card entry and Stripe load only for a buyer who pays by card.
 const cardForm = () => import("@/components/buyer/PaymentMethodPicker");
@@ -45,11 +45,18 @@ const REPRICED = new Set(["REWARD_CHANGED", "PRICE_CHANGED", "CODE_GONE"]);
 const POLL_MS = 1500;
 const SLOW_POLL_MS = 5000;
 const SLOW_AFTER_MS = 30_000;
+const ELSEWHERE_POLL_MS = 2000;
+
+// The page around a checkout that sits on a shop's own website. There it is a guest's, by card; paying from a jwallet
+// balance happens in a window of ours, which this one waits for.
+export type Around = { busy: (busy: boolean) => void; paid: (order: Order) => void; done: () => void };
 
 // Pays an order, or buys from a payment link. A link has no order until the buyer presses Pay; from then on the page is
 // that order's checkout, address included, so a reload picks up where it was. A sale at the counter keeps its own address,
 // which is also its receipt; onClosed says it can no longer be paid.
-export function Checkout(props: { orderId: string } | { link: PaymentLink } | { sale: TillSale; onClosed: () => void }) {
+export function Checkout({ around, ...props }: ({ orderId: string } | { link: PaymentLink } | { sale: TillSale; onClosed: () => void }) & { around?: Around }) {
+  // Before anything is asked for.
+  useState(() => around && stayGuest());
   const link = "link" in props ? props.link : null;
   const { sale, onClosed } = "sale" in props ? props : { sale: null, onClosed: null };
   const [tip, setTip] = useState(sale?.tip ? Number(sale.tip.amountMinor) : 0);
@@ -93,6 +100,8 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
     }));
   }, []);
 
+  // Whoever came here to pay from their balance starts with signing in.
+  const askToSignIn = useRef(isPaymentWindow());
   useEffect(() => {
     if (state.kind !== "loading") return;
     const controller = new AbortController();
@@ -104,6 +113,8 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
       setPayee(found.order.merchantName ?? null);
       setOffer(found.offer);
       dispatch({ type: "loaded", order: found.order, options: found.options, attempt: found.attempt });
+      if (askToSignIn.current && found.guest) dispatch({ type: "signIn" });
+      askToSignIn.current = false;
     })().catch((error: unknown) => {
       if (controller.signal.aborted) return;
       if (error instanceof GraphQLRequestError && error.code === "NOT_FOUND") dispatch({ type: "notFound" });
@@ -187,9 +198,9 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
   const settleOn = useCallback(
     (order: Order) => {
       setOrderId(order.id);
-      if (link) window.history.replaceState(null, "", `/checkout/${order.id}`);
+      if (link && !around) window.history.replaceState(null, "", `/checkout/${order.id}`);
     },
-    [link],
+    [link, around],
   );
   // What the order costs now and how it can be paid.
   const reread = useCallback(
@@ -299,6 +310,48 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
     }
   }, [state, orderId, link, sale, tip, open, settleOn, reread, onClosed, guest, email, cardFailed, reward]);
 
+  const busy = state.kind === "paying" || (state.kind === "processing" && !state.slow);
+  useEffect(() => around?.busy(busy), [around, busy]);
+  const paidOrder = state.kind === "paid" ? state.order : null;
+  useEffect(() => {
+    if (paidOrder) around?.paid(paidOrder);
+  }, [around, paidOrder]);
+
+  // Paying from a balance, in a window of our own. It opens on the click itself, or a browser would block it, and gets its
+  // address once there is an order.
+  const [elsewhere, setElsewhere] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const payElsewhere = async () => {
+    if (state.kind !== "ready") return;
+    const tall = Math.min(window.screen.availHeight, 860);
+    const other = window.open("", "_blank", `popup,width=480,height=${tall}`);
+    let id = orderId;
+    if (!id && link) {
+      setOpening(true);
+      const opened = await open(state.order).catch(() => ({ error: { code: "NETWORK", message: "Could not reach jwallet. Check your connection and try again." } }));
+      setOpening(false);
+      if ("error" in opened) {
+        other?.close();
+        return dispatch({ type: "opened", error: opened.error });
+      }
+      id = opened.order.id;
+      settleOn(opened.order);
+      dispatch({ type: "opened", order: { ...opened.order, amount: state.order.amount } });
+    }
+    other?.location.replace(`/checkout/${id}?window=1`);
+    setElsewhere(true);
+  };
+  const watching = elsewhere && state.kind === "ready" ? orderId : null;
+  useEffect(() => {
+    if (!watching) return;
+    const timer = setInterval(() => {
+      loadOrder(watching)
+        .then((found) => found?.order.status === "COMPLETED" && dispatch({ type: "refreshed", order: found.order, options: found.options }))
+        .catch(() => {}); // the next look may get through
+    }, ELSEWHERE_POLL_MS);
+    return () => clearInterval(timer);
+  }, [watching]);
+
   // Back online after a payment without an answer: look the order up instead of leaving the buyer to guess.
   const waiting = state.kind === "ready" && state.error?.code === "RETRY" && orderId !== null;
   useEffect(() => {
@@ -403,11 +456,12 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
           guest={guest ? { email: email.trim() } : null}
           offer={offer}
           outcome={outcome}
+          onDone={around?.done}
         />
       );
     case "ready":
     case "paying": {
-      const busy = state.kind === "paying";
+      const busy = state.kind === "paying" || opening;
       const problem = choosing && amountProblem(choosing, typed);
       const canPay = payable(state.order) && state.selected !== null && !problem && !coding;
       const due = reward ? afterReward(state.order.amount, reward) : state.order.amount;
@@ -452,10 +506,24 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
             ) : null}
           </PayHeader>
           <CardContent className="space-y-6">
-            {payable(state.order) && (
+            {payable(state.order) && !elsewhere && (
               <CodeBox discount={state.order.discount ?? null} disabled={busy || coding || Boolean(problem)} onApply={setCode} onRemove={() => setCode(null)} />
             )}
-            {payable(state.order) ? (
+            {payable(state.order) && elsewhere ? (
+              <div role="status" className="grid justify-items-center gap-3 py-4 text-center">
+                <Loader2 className="size-7 animate-spin" aria-hidden />
+                <h2 className="font-display text-2xl">Finish in the jwallet window</h2>
+                <p className="text-muted-foreground max-w-xs text-sm text-pretty">
+                  This page moves on by itself once you have paid.{" "}
+                  <a href={`/checkout/${orderId}?window=1`} target="_blank" className="text-foreground underline underline-offset-4">
+                    Open the window again
+                  </a>
+                </p>
+                <Button type="button" variant="outline" className="mt-3 w-full" onClick={() => setElsewhere(false)}>
+                  Pay by card here instead
+                </Button>
+              </div>
+            ) : payable(state.order) ? (
               <form
                 id="checkout-form"
                 className="space-y-4"
@@ -467,9 +535,11 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
                 {guest ? (
                   <div className="flex items-baseline justify-between gap-3">
                     <h2 className="text-muted-foreground text-xs font-semibold tracking-[0.12em] uppercase">Pay by card</h2>
-                    <Button type="button" variant="link" className="h-auto p-0" disabled={busy} onClick={() => dispatch({ type: "signIn" })}>
-                      Sign in instead
-                    </Button>
+                    {!around && (
+                      <Button type="button" variant="link" className="h-auto p-0" disabled={busy} onClick={() => dispatch({ type: "signIn" })}>
+                        Sign in instead
+                      </Button>
+                    )}
                   </div>
                 ) : (
                   <fieldset disabled={busy} className="space-y-3">
@@ -548,12 +618,17 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
               </>
             )}
           </CardContent>
-          {payable(state.order) && (
+          {payable(state.order) && !elsewhere && (
             <CardFooter className="bg-card sticky bottom-0 z-10 flex-col gap-2 rounded-b-3xl pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:static sm:pb-6">
               <Button form="checkout-form" type="submit" size="xl" className="w-full" disabled={busy || !canPay} aria-busy={busy}>
                 {busy ? <Loader2 className="animate-spin" /> : <ShieldCheck />}
-                {busy ? "Paying…" : problem ? "Pay" : isZero(due) ? "Get it free" : `Pay ${formatMoney(due)}`}
+                {state.kind === "paying" ? "Paying…" : problem ? "Pay" : isZero(due) ? "Get it free" : `Pay ${formatMoney(due)}`}
               </Button>
+              {around && (
+                <Button type="button" variant="outline" size="lg" className="w-full" disabled={busy || Boolean(problem)} onClick={() => void payElsewhere()}>
+                  <Wallet /> Pay with your jwallet balance
+                </Button>
+              )}
               {link?.remaining != null && !orderId && (
                 <p className="text-center text-sm font-medium">{link.remaining === 1 ? "Only one left" : `${link.remaining} left`}</p>
               )}

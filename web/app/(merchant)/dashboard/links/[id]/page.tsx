@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ChevronLeft } from "@/components/icons";
+import { Browser, ChevronLeft } from "@/components/icons";
 import { EditLinkDialog, SwitchLinkButton } from "@/components/links/forms";
 import { ShareLink } from "@/components/links/ShareLink";
 import { WithMerchant } from "@/components/merchant/guard";
@@ -95,8 +95,15 @@ async function LinkDetail({ params }: { params: Params }) {
             </div>
           )}
         </div>
-        <section aria-label="Share" className="surface p-6">
+        <section aria-label="Share" className="surface space-y-2 p-6">
           <ShareLink url={publicUrl(link, origin)} title={link.title} />
+          {state !== "off" && (
+            <Button asChild variant="outline" className="w-full">
+              <Link href={`/dashboard/website?link=${link.id}`}>
+                <Browser /> Add to your website
+              </Link>
+            </Button>
+          )}
         </section>
       </div>
     </>

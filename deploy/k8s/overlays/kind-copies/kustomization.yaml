@@ -1,0 +1,11 @@
+# The default local cluster with several copies of everything that matters (components/copies).
+# On one machine it shows that the copies work together, not that a machine can be lost.
+#   OVERLAY=kind-copies deploy/k8s/scripts/up-kind.sh
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../kind
+
+components:
+  - ../../components/copies

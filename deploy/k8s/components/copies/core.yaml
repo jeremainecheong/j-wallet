@@ -1,0 +1,18 @@
+# The address of every copy of core that is ready, rather than one address for all: gRPC
+# keeps a connection open, so behind a single address each caller would stay with one copy.
+apiVersion: v1
+kind: Service
+metadata:
+  name: core-copies
+  namespace: jwallet
+  labels:
+    app.kubernetes.io/name: core
+    jwallet.dev/tier: app
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: core
+  ports:
+    - name: grpc
+      port: 50051
+      targetPort: grpc

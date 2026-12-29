@@ -10,5 +10,6 @@ Rails.application.config.filter_parameters += %i[
   first_name last_name legal_name evidence
 ]
 # Whole names only: sign-in codes, staff PINs, and GraphQL variables, which carry whatever
-# the operation needs (addresses, codes, names).
-Rails.application.config.filter_parameters += [/\Acode\z/, /\Apin\z/, /\Avariables\z/]
+# the operation needs (addresses, codes, names). What support typed to find a
+# customer, and what they wrote about one.
+Rails.application.config.filter_parameters += [/\Acode\z/, /\Apin\z/, /\Avariables\z/, /\Atext\z/, /\Anote\z/]

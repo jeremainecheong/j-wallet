@@ -172,9 +172,8 @@ input ApproveOrderInput {
   orderId: ID!
 
   """
-  For WALLET and CARD: how much of the shop's reward to use, at most
-  orderReward.usable (default: none). A card pays the rest, which must be at
-  least 50 minor units
+  For WALLET and CARD: how much of the reward to use, at most orderReward.usable
+  (default: none). A card pays the rest, which must be at least 50 minor units
   """
   rewardMinor: BigInt
 

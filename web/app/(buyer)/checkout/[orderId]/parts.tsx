@@ -112,6 +112,9 @@ export function StatusCard({
 }
 
 // Paid: the shop's coin drops into the pocket, then the receipt feeds out of it.
+// Opened by a checkout on a shop's website, to pay from a balance. That page is waiting.
+export const isPaymentWindow = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("window");
+
 export function Paid({
   name,
   order,
@@ -121,6 +124,7 @@ export function Paid({
   guest,
   offer,
   outcome,
+  onDone,
 }: {
   name: string;
   order: Order;
@@ -132,6 +136,8 @@ export function Paid({
   offer: OrderReward | null;
   // What paying did for the buyer's reward.
   outcome: RewardOutcome | null;
+  // On a shop's own website: closes the checkout.
+  onDone?: () => void;
 }) {
   const authorized = attempt?.status === "AUTHORIZED";
   const used = attempt?.reward ?? (outcome && !isZero(outcome.used) ? outcome.used : null);
@@ -140,6 +146,7 @@ export function Paid({
   const free = isZero(paid);
   const amount = formatMoney(paid);
   const back = returnLink(order.returnUrl, order.id);
+  const finish = onDone ?? (isPaymentWindow() ? () => window.close() : null);
   const heading = useRef<HTMLHeadingElement>(null);
   // The form that had focus is gone, so say the outcome and start from here.
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
@@ -154,10 +161,11 @@ export function Paid({
           ["On your card", formatMoney(plan.cardAmount)],
         ]
       : [
-          ...(free ? [] : ([["Paid with", payment ? "jwallet balance" : "Card"]] as [string, string][])),
+          // Paid in another window, or before this page was opened: how is not known here.
+          ...(free || (!payment && !attempt) ? [] : ([["Paid with", payment ? "jwallet balance" : "Card"]] as [string, string][])),
         ];
   return (
-    <div className="text-center">
+    <div className={cn("text-center", onDone && "px-5 pt-5 pb-3")}>
       <div className="relative mx-auto h-44 w-40" aria-hidden>
         <span className="coin-drop absolute inset-x-0 top-3 mx-auto block w-fit">
           <Coin name={name} className="size-26 text-[2.6rem]" />
@@ -188,16 +196,20 @@ export function Paid({
         </div>
       </div>
       <PaidReward orderId={order.id} offer={offer} outcome={outcome} email={guest?.email} />
-      {back && (
+      {finish ? (
+        <Button size="xl" className={cn("mb-2 w-full", onDone && "sticky bottom-3 z-20")} onClick={finish}>
+          {onDone ? "Done" : `Back to ${name}`}
+        </Button>
+      ) : back ? (
         <Button asChild size="xl" className="mb-2 w-full">
           <a href={back}>
             Back to {name} <ArrowRight />
           </a>
         </Button>
-      )}
-      <Button asChild size="xl" variant={back ? "ghost" : "default"} className="w-full">
-        <Link href="/wallet">
-          {guest ? "Get a wallet and pay in one tap next time" : back ? "View your wallet" : "Back to your wallet"} {!back && <ArrowRight />}
+      ) : null}
+      <Button asChild size="xl" variant={back || finish ? "ghost" : "default"} className="h-auto min-h-13 w-full whitespace-normal">
+        <Link href="/wallet" target={onDone && "_blank"}>
+          {guest ? "Get a wallet and pay in one tap next time" : back ? "View your wallet" : "Back to your wallet"} {!back && !finish && <ArrowRight />}
         </Link>
       </Button>
     </div>
@@ -235,20 +247,22 @@ export function OrderSummary({ order }: { order: Order }) {
   );
 }
 
-export function FundingOptionRow({ option, amount, checked }: { option: FundingOption; amount: Order["amount"]; checked: boolean }) {
+// note replaces the usual hint, where nothing is paid right now.
+export function FundingOptionRow({ option, amount, checked, note }: { option: FundingOption; amount: Order["amount"]; checked: boolean; note?: string }) {
   const id = `funding-${option.kind.toLowerCase()}`;
   const wallet = option.kind === "WALLET";
   const split = option.kind === "SPLIT";
   const Icon = wallet ? Wallet : split ? Layers : CreditCard;
   const label = wallet ? "jwallet balance" : split ? "Balance + card" : "Card";
   const hint =
-    split && option.walletAmount && option.cardAmount
+    note ??
+    (split && option.walletAmount && option.cardAmount
       ? `${formatMoney(option.walletAmount)} from your balance, ${formatMoney(option.cardAmount)} on a card`
       : wallet
         ? option.available && covers(option.available, amount)
           ? `Leaves ${formatMoney({ ...amount, amountMinor: String(BigInt(option.available.amountMinor) - BigInt(amount.amountMinor)) })}`
           : null
-        : "A saved card or a new one";
+        : "A saved card or a new one");
   return (
     <Label
       htmlFor={id}

@@ -21,6 +21,9 @@ commit. A stream-processing engine was considered and dropped.
 - Licensing: since late 2024 self-hosted CockroachDB ships under one Enterprise licence. A single node
   started with `start-single-node` needs no key (verified locally: changefeeds to Kafka run). A
   multi-node cluster needs a free "Enterprise Free" key (organisations under $10M revenue), renewed
-  yearly, with telemetry left on.
+  yearly, with telemetry left on. Without one a cluster works for seven days, then takes only five
+  transactions at a time (checked 2026-12-29, docs.cockroachlabs.com, "Licensing FAQs"; a cluster of three
+  says the same date in its own notices). Set it with
+  `SET CLUSTER SETTING cluster.organization = '...'; SET CLUSTER SETTING enterprise.license = '...'`.
 - If that dependency becomes unwelcome, a small polling relay in Ruby can replace the changefeeds
   without changing the outbox table or consumers.

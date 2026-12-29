@@ -1,0 +1,144 @@
+# frozen_string_literal: true
+
+module Jwallet
+  module Demo
+    # What shops sell that renews by itself, and the people who joined: most
+    # stay, some leave or take a break, and two have a payment that did not go
+    # through when the visitor arrives.
+    class Passes
+      INES = Catalog::INES
+      # opens: a day of a 180-day story. wanted: how many join before it ends.
+      Plan = Data.define(:slug, :shop, :opens, :wanted, :terms)
+      PLANS = [
+        Plan.new(slug: "coffee-pass", shop: "fern-and-field", opens: 38, wanted: 22,
+                 terms: { name: "Coffee pass", description: "One coffee a day, every day we are open. Bring your own cup.",
+                          amount: 3900, period_unit: "MONTH", trial_days: 7 }),
+        Plan.new(slug: "bean-box", shop: "fern-and-field", opens: 70, wanted: 9,
+                 terms: { name: "Bean box", description: "A fresh bag of this fortnight's roast, waiting at the counter.",
+                          amount: 1650, period_unit: "WEEK", period_count: 2 }),
+        Plan.new(slug: "friends", shop: "fern-and-field", opens: 104, wanted: 6,
+                 terms: { name: "Friends of Fern & Field", description: "10% off everything, and first pick of the small lots.",
+                          amount: 6000, period_unit: "YEAR" }),
+        Plan.new(slug: "book-club", shop: "northside-books", opens: 92, wanted: 9,
+                 terms: { name: "Book club", description: "A new paperback each month, and a chair to argue about it in.",
+                          amount: 2200, period_unit: "MONTH", trial_days: 14 }),
+        Plan.new(slug: "plant-box", shop: "juniper-and-rust", opens: 88, wanted: 6,
+                 terms: { name: "Plant box", description: "Something green and hard to kill, once a month.",
+                          amount: 3400, period_unit: "MONTH" }),
+        Plan.new(slug: "record-of-the-month", shop: "velvet-anchor", opens: 112, wanted: 7,
+                 terms: { name: "Record of the month", description: "Picked by Dara, pressed on something heavy.",
+                          amount: 3200, period_unit: "MONTH" })
+      ].freeze
+      # Hours at which what is due gets done. In the app that is every minute.
+      ROUNDS = [6, 13, 20].freeze
+      LANE = "subscriptions"
+
+      def initialize(builder, actions, script)
+        @builder = builder
+        @actions = actions
+        @script = script
+        @customer = Customer.new(actions, rng: Random.new(31))
+        @plans = {}
+        @joining = PLANS.flat_map { |plan| members_of(plan) }.group_by(&:first)
+        short_of_money.each { |day, *rest| (@joining[day] ||= []) << [day, *rest] }
+      end
+
+      def plan(day)
+        PLANS.each do |plan|
+          @builder.later(day, 8, plan.shop) { offer(plan) } if on_stage(plan.opens) == day
+        end
+        @joining.fetch(day, []).each do |_, plan, buyer, fate|
+          @builder.later(day, 15, buyer.slug) { join(day, plan, buyer, fate) }
+        end
+        ines(day)
+        ROUNDS.each { |hour| @builder.later(day, hour, LANE) { @actions.renew_subscriptions } }
+      end
+
+      private
+
+      def on_stage(day) = day * @script.days / 180
+      def offer(plan) = @plans[plan.slug] = @actions.offer_plan(Catalog.shop(plan.shop), **plan.terms)
+
+      # Regulars first. Everyone's story is settled in advance, with dice of its own.
+      def members_of(plan)
+        rng = Random.new(plan.slug.sum)
+        people = (Catalog.crowd - unlucky).shuffle(random: rng).partition { it.favourites.include?(plan.shop) }.flatten
+        people.first(plan.wanted).filter_map do |buyer|
+          first = on_stage([plan.opens, buyer.joins].max) + 1
+          next if first >= @script.days - 1
+
+          [rng.rand(first...@script.days), plan, buyer, fate(rng)]
+        end
+      end
+
+      # What becomes of a member, and after how many days.
+      def fate(rng)
+        case rng.rand
+        when ...0.2 then [:leaves, rng.rand(12..70)]
+        when ...0.28 then [:rests, rng.rand(12..50)]
+        end
+      end
+
+      # Two people whose payment falls due yesterday, a moment after they gave their money away.
+      def unlucky = @unlucky ||= Catalog.crowd.select { it.verified? && it.joins < 100 }.last(2)
+
+      def short_of_money
+        days = [["coffee-pass", 7], ["bean-box", 14]].map { |slug, free| [slug, @script.days - 1 - free] }
+        days.zip(unlucky).filter_map do |(slug, day), buyer|
+          plan = PLANS.find { it.slug == slug }
+          [day, plan, buyer, [:runs_dry, @script.days - 1 - day]] if day > on_stage([plan.opens, buyer.joins].max)
+        end
+      end
+
+      def join(day, plan, buyer, fate)
+        plan_id = @plans[plan.slug] or return
+        id = subscribe(plan, plan_id, buyer, dry: fate&.first == :runs_dry)
+        return unless fate
+
+        what, after = fate
+        @builder.later(day + after, what == :runs_dry ? 14 : 18, buyer.slug) { play_out(what, id, buyer) }
+      end
+
+      def play_out(what, id, buyer)
+        case what
+        when :leaves then @actions.leave(id)
+        when :rests then @actions.take_a_break(id, 1)
+        when :runs_dry
+          left = @actions.balance(buyer) - 400
+          @actions.send_money(buyer, Catalog::MAYA, left) if left.positive?
+        end
+      rescue Subscriptions::Refused
+        nil # it ended before they got to it
+      end
+
+      def subscribe(plan, plan_id, buyer, dry: false)
+        amount = plan.terms.fetch(:amount)
+        by_card = !dry && (buyer.habit == "card" || buyer.tier == "UNVERIFIED")
+        by_card = !@customer.top_up(buyer, at_least: amount) && !dry unless by_card || @actions.balance(buyer) >= amount
+        @actions.subscribe(buyer, plan_id, by: by_card ? "CARD" : "WALLET", backed: !by_card && !dry && buyer.slug.sum.even?)
+      end
+
+      # The visitor's own: one she has kept for months, one on its free days, one she is taking a break from.
+      def ines(day)
+        left = @script.days - day
+        case left
+        when 97 then hers(day, "coffee-pass", by: "WALLET", backed: true)
+        when 50 then hers(day, "record-of-the-month", by: "WALLET") { |id| pause_later(id, day + 28) }
+        when 6 then hers(day, "book-club", by: "CARD")
+        end
+      end
+
+      def hers(day, slug, by:, backed: false)
+        plan = PLANS.find { it.slug == slug }
+        @builder.later(day, 12, INES.slug) do
+          plan_id = @plans[slug] or next
+          @customer.top_up(INES, at_least: plan.terms.fetch(:amount)) if @actions.balance(INES) < plan.terms.fetch(:amount)
+          id = @actions.subscribe(INES, plan_id, by:, backed:)
+          yield id if block_given?
+        end
+      end
+
+      def pause_later(id, day) = @builder.later(day, 19, INES.slug) { @actions.take_a_break(id, 2) }
+    end
+  end
+end

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { ArrowRight, Moon, Search, Sun, type Icon } from "@/components/icons";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { findCustomers } from "@/lib/ops/customerSearch";
 import { cn } from "@/lib/utils";
 import type { CommandSearch } from "./CommandMenu";
 import type { NavItem } from "./ConsoleNav";
@@ -47,8 +48,14 @@ function Commands({ items, search, close }: { items: NavItem[]; search?: Command
     ...items.map((item): Command => ({ id: item.href, label: item.label, icon: ArrowRight, run: () => router.push(item.href) })),
     { id: "theme", label: dark ? "Use the light theme" : "Use the dark theme", icon: dark ? Sun : Moon, run: () => setTheme(dark ? "light" : "dark") },
   ].filter((command) => command.label.toLowerCase().includes(words.toLowerCase()));
+  const searchLabel = search === "customers" ? "Find a customer" : search?.label;
   if (search && words) {
-    commands.push({ id: "search", label: `${search.label} “${words}”`, icon: Search, run: () => router.push(search.href + encodeURIComponent(words)) });
+    const run = () => {
+      if (search !== "customers") return router.push(search.href + encodeURIComponent(words));
+      void findCustomers(words);
+      router.push("/customers");
+    };
+    commands.push({ id: "search", label: `${searchLabel} “${words}”`, icon: Search, run });
   }
   const active = Math.min(at, commands.length - 1);
   const run = (command: Command | undefined) => {
@@ -81,7 +88,7 @@ function Commands({ items, search, close }: { items: NavItem[]; search?: Command
             else return;
             event.preventDefault();
           }}
-          placeholder={search ? `${search.label}, or go to a page` : "Go to a page"}
+          placeholder={search ? `${searchLabel}, or go to a page` : "Go to a page"}
           autoComplete="off"
           spellCheck={false}
           className="placeholder:text-muted-foreground h-15 w-full bg-transparent text-base outline-none"

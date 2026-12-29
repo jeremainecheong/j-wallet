@@ -47,15 +47,16 @@ spec:
               containerPort: 3001
             - name: metrics
               containerPort: 9394
+          # Neither may wait in line behind requests that wait for the database: a
+          # pause there would take every copy away at once, or restart them all.
           readinessProbe:
-            httpGet:
-              path: /up
+            tcpSocket:
               port: http
             periodSeconds: 5
           livenessProbe:
             httpGet:
-              path: /up
-              port: http
+              path: /healthz
+              port: metrics
             initialDelaySeconds: 20
             periodSeconds: 15
           resources:

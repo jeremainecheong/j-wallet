@@ -1,0 +1,65 @@
+# When a machine is emptied for maintenance, its pods leave one at a time.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: cockroach
+  namespace: jwallet
+  labels:
+    jwallet.dev/tier: infra
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cockroach
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: core
+  namespace: jwallet
+  labels:
+    jwallet.dev/tier: infra
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: core
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: edge-api
+  namespace: jwallet
+  labels:
+    jwallet.dev/tier: infra
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: edge-api
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: web
+  namespace: jwallet
+  labels:
+    jwallet.dev/tier: infra
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: stripe-bridge
+  namespace: jwallet
+  labels:
+    jwallet.dev/tier: infra
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: stripe-bridge

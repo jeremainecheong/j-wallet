@@ -43,6 +43,8 @@ export type CheckoutEvent =
   | { type: "refreshed"; order: Order; options: FundingOption[] }
   // The buyer put a code on the order, or took it off.
   | { type: "discounted"; order: Order; options: FundingOption[] }
+  // The order now exists, or could not be made, for someone who pays in another window.
+  | { type: "opened"; order?: Order; error?: UserError }
   | { type: "rejected"; error: UserError; order?: Order | null };
 
 // The buyer's part is done once the card is captured, or authorized for an
@@ -110,7 +112,7 @@ export function payable(order: Order): boolean {
   return order.status === "CREATED";
 }
 
-function declineMessage(attempt: PaymentAttempt): string {
+export function declineMessage(attempt: PaymentAttempt): string {
   if (attempt.status === "CANCELED") return "The card payment was canceled. Nothing was charged.";
   const reason = attempt.failureMessage ? ` ${attempt.failureMessage.replace(/\.?$/, ".")}` : "";
   return `Your card was not charged.${reason} Try another card or your wallet.`;
@@ -146,7 +148,7 @@ export function checkoutReducer(state: CheckoutState, event: CheckoutEvent): Che
       return { kind: "ready", order, options, selected: firstEnabled(options), error: null };
     }
     case "signIn":
-      return state.kind === "ready" ? { kind: "signIn", order: state.order } : state;
+      return state.kind === "ready" && payable(state.order) ? { kind: "signIn", order: state.order } : state;
     case "repriced": {
       if (state.kind !== "ready") return state;
       const options = draftOptions(state.options.find((option) => option.kind === "WALLET")?.available ?? null, event.amount, event.reward);
@@ -198,6 +200,8 @@ export function checkoutReducer(state: CheckoutState, event: CheckoutEvent): Che
       const error = event.type === "refreshed" ? state.error : null;
       return { ...state, order, options, selected: stands ? state.selected : firstEnabled(options), error };
     }
+    case "opened":
+      return state.kind === "ready" ? { ...state, order: event.order ?? state.order, error: event.error ?? null } : state;
     case "rejected":
       if (state.kind !== "paying") return state;
       if (event.order?.status === "COMPLETED") return { kind: "paid", order: event.order, payment: null, attempt: null };

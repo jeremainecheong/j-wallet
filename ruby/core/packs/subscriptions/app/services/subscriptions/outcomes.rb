@@ -19,7 +19,7 @@ module Subscriptions
       record = record_for(db, order)
       charge = record.charge
       joining = record.status == "JOINING"
-      record.update_charge(status: "PAID", paid_at: Time.now, next_try_at: nil)
+      record.update_charge(status: "PAID", paid_at: Sequel::CURRENT_TIMESTAMP, next_try_at: nil)
       record.update(status: "ACTIVE", period_start: charge[:period_start], period_end: charge[:period_end], resumes_at: nil,
                     reminded_for: nil, stopped_by: record.row[:ends] || record.row[:pauses] ? record.row[:stopped_by] : nil)
       News.event(db, joining ? "created" : "renewed", record, order: order[:id])
