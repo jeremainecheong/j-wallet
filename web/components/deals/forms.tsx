@@ -34,7 +34,7 @@ export function NewDealDialog() {
 
 const KINDS = [
   { value: "money", label: "Money", hint: "Pay $50, get $55" },
-  { value: "item", label: "Something you sell", hint: "10 for the price of 9" },
+  { value: "item", label: "Something you sell", hint: "10 visits for the price of 9" },
 ] as const;
 
 function DealForm({ onDone }: { onDone: () => void }) {

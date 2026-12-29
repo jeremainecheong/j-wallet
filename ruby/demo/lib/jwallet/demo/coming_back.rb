@@ -16,28 +16,28 @@ module Jwallet
       # Days before the visitor arrives. A range has been on by itself since then.
       WRITTEN = [
         Words.new(days_ago: 52, audience: "ALL", title: "The harvest box is here", link: "harvest-box",
-                  body: "Three small lots from this year's harvest, roasted once and never again. We put a few aside for the " \
+                  body: "Fruit, honey and flowers from three farms nearby, packed this morning. We put a few aside for the " \
                         "people we know before they go on the shelf."),
         Words.new(days_ago: 30, audience: "LAPSED", title: "It has been a while",
-                  body: "We have a new oven, two new filters and the same corner table. Come and say hello, the first " \
-                        "refill is on us."),
-        Words.new(days_ago: 9, audience: "ALL", title: "Learn to pour a heart", link: "latte-art",
-                  body: "Iris is teaching latte art on Saturday at 10 am. Twelve places, two hours and more milk than is " \
+                  body: "We have new shelves, a wall of seeds and the same creaky door. Come and say hello, there is a " \
+                        "packet of poppies in it for you."),
+        Words.new(days_ago: 9, audience: "ALL", title: "Make a wreath with us", link: "wreath-class",
+                  body: "Iris is teaching wreaths on Saturday at 10 am. Twelve places, two hours and more flowers than is " \
                         "sensible."),
         Words.new(days_ago: (0..110), audience: "FIRST", after_days: 5, title: "It was good to meet you",
-                  body: "Thank you for trying us. The first cup tells you about the beans, the second one about the people. " \
+                  body: "Thank you for stopping by. The first visit is for looking around, the second is for the good shelf. " \
                         "Come and see us again."),
         Words.new(days_ago: (0..60), audience: "VISITS", after_visits: 10, title: "Ten visits already",
-                  body: "Thank you for coming back again and again. Next time you are in, tell us your name for the cup and " \
-                        "pick a cookie."),
+                  body: "Thank you for coming back again and again. Next time you are in, tell us your name and " \
+                        "pick a card from the rack."),
         Words.new(days_ago: (0..26), audience: "LAPSED", title: "Your usual is waiting",
-                  body: "We have not seen you for a while and hope all is well. There is a seat by the window whenever you " \
-                        "feel like it.")
+                  body: "We have not seen you for a while and hope all is well. We kept a few of your favourites back, " \
+                        "whenever you feel like it.")
       ].freeze
 
-      NOTES = ["Oat milk, always. In before nine most days.", "Runs the pottery studio next door. Asks about bulk beans.",
-               "Allergic to almonds. No croissants from the top shelf.", "Training for a marathon, likes the corner table.",
-               "Buys the office box for the whole team.", "Comes with a very polite dog called Biscuit."].freeze
+      NOTES = ["Always the cedar soap. In before nine most days.", "Runs the pottery studio next door. Asks about trade prices.",
+               "Allergic to lilies. Keep them away from the wrapping.", "Training for a marathon, buys honey by the case.",
+               "Buys the plants for the whole office.", "Comes with a very polite dog called Biscuit."].freeze
 
       # What Ines said elsewhere. At Fern & Field she said yes to both.
       ELSEWHERE = { "northside-books" => true, "plum-harbor" => false }.freeze

@@ -54,7 +54,7 @@ export function StoreForm({ store, locations, mayEdit }: { store: StoreSettings 
             )}
             <div className="grid gap-2">
               <Label htmlFor={`${id}-about`}>About your shop (optional)</Label>
-              <Textarea id={`${id}-about`} name="about" defaultValue={store?.about} disabled={off} maxLength={600} rows={3} placeholder="Coffee roasted around the corner, and bread from five in the morning." />
+              <Textarea id={`${id}-about`} name="about" defaultValue={store?.about} disabled={off} maxLength={600} rows={3} placeholder="What you sell, where it comes from, and why people come back." />
             </div>
           </div>
         </div>

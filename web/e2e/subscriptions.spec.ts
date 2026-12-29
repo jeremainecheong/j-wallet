@@ -36,12 +36,12 @@ test("a shop opens a plan, a customer joins with their balance, takes a break an
   await test.step("a mistake does not cost what was typed", async () => {
     await page.getByRole("button", { name: "New plan" }).first().click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByRole("button", { name: "Coffee pass" }).click();
+    await dialog.getByRole("button", { name: "Day pass" }).click();
     await dialog.getByLabel("Price (USD)").fill("abc");
     await expectUsable(page);
     await dialog.getByRole("button", { name: "Create plan" }).click();
     await expect(dialog.getByRole("alert")).toBeVisible();
-    await expect(dialog.getByLabel("Name")).toHaveValue("Coffee pass");
+    await expect(dialog.getByLabel("Name")).toHaveValue("Day pass");
     await page.keyboard.press("Escape");
   });
   await page.reload();
@@ -154,17 +154,17 @@ test("a refused card does not cost the customer their place", async ({ page, bro
 test("the demo's regular sees her subscriptions in her wallet", async ({ page }) => {
   await enterDemo(page, "buyer");
   await page.goto("/wallet");
-  await expect(page.getByRole("link", { name: /Coffee pass/ })).toBeVisible();
-  await page.getByRole("link", { name: /Coffee pass/ }).click();
+  await expect(page.getByRole("link", { name: /Day pass/ })).toBeVisible();
+  await page.getByRole("link", { name: /Day pass/ }).click();
   await expect(page.getByTestId("subscription-payments").getByRole("listitem").nth(2)).toBeVisible();
 });
 
-test("a member uses today's coffee at the counter, and the till shows the same number", async ({ page, browser }, info) => {
+test("a member uses today's visit at the counter, and the till shows the same number", async ({ page, browser }, info) => {
   await openShop(page);
   await page.getByRole("button", { name: "New plan" }).first().click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "Coffee pass" }).click();
-  await expect(dialog.getByText("1 coffee a day. Members press")).toBeVisible();
+  await dialog.getByRole("button", { name: "Day pass" }).click();
+  await expect(dialog.getByText("1 visit a day. Members press")).toBeVisible();
   await expectUsable(page);
   await dialog.getByRole("button", { name: "Create plan" }).click();
   const address = await dialog.getByRole("link", { name: "Preview" }).getAttribute("href");
@@ -176,20 +176,20 @@ test("a member uses today's coffee at the counter, and the till shows the same n
   const other = await browser.newContext(info.project.use);
   const buyer = await other.newPage();
   await buyer.goto(address!);
-  await expect(buyer.getByText("1 coffee a day")).toBeVisible();
+  await expect(buyer.getByText("1 visit a day")).toBeVisible();
   await signInAsBuyer(buyer, newEmail("regular"));
   await buyer.getByRole("radio", { name: /card/i }).click();
   await buyer.getByText("Fill in a test card").click();
   await buyer.getByRole("menuitem").first().click();
   await buyer.getByRole("button", { name: "Start for free" }).click();
   await buyer.getByRole("link", { name: "See your subscription" }).click();
-  await expect(buyer.getByTestId("uses-left")).toHaveText("1 coffee left today");
+  await expect(buyer.getByTestId("uses-left")).toHaveText("1 visit left today");
   await expectUsable(buyer);
-  const use = buyer.getByRole("button", { name: "Use today's coffee" });
+  const use = buyer.getByRole("button", { name: "Use today's visit" });
   await use.click();
   await expect(buyer.getByRole("heading", { name: "Are you at the counter?" })).toBeVisible();
   await expectUsable(buyer);
-  await buyer.getByRole("dialog").getByRole("button", { name: "Use today's coffee" }).click();
+  await buyer.getByRole("dialog").getByRole("button", { name: "Use today's visit" }).click();
   const number = await buyer.getByTestId("use-number").innerText();
   await expectUsable(buyer);
   const clock = await buyer.getByTestId("live-clock").innerText();
@@ -199,7 +199,7 @@ test("a member uses today's coffee at the counter, and the till shows the same n
   await expect(today).toContainText(number);
   await expectUsable(page);
   await buyer.getByRole("button", { name: "Done" }).click();
-  await expect(buyer.getByTestId("uses-left")).toHaveText("You had today's coffee");
+  await expect(buyer.getByTestId("uses-left")).toHaveText("You had today's visit");
   await expect(use).toHaveCount(0);
   await expectUsable(buyer);
 
@@ -212,9 +212,9 @@ test("a member uses today's coffee at the counter, and the till shows the same n
     await looked;
     await buyer.reload();
     await use.click();
-    await buyer.getByRole("dialog").getByRole("button", { name: "Use today's coffee" }).click();
+    await buyer.getByRole("dialog").getByRole("button", { name: "Use today's visit" }).click();
     const next = await buyer.getByTestId("use-number").innerText();
-    await expect(page.getByText(`1 coffee, number ${next}`)).toBeVisible();
+    await expect(page.getByText(`1 visit, number ${next}`)).toBeVisible();
   });
   await other.close();
 
@@ -222,7 +222,7 @@ test("a member uses today's coffee at the counter, and the till shows the same n
   await page.getByRole("link", { name: /regular-/ }).first().click();
   await page.waitForURL("**/people/*");
   await expect(page.getByTestId("member-uses").getByRole("listitem")).toHaveCount(2);
-  await expect(page.getByText("No coffees left today.")).toBeVisible();
+  await expect(page.getByText("No visits left today.")).toBeVisible();
   await expectUsable(page);
 });
 

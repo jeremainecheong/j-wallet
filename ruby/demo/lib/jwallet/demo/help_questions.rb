@@ -17,13 +17,13 @@ module Jwallet
           [1.1, :them, "That worked, thank you!"]
         ] },
         { hours: 53, email: INES.email, name: INES.name, topic: "payment", says: [
-          [0, :them, "Fern & Field said they refunded a bag of beans, but I paid half by card and half from my balance. " \
+          [0, :them, "Fern & Field said they refunded a vase, but I paid half by card and half from my balance. " \
                      "Where does the money go?"],
           [2.3, :note, "Both parts are out. Card half can take the bank up to ten days."],
           [2.4, :us, "Hello Ines,\n\nEach half goes back where it came from. The part from your balance is in your wallet " \
                      "already. Your bank shows the card part within five to ten days."]
         ] },
-        { hours: 7.5, email: Catalog.shop("quillfeather").email, name: "Linus Okafor-Reed", topic: "shop", says: [
+        { hours: 7.5, email: Catalog.shop("ash-and-comb").email, name: "Linus Okafor-Reed", topic: "shop", says: [
           [0, :them, "We are changing banks next week. Will a payout that is already on its way go to the old account?"],
           [0.4, :note, "Next payout leaves tomorrow. Check that it lands before telling them to switch."]
         ] },

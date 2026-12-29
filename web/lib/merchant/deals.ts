@@ -11,7 +11,7 @@ export type Deal = {
   price: number;
   /** What they get to spend. */
   value: number;
-  /** The same deal put in things: 10 flat whites for the price of 9. */
+  /** The same deal put in things: 10 haircuts for the price of 9. */
   item: DealItem | null;
   active: boolean;
   /** Unix seconds. */
@@ -32,7 +32,7 @@ export const plain = (amount: number, currency: string) => restMoney(amount, cur
 // "Pay $50, get $55"
 export const dealText = ({ price, value, currency }: Terms) => `Pay ${plain(price, currency)}, get ${plain(value, currency)}`;
 
-// "Flat white, 10 for the price of 9", or the money alone.
+// "Haircut, 10 for the price of 9", or the money alone.
 export const dealName = (deal: Terms & { item: DealItem | null }) =>
   deal.item ? `${deal.item.name}, ${deal.item.pieces} for the price of ${deal.item.paid_pieces}` : dealText(deal);
 

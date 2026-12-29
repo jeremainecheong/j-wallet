@@ -42,4 +42,22 @@ RSpec.describe Jwallet::Demo::Timeline do
       include("event_type" => "order.completed", "created_at" => june, "payload" => { "id" => 1 })
     )
   end
+
+  it "forgets the events of a transaction that did not go through, and of its earlier attempts" do
+    shared = Module.new do
+      def self.transaction(database, **)
+        yield database
+        yield database
+      end
+    end
+    shared.singleton_class.prepend(described_class::Hook)
+    write = ->(id) { described_class.note_event({}, payload: { id: }, event_type: "order.completed") }
+    seen = -> { described_class.drain_events.map { it["payload"]["id"] } }
+
+    expect { shared.transaction(db) { write.call(1) && raise("undone") } }.to raise_error("undone")
+    expect(seen.call).to be_empty
+    shared.transaction(db) { write.call(2) }
+    write.call(3)
+    expect(seen.call).to eq([2, 3])
+  end
 end

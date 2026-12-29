@@ -26,14 +26,14 @@ export const PERSONAS: Record<DemoRole, { name: string; title: string; home: str
     name: "Ines Calder",
     title: "The regular",
     home: "/wallet",
-    pitch: "See how close the next free coffee is, scan a shop's code to pay, and look back over six months of regular haunts.",
+    pitch: "See how close the next free visit is, scan a shop's code to pay, and look back over six months of regular haunts.",
     enter: "Open their wallet",
   },
   merchant: {
-    name: "Fern & Field Coffee",
+    name: "Fern & Field",
     title: "The shop",
     home: "/dashboard/rewards",
-    pitch: "See who keeps coming back, what their free coffees cost, and what they spend. Then ring up a sale of your own.",
+    pitch: "See who keeps coming back, what their rewards cost, and what they spend. Then ring up a sale of your own.",
     enter: "Open the dashboard",
   },
   operator: {

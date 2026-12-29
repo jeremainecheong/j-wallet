@@ -92,7 +92,7 @@ function LinkFields() {
     <>
       <div className="grid gap-2">
         <Label htmlFor="link-title">What are you selling?</Label>
-        <Input {...field("title")} placeholder="Latte art class" maxLength={80} autoComplete="off" required />
+        <Input {...field("title")} placeholder="Pottery class" maxLength={80} autoComplete="off" required />
       </div>
       <div className="grid gap-2">
         <Label htmlFor="link-description">Description (optional)</Label>

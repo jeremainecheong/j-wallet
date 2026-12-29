@@ -13,14 +13,18 @@ module Jwallet
     # Outside Timeline.at nothing changes: live activity happens now.
     module Timeline
       KEY = :jwallet_demo_moment
+      UNDER_WAY = :jwallet_demo_events
       STEP = 1.0..3.0 # seconds between the transactions of one action
 
       # Wraps Shared::Db.transaction, the outermost transaction of every core operation.
       module Hook
         def transaction(db, **)
-          super do |inner|
-            Timeline.note(inner)
-            yield inner
+          Timeline.once_done do |events|
+            super(db, **) do |inner|
+              events.clear # of an attempt that is being made again
+              Timeline.note(inner)
+              yield inner
+            end
           end
         end
       end
@@ -69,9 +73,18 @@ module Jwallet
         @notes << [db.get(Sequel.lit("now()::STRING")), moment]
       end
 
+      # Yields a list for the events of a transaction, and keeps them only if it goes through.
+      def once_done
+        Thread.current[UNDER_WAY] = events = []
+        yield(events).tap { events.each { @events << it } }
+      ensure
+        Thread.current[UNDER_WAY] = nil
+      end
+
       def note_event(row, payload:, event_type:, **)
-        @events << { "event_id" => row[:event_id], "event_type" => event_type, "created_at" => row[:created_at],
-                     "payload" => JSON.parse(JSON.generate(payload)) }
+        event = { "event_id" => row[:event_id], "event_type" => event_type, "created_at" => row[:created_at],
+                  "payload" => JSON.parse(JSON.generate(payload)) }
+        (Thread.current[UNDER_WAY] || @events) << event
       end
 
       # Hands over everything noted since the last call: [now(), moment] pairs, and events.

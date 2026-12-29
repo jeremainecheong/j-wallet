@@ -20,7 +20,7 @@ RSpec.describe Jwallet::Demo::Passes do
     allow(actions).to receive(:offer_plan) { |_, name:, **| name }
     allow(actions).to receive(:subscribe) { |buyer, plan, by:, **| (joined << [buyer, plan, by]).size }
     quote = Struct.new(:due_today).new(28_00)
-    allow(actions).to receive(:ways_to_switch).and_return([{ plan: { id: "Coffee pass" }, now: quote }])
+    allow(actions).to receive(:ways_to_switch).and_return([{ plan: { id: "Daily paper" }, now: quote }])
     allow(actions).to receive(:renew_subscriptions) { renewals << today.last }
     passes = described_class.new(builder, actions, script)
     (0..script.days).each do |day|
@@ -37,7 +37,7 @@ RSpec.describe Jwallet::Demo::Passes do
 
   it "gives Ines one from her balance, one on its free days and one she pauses" do
     expect(joined.select { |buyer, *| buyer == ines }.map { it.drop(1) })
-      .to eq([["Coffee pass", "WALLET"], ["Record of the month", "WALLET"], ["Book club", "CARD"]])
+      .to eq([["Daily paper", "WALLET"], ["Record of the month", "WALLET"], ["Book club", "CARD"]])
     expect(actions).to have_received(:take_a_break).with(anything, 2).once
   end
 
@@ -47,12 +47,12 @@ RSpec.describe Jwallet::Demo::Passes do
 
   it "has members of the small pass move to the large one, and nobody has both" do
     expect(actions).to have_received(:switch_plan)
-      .with(anything, anything, "Coffee pass", at: "NOW", due_today: 28_00).at_least(2).times
-    both = joined.select { |_, plan, _| ["Coffee pass", "Filter pass"].include?(plan) }.map(&:first)
+      .with(anything, anything, "Daily paper", at: "NOW", due_today: 28_00).at_least(2).times
+    both = joined.select { |_, plan, _| ["Daily paper", "Local paper"].include?(plan) }.map(&:first)
     expect(both).to eq(both.uniq)
   end
 
-  it "brings members in for their coffee, and leaves today's to the visitor" do
+  it "brings members in for their newspaper, and leaves today's to the visitor" do
     expect(actions).to have_received(:use_pass).at_least(80).times
     expect(actions).to have_received(:ready_to_use).with(except: [ines]).at_most(described_class::VISITS.size).times
   end

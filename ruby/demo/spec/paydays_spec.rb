@@ -18,7 +18,7 @@ RSpec.describe Jwallet::Demo::Paydays do
 
   it "follows each shop's own schedule" do
     expect(days("marrow-street-bakery").size).to eq(181)
-    expect(days("quillfeather").size).to be_between(5, 6)
+    expect(days("ash-and-comb").size).to be_between(5, 6)
     expect(days("velvet-anchor")).to be_empty
   end
 

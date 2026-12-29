@@ -32,9 +32,10 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
    tinted disc. The drawings live in `design/icons` (`glyphs.py`, `vignettes.py`); `build.py` there writes the outlines. Always with a
    text label on navigation. No stock icon packs and no emoji anywhere in the UI. The logo, favicon, app icons
    (`app/`, `public/brand/`) and sharing image come from `design/icons/appicon.py` through the same `build.py`.
-6. **Voice.** The public pages (`/`, `/pricing`) talk to one reader: the owner of a cafe or a bubble tea shop. One idea comes first and
+6. **Voice.** The public pages (`/`, `/pricing`) talk to one reader: the owner of a shop, whatever it sells. No trade is singled out: examples come
+   from different kinds of shops, never all from one. One idea comes first and
    has to be clear in five seconds: turn first-time customers into regulars, with a stamp card built into paying. Lower fees come second, as
-   what pays for part of the free drink. Nobody is ever told to load money first: every way of paying earns, someone new keeps theirs with an email, and a balance is a choice
+   what pays for part of the reward. Nobody is ever told to load money first: every way of paying earns, someone new keeps theirs with an email, and a balance is a choice
    regulars make. Say what the app does
    and nothing more: no invented customers, ratings or certificates, and say it when a card service would be cheaper. Never how it is built (no
    ledger, idempotency, reconciliation or webhook talk there). Prices come from `lib/pricing.ts`, which a test holds to what core charges, and
@@ -108,7 +109,7 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     Being behind is a number ("$42 a week from now"), never red. Taking money out is as easy as putting it in, and nothing asks why.
     Nothing here mentions interest or growth.
 25. **Products.** One list for the till and the store (`components/products`). An item needs a name and a price; photo, heading, options and a
-    count wait below. Options are rows of pills with the usual one already chosen, so a flat white is still two taps. "3 left" shows from
+    count wait below. Options are rows of pills with the usual one already chosen, so a sale is still two taps. "3 left" shows from
     five down, sold out is a flat grey tile that stays in its place, and anyone who sells may say how many are left, because they stand at the shelf.
 26. **On other people's websites** we are a guest. The buy button (`public/embed/v1.js`) takes the page's typeface, and its colours and corners
     if the page sets them; ours is only the small Flap beside the words. The checkout opens over the page as our own ink header and
@@ -117,7 +118,7 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
 27. **Subscriptions.** A plan is a black pass with the shop's coin (`components/subscriptions/Pass`), the same card when joining, in the
     wallet and on its own page, and its last line always says what happens next and when. Before the button stands everything agreed
     to: what is taken today, what comes after, and that it ends in one step. Ending is one dialog, says what is kept and until when, and
-    offers no discount and asks no reason. What a plan includes ("1 coffee a day") is used at the counter: the button asks once whether you
+    offers no discount and asks no reason. What a plan includes ("8 classes a month") is used at the counter: the button asks once whether you
     are there, then the phone turns into one dark screen with a running clock and four digits, and the till shows the same digits by
     itself. A picture has no running clock and its number is already crossed off. An overdue payment is said in plain words with one button to put it right. The shop sees what
     comes in each month first, then who needs a word. Switching plans is one dialog that reads like a receipt: the new price, what was not

@@ -32,7 +32,7 @@ module SubscriptionPresenter
       "period_unit" => plan.period_unit.downcase, "period_count" => plan.period_count }
   end
 
-  # What people get to use, such as one coffee a day; nil for nothing.
+  # What people get to use, such as one class a day; nil for nothing.
   def includes(plan)
     return if plan.includes.empty?
 

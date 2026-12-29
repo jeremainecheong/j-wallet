@@ -1,7 +1,7 @@
 import { restMoney } from "@/lib/merchant/format";
 import type { Register, Sale } from "./types";
 
-// "2 × Flat white, Bun" for a list row.
+// "2 × Beeswax candle, Soap" for a list row.
 export const linesText = ({ lines }: { lines: { name: string; quantity: number }[] }) => lines.map(({ name, quantity }) => (quantity > 1 ? `${quantity} × ${name}` : name)).join(", ");
 
 export function refundState({ refunded, total }: Pick<Sale, "refunded" | "total">): "refunded" | "part_refunded" | null {

@@ -115,10 +115,10 @@ test("the shop cannot make an order, so the customer gets their money back", asy
   await buyer.context().close();
 });
 
-test("Ines orders from the café she likes", async ({ page }) => {
+test("Ines orders from a shop she likes", async ({ page }) => {
   await enterDemo(page, "buyer");
   await page.goto("/s/fern-and-field");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fern & Field Coffee");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fern & Field");
   await expectUsable(page);
   await page.goto("/s/fern-and-field/poster");
   await expect(page.locator("h1:visible")).toHaveCount(1);
