@@ -54,7 +54,7 @@ RSpec.describe Jwallet::Demo::Passes do
 
   it "brings members in for their newspaper, and leaves today's to the visitor" do
     expect(actions).to have_received(:use_pass).at_least(80).times
-    expect(actions).to have_received(:ready_to_use).with(except: [ines]).at_most(described_class::VISITS.size).times
+    expect(actions).to have_received(:ready_to_use).with(Jwallet::Demo::Catalog.crowd).at_most(described_class::VISITS.size).times
   end
 
   it "renews what is due three times a day" do
