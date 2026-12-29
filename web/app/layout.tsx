@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Geist_Mono, Hanken_Grotesk } from "next/font/google";
 import { DemoDock } from "@/components/demo/DemoDock";
 import { ThemeProvider } from "@/components/shell/ThemeProvider";
+import { SkipLink } from "@/components/shell/SkipLink";
 import { Toaster } from "@/components/ui/sonner";
 import { demoEnabled } from "@/lib/demo/config";
 import "./globals.css";
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" suppressHydrationWarning className={`${sans.variable} ${mono.variable}`}>
       <body className="min-h-dvh font-sans">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+          <SkipLink />
           {children}
           {demoEnabled && (
             <Suspense>
