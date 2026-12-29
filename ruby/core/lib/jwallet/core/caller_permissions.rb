@@ -147,6 +147,11 @@ module Jwallet
         "TaxService" => {
           %w[get_tax_settings update_tax_settings save_tax_rate archive_tax_rate] => %w[edge_api]
         },
+        "StoreService" => {
+          %w[resolve_store place_store_order resolve_store_order] => %w[edge_api loadgen],
+          %w[get_store save_store pause_store set_store_prep list_store_queue list_closed_store_orders move_store_order
+             cancel_store_order] => %w[edge_api]
+        },
         "TillService" => {
           %w[get_till set_till_tips save_till_item archive_till_item set_till_item_stock add_product_photo
              get_product_photo create_till_sale get_till_sale list_till_sales

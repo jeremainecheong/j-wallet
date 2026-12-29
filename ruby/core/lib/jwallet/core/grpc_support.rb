@@ -14,12 +14,12 @@ module Jwallet
       INVALID_REQUESTS = [Wallet::InvalidRequest, Merchants::InvalidRequest, Orders::InvalidRequest, PaymentLinks::InvalidRequest,
                           Payments::InvalidRequest, Funds::InvalidRequest, Refunds::InvalidRequest, Catalog::InvalidRequest,
                           ::Rewards::InvalidRequest, ::Locations::InvalidRequest, ::Customers::InvalidRequest, ::Staff::InvalidRequest,
-                          ::Tax::InvalidRequest,
+                          ::Tax::InvalidRequest, ::Store::InvalidRequest,
                           WebhookDispatcher::Endpoints::InvalidRequest, ArgumentError].freeze
       # Refusals whose code precondition_code decides.
       PRECONDITION_ERRORS = [Orders::NotPayable, Onboarding::NotEligible, Identity::LimitExceeded, Refunds::Disputed,
                              Merchants::LiveModeClosed, Merchants::TooManyKeys, ::Billing::LimitReached, ::Till::SaleClosed,
-                             ::Rewards::Changed, ::Customers::NotSendable, ::Staff::Refused].freeze
+                             ::Rewards::Changed, ::Store::Refused, ::Customers::NotSendable, ::Staff::Refused].freeze
 
       private
 
@@ -30,7 +30,7 @@ module Jwallet
         yield
       rescue Wallet::NotFound, Merchants::NotFound, Orders::NotFound, PaymentLinks::NotFound, Funds::NotFound, Payments::NotFound,
              Refunds::NotFound, ::Till::NotFound, Catalog::NotFound, ::Locations::NotFound, ::Staff::NotFound, ::Tax::NotFound,
-             WebhookDispatcher::Endpoints::NotFound => e
+             ::Store::NotFound, WebhookDispatcher::Endpoints::NotFound => e
         fail_with GRPC::NotFound, e.message, "resource_missing"
       rescue Idempotency::KeyReused => e
         fail_with GRPC::InvalidArgument, e.message, "idempotency_key_reused"
@@ -57,7 +57,8 @@ module Jwallet
 
       def precondition_code(error)
         case error
-        when Identity::LimitExceeded, ::Till::SaleClosed, ::Customers::NotSendable, ::Staff::Refused then error.code
+        when Identity::LimitExceeded, ::Till::SaleClosed, ::Store::Refused, ::Customers::NotSendable, ::Staff::Refused
+          error.code
         when Orders::SoldOut then "sold_out"
         when Onboarding::NotEligible then "merchant_not_eligible"
         when Refunds::Disputed then "payment_disputed"

@@ -15,10 +15,12 @@ module Catalog
     # lines are {item_id:, choices: [ids], quantity:}, or lines with a price
     # already on them (string keys), which are only taxed. Raises Gone when a
     # product is not sold any more, or not that way, and SoldOut when there are
-    # too few. merchant is the merchant's row.
-    def price(db, merchant, lines)
+    # too few. merchant is the merchant's row. online_only counts what the
+    # online store does not offer as gone.
+    def price(db, merchant, lines, online_only: false)
       ids = lines.filter_map { id!(it[:item_id]) if it.key?(:item_id) }
       products = Catalog.by_id(db, merchant[:id], ids)
+      products.select! { |_, product| product[:online] } if online_only
       priced = lines.map { it.key?(:item_id) ? line(products[it[:item_id]], it) : it }
       in_stock!(products, priced)
       taxed(db, merchant, priced, products)

@@ -1,0 +1,11 @@
+# Ordering ahead from a shop's own page. An order from a store is an ordinary
+# order, so no other pack knows about stores.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/catalog
+  - packs/orders
+  - packs/payments
+  - packs/locations
+  - packs/onboarding
+  - packs/integration
