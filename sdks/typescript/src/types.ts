@@ -482,6 +482,39 @@ export interface PayoutEventData {
   stripe_reversal_id?: string | null;
 }
 
+export interface HoldEventData {
+  merchant_id: string;
+  hold_id: string;
+  kind: "HOLD" | "RESERVE";
+  amount_minor: number;
+  /** Upper case here, such as USD. */
+  currency: string;
+  /** On hold.placed. */
+  reason?: string;
+}
+
+export interface MerchantEventData {
+  merchant_id: string;
+  /** Your account with the card processor. */
+  stripe_account_id?: string;
+  /** On merchant.onboarding_submitted. */
+  capabilities?: string[];
+  /** On merchant.verification_updated, such as VERIFIED. */
+  verification_status?: string;
+  /** On merchant.verification_updated. */
+  previous_status?: string;
+  /** On merchant.verification_updated. */
+  next_actions?: (Record<string, unknown>)[];
+  /** On merchant.verification_updated: whether you can accept payments and receive payouts, with reasons. */
+  eligibility?: Record<string, unknown>;
+  /** On the restriction events. */
+  restriction_id?: string;
+  /** On the restriction events. */
+  product?: "accept_payments" | "receive_payouts";
+  /** On merchant.restriction_added. */
+  reason?: string;
+}
+
 /** The data each event type carries. */
 export interface EventDataByType {
   /** You created an order. */
@@ -518,6 +551,22 @@ export interface EventDataByType {
   "payout.failed": PayoutEventData;
   /** A failed payout's money is back in your available balance. */
   "payout.released": PayoutEventData;
+  /** Money in your balance was set aside for a dispute or as a reserve. */
+  "hold.placed": HoldEventData;
+  /** Held money is back in your balance. */
+  "hold.released": HoldEventData;
+  /** Held money was taken, for example after a lost dispute. */
+  "hold.consumed": HoldEventData;
+  /** Your application was received. */
+  "merchant.onboarding_submitted": MerchantEventData;
+  /** Your account with the card processor is ready to verify. */
+  "merchant.connected_account_created": MerchantEventData;
+  /** Your verification moved on. Read next_actions for anything you still need to send. */
+  "merchant.verification_updated": MerchantEventData;
+  /** Taking orders or receiving payouts was paused. */
+  "merchant.restriction_added": MerchantEventData;
+  /** A pause was lifted. */
+  "merchant.restriction_lifted": MerchantEventData;
 }
 
 export type EventType = keyof EventDataByType;
