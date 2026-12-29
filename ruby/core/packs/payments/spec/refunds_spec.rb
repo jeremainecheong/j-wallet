@@ -136,24 +136,25 @@ RSpec.describe Refunds, :db do
         .to raise_error(Refunds::Conflict, /another refund/)
     end
 
-    it "gives the merchant the money back when the buyer's bank returns a refund that had succeeded" do
+    it "gives the merchant the money back, once, when a refund Stripe had confirmed bounces later" do
       payment_id = card_payment(5_000)
-      merchant_before = pending_balance
-      stripe_before = platform_balance("stripe_pending")
+      before = pending_balance
+      stripe_pending = platform_balance("stripe_pending")
       re_id = "re_#{SecureRandom.hex(8)}"
-      pending = refund(payment_id)
-      described_class.complete_card_refund(db, refund_id: pending["id"], stripe_refund_id: re_id)
+      id = refund(payment_id, 2_000)["id"]
+      done = described_class.complete_card_refund(db, refund_id: id, stripe_refund_id: re_id)
 
-      failed = described_class.fail_card_refund(db, refund_id: pending["id"], failure_reason: "lost_or_stolen_card")
+      failed = described_class.fail_card_refund(db, refund_id: id, failure_reason: "lost_or_stolen_card")
+      expect(described_class.fail_card_refund(db, refund_id: id, failure_reason: "again")).to eq(failed)
+      # Stripe's older "succeeded" event, delivered late, changes nothing.
+      expect(described_class.complete_card_refund(db, refund_id: id, stripe_refund_id: re_id)).to eq(failed)
 
-      expect(failed).to include("status" => "FAILED", "failure_reason" => "lost_or_stolen_card")
-      expect(pending_balance).to eq(merchant_before)
-      expect(platform_balance("stripe_pending")).to eq(stripe_before)
+      expect(failed).to include("status" => "FAILED", "failure_reason" => "lost_or_stolen_card",
+                                "resolution_journal_id" => done["resolution_journal_id"])
+      expect(journal_sums([db[described_class::TABLE].where(id:).get(:return_journal_id)])).to eq([0])
+      expect(pending_balance).to eq(before)
+      expect(platform_balance("stripe_pending")).to eq(stripe_pending)
       expect(described_class.remaining(db, Payments.find!(db, payment_id))).to eq(5_000)
-      # Repeated and late reports change nothing.
-      expect(described_class.fail_card_refund(db, refund_id: pending["id"], failure_reason: "again")).to eq(failed)
-      expect(described_class.complete_card_refund(db, refund_id: pending["id"], stripe_refund_id: re_id)).to eq(failed)
-      expect(pending_balance).to eq(merchant_before)
     end
 
     it "returns the money to the merchant when Stripe rejects the refund, and makes it refundable again" do

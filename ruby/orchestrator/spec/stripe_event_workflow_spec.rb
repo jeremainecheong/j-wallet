@@ -20,15 +20,17 @@ RSpec.describe Jwallet::Orchestrator::Workflows::StripeEvent do
   let(:env) { TemporalEnv.env }
   let(:applied) { [] }
   let(:core_events) { [] }
+  let(:reopened) { [] }
 
   def run_event(event, probe_id: nil)
     core_apply = Temporalio::Activity::Definition::Info.new(name: "CoreApplyStripeEvent") do |input|
       core_events << input["stripe_event_id"]
       { "attempt_id" => "att", "status" => "CAPTURED", "payment_intent_id" => "pi_1" }
     end
+    reopen = Temporalio::Activity::Definition::Info.new(name: "ReopenPayout") { |input| reopened << input }
     worker = Temporalio::Worker.new(
       client: env.client, task_queue: "core-#{SecureRandom.uuid}",
-      workflows: [described_class, StripeEvidenceProbe], activities: [core_apply, Fakes.mark_applied(applied)]
+      workflows: [described_class, StripeEvidenceProbe], activities: [core_apply, reopen, Fakes.mark_applied(applied)]
     )
     worker.run do
       probe = probe_id && env.client.start_workflow(StripeEvidenceProbe, id: probe_id, task_queue: worker.task_queue)
@@ -65,15 +67,39 @@ RSpec.describe Jwallet::Orchestrator::Workflows::StripeEvent do
   end
 
   it "signals the workflow named in metadata for unrouted events" do
-    workflow_id = "payout-#{SecureRandom.uuid}"
-    evt = event("payout.paid", { "jwallet_workflow_id" => workflow_id })
+    workflow_id = "transfer-#{SecureRandom.uuid}"
+    evt = event("transfer.created", { "jwallet_workflow_id" => workflow_id })
     expect(run_event(evt, probe_id: workflow_id)).to eq(evt)
     expect(applied).to eq([evt["stripe_event_id"]])
+  end
+
+  describe "payouts" do
+    let(:workflow_id) { "payout-#{SecureRandom.uuid}" }
+    let(:metadata) { { "jwallet_workflow_id" => workflow_id, "jwallet_payout_id" => "p-1" } }
+
+    it "signals the payout's workflow while it runs" do
+      evt = event("payout.failed", metadata)
+      expect(run_event(evt, probe_id: workflow_id)).to eq(evt)
+      expect(reopened).to be_empty
+    end
+
+    it "reopens a payout the bank returns after its workflow has ended" do
+      evt = event("payout.failed", metadata)
+      run_event(evt)
+      expect(reopened).to eq([{ "payout_id" => "p-1", "workflow_id" => workflow_id, "event" => evt }])
+      expect(applied).to eq([evt["stripe_event_id"]])
+    end
+
+    it "has nothing to reopen for a payout that was simply paid" do
+      run_event(event("payout.paid", metadata))
+      expect(reopened).to be_empty
+    end
   end
 
   it "routes by prefix and falls back to workflow metadata" do
     routes = Jwallet::Orchestrator::StripeEvents
     expect(routes.handler_for("payment_intent.succeeded")).to eq(routes::PaymentIntent)
-    expect(routes.handler_for("payout.paid")).to eq(routes::ByWorkflowMetadata)
+    expect(routes.handler_for("payout.paid")).to eq(routes::Payout)
+    expect(routes.handler_for("transfer.created")).to eq(routes::ByWorkflowMetadata)
   end
 end

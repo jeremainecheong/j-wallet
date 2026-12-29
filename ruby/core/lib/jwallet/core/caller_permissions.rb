@@ -32,7 +32,8 @@ module Jwallet
           %w[get_card_setup record_stripe_customer record_saved_payment_method] => %w[orchestrator]
         },
         "CardPaymentsService" => {
-          %w[start_card_payment get_card_payment] => %w[edge_api loadgen],
+          %w[start_card_payment] => %w[edge_api loadgen],
+          %w[get_card_payment] => %w[edge_api orchestrator loadgen],
           %w[apply_payment_intent mark_outcome_unknown fail_card_payment apply_stripe_event] => %w[orchestrator],
           %w[request_capture] => NOBODY,
           %w[void_card_authorization] => %w[edge_api]
@@ -48,7 +49,8 @@ module Jwallet
         "FundingService" => {
           %w[plan_funding get_funding_plan] => NOBODY,
           %w[approve_funding_plan execute_funding_plan start_topup] => %w[edge_api loadgen],
-          %w[get_topup] => %w[edge_api]
+          %w[get_topup] => %w[edge_api],
+          %w[expire_funding_plans] => %w[orchestrator]
         },
         "FundsService" => {
           %w[get_merchant_balances] => %w[edge_api loadgen],
@@ -82,13 +84,14 @@ module Jwallet
           %w[get_order list_orders capture_order] => %w[edge_api]
         },
         "PayoutsService" => {
-          %w[list_due_payouts create_payout record_payout_transfer record_payout_sent mark_payout_paid
-             mark_payout_failed release_payout] => %w[orchestrator],
-          %w[get_payout] => NOBODY,
+          %w[create_payout] => %w[orchestrator loadgen],
+          %w[list_due_payouts record_payout_transfer record_payout_sent mark_payout_paid
+             mark_payout_failed release_payout get_payout] => %w[orchestrator],
           %w[list_payouts explain_payout] => %w[edge_api]
         },
         "RefundsService" => {
-          %w[create_refund get_refund list_refunds] => %w[edge_api],
+          %w[create_refund] => %w[edge_api loadgen],
+          %w[get_refund list_refunds] => %w[edge_api],
           %w[attach_stripe_refund complete_card_refund fail_card_refund] => %w[orchestrator]
         },
         "WalletService" => {

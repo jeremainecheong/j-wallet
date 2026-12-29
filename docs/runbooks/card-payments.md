@@ -9,11 +9,12 @@ held, so nobody can pay it twice.
 Paste the attempt id into **Find a payment** to see where it stopped.
 
 **Do.**
-1. It normally settles by itself: from Stripe's webhook, or from the sweep that asks Stripe every five minutes. If
+1. It normally settles by itself: from Stripe's webhook, or from its workflow, which keeps asking Stripe. Every five minutes
+   `recovery-sweep` starts that workflow again if it was lost. If
    [StripeEventsNotApplied](stripe-events.md#stripeeventsnotapplied) or [StripeUnavailable](stripe-events.md#stripeunavailable) also fires, fix that instead.
-2. Run the sweep now: trigger `card-payment-sweeper`. Read the orchestrator's logs for the attempt.
+2. Open `card-payment-<attempt id>` in Temporal: its last error says why there is no answer. To start a lost one now, trigger `recovery-sweep`.
 3. Still unknown after an hour: look the PaymentIntent up in Stripe (search metadata for the attempt id). Whatever
-   Stripe says is the outcome; re-deliver its event from the Stripe dashboard so that core applies it.
+   Stripe says is the outcome, and the workflow records it as soon as it can read it; see [stuck-money-work](stuck-money-work.md).
 
 **Never** mark it failed because it is old, and never charge again.
 
@@ -24,8 +25,8 @@ Paste the attempt id into **Find a payment** to see where it stopped.
 
 **Confirm.** Open `card-payment-<attempt id>` in Temporal. No workflow means edge-api saved the payment but could not start it.
 
-**Do.** Check the orchestrator and stripe-bridge-worker are up, then trigger `card-payment-sweeper`; it restarts what never started
-and re-reads the rest from Stripe. A workflow that keeps failing shows its last error in Temporal.
+**Do.** Check the orchestrator and stripe-bridge-worker are up, then wait five minutes or trigger `recovery-sweep`; it starts
+what never started, and each workflow reads the rest from Stripe. One that Stripe still does not know after a day is failed, not charged. A workflow that keeps failing shows its last error in Temporal.
 
 ## CardDeclineSpike
 

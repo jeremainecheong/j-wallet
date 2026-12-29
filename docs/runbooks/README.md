@@ -5,6 +5,7 @@ confirm it, what to do and what never to do. `observability/check.sh` fails if a
 
 | Page | Alerts about |
 | --- | --- |
+| [stuck-money-work](stuck-money-work.md) | No alert: how anything unfinished recovers by itself, and what to do when it does not |
 | [ledger](ledger.md) | The books: balance, overdrafts, drift |
 | [reconciliation](reconciliation.md) | Checking ourselves against Stripe |
 | [card-payments](card-payments.md) | Payments that are unknown, stuck or declined |
@@ -39,7 +40,7 @@ Damaged data, or a lost demo box: [restore-the-database](restore-the-database.md
 # SQL (Compose, then Kubernetes)
 make sql
 kubectl -n jwallet exec -it cockroach-0 -- ./cockroach sql --insecure -d jwallet
-# Run a Temporal schedule now: ledger-integrity, stripe-match, card-payment-sweeper, refund-sweeper ...
+# Run a Temporal schedule now: ledger-integrity, stripe-match, recovery-sweep, billing ...
 docker exec jwallet-temporal-1 sh -c 'temporal schedule trigger --address $(hostname -i):7233 -s ledger-integrity'
 kubectl -n jwallet exec deployment/temporal -- sh -c 'temporal schedule trigger --address temporal:7233 -s ledger-integrity'
 ```

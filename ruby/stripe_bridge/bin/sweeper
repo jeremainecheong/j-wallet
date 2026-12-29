@@ -1,12 +1,19 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Every minute, re-dispatches Stripe events that were stored but not applied.
+# Makes sure every Stripe event is applied in the end:
+#   every minute                               re-dispatches stored events that no workflow has applied
+#   every STRIPE_EVENT_BACKFILL_EVERY_SECONDS  fetches events that Stripe never delivered
+# A backfill costs at least one Stripe read, so 15 minutes is about 3,000 a month.
 require "bundler/setup"
 require "jwallet/shared"
 require "jwallet/telemetry/database"
 require "jwallet/telemetry/temporal"
+require_relative "../lib/jwallet/stripe_bridge"
 require_relative "../lib/jwallet/stripe_bridge/webhook_app"
+require_relative "../lib/jwallet/stripe_bridge/event_backfill"
+
+include Jwallet::StripeBridge # rubocop:disable Style/MixinUsage
 
 Telemetry = Jwallet::Telemetry
 Telemetry.setup("stripe-bridge-sweeper")
@@ -14,15 +21,37 @@ Telemetry::Database.install!
 db = Telemetry::Database.watch(Jwallet::Shared::Db.connect)
 temporal = Telemetry::Temporal.watch(Telemetry::Temporal.connect)
 Telemetry::Health.watch_loop("stripe-event-sweep", max_age: 600)
-sweeper = Jwallet::StripeBridge::Sweeper.new(
-  store: Jwallet::StripeBridge::EventStore.new(db),
-  dispatcher: Jwallet::StripeBridge::Dispatcher.new(temporal)
-)
+
+store = EventStore.new(db)
+dispatcher = Dispatcher.new(temporal)
+backfill = EventBackfill.new(db:, store:, dispatcher:, logger: Telemetry.logger,
+                             grace: Integer(ENV.fetch("STRIPE_EVENT_BACKFILL_GRACE_SECONDS", "300")))
+sweeper = Sweeper.new(store:, dispatcher:)
+
+redispatch = lambda do
+  sweeper.sweep_once.tap { Telemetry::Metrics.beat("stripe-event-sweep") }
+end
+
+# {event it logs => [every so many seconds, what it does]}. A failure (Stripe
+# or the database is away) is logged and the duty comes round again.
+duties = {
+  "stripe_events.redispatched" => [60, redispatch],
+  "stripe_events.backfilled" => [Integer(ENV.fetch("STRIPE_EVENT_BACKFILL_EVERY_SECONDS", "900")), -> { backfill.run_once }]
+}
+due = duties.transform_values { 0 }
+clock = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
+
 stop = false
 %w[INT TERM].each { |sig| trap(sig) { stop = true } }
 until stop
-  n = sweeper.sweep_once
-  Telemetry.logger.info(event: "stripe_events.redispatched", count: n) if n.positive?
-  Telemetry::Metrics.beat("stripe-event-sweep")
-  60.times { sleep 1 unless stop }
+  duties.each do |event, (every, work)|
+    next if stop || clock.call < due[event]
+
+    due[event] = clock.call + every
+    count = work.call
+    Telemetry.logger.info(event:, count:) if count.positive?
+  rescue StandardError => e
+    Telemetry.logger.error(event: "#{event}.failed", error: e.class.name, message: e.message)
+  end
+  sleep 1
 end

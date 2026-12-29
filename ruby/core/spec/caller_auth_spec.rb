@@ -7,6 +7,7 @@ RSpec.describe Jwallet::Core::CallerAuth do
   let(:tokens) { { "edge_api" => %w[edge-token-new-0001 edge-token-old-0001], "orchestrator" => ["orchestrator-token-1"] } }
   let(:payments) do
     Class.new(Jwallet::Core::V1::CardPaymentsService::Service) do
+      def start_card_payment(_request, _call) = Jwallet::Core::V1::StartCardPaymentResponse.new
       def get_card_payment(_request, _call) = Jwallet::Core::V1::GetCardPaymentResponse.new
       def apply_payment_intent(_request, _call) = Jwallet::Core::V1::ApplyPaymentIntentResponse.new
     end
@@ -44,6 +45,10 @@ RSpec.describe Jwallet::Core::CallerAuth do
     stub(Jwallet::Core::V1::CardPaymentsService, token).apply_payment_intent(Jwallet::Core::V1::ApplyPaymentIntentRequest.new)
   end
 
+  def start(token)
+    stub(Jwallet::Core::V1::CardPaymentsService, token).start_card_payment(Jwallet::Core::V1::StartCardPaymentRequest.new)
+  end
+
   it "refuses a call with no token or a wrong one" do
     [nil, "", "edge-token-new-000", "orchestrator"].each do |token|
       expect { read(token) }.to raise_error(GRPC::PermissionDenied) { |e| expect(e.metadata["error-code"]).to eq("caller_refused") }
@@ -54,7 +59,7 @@ RSpec.describe Jwallet::Core::CallerAuth do
     tokens["edge_api"].each { |token| expect(read(token)).to be_a(Jwallet::Core::V1::GetCardPaymentResponse) }
     expect { apply("edge-token-new-0001") }.to raise_error(GRPC::PermissionDenied)
     expect(apply("orchestrator-token-1")).to be_a(Jwallet::Core::V1::ApplyPaymentIntentResponse)
-    expect { read("orchestrator-token-1") }.to raise_error(GRPC::PermissionDenied)
+    expect { start("orchestrator-token-1") }.to raise_error(GRPC::PermissionDenied)
   end
 
   it "answers health checks without a token" do

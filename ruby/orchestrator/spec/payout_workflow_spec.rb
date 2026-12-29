@@ -44,6 +44,7 @@ module PayoutFakes
 
   CORE = [
     fake("CoreCreatePayout") { |_| CONFIG[:skip] ? { "skipped_reason" => "below the minimum" } : PayoutFakes.payout },
+    fake("CoreGetPayout") { |_| PayoutFakes.payout(**CONFIG.fetch(:payout)) },
     fake("CoreRecordPayoutTransfer") do |i|
       PayoutFakes.payout(status: "TRANSFERRED", stripe_transfer_id: i["stripe_transfer_id"])
     end,
@@ -185,6 +186,46 @@ RSpec.describe Jwallet::Orchestrator::Payouts::PayoutWorkflow do
   it "skips when core has nothing to pay" do
     expect(run_payout(skip: true)).to include("status" => "SKIPPED", "reason" => "below the minimum")
     expect(called).to eq(["CoreCreatePayout"])
+  end
+
+  # Started with a payout_id, by the recovery sweep or a late payout.failed.
+  describe "resuming a payout whose workflow is gone" do
+    let(:resume) { { "payout_id" => PayoutFakes.payout["payout_id"] } }
+
+    def resumed(status, **fields) = { args: resume, payout: { status:, **fields } }
+
+    it "sends the transfer that a PENDING payout is still waiting for" do
+      result = run_payout(**resumed("PENDING"), created_status: "paid") do |h|
+        sleep 0.05 until h.query("state")["status"] == "PAID"
+        h.signal("stripe_event", stripe_event("payout.failed", failure_code: "account_closed"))
+      end
+      expect(result).to include("status" => "RELEASED")
+      expect(called.first(4)).to eq(%w[CoreGetPayout StripeCreateTransfer CoreRecordPayoutTransfer StripeCreatePayout])
+    end
+
+    it "reads the Stripe payout core already knows and never creates another" do
+      result = run_payout(**resumed("TRANSFERRED", stripe_transfer_id: "tr_1", stripe_payout_id: "po_1"),
+                          retrieved_status: "canceled")
+      expect(result).to include("status" => "RELEASED", "failure_code" => "canceled")
+      expect(called).to eq(%w[CoreGetPayout StripeRetrievePayout CoreRecordPayoutSent CoreMarkPayoutFailed
+                              StripeCreateTransferReversal CoreReleasePayout])
+    end
+
+    it "brings back the money of a FAILED payout" do
+      result = run_payout(**resumed("FAILED", stripe_transfer_id: "tr_1", failure_code: "account_closed"))
+      expect(result).to include("status" => "RELEASED", "failure_code" => "account_closed")
+      expect(called).to eq(%w[CoreGetPayout StripeCreateTransferReversal CoreReleasePayout])
+    end
+
+    it "needs no reversal when the transfer never happened" do
+      run_payout(**resumed("FAILED", failure_code: "balance_insufficient"))
+      expect(called).to eq(%w[CoreGetPayout CoreReleasePayout])
+    end
+
+    it "leaves a RELEASED payout alone" do
+      expect(run_payout(**resumed("RELEASED"))).to include("status" => "RELEASED")
+      expect(called).to eq(["CoreGetPayout"])
+    end
   end
 
   describe Jwallet::Orchestrator::Payouts::PayoutScheduleWorkflow do

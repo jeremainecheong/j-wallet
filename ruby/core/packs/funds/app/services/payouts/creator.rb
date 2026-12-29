@@ -22,16 +22,20 @@ module Payouts
       raise InvalidRequest, "minimum must be positive" unless minimum.is_a?(Integer) && minimum.positive?
       raise InvalidRequest, "merchant_id must be a UUID" unless Jwallet::Shared::Ids.uuid?(merchant_id)
 
-      Jwallet::Shared::Db.transaction(@db) do
+      result = Jwallet::Shared::Db.transaction(@db) do
         Idempotency.run(@db, actor:, operation: OPERATION, key:, params: { merchant_id:, currency:, minimum: }) do
-          create(merchant_id, currency, minimum)
+          create(merchant_id, currency, minimum, key)
         end
       end
+      # A replay's stored response is the payout as it was created. The caller
+      # acts on its status (a PENDING payout gets a transfer), so answer with
+      # the payout as it is now.
+      result["payout_id"] ? Payouts.to_h(Payouts.find!(@db, result["payout_id"])) : result
     end
 
     private
 
-    def create(merchant_id, currency, minimum)
+    def create(merchant_id, currency, minimum, workflow_id)
       Merchants.lock_active!(@db, merchant_id)
       destination = Payouts.destination_lookup.call(@db, merchant_id)
       return skipped("no connected account") unless destination
@@ -43,7 +47,8 @@ module Payouts
       check_matches_balance!(available, amount)
       return skipped("available #{amount} is below the minimum #{minimum}") if amount < minimum
 
-      insert({ merchant_id:, currency:, stripe_account_id: destination[:stripe_account_id], amount: }, available, components)
+      insert({ merchant_id:, currency:, stripe_account_id: destination[:stripe_account_id], amount:, workflow_id: }, available,
+             components)
     end
 
     def insert(payout, available, components)

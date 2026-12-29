@@ -18,6 +18,7 @@ WALLET = "/jwallet.core.v1.WalletService/"
 ORDERS = "/jwallet.core.v1.OrdersService/"
 MERCHANTS = "/jwallet.core.v1.MerchantsService/"
 CARDS = "/jwallet.core.v1.CardPaymentsService/"
+REFUNDS = "/jwallet.core.v1.RefundsService/"
 ONBOARDING = "/jwallet.core.v1.OnboardingService/"
 IDENTITY = "/jwallet.core.v1.IdentityService/"
 
@@ -161,6 +162,11 @@ class Core:
     def card_payment(self, attempt_id: str) -> dict[str, object]:
         fields = self._ok(CARDS + "GetCardPayment", proto.get_card_payment(attempt_id))
         return proto.card_attempt(fields.get(1, b""))
+
+    def refund_order(self, actor: str, key: str, order_id: str) -> str:
+        """Refunds an order in full; returns the refund's id."""
+        fields = self._ok(REFUNDS + "CreateRefund", proto.refund_order(actor, key, order_id))
+        return proto.text(proto.decode(fields.get(1, b"")), 1)
 
     def implements(self, method: str) -> bool:
         """False when core answers UNIMPLEMENTED (the service has not landed yet)."""

@@ -35,19 +35,25 @@ RSpec.describe Jwallet::Orchestrator::Schedules do
     expect(schedule.action.args).to eq([{ "currency" => "USD", "settle_delay_seconds" => 86_400 }])
   end
 
-  it "sweeps stuck card payments every five minutes by default, never overlapping" do
-    schedule = described_class.definitions.fetch("card-payment-sweeper")
+  it "looks for stuck money work every five minutes by default, never overlapping" do
+    schedule = described_class.definitions.fetch("recovery-sweep")
     expect(schedule.spec.intervals.map(&:every)).to eq([300])
-    expect(schedule.action.workflow).to eq("CardPaymentSweepWorkflow")
+    expect(schedule.action.workflow).to eq("RecoverySweepWorkflow")
+    expect(schedule.action.args).to eq([{ "min_age_seconds" => 300 }])
     expect(schedule.policy.overlap).to eq(Temporalio::Client::Schedule::OverlapPolicy::SKIP)
   end
 
-  it "sweeps for refund workflows whose start was lost every five minutes by default, never overlapping" do
-    schedule = described_class.refund_sweeper(every: 120)
-    expect(described_class.definitions.fetch("refund-sweeper").spec.intervals.map(&:every)).to eq([300])
-    expect(schedule.spec.intervals.map(&:every)).to eq([120])
-    expect(schedule.action.workflow).to eq("RefundSweepWorkflow")
-    expect(schedule.action.args).to eq([{ "min_age_seconds" => 300 }])
-    expect(schedule.policy.overlap).to eq(Temporalio::Client::Schedule::OverlapPolicy::SKIP)
+  it "deletes the schedules the recovery sweep replaced, if an older release made them" do
+    gone = instance_double(Temporalio::Client::ScheduleHandle)
+    left = instance_double(Temporalio::Client::ScheduleHandle, delete: nil)
+    not_found = Temporalio::Error::RPCError.new("no such schedule", code: Temporalio::Error::RPCError::Code::NOT_FOUND,
+                                                                    raw_grpc_status: nil)
+    allow(gone).to receive(:delete).and_raise(not_found)
+    client = instance_double(Temporalio::Client)
+    allow(client).to receive(:schedule_handle).with("card-payment-sweeper").and_return(gone)
+    allow(client).to receive(:schedule_handle).with("refund-sweeper").and_return(left)
+
+    expect { described_class.retire(client) }.to output("deleted schedule refund-sweeper\n").to_stderr
+    expect(left).to have_received(:delete)
   end
 end

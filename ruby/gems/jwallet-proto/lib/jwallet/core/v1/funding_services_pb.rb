@@ -28,6 +28,10 @@ module Jwallet
           # carries the card attempt and the caller starts PaymentWorkflow for it.
           rpc :ExecuteFundingPlan, ::Jwallet::Core::V1::ExecuteFundingPlanRequest, ::Jwallet::Core::V1::ExecuteFundingPlanResponse
           rpc :GetFundingPlan, ::Jwallet::Core::V1::GetFundingPlanRequest, ::Jwallet::Core::V1::GetFundingPlanResponse
+          # Fails approved plans nobody executed in time (the checkout died between
+          # the two calls) and reopens their orders. The orchestrator's recovery sweep
+          # calls it.
+          rpc :ExpireFundingPlans, ::Jwallet::Core::V1::ExpireFundingPlansRequest, ::Jwallet::Core::V1::ExpireFundingPlansResponse
           # Starts a card top-up; the caller starts PaymentWorkflow for the attempt.
           # The wallet is credited when the card payment is captured.
           rpc :StartTopup, ::Jwallet::Core::V1::StartTopupRequest, ::Jwallet::Core::V1::StartTopupResponse

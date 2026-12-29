@@ -18,6 +18,8 @@ Environment:
     CHAOS_CONSUMER_KILL_CMD   kills the webhook dispatcher's Karafka consumer hard
     CHAOS_CONSUMER_START_CMD  starts it again
     CHAOS_WEBHOOKS_CMD        the dispatcher's bin/webhooks (to register a test endpoint)
+    ADMIN_DATABASE_URL        read-write; the recovery tests make rows look older than they are
+    CHAOS_BACKFILL_WITHIN     seconds within which stripe-bridge's sweeper fetches undelivered events
 """
 
 import json
@@ -127,6 +129,7 @@ WORKFLOW_INPUT_KEYS = (
     "currency",
     "capture_method",
     "stripe_payment_method_id",
+    "created_at",
 )
 
 
@@ -160,37 +163,39 @@ def no_leftover_stripe_faults(request):
         fake.control("POST", "webhooks/faults", {})
 
 
-def start_card_payments(core, temporal, actor, merchant_id, count, amount=4_200, method="pm_card_bypassPending"):
-    """Creates CAPTURE orders, starts a card attempt for each in core, then
-    starts each attempt's PaymentWorkflow, as edge_api does. Returns attempts."""
+def new_card_attempts(core, actor, merchant_id, count, amount=4_200, method="pm_card_bypassPending", intent=None):
+    """Creates orders and starts a card attempt for each in core, but no workflow."""
     attempts = []
     for _ in range(count):
         order = core.create_order_with_intent(
-            actor, str(uuid.uuid4()), merchant_id, proto.Money(amount, USD), ORDER_INTENT_CAPTURE
+            actor, str(uuid.uuid4()), merchant_id, proto.Money(amount, USD), intent or ORDER_INTENT_CAPTURE
         )
         attempts.append(core.start_card_payment(actor, str(uuid.uuid4()), order, method))
+    return attempts
+
+
+def start_card_payments(core, temporal, actor, merchant_id, count, **options):
+    """Card attempts in core plus the PaymentWorkflow of each, as edge_api does. Returns attempts."""
+    attempts = new_card_attempts(core, actor, merchant_id, count, **options)
     for attempt in attempts:
         workflow_input = {k: attempt[k] for k in WORKFLOW_INPUT_KEYS}
-        subprocess.run(
-            [
-                *temporal,
-                "workflow",
-                "start",
-                "--address",
-                TEMPORAL_ADDRESS,
-                "--task-queue",
-                "jwallet-core",
-                "--type",
-                "PaymentWorkflow",
-                "--workflow-id",
-                f"card-payment-{attempt['attempt_id']}",
-                "--input",
-                json.dumps(workflow_input),
-            ],
-            check=True,
-            capture_output=True,
+        run_temporal(
+            temporal,
+            "start",
+            *("--type", "PaymentWorkflow", "--task-queue", "jwallet-core"),
+            *("--workflow-id", f"card-payment-{attempt['attempt_id']}", "--input", json.dumps(workflow_input)),
         )
     return attempts
+
+
+def run_temporal(temporal: list[str], command: str, *args: str) -> str:
+    """Runs `temporal workflow <command>` and returns what it printed."""
+    return subprocess.run(
+        [*temporal, "workflow", command, "--address", TEMPORAL_ADDRESS, *args],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
 
 
 def wait_until_final(core, attempts, timeout=120.0) -> dict[str, str]:
@@ -232,12 +237,7 @@ ONCE = {"payments": 1, "journals": 1, "stripe_payment_intents": 1, "stripe_creat
 
 
 def workflow_status(temporal: list[str], workflow_id: str) -> str:
-    out = subprocess.run(
-        [*temporal, "workflow", "describe", "--address", TEMPORAL_ADDRESS, "-w", workflow_id, "-o", "json"],
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout
+    out = run_temporal(temporal, "describe", "-w", workflow_id, "-o", "json")
     return json.loads(out)["workflowExecutionInfo"]["status"]
 
 
