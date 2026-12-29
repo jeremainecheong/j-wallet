@@ -26,7 +26,7 @@ export function ConsoleShell({
 }) {
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
-      <aside className="bg-vault text-sidebar-foreground relative isolate flex shrink-0 flex-col md:sticky md:top-0 md:h-dvh md:w-64">
+      <aside className="print:hidden bg-vault text-sidebar-foreground relative isolate flex shrink-0 flex-col md:sticky md:top-0 md:h-dvh md:w-64">
         <div className="flex h-16 items-center gap-2 px-5">
           <Logo suffix={area} />
           <div className="ml-auto flex items-center gap-1 md:hidden [&_button]:text-sidebar-foreground [&_button:hover]:bg-white/10">

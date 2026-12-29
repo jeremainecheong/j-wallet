@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   // Where the sharing image is served from; set WEB_BASE_URL when building for a public address.
   metadataBase: new URL(process.env.WEB_BASE_URL ?? "http://localhost:3000"),
   title: { template: "%s · jwallet", default: "jwallet" },
-  description: "One wallet for your balance and your cards. Pay in one tap, send money in seconds, see every cent.",
+  description: "Pay at the shops you love and collect their stamps as you go. One wallet for every shop's rewards.",
   appleWebApp: { capable: true, title: "jwallet", statusBarStyle: "default" },
 };
 
@@ -45,7 +45,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             </Suspense>
           )}
           {/* At the top: on a phone the bottom edge holds the tab bar, the Pay button and every sheet's own message. */}
-          <Toaster richColors closeButton position="top-center" mobileOffset={{ top: "calc(4.5rem + env(safe-area-inset-top))" }} />
+          <Toaster className="print:hidden" richColors closeButton position="top-center" mobileOffset={{ top: "calc(4.5rem + env(safe-area-inset-top))" }} />
         </ThemeProvider>
       </body>
     </html>

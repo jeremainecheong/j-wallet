@@ -42,7 +42,7 @@ function orderRef(order: Order) {
 function orderLine(order: Order) {
   if (order.paymentLinkId) return orderRef(order);
   const ref = orderRef(order);
-  return /^order\b/i.test(ref) ? ref : `Order ${ref}`;
+  return /^(order|invoice)\b/i.test(ref) ? ref : `Order ${ref}`;
 }
 
 export const STATUS_LABEL = { CREATED: "Awaiting payment", APPROVED: "Processing", COMPLETED: "Paid", VOIDED: "Cancelled" } as const;

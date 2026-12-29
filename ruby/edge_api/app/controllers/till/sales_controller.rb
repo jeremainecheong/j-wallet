@@ -5,7 +5,7 @@ module Till
   # GET  /till/sales            paid sales, newest first
   # GET  /till/sales/:id        what the till asks until it is paid
   # POST /till/sales/:id/cancel
-  # Refunds are ordinary ones: POST /v1/orders/:order/refunds.
+  # Refunds: Till::RefundsController.
   class SalesController < BaseController
     self.write_permission = "till.sell"
 
@@ -13,11 +13,11 @@ module Till
     MAX_CHOICES = 120
 
     def index
-      page = paged { |cursor| till.list_till_sales(V1::ListTillSalesRequest.new(merchant_id:, **cursor), deadline:) }
+      page = paged { |cursor| till.list_till_sales(V1::ListTillSalesRequest.new(merchant_id:, within:, **cursor), deadline:) }
       render_list(till_sales_path, page.sales.map { TillPresenter.sale(it) }, has_more: page.has_more)
     end
 
-    def show = render_sale(till.get_till_sale(V1::GetTillSaleRequest.new(merchant_id:, id: params[:id].to_s), deadline:))
+    def show = render_sale(till.get_till_sale(V1::GetTillSaleRequest.new(merchant_id:, within:, id: params[:id].to_s), deadline:))
 
     def create
       request = V1::CreateTillSaleRequest.new(idempotency:, merchant_id:, user_id: @team_session.user_id, lines:, place:,
@@ -25,7 +25,9 @@ module Till
       render_sale(till.create_till_sale(request, deadline:))
     end
 
-    def cancel = render_sale(till.cancel_till_sale(V1::CancelTillSaleRequest.new(merchant_id:, id: params[:id].to_s), deadline:))
+    def cancel
+      render_sale(till.cancel_till_sale(V1::CancelTillSaleRequest.new(merchant_id:, within:, id: params[:id].to_s), deadline:))
+    end
 
     private
 

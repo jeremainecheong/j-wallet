@@ -118,4 +118,13 @@ RSpec.describe BankFunding do
       .with(having_attributes(threshold_minor: 2_000, amount_minor: 5_000, monthly_cap_minor: 20_000), anything)
     expect(mutate("turnOffAutoTopUp", {})).to eq("errors" => [])
   end
+
+  it "takes a saved card for automatic top-ups" do
+    auto = v1::AutoTopup.new(card_id: "card-1", amount: usd(5_000), paused: true, paused_reason: "card_declined")
+    allow(bank_topups_stub).to receive(:set_auto_topup).with(having_attributes(card_id: "card-1", bank_account_id: ""), anything)
+                                                       .and_return(v1::AutoTopupResponse.new(auto_topup: auto))
+    rule = { "cardId" => "card-1", "thresholdMinor" => "2000", "amountMinor" => "5000", "monthlyCapMinor" => "20000" }
+    expect(mutate("setAutoTopUp", rule, fields: "autoTopUp { bankAccountId cardId pausedReason }")["autoTopUp"])
+      .to eq("bankAccountId" => nil, "cardId" => "card-1", "pausedReason" => "card_declined")
+  end
 end

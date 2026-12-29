@@ -19,36 +19,37 @@ module Topups
       params = { wallet_id:, amount_minor: amount.amount_minor, currency: amount.currency, stripe_payment_method_id: }
       risk = Risk.check(operation: "top_up", actor:, key:, amount:, to_wallet_id: wallet_id, card: stripe_payment_method_id)
       result = Idempotency.settle(@db, actor:, operation: OPERATION, key:, params:, refusals: REFUSALS) do
-        start(wallet_id, amount, stripe_payment_method_id) { risk.enforce!(@db) }
+        within(wallet_id, amount, stripe_payment_method_id) { risk.enforce!(@db) }
       end
       risk.record(result.dig("payment_attempt", "attempt_id"))
       result
     end
 
-    private
-
-    def start(wallet_id, amount, stripe_payment_method_id)
+    # The same in the caller's transaction. auto: nobody pressed a button, so
+    # Stripe is told that the card's owner is not here. The block may refuse.
+    def within(wallet_id, amount, stripe_payment_method_id, auto: false)
       wallet, = Wallet.lock_for_movement!(@db, [wallet_id], amount.currency)
       Wallet::Limits.check_topup!(@db, wallet, amount)
       yield
       stripe_customer_id = SavedPaymentMethods.customer_for(@db, buyer_id: wallet[:owner_id], stripe_payment_method_id:)
+      recurring = auto ? "RENEWAL" : nil
       attempt_id = Payments::CardPayments.insert_attempt!(
-        @db, kind: "TOPUP", order_id: nil, wallet_id: wallet[:id], funding_plan_id: nil, amount: amount.amount_minor,
-             currency: amount.currency, capture_method: "automatic", stripe_payment_method_id:, stripe_customer_id:,
-             buyer_id: wallet[:owner_id]
+        @db, kind: "TOPUP", wallet_id: wallet[:id], amount: amount.amount_minor, currency: amount.currency, recurring:,
+             capture_method: "automatic", stripe_payment_method_id:, stripe_customer_id:, buyer_id: wallet[:owner_id]
       )
       topup_id = SecureRandom.uuid
       @db[TABLE].insert(id: topup_id, wallet_id: wallet[:id], payment_attempt_id: attempt_id, amount: amount.amount_minor,
-                        currency: amount.currency)
-      {
-        "topup" => Topups.to_h(Topups.find!(@db, topup_id)),
-        "payment_attempt" => {
-          "attempt_id" => attempt_id, "kind" => "topup", "order_id" => nil, "amount_minor" => amount.amount_minor,
-          "currency" => amount.currency,
-          "capture_method" => "automatic", "stripe_payment_method_id" => stripe_payment_method_id,
-          "stripe_customer_id" => stripe_customer_id, "created_at" => Time.now.utc.iso8601
-        }
-      }
+                        currency: amount.currency, auto:)
+      { "topup" => Topups.to_h(Topups.find!(@db, topup_id)),
+        "payment_attempt" => attempt(attempt_id, amount, stripe_payment_method_id:, stripe_customer_id:, recurring:) }
+    end
+
+    private
+
+    def attempt(attempt_id, amount, stripe_payment_method_id:, stripe_customer_id:, recurring:)
+      { "attempt_id" => attempt_id, "kind" => "topup", "order_id" => nil, "amount_minor" => amount.amount_minor,
+        "currency" => amount.currency, "capture_method" => "automatic", "stripe_payment_method_id" => stripe_payment_method_id,
+        "stripe_customer_id" => stripe_customer_id, "recurring" => recurring, "created_at" => Time.now.utc.iso8601 }
     end
 
     def validate!(amount, stripe_payment_method_id)

@@ -32,12 +32,16 @@ module Staff
 
   module_function
 
+  # within, here and below: the locations whoever asks is kept to, nil for none
+  # in particular. They change only people who work nowhere else.
+
   # The shop's people by name, each with :location_ids. With a location, only
   # those who work there.
-  def list(db, merchant_id:, location_id: nil)
+  def list(db, merchant_id:, location_id: nil, within: nil)
     people = db[TABLE].where(merchant_id: Merchants.find!(db, merchant_id)[:id], archived_at: nil).order(:name, :id).all
     people = with_places(db, people)
-    location_id ? people.select { works_at?(it, location_id) } : people
+    people = people.select { works_at?(it, location_id) } if location_id
+    within ? people.select { |person| within.any? { works_at?(person, it) } } : people
   end
 
   # Does this shop keep track of who is at the till?
@@ -61,10 +65,11 @@ module Staff
 
   # Adds someone, or changes the person with this id. Without a pin the old
   # one stays. location_ids: where they work, empty for everywhere.
-  def save(db, merchant_id:, name:, pin: nil, location_ids: [], id: nil)
+  def save(db, merchant_id:, name:, pin: nil, location_ids: [], id: nil, within: nil)
     values = { name: name!(name) }
     values.update(Pin.columns(pin)) unless id && pin.to_s.empty?
     Jwallet::Shared::Db.transaction(db) do
+      only_theirs!(db, merchant_id, id, location_ids, within) if within
       location_ids.uniq.each { Locations.find!(db, merchant_id:, id: it) }
       id ? change(db, merchant_id, id, values) : id = add(db, merchant_id, values)
       db[PLACES].where(staff_id: id).delete
@@ -74,8 +79,9 @@ module Staff
   end
 
   # They leave, and their shift ends. Their past sales keep their name.
-  def remove(db, merchant_id:, id:)
+  def remove(db, merchant_id:, id:, within: nil)
     person = find!(db, merchant_id:, id:)
+    only_theirs!(db, merchant_id, id, person[:location_ids], within) if within
     Shifts.clock_out(db, staff_id: id)
     Jwallet::Shared::Db.transaction(db) do
       db[TABLE].where(id:).update(archived_at: Sequel::CURRENT_TIMESTAMP)
@@ -107,6 +113,19 @@ module Staff
                           .where { s[:expires_at] > Sequel.function(:now) }.select_all(:p).first or return
     person = with_places(db, [row]).first
     person if works_at?(person, location_id)
+  end
+
+  # Refuses unless the person works at some of these places and at no others, now and after the change.
+  def only_theirs!(db, merchant_id, id, location_ids, within)
+    if location_ids.empty? || (location_ids - within).any?
+      raise Refused.new("Choose which of your locations they work at.", code: "staff_elsewhere")
+    end
+    return unless id
+
+    person = find!(db, merchant_id:, id:)
+    return if person[:location_ids].any? && (person[:location_ids] - within).empty?
+
+    raise Refused.new("#{person[:name]} works at other locations too. Ask an owner or admin.", code: "staff_elsewhere")
   end
 
   def works_at?(person, location_id)
@@ -183,6 +202,6 @@ module Staff
   def sign_out_everywhere(db, id) = db[SIGN_INS].where(staff_id: id).delete
   def digest(token) = Sequel.blob(Digest::SHA256.digest(token.to_s))
   def uuids?(*ids) = ids.all? { Jwallet::Shared::Ids.uuid?(it) }
-  private_class_method :with_places, :add, :change, :check, :missed, :refuse_pin!, :at_work!, :name!, :sign_out_everywhere,
-                       :digest, :new_token, :uuids?
+  private_class_method :with_places, :only_theirs!, :add, :change, :check, :missed, :refuse_pin!, :at_work!, :name!,
+                       :sign_out_everywhere, :digest, :new_token, :uuids?
 end

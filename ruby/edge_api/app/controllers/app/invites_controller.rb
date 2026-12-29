@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module App
-  # POST /app/organisations/:organisation_id/invites (email, role) also sends
+  # POST /app/organisations/:organisation_id/invites (email, role, locations) also sends
   # an open invite again; DELETE .../invites/:id withdraws one.
   # POST /app/invites/preview (token) shows an invite before sign-in: a POST,
   # so the token stays out of request logs. POST /app/invites/:id/accept.
@@ -9,7 +9,8 @@ module App
     skip_before_action :authenticate_member!, only: :preview
 
     def create
-      request = V1::CreateInviteRequest.new(actor:, email: string_param(:email), role: string_param(:role).upcase)
+      request = V1::CreateInviteRequest.new(actor:, email: string_param(:email), role: string_param(:role).upcase,
+                                            within: location_limit)
       created = accounts.create_invite(request, deadline:)
       invite = TeamPresenter.invite(created.invite)
       invite["dev_token"] = created.token if SandboxDisplay.on?

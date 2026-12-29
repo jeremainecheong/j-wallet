@@ -17,5 +17,9 @@
   "reward-pay": {"p50_ms": 180, "p99_ms": 380, "per_s": 32},
   "rewards-page": {"p50_ms": 40, "p99_ms": 110, "per_s": 180},
   "rewards-desk": {"p50_ms": 120, "p99_ms": 250, "per_s": 60},
+  "join-page": {"p50_ms": 115, "p99_ms": 220, "per_s": 65},
+  "subscription-page": {"p50_ms": 120, "p99_ms": 220, "per_s": 65},
+  "subscriptions-desk": {"p50_ms": 330, "p99_ms": 600, "per_s": 23},
+  "subscribe": {"p50_ms": 580, "p99_ms": 1100, "per_s": 13},
   "webhooks": {"p50_ms": 500, "p99_ms": 2000, "per_s": 60}
 }

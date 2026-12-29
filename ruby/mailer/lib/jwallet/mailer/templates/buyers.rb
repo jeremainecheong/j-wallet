@@ -117,6 +117,17 @@ module Jwallet
         )
       end
 
+      define("auto_top_up_stopped", "transfers", needs: %w[amount_minor currency at]) do |d, links|
+        Content.new(
+          subject: "Your automatic top-up did not work", preview: "Your card said no, so we stopped trying.",
+          eyebrow: "Automatic top-up", title: "Your card said no", amount: money(d),
+          blocks: [[:text, "Your balance ran low and we tried to add money the way you asked us to, but your card said no. " \
+                           "Nothing was taken. Automatic top-ups are paused until you turn them on again."],
+                   [:button, "Choose another way", links.cards]],
+          reason: "Choose which emails you get in your wallet, under Account."
+        )
+      end
+
       # Why a top-up came back, in words for the person whose bank it is.
       RETURN_REASONS = Hash.new("The payment was sent back").merge(
         "insufficient_funds" => "There was not enough money in the account", "account_closed" => "The account is closed",
@@ -166,17 +177,6 @@ module Jwallet
                             (["For", d["note"]] unless d["note"].to_s.empty?)].compact],
                    [:button, "See your activity", links.activity],
                    [:note, "Not you? Open Account in your wallet and sign out of all devices."]],
-          reason: CHOOSE_REASON
-        )
-      end
-
-      define("pot_goal_reached", "savings", needs: %w[amount_minor currency pot pot_id since]) do |d, links|
-        Content.new(
-          subject: "You reached your goal for #{d['pot']}", preview: "#{money(d)} is saved.",
-          eyebrow: "Savings", title: "You did it", amount: money(d),
-          blocks: [[:text, "#{d['pot']} is full. Move the money back to your balance when you need it, or keep going."],
-                   [:rows, [["Pot", d["pot"]], ["Started", Format.date(d["since"])]]],
-                   [:button, "See the pot", links.pot(d["pot_id"])]],
           reason: CHOOSE_REASON
         )
       end

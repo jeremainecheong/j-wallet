@@ -82,6 +82,9 @@ that got twice as slow, not one that got 10% slower.
 Nine journeys came later, for payouts, the till and rewards (`shops.py`). Their setup takes most of a minute: it builds
 a payout of 1,000 sales and 120 shops that may each pay out instantly once. Their numbers are on the scorecard.
 
+Four more are for subscriptions (`subscriptions.py`): 10 shops with 100 members each. Joining is one call that writes the
+subscription, its order and the payment together, so it takes about twice as long as creating an order and paying it.
+
 **Comparing two versions.** Run both cores at once on different ports (`CORE_GRPC_PORT`) against the same database and
 alternate `jwallet-loadgen run --target`. Numbers from different days, or before and after the database grew, do
 not compare.

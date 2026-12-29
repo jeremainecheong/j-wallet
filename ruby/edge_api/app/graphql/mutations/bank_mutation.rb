@@ -12,7 +12,7 @@ module Mutations
     def guarded(**empty)
       yield
     rescue GRPC::NotFound
-      { **empty, errors: [user_error("NOT_FOUND", "That bank account is not on your wallet.")] }
+      { **empty, errors: [user_error("NOT_FOUND", "That bank account or card is not on your wallet.")] }
     rescue GRPC::InvalidArgument => e
       { **empty, errors: [user_error("INVALID", e.details)] }
     rescue GRPC::FailedPrecondition => e

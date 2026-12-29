@@ -11,6 +11,7 @@ module V1
 
     UNITS = %w[week month year].freeze
     STATUSES = %w[active closed ended].freeze
+    EVERY = %w[day period].freeze
 
     def index
       page = paged { |cursor| service.list_subscription_plans(V1::ListSubscriptionPlansRequest.new(merchant_id:, **cursor), deadline:) }
@@ -27,7 +28,7 @@ module V1
         idempotency:, merchant_id:, name: params[:name].to_s, description: params[:description].to_s,
         price: V1::Money.new(amount_minor: integer_param(:amount), currency: currency_param),
         period_unit: one_of(:period_unit, UNITS, default: "month"),
-        period_count: small(:period_count, 1), trial_days: small(:trial_days, 0)
+        period_count: small(:period_count, 1), trial_days: small(:trial_days, 0), **included
       )
       render_plan(service.create_subscription_plan(request, deadline:))
     end
@@ -46,12 +47,28 @@ module V1
     def deadline = CoreClient.deadline
     def render_plan(response) = render_resource(SubscriptionPresenter.plan(response.plan))
 
+    # includes: {name, count, every}, or nothing.
+    def included
+      given = params[:includes].presence or return {}
+      raise invalid("includes must have a name, a count and every", :includes) unless given.is_a?(ActionController::Parameters)
+
+      count = Integer(given.fetch(:count, 1).to_s, 10, exception: false)
+      raise invalid("includes[count] must be between 1 and 100", "includes[count]") unless count&.between?(1, 100)
+
+      every = given.fetch(:every, "day").to_s
+      raise invalid("includes[every] must be one of #{EVERY.join(', ')}", "includes[every]") unless EVERY.include?(every)
+      raise invalid("includes[name] is required", "includes[name]") if given[:name].to_s.blank?
+
+      { includes: given[:name].to_s, includes_count: count, includes_every: every.upcase }
+    end
+
+    def invalid(message, param) = api_error(400, "invalid_request_error", "parameter_invalid", message, param: param.to_s)
+
     def one_of(name, allowed, default: nil)
       value = params.fetch(name, default).to_s
       return value.upcase if allowed.include?(value)
 
-      raise api_error(400, "invalid_request_error", "parameter_invalid", "#{name} must be one of #{allowed.join(', ')}",
-                      param: name.to_s)
+      raise invalid("#{name} must be one of #{allowed.join(', ')}", name)
     end
 
     # Core says which numbers make sense; these travel as int32.
@@ -59,7 +76,7 @@ module V1
       value = integer_param(name, required: false) || default
       return value if value.between?(-1_000_000, 1_000_000)
 
-      raise api_error(400, "invalid_request_error", "parameter_invalid", "#{name} is out of range", param: name.to_s)
+      raise invalid("#{name} is out of range", name)
     end
   end
 end

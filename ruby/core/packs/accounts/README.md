@@ -14,11 +14,16 @@ Who may use the merchant dashboard, and what they may do there.
 | Developer | yes | yes | | | |
 | Support | yes | | | | |
 | Viewer | | | | | |
+| Manager | at the till, and refunds of what it sold | | | the till's staff and hours | |
 | Cashier | takes payments at the till, no refunds | | | | |
 
-Every member can read payments, balances and the team list, except a cashier, who has the till (`till.sell`) and no
-`business.view`. Only owners can make, change or remove owners, and an
+Every member can read payments, balances and the team list, except a manager and a cashier, who have
+the till (`till.sell`, and `location.run` for a manager) and no `business.view`. Only owners can make, change or remove owners, and an
 organisation always keeps one.
+
+A manager or cashier can be kept to some locations (`Accounts::Reach`, column `location_ids`). NULL is everywhere and an empty list is
+nowhere. A location that closes stays in the list, so its people do not suddenly see the others. Sessions and profiles carry the list,
+edge_api passes it on as `within`, and the packs that own the data apply it.
 
 Rules worth knowing before changing this pack:
 

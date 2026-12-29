@@ -73,6 +73,6 @@ export async function* pagesOf(page: Page, role: keyof typeof PAGES): AsyncGener
   yield* PAGES[role];
   for (const { list, link } of OPENED_FROM.filter((opened) => opened.role === role)) {
     await page.goto(list);
-    yield (await page.locator(`main a[href^="${link}"]`).first().getAttribute("href"))!;
+    yield (await page.locator(`main a[href^="${link}"]:not([href*="/new"])`).first().getAttribute("href"))!;
   }
 }

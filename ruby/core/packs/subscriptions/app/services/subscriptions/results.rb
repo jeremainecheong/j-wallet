@@ -28,6 +28,11 @@ module Subscriptions
         FROM subscriptions.charges WHERE merchant_id = :merchant_id AND status = 'PAID' AND paid_at > :since
     SQL
 
+    USED_SQL = <<~SQL
+      SELECT count(*) AS used FROM subscriptions.uses
+       WHERE merchant_id = :merchant_id AND used_at > :since AND undone_at IS NULL
+    SQL
+
     WEEKS_SQL = <<~SQL
       SELECT date_trunc('week', paid_at AT TIME ZONE 'UTC')::DATE AS starts_on, sum(amount)::INT8 AS taken, count(*) AS payments
         FROM subscriptions.charges WHERE merchant_id = :merchant_id AND status = 'PAID' AND paid_at >= :since
@@ -47,7 +52,7 @@ module Subscriptions
       changed = @db.fetch(CHANGE_SQL, merchant_id: @merchant_id, since:).first
       { currency: plans.values.first&.fetch(:currency) || "USD", monthly: monthly(people, plans), **counts(people),
         joined: changed[:joined], left: changed[:left_], **@db.fetch(TAKEN_SQL, merchant_id: @merchant_id, since:).first,
-        weeks: }
+        **@db.fetch(USED_SQL, merchant_id: @merchant_id, since:).first, weeks: }
     end
 
     private

@@ -38,6 +38,7 @@ export function ReceiptDialog({
     entry.orderReference && ["Order", entry.orderReference.replace(/^order\s+/i, "")],
     entry.note && person && ["For", entry.note],
     person && [sent ? "To" : "From", person],
+    entry.planned && ["Sent", "As planned"],
     entry.potName && [entry.kind === "POT_WITHDRAWAL" ? "Out of" : "Into", entry.potName],
     card && [entry.kind === "CARD_REFUND" ? "Back to" : "Paid with", card],
     entry.bankName && [entry.kind === "TOP_UP_RETURNED" ? "Back to" : "From", `${entry.bankName} •••• ${entry.bankLast4}`],

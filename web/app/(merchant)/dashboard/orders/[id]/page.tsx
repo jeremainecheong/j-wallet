@@ -115,6 +115,13 @@ async function OrderDetail({ params }: { params: Params }) {
                   </Link>
                 </Field>
               )}
+              {order.invoice && (
+                <Field label="Paid towards">
+                  <Link href={`/dashboard/invoices/${order.invoice}`} className="underline underline-offset-4">
+                    {order.merchant_reference || "Invoice"}
+                  </Link>
+                </Field>
+              )}
               <Field label="You take the money">{order.intent === "authorize" ? "Later, when you say so" : "As soon as they pay"}</Field>
               <Field label="Paid with">{order.payment ? (card ? "Card" : "jwallet balance") : card ? "Card, not gone through yet" : "Not paid yet"}</Field>
               {order.discount && (

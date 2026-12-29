@@ -12,6 +12,7 @@ const GUIDES = [
   { href: "/docs/payment-links", label: "Payment links", words: "sell share qr code poster tip jar donation no code guest" },
   { href: "/docs/subscriptions", label: "Subscriptions", words: "membership monthly pass recurring renew plan trial cancel pause dunning retry" },
   { href: "/docs/website", label: "On your website", words: "buy button embed snippet pop-up popup checkout html wordpress squarespace wix shopify csp content security policy" },
+  { href: "/docs/invoices", label: "Invoices and quotes", words: "bill customer due date reminder deposit part payment overdue pdf tax" },
   { href: "/docs/webhooks", label: "Webhooks", words: "events signature verify secret retry endpoint" },
   { href: "/docs/testing", label: "Test cards", words: "sandbox decline dispute 3-d secure pm_card_visa" },
   { href: "/docs/libraries", label: "Client libraries", words: "sdk typescript node python ruby install" },

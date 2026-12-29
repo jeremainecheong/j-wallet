@@ -54,19 +54,20 @@ module Staff
     end
 
     # Shifts that touch the time from..to, latest first, each with :name.
-    def list(db, merchant_id:, from:, to:, location_id: nil)
+    def list(db, merchant_id:, from:, to:, location_id: nil, within: nil)
       check_range!(from, to)
       scope = db[TABLE.as(:w)].join(Staff::TABLE.as(:p), id: Sequel[:w][:staff_id])
-                              .where(Sequel[:w][:merchant_id] => merchant_id)
+                              .where(where_worked(merchant_id, location_id, within))
                               .where { (w[:started_at] < to) & ((w[:ended_at] =~ nil) | (w[:ended_at] > from)) }
-      scope = scope.where(Sequel[:w][:location_id] => location_id) if location_id
       scope.reverse(Sequel[:w][:started_at], Sequel[:w][:id]).select(Sequel[:w].*, Sequel[:p][:name]).all
     end
 
-    # Adds a shift, or corrects the one with this id. ended_at nil: still working.
-    def save(db, merchant_id:, staff_id:, started_at:, ended_at:, changed_by:, location_id: nil, id: nil)
+    # Adds a shift, or corrects the one with this id. ended_at nil: still
+    # working. within: the locations whoever changes it is kept to.
+    def save(db, merchant_id:, staff_id:, started_at:, ended_at:, changed_by:, location_id: nil, id: nil, within: nil)
       check_times!(started_at, ended_at)
-      was = id && find!(db, merchant_id, id)
+      was = id && find!(db, merchant_id, id, within)
+      check_theirs!(db, merchant_id, staff_id, location_id, within) if within
       check_place!(db, merchant_id, location_id) unless was && was[:location_id] == location_id # it may have closed since
       values = { staff_id:, location_id:, started_at:, ended_at:, changed_by: }
       Jwallet::Shared::Db.transaction(db) do
@@ -78,8 +79,8 @@ module Staff
       end
     end
 
-    def delete(db, merchant_id:, id:)
-      find!(db, merchant_id, id).tap { db[TABLE].where(id:).delete }
+    def delete(db, merchant_id:, id:, within: nil)
+      find!(db, merchant_id, id, within).tap { db[TABLE].where(id:).delete }
     end
 
     # Seconds of the shift that fall between from and to.
@@ -91,6 +92,17 @@ module Staff
       return Locations.find!(db, merchant_id:, id: location_id) if location_id
 
       raise InvalidRequest, "choose where they worked" if Locations.list(db, merchant_id:).any?
+    end
+
+    def check_theirs!(db, merchant_id, staff_id, location_id, within)
+      raise InvalidRequest, "choose one of your locations" unless within.include?(location_id)
+      return if Staff.list(db, merchant_id:, within:).any? { it[:id] == staff_id }
+
+      raise NotFound, "this person is not on your staff"
+    end
+
+    def where_worked(merchant_id, *places)
+      [[Sequel[:w][:merchant_id], merchant_id], *places.compact.map { [Sequel[:w][:location_id], it] }]
     end
 
     def check_range!(from, to)
@@ -127,10 +139,12 @@ module Staff
       row.returning.update(ended_at: now).first
     end
 
-    def find!(db, merchant_id, id)
+    def find!(db, merchant_id, id, within)
       row = db[TABLE].where(id:, merchant_id:).first if [id, merchant_id].all? { Jwallet::Shared::Ids.uuid?(it) }
-      row or raise NotFound, "shift not found"
+      raise NotFound, "shift not found" if row.nil? || (within && !within.include?(row[:location_id]))
+
+      row
     end
-    private_class_method :check_place!, :check_times!, :check_overlap!, :lock!, :end_at, :find!
+    private_class_method :where_worked, :check_place!, :check_theirs!, :check_times!, :check_overlap!, :lock!, :end_at, :find!
   end
 end

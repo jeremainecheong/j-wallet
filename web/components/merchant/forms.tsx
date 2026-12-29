@@ -182,7 +182,8 @@ export function OrderActions({ orderId, canCapture, canVoid }: { orderId: string
   );
 }
 
-export function RefundDialog({ orderId, currency, remaining }: { orderId: string; currency: string; remaining: string }) {
+// saleId: for a sale at the till, which a manager may refund too.
+export function RefundDialog({ orderId, saleId, currency, remaining }: { orderId: string; saleId?: string; currency: string; remaining: string }) {
   const [state, submit, pending] = useActionState(refundOrder, null);
   const action = useRequestKey(state, submit);
   const dialog = useDialogState(state, pending);
@@ -208,6 +209,7 @@ export function RefundDialog({ orderId, currency, remaining }: { orderId: string
             <DialogDescription>Up to {remaining} can still be refunded. Leave the amount blank to refund all of it.</DialogDescription>
           </DialogHeader>
           <input type="hidden" name="orderId" value={orderId} />
+          {saleId && <input type="hidden" name="saleId" value={saleId} />}
           <input type="hidden" name="currency" value={currency} />
           <div className="grid gap-2">
             <Label htmlFor="refund-amount">Amount ({currency.toUpperCase()})</Label>

@@ -26,7 +26,7 @@ module Jwallet
       # What each kind of owner can be told about, in display order.
       Category = Data.define(:name, :audience, :title, :description)
       CATEGORIES = [
-        ["transfers", "buyer", "Money received", "When someone sends you money"],
+        ["transfers", "buyer", "Wallet money", "When someone sends you money, or a planned payment needs you"],
         ["requests", "buyer", "Requests", "When someone asks you for money, or answers you"],
         ["refunds", "buyer", "Refunds", "When a shop sends money back"],
         ["pickups", "buyer", "Orders to pick up", "When something you ordered ahead is ready"],

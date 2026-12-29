@@ -10,18 +10,22 @@ module Subscriptions
     STATUSES = %w[ACTIVE CLOSED ENDED].freeze
     MIN_AMOUNT = 1_00
     MAX_AMOUNT = 10_000_00
-    LONGEST = { name: 60, description: 280 }.freeze
+    LONGEST = { name: 60, description: 280, includes: 40 }.freeze
     # The longest period is a year: nobody remembers agreeing to anything longer.
     MOST = { "WEEK" => 12, "MONTH" => 12, "YEAR" => 1 }.freeze
 
+    # How often there is more of what a plan includes.
+    EVERY = %w[DAY PERIOD].freeze
+
     module_function
 
-    # Creates a plan once per idempotency key. Returns its row.
+    # Creates a plan once per idempotency key. Returns its row. included is what
+    # people get, or nil: {includes: "coffee", includes_count: 1, includes_every: "DAY"}.
     def create(db, actor:, key:, merchant_id:, name:, amount:, currency:, period_unit:, period_count: 1, trial_days: 0,
-               description: "")
+               description: "", included: nil)
       terms = { amount:, currency:, period_unit:, period_count:, trial_days: }
       check!(db, terms)
-      values = { merchant_id:, **words(name:, description:), **terms }
+      values = { merchant_id:, **words(name:, description:), **terms, **included(included) }
       id = Jwallet::Shared::Db.transaction(db) do
         Idempotency.run(db, actor:, operation: "subscriptions.plans.create", key:, params: values) do
           Merchants.lock_payable!(db, merchant_id)
@@ -99,6 +103,17 @@ module Subscriptions
       end
     end
 
+    def included(given)
+      return {} if given.nil?
+
+      what = words(includes: given[:includes])
+      raise InvalidRequest, "includes is required" if what[:includes].empty?
+      raise InvalidRequest, "includes_every must be one of #{EVERY.join(', ')}" unless EVERY.include?(given[:includes_every])
+
+      within!(given, :includes_count, 1..100)
+      { **what, **given.slice(:includes_count, :includes_every) }
+    end
+
     def check!(db, terms)
       raise InvalidRequest, "period_unit must be one of #{UNITS.join(', ')}" unless UNITS.include?(terms[:period_unit])
 
@@ -115,6 +130,6 @@ module Subscriptions
 
       raise InvalidRequest, "#{name} must be between #{range.min} and #{range.max}"
     end
-    private_class_method :words, :check!, :within!
+    private_class_method :words, :included, :check!, :within!
   end
 end

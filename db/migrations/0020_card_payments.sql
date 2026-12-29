@@ -56,7 +56,7 @@ ALTER TABLE payments.payments ALTER COLUMN wallet_id DROP NOT NULL;
 ALTER TABLE payments.payments ADD COLUMN IF NOT EXISTS payment_attempt_id UUID UNIQUE REFERENCES payments.payment_attempts (id);
 ALTER TABLE payments.payments ADD COLUMN IF NOT EXISTS stripe_payment_intent_id STRING;
 ALTER TABLE payments.payments ADD COLUMN IF NOT EXISTS stripe_charge_id STRING;
-ALTER TABLE payments.payments ADD CONSTRAINT payment_method_source CHECK (
+ALTER TABLE payments.payments ADD CONSTRAINT IF NOT EXISTS payment_method_source CHECK (
   (method = 'WALLET' AND wallet_id IS NOT NULL) OR (method = 'CARD' AND payment_attempt_id IS NOT NULL)
 );
 

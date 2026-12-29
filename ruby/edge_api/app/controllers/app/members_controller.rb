@@ -2,10 +2,12 @@
 
 module App
   # PATCH and DELETE /app/organisations/:organisation_id/members/:id, where id
-  # is the member's user id. Members may delete themselves to leave.
+  # is the member's user id. PATCH takes role and, for a manager or cashier,
+  # locations: ids, or left out for everywhere. Members may delete themselves to leave.
   class MembersController < BaseController
     def update
-      request = V1::ChangeMemberRoleRequest.new(actor:, member_id: params[:id].to_s, role: string_param(:role).upcase)
+      request = V1::ChangeMemberRoleRequest.new(actor:, member_id: params[:id].to_s, role: string_param(:role).upcase,
+                                                within: location_limit)
       accounts.change_member_role(request, deadline:)
       head :no_content
     end

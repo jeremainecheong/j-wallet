@@ -46,6 +46,7 @@ module Types
     field :start_subscription, mutation: Mutations::StartSubscription
     field :pay_subscription, mutation: Mutations::PaySubscription
     field :change_subscription, mutation: Mutations::ChangeSubscription
+    field :use_subscription, mutation: Mutations::UseSubscription
     field :set_subscription_payment, mutation: Mutations::SetSubscriptionPayment
     field :stop_subscription_payment, mutation: Mutations::StopSubscriptionPayment
     field :top_up_wallet, mutation: Mutations::TopUpWallet
@@ -61,6 +62,10 @@ module Types
     field :set_round_ups, mutation: Mutations::SetRoundUps
     field :turn_off_round_ups, mutation: Mutations::TurnOffRoundUps
     field :move_round_ups, mutation: Mutations::MoveRoundUps
+    field :create_schedule, mutation: Mutations::CreateSchedule
+    field :update_schedule, mutation: Mutations::UpdateSchedule
+    field :change_schedule, mutation: Mutations::ChangeSchedule
+    field :set_budget, mutation: Mutations::SetBudget
     field :submit_buyer_profile, mutation: Mutations::SubmitBuyerProfile
     field :start_identity_verification, mutation: Mutations::StartIdentityVerification
     field :verify_identity_for_test, mutation: Mutations::VerifyIdentityForTest

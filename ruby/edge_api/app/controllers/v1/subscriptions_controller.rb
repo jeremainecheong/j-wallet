@@ -2,7 +2,8 @@
 
 module V1
   # GET /v1/subscriptions (?status=, ?plan=), GET /v1/subscriptions/:id,
-  # GET /v1/subscriptions/:id/payments, and POST /:id/cancel, /pause, /resume.
+  # GET /v1/subscriptions/:id/payments, GET /v1/subscriptions/:id/uses,
+  # and POST /:id/cancel, /pause, /resume, /use.
   #
   # Subscriptions begin on the plan's own page, where the customer agrees to
   # the terms, so there is nothing here to create one with.
@@ -39,15 +40,25 @@ module V1
       change(:SUBSCRIPTION_CHANGE_PAUSE, months:)
     end
 
+    def uses
+      render_list(uses_v1_subscription_path(params[:id]), found.uses.map { present_use(it) })
+    end
+
+    # One of what the plan includes, for a customer without their phone.
+    def use
+      request = V1::UseSubscriptionRequest.new(idempotency:, merchant_id:, id: params[:id].to_s)
+      render_resource(present_use(service.use_subscription(request, deadline:).use))
+    end
+
     private
 
     def service = CoreClient.subscriptions
     def deadline = CoreClient.deadline
     def found = service.get_subscription(V1::GetSubscriptionRequest.new(merchant_id:, id: params[:id].to_s), deadline:)
 
-    def present(sub)
-      SubscriptionPresenter.subscription(sub, contacts: @team_session.nil? || @team_session.allows?(CONTACTS))
-    end
+    def contacts? = @team_session.nil? || @team_session.allows?(CONTACTS)
+    def present(sub) = SubscriptionPresenter.subscription(sub, contacts: contacts?)
+    def present_use(use) = SubscriptionPresenter.use(use, contacts: contacts?)
 
     def change(change, **)
       request = V1::ChangeSubscriptionRequest.new(merchant_id:, id: params[:id].to_s, change:, **)

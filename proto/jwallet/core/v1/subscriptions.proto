@@ -19,12 +19,18 @@ service SubscriptionsService {
   // A shop's subscribers, newest first, paged with a cursor.
   rpc ListSubscriptions(ListSubscriptionsRequest) returns (ListSubscriptionsResponse);
   rpc GetSubscriptionResults(GetSubscriptionResultsRequest) returns (GetSubscriptionResultsResponse);
+  // What was handed over at the shop today, newest first, at most 100.
+  rpc ListSubscriptionUses(ListSubscriptionUsesRequest) returns (ListSubscriptionUsesResponse);
+  // Takes one back, so the buyer can use it again. Repeating it does nothing more.
+  rpc UndoSubscriptionUse(UndoSubscriptionUseRequest) returns (UndoSubscriptionUseResponse);
 
   // --- Either side, named in the request ---
   // With what it was charged for.
   rpc GetSubscription(GetSubscriptionRequest) returns (GetSubscriptionResponse);
   // Repeating a change does nothing more.
   rpc ChangeSubscription(ChangeSubscriptionRequest) returns (ChangeSubscriptionResponse);
+  // Uses one of what the plan includes, such as today's coffee.
+  rpc UseSubscription(UseSubscriptionRequest) returns (UseSubscriptionResponse);
 
   // --- The buyer ---
   // What the plan's public page shows.
@@ -61,6 +67,11 @@ message SubscriptionPlan {
   int64 trialing = 13;
   int64 past_due = 14;
   int64 paused = 15;
+  // What people get, in the singular, such as "coffee". Empty for nothing to use.
+  string includes = 16;
+  int32 includes_count = 17;
+  // DAY or PERIOD: how often there is more.
+  string includes_every = 18;
 }
 
 message Subscription {
@@ -92,6 +103,23 @@ message Subscription {
   google.protobuf.Timestamp retry_until = 20;
   // A card payment is with the bank.
   bool payment_under_way = 21;
+  // Of what the plan includes. more_at is unset when it is over by then.
+  int32 uses_left = 22;
+  google.protobuf.Timestamp more_at = 23;
+}
+
+message SubscriptionUse {
+  string id = 1;
+  string subscription_id = 2;
+  string plan_name = 3;
+  string includes = 4;
+  string buyer_email = 5;
+  google.protobuf.Timestamp used_at = 6;
+  // BUYER, or SHOP for them.
+  string used_by = 7;
+  google.protobuf.Timestamp undone_at = 8;
+  // Four digits that the buyer and the shop both see.
+  string number = 9;
 }
 
 message SubscriptionCharge {
@@ -117,6 +145,10 @@ message CreateSubscriptionPlanRequest {
   // 0 means 1.
   int32 period_count = 7;
   int32 trial_days = 8;
+  // Leave empty for a plan with nothing to use.
+  string includes = 9;
+  int32 includes_count = 10;
+  string includes_every = 11;
 }
 
 message CreateSubscriptionPlanResponse {
@@ -199,6 +231,8 @@ message GetSubscriptionResultsResponse {
   Money recovered = 9;
   // The last 12, oldest first.
   repeated SubscriptionWeek weeks = 10;
+  // How often something included was used, in the last 30 days.
+  int64 used = 11;
 }
 
 message GetSubscriptionRequest {
@@ -212,6 +246,8 @@ message GetSubscriptionResponse {
   Subscription subscription = 1;
   // Newest first, at most 24.
   repeated SubscriptionCharge charges = 2;
+  // Newest first, at most 30.
+  repeated SubscriptionUse uses = 3;
 }
 
 enum SubscriptionChange {
@@ -239,6 +275,36 @@ message ChangeSubscriptionRequest {
 
 message ChangeSubscriptionResponse {
   Subscription subscription = 1;
+}
+
+message UseSubscriptionRequest {
+  IdempotencyContext idempotency = 1;
+  string id = 2;
+  // Exactly one: who is asking.
+  string merchant_id = 3;
+  string buyer_id = 4;
+}
+
+message UseSubscriptionResponse {
+  Subscription subscription = 1;
+  SubscriptionUse use = 2;
+}
+
+message ListSubscriptionUsesRequest {
+  string merchant_id = 1;
+}
+
+message ListSubscriptionUsesResponse {
+  repeated SubscriptionUse uses = 1;
+}
+
+message UndoSubscriptionUseRequest {
+  string merchant_id = 1;
+  string id = 2;
+}
+
+message UndoSubscriptionUseResponse {
+  SubscriptionUse use = 1;
 }
 
 message GetSubscriptionOfferRequest {

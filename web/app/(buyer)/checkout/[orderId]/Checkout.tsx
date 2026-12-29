@@ -53,8 +53,8 @@ export type Around = { busy: (busy: boolean) => void; paid: (order: Order) => vo
 
 // Pays an order, or buys from a payment link. A link has no order until the buyer presses Pay; from then on the page is
 // that order's checkout, address included, so a reload picks up where it was. A sale at the counter keeps its own address,
-// which is also its receipt; onClosed says it can no longer be paid.
-export function Checkout({ around, ...props }: ({ orderId: string } | { link: PaymentLink } | { sale: TillSale; onClosed: () => void }) & { around?: Around }) {
+// which is also its receipt; onClosed says it can no longer be paid. email is where an invoice was sent.
+export function Checkout({ around, ...props }: ({ orderId: string; email?: string } | { link: PaymentLink } | { sale: TillSale; onClosed: () => void }) & { around?: Around }) {
   // Before anything is asked for.
   useState(() => around && stayGuest());
   const link = "link" in props ? props.link : null;
@@ -67,7 +67,7 @@ export function Checkout({ around, ...props }: ({ orderId: string } | { link: Pa
   const [state, dispatch] = useReducer(checkoutReducer, { kind: "loading" });
   // Not signed in: pays by card, and may leave an address for the receipt.
   const [guest, setGuest] = useState(false);
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(("email" in props && props.email) || "");
   // What the buyer typed, for a link where they choose the amount.
   const [typed, setTyped] = useState(() => (link?.suggested ? minorToDecimal(link.suggested.amountMinor, link.suggested.currency) : ""));
   const choosing = !orderId && link?.pricing === "OPEN" ? link : null;
@@ -501,7 +501,7 @@ export function Checkout({ around, ...props }: ({ orderId: string } | { link: Pa
             ) : null}
           </PayHeader>
           <CardContent className="space-y-6">
-            {payable(state.order) && !elsewhere && (
+            {payable(state.order) && !elsewhere && !state.order.invoiceId && (
               <CodeBox discount={state.order.discount ?? null} disabled={busy || coding || Boolean(problem)} onApply={setCode} onRemove={() => setCode(null)} />
             )}
             {payable(state.order) && elsewhere ? (

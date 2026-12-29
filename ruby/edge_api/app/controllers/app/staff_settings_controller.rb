@@ -8,7 +8,7 @@ module App
   class StaffSettingsController < BaseController
     include UnixTimes
 
-    before_action { @organisation = require_permission!(request.get? ? "business.view" : "team.manage") }
+    before_action { @organisation = require_permission!(*(request.get? ? %w[business.view location.run] : %w[team.manage])) }
 
     def show
       answer = CoreClient.staff.get_staff_settings(V1::GetStaffSettingsRequest.new(merchant_id:), deadline:)
@@ -23,8 +23,8 @@ module App
     end
 
     def report
-      request = V1::GetTillPeopleRequest.new(merchant_id:, from: time_param(:from), to: time_param(:to),
-                                             location_id: string_param(:location))
+      request = V1::GetTillPeopleRequest.new(merchant_id:, within: @organisation.within, from: time_param(:from),
+                                             to: time_param(:to), location_id: string_param(:location))
       render json: list(CoreClient.till.get_till_people(request, deadline:).people.map { StaffPresenter.report(it) })
     end
 

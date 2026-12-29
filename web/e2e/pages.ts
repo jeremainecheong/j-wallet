@@ -5,6 +5,9 @@ export const PAGES = {
     "/wallet?view=activity",
     "/wallet?view=requests",
     "/wallet?view=pots",
+    "/wallet?view=planned",
+    "/wallet?view=spending",
+    "/wallet?view=statements",
     "/wallet?view=cards",
     "/wallet?view=account",
     "/wallet/verify",
@@ -14,6 +17,9 @@ export const PAGES = {
     "/dashboard/links",
     "/dashboard/subscriptions",
     "/dashboard/website",
+    "/dashboard/invoices",
+    "/dashboard/invoices?kind=quote",
+    "/dashboard/invoices/new",
     "/dashboard/payouts",
     "/dashboard/rewards",
     "/dashboard/discounts",
@@ -40,6 +46,7 @@ export const PAGES = {
 // the list they are opened from.
 export const OPENED_FROM: { role: keyof typeof PAGES; list: string; link: string }[] = [
   { role: "merchant", list: "/dashboard", link: "/dashboard/orders/" },
+  { role: "merchant", list: "/dashboard/invoices?status=paid", link: "/dashboard/invoices/" },
   { role: "merchant", list: "/dashboard/payouts", link: "/dashboard/payouts/" },
   { role: "buyer", list: "/wallet", link: "/subscriptions/" },
   { role: "merchant", list: "/dashboard/subscriptions", link: "/dashboard/subscriptions/plans/" },

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module SharedDemo
-  # A visitor may write, send, pay and cancel an invoice of their own, in our
+  # A visitor may write, change, send, pay and cancel an invoice of their own, in our
   # words and without an email. The ones the demo shops sent stay as they are,
   # because an invoice is paid only once.
   module Invoices

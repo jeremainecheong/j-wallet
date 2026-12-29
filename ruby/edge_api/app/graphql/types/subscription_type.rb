@@ -10,6 +10,7 @@ module Types
               resumes_at: "When a pause is over; null when it waits for the buyer",
               canceled_at: "When it ended",
               next_try_at: "When an overdue payment is tried again; null when it waits for the buyer",
+              more_at: "When there is more of what the plan includes; null when there is not",
               retry_until: "When it ends if an overdue payment is not made" }.freeze
 
     field :id, ID, null: false
@@ -24,6 +25,7 @@ module Types
     field :cancel_reason, String
     field :failure_code, String, description: "Why an overdue payment did not go through"
     field :payment_under_way, Boolean, null: false
+    field :uses_left, Int, null: false, description: "Of what the plan includes, for now"
     TIMES.each do |name, about|
       field(name, GraphQL::Types::ISO8601DateTime, null: !%i[period_end created_at].include?(name), description: about)
       define_method(name) { object.public_send(name)&.then { Time.at(it.seconds).utc } }

@@ -17,6 +17,7 @@ module Wallet
     }.freeze
     MONEY_REQUESTS = Sequel[:wallet][:money_requests]
     ASKS = Sequel[:wallet][:asks]
+    SCHEDULE_RUNS = Sequel[:wallet][:schedule_runs]
     ORDERS = Sequel[:orders][:orders]
     MERCHANTS = Sequel[:onboarding][:merchants]
     ACCOUNTS = Sequel[:identity][:buyer_accounts]
@@ -81,17 +82,19 @@ module Wallet
       moved.each do |row|
         owner = owners[wallets[row[:reference_id]]]
         row.update(counterparty_owner_id: owner, counterparty_email: emails[owner],
-                   **transfers.fetch(row[:reference_id], {}).slice(:money_request_id, :note))
+                   **transfers.fetch(row[:reference_id], {}).slice(:money_request_id, :note, :planned))
       end
     end
 
-    # Each transfer with the money request it paid, if it paid one.
+    # Each transfer with the money request it paid or the planned payment it was, if any.
     def transfers(ids)
       @db[TRANSFERS.as(:t)].left_join(MONEY_REQUESTS.as(:r), { transfer_id: Sequel[:t][:id] })
                            .left_join(ASKS.as(:a), { id: Sequel[:r][:ask_id] })
+                           .left_join(SCHEDULE_RUNS.as(:s), { transfer_id: Sequel[:t][:id] })
                            .where(Sequel[:t][:id] => ids)
                            .select(Sequel[:t][:id], :from_wallet_id, :to_wallet_id, Sequel[:r][:id].as(:money_request_id),
-                                   Sequel[:a][:note]).as_hash(:id)
+                                   Sequel.function(:coalesce, Sequel[:a][:note], Sequel[:s][:note]).as(:note),
+                                   Sequel.~(Sequel[:s][:schedule_id] => nil).as(:planned)).as_hash(:id)
     end
 
     def add_cards(rows)

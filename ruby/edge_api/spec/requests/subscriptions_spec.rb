@@ -39,6 +39,23 @@ RSpec.describe "Subscriptions API", type: :request do
       end
     end
 
+    it "can include something to use" do
+      allow(service).to receive(:create_subscription_plan).and_return(
+        PB::CreateSubscriptionPlanResponse.new(plan: plan(includes: "coffee", includes_count: 1, includes_every: "DAY"))
+      )
+      post "/v1/subscription_plans", params: { name: "Pass", amount: 2_500, currency: "usd", includes: { name: "coffee" } },
+                                     headers: auth_headers
+      expect(json).to include("includes" => { "name" => "coffee", "count" => 1, "every" => "day" })
+      expect(service).to have_received(:create_subscription_plan)
+        .with(having_attributes(includes: "coffee", includes_count: 1, includes_every: "DAY"), anything)
+
+      { "includes" => "coffee", "includes[name]" => { count: 1 }, "includes[count]" => { name: "coffee", count: 0 },
+        "includes[every]" => { name: "coffee", every: "hour" } }.each do |param, includes|
+        post "/v1/subscription_plans", params: { name: "Pass", amount: 100, currency: "usd", includes: }, headers: auth_headers
+        expect(json["error"]).to include("param" => param)
+      end
+    end
+
     it "names the parameter that is wrong" do
       { period_unit: "day", trial_days: 9_999_999_999, period_count: "x" }.each do |name, value|
         post "/v1/subscription_plans", params: { name: "Pass", amount: 100, currency: "usd", name => value },
@@ -125,6 +142,48 @@ RSpec.describe "Subscriptions API", type: :request do
       post "/v1/subscriptions/#{sub_id}/resume", headers: auth_headers
       expect(response).to have_http_status(:conflict)
       expect(json["error"]).to include("code" => "subscription_not_now")
+    end
+
+    describe "what the plan includes" do
+      let(:use) do
+        PB::SubscriptionUse.new(id: "2f1e0d9c-8b7a-4695-8877-665544332211", subscription_id: sub_id, plan_name: "Coffee pass",
+                                includes: "coffee", number: "0412", buyer_email: "ana@example.com", used_by: "SHOP",
+                                used_at: at(start))
+      end
+      let(:shown) do
+        { "object" => "subscription_use", "name" => "coffee", "number" => "0412", "used_by" => "shop", "undone_at" => nil }
+      end
+
+      before do
+        allow(service).to receive_messages(
+          use_subscription: PB::UseSubscriptionResponse.new(subscription:, use:),
+          get_subscription: PB::GetSubscriptionResponse.new(subscription:, uses: [use]),
+          list_subscription_uses: PB::ListSubscriptionUsesResponse.new(uses: [use]),
+          undo_subscription_use: PB::UndoSubscriptionUseResponse.new(use:)
+        )
+      end
+
+      it "can be used for a customer, and lists what they used" do
+        post "/v1/subscriptions/#{sub_id}/use", headers: auth_headers("Idempotency-Key" => "tap")
+        expect(json).to include(shown.merge("customer_email" => "ana@example.com"))
+        expect(service).to have_received(:use_subscription) do |request, **|
+          expect(request).to have_attributes(id: sub_id, merchant_id:, buyer_id: "")
+          expect(request.idempotency.key).to eq("tap")
+        end
+        get "/v1/subscriptions/#{sub_id}/uses", headers: auth_headers
+        expect(json["data"]).to match([include(shown)])
+      end
+
+      it "shows the till what was used today, without the address for a cashier, and gives one back" do
+        sign_in_as(:cashier)
+        get "/till/passes", headers: session_headers
+        expect(json["data"]).to match([include(shown.merge("customer_email" => nil))])
+        post "/till/passes/#{use.id}/undo", headers: session_headers
+        expect(json).to include("id" => use.id)
+        expect(service).to have_received(:undo_subscription_use).with(having_attributes(merchant_id:, id: use.id), anything)
+        get "/till/passes", headers: auth_headers
+        expect(response).to have_http_status(:unauthorized).or have_http_status(:forbidden)
+      end
     end
 
     it "hides who it is from team members who may not see customers" do

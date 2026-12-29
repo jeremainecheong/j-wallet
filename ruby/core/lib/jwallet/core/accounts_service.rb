@@ -92,7 +92,8 @@ module Jwallet
 
       def change_member_role(request, _call)
         done do
-          Accounts::Members.change_role(@db, **actor(request.actor), member_id: request.member_id, role: request.role)
+          Accounts::Members.change_role(@db, **actor(request.actor), member_id: request.member_id, role: request.role,
+                                                                     location_ids: within(request.within))
         end
       end
 
@@ -102,7 +103,8 @@ module Jwallet
 
       def create_invite(request, _call)
         handle do
-          result = Accounts::Invites.create(@db, **actor(request.actor), email: request.email, role: request.role)
+          result = Accounts::Invites.create(@db, **actor(request.actor), email: request.email, role: request.role,
+                                                                         location_ids: within(request.within))
           V1::CreateInviteResponse.new(invite: invite(result), token: result["token"])
         end
       end
@@ -195,9 +197,11 @@ module Jwallet
       end
 
       # A message from a hash with the same field names. Times become the
-      # message's *_unix fields and nils its defaults.
+      # message's *_unix fields, location_ids its within, and nils its defaults.
       def build(message, hash)
         fields = hash.compact.to_h do |name, value|
+          next [:within, V1::LocationLimit.new(location_ids: value)] if name == "location_ids"
+
           value.is_a?(Time) ? [:"#{name}_unix", value.to_i] : [name.to_sym, value]
         end
         message.new(**fields)

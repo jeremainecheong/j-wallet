@@ -12,7 +12,7 @@ module BuyerGraphqlHelpers
   # The core services a query may call, each with its stub below.
   CORE = %i[
     orders wallet card_payments funding buyers identity emails payment_links money_requests bank_topups till push passkeys
-    rewards customers savings discounts subscriptions store invoices
+    rewards customers savings schedules spending discounts subscriptions store invoices
   ].freeze
 
   def orders_stub = @orders_stub ||= instance_double(V1::OrdersService::Stub)
@@ -26,6 +26,8 @@ module BuyerGraphqlHelpers
   def customers_stub = @customers_stub ||= instance_double(V1::CustomersService::Stub)
   def bank_topups_stub = @bank_topups_stub ||= instance_double(V1::BankTopupsService::Stub)
   def money_requests_stub = @money_requests_stub ||= instance_double(V1::MoneyRequestsService::Stub)
+  def schedules_stub = @schedules_stub ||= instance_double(V1::SchedulesService::Stub)
+  def spending_stub = @spending_stub ||= instance_double(V1::SpendingService::Stub)
   def savings_stub = @savings_stub ||= instance_double(V1::SavingsService::Stub)
   def push_stub = @push_stub ||= instance_double(V1::PushService::Stub)
   def passkeys_stub = @passkeys_stub ||= instance_double(V1::PasskeysService::Stub)

@@ -13,7 +13,8 @@ module App
 
     def index
       request = V1::ListTillRegistersRequest.new(merchant_id:)
-      render json: list(till.list_till_registers(request, deadline:).registers.map { TillPresenter.register(it) })
+      rows = at_their_locations(@organisation, till.list_till_registers(request, deadline:).registers, &:location_id)
+      render json: list(rows.map { TillPresenter.register(it) })
     end
 
     def create = save("", "till.opened")

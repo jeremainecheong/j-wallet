@@ -30,7 +30,7 @@ module SharedDemo
 
   # GraphQL mutations, and whether each one moves money.
   # Pots can be filled and emptied, but not opened or named: a name is words too.
-  # Linking banks and automatic top-ups stay out: they would outlive the visitor in a wallet everyone shares.
+  # Linking banks, automatic top-ups and planned payments stay out: they would outlive the visitor in a wallet everyone shares.
   MUTATIONS = { "VerifySignIn" => nil, "SignOut" => nil, "ApproveOrder" => :demo_moves, "SendMoney" => :demo_moves,
                 "AddTestFunds" => :demo_moves, "TopUpWallet" => :demo_moves, "RequestMoney" => :demo_moves,
                 "PayMoneyRequest" => :demo_moves, "DeclineMoneyRequest" => :demo_moves, "RemindMoneyRequest" => :demo_moves,
@@ -39,15 +39,17 @@ module SharedDemo
                 "PlaceStoreOrder" => :demo_moves, "CancelStoreOrder" => :demo_refunds,
                 "OpenInvoiceOrder" => :demo_moves, "AcceptQuote" => :demo_moves, "DeclineQuote" => :demo_moves,
                 "TopUpFromBank" => :demo_moves, "ApplyCode" => :demo_moves, "RemoveCode" => :demo_moves,
-                "MovePotMoney" => :demo_moves, "MoveRoundUps" => :demo_moves }.freeze
+                "MovePotMoney" => :demo_moves, "MoveRoundUps" => :demo_moves, "UseSubscription" => :demo_moves }.freeze
   # controller#action of the REST and dashboard endpoints.
   ACTIONS = { "v1/orders#create" => :demo_moves, "v1/orders#confirm" => :demo_moves, "v1/orders#capture" => :demo_moves,
               "v1/orders#void" => :demo_refunds, "v1/refunds#create" => :demo_refunds,
               "v1/payment_links#create" => :demo_moves, "v1/invoices#create" => :demo_moves,
+              "v1/invoices#update" => nil, "v1/invoices#discard" => nil, # a draft saves itself while it is written
               "v1/invoices#deliver" => :demo_moves, "v1/invoices#cancel" => :demo_moves,
               "v1/webhook_endpoints#resend" => :demo_moves,
               "v1/webhook_endpoints#test" => :demo_moves,
               "till/sales#create" => :demo_moves, "till/sales#cancel" => :demo_moves,
+              "till/refunds#create" => :demo_refunds, "till/passes#undo" => :demo_moves,
               "till/orders#stage" => :demo_moves, "till/orders#cancel" => :demo_refunds,
               "app/billing#sync" => :demo_moves, "app/payouts#create" => :demo_moves,
               "app/pushes#status" => nil, "app/sessions#destroy" => nil }.freeze

@@ -9,8 +9,8 @@ import { spendWeek } from "@/lib/insights";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
-// Seven days of shop payments. Tap a day to see it alone, tap it again for the whole week.
-export function SpendWeek({ entries, hasOlder, currency }: { entries: ActivityEntry[] | null; hasOlder: boolean; currency: string }) {
+// Seven days of shop payments. Tap a day to see it alone, tap it again for the whole week. Older months have a page of their own.
+export function SpendWeek({ entries, hasOlder, currency, onMonths }: { entries: ActivityEntry[] | null; hasOlder: boolean; currency: string; onMonths: () => void }) {
   const [now] = useState(() => new Date());
   const [picked, setPicked] = useState<string | null>(null);
   const week = useMemo(() => entries && spendWeek(entries, hasOlder, now), [entries, hasOlder, now]);
@@ -50,7 +50,7 @@ export function SpendWeek({ entries, hasOlder, currency }: { entries: ActivityEn
               onClick={() => setPicked(on ? null : d.key)}
               className="focus-visible:ring-ring/50 group flex flex-col items-center gap-2 rounded-xl outline-none focus-visible:ring-[3px]"
             >
-              <span className="bg-foreground/5 relative h-28 w-full overflow-hidden rounded-xl">
+              <span className="bg-foreground/5 relative h-24 w-full overflow-hidden rounded-xl">
                 <span
                   className={cn(
                     "bar-in absolute inset-0 rounded-xl transition-colors duration-200",
@@ -64,11 +64,12 @@ export function SpendWeek({ entries, hasOlder, currency }: { entries: ActivityEn
           );
         })}
       </div>
-      {(!week.complete || !total) && (
-        <p className="text-muted-foreground mt-2 text-xs">
-          {week.complete ? "Pay a shop and it shows up here." : "Counts your latest 50 movements only."}
-        </p>
-      )}
+      <div className="mt-2 flex min-h-6 items-center justify-between gap-3 text-xs big-text:flex-wrap">
+        <p className="text-muted-foreground">{!week.complete ? "Counts your latest 50 movements only." : !total && "Pay a shop and it shows up here."}</p>
+        <button type="button" onClick={onMonths} className="focus-visible:ring-ring/50 shrink-0 rounded-md py-1 font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-[3px]">
+          Months and budgets
+        </button>
+      </div>
     </section>
   );
 }

@@ -97,6 +97,7 @@ module Jwallet
         show("building", 88, "Putting everything in order")
         backdate = Backdate.new(@admin, log: @log)
         backdate.call(Timeline.drain, since:)
+        Bills.plan_reminders(@db)
         show("building", 92, "Delivering the post")
         PostRoom.new(@admin).call(Timeline.drain_events, ends_at: Time.at(script.ends_at))
         Watch.new(@admin, log: @log).look_back

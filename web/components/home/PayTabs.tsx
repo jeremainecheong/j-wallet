@@ -5,31 +5,31 @@ import { cn } from "@/lib/utils";
 
 const TABS = [
   {
+    id: "rewards",
+    label: "Rewards",
+    title: ["Every shop's card,", "in one place."],
+    body: "Stamps and money back from every jwallet shop sit together on your phone. You see how close the free one is, and it comes off when you pay.",
+    facts: ["No paper card", "No phone number to give", "No app for each shop", "See what is left to go"],
+  },
+  {
     id: "pay",
     label: "Pay",
     title: ["Check out without", "filling anything in."],
-    body: "Use your balance or a saved card. Your default is already picked, so one tap is all it takes.",
+    body: "Scan the code on the counter and pay with your balance or a saved card. Your default is already picked, so one tap is all it takes.",
     facts: ["One tap", "Cards or balance", "Default picked", "Receipt instantly"],
   },
   {
     id: "send",
-    label: "Send",
+    label: "Split",
     title: ["Split the bill", "before it gets awkward."],
     body: "Split a payment evenly or by your own amounts. Everyone gets an email and pays in one tap, and you see who has.",
     facts: ["Even to the cent", "See who has paid", "One-tap reminders", "No account needed to ask"],
-  },
-  {
-    id: "refunds",
-    label: "Refunds",
-    title: ["Money back,", "right where it left."],
-    body: "When a shop refunds you, it goes straight back to your wallet, and your activity shows it next to the order.",
-    facts: ["Back to your wallet", "Matched to the order", "Partial or full", "Nothing to chase"],
   },
 ] as const;
 
 // The "what you get" deep dive: thin underlined text tabs, copy and four facts that change with the tab.
 export function PayTabs() {
-  const [active, setActive] = useState<(typeof TABS)[number]["id"]>("pay");
+  const [active, setActive] = useState<(typeof TABS)[number]["id"]>("rewards");
   const tab = TABS.find((t) => t.id === active) ?? TABS[0];
   return (
     <div>

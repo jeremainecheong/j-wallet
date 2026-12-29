@@ -5,7 +5,8 @@ module Mutations
   class SetAutoTopUp < BankMutation
     description "Add money by itself whenever the balance runs low"
 
-    argument :bank_account_id, ID, required: true
+    argument :bank_account_id, ID, required: false
+    argument :card_id, ID, required: false, description: "A saved card, instead of a bank account"
     argument :threshold_minor, GraphQL::Types::BigInt, required: true, description: "Top up when the balance is below this"
     argument :amount_minor, GraphQL::Types::BigInt, required: true, description: "How much to add each time"
     argument :monthly_cap_minor, GraphQL::Types::BigInt, required: true, description: "The most to add in any 30 days"

@@ -7,20 +7,20 @@ import { ArrowRight } from "@/components/icons";
 import { Tilt } from "@/components/motion/Tilt";
 import { Button } from "@/components/ui/button";
 
-const IDEAS = ["Halfmoon Records", "Osteria Lume", "Voltage Bikes"];
+const IDEAS = ["Pearl & Pine Tea", "Fern & Field Coffee", "Cloud Nine Boba"];
 
 // Type a shop's name and its coin is struck: the engraving comes from the letters, so the same name always gives the same coin.
 export function StrikeCoin() {
-  const [name, setName] = useState("Halfmoon Records");
+  const [name, setName] = useState("Pearl & Pine Tea");
   const struck = useDeferredValue(name.trim() || "Your shop");
   return (
     <div className="bg-vault relative isolate grid items-center gap-10 overflow-hidden rounded-[2rem] px-6 py-12 md:grid-cols-2 md:gap-6 md:p-14">
       <div className="max-md:text-center">
         <h2 className="font-display text-[2.35rem] leading-[1.06] text-balance md:text-[3.3rem]">
-          Every shop gets <em className="text-foil">its own coin.</em>
+          Every shop gets <em className="text-foil">its own stamp.</em>
         </h2>
         <p className="text-vault-muted mt-5 max-w-sm text-[1.05rem] text-pretty max-md:mx-auto">
-          Type your shop&apos;s name. The engraving is drawn from the letters, and your customers see it every time they pay you.
+          Type your shop&apos;s name. The engraving is drawn from the letters, and it is what your customers collect.
         </p>
         <label htmlFor="strike-name" className="mt-8 block text-sm font-medium">
           Shop name
