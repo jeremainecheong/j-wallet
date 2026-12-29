@@ -11,6 +11,7 @@ module Types
     field :open_till_order, mutation: Mutations::OpenTillOrder
     field :place_store_order, mutation: Mutations::PlaceStoreOrder
     field :cancel_store_order, mutation: Mutations::CancelStoreOrder
+    field :buy_deal, mutation: Mutations::BuyDeal
     field :apply_code, mutation: Mutations::ApplyCode
     field :remove_code, mutation: Mutations::RemoveCode
     field :open_invoice_order, mutation: Mutations::OpenInvoiceOrder

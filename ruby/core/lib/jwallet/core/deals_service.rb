@@ -76,9 +76,10 @@ module Jwallet
       def deal(row, found = nil)
         amount = ->(amount_minor) { V1::Money.new(amount_minor:, currency: row[:currency]) }
         doing = found ? found[row[:id]] : {}
+        money = doing.slice(:taken, :unspent).transform_values(&amount)
         V1::Deal.new(**row.slice(:id, :merchant_id), price: amount.call(row[:price]), value: amount.call(row[:value]),
                                                      active: row[:status] == "ACTIVE", created_at: moment(row[:created_at]),
-                                                     sold: doing[:sold].to_i, **doing.slice(:taken, :unspent).transform_values(&amount))
+                                                     sold: doing[:sold].to_i, **money)
       end
     end
   end

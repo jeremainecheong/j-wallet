@@ -65,6 +65,12 @@ module Types
       argument :code, String, required: true
     end
 
+    field :shop_deals, ShopDealsType,
+          description: "What a shop sells ahead for more than it costs, readable before sign-in; null if nothing" do
+      argument :shop, DealShopInput, required: true
+      argument :currency, String, required: false, default_value: "USD"
+    end
+
     field :shop_consent, ShopConsentType,
           description: "What the buyer agreed to with the shop of an order they paid; null if they paid no such order" do
       argument :order_id, ID, required: true
@@ -132,6 +138,16 @@ module Types
       core.customers.get_shop_consent(Jwallet::Core::V1::GetShopConsentRequest.new(buyer_id: buyer_id!, order_id:),
                                       deadline: core_deadline)
     rescue GRPC::NotFound, GRPC::InvalidArgument
+      nil
+    end
+
+    # An extra on the page: when core cannot say, checkout goes on without it.
+    def shop_deals(shop:, currency:)
+      request = Jwallet::Core::V1::ListShopDealsRequest.new(**shop.to_h, currency:)
+      found = core.deals.list_shop_deals(request, deadline: core_deadline)
+      found unless found.deals.empty?
+    rescue GRPC::BadStatus => e
+      Rails.logger.warn("deals left out: #{e.class}") unless e.is_a?(GRPC::NotFound) || e.is_a?(GRPC::InvalidArgument)
       nil
     end
 

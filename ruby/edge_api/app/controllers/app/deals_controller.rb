@@ -16,8 +16,8 @@ module App
     end
 
     def create
-      made = CoreClient.deals.create_deal(V1::CreateDealRequest.new(idempotency:, merchant_id:, price: money(:price), value: money(:value)),
-                                          deadline:)
+      request = V1::CreateDealRequest.new(idempotency:, merchant_id:, price: money(:price), value: money(:value))
+      made = CoreClient.deals.create_deal(request, deadline:)
       record("deal.created", target: DealPresenter.label(made))
       render json: DealPresenter.call(made), status: :created
     end

@@ -42,6 +42,7 @@ the list in `e2e/pages.spec.ts`.
 | `/dashboard` (orders, onboarding banner), `/dashboard/orders/[id]`, `/dashboard/payouts(/[id])`, `/dashboard/disputes(/[id])`, `/dashboard/webhooks` | Merchant | REST `/v1` from the server |
 | `/dashboard/rewards` | Merchant | `/app/organisations/:id/rewards` from the server |
 | `/dashboard/discounts` | Merchant | `/app/organisations/:id/discounts` from the server |
+| `/dashboard/deals` | Merchant | `/app/organisations/:id/deals` from the server |
 | `/dashboard/team(/history)`, `/dashboard/api-keys`, `/dashboard/settings` | Merchant | `/app` endpoints from the server |
 | `/till`, `/till/sales(/[id])`, `/till/day`, `/till/items` | Shop staff, cashiers included | `/till` endpoints from the server; the screen asks `/till/api/*` here, which adds the session |
 | `/photos/[id]` | Anyone | edge_api `/photos/:id`, passed on with a year of caching: a photo never changes |
