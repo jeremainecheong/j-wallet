@@ -71,8 +71,8 @@ export async function enterDemo(page: Page, role: "buyer" | "merchant" | "operat
 // Every page of a role, the ones with an id in their address included.
 export async function* pagesOf(page: Page, role: keyof typeof PAGES): AsyncGenerator<string> {
   yield* PAGES[role];
-  for (const { list, link } of OPENED_FROM.filter((opened) => opened.role === role)) {
+  for (const { list, link, not } of OPENED_FROM.filter((opened) => opened.role === role)) {
     await page.goto(list);
-    yield (await page.locator(`main a[href^="${link}"]:not([href*="/new"])`).first().getAttribute("href"))!;
+    yield (await page.locator(`main a[href^="${link}"]:not([href*="/new"])${not ? `:not([href*="${not}"])` : ""}`).first().getAttribute("href"))!;
   }
 }

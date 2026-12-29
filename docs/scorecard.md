@@ -50,7 +50,7 @@ attacks we made up, 20 of each kind.
 
 | test | result |
 |---|---|
-| Honest payments, top-ups, transfers and payouts stopped or kept back | 0 of 3,163, so probably under 0.1%. The first run found 123: one rule was too hard on people who had once disputed a payment. The demo's people are calmer than real ones, and the rule was changed on the same data, so expect more in real life |
+| Honest payments, top-ups, transfers and payouts stopped or kept back | 0 of 3,163, so probably under 0.1%. The first run found 123: one rule was too hard on people who had once disputed a payment. A shorter history, where everybody is newer, then showed 3 of 939: new customers who sent a friend $50 to $75 of money just added by card, from a second browser. That rule now starts at $100, and that history has none (2 large sales to strangers there are kept back, as they should be). The price: a thief who sends under $100 at a time meets fewer rules. The demo's people are calmer than real ones, and the rule was changed on the same data, so expect more in real life |
 | Card testing: from one browser, from a new place each time, through a new account | 91%, 74% and 89% of the stolen cards that worked were refused before the thief could learn it |
 | A stolen account sends money to somebody new, or shops | All of it paused. Of large purchases 75% kept back |
 | A stolen card added to a wallet and sent on; a new shop with invented sales | All of it paused |
@@ -105,14 +105,23 @@ What had to change: core runs a request again by itself when its database server
 requests between the copies of core; and the "are you alive" checks no longer wait in line behind requests, because a pause
 in the database made them fail and took healthy copies away. That fault alone turned a 5-second wait into 158 failures.
 
-| deploy or rollback on Kubernetes, one pod per service | failed before | failed now |
-|---|---|---|
-| Restart core and edge_api under load | 51 of 1,622 | 0 |
-| Upgrade core from the version before, then restart both | not measured | 0 |
-| Roll both back to the version before | not measured | 0 of 1,043 |
+### Releases
 
-The first deploy of this version still drops a few requests (15 of 3,682 here), because the pods it replaces do not
-yet wait for traffic to move away.
+On the same cluster and at the same pace, `test/recovery/release_drill.sh` releases a new version, with its database
+changes, and then puts the old one back. The first run took a whole day of work live in one go: 14 database changes,
+from invoices to savings pots.
+
+| release, then back | first tries that failed | slowest 1% | payments lost |
+|---|---|---|---|
+| All services restarted at once, as `release.sh` did | 69 of 12,525 | 4.3 s | 0 of 3,768 |
+| One service at a time, as it does now; two runs | 1 of 13,931 | 0.3 and 0.8 s | 0 of 4,133 |
+
+Nobody noticed the database changes themselves: no request failed in the first 70 seconds, when most of them ran, and
+the slowest 1% took under 0.3 seconds. With one copy of each service, restarting core and edge_api under load lost 51 of 1,622 requests at first and
+none now, and going back to the version before lost none of 1,043.
+
+A database change that would break the version that is live, or that cannot be run again after an interruption, is
+refused before it is merged (`make check-migrations`, `db/README.md`).
 
 | too much at once | before | now |
 |---|---|---|

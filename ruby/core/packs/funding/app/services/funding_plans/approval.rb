@@ -81,7 +81,7 @@ module FundingPlans
         raise InvalidRequest,
               "funding plans support #{SUPPORTED_INTENTS.join(', ')} orders"
       end
-      raise InvalidRequest, "legs add up to #{total}, the order is for #{order[:amount]}" unless total == order[:amount]
+      raise InvalidRequest, "legs add up to #{total}, the order is for #{Orders.due(order)}" unless total == Orders.due(order)
     end
 
     # An APPROVED order may only change plans while its plan has not started.

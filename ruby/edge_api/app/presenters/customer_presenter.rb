@@ -8,7 +8,7 @@ module CustomerPresenter
   def page(found)
     { "customers" => found.customers.map { customer(it) }, "has_more" => found.has_more, "total" => found.total,
       "groups" => groups(found.groups), "lapsed_days" => found.lapsed_days, "month" => found.month, "complete" => found.complete,
-      "weeks" => found.weeks.map { it.to_h.transform_keys(&:to_s) } }
+      "weeks" => found.weeks.map { { "starts_on" => it.starts_on, "customers" => it.customers, "returning" => it.returning } } }
   end
 
   def one(found)

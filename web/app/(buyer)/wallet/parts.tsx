@@ -12,10 +12,13 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
-export function ViewHeader({ title, note }: { title: string; note?: string }) {
+export function ViewHeader({ title, note, action }: { title: string; note?: string; action?: React.ReactNode }) {
   return (
     <header className="space-y-1 px-4">
-      <h1 className="font-display text-[2.15rem] leading-[1.1]">{title}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h1 className="font-display text-[2.15rem] leading-[1.1]">{title}</h1>
+        {action}
+      </div>
       {note && <p className="text-muted-foreground text-sm">{note}</p>}
     </header>
   );

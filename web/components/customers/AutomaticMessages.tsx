@@ -1,0 +1,74 @@
+"use client";
+
+import Link from "next/link";
+import { stopAutomatic } from "@/app/(merchant)/dashboard/customers/actions";
+import { Form } from "@/components/Form";
+import { Loader2 } from "@/components/icons";
+import { FormError } from "@/components/merchant/formState";
+import { useToastAction } from "@/components/team/useToastAction";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { shortMoney } from "@/lib/billing/plans";
+import { plural, running, type Campaign } from "@/lib/merchant/customers";
+
+const MOMENTS = [
+  { moment: "lapsed", title: "When someone stops coming", idea: (days: number) => `A short hello to each customer who has been away for ${days} days.` },
+  { moment: "visits", title: "When someone keeps coming", idea: () => "A thank-you after their tenth visit, or whichever number you like." },
+] as const;
+
+// Two messages worth having on: write them once and they find their moment.
+export function AutomaticMessages({ campaigns, lapsedDays, canManage }: { campaigns: Campaign[]; lapsedDays: number; canManage: boolean }) {
+  return (
+    <section aria-labelledby="automatic" className="rise-in space-y-4" style={{ "--i": 1 } as React.CSSProperties}>
+      <h2 id="automatic" className="font-display text-xl">
+        Sent for you
+      </h2>
+      <div className="grid gap-4 md:grid-cols-2">
+        {MOMENTS.map(({ moment, title, idea }) => (
+          <Moment key={moment} moment={moment} title={title} idea={idea(lapsedDays)} campaign={running(campaigns, moment)} canManage={canManage} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Moment({ moment, title, idea, campaign, canManage }: { moment: "lapsed" | "visits"; title: string; idea: string; campaign: Campaign | null; canManage: boolean }) {
+  const [stopped, stop, stopping] = useToastAction(stopAutomatic, "Turned off");
+  const write = `/dashboard/customers/messages/new?automatic=${moment}`;
+  return (
+    <article className="surface flex flex-col p-6" data-testid={`automatic-${moment}`}>
+      <div className="flex items-start justify-between gap-3">
+        <h3 className="font-medium">{title}</h3>
+        <Badge variant={campaign ? "default" : "outline"}>{campaign ? "On" : "Off"}</Badge>
+      </div>
+      {campaign ? (
+        <>
+          <p className="font-display mt-4 text-lg leading-snug break-words">{campaign.title}</p>
+          <p className="text-muted-foreground mt-1 line-clamp-3 text-sm break-words whitespace-pre-line">{campaign.body}</p>
+          <p className="mt-4 text-sm">
+            {campaign.sent === 0 ? "Nobody has reached this moment yet." : `${plural(campaign.sent, "message")} sent, ${plural(campaign.came_back, "customer")} came in after, ${shortMoney(campaign.sales)} in sales.`}
+          </p>
+        </>
+      ) : (
+        <p className="text-muted-foreground mt-2 text-sm text-pretty">{idea}</p>
+      )}
+      {canManage && (
+        <div className="mt-auto pt-5">
+          <FormError state={stopped} />
+          <Form action={stop} className="flex flex-wrap gap-2">
+            <input type="hidden" name="moment" value={moment} />
+            <Button asChild size="sm" variant={campaign ? "outline" : "default"}>
+              <Link href={write}>{campaign ? "Change" : "Write it"}</Link>
+            </Button>
+            {campaign && (
+              <Button type="submit" size="sm" variant="ghost" disabled={stopping}>
+                {stopping && <Loader2 className="animate-spin" />}
+                Turn off
+              </Button>
+            )}
+          </Form>
+        </div>
+      )}
+    </article>
+  );
+}

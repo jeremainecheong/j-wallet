@@ -22,6 +22,12 @@ RSpec.describe Jwallet::Orchestrator::Habits do
     expect(described_class::WarnSchedules.new(stub:).execute).to eq("warned" => 1)
   end
 
+  it "counts the messages about budgets" do
+    v1 = Jwallet::Core::V1
+    stub = instance_double(v1::SpendingService::Stub, check_budgets: v1::CheckBudgetsResponse.new(looked_at: 5, told: 2))
+    expect(described_class::CheckBudgets.new(stub:).execute).to eq("told" => 2)
+  end
+
   it "has an activity for every habit the sweep runs" do
     names = described_class::ACTIVITIES.map { Temporalio::Activity::Definition::Info.from_activity(it).name }
     expect(described_class::Sweep::HABITS).to match_array(names)

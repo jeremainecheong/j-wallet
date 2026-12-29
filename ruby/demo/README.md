@@ -21,8 +21,10 @@ It bills offices and parties as well (`Bills`): paid, late, part paid and draft 
    `Passes` opens what shops sell by subscription and lets people join, pause and leave; two payments are overdue when you arrive.
 3. `Backdate` moves every row to its moment. A row's timestamps are the `now()` of the transaction that wrote it, so this is a
    lookup, not a guess.
-4. `Watch` puts the finished history through the fraud checks, as each moment looked at the time.
-5. `PostRoom` puts the last days' emails in the inbox, and `Books` has the reconciliation service check everything.
+4. `ComingBack` lets core work out Fern & Field's customers, then writes what they agreed to, what the shop sent and what followed.
+   `Habits` decides who drifts away from the shop and who returns.
+5. `Watch` puts the finished history through the fraud checks, as each moment looked at the time.
+6. `PostRoom` puts the last days' emails in the inbox, and `Books` has the reconciliation service check everything.
 
 `Live` then uses the same flows without `Timeline`, for as long as a page keeps asking `/watch`.
 
@@ -58,7 +60,7 @@ Try it at home with `JWALLET_SHARED_DEMO=1 ADDRESS_LIMIT_MULTIPLIER=1 make demo`
 | --- | --- |
 | `DEMO_DAYS` | Length of the story, 180 |
 | `DEMO_SCALE` | How busy the shops are, 0.6. The build takes about as long as there are payments to make |
-| `DEMO_UTC_OFFSET` | The audience's time zone, as `date +%z` prints it, so shops are busy during its day |
+| `DEMO_UTC_OFFSET` | The audience's time zone, as `date +%z` prints it, so shops are busy during its day, and their reports go by it |
 | `JWALLET_SHARED_DEMO`, `DEMO_RESET_HOUR` | See "Putting it online"; the hour is 4, in the audience's time zone |
 | `DATABASE_URL`, `ADMIN_DATABASE_URL` | Core's role, and root for moving dates and starting over |
 | `STRIPE_API_BASE`, `TEMPORAL_ADDRESS`, `DEMO_HOOKS_URL`, `DEMO_STRIPE_WEBHOOK_URL` | Where the rest of the stack is |

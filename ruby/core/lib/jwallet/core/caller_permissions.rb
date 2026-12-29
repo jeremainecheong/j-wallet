@@ -49,6 +49,9 @@ module Jwallet
              set_shop_consent answer_by_stop_code] => %w[edge_api],
           %w[run_customer_messages] => %w[orchestrator]
         },
+        "PrepaidService" => {
+          %w[list_credits put_prepaid pay_with_prepaid] => %w[edge_api]
+        },
         "DiscountsService" => {
           %w[create_discount list_discounts stop_discount apply_discount remove_discount] => %w[edge_api]
         },
@@ -154,6 +157,10 @@ module Jwallet
              list_subscription_uses undo_subscription_use] => %w[edge_api],
           %w[run_subscriptions] => %w[orchestrator]
         },
+        "RiskService" => {
+          %w[decide_risk_review add_risk_entry remove_risk_entry try_risk_rule add_risk_rule remove_risk_rule
+             get_shop_protection update_shop_protection] => %w[edge_api]
+        },
         "SavingsService" => {
           %w[list_pots update_pot close_pot set_round_ups turn_off_round_ups move_round_ups] => %w[edge_api],
           %w[create_pot get_pot move_pot_money] => %w[edge_api loadgen],
@@ -166,6 +173,11 @@ module Jwallet
         "SchedulesService" => {
           %w[list_schedules create_schedule update_schedule change_schedule] => %w[edge_api],
           %w[run_schedules warn_schedules] => %w[orchestrator]
+        },
+        "ReportsService" => {
+          %w[get_sales_report get_statement get_journal get_books save_books list_report_entries get_report_calendar
+             set_report_time_zone] => %w[edge_api],
+          %w[build_reports] => %w[orchestrator]
         },
         "TaxService" => {
           %w[get_tax_settings update_tax_settings save_tax_rate archive_tax_rate] => %w[edge_api]
@@ -185,7 +197,7 @@ module Jwallet
         },
         "WalletService" => {
           %w[open_wallet get_balance transfer fund_for_test] => %w[edge_api loadgen],
-          %w[list_activity] => %w[edge_api]
+          %w[list_activity list_statements] => %w[edge_api]
         },
         "WebhookEndpointsService" => {
           %w[create_webhook_endpoint] => %w[edge_api loadgen],

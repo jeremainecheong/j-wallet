@@ -85,6 +85,50 @@ RSpec.describe AutoTopups, :db do
     expect(pass).to eq(0)
   end
 
+  describe "from a saved card" do
+    let(:card) do
+      SavedPaymentMethods.record(db, buyer_id:, stripe_payment_method_id: "pm_#{SecureRandom.hex(8)}", brand: "visa",
+                                     last4: "4242", exp_month: 1, exp_year: 2040).fetch("id")
+    end
+
+    def start = described_class.run_due(db).find { |a| a["attempt_id"] == mine.get(:payment_attempt_id) }
+    def emails(kind) = db[Sequel[:integration][:emails]].where(dedupe_key: "#{kind}/#{mine.get(:id)}").count
+
+    before { turn_on(bank_account_id: nil, card_id: card) }
+
+    it "charges it as somebody who is not here, and the money is there at once" do
+      attempt = start
+      expect(attempt).to include("recurring" => "RENEWAL", "amount_minor" => 5_000)
+      expect(attempt["stripe_customer_id"]).to start_with("cus_")
+      report({ "payment_attempt" => attempt }, "succeeded", "latest_charge" => "ch_1")
+      expect(balance_of(wallet)).to eq(5_000)
+      expect(emails("auto_top_up")).to eq(0)
+    end
+
+    it "pauses and says so when the card declines" do
+      report({ "payment_attempt" => start }, "requires_payment_method",
+             "last_payment_error" => { "code" => "card_declined", "message" => "Declined" })
+      expect(described_class.find(db, wallet)).to include("status" => "PAUSED", "paused_reason" => "card_declined")
+      expect(emails("auto_top_up_stopped")).to eq(1)
+      next_day
+      expect(pass).to eq(0)
+    end
+
+    it "pauses when the card is gone" do
+      SavedPaymentMethods.remove(db, buyer_id:, id: card)
+      expect(pass).to eq(0)
+      expect(described_class.find(db, wallet)).to include("paused_reason" => "card_removed")
+    end
+
+    it "takes one source, and only the owner's card" do
+      expect { turn_on(card_id: card) }.to raise_error(Topups::InvalidRequest)
+      expect { turn_on(bank_account_id: nil) }.to raise_error(Topups::InvalidRequest)
+      other = Wallet.open(db, owner_id: new_buyer, currency: "USD")
+      expect { described_class.set(db, wallet_id: other, card_id: card, threshold: 2_000, amount: 5_000, monthly_cap: 5_000) }
+        .to raise_error(SavedPaymentMethods::NotFound)
+    end
+  end
+
   it "refuses rules that make no sense" do
     expect { turn_on(monthly_cap: 4_999) }.to raise_error(Topups::InvalidRequest)
     expect { turn_on(threshold: 0) }.to raise_error(Topups::InvalidRequest)

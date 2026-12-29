@@ -121,10 +121,24 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     customer's page, in print and in the PDF (`InvoicePaper`, `lib/invoices/pdf.ts`). The shop writes on the left and sees the sheet
     on the right, saved as they type; sending is the one step that asks. The customer sees what to pay now first and the sheet below it,
     and the deposit is never shown as the whole. Late is said once, in words and the status dot, without red across the page.
-29. **Planned payments.** Paying later is not another form: Send and Put in have one line, When, that says Now until it is changed. Then
+30. **Planned payments.** Paying later is not another form: Send and Put in have one line, When, that says Now until it is changed. Then
     the date field opens under it and one sentence reads the plan back ("Every other Friday, at 9 in the morning"). Home shows the next
     three under Coming up and nothing at all when there are none. A plan that did not go through says why in its own row. Skip, pause
     and stop are one tap away and always named by what they do.
-30. **Spending.** One month at a time, chosen by tapping its bar; the big figure is that month's. This month is never called better or
+31. **Spending.** One month at a time, chosen by tapping its bar; the big figure is that month's. This month is never called better or
     worse than the last until it is over or already ahead. A budget is one thin bar and what is left of it. Past its end it turns to the
     warning tone and says by how much, and nothing else changes: a budget keeps count, it does not scold or stop a payment.
+32. **Finding and keeping.** Search answers from what is on the screen at once, then from the whole history a moment later; the count says
+    "20+" while there may be more, and looking further back is one button. A statement is black on white paper, no decoration: four figures,
+    then every line with the balance after it. What a card paid is in grey, because it never touched the balance.
+33. **Customers** are people first: a coin, a first name and how often they come, never a table of contact details. Someone who has not
+    agreed is a pearl coin and six letters, with the same figures, so a shop can still look after them without knowing who they are.
+    The question comes once, after Paid, with both answers the same size; "No thanks" is kept and never asked again. The way out is one
+    tap in the email (`/stop/<code>` acts at once and offers Undo) and one switch in the wallet. Writing shows the email as it will
+    arrive, says how many people get it before the button does, and asks once more. What followed is counted as "came in within
+    14 days", never as earned by the message: some would have come anyway.
+34. **Reports.** Sales stand on top of the same stretch before: a full line now, a thin broken one then, never a second colour. The
+    costs hang under the sales like steps down to "You keep", so the sum can be checked by eye. Busy hours are one ink, darker for more.
+    Filters live in the address. Every chart has its figures as text on the same page, and every file adds up to what the page says.
+    A statement is one sum from what was held to what is held, ready to print, with no panel above it. The books say first whether the
+    file is ready and what is missing, then what will land in which account, before anyone brings it into Xero or QuickBooks.

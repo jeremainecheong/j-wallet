@@ -102,6 +102,10 @@ message AutoTopup {
   bool paused = 5;
   // Why the last run added nothing: monthly_limit or a limit's error code.
   string skipped_reason = 6;
+  // Set instead of bank_account_id when it comes from a saved card.
+  string card_id = 7;
+  // When paused: returned (from a bank), card_declined or card_removed.
+  string paused_reason = 8;
 }
 
 message SetAutoTopupRequest {
@@ -110,6 +114,8 @@ message SetAutoTopupRequest {
   int64 threshold_minor = 3;
   int64 amount_minor = 4;
   int64 monthly_cap_minor = 5;
+  // A saved card, instead of bank_account_id.
+  string card_id = 6;
 }
 
 message TurnOffAutoTopupRequest {

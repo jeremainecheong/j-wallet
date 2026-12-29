@@ -84,6 +84,7 @@ module Jwallet
 
       # Joining days are written for a 180-day story; shorter ones squeeze them in.
       def on_stage(day) = day * days / 180
+      def around(crowd, shop, day) = Habits.around(crowd, shop, day * 180 / days)
 
       def purchases(day, rng)
         open = Catalog::SHOPS.select { |s| s.rate.positive? && on_stage(s.opens) < day }
@@ -92,7 +93,8 @@ module Jwallet
 
         open.flat_map do |shop|
           expected = shop.rate * popularity(shop, day) * WEEKDAYS[Time.at(midnight(day) + @utc_offset).utc.wday] * @scale
-          Array.new(poisson(expected, rng)) { purchase(shop, pick_buyer(shop, crowd, rng), moment(shop, day, rng), rng) }
+          around = around(crowd, shop, day)
+          Array.new(poisson(expected, rng)) { purchase(shop, pick_buyer(shop, around, rng), moment(shop, day, rng), rng) }
         end
       end
 
@@ -101,7 +103,9 @@ module Jwallet
         rng = Random.new(@seed + day + 100_000)
         crowd = Catalog.crowd.select { |b| on_stage(b.joins) < day }
         Catalog::LINKS.select { |link| on_stage(link.opens) < day }.flat_map do |link|
-          Array.new(poisson(link.rate * @scale, rng)) { link_sale(link, crowd, moment(Catalog.shop(link.shop), day, rng), rng) }
+          Array.new(poisson(link.rate * @scale, rng)) do
+            link_sale(link, around(crowd, Catalog.shop(link.shop), day), moment(Catalog.shop(link.shop), day, rng), rng)
+          end
         end
       end
 
@@ -112,7 +116,7 @@ module Jwallet
 
         rng = Random.new(@seed + day + 200_000)
         shop = Catalog.shop(till.shop)
-        crowd = Catalog.buyers.select { |b| on_stage(b.joins) < day } - [Catalog::INES]
+        crowd = around(Catalog.buyers.select { |b| on_stage(b.joins) < day } - [Catalog::INES], shop, day)
         times = Array.new(poisson(till.rate * @scale, rng)) { moment(shop, day, rng) }
         times += Array.new(4) { |i| Time.at(ends_at - (700 * (i + 1)) - rng.rand(300)) } if day == days
         times.map { |at| Script.counter_sale(shop, crowd, at, rng) }
@@ -198,7 +202,7 @@ module Jwallet
         shops = [Catalog.shop("fern-and-field")] + Catalog::SHOPS.select { |s| s.rate > 1 }.sample(4, random: rng)
         shops.each_with_index.map do |shop, i|
           at = Time.at(ends_at - (3400 / (i + 1)) - rng.rand(60..240))
-          purchase(shop, pick_buyer(shop, Catalog.crowd, rng), at, rng).with(twist: nil)
+          purchase(shop, pick_buyer(shop, around(Catalog.crowd, shop, days), rng), at, rng).with(twist: nil)
         end
       end
 

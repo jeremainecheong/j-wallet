@@ -13,6 +13,7 @@ require_relative "bank_accounts"
 require_relative "subscriptions"
 require_relative "habits"
 require_relative "invoices"
+require_relative "reports"
 
 module Jwallet
   module Orchestrator
@@ -37,7 +38,8 @@ module Jwallet
                       bank_topups_every: Float(ENV.fetch("BANK_TOPUP_SWEEP_EVERY_SECONDS", "60")),
                       subscriptions_every: Float(ENV.fetch("SUBSCRIPTIONS_EVERY_SECONDS", "60")),
                       habits_every: Float(ENV.fetch("WALLET_HABITS_EVERY_SECONDS", "60")),
-                      invoice_reminders_every: Float(ENV.fetch("INVOICE_REMINDERS_EVERY_SECONDS", "600")))
+                      invoice_reminders_every: Float(ENV.fetch("INVOICE_REMINDERS_EVERY_SECONDS", "600")),
+                      reports_every: Float(ENV.fetch("REPORTS_EVERY_SECONDS", "900")))
         {
           # Never run two checks at once; a slow check makes the next one skip.
           "ledger-integrity" => interval(Workflows::LedgerIntegrity, ledger_integrity_every, id: "ledger-integrity"),
@@ -72,6 +74,8 @@ module Jwallet
           "wallet-habits" => interval(Habits::Sweep, habits_every, id: "wallet-habits-sweep"),
           # Reminds shops' customers of invoices, at nine in the morning where the shop is.
           "invoice-reminders" => interval(Invoices::RemindersWorkflow, invoice_reminders_every, id: "invoice-reminders"),
+          # Adds up the days that ended since, by each shop's own clock.
+          "reports" => interval(Reports::Sweep, reports_every, id: "reports-sweep"),
           # Counts finished days of usage and re-reads billing accounts that may
           # have missed a webhook.
           "billing" => interval(Billing::Sweep, billing_every, id: "billing-sweep")

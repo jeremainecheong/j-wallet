@@ -122,6 +122,7 @@ export const MapPin = /* @__PURE__ */ icon("objects/place", paths.MapPin);
 export const IdBadge = /* @__PURE__ */ icon("objects/id-badge", paths.IdBadge);
 export const Key = /* @__PURE__ */ icon("objects/key", paths.Key);
 export const Calendar = /* @__PURE__ */ icon("objects/calendar", paths.Calendar);
+export const Contacts = /* @__PURE__ */ icon("objects/customers", paths.Contacts);
 
 // the app on a phone
 export const Scan = /* @__PURE__ */ icon("action/scan", paths.Scan);

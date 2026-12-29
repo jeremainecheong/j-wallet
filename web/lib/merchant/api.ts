@@ -172,7 +172,7 @@ export type Payout = {
 };
 
 // Signed, so the nine amounts add up to the payout.
-export type PayoutSummary = Record<"payments" | "fees" | "refunds" | "rewards" | "disputes" | "held" | "carried_over" | "kept" | "other", number | string> & {
+export type PayoutSummary = Record<"payments" | "fees" | "refunds" | "rewards" | "prepaid" | "disputes" | "held" | "carried_over" | "kept" | "other", number | string> & {
   payment_count: number;
   transaction_count: number;
 };
