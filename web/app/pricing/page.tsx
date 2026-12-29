@@ -14,6 +14,8 @@ const EVERY_PLAN = [
   "Stamp cards and cash back for your regulars",
   "A till for your counter, with tips and staff PINs",
   "Payment by card, by balance, or a bit of both",
+  "An online store for ordering ahead",
+  "Coffee passes and other subscriptions",
   "Payment links and printable QR codes, with no website needed",
   "Full and partial refunds",
   "Dispute replies from the dashboard",
@@ -26,7 +28,7 @@ const EVERY_PLAN = [
 const QUESTIONS = [
   [
     "Do my customers have to load money first?",
-    "Not to pay. Anyone can scan your code and pay by card without an account. Stamps and cash back come when they pay from their jwallet balance, which they fill from a card or their bank.",
+    "No. Anyone can scan your code, pay by card without an account, and earn your stamp or cash back. They type an email to keep it, and it waits 30 days for them to sign in with that address. A balance is only there for regulars who want one.",
   ],
   [
     "Who pays for the rewards?",
@@ -42,7 +44,7 @@ const QUESTIONS = [
   ],
   [
     "What if my customers only pay by card?",
-    "Then a plain card service will usually cost you a little less. jwallet is for shops with regulars. Slide the balance share to zero above and you will see the difference.",
+    "They earn your rewards all the same, but a plain card service will usually cost you a little less. jwallet is for shops with regulars. Slide the balance share to zero above and you will see the difference.",
   ],
   [
     "What do my customers pay?",

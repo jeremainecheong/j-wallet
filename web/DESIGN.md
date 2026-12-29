@@ -34,7 +34,8 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
    (`app/`, `public/brand/`) and sharing image come from `design/icons/appicon.py` through the same `build.py`.
 6. **Voice.** The public pages (`/`, `/pricing`) talk to one reader: the owner of a cafe or a bubble tea shop. One idea comes first and
    has to be clear in five seconds: turn first-time customers into regulars, with a stamp card built into paying. Lower fees come second, as
-   what pays for part of the free drink. Nobody is ever told to load money first; a balance is a choice regulars make. Say what the app does
+   what pays for part of the free drink. Nobody is ever told to load money first: every way of paying earns, someone new keeps theirs with an email, and a balance is a choice
+   regulars make. Say what the app does
    and nothing more: no invented customers, ratings or certificates, and say it when a card service would be cheaper. Never how it is built (no
    ledger, idempotency, reconciliation or webhook talk there). Prices come from `lib/pricing.ts`, which a test holds to what core charges, and
    reward sums from `lib/rewards.ts`. Ops is internal and is not linked from the home page.

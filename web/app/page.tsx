@@ -22,16 +22,16 @@ export const metadata: Metadata = {
 
 const STEPS = [
   ["Choose what regulars get", "Every 10th visit free, or some money back on each one. You set it, and you can change it any time."],
-  ["Put your code on the counter", "Customers scan it and pay on their phone. No card reader, and nothing for them to install."],
-  ["They come back for the rest", "The stamp lands as they pay. When the card is full, the free one is waiting on their phone."],
+  ["Put your code on the counter", "Customers scan it and pay on their phone, by card or from a balance. Nothing to install, and no account needed."],
+  ["They come back for the rest", "Every way of paying earns the stamp. Someone new types an email to keep theirs, and the free one is waiting when the card is full."],
 ] as const;
 
 const COUNTER = [
   ["See if it works", "Sales to people who came back, week by week, next to what the rewards cost you."],
+  ["Bring back the quiet ones", "See who has stopped coming, and write to the ones who said you may."],
   ["A till on any tablet", "Ring up drinks, add a tip, and let each barista sign in with four digits."],
-  ["Sell with a link", "Name a price, then send the link or print its QR code."],
-  ["Refund in a click", "All of it or part of it. The stamp goes back too."],
-  ["Discount codes", "A slow Tuesday, a first visit, a hundred uses and then it stops."],
+  ["Order ahead", "Your own online store. They pick a time, and you call out the number."],
+  ["A coffee pass", "One price a month, a coffee a day. They show it on their phone at the counter."],
   ["Paid into your bank", "Each payout lists the sales, refunds and fees inside it."],
 ] as const;
 
@@ -93,7 +93,7 @@ export default function Home() {
             <p className="text-muted-foreground mb-8 text-[1.05rem]">Why your customers will like it</p>
             <PayTabs />
           </div>
-          <div className="relative pb-14 md:pb-10" aria-hidden>
+          <div className="relative pb-14 max-[24rem]:pt-20 md:pb-10" aria-hidden>
             <Image
               src="/art/money-coins.webp"
               alt=""

@@ -8,7 +8,7 @@ const TABS = [
     id: "rewards",
     label: "Rewards",
     title: ["Every shop's card,", "in one place."],
-    body: "Stamps and money back from every jwallet shop sit together on your phone. You see how close the free one is, and it comes off when you pay.",
+    body: "Stamps and money back from every jwallet shop sit together on your phone. Pay by card or from a balance and you earn either way. The free one comes off when you pay.",
     facts: ["No paper card", "No phone number to give", "No app for each shop", "See what is left to go"],
   },
   {
