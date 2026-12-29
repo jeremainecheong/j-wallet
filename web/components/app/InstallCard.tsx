@@ -1,14 +1,14 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useState, useSyncExternalStore } from "react";
+import { lazily, SheetMissing } from "@/components/app/lazily";
 import { ChevronRight, Phone } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { LogoMark } from "@/components/shell/Logo";
 import { install, useInstallWay } from "@/lib/app/install";
 import { isPutOff, putOff } from "@/lib/app/later";
 
-const InstallGuide = dynamic(() => import("./InstallGuide").then((m) => m.InstallGuide), { ssr: false });
+const InstallGuide = lazily(() => import("./InstallGuide").then((m) => m.InstallGuide), { missing: SheetMissing });
 
 const never = () => () => {};
 

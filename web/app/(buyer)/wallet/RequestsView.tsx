@@ -1,8 +1,8 @@
 "use client";
 
+import { lazily } from "@/components/app/lazily";
 import { ArtIcon } from "@/components/art-icons";
 import { Bell, Check, Loader2, MoreHorizontal, Plus, RefreshCw } from "@/components/icons";
-import dynamic from "next/dynamic";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Coin } from "@/components/brand/Coin";
@@ -20,7 +20,7 @@ import type { RequestDraft } from "./RequestDialog";
 import { Section, ViewHeader } from "./parts";
 import type { Requests } from "./useRequests";
 
-const RequestSuggestion = dynamic(() => import("./Suggestion").then((m) => m.RequestSuggestion), { ssr: false });
+const RequestSuggestion = lazily(() => import("./Suggestion").then((m) => m.RequestSuggestion));
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 

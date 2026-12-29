@@ -1,7 +1,7 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { ArrowDownLeft, ChevronRight, CreditCard, Plus, QrCode, RefreshCw, Send } from "@/components/icons";
+import { lazily } from "@/components/app/lazily";
 import { InstallCard } from "@/components/app/InstallCard";
 import { ActivityRow, EmptyActivity } from "@/components/buyer/ActivityList";
 import { PocketPreview } from "@/components/buyer/Pocket";
@@ -33,7 +33,7 @@ import type { SheetName } from "./WalletHome";
 import type { History } from "./useHistory";
 import type { Requests } from "./useRequests";
 
-const AppSuggestion = dynamic(() => import("./Suggestion").then((m) => m.AppSuggestion), { ssr: false });
+const AppSuggestion = lazily(() => import("./Suggestion").then((m) => m.AppSuggestion));
 
 const place = (i: number, className?: string) => ({ className: cn("rise-in", className), style: { "--i": i } as React.CSSProperties });
 

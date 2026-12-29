@@ -1,8 +1,8 @@
 "use client";
 
+import { lazily, PartMissing, SheetMissing } from "@/components/app/lazily";
 import { ArtIcon } from "@/components/art-icons";
 import { RefreshCw } from "@/components/icons";
-import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
@@ -49,17 +49,18 @@ export type SheetName = "funds" | "topup" | "send" | "receive" | "receipt" | "re
 const sheets = () => import("./WalletDialogs");
 const topUp = () => import("./TopUpDialog");
 const request = () => import("./RequestDialog");
-const RequestDialog = dynamic(() => request().then((m) => m.RequestDialog), { ssr: false });
-const RequestsView = dynamic(() => import("./RequestsView").then((m) => m.RequestsView), { loading: () => <Skeleton className="h-96 rounded-3xl" /> });
-const AddFundsDialog = dynamic(() => sheets().then((m) => m.AddFundsDialog), { ssr: false });
-const SendMoneyDialog = dynamic(() => sheets().then((m) => m.SendMoneyDialog), { ssr: false });
-const ReceiveDialog = dynamic(() => sheets().then((m) => m.ReceiveDialog), { ssr: false });
-const TopUpDialog = dynamic(() => topUp().then((m) => m.TopUpDialog), { ssr: false });
-const Scanner = dynamic(() => import("@/components/app/Scanner").then((m) => m.Scanner), { ssr: false });
-const ReceiptDialog = dynamic(() => import("./ReceiptDialog").then((m) => m.ReceiptDialog), { ssr: false });
-const CardsView = dynamic(() => import("./CardsView").then((m) => m.CardsView), { loading: () => <Skeleton className="h-96 rounded-3xl" /> });
-const PotsView = dynamic(() => import("./PotsView").then((m) => m.PotsView), { loading: () => <Skeleton className="h-96 rounded-3xl" /> });
-const AccountView = dynamic(() => import("./AccountView").then((m) => m.AccountView), { loading: () => <Skeleton className="h-96 rounded-3xl" /> });
+const viewPart = { loading: <Skeleton className="h-96 rounded-3xl" />, missing: PartMissing };
+const RequestDialog = lazily(() => request().then((m) => m.RequestDialog), { missing: SheetMissing });
+const RequestsView = lazily(() => import("./RequestsView").then((m) => m.RequestsView), viewPart);
+const AddFundsDialog = lazily(() => sheets().then((m) => m.AddFundsDialog), { missing: SheetMissing });
+const SendMoneyDialog = lazily(() => sheets().then((m) => m.SendMoneyDialog), { missing: SheetMissing });
+const ReceiveDialog = lazily(() => sheets().then((m) => m.ReceiveDialog), { missing: SheetMissing });
+const TopUpDialog = lazily(() => topUp().then((m) => m.TopUpDialog), { missing: SheetMissing });
+const Scanner = lazily(() => import("@/components/app/Scanner").then((m) => m.Scanner), { missing: SheetMissing });
+const ReceiptDialog = lazily(() => import("./ReceiptDialog").then((m) => m.ReceiptDialog), { missing: SheetMissing });
+const CardsView = lazily(() => import("./CardsView").then((m) => m.CardsView), viewPart);
+const PotsView = lazily(() => import("./PotsView").then((m) => m.PotsView), viewPart);
+const AccountView = lazily(() => import("./AccountView").then((m) => m.AccountView), viewPart);
 const warm = () => {
   // A failed early load is not an error: opening the sheet asks again.
   sheets().catch(() => {});

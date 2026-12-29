@@ -1,8 +1,8 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { lazily, SheetMissing } from "@/components/app/lazily";
 import { Bell, Loader2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,7 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { choosePush, pushStatus, pushWay, turnOffPush, turnOnPush, type PushApi, type PushSettings, type PushWay } from "@/lib/app/push";
 import { useTurnOnPush } from "./useTurnOnPush";
 
-const InstallGuide = dynamic(() => import("./InstallGuide").then((m) => m.InstallGuide), { ssr: false });
+const InstallGuide = lazily(() => import("./InstallGuide").then((m) => m.InstallGuide), { missing: SheetMissing });
 
 const said = (error: unknown) => void toast.error((error instanceof Error && error.message) || "Could not save that. Try again.");
 
