@@ -119,7 +119,7 @@ module Jwallet
 
       # Shops that give their regulars something back, and the day they started.
       REWARDS = {
-        "fern-and-field" => [14, { kind: "STAMPS", every: 10, reward_amount: 600, min_purchase: 500, expiry_months: 6 }],
+        "fern-and-field" => [14, { kind: "STAMPS", every: 8, reward_amount: 800, min_purchase: 500, expiry_months: 6 }],
         "northside-books" => [21, { kind: "CASHBACK", percent_bps: 500, min_purchase: 0, expiry_months: 12 }],
         "marrow-street-bakery" => [30, { kind: "CASHBACK", percent_bps: 300, min_purchase: 0, expiry_months: 6 }],
         "pearl-and-pine" => [18, { kind: "STAMPS", every: 8, reward_amount: 700, min_purchase: 500, expiry_months: 6 }],

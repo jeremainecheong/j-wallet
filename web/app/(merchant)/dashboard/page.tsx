@@ -36,8 +36,7 @@ async function Orders(searchParams: SearchParams) {
   const search = typeof q === "string" ? q : "";
   // One clock for the server and the browser, so both write the same "3 h ago".
   const now = Math.floor(new Date().getTime() / 1000);
-  const newOrder = <Can permission="payments.manage"><NewOrderDialog /></Can>;
-  if (page.data.length === 0) return <FirstSteps order={newOrder} />;
+  if (page.data.length === 0) return <FirstSteps />;
   return (
     <>
       {page.data.some((order) => inTab(order, "waiting")) && <KeepFresh />}

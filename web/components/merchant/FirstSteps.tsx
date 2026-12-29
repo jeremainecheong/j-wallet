@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 const quietly = <T,>(asked: Promise<T>): Promise<T | null> => asked.catch(() => null);
 
 // A shop with no orders yet: what to do, in the order that brings a first customer back. Steps already taken are ticked.
-export async function FirstSteps({ order }: { order: React.ReactNode }) {
+export async function FirstSteps() {
   const team = await currentTeam();
   const [report, links] = await Promise.all([
     quietly(teamApi<RewardsReport>(`/app/organisations/${team.organisation.id}/rewards?merchant_id=${team.merchantId}`)),
@@ -38,8 +38,7 @@ export async function FirstSteps({ order }: { order: React.ReactNode }) {
           <p className="text-muted-foreground mt-2 max-w-sm text-pretty">This is your stamp. Customers collect it each time they pay. Everything here is a test, so no real money moves.</p>
         </div>
       </div>
-      <div>
-        <ol className="surface divide-y px-4">
+      <ol className="surface divide-y px-4">
           {steps.map(({ href, title, body, done }, i) => (
             <li key={href}>
               <Link href={href} className="pressable focus-visible:ring-ring/50 group flex items-center gap-4 rounded-xl py-5 outline-none focus-visible:ring-[3px]">
@@ -59,11 +58,7 @@ export async function FirstSteps({ order }: { order: React.ReactNode }) {
               </Link>
             </li>
           ))}
-        </ol>
-        <div className="text-muted-foreground mt-5 flex flex-wrap items-center gap-3 px-4 text-sm">
-          Selling something else first? {order}
-        </div>
-      </div>
+      </ol>
     </section>
   );
 }
