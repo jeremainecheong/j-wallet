@@ -11,6 +11,9 @@ rules:
   - key: request_receipts
     what: Records that stop a payment from being made twice when a request is repeated
     keep: 30 days
+  - key: reward_addresses
+    what: Email addresses given to keep a reward for later
+    keep: 30 days
   - key: emails
     what: Emails we sent you
     keep: 90 days

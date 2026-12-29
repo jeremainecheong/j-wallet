@@ -52,4 +52,19 @@ RSpec.describe PersonalData::Cleanup, :db do
     cleanup.call
     expect(db[Sequel[:payments][:payment_attempts]].where(order_id: order).select_map(:receipt_email)).to eq([nil])
   end
+
+  it "forgets an address given for a reward nobody came for" do
+    visits = Sequel[:rewards][:visits]
+    shop = new_merchant
+    ids = [31, 29].map do |days|
+      order_id = new_order(shop, 500)
+      Payments.pay_with_wallet(db, actor: "spec", key: SecureRandom.uuid, order_id:, wallet_id: new_wallet(balance: 500))
+      payment_id = db[Payments::TABLE].where(order_id:).get(:id)
+      db[visits].insert(payment_id:, merchant_id: shop, number: 0, paid: 500, created_at: Time.now - (days * 86_400),
+                        claim_until: Time.now + 60, claim_email: "late@example.com")
+      payment_id
+    end
+    cleanup.call
+    expect(ids.map { |id| db[visits].where(payment_id: id).get(:claim_email) }).to eq([nil, "late@example.com"])
+  end
 end
