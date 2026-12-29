@@ -10,4 +10,6 @@ A shop's one product list, used by its till and its online store. The table is `
   order is voided. Whoever starts paying first gets the last one, at the till or online. Locks go order, then products in id order.
 - **Counting**: the screen sends what it showed and what was typed, and the difference is applied. Sales made while someone was
   typing are kept.
+- **Tax**: `Catalog::Lines.price` also puts the tax on the lines (the tax pack does the sum). `total` is at the shop's prices, `due` what the
+  customer pays.
 - **Photos** are never changed, only replaced, so their address can be cached for good.

@@ -77,6 +77,7 @@ const SENTENCES: Record<string, string> = {
   "webhook.created": "added a webhook endpoint",
   "webhook.disabled": "turned off a webhook endpoint",
   "webhook.resent": "sent a webhook event again",
+  "tax.changed": "changed the shop's sales tax",
   "till.changed": "changed whether the till takes tips",
   "till_item.created": "added an item to the till",
   "till_item.changed": "changed an item on the till",

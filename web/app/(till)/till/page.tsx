@@ -7,6 +7,7 @@ import { ChooseTill } from "@/components/till/ChooseTill";
 import { Register } from "@/components/till/Register";
 import { WhoIsIt } from "@/components/till/WhoIsIt";
 import { Skeleton } from "@/components/ui/skeleton";
+import { NO_TAX } from "@/lib/tax";
 import { can } from "@/lib/team/team";
 import { openTill } from "@/lib/till/api";
 
@@ -30,6 +31,7 @@ export default function SellPage() {
               name={till.merchant_name}
               currency={till.currency.toUpperCase()}
               items={till.items.filter((item) => !item.archived)}
+              tax={till.tax ?? NO_TAX}
               test={team.mode === "test"}
               mayEdit={can(team, "payments.manage")}
             />

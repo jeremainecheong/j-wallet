@@ -176,6 +176,38 @@ export interface Order {
    * Only when you fetch one order.
    */
   reward?: number;
+  /**
+   * What was sold, when it is known. The amounts add up to the order's amount and have the tax in them. Only when
+   * you fetch one order.
+   */
+  lines?: OrderLine[];
+  /** The sales tax inside the amount. Comes with lines. */
+  amount_tax?: number;
+  /** The sales tax inside the amount, by rate. Comes with lines. */
+  taxes?: TaxAmount[];
+}
+
+/** One thing an order was made of. */
+export interface OrderLine {
+  /** amount is a sale nobody listed the items of. */
+  kind: "sale" | "tip" | "shipping" | "gift_card" | "amount";
+  name: string;
+  /** What sets it apart, such as a size. */
+  detail: string | null;
+  quantity: number;
+  /** For all of them, with the tax in it. */
+  amount: number;
+  /** The sales tax inside the amount. */
+  tax: number;
+}
+
+export interface TaxAmount {
+  /** What your shop calls the tax, such as GST. */
+  name: string;
+  /** The rate in parts per million: 88750 is 8.875%. */
+  percent_ppm: number;
+  /** In the smallest currency unit. */
+  amount: number;
 }
 
 export interface OrderList {

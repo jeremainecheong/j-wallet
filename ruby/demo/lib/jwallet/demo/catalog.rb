@@ -125,6 +125,15 @@ module Jwallet
         "plum-harbor" => [40, { kind: "STAMPS", every: 6, reward_amount: 2500, min_purchase: 3000, expiry_months: 12 }]
       }.freeze
 
+      # Sales tax, in parts per million, which shops add at the till and include everywhere else. What is made elsewhere
+      # and sold in a bag is not taxed.
+      TAX = {
+        "fern-and-field" => { name: "Sales tax", percent_ppm: 88_750, number: "NY 47-2093318" },
+        "northside-books" => { name: "Sales tax", percent_ppm: 62_500, number: "MA 11830274" },
+        "marrow-street-bakery" => { name: "Meals tax", percent_ppm: 70_000, number: "" }
+      }.freeze
+      UNTAXED = ["Ember espresso, 500 g"].freeze
+
       # Things sold at an address of their own (payment links).
       # amount:   the price, or nil when the buyer chooses, usually near suggested
       # quantity: how many there are, or nil for no limit
@@ -190,6 +199,12 @@ module Jwallet
       module_function
 
       def shop(slug) = SHOPS.find { |s| s.slug == slug } || raise(KeyError, "no shop #{slug}")
+
+      # What the till adds to a basket of [[name, price], ...].
+      def counter_tax(basket)
+        taxed = basket.sum { |name, price| UNTAXED.include?(name) ? 0 : price }
+        ((taxed * TAX.fetch(TILL.shop)[:percent_ppm]) + 500_000) / 1_000_000
+      end
 
       # What someone pays at a link: its price, or an amount near the suggested one.
       def price(link, rng) = link.amount || [300, link.suggested, link.suggested, 1000, 1500].sample(random: rng)

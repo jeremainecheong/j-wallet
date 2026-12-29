@@ -15,10 +15,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { minorToDecimal } from "@/lib/ops/format";
 import { toDraft } from "@/lib/products/form";
 import type { Product } from "@/lib/products/types";
+import type { TaxSettings } from "@/lib/tax";
 import { OptionsEditor } from "./OptionsEditor";
 import { PhotoField } from "./PhotoField";
+import { TaxChoice } from "./TaxChoice";
 
-type Props = { currency: string; product?: Product; products: Product[] };
+type Props = { currency: string; tax: TaxSettings; product?: Product; products: Product[] };
 
 // Adds a product, or changes the one given. products is the rest of the shop's list, for headings and options to reuse.
 export function ProductDialog(props: Props) {
@@ -48,7 +50,7 @@ export function ProductDialog(props: Props) {
   );
 }
 
-function ProductForm({ currency, product, products, onDone }: Props & { onDone: () => void }) {
+function ProductForm({ currency, tax, product, products, onDone }: Props & { onDone: () => void }) {
   const id = useId();
   const [saved, save, saving] = useToastAction(saveItem, ({ item: { name } }) => {
     onDone();
@@ -120,6 +122,7 @@ function ProductForm({ currency, product, products, onDone }: Props & { onDone: 
             </div>
           )}
         </div>
+        {tax.rates.length > 0 && <TaxChoice chosen={product?.tax_rate} tax={tax} />}
         <FormError state={saved ?? removed} />
         <Button type="submit" size="lg" disabled={busy}>
           {saving && <Loader2 className="animate-spin" />}

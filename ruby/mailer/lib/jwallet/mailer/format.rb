@@ -26,6 +26,9 @@ module Jwallet
         "#{'-' if amount_minor.negative?}#{symbol}#{number}"
       end
 
+      # 88750 parts per million is "8.875%".
+      def percent(ppm) = "#{ppm / 10_000}#{format('.%04d', ppm % 10_000).sub(/\.?0+\z/, '')}%"
+
       # Nobody has told us their time zone, so times say UTC.
       def time(value) = parse(value).strftime("%-d %B %Y, %H:%M UTC")
       def date(value) = parse(value).strftime("%-d %B %Y")

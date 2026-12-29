@@ -3,27 +3,56 @@
 module Catalog
   # What somebody is buying, priced from the shop's own list and then fixed, so
   # a later price change does not rewrite it:
-  # [{"item", "name", "detail", "price", "quantity"}], detail being the choices.
+  # [{"item_id", "name", "detail", "price", "quantity"}], detail being the
+  # choices. Where tax applies a line also has "due", what the customer pays for
+  # it, and "tax", "tax_rate_id", "tax_name" and "tax_ppm", the tax inside that.
   module Lines
     MAX_QUANTITY = 99
+    MAX_SUMMARY = 80
 
     module_function
 
-    # lines are {item_id:, choices: [ids], quantity:}. Raises Gone when one is
-    # not sold any more, or not that way, and SoldOut when there are too few.
-    # products may be given when they were just read.
-    def price(db, merchant_id, lines, products: nil)
-      ids = lines.map { id!(it[:item_id]) }
-      products ||= Catalog.by_id(db, merchant_id, ids)
-      priced = lines.map { line(products[it[:item_id]], it) }
+    # lines are {item_id:, choices: [ids], quantity:}, or lines with a price
+    # already on them (string keys), which are only taxed. Raises Gone when a
+    # product is not sold any more, or not that way, and SoldOut when there are
+    # too few. merchant is the merchant's row.
+    def price(db, merchant, lines)
+      ids = lines.filter_map { id!(it[:item_id]) if it.key?(:item_id) }
+      products = Catalog.by_id(db, merchant[:id], ids)
+      priced = lines.map { it.key?(:item_id) ? line(products[it[:item_id]], it) : it }
       in_stock!(products, priced)
-      priced
+      taxed(db, merchant, priced, products)
     end
 
+    # At the shop's own prices.
     def total(lines) = lines.sum { it["price"] * it["quantity"] }
 
+    # What the customer pays, tax included.
+    def due(lines) = lines.sum { due_for(it) }
+
+    # [{name:, percent_ppm:, amount:}] and whether it came on top of the prices.
+    def taxes(lines) = Tax.summary(lines.map { { tax_name: it["tax_name"], tax_ppm: it["tax_ppm"], tax: it["tax"].to_i } })
+    def tax_added?(lines) = due(lines) > total(lines)
+
+    # The order's lines (Orders.create_within).
+    def for_order(lines)
+      lines.map do |line|
+        { kind: "SALE", name: line["name"], detail: line["detail"], quantity: line["quantity"], amount: due_for(line),
+          product_id: line["item_id"], tax: line["tax"].to_i, tax_rate_id: line["tax_rate_id"], tax_name: line["tax_name"],
+          tax_ppm: line["tax_ppm"] }
+      end
+    end
+
     # {product id => how many}, over all the lines that are products.
-    def stock(lines) = lines.select { it["item"] }.group_by { it["item"] }.transform_values { |own| own.sum { it["quantity"] } }
+    def stock(lines)
+      lines.select { it["item_id"] }.group_by { it["item_id"] }.transform_values { |own| own.sum { it["quantity"] } }
+    end
+
+    # "2 Oat flat white, Cardamom bun": what the order, receipts and the customer's history call it.
+    def summary(lines)
+      text = lines.map { it["quantity"] == 1 ? it["name"] : "#{it['quantity']} #{it['name']}" }.join(", ")
+      text.length > MAX_SUMMARY ? "#{text[0, MAX_SUMMARY - 3].rstrip}..." : text
+    end
 
     def quantity!(quantity)
       return quantity if quantity.is_a?(Integer) && quantity.between?(1, MAX_QUANTITY)
@@ -36,7 +65,7 @@ module Catalog
       raise Gone, "an item is no longer sold" unless product
 
       chosen = Options.pick!(product, asked[:choices].to_a)
-      { "item" => product[:id], "name" => product[:name], "detail" => chosen.map { it["name"] }.join(", "),
+      { "item_id" => product[:id], "name" => product[:name], "detail" => chosen.map { it["name"] }.join(", "),
         "price" => product[:price] + chosen.sum { it["price"] }, "quantity" => quantity }
         .reject { |key, value| key == "detail" && value.empty? }
     end
@@ -51,7 +80,21 @@ module Catalog
       end
     end
 
+    def taxed(db, merchant, lines, products)
+      asked = lines.map do |line|
+        product = products[line["item_id"]].to_h
+        { name: line["name"], quantity: line["quantity"], amount: line["price"] * line["quantity"],
+          tax_rate_id: product[:untaxed] ? Tax::UNTAXED : product[:tax_rate_id] }
+      end
+      lines.zip(Tax.quote(db, merchant:, lines: asked)[:lines]).map do |line, quoted|
+        next line unless quoted[:tax_name]
+
+        line.merge("due" => quoted[:amount], **quoted.slice(:tax, :tax_rate_id, :tax_name, :tax_ppm).transform_keys(&:to_s))
+      end
+    end
+
+    def due_for(line) = line["due"] || (line["price"] * line["quantity"])
     def id!(id) = Jwallet::Shared::Ids.uuid?(id) ? id : raise(InvalidRequest, "item #{id} not found")
-    private_class_method :line, :in_stock!, :id!
+    private_class_method :line, :in_stock!, :taxed, :due_for, :id!
   end
 end

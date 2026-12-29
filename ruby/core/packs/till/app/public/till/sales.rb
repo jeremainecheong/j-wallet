@@ -19,7 +19,6 @@ module Till
     MIN_TOTAL = 50 # the least a card can be charged
     # A tip may match the sale, or reach this on a small one. More is a slipped finger.
     GENEROUS_TIP = 2_000
-    MAX_REFERENCE = 80
     CLOSED = {
       "PAID" => "this sale is already paid", "PAYING" => "a payment for this sale is under way",
       "CANCELLED" => "this sale was cancelled", "EXPIRED" => "this sale was not paid in time"
@@ -29,14 +28,15 @@ module Till
 
     # Rings up a sale once per idempotency key. lines are {item_id:, quantity:}
     # with choices:, or {name:, price:, quantity:}; subtotal is what the till
-    # showed. at says where (Till::Place). Returns the sale's id.
+    # showed, with any tax the shop adds to its prices. at says where
+    # (Till::Place). Returns the sale's id.
     def create(db, actor:, key:, merchant_id:, lines:, subtotal:, taken_by: nil, at: {})
       Jwallet::Shared::Db.transaction(db) do
         params = { merchant_id:, lines:, subtotal:, taken_by: }
         Idempotency.run(db, actor:, operation: "till.sale", key:, params:) do
-          Merchants.lock_payable!(db, merchant_id)
+          merchant = Merchants.lock_payable!(db, merchant_id)
           register, person = Place.staffed!(db, merchant_id:, **at)
-          priced = Lines.price(db, merchant_id, lines)
+          priced = Lines.price(db, merchant, lines)
           check_subtotal!(priced, subtotal)
           { "id" => insert(db, merchant_id:, taken_by:, lines: priced, subtotal:,
                                register_id: register&.fetch(:id), staff_id: person&.fetch(:id)) }
@@ -98,8 +98,9 @@ module Till
         Orders.void!(db, sale[:order_id], reason: "amount_changed") if sale[:order_id]
         amount = Jwallet::Shared::Money.new(amount_minor: total, currency: sale[:currency])
         order = Orders.create_within(db, merchant_id: sale[:merchant_id], intent: "CAPTURE", amount:,
-                                         merchant_reference: Lines.summary(sale[:lines]), pay_before: sale[:expires_at],
+                                         merchant_reference: Catalog::Lines.summary(sale[:lines]), pay_before: sale[:expires_at],
                                          location_id: Registers.location(db, sale[:register_id]),
+                                         lines: Lines.for_order(sale[:lines], tip),
                                          stock: Catalog::Lines.stock(sale[:lines]))
         db[SALES].where(id: sale[:id]).update(order_id: order[:id])
         order
@@ -132,6 +133,10 @@ module Till
       sale[:opened_at] ? "OPENED" : "WAITING"
     end
 
+    # The tax inside the subtotal, as Tax.summary, and whether it came on top of the shop's prices.
+    def taxes(sale) = Catalog::Lines.taxes(sale[:lines])
+    def tax_added?(sale) = Catalog::Lines.tax_added?(sale[:lines])
+
     # nil until there is an order.
     def tip(sale) = sale[:order_amount] && (sale[:order_amount] - sale[:subtotal])
 
@@ -146,7 +151,7 @@ module Till
     end
 
     def check_subtotal!(lines, subtotal)
-      sum = Lines.total(lines)
+      sum = Catalog::Lines.due(lines)
       raise InvalidRequest, "a sale must be between #{MIN_TOTAL} and #{MAX_TOTAL}" unless sum.between?(MIN_TOTAL, MAX_TOTAL)
       return if sum == subtotal
 

@@ -8,7 +8,7 @@ RSpec.describe Catalog, :db do
 
   def save(name, price, **) = Catalog.save(db, merchant_id: merchant, name:, price:, **)
   def ids(product, *names) = product[:options].flat_map { it["choices"] }.select { names.include?(it["name"]) }.map { it["id"] }
-  def price(*lines) = Catalog::Lines.price(db, merchant, lines)
+  def price(*lines) = Catalog::Lines.price(db, Merchants.find!(db, merchant), lines)
   def stock_of(product) = db[Catalog::PRODUCTS].where(id: product[:id]).get(:stock)
   def invalid(message = nil) = raise_error(Catalog::InvalidRequest, message)
 
@@ -61,7 +61,7 @@ RSpec.describe Catalog, :db do
     it "adds the choices to the price, in the shop's order" do
       picked = ids(coffee, "Extra shot", "Large").reverse
       expect(price({ item_id: coffee[:id], choices: picked, quantity: 2 }))
-        .to eq([{ "item" => coffee[:id], "name" => "Flat white", "detail" => "Large, Extra shot", "price" => 620,
+        .to eq([{ "item_id" => coffee[:id], "name" => "Flat white", "detail" => "Large, Extra shot", "price" => 620,
                   "quantity" => 2 }])
     end
 

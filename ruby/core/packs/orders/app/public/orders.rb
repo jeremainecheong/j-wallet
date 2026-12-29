@@ -6,6 +6,7 @@ require "securerandom"
 # pack owns their state (CREATED -> COMPLETED, or VOIDED).
 module Orders
   TABLE = Sequel[:orders][:orders]
+  LINES = Sequel[:orders][:order_lines]
   EVENTS_TOPIC = "jwallet.payments.v1"
   INTENTS = %w[CAPTURE AUTHORIZE].freeze
 
@@ -27,8 +28,9 @@ module Orders
   end
 
   # Creates an order once per idempotency key. Returns the order as a Hash
-  # with string keys. PaymentLinks passes payment_link_id.
-  def create(db, actor:, key:, merchant_id:, intent:, amount:, merchant_reference: "", return_url: "", payment_link_id: nil)
+  # with string keys. PaymentLinks passes payment_link_id. lines, from Tax.quote, say what it is for and what tax is in it.
+  def create(db, actor:, key:, merchant_id:, intent:, amount:, merchant_reference: "", return_url: "", payment_link_id: nil,
+             lines: nil)
     raise InvalidRequest, "intent must be one of #{INTENTS.join(', ')}" unless INTENTS.include?(intent)
     raise InvalidRequest, "amount must be positive" unless amount.positive?
 
@@ -41,9 +43,10 @@ module Orders
     # Only when given, so keys used before return_url existed still replay.
     params[:return_url] = return_url unless return_url.empty?
     params[:payment_link_id] = payment_link_id if payment_link_id
+    params[:lines] = lines if lines
     Jwallet::Shared::Db.transaction(db) do
       Idempotency.run(db, actor:, operation: "orders.create", key:, params:) do
-        order = create_within(db, merchant_id:, intent:, amount:, merchant_reference:, return_url:, payment_link_id:)
+        order = create_within(db, merchant_id:, intent:, amount:, merchant_reference:, return_url:, payment_link_id:, lines:)
         to_h(order)
       end
     end
@@ -52,15 +55,17 @@ module Orders
   # The same inside the caller's transaction, for packs that sell in their own
   # way. No payment can start after pay_before. location_id is where it was sold,
   # already checked to be the merchant's (Locations.find!). stock is what the
-  # order takes out of stock, {product id => how many}. Returns the row.
+  # order takes out of stock, {product id => how many}. Without lines, an order of
+  # a shop that charges tax is one amount with its default tax inside. Returns the row.
   def create_within(db, merchant_id:, intent:, amount:, merchant_reference: "", return_url: "", payment_link_id: nil,
-                    pay_before: nil, location_id: nil, subscription_charge_id: nil, stock: {})
+                    pay_before: nil, location_id: nil, subscription_charge_id: nil, stock: {}, lines: nil)
     Jwallet::Shared::Db.require_transaction!(db)
     merchant = Merchants.lock_payable!(db, merchant_id)
     order = db[TABLE].returning.insert(id: SecureRandom.uuid, merchant_id: merchant[:id], intent:,
                                        amount: amount.amount_minor, currency: amount.currency, merchant_reference:,
                                        return_url:, payment_link_id:, pay_before:, location_id:,
                                        subscription_charge_id:, holds_stock: stock.any?).first
+    Lines.add!(db, order, lines || Lines.for_amount(db, merchant, order))
     Catalog::Stock.plan(db, order[:id], stock) if stock.any?
     publish(db, "order.created", order)
     order
@@ -71,6 +76,10 @@ module Orders
 
     db[TABLE].where(id: order_id).first or raise NotFound, "order #{order_id} not found"
   end
+
+  # What the order is for, in order: rows of LINES. Empty for an order made
+  # with just an amount at a shop that charges no tax. Read only.
+  def lines(db, order_id) = db[LINES].where(order_id:).order(:position).all
 
   # For use inside the transaction that pays the order. Takes an exclusive
   # lock on the order row, so two payments for one order queue and the second

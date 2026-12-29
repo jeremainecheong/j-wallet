@@ -17,7 +17,8 @@ module Jwallet
       def open
         ::Till.set_tips(@db, merchant_id:, tips: true)
         @till.items.each do |name, price|
-          ::Catalog.save(@db, merchant_id:, name:, price:, **Shelf.fields(name))
+          tax_rate_id = ::Tax::UNTAXED if Catalog::UNTAXED.include?(name)
+          ::Catalog.save(@db, merchant_id:, name:, price:, tax_rate_id:, **Shelf.fields(name))
           Timeline.pass(20)
         end
       end
@@ -28,7 +29,7 @@ module Jwallet
         lines = basket.tally.map do |(name, _), quantity|
           { item_id: on_sale.fetch(name)[:id], choices: Shelf.usual(on_sale[name]), quantity: }
         end
-        subtotal = basket.sum(&:last)
+        subtotal = basket.sum(&:last) + Catalog.counter_tax(basket)
         id = ::Till::Sales.create(@db, actor: Actions::ACTOR, key: SecureRandom.uuid, merchant_id:, lines:, subtotal:,
                                        taken_by: cashier)
         Timeline.pass(20)

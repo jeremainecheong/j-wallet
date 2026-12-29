@@ -13,13 +13,14 @@ module Jwallet
         V1::TillItem.new(id: row[:id], name: row[:name], archived: !row[:archived_at].nil?, online: row[:online],
                          price: V1::Money.new(amount_minor: row[:price], currency: row[:currency]),
                          description: row[:description], category: row[:category], options: row[:options].map { option(it) },
-                         stock: row[:stock], photo_id: row[:photo_id].to_s)
+                         stock: row[:stock], photo_id: row[:photo_id].to_s,
+                         tax_rate_id: row[:untaxed] ? ::Tax::UNTAXED : row[:tax_rate_id].to_s)
       end
 
       # The fields a SaveTillItemRequest carries, for Catalog.save.
       def given(request)
-        fields = %i[description category online photo_id].select { request.public_send(:"has_#{it}?") }
-                                                         .to_h { [it, request.public_send(it)] }
+        present = %i[description category online photo_id tax_rate_id].select { request.public_send(:"has_#{it}?") }
+        fields = present.to_h { [it, request.public_send(it)] }
         fields[:options] = request.options.options.map { typed(it) } if request.options
         fields
       end

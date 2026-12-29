@@ -2,21 +2,29 @@ import { ArtIcon } from "@/components/art-icons";
 import { restMoney } from "@/lib/merchant/format";
 import { sections } from "@/lib/products/choices";
 import type { Product } from "@/lib/products/types";
+import { percent, rateFor, UNTAXED, type TaxSettings } from "@/lib/tax";
 import { Photo } from "./Photo";
 import { ProductDialog } from "./ProductForm";
 import { StockButton } from "./StockButton";
 
 const about = ({ options }: Product) => options.map(({ name }) => name).join(", ");
 
+// Named only where it differs from the shop's usual rate.
+const ownRate = ({ tax_rate }: Product, tax: TaxSettings) => {
+  const rate = rateFor(tax, tax_rate);
+  if (rate?.id === rateFor(tax, null)?.id) return null;
+  return tax_rate === UNTAXED ? "no tax" : rate && `${rate.name} ${percent(rate.percent_ppm)}`;
+};
+
 // The shop's one list. Everyone who sells may say what is left; changing it takes a manager.
-export function ProductList({ products, currency, mayEdit, mayCount }: { products: Product[]; currency: string; mayEdit: boolean; mayCount: boolean }) {
+export function ProductList({ products, currency, tax, mayEdit, mayCount }: { products: Product[]; currency: string; tax: TaxSettings; mayEdit: boolean; mayCount: boolean }) {
   return (
     <section className="surface overflow-hidden">
       <div className="flex items-center justify-between gap-4 p-6 pb-4">
         <h2 className="font-display text-xl">
           {products.length} {products.length === 1 ? "item" : "items"}
         </h2>
-        {mayEdit && <ProductDialog currency={currency} products={products} />}
+        {mayEdit && <ProductDialog currency={currency} tax={tax} products={products} />}
       </div>
       {products.length === 0 ? (
         <div className="flex flex-col items-center px-6 pt-4 pb-12 text-center">
@@ -37,11 +45,12 @@ export function ProductList({ products, currency, mayEdit, mayCount }: { product
                     <p className="font-medium break-words">{product.name}</p>
                     <p className="text-muted-foreground text-sm">
                       <span className="tabular">{restMoney(product.price, currency)}</span>
+                      {ownRate(product, tax) && <span>, {ownRate(product, tax)}</span>}
                       {about(product) && <span className="max-sm:hidden">, {about(product)}</span>}
                     </p>
                   </div>
                   {mayCount && <StockButton product={product} />}
-                  {mayEdit && <ProductDialog currency={currency} product={product} products={products} />}
+                  {mayEdit && <ProductDialog currency={currency} tax={tax} product={product} products={products} />}
                 </li>
               ))}
             </ul>

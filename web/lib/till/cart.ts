@@ -1,10 +1,11 @@
 // What is being rung up. Kept free of React so it can be tested on its own.
+import { quote, rateFor, type TaxSettings } from "@/lib/tax";
 import { detailOf, fits, lineKey, priceWith } from "@/lib/products/choices";
 import type { Product } from "@/lib/products/types";
 import type { Sale } from "./types";
 
 // item is the shop's product with what was chosen on it, or missing for an amount typed by hand.
-export type CartLine = { key: string; item?: string; choices?: string[]; name: string; detail?: string; price: number; quantity: number };
+export type CartLine = { key: string; item?: string; choices?: string[]; name: string; detail?: string; price: number; quantity: number; tax_rate?: string | null };
 export type Cart = CartLine[];
 
 export const MAX_QUANTITY = 99;
@@ -15,7 +16,14 @@ export const MIN_TOTAL = 50;
 export const MAX_TOTAL = 1_000_000;
 export const CUSTOM = "Counter sale";
 
+// What the lines cost at the shop's prices.
 export const total = (cart: Cart) => cart.reduce((sum, line) => sum + line.price * line.quantity, 0);
+// What the customer owes for them, and the tax in it.
+export const priced = (cart: Cart, tax: TaxSettings) =>
+  quote(
+    cart.map((line) => ({ amount: line.price * line.quantity, rate: rateFor(tax, line.tax_rate) })),
+    tax.inclusive,
+  );
 export const count = (cart: Cart) => cart.reduce((sum, line) => sum + line.quantity, 0);
 export const quantityOf = (cart: Cart, item: string) => cart.reduce((sum, line) => (line.item === item ? sum + line.quantity : sum), 0);
 
@@ -32,6 +40,7 @@ export function addItem(cart: Cart, item: Product, choices: string[] = []): Cart
 const asSold = (item: Product, choices: string[]) => ({
   name: item.name,
   price: priceWith(item, choices),
+  tax_rate: item.tax_rate,
   ...(choices.length > 0 && { choices, detail: detailOf(item, choices) }),
 });
 
@@ -55,8 +64,9 @@ export function reprice(cart: Cart, items: Product[]): Cart {
   });
 }
 
-export const saleRequest = (cart: Cart) => ({
-  amount: total(cart),
+// amount is the total the customer was told.
+export const saleRequest = (cart: Cart, tax: TaxSettings) => ({
+  amount: priced(cart, tax).total,
   lines: cart.map(({ item, choices, name, price, quantity }) => (item ? { item, choices, quantity } : { name, price, quantity })),
 });
 

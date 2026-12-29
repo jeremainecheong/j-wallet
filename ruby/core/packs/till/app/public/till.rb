@@ -26,10 +26,12 @@ module Till
 
   module_function
 
-  # What the till screen starts with: {merchant_name:, tips:, items: [rows]}.
+  # What the till screen starts with: {merchant_name:, tips:, items: [rows],
+  # tax: Tax.settings}.
   def open(db, merchant_id:)
     merchant = Merchants.find!(db, merchant_id)
-    { merchant_name: merchant[:name].to_s, tips: tips?(db, merchant[:id]), items: Catalog.on_sale(db, merchant[:id]) }
+    { merchant_name: merchant[:name].to_s, tips: tips?(db, merchant[:id]), items: Catalog.on_sale(db, merchant[:id]),
+      tax: Tax.settings(db, merchant_id: merchant[:id]) }
   end
 
   def tips?(db, merchant_id) = db[SETTINGS].where(merchant_id:).get(:tips) || false

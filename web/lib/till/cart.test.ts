@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Product } from "@/lib/products/types";
-import { addAmount, addItem, changeQuantity, count, pressKey, quantityOf, readSaved, reprice, saleRequest, total, type Cart } from "./cart";
+import { NO_TAX, UNTAXED } from "@/lib/tax";
+import { addAmount, addItem, changeQuantity, count, pressKey, priced, quantityOf, readSaved, reprice, saleRequest, total, type Cart } from "./cart";
 
 const product = (id: string, name: string, price: number, options: Product["options"] = []): Product => ({ id, name, price, options, archived: false, description: "", category: "", stock: null, online: false, photo: null });
 const latte = product("latte", "Latte", 450);
@@ -45,18 +46,27 @@ describe("ringing up", () => {
       ["Oat milk", 360, 2],
     ]);
     expect(quantityOf(two, "tea")).toBe(3);
-    expect(saleRequest(two).lines[1]).toEqual({ item: "tea", choices: ["oat"], quantity: 2 });
+    expect(saleRequest(two, NO_TAX).lines[1]).toEqual({ item: "tea", choices: ["oat"], quantity: 2 });
     expect(reprice(two, [{ ...tea, options: [] }]).length).toBe(1);
   });
 
   it("asks the server for items by id, and says what the customer was told", () => {
-    expect(saleRequest(addAmount(addItem([], latte), 900, "Mug", "m"))).toEqual({
+    expect(saleRequest(addAmount(addItem([], latte), 900, "Mug", "m"), NO_TAX)).toEqual({
       amount: 1350,
       lines: [
         { item: "latte", quantity: 1 },
         { name: "Mug", price: 900, quantity: 1 },
       ],
     });
+  });
+
+  it("tells the customer the price with tax, at each item's own rate", () => {
+    const tax = { ...NO_TAX, rates: [{ id: "usual", name: "Sales tax", percent_ppm: 80_000 }], default_rate: "usual" };
+    const now = reprice(addAmount(cart(), 900, "Mug", "m"), [latte, { ...bun, tax_rate: UNTAXED }]);
+    // Two lattes and a mug are taxed, the bun is not.
+    expect(priced(now, tax).taxes.map(({ amount }) => amount)).toEqual([144]);
+    expect(saleRequest(now, tax).amount).toBe(2150 + 144);
+    expect(saleRequest(now, { ...tax, inclusive: true }).amount).toBe(2150);
   });
 });
 

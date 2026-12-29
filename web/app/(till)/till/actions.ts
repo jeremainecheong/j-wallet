@@ -32,6 +32,7 @@ export async function saveItem(_prev: ActionResult<{ item: Product }>, form: For
       photo: text(form, "photo"),
       options: read.options,
       stock: form.get("counted") ? { count: Number(text(form, "stock")), ...(seen && { seen: Number(seen) }) } : null,
+      tax_rate: text(form, "taxRate").replace(/^usual$/, ""),
     });
     return { ok: true, item };
   } catch (error) {

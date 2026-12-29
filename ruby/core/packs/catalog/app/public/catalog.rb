@@ -27,8 +27,8 @@ module Catalog
   module_function
 
   # Creates a product, or changes the one with this id. fields may hold
-  # description, category, options, online and photo_id; what is not given
-  # stays as it is. count is {count:, seen:}, see Stock.count!. Returns the row.
+  # description, category, options, online, photo_id and tax_rate_id; what is
+  # not given stays as it is. count is {count:, seen:}, see Stock.count!. Returns the row.
   def save(db, merchant_id:, name:, price:, id: nil, count: nil, **fields)
     values = { name: name!(name), price: price!(price), **Fields.check!(db, merchant_id, fields) }
     raise InvalidRequest, "name is required" if values[:name].empty?

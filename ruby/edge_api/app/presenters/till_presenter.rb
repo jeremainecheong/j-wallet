@@ -8,7 +8,8 @@ module TillPresenter
     { "object" => "till", "merchant_name" => till.merchant_name, "currency" => till.currency.downcase, "tips" => till.tips,
       "items" => till.items.map { item(it) }, "registers" => till.registers.map { register(it) },
       "register" => till.register_id.presence, "staff" => till.staff.map { person(it) },
-      "person" => till.person && person(till.person) }
+      "person" => till.person && person(till.person),
+      "tax" => till.tax && TaxPresenter.settings(till.tax) }
   end
 
   def register(register)
@@ -22,7 +23,7 @@ module TillPresenter
     { "id" => item.id, "object" => "till_item", "name" => item.name, "price" => item.price.amount_minor,
       "archived" => item.archived, "description" => item.description, "category" => item.category,
       "options" => item.options.map { option(it) }, "stock" => (item.stock if item.has_stock?), "online" => item.online,
-      "photo" => item.photo_id.presence }
+      "photo" => item.photo_id.presence, "tax_rate" => item.tax_rate_id.presence }
   end
 
   def option(option)
@@ -52,7 +53,9 @@ module TillPresenter
       "paid" => sale.paid_at&.seconds,
       "paid_with" => sale.paid_with.presence&.downcase,
       "taken_by" => sale.taken_by.presence,
-      "reward" => sale.reward_used && reward(sale)
+      "reward" => sale.reward_used && reward(sale),
+      "taxes" => TaxPresenter.amounts(sale.taxes),
+      "tax_added" => sale.tax_added
     }
   end
 

@@ -3,6 +3,7 @@
 require_relative "grpc_support"
 require_relative "order_proto"
 require_relative "product_proto"
+require_relative "tax_proto"
 
 module Jwallet
   module Core
@@ -10,6 +11,7 @@ module Jwallet
     class TillService < Jwallet::Core::V1::TillService::Service
       include GrpcSupport
       include OrderProto
+      include TaxProto
 
       def initialize(db: Core.db)
         super()
@@ -136,7 +138,8 @@ module Jwallet
         handle do
           sale = Till::Sales.resolve(@db, code: request.code)
           paid = Till::Sales.status(sale) == "PAID"
-          V1::TillSale.new(**facts(sale), merchant_name: Merchants.find!(@db, sale[:merchant_id])[:name].to_s,
+          merchant = Merchants.find!(@db, sale[:merchant_id])
+          V1::TillSale.new(**facts(sale), merchant_name: merchant[:name].to_s, tax_number: merchant[:tax_number],
                                           confirmation: paid ? sale[:confirmation] : "")
         end
       end
@@ -156,7 +159,7 @@ module Jwallet
         V1::Till.new(merchant_name: till[:merchant_name], currency: Till::CURRENCY, tips: till[:tips],
                      items: till[:items].map { item(it) }, registers: now[:registers].map { register(it) },
                      register_id: now[:register]&.fetch(:id).to_s, staff: now[:staff].map { person(it) },
-                     person: now[:person] && person(now[:person]))
+                     person: now[:person] && person(now[:person]), tax: tax_settings(till[:tax]))
       end
 
       def place(place) = place ? { register_id: given(place.register_id), staff_token: given(place.staff_token) } : {}
@@ -193,9 +196,12 @@ module Jwallet
           tip: tip && price(tip, currency), total: price(sale[:subtotal] + tip.to_i, currency), tips: sale[:tips],
           order_id: sale[:order_id].to_s, created_at: moment(sale[:created_at]), expires_at: moment(sale[:expires_at]),
           paid_at: moment(sale[:paid_at]), paid_with: sale[:paid_with].to_s,
-          location_name: sale[:location_name].to_s, location_address: sale[:location_address].to_s, **reward(sale)
+          location_name: sale[:location_name].to_s, location_address: sale[:location_address].to_s,
+          **taxes(sale), **reward(sale)
         }.compact
       end
+
+      def taxes(sale) = { taxes: tax_amounts(::Till::Sales.taxes(sale)), tax_added: ::Till::Sales.tax_added?(sale) }
 
       def reward(sale)
         reward = sale[:reward] or return {}

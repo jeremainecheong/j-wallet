@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { ProductList } from "@/components/products/ProductList";
 import { WithTill } from "@/components/till/guard";
 import { TillPage } from "@/components/till/TillPage";
 import { TipsSwitch } from "@/components/till/TipsSwitch";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { NO_TAX, percent, rateFor, type TaxSettings } from "@/lib/tax";
 import { can, type Team } from "@/lib/team/team";
 import { tillApi } from "@/lib/till/api";
 import type { Till } from "@/lib/till/types";
@@ -24,6 +27,7 @@ export default function ItemsPage() {
 async function Items(team: Team) {
   const till = await tillApi<Till>("", team.merchantId);
   const mayEdit = can(team, "payments.manage");
+  const tax = till.tax ?? NO_TAX;
   return (
     <div className="space-y-6">
       {mayEdit && (
@@ -39,7 +43,26 @@ async function Items(team: Team) {
         <TipsSwitch on={till.tips} />
       </section>
       )}
-      <ProductList products={till.items} currency={till.currency.toUpperCase()} mayEdit={mayEdit} mayCount={can(team, "till.sell")} />
+      {mayEdit && (
+      <section className="surface flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-6">
+        <div>
+          <h2 className="font-medium">Sales tax</h2>
+          <p className="text-muted-foreground mt-1 text-sm text-pretty">{taxSummary(tax)}</p>
+        </div>
+        {can(team, "account.manage") && (
+          <Button asChild variant="outline" size="sm">
+            <Link href="/dashboard/settings#tax">{tax.rates.length ? "Change" : "Set up"}</Link>
+          </Button>
+        )}
+      </section>
+      )}
+      <ProductList products={till.items} currency={till.currency.toUpperCase()} tax={tax} mayEdit={mayEdit} mayCount={can(team, "till.sell")} />
     </div>
   );
+}
+
+function taxSummary(tax: TaxSettings): string {
+  const usual = rateFor(tax, null);
+  if (!usual) return tax.rates.length ? "Only on the items you chose a rate for." : "Not charged. Set a rate, and the till works it out on every sale.";
+  return `${usual.name} at ${percent(usual.percent_ppm)}, ${tax.inclusive ? "already in your prices" : "added to your prices"}.`;
 }

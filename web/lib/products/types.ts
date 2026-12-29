@@ -15,4 +15,6 @@ export type Product = {
   stock: number | null;
   online: boolean;
   photo: string | null;
+  // The product's own rate, "none", or null for the shop's usual one.
+  tax_rate?: string | null;
 };

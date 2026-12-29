@@ -30,6 +30,10 @@ module Jwallet
           source = leg["method"] == "WALLET" ? "Wallet balance" : Format.card(leg["brand"], leg["last4"])
           paid.one? ? ["Paid with", source] : [source, Format.money(leg["amount_minor"], d["currency"])]
         end
+        rows += d["taxes"].to_a.map do |tax|
+          ["Includes #{tax['name']} #{Format.percent(tax['percent_ppm'])}", Format.money(tax["amount_minor"], d["currency"])]
+        end
+        rows << ["Tax number", d["tax_number"]] unless d["tax_number"].to_s.empty?
         rows << ["Receipt number", Format.reference(d["order_id"])]
         Content.new(
           subject: "Your receipt from #{d['merchant']}",

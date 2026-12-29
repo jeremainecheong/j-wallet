@@ -2,7 +2,7 @@
 
 module Till
   # POST /till/items, POST /till/items/:id
-  #   {name, price, and any of description, category, photo, online, options, stock}
+  #   {name, price, and any of description, category, photo, online, options, stock, tax_rate}
   #   What is left out stays as it is.
   # POST /till/items/:id/archive
   class ItemsController < BaseController
@@ -23,7 +23,7 @@ module Till
     private
 
     def save(id)
-      texts = { description: :description, category: :category, photo: :photo_id }
+      texts = { description: :description, category: :category, photo: :photo_id, tax_rate: :tax_rate_id }
               .filter_map { |given, field| [field, params[given].to_s] if params.key?(given) }.to_h
       online = { "true" => true, "false" => false }[params[:online].to_s]
       request = V1::SaveTillItemRequest.new(merchant_id:, id:, name: params[:name].to_s, price_minor: integer_param(:price),
