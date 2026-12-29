@@ -22,23 +22,24 @@ RSpec.describe Jwallet::Ops::Queries::Timeline, :db do
   def money_moved = journal(reference_type: "spec", reference_id: uuid, entries: [])
 
   def order(minutes, amount: 1_000, reference: "Table 4", status: "COMPLETED")
-    insert(:orders, :orders, merchant_id: shop, intent: "CAPTURE", amount:, currency: "USD", status:, merchant_reference: reference,
-                             created_at: at(minutes))
+    insert(:orders, :orders, merchant_id: shop, intent: "CAPTURE", amount:, currency: "USD", status:,
+                             merchant_reference: reference, created_at: at(minutes))
   end
 
   def pay_by_wallet(minutes, order_id)
-    insert(:payments, :payments, order_id:, method: "WALLET", wallet_id: wallet, amount: 1_000, fee: 0, currency: "USD", status: "SUCCEEDED",
-                                 journal_id: money_moved, created_at: at(minutes))
+    insert(:payments, :payments, order_id:, method: "WALLET", wallet_id: wallet, amount: 1_000, fee: 0, currency: "USD",
+                                 status: "SUCCEEDED", journal_id: money_moved, created_at: at(minutes))
   end
 
   def card_attempt(minutes, order_id, status, **)
-    insert(:payments, :payment_attempts, order_id:, capture_method: "automatic", amount: 1_000, currency: "USD", status:, buyer_id: buyer,
-                                         stripe_payment_method_id: "pm_spec", created_at: at(minutes), **)
+    insert(:payments, :payment_attempts, order_id:, capture_method: "automatic", amount: 1_000, currency: "USD", status:,
+                                         buyer_id: buyer, stripe_payment_method_id: "pm_spec", created_at: at(minutes), **)
   end
 
   def refund(minutes, order_id, payment_id)
     insert(:payments, :refunds, order_id:, payment_id:, merchant_id: shop, amount: 400, currency: "USD", status: "SUCCEEDED",
-                                reason: "Arrived cold", journal_id: money_moved, created_at: at(minutes), completed_at: at(minutes))
+                                reason: "Arrived cold", journal_id: money_moved, created_at: at(minutes),
+                                completed_at: at(minutes))
   end
 
   def types(...) = timeline.call(...).events.map { it[:type] }
@@ -73,15 +74,18 @@ RSpec.describe Jwallet::Ops::Queries::Timeline, :db do
     operator = uuid
     admin[Sequel[:ops][:operators]].insert(id: operator, email: "#{operator}@example.com", name: "Nadia", role: "OPERATOR",
                                            password_salt: Sequel.blob("s"), password_hash: Sequel.blob("h"), totp_secret: "t")
-    insert(:onboarding, :restrictions, merchant_id: shop, product: "receive_payouts", reason: "account_review", created_by: operator,
-                                       created_at: at(6))
+    insert(:onboarding, :restrictions, merchant_id: shop, product: "receive_payouts", reason: "account_review",
+                                       created_by: operator, created_at: at(6))
 
     events = timeline.call(kind: "merchant", id: shop).events
     expect(events.map { it[:type] }).to eq(%w[stopped payout dispute refund order])
     expect(events.first[:actor_name]).to eq("Nadia")
     expect(events.last(3).map { it[:person_id] }.uniq).to eq([buyer])
-    { "refunds" => %w[refund], "disputes" => %w[dispute], "payouts" => %w[payout], "account" => %w[stopped], "payments" => %w[order] }
-      .each { |group, expected| expect(types(kind: "merchant", id: shop, group:)).to eq(expected) }
+    { "refunds" => %w[refund], "disputes" => %w[dispute], "payouts" => %w[payout], "account" => %w[stopped],
+      "payments" => %w[order] }
+      .each do |group, expected|
+      expect(types(kind: "merchant", id: shop, group:)).to eq(expected)
+    end
   end
 
   it "pages through everything exactly once, even when it happened at the same moment" do
