@@ -18,6 +18,7 @@ import uuid
 from dataclasses import fields
 from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 from . import billing_pages, forms, hosted
 from .api import Config, Request, Response, StripeApi
@@ -56,6 +57,7 @@ class FakeStripe:
         webhook_secret: str = "whsec_jwallet_fake",
         connect_webhook_url: str | None = None,
         retry_delays: tuple[float, ...] = (1.0, 5.0, 30.0),
+        state_file: Path | None = None,
     ) -> None:
         self.config = config or Config()
         self.webhooks = WebhookSender(
@@ -66,6 +68,9 @@ class FakeStripe:
             retry_delays=retry_delays,
         )
         self.api = StripeApi(self.config, emit=self.webhooks.enqueue)
+        self.state_file = state_file
+        self._saved = b""
+        self.restored = self._load()
         self.faults = Faults(self.config.seed or secrets.token_hex(8))
         self.httpd = _Server((host, port), _Handler)
         self.httpd.fake = self
@@ -91,14 +96,43 @@ class FakeStripe:
 
     def _keep_time(self) -> None:
         """Let due work (a refund the bank returns, funds that settle) happen while nobody calls."""
+        next_save = 0.0
         while True:
             time.sleep(1)
             try:
                 with self.api.lock:
                     self.api._current = None
                     self.api._tick()
+                if (started := time.monotonic()) >= next_save:
+                    self.save()
+                    # A large state takes longer to copy, so copy it less often.
+                    next_save = started + 20 * (time.monotonic() - started)
             except Exception:
                 log.exception("clock tick failed")
+
+    def _load(self) -> bool:
+        if self.state_file is None or not self.state_file.exists():
+            return False
+        try:
+            with self.api.lock:
+                self.api.load(self.state_file.read_bytes())
+            return True
+        except Exception:
+            log.exception("cannot read %s; starting empty", self.state_file)
+            self.state_file.replace(self.state_file.with_suffix(".unreadable"))
+            return False
+
+    def save(self) -> None:
+        if self.state_file is None:
+            return
+        with self.api.lock:
+            data = self.api.dump()
+        if data == self._saved:
+            return
+        new = self.state_file.with_suffix(".new")
+        new.write_bytes(data)
+        new.replace(self.state_file)
+        self._saved = data
 
     def stop(self) -> None:
         self.httpd.shutdown()

@@ -16,7 +16,9 @@ deploy/k8s/
   overlays/kind/           kind-sandbox with the offline Stripe fake instead (the default, used by CI)
   overlays/k3s/            Traefik Ingress on *.jwallet.localhost for single-node k3s
   overlays/k3s-aws/        the EC2 demo box, on top of overlays/k3s (owned by deploy/aws)
-  scripts/                 build-images, secrets, migrate, up, up-kind, new-role
+  overlays/public/         that box on the internet: HTTPS, one host name, internal pages left out
+  overlays/*-fake/         k3s-aws and public with the offline Stripe fake
+  scripts/                 build-images, secrets, migrate, up, up-kind, release, backup, new-role
 ```
 
 ## Local cluster on kind
@@ -53,6 +55,8 @@ The scripts use plain kubectl, so they honour `KUBECONFIG`; set `KUBE_CONTEXT` t
   (`db/migrate.sh` through `kubectl exec` into `cockroach-0`, then seeds and changefeeds, all idempotent),
   then restarts the service roles so none is left in crash back-off from starting before the schema,
   and finally creates the Temporal schedules (`orchestrator bin/schedules`).
+- **Releases.** On the AWS box `release.sh` replaces `up.sh`: every release has its own image tag, is recorded
+  in the cluster, and can be put back (`deploy/aws/README.md`).
 - **Config.** `base/kustomization.yaml` generates the `jwallet-config` ConfigMap with the same variable
   names as `.env.example`, pointing at in-cluster service names. Every role loads it with `envFrom`.
 - **Secrets.** One per service (`jwallet-core`, `jwallet-edge-api`, `jwallet-orchestrator`, `jwallet-web`,

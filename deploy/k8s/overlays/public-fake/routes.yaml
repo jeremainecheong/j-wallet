@@ -1,0 +1,21 @@
+# The fake's stand-ins for pages Stripe hosts (onboarding, identity checks,
+# 3-D Secure, plan checkout, billing portal, invoices). The rest of the fake, including its reset and fault controls, stays private.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: stripe-fake
+  namespace: jwallet
+spec:
+  entryPoints: [websecure]
+  tls:
+    certResolver: letsencrypt
+  routes:
+    - kind: Rule
+      match: Host(`jwallet.example.com`) && ((Method(`GET`) && PathRegexp(`^/_fake/((onboard|identity|3ds)/[A-Za-z0-9_]+|invoice/[A-Za-z0-9_]+/pdf)$`)) || ((Method(`GET`) || Method(`POST`)) && PathRegexp(`^/_fake/(checkout|portal|invoice)/[A-Za-z0-9_]+$`)))
+      priority: 20
+      middlewares:
+        - name: security-headers
+        - name: rate-limit
+      services:
+        - name: stripe-fake
+          port: 12111

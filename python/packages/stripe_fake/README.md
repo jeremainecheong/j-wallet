@@ -13,7 +13,9 @@ STRIPE_API_BASE=http://127.0.0.1:12111 STRIPE_SECRET_KEY=sk_test_x STRIPE_WEBHOO
 Flags (or env): `--port` (`STRIPE_FAKE_PORT`), `--webhook-url` (`STRIPE_FAKE_WEBHOOK_URL`, empty to turn
 off), `--webhook-secret` (`STRIPE_WEBHOOK_SECRET`), `--connect-webhook-url`, `--seed` (`STRIPE_FAKE_SEED`; random by default, set it for repeatable ids), `--settlement-days`
 (default 2), `--payout-days` (default 2), `--platform-funds` (`STRIPE_FAKE_PLATFORM_FUNDS`, default 100,000.00 USD; Stripe's fees come out
-of the platform's own balance, so without any the last payout would wait for funds), `--rate-limit` (requests/s; the sandbox allows 25), `--lenient`.
+of the platform's own balance, so without any the last payout would wait for funds), `--rate-limit` (requests/s; the sandbox allows 25), `--lenient`,
+`--state-file` (`STRIPE_FAKE_STATE_FILE`; saved within seconds of a change and read back on start, so
+payments and accounts survive a restart. Fault rules and undelivered webhooks do not. Default: memory only).
 
 In pytest, start it in-process: `with FakeStripe(port=0, webhook_url=...) as fake:` and talk to it with
 `FakeClient(fake.url)`. See `python/tests/stripe_fake/` for examples of every feature.

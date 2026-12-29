@@ -204,7 +204,7 @@ class BillingApi:
             "_account": None,
         }
         self.store.add("checkout.session", session)
-        self.store.at(session["expires_at"], lambda: self._expire_checkout(session))
+        self.store.at(session["expires_at"], "_expire_checkout", session)
         return session
 
     def get_checkout_session(self, req, cs_id: str):
@@ -419,7 +419,7 @@ class BillingApi:
 
     def _schedule_renewal(self, subscription: dict) -> None:
         end = subscription["items"]["data"][0]["current_period_end"]
-        self.store.at(end, lambda: self._renew(subscription))
+        self.store.at(end, "_renew", subscription)
 
     def _renew(self, subscription: dict) -> None:
         self._current = None
@@ -524,7 +524,7 @@ class BillingApi:
         invoice.update(subtotal=total, total=total, amount_due=due, amount_remaining=due)
 
     def _advance_later(self, invoice: dict) -> None:
-        self.store.at(self.clock.now() + HOUR, lambda: self._advance(invoice))
+        self.store.at(self.clock.now() + HOUR, "_advance", invoice)
 
     def _advance(self, invoice: dict) -> None:
         self._current = None
@@ -631,7 +631,7 @@ class BillingApi:
         invoice["next_payment_attempt"] = due
         self._event("invoice.payment_failed", invoice)
         if retry:
-            self.store.at(due, lambda: self._collect(invoice))
+            self.store.at(due, "_collect", invoice)
         if subscription is None:
             return
         if not retry:

@@ -71,7 +71,10 @@ services:
     environment:
       STRIPE_FAKE_WEBHOOK_URL: http://stripe-bridge:4010/stripe/webhooks
       STRIPE_FAKE_PUBLIC_URL: http://localhost:12111
+      STRIPE_FAKE_STATE_FILE: /data/state
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_jwallet_fake}
+    volumes:
+      - stripe-fake-data:/data
 
   core:
     <<: *ruby-app

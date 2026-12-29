@@ -1,0 +1,9 @@
+# The closed demo box with the offline Stripe fake, so no Stripe keys are needed.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../k3s-aws
+
+components:
+  - ../../components/stripe-fake

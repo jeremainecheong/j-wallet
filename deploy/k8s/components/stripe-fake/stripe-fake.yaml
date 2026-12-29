@@ -2,6 +2,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: stripe-fake
+  namespace: jwallet
   labels:
     app.kubernetes.io/name: stripe-fake
 spec:
@@ -11,15 +12,33 @@ spec:
     - name: http
       port: 12111
 ---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: stripe-fake
+  namespace: jwallet
+  labels:
+    app.kubernetes.io/name: stripe-fake
+    jwallet.dev/tier: infra
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: stripe-fake
+  namespace: jwallet
   labels:
     app.kubernetes.io/name: stripe-fake
     jwallet.dev/tier: infra
 spec:
   replicas: 1
+  # One writer for the state file.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: stripe-fake
@@ -33,6 +52,7 @@ spec:
         runAsNonRoot: true
         runAsUser: 10001
         runAsGroup: 10001
+        fsGroup: 10001
       containers:
         - name: stripe-fake
           image: jwallet/python:dev
@@ -43,11 +63,16 @@ spec:
               value: http://stripe-bridge:4010/stripe/webhooks
             - name: STRIPE_FAKE_PUBLIC_URL
               value: http://localhost:12111
+            - name: STRIPE_FAKE_STATE_FILE
+              value: /data/state
             - name: STRIPE_WEBHOOK_SECRET
               valueFrom:
                 secretKeyRef:
                   name: jwallet-stripe
                   key: STRIPE_WEBHOOK_SECRET
+          volumeMounts:
+            - name: data
+              mountPath: /data
           ports:
             - name: http
               containerPort: 12111
@@ -65,3 +90,7 @@ spec:
               memory: 96Mi
             limits:
               memory: 256Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: stripe-fake

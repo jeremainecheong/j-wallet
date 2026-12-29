@@ -108,3 +108,4 @@ volumes:
   cockroach-data:
   kafka-data:
   temporal-pg-data:
+  stripe-fake-data:
