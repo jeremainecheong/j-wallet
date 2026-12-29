@@ -94,6 +94,10 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
 23. **Several people, several tills.** The till locks to a wall of names (their coins), then four digits: two taps and a PIN between one
     person and the next, and the sale in progress is still there. It locks itself after five minutes untouched, never while a customer is
     paying. A shop without staff or locations sees none of it.
-24. **Products.** One list for the till and the store (`components/products`). An item needs a name and a price; photo, heading, options and a
+24. **Savings.** A pot is a pearl coin that fills with ink as it nears its goal (`components/savings/PotCoin`), full only when the goal is
+    reached; without a goal it stays pearl. The figure is always what the pot holds, and the line under it says what is left and by when.
+    Being behind is a number ("$42 a week from now"), never red. Taking money out is as easy as putting it in, and nothing asks why.
+    Nothing here mentions interest or growth.
+25. **Products.** One list for the till and the store (`components/products`). An item needs a name and a price; photo, heading, options and a
     count wait below. Options are rows of pills with the usual one already chosen, so a flat white is still two taps. "3 left" shows from
     five down, sold out is a flat grey tile that stays in its place, and anyone who sells may say how many are left, because they stand at the shelf.

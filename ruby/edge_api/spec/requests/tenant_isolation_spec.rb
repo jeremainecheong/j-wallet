@@ -51,7 +51,7 @@ RSpec.describe "Tenant isolation", :off_contract, type: :request do # its core r
   before do
     sign_in_as(:owner)
     stubs = %i[orders card_payments webhooks refunds funds payouts funding disputes onboarding wallet buyers
-               identity payment_links till staff]
+               identity payment_links till staff subscriptions]
     CoreClient.stub!(**stubs.to_h { [it, core] })
     [PaymentWorkflows, RefundWorkflows, DisputeWorkflows].each do |workflows|
       workflows.singleton_methods(false).each do |name|

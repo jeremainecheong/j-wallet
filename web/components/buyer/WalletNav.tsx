@@ -4,7 +4,7 @@ import { Activity, CreditCard, Home, Scan, UserRound } from "@/components/icons"
 import { useCallback, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 
-export const WALLET_VIEWS = ["home", "activity", "cards", "account", "requests"] as const;
+export const WALLET_VIEWS = ["home", "activity", "cards", "account", "requests", "pots"] as const;
 export type WalletView = (typeof WALLET_VIEWS)[number];
 
 // Paying with the camera sits in the middle of the bar, under the thumb.
@@ -44,8 +44,21 @@ export function useWalletView(): [WalletView, (view: WalletView) => void] {
   return [view, go];
 }
 
-// Requests open from Home and keep its tab lit.
-const tabOf = (view: WalletView) => (view === "requests" ? "home" : view);
+// The pot that is open, from ?view=pots&pot=<id>.
+const readPot = () => new URLSearchParams(window.location.search).get("pot");
+
+export function useOpenPot(): [string | null, (id: string | null) => void] {
+  const id = useSyncExternalStore(subscribe, readPot, () => null);
+  const open = useCallback((next: string | null) => {
+    window.history.pushState(null, "", `${window.location.pathname}?view=pots${next ? `&pot=${encodeURIComponent(next)}` : ""}`);
+    window.dispatchEvent(new Event(CHANGED));
+    window.scrollTo({ top: 0 });
+  }, []);
+  return [id, open];
+}
+
+// Requests and pots open from Home and keep its tab lit.
+const tabOf = (view: WalletView) => (view === "requests" || view === "pots" ? "home" : view);
 
 // Bottom tab bar on phones, a segmented control under the header on wider screens.
 export function WalletNav({ view, onChange, onScan }: { view: WalletView; onChange: (view: WalletView) => void; onScan: () => void }) {

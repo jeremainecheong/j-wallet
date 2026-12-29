@@ -10,6 +10,7 @@ module Jwallet
     class Actions
       include Banking
       include PayingOut
+      include Saving
 
       CURRENCY = "USD"
       ACTOR = "demo"

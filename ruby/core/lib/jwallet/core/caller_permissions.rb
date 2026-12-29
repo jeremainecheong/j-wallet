@@ -135,6 +135,11 @@ module Jwallet
              list_buyer_subscriptions set_subscription_payment pay_subscription] => %w[edge_api],
           %w[run_subscriptions] => %w[orchestrator]
         },
+        "SavingsService" => {
+          %w[list_pots update_pot close_pot set_round_ups turn_off_round_ups move_round_ups] => %w[edge_api],
+          %w[create_pot get_pot move_pot_money] => %w[edge_api loadgen],
+          %w[run_round_ups] => %w[orchestrator]
+        },
         "TillService" => {
           %w[get_till set_till_tips save_till_item archive_till_item set_till_item_stock add_product_photo
              get_product_photo create_till_sale get_till_sale list_till_sales
