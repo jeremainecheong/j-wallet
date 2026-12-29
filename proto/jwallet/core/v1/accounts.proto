@@ -1,0 +1,312 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "jwallet/core/v1/buyers.proto";
+
+// People who use the merchant dashboard: sign-in, organisations, team
+// members, invites and the API keys a team manages.
+//
+// Calls about an organisation name the acting user, whom edge_api has
+// authenticated; core checks their role. Organisations the user is not in
+// are NOT_FOUND. PERMISSION_DENIED means the role does not allow the call.
+service AccountsService {
+  // As BuyersService.StartSignIn, for dashboard users.
+  rpc StartTeamSignIn(StartSignInRequest) returns (StartSignInResponse);
+  // Checks the code and opens a session, creating the user the first time.
+  rpc VerifyTeamSignIn(VerifyTeamSignInRequest) returns (VerifyTeamSignInResponse);
+  // Resolves a session token and, with merchant_id, what the user may do for
+  // that merchant. UNAUTHENTICATED once the session ended.
+  rpc AuthenticateSession(AuthenticateSessionRequest) returns (AuthenticateSessionResponse);
+  rpc ListSessions(UserRef) returns (ListSessionsResponse);
+  // Ends one session, or every session when session_id is empty.
+  rpc RevokeSession(RevokeSessionRequest) returns (AccountsEmpty);
+
+  // The user, their organisations and the invites waiting for them.
+  rpc GetProfile(UserRef) returns (Profile);
+  rpc RenameUser(RenameUserRequest) returns (TeamUser);
+
+  // Also creates the organisation's test and live merchants.
+  rpc CreateOrganisation(CreateOrganisationRequest) returns (Organisation);
+  rpc RenameOrganisation(RenameOrganisationRequest) returns (Organisation);
+  rpc GetTeam(OrganisationActor) returns (Team);
+  rpc ChangeMemberRole(ChangeMemberRoleRequest) returns (AccountsEmpty);
+  // Members may remove themselves. The last owner cannot go.
+  rpc RemoveMember(RemoveMemberRequest) returns (AccountsEmpty);
+
+  // Replaces an open invite to the same address.
+  rpc CreateInvite(CreateInviteRequest) returns (CreateInviteResponse);
+  rpc RevokeInvite(RevokeInviteRequest) returns (AccountsEmpty);
+  // What an invite link shows. Needs no session.
+  rpc PreviewInvite(PreviewInviteRequest) returns (Invite);
+  // Only for a user signed in with the invited address.
+  rpc AcceptInvite(AcceptInviteRequest) returns (Organisation);
+
+  rpc ListTeamApiKeys(ApiKeyScope) returns (ListTeamApiKeysResponse);
+  rpc CreateTeamApiKey(CreateTeamApiKeyRequest) returns (CreateApiKeyResult);
+  rpc RollTeamApiKey(RollTeamApiKeyRequest) returns (CreateApiKeyResult);
+  rpc RevokeTeamApiKey(RevokeTeamApiKeyRequest) returns (RevokeTeamApiKeyResponse);
+
+  rpc ListAuditEvents(ListAuditEventsRequest) returns (ListAuditEventsResponse);
+  // Records an action another service carried out for a dashboard user.
+  rpc RecordAuditEvent(RecordAuditEventRequest) returns (AccountsEmpty);
+}
+
+message AccountsEmpty {}
+
+message UserRef {
+  string user_id = 1;
+}
+
+message OrganisationActor {
+  string user_id = 1;
+  string organisation_id = 2;
+}
+
+message TeamUser {
+  string id = 1;
+  string email = 2;
+  // Empty until the user gives one.
+  string name = 3;
+  int64 created_at_unix = 4;
+}
+
+message VerifyTeamSignInRequest {
+  string sign_in_id = 1;
+  string code = 2;
+  // Shown in the user's list of sessions.
+  string user_agent = 3;
+  string ip = 4;
+}
+
+message VerifyTeamSignInResponse {
+  TeamUser user = 1;
+  // True when this sign-in created the user.
+  bool created = 2;
+  // "ses_...". Only in this response; core stores its hash.
+  string token = 3;
+  int64 expires_at_unix = 4;
+}
+
+message AuthenticateSessionRequest {
+  string token = 1;
+  string merchant_id = 2;
+}
+
+message AuthenticateSessionResponse {
+  string session_id = 1;
+  TeamUser user = 2;
+  // Set when the request named a merchant.
+  MerchantAccess access = 3;
+}
+
+message MerchantAccess {
+  string organisation_id = 1;
+  string merchant_id = 2;
+  // "TEST" or "LIVE".
+  string mode = 3;
+  string role = 4;
+  repeated string permissions = 5;
+}
+
+message TeamSession {
+  string id = 1;
+  string user_agent = 2;
+  string ip = 3;
+  int64 created_at_unix = 4;
+  int64 last_seen_at_unix = 5;
+}
+
+message ListSessionsResponse {
+  repeated TeamSession sessions = 1;
+}
+
+message RevokeSessionRequest {
+  string user_id = 1;
+  string session_id = 2;
+}
+
+message Profile {
+  TeamUser user = 1;
+  repeated Organisation organisations = 2;
+  repeated Invite invites = 3;
+}
+
+message RenameUserRequest {
+  string user_id = 1;
+  string name = 2;
+}
+
+message Organisation {
+  string id = 1;
+  string name = 2;
+  // The acting user's role: OWNER, ADMIN, DEVELOPER, SUPPORT or VIEWER.
+  string role = 3;
+  // payments.manage, developers.manage, account.manage, team.manage,
+  // billing.manage.
+  repeated string permissions = 4;
+  string test_merchant_id = 5;
+  string live_merchant_id = 6;
+  // Whether this deployment takes live payments.
+  bool live_open = 7;
+}
+
+message CreateOrganisationRequest {
+  string user_id = 1;
+  // Chosen by the caller; a retry with it returns the same organisation.
+  string idempotency_key = 2;
+  string name = 3;
+}
+
+message RenameOrganisationRequest {
+  OrganisationActor actor = 1;
+  string name = 2;
+}
+
+message Team {
+  repeated Member members = 1;
+  // Open invites, including expired ones that can be sent again.
+  repeated Invite invites = 2;
+}
+
+message Member {
+  string user_id = 1;
+  string email = 2;
+  string name = 3;
+  string role = 4;
+  int64 created_at_unix = 5;
+  int64 last_sign_in_at_unix = 6;
+}
+
+message ChangeMemberRoleRequest {
+  OrganisationActor actor = 1;
+  string member_id = 2;
+  string role = 3;
+}
+
+message RemoveMemberRequest {
+  OrganisationActor actor = 1;
+  string member_id = 2;
+}
+
+message Invite {
+  string id = 1;
+  string organisation_id = 2;
+  string organisation_name = 3;
+  string email = 4;
+  string role = 5;
+  // Name or address of the person who invited; only in PreviewInvite.
+  string inviter = 6;
+  int64 created_at_unix = 7;
+  int64 expires_at_unix = 8;
+}
+
+message CreateInviteRequest {
+  OrganisationActor actor = 1;
+  string email = 2;
+  string role = 3;
+}
+
+message CreateInviteResponse {
+  Invite invite = 1;
+  // For the invite link. Only in this response; core stores its hash.
+  string token = 2;
+}
+
+message RevokeInviteRequest {
+  OrganisationActor actor = 1;
+  string invite_id = 2;
+}
+
+message PreviewInviteRequest {
+  string token = 1;
+}
+
+message AcceptInviteRequest {
+  string user_id = 1;
+  string invite_id = 2;
+}
+
+message ApiKeyScope {
+  OrganisationActor actor = 1;
+  // The organisation's test or live merchant.
+  string merchant_id = 2;
+}
+
+message TeamApiKey {
+  string id = 1;
+  string name = 2;
+  // The first characters of the secret.
+  string prefix = 3;
+  int64 created_at_unix = 4;
+  // 0 when never used. Good to about five minutes.
+  int64 last_used_at_unix = 5;
+  // Set on a key that was rolled and still works for a while; else 0.
+  int64 expires_at_unix = 6;
+}
+
+message ListTeamApiKeysResponse {
+  repeated TeamApiKey api_keys = 1;
+}
+
+message CreateTeamApiKeyRequest {
+  ApiKeyScope scope = 1;
+  string name = 2;
+}
+
+message CreateApiKeyResult {
+  string api_key_id = 1;
+  // Shown once.
+  string secret = 2;
+  // After a roll: hex SHA-256 of the replaced secret, so callers can drop a
+  // cached lookup of it.
+  string old_secret_sha256 = 3;
+}
+
+message RollTeamApiKeyRequest {
+  ApiKeyScope scope = 1;
+  string api_key_id = 2;
+  // How long the old key keeps working: 0, 3600, 86400, 259200 or 604800.
+  int32 grace_seconds = 3;
+}
+
+message RevokeTeamApiKeyRequest {
+  ApiKeyScope scope = 1;
+  string api_key_id = 2;
+}
+
+message RevokeTeamApiKeyResponse {
+  string secret_sha256 = 1;
+}
+
+message AuditEvent {
+  string id = 1;
+  // For example "api_key.created".
+  string action = 2;
+  // What it was done to: an email address, a key's name, an order id.
+  string target = 3;
+  string detail_json = 4;
+  string actor_email = 5;
+  string actor_name = 6;
+  int64 created_at_unix = 7;
+}
+
+message ListAuditEventsRequest {
+  OrganisationActor actor = 1;
+  int32 limit = 2;
+  // The id of the last event already seen.
+  string before = 3;
+}
+
+message ListAuditEventsResponse {
+  repeated AuditEvent events = 1;
+  bool has_more = 2;
+}
+
+message RecordAuditEventRequest {
+  OrganisationActor actor = 1;
+  string action = 2;
+  string target = 3;
+  // A flat JSON object.
+  string detail_json = 4;
+}
