@@ -16,6 +16,21 @@ Without it, the card form takes Stripe's test card numbers only and matches them
 browser, the bank's approval step is ours (`components/buyer/BankStep.tsx`, answered through the Stripe fake at
 `STRIPE_API_BASE`, default `http://localhost:12111`), and Stripe.js is never loaded.
 
+### Browser tests
+
+`e2e/` walks the journeys that must never break, on a phone and on a desktop, against a running demo:
+
+```sh
+make demo                      # once, from the repo root
+npx playwright install chromium
+npm run test:e2e               # about a minute; E2E_BASE_URL points it at another address
+```
+
+A new shop signs up, is paid and refunds; a new buyer adds money and sends some; support follows a dispute's
+money; and every page is opened in light, dark and at 320 px. `expectUsable` in `e2e/support.ts` fails a page with an
+accessibility problem (WCAG 2.2 AA), without exactly one main heading, or that scrolls sideways. A new page belongs in
+the list in `e2e/pages.spec.ts`.
+
 | Route | Who | Talks to |
 | --- | --- | --- |
 | `/checkout/[orderId]` | Buyer | GraphQL (`approveOrder` with WALLET, CARD or SPLIT, `paymentAttempt`) |

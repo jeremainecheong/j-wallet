@@ -233,7 +233,7 @@ function DocumentStep({
           Verify your identity
         </StepTitle>
         <CardDescription>
-          A photo of a government ID and a selfie, checked by Stripe Identity. Removes the balance cap and raises your
+          A photo of a government ID and a selfie, checked by Stripe. Removes the balance cap and raises your
           limits.
         </CardDescription>
       </CardHeader>
@@ -273,7 +273,7 @@ function DocumentStep({
             <div className="flex flex-wrap gap-2">
               <Button onClick={startCheck} disabled={busy || !identity.profile || check?.status === "PROCESSING"}>
                 {busy ? <Loader2 className="animate-spin" /> : <ScanFace />}
-                {check?.status === "REQUIRES_INPUT" ? "Try again with Stripe Identity" : "Verify with Stripe Identity"}
+                {check?.status === "REQUIRES_INPUT" ? "Try the check again" : "Check my ID"}
               </Button>
               <Button variant="ghost" onClick={simulate} disabled={busy || !identity.profile}>
                 Simulate a passed check
