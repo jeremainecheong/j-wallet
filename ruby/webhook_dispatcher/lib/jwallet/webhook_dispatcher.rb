@@ -15,6 +15,7 @@ require_relative "webhook_dispatcher/http_sender"
 require_relative "webhook_dispatcher/delivery_pool"
 require_relative "webhook_dispatcher/delivery_worker"
 require_relative "webhook_dispatcher/resend"
+require_relative "webhook_dispatcher/test_event"
 require_relative "webhook_dispatcher/stats"
 
 module Jwallet
