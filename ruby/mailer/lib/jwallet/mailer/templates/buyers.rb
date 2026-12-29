@@ -27,7 +27,7 @@ module Jwallet
           rows << ["Your reward", "-#{Format.money(reward, d['currency'])}"]
         end
         rows += paid.map do |leg|
-          source = leg["method"] == "WALLET" ? "Wallet balance" : Format.card(leg["brand"], leg["last4"])
+          source = paid_from(leg)
           paid.one? ? ["Paid with", source] : [source, Format.money(leg["amount_minor"], d["currency"])]
         end
         rows += d["taxes"].to_a.map do |tax|
@@ -48,13 +48,14 @@ module Jwallet
       define("refund", "refunds", needs: %w[merchant amount_minor currency refunded_at order_id method]) do |d, links|
         next reward_returned(d, links) if d["amount_minor"].zero?
 
-        wallet = d["method"] == "WALLET"
-        body = if wallet
+        body = if d["method"] == "WALLET"
                  "It is in your wallet now, ready to spend."
+               elsif d["method"] == "PREPAID"
+                 "It is back on your gift card, ready to spend at #{d['merchant']}."
                else
                  "Banks usually take 5 to 10 days to show it on your statement."
                end
-        rows = [["Refunded to", wallet ? "Wallet balance" : Format.card(d["brand"], d["last4"])]]
+        rows = [["Refunded to", paid_from(d)]]
         rows << ["Back to your reward", Format.money(d["reward_minor"], d["currency"])] if d["reward_minor"].to_i.positive?
         Content.new(
           subject: "#{d['merchant']} refunded you #{money(d)}", preview: body,
@@ -67,6 +68,10 @@ module Jwallet
       end
 
       # A refund of something a reward had paid for: no money moves.
+      PAID_FROM = { "WALLET" => "Wallet balance", "PREPAID" => "Gift card" }.freeze
+
+      def self.paid_from(leg) = PAID_FROM[leg["method"]] || Format.card(leg["brand"], leg["last4"])
+
       def self.reward_returned(data, links)
         body = "Your reward had paid for this, so it is yours to use there again."
         Content.new(

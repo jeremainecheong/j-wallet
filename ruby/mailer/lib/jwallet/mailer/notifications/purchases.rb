@@ -10,18 +10,18 @@ module Jwallet
           "refund.succeeded" => :refund
         }.freeze
 
-        # How an order was paid: one row, or two for a wallet and card split.
+        # How an order was paid: one row, or more when it was split.
         # The buyer is whoever owns the wallet, or started the card payment; a
         # guest has no account, only the address they left for the receipt.
         PAYMENT_LEGS = <<~SQL
-          SELECT p.id, p.method, p.amount - p.reward_amount AS amount, p.reward_amount, c.brand, c.last4, COALESCE(w.owner_id, a.buyer_id) AS buyer_id,
-                 a.receipt_email
+          SELECT p.id, p.method, p.amount - p.reward_amount AS amount, p.reward_amount, c.brand, c.last4, COALESCE(w.owner_id, a.buyer_id, p.buyer_id) AS buyer_id,
+                 COALESCE(a.receipt_email, p.receipt_email) AS receipt_email
             FROM payments.payments p
             LEFT JOIN payments.payment_attempts a ON a.id = p.payment_attempt_id
             LEFT JOIN wallet.wallets w ON w.id = p.wallet_id
             LEFT JOIN identity.saved_payment_methods c ON c.stripe_payment_method_id = a.stripe_payment_method_id
            WHERE p.order_id = ? AND p.status = 'SUCCEEDED'
-           ORDER BY p.method DESC
+           ORDER BY p.method = 'PREPAID', p.method DESC
         SQL
 
         private
