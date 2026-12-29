@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { addAmount, addItem, changeQuantity, count, pressKey, readSaved, reprice, saleRequest, total, type Cart } from "./cart";
+import { NO_TAX, UNTAXED } from "@/lib/tax";
+import { addAmount, addItem, changeQuantity, count, pressKey, priced, readSaved, reprice, saleRequest, total, type Cart } from "./cart";
 
 const latte = { id: "latte", name: "Latte", price: 450, archived: false };
 const bun = { id: "bun", name: "Bun", price: 350, archived: false };
@@ -36,13 +37,22 @@ describe("ringing up", () => {
   });
 
   it("asks the server for items by id, and says what the customer was told", () => {
-    expect(saleRequest(addAmount(addItem([], latte), 900, "Mug", "m"))).toEqual({
+    expect(saleRequest(addAmount(addItem([], latte), 900, "Mug", "m"), NO_TAX)).toEqual({
       amount: 1350,
       lines: [
         { item: "latte", quantity: 1 },
         { name: "Mug", price: 900, quantity: 1 },
       ],
     });
+  });
+
+  it("tells the customer the price with tax, at each item's own rate", () => {
+    const tax = { ...NO_TAX, rates: [{ id: "usual", name: "Sales tax", percent_ppm: 80_000 }], default_rate: "usual" };
+    const now = reprice(addAmount(cart(), 900, "Mug", "m"), [latte, { ...bun, tax_rate: UNTAXED }]);
+    // Two lattes and a mug are taxed, the bun is not.
+    expect(priced(now, tax).taxes.map(({ amount }) => amount)).toEqual([144]);
+    expect(saleRequest(now, tax).amount).toBe(2150 + 144);
+    expect(saleRequest(now, { ...tax, inclusive: true }).amount).toBe(2150);
   });
 });
 
