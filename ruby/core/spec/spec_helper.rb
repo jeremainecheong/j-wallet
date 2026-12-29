@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+ENV["JWALLET_FIELD_KEYS"] ||= "local:6c6f63616c2d6f6e6c792d6e6f742d612d7365637265742d6b65792d30303031"
+ENV["WEBHOOK_SECRET_KEYS"] ||= "local:6c6f63616c2d776562686f6f6b2d6b6579732d6e6f742d612d73656372657431"
 ENV["MAIL_SECRETS_KEY"] ||= "spec-only-not-a-secret-0123456789abcdef"
 require "securerandom"
 require "jwallet/core"
