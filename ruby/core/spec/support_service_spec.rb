@@ -24,7 +24,10 @@ RSpec.describe Jwallet::Core::SupportService, :db do
   end
 
   def found(text, **) = find(text, **).matches.map { [it.customer.kind, it.customer.id] }
-  def get(kind, id, who: operator) = service.get_customer(v1::GetCustomerRequest.new(staff: context(who), customer: ref(kind, id)), nil)
+
+  def get(kind, id, who: operator)
+    service.get_customer(v1::GetCustomerRequest.new(staff: context(who), customer: ref(kind, id)), nil)
+  end
 
   def stop(kind, id, product, who: operator, **)
     request = { key: SecureRandom.uuid, reason: "unusual_activity" }.merge(**)
@@ -72,6 +75,7 @@ RSpec.describe Jwallet::Core::SupportService, :db do
                                       representative: { first_name: "Rae", last_name: "#{tag}lin", email: "rae@#{tag}.example" }
                                     })
       expect(found("#{tag} bak")).to eq([["merchant", shop]])
+      expect(find("#{tag} bak").matches.first.mode).to eq("TEST")
       ["rae #{tag}lin", "rae@#{tag}.example", "help@#{tag}"].each { |text| expect(found(text)).to eq([["merchant", other]]) }
     end
 
@@ -81,19 +85,36 @@ RSpec.describe Jwallet::Core::SupportService, :db do
       order = Orders.create(db, actor: "spec", key: SecureRandom.uuid, merchant_id: shop, intent: "CAPTURE", amount: usd(12_50),
                                 merchant_reference: "Order-#{tag}").fetch("id")
       paid = Payments.pay_with_wallet(db, actor: "spec", key: SecureRandom.uuid, order_id: order, wallet_id: buyer[:wallet_id])
-      refund = Refunds.create(db, actor: "spec", key: SecureRandom.uuid, payment_id: paid.fetch("payment_id"), amount: usd(500)).fetch("id")
+      refund = Refunds.create(db, actor: "spec", key: SecureRandom.uuid, payment_id: paid.fetch("payment_id"),
+                                  amount: usd(500)).fetch("id")
 
       both = [["buyer", buyer[:id]], ["merchant", shop]]
-      [order, order.upcase, paid.fetch("payment_id"), refund, "ORDER-#{tag}"].each { |text| expect(found(text)).to eq(both), text }
-      expect(find(refund).matches.first.record).to have_attributes(type: "refund", id: refund, amount: v1::Money.new(amount_minor: 500, currency: "USD"))
+      [order, order.upcase, paid.fetch("payment_id"), refund, "ORDER-#{tag}"].each do |text|
+        expect(found(text)).to eq(both), text
+      end
+      expect(find(refund).matches.first.record).to have_attributes(type: "refund", id: refund,
+                                                                   amount: v1::Money.new(amount_minor: 500, currency: "USD"))
       expect(db[Refunds::TABLE].where(id: refund).get(:merchant_id)).to eq(shop)
+    end
+
+    it "finds what someone without an account paid, by the address on the receipt" do
+      shop = named_shop("Shop #{tag}")
+      order = new_order(shop, 700)
+      Payments::CardPayments.start(db, actor: "spec", key: SecureRandom.uuid, order_id: order, payment_method_id: "pm_spec",
+                                       receipt_email: "Guest@#{tag}.example")
+      match = find("guest@#{tag}.example").matches.first
+      expect(match).to have_attributes(customer: ref("merchant", shop), matched_on: "receipt_email")
+      expect(match.record).to have_attributes(type: "order", id: order)
+      expect(found("guest@#{tag}")).to be_empty
     end
 
     it "finds a customer by their own number, their wallet, or Stripe's number for them" do
       buyer = new_buyer
       db[BuyerAccounts::ACCOUNTS].where(buyer_id: buyer[:id]).update(stripe_customer_id: "cus_#{tag}")
       [buyer[:id], buyer[:wallet_id], "cus_#{tag}"].each { |text| expect(found(text)).to eq([["buyer", buyer[:id]]]), text }
-      [SecureRandom.uuid, "cus_nobody", "pi_nobody", "ch_nobody", "acct_nobody"].each { |text| expect(found(text)).to be_empty, text }
+      [SecureRandom.uuid, "cus_nobody", "pi_nobody", "ch_nobody", "acct_nobody"].each do |text|
+        expect(found(text)).to be_empty, text
+      end
     end
 
     it "takes what was typed as words, never as a pattern" do
@@ -180,9 +201,13 @@ RSpec.describe Jwallet::Core::SupportService, :db do
       customer = stop("buyer", buyer[:id], "send_money", note: " Card reported stolen ")
       stopped = product(customer, "send_money")
       expect(stopped.allowed).to be(false)
-      expect(stopped.stops.first).to have_attributes(reason: "unusual_activity", note: "Card reported stolen", stopped_by: "Nadia OPERATOR")
+      expect(stopped.stops.first).to have_attributes(reason: "unusual_activity", note: "Card reported stolen",
+                                                     stopped_by: "Nadia OPERATOR")
       expect(find(email).matches.first.stopped).to be(true)
-      expect { Wallet.transfer(db, actor: "spec", key: SecureRandom.uuid, from_wallet_id: buyer[:wallet_id], to_wallet_id: new_wallet, amount: usd(100)) }
+      expect do
+        Wallet.transfer(db, actor: "spec", key: SecureRandom.uuid, from_wallet_id: buyer[:wallet_id], to_wallet_id: new_wallet,
+                            amount: usd(100))
+      end
         .to raise_error(Identity::LimitExceeded)
 
       2.times { expect(product(allow_again("buyer", buyer[:id], stopped.stops.first.id), "send_money").allowed).to be(true) }
