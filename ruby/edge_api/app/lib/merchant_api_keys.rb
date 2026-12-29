@@ -22,6 +22,9 @@ module MerchantApiKeys
     end
   end
 
+  # Known good within the last minute, so a refused neighbour cannot block it.
+  def cached?(secret) = Rails.cache.exist?(cache_key(Digest::SHA256.hexdigest(secret)))
+
   def forget(secret_sha256) = Rails.cache.delete(cache_key(secret_sha256))
 
   def cache_key(secret_sha256) = "api_key:#{secret_sha256}"

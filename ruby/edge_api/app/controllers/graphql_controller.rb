@@ -3,13 +3,20 @@
 # POST /graphql: the buyer API. Buyers authenticate with
 # "Authorization: Bearer <token>" from demoSignIn; merchant API keys do not
 # apply here.
+#
+# Browsers go through our web server, which keeps the token in a cookie page
+# scripts cannot read. For it, a new token is sent in the X-Buyer-Session
+# response header and the answer itself says only "cookie".
 class GraphqlController < ApplicationController
+  before_action :limit_address!
+
   def execute
     query = params[:query]
     return bad_request("query must be a string") unless query.is_a?(String)
 
-    result = JwalletSchema.execute(query, variables: variables, operation_name: params[:operationName],
-                                          context: graphql_context)
+    context = graphql_context
+    result = JwalletSchema.execute(query, variables: variables, operation_name: params[:operationName], context:)
+    response.headers["X-Buyer-Session"] = context[:new_session] if context[:new_session]
     render json: result
   rescue JSON::ParserError
     bad_request("variables must be a JSON object")
@@ -19,10 +26,14 @@ class GraphqlController < ApplicationController
 
   def graphql_context
     tokens = BuyerToken.default
+    token = request.authorization.to_s.delete_prefix("Bearer ").strip
     {
       core: CoreClient,
       buyer_tokens: tokens,
-      buyer_id: BuyerSessions.buyer_id(CoreClient, tokens.session(request.authorization.to_s.delete_prefix("Bearer ").strip)),
+      buyer_id: BuyerSessions.buyer_id(CoreClient, tokens.session(token), token),
+      buyer_token: token,
+      cookie_session: CallerAddress.web_server?(request),
+      address:,
       workflows: PaymentWorkflows,
       identity_checks: IdentityVerifications,
       saved_cards: SavedCardWorkflows,
@@ -30,6 +41,15 @@ class GraphqlController < ApplicationController
       show_sign_in_codes: ENV["JWALLET_SHOW_SIGN_IN_CODES"] == "1",
       demo_inbox: ENV["JWALLET_DEMO_INBOX"] == "1"
     }
+  end
+
+  def address = @address ||= CallerAddress.of(request)
+
+  def limit_address!
+    return if AddressLimits.allow?(:buyer_api, address)
+
+    render json: { errors: [{ message: "Too many requests. Wait a minute and try again.", extensions: { code: "RATE_LIMITED" } }] },
+           status: :too_many_requests
   end
 
   def bad_request(message)
