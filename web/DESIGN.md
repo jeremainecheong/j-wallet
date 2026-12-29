@@ -23,13 +23,15 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
    `--success` / `--warning` / `--destructive` for money states only, no hue anywhere else (all other tokens have zero chroma). Generated art lives in `public/art/`
    all black-and-white studio photographs of money, never landscapes or nature: `guilloche.avif` (engraving, also faintly under every `bg-vault` surface), `money-hero`
    (coins and engraved notes), `money-coins` (coin stack, also the signed-out wallet), `money-notes` (fanned notes) and
-   `money-vault` (vault door); it is decoration, `alt=""`. Logo: `LogoMark`, "Pocket": a silver coin dropping into a white stitched pocket on a near-black tile; the wordmark is plain bold lowercase "jwallet", no gradients (also `app/icon.svg`). Icons: our own set, drawn like banknote engraving.
+   `money-vault` (vault door); it is decoration, `alt=""`. Logo: "Flap", a wallet reduced to one shape and one curve. Flat, one colour, never with coins, stitches or a gradient. `Lockup` sets the bare symbol
+   beside the drawn wordmark and is the default; `LogoMark` is the symbol on its near-black tile, for when it stands alone. Icons: our own set, drawn like banknote engraving.
    Small set, `components/icons.tsx`: 24 grid, filled outlines and never plain strokes. Bodies are lit from the top left, so a line is
    about 1.3 on the light side and 2.2 in shadow; open strokes follow a slanted nib with flat ends; one solid black detail
    anchors most drawings. Use them at 16, 20 or 24 px. Large set, `ArtIcon` in `components/art-icons.tsx`: shaded only with
    engraved lines, for empty states, results and sign-in, one per view, 80 px and up, in the text colour and never inside a
    tinted disc. The drawings live in `design/icons` (`glyphs.py`, `vignettes.py`); `build.py` there writes the outlines. Always with a
-   text label on navigation. No stock icon packs and no emoji anywhere in the UI. App icons: `app/favicon.ico` (16/32/48), `app/apple-icon.png`, `public/brand/` (192, 512, maskable 512), all exported from `app/icon.svg`.
+   text label on navigation. No stock icon packs and no emoji anywhere in the UI. The logo, favicon, app icons
+   (`app/`, `public/brand/`) and sharing image come from `design/icons/appicon.py` through the same `build.py`.
 6. **Voice.** The home page sells a product: what buyers and sellers get, never how it is built (no ledger, idempotency,
    reconciliation or webhook talk there). Ops is internal and is not linked from the home page.
 7. **Motion and states.** Pressable surfaces and buttons scale to 0.98 on press, sections rise in one after another (`rise-in`, `--i`),
@@ -44,7 +46,7 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     faces every page opens with are preloaded. Fonts are split by alphabet, and code few visits need (the theme menu, dialogs, the quick menu) waits for a click.
 11. **Email.** Same ink and silver, in `ruby/mailer`: a vault header with the engraving, serif title and big amount, then white rows
     and one pill button. System fonts carry the body because mail apps drop web fonts. `/inbox` shows every email the demo sent.
-12. **Objects.** Saved cards live in a stitched pocket, the logo made real (`components/buyer/Pocket`): closed on the home view, and a
+12. **Objects.** Saved cards live in a stitched pocket (`components/buyer/Pocket`): closed on the home view, and a
     card is pulled out to act on it. Money that moved has a paper receipt (`ReceiptPaper`), white in both themes. Paying drops the
     shop's coin in the pocket and prints the receipt. Card brands are named in type on our own metals, never in network colours.
 13. **Quick send** lists only people the buyer has paid, never people who only sent money in, and shows the whole address when two

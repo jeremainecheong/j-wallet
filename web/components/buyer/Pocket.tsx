@@ -39,7 +39,7 @@ export function PayCard({ card, className }: { card: SavedCard; className?: stri
   );
 }
 
-// The front of the pocket, stitched like the one in the logo.
+// The front of the pocket, stitched leather.
 function Flap({ children }: { children: React.ReactNode }) {
   return (
     <span className="pocket-flap absolute inset-x-0 bottom-0 z-20 flex h-(--flap) items-end rounded-t-xl rounded-b-[2rem] p-5 text-left text-white">
