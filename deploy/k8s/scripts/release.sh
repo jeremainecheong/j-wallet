@@ -41,18 +41,13 @@ render() {
 # Rolling back puts old code on the new schema, so refuse migrations that take
 # away something the old code may use, unless the caller says it is fine.
 check_reversible() { # newline-separated files
-  local file found=0
-  while read -r file; do
-    if sed 's/--.*//' "${file}" | tr '\n' ' ' |
-      grep -qiE '\b(DROP (TABLE|COLUMN|SCHEMA|TYPE|USER)|RENAME|SET NOT NULL|ALTER COLUMN \w+ (SET DATA )?TYPE|TRUNCATE)\b'; then
-      echo "breaks the live version: ${file#"${REPO_ROOT}/"}" >&2
-      found=1
-    fi
-  done <<<"$1"
-  if [[ "${found}" == 1 && -z "${ALLOW_BREAKING:-}" ]]; then
-    echo "split the change over two releases (db/README.md), or set ALLOW_BREAKING=1" >&2
-    exit 1
-  fi
+  [[ -n "$1" ]] || return 0
+  local files
+  mapfile -t files <<<"$1"
+  python3 "${REPO_ROOT}/db/check.py" --breaking "${files[@]}" && return
+  [[ -n "${ALLOW_BREAKING:-}" ]] && return
+  echo "split the change over two releases (db/README.md), or set ALLOW_BREAKING=1" >&2
+  exit 1
 }
 
 roll_services() { # manifest file
