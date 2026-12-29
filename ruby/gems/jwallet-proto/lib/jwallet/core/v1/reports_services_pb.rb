@@ -19,6 +19,12 @@ module Jwallet
           self.service_name = 'jwallet.core.v1.ReportsService'
 
           rpc :GetSalesReport, ::Jwallet::Core::V1::GetSalesReportRequest, ::Jwallet::Core::V1::SalesReport
+          # A report with what jwallet held for the shop before its days and after.
+          rpc :GetStatement, ::Jwallet::Core::V1::GetStatementRequest, ::Jwallet::Core::V1::Statement
+          # The days as entries for a bookkeeping program.
+          rpc :GetJournal, ::Jwallet::Core::V1::GetJournalRequest, ::Jwallet::Core::V1::Journal
+          rpc :GetBooks, ::Jwallet::Core::V1::GetBooksRequest, ::Jwallet::Core::V1::Books
+          rpc :SaveBooks, ::Jwallet::Core::V1::Books, ::Jwallet::Core::V1::Books
           # Every payment, refund, dispute, payout and other change, oldest first.
           rpc :ListReportEntries, ::Jwallet::Core::V1::ListReportEntriesRequest, ::Jwallet::Core::V1::ListReportEntriesResponse
           # What day it is at the shop.
