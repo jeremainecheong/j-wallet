@@ -44,8 +44,14 @@ RSpec.describe Reports, :db do
     # Selling a gift card is not a sale the tax office asks about, so it is in no rate.
     cards = db[Sequel[:reports][:items]].where(merchant_id: shop, kind: "GIFT_CARD").sum(:amount).to_i
     raise "items differ" unless stored[:taxes].sum { it[:sales] - it[:refunds] } + cards == totals[:sales] - totals[:refunds]
+
+    held = %w[DAY MONTH].map { |by| books(by:).flat_map { it[:lines] }.sum { it[:account] == "BALANCE" ? it[:amount] : 0 } }
+    raise "the books differ" unless held.uniq == [totals[:kept] - totals[:payout_fees]]
+
+    described_class.statement(db, merchant_id: shop, from: today - 7, to: today - 1)
   end
 
+  def books(from: today - 60, to: today, **) = described_class.journal(db, merchant_id: shop, from:, to:, **)[:entries]
   def whole(**) = report(today - 60, today, **).except(:today)
   def report(from, to, **) = described_class.sales(db, merchant_id: shop, from:, to:, **)
   def key = SecureRandom.uuid
@@ -299,6 +305,55 @@ RSpec.describe Reports, :db do
                                        include(key: "ONLINE", sales: 5_00)])
     expect(whole(channel: "INVOICE")).to include(taxes: [include(tax: invoice[:tax])])
     expect(whole(channel: "STORE")[:items]).to match([include(name: "Bun", quantity: 2)])
+  end
+
+  it "states what was held before and after, by where it was" do
+    at(20) { sell(100_00) }
+    at(5) { refund(sell(50_00), 20_00) }
+    said = described_class.statement(db, merchant_id: shop, from: today - 10, to: today - 1)
+    expect(said).to include(opening: 97_10, closing: 97_10 + 28_55, totals: include(sales: 50_00, refunds: 20_00, fees: 1_45),
+                            accounts: [{ purpose: "pending", opening: 97_10, closing: 125_65 }])
+    expect(described_class.statement(db, merchant_id: shop, from: today - 40, to: today - 30))
+      .to include(opening: 0, closing: 0, accounts: [])
+  end
+
+  it "keeps the books: each day's entry adds up, with tax, tips and refunds in accounts of their own" do
+    lines = [{ kind: "SALE", name: "Mug", quantity: 1, amount: 11_00, tax: 1_00, tax_name: "Sales tax", tax_ppm: 100_000 },
+             { kind: "TIP", name: "Tip", quantity: 1, amount: 2_00, tax: 0 }]
+    order = at(6) { sell(13_00, lines:) }
+    at(3) { refund(order) }
+    expect(books.map { it[:day] }).to eq([today - 6, today - 3])
+    sold = books.first[:lines].to_h { [it[:account], it[:amount]] }
+    expect(sold).to eq("BALANCE" => 12_62, "FEES" => 38, "SALES" => -10_00, "TIPS" => -2_00, "TAX" => -1_00)
+    expect(books.last[:lines].map(&:values))
+      .to eq([["BALANCE", "", -13_00], ["REFUNDS", "", 10_00], ["TIPS", "", 2_00], ["TAX", "Sales tax", 1_00]])
+    whole = books(by: "MONTH")
+    expect(whole.map { it[:day] }).to eq([today])
+    expect(whole.first[:lines].map { it.values_at(:account, :amount) })
+      .to eq([["BALANCE", -38], ["SALES", -10_00], ["REFUNDS", 10_00], ["FEES", 38]])
+    expect { books(by: "WEEK") }.to raise_error(described_class::InvalidRequest)
+  end
+
+  it "owes in the books exactly what customers can still spend, and counts a deal's extra as given away" do
+    sold = deal
+    held = -> { books.flat_map { it[:lines] }.select { it[:account] == "GIFT_CARDS" }.sum { it[:amount] } }
+    expect(books.first[:lines].map { it.values_at(:account, :amount) })
+      .to eq([["BALANCE", 48_55], ["GIFT_CARDS", -55_00], ["REWARDS", 5_00], ["FEES", 1_45]])
+    expect(held.call).to eq(-35_00)
+    at(2) { refund(sold) }
+    expect(held.call).to eq(0)
+  end
+
+  it "remembers how the shop's bookkeeping program names its accounts" do
+    expect(Reports::Books.find(db, shop))
+      .to include(program: "XERO", saved: false, accounts: include("SALES" => "200", "BALANCE" => ""))
+    save = ->(**given) { Reports::Books.save(db, merchant_id: shop, program: "QUICKBOOKS", **given) }
+    expect(save.call(accounts: { "SALES" => " Coffee sales " }))
+      .to include(program: "QUICKBOOKS", saved: true, accounts: include("SALES" => "Coffee sales", "TAX" => ""))
+    save.call(accounts: { "TAX" => "Sales Tax" })
+    expect(Reports::Books.find(db, shop)[:accounts]).to include("SALES" => "", "TAX" => "Sales Tax")
+    expect { save.call(accounts: { "PETTY" => "1" }) }.to raise_error(described_class::InvalidRequest)
+    expect { save.call(accounts: { "TAX" => "a\nb" }) }.to raise_error(described_class::InvalidRequest)
   end
 
   it "is worked out again when the shop's clock changes" do

@@ -11,6 +11,8 @@ export type Figures = {
   other: number;
   kept: number;
   payouts: number;
+  // The part of payouts that was the fee of an instant one.
+  payout_fees: number;
 };
 export type Totals = Figures & { tax: number; tips: number; shipping: number };
 export type Keyed = Figures & { key: string };
@@ -58,3 +60,17 @@ export type Entry = {
 export type EntryPage = { data: Entry[]; next: string | null; time_zone: string };
 
 export type Calendar = { time_zone: string; today: string };
+
+// What was held for the shop before the days and after them, by where it was. opening + kept - payouts = closing.
+export type Held = { purpose: string; opening: number; closing: number };
+export type Statement = SalesReport & { opening: number; closing: number; accounts: Held[] };
+
+// An entry for the shop's books. Its lines add up to zero; a debit is above it.
+export type JournalLine = { account: string; name: string; amount: number };
+export type JournalEntry = { day: string; lines: JournalLine[] };
+export type Journal = { currency: string; data: JournalEntry[] };
+export type Program = "xero" | "quickbooks";
+// saved: the shop has said so. Until then these are the names the program starts out with.
+export type Books = { program: Program; accounts: Record<string, string>; untaxed: string; saved: boolean };
+
+export type ReportEmails = { every: ("day" | "week" | "month")[]; address: string };

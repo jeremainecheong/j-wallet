@@ -21,7 +21,7 @@ export function KeepCard({ report }: { report: SalesReport }) {
       </CardHeader>
       <CardContent>
         <table className="w-full text-sm" data-testid="keep">
-          <thead className={before ? "text-muted-foreground text-xs max-sm:sr-only" : "sr-only"}>
+          <thead className={before ? "text-muted-foreground text-xs max-sm:sr-only big-text:sr-only" : "sr-only"}>
             <tr>
               <th scope="col">
                 <span className="sr-only">What</span>

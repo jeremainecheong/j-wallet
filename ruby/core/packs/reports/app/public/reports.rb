@@ -24,6 +24,7 @@ module Reports
   NOWHERE = "00000000-0000-0000-0000-000000000000"
 
   class InvalidRequest < StandardError; end
+  class DoesNotAddUp < StandardError; end
 
   module_function
 
@@ -47,6 +48,36 @@ module Reports
     found = Sales.new(span.call(from, to), before && span.call(*before), item_limit: item_limit.clamp(1, MOST_ITEMS)).call
     found.merge(from:, to:, currency:, currencies:, compare_from: before&.first, compare_to: before&.at(1),
                 today: state[:today], time_zone: state[:time_zone])
+  end
+
+  # A statement of the days from..to: what jwallet held for the shop before and
+  # after them, by account, and the sales report of the days in between. They
+  # add up, or it raises: opening + kept - payouts = closing.
+  def statement(db, merchant_id:, from:, to:, currency: nil)
+    report = sales(db, merchant_id:, from:, to:, currency:)
+    from, to, currency = report.values_at(:from, :to, :currency)
+    merchant_id = Merchants.find!(db, merchant_id)[:id]
+    ends = Statement.ends(db, merchant_id:, state: Rollup.state(db, merchant_id), from:, to:, currency:)
+    totals = report[:totals]
+    # Money goes on moving while today is added up.
+    if to < report[:today] && ends[:opening] + totals[:kept] - totals[:payouts] != ends[:closing]
+      raise DoesNotAddUp, "the statement of #{merchant_id} for #{from} to #{to} does not add up"
+    end
+
+    report.merge(ends)
+  end
+
+  # The days from..to as entries for a bookkeeping program, one a DAY or one
+  # for the MONTH; see Journal.
+  def journal(db, merchant_id:, from:, to:, by: "DAY", currency: nil)
+    raise InvalidRequest, "by must be DAY or MONTH" unless %w[DAY MONTH].include?(by)
+
+    merchant_id = Merchants.find!(db, merchant_id)[:id]
+    check_days!(from, to)
+    state = ready(db, merchant_id)
+    currency ||= currencies(db, merchant_id).first
+    span = Span.new(db, merchant_id:, state:, from:, to: [to, state[:today]].min, currency:)
+    { entries: Journal.new(span, by:).call, currency: }
   end
 
   # {time_zone:, today:}: what day it is at the shop.

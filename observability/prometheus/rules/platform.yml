@@ -143,6 +143,13 @@ groups:
         annotations:
           summary: "So busy that payments are told to come back: {{ $value | humanize }} a second"
           runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#paymentsturnedaway
+      - alert: OldDataNotRemoved
+        expr: jwallet_data_cleanup_oldest_seconds > 2 * 86400
+        for: 1h
+        labels: { severity: warn }
+        annotations:
+          summary: "Personal data past its time has not been removed for {{ $value | humanizeDuration }}"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/personal-data.md#olddatanotremoved
       - alert: TelemetryDropped
         expr: |
           sum(rate(loki_write_dropped_entries_total[10m])) > 0

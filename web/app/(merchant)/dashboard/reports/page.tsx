@@ -5,15 +5,17 @@ import { WithMerchant } from "@/components/merchant/guard";
 import { BusyCard } from "@/components/reports/BusyCard";
 import { ClockHint } from "@/components/reports/Clock";
 import { Downloads } from "@/components/reports/Downloads";
+import { EmailMe } from "@/components/reports/EmailMe";
 import { Filters } from "@/components/reports/Filters";
 import { KeepCard } from "@/components/reports/KeepCard";
+import { ReportNav } from "@/components/reports/ReportNav";
 import { SalesPanel } from "@/components/reports/SalesPanel";
 import { Shares } from "@/components/reports/Shares";
 import { ItemsCard, TimesCard } from "@/components/reports/Tables";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { Can } from "@/components/team/Can";
 import { Skeleton } from "@/components/ui/skeleton";
-import { askedReport, shopLocations, type Asked } from "@/lib/reports/api";
+import { askedReport, myReportEmails, shopLocations, type Asked } from "@/lib/reports/api";
 import { daysIn, rangeText } from "@/lib/reports/days";
 import { reportHref } from "@/lib/reports/period";
 import { points } from "@/lib/reports/view";
@@ -38,7 +40,7 @@ export default function ReportsPage({ searchParams }: { searchParams: Promise<As
 }
 
 async function Reports(asked: Asked) {
-  const [{ report, period, query }, locations] = await Promise.all([askedReport(asked), shopLocations()]);
+  const [{ report, period, query }, locations, emails] = await Promise.all([askedReport(asked), shopLocations(), myReportEmails()]);
   const { times, before } = points(report, new Date());
   // Which hours of the week are busy cannot be told from a day or two.
   const weekly = daysIn(report.from, report.to) >= 7;
@@ -54,15 +56,19 @@ async function Reports(asked: Asked) {
         title="Reports"
         description={`${rangeText(report.from, report.to, report.today)}, ${placeName(report.time_zone)} time.`}
         actions={
-          <Downloads
-            files={[
-              { href: file("times"), name: `Sales by ${each}`, note: "One row for each, with a total" },
-              { href: file("items"), name: "Items", note: "How many of each, and what they brought in" },
-              { href: file("transactions"), name: "Every transaction", note: "Sales, refunds, fees and payouts, one by one" },
-            ]}
-          />
+          <>
+            <EmailMe emails={emails} />
+            <Downloads
+              files={[
+                { href: file("times"), name: `Sales by ${each}`, note: "One row for each, with a total" },
+                { href: file("items"), name: "Items", note: "How many of each, and what they brought in" },
+                { href: file("transactions"), name: "Every transaction", note: "Sales, refunds, fees and payouts, one by one" },
+              ]}
+            />
+          </>
         }
       />
+      <ReportNav />
       <Filters period={period} query={query} today={report.today} locations={open} currencies={report.currencies} currency={report.currency} />
       <Can permission="account.manage">
         <ClockHint timeZone={report.time_zone} />

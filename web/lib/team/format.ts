@@ -78,6 +78,7 @@ const SENTENCES: Record<string, string> = {
   "webhook.disabled": "turned off a webhook endpoint",
   "webhook.resent": "sent a webhook event again",
   "tax.changed": "changed the shop's sales tax",
+  "books.changed": "changed the accounts for {target}",
   "time_zone.changed": "set the shop's time zone to {target}",
   "till.changed": "changed whether the till takes tips",
   "till_item.created": "added an item to the till",

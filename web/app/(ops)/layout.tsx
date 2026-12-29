@@ -11,16 +11,19 @@ export const metadata: Metadata = {
 const items: NavItem[] = [
   { href: "/customers", label: "Customers", icon: "customers" },
   { href: "/risk", label: "Fraud", icon: "risk" },
+  { href: "/help-desk", label: "Questions", icon: "questions" },
   { href: "/recon", label: "Reconciliation", icon: "recon" },
   { href: "/disputes", label: "Disputes", icon: "disputes" },
   { href: "/ledger", label: "Ledger lookup", short: "Ledger", icon: "ledger" },
+  { href: "/incidents", label: "Status page", short: "Status", icon: "incidents" },
+  { href: "/personal-data", label: "Personal data", short: "Data", icon: "personalData" },
   { href: "/audit", label: "Audit log", short: "Audit", icon: "audit" },
 ];
 
-// Ops console shell. Pages under (ops) only read, with two exceptions that go to
-// core as the signed-in operator: stopping and allowing what a customer does, and
-// deciding about fraud. The rest belongs to the service that owns the data
-// (dispute workflow, recon, core). OperatorIdentity
+// Ops console shell. Pages under (ops) only read, except for what goes to core as
+// the signed-in operator: stopping and allowing what a customer does, deciding
+// about fraud, answering questions and writing on the status page. The rest belongs
+// to the service that owns the data (dispute workflow, recon, core). OperatorIdentity
 // sends anyone without a live session to sign in, and the ops API refuses
 // every query without one, so no page shows data on its own say-so.
 export default function OpsLayout({ children }: { children: React.ReactNode }) {

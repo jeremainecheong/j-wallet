@@ -14,6 +14,7 @@ module Jwallet
       def risk = @risk ||= Queries::Risk.new(@db.call)
       def audit = @audit ||= Queries::AuditLog.new(@db.call)
       def timeline = @timeline ||= Queries::Timeline.new(@db.call)
+      def status = @status ||= Queries::StatusChecks.new(@db.call)
       def ledger = @ledger ||= Queries::LedgerLookup.new(@db.call)
     end
 
@@ -51,6 +52,9 @@ module Jwallet
         description "Journals for a journal id, a reference id, or type:reference_id"
         argument :query, String
       end
+
+      field :status_checks, [Types::StatusCheck], null: false,
+                                                  description: "What the last check behind the public status page found"
 
       field :customer_timeline, Types::Timeline, null: false, description: "What happened to one buyer or shop, newest first" do
         argument :kind, Types::CustomerKind
@@ -96,6 +100,8 @@ module Jwallet
       rescue ArgumentError => e
         raise GraphQL::ExecutionError, e.message
       end
+
+      def status_checks = queries.status.list
 
       def ledger_lookup(query:) = queries.ledger.call(query)
 

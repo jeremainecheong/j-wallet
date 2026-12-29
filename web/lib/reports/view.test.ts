@@ -3,7 +3,7 @@ import { itemsCsv, taxesCsv, timesCsv, entryRow, ENTRY_HEADINGS } from "./csv";
 import type { Entry, Figures, SalesReport } from "./types";
 import { bucketText, change, heat, hourText, points, statement } from "./view";
 
-const figures = (over: Partial<Figures> = {}): Figures => ({ orders: 0, sales: 0, refunds: 0, rewards: 0, fees: 0, disputes: 0, prepaid: 0, other: 0, kept: 0, payouts: 0, ...over });
+const figures = (over: Partial<Figures> = {}): Figures => ({ orders: 0, sales: 0, refunds: 0, rewards: 0, fees: 0, disputes: 0, prepaid: 0, other: 0, kept: 0, payouts: 0, payout_fees: 0, ...over });
 const report = (over: Partial<SalesReport> = {}): SalesReport => ({
   from: "2026-12-28", to: "2026-12-29", today: "2026-12-29", time_zone: "America/New_York", bucket: "day", currency: "usd", currencies: ["usd"],
   totals: { ...figures({ orders: 3, sales: 3000, refunds: 500, fees: 90, kept: 2410 }), tax: 204, tips: 0, shipping: 0 },

@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Award, BookOpen, Browser, Contacts, Gavel, IdBadge, Invoice, Key, Landmark, LayoutDashboard, MapPin, QrCode, Receipt, Repeat, Scale, ShieldAlert, ShieldCheck, Settings, Store, Tag, TrendingUp, Users, Webhook, type Icon } from "@/components/icons";
+import { Activity, Award, BookOpen, Browser, Contacts, Gavel, IdBadge, Invoice, Key, Landmark, LayoutDashboard, Mail, MapPin, QrCode, Receipt, Repeat, Scale, ShieldAlert, ShieldCheck, Settings, Store, Tag, TrendingUp, Users, UserRound, Webhook, type Icon } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 // Icons by name so server layouts can pass plain data.
-const ICONS = { dashboard: LayoutDashboard, links: QrCode, reports: TrendingUp, subscriptions: Repeat, website: Browser, invoices: Invoice, till: Store, payouts: Landmark, webhooks: Webhook, recon: Scale, disputes: Gavel, ledger: BookOpen, audit: ShieldCheck, risk: ShieldAlert, protection: ShieldCheck, keys: Key, team: Users, customers: Contacts, billing: Receipt, settings: Settings, rewards: Award, discounts: Tag, locations: MapPin, staff: IdBadge } satisfies Record<
+const ICONS = { dashboard: LayoutDashboard, links: QrCode, reports: TrendingUp, subscriptions: Repeat, website: Browser, invoices: Invoice, till: Store, payouts: Landmark, webhooks: Webhook, recon: Scale, disputes: Gavel, ledger: BookOpen, audit: ShieldCheck, risk: ShieldAlert, protection: ShieldCheck, keys: Key, team: Users, customers: Contacts, billing: Receipt, settings: Settings, rewards: Award, discounts: Tag, locations: MapPin, staff: IdBadge, incidents: Activity, questions: Mail, personalData: UserRound } satisfies Record<
   string,
   Icon
 >;

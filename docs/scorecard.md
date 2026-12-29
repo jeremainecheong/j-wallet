@@ -28,6 +28,7 @@ Half of requests are faster than the median, and 1 in 100 is slower than the 99%
 | Paying with a reward | 180 / 380 ms | 89 / 166 ms |
 | A buyer's rewards | 40 / 110 ms | 19 / 36 ms |
 | A shop's rewards page | 120 / 250 ms | 80 / 184 ms |
+| A month's sales report after a day of 600 sales | 800 / 1,700 ms | 398 / 878 ms |
 | Opening a subscription plan's link | 115 / 220 ms | 57 / 103 ms |
 | A buyer's subscription | 120 / 220 ms | 58 / 104 ms |
 | A shop's subscriptions page | 330 / 600 ms | 166 / 294 ms |

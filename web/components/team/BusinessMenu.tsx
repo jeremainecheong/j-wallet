@@ -5,7 +5,7 @@ import { startTransition } from "react";
 import { signOut } from "@/app/(account)/actions";
 import { openBusiness } from "@/app/(merchant)/dashboard/teamActions";
 import { Coin } from "@/components/brand/Coin";
-import { Check, ChevronUpIcon, LogOut, Mail, Plus, Settings } from "@/components/icons";
+import { BookOpen, Check, ChevronUpIcon, LogOut, Mail, Plus, Settings } from "@/components/icons";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -91,6 +91,11 @@ export function BusinessMenu({ team, compact }: { team: Team; compact?: boolean 
             </Link>
           </DropdownMenuItem>
         )}
+        <DropdownMenuItem asChild className="rounded-lg py-2">
+          <Link href="/help#shops">
+            <BookOpen /> Help
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem className="rounded-lg py-2" onSelect={() => startTransition(() => signOut())}>
           <LogOut /> Sign out
         </DropdownMenuItem>

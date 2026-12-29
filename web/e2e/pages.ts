@@ -15,6 +15,9 @@ export const PAGES = {
   merchant: [
     "/dashboard",
     "/dashboard/reports",
+    "/dashboard/reports/statement",
+    "/dashboard/reports/tax",
+    "/dashboard/reports/accounting",
     "/dashboard/links",
     "/dashboard/subscriptions",
     "/dashboard/website",
@@ -44,7 +47,7 @@ export const PAGES = {
     "/till/close",
     "/till/items",
   ],
-  operator: ["/customers", "/risk", "/risk?view=settled", "/risk/rules", "/recon", "/disputes", "/ledger", "/audit"],
+  operator: ["/customers", "/help-desk", "/risk", "/risk?view=settled", "/risk/rules", "/recon", "/disputes", "/ledger", "/incidents", "/personal-data", "/audit"],
 } as const;
 
 // Pages with an id in their address: the first link that starts like this on
@@ -59,4 +62,5 @@ export const OPENED_FROM: { role: keyof typeof PAGES; list: string; link: string
   { role: "merchant", list: "/dashboard/subscriptions", link: "/dashboard/subscriptions/people/" },
   { role: "merchant", list: "/dashboard/webhooks", link: "/dashboard/webhooks/" },
   { role: "operator", list: "/risk", link: "/risk/reviews/" },
+  { role: "operator", list: "/help-desk", link: "/help-desk/" },
 ];
