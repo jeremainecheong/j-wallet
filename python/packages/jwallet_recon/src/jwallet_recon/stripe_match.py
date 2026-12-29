@@ -43,15 +43,19 @@ TXN_SOURCE = {
     "refund_failure": "refund",
     "payment_refund_failure": "refund",
     "transfer": "transfer",
+    "transfer_refund": "transfer_reversal",
 }
+
+# Disputes arrive as adjustments; only the reporting category tells them apart.
+DISPUTE_CATEGORIES = {"dispute", "dispute_reversal"}
 
 REFUND_FAILURES = {"refund_failure", "payment_refund_failure"}
 
 PAYOUT_STATUS = {"paid": "succeeded", "failed": "failed", "canceled": "failed"}
 
 
-def external_from_txn(txn_id, type_, source_id, payment_intent, amount, currency, created, account) -> ExternalItem:
-    source = TXN_SOURCE.get(type_, "other")
+def external_from_txn(txn_id, type_, source_id, payment_intent, amount, currency, created, account, category=None):
+    source = category if category in DISPUTE_CATEGORIES else TXN_SOURCE.get(type_, "other")
     if source == "capture":
         ref = payment_intent or source_id
     elif source == "other":
@@ -73,7 +77,8 @@ def load_external(conn: psycopg.Connection, lo: datetime, hi: datetime, accounts
     items = [
         external_from_txn(*row)
         for row in conn.execute(
-            "SELECT stripe_txn_id, type, source_id, payment_intent_id, amount, currency, created, stripe_account "
+            "SELECT stripe_txn_id, type, source_id, payment_intent_id, amount, currency, created, stripe_account, "
+            "reporting_category "
             "FROM recon.stripe_balance_txns WHERE stripe_account = %s AND created >= %s AND created < %s",
             (PLATFORM, lo, hi),
         ).fetchall()

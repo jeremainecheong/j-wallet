@@ -38,7 +38,8 @@ module Jwallet
 
         # Open exceptions grouped by currency and kind, and by age bucket.
         # Value is the sum of absolute amounts in minor units: a missing
-        # refund and a missing capture both count as money not explained.
+        # refund and a missing capture both count as money not explained. A
+        # ledger that does not add up has no currency or amount of its own.
         def summary
           open = exceptions.where(resolved_at: nil)
           by_age = @db.from(open.select(age_bucket.as(:bucket), :currency, :amount_minor).as(:aged))

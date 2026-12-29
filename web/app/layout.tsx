@@ -1,21 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import { Suspense } from "react";
+import { Geist_Mono, Hanken_Grotesk } from "next/font/google";
+import { DemoDock } from "@/components/demo/DemoDock";
 import { ThemeProvider } from "@/components/shell/ThemeProvider";
 import { Toaster } from "@/components/ui/sonner";
+import { demoEnabled } from "@/lib/demo/config";
 import "./globals.css";
 
-// The display serif for hero headlines and page titles; Geist does everything else. Only the two faces every page opens
-// with are preloaded: the italic and the mono arrive when a page first uses them. Each face is split by alphabet, and a
-// browser fetches only the parts whose letters are on the page.
-const sans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
-const display = Instrument_Serif({ weight: "400", style: "normal", subsets: ["latin"], variable: "--font-instrument-serif" });
-const displayItalic = Instrument_Serif({
-  weight: "400",
-  style: "italic",
-  subsets: ["latin"],
-  variable: "--font-instrument-serif-italic",
-  preload: false,
-});
+// One family for everything, in weights from regular to bold, and a mono for ids. Only the sans is preloaded: the mono
+// arrives when a page first uses it. Each face is split by alphabet, and a browser fetches only the parts whose letters
+// are on the page.
+const sans = Hanken_Grotesk({ subsets: ["latin"], variable: "--font-hanken-grotesk" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", preload: false });
 
 export const metadata: Metadata = {
@@ -38,10 +33,15 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${sans.variable} ${mono.variable} ${display.variable} ${displayItalic.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${sans.variable} ${mono.variable}`}>
       <body className="min-h-dvh font-sans">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           {children}
+          {demoEnabled && (
+            <Suspense>
+              <DemoDock />
+            </Suspense>
+          )}
           <Toaster richColors closeButton mobileOffset={{ bottom: "calc(5rem + env(safe-area-inset-bottom))" }} />
         </ThemeProvider>
       </body>

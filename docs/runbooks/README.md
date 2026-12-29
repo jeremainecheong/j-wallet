@@ -15,6 +15,8 @@ confirm it, what to do and what never to do. `observability/check.sh` fails if a
 | [service-targets](service-targets.md) | Error budgets |
 | [platform](platform.md) | Services, database, monitoring itself |
 
+Damaged data, or a lost demo box: [restore-the-database](restore-the-database.md).
+
 ## First five minutes
 
 1. Open Grafana's **Money** dashboard. If the books are not balanced, or any `page` alert names money,
@@ -22,7 +24,7 @@ confirm it, what to do and what never to do. `observability/check.sh` fails if a
 2. Open **Services**: is one route or one service failing, or all of them? All of them means the
    database, Temporal or Kafka; see **Infrastructure**.
 3. Did it start with a deploy? Roll back first and look for the cause after:
-   `kubectl -n jwallet rollout undo deployment/<service>`.
+   `deploy/aws/bin/jw-aws rollback` on the demo box, `kubectl -n jwallet rollout undo deployment/<service>` on kind.
 4. For one customer's payment, paste the order or attempt id into **Find a payment**.
 
 ## Rules that hold for every incident

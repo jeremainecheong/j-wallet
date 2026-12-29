@@ -164,7 +164,7 @@ export function SignInCard({
             <ArrowLeft /> Use another email
           </Button>
           <ArtIcon name="mail" className="mx-auto mb-1 size-28" />
-          <CardTitle className="font-display text-3xl font-normal">Check your email</CardTitle>
+          <CardTitle className="font-display text-2xl">Check your email</CardTitle>
           <CardDescription>
             Enter the code we sent to{" "}
             <span className="text-foreground font-medium">{step.email}</span>.
@@ -244,7 +244,7 @@ export function SignInCard({
   return (
     <Card className="rounded-2xl border-0">
       <CardHeader>
-        <CardTitle className="font-display text-3xl font-normal">{title}</CardTitle>
+        <CardTitle className="font-display text-2xl">{title}</CardTitle>
         <CardDescription>
           Use your email. We&apos;ll send a one-time code, so there&apos;s no
           password to remember.

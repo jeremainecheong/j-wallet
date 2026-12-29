@@ -13,7 +13,9 @@ STRIPE_API_BASE=http://127.0.0.1:12111 STRIPE_SECRET_KEY=sk_test_x STRIPE_WEBHOO
 Flags (or env): `--port` (`STRIPE_FAKE_PORT`), `--webhook-url` (`STRIPE_FAKE_WEBHOOK_URL`, empty to turn
 off), `--webhook-secret` (`STRIPE_WEBHOOK_SECRET`), `--connect-webhook-url`, `--seed` (`STRIPE_FAKE_SEED`; random by default, set it for repeatable ids), `--settlement-days`
 (default 2), `--payout-days` (default 2), `--platform-funds` (`STRIPE_FAKE_PLATFORM_FUNDS`, default 100,000.00 USD; Stripe's fees come out
-of the platform's own balance, so without any the last payout would wait for funds), `--rate-limit` (requests/s; the sandbox allows 25), `--lenient`.
+of the platform's own balance, so without any the last payout would wait for funds), `--rate-limit` (requests/s; the sandbox allows 25), `--lenient`,
+`--state-file` (`STRIPE_FAKE_STATE_FILE`; saved within seconds of a change and read back on start, so
+payments and accounts survive a restart. Fault rules and undelivered webhooks do not. Default: memory only).
 
 In pytest, start it in-process: `with FakeStripe(port=0, webhook_url=...) as fake:` and talk to it with
 `FakeClient(fake.url)`. See `python/tests/stripe_fake/` for examples of every feature.
@@ -75,6 +77,11 @@ Behaviour that matters for J-Wallet:
 | `POST /_fake/balance_transactions`, `POST`/`DELETE /_fake/balance_transactions/{id}` | Recon faults: add an unexpected transaction (or a test top-up), change an amount, hide one. |
 | `GET /_fake/objects/{type}/{id}`, `GET /_fake/effects?idempotency_key=..&account=..` | Inspect state; how many times a keyed request took effect. |
 | `POST /_fake/config`, `POST /_fake/reset`, `GET /_fake/state` | Change settings (rate limits, `search_lag_seconds` ...), clear everything, runtime facts including GIL state. |
+
+Any call (API or control) may carry `Stripe-Fake-Now: <unix seconds>`. It then runs as if it were that
+moment, so object timestamps, settlement and dispute dates land in the past, and the clock is back to
+normal for the next call. `POST /_fake/clock/rest` `{"resting": true}` keeps calls without the header from
+letting due work happen meanwhile, or a hold placed in June would expire before June is over. The demo world (`ruby/demo`) writes its history this way.
 
 ## Free-threaded Python
 

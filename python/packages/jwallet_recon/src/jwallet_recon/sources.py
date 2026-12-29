@@ -1,4 +1,4 @@
-"""Our side of the reconciliation: captures, refunds, transfers and payouts.
+"""Our side of the reconciliation: captures, refunds, transfers, payouts and disputes.
 
 Each source is one read-only query over a table that the Ruby core owns. The
 tables arrive in different pull requests, so a source whose table or columns
@@ -10,6 +10,7 @@ Agreed shapes (contracts with the owning threads):
   plus paid plan invoices: billing.invoices
 - refunds: payments.refunds joined to its card payment; stripe_refund_id is set on success
 - transfers and payouts: funds.payouts, one row with both legs (tr_ and po_)
+- disputes: cases.dispute_movements, one row when the money leaves and one when it returns
 """
 
 import logging
@@ -21,6 +22,17 @@ from psycopg import Connection
 from .matching import FAILED, PENDING, SUCCEEDED, InternalItem
 
 log = logging.getLogger(__name__)
+
+DISPUTE_NEEDS = {
+    "cases.disputes": {"id", "stripe_dispute_id"},
+    "cases.dispute_movements": {"dispute_id", "kind", "amount", "currency", "journal_id", "created_at"},
+}
+DISPUTE_SQL = """
+        SELECT d.id::STRING, d.stripe_dispute_id, m.amount, lower(m.currency), m.kind, m.created_at,
+               m.journal_id::STRING, NULL::STRING
+          FROM cases.dispute_movements m JOIN cases.disputes d ON d.id = m.dispute_id
+         WHERE m.kind = '{kind}' AND m.created_at >= %(lo)s AND m.created_at < %(hi)s
+        """
 
 
 @dataclass(frozen=True)
@@ -172,12 +184,26 @@ SOURCES = [
         # TRANSFERRED: the payout was requested but not settled; PENDING has no Stripe payout yet.
         {"TRANSFERRED": PENDING, "PAID": SUCCEEDED, "FAILED": FAILED, "RELEASED": FAILED},
     ),
+    # A payout the bank sent back: the transfer to the merchant's Stripe account is undone.
+    Source(
+        "transfer_reversal",
+        {"funds.payouts": {"id", "stripe_reversal_id", "released_at", "release_journal_id", "amount", "currency"}},
+        """
+        SELECT id::STRING, stripe_reversal_id, amount, lower(currency), status, released_at,
+               release_journal_id::STRING, stripe_account_id
+          FROM funds.payouts
+         WHERE stripe_reversal_id IS NOT NULL AND released_at >= %(lo)s AND released_at < %(hi)s
+        """,
+        {"RELEASED": SUCCEEDED},
+    ),
+    Source("dispute", DISPUTE_NEEDS, DISPUTE_SQL.format(kind="WITHDRAWAL"), {"WITHDRAWAL": SUCCEEDED}),
+    Source("dispute_reversal", DISPUTE_NEEDS, DISPUTE_SQL.format(kind="REINSTATEMENT"), {"REINSTATEMENT": SUCCEEDED}),
 ]
 
 COLUMNS_SQL = """
 SELECT table_schema || '.' || table_name, column_name
   FROM information_schema.columns
- WHERE table_schema IN ('payments', 'funds', 'billing')
+ WHERE table_schema IN ('payments', 'funds', 'cases', 'billing')
 """
 
 

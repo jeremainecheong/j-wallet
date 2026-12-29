@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 export function DocTitle({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <header className="mb-12 max-w-2xl space-y-4">
-      <h1 className="font-display text-5xl leading-none text-balance md:text-6xl">{title}</h1>
+      <h1 className="font-display text-[2.5rem] leading-[1.1] text-balance md:text-5xl">{title}</h1>
       <p className="text-muted-foreground text-lg text-pretty">{children}</p>
     </header>
   );

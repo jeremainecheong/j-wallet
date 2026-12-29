@@ -1,7 +1,12 @@
 # Copy to terraform.tfvars (git-ignored) and edit.
 region             = "us-east-1"
-instance_type      = "t4g.xlarge"
-market             = "on-demand" # or "spot": cheaper, can be reclaimed (it stops, data survives)
-auto_stop_hours    = 4
-budget_email       = "" # your email, to get budget alerts
+instance_type      = "t4g.xlarge" # t4g.large (half the price) is enough unless you load test
+market             = "on-demand"  # or "spot": cheaper, can be reclaimed (it stops, data survives)
+budget_email       = ""           # your email, to get budget alerts
 monthly_budget_usd = 20
+
+# To put the app on the internet over HTTPS, set these before the first `up`:
+# instance_type      = "t4g.large"
+# public_host        = "pay.example.com" # a name in a domain you own
+# acme_email         = "you@example.com" # for Let's Encrypt
+# monthly_budget_usd = 60

@@ -1,0 +1,24 @@
+# frozen_string_literal: true
+
+source "https://rubygems.org"
+
+ruby "~> 4.0"
+
+# The demo runs core's own code in process, so its gems are core's plus a web
+# server for the control API and a Temporal client to clear old workflows.
+gem "grpc", "~> 1.86"
+gem "jwallet-mailer", path: "../mailer"
+gem "jwallet-proto", path: "../gems/jwallet-proto"
+gem "jwallet-shared", path: "../gems/jwallet-shared"
+gem "jwallet-telemetry", path: "../gems/jwallet-telemetry"
+gem "jwallet-webhook-dispatcher", path: "../webhook_dispatcher"
+gem "pg", "~> 1.7"
+gem "puma", "~> 8.1"
+gem "rack", "~> 3.2"
+gem "sequel", "~> 5.111"
+gem "temporalio", "~> 1.12"
+gem "zeitwerk", "~> 2.7"
+
+group :test do
+  gem "rspec", "~> 3.13"
+end

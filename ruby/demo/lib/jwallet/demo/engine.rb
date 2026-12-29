@@ -1,0 +1,148 @@
+# frozen_string_literal: true
+
+module Jwallet
+  module Demo
+    # Owns the world's life: build it when there is none (or when the Stripe
+    # fake restarted and forgot its half), keep it moving, start it over.
+    class Engine
+      # Statuses a visitor may see: building, ready, failed.
+      Status = Data.define(:state, :percent, :step)
+
+      attr_reader :status
+
+      def initialize(db:, admin:, stripe:, temporal: nil, days: Integer(ENV.fetch("DEMO_DAYS", "180")),
+                     scale: Float(ENV.fetch("DEMO_SCALE", "0.6")), utc_offset: Engine.utc_offset,
+                     log: ->(message) { warn message })
+        @db = WebhookDispatcher.prepare(db)
+        @admin = admin
+        @stripe = stripe
+        @temporal = temporal
+        @options = { days:, scale:, utc_offset: }
+        @log = log
+        @status = Status.new(state: "building", percent: 0, step: "Opening the shops")
+        @lock = Mutex.new
+      end
+
+      # "+0800" or "-0330", as `date +%z` prints it.
+      def self.utc_offset(text = ENV.fetch("DEMO_UTC_OFFSET", "+0000"))
+        match = text.match(/\A([+-])(\d{2}):?(\d{2})\z/) or raise ArgumentError, "DEMO_UTC_OFFSET looks like +0800"
+        sign, hours, minutes = match.captures
+        ((hours.to_i * 3600) + (minutes.to_i * 60)) * (sign == "-" ? -1 : 1)
+      end
+
+      def start
+        Guard.check_stripe!(@stripe)
+        World.prepare!(@admin)
+        Billing.plans(@db) # publishes the price list on an empty database
+        Guard.check_database!(@admin)
+        world = World.load(@admin)
+        return go_live(world) if world&.ready? && world.stripe_seed == stripe_seed
+
+        rebuild
+      end
+
+      # Returns false when a build is already under way.
+      def reset
+        return false unless @lock.synchronize { @status.state != "building" && show("building", 0, "Clearing yesterday away") }
+
+        Thread.new { rebuild }
+        true
+      end
+
+      def rebuild
+        @live&.stop
+        show("building", 1, "Clearing the shelves")
+        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        world = quietly { build }
+        go_live(world)
+        @log.call("demo: ready in #{(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).round} s")
+      rescue StandardError => e
+        @log.call("demo: build failed: #{e.class}: #{e.message}\n#{e.backtrace.first(8).join("\n")}")
+        show("failed", 0, "Something went wrong while setting up")
+      end
+
+      def watch(role:, since:) = @live ? @live.watch(role:, since:) : { "cursor" => 0, "events" => [] }
+
+      def door = Door.new(db: @db, admin: @admin, world: @world)
+
+      private
+
+      def build
+        World.new.save(@admin, status: "BUILDING") # mark the database as ours before touching it
+        Wipe.new(@admin).call
+        Timeline.drain
+        Timeline.drain_events
+        since = @admin.get(Sequel.lit("clock_timestamp()"))
+        world = World.new
+        world.stripe_seed = stripe_seed
+        script = Script.new(ends_at: since, **@options)
+        play(world, script)
+        show("building", 88, "Putting everything in order")
+        backdate = Backdate.new(@admin, log: @log)
+        backdate.call(Timeline.drain, since:)
+        show("building", 92, "Delivering the post")
+        PostRoom.new(@admin).call(Timeline.drain_events, ends_at: Time.at(script.ends_at))
+        show("building", 94, "Checking the books")
+        check_books(script)
+        world.save(@admin, status: "READY")
+        world
+      end
+
+      def play(world, script)
+        actions = Actions.new(db: @db, admin: @admin, stripe: @stripe, world:)
+        progress = lambda do |day, days|
+          show("building", 2 + (85 * day / days), day < days / 8 ? "Opening the shops" : "Living through month #{(day / 30) + 1}")
+        end
+        builder = Builder.new(actions:, script:, log: @log, progress:)
+        builder.play
+        @log.call("demo: #{builder.mishaps} mishaps") if builder.mishaps.positive?
+      end
+
+      def check_books(script)
+        found = Books.new(admin: @admin, stripe: @stripe, ends_at: script.ends_at, log: @log).check(days: script.days) or return
+        @log.call("demo: reconciliation found #{found}")
+        raise "the demo ledger does not balance" if found["ledger_integrity"].positive?
+      end
+
+      # While history is written nothing else may react to it: Stripe's
+      # webhooks go nowhere and the schedules rest.
+      def quietly
+        webhook_url = @webhook_url ||= ENV.fetch("DEMO_STRIPE_WEBHOOK_URL") { @stripe.control("state").dig("webhooks", "url") }
+        @temporal&.pause
+        @stripe.control("reset", {})
+        @stripe.control("clock/rest", { resting: true })
+        @stripe.control("webhooks/config", { url: nil })
+        yield.tap do
+          @stripe.control("webhooks/config", { url: webhook_url })
+          hand_over_disputes
+        end
+      ensure
+        @stripe.control("webhooks/config", { url: webhook_url }) if webhook_url
+        @stripe.control("clock/rest", { resting: false })
+        @temporal&.resume
+      end
+
+      # Open disputes need their workflow; Stripe's opening event starts it.
+      def hand_over_disputes
+        open = @db[Disputes::DISPUTES].where(status: Disputes::OPEN_STATUSES).select_map(:stripe_dispute_id)
+        @stripe.all("events", { type: "charge.dispute.created" }).each do |event|
+          next unless open.include?(event.dig("data", "object", "id"))
+
+          @stripe.control("webhooks/replay", { event_id: event["id"] })
+        end
+      end
+
+      def go_live(world)
+        @world = world
+        actions = Actions.new(db: @db, admin: @admin, stripe: @stripe, world:)
+        @live = Live.new(actions:, backdate: Backdate.new(@admin, log: @log), log: @log)
+        @live.run
+        show("ready", 100, "Ready")
+      end
+
+      def stripe_seed = @stripe.control("state").fetch("seed")
+
+      def show(state, percent, step) = @status = Status.new(state:, percent:, step:)
+    end
+  end
+end

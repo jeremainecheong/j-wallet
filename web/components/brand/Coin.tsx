@@ -22,7 +22,7 @@ export function Coin({ name, className, finish }: { name: string | null | undefi
         <circle r="46" strokeWidth="4" strokeOpacity="0.28" strokeDasharray="1.6 2.2" />
         <path d={rosettePath(rosetteFor(label), 41, 8)} strokeWidth="1" strokeOpacity="0.42" />
       </svg>
-      <span className="font-display relative text-[1.3em] leading-none">{label.charAt(0).toUpperCase()}</span>
+      <span className="font-display relative text-[1.05em] leading-none">{label.charAt(0).toUpperCase()}</span>
     </span>
   );
 }
@@ -51,7 +51,7 @@ export function BigCoin({ name, className }: { name: string; className?: string 
           </textPath>
         </text>
       </svg>
-      <span className="coin-boss font-display relative grid size-[34%] place-items-center rounded-full text-[length:min(5.5rem,20cqw)] leading-none">
+      <span className="coin-boss font-display relative grid size-[34%] place-items-center rounded-full text-[length:min(4.4rem,16cqw)] leading-none">
         {label.charAt(0).toUpperCase()}
       </span>
     </span>

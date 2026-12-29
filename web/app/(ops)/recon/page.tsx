@@ -79,15 +79,15 @@ function Summary({ data }: { data: ReconPageData }) {
   const open = byKind.reduce((sum, row) => sum + row.count, 0);
   const value = new Map<string, bigint>();
   for (const row of byKind) {
-    const currency = row.currency ?? "???";
-    value.set(currency, (value.get(currency) ?? BigInt(0)) + BigInt(row.valueMinor));
+    // A balance that drifted has no amount to add up. It still counts as open.
+    if (row.currency) value.set(row.currency, (value.get(row.currency) ?? BigInt(0)) + BigInt(row.valueMinor));
   }
 
   if (open === 0) {
     return (
       <section aria-label="Open exceptions summary" className="bg-vault ring-foil flex flex-col items-center rounded-[2rem] px-6 py-12 text-center">
         <ArtIcon name="scale" className="mb-3 size-28" />
-        <h2 className="font-display text-3xl">Everything adds up</h2>
+        <h2 className="font-display text-2xl">Everything adds up</h2>
         <p className="text-vault-muted mt-2">No open exceptions.</p>
       </section>
     );
@@ -107,6 +107,7 @@ function Summary({ data }: { data: ReconPageData }) {
               {formatMoney(minor, currency)}
             </p>
           ))}
+          {value.size === 0 && <p className="mt-1 text-[2.2rem] leading-tight font-semibold tracking-tight md:text-[3rem]">Balances are off</p>}
         </div>
         <p className="text-vault-muted text-sm">
           <span className="text-vault-foreground font-medium">{open} open</span>
@@ -125,7 +126,7 @@ function Summary({ data }: { data: ReconPageData }) {
             </dt>
             <dd className="mt-1">
               <span className="font-semibold">{count === 0 ? "None" : `${count} open`}</span>
-              {rows.map((row) => (
+              {rows.filter((row) => row.currency).map((row) => (
                 <span key={row.currency} className="text-vault-muted tabular block text-sm">
                   {formatMoney(row.valueMinor, row.currency)}
                 </span>
@@ -204,7 +205,7 @@ function Exceptions({ rows }: { rows: ReconException[] }) {
               </span>
               <span className="tabular text-right font-semibold">{formatMoney(row.amountMinor, row.currency)}</span>
               <span className="max-md:order-last max-md:text-right">
-                {row.owner === "unassigned" ? <Pill tone="warn">Unassigned</Pill> : <Pill>{humanize(row.owner)}</Pill>}
+                {row.owner === "unassigned" ? <Pill tone="warn">Unassigned</Pill> : <Pill>{row.owner.includes(" ") ? row.owner : humanize(row.owner)}</Pill>}
               </span>
               <span className="text-muted-foreground tabular text-sm md:text-right" title={`Opened ${formatTime(row.openedAt)}`}>
                 {row.resolvedAt ? "Resolved" : formatAge(row.ageSeconds)}

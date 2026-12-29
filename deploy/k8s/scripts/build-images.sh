@@ -3,6 +3,7 @@
 # whose code exists. Usage: build-images.sh [image ...]   (default: all)
 #   PLATFORM=linux/arm64  build for another architecture (default: the host's)
 #   TAG=dev               image tag (default dev, which the manifests use)
+#   STRIPE_PUBLISHABLE_KEY=pk_test_...  shows Stripe's card form in checkout
 #   PRUNE_BUILD_CACHE=1   drop the build cache after each image (small CI disks)
 # Prints the built image names, one per line, on stdout.
 source "$(dirname "$0")/lib.sh"
@@ -32,9 +33,12 @@ for name in "${wanted[@]}"; do
     echo "skip jwallet/${name}: ${source} does not exist yet" >&2
     continue
   fi
+  extra=()
+  [[ "${name}" == web && -n "${STRIPE_PUBLISHABLE_KEY:-}" ]] &&
+    extra=(--build-arg "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${STRIPE_PUBLISHABLE_KEY}")
   echo "building jwallet/${name}:${TAG}" >&2
   docker build "${REPO_ROOT}" -f "${REPO_ROOT}/deploy/docker/${dockerfile}" -t "jwallet/${name}:${TAG}" \
-    ${arg:+--build-arg "${arg}"} ${PLATFORM:+--platform "${PLATFORM}"} >&2
+    ${arg:+--build-arg "${arg}"} ${PLATFORM:+--platform "${PLATFORM}"} ${extra[@]+"${extra[@]}"} >&2
   [[ "${PRUNE_BUILD_CACHE:-}" == "1" ]] && docker builder prune -af >/dev/null
   echo "jwallet/${name}:${TAG}"
 done

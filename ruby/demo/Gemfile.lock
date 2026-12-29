@@ -1,0 +1,277 @@
+PATH
+  remote: ../gems/jwallet-proto
+  specs:
+    jwallet-proto (0.1.0)
+      google-protobuf (~> 4.0)
+      grpc (~> 1.86)
+
+PATH
+  remote: ../gems/jwallet-shared
+  specs:
+    jwallet-shared (0.1.0)
+      pg (~> 1.7)
+      sequel (~> 5.111)
+
+PATH
+  remote: ../gems/jwallet-telemetry
+  specs:
+    jwallet-telemetry (0.1.0)
+      logger (~> 1.7)
+      opentelemetry-exporter-otlp (~> 0.37)
+      opentelemetry-sdk (~> 1.14)
+      prometheus-client (~> 5.0)
+
+PATH
+  remote: ../mailer
+  specs:
+    jwallet-mailer (0.1.0)
+      jwallet-shared
+      pg (~> 1.7)
+      sequel (~> 5.111)
+
+PATH
+  remote: ../webhook_dispatcher
+  specs:
+    jwallet-webhook-dispatcher (0.1.0)
+      jwallet-shared
+      jwallet-telemetry
+      pg (~> 1.7)
+      sequel (~> 5.111)
+
+GEM
+  remote: https://rubygems.org/
+  specs:
+    base64 (0.3.0)
+    bigdecimal (4.1.4)
+    diff-lcs (1.6.2)
+    google-protobuf (4.37.1)
+      rake (~> 13.3)
+    google-protobuf (4.37.1-aarch64-linux-gnu)
+      rake (~> 13.3)
+    google-protobuf (4.37.1-aarch64-linux-musl)
+      rake (~> 13.3)
+    google-protobuf (4.37.1-arm64-darwin)
+      rake (~> 13.3)
+    google-protobuf (4.37.1-x86-linux-gnu)
+      rake (~> 13.3)
+    google-protobuf (4.37.1-x86-linux-musl)
+      rake (~> 13.3)
+    google-protobuf (4.37.1-x86_64-darwin)
+      rake (~> 13.3)
+    google-protobuf (4.37.1-x86_64-linux-gnu)
+      rake (~> 13.3)
+    google-protobuf (4.37.1-x86_64-linux-musl)
+      rake (~> 13.3)
+    googleapis-common-protos-types (1.25.0)
+      google-protobuf (~> 4.26)
+    grpc (1.86.0)
+      google-protobuf (>= 3.25, < 5.0)
+      googleapis-common-protos-types (~> 1.0)
+    grpc (1.86.0-aarch64-linux-gnu)
+      google-protobuf (>= 3.25, < 5.0)
+      googleapis-common-protos-types (~> 1.0)
+    grpc (1.86.0-aarch64-linux-musl)
+      google-protobuf (>= 3.25, < 5.0)
+      googleapis-common-protos-types (~> 1.0)
+    grpc (1.86.0-arm64-darwin)
+      google-protobuf (>= 3.25, < 5.0)
+      googleapis-common-protos-types (~> 1.0)
+    grpc (1.86.0-x86-linux-gnu)
+      google-protobuf (>= 3.25, < 5.0)
+      googleapis-common-protos-types (~> 1.0)
+    grpc (1.86.0-x86-linux-musl)
+      google-protobuf (>= 3.25, < 5.0)
+      googleapis-common-protos-types (~> 1.0)
+    grpc (1.86.0-x86_64-darwin)
+      google-protobuf (>= 3.25, < 5.0)
+      googleapis-common-protos-types (~> 1.0)
+    grpc (1.86.0-x86_64-linux-gnu)
+      google-protobuf (>= 3.25, < 5.0)
+      googleapis-common-protos-types (~> 1.0)
+    grpc (1.86.0-x86_64-linux-musl)
+      google-protobuf (>= 3.25, < 5.0)
+      googleapis-common-protos-types (~> 1.0)
+    json (2.21.2)
+    logger (1.7.0)
+    nio4r (2.8.1)
+    opentelemetry-api (1.12.0)
+      logger
+    opentelemetry-common (0.25.2)
+      opentelemetry-api (~> 1.0)
+    opentelemetry-exporter-otlp (0.37.1)
+      google-protobuf (>= 3.18)
+      googleapis-common-protos-types (~> 1.3)
+      opentelemetry-api (~> 1.1)
+      opentelemetry-common (~> 0.20)
+      opentelemetry-exporter-otlp-common (~> 0.3)
+      opentelemetry-sdk (~> 1.10)
+      opentelemetry-semantic_conventions
+    opentelemetry-exporter-otlp-common (0.6.0)
+      google-protobuf (>= 3.18)
+      googleapis-common-protos-types (~> 1.3)
+      opentelemetry-api (~> 1.1)
+      opentelemetry-common (~> 0.20)
+    opentelemetry-registry (0.6.3)
+      opentelemetry-api (~> 1.1)
+    opentelemetry-sdk (1.14.0)
+      logger
+      opentelemetry-api (~> 1.1)
+      opentelemetry-common (~> 0.20)
+      opentelemetry-registry (~> 0.2)
+      opentelemetry-semantic_conventions
+    opentelemetry-semantic_conventions (1.46.0)
+      opentelemetry-api (~> 1.0)
+    pg (1.7.1)
+    pg (1.7.1-aarch64-linux)
+    pg (1.7.1-aarch64-linux-musl)
+    pg (1.7.1-arm64-darwin)
+    pg (1.7.1-x86_64-darwin)
+    pg (1.7.1-x86_64-linux)
+    pg (1.7.1-x86_64-linux-musl)
+    prometheus-client (5.0.0)
+      base64
+    puma (8.2.1)
+      nio4r (~> 2.0)
+    rack (3.2.9)
+    rake (13.4.2)
+    rspec (3.13.2)
+      rspec-core (~> 3.13.0)
+      rspec-expectations (~> 3.13.0)
+      rspec-mocks (~> 3.13.0)
+    rspec-core (3.13.7)
+      rspec-support (~> 3.13.0)
+    rspec-expectations (3.13.6)
+      diff-lcs (>= 1.2.0, < 2.0)
+      rspec-support (~> 3.13.0)
+    rspec-mocks (3.13.9)
+      diff-lcs (>= 1.2.0, < 2.0)
+      rspec-support (~> 3.13.0)
+    rspec-support (3.13.8)
+    sequel (5.111.1)
+      bigdecimal
+    temporalio (1.13.0)
+      google-protobuf (>= 3.25.0)
+      json (< 3)
+      logger
+    temporalio (1.13.0-aarch64-linux)
+      google-protobuf (>= 3.25.0)
+      json (< 3)
+      logger
+    temporalio (1.13.0-aarch64-linux-musl)
+      google-protobuf (>= 3.25.0)
+      json (< 3)
+      logger
+    temporalio (1.13.0-arm64-darwin)
+      google-protobuf (>= 3.25.0)
+      json (< 3)
+      logger
+    temporalio (1.13.0-x86_64-darwin)
+      google-protobuf (>= 3.25.0)
+      json (< 3)
+      logger
+    temporalio (1.13.0-x86_64-linux)
+      google-protobuf (>= 3.25.0)
+      json (< 3)
+      logger
+    temporalio (1.13.0-x86_64-linux-musl)
+      google-protobuf (>= 3.25.0)
+      json (< 3)
+      logger
+    zeitwerk (2.8.4)
+
+PLATFORMS
+  aarch64-linux
+  aarch64-linux-gnu
+  aarch64-linux-musl
+  arm64-darwin
+  ruby
+  x86-linux-gnu
+  x86-linux-musl
+  x86_64-darwin
+  x86_64-linux-gnu
+  x86_64-linux-musl
+
+DEPENDENCIES
+  grpc (~> 1.86)
+  jwallet-mailer!
+  jwallet-proto!
+  jwallet-shared!
+  jwallet-telemetry!
+  jwallet-webhook-dispatcher!
+  pg (~> 1.7)
+  puma (~> 8.1)
+  rack (~> 3.2)
+  rspec (~> 3.13)
+  sequel (~> 5.111)
+  temporalio (~> 1.12)
+  zeitwerk (~> 2.7)
+
+CHECKSUMS
+  base64 (0.3.0) sha256=27337aeabad6ffae05c265c450490628ef3ebd4b67be58257393227588f5a97b
+  bigdecimal (4.1.4) sha256=786b23cdc1f7d300c68400d618781cf8c812a5eceb657e7792774569a8cae593
+  diff-lcs (1.6.2) sha256=9ae0d2cba7d4df3075fe8cd8602a8604993efc0dfa934cff568969efb1909962
+  google-protobuf (4.37.1) sha256=51d3eb0a10ca20ce61eb2eaafcf6a0c8c506e0ae6952dc81bf7ba9ff9532f48a
+  google-protobuf (4.37.1-aarch64-linux-gnu) sha256=ad28eda4f9c6003536961cdcc36142e8256a8cd5f278133249c40b920ca3b967
+  google-protobuf (4.37.1-aarch64-linux-musl) sha256=c453e2fe14d559e6fdc80898f9f1e3e0087fd53879b1eafb020a1af37639e891
+  google-protobuf (4.37.1-arm64-darwin) sha256=b207b982ccd6faadf6b9b06273b71e0eefac67532f744c9596a66cf2b2488c5c
+  google-protobuf (4.37.1-x86-linux-gnu) sha256=8697ec8f0065246577a12522722bd62be04586642014bef2ae4048459ea8fb88
+  google-protobuf (4.37.1-x86-linux-musl) sha256=b64a768d7f7bb3b2295b24fff70fe91f6a870911bf0c60958efc3053477c9928
+  google-protobuf (4.37.1-x86_64-darwin) sha256=d2bfc180494ff4a0243533359176c775c2ecf91332bc3dfe6c371a2131b26c18
+  google-protobuf (4.37.1-x86_64-linux-gnu) sha256=dbfec358670257ab0aa7f4455404e88b5253d592af8c84b8243161d7d420c1ea
+  google-protobuf (4.37.1-x86_64-linux-musl) sha256=4d4aecac0da770ca5ac7dbd8732c64d7dc2d1d9a1a4f811e4f22bb7b1794cafb
+  googleapis-common-protos-types (1.25.0) sha256=3eac7998e9e52f506d5a68d944284b8d2f6d65d744ab92a0cdd269198a009d15
+  grpc (1.86.0) sha256=cb71692a66c10086ba6909ee910620aa9154cf38352a9b03585f748234a1e8ee
+  grpc (1.86.0-aarch64-linux-gnu) sha256=cae79eb3f728b4ecdbdec8662ee425852f9bafe8ee96c3b2f65be3fc40762b93
+  grpc (1.86.0-aarch64-linux-musl) sha256=8247d355ae1b78af5fa8094b6068e1fbd60a0c75495003c06826aaeb5c3c5fda
+  grpc (1.86.0-arm64-darwin) sha256=4a04fa26820e0514c1b94688f7e7f832c2cfc1f8836dd5624a2afc5c140e5e2b
+  grpc (1.86.0-x86-linux-gnu) sha256=82025407a4d831ed89cc82ae6fed762a4f8fde2009dbaeb4d04f18aeac040fec
+  grpc (1.86.0-x86-linux-musl) sha256=f6e54a34306f3359a3ad89fce981a3be250b9242116cb0fa3fe0bc62f2cff023
+  grpc (1.86.0-x86_64-darwin) sha256=6491bb7918c8719f13e5c807666a4a7a4f8a8d320130f5ebd0566a76585044ef
+  grpc (1.86.0-x86_64-linux-gnu) sha256=b6089aa9c38370f36ace6350fb80ca71659ad730badbdd9d1b09d34d20a2aaba
+  grpc (1.86.0-x86_64-linux-musl) sha256=d8db1c9b485ca5e9fe93b75a46e7f133c309c1fc93c4ed9885f9a89438eb5d14
+  json (2.21.2) sha256=1f1d3b7cf2b3ba1a69beca0bb6db13d5438b80bff3cd54cdaaa620b9b07c1c6a
+  jwallet-mailer (0.1.0)
+  jwallet-proto (0.1.0)
+  jwallet-shared (0.1.0)
+  jwallet-telemetry (0.1.0)
+  jwallet-webhook-dispatcher (0.1.0)
+  logger (1.7.0) sha256=196edec7cc44b66cfb40f9755ce11b392f21f7967696af15d274dde7edff0203
+  nio4r (2.8.1) sha256=7ca970108771a5e390395774201714678765f8f7d887dfdc460c517cad465709
+  opentelemetry-api (1.12.0) sha256=44f8cffd8a1020105c1bcccd58ad2cbb02c88a9c233b8a52df158d7ae612a071
+  opentelemetry-common (0.25.2) sha256=c035d44987789356fe8feeeb870708b44fe7564ffc032dec7200c39da92a911d
+  opentelemetry-exporter-otlp (0.37.1) sha256=30c54552d062afff9b5a2819cacf02ee574dfa7b3a6533268ea695b81379153c
+  opentelemetry-exporter-otlp-common (0.6.0) sha256=8bbb898e2d7a294aeac004e48fcd991117c8af81920e9cf4e1811f86decd141b
+  opentelemetry-registry (0.6.3) sha256=568fa8eaea94394f29f4fce3f0339ab10c3bf6d6c8beed6b3cfee6fd37fcc608
+  opentelemetry-sdk (1.14.0) sha256=a061a280a5a2f787e6832ce202a8e6d12c20711aecc84fa0d7f1093a905c6c8e
+  opentelemetry-semantic_conventions (1.46.0) sha256=1bd54ceec56452df46b84d5c6ced6c470be7a43caef1f1d53d9d41a157f3004c
+  pg (1.7.1) sha256=e03adf331a67554b3123289a562878089f630d434a00c6980098ef54c2a70f42
+  pg (1.7.1-aarch64-linux) sha256=0f948a6a3d9d2efe22bbcd85a41d43b7dc2e576da18f6348c014fece0fed6c5b
+  pg (1.7.1-aarch64-linux-musl) sha256=6b4c95bba9eedd44d59675406b51bc52533bdc8cdccbe2efb06266117d053993
+  pg (1.7.1-arm64-darwin) sha256=5b50373b222910a1020da446e1536c6628824b6588644dcc29e070cb245d5502
+  pg (1.7.1-x86_64-darwin) sha256=b4a1ad7059381df54bfa1d9fce9080933f2a056a0c98f954fb7fa133b8ccb4a0
+  pg (1.7.1-x86_64-linux) sha256=38fb454ea0858eb76585c93807bfc4c7660d8edca7f098cdb422368511ba5c2f
+  pg (1.7.1-x86_64-linux-musl) sha256=989fede0ee7968e1254533c7e72aead89bdf82b7e8bc0d2e437b75d82b24b968
+  prometheus-client (5.0.0) sha256=18cdb3c26964bc4847e64729900cb0d3ecf5d8d51cd8b10e7d5fbf983e1b053f
+  puma (8.2.1) sha256=cc7dd32aa23331099407b3337600bc6e51612e6f7a0cc7d413f0e1e1fafed7b0
+  rack (3.2.9) sha256=8235c1d08f0c461bedcff4413bbeba888173e5b09e1332ae951c98f0ee460dcc
+  rake (13.4.2) sha256=cb825b2bd5f1f8e91ca37bddb4b9aaf345551b4731da62949be002fa89283701
+  rspec (3.13.2) sha256=206284a08ad798e61f86d7ca3e376718d52c0bc944626b2349266f239f820587
+  rspec-core (3.13.7) sha256=c64ff16d9788119805cbc6a3f4b6d87cc22417c2d25976a3330de136896b5469
+  rspec-expectations (3.13.6) sha256=bf538ca6d367ff5b0d85a87fdb5c0c6038f2cd1308a0eeba07476caa02d22f35
+  rspec-mocks (3.13.9) sha256=ea5c7ff3054a6098ca6039aacef80aec69d5a8a3ef80be8fc88337359b672a30
+  rspec-support (3.13.8) sha256=e4160030309b7e3e9d9863dfe720a35dfcc577162f5402cd68fc8c5258a0ffd6
+  sequel (5.111.1) sha256=0dfe8b7e2d517e195604e62a8e531b29c451ce749aabc02178828c33a95d8b06
+  temporalio (1.13.0) sha256=ab2d99fad69ecb2d69cc269616041898253a63b5aff821c2c1d4050864ec9d9c
+  temporalio (1.13.0-aarch64-linux) sha256=41309fc4515eea9e72c0cdee77a4899a0378321801567788d27cfd486f9ef49f
+  temporalio (1.13.0-aarch64-linux-musl) sha256=5ec44a1ce8dc256bf332f307eafff5c56856745b34983212e3b153abd67f00c2
+  temporalio (1.13.0-arm64-darwin) sha256=b577de2f4c7dcfc97c4e3f6ae4c99926965e1f053ae14376dd9de0996fb9a383
+  temporalio (1.13.0-x86_64-darwin) sha256=733157b4559c59abd9c778562f4787593cd8e93f0f2042438f746ab9b92b8221
+  temporalio (1.13.0-x86_64-linux) sha256=f09845d1e55afc6db489648a30b91eeb3df2d7e795ba7e90c2578a0636a0ddb8
+  temporalio (1.13.0-x86_64-linux-musl) sha256=be1e7c3a777c70dc4e1a11bb9b39262f9706896786188685e4a194f3d76090f2
+  zeitwerk (2.8.4) sha256=f400b6ff8361e23f594b17853d8a122a18a48666c8e7f68213db426b3b2681d2
+
+RUBY VERSION
+  ruby 4.0.10
+
+BUNDLED WITH
+  4.0.20

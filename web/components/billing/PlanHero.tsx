@@ -20,7 +20,7 @@ export function PlanHero({ billing, canManage }: { billing: Billing; canManage: 
       <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
         <div>
           <p className="text-white/70 text-xs font-medium tracking-[0.14em] uppercase">Your plan</p>
-          <h2 id="billing-plan" className="font-display mt-2 text-6xl leading-none md:text-7xl">
+          <h2 id="billing-plan" className="font-display mt-2 text-5xl leading-[1.1] md:text-6xl">
             {plan.name}
           </h2>
           <p className="mt-4 text-lg">

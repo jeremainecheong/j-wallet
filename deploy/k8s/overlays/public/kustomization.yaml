@@ -1,0 +1,67 @@
+# The demo box when it is open to the internet (deploy/aws, public = true): one
+# host name, HTTPS from Let's Encrypt, and only the paths people should reach.
+# Based on base rather than overlays/k3s on purpose: that overlay publishes the
+# Temporal, Kafka and CockroachDB consoles by host name, which any visitor could
+# send. Reach those with `jw-aws consoles` instead.
+#
+# Uses the Stripe sandbox. overlays/public-fake swaps in the offline fake.
+# Apply it with scripts/release.sh, which fills in the image tag, the host name
+# (jwallet.example.com below) and the ACME email (acme@example.com).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+  - traefik.yaml
+  - routes.yaml
+  - network-policy.yaml
+
+# Test money, and sign-in codes shown on the page: anyone can sign in as anyone,
+# which is fine only while everything here is made up.
+components:
+  - ../../components/test-switches
+
+configMapGenerator:
+  - name: jwallet-config
+    behavior: merge
+    literals:
+      - WEB_BASE_URL=https://jwallet.example.com
+      - CHECKOUT_BASE_URL=https://jwallet.example.com/checkout
+      - ONBOARDING_RETURN_URL=https://jwallet.example.com/dashboard
+      - IDENTITY_RETURN_URL=https://jwallet.example.com/wallet/verify?returned=1
+
+patches:
+  # The demo inbox would show each visitor's email address to all the others.
+  # A patch, because components are merged after this file's own settings.
+  - target:
+      kind: ConfigMap
+      name: jwallet-config
+    patch: |-
+      - op: replace
+        path: /data/JWALLET_DEMO_INBOX
+        value: "0"
+  # Kafka UI has no login and costs a JVM. Use rpk or kafka-*.sh in the pod.
+  - patch: |-
+      $patch: delete
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: kafka-ui
+  - patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: kafka-ui
+  # Keep serving for a few seconds after a pod is told to stop, while Traefik
+  # and kube-proxy drop it from their backends, so a deploy loses no requests.
+  - target:
+      kind: Deployment
+      name: ^(core|edge-api|stripe-bridge|web)$
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/lifecycle
+        value:
+          preStop:
+            sleep:
+              seconds: 5

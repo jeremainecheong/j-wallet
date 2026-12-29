@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 export function ViewHeader({ title, note }: { title: string; note?: string }) {
   return (
     <header className="space-y-1 px-4">
-      <h1 className="font-display text-[2.6rem] leading-none">{title}</h1>
+      <h1 className="font-display text-[2.15rem] leading-[1.1]">{title}</h1>
       {note && <p className="text-muted-foreground text-sm">{note}</p>}
     </header>
   );

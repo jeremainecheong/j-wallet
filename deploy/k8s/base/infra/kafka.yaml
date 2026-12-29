@@ -88,12 +88,13 @@ spec:
               value: /var/lib/kafka/data/logs
             - name: KAFKA_HEAP_OPTS
               value: -Xms512m -Xmx512m
+          # Not a kafka-*.sh command: each run starts a JVM, which kept a third
+          # of a CPU busy on an idle cluster. The port opens once the broker is up.
           readinessProbe:
-            exec:
-              command: ["sh", "-c", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:19092 >/dev/null 2>&1"]
+            tcpSocket:
+              port: internal
             initialDelaySeconds: 10
-            periodSeconds: 10
-            timeoutSeconds: 10
+            periodSeconds: 5
           livenessProbe:
             tcpSocket:
               port: internal

@@ -26,7 +26,7 @@ export function OrderList({ orders, more, now, initialSearch }: { orders: Order[
     return (
       <div className="surface rise-in flex flex-col items-center px-6 py-14 text-center" style={{ "--i": 1 } as React.CSSProperties}>
         <ArtIcon name="receipt" className="mb-4 size-32" />
-        <h2 className="font-display text-3xl">Your first order starts here</h2>
+        <h2 className="font-display text-2xl">Your first order starts here</h2>
         <p className="text-muted-foreground mt-2 max-w-sm text-pretty">Create one with New order, send the buyer its checkout link, and watch it turn paid.</p>
       </div>
     );

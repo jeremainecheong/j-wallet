@@ -1,0 +1,82 @@
+# frozen_string_literal: true
+
+module Jwallet
+  module Demo
+    # Lets real ledger code write history.
+    #
+    # Core stamps rows with the database's now(), and it must: that is what
+    # production does. So the builder runs core's code unchanged and notes, for
+    # every transaction, which moment of the story it stands for. All rows a
+    # transaction writes carry its now(), so afterwards Backdate can move each
+    # one to its place in the story exactly.
+    #
+    # Outside Timeline.at nothing changes: live activity happens now.
+    module Timeline
+      KEY = :jwallet_demo_moment
+      STEP = 1.0..3.0 # seconds between the transactions of one action
+
+      # Wraps Shared::Db.transaction, the outermost transaction of every core operation.
+      module Hook
+        def transaction(db, **)
+          super do |inner|
+            Timeline.note(inner)
+            yield inner
+          end
+        end
+      end
+
+      # Events carry the moment they stand for, so that whoever reads them
+      # knows old news when they see it: the mailer mails nobody about June.
+      module EventHook
+        private
+
+        def row(**)
+          moment = Timeline.moment or return super
+          super.merge(event_id: SecureRandom.uuid, created_at: moment).tap { Timeline.note_event(it, **) }
+        end
+      end
+
+      @notes = Queue.new
+      @events = Queue.new
+
+      module_function
+
+      def install!
+        Jwallet::Shared::Db.singleton_class.prepend(Hook)
+        Jwallet::Shared::Outbox.singleton_class.prepend(EventHook)
+      end
+
+      # Runs the block as if it were `moment` (a Time).
+      def at(moment)
+        previous = Thread.current[KEY]
+        Thread.current[KEY] = moment
+        yield
+      ensure
+        Thread.current[KEY] = previous
+      end
+
+      # The current moment of the story, or nil when live.
+      def moment = Thread.current[KEY]
+
+      def pass(seconds)
+        Thread.current[KEY] += seconds if moment
+      end
+
+      def note(db)
+        return unless moment
+
+        pass(rand(STEP))
+        @notes << [db.get(Sequel.lit("now()::STRING")), moment]
+      end
+
+      def note_event(row, payload:, event_type:, **)
+        @events << { "event_id" => row[:event_id], "event_type" => event_type, "created_at" => row[:created_at],
+                     "payload" => JSON.parse(JSON.generate(payload)) }
+      end
+
+      # Hands over everything noted since the last call: [now(), moment] pairs, and events.
+      def drain = Array.new(@notes.size) { @notes.pop }
+      def drain_events = Array.new(@events.size) { @events.pop }
+    end
+  end
+end

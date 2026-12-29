@@ -57,7 +57,7 @@ export default function Home() {
         </header>
 
         <div className="relative z-10 mx-auto flex max-w-6xl flex-col items-center px-5 pt-14 text-center md:pt-20">
-          <h1 className="font-display rise-in text-[3.6rem] leading-[0.95] text-balance sm:text-7xl md:text-[6.5rem]">
+          <h1 className="font-display rise-in text-[2.9rem] leading-[1.02] text-balance sm:text-6xl md:text-[5.25rem]">
             Pay in one tap.
             <br />
             See every cent.
@@ -131,7 +131,7 @@ export default function Home() {
         {/* Sellers: one figure that matters, over a fanned stack of engraved notes. */}
         <section className="reveal mx-auto max-w-6xl px-5 pb-28 md:pb-36">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-            <h2 className="font-display text-[2.6rem] leading-[1.05] text-balance md:text-[3.25rem]">For the people you sell to.</h2>
+            <h2 className="font-display text-[2.15rem] leading-[1.1] text-balance md:text-[2.7rem]">For the people you sell to.</h2>
             <p className="text-muted-foreground max-w-sm text-[1.05rem] text-pretty md:pb-2 md:text-right">
               Share a link, get paid, refund in a click and watch your payouts land.
             </p>
@@ -166,7 +166,7 @@ export default function Home() {
         <Image src="/art/money-vault.webp" alt="" fill sizes="100vw" className="-z-10 object-cover object-[78%_center] opacity-60 md:opacity-100" />
         <div className="absolute inset-x-0 bottom-0 -z-10 h-[45%] bg-gradient-to-t from-[#0b0d0d] from-40% to-transparent" />
         <div className="reveal mx-auto flex max-w-6xl flex-col items-start px-5 pt-28 pb-48 md:pt-40 md:pb-64">
-          <h2 className="font-display text-[3rem] leading-[1] text-balance md:text-[5rem]">
+          <h2 className="font-display text-[2.5rem] leading-[1.06] text-balance md:text-[4.1rem]">
             Your money,
             <br />
             under lock and key.

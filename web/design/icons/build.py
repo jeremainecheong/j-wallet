@@ -1,7 +1,7 @@
 """Builds the icon outlines from the drawings: pip install -r requirements.txt && python3 build.py
 
 Writes web/components/icon-paths.ts (small set), web/public/art/icons/*.svg (large engraved set)
-and the logo, favicon and app icons (see appicon.py). Needs web/node_modules for the wordmark's font.
+and the logo, favicon and app icons (see appicon.py).
 """
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path

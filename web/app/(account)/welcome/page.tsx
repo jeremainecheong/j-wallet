@@ -45,7 +45,7 @@ async function Welcome() {
       )}
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-3xl">
+          <CardTitle className="font-display text-2xl">
             {nameOnly ? "What should we call you?" : member ? "Add a business" : "Set up your business"}
           </CardTitle>
           <CardDescription className="text-pretty">

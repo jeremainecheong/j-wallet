@@ -89,7 +89,7 @@ export function DemoInbox() {
     <div className="space-y-6">
       <header className={cn("flex flex-wrap items-end justify-between gap-4", url.id && "max-md:hidden")}>
         <div className="space-y-1.5">
-          <h1 className="font-display text-[2.6rem] leading-none">Inbox</h1>
+          <h1 className="font-display text-[2.15rem] leading-[1.1]">Inbox</h1>
           <p className="text-muted-foreground max-w-md text-sm">
             Every email jwallet sends in this demo lands here. Nothing goes to a real address, and anyone using the demo can read
             them.
@@ -128,7 +128,7 @@ export function DemoInbox() {
           )}
         </Notice>
       ) : (
-        <div className="grid items-start gap-6 md:grid-cols-[21rem_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[21rem_minmax(0,1fr)]">
           <div className={cn(url.id && "max-md:hidden")}>
             {emails ? <EmailList emails={emails} shown={shown} showTo={!to} onOpen={(id) => go({ to, id })} /> : <ListSkeleton />}
           </div>
@@ -313,7 +313,7 @@ function Notice({ title, body, children }: { title: string; body: string; childr
       <span className="bg-muted grid size-12 place-items-center rounded-full">
         <Mail className="size-5" aria-hidden />
       </span>
-      <h2 className="font-display text-2xl">{title}</h2>
+      <h2 className="font-display text-xl">{title}</h2>
       <p className="text-muted-foreground text-sm">{body}</p>
       {children && <div className="mt-2">{children}</div>}
     </div>
