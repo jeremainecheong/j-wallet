@@ -60,6 +60,19 @@ test("a shop sells from its own website", async ({ page, browser, baseURL }, inf
       await buyer.waitForURL(/\/thanks\?order_id=[\w-]+$/);
     });
 
+    await test.step("the bank's question fits the window", async () => {
+      await buyer.goto(url);
+      await buyer.getByRole("button", { name: "Buy it" }).click();
+      const frame = checkout(buyer);
+      await frame.getByText("Fill in a test card").click();
+      await frame.getByRole("menuitem", { name: /bank/i }).first().click();
+      await frame.getByRole("button", { name: "Pay $6.50" }).click();
+      const no = frame.getByRole("button", { name: "Decline" });
+      await expect(no).toBeInViewport({ ratio: 1 });
+      await no.click();
+      await expect(frame.getByText("Payment not completed")).toBeVisible();
+    });
+
     await test.step("a balance is spent in a window of ours, and the page notices", async () => {
       await enterDemo(buyer, "buyer");
       await buyer.goto(url);
@@ -67,7 +80,8 @@ test("a shop sells from its own website", async ({ page, browser, baseURL }, inf
       const opened = buyer.waitForEvent("popup");
       await checkout(buyer).getByRole("button", { name: "Pay with your jwallet balance" }).click();
       const ours = await opened;
-      await ours.getByRole("button", { name: "Pay $" }).click();
+      // Or their free visit, when this is the one.
+      await ours.getByRole("button", { name: /^(Pay \$|Use your reward)/ }).click();
       await expect(ours.getByText(/Paid\. That was it\.|This one was on them\./)).toBeVisible();
       await expect(checkout(buyer).getByText("Paid. That was it.")).toBeVisible();
     });
