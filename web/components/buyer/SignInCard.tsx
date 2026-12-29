@@ -1,9 +1,9 @@
 "use client";
 
 import { ArtIcon } from "@/components/art-icons";
-import { ArrowLeft, Loader2, Sparkles } from "@/components/icons";
+import { ArrowLeft, Loader2, ScanFace, Sparkles } from "@/components/icons";
 import Link from "next/link";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -35,9 +35,11 @@ import {
   markSignedIn,
 } from "@/lib/buyerSession";
 import { graphql } from "@/lib/graphql";
+import { passkeysWork, signInWithPasskey } from "@/lib/passkeys";
 
 const EMAIL = /^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/;
 const RESEND_AFTER_MS = 30_000;
+const never = () => () => {};
 
 type Step =
   | { kind: "email" }
@@ -66,8 +68,9 @@ export function SignInCard({
   const [email, setEmail] = useState(() => rememberedEmail());
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<"start" | "verify" | "guest" | null>(null);
+  const [busy, setBusy] = useState<"start" | "verify" | "guest" | "passkey" | null>(null);
   const errorId = useId();
+  const passkeys = useSyncExternalStore(never, passkeysWork, () => false);
 
   // What was behind the sign-in starts from its top, wherever the keyboard had scrolled the page to.
   function arrive() {
@@ -139,6 +142,22 @@ export function SignInCard({
       setError(err instanceof Error ? err.message : "Could not sign in.");
       setBusy(null);
     }
+  }
+
+  async function passkey() {
+    setBusy("passkey");
+    setError(null);
+    try {
+      const outcome = await signInWithPasskey();
+      if (outcome.kind === "done") {
+        markSignedIn({ locks: true });
+        return arrive();
+      }
+      if (outcome.kind === "refused") setError(outcome.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not sign in.");
+    }
+    setBusy(null);
   }
 
   async function guest() {
@@ -301,6 +320,12 @@ export function SignInCard({
             {busy === "start" ? "Sending code…" : "Continue"}
           </Button>
         </form>
+        {passkeys && (
+          <Button variant="ghost" size="lg" className="mt-2 w-full" disabled={busy !== null} onClick={() => void passkey()}>
+            {busy === "passkey" ? <Loader2 className="animate-spin" /> : <ScanFace />}
+            Use a passkey
+          </Button>
+        )}
         {offerGuest && (<>
         <div className="my-4 flex items-center gap-3">
           <Separator className="flex-1" />

@@ -1,16 +1,18 @@
 import type { Money } from "@/lib/money";
+import { locksHere } from "./lock";
 import { isInstalled } from "./platform";
 
 // The balance this phone saw last, so the app opens with a figure while the real one is on its way. It is only kept by
 // the app on a home screen, which is somebody's own phone: a browser tab may be on a shared computer. It is the one
-// private thing kept, tied to one sign-in, and goes with it.
+// private thing kept, tied to one sign-in, and goes with it. A wallet that locks itself keeps none: it would show before
+// the lock is opened.
 const KEY = "jwallet.lastBalance";
 const KEEP_FOR_MS = 30 * 24 * 60 * 60 * 1000;
 
 export type LastBalance = { available: Money; at: number };
 
 export function rememberBalance(available: Money, mark: string | null, now = Date.now()): void {
-  if (!mark || !isInstalled()) return;
+  if (!mark || !isInstalled() || locksHere()) return;
   try {
     window.localStorage.setItem(KEY, JSON.stringify({ mark, available, at: now }));
   } catch {
@@ -22,7 +24,7 @@ export function lastBalance(mark: string | null, now = Date.now()): LastBalance 
   try {
     const kept = JSON.parse(window.localStorage.getItem(KEY) ?? "null");
     if (!kept) return null;
-    if (kept.mark !== mark || !isInstalled() || !(now - kept.at < KEEP_FOR_MS) || !/^-?\d+$/.test(kept.available.amountMinor)) {
+    if (kept.mark !== mark || !isInstalled() || locksHere() || !(now - kept.at < KEEP_FOR_MS) || !/^-?\d+$/.test(kept.available.amountMinor)) {
       forgetBalance();
       return null;
     }
