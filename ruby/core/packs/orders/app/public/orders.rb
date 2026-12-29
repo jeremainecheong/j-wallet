@@ -18,21 +18,24 @@ module Orders
 
   # Creates an order once per idempotency key. Returns the order as a Hash
   # with string keys.
-  def create(db, actor:, key:, merchant_id:, intent:, amount:, merchant_reference: "")
+  def create(db, actor:, key:, merchant_id:, intent:, amount:, merchant_reference: "", return_url: "")
     raise InvalidRequest, "intent must be one of #{INTENTS.join(', ')}" unless INTENTS.include?(intent)
     raise InvalidRequest, "amount must be positive" unless amount.positive?
 
+    ReturnUrl.validate!(return_url)
     # Any three letters pass the Money check; an order in a currency with no
     # platform accounts could be created but never paid or settled.
     raise InvalidRequest, "currency #{amount.currency} is not supported" unless Ledger.supported_currency?(db, amount.currency)
 
     params = { merchant_id:, intent:, amount_minor: amount.amount_minor, currency: amount.currency, merchant_reference: }
+    # Only when given, so keys used before return_url existed still replay.
+    params[:return_url] = return_url unless return_url.empty?
     Jwallet::Shared::Db.transaction(db) do
       Idempotency.run(db, actor:, operation: "orders.create", key:, params:) do
         merchant = Merchants.lock_payable!(db, Merchants.find!(db, merchant_id)[:id])
         order_id = SecureRandom.uuid
         db[TABLE].insert(id: order_id, merchant_id: merchant[:id], intent:, amount: amount.amount_minor,
-                         currency: amount.currency, merchant_reference:)
+                         currency: amount.currency, merchant_reference:, return_url:)
         order = find!(db, order_id)
         publish(db, "order.created", order)
         to_h(order)
@@ -136,7 +139,7 @@ module Orders
     {
       "id" => row[:id], "merchant_id" => row[:merchant_id], "intent" => row[:intent], "amount_minor" => row[:amount],
       "currency" => row[:currency], "status" => row[:status], "merchant_reference" => row[:merchant_reference],
-      "created_at" => row[:created_at]&.utc&.iso8601(6)
+      "return_url" => row[:return_url], "created_at" => row[:created_at]&.utc&.iso8601(6)
     }
   end
 
