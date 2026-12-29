@@ -78,7 +78,8 @@ module Jwallet
           %w[get_order list_orders capture_order] => %w[edge_api]
         },
         "PayoutsService" => {
-          %w[list_due_payouts create_payout record_payout_transfer record_payout_sent mark_payout_paid
+          %w[create_payout] => %w[orchestrator loadgen],
+          %w[list_due_payouts record_payout_transfer record_payout_sent mark_payout_paid
              mark_payout_failed release_payout get_payout] => %w[orchestrator],
           %w[list_payouts explain_payout] => %w[edge_api]
         },
