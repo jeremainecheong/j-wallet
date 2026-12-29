@@ -7,11 +7,11 @@ module Jwallet
     # transactions that wrote them, so the move is an exact lookup.
     class Backdate
       # Dates counted from a row's creation, which move with it.
-      RELATIVE = { %w[funds holds release_after] => "created_at" }.freeze
+      RELATIVE = { %w[funds holds release_after] => "created_at", %w[rewards members expires_at] => "last_visit_at" }.freeze
       # The outbox is a log of what was published and feeds Kafka, and PostRoom sees to the emails.
       UNTOUCHED = %w[integration.outbox integration.emails integration.demo_inbox integration.idempotency_requests billing.plans
                      identity.sign_in_codes].freeze
-      SCHEMAS = %w[accounts billing cases funds identity integration ledger onboarding orders payments wallet].freeze
+      SCHEMAS = %w[accounts billing cases funds identity integration ledger onboarding orders payments rewards wallet].freeze
       MOMENTS = Sequel[:demo][:moments]
 
       def initialize(admin, log: ->(message) { warn message })

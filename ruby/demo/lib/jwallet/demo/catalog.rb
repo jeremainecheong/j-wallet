@@ -116,6 +116,14 @@ module Jwallet
         )
       ].freeze
 
+      # Shops that give their regulars something back, and the day they started.
+      REWARDS = {
+        "fern-and-field" => [14, { kind: "STAMPS", every: 10, reward_amount: 600, min_purchase: 500, expiry_months: 6 }],
+        "northside-books" => [21, { kind: "CASHBACK", percent_bps: 500, min_purchase: 0, expiry_months: 12 }],
+        "marrow-street-bakery" => [30, { kind: "CASHBACK", percent_bps: 300, min_purchase: 0, expiry_months: 6 }],
+        "plum-harbor" => [40, { kind: "STAMPS", every: 6, reward_amount: 2500, min_purchase: 3000, expiry_months: 12 }]
+      }.freeze
+
       # The two people the demo is told through: the visitor signs in as Ines.
       INES = Buyer.new(slug: "ines.calder", first_name: "Ines", last_name: "Calder", country: "US", tier: "VERIFIED", joins: 4,
                        habit: "wallet", cards: %w[pm_card_visa pm_card_amex],
