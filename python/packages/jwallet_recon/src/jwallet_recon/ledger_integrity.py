@@ -35,7 +35,8 @@ HAVING sum(amount) <> 0
 
 REWARDS_DRIFT_SQL = """
 WITH credit AS (
-  SELECT merchant_id, currency, sum(greatest(credit, 0))::INT8 AS amount FROM rewards.members GROUP BY 1, 2
+  SELECT merchant_id, currency, sum(greatest(credit, 0) + held)::INT8 AS amount
+    FROM rewards.members GROUP BY 1, 2
 ), held AS (
   SELECT a.owner_id AS merchant_id, a.currency, sum(b.amount)::INT8 AS amount
     FROM ledger.ledger_accounts a

@@ -57,15 +57,15 @@ module Payments
   private_class_method :with_merchant
 
   # Locks every captured payment of an order for refunding, card legs first
-  # (a split order has a CARD and a WALLET payment), in id order within a
-  # method so concurrent refunds take the locks in the same order. Returns the
+  # and what a reward covered last (a split order has a CARD and a WALLET
+  # payment), in id order within a method so concurrent refunds take the locks in the same order. Returns the
   # rows with merchant_id; empty if the order has no captured payment.
   def lock_order_for_refund!(db, order_id)
     Jwallet::Shared::Db.require_transaction!(db)
     raise NotFound, "order #{order_id} not found" unless Jwallet::Shared::Ids.uuid?(order_id)
 
     ids = db[TABLE].where(order_id:, status: "SUCCEEDED").order(:id).select_map(%i[id method])
-    ids.sort_by { |id, method| [method == "CARD" ? 0 : 1, id] }.map { |id, _| lock_for_refund!(db, id) }
+    ids.sort_by { |id, method| [Refunds::ORDER.index(method), id] }.map { |id, _| lock_for_refund!(db, id) }
   end
 
   # An order's captured payments (one, or two for a split order). Read only.
@@ -83,26 +83,29 @@ module Payments
 
     refunds = db[Refunds::TABLE].where(order_id: ids, status: %w[PENDING SUCCEEDED])
                                 .select(:order_id, Sequel.cast(nil, :uuid).as(:payment_id), :amount)
-    db[TABLE].where(order_id: ids, status: "SUCCEEDED").select(:order_id, Sequel[:id].as(:payment_id), Sequel.as(0, :amount))
+    db[TABLE].where(order_id: ids, status: "SUCCEEDED").exclude(method: "REWARD")
+             .select(:order_id, Sequel[:id].as(:payment_id), Sequel.as(0, :amount))
              .union(refunds, all: true, from_self: false).all.group_by { it[:order_id] }
              .transform_values do |rows|
                { payment_id: rows.filter_map { it[:payment_id] }.min, refunded_minor: rows.sum { it[:amount] } }
              end
   end
 
-  # Order id => the methods it was paid with (WALLET, CARD or both). Read only.
+  # Order id => the methods it was paid with (WALLET, CARD or both), whatever
+  # part a reward had in it. Read only.
   def methods_by_order(db, order_ids)
     return {} if order_ids.empty?
 
-    db[TABLE].where(order_id: order_ids, status: "SUCCEEDED").select_hash_groups(:order_id, :method)
+    db[TABLE].where(order_id: order_ids, status: "SUCCEEDED").exclude(method: "REWARD").select_hash_groups(:order_id, :method)
   end
 
-  # What these orders were paid with, as [{method:, amount:, fees:}]. Read only.
+  # The money these orders were paid with, as [{method:, amount:, fees:}], without what rewards covered. Read only.
   def totals_by_method(db, order_ids)
     return [] if order_ids.empty?
 
     db[TABLE].where(order_id: order_ids, status: "SUCCEEDED").group(:method)
-             .select(:method, Sequel.function(:sum, :amount).as(:amount), Sequel.function(:sum, :fee).as(:fees))
+             .select(:method, Sequel.function(:sum, Sequel[:amount] - :reward_amount).as(:amount),
+                     Sequel.function(:sum, :fee).as(:fees))
              .map { it.merge(amount: it[:amount].to_i, fees: it[:fees].to_i) }
   end
 

@@ -38,7 +38,7 @@ module Payments
     @settlements = {}
 
     # Final for the key: a card must not be charged after its owner was told no.
-    START_REFUSALS = { Orders::NotPayable => %i[message] }.freeze
+    START_REFUSALS = { Orders::NotPayable => %i[message], Rewards::Changed => %i[message] }.freeze
 
     module_function
 
@@ -48,8 +48,10 @@ module Payments
     #
     # Someone without an account may pay: buyer_id stays nil, and the receipt
     # goes to receipt_email if they gave one. expected is the price they agreed to.
+    # reward is how much of the buyer's credit at this shop to use: the card
+    # is charged the rest.
     def start(db, actor:, key:, order_id:, payment_method_id:, customer_id: nil, buyer_id: nil, receipt_email: nil,
-              expected: nil)
+              expected: nil, reward: 0)
       raise InvalidState, "stripe_payment_method_id is required" if payment_method_id.to_s.empty?
       raise ArgumentError, "buyer_id must be a UUID" if buyer_id && !Jwallet::Shared::Ids.uuid?(buyer_id)
 
@@ -58,8 +60,9 @@ module Payments
       end
 
       params = { order_id:, payment_method_id:, customer_id: }
+      params[:reward] = reward unless reward.zero?
       Idempotency.settle(db, actor:, operation: "payments.card.start", key:, params:, refusals: START_REFUSALS) do
-        start_within(db, order_id:, payment_method_id:, customer_id:, buyer_id:, receipt_email:, expected:)
+        start_within(db, order_id:, payment_method_id:, customer_id:, buyer_id:, receipt_email:, expected:, reward:)
       end
     end
 
@@ -67,13 +70,15 @@ module Payments
     # take payments of their own. recurring is "SETUP" when the buyer is here
     # and agrees to later payments, "RENEWAL" for one of those.
     def start_within(db, order_id:, payment_method_id:, customer_id: nil, buyer_id: nil, receipt_email: nil, recurring: nil,
-                     expected: nil)
+                     expected: nil, reward: 0)
       Jwallet::Shared::Db.require_transaction!(db)
       order = Orders.lock_for_payment!(db, order_id, expected:) { buyer_id }
-      raise Orders::NotPayable, "a card payment must be at least #{MINIMUM} minor units" if order[:amount] < MINIMUM
+      amount = order[:amount] - reward
+      raise Orders::NotPayable, "a card payment must be at least #{MINIMUM} minor units" if amount < MINIMUM
 
       Merchants.lock_payable!(db, order[:merchant_id])
-      attempt_id = insert_attempt!(db, kind: "ORDER", order_id: order[:id], amount: order[:amount],
+      hold_reward!(db, order, buyer_id, reward) unless reward.zero?
+      attempt_id = insert_attempt!(db, kind: "ORDER", order_id: order[:id], amount:, reward:,
                                        currency: order[:currency],
                                        capture_method: order[:intent] == "AUTHORIZE" ? "manual" : "automatic",
                                        stripe_payment_method_id: payment_method_id, stripe_customer_id: customer_id,
@@ -175,14 +180,24 @@ module Payments
     # which also register a settlement for them.
     def insert_attempt!(db, kind:, amount:, currency:, capture_method:, stripe_payment_method_id:, order_id: nil,
                         wallet_id: nil, funding_plan_id: nil, stripe_customer_id: nil, buyer_id: nil, receipt_email: nil,
-                        method: "CARD", recurring: nil)
+                        method: "CARD", recurring: nil, reward: 0)
       Jwallet::Shared::Db.require_transaction!(db)
       attempt_id = SecureRandom.uuid
       db[ATTEMPTS].insert(id: attempt_id, kind:, method:, order_id:, wallet_id:, funding_plan_id:, capture_method:, amount:,
-                          currency:, stripe_payment_method_id:, stripe_customer_id:, buyer_id:, receipt_email:, recurring:)
+                          currency:, stripe_payment_method_id:, stripe_customer_id:, buyer_id:, receipt_email:, recurring:,
+                          reward_amount: reward)
       attempt_id
     rescue Sequel::UniqueConstraintViolation
       raise Orders::NotPayable, "order #{order_id} already has a card payment in progress"
+    end
+
+    # Kept for this attempt until it settles (CardCapture).
+    def hold_reward!(db, order, buyer_id, reward)
+      raise Rewards::InvalidRequest, "a reward cannot be negative" if reward.negative?
+      raise Rewards::InvalidRequest, "a reward needs a signed-in buyer" unless buyer_id
+      raise Rewards::InvalidRequest, "a reward can only pay for an order charged at once" unless order[:intent] == "CAPTURE"
+
+      Rewards.hold!(db, merchant_id: order[:merchant_id], buyer_id:, currency: order[:currency], amount: reward)
     end
 
     # Registers how attempts started by another pack settle. name is
@@ -214,7 +229,8 @@ module Payments
         "stripe_customer_id" => row[:stripe_customer_id], "failure_code" => row[:failure_code],
         "failure_message" => row[:failure_message], "buyer_id" => row[:buyer_id],
         "created_at" => row[:created_at]&.utc&.iso8601,
-        "payment_type" => row[:method] == "BANK" ? "us_bank_account" : "card", "recurring" => row[:recurring]
+        "payment_type" => row[:method] == "BANK" ? "us_bank_account" : "card", "recurring" => row[:recurring],
+        "reward_minor" => row[:reward_amount]
       }
     end
 
@@ -248,6 +264,6 @@ module Payments
 
       db[ATTEMPTS].where(stripe_payment_intent_id: intent["id"].to_s).get(:id)
     end
-    private_class_method :find_row!, :lock!, :request, :attempt_id_for
+    private_class_method :find_row!, :lock!, :request, :attempt_id_for, :hold_reward!
   end
 end

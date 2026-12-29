@@ -129,7 +129,8 @@ module Jwallet
           %w[attach_stripe_refund complete_card_refund fail_card_refund] => %w[orchestrator]
         },
         "RewardsService" => {
-          %w[get_rewards set_reward_program end_reward_program list_buyer_rewards get_order_reward] => %w[edge_api],
+          %w[get_rewards set_reward_program end_reward_program list_buyer_rewards get_order_reward
+             get_earned_reward claim_reward] => %w[edge_api],
           %w[expire_rewards] => %w[orchestrator]
         },
         "StaffService" => {

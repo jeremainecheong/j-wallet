@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# Rewards: a shop gives buyers something back for paying from their jwallet
-# balance, and pays for it itself. Two kinds:
+# Rewards: a shop gives buyers something back for paying, however they pay,
+# and pays for it itself. Two kinds:
 #
 #   STAMPS    every Nth visit is on the shop, up to an amount
 #   CASHBACK  a share of what was paid, to spend at the same shop
@@ -12,15 +12,18 @@
 # of its members' credit (reconciliation checks it).
 #
 # The rules, in one place:
-# - A visit earns on what was paid from the balance. What a reward paid for
-#   earns nothing, so rewards never earn rewards.
+# - A visit earns once per order, on the money paid for it: balance, card or
+#   both. What a reward paid for earns nothing, so rewards never earn rewards.
+# - Someone who pays without an account has CLAIM_DAYS to claim what they
+#   earned. Until then the shop sets nothing aside.
 # - Shares are rounded down, so splitting an order never earns more.
 # - A stamp needs a least purchase, and a card can never be worth more than
 #   what has to be spent to fill it.
 # - A refund returns money first and the reward last, and never turns a reward
 #   into money. It takes back what the refunded part had earned. When that has
 #   been spent already, credit goes below zero and later rewards make it up;
-#   the refund itself is never cut.
+#   the refund itself is never cut. A dispute does the same, until the shop
+#   wins it.
 # - Stamps and credit end a number of months after the last visit.
 #
 # Methods ending in ! run inside the caller's transaction. Locks follow core's
@@ -29,11 +32,15 @@ module Rewards
   PROGRAMS = Sequel[:rewards][:programs]
   MEMBERS = Sequel[:rewards][:members]
   VISITS = Sequel[:rewards][:visits]
+  PAYMENTS = Sequel[:payments][:payments]
   ACCOUNT = "rewards"
+  CLAIM_DAYS = 30
 
   class InvalidRequest < StandardError; end
   # The buyer no longer has the reward they were shown.
   class Changed < StandardError; end
+  # Claimed by someone else, too late, or nothing was earned.
+  class NotClaimable < StandardError; end
 
   module_function
 
@@ -70,30 +77,70 @@ module Rewards
   # had a part in: what it covered and what the visit earned.
   def by_order(db, order_ids) = Standings.by_order(db, order_ids)
 
-  # What paying an order earned, and where that leaves the buyer; nil when it
-  # was not paid from a balance or the shop had no rewards then.
+  # What paying an order earned and used, and where that leaves the buyer; nil
+  # when the shop had no rewards then or nobody has claimed it.
   def earned(db, order_id:) = Standings.after_order(db, order_id)
+
+  # The same with "merchant_name" and "program", for the buyer who paid. For
+  # nil, what an order paid without an account has to claim. nil when it is not theirs.
+  def earned_by(db, order_id:, buyer_id:)
+    buyer_id ? Standings.after_order_of(db, order_id, buyer_id) : unclaimed(db, order_id:)
+  end
+
+  # What an order paid without an account earned, for its payer to claim:
+  # {"merchant_name", "program", "earned", "stamps_earned", "claim_until"}, or nil.
+  def unclaimed(db, order_id:) = Claims.new(db).preview(order_id)
+
+  # Gives what such an order earned to a buyer, once. Repeating it changes
+  # nothing. Whoever calls has checked that the caller is the one who paid.
+  # Returns what earned_by does.
+  def claim(db, order_id:, buyer_id:) = Claims.new(db).claim(order_id, buyer_id)
+
+  # Keeps it for whoever signs in with this address: at once when the address
+  # has an account, or else until then.
+  def keep_for(db, order_id:, email:) = Claims.new(db).keep_for(order_id, email)
+
+  # Gives a buyer who has just shown that the address is theirs everything
+  # kept for it. Returns how many visits.
+  def claim_kept(db, buyer_id:, email:) = Claims.new(db).claim_kept(buyer_id, email)
 
   # Ends stamps and credit whose time is up. Returns how many members.
   def expire(db, limit: 200) = Expiry.new(db).call(limit)
 
-  # Opens the visit that a payment of amount makes, using `use` of the buyer's
-  # credit. Returns a Visit, or nil when the shop has no rewards.
-  def visit!(db, merchant:, buyer_id:, currency:, use:)
+  # Opens the visit that a payment makes, using `use` of the buyer's credit, or
+  # what hold! has `held` for it. buyer_id is nil without an account. Returns a
+  # Visit, or nil when the shop has no rewards.
+  def visit!(db, merchant:, buyer_id:, currency:, use: 0, held: 0)
     raise InvalidRequest, "a reward cannot be negative" if use.negative?
 
     program = Programs.active(db, merchant)
     program = nil unless program && program[:currency] == currency
-    return if program.nil? && use.zero?
+    return if program.nil? && (use + held).zero?
+    return UnclaimedVisit.new(db, merchant_id: merchant[:id], program:) unless buyer_id
 
-    Visit.new(db, merchant_id: merchant[:id], program:, member: Members.lock!(db, merchant[:id], buyer_id, currency), use:)
+    Visit.new(db, merchant_id: merchant[:id], program:, member: Members.lock!(db, merchant[:id], buyer_id, currency), use:, held:)
   end
 
-  # Locks the visit behind a payment that is about to be refunded. Returns a
-  # Return, or nil when the payment had nothing to do with rewards.
-  def return!(db, payment_id)
-    visit = db[VISITS].where(payment_id:).first or return
-    Return.new(db, visit:, member: Members.lock_by_id!(db, visit[:member_id]))
+  # Sets part of the buyer's credit aside for a payment that takes a while.
+  # It ends in visit! (held:) or release!.
+  def hold!(db, merchant_id:, buyer_id:, currency:, amount:)
+    Members.hold!(db, Members.lock!(db, merchant_id, buyer_id, currency), amount)
+  end
+
+  # Gives back what hold! took: the payment fell through.
+  def release!(db, merchant_id:, buyer_id:, currency:, amount:)
+    Members.release!(db, Members.lock!(db, merchant_id, buyer_id, currency), amount)
+  end
+
+  # Locks the visit behind an order whose money is about to go back. Returns a
+  # Return, or nil when the order had nothing to do with rewards.
+  def return!(db, order_id)
+    visits = db[VISITS].where(payment_id: db[PAYMENTS].where(order_id:, status: "SUCCEEDED").select(:id))
+    visit = visits.first or return
+    # The member's lock covers their visits. One nobody has claimed is locked itself, and may be claimed by now.
+    visit = visits.for_update.first unless visit[:member_id]
+    member = visit[:member_id] && Members.lock_by_id!(db, visit[:member_id])
+    Return.new(db, visit: visits.first, member:)
   end
 
   # Where a shop's rewards money waits. It may go below zero only so that busy

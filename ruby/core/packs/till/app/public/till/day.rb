@@ -25,7 +25,7 @@ module Till
         sales: sales.size, taken: sales.sum { paid_for(it) }, rewards:, tips: sales.sum { tip(it) },
         discounts: sales.sum { it[:discount_amount] },
         refunded: refunded(db, merchant_id, from, to), fees: money.sum { it[:fees] },
-        from_balance: money.sum { it[:method] == "WALLET" ? it[:amount] : 0 } - rewards,
+        from_balance: money.sum { it[:method] == "WALLET" ? it[:amount] : 0 },
         from_card: money.sum { it[:method] == "CARD" ? it[:amount] : 0 },
         hours: hours(sales, from, to), items: items(sales), people: people(sales)
       }

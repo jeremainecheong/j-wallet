@@ -3,8 +3,9 @@
 require "date"
 
 module Rewards
-  # What rewards cost a shop next to what its customers spent. Counts only
-  # payments made from a balance since rewards began, refunds taken off.
+  # What rewards cost a shop next to what its customers spent. Counts every
+  # way of paying since rewards began, refunds and disputes taken off. A visit
+  # nobody has claimed is not in it: we don't know who came.
   class Results
     WEEKS = 12
     DAYS = 30
@@ -16,18 +17,23 @@ module Rewards
     SQL
 
     SALES_SQL = <<~SQL
-      SELECT count(*) AS visits, COALESCE(sum(paid - refunded), 0)::INT8 AS sales,
-             COALESCE(sum(paid - refunded) FILTER (WHERE number > 1), 0)::INT8 AS repeat_sales,
+      SELECT count(*) AS visits, COALESCE(sum(paid - refunded - disputed), 0)::INT8 AS sales,
+             COALESCE(sum(paid - refunded - disputed) FILTER (WHERE number > 1), 0)::INT8 AS repeat_sales,
              COALESCE(sum(used - restored), 0)::INT8 AS cost, COALESCE(sum(fee_saved), 0)::INT8 AS fees_saved
         FROM rewards.visits
-       WHERE merchant_id = :merchant_id AND created_at > now() - :days * '1 day'::INTERVAL
+       WHERE merchant_id = :merchant_id AND created_at > now() - :days * '1 day'::INTERVAL AND member_id IS NOT NULL
+    SQL
+
+    UNCLAIMED_SQL = <<~SQL
+      SELECT count(*) AS unclaimed FROM rewards.visits
+       WHERE merchant_id = :merchant_id AND created_at > now() - :days * '1 day'::INTERVAL AND member_id IS NULL
     SQL
 
     WEEKS_SQL = <<~SQL
       SELECT date_trunc('week', created_at AT TIME ZONE 'UTC')::DATE AS starts_on,
-             COALESCE(sum(paid - refunded) FILTER (WHERE number > 1), 0)::INT8 AS repeat_sales,
+             COALESCE(sum(paid - refunded - disputed) FILTER (WHERE number > 1), 0)::INT8 AS repeat_sales,
              sum(used - restored)::INT8 AS cost
-        FROM rewards.visits WHERE merchant_id = :merchant_id AND created_at >= :since
+        FROM rewards.visits WHERE merchant_id = :merchant_id AND created_at >= :since AND member_id IS NOT NULL
        GROUP BY 1
     SQL
 
@@ -41,7 +47,8 @@ module Rewards
       currency = (program || last_program)&.fetch(:currency) || "USD"
       merchant_id = @merchant[:id]
       { program:, currency:, **@db.fetch(PEOPLE_SQL, merchant_id:, currency:).first,
-        **@db.fetch(SALES_SQL, merchant_id:, days: DAYS).first, weeks: weeks(merchant_id) }
+        **@db.fetch(SALES_SQL, merchant_id:, days: DAYS).first,
+        **@db.fetch(UNCLAIMED_SQL, merchant_id:, days: DAYS).first, weeks: weeks(merchant_id) }
     end
 
     private

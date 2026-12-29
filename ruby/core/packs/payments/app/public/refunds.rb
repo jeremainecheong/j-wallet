@@ -15,6 +15,8 @@ module Refunds
   TABLE = Sequel[:payments][:refunds]
   EVENTS_TOPIC = "jwallet.payments.v1"
   REASON_MAX = 500
+  # Which of an order's payments is refunded first: money before the reward.
+  ORDER = %w[CARD WALLET REWARD].freeze
 
   class NotFound < StandardError; end
   class InvalidRequest < StandardError; end

@@ -11,6 +11,9 @@ module Disputes
   #   won         HOLD_RELEASE merchant held -> merchant funds       (Funds.release_hold!)
   #   lost        LOSS        merchant held -> disputes_outstanding  (Funds.consume_hold!)
   #
+  # What the customer earned with the disputed payment is off while the shop's
+  # money is held, and theirs again if the shop wins.
+  #
   # Platform stripe_* accounts are negative by what Stripe holds for us, so
   # money Stripe takes back is a credit to them. disputes_outstanding nets to
   # zero once a dispute closes. When core cannot match the dispute to a
@@ -59,16 +62,25 @@ module Disputes
       # ever release the merchant's money again.
       return if movement("LOSS")
 
+      reward = reward_visit
       hold = Funds.hold!(@db, merchant_id: @row[:merchant_id], currency: @currency, amount_minor: @row[:amount],
                               reason: "dispute", reference_type: "cases.dispute", reference_id: @row[:id], kind: "HOLD")
       insert("HOLD", @row[:amount], hold.fetch("journal_id"), hold_id: hold.fetch("hold_id"))
+      reward&.disputed!(dispute_id: @row[:id], amount: @row[:amount])
       hold.fetch("hold_id")
     end
 
     def release!(hold_id)
       return unless hold_id && !movement("HOLD_RELEASE")
 
+      reward = reward_visit
       insert("HOLD_RELEASE", @row[:amount], Funds.release_hold!(@db, hold_id:), hold_id:)
+      reward&.dispute_won!(dispute_id: @row[:id])
+    end
+
+    def reward_visit
+      order_id = @db[Payments::TABLE].where(id: @row[:payment_id]).get(:order_id)
+      order_id && Rewards.return!(@db, order_id)
     end
 
     def lose!(hold_id)

@@ -56,8 +56,8 @@ def test_drift_and_unbalanced_journal_become_exceptions(admin):
         "INSERT INTO onboarding.merchants (id, name) VALUES (gen_random_uuid(), 'Integrity test shop') RETURNING id"
     ).fetchone()[0]
     admin.execute(
-        "INSERT INTO rewards.members (merchant_id, buyer_id, currency, credit) "
-        "VALUES (%s, gen_random_uuid(), 'USD', 450)",
+        "INSERT INTO rewards.members (merchant_id, buyer_id, currency, credit, held) "
+        "VALUES (%s, gen_random_uuid(), 'USD', 0, 450)",
         (merchant,),
     )
     key = f"test-{uuid.uuid4()}"

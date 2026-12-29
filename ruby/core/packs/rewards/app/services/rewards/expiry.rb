@@ -14,10 +14,17 @@ module Rewards
     def call(limit)
       raise InvalidRequest, "limit must be between 1 and 1000" unless limit.between?(1, 1000)
 
+      forget_unclaimed(limit)
       @db[MEMBERS].where(DUE).order(:expires_at).limit(limit).select_map(:id).count { expire(it) }
     end
 
     private
+
+    # Nobody claimed these in time, so the address left for them goes too.
+    def forget_unclaimed(limit)
+      late = @db[VISITS].where(member_id: nil).where(Sequel.lit("claim_until <= now()")).limit(limit).select(:payment_id)
+      @db[VISITS].where(payment_id: late).update(claim_until: nil, claim_email: nil)
+    end
 
     def expire(id)
       Jwallet::Shared::Db.transaction(@db) do

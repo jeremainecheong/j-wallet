@@ -20,6 +20,7 @@ module FundingPlans
       end
 
       merchant = Merchants.find!(db, order[:merchant_id])
+      visit = Rewards.visit!(db, merchant:, buyer_id: plan[:buyer_id], currency: plan[:currency])
       sale = Books::Sale.new(plan:, order:, merchant:)
       fees = Books.fees(plan, merchant)
       payment_id = Books.pay_card_leg!(db, sale, attempt, capture, fee: fees[:card])
@@ -28,6 +29,7 @@ module FundingPlans
         Books.pay_wallet_leg!(db, sale, wallet, fee: fees[:wallet], source_account: Books.held_account(db, wallet))
       end
       Orders.complete!(db, order[:id], payment_id:)
+      Books.record_visit!(visit, sale, payment_id, fees)
       finish(db, plan, "SUCCEEDED")
     end
 

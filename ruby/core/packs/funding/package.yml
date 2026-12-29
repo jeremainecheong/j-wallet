@@ -4,6 +4,7 @@ dependencies:
   - packs/orders
   - packs/onboarding
   - packs/payments
+  - packs/rewards
   - packs/wallet
   - packs/funds
   - packs/ledger
