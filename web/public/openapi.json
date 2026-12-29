@@ -3571,6 +3571,7 @@
           "object": "subscription",
           "plan": "9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
           "plan_name": "Coffee pass",
+          "next_plan": null,
           "customer": "1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6",
           "status": "active",
           "amount": 2500,
@@ -3597,6 +3598,7 @@
           "object": "subscription",
           "plan": "9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
           "plan_name": "Coffee pass",
+          "next_plan": null,
           "customer": "1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6",
           "status": "active",
           "amount": 2500,
@@ -3625,6 +3627,7 @@
           "object": "subscription",
           "plan": "9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
           "plan_name": "Coffee pass",
+          "next_plan": null,
           "customer": "1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6",
           "status": "past_due",
           "amount": 2500,
@@ -3641,7 +3644,7 @@
       }
     },
     "subscription.updated": {
-      "description": "The customer or your shop paused it, resumed it, chose to end it, or changed what pays.",
+      "description": "The customer or your shop paused it, resumed it, chose to end it, changed what pays, or the customer switched to another of your plans.",
       "data": "SubscriptionEventData",
       "example": {
         "merchant_id": "c0bae089-faf3-48b8-bb10-d58f36610a5c",
@@ -3650,6 +3653,7 @@
           "object": "subscription",
           "plan": "9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
           "plan_name": "Coffee pass",
+          "next_plan": null,
           "customer": "1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6",
           "status": "active",
           "amount": 2500,
@@ -3675,6 +3679,7 @@
           "object": "subscription",
           "plan": "9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
           "plan_name": "Coffee pass",
+          "next_plan": null,
           "customer": "1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6",
           "status": "canceled",
           "amount": 2500,
@@ -4445,6 +4450,11 @@
           "includes": {
             "description": "What people on the plan get to use at the counter. Leave it out for nothing.",
             "$ref": "#/components/schemas/SubscriptionPlanIncludesParams"
+          },
+          "switchable": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether customers on your other plans are offered this one to switch to."
           }
         }
       },
@@ -4499,6 +4509,10 @@
               "ended"
             ],
             "description": "closed takes nobody new. ended also ends it for everyone on it, for good."
+          },
+          "switchable": {
+            "type": "boolean",
+            "description": "Whether customers on your other plans are offered this one to switch to."
           }
         }
       },
@@ -5075,6 +5089,7 @@
           "period_count",
           "trial_days",
           "includes",
+          "switchable",
           "subscribers",
           "created"
         ],
@@ -5144,6 +5159,10 @@
               }
             ]
           },
+          "switchable": {
+            "type": "boolean",
+            "description": "Whether customers on your other plans are offered this one to switch to."
+          },
           "subscribers": {
             "type": "object",
             "description": "How many customers are on the plan now.",
@@ -5194,6 +5213,7 @@
             "count": 1,
             "every": "day"
           },
+          "switchable": true,
           "subscribers": {
             "active": 41,
             "trialing": 6,
@@ -5265,6 +5285,8 @@
           "object",
           "plan",
           "plan_name",
+          "next_plan",
+          "next_plan_name",
           "customer",
           "customer_email",
           "status",
@@ -5303,6 +5325,21 @@
           "plan_name": {
             "type": "string",
             "description": "The plan's name."
+          },
+          "next_plan": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The plan that begins at current_period_end, when the customer is switching to one."
+          },
+          "next_plan_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The name of the plan they are switching to."
           },
           "customer": {
             "type": "string",
@@ -5442,6 +5479,8 @@
           "object": "subscription",
           "plan": "9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
           "plan_name": "Coffee pass",
+          "next_plan": null,
+          "next_plan_name": null,
           "customer": "1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6",
           "customer_email": "ana@example.com",
           "status": "active",
@@ -5544,7 +5583,9 @@
           "id",
           "object",
           "order",
+          "plan_name",
           "amount",
+          "credit",
           "currency",
           "status",
           "period_start",
@@ -5567,9 +5608,20 @@
             "format": "uuid",
             "description": "The order it was paid with. Refund it there."
           },
+          "plan_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What it was for. null on payments from before plans could be switched."
+          },
           "amount": {
             "type": "integer",
             "description": "In the smallest currency unit."
+          },
+          "credit": {
+            "type": "integer",
+            "description": "Taken off the price for what the customer had not used of the plan before. Already out of amount."
           },
           "currency": {
             "type": "string",
@@ -5615,7 +5667,9 @@
           "id": "6d5c4b3a-2918-4706-95f4-e3d2c1b0a998",
           "object": "subscription_payment",
           "order": "5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10",
+          "plan_name": "Coffee pass",
           "amount": 2500,
+          "credit": 0,
           "currency": "usd",
           "status": "paid",
           "period_start": 1798531200,
@@ -8584,6 +8638,7 @@
           "object",
           "plan",
           "plan_name",
+          "next_plan",
           "customer",
           "status",
           "amount",
@@ -8614,6 +8669,14 @@
           "plan_name": {
             "type": "string",
             "description": "The plan's name."
+          },
+          "next_plan": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The plan that begins at current_period_end, when the customer is switching to one."
           },
           "customer": {
             "type": "string",

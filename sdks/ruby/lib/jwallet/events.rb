@@ -67,7 +67,8 @@ module JWallet
     "subscription.renewed",
     # A renewal could not be charged. J-Wallet tries again at next_try_at and has told the customer.
     "subscription.payment_failed",
-    # The customer or your shop paused it, resumed it, chose to end it, or changed what pays.
+    # The customer or your shop paused it, resumed it, chose to end it, changed what pays, or the customer switched
+    # to another of your plans.
     "subscription.updated",
     # It is over. Stop giving the customer what they paid for.
     "subscription.canceled",

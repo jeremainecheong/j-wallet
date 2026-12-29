@@ -60,6 +60,15 @@ module Subscriptions
       rows.to_h { [it[:id], standing(it, plans.fetch(it[:plan_id]), windows[it[:id]], used.fetch(it[:id], 0))] }
     end
 
+    # How much of what a plan includes per period is still there, from 0 to 1. What comes
+    # every day is not saved up, so for that only the days count.
+    def share_left(row, plan)
+      return 1 unless plan[:includes] && plan[:includes_every] == "PERIOD"
+
+      used = @db[USES].where(subscription_id: row[:id], counts_from: row[:period_start], undone_at: nil).count
+      Rational([plan[:includes_count] - used, 0].max, plan[:includes_count])
+    end
+
     # Newest first: one subscription's, or everything handed over at the shop today.
     def of(subscription_id, limit: 30) = @db[USES].where(subscription_id:).reverse(:used_at, :id).limit(limit).all
 
@@ -85,7 +94,7 @@ module Subscriptions
 
     # When there is more: tomorrow or next period, unless it is over by then.
     def standing(row, plan, window, used)
-      stops = row[:ends] || row[:pauses]
+      stops = row[:ends] || row[:pauses] || row[:next_plan_id]
       more_at = window[:until] unless stops && window[:until] >= row[:period_end]
       usable = USABLE.include?(row[:status])
       { left: usable ? [plan[:includes_count] - used, 0].max : 0, more_at: usable ? more_at : nil }

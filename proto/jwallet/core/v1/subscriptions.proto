@@ -42,6 +42,10 @@ service SubscriptionsService {
   // Pays what is overdue, or the first period after a pause.
   rpc PaySubscription(PaySubscriptionRequest) returns (PaySubscriptionResponse);
 
+  // The plans of the same shop the buyer can move to, with what each would cost now.
+  rpc ListSubscriptionSwitches(ListSubscriptionSwitchesRequest) returns (ListSubscriptionSwitchesResponse);
+  rpc SwitchSubscription(SwitchSubscriptionRequest) returns (SwitchSubscriptionResponse);
+
   // --- The schedule ---
   // Does what is due. Overlapping or repeated calls do each thing once.
   rpc RunSubscriptions(RunSubscriptionsRequest) returns (RunSubscriptionsResponse);
@@ -72,6 +76,8 @@ message SubscriptionPlan {
   int32 includes_count = 17;
   // DAY or PERIOD: how often there is more.
   string includes_every = 18;
+  // Offered to members of the shop's other plans.
+  bool switchable = 19;
 }
 
 message Subscription {
@@ -106,6 +112,8 @@ message Subscription {
   // Of what the plan includes. more_at is unset when it is over by then.
   int32 uses_left = 22;
   google.protobuf.Timestamp more_at = 23;
+  // The plan that begins at period_end, when the buyer is moving to one.
+  SubscriptionPlan next_plan = 24;
 }
 
 message SubscriptionUse {
@@ -133,6 +141,10 @@ message SubscriptionCharge {
   int32 tries = 7;
   string failure_code = 8;
   google.protobuf.Timestamp paid_at = 9;
+  // Taken off the price for what was not used of the plan before.
+  Money credit = 10;
+  // Empty for charges from before plans could be switched.
+  string plan_name = 11;
 }
 
 message CreateSubscriptionPlanRequest {
@@ -149,6 +161,7 @@ message CreateSubscriptionPlanRequest {
   string includes = 9;
   int32 includes_count = 10;
   string includes_every = 11;
+  bool switchable = 12;
 }
 
 message CreateSubscriptionPlanResponse {
@@ -183,6 +196,7 @@ message UpdateSubscriptionPlanRequest {
   optional string description = 4;
   // ENDED cannot be taken back.
   optional string status = 5;
+  optional bool switchable = 6;
 }
 
 message UpdateSubscriptionPlanResponse {
@@ -376,6 +390,48 @@ message PaySubscriptionRequest {
 }
 
 message PaySubscriptionResponse {
+  Subscription subscription = 1;
+  CardPaymentAttempt attempt = 2;
+}
+
+message ListSubscriptionSwitchesRequest {
+  string id = 1;
+  string buyer_id = 2;
+}
+
+message SubscriptionSwitch {
+  SubscriptionPlan plan = 1;
+  // Unset when what is paid for is worth more than the new plan, so it can only begin later.
+  SwitchNow now = 2;
+  // When it begins for a buyer who would rather use up what they paid for.
+  google.protobuf.Timestamp later_at = 3;
+}
+
+message SwitchNow {
+  // Nothing while free days are left.
+  Money due_today = 1;
+  // Already taken off due_today.
+  Money credit = 2;
+  google.protobuf.Timestamp next_charge_at = 3;
+}
+
+message ListSubscriptionSwitchesResponse {
+  // Cheapest first. Empty when there is nothing to move to, or it cannot move now.
+  repeated SubscriptionSwitch switches = 1;
+}
+
+message SwitchSubscriptionRequest {
+  IdempotencyContext idempotency = 1;
+  string id = 2;
+  string buyer_id = 3;
+  string plan_id = 4;
+  // NOW, or PERIOD_END: when what is paid for is over.
+  string when = 5;
+  // What the buyer was shown; 0 for PERIOD_END.
+  int64 due_today_minor = 6;
+}
+
+message SwitchSubscriptionResponse {
   Subscription subscription = 1;
   CardPaymentAttempt attempt = 2;
 }

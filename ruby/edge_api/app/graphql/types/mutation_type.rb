@@ -52,6 +52,7 @@ module Types
     field :start_subscription, mutation: Mutations::StartSubscription
     field :pay_subscription, mutation: Mutations::PaySubscription
     field :change_subscription, mutation: Mutations::ChangeSubscription
+    field :switch_subscription, mutation: Mutations::SwitchSubscription
     field :use_subscription, mutation: Mutations::UseSubscription
     field :set_subscription_payment, mutation: Mutations::SetSubscriptionPayment
     field :stop_subscription_payment, mutation: Mutations::StopSubscriptionPayment

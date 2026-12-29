@@ -40,4 +40,9 @@ It moves no money, so it is not in the ledger.
 - Banks are told which payments start a series and which belong to one (`setup_future_usage`, `off_session`).
 - A shop that cannot take payments does not lose its subscribers: renewals wait up to 14 days.
 - Ending a plan marks its subscriptions due, and the schedule tells each person; there is no long request.
-- Changing plan in the middle of a period (proration) is not built: leave one, join another.
+- Switching plans (`Subscriptions::Switch`, migration 0322) never makes the shop or jwallet owe the buyer money. A switch today begins a
+  new period of the new plan, and what was paid for and not used comes off its price: by the days left (today counts) or by the share left of
+  what the plan includes, whichever is less, and less anything refunded. The price stays on the order as what was really paid, so fees,
+  tax, refunds, rewards and payouts need nothing new. If less than $1 would be due it is not offered, and the switch waits for the period's end.
+- The buyer sends back the amount they were shown; another amount is refused. The old plan stays until the new one is paid.
+- A shop offers each plan to its members on purpose (`switchable`), since a plan may be meant only for those with its link.
