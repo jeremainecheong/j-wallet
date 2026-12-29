@@ -22,6 +22,7 @@ module Jwallet
       field :audit_events, [Types::AuditEvent], null: false, description: "Security events, newest first; ADMIN only" do
         argument :action, String, required: false
         argument :actor_id, String, required: false
+        argument :page_views, Boolean, required: false, default_value: true, description: "Include pages operators opened"
         argument :limit, Int, required: false, default_value: 100
       end
       field :recon_exceptions, [Types::ReconException], null: false do

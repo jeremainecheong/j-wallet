@@ -101,6 +101,7 @@ module Jwallet
         field :stripe_payment_intent_id, String
         field :payment_id, ID
         field :merchant_id, ID
+        field :merchant_name, String, description: "What the shop calls itself"
         field :amount_minor, Money, null: false, hash_key: :amount
         field :currency, String, null: false
         field :reason, String

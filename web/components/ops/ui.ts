@@ -11,7 +11,7 @@ export const ui = {
   muted: "text-muted-foreground text-xs",
   mono: "font-mono text-xs",
   num: "tabular text-right",
-  tableWrap: "ops-table max-md:[&_td]:whitespace-nowrap bg-card border-border/70 overflow-x-auto rounded-3xl border",
+  tableWrap: "ops-table max-md:[&_td]:whitespace-nowrap bg-card border-border/70 focus-visible:ring-ring/50 overflow-x-auto rounded-3xl border outline-none focus-visible:ring-[3px]",
   table:
     "w-full caption-bottom text-sm [&_thead_tr]:border-b [&_th]:text-muted-foreground [&_th]:h-10 [&_th]:px-4 [&_th]:text-left [&_th]:align-middle [&_th]:text-[0.7rem] [&_th]:font-semibold [&_th]:tracking-[0.08em] [&_th]:uppercase [&_th]:whitespace-nowrap [&_th.tabular]:text-right [&_td]:px-4 [&_td]:py-3 [&_td]:align-top [&_tbody_tr]:border-b [&_tbody_tr]:border-border/60 [&_tbody_tr:last-child]:border-0 [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-accent/40 [&_a]:text-primary [&_a]:underline-offset-4 [&_a:hover]:underline",
   dl: "grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[12rem_1fr] [&_dt]:text-muted-foreground [&_dd]:min-w-0 [&_dd]:break-all [&_a]:text-primary [&_a:hover]:underline",

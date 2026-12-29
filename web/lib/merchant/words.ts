@@ -51,7 +51,10 @@ const DISPUTE_STATUS: Record<string, string> = {
   lost: "You lost",
   accepted: "You accepted it",
 };
-export const disputeStatus = (status: string) => say(DISPUTE_STATUS, status);
+// Staff read the same dispute about somebody else's money.
+type Reader = "shop" | "staff";
+const DISPUTE_STATUS_STAFF: Record<string, string> = { warning_closed: "Closed, the shop keeps the money", won: "Shop won", lost: "Shop lost", accepted: "Shop accepted it" };
+export const disputeStatus = (status: string, reader: Reader = "shop") => say(reader === "staff" ? { ...DISPUTE_STATUS, ...DISPUTE_STATUS_STAFF } : DISPUTE_STATUS, status);
 
 const DISPUTE_MONEY: Record<string, string> = {
   hold: "Set aside while the bank decides",
@@ -61,7 +64,8 @@ const DISPUTE_MONEY: Record<string, string> = {
   hold_release: "No longer set aside",
   loss: "Lost",
 };
-export const disputeMoney = (kind: string) => say(DISPUTE_MONEY, kind);
+export const disputeMoney = (kind: string, reader: Reader = "shop") =>
+  reader === "staff" && kind.toLowerCase() === "reinstatement" ? "Returned to the shop" : say(DISPUTE_MONEY, kind);
 
 const PAYOUT_STATUS: Record<string, string> = { pending: "Getting ready", in_transit: "On its way", transferred: "On its way", paid: "In your bank", released: "Returned to balance" };
 export const payoutStatus = (status: string) => say(PAYOUT_STATUS, status);
