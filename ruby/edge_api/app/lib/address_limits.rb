@@ -1,0 +1,41 @@
+# frozen_string_literal: true
+
+# How often one address may do things that need no sign-in. These sit in
+# front of the limits core keeps per email and per code, which one address
+# trying many emails would never meet.
+#
+# Checked where the work happens, not once per request: a GraphQL request can
+# ask for the same mutation many times under different names.
+#
+# If Redis is down nothing is counted and requests go through; core's own
+# limits still hold.
+module AddressLimits
+  LIMITS = {
+    buyer_api: [1_200, 1.minute],
+    start_sign_in: [10, 15.minutes],
+    verify_sign_in: [30, 15.minutes],
+    demo_sign_in: [30, 15.minutes],
+    team_start_sign_in: [10, 15.minutes],
+    team_verify_sign_in: [30, 15.minutes],
+    api_key_refusals: [60, 5.minutes]
+  }.freeze
+
+  module_function
+
+  # Counts one use. False once the address is over the limit.
+  def allow?(name, address)
+    limit, period = LIMITS.fetch(name)
+    count = Rails.cache.increment(key(name, address), 1, expires_in: period)
+    count.nil? || count <= limit * multiplier
+  end
+
+  # Whether the limit is already used up, without counting.
+  def spent?(name, address)
+    Rails.cache.read(key(name, address), raw: true).to_i >= LIMITS.fetch(name).first * multiplier
+  end
+
+  # Load and stress tests come from one address, so their stack raises this.
+  def multiplier = Integer(ENV.fetch("ADDRESS_LIMIT_MULTIPLIER", "1"))
+
+  def key(name, address) = "address-limit:#{name}:#{CallerAddress.group(address)}"
+end

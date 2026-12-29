@@ -25,6 +25,7 @@ module Accounts
 
         check!(db, organisation_id, email)
         open_scope(db).where(organisation_id:, email:).update(revoked_at: Sequel.function(:now))
+        Billing.require_within_limit!(db, organisation_id, "team_members", Members.places_taken(db, organisation_id:))
         invite = insert(db, user_id:, organisation_id:, email:, role:)
         Audit.record!(db, organisation_id:, user_id:, action: "member.invited", target: email, detail: { role: })
         invite

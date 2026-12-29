@@ -66,7 +66,22 @@ module V1
       raise api_error(401, "authentication_error", "api_key_missing", "provide your API key as a bearer token") if secret.blank?
       return authenticate_team_member!(secret) if TeamSessions.token?(secret)
 
-      @merchant_id = MerchantApiKeys.merchant_id(secret)
+      @merchant_id = merchant_for_key(secret)
+    end
+
+    # An address that keeps sending wrong keys is turned away before core has
+    # to look each one up.
+    def merchant_for_key(secret)
+      address = CallerAddress.of(request)
+      if AddressLimits.spent?(:api_key_refusals, address) && !MerchantApiKeys.cached?(secret)
+        raise api_error(429, "rate_limit_error", "rate_limit",
+                        "too many requests with an invalid API key; check it and retry later")
+      end
+
+      MerchantApiKeys.merchant_id(secret)
+    rescue GRPC::Unauthenticated
+      AddressLimits.allow?(:api_key_refusals, address)
+      raise
     end
 
     def authenticate_team_member!(token)

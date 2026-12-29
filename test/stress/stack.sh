@@ -34,6 +34,8 @@ export RAILS_ENV=production RAILS_FORCE_SSL=false RAILS_ASSUME_SSL=false RAILS_L
 export SECRET_KEY_BASE="${SECRET_KEY_BASE:-stress-only-not-a-secret-0123456789abcdef0123456789abcdef0123456789abcdef}"
 export OPS_DATABASE_URL="${OPS_DATABASE_URL:-postgresql://ops_reader@localhost:26257/jwallet?sslmode=disable}"
 export OPS_API_TOKEN="${OPS_API_TOKEN:-stress-ops-token}"
+# Every test buyer comes from one address here.
+export ADDRESS_LIMIT_MULTIPLIER="${ADDRESS_LIMIT_MULTIPLIER:-1000}"
 export RATE_LIMIT_PER_SECOND="${RATE_LIMIT_PER_SECOND:-25}"
 export MAIL_SECRETS_KEY="${MAIL_SECRETS_KEY:-stress-only-not-a-secret-0123456789abcdef}" JWALLET_DEMO_INBOX=1
 mailer_db="${MAILER_DATABASE_URL:-postgresql://mailer@localhost:26257/jwallet?sslmode=disable}"

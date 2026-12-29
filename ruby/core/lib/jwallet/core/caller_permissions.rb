@@ -19,6 +19,12 @@ module Jwallet
              create_invite revoke_invite preview_invite accept_invite list_team_api_keys create_team_api_key
              roll_team_api_key revoke_team_api_key list_audit_events record_audit_event] => %w[edge_api]
         },
+        "BillingService" => {
+          %w[list_plans get_billing list_billing_invoices set_merchant_rates] => %w[edge_api],
+          %w[get_plan_change get_billing_refs record_billing_customer record_checkout_session apply_subscription_snapshot
+             apply_invoice_snapshot list_usage_charges record_usage_charge list_accounts_to_sync
+             roll_up_usage] => %w[orchestrator]
+        },
         "BuyersService" => {
           %w[start_sign_in verify_sign_in get_buyer_account find_buyer_by_email sign_out_everywhere
              list_saved_payment_methods get_saved_payment_method set_default_payment_method

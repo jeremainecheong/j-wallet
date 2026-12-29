@@ -10,6 +10,12 @@ and change goes to `core` over gRPC (`app/lib/core_client.rb`).
 | `POST /graphql` buyer checkout (`app/graphql/`) | buyer checkout | buyer token |
 | `POST /ops/graphql` ops console (`app/graphql/ops/`) | ops console | ops |
 
+## Billing
+
+`/app/organisations/:id/billing` is what a business pays J-Wallet: its plan, usage and invoices. It is not part of the
+merchant API. Everyone on the team can look; changes need `billing.manage`. The prices are in
+`ruby/core/packs/billing/config/plans.yml`; give one merchant its own rates with `bin/rails jwallet:rates`.
+
 ## Merchant REST API
 
 Described in one file, [`openapi/v1.yaml`](openapi/v1.yaml). The docs site (`web/app/(docs)`), the
@@ -76,6 +82,8 @@ Conventions (`V1::BaseController`):
   foreign cursor is a 400 on `starting_after` (`page_params` and `render_list`).
 - **Checkout.** An order carries `checkout_url` (`CHECKOUT_BASE_URL` plus its id) and the `return_url` the
   merchant gave, which core checks.
+- **Address limits.** Sign-in codes, code checks, wrong API keys and the buyer API are also limited per address
+  (`app/lib/address_limits.rb`). The browser's address is believed only from our web server (`X-Web-Token`).
 - **Rate limits.** `RATE_LIMIT_PER_SECOND` (default 25) per merchant, counted in Redis when
   `REDIS_URL` is set so all processes share it; `429 rate_limit_error` with `Retry-After` beyond it.
 

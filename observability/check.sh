@@ -19,7 +19,7 @@ for config in observability/alertmanager/*.yml; do
   run --entrypoint amtool "$(image prom/alertmanager)" check-config "/o/alertmanager/$(basename "${config}")"
 done
 run "$(image grafana/loki)" -config.file=/o/loki/loki.yml -verify-config
-run "$(image grafana/tempo)" -config.file=/o/tempo/tempo.yml -config.verify
+run "$(image grafana/tempo)" -config.file=/o/tempo/tempo.yml -config.verify=true
 for file in $(cd observability && find alloy -name '*.alloy'); do
   run "$(image grafana/alloy)" fmt --test "/o/${file}"
 done

@@ -38,12 +38,17 @@ module App
 
     # Refuses unless the member's role in organisation_id has the permission.
     def require_permission!(permission)
-      organisation = accounts.get_profile(V1::UserRef.new(user_id:), deadline:).organisations.find { it.id == organisation_id }
-      raise api_error(404, "invalid_request_error", "resource_missing", "organisation not found") unless organisation
+      organisation = require_membership!
       return organisation if organisation.permissions.include?(permission)
 
       raise api_error(403, "permission_error", "permission_denied",
                       "Your role does not allow this. Ask an owner or admin of your team.")
+    end
+
+    # The organisation, for something everyone on the team may see.
+    def require_membership!
+      accounts.get_profile(V1::UserRef.new(user_id:), deadline:).organisations.find { it.id == organisation_id } or
+        raise api_error(404, "invalid_request_error", "resource_missing", "organisation not found")
     end
 
     def string_param(name) = params[name].is_a?(String) ? params[name] : ""

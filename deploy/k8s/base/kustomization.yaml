@@ -35,6 +35,7 @@ configMapGenerator:
       - CHECKOUT_BASE_URL=http://localhost:3000/checkout
       # Ops console: edge-api serves the read-only API, web calls it server-side.
       - OPS_DATABASE_URL=postgresql://ops_reader@cockroach:26257/jwallet?sslmode=disable
+      - EDGE_API_URL=http://edge-api:3001
       - OPS_API_URL=http://edge-api:3001/ops/graphql
       # Test money, demo sign-in and the demo inbox are off here: components/test-switches.
       # The inbox provider keeps every email and sends none (ruby/mailer/README.md).
