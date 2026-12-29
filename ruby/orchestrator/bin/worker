@@ -27,6 +27,7 @@ require_relative "../lib/jwallet/orchestrator/activities/core_onboarding"
 require_relative "../lib/jwallet/orchestrator/workflows/buyer_verification"
 require_relative "../lib/jwallet/orchestrator/activities/core_identity"
 require_relative "../lib/jwallet/orchestrator/saved_cards"
+require_relative "../lib/jwallet/orchestrator/billing"
 
 include Jwallet::Orchestrator # rubocop:disable Style/MixinUsage
 
@@ -39,7 +40,7 @@ worker = Temporalio::Worker.new(
   workflows: [Workflows::Ping, Workflows::Payment, Workflows::Refund, Workflows::StripeEvent, Workflows::LedgerIntegrity,
               Workflows::Dispute, Workflows::StripeMatch, Workflows::MerchantOnboarding, Workflows::BuyerVerification,
               Workflows::CardPaymentSweep, Workflows::RefundSweep,
-              *Payouts::WORKFLOWS, *Funds::WORKFLOWS, *SavedCards::WORKFLOWS],
+              *Payouts::WORKFLOWS, *Funds::WORKFLOWS, *SavedCards::WORKFLOWS, *Billing::WORKFLOWS],
   activities: [
     Activities::Ping,
     Activities::CoreApplyPaymentIntent.new(core:),
@@ -61,7 +62,8 @@ worker = Temporalio::Worker.new(
     *Activities::CoreOnboarding::ALL,
     *Activities::CoreIdentity::ALL,
     *Funds::ACTIVITIES,
-    *SavedCards::ACTIVITIES
+    *SavedCards::ACTIVITIES,
+    *Billing::ACTIVITIES
   ]
 )
 warn "orchestrator polling #{TASK_QUEUE}"
