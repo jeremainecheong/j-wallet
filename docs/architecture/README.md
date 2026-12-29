@@ -39,6 +39,8 @@ Mermaid sources in [`diagrams/`](diagrams/) render on GitHub:
 | [0007](0007-sequel-for-ruby-data-access.md) | Sequel for Ruby data access, with whole-transaction retries |
 | [0008](0008-stripe-billing-for-plans.md) | Stripe Billing charges for plans, J-Wallet decides what a plan means |
 
+[Security](security.md): who may do what, where that is decided, and the known limits.
+
 ## Build phases
 
 | Phase | Delivers |
