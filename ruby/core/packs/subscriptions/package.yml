@@ -1,0 +1,13 @@
+# Plans a shop sells that renew by themselves. Each period is an ordinary
+# order; orders tells this pack how it ended, through a hook.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/cases
+  - packs/identity
+  - packs/integration
+  - packs/ledger
+  - packs/onboarding
+  - packs/orders
+  - packs/payments
+  - packs/wallet

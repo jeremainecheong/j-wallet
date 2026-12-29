@@ -29,9 +29,11 @@ module Payments
       # Only when used, so keys from before rewards existed still replay.
       params[:reward] = reward unless reward.zero?
       Idempotency.settle(@db, actor:, operation: OPERATION, key:, params:, refusals: REFUSALS) do
-        pay(Orders.lock_for_payment!(@db, order_id), wallet_id, reward)
+        within(order_id:, wallet_id:, reward:)
       end
     end
+
+    def within(order_id:, wallet_id:, reward: 0) = pay(Orders.lock_for_payment!(@db, order_id), wallet_id, reward)
 
     private
 

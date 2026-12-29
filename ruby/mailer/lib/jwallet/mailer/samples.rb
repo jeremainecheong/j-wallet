@@ -13,6 +13,10 @@ module Jwallet
 
       BANK = { "bank_name" => "Maple Bank", "last4" => "6789" }.freeze
 
+      PASS = { **SHOP, "subscription_id" => ID, "plan" => "Coffee pass", "amount_minor" => 2_500, "currency" => "USD",
+                       "period_unit" => "MONTH", "period_count" => 1 }.freeze
+      SOON = "2027-01-28T08:30:00Z"
+
       DATA = {
         "sign_in_code" => { "code" => "481920" },
         "team_sign_in_code" => { "code" => "730164" },
@@ -47,6 +51,13 @@ module Jwallet
         "dispute_closed" => { **MONEY, **SHOP, "dispute_id" => ID, "disposition" => "WON" },
         "invoice_paid" => { **MONEY, **SHOP, "number" => "JW-0001", "description" => "1 x J-Wallet Growth (at $49.00 / month)",
                                              "at" => "2027-01-01T09:00:00Z" },
+        "subscription_started" => { **PASS, "trial_until" => SOON },
+        "subscription_reminder" => { **PASS, "at" => SOON, "after" => "TRIALING" },
+        "subscription_balance_low" => { **PASS, "at" => SOON, "balance_minor" => 640 },
+        "subscription_payment_failed" => { **PASS, "failure_code" => "expired_card", "next_try_at" => nil, "ends_at" => SOON },
+        "subscription_pausing" => { **PASS, "pauses_at" => SOON, "resumes_at" => "2027-02-28T08:30:00Z", "by" => "BUYER" },
+        "subscription_ending" => { **PASS, "ends_at" => SOON, "by" => "BUYER" },
+        "subscription_ended" => { **PASS, "reason" => "payment_failed" },
         "billing_failed" => { "plan" => "Growth" }
       }.freeze
 

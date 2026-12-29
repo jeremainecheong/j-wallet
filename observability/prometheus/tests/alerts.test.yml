@@ -50,6 +50,17 @@ tests:
         eval_time: 120m
         exp_samples: [{ value: 1 }]
 
+  - name: renewals that fall behind are noticed after a while, not at the first late minute
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_subscriptions_oldest_due_seconds', values: "0+60x60" }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="SubscriptionsLate", alertstate="firing"})
+        eval_time: 14m
+      - expr: count(ALERTS{alertname="SubscriptionsLate", alertstate="firing"})
+        eval_time: 30m
+        exp_samples: [{ value: 1 }]
+
   - name: advances that are not in the books page
     interval: 1m
     input_series:

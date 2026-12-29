@@ -3,7 +3,8 @@
 module Customers
   # Brings a shop's visits and customers up to date with its orders, refunds
   # and lost disputes since the last time. Each changed order is worked out
-  # again from the payments, so doing it twice changes nothing.
+  # again from the payments, so doing it twice changes nothing. A renewal of a
+  # subscription is spending but no visit: nobody came in.
   #
   # The orders are read a moment in the past (AS OF SYSTEM TIME), so this never
   # makes a payment wait or start over, however busy the shop.
@@ -47,7 +48,8 @@ module Customers
       )
       SELECT o.id AS order_id, paid.buyer_id, o.completed_at AS at, o.currency, paid.paid,
              LEAST(paid.paid, COALESCE(refunded.money, 0) + COALESCE(lost.money, 0)) AS returned,
-             COALESCE(refunded.price, 0) + COALESCE(lost.money, 0) < paid.price AS kept
+             COALESCE(refunded.price, 0) + COALESCE(lost.money, 0) < paid.price
+               AND o.subscription_charge_id IS NULL AS kept
         FROM paid JOIN orders.orders o ON o.id = paid.order_id
         LEFT JOIN refunded ON refunded.order_id = o.id
         LEFT JOIN lost ON lost.order_id = o.id
