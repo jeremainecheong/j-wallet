@@ -8,4 +8,6 @@ The people who stand at a shop's tills. They have a name and a four-digit PIN an
 - **Guessing a PIN**: every fifth wrong try in a row means a five-minute wait, and after twenty only a new PIN helps. Misses are counted in
   a transaction that commits before the refusal is raised.
 - **Where they work**: a person with no locations works everywhere, one with locations only there.
+- **Shifts** (`Staff::Shifts`): off until the shop turns them on. One open shift per person; clocking in somewhere else ends the one before.
+  Times set by hand keep who set them. A break is clocking out and in.
 - **A shop without staff** works as before: the till asks for no PIN.

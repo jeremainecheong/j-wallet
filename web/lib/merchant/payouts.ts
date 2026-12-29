@@ -1,3 +1,4 @@
+import { csv, csvText } from "@/lib/csv";
 import { minorToDecimal } from "@/lib/ops/format";
 import type { PayoutDetail, PayoutSummary, PayoutTransaction } from "./api";
 import { shortId } from "./format";
@@ -34,10 +35,6 @@ export function lineHref(line: PayoutTransaction): string | null {
 
 const HEADINGS = ["Date (UTC)", "What", "Reference", "Amount", "Fee", "Net", "Currency", "Order number", "Payout number"];
 
-// A spreadsheet runs a cell that starts with one of these, and references are typed by anyone. A quote mark makes it text.
-const text = (value: string) => (/^[=+\-@\t\r]/.test(value) ? `'${value}` : value);
-const cell = (value: string) => (/[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value);
-
 // One row for each line. The Net column adds up to the payout.
 export function payoutCsv(payout: Pick<PayoutDetail, "id">, lines: PayoutTransaction[]): string {
   const rows = lines.map((line) => {
@@ -46,7 +43,7 @@ export function payoutCsv(payout: Pick<PayoutDetail, "id">, lines: PayoutTransac
     return [
       new Date(line.created * 1000).toISOString().slice(0, 19).replace("T", " "),
       payoutLine(line.type),
-      text(line.merchant_reference),
+      csvText(line.merchant_reference),
       money(line.amount),
       // Taken away, so Amount and Fee add up to Net.
       money(-BigInt(line.fee)),
@@ -56,8 +53,7 @@ export function payoutCsv(payout: Pick<PayoutDetail, "id">, lines: PayoutTransac
       payout.id,
     ];
   });
-  // The mark at the front tells Excel the letters are UTF-8.
-  return `\uFEFF${[HEADINGS, ...rows].map((row) => row.map(cell).join(",")).join("\r\n")}\r\n`;
+  return csv([HEADINGS, ...rows]);
 }
 
 export const netOf = (lines: PayoutTransaction[]) => lines.reduce((sum, line) => sum + BigInt(line.net), BigInt(0));
