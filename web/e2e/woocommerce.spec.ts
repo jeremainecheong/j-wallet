@@ -100,8 +100,8 @@ test("a buyer pays over the shop, and staff give some back", async ({ page, brow
     await expect(async () => {
       await page.goto(orderPage(id));
       await expect(page.getByText("Refunded in the jwallet dashboard")).toBeVisible({ timeout: 1000 });
+      await expect(page.locator(".total.refunded-total").first()).toContainText("20.00", { timeout: 1000 });
     }).toPass();
-    await expect(page.locator(".total.refunded-total").first()).toContainText("20.00");
   });
 });
 
