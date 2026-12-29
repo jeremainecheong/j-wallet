@@ -1,12 +1,14 @@
 "use client";
 
-import { Loader2, LogOut } from "@/components/icons";
+import { ChevronRight, Loader2, LogOut } from "@/components/icons";
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { InstallRow } from "@/components/app/InstallCard";
 import { PhoneNotifications } from "@/components/app/PhoneNotifications";
 import { BlockedPeople } from "@/components/buyer/BlockedPeople";
 import { EmailPreferences } from "@/components/buyer/EmailPreferences";
+import { YourData } from "@/components/buyer/YourData";
 import { QuickUnlock } from "@/components/buyer/QuickUnlock";
 import { Shops } from "@/components/buyer/Shops";
 import { Coin } from "@/components/brand/Coin";
@@ -73,6 +75,9 @@ export function AccountView({ buyerId, email, onSignOut }: { buyerId: string; em
           <span className="text-sm font-medium">Appearance</span>
           <ThemeToggle />
         </div>
+        <Link href="/help" className="hover:bg-muted/50 flex items-center justify-between px-4 py-3.5 text-sm font-medium">
+          Help and contact <ChevronRight className="text-muted-foreground size-4" aria-hidden />
+        </Link>
         <button
           type="button"
           onClick={onSignOut}
@@ -81,6 +86,11 @@ export function AccountView({ buyerId, email, onSignOut }: { buyerId: string; em
           <LogOut className="size-4" aria-hidden /> Sign out
         </button>
       </div>
+      {email && (
+        <Section title="Your data">
+          <YourData />
+        </Section>
+      )}
       {email && <SignOutEverywhere onDone={onSignOut} />}
     </div>
   );

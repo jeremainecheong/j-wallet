@@ -32,6 +32,10 @@ module Types
     field :set_email_preference, mutation: Mutations::SetEmailPreference
     field :set_shop_consent, mutation: Mutations::SetShopConsent
     field :answer_shop_messages, mutation: Mutations::AnswerShopMessages
+    field :start_personal_data_action, mutation: Mutations::StartPersonalDataAction
+    field :download_personal_data, mutation: Mutations::DownloadPersonalData
+    field :schedule_account_deletion, mutation: Mutations::ScheduleAccountDeletion
+    field :cancel_account_deletion, mutation: Mutations::CancelAccountDeletion
     field :save_payment_method, mutation: Mutations::SavePaymentMethod
     field :set_default_payment_method, mutation: Mutations::SetDefaultPaymentMethod
     field :remove_payment_method, mutation: Mutations::RemovePaymentMethod

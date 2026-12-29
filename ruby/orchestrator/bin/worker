@@ -33,6 +33,8 @@ require_relative "../lib/jwallet/orchestrator/habits"
 require_relative "../lib/jwallet/orchestrator/invoices"
 require_relative "../lib/jwallet/orchestrator/reports"
 require_relative "../lib/jwallet/orchestrator/billing"
+require_relative "../lib/jwallet/orchestrator/status_checks"
+require_relative "../lib/jwallet/orchestrator/personal_data"
 
 include Jwallet::Orchestrator # rubocop:disable Style/MixinUsage
 
@@ -52,7 +54,7 @@ worker = Temporalio::Worker.new(
               Workflows::Dispute, Workflows::StripeMatch, Workflows::MerchantOnboarding, Workflows::BuyerVerification,
               *Recovery::WORKFLOWS, *Payouts::WORKFLOWS, *Funds::WORKFLOWS, *SavedCards::WORKFLOWS, *Banks::WORKFLOWS,
               *Billing::WORKFLOWS, *Subscriptions::WORKFLOWS, *Habits::WORKFLOWS, *Invoices::WORKFLOWS,
-              *Reports::WORKFLOWS],
+              *Reports::WORKFLOWS, *StatusChecks::WORKFLOWS, *PersonalData::WORKFLOWS],
   activities: [
     Activities::Ping,
     Activities::CoreApplyPaymentIntent.new(core:),
@@ -80,7 +82,9 @@ worker = Temporalio::Worker.new(
     *Habits::ACTIVITIES,
     *Invoices::ACTIVITIES,
     *Reports::ACTIVITIES,
-    *Billing::ACTIVITIES
+    *Billing::ACTIVITIES,
+    *StatusChecks::ACTIVITIES,
+    *PersonalData::ACTIVITIES
   ]
 )
 Jwallet::Telemetry.logger.info(event: "worker.polling", task_queue: TASK_QUEUE)

@@ -82,6 +82,7 @@ HELP = {
     "jwallet_emails_due": "Emails waiting to be sent now",
     "jwallet_emails_oldest_due_seconds": "How overdue the most overdue email is",
     "jwallet_emails_failed": "Emails given up on in the last day",
+    "jwallet_data_cleanup_oldest_seconds": "Longest any rule for removing old personal data has gone without running",
     "jwallet_monitor_check_success": "1 when this check last ran without an error",
     "jwallet_monitor_check_last_success_timestamp_seconds": "When this check last worked",
     "jwallet_monitor_check_duration_seconds": "How long the check took",
@@ -347,6 +348,13 @@ def emails(conn: Connection) -> list[Sample]:
     ]
 
 
+def data_cleanup(conn: Connection) -> list[Sample]:
+    (age,) = conn.execute(
+        "SELECT COALESCE(extract(epoch FROM now() - min(ran_at)), 0)::FLOAT8 FROM monitoring.data_cleanups"
+    ).fetchone()
+    return [Sample("jwallet_data_cleanup_oldest_seconds", max(age, 0.0))]
+
+
 CHECKS = (
     # Reads every balance row, so it runs least often.
     Check("ledger", 60, ledger),
@@ -361,4 +369,5 @@ CHECKS = (
     Check("stripe_events", 15, stripe_events),
     Check("merchant_webhooks", 15, merchant_webhooks),
     Check("emails", 30, emails),
+    Check("data_cleanup", 300, data_cleanup),
 )

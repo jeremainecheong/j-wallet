@@ -17,7 +17,12 @@ x-worker: &worker
 services:
   core: *traced
   core-settlements: *traced
-  orchestrator: *worker
+  orchestrator:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
+      TEMPORAL_METRICS_PORT: "9395"
+      # The public status page also heeds the alerts that are firing.
+      STATUS_ALERTMANAGER_URL: http://alertmanager:9093
   stripe-bridge: *traced
   stripe-bridge-worker: *worker
   stripe-bridge-sweeper: *traced
