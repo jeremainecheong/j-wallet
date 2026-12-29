@@ -2486,6 +2486,24 @@
       }
     },
     "schemas": {
+      "Discount": {
+        "type": "object",
+        "description": "A discount code a buyer used.",
+        "required": [
+          "code",
+          "amount"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The code."
+          },
+          "amount": {
+            "type": "integer",
+            "description": "What it took off, in the currency's smallest unit."
+          }
+        }
+      },
       "OrderCreateParams": {
         "type": "object",
         "required": [
@@ -2820,6 +2838,17 @@
             ],
             "format": "uuid",
             "description": "The payment link it was made from."
+          },
+          "discount": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Discount"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The discount code the buyer used at checkout, if any. It has already been taken off the amount, so the amount can be lower than what you created the order with."
           },
           "reward": {
             "type": "integer",
@@ -4928,6 +4957,17 @@
             ],
             "format": "uuid",
             "description": "The payment link it was made from."
+          },
+          "discount": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Discount"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The discount code the buyer used, already taken off the amount."
           }
         }
       },

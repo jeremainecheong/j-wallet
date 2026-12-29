@@ -1,6 +1,6 @@
 // Paying a sale at the counter, against edge_api's schema.
 import type { Money } from "@/lib/money";
-import { ORDER_FIELDS, type Order, type UserError } from "./checkout";
+import { ORDER_FIELDS, type Order, type OrderDiscount, type UserError } from "./checkout";
 import { ORDER_REWARD_FIELDS, type OrderReward } from "./rewards";
 
 const MONEY = `{ amountMinor currency }`;
@@ -14,6 +14,8 @@ export type TillSale = {
   // Whether the shop takes tips; tip is set once the customer pressed Pay.
   tips: boolean;
   tip: Money | null;
+  // The code on it, already taken off total.
+  discount: OrderDiscount | null;
   total: Money;
   // The number to show at the counter. Null until it is paid.
   confirmation: string | null;
@@ -47,6 +49,7 @@ export const TILL_SALE_QUERY = `
       code merchantName status tips confirmation orderId expiresAt paidAt paidWith
       lines { name quantity price ${MONEY} }
       subtotal ${MONEY} tip ${MONEY} total ${MONEY}
+      discount { code amount ${MONEY} }
       reward { used ${MONEY} earned ${MONEY} stampsEarned }
     }
   }

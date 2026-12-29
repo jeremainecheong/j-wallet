@@ -27,6 +27,11 @@ import type { OrderReward, RewardOutcome, RewardProgram } from "@/graphql/reward
 // Buyer surfaces sit on space, not borders (DESIGN.md).
 export const SURFACE = "surface border-0";
 
+// Before the code took anything off.
+export function fullPrice({ amount, discount }: Order): Money {
+  return discount ? { ...amount, amountMinor: String(BigInt(amount.amountMinor) + BigInt(discount.amount.amountMinor)) } : amount;
+}
+
 function orderRef(order: Order) {
   return order.merchantReference || `#${order.id.slice(0, 8)}`;
 }
@@ -137,6 +142,10 @@ export function Paid({
   const heading = useRef<HTMLHeadingElement>(null);
   // The form that had focus is gone, so say the outcome and start from here.
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
+  const off = order.discount;
+  const priced: [string, string][] = off || used ? [["Price", formatMoney(off ? fullPrice(order) : total)]] : [];
+  if (off) priced.push([off.code, `−${formatMoney(off.amount)}`]);
+  if (used) priced.push(["Your reward", `−${formatMoney(used)}`]);
   const paidWith: [string, string][] =
     plan && attempt
       ? [
@@ -144,7 +153,6 @@ export function Paid({
           ["On your card", formatMoney(plan.cardAmount)],
         ]
       : [
-          ...(used ? ([["Price", formatMoney(total)], ["Your reward", `−${formatMoney(used)}`]] as [string, string][]) : []),
           ...(free ? [] : ([["Paid with", payment ? "jwallet balance" : "Card"]] as [string, string][])),
         ];
   return (
@@ -171,7 +179,7 @@ export function Paid({
               name={name}
               coin={<ReceiptCoin name={name} />}
               amount={amount}
-              rows={[[order.paymentLinkId ? "For" : "Order", orderRef(order).replace(/^order\s+/i, "")], ...paidWith, ["Status", authorized ? "Authorized" : "Paid"]]}
+              rows={[[order.paymentLinkId ? "For" : "Order", orderRef(order).replace(/^order\s+/i, "")], ...priced, ...paidWith, ["Status", authorized ? "Authorized" : "Paid"]]}
               reference={payment?.id ?? attempt?.id ?? order.id}
               stamp={authorized ? undefined : "Paid"}
             />
@@ -208,6 +216,14 @@ export function OrderSummary({ order }: { order: Order }) {
         <dt className="text-muted-foreground">Amount</dt>
         <dd className="tabular font-medium">{formatMoney(order.amount)}</dd>
       </div>
+      {order.discount && (
+        <div className="flex items-center justify-between gap-4 px-4 py-2.5">
+          <dt className="text-muted-foreground">Taken off</dt>
+          <dd className="font-medium break-all">
+            {formatMoney(order.discount.amount)} with {order.discount.code}
+          </dd>
+        </div>
+      )}
       <div className="flex items-center justify-between gap-4 px-4 py-2.5">
         <dt className="text-muted-foreground">Status</dt>
         <dd>
@@ -284,9 +300,10 @@ export function PayHeader({
           <CardTitle className="text-[3.4rem] big-text:text-[13vw] leading-none font-semibold tracking-[-0.035em]">
             <RollingMoney amount={reward ? afterReward(order.amount, reward) : order.amount} testId="amount-due" />
           </CardTitle>
-          {reward && (
+          {(reward || order.discount) && (
             <p className="text-sm text-white/75">
-              {formatMoney(order.amount)} less your {formatMoney(reward)} reward
+              {formatMoney(fullPrice(order))} less{" "}
+              {[order.discount && `${formatMoney(order.discount.amount)} with ${order.discount.code}`, reward && `your ${formatMoney(reward)} reward`].filter(Boolean).join(" and ")}
             </p>
           )}
         </div>
