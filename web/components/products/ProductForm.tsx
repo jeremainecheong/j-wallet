@@ -122,6 +122,12 @@ function ProductForm({ currency, tax, product, products, onDone }: Props & { onD
             </div>
           )}
         </div>
+        <div className="bg-muted/60 flex items-center justify-between gap-4 rounded-2xl p-4">
+          <Label htmlFor={`${id}-online`} className="leading-snug">
+            Sell it in your online store too
+          </Label>
+          <Switch id={`${id}-online`} name="online" defaultChecked={product?.online ?? true} />
+        </div>
         {tax.rates.length > 0 && <TaxChoice chosen={product?.tax_rate} tax={tax} />}
         <FormError state={saved ?? removed} />
         <Button type="submit" size="lg" disabled={busy}>

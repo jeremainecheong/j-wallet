@@ -21,6 +21,8 @@ module Jwallet
         @backdate = backdate
         @customer = Customer.new(actions)
         @log = log
+        @takeaway = Takeaway.new(actions)
+        @staff = Staff.new(@takeaway, crowd_ids: crowd.map { actions.id_of(it) })
         @rng = Random.new
         @events = []
         @next_id = 0
@@ -59,6 +61,7 @@ module Jwallet
       def watched? = Time.now < @watched_until
 
       def step
+        @staff.work(role: @role)
         return if answer_ines
 
         case @rng.rand
@@ -100,7 +103,7 @@ module Jwallet
 
       def purchase
         shop = pick_shop
-        sale = counter_sale(shop) || @customer.buy(link_purchase(shop) || shelf_purchase(shop)) or return
+        sale = counter_sale(shop) || order_ahead(shop) || @customer.buy(link_purchase(shop) || shelf_purchase(shop)) or return
         buyer, item, amount = sale.to_h.values_at(:buyer, :item, :amount)
         kind = { "CAPTURED" => "payment", "COMPLETED" => "payment", "AUTHORIZED" => "booking" }.fetch(sale.status, "declined")
         @last_sale = sale if kind == "payment"
@@ -112,6 +115,18 @@ module Jwallet
         return if shop.slug != Catalog::TILL.shop || @rng.rand > 0.33
 
         @customer.buy_at_counter(Script.counter_sale(shop, crowd(shop), Time.now, @rng))
+      end
+
+      # Nor when the store is closed, or a visitor paused it or changed its prices.
+      def order_ahead(shop)
+        return if shop.slug != Catalog::TILL.shop || @rng.rand > 0.25
+
+        order = Script.order_ahead(shop, crowd, Time.now, @rng)
+        sale, id = @customer.order_ahead(order, @takeaway, later: @rng.rand < 0.25)
+        @staff.expect(id)
+        sale
+      rescue ::Store::Refused, ::Store::NotFound
+        nil
       end
 
       def shelf_purchase(shop)

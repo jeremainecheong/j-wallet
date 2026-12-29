@@ -63,6 +63,7 @@ async function Shop() {
   const sees = can(team, "business.view");
   const tabs: TillTab[] = [
     ...(can(team, "till.sell") ? [{ href: "/till", label: "Sell" }] : []),
+    { href: "/till/orders", label: "Orders" },
     { href: "/till/sales", label: "Sales" },
     ...(seesTakings(team) ? [{ href: "/till/day", label: "Today" }] : []),
     ...(can(team, "location.run") ? [{ href: "/till/staff", label: "Staff" }] : []),
@@ -75,7 +76,7 @@ async function Shop() {
         <span className="max-w-[9.5rem] truncate font-medium sm:max-w-56">{team.organisation.name}</span>
       </div>
       <div className="max-sm:order-last max-sm:w-full">
-        <TillNav tabs={tabs} />
+        <TillNav tabs={tabs} shop={team.merchantId} />
       </div>
       {sees && (
         <Button asChild variant="ghost" size="icon" className="hover:text-vault-foreground order-2 hover:bg-white/10 max-sm:-ml-3 sm:order-none">
