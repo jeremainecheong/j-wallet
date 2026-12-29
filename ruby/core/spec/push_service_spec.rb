@@ -19,7 +19,7 @@ RSpec.describe Jwallet::Core::PushService, :db do
     expect(settings).to have_attributes(on: false, public_key: a_string_matching(/\A[\w-]{87}\z/))
     expect(turn_on).to have_attributes(on: true, show_details: false)
     expect(turn_on(show_details: true)).to have_attributes(on: true, show_details: true)
-    expect(settings.preferences.map(&:category)).to eq(%w[transfers requests refunds])
+    expect(settings.preferences.map(&:category)).to eq(%w[transfers requests refunds pickups])
   end
 
   it "greets a device once" do
@@ -32,7 +32,7 @@ RSpec.describe Jwallet::Core::PushService, :db do
   it "remembers a choice for all the owner's devices" do
     changed = push.set_push_preference(v1::SetPushPreferenceRequest.new(owner:, category: "refunds"), nil)
     expect(changed.preferences.reject(&:enabled).map(&:category)).to eq(["refunds"])
-    expect(settings.preferences.last.enabled).to be(false)
+    expect(settings.preferences.find { it.category == "refunds" }.enabled).to be(false)
   end
 
   it "lets a device go by its address alone" do

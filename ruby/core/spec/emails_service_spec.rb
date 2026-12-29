@@ -47,10 +47,10 @@ RSpec.describe Jwallet::Core::EmailsService, :db do
   it "lists and changes a buyer's choices" do
     list = emails.list_email_preferences(v1::ListEmailPreferencesRequest.new(owner:), nil).preferences
     expect(list.map { [it.category, it.enabled] }).to eq([["receipts", true], ["refunds", true], ["transfers", true],
-                                                          ["requests", true], ["savings", true], ["shops", true]])
+                                                          ["requests", true], ["pickups", true], ["savings", true], ["shops", true]])
 
     changed = emails.set_email_preference(v1::SetEmailPreferenceRequest.new(owner:, category: "refunds", enabled: false), nil)
-    expect(changed.preferences.map(&:enabled)).to eq([true, false, true, true, true, true])
+    expect(changed.preferences.map(&:enabled)).to eq([true, false, true, true, true, true, true])
     back = emails.set_email_preference(v1::SetEmailPreferenceRequest.new(owner:, category: "refunds", enabled: true), nil)
     expect(back.preferences.map(&:enabled)).to all(be(true))
   end
