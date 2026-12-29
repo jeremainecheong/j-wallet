@@ -55,6 +55,13 @@ module Jwallet
         note(ids, "rewards.changed", terms.fetch(:kind).downcase)
       end
 
+      def sell_deal(shop, price, value)
+        ids = @actions.world.shop(shop)
+        Deals.create(@db, actor: "user:#{ids.fetch('owner_id')}", key: key, merchant_id: ids.fetch("merchant_id"),
+                          currency: Actions::CURRENCY, price:, value:)
+        note(ids, "deal.created", "$#{value / 100} for $#{price / 100}")
+      end
+
       def start_code(shop, terms)
         ids = @actions.world.shop(shop)
         Discounts.create(@db, actor: "user:#{ids.fetch('owner_id')}", key: key, merchant_id: ids.fetch("merchant_id"),

@@ -10,6 +10,7 @@ module Jwallet
     class Actions
       include Banking
       include PayingOut
+      include Prepaying
       include Saving
 
       CURRENCY = "USD"
@@ -109,10 +110,14 @@ module Jwallet
         amount
       end
 
-      # Pays an order from the wallet, a card or both, and says how it went.
-      def pay(shop, buyer, item, order_id, amount, from_wallet:, card: default_card(buyer))
-        by_card = amount - from_wallet
+      # Pays an order from the wallet, a card or both, after what the buyer paid the shop ahead, and says how it went.
+      def pay(shop, buyer, item, order_id, amount, from_wallet:, card: default_card(buyer), prepaid: true)
         facts = { shop:, buyer:, item:, order_id:, amount: }
+        due = prepaid ? use_prepaid(shop, buyer, order_id, amount) : amount
+        return pay_from_prepaid(**facts) if due.zero?
+
+        from_wallet = from_wallet == amount ? due : [from_wallet, due - Customer::SMALLEST_CARD_PAYMENT].min
+        by_card = due - from_wallet
         return pay_from_balance(**facts) if by_card.zero?
 
         FundingPlans.approve(db, actor: ACTOR, key: key, order_id:, buyer_id: id_of(buyer), wallet_id: wallet_of(buyer),

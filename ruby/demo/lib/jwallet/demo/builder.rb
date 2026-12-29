@@ -88,6 +88,7 @@ module Jwallet
         subscribe(front, shop, day) if shop.trait?("subscribes")
         reward_regulars(front, shop, day)
         hand_out_codes(front, shop, day)
+        sell_deals(front, shop, day)
         return unless shop.trait?("risk_hold")
 
         later(@script.days - 9, 11, shop.slug) do
@@ -107,6 +108,11 @@ module Jwallet
           later(scaled.call(starts), 7, shop.slug) { front.start_code(shop, terms) }
           later(scaled.call(stops) + 1, 7, shop.slug) { front.stop_code(shop, terms.fetch(:code)) } if stops
         end
+      end
+
+      def sell_deals(front, shop, day)
+        starts, deals = Prepaying::DEALS[shop.slug]
+        later([starts * @script.days / 180, day + 1].max, 7, shop.slug) { deals.each { front.sell_deal(shop, *it) } } if deals
       end
 
       # Outgrows the free plan within the week. Stripe collects each month from then on.

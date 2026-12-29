@@ -14,7 +14,7 @@ module Jwallet
   end
 end
 
-%w[guard catalog script timeline fake_stripe world banking saving paying_out actions shop_front subscription shelf counter
+%w[guard catalog script timeline fake_stripe world banking saving paying_out prepaying actions shop_front subscription shelf counter
    customer bank_money settlement after_sale splits pots paydays finale builder backdate wipe stripe_post
    post_room books live door engine schedules watch app].each do |file|
   require_relative "demo/#{file}"
