@@ -4,7 +4,7 @@
 module DealPresenter
   module_function
 
-  # "$55 for $50" or "Flat white, 10 for the price of 9", as the team's history names it.
+  # "$55 for $50" or "Haircut, 10 for the price of 9", as the team's history names it.
   def label(deal)
     return "#{deal.item.name}, #{deal.item.pieces} for the price of #{deal.item.paid_pieces}" if deal.item
 

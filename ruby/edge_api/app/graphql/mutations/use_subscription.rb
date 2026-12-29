@@ -3,7 +3,7 @@
 module Mutations
   # The buyer uses one of what their plan includes, at the counter.
   class UseSubscription < SubscriptionMutation
-    description "Use one of what the plan includes, such as today's coffee. The shop sees it at once"
+    description "Use one of what the plan includes, such as today's class. The shop sees it at once"
 
     argument :id, ID, required: true
     argument :idempotency_key, String, required: true, description: "One per use; reuse it when retrying"

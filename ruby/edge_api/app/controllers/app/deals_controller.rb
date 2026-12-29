@@ -6,7 +6,7 @@ module App
   #
   #   GET   deals with their results, those on offer first
   #   POST  make one: currency, price (what customers pay), value (what they get)
-  #         item, pieces, paid_pieces: the same put in things, 10 flat whites for the price of 9
+  #         item, pieces, paid_pieces: the same put in things, 10 haircuts for the price of 9
   #   POST  :id/stop  nobody can buy it from then on
   class DealsController < BaseController
     before_action { @organisation = require_permission!(request.get? ? "business.view" : "account.manage") }
