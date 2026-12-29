@@ -24,6 +24,8 @@ module Jwallet
           params = { merchant_id: request.merchant_id, url: request.url, enabled_events: events(request) }
           result = Jwallet::Shared::Db.transaction(@db) do
             Idempotency.run(@db, **idempotency(request), operation: "webhook_endpoints.create", params:) do
+              ::Billing.require_within_limit!(@db, params[:merchant_id], "webhook_endpoints",
+                                            WD::Endpoints.active_count(@db, merchant_id: params[:merchant_id]))
               endpoint = WD::Endpoints.create(@db, **params)
               endpoint.merge("created_at" => endpoint.fetch("created_at").utc.iso8601(6))
             end

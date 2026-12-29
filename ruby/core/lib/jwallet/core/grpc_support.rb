@@ -33,6 +33,8 @@ module Jwallet
         fail_with GRPC::FailedPrecondition, e.message, "resend_not_allowed"
       rescue Orders::NotPayable, Onboarding::NotEligible, Identity::LimitExceeded, Refunds::Disputed => e
         fail_with GRPC::FailedPrecondition, e.message, precondition_code(e)
+      rescue ::Billing::LimitReached => e
+        fail_with GRPC::FailedPrecondition, e.message, "plan_limit_reached"
       rescue Funds::InvalidState => e
         fail_with GRPC::FailedPrecondition, e.message, "hold_not_active"
       rescue Refunds::NotRefundable => e

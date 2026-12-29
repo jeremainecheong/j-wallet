@@ -56,6 +56,10 @@ module Jwallet
         db[Tables::ENDPOINTS].where(merchant_id:).order(:created_at).map { |row| to_h(row) }
       end
 
+      def active_count(db, merchant_id:)
+        Event.uuid?(merchant_id) ? db[Tables::ENDPOINTS].where(merchant_id:, status: "ENABLED").count : 0
+      end
+
       # Stops new deliveries to the endpoint and cancels pending ones. Past
       # deliveries and attempts are kept.
       def disable(db, endpoint_id)

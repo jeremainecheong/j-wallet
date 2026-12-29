@@ -73,6 +73,9 @@ module Merchants
     { "merchant_id" => row[:merchant_id], "api_key_id" => row[:id] }
   end
 
+  # Keys in use across these merchants. Read only.
+  def live_api_key_count(db, merchant_ids) = db[API_KEYS].where(merchant_id: merchant_ids, revoked_at: nil).count
+
   # Revoking twice is a no-op.
   def revoke_api_key(db, merchant_id:, api_key_id:)
     unless Jwallet::Shared::Ids.uuid?(api_key_id) && Jwallet::Shared::Ids.uuid?(merchant_id)
