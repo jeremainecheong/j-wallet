@@ -1,12 +1,18 @@
 # frozen_string_literal: true
 
 require "jwallet/shared"
-require "temporalio/client"
+require "jwallet/telemetry/database"
+require "jwallet/telemetry/rack"
+require "jwallet/telemetry/temporal"
 require_relative "lib/jwallet/stripe_bridge/webhook_app"
 
-temporal = Temporalio::Client.connect(ENV.fetch("TEMPORAL_ADDRESS", "localhost:7233"), "default")
+telemetry = Jwallet::Telemetry.setup("stripe-bridge")
+telemetry::Database.install!
+db = telemetry::Database.watch(Jwallet::Shared::Db.connect)
+temporal = telemetry::Temporal.watch(telemetry::Temporal.connect)
 
+use telemetry::Rack, routes: { "/stripe/webhooks" => "/stripe/webhooks" }
 run Jwallet::StripeBridge::WebhookApp.new(
-  store: Jwallet::StripeBridge::EventStore.new(Jwallet::Shared::Db.connect),
+  store: Jwallet::StripeBridge::EventStore.new(db),
   dispatcher: Jwallet::StripeBridge::Dispatcher.new(temporal)
 )

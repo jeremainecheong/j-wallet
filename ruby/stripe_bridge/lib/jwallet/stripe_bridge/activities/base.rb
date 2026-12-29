@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
+require "jwallet/telemetry"
 require "stripe"
 require "temporalio/activity"
 require "temporalio/error"
@@ -46,9 +47,32 @@ module Jwallet
         attr_reader :client
 
         def stripe_call(idempotency_key: nil, stripe_account: nil)
-          yield client, { idempotency_key:, stripe_account: }.compact
+          observed { yield client, { idempotency_key:, stripe_account: }.compact }
         rescue Stripe::StripeError => e
           raise translate(e)
+        end
+
+        # A span and a metric per request, named after the activity.
+        def observed
+          operation = self.class.name.to_s.split("::").last.to_s
+          started = Jwallet::Telemetry::Metrics.now
+          outcome = "ok"
+          Jwallet::Telemetry::Tracing.in_span("stripe #{operation}", kind: :client) do |span|
+            yield
+          rescue Stripe::StripeError => e
+            outcome = telemetry_outcome(e)
+            # Stripe support asks for the request id first.
+            span.add_attributes({ "stripe.request_id" => e.request_id, "stripe.error_code" => e.code }.compact)
+            raise
+          end
+        ensure
+          Jwallet::Telemetry::Metrics::STRIPE.observe(Jwallet::Telemetry::Metrics.now - started, labels: { operation:, outcome: })
+        end
+
+        def telemetry_outcome(error)
+          return "declined" if error.is_a?(Stripe::CardError)
+
+          translate(error).type == "StripeTransient" ? "transient" : "refused"
         end
 
         def translate(error)

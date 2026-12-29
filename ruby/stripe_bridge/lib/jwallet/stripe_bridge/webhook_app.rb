@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
-require "logger"
+require "jwallet/telemetry"
 require "rack"
 require "stripe"
 require "temporalio/client"
@@ -15,7 +15,7 @@ module Jwallet
     class WebhookApp
       JSON_HEADERS = { "content-type" => "application/json" }.freeze
 
-      def initialize(store:, dispatcher:, secret: ENV.fetch("STRIPE_WEBHOOK_SECRET"), logger: Logger.new($stdout))
+      def initialize(store:, dispatcher:, secret: ENV.fetch("STRIPE_WEBHOOK_SECRET"), logger: Jwallet::Telemetry.logger)
         @secret = secret
         @store = store
         @dispatcher = dispatcher
@@ -30,10 +30,13 @@ module Jwallet
         payload = req.body.read
         event = Stripe::Webhook.construct_event(payload, env["HTTP_STRIPE_SIGNATURE"].to_s, @secret)
         stored = StoredEvent.from_stripe(event)
+        describe(env, stored)
         first_time = @store.record(stored, payload:)
+        count(first_time ? "accepted" : "duplicate")
         dispatch(stored)
         [200, JSON_HEADERS, [JSON.generate(received: true, duplicate: !first_time)]]
       rescue Stripe::SignatureVerificationError, JSON::ParserError
+        count("rejected")
         [400, JSON_HEADERS, [JSON.generate(error: "invalid signature or payload")]]
       end
 
@@ -45,7 +48,22 @@ module Jwallet
       def dispatch(stored)
         @dispatcher.dispatch(stored)
       rescue StandardError => e
-        @logger.warn("stripe event #{stored.stripe_event_id} stored but not dispatched: #{e.class}: #{e.message}")
+        count("not_dispatched")
+        @logger.warn(event: "stripe_event.not_dispatched", stripe_event_id: stored.stripe_event_id,
+                     error: e.class.name, message: e.message)
+      end
+
+      def count(outcome) = Jwallet::Telemetry::Metrics::STRIPE_WEBHOOKS.increment(labels: { outcome: })
+
+      # Stripe does not send our trace back, so a webhook starts a trace of its
+      # own. These ids are how to find it from the payment's side.
+      def describe(env, stored)
+        metadata = stored.object["metadata"]
+        env["jwallet.ids"] = {
+          "stripe_event_id" => stored.stripe_event_id, "stripe_object_id" => stored.stripe_object_id,
+          "attempt_id" => (metadata["jwallet_attempt_id"] if metadata.is_a?(Hash)),
+          "order_id" => (metadata["jwallet_order_id"] if metadata.is_a?(Hash))
+        }.compact
       end
     end
 
@@ -136,7 +154,7 @@ module Jwallet
     # Re-dispatches events that were stored but never applied, for example
     # because Temporal was down when the webhook arrived.
     class Sweeper
-      def initialize(store:, dispatcher:, older_than: 300, logger: Logger.new($stdout))
+      def initialize(store:, dispatcher:, older_than: 300, logger: Jwallet::Telemetry.logger)
         @store = store
         @dispatcher = dispatcher
         @older_than = older_than
@@ -147,7 +165,8 @@ module Jwallet
         @store.unapplied(older_than: @older_than).count do |stored|
           @dispatcher.dispatch(stored)
         rescue StandardError => e
-          @logger.warn("sweep of #{stored.stripe_event_id} failed: #{e.class}: #{e.message}")
+          @logger.warn(event: "stripe_event.sweep_failed", stripe_event_id: stored.stripe_event_id,
+                       error: e.class.name, message: e.message)
           false
         end
       end
