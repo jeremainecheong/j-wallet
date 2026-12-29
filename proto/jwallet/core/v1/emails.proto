@@ -1,0 +1,73 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+// Emails: which optional ones someone wants, and the demo inbox. Sending
+// itself needs no RPC: core queues an email in the transaction it is about,
+// and ruby/mailer delivers it.
+service EmailsService {
+  // The emails this owner may turn off, in display order.
+  rpc ListEmailPreferences(ListEmailPreferencesRequest) returns (ListEmailPreferencesResponse);
+  // INVALID_ARGUMENT for categories that are always sent (codes, security).
+  rpc SetEmailPreference(SetEmailPreferenceRequest) returns (SetEmailPreferenceResponse);
+  // Demo only: emails delivered to the pretend inbox, newest first, without
+  // bodies. FAILED_PRECONDITION unless core runs with JWALLET_DEMO_INBOX=1.
+  rpc ListDemoInbox(ListDemoInboxRequest) returns (ListDemoInboxResponse);
+  rpc GetDemoEmail(GetDemoEmailRequest) returns (GetDemoEmailResponse);
+}
+
+message EmailPreference {
+  // "receipts", "refunds", ...
+  string category = 1;
+  string title = 2;
+  string description = 3;
+  bool enabled = 4;
+}
+
+message ListEmailPreferencesRequest {
+  // "buyer:<id>" or "merchant:<id>".
+  string owner = 1;
+}
+
+message ListEmailPreferencesResponse {
+  repeated EmailPreference preferences = 1;
+}
+
+message SetEmailPreferenceRequest {
+  string owner = 1;
+  string category = 2;
+  bool enabled = 3;
+}
+
+message SetEmailPreferenceResponse {
+  repeated EmailPreference preferences = 1;
+}
+
+message ListDemoInboxRequest {
+  // Only emails to this address; empty for all.
+  string recipient = 1;
+}
+
+message ListDemoInboxResponse {
+  repeated DemoEmail emails = 1;
+}
+
+message GetDemoEmailRequest {
+  string id = 1;
+}
+
+message GetDemoEmailResponse {
+  DemoEmail email = 1;
+}
+
+message DemoEmail {
+  string id = 1;
+  string recipient = 2;
+  string sender = 3;
+  string subject = 4;
+  string preview = 5;
+  int64 sent_at_unix = 6;
+  // Only in GetDemoEmailResponse.
+  string html = 7;
+  string text = 8;
+}

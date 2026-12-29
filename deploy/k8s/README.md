@@ -55,7 +55,7 @@ The scripts use plain kubectl, so they honour `KUBECONFIG`; set `KUBE_CONTEXT` t
 - **Config.** `base/kustomization.yaml` generates the `jwallet-config` ConfigMap with the same variable
   names as `.env.example`, pointing at in-cluster service names. Every role loads it with `envFrom`.
 - **Secrets.** One per service (`jwallet-core`, `jwallet-edge-api`, `jwallet-orchestrator`, `jwallet-web`,
-  `jwallet-stripe`), so a pod holds only what it uses and the Stripe key reaches only the bridge and recon.
+  `jwallet-mail`, `jwallet-stripe`), so a pod holds only what it uses and the Stripe key reaches only the bridge and recon.
   `scripts/secrets.sh` creates them: Stripe sandbox keys come from an env file, everything else is generated
   once and kept. It refuses live keys.
 - **Calls to core.** Core moves the money, so it refuses any gRPC call without a caller token
@@ -85,6 +85,8 @@ The scripts use plain kubectl, so they honour `KUBECONFIG`; set `KUBE_CONTEXT` t
 | edge-api | jwallet/edge-api `bin/rails server` (production) | 3001 HTTP | `/up` |
 | webhook-dispatcher | jwallet/webhook-dispatcher `karafka server` | none | none |
 | webhook-delivery | jwallet/webhook-dispatcher `bundle exec bin/deliver` | none | none |
+| mail-consumer | jwallet/mailer `karafka server` | none | none |
+| mail-sender | jwallet/mailer `bundle exec bin/sender` | none | none |
 | recon | jwallet/python `jwallet-recon` | none | none |
 | projector | jwallet/python `jwallet-projector` | none | none, 0 replicas until it lands |
 | web | jwallet/web `npm start` | 3000 HTTP | `/` |

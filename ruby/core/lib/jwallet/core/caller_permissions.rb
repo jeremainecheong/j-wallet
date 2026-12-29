@@ -36,6 +36,9 @@ module Jwallet
           %w[get_dispute] => %w[edge_api orchestrator],
           %w[list_disputes save_dispute_evidence] => %w[edge_api]
         },
+        "EmailsService" => {
+          %w[list_email_preferences set_email_preference list_demo_inbox get_demo_email] => %w[edge_api]
+        },
         "FundingService" => {
           %w[plan_funding get_funding_plan] => NOBODY,
           %w[approve_funding_plan execute_funding_plan start_topup] => %w[edge_api loadgen],

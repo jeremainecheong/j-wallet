@@ -31,6 +31,7 @@ module CoreClient
   def buyers = @buyers ||= build(V1::BuyersService)
   def onboarding = @onboarding ||= build(V1::OnboardingService)
   def identity = @identity ||= build(V1::IdentityService)
+  def emails = @emails ||= build(V1::EmailsService)
   def accounts = @accounts ||= build(V1::AccountsService)
   def operators = @operators ||= build(V1::OperatorsService)
 

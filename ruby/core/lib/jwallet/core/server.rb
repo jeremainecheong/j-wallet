@@ -15,6 +15,7 @@ require_relative "webhooks_service"
 require_relative "funding_service"
 require_relative "identity_service"
 require_relative "buyers_service"
+require_relative "emails_service"
 require_relative "accounts_service"
 require_relative "operators_service"
 require_relative "database_errors"
@@ -28,7 +29,7 @@ module Jwallet
       SERVICE_NAME = "jwallet.core.v1"
       SERVICES = [WalletService, OrdersService, MerchantsService, FundsService, PayoutsService, CardPaymentsService,
                   RefundsService, WebhooksService, DisputesService, FundingService, OnboardingService, IdentityService,
-                  BuyersService, AccountsService, OperatorsService].freeze
+                  BuyersService, AccountsService, OperatorsService, EmailsService].freeze
 
       # auth comes first, so an unknown caller is refused before anything
       # else happens.

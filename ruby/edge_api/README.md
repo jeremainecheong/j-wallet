@@ -112,9 +112,11 @@ web client is written against; a spec fails when it drifts.
 - Buyers send `Authorization: Bearer <token>`. Tokens are signed and expire after 12 hours (`BuyerToken`).
   Buyers sign in with email and a one-time code: `startSignIn(email)` then `verifySignIn(signInId, code)`
   returns the token (the first sign-in creates the account; core's `BuyersService` keeps codes hashed, 10
-  minutes, 5 guesses, one use, 5 codes per address per 15 minutes). No email is sent yet: with
-  `JWALLET_SHOW_SIGN_IN_CODES=1` (sandbox) `startSignIn` returns the code in `devCode`.
+  minutes, 5 guesses, one use, 5 codes per address per 15 minutes). Core queues the email that carries the code (`ruby/mailer`); with
+  `JWALLET_SHOW_SIGN_IN_CODES=1` (sandbox) `startSignIn` also returns it in `devCode`.
   Sandbox only: `demoSignIn` issues one without a password when `JWALLET_ALLOW_DEMO_SIGNIN=1`.
+- Emails: `Buyer.emailPreferences` and `setEmailPreference(category, enabled)` for the optional ones. With
+  `JWALLET_DEMO_INBOX=1` (sandbox), `demoInbox(to)` and `demoEmail(id)` show every email sent, codes included.
 - Saved cards: `Buyer.paymentMethods` (default first), `savePaymentMethod(stripePaymentMethodId, idempotencyKey)`,
   `setDefaultPaymentMethod(id)`, `removePaymentMethod(id)`. Saving starts the orchestrator's `SaveCard` workflow
   (`save-card-<buyer>-<key>`: Stripe Customer created once per buyer, card attached, recorded in core's

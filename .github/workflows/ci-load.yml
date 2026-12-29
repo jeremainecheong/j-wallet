@@ -35,6 +35,7 @@ jobs:
       JWALLET_ALLOW_TEST_FUNDING: "1"
       JWALLET_ALLOW_TEST_ONBOARDING: "1"
       JWALLET_ALLOW_TEST_VERIFICATION: "1"
+      MAIL_SECRETS_KEY: ci-only-not-a-secret-0123456789abcdef
       CORE_GRPC_TARGET: localhost:50051
       CORE_TOKEN_EDGE_API: local-only-edge-api-caller-token
       CORE_TOKEN_ORCHESTRATOR: local-only-orchestrator-caller-token

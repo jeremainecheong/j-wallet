@@ -2,13 +2,14 @@
 # Creates or updates one Secret per service, each holding only what that
 # service needs:
 #   jwallet-stripe        STRIPE_* and RECON_STRIPE_KEY (stripe-bridge roles, recon)
-#   jwallet-core          JWALLET_FIELD_KEYS and every CORE_TOKEN_* it accepts
+#   jwallet-core          JWALLET_FIELD_KEYS, MAIL_SECRETS_KEY and every CORE_TOKEN_* it accepts
+#   jwallet-mail          MAIL_SECRETS_KEY, RESEND_API_KEY, SMTP_URL (mail roles)
 #   jwallet-edge-api      SECRET_KEY_BASE, OPS_API_TOKEN, CORE_TOKEN_EDGE_API
 #   jwallet-orchestrator  CORE_TOKEN_ORCHESTRATOR
 #   jwallet-web           OPS_API_TOKEN
 #   jwallet-loadgen       CORE_TOKEN_LOADGEN, only with LOADGEN=1 (test stacks)
-# Stripe values come from an env file (sandbox keys only). The rest come from
-# the cluster's existing Secrets, else the env file, else are generated.
+# Values come from an env file (Stripe sandbox keys only). What it leaves out
+# is kept from the cluster's existing Secrets, or generated the first time.
 # Usage: [LOADGEN=1] secrets.sh [ENV_FILE]   (default: .env, else .env.example)
 source "$(dirname "$0")/lib.sh"
 env_file="${1:-}"
@@ -28,14 +29,14 @@ trap 'rm -rf "${tmp}"' EXIT
 
 in_cluster() { kc get secret "$1" -o jsonpath="{.data.$2}" 2>/dev/null | base64 -d || true; }
 
-# value KEY SECRET GENERATED: KEY from SECRET in the cluster, else from the
-# jwallet-stripe Secret that used to hold everything, else from the env file,
+# value KEY SECRET GENERATED: KEY from the env file, else from SECRET in the
+# cluster, else from the jwallet-stripe Secret that used to hold everything,
 # else GENERATED. The local values in .env.example are public, so they never count.
 value() {
   local key="$1" found
-  found="$(in_cluster "$2" "${key}")"
+  found="$(sed -n "s/^${key}=//p" "${env_file}" | grep -vE '^(replace_me.*|local[:-].*)?$' | tail -n 1 || true)"
+  [[ -n "${found}" ]] || found="$(in_cluster "$2" "${key}")"
   [[ -n "${found}" ]] || found="$(in_cluster jwallet-stripe "${key}")"
-  [[ -n "${found}" ]] || found="$(sed -n "s/^${key}=//p" "${env_file}" | grep -vE '^(replace_me.*|local[:-].*)?$' | tail -n 1 || true)"
   echo "${found:-$3}"
 }
 # put SECRET KEY VALUE
@@ -51,6 +52,11 @@ orchestrator_token="$(value CORE_TOKEN_ORCHESTRATOR jwallet-core "$(random)")"
 put jwallet-core JWALLET_FIELD_KEYS "$(value JWALLET_FIELD_KEYS jwallet-core "k1:$(random)")"
 put jwallet-core CORE_TOKEN_EDGE_API "${edge_token}"
 put jwallet-core CORE_TOKEN_ORCHESTRATOR "${orchestrator_token}"
+mail_key="$(value MAIL_SECRETS_KEY jwallet-core "$(random)")"
+put jwallet-core MAIL_SECRETS_KEY "${mail_key}"
+put jwallet-mail MAIL_SECRETS_KEY "${mail_key}"
+put jwallet-mail RESEND_API_KEY "$(value RESEND_API_KEY jwallet-mail "")"
+put jwallet-mail SMTP_URL "$(value SMTP_URL jwallet-mail "")"
 put jwallet-edge-api SECRET_KEY_BASE "$(value SECRET_KEY_BASE jwallet-edge-api "$(random)")"
 put jwallet-edge-api OPS_API_TOKEN "${ops_token}"
 put jwallet-edge-api CORE_TOKEN_EDGE_API "${edge_token}"
@@ -64,7 +70,7 @@ fi
 
 # jwallet-stripe goes last: until then it may still hold the only copy of the
 # keys being moved out of it.
-for name in jwallet-core jwallet-edge-api jwallet-orchestrator jwallet-web jwallet-loadgen jwallet-stripe; do
+for name in jwallet-core jwallet-mail jwallet-edge-api jwallet-orchestrator jwallet-web jwallet-loadgen jwallet-stripe; do
   [[ -f "${tmp}/${name}" ]] || continue
   kc create secret generic "${name}" --from-env-file="${tmp}/${name}" --dry-run=client -o yaml | kc apply -f -
 done
