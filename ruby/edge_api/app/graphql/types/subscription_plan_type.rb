@@ -1,0 +1,19 @@
+# frozen_string_literal: true
+
+module Types
+  # What a shop sells that renews by itself, as a buyer sees it.
+  class SubscriptionPlanType < BaseObject
+    graphql_name "SubscriptionPlan"
+
+    field :id, ID, null: false
+    field :code, String, null: false, description: "The last part of its address, /join/<code>"
+    field :name, String, null: false
+    field :description, String
+    field :price, MoneyType, null: false, description: "For one period"
+    field :period_unit, SubscriptionPeriodEnum, null: false
+    field :period_count, Int, null: false, description: "How many units one period is"
+    field :trial_days, Int, null: false
+
+    def description = object.description.presence
+  end
+end
