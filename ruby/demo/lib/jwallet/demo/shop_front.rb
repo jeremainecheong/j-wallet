@@ -67,6 +67,12 @@ module Jwallet
         note(ids, "deal.created", "$#{value / 100} for $#{price / 100}")
       end
 
+      def sell_gift_cards(shop)
+        ids = @actions.world.shop(shop)
+        GiftCards.set_shop(@db, merchant_id: ids.fetch("merchant_id"), enabled: true)
+        note(ids, "gift_cards.on", "")
+      end
+
       def start_code(shop, terms)
         ids = @actions.world.shop(shop)
         Discounts.create(@db, actor: "user:#{ids.fetch('owner_id')}", key: key, merchant_id: ids.fetch("merchant_id"),

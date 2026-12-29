@@ -39,6 +39,7 @@ module Jwallet
         @mishaps = 0
         @takeaway = Takeaway.new(actions)
         @bank_money = BankMoney.new(self, actions, script)
+        @gifting = Gifting.new(self, actions, script)
         @bills = Bills::Clerk.new(self, actions, script)
       end
 
@@ -54,6 +55,7 @@ module Jwallet
           @pots.plan(day)
           @passes.plan(day)
           @bills.plan(day)
+          @gifting.plan(day)
           ask_for_payouts(day)
           run(events(day) + @counters.shifts(day) + @agenda.delete(day).to_a)
           run(@counters.closings(day))
@@ -106,6 +108,7 @@ module Jwallet
         reward_regulars(front, shop, day)
         hand_out_codes(front, shop, day)
         sell_deals(front, shop, day)
+        @gifting.open(front, shop, day)
         return unless shop.trait?("risk_hold")
 
         later(@script.days - 9, 11, shop.slug) do
