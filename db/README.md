@@ -21,3 +21,7 @@ something. `ALLOW_BREAKING=1` overrides it for the second release of a pair.
 Large backfills belong in their own migration, in batches, not in the one that adds the column.
 Parallel branches pick numbers from different ranges; the file name is what is recorded, so never rename
 an applied file.
+
+A migration that changes how balances are stored must also replace, in the same file, the views that add
+them up: `ledger.account_totals` (reconciliation) and `monitoring.*` (alerts). Both keep running across a
+deploy, and would report missing money until they were restarted.

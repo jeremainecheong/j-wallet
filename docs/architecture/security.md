@@ -26,6 +26,9 @@ Who may do what, where that is decided, and what is left open on purpose.
   OPERATOR and ADMIN see all of it, and can stop and allow what a customer does. Every search, customer opened, change and
   refused change is in the audit log: who was shown, never what was typed. A search travels in the body of a request, so
   names and addresses stay out of URLs and access logs.
+- **Shared devices.** Nothing private is kept in the browser's page cache. The last balance is kept only by the app on a home screen,
+  tied to one sign-in, and goes when that sign-in ends (`web/lib/app/lastBalance.ts`).
+- **Scanned codes.** The scanner opens only known links on our own address (`web/lib/scan.ts`).
 - **Outgoing webhooks.** Only public https addresses, checked after the name is resolved
   (`ruby/webhook_dispatcher/lib/jwallet/webhook_dispatcher/url_guard.rb`).
 - **Scans.** `make security` checks every locked dependency and all of git history.

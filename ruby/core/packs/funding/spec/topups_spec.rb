@@ -54,6 +54,16 @@ RSpec.describe Topups, :db do
     expect(balance_of(wallet)).to eq(0)
   end
 
+  it "never starts a top-up it has already refused, even once there is room for it" do
+    key = SecureRandom.uuid
+    allow(Wallet::Limits).to receive(:check_topup!).and_raise(Identity::LimitExceeded.new("topup_limit_exceeded", "too much"))
+    expect { start(key:) }.to raise_error(Identity::LimitExceeded)
+    allow(Wallet::Limits).to receive(:check_topup!)
+
+    expect { start(key:) }.to raise_error(Identity::LimitExceeded, "too much") { |e| expect(e.code).to eq("topup_limit_exceeded") }
+    expect(start["topup"]).to include("status" => "PENDING")
+  end
+
   it "refuses an amount too small for Stripe to charge" do
     expect { start(49) }.to raise_error(described_class::InvalidRequest, /at least 50/)
     expect(start(50)["topup"]).to include("amount_minor" => 50)

@@ -28,7 +28,7 @@ const CODES: [string, string, string][] = [
   ["409", "resend_not_allowed", "The endpoint is disabled or does not take this event"],
   ["409", "contention", "Two requests met. Repeat yours with the same key"],
   ["429", "rate_limit", "Wait as long as Retry-After says"],
-  ["503", "service_unavailable", "Repeat with the same key. The first try may have worked"],
+  ["503", "service_unavailable", "Wait a second, then repeat with the same key. The first try may have worked"],
   ["500", "internal_error", "Our fault. Repeat with the same key, and tell us the request_id if it stays"],
 ];
 
@@ -56,7 +56,10 @@ export default function Errors() {
         Make the key from something you already store, such as your own order number, so it survives a restart. The libraries add a random
         key when you give none. That covers their own retries, but not yours after a crash.
       </P>
-      <Note>A refused request stores nothing. Once you have fixed the cause, the same key works again.</Note>
+      <Note>
+        A refused payment or refund uses up its key: a repeat gets the same refusal, even after you have fixed the cause. That way a copy that was held
+        up on the way can never go through once you have been told no. Send the next attempt with a new key.
+      </Note>
 
       <H2>What to repeat</H2>
       <Table

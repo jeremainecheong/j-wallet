@@ -137,6 +137,24 @@ RSpec.describe PaymentLinks, :db do
       expect(reload(link)[:taken]).to eq(1)
     end
 
+    it "never charges a buyer who was told it is sold out, even if one comes back" do
+      link = create(quantity: 1)
+      first, second = Array.new(2) { open_order(link) }
+      attempt = start_card(first)
+      wallet_id = new_wallet(balance: 100_00)
+      ways = { card: SecureRandom.uuid, wallet: SecureRandom.uuid }.map do |way, key|
+        next -> { Payments.pay_with_wallet(db, actor: "spec", key:, order_id: second, wallet_id:) } if way == :wallet
+
+        -> { Payments::CardPayments.start(db, actor: "spec", key:, order_id: second, payment_method_id: "pm_card_visa") }
+      end
+      ways.each { |pay| expect(&pay).to raise_error(Orders::SoldOut) }
+      decline(attempt)
+
+      ways.each { |pay| expect(&pay).to raise_error(Orders::SoldOut) }
+      expect(reload(link)[:taken]).to eq(0)
+      expect(balance_of(wallet_id)).to eq(100_00)
+    end
+
     it "takes one unit for a balance and card plan, and returns it when the plan fails" do
       link = create(quantity: 1)
       wallet_id = new_wallet(balance: 1_000)

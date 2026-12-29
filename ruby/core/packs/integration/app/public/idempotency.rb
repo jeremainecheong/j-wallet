@@ -11,8 +11,11 @@ require "json"
 # requests with the same key serialize on the key's row; the second sees the
 # first's committed response and returns it.
 #
-# A request that raises (invalid input, insufficient funds) rolls back with
-# its claim, so it did nothing and the same key may be retried.
+# A request that raises rolls back with its claim, so it did nothing and the
+# same key may be retried. Where a person is told "no" and acts on it, that is
+# not enough: an earlier copy of the request, still on its way after a lost
+# connection, could go through afterwards. There, use Idempotency.settle, which
+# makes a refusal as final as a success.
 module Idempotency
   TABLE = Sequel[:integration][:idempotency_requests]
 
@@ -21,9 +24,28 @@ module Idempotency
 
   module_function
 
+  # Runs the request in a transaction of its own and settles its key either
+  # way: DONE with the response, or REFUSED with the reason. Every later copy
+  # of the request gets that same answer.
+  #
+  # refusals: the errors that are answers rather than failures, each with the
+  # names of the attributes its constructor takes, so a replay can raise it
+  # again: { Ledger::InsufficientFunds => %i[ledger_account_id] }. An error's
+  # own subclasses count too (Orders::SoldOut is an Orders::NotPayable) and
+  # must take the same arguments.
+  def settle(db, actor:, operation:, key:, params:, refusals:, &effect)
+    request = { actor:, operation:, key:, params: }
+    Jwallet::Shared::Db.transaction(db) { run(db, **request, refusals:, &effect) }
+  rescue *refusals.keys => e
+    raise if refuse(db, e, refusals:, **request)
+
+    # Another copy settled the key in the meantime: its answer stands.
+    Jwallet::Shared::Db.transaction(db) { run(db, **request, refusals:, &effect) }
+  end
+
   # Must run inside Db.transaction. The block performs the effect and returns
   # a JSON-compatible Hash with string keys, which later replays return as is.
-  def run(db, actor:, operation:, key:, params:)
+  def run(db, actor:, operation:, key:, params:, refusals: {})
     Jwallet::Shared::Db.require_transaction!(db)
     validate!(actor:, key:)
     fingerprint = fingerprint(params)
@@ -31,7 +53,7 @@ module Idempotency
 
     claimed = db[TABLE].insert_conflict.returning(:idem_key)
                        .insert(**id, fingerprint: Sequel.blob(fingerprint), status: "IN_PROGRESS")
-    return replay(db[TABLE].where(id).first, fingerprint) if claimed.empty?
+    return replay(db[TABLE].where(id).first, fingerprint, refusals) if claimed.empty?
 
     response = yield
     db[TABLE].where(id).update(status: "DONE", response: Sequel.cast(JSON.generate(response), :jsonb))
@@ -48,10 +70,26 @@ module Idempotency
     raise ArgumentError, "idempotency key must be at most 255 characters" if key.length > 255
   end
 
-  def replay(row, fingerprint)
+  def replay(row, fingerprint, refusals)
     raise KeyReused, "idempotency key was already used with different parameters" unless row[:fingerprint] == fingerprint
 
-    JSON.parse(row[:response])
+    response = JSON.parse(row[:response])
+    return response unless row[:status] == "REFUSED"
+
+    known = refusals.keys.flat_map { [it, *it.subclasses] }
+    error = known.find { it.name == response["error"] } or raise KeyReused, "idempotency key was refused before"
+    raise error.new(*response["arguments"])
   end
-  private_class_method :validate!, :replay
+
+  # Records the refusal under the key. False when the key is already settled,
+  # by this very refusal being replayed or by another copy of the request.
+  def refuse(db, error, refusals:, actor:, operation:, key:, params:)
+    attributes = refusals.fetch(error.class) { refusals.find { |listed, _| error.is_a?(listed) }.last }
+    response = { "error" => error.class.name, "arguments" => attributes.map { error.public_send(it) } }
+    row = { actor:, operation:, idem_key: key, fingerprint: Sequel.blob(fingerprint(params)), status: "REFUSED",
+            response: Sequel.cast(JSON.generate(response), :jsonb) }
+    inserted = Jwallet::Shared::Db.retrying(db) { db[TABLE].insert_conflict.returning(:idem_key).insert(**row) }
+    inserted.any?
+  end
+  private_class_method :validate!, :replay, :refuse
 end

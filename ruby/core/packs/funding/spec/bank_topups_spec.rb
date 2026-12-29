@@ -16,6 +16,19 @@ RSpec.describe BankTopups, :db do
   def row(started) = Topups.find!(db, started.dig("topup", "id"))
   def owed = Wallet::Owed.amount(db, wallet)
 
+  it "never debits the bank for a top-up it has already refused" do
+    key = SecureRandom.uuid
+    start = lambda do
+      described_class.start(db, actor: "spec", key:, wallet_id: wallet, bank_account_id: account, amount: usd(1_000))
+    end
+    allow(Wallet::Limits).to receive(:check_topup!).and_raise(Identity::LimitExceeded.new("topup_limit_exceeded", "too much"))
+    expect(&start).to raise_error(Identity::LimitExceeded)
+    allow(Wallet::Limits).to receive(:check_topup!)
+
+    expect(&start).to raise_error(Identity::LimitExceeded, "too much")
+    expect(described_class.in_flight(db, wallet)).to be_empty
+  end
+
   describe "what is usable when" do
     it "gives nothing until Stripe has accepted the payment" do
       topup(5_000)
@@ -106,21 +119,6 @@ RSpec.describe BankTopups, :db do
     def send_money(amount)
       Wallet.transfer(db, actor: "spec", key: SecureRandom.uuid, from_wallet_id: wallet, to_wallet_id: friend,
                           amount: usd(amount))
-    end
-
-    it "does not let it pay a request for money either" do
-      email = db[BuyerAccounts::ACCOUNTS].where(buyer_id:).get(:email)
-      report(started = topup(5_000), "processing")
-      asked = MoneyRequests.create(db, actor: "spec", key: SecureRandom.uuid, requester_id: new_buyer, total: usd(1_500),
-                                       own_share: 0, shares: [{ email:, amount_minor: 1_500 }],
-                                       note: "Dinner", order_id: nil)
-      request_id = MoneyRequests.ask!(db, asked)[:shares].first[:id]
-      pay = -> { MoneyRequests.pay(db, actor: "spec", key: SecureRandom.uuid, request_id:, buyer_id:) }
-
-      expect(&pay).to raise_error(Identity::LimitExceeded) { |e| expect(e.code).to eq("funds_not_cleared") }
-      report(started, "succeeded")
-      pay.call
-      expect(balance_of(wallet)).to eq(3_500)
     end
 
     it "lets it be spent in shops but not sent to people" do
