@@ -314,7 +314,7 @@ class _Handler(BaseHTTPRequestHandler):
                 body = json.loads(raw) if raw.strip() else {}
                 query = dict(urllib.parse.parse_qsl(url.query))
                 if (page := self._hosted_page(method, url.path.split("/")[2:], query)) is not None:
-                    return self._send_page(page)
+                    return self._send_page(200, page.encode(), {"Content-Type": "text/html; charset=utf-8"})
                 status, out, headers = fake.control(method, url.path.split("/")[2:], body, query)
                 return self._send(status, out, headers)
             if url.path.startswith("/v1/"):
@@ -346,15 +346,6 @@ class _Handler(BaseHTTPRequestHandler):
                 case ["identity", vs_id] if session := store.get(vs_id, "identity.verification_session"):
                     return hosted.identity(session)
         return None
-
-    def _send_page(self, page: str) -> None:
-        data = page.encode()
-        self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(data)
 
     def _api(self, method: str, url, raw: str) -> None:
         fake = self.server.fake
