@@ -3,17 +3,21 @@ import type { Order } from "./api";
 
 const DAY = 86_400;
 
+export const isPaid = (order: Order) => order.status === "completed";
+
 // Which orders each tab of the list shows. An approved order is agreed to but not paid yet, so it still waits.
+// An order refunded in part is still a sale, so it is under both Paid and Refunded.
 export const ORDER_TABS = [
-  { id: "all", label: "All", statuses: ["created", "approved", "completed", "voided"] },
-  { id: "paid", label: "Paid", statuses: ["completed"] },
-  { id: "waiting", label: "Awaiting payment", statuses: ["created", "approved"] },
-  { id: "voided", label: "Cancelled", statuses: ["voided"] },
+  { id: "all", label: "All", shows: () => true },
+  { id: "paid", label: "Paid", shows: (order: Order) => isPaid(order) && !order.refunded },
+  { id: "waiting", label: "Awaiting payment", shows: (order: Order) => order.status === "created" || order.status === "approved" },
+  { id: "refunded", label: "Refunded", shows: (order: Order) => Number(order.amount_refunded) > 0 },
+  { id: "voided", label: "Cancelled", shows: (order: Order) => order.status === "voided" },
 ] as const;
 export type OrderTab = (typeof ORDER_TABS)[number]["id"];
 
 export function inTab(order: Order, tab: OrderTab): boolean {
-  return (ORDER_TABS.find((t) => t.id === tab)!.statuses as readonly string[]).includes(order.status);
+  return ORDER_TABS.find((t) => t.id === tab)!.shows(order);
 }
 
 // Matches a reference, an id or an amount as it is written: "hm-20", "48.5", "$48.50".
@@ -29,6 +33,8 @@ export type Collected = {
   days: { start: number; minor: number; orders: number }[];
   minor: number;
   orders: number;
+  // How much of it went back since.
+  refunded: number;
   // The same number of days before, or null when the list does not reach back that far.
   previousMinor: number | null;
   // False when older orders inside these days were left out of the list.
@@ -41,15 +47,17 @@ export function collectedByDay(orders: Order[], currency: string, count: number,
   const start = today - (count - 1) * DAY;
   const days = Array.from({ length: count }, (_, i) => ({ start: start + i * DAY, minor: 0, orders: 0 }));
   let previous = 0;
+  let refunded = 0;
   let oldest = Infinity;
   for (const order of orders) {
     if (order.created === null) continue;
     oldest = Math.min(oldest, order.created);
-    if (order.status !== "completed" || order.currency !== currency) continue;
+    if (!isPaid(order) || order.currency !== currency) continue;
     const day = days[Math.floor((order.created - start) / DAY)];
     if (day) {
       day.minor += Number(order.amount);
       day.orders += 1;
+      refunded += Number(order.amount_refunded);
     } else if (order.created < start && order.created >= start - count * DAY) {
       previous += Number(order.amount);
     }
@@ -59,6 +67,7 @@ export function collectedByDay(orders: Order[], currency: string, count: number,
     days,
     minor: days.reduce((sum, day) => sum + day.minor, 0),
     orders: days.reduce((sum, day) => sum + day.orders, 0),
+    refunded,
     previousMinor: reaches(start - count * DAY) ? previous : null,
     complete: reaches(start),
   };

@@ -187,7 +187,10 @@ def test_money_reads(jwallet):
     jwallet.balance.retrieve(currency="usd")
     jwallet.holds.list()
     for payout in jwallet.payouts.list(limit=3)["data"]:
-        jwallet.payouts.retrieve(payout["id"])
+        whole = jwallet.payouts.retrieve(payout["id"])
+        lines = list(jwallet.payouts.list_all_transactions(payout["id"], limit=2))
+        assert whole["reconciled"]
+        assert sum(line["net"] for line in lines) == payout["amount"]
 
 
 def test_paging(jwallet):
@@ -249,5 +252,5 @@ def test_webhooks_match_their_description(jwallet, inbox):
 
 
 def test_every_operation_was_answered(seen):
-    """retrievePayout needs a payout, which the daily schedule makes."""
-    assert OPERATIONS - seen - {"retrievePayout"} == {"disableWebhookEndpoint"}
+    """Two of them need a payout, which the daily schedule makes."""
+    assert OPERATIONS - seen - {"retrievePayout", "listPayoutTransactions"} == {"disableWebhookEndpoint"}
