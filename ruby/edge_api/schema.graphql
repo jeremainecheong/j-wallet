@@ -3231,7 +3231,7 @@ type PushSettings {
 
 type Query {
   """
-  The gift card an order bought, for its buyer or with the token from buyGiftCard; null for anyone else
+  The gift card an order bought, for its buyer or with buyGiftCard's token; null for anyone else
   """
   boughtGiftCard(orderId: ID!, token: String): BoughtGiftCard
 
