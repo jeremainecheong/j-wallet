@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/wallet",
     name: "jwallet",
     short_name: "jwallet",
-    description: "Your sandbox wallet: balance, saved cards and one-tap checkout. No real money.",
+    description: "Pay at your favourite shops and collect their stamps as you go. A demo: no real money.",
     start_url: "/wallet",
     // The whole site, so signing in and paying a shop stay inside the app.
     scope: "/",

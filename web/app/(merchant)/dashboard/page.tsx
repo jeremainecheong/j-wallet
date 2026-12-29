@@ -3,6 +3,7 @@ import { InstallCard } from "@/components/app/InstallCard";
 import { AccountBanner } from "@/components/merchant/AccountBanner";
 import { CollectedPanel } from "@/components/merchant/CollectedPanel";
 import { NewOrderDialog } from "@/components/merchant/forms";
+import { FirstSteps } from "@/components/merchant/FirstSteps";
 import { KeepFresh } from "@/components/merchant/KeepFresh";
 import { WithMerchant } from "@/components/merchant/guard";
 import { Can } from "@/components/team/Can";
@@ -35,6 +36,8 @@ async function Orders(searchParams: SearchParams) {
   const search = typeof q === "string" ? q : "";
   // One clock for the server and the browser, so both write the same "3 h ago".
   const now = Math.floor(new Date().getTime() / 1000);
+  const newOrder = <Can permission="payments.manage"><NewOrderDialog /></Can>;
+  if (page.data.length === 0) return <FirstSteps order={newOrder} />;
   return (
     <>
       {page.data.some((order) => inTab(order, "waiting")) && <KeepFresh />}
@@ -44,8 +47,8 @@ async function Orders(searchParams: SearchParams) {
           <TeamPushCard userId={team.user.id} />
         </div>
       )}
-      {page.data.length > 0 && <CollectedPanel orders={page.data} more={page.has_more} now={now} />}
-      <OrderList key={search} orders={page.data} more={page.has_more} now={now} initialSearch={search} first={<Can permission="payments.manage"><NewOrderDialog /></Can>} />
+      <CollectedPanel orders={page.data} more={page.has_more} now={now} />
+      <OrderList key={search} orders={page.data} more={page.has_more} now={now} initialSearch={search} />
     </>
   );
 }

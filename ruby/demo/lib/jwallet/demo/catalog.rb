@@ -64,10 +64,10 @@ module Jwallet
                      ["Gravel tyres, pair", 11_200], ["Kestrel Two city bike", 89_000], ["Bike fitting", 9500]]
         ),
         Shop.new(
-          slug: "brindle-pets", name: "Brindle Pet Supply", legal_name: "Brindle Pet Supply Inc",
-          owner: %w[Saskia Doyle], fee_bps: 275, rate: 1.8, opens: 16, hours: "day", traits: [],
-          products: [["Salmon kibble, 12 kg", 6450], ["Rope toy bundle", 1899], ["Cat tree, small", 8900],
-                     ["Puppy starter box", 5400], ["Grooming session", 4500]]
+          slug: "pearl-and-pine", name: "Pearl & Pine Tea", legal_name: "Pearl and Pine Tea LLC",
+          owner: %w[Saskia Doyle], fee_bps: 275, rate: 3.4, opens: 16, hours: "day", traits: [],
+          products: [["Brown sugar milk tea", 650], ["Jasmine green, lychee pearls", 600], ["Taro latte", 675],
+                     ["Two milk teas and a mochi", 1675], ["Iced oolong, large", 550], ["Tea for the office, eight cups", 4800]]
         ),
         Shop.new(
           slug: "quillfeather", name: "Quillfeather Stationery", legal_name: "Quillfeather Paper Company",
@@ -122,6 +122,7 @@ module Jwallet
         "fern-and-field" => [14, { kind: "STAMPS", every: 10, reward_amount: 600, min_purchase: 500, expiry_months: 6 }],
         "northside-books" => [21, { kind: "CASHBACK", percent_bps: 500, min_purchase: 0, expiry_months: 12 }],
         "marrow-street-bakery" => [30, { kind: "CASHBACK", percent_bps: 300, min_purchase: 0, expiry_months: 6 }],
+        "pearl-and-pine" => [18, { kind: "STAMPS", every: 8, reward_amount: 700, min_purchase: 500, expiry_months: 6 }],
         "plum-harbor" => [40, { kind: "STAMPS", every: 6, reward_amount: 2500, min_purchase: 3000, expiry_months: 12 }]
       }.freeze
 
@@ -187,7 +188,7 @@ module Jwallet
       # The two people the demo is told through: the visitor signs in as Ines.
       INES = Buyer.new(slug: "ines.calder", first_name: "Ines", last_name: "Calder", country: "US", tier: "VERIFIED", joins: 4,
                        habit: "wallet", cards: %w[pm_card_visa pm_card_amex],
-                       favourites: %w[fern-and-field northside-books plum-harbor velvet-anchor])
+                       favourites: %w[fern-and-field pearl-and-pine northside-books plum-harbor])
       MAYA = Buyer.new(slug: "maya.brandt", first_name: "Maya", last_name: "Brandt", country: "US", tier: "VERIFIED", joins: 2,
                        habit: "wallet", cards: %w[pm_card_mastercard], favourites: %w[tallow-and-wick marrow-street-bakery])
 
