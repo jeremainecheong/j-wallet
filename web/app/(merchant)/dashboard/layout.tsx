@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AppRuntime } from "@/components/app/AppRuntime";
 import { ConsoleShell } from "@/components/shell/ConsoleShell";
 import type { NavItem } from "@/components/shell/ConsoleNav";
 import { TeamMenu } from "@/components/team/TeamMenu";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export const metadata: Metadata = { title: { template: "%s · jwallet merchant", default: "Merchant dashboard" } };
+export const metadata: Metadata = {
+  title: { template: "%s · jwallet merchant", default: "Merchant dashboard" },
+  // On a home screen the shop is its own app, beside the wallet.
+  manifest: "/shop.webmanifest",
+  appleWebApp: { capable: true, title: "jwallet shop", statusBarStyle: "default" },
+};
 
 const items: NavItem[] = [
   { href: "/dashboard", label: "Orders", icon: "dashboard", exact: true },
@@ -41,6 +47,7 @@ export default function MerchantLayout({ children }: { children: React.ReactNode
         </div>
       }
     >
+      <AppRuntime className="top-0" />
       {children}
     </ConsoleShell>
   );

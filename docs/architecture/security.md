@@ -17,6 +17,9 @@ Who may do what, where that is decided, and what is left open on purpose.
   database (`ruby/gems/jwallet-shared/lib/jwallet/shared/field_cipher.rb`). To rotate, put a new key in front,
   restart, then run `ruby/core/bin/encrypt-fields`. Each service gets only the secrets it needs
   (`deploy/k8s/scripts/secrets.sh`). Card numbers and identity documents stay at Stripe.
+- **Shared devices.** Nothing private is kept in the browser's page cache. The last balance is kept only by the app on a home screen,
+  tied to one sign-in, and goes when that sign-in ends (`web/lib/app/lastBalance.ts`).
+- **Scanned codes.** The scanner opens only known links on our own address (`web/lib/scan.ts`).
 - **Outgoing webhooks.** Only public https addresses, checked after the name is resolved
   (`ruby/webhook_dispatcher/lib/jwallet/webhook_dispatcher/url_guard.rb`).
 - **Scans.** `make security` checks every locked dependency and all of git history.
