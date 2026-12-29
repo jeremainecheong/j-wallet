@@ -11,7 +11,8 @@ cd "$(dirname "$0")"
 name="jwallet-check-queries-$$"
 port="${PORT:-26270}"
 image="$(sed -n 's/.*image: \(cockroachdb\/cockroach:[^ ]*\).*/\1/p' ../deploy/compose/docker-compose.yml | head -n 1)"
-trap 'docker rm -f "${name}" >/dev/null' EXIT
+log="$(mktemp)"
+trap 'docker rm -f "${name}" >/dev/null; rm -f "${log}"' EXIT
 docker run -d --name "${name}" -p "${port}:26257" "${image}" start-single-node --insecure --store=type=mem,size=2GiB >/dev/null
 export COCKROACH_EXEC="docker exec -i ${name}"
 sql() { ${COCKROACH_EXEC} ./cockroach sql --insecure -d jwallet --format=tsv "$@"; }
@@ -19,7 +20,9 @@ for _ in $(seq 60); do
   ${COCKROACH_EXEC} ./cockroach sql --insecure -e "SELECT 1" >/dev/null 2>&1 && break
   sleep 1
 done
-{ ./migrate.sh migrations && ./migrate.sh seeds; } >/dev/null 2>&1
+for directory in migrations seeds; do
+  ./migrate.sh "${directory}" >"${log}" 2>&1 || { grep -A3 ERROR "${log}"; exit 1; }
+done
 
 sql -e "SELECT table_schema, table_name, column_name, data_type FROM information_schema.columns JOIN information_schema.tables
         USING (table_schema, table_name) WHERE table_type = 'BASE TABLE' AND table_schema <> 'public'" |

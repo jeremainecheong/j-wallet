@@ -8,6 +8,7 @@ FROM integration\.(outbox|emails) WHERE
 ^SELECT response FROM integration\.idempotency_requests WHERE \(idem_key = _\) LIMIT _$
 ^SELECT stripe_event_id FROM integration\.stripe_events WHERE \(type = _\) LIMIT _$
 ^SELECT username FROM system\.users$
+^UPDATE personal_data\.deletions SET due_at = _ WHERE
 ^UPDATE customers\.consents SET last_message_at = _$
 
 # Tables that stay small: our own staff, the rules they write, and the parts of jwallet on the status page.
