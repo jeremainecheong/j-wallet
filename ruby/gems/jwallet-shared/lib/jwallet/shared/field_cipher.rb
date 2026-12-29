@@ -25,7 +25,13 @@ module Jwallet
       IV_BYTES = 12
       TAG_BYTES = 16
 
-      def self.default = @default ||= new(ENV.fetch("JWALLET_FIELD_KEYS", ""))
+      def self.default = @default ||= from_env("JWALLET_FIELD_KEYS")
+
+      def self.from_env(name)
+        new(ENV.fetch(name, ""))
+      rescue Misconfigured => e
+        raise Misconfigured, "#{name}: #{e.message}"
+      end
 
       # Specs swap in a cipher with a throwaway key.
       class << self
@@ -38,13 +44,20 @@ module Jwallet
         @keys = keys.to_s.split(",").to_h do |entry|
           id, hex = entry.strip.split(":", 2)
           unless id.to_s.match?(/\A\w+\z/) && hex.to_s.match?(/\A\h{64}\z/)
-            raise Misconfigured, "JWALLET_FIELD_KEYS must look like k1:<64 hex characters>"
+            raise Misconfigured, "keys must look like k1:<64 hex characters>"
           end
 
           [id, [hex].pack("H*")]
         end
-        raise Misconfigured, "JWALLET_FIELD_KEYS is not set" if @keys.empty?
+        raise Misconfigured, "no keys are set" if @keys.empty?
       end
+
+      # Whether value is encrypted with the key new values use.
+      def current?(value) = value.to_s.start_with?("#{PREFIX}.#{@keys.first.first}.")
+
+      # Reads a column that held plain text before it was encrypted. Rows
+      # core/bin/encrypt-fields has not reached yet come back as they are.
+      def read(value, context:) = value && self.class.encrypted?(value) ? decrypt(value, context:) : value
 
       def encrypt(plaintext, context:)
         id, key = @keys.first
