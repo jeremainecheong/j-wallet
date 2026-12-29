@@ -22,6 +22,7 @@ module V1
     include ActionController::HttpAuthentication::Basic::ControllerMethods
     include ActionController::HttpAuthentication::Token::ControllerMethods
     include ApiErrors
+    include SharedDemo::Controller
 
     V1 = Jwallet::Core::V1
     IDEMPOTENCY_HEADER = "Idempotency-Key"

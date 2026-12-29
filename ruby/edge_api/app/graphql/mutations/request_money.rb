@@ -28,6 +28,7 @@ module Mutations
     def resolve(total_minor:, currency:, own_share_minor:, shares:, note:, idempotency_key:, order_id: nil)
       requester_id = buyer_id!
       answering do
+        note = keep_shared_demo!(shares, requester_id) || note
         total = Wallets.money!(total_minor, currency)
         shares = shares.map { |share| Jwallet::Core::V1::ShareInput.new(email: share.email, amount_minor: share.amount_minor.to_i) }
         request = Jwallet::Core::V1::CreateAskRequest.new(idempotency: idempotency(requester_id, idempotency_key), requester_id:,
@@ -35,6 +36,21 @@ module Mutations
                                                           order_id: order_id.to_s)
         { ask: requests.create_ask(request, deadline: core_deadline).ask }
       end
+    end
+
+    private
+
+    # What a visitor to the shared demo types is not kept: returns the note to
+    # use instead, and refuses addresses the buyer has no requests with yet.
+    def keep_shared_demo!(shares, buyer_id)
+      return unless SharedDemo.on?
+
+      asked = MoneyRequests.asks(core, buyer_id:, first: 50, after: nil, deadline: core_deadline)[:entries]
+      known = asked.flat_map { |ask| ask.shares.map(&:email) } +
+              MoneyRequests.incoming(core, buyer_id:, deadline: core_deadline).map(&:requester_email)
+      return SharedDemo::NOTE if shares.all? { |share| known.include?(share.email.strip.downcase) }
+
+      raise Wallets::Invalid, SharedDemo::STRANGERS
     end
   end
 end

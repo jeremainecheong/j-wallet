@@ -22,7 +22,7 @@ module V1
       request = V1::CreateOrderRequest.new(
         idempotency:, merchant_id:, intent: intent_param,
         amount: V1::Money.new(amount_minor: integer_param(:amount), currency: currency_param),
-        merchant_reference: params[:merchant_reference].to_s, return_url: params[:return_url].to_s
+        **(SharedDemo.on? ? { merchant_reference: SharedDemo::REFERENCE } : buyer_facing_params)
       )
       order = CoreClient.orders.create_order(request, deadline: CoreClient.deadline).order
       render_resource(OrderPresenter.call(order))
@@ -73,6 +73,10 @@ module V1
     end
 
     private
+
+    def buyer_facing_params
+      { merchant_reference: params[:merchant_reference].to_s, return_url: params[:return_url].to_s }
+    end
 
     def signal_attempt(attempt_id, name, payload)
       attempt = CoreClient.card_payments.get_card_payment(V1::GetCardPaymentRequest.new(attempt_id:),

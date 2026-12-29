@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { DataError, Empty, JsonDetails, Loading, StatusPill } from "@/components/ops/parts";
+import { ChevronLeft } from "@/components/icons";
+import { DataError, Empty, JsonDetails, Loading } from "@/components/ops/parts";
+import { StatusBadge } from "@/components/StatusBadge";
+import { disputeMoney, disputeReason, disputeStatus } from "@/lib/merchant/words";
 import { opsQuery } from "@/lib/ops/client";
 import { formatMoney, formatTime, humanize, isUuid } from "@/lib/ops/format";
 import { DISPUTE_DETAIL, type DisputeDetail } from "@/lib/ops/queries";
@@ -16,7 +19,9 @@ export default function DisputePage({ params }: { params: Params }) {
   return (
     <>
       <p>
-        <Link href="/disputes">← Disputes</Link>
+        <Link href="/disputes" className="inline-flex items-center gap-1 text-sm font-medium">
+          <ChevronLeft className="size-4" aria-hidden /> Disputes
+        </Link>
       </p>
       <Suspense fallback={<Loading />}>
         <DisputeContent params={params} />
@@ -40,37 +45,35 @@ async function DisputeContent({ params }: { params: Params }) {
   return (
     <>
       <h1 className={styles.pageTitle}>
-        <span className="font-mono">
-          {dispute.stripeDisputeId}
-        </span>
+        {formatMoney(dispute.amountMinor, dispute.currency)} at {dispute.merchantName ?? "a shop we have not matched yet"}
       </h1>
-      <p className={styles.lead}>
-        <StatusPill status={dispute.status} /> {formatMoney(dispute.amountMinor, dispute.currency)} ·{" "}
-        {humanize(dispute.reason)}
+      <p className={`${styles.lead} flex flex-wrap items-center gap-2`}>
+        <StatusBadge status={dispute.status} label={disputeStatus(dispute.disposition ?? dispute.status, "staff")} />
+        {disputeReason(dispute.reason ?? "general")}
       </p>
 
       <section className={styles.section}>
         <dl className={styles.dl}>
-          <dt>Disposition</dt>
-          <dd>{dispute.disposition ? humanize(dispute.disposition) : "Not closed"}</dd>
-          <dt>Evidence due</dt>
+          <dt>Answer due</dt>
           <dd>{formatTime(dispute.evidenceDueBy)}</dd>
-          <dt>Evidence submitted</dt>
-          <dd>{formatTime(dispute.evidenceSubmittedAt)}</dd>
+          <dt>Answer sent</dt>
+          <dd>{dispute.evidenceSubmittedAt ? formatTime(dispute.evidenceSubmittedAt) : "Not yet"}</dd>
           <dt>Opened</dt>
           <dd>{formatTime(dispute.openedAt)}</dd>
           <dt>Closed</dt>
-          <dd>{formatTime(dispute.closedAt)}</dd>
+          <dd>{dispute.closedAt ? formatTime(dispute.closedAt) : "Still open"}</dd>
           <dt>Payment</dt>
           <dd className={styles.mono}>
             {dispute.paymentId ? <Link href={`/ledger?q=${dispute.paymentId}`}>{dispute.paymentId}</Link> : "unmatched"}
           </dd>
-          <dt>Merchant</dt>
+          <dt>Shop number</dt>
           <dd className={styles.mono}>{dispute.merchantId ?? "unmatched"}</dd>
+          <dt>Stripe dispute</dt>
+          <dd className={styles.mono}>{dispute.stripeDisputeId}</dd>
           <dt>Stripe charge</dt>
-          <dd className={styles.mono}>{dispute.stripeChargeId ?? "—"}</dd>
+          <dd className={styles.mono}>{dispute.stripeChargeId ?? "None"}</dd>
           <dt>Stripe payment intent</dt>
-          <dd className={styles.mono}>{dispute.stripePaymentIntentId ?? "—"}</dd>
+          <dd className={styles.mono}>{dispute.stripePaymentIntentId ?? "None"}</dd>
           <dt>Ledger</dt>
           <dd>
             <Link href={`/ledger?q=dispute:${dispute.id}`}>Journals for this dispute</Link>
@@ -79,34 +82,21 @@ async function DisputeContent({ params }: { params: Params }) {
       </section>
 
       <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>Money movements</h2>
+        <h2 className={styles.sectionTitle}>Where the money went</h2>
         {dispute.movements.length === 0 ? (
           <Empty>No money has moved for this dispute yet.</Empty>
         ) : (
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>When</th>
-                  <th>Kind</th>
-                  <th className={styles.num}>Amount</th>
-                  <th>Journal</th>
-                </tr>
-              </thead>
-              <tbody>
-                {dispute.movements.map((m) => (
-                  <tr key={m.id}>
-                    <td>{formatTime(m.createdAt)}</td>
-                    <td>{humanize(m.kind)}</td>
-                    <td className={styles.num}>{formatMoney(m.amountMinor, m.currency)}</td>
-                    <td className={styles.mono}>
-                      {m.journalId ? <Link href={`/ledger?q=${m.journalId}`}>{m.journalId}</Link> : "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ul className="divide-y text-sm">
+            {dispute.movements.map((m) => (
+              <li key={m.id} className="flex items-baseline justify-between gap-4 py-3">
+                <span className="min-w-0">
+                  {m.journalId ? <Link href={`/ledger?q=${m.journalId}`} className="underline underline-offset-4">{disputeMoney(m.kind, "staff")}</Link> : disputeMoney(m.kind, "staff")}
+                  <span className="text-muted-foreground mt-1 block text-xs">{formatTime(m.createdAt)}</span>
+                </span>
+                <span className="tabular shrink-0 font-medium">{formatMoney(m.amountMinor, m.currency)}</span>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
 
@@ -121,14 +111,14 @@ async function DisputeContent({ params }: { params: Params }) {
                 <strong>{humanize(e.kind)}</strong>{" "}
                 {e.toStatus && (
                   <span className={styles.muted}>
-                    {e.fromStatus ? `${humanize(e.fromStatus)} → ` : ""}
-                    {humanize(e.toStatus)}
+                    {e.fromStatus && e.fromStatus !== e.toStatus ? `${humanize(e.fromStatus)} to ` : ""}
+                    {humanize(e.toStatus).toLowerCase()}
                   </span>
                 )}
-                <div className={styles.muted}>
+                <div className={`${styles.muted} break-words`}>
                   {formatTime(e.createdAt)}
-                  {e.actor ? ` · ${e.actor}` : ""}
-                  {e.stripeEventId ? ` · ${e.stripeEventId}` : ""}
+                  {e.actor ? `, ${e.actor}` : ""}
+                  {e.stripeEventId ? `, ${e.stripeEventId}` : ""}
                 </div>
                 {e.detail != null && <JsonDetails value={e.detail} />}
               </li>
@@ -138,8 +128,8 @@ async function DisputeContent({ params }: { params: Params }) {
       </section>
 
       <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>Evidence</h2>
-        <JsonDetails value={dispute.evidence} label="Evidence fields" />
+        <h2 className={styles.sectionTitle}>What the shop answered</h2>
+        <JsonDetails value={dispute.evidence} label="Show the answer" />
       </section>
     </>
   );

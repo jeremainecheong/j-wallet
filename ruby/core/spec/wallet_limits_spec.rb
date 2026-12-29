@@ -86,7 +86,7 @@ RSpec.describe Wallet::Limits, :db do
       wallet = new_wallet(verified: false)
       topup(wallet, 150_00)
       topup(wallet, 100_00)
-      expect(limit_code { topup(wallet, 1) }).to eq("topup_limit_exceeded")
+      expect(limit_code { topup(wallet, 50) }).to eq("topup_limit_exceeded")
     end
 
     it "frees the window when a top-up fails" do

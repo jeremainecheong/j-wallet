@@ -17,9 +17,8 @@ export default function LedgerPage({ searchParams }: { searchParams: SearchParam
     <>
       <h1 className={styles.pageTitle}>Ledger lookup</h1>
       <p className={styles.lead}>
-        Every journal behind a payment, payout, refund, dispute or transfer, with each posting and the account it hit.
-        Enter a journal id, a reference id, or <span className={styles.mono}>type:id</span> (for example{" "}
-        <span className={styles.mono}>dispute:…</span>).
+        Where every cent of a payment, payout, refund, dispute or transfer went. Paste its number. A shop finds it on the
+        order, under For your records.
       </p>
       <Suspense fallback={<Loading />}>
         <LedgerContent searchParams={searchParams} />
@@ -36,8 +35,8 @@ async function LedgerContent({ searchParams }: { searchParams: SearchParams }) {
     <>
       <form className={styles.filters} method="get" role="search">
         <label className={styles.field}>
-          Journal or reference
-          <input name="q" defaultValue={q} placeholder="UUID or type:UUID" className={styles.inputWide}
+          Payment, payout, refund or dispute number
+          <input name="q" defaultValue={q} placeholder="041d223f-001d-4962-89d6-8a460a4f8dfe" required className={styles.inputWide}
             autoComplete="off" spellCheck={false} />
         </label>
         <button type="submit" className={styles.button}>
@@ -64,8 +63,8 @@ async function Results({ q }: { q: string }) {
     return <DataError error={error} />;
   }
 
-  if (!lookup.referenceId) return <Empty>That is not a UUID or type:UUID.</Empty>;
-  if (lookup.journals.length === 0) return <Empty>No journals for {q}.</Empty>;
+  if (!lookup.referenceId) return <Empty>That does not look like a full number. It has 36 letters, digits and hyphens. Copy all of it and try again.</Empty>;
+  if (lookup.journals.length === 0) return <Empty>No money has moved under that number. Check it, or try the payment number instead of the order number.</Empty>;
 
   const unbalanced = lookup.journals.filter((j) => !j.balanced).length;
   return (

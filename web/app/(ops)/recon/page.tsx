@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { ChevronRight } from "@/components/icons";
 import { DataError, Empty, JsonDetails, Loading, Pill, StatusPill } from "@/components/ops/parts";
+import { ScrollBox } from "@/components/ui/scroll-box";
 import { opsQuery } from "@/lib/ops/client";
 import { AGE_BUCKET_LABELS, formatAge, formatMoney, formatTime, humanize, isUuid, secondsBetween } from "@/lib/ops/format";
 import { RECON_PAGE, type ReconException, type ReconPageData, type ReconRun, type ReconStatus } from "@/lib/ops/queries";
@@ -272,7 +273,7 @@ function stat(stats: Record<string, unknown> | null, key: string): string {
 function RunsTable({ runs }: { runs: ReconRun[] }) {
   if (runs.length === 0) return <Empty>No reconciliation runs yet.</Empty>;
   return (
-    <div className={styles.tableWrap}>
+    <ScrollBox className={styles.tableWrap}>
       <table className={styles.table}>
         <thead>
           <tr>
@@ -284,7 +285,6 @@ function RunsTable({ runs }: { runs: ReconRun[] }) {
             <th className={styles.num}>Opened</th>
             <th className={styles.num}>Closed</th>
             <th className={styles.num}>Seconds</th>
-            <th>Python runtime</th>
           </tr>
         </thead>
         <tbody>
@@ -303,13 +303,10 @@ function RunsTable({ runs }: { runs: ReconRun[] }) {
               <td className={styles.num}>{stat(run.stats, "exceptions_opened")}</td>
               <td className={styles.num}>{stat(run.stats, "exceptions_closed")}</td>
               <td className={styles.num}>{stat(run.stats, "seconds")}</td>
-              <td className="text-muted-foreground whitespace-nowrap">
-                {run.stats ? `${stat(run.stats, "threads")} threads, GIL ${run.stats.gil_enabled ? "on" : "off"}` : "—"}
-              </td>
             </tr>
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollBox>
   );
 }

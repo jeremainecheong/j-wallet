@@ -13,6 +13,7 @@ module Mutations
     field :request, Types::MoneyRequestType
 
     def resolve(id:, block:)
+      block &&= !SharedDemo.on?
       answering do
         { request: requests.decline_money_request(Jwallet::Core::V1::DeclineMoneyRequestRequest.new(id:, block:),
                                                   deadline: core_deadline).request }

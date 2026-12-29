@@ -24,12 +24,13 @@ export async function publicApi<T>(path: string, body: Record<string, unknown>):
   return edgeRequest<T>(path, {
     method: "POST",
     body,
-    headers: {
-      "user-agent": incoming.get("user-agent") ?? "",
-      "x-web-token": process.env.OPS_API_TOKEN ?? "",
-      "x-client-ip": clientIp(incoming.get("x-forwarded-for")),
-    },
+    headers: { "user-agent": incoming.get("user-agent") ?? "", ...(await visitorHeaders()) },
   });
+}
+
+// Whose request this is, for limits per visitor.
+export async function visitorHeaders(): Promise<Record<string, string>> {
+  return { "x-web-token": process.env.OPS_API_TOKEN ?? "", "x-client-ip": clientIp((await headers()).get("x-forwarded-for")) };
 }
 
 // The signed-in person, or null. Asked once per page however many parts need it.

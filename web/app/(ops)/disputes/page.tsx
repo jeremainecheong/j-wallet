@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { DataError, Empty, Loading, StatusPill } from "@/components/ops/parts";
+import { Records } from "@/components/merchant/Records";
+import { DataError, Empty, Loading } from "@/components/ops/parts";
+import { StatusBadge } from "@/components/StatusBadge";
+import { Card } from "@/components/ui/card";
+import { disputeReason, disputeStatus } from "@/lib/merchant/words";
 import { opsQuery } from "@/lib/ops/client";
-import { formatAge, formatMoney, formatTime, humanize, secondsBetween } from "@/lib/ops/format";
+import { formatAge, formatMoney, formatTime, secondsBetween } from "@/lib/ops/format";
 import { DISPUTES_PAGE, type DisputeSummary } from "@/lib/ops/queries";
 import { ui as styles } from "@/components/ops/ui";
 
@@ -23,8 +27,8 @@ export default function DisputesPage({ searchParams }: { searchParams: SearchPar
     <>
       <h1 className={styles.pageTitle}>Disputes</h1>
       <p className={styles.lead}>
-        Chargebacks as the dispute workflow records them. Open disputes are listed by evidence deadline. Submitting
-        evidence or accepting happens in the dispute workflow, not here.
+        Payments a buyer asked their bank to take back, soonest deadline first. The shop answers from its own dashboard, so this
+        page is for following along and helping them.
       </p>
       <Suspense fallback={<Loading />}>
         <DisputesContent searchParams={searchParams} />
@@ -59,61 +63,36 @@ async function DisputesContent({ searchParams }: { searchParams: SearchParams })
   );
 }
 
-function Deadline({ dispute, now }: { dispute: DisputeSummary; now: Date }) {
-  if (!dispute.open) return <span className={styles.muted}>Closed {formatTime(dispute.closedAt)}</span>;
-  if (!dispute.evidenceDueBy) return <span className={styles.muted}>—</span>;
+function deadline(dispute: DisputeSummary, now: Date): { label: string; urgent: boolean } {
+  if (!dispute.open) return { label: `Closed ${formatTime(dispute.closedAt)}`, urgent: false };
+  if (dispute.status.endsWith("UNDER_REVIEW")) return { label: "Answer sent", urgent: false };
+  if (!dispute.evidenceDueBy) return { label: "No deadline", urgent: false };
   const left = -secondsBetween(dispute.evidenceDueBy, now);
-  if (left <= 0) return <strong>Overdue by {formatAge(-left)}</strong>;
-  const urgent = left < 2 * 86_400;
-  return (
-    <span title={formatTime(dispute.evidenceDueBy)}>
-      {urgent ? <strong>in {formatAge(left)}</strong> : `in ${formatAge(left)}`}
-    </span>
-  );
+  if (left <= 0) return { label: `Overdue by ${formatAge(-left)}`, urgent: true };
+  return { label: `Due in ${formatAge(left)}`, urgent: left < 2 * 86_400 };
 }
 
 function DisputesTable({ disputes }: { disputes: DisputeSummary[] }) {
   if (disputes.length === 0) return <Empty>No disputes in this view.</Empty>;
   const now = new Date();
   return (
-    <div className={styles.tableWrap}>
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            <th>Dispute</th>
-            <th>Status</th>
-            <th className={styles.num}>Amount</th>
-            <th>Reason</th>
-            <th>Evidence due</th>
-            <th>Merchant</th>
-            <th>Opened</th>
-          </tr>
-        </thead>
-        <tbody>
-          {disputes.map((d) => (
-            <tr key={d.id}>
-              <td>
-                <Link href={`/disputes/${d.id}`} className={styles.mono}>
-                  {d.stripeDisputeId}
-                </Link>
-              </td>
-              <td>
-                <StatusPill status={d.status} />
-                {d.disposition && d.disposition !== d.status && (
-                  <div className={styles.muted}>{humanize(d.disposition)}</div>
-                )}
-              </td>
-              <td className={styles.num}>{formatMoney(d.amountMinor, d.currency)}</td>
-              <td>{humanize(d.reason)}</td>
-              <td>
-                <Deadline dispute={d} now={now} />
-              </td>
-              <td className={styles.mono}>{d.merchantId ?? <span className={styles.muted}>unmatched</span>}</td>
-              <td className={styles.muted}>{formatTime(d.openedAt)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Card className="py-0">
+      <Records
+        what="Shop"
+        whenLabel="Answer due"
+        rows={disputes.map((d) => {
+          const due = deadline(d, now);
+          return {
+            id: d.id,
+            href: `/disputes/${d.id}`,
+            name: d.merchantName ?? "Shop not found yet",
+            note: disputeReason(d.reason ?? "general"),
+            status: <StatusBadge status={d.status} label={disputeStatus(d.disposition ?? d.status, "staff")} />,
+            when: due.urgent ? <strong className="text-foreground">{due.label}</strong> : due.label,
+            amount: formatMoney(d.amountMinor, d.currency),
+          };
+        })}
+      />
+    </Card>
   );
 }

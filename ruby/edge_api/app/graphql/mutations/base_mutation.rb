@@ -6,6 +6,14 @@ module Mutations
     object_class Types::BaseObject
     input_object_class Types::BaseInputObject
 
+    def ready?(**args)
+      code, message = SharedDemo.refusal(SharedDemo::MUTATIONS, self.class.graphql_name, context[:address].to_s,
+                                         amount: args[:amount_minor] || args[:total_minor])
+      return true unless code
+
+      raise GraphQL::ExecutionError.new(message, extensions: { "code" => code.upcase })
+    end
+
     private
 
     def core = context.fetch(:core)

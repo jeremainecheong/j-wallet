@@ -138,6 +138,12 @@ RSpec.describe Payments::CardPayments, :db do
     end
   end
 
+  it "does not start for an amount too small for Stripe to charge, and leaves the order payable" do
+    small = new_order(new_merchant, 49)
+    expect { start(small) }.to raise_error(Orders::NotPayable, /at least 50/)
+    expect(Orders.find!(db, small)).to include(status: "CREATED")
+  end
+
   describe "unknown outcomes" do
     let(:order_id) { new_order(merchant, 2_500) }
 
