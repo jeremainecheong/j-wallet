@@ -180,7 +180,7 @@ export function Paid({
         {authorized ? `${name} takes the ${amount} when your order ships.` : free ? `Your reward covered it at ${name}.` : `${amount} is with ${name}.`}
         {guest?.email && ` Your receipt is on its way to ${guest.email}.`}
       </p>
-      <div className="mt-7 -mb-7 empty:hidden">
+      <div className="mt-7 -mb-3 empty:hidden">
         <PaidReward orderId={order.id} offer={offer} outcome={outcome} email={guest?.email} />
       </div>
       <div className="relative mt-7">
