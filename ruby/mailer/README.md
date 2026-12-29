@@ -1,6 +1,6 @@
 # mailer
 
-Every email jwallet sends: sign-in codes, team invites, receipts, refunds, top-ups, transfers, payouts, disputes and
+Every email jwallet sends: sign-in codes, team invites, receipts, refunds, top-ups, transfers, money requests, payouts, disputes and
 security notices. By default nothing leaves the machine: emails land in a demo inbox at `/inbox` in the web app.
 
 ```

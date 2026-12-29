@@ -13,18 +13,24 @@
 # Words a visitor types would greet the next one, so orders, refunds
 # and payment links get fixed ones, and none may send its buyer to another site.
 # A visitor's payment link cannot be edited, and neither can the shops' own.
+# An address is words too, so money can only be asked from people the buyer
+# already deals with, and nobody can be blocked for the visitors who come after.
 module SharedDemo
   MESSAGE = "This is switched off in the shared demo, so everyone finds it the way you did."
   TOO_MUCH = "That is a lot for one visitor. Look around, and try again in a while."
   TOO_BIG = "The shared demo stops at 500 at a time, so one visitor cannot turn a coffee shop into a bank."
   MAX_AMOUNT = 500_00
   REFERENCE = "A visitor's order"
+  NOTE = "A visitor's request"
+  STRANGERS = "In the shared demo you can only ask people Ines already splits bills with, like Maya, Theo or Priya."
   LINK_TITLE = "A visitor's payment link"
   REASON = "Refunded by a visitor"
 
   # GraphQL mutations, and whether each one moves money.
   MUTATIONS = { "VerifySignIn" => nil, "SignOut" => nil, "ApproveOrder" => :demo_moves, "SendMoney" => :demo_moves,
-                "AddTestFunds" => :demo_moves, "TopUpWallet" => :demo_moves,
+                "AddTestFunds" => :demo_moves, "TopUpWallet" => :demo_moves, "RequestMoney" => :demo_moves,
+                "PayMoneyRequest" => :demo_moves, "DeclineMoneyRequest" => :demo_moves, "RemindMoneyRequest" => :demo_moves,
+                "CloseMoneyRequests" => :demo_moves,
                 "OpenPaymentLinkOrder" => :demo_moves, "PayAsGuest" => :demo_moves }.freeze
   # controller#action of the REST and dashboard endpoints.
   ACTIONS = { "v1/orders#create" => :demo_moves, "v1/orders#confirm" => :demo_moves, "v1/orders#capture" => :demo_moves,

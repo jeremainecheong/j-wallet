@@ -15,13 +15,13 @@ export type EarlyRequest = { query: string; variables?: Record<string, unknown> 
 
 export const requestBody = ({ query, variables }: EarlyRequest) => JSON.stringify({ query, variables: variables ?? {} });
 
-// ORDER_ID stands for the order in /checkout/<id>, which the static HTML cannot know.
+// ORDER_ID stands for the id in /checkout/<id> or /requests/<id>, which the static HTML cannot know.
 export const ORDER_ID = "__ORDER_ID__";
 
 export function earlyScript(requests: EarlyRequest[]): string {
   // "<" is escaped so no query text can close the script element.
   const bodies = JSON.stringify(requests.map(requestBody)).replace(/</g, "\\u003c");
-  return `(function(){try{var t=localStorage.getItem("${SIGNED_IN_KEY}");if(!t)return;var m=/^\\/checkout\\/([0-9a-fA-F-]{36})$/.exec(location.pathname),a={};${bodies}.forEach(function(b){if(b.indexOf("${ORDER_ID}")>=0){if(!m)return;b=b.replace("${ORDER_ID}",m[1])}a[b]=fetch("/graphql",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/graphql-response+json, application/json"},body:b});a[b].catch(function(){})});window.__jwEarly={mark:t,answers:a}}catch(e){}})()`;
+  return `(function(){try{var t=localStorage.getItem("${SIGNED_IN_KEY}");if(!t)return;var m=/^\\/(?:checkout|requests)\\/([0-9a-fA-F-]{36})$/.exec(location.pathname),a={};${bodies}.forEach(function(b){if(b.indexOf("${ORDER_ID}")>=0){if(!m)return;b=b.replace("${ORDER_ID}",m[1])}a[b]=fetch("/graphql",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/graphql-response+json, application/json"},body:b});a[b].catch(function(){})});window.__jwEarly={mark:t,answers:a}}catch(e){}})()`;
 }
 
 // The early answer for this exact request, once. A different mark (signed in or out since) never matches.

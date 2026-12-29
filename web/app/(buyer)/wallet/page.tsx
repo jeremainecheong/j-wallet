@@ -4,6 +4,7 @@ import { EarlyFetch } from "@/components/shell/EarlyFetch";
 import { SAVED_CARDS_QUERY } from "@/graphql/cards";
 import { IDENTITY_QUERY } from "@/graphql/identity";
 import { REWARDS_QUERY } from "@/graphql/rewards";
+import { REQUESTS_QUERY } from "@/graphql/requests";
 import { ACTIVITY_QUERY, WALLET_QUERY, historyVariables } from "@/graphql/wallet";
 import { WalletHome } from "./WalletHome";
 
@@ -19,6 +20,7 @@ export default function WalletPage() {
           { query: ACTIVITY_QUERY, variables: historyVariables("USD") },
           { query: IDENTITY_QUERY },
           { query: REWARDS_QUERY },
+          { query: REQUESTS_QUERY },
         ]}
       />
       <WalletHome />

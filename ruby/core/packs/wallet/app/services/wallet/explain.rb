@@ -15,6 +15,8 @@ module Wallet
       "orders.funding_plan" => Sequel[:orders][:funding_plans],
       "payments.refund" => Sequel[:payments][:refunds]
     }.freeze
+    MONEY_REQUESTS = Sequel[:wallet][:money_requests]
+    ASKS = Sequel[:wallet][:asks]
     ORDERS = Sequel[:orders][:orders]
     MERCHANTS = Sequel[:onboarding][:merchants]
     ACCOUNTS = Sequel[:identity][:buyer_accounts]
@@ -64,14 +66,24 @@ module Wallet
       moved = rows.select { |row| row[:reference_type] == Transfer::OPERATION }
       return if moved.empty?
 
-      wallets = @db[TRANSFERS].where(id: moved.map { |row| row[:reference_id] }).select(:id, :from_wallet_id, :to_wallet_id)
-                              .to_h { |t| [t[:id], ([t[:from_wallet_id], t[:to_wallet_id]] - [@wallet[:id]]).first] }
+      transfers = transfers(moved.map { |row| row[:reference_id] })
+      wallets = transfers.transform_values { |t| ([t[:from_wallet_id], t[:to_wallet_id]] - [@wallet[:id]]).first }
       owners = lookup(WALLETS, wallets.values.compact, :id, :owner_id)
       emails = lookup(ACCOUNTS, owners.values, :buyer_id, :email)
       moved.each do |row|
         owner = owners[wallets[row[:reference_id]]]
-        row.update(counterparty_owner_id: owner, counterparty_email: emails[owner])
+        row.update(counterparty_owner_id: owner, counterparty_email: emails[owner],
+                   **transfers.fetch(row[:reference_id], {}).slice(:money_request_id, :note))
       end
+    end
+
+    # Each transfer with the money request it paid, if it paid one.
+    def transfers(ids)
+      @db[TRANSFERS.as(:t)].left_join(MONEY_REQUESTS.as(:r), { transfer_id: Sequel[:t][:id] })
+                           .left_join(ASKS.as(:a), { id: Sequel[:r][:ask_id] })
+                           .where(Sequel[:t][:id] => ids)
+                           .select(Sequel[:t][:id], :from_wallet_id, :to_wallet_id, Sequel[:r][:id].as(:money_request_id),
+                                   Sequel[:a][:note]).as_hash(:id)
     end
 
     def add_cards(rows)

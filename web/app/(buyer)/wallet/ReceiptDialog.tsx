@@ -21,11 +21,13 @@ export function ReceiptDialog({
   open,
   onOpenChange,
   onSendAgain,
+  onSplit,
 }: {
   entry: ActivityEntry;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSendAgain: (email: string) => void;
+  onSplit: (entry: ActivityEntry) => void;
 }) {
   const look = describe(entry);
   const card = entry.cardLast4 ? `${brandName(entry.cardBrand ?? "card")} •••• ${entry.cardLast4}` : null;
@@ -34,6 +36,7 @@ export function ReceiptDialog({
   const rows = [
     ["When", new Date(entry.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })],
     entry.orderReference && ["Order", entry.orderReference.replace(/^order\s+/i, "")],
+    entry.note && person && ["For", entry.note],
     person && [sent ? "To" : "From", person],
     card && [entry.kind === "CARD_REFUND" ? "Back to" : "Paid with", card],
     entry.reward && [entry.kind === "REFUND" ? "Back to your reward" : "Your reward", `${entry.kind === "REFUND" ? "" : "−"}${formatMoney(entry.reward)}`],
@@ -56,6 +59,11 @@ export function ReceiptDialog({
           reference={entry.id}
           stamp={entry.pending ? undefined : STAMP[entry.kind]}
         />
+        {entry.orderId && STAMP[entry.kind] === "Paid" && (
+          <Button size="lg" onClick={() => onSplit(entry)}>
+            Split this
+          </Button>
+        )}
         {person && (
           <Button size="lg" onClick={() => onSendAgain(person)}>
             {sent ? "Send again" : "Send money back"}

@@ -115,8 +115,12 @@ message ActivityEntry {
   string counterparty_email = 12;
   // CARD_REFUND still on its way to the card.
   bool pending = 13;
+  // A transfer that paid a money request: what it was for.
+  string note = 14;
+  // Set for every transfer that paid a money request, note or not.
+  string money_request_id = 15;
   // ORDER_PAYMENT: the part a reward covered, on top of amount.
-  int64 reward_minor = 14;
+  int64 reward_minor = 16;
 }
 
 message ListActivityResponse {

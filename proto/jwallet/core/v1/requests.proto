@@ -1,0 +1,188 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "google/protobuf/timestamp.proto";
+import "jwallet/core/v1/common.proto";
+
+// Asking people for money and splitting bills. Paying a request is a wallet
+// transfer; nothing here holds money.
+service MoneyRequestsService {
+  // Asks one or more people for their share of an amount. The shares and
+  // own_share must add up to the total exactly. Answers the same whether or
+  // not an address has an account.
+  rpc CreateAsk(CreateAskRequest) returns (AskResponse);
+  // What the buyer asked for, newest first, with each person's answer.
+  rpc ListAsks(ListAsksRequest) returns (ListAsksResponse);
+  // Requests waiting for the buyer to pay. Leaves out blocked people.
+  rpc ListIncoming(ListIncomingRequest) returns (ListIncomingResponse);
+  // One request, readable by whoever has its id (the link in the email).
+  rpc GetMoneyRequest(GetMoneyRequestRequest) returns (MoneyRequestResponse);
+  // Pays a request from the buyer's wallet. A request is paid at most once,
+  // whatever keys are used. FAILED_PRECONDITION with error-code request_closed
+  // once it is declined, canceled, settled or expired.
+  rpc PayMoneyRequest(PayMoneyRequestRequest) returns (PayMoneyRequestResponse);
+  // Says no, and with block also hides everything that person asks for later.
+  // The id is enough, so someone without an account can use it.
+  rpc DeclineMoneyRequest(DeclineMoneyRequestRequest) returns (MoneyRequestResponse);
+  // Emails the person again: once a day, three times at most.
+  // FAILED_PRECONDITION (reminder_too_soon) otherwise.
+  rpc RemindMoneyRequest(RemindMoneyRequestRequest) returns (AskResponse);
+  // The asker takes back open requests, or marks them paid another way.
+  rpc CloseMoneyRequests(CloseMoneyRequestsRequest) returns (AskResponse);
+  rpc ListBlockedRequesters(ListBlockedRequestersRequest) returns (ListBlockedRequestersResponse);
+  rpc UnblockRequester(UnblockRequesterRequest) returns (ListBlockedRequestersResponse);
+}
+
+enum MoneyRequestStatus {
+  MONEY_REQUEST_STATUS_UNSPECIFIED = 0;
+  MONEY_REQUEST_STATUS_OPEN = 1;
+  MONEY_REQUEST_STATUS_PAID = 2;
+  MONEY_REQUEST_STATUS_DECLINED = 3;
+  MONEY_REQUEST_STATUS_CANCELED = 4;
+  // Paid some other way, says the asker.
+  MONEY_REQUEST_STATUS_SETTLED = 5;
+  MONEY_REQUEST_STATUS_EXPIRED = 6;
+}
+
+message ShareInput {
+  string email = 1;
+  int64 amount_minor = 2;
+}
+
+message CreateAskRequest {
+  IdempotencyContext idempotency = 1;
+  string requester_id = 2;
+  Money total = 3;
+  int64 own_share_minor = 4;
+  repeated ShareInput shares = 5;
+  string note = 6;
+  // A shop payment of the requester's that this splits; may be empty.
+  string order_id = 7;
+}
+
+// One person's part of an ask, as the asker sees it.
+message AskShare {
+  string id = 1;
+  string email = 2;
+  Money amount = 3;
+  MoneyRequestStatus status = 4;
+  int32 reminders = 5;
+  // When the asker may next send a reminder; unset when they no longer can.
+  google.protobuf.Timestamp remind_from = 6;
+  google.protobuf.Timestamp expires_at = 7;
+  google.protobuf.Timestamp resolved_at = 8;
+}
+
+message Ask {
+  string id = 1;
+  Money total = 2;
+  Money own_share = 3;
+  string note = 4;
+  string merchant_name = 5;
+  string order_id = 6;
+  google.protobuf.Timestamp created_at = 7;
+  repeated AskShare shares = 8;
+}
+
+message AskResponse {
+  Ask ask = 1;
+}
+
+message ListAsksRequest {
+  string requester_id = 1;
+  // 1 to 50; 0 means 20.
+  int32 limit = 2;
+  string cursor = 3;
+}
+
+message ListAsksResponse {
+  repeated Ask asks = 1;
+  string next_cursor = 2;
+}
+
+// A request as the person asked sees it.
+message MoneyRequest {
+  string id = 1;
+  Money amount = 2;
+  // The whole bill, when the request is a share of one.
+  Money total = 3;
+  string note = 4;
+  string merchant_name = 5;
+  string requester_id = 6;
+  string requester_email = 7;
+  MoneyRequestStatus status = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp expires_at = 10;
+  // The address it was sent to, mostly hidden: "ma•••@post.example".
+  string payer_hint = 11;
+  // The viewer is the person asked.
+  bool for_viewer = 12;
+  // The viewer has sent this person money before.
+  bool known = 13;
+}
+
+message MoneyRequestResponse {
+  MoneyRequest request = 1;
+}
+
+message ListIncomingRequest {
+  string buyer_id = 1;
+}
+
+message ListIncomingResponse {
+  repeated MoneyRequest requests = 1;
+}
+
+message GetMoneyRequestRequest {
+  string id = 1;
+  // Empty before sign-in.
+  string viewer_id = 2;
+}
+
+message PayMoneyRequestRequest {
+  IdempotencyContext idempotency = 1;
+  string id = 2;
+  string buyer_id = 3;
+}
+
+message PayMoneyRequestResponse {
+  string transfer_id = 1;
+}
+
+message DeclineMoneyRequestRequest {
+  string id = 1;
+  bool block = 2;
+}
+
+message RemindMoneyRequestRequest {
+  string id = 1;
+  string requester_id = 2;
+}
+
+message CloseMoneyRequestsRequest {
+  string requester_id = 1;
+  string ask_id = 2;
+  // One person's request; empty closes every open one.
+  string request_id = 3;
+  // true: they were paid another way. false: taken back.
+  bool settled = 4;
+}
+
+message BlockedRequester {
+  string requester_id = 1;
+  string email = 2;
+}
+
+message ListBlockedRequestersRequest {
+  string buyer_id = 1;
+}
+
+message ListBlockedRequestersResponse {
+  repeated BlockedRequester blocked = 1;
+}
+
+message UnblockRequesterRequest {
+  string buyer_id = 1;
+  string requester_id = 2;
+}

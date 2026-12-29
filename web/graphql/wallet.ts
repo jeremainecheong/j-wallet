@@ -38,11 +38,13 @@ export type ActivityEntry = {
   pending: boolean;
   // The part of the purchase, or of its refund, that a shop's reward covered.
   reward: Money | null;
+  // What a money request that a transfer paid was for.
+  note: string | null;
 };
 
 export type ActivityPage = { entries: ActivityEntry[]; nextCursor: string | null };
 
-const ACTIVITY_FIELDS = `entries { id kind amount { amountMinor currency } createdAt orderId orderReference merchantName counterpartyId counterpartyEmail cardBrand cardLast4 pending reward { amountMinor currency } } nextCursor`;
+const ACTIVITY_FIELDS = `entries { id kind amount { amountMinor currency } createdAt orderId orderReference merchantName counterpartyId counterpartyEmail cardBrand cardLast4 pending note reward { amountMinor currency } } nextCursor`;
 
 export const WALLET_QUERY = `
   query Wallet($currency: String) {

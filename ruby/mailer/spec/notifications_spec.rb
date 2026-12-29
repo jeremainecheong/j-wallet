@@ -102,6 +102,67 @@ RSpec.describe Jwallet::Mailer::Notifications, :db do
     expect(queued.first[:data]["counterparty"]).to eq("A sandbox guest")
   end
 
+  describe "money requests" do
+    let(:friend) { "friend-#{buyer_id[0, 8]}@example.com" }
+    let(:ask_id) do
+      SecureRandom.uuid.tap do |id|
+        insert(:wallet, :asks, id:, requester_id: buyer_id, currency: "USD", total: 3_000, note: "Taxi")
+      end
+    end
+
+    def request(payer_email = friend, **row)
+      SecureRandom.uuid.tap do |id|
+        insert(:wallet, :money_requests, id:, ask_id:, requester_id: buyer_id, payer_email:, amount: 1_500, currency: "USD",
+                                         expires_at: Time.now + 86_400, **row)
+      end
+    end
+
+    it "asks someone without an account, and reminds them once per reminder" do
+      id = request
+      2.times { notify(event("wallet.request.created", request_id: id)) }
+      [1, 1, 2].each { |reminder| notify(event("wallet.request.reminded", request_id: id, reminder:)) }
+      expect(queued.map { it[:template] }).to eq(%w[money_requested request_reminder request_reminder])
+      expect(queued.first).to include(recipient: friend, owner: nil)
+      expect(queued.first[:data]).to include("requester" => email, "note" => "Taxi", "amount_minor" => 1_500, "new_here" => true)
+    end
+
+    it "stays quiet once a request was answered, or when the asker is blocked" do
+      answered = request(status: "CANCELED", resolved_at: Time.now)
+      blocked = request("other-#{friend}")
+      insert(:wallet, :request_blocks, email: "other-#{friend}", requester_id: buyer_id)
+      [answered, blocked].each { notify(event("wallet.request.created", request_id: it)) }
+      expect(queue.count).to eq(0)
+    end
+
+    it "respects the choice of someone who turned these off" do
+      payer = SecureRandom.uuid
+      insert(:identity, :buyer_accounts, buyer_id: payer, email: friend)
+      insert(:integration, :email_preferences, owner: "buyer:#{payer}", category: "requests", enabled: false)
+      notify(event("wallet.request.created", request_id: request))
+      expect(queue.count).to eq(0)
+    end
+
+    it "tells the asker who declined" do
+      notify(event("wallet.request.declined", request_id: request(status: "DECLINED", resolved_at: Time.now)))
+      expect(queued.first).to include(template: "request_declined", recipient: email)
+      expect(queued.first[:data]).to include("counterparty" => friend)
+    end
+
+    it "says what the money was for and how many have paid" do
+      from, to = [SecureRandom.uuid, buyer_id].map { wallet(it) }
+      transfer_id = SecureRandom.uuid
+      journal_id = ledger_row(:journals, kind: "p2p_transfer", reference_type: "wallet.transfer", reference_id: transfer_id)
+      insert(:wallet, :transfers, id: transfer_id, from_wallet_id: from, to_wallet_id: to, amount: 1_500, currency: "USD",
+                                  journal_id:)
+      request(status: "PAID", resolved_at: Time.now, transfer_id:)
+      request("other-#{friend}")
+      request("no-#{friend}", status: "DECLINED", resolved_at: Time.now)
+      notify(event("wallet.transfer.completed", transfer_id:, from_wallet_id: from, to_wallet_id: to, amount_minor: 1_500,
+                                                currency: "USD"))
+      expect(queued.first[:data]).to include("note" => "Taxi", "paid" => 1, "asked" => 2)
+    end
+  end
+
   it "writes to the shop's representative about payouts and disputes" do
     insert(:onboarding, :people, id: SecureRandom.uuid, merchant_id:, relationship: "representative", first_name: "Mei",
                                  last_name: "Tan", email: "Mei@kinfolk.example")

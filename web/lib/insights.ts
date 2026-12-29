@@ -66,7 +66,7 @@ export function filterActivity(entries: ActivityEntry[], filter: ActivityFilter,
   const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
   return entries.filter((entry) => {
     if (kinds && !kinds.includes(entry.kind)) return false;
-    const text = [entry.merchantName, entry.counterpartyEmail, entry.orderReference, entry.cardBrand, entry.cardLast4, formatMoney(entry.amount)]
+    const text = [entry.merchantName, entry.counterpartyEmail, entry.orderReference, entry.note, entry.cardBrand, entry.cardLast4, formatMoney(entry.amount)]
       .filter(Boolean)
       .join(" ")
       .toLowerCase();
