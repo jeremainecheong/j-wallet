@@ -26,6 +26,13 @@ module Types
     end
     field :blocked_requesters, [BlockedRequesterType], null: false, description: "People whose requests the buyer never sees"
 
+    field :passkeys, [PasskeyType], null: false, description: "Oldest first; empty for sandbox guests"
+    field :session_locks, Boolean, null: false,
+                                   description: "Whether this session asks for a passkey when it was not used for a while"
+
+    def passkeys = Passkeys.list(context.fetch(:core), buyer_id: object.fetch(:id), deadline: CoreClient.deadline)
+    def session_locks = context[:buyer_session]&.locks || false
+
     def money_requests
       MoneyRequests.incoming(context.fetch(:core), buyer_id: object.fetch(:id), deadline: CoreClient.deadline)
     end

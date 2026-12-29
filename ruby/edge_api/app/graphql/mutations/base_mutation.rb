@@ -3,6 +3,8 @@
 module Mutations
   # Base for buyer mutations, with helpers for calling core.
   class BaseMutation < GraphQL::Schema::RelayClassicMutation
+    include SignedIn
+
     object_class Types::BaseObject
     input_object_class Types::BaseInputObject
 
@@ -19,17 +21,15 @@ module Mutations
     def core = context.fetch(:core)
     def core_deadline = CoreClient.deadline
 
-    def buyer_id!
-      context[:buyer_id] or raise GraphQL::ExecutionError.new("Sign in to continue", extensions: { "code" => "UNAUTHENTICATED" })
-    end
-
     # What to answer a sign-in with: the token itself, or, for our web server,
-    # "cookie" (the controller hands it the token in a header).
-    def issue_token(buyer_id)
-      token = context.fetch(:buyer_tokens).issue(buyer_id)
+    # "cookie" (the controller hands it the token in a header). locks: it asks for a passkey after a while.
+    def issue_token(buyer_id, locks: false)
+      token = context.fetch(:buyer_tokens).issue(buyer_id, locks:)
+      BuyerSessions.unlock(token) if locks
       return token unless context[:cookie_session]
 
       context[:new_session] = token
+      context[:new_session_seconds] = BuyerToken.ttl(locks:)
       "cookie"
     end
 
