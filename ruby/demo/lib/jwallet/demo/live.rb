@@ -10,6 +10,7 @@ module Jwallet
       PAUSE = 3.0..8.0
       HOUSEKEEPING = 60
       KEEP = 60
+      THINKING = 15
       # What each visitor is most likely to look at.
       HOME = { "merchant" => "fern-and-field" }.freeze
 
@@ -26,6 +27,7 @@ module Jwallet
         @role = nil
         @gift_due = Time.now + 45
         @housekept = Time.at(0)
+        @opened = Time.now
       end
 
       def run
@@ -55,6 +57,8 @@ module Jwallet
       def watched? = Time.now < @watched_until
 
       def step
+        return if answer_ines
+
         case @rng.rand
         when ...0.76 then purchase
         when ...0.86 then top_up
@@ -68,6 +72,29 @@ module Jwallet
       end
 
       private
+
+      # Ines asked somebody for money since the doors opened: they think about
+      # it for a moment, and most of them pay.
+      def answer_ines
+        opened = @opened # the block below is Sequel's
+        waiting = @actions.db[MoneyRequests::REQUESTS].where(requester_id: @actions.id_of(Catalog::INES), status: "OPEN")
+                          .where { (created_at > opened) & (created_at < Time.now - THINKING) }
+                          .where(payer_email: crowd.map(&:email)).order(:created_at).first or return
+        paid = @rng.rand < 0.88 && pay_ines(waiting)
+        MoneyRequests.decline(@actions.db, request_id: waiting[:id]) unless paid
+        true
+      end
+
+      def pay_ines(request)
+        friend = crowd.find { |buyer| buyer.email == request[:payer_email] }
+        amount = request[:amount]
+        @customer.top_up(friend, at_least: amount) if @actions.balance(friend) < amount
+        @actions.pay_request(friend, request[:id])
+        note("transfer", buyer: friend.name, to: Catalog::INES.name, amount:)
+        true
+      rescue Identity::LimitExceeded, Ledger::InsufficientFunds
+        false
+      end
 
       def purchase
         shop = pick_shop
