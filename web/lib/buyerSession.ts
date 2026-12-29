@@ -41,12 +41,14 @@ export function markSignedOut(): void {
   void navigator.clearAppBadge?.().catch(() => {});
 }
 
-// Ends the session on this device, and forgets whose it was. A session that merely ran out keeps the address filled in.
+// Ends the session on this device and its notifications, and forgets whose it was. A session that merely ran out keeps the
+// address filled in.
 // keepEmail: the same person is about to sign in again with a code.
 export async function signOut({ keepEmail = false }: { keepEmail?: boolean } = {}): Promise<void> {
   markSignedOut();
   if (!keepEmail) forgetEmail();
-  const response = await fetch("/session", { method: "DELETE" });
+  const pushEndpoint = keepEmail ? null : await import("./app/push").then(({ leavePush }) => leavePush()).catch(() => null);
+  const response = await fetch("/session", { method: "DELETE", body: JSON.stringify({ pushEndpoint }) });
   if (!response.ok) throw new Error("Could not sign you out. Check your connection and try again.");
 }
 

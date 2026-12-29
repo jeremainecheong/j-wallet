@@ -20,6 +20,7 @@ export const PAGES = {
     "/dashboard/team",
     "/dashboard/locations",
     "/dashboard/staff",
+    "/dashboard/staff/hours",
     "/dashboard/billing",
     "/dashboard/settings",
     "/till",

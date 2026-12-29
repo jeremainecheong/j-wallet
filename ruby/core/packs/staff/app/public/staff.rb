@@ -50,6 +50,12 @@ module Staff
     with_places(db, [row]).first
   end
 
+  # Holds the person until commit, so two changes to their shifts cannot cross.
+  def lock!(db, merchant_id, id)
+    find!(db, merchant_id:, id:)
+    db[TABLE].where(id:).for_update.get(:id)
+  end
+
   # Id => name, people who left included.
   def names(db, ids) = ids.empty? ? {} : db[TABLE].where(id: ids).select_hash(:id, :name)
 
@@ -67,9 +73,10 @@ module Staff
     find!(db, merchant_id:, id:)
   end
 
-  # They leave. Their past sales keep their name.
+  # They leave, and their shift ends. Their past sales keep their name.
   def remove(db, merchant_id:, id:)
     person = find!(db, merchant_id:, id:)
+    Shifts.clock_out(db, staff_id: id)
     Jwallet::Shared::Db.transaction(db) do
       db[TABLE].where(id:).update(archived_at: Sequel::CURRENT_TIMESTAMP)
       sign_out_everywhere(db, id)

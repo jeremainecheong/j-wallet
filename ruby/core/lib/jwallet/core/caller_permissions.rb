@@ -117,6 +117,9 @@ module Jwallet
              mark_payout_failed downgrade_payout release_payout get_payout] => %w[orchestrator],
           %w[list_payouts explain_payout list_payout_transactions get_payout_options set_payout_schedule] => %w[edge_api]
         },
+        "PushService" => {
+          %w[get_push_settings save_push_device remove_push_device set_push_preference] => %w[edge_api]
+        },
         "RefundsService" => {
           %w[create_refund] => %w[edge_api loadgen],
           %w[get_refund list_refunds] => %w[edge_api],
@@ -127,7 +130,8 @@ module Jwallet
           %w[expire_rewards] => %w[orchestrator]
         },
         "StaffService" => {
-          %w[list_staff save_staff remove_staff] => %w[edge_api]
+          %w[list_staff save_staff remove_staff get_staff_settings set_staff_settings list_shifts save_shift
+             delete_shift] => %w[edge_api]
         },
         "SubscriptionsService" => {
           %w[create_subscription_plan get_subscription_plan list_subscription_plans update_subscription_plan list_subscriptions
@@ -148,7 +152,7 @@ module Jwallet
              get_product_photo create_till_sale get_till_sale list_till_sales
              cancel_till_sale get_till_day resolve_till_sale open_till_order
              list_till_registers save_till_register close_till_register
-             sign_in_till sign_out_till] => %w[edge_api]
+             sign_in_till sign_out_till clock_till get_till_people] => %w[edge_api]
         },
         "WalletService" => {
           %w[open_wallet get_balance transfer fund_for_test] => %w[edge_api loadgen],

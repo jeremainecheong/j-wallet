@@ -49,12 +49,21 @@ RSpec.describe "The till", type: :request do
     allow(till).to receive(:get_till)
       .and_return(PB::Till.new(currency: "USD", registers: [front], register_id: "r1", staff: [wren], person: wren))
     get "/till", headers: session_headers("JWallet-Till" => "r1", "JWallet-Staff" => "stf_1")
-    expect(json).to include("register" => "r1", "staff" => [{ "id" => "p1", "name" => "Wren" }],
-                            "person" => { "id" => "p1", "name" => "Wren" },
+    expect(json).to include("register" => "r1", "staff" => [{ "id" => "p1", "name" => "Wren", "working_since" => nil }],
+                            "person" => include("id" => "p1"), "clock" => false,
                             "registers" => [{ "id" => "r1", "object" => "till_register", "name" => "Front", "location" => "l1",
                                               "location_name" => "Harbour" }])
     place = PB::TillPlace.new(register_id: "r1", staff_token: "stf_1")
     expect(till).to have_received(:get_till).with(PB::GetTillRequest.new(merchant_id:, place:), anything)
+  end
+
+  it "starts and ends work" do
+    sign_in_as(:cashier)
+    allow(till).to receive(:clock_till).and_return(PB::ClockTillResponse.new(started_at: at(100), ended_at: at(200)))
+    post "/till/clock", params: { working: false }, headers: session_headers("JWallet-Staff" => "stf_1")
+    expect(json).to eq("object" => "till_clock", "started" => 100, "ended" => 200)
+    place = PB::TillPlace.new(staff_token: "stf_1")
+    expect(till).to have_received(:clock_till).with(PB::ClockTillRequest.new(merchant_id:, place:, working: false), anything)
   end
 
   it "lets someone type their PIN, and leave" do
@@ -63,7 +72,8 @@ RSpec.describe "The till", type: :request do
     allow(till).to receive_messages(sign_in_till: PB::SignInTillResponse.new(person:, token: "stf_1"),
                                     sign_out_till: PB::SignOutTillResponse.new)
     post "/till/person", params: { id: "p1", pin: "4821" }, headers: session_headers("JWallet-Till" => "r1")
-    expect(json).to eq("object" => "till_sign_in", "token" => "stf_1", "person" => { "id" => "p1", "name" => "Wren" })
+    expect(json).to eq("object" => "till_sign_in", "token" => "stf_1",
+                       "person" => { "id" => "p1", "name" => "Wren", "working_since" => nil })
     expect(till).to have_received(:sign_in_till)
       .with(PB::SignInTillRequest.new(merchant_id:, register_id: "r1", person_id: "p1", pin: "4821"), anything)
     delete "/till/person", headers: session_headers("JWallet-Staff" => "stf_1")

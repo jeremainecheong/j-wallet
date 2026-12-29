@@ -115,6 +115,7 @@ module BuyerAccounts
     find_row!(db, buyer_id)
     Jwallet::Shared::Db.transaction(db) do
       db[ACCOUNTS].where(buyer_id:).update(sessions_valid_after: Sequel.function(:now))
+      Jwallet::Mailer::Push::Devices.remove_all(db, "buyer:#{buyer_id}")
       notify(db, find_row!(db, buyer_id), "signed_out_everywhere", SecureRandom.uuid)
     end
     find!(db, buyer_id)

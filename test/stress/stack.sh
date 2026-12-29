@@ -41,6 +41,8 @@ export OPS_API_TOKEN="${OPS_API_TOKEN:-stress-ops-token}"
 export ADDRESS_LIMIT_MULTIPLIER="${ADDRESS_LIMIT_MULTIPLIER:-1000}"
 export RATE_LIMIT_PER_SECOND="${RATE_LIMIT_PER_SECOND:-25}"
 export MAIL_SECRETS_KEY="${MAIL_SECRETS_KEY:-stress-only-not-a-secret-0123456789abcdef}" JWALLET_DEMO_INBOX=1
+# A push service that does not exist, for tests that turn notifications on without a real browser behind them.
+export PUSH_EXTRA_HOSTS="${PUSH_EXTRA_HOSTS:-push.invalid}"
 mailer_db="${MAILER_DATABASE_URL:-postgresql://mailer@localhost:26257/jwallet?sslmode=disable}"
 dispatcher_db="${DISPATCHER_DATABASE_URL:-postgresql://webhook_dispatcher@localhost:26257/jwallet?sslmode=disable}"
 

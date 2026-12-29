@@ -1,8 +1,8 @@
 "use client";
 
+import { lazily, SheetMissing } from "@/components/app/lazily";
 import { ArtIcon } from "@/components/art-icons";
 import { Loader2, RefreshCw, ShieldAlert } from "@/components/icons";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { usePayRequest } from "@/app/(buyer)/wallet/IncomingRequests";
@@ -24,7 +24,7 @@ import { sendable } from "@/lib/bank";
 import { covers, formatMoney } from "@/lib/money";
 import { shortfall } from "@/lib/split";
 
-const TopUpDialog = dynamic(() => import("@/app/(buyer)/wallet/TopUpDialog").then((m) => m.TopUpDialog), { ssr: false });
+const TopUpDialog = lazily(() => import("@/app/(buyer)/wallet/TopUpDialog").then((m) => m.TopUpDialog), { missing: SheetMissing });
 
 type Viewer = NonNullable<RequestData["viewer"]>;
 type State = { kind: "loading" } | { kind: "failed"; message: string } | { kind: "missing" } | { kind: "ready"; request: MoneyRequest; viewer: Viewer | null };

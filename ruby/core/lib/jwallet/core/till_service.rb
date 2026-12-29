@@ -2,7 +2,7 @@
 
 require_relative "grpc_support"
 require_relative "order_proto"
-require_relative "product_proto"
+require_relative "product_calls"
 require_relative "tax_proto"
 
 module Jwallet
@@ -11,6 +11,7 @@ module Jwallet
     class TillService < Jwallet::Core::V1::TillService::Service
       include GrpcSupport
       include OrderProto
+      include ProductCalls
       include TaxProto
 
       def initialize(db: Core.db)
@@ -55,44 +56,27 @@ module Jwallet
         end
       end
 
+      def clock_till(request, _call)
+        handle do
+          shift = Till::Place.clock(@db, merchant_id: request.merchant_id, working: request.working, **place(request.place))
+          V1::ClockTillResponse.new(started_at: moment(shift&.fetch(:started_at)), ended_at: moment(shift&.fetch(:ended_at)))
+        end
+      end
+
+      def get_till_people(request, _call)
+        handle do
+          from, to = range(request)
+          people = Till::People.summary(@db, merchant_id: request.merchant_id, from:, to:,
+                                             location_id: given(request.location_id))
+          sellers = sellers(people.map { it.slice(:staff_id, :taken_by) })
+          V1::GetTillPeopleResponse.new(people: people.map { person_summary(it, sellers) })
+        end
+      end
+
       def set_till_tips(request, _call)
         handle do
           Till.set_tips(@db, merchant_id: request.merchant_id, tips: request.tips)
           till(request.merchant_id)
-        end
-      end
-
-      def save_till_item(request, _call)
-        handle do
-          item(Catalog.save(@db, merchant_id: request.merchant_id, id: given(request.id), name: request.name,
-                                 price: request.price_minor, count: request.stock && count(request.stock),
-                                 **ProductProto.given(request)))
-        end
-      end
-
-      def archive_till_item(request, _call)
-        handle { item(Catalog.archive(@db, merchant_id: request.merchant_id, id: request.id)) }
-      end
-
-      def set_till_item_stock(request, _call)
-        handle do
-          raise ArgumentError, "stock is required" unless request.stock
-
-          item(Catalog.count(@db, merchant_id: request.merchant_id, id: request.id, **count(request.stock)))
-        end
-      end
-
-      def add_product_photo(request, _call)
-        handle do
-          V1::AddProductPhotoResponse.new(photo_id: Catalog::Photos.add(@db, merchant_id: request.merchant_id,
-                                                                             bytes: request.image))
-        end
-      end
-
-      def get_product_photo(request, _call)
-        handle do
-          photo = Catalog::Photos.find!(@db, request.id)
-          V1::GetProductPhotoResponse.new(type: photo[:type], image: photo[:bytes])
         end
       end
 
@@ -128,9 +112,8 @@ module Jwallet
 
       def get_till_day(request, _call)
         handle do
-          raise ArgumentError, "from and to are required" unless request.from && request.to
-
-          day(Till::Day.summary(@db, merchant_id: request.merchant_id, from: time(request.from), to: time(request.to)))
+          from, to = range(request)
+          day(Till::Day.summary(@db, merchant_id: request.merchant_id, from:, to:))
         end
       end
 
@@ -159,11 +142,20 @@ module Jwallet
         V1::Till.new(merchant_name: till[:merchant_name], currency: Till::CURRENCY, tips: till[:tips],
                      items: till[:items].map { item(it) }, registers: now[:registers].map { register(it) },
                      register_id: now[:register]&.fetch(:id).to_s, staff: now[:staff].map { person(it) },
-                     person: now[:person] && person(now[:person]), tax: tax_settings(till[:tax]))
+                     person: now[:person] && person(now[:person]), clock: now[:clock],
+                     tax: tax_settings(till[:tax]))
       end
 
       def place(place) = place ? { register_id: given(place.register_id), staff_token: given(place.staff_token) } : {}
-      def person(row) = V1::TillPerson.new(**row.slice(:id, :name))
+      def person(row) = V1::TillPerson.new(**row.slice(:id, :name), working_since: moment(row[:working_since]))
+      def range(request) = [time!(request.from, "from"), time!(request.to, "to")]
+
+      def person_summary(person, sellers)
+        amounts = person.slice(:amount, :refunded, :tips, :tips_due).transform_values { price(it) }
+        name = sellers[person.slice(:staff_id, :taken_by)].to_s
+        V1::GetTillPeopleResponse::Person.new(staff_id: person[:staff_id].to_s, name:, **amounts,
+                                              **person.slice(:sales, :seconds, :working))
+      end
 
       def register(row)
         V1::TillRegister.new(id: row[:id], name: row[:name], location_id: row[:location_id].to_s,
@@ -176,9 +168,6 @@ module Jwallet
         users = Accounts::Users.names(@db, rows.filter_map { it[:taken_by] }.uniq)
         rows.to_h { [it, staff[it[:staff_id]] || users[it[:taken_by]]] }
       end
-
-      def item(row) = ProductProto.build(row)
-      def count(stock) = { count: stock.has_count? ? stock.count : nil, seen: stock.has_seen? ? stock.seen : nil }
 
       # The merchant's own view: with the number the customer will show, and who rang it up.
       def own(sale, sellers = sellers([sale.slice(:staff_id, :taken_by)]))
@@ -227,8 +216,6 @@ module Jwallet
 
       def given(text) = text.empty? ? nil : text
       def price(amount, currency = Till::CURRENCY) = V1::Money.new(amount_minor: amount, currency:)
-      def time(stamp) = Time.at(stamp.seconds, stamp.nanos, :nsec)
-      def moment(time) = time && Google::Protobuf::Timestamp.new(seconds: time.to_i, nanos: time.nsec)
     end
   end
 end

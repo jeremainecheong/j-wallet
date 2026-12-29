@@ -28,6 +28,7 @@ export function WhoIsIt({ shop, staff }: { shop: string; staff: Person[] }) {
             >
               <Coin name={person.name} className="size-14 text-xl" />
               <span className="max-w-full font-medium break-words">{person.name}</span>
+              {person.working_since && <span className="text-muted-foreground -mt-2 text-xs">Working</span>}
             </button>
           </li>
         ))}

@@ -45,6 +45,13 @@ services:
       cockroach: { condition: service_healthy }
       stripe-fake: { condition: service_healthy }
 
+  # Browser tests turn notifications on with an address at a push service that does not exist.
+  core: &push-tests
+    environment:
+      PUSH_EXTRA_HOSTS: ${PUSH_EXTRA_HOSTS:-push.invalid}
+
+  mail-sender: *push-tests
+
   orchestrator:
     environment:
       # Card money takes two days to settle, so shops have a pending balance.

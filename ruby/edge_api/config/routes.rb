@@ -56,6 +56,7 @@ Rails.application.routes.draw do
     get "/", to: "registers#show"
     post "settings", to: "registers#update"
     get "day", to: "registers#day"
+    post "clock", to: "people#clock"
     post "person", to: "people#create"
     delete "person", to: "people#destroy"
     resources :items, only: %i[create]
@@ -79,6 +80,10 @@ Rails.application.routes.draw do
     post "payouts/schedule", to: "payouts#schedule"
     post "payouts", to: "payouts#create"
     resource :profile, only: %i[show update], controller: :profile
+    # Notifications on this device. The browser's address for them is sent in the body, never in a URL.
+    resource :push, only: %i[create update destroy] do
+      post :status
+    end
     post "invites/preview", to: "invites#preview"
     post "invites/:id/accept", to: "invites#accept"
     resources :organisations, only: %i[create update] do
@@ -94,6 +99,9 @@ Rails.application.routes.draw do
       end
       resource :rewards, only: %i[show update destroy]
       resource :subscriptions, only: %i[show]
+      resource :staff_settings, only: %i[show update], controller: :staff_settings
+      get "staff_report", to: "staff_settings#report"
+      resources :shifts, only: %i[index create update destroy]
       resources :locations, :tills, :staff, only: %i[index create update destroy]
       put "customers/lapsed_days", to: "customers#lapsed_days"
       resources :customers, only: %i[index show] do

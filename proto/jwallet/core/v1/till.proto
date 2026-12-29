@@ -23,6 +23,10 @@ service TillService {
   // staff_pin_wrong, staff_pin_wait, staff_pin_locked or staff_elsewhere.
   rpc SignInTill(SignInTillRequest) returns (SignInTillResponse);
   rpc SignOutTill(SignOutTillRequest) returns (SignOutTillResponse);
+  // Whoever is at the till starts or ends work.
+  rpc ClockTill(ClockTillRequest) returns (ClockTillResponse);
+  // What each person sold, worked and got in tips, over at most 35 days.
+  rpc GetTillPeople(GetTillPeopleRequest) returns (GetTillPeopleResponse);
   rpc SetTillTips(SetTillTipsRequest) returns (Till);
   // Creates an item, or changes the one named by id.
   rpc SaveTillItem(SaveTillItemRequest) returns (TillItem);
@@ -67,6 +71,8 @@ message TillPlace {
 message TillPerson {
   string id = 1;
   string name = 2;
+  // Set while they are clocked in.
+  google.protobuf.Timestamp working_since = 3;
 }
 
 // A product: the till and the online store share one list.
@@ -142,6 +148,8 @@ message Till {
   TillPerson person = 8;
   // For the till to show the total with tax before the sale is rung up.
   TaxSettings tax = 9;
+  // Whether staff clock in and out here.
+  bool clock = 10;
 }
 
 message TillLine {
@@ -260,6 +268,46 @@ message SignOutTillRequest {
 }
 
 message SignOutTillResponse {}
+
+message ClockTillRequest {
+  string merchant_id = 1;
+  TillPlace place = 2;
+  bool working = 3;
+}
+
+message ClockTillResponse {
+  // The shift now open, or the one just ended. Unset when there was none.
+  google.protobuf.Timestamp started_at = 1;
+  google.protobuf.Timestamp ended_at = 2;
+}
+
+message GetTillPeopleRequest {
+  string merchant_id = 1;
+  google.protobuf.Timestamp from = 2;
+  google.protobuf.Timestamp to = 3;
+  // Empty for all of them.
+  string location_id = 4;
+}
+
+message GetTillPeopleResponse {
+  message Person {
+    // Empty when nobody had typed a PIN; name is then the team member's.
+    string staff_id = 1;
+    string name = 2;
+    int64 sales = 3;
+    // What customers paid, tips included, and how much of it went back since.
+    Money amount = 4;
+    Money refunded = 5;
+    // Left as tips on what they sold.
+    Money tips = 6;
+    // Theirs once shared tips are shared.
+    Money tips_due = 7;
+    int64 seconds = 8;
+    // Clocked in now.
+    bool working = 9;
+  }
+  repeated Person people = 1;
+}
 
 message SetTillTipsRequest {
   string merchant_id = 1;

@@ -1,19 +1,21 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Sends queued emails until SIGINT or SIGTERM.
+# Sends queued emails and phone notifications until SIGINT or SIGTERM.
 $LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
 require "jwallet/telemetry/database"
 require "jwallet/mailer"
 require "jwallet/mailer/sender"
+require "jwallet/mailer/push/sender"
 
 telemetry = Jwallet::Telemetry.setup("mail-sender")
 telemetry::Database.install!
 telemetry::Database.watch(Jwallet::Mailer.db)
-telemetry::Health.watch_loop("mail-sender", max_age: 600)
+%w[mail-sender push-sender].each { telemetry::Health.watch_loop(it, max_age: 600) }
 Jwallet::Mailer.logger = telemetry.logger
 
 sender = Jwallet::Mailer::Sender.new
-%w[INT TERM].each { |sig| Signal.trap(sig) { sender.stop } }
+push = Jwallet::Mailer::Push::Sender.new
+%w[INT TERM].each { |sig| Signal.trap(sig) { [sender, push].each(&:stop) } }
 Jwallet::Mailer.logger.info("sending through #{sender.provider.name}")
-sender.run
+[sender, push].map { Thread.new(it, &:run) }.each(&:join)

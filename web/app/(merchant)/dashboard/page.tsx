@@ -6,11 +6,13 @@ import { NewOrderDialog } from "@/components/merchant/forms";
 import { KeepFresh } from "@/components/merchant/KeepFresh";
 import { WithMerchant } from "@/components/merchant/guard";
 import { Can } from "@/components/team/Can";
+import { TeamPushCard } from "@/components/team/TeamPush";
 import { OrderList } from "@/components/merchant/OrderList";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { merchantApi, type List, type Order } from "@/lib/merchant/api";
 import { inTab } from "@/lib/merchant/orders";
+import { currentTeam } from "@/lib/team/api";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -29,7 +31,7 @@ export default function OrdersPage({ searchParams }: { searchParams: SearchParam
 }
 
 async function Orders(searchParams: SearchParams) {
-  const [{ q }, page] = await Promise.all([searchParams, merchantApi<List<Order>>("/v1/orders?limit=100")]);
+  const [{ q }, page, team] = await Promise.all([searchParams, merchantApi<List<Order>>("/v1/orders?limit=100"), currentTeam()]);
   const search = typeof q === "string" ? q : "";
   // One clock for the server and the browser, so both write the same "3 h ago".
   const now = Math.floor(new Date().getTime() / 1000);
@@ -37,7 +39,10 @@ async function Orders(searchParams: SearchParams) {
     <>
       {page.data.some((order) => inTab(order, "waiting")) && <KeepFresh />}
       {page.data.some((order) => inTab(order, "paid")) && (
-        <InstallCard title="Keep your shop on your phone">See each sale as it comes in, one tap from your home screen.</InstallCard>
+        <div className="space-y-4 empty:hidden">
+          <InstallCard title="Keep your shop on your phone">See each sale as it comes in, one tap from your home screen.</InstallCard>
+          <TeamPushCard userId={team.user.id} />
+        </div>
       )}
       {page.data.length > 0 && <CollectedPanel orders={page.data} more={page.has_more} now={now} />}
       <OrderList key={search} orders={page.data} more={page.has_more} now={now} initialSearch={search} first={<Can permission="payments.manage"><NewOrderDialog /></Can>} />

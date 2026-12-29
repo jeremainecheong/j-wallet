@@ -1,10 +1,10 @@
 "use client";
 
 import { ArrowDownLeft, ChevronRight, CreditCard, Plus, QrCode, RefreshCw, Send } from "@/components/icons";
+import { lazily } from "@/components/app/lazily";
 import { InstallCard } from "@/components/app/InstallCard";
 import { ActivityRow, EmptyActivity } from "@/components/buyer/ActivityList";
 import { PocketPreview } from "@/components/buyer/Pocket";
-import { QuickUnlockCard } from "@/components/buyer/QuickUnlock";
 import { ShopRewards } from "@/components/rewards/ShopRewards";
 import { SpendWeek } from "@/components/buyer/SpendWeek";
 import type { WalletView } from "@/components/buyer/WalletNav";
@@ -33,10 +33,13 @@ import type { SheetName } from "./WalletHome";
 import type { History } from "./useHistory";
 import type { Requests } from "./useRequests";
 
+const AppSuggestion = lazily(() => import("./Suggestion").then((m) => m.AppSuggestion));
+
 const place = (i: number, className?: string) => ({ className: cn("rise-in", className), style: { "--i": i } as React.CSSProperties });
 
 // One column on a phone in the order the classes give; two columns on a wide screen, money on the left, history on the right.
 export function HomeView({
+  buyerId,
   wallet,
   payable,
   staleSince,
@@ -59,6 +62,7 @@ export function HomeView({
   onShort,
   go,
 }: {
+  buyerId: string;
   wallet: Wallet;
   // The same wallet with only what can be sent to people.
   payable: Wallet;
@@ -133,7 +137,7 @@ export function HomeView({
         {recent.length > 0 && (
           <div className="order-2 empty:hidden">
             <InstallCard title="Keep jwallet on your phone">Opens in a tap, with your balance and the scanner ready.</InstallCard>
-            {email && <QuickUnlockCard />}
+            {email && <AppSuggestion buyerId={buyerId} />}
           </div>
         )}
         {!(history.failed && !history.entries) && (
