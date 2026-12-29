@@ -44,6 +44,8 @@ module CoreClient
   def identity = @identity ||= build(V1::IdentityService)
   def money_requests = @money_requests ||= build(V1::MoneyRequestsService)
   def savings = @savings ||= build(V1::SavingsService)
+  def schedules = @schedules ||= build(V1::SchedulesService)
+  def spending = @spending ||= build(V1::SpendingService)
   def passkeys = @passkeys ||= build(V1::PasskeysService)
   def emails = @emails ||= build(V1::EmailsService)
   def push = @push ||= build(V1::PushService)

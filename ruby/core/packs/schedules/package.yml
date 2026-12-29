@@ -1,0 +1,9 @@
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/identity
+  - packs/integration
+  - packs/ledger
+  - packs/risk
+  - packs/savings
+  - packs/wallet

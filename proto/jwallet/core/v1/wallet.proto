@@ -137,6 +137,8 @@ message ActivityEntry {
   int64 reward_minor = 18;
   // The savings pot money went into or came out of.
   string pot_name = 40;
+  // A TRANSFER its sender had planned ahead.
+  bool planned = 41;
 }
 
 message ListActivityResponse {

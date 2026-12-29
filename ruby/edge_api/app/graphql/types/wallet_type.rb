@@ -13,6 +13,11 @@ module Types
     field :pot, SavingsPotType, description: "One pot, open or closed; null when it is not this wallet's" do
       argument :id, ID, required: true
     end
+    field :schedules, [ScheduleType], null: false, description: "Planned payments that are not over, soonest first"
+    field :spending, SpendingType, null: false, description: "What the buyer paid shops, by month and shop, and their budgets" do
+      argument :time_zone, String, required: true, description: 'Such as "Asia/Singapore"; a month starts at midnight there'
+      argument :months, Integer, required: false, default_value: 6, description: "1 to 12, this month included"
+    end
     field :activity, WalletActivityPageType, null: false,
                                              description: "Balance movements from the ledger plus card purchases, newest first" do
       argument :first, Integer, required: false, default_value: 20, description: "1 to 100"
@@ -25,6 +30,14 @@ module Types
 
     def pot(id:)
       Savings.pot(context.fetch(:core), wallet_id: object.fetch(:id), pot_id: id, deadline: CoreClient.deadline)
+    end
+
+    def schedules = Schedules.all(context.fetch(:core), wallet_id: object.fetch(:id), deadline: CoreClient.deadline)
+
+    def spending(time_zone:, months:)
+      Spending.find(context.fetch(:core), wallet_id: object.fetch(:id), time_zone:, months:, deadline: CoreClient.deadline)
+    rescue GRPC::InvalidArgument => e
+      raise GraphQL::ExecutionError.new(e.details, extensions: { code: "INVALID" })
     end
 
     def activity(first:, after: nil)

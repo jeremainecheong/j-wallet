@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "time"
+
 module Jwallet
   module Demo
     # Moves every row the builder wrote to its moment in the story. Timeline
@@ -45,8 +47,10 @@ module Jwallet
       private
 
       def load_moments(notes)
+        noted = notes.uniq(&:first)
+        @walls = noted.map { |wall, story| [Time.parse(wall), story] }.sort_by(&:first)
         @admin.run("TRUNCATE demo.moments")
-        notes.uniq(&:first).each_slice(1000) { |slice| @admin[MOMENTS].import(%i[wall story], slice) }
+        noted.each_slice(1000) { |slice| @admin[MOMENTS].import(%i[wall story], slice) }
       end
 
       def move_relative(table, column, anchor)
@@ -58,14 +62,20 @@ module Jwallet
       def move(table, column, since)
         @admin.run("UPDATE #{table} AS t SET #{column} = m.story FROM demo.moments AS m WHERE t.#{column} = m.wall")
         name = Sequel.lit(table)
-        strays = @admin.from(name).where(Sequel.identifier(column) => since..Time.now)
-        count = strays.count
+        written = @admin.from(name).where(Sequel.identifier(column) => since..Time.now)
+        count = written.count
         return 0 if count.zero?
 
-        own = "#{table.split('.').last}.#{column}"
-        nearest = "(SELECT m.story FROM demo.moments AS m WHERE m.wall <= #{own} ORDER BY m.wall DESC LIMIT 1)"
-        @admin.run("UPDATE #{table} SET #{column} = COALESCE(#{nearest}, #{column}) " \
-                   "WHERE #{column} >= #{@admin.literal(since)} AND #{column} <= now()")
+        # The moments are in memory: asking the database for the nearest one of each row took it minutes.
+        nearest = written.distinct.select_map(Sequel.identifier(column).as(:wall)).filter_map do |wall|
+          index = @walls.bsearch_index { |noted, _| noted > wall } || @walls.size
+          [wall, @walls[index - 1].last] if index.positive?
+        end
+        nearest.each_slice(1000) do |slice|
+          values = slice.map { |wall, story| "(#{@admin.literal(wall)}, #{@admin.literal(story)})" }.join(", ")
+          @admin.run("UPDATE #{table} AS t SET #{column} = m.story::TIMESTAMPTZ FROM (VALUES #{values}) AS m (wall, story) " \
+                     "WHERE t.#{column} = m.wall::TIMESTAMPTZ")
+        end
         count
       end
 

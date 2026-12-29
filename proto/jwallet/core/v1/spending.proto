@@ -1,0 +1,73 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+// What a buyer paid shops, by month and shop, and the budgets they set.
+// Counts purchases from the balance and by saved card, less what a reward paid
+// for and what shops gave back.
+service SpendingService {
+  rpc GetSpending(GetSpendingRequest) returns (GetSpendingResponse);
+  // Sets, changes or (with amount_minor 0) removes the budget for everything or for one shop. Safe to repeat.
+  rpc SetBudget(SetBudgetRequest) returns (SetBudgetResponse);
+  // Tells owners whose budgets are nearly or fully used. Called on a schedule.
+  rpc CheckBudgets(CheckBudgetsRequest) returns (CheckBudgetsResponse);
+}
+
+message ShopSpending {
+  string merchant_id = 1;
+  string merchant_name = 2;
+  int64 amount_minor = 3;
+  int32 purchases = 4;
+}
+
+message SpendingMonth {
+  // YYYY-MM
+  string month = 1;
+  int64 amount_minor = 2;
+  int32 purchases = 3;
+  // Most spent first.
+  repeated ShopSpending shops = 4;
+}
+
+message Budget {
+  // Empty for the budget on everything.
+  string merchant_id = 1;
+  string merchant_name = 2;
+  int64 amount_minor = 3;
+  // Spent this month.
+  int64 spent_minor = 4;
+}
+
+message GetSpendingRequest {
+  string wallet_id = 1;
+  // Such as "Asia/Singapore": a month starts at midnight there.
+  string time_zone = 2;
+  // 1 to 12, this month included.
+  int32 months = 3;
+}
+
+message GetSpendingResponse {
+  // Oldest first, this month last, empty months included.
+  repeated SpendingMonth months = 1;
+  // The one on everything first.
+  repeated Budget budgets = 2;
+}
+
+message SetBudgetRequest {
+  string wallet_id = 1;
+  // Empty for everything.
+  string merchant_id = 2;
+  int64 amount_minor = 3;
+  string time_zone = 4;
+}
+
+message SetBudgetResponse {}
+
+message CheckBudgetsRequest {
+  int32 limit = 1;
+}
+
+message CheckBudgetsResponse {
+  int32 looked_at = 1;
+  int32 told = 2;
+}

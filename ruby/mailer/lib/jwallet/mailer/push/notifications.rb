@@ -17,6 +17,8 @@ module Jwallet
           "wallet.request.created" => :asked,
           "wallet.request.reminded" => :reminded,
           "wallet.request.declined" => :declined,
+          "wallet.schedule.short" => :planned_short,
+          "wallet.schedule.missed" => :planned_missed,
           "refund.succeeded" => :refunded,
           "order.completed" => :sold,
           "store_order.ready" => :ready,
@@ -122,6 +124,21 @@ module Jwallet
                 path: "/wallet?view=requests", expires_at:,
                 plain: { title: "Your request was declined", body: "Open jwallet to see which." },
                 detailed: { title: "Your request was declined", body: "#{request[:payer_email]} declined #{money(request)}." })
+        end
+
+        def planned_short(payload, expires_at)
+          planned(payload, expires_at, "short", "A planned payment needs more money", "It is due within a day.")
+        end
+
+        def planned_missed(payload, expires_at)
+          planned(payload, expires_at, "missed", "A planned payment did not go through", "Open jwallet to see why.")
+        end
+
+        def planned(payload, expires_at, event, title, body)
+          buyer(wallet_owner(payload.fetch("wallet_id")), "transfers",
+                "planned_#{event}/#{payload.fetch('schedule_id')}/#{payload.fetch('due_on')}",
+                path: "/wallet?view=planned", expires_at:, plain: { title:, body: },
+                detailed: { title:, body: "#{money(payload)}. #{body}" })
         end
 
         def refunded(payload, expires_at)
