@@ -20,7 +20,7 @@ export function StrikeCoin() {
           Every shop gets <em className="text-foil">its own coin.</em>
         </h2>
         <p className="text-vault-muted mt-5 max-w-sm text-[1.05rem] text-pretty max-md:mx-auto">
-          Type your shop&apos;s name. The engraving is drawn from the letters, and buyers see it every time they pay you.
+          Type your shop&apos;s name. The engraving is drawn from the letters, and your customers see it every time they pay you.
         </p>
         <label htmlFor="strike-name" className="mt-8 block text-sm font-medium">
           Shop name
@@ -49,8 +49,8 @@ export function StrikeCoin() {
           ))}
         </div>
         <Button asChild size="xl" variant="gold" className="mt-9">
-          <Link href="/dashboard">
-            Open a shop <ArrowRight />
+          <Link href="/sign-up">
+            Open your shop <ArrowRight />
           </Link>
         </Button>
       </div>

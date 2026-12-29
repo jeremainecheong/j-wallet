@@ -32,8 +32,10 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
    tinted disc. The drawings live in `design/icons` (`glyphs.py`, `vignettes.py`); `build.py` there writes the outlines. Always with a
    text label on navigation. No stock icon packs and no emoji anywhere in the UI. The logo, favicon, app icons
    (`app/`, `public/brand/`) and sharing image come from `design/icons/appicon.py` through the same `build.py`.
-6. **Voice.** The home page sells a product: what buyers and sellers get, never how it is built (no ledger, idempotency,
-   reconciliation or webhook talk there). Ops is internal and is not linked from the home page.
+6. **Voice.** The public pages (`/`, `/pricing`) talk to one reader: the owner of a small shop with regulars. One reason comes first:
+   a sale paid from a balance costs the shop far less than a card. Say what the app does and nothing more: no invented customers,
+   ratings or certificates, and say it when a card service would be cheaper. Never how it is built (no ledger, idempotency,
+   reconciliation or webhook talk there). Prices come from `lib/pricing.ts`, which a test holds to what core charges. Ops is internal and is not linked from the home page.
 7. **Motion and states.** Pressable surfaces and buttons scale to 0.98 on press, sections rise in one after another (`rise-in`, `--i`),
    the balance counts up to a new value, a slow light sweep crosses the balance card and checkout header (`sheen`), the home page's
    ledger ticker scrolls (`ticker`), and all of it stops under reduced motion. Tab changes are instant. Every buyer view has loading, empty, error and signed-out states.
@@ -51,7 +53,8 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     shop's coin in the pocket and prints the receipt. Card brands are named in type on our own metals, never in network colours.
 13. **Quick send** lists only people the buyer has paid, never people who only sent money in, and shows the whole address when two
     share a name, so a lookalike address cannot put itself one tap away.
-14. **Home is playable.** The hero phone takes real taps (`PlayPhone`, sample money kept on the page), a shop's coin is struck from
+14. **Home is playable.** The hero phone takes real taps (`PlayPhone`, sample money kept on the page) and each one prints what the
+    shop keeps (`HeroSale`), three sliders price the reader's own month (`YourMonth`), `TryDemo` walks into the demo in one click, a shop's coin is struck from
     whatever name is typed (`StrikeCoin`), and the sellers' chart can be scrubbed. Clip with `overflow-clip`, not `overflow-hidden`,
     around anything focusable: a hidden box still scrolls when something inside it takes focus.
 15. **Consoles.** One vault panel leads each page with the figure that matters and its chart; the list follows. Never a row of equal

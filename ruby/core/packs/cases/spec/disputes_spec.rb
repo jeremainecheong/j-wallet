@@ -141,6 +141,20 @@ RSpec.describe Disputes, :db do
     expect(platform_balance("dispute_losses") - losses).to eq(-11_500)
   end
 
+  it "holds nothing from a merchant whose dispute was lost before it could be matched" do
+    calls = 0
+    allow(Payments::CardPayments).to receive(:card_payment_for_intent) do
+      { "payment_id" => payment_id, "merchant_id" => merchant_id } if (calls += 1) > 1
+    end
+    apply("lost")
+
+    late = apply("lost")
+
+    expect(late).to include("merchant_id" => merchant_id, "status" => "LOST")
+    expect(kinds(late)).to eq(%w[FEE LOSS WITHDRAWAL])
+    expect([held, pending]).to eq([0, 0])
+  end
+
   it "writes merchant events to the outbox" do
     dispute = apply("needs_response")
     apply("lost")

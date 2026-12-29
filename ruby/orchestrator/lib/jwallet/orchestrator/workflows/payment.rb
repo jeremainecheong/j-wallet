@@ -7,6 +7,7 @@ require "timeout"
 require "temporalio/workflow"
 require_relative "../../orchestrator"
 require_relative "../activities/core_payments"
+require_relative "payment/stripe_calls"
 
 module Jwallet
   module Orchestrator
@@ -18,7 +19,8 @@ module Jwallet
       # bridge's activities, hands every PaymentIntent it sees to core, and
       # branches on the status core returns. It never decides money itself.
       #
-      #   PENDING -> create + confirm --> CAPTURED | DECLINED | FAILED   (done)
+      #   PENDING -> create + confirm --> CAPTURED | FAILED              (done)
+      #                               --> DECLINED         (cancel, so it cannot be paid later; done)
       #                               --> REQUIRES_ACTION  (3DS: wait for the buyer, else cancel)
       #                               --> AUTHORIZED       (wait for capture or cancel, else cancel)
       #                               --> UNKNOWN          (timeout: replay create, then search)
@@ -37,6 +39,8 @@ module Jwallet
       # cancel {reason}.
       # Query: state.
       class Payment < Temporalio::Workflow::Definition
+        include StripeCalls
+
         workflow_name "PaymentWorkflow"
         workflow_query_attr_reader :state
 
@@ -291,6 +295,9 @@ module Jwallet
 
         def apply(payment_intent, source)
           @state["payment_intent_id"] ||= payment_intent["id"]
+          if declined?(payment_intent) && Temporalio::Workflow.patched("cancel-declined")
+            payment_intent = close_declined(payment_intent)
+          end
           record(core("CoreApplyPaymentIntent",
                       "attempt_id" => @attempt_id, "payment_intent" => payment_intent, "source" => source))
         end
@@ -313,26 +320,8 @@ module Jwallet
                        "stripe_payment_method_id", "stripe_customer_id")
         end
 
-        # Only the create gives up on an outage (the attempt is then UNKNOWN,
-        # which core and the buyer should know). The rest have no other move
-        # than to keep asking.
-        def stripe(activity, input)
-          Temporalio::Workflow.execute_activity(
-            activity, input,
-            task_queue: STRIPE_TASK_QUEUE, start_to_close_timeout: 30,
-            schedule_to_close_timeout: activity == "StripeCreatePaymentIntent" ? CREATE_PATIENCE : nil,
-            retry_policy: STRIPE_RETRY
-          )
-        end
-
         def core(activity, input)
           Temporalio::Workflow.execute_activity(activity, input, start_to_close_timeout: 30, retry_policy: CORE_RETRY)
-        end
-
-        # The ApplicationError type behind an activity failure, if any (nil for
-        # a timeout).
-        def failure_type(error)
-          error.cause.is_a?(Temporalio::Error::ApplicationError) ? error.cause.type : nil
         end
       end
     end

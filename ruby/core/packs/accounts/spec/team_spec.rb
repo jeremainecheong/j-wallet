@@ -14,8 +14,8 @@ RSpec.describe Accounts, :db do
       expect(described_class.create(db, user_id: user, key: "signup", name: "Corner Bakery")).to eq(first)
       expect(first).to include("name" => "Corner Bakery", "role" => "OWNER", "live_open" => false)
       merchants = db[Merchants::TABLE].where(organisation_id: first["id"]).select_hash(:mode, %i[id name fee_bps])
-      expect(merchants).to eq("TEST" => [first["test_merchant_id"], "Corner Bakery", 340],
-                              "LIVE" => [first["live_merchant_id"], "Corner Bakery", 340])
+      expect(merchants).to eq("TEST" => [first["test_merchant_id"], "Corner Bakery", 330],
+                              "LIVE" => [first["live_merchant_id"], "Corner Bakery", 330])
     end
 
     it "renames the merchants buyers see too" do

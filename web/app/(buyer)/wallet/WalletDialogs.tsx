@@ -4,6 +4,8 @@ import { AlertCircle, Loader2 } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Coin } from "@/components/brand/Coin";
+import { ProfileForm } from "@/components/identity/ProfileForm";
+import { useBuyerIdentity } from "@/components/identity/useBuyerIdentity";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -138,6 +140,9 @@ export function SendMoneyDialog({
   const move = useWalletMove();
   const parsed = parseMoney(amount, wallet.currency);
   const recipient = to.trim().toLowerCase();
+  const { state: identity, replace } = useBuyerIdentity();
+  // Sending needs a name on file. Ask for it here, before anything is typed, instead of refusing at the end.
+  const needsName = identity.kind === "ready" && identity.identity.nextAction === "SUBMIT_PROFILE";
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -166,55 +171,65 @@ export function SendMoneyDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => !move.busy && onOpenChange(next)}>
       <DialogContent className="sm:max-w-md">
-        <form onSubmit={submit} noValidate className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>Send money</DialogTitle>
-            <DialogDescription>Moves money between jwallet balances instantly. You have {formatMoney(wallet.available)}.</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-2">
-            <Label htmlFor="send-to">To</Label>
-            <Input
-              id="send-to"
-              type="text"
-              inputMode="email"
-              value={to}
-              onChange={(event) => onTo(event.target.value)}
-              placeholder="friend@example.com"
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-            />
-            {people.length > 0 ? (
-              <div className="flex flex-wrap gap-2 pt-1" role="group" aria-label="Recent people">
-                {people.map((person) => (
-                  <button
-                    key={person}
-                    type="button"
-                    aria-pressed={recipient === person}
-                    onClick={() => onTo(person)}
-                    className={cn(
-                      "pressable focus-visible:ring-ring/50 flex h-9 items-center gap-2 rounded-full pr-3.5 pl-1 text-sm font-medium outline-none focus-visible:ring-[3px]",
-                      recipient === person ? "bg-foreground text-background" : "bg-foreground/6 hover:bg-foreground/10",
-                    )}
-                  >
-                    <Coin name={person} className="size-7 text-xs" />
-                    {personLabel(person, people)}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <p className="text-muted-foreground text-xs">Their sign-in email, or a buyer id for a guest wallet.</p>
-            )}
+        {needsName ? (
+          <div className="grid gap-4">
+            <DialogHeader>
+              <DialogTitle>Who is it from?</DialogTitle>
+              <DialogDescription>Add your name once and you can send money to anyone with a jwallet.</DialogDescription>
+            </DialogHeader>
+            <ProfileForm profile={null} submitLabel="Continue" onSaved={replace} />
           </div>
-          <AmountField id="send-amount" value={amount} onChange={setAmount} currency={wallet.currency} />
-          <MoveError message={move.error} />
-          <DialogFooter>
-            <Button type="submit" disabled={move.busy} size="lg" className="w-full">
-              {move.busy && <Loader2 className="animate-spin" />}
-              {parsed ? `Send ${formatMoney(parsed)}` : "Send"}
-            </Button>
-          </DialogFooter>
-        </form>
+        ) : (
+          <form onSubmit={submit} noValidate className="grid gap-4">
+            <DialogHeader>
+              <DialogTitle>Send money</DialogTitle>
+              <DialogDescription>Moves money between jwallet balances instantly. You have {formatMoney(wallet.available)}.</DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-2">
+              <Label htmlFor="send-to">To</Label>
+              <Input
+                id="send-to"
+                type="text"
+                inputMode="email"
+                value={to}
+                onChange={(event) => onTo(event.target.value)}
+                placeholder="friend@example.com"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+              />
+              {people.length > 0 ? (
+                <div className="flex flex-wrap gap-2 pt-1" role="group" aria-label="Recent people">
+                  {people.map((person) => (
+                    <button
+                      key={person}
+                      type="button"
+                      aria-pressed={recipient === person}
+                      onClick={() => onTo(person)}
+                      className={cn(
+                        "pressable focus-visible:ring-ring/50 flex h-9 items-center gap-2 rounded-full pr-3.5 pl-1 text-sm font-medium outline-none focus-visible:ring-[3px]",
+                        recipient === person ? "bg-foreground text-background" : "bg-foreground/6 hover:bg-foreground/10",
+                      )}
+                    >
+                      <Coin name={person} className="size-7 text-xs" />
+                      {personLabel(person, people)}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-muted-foreground text-xs">Their sign-in email, or a buyer id for a guest wallet.</p>
+              )}
+            </div>
+            <AmountField id="send-amount" value={amount} onChange={setAmount} currency={wallet.currency} />
+            <MoveError message={move.error} />
+            <DialogFooter>
+              <Button type="submit" disabled={move.busy} size="lg" className="w-full">
+                {move.busy && <Loader2 className="animate-spin" />}
+                {parsed ? `Send ${formatMoney(parsed)}` : "Send"}
+              </Button>
+            </DialogFooter>
+          </form>
+        )}
       </DialogContent>
     </Dialog>
   );

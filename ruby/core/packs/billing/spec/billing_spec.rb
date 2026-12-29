@@ -8,7 +8,7 @@ RSpec.describe Billing, :db do
 
   def snapshot(plan: "growth", **extra)
     { "id" => subscription_id, "customer" => "cus_#{account_id}", "account_id" => account_id, "status" => "active",
-      "cancel_at_period_end" => false, "price_lookup_key" => "jwallet_#{plan}_v1",
+      "cancel_at_period_end" => false, "price_lookup_key" => "jwallet_#{plan}_v2",
       "current_period_start" => start, "current_period_end" => start + (30 * 86_400),
       "card" => { "brand" => "visa", "last4" => "4242", "exp_month" => 12, "exp_year" => 2034 } }
       .merge(extra.transform_keys(&:to_s))
@@ -62,7 +62,7 @@ RSpec.describe Billing, :db do
       expect(sync).to include("plan" => "growth", "subscription_status" => "ACTIVE")
       expect(overview).to include("plan" => include("code" => "growth"), "status" => "active",
                                   "card" => include("last4" => "4242"),
-                                  "rates" => { "card_fee_bps" => 310, "card_fee_fixed" => 30, "wallet_fee_bps" => 100,
+                                  "rates" => { "card_fee_bps" => 290, "card_fee_fixed" => 30, "wallet_fee_bps" => 100,
                                                "wallet_fee_fixed" => 0 })
       expect(pay(10_000)["fee_minor"]).to eq(100)
       expect(db[described_class::RATE_CHANGES].where(merchant_id: merchant).get(:source)).to eq("PLAN")
@@ -90,7 +90,7 @@ RSpec.describe Billing, :db do
       sync
       expect(overview["pending_plan"]).to be_nil
       expect(sync(status: "canceled")).to include("plan" => "starter", "subscription_status" => nil)
-      expect(overview["rates"]).to include("card_fee_bps" => 340, "wallet_fee_bps" => 150)
+      expect(overview["rates"]).to include("card_fee_bps" => 330, "wallet_fee_bps" => 150)
     end
 
     it "keeps the plan while a payment is past due and tells the merchant once" do
@@ -237,7 +237,7 @@ RSpec.describe Billing, :db do
       expect(overview).to include("custom_rates" => true, "rates" => rates)
       expect(pay(10_000)["fee_minor"]).to eq(55)
       described_class.clear_custom_rates(db, actor: "ops:ana", merchant_id: merchant, reason: "deal over")
-      expect(overview["rates"]).to include("card_fee_bps" => 310)
+      expect(overview["rates"]).to include("card_fee_bps" => 290)
       sources = db[described_class::RATE_CHANGES].where(merchant_id: merchant).order(:created_at).select_map(:source)
       expect(sources).to eq(%w[CUSTOM PLAN])
     end
