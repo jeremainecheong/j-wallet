@@ -1,12 +1,14 @@
+import { redirect } from "next/navigation";
 import { AlertCircle } from "@/components/icons";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { OpsApiError } from "@/lib/ops/client";
+import { OpsApiError, OpsSignInRequired } from "@/lib/ops/client";
 import { humanize } from "@/lib/ops/format";
 
 export function DataError({ error }: { error: unknown }) {
+  if (error instanceof OpsSignInRequired) redirect("/ops/sign-in");
   const message = error instanceof OpsApiError ? error.message : "Unexpected error while loading ops data.";
   if (!(error instanceof OpsApiError)) console.error(error);
   return (

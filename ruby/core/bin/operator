@@ -1,0 +1,34 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Manages who can sign in to the ops console.
+#   bin/operator create EMAIL "NAME" [VIEWER|OPERATOR|ADMIN]
+#   bin/operator reset EMAIL      new password and authenticator, ends sessions
+#   bin/operator disable EMAIL    ends access and every session
+#   bin/operator list
+require "bundler/setup"
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+require "jwallet/core"
+
+def show(credentials)
+  puts "password:      #{credentials.fetch('password')}"
+  puts "authenticator: #{credentials.fetch('totp_uri')}"
+  puts "Both are shown once. Add the authenticator link to an authenticator app."
+end
+
+db = Jwallet::Core.db
+command, email, name, role = ARGV
+begin
+  case command
+  when "create" then show(Operators.create(db, email:, name:, role: role || "VIEWER"))
+  when "reset" then show(Operators.reset_credentials(db, email:))
+  when "disable"
+    Operators.disable(db, email:)
+    puts "#{email} can no longer sign in"
+  when "list"
+    Operators.list(db).each { |o| puts [o[:email], o[:name], o[:role], o[:status], o[:last_sign_in_at] || "never"].join("\t") }
+  else abort File.readlines(__FILE__)[3..7].map { |line| line.delete_prefix("#").strip }.join("\n")
+  end
+rescue Operators::InvalidRequest, Operators::NotFound, Jwallet::Shared::FieldCipher::Misconfigured => e
+  abort e.message
+end

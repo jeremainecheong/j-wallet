@@ -1,30 +1,55 @@
-// Server-side client for the read-only ops GraphQL API (jwallet-ops, served by
-// edge_api at /ops/graphql). Only server components call it: the bearer token
-// stays on the server and never reaches the browser.
+// Server-side client for the read-only ops API (served by edge_api under
+// /ops). Only server code calls it. Every request carries two credentials:
+// this server's own token (OPS_API_TOKEN) and the signed-in operator's
+// session. Neither reaches browser JavaScript.
+import "server-only";
+import { headers } from "next/headers";
+import { clientIp } from "@/lib/clientIp";
+import { opsSession } from "./session";
 
 export class OpsApiError extends Error {}
 
+// No session, or one that has ended. Pages send the operator to sign in.
+export class OpsSignInRequired extends OpsApiError {
+  constructor() {
+    super("Sign in to continue.");
+  }
+}
+
 type GraphQLResponse<T> = { data?: T; errors?: { message: string }[] };
 
-export async function opsQuery<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
+export async function opsFetch(path: string, init: { method: string; body?: unknown; session?: string }): Promise<Response> {
   const url = process.env.OPS_API_URL;
   const token = process.env.OPS_API_TOKEN;
   if (!url || !token) {
     throw new OpsApiError("OPS_API_URL and OPS_API_TOKEN are not set for the web server.");
   }
-
-  let response: Response;
+  const forwardedFor = (await headers()).get("x-forwarded-for");
   try {
-    response = await fetch(url, {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-      body: JSON.stringify({ query, variables }),
+    return await fetch(new URL(path, url), {
+      method: init.method,
+      headers: {
+        authorization: `Bearer ${token}`,
+        "x-client-ip": clientIp(forwardedFor),
+        ...(init.session ? { "x-ops-session": init.session } : {}),
+        ...(init.body ? { "content-type": "application/json" } : {}),
+      },
+      body: init.body ? JSON.stringify(init.body) : undefined,
       cache: "no-store",
       signal: AbortSignal.timeout(10_000),
     });
   } catch (error) {
-    throw new OpsApiError(`The ops API at ${url} did not answer (${(error as Error).message}).`);
+    console.error("ops API unreachable:", error);
+    throw new OpsApiError("The ops API did not answer. Try again.");
   }
+}
+
+export async function opsQuery<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
+  const session = await opsSession();
+  if (!session) throw new OpsSignInRequired();
+
+  const response = await opsFetch("/ops/graphql", { method: "POST", body: { query, variables }, session });
+  if (response.status === 401) throw new OpsSignInRequired();
   if (!response.ok) throw new OpsApiError(`The ops API answered HTTP ${response.status}.`);
 
   const body = (await response.json()) as GraphQLResponse<T>;
