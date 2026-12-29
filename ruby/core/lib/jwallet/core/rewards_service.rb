@@ -1,0 +1,94 @@
+# frozen_string_literal: true
+
+require_relative "grpc_support"
+
+module Jwallet
+  module Core
+    # gRPC transport for the rewards pack.
+    class RewardsService < Jwallet::Core::V1::RewardsService::Service
+      include GrpcSupport
+
+      # Program message field => column. 0 on the wire means not set.
+      TERMS = { every: :every, reward_amount_minor: :reward_amount, percent_bps: :percent_bps,
+                min_purchase_minor: :min_purchase, expiry_months: :expiry_months }.freeze
+
+      def initialize(db: Core.db)
+        super()
+        @db = db
+      end
+
+      def get_rewards(request, _call)
+        handle do
+          found = ::Rewards.results(@db, request.merchant_id)
+          money = ->(name) { V1::Money.new(amount_minor: found[name], currency: found[:currency]) }
+          V1::GetRewardsResponse.new(
+            program: program(found[:program]), **found.slice(:members, :returning_members, :visits), weeks: weeks(found[:weeks]),
+            **%i[outstanding sales repeat_sales cost fees_saved].to_h { [it, money.call(it)] }
+          )
+        end
+      end
+
+      def set_reward_program(request, _call)
+        handle do
+          asked = request.program or raise ArgumentError, "program is required"
+          terms = TERMS.to_h { |field, column| [column, asked[field.to_s]] }
+          %i[every reward_amount percent_bps].each { terms[it] = nil if terms[it].zero? }
+          program(::Rewards.set_program(@db, merchant_id: request.merchant_id, actor: request.actor,
+                                             terms: { kind: asked.kind, currency: asked.currency, **terms }))
+        end
+      end
+
+      def end_reward_program(request, _call)
+        handle do
+          ::Rewards.end_program(@db, merchant_id: request.merchant_id)
+          V1::EndRewardProgramResponse.new
+        end
+      end
+
+      def list_buyer_rewards(request, _call)
+        handle do
+          V1::ListBuyerRewardsResponse.new(rewards: ::Rewards.standings(@db, request.buyer_id).map { standing(it) })
+        end
+      end
+
+      def get_order_reward(request, _call)
+        handle do
+          buyer_id = request.buyer_id
+          found = if request.payment_link_code.empty? then ::Rewards.for_order(@db, order_id: request.order_id, buyer_id:)
+                  else ::Rewards.for_link(@db, code: request.payment_link_code, buyer_id:)
+                  end
+          V1::GetOrderRewardResponse.new(reward: found && standing(found), usable_minor: found ? found["usable"] : 0)
+        end
+      end
+
+      def expire_rewards(request, _call)
+        handle do
+          V1::ExpireRewardsResponse.new(expired: ::Rewards.expire(@db, limit: request.limit.zero? ? 200 : request.limit))
+        end
+      end
+
+      private
+
+      def program(row)
+        return unless row
+
+        V1::RewardProgram.new(id: row[:id], kind: row[:kind], currency: row[:currency], created_at: timestamp(row[:created_at]),
+                              **TERMS.transform_values { row[it].to_i })
+      end
+
+      def standing(found)
+        credit = V1::Money.new(amount_minor: found["credit"], currency: found["currency"])
+        V1::BuyerReward.new(program: program(found["program"]), credit:, expires_at: timestamp(found["expires_at"]),
+                            **found.slice("merchant_id", "merchant_name", "stamps", "visits"))
+      end
+
+      def weeks(rows)
+        rows.map do |row|
+          V1::RewardWeek.new(starts_on: row[:starts_on].iso8601, repeat_sales_minor: row[:repeat_sales], cost_minor: row[:cost])
+        end
+      end
+
+      def timestamp(time) = time && Google::Protobuf::Timestamp.new(seconds: time.to_i, nanos: time.nsec)
+    end
+  end
+end

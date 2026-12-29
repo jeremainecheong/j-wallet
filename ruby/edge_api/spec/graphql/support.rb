@@ -16,6 +16,7 @@ module BuyerGraphqlHelpers
   def identity_stub = @identity_stub ||= instance_double(V1::IdentityService::Stub)
   def buyers_stub = @buyers_stub ||= instance_double(V1::BuyersService::Stub)
   def emails_stub = @emails_stub ||= instance_double(V1::EmailsService::Stub)
+  def rewards_stub = @rewards_stub ||= instance_double(V1::RewardsService::Stub, get_order_reward: V1::GetOrderRewardResponse.new)
   def bank_topups_stub = @bank_topups_stub ||= instance_double(V1::BankTopupsService::Stub)
   def money_requests_stub = @money_requests_stub ||= instance_double(V1::MoneyRequestsService::Stub)
   def passkeys_stub = @passkeys_stub ||= instance_double(V1::PasskeysService::Stub)
@@ -31,10 +32,10 @@ module BuyerGraphqlHelpers
   def run_graphql(query, variables: {}, buyer_id: BUYER_ID, demo_sign_in: false, show_sign_in_codes: false,
                   demo_inbox: false, cookie_session: false)
     core = Struct.new(:orders, :wallet, :card_payments, :funding, :buyers, :identity, :emails, :payment_links,
-                      :money_requests, :bank_topups, :till, :passkeys)
+                      :money_requests, :bank_topups, :till, :passkeys, :rewards)
                  .new(orders_stub, wallet_stub, card_payments_stub, funding_stub, buyers_stub,
                       identity_stub, emails_stub, payment_links_stub, money_requests_stub,
-                      bank_topups_stub, till_stub, passkeys_stub)
+                      bank_topups_stub, till_stub, passkeys_stub, rewards_stub)
     context = { core:, workflows:, identity_checks:, saved_cards:, buyer_id:, buyer_tokens: tokens, guest_tokens:,
                 cookie_session:, address: "203.0.113.1", user_agent: "Safari",
                 demo_sign_in:, show_sign_in_codes:, demo_inbox: }
@@ -48,6 +49,19 @@ module BuyerGraphqlHelpers
 
   def order_proto(status: :ORDER_STATUS_CREATED, intent: :ORDER_INTENT_CAPTURE, amount: 2_500)
     V1::Order.new(id: ORDER_ID, merchant_id: "m-1", intent:, amount: usd(amount), status:, merchant_reference: "INV-7")
+  end
+
+  def shop_reward(usable: 0, credit: usable, stamps: 0, program: stamp_card)
+    V1::GetOrderRewardResponse.new(
+      usable_minor: usable,
+      reward: V1::BuyerReward.new(merchant_id: "m-1", merchant_name: "Corner Shop", program:, stamps:, credit: usd(credit),
+                                  visits: 3)
+    )
+  end
+
+  def stamp_card
+    V1::RewardProgram.new(kind: "STAMPS", currency: "USD", every: 10, reward_amount_minor: 450, min_purchase_minor: 300,
+                          expiry_months: 12)
   end
 
   def attempt_proto(status: :CARD_PAYMENT_STATUS_PENDING, client_secret: "", buyer_id: BUYER_ID, **)

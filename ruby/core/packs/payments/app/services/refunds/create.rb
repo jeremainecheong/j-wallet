@@ -9,7 +9,7 @@ module Refunds
   # Two refunds of one payment serialize on the payment row (FOR UPDATE), so
   # each sees the other's committed amount and the total can never exceed
   # what was captured. Locks follow core's fixed order: payment (exclusive)
-  # -> wallets (shared) -> ledger balances (exclusive, by ledger account id).
+  # -> wallets (shared) -> reward member (exclusive) -> ledger balances (exclusive, by ledger account id).
   class Create
     OPERATION = "payments.refund"
     ORDER_OPERATION = "payments.refund_order"
@@ -95,32 +95,37 @@ module Refunds
     def record(payment, value, reason)
       refund_id = SecureRandom.uuid
       card = payment[:method] == "CARD"
+      reward = Refunds.reward_share(@db, payment, value)
+      wallet = Wallet.lock_for_movement!(@db, [payment[:wallet_id]], payment[:currency]).first unless card
+      rewards = Rewards.return!(@db, payment[:id]) unless card
       journal_id = Ledger.post(@db, kind: card ? "card_refund_requested" : "wallet_refund", reference_type: "payments.refund",
                                     reference_id: refund_id, currency: payment[:currency],
-                                    entries: entries(payment, value, card))
+                                    entries: entries(payment, value, reward, wallet))
       @db[TABLE].insert(id: refund_id, payment_id: payment[:id], order_id: payment[:order_id],
-                        merchant_id: payment[:merchant_id], amount: value, currency: payment[:currency],
-                        status: card ? "PENDING" : "SUCCEEDED", reason:, journal_id:,
+                        merchant_id: payment[:merchant_id], amount: value, reward_amount: reward,
+                        currency: payment[:currency], status: card ? "PENDING" : "SUCCEEDED", reason:, journal_id:,
                         completed_at: card ? nil : Sequel::CURRENT_TIMESTAMP)
-      announce(payment, refund_id, value, card)
+      rewards&.settle!(refund_id:, money: value - reward, reward:)
+      announce(payment, refund_id, value, reward)
       Refunds.to_h(@db[TABLE].where(id: refund_id).first)
     end
 
     # The merchant gives back the refunded amount: to the buyer's wallet at
-    # once, or to refund_in_transit until Stripe confirms a card refund.
-    def entries(payment, value, card)
-      destination = if card
-                      Ledger.platform_account(@db, "refund_in_transit", payment[:currency])
-                    else
-                      Wallet.lock_for_movement!(@db, [payment[:wallet_id]], payment[:currency]).first[:ledger_account_id]
-                    end
-      [[Funds.merchant_pending_account(@db, payment[:merchant_id], payment[:currency]), -value], [destination, value]]
+    # once (a reward's part to their credit at the shop), or to
+    # refund_in_transit until Stripe confirms a card refund.
+    def entries(payment, value, reward, wallet)
+      merchant_id, currency = payment.values_at(:merchant_id, :currency)
+      destination = wallet ? wallet[:ledger_account_id] : Ledger.platform_account(@db, "refund_in_transit", currency)
+      entries = [[Funds.merchant_pending_account(@db, merchant_id, currency), -value], [destination, value - reward]]
+      entries << [Rewards.account(@db, merchant_id, currency), reward] if reward.positive?
+      entries.reject { |_, amount| amount.zero? }
     end
 
-    def announce(payment, refund_id, value, card)
+    def announce(payment, refund_id, value, reward)
       payload = { refund_id:, payment_id: payment[:id], order_id: payment[:order_id], merchant_id: payment[:merchant_id],
                   method: payment[:method], amount_minor: value, currency: payment[:currency] }
-      if card
+      payload[:reward_minor] = reward if reward.positive?
+      if payment[:method] == "CARD"
         payload[:stripe_payment_intent_id] = payment[:stripe_payment_intent_id]
         event = "refund.requested"
       else

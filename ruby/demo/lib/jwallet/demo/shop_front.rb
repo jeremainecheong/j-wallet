@@ -47,6 +47,16 @@ module Jwallet
         touch(Merchants::API_KEYS, { merchant_id: ids.fetch("merchant_id") }, :last_used_at)
       end
 
+      def give_rewards(shop, terms)
+        ids = @actions.world.shop(shop)
+        Rewards.set_program(@db, merchant_id: ids.fetch("merchant_id"), actor: "user:#{ids.fetch('owner_id')}",
+                                 terms: { currency: Actions::CURRENCY, **terms })
+        Jwallet::Shared::Db.transaction(@db) do
+          Accounts::Audit.record!(@db, organisation_id: ids.fetch("organisation_id"), user_id: ids.fetch("owner_id"),
+                                       action: "rewards.changed", target: terms.fetch(:kind).downcase, detail: {})
+        end
+      end
+
       # The newest colleague has not answered yet.
       def invite(shop)
         ids = @actions.world.shop(shop)

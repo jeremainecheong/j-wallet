@@ -116,6 +116,11 @@ async function OrderDetail({ params }: { params: Params }) {
               )}
               <Field label="You take the money">{order.intent === "authorize" ? "Later, when you say so" : "As soon as they pay"}</Field>
               <Field label="Paid with">{order.payment ? (card ? "Card" : "jwallet balance") : card ? "Card, not gone through yet" : "Not paid yet"}</Field>
+              {order.reward && (
+                <Field label="Reward used">
+                  {restMoney(order.reward, order.currency)} was on you, {restMoney(Number(order.amount) - order.reward, order.currency)} was paid
+                </Field>
+              )}
               {card && (
                 <Field label="Card">
                   <StatusBadge status={card.status} label={cardStatus(card.status)} />

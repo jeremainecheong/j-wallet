@@ -40,6 +40,22 @@ RSpec.describe Mutations::OpenPaymentLinkOrder do
     end
   end
 
+  describe "Query.paymentLinkReward" do
+    let(:query) { '{ paymentLinkReward(code: "k7m2xq9rtb") { usable { amountMinor } shop { merchantName } } }' }
+
+    it "says what the shop gives back, to anyone" do
+      asked = having_attributes(payment_link_code: "k7m2xq9rtb", order_id: "", buyer_id: "")
+      found = v1::GetOrderRewardResponse.new(reward: v1::BuyerReward.new(merchant_name: "Kinfolk", credit: usd(0)))
+      allow(rewards_stub).to receive(:get_order_reward).with(asked, anything).and_return(found)
+      expect(run_graphql(query, buyer_id: nil).dig("data", "paymentLinkReward"))
+        .to eq("usable" => { "amountMinor" => "0" }, "shop" => { "merchantName" => "Kinfolk" })
+    end
+
+    it "is null when there is nothing to earn" do
+      expect(run_graphql(query)).to eq("data" => { "paymentLinkReward" => nil })
+    end
+  end
+
   describe "Mutation.openPaymentLinkOrder" do
     let(:mutation) do
       <<~GRAPHQL

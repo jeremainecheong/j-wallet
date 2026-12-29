@@ -157,6 +157,20 @@ RSpec.describe Jwallet::Core::SupportService, :db do
       expect(product(customer, "accept_payments").allowed).to be(true)
     end
 
+    it "shows what a shop has put aside for rewards, once there is any" do
+      shop = new_merchant
+      Funds::BUCKETS.each { |bucket| db.transaction { Funds.merchant_account(db, shop, bucket, "USD") } }
+      buckets = -> { get("merchant", shop).balances.to_h { [it.bucket, it.amount.amount_minor] } }
+      expect(buckets.call.keys).to eq(%w[available pending held reserved])
+      db.transaction do
+        aside = Rewards.account(db, shop, "USD")
+        pending = Funds.merchant_pending_account(db, shop, "USD")
+        Ledger.post(db, kind: "reward_earned", reference_type: "spec", reference_id: SecureRandom.uuid, currency: "USD",
+                        entries: { pending => -500, aside => 500 })
+      end
+      expect(buckets.call).to include("pending" => -500, "rewards" => 500)
+    end
+
     it "answers not found for a number that is nobody's, or not a number" do
       [["buyer", SecureRandom.uuid], ["merchant", SecureRandom.uuid], %w[buyer nope]].each do |kind, id|
         expect { get(kind, id) }.to raise_error(GRPC::NotFound)

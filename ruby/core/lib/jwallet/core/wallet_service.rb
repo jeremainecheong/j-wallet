@@ -66,7 +66,7 @@ module Jwallet
           merchant_name: entry.merchant_name.to_s, counterparty_owner_id: entry.counterparty_owner_id.to_s,
           journal_id: entry.journal_id.to_s, counterparty_email: entry.counterparty_email.to_s,
           pending: entry.pending, money_request_id: entry.money_request_id.to_s, note: entry.note.to_s,
-          **source_proto(entry)
+          reward_minor: entry.reward_minor, **source_proto(entry)
         )
       end
 

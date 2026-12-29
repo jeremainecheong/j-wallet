@@ -190,6 +190,7 @@ export type TimelineEvent = {
   id: string;
   at: string;
   amountMinor: string | null;
+  rewardMinor: string | null;
   currency: string | null;
   status: string | null;
   reason: string | null;
@@ -208,7 +209,7 @@ export const CUSTOMER_TIMELINE = /* GraphQL */ `
   query CustomerTimeline($kind: CustomerKind!, $id: ID!, $group: TimelineGroup, $cursor: String) {
     customerTimeline(kind: $kind, id: $id, group: $group, cursor: $cursor) {
       events {
-        type id at amountMinor currency status reason note actorName orderId orderReference merchantId merchantName personId
+        type id at amountMinor rewardMinor currency status reason note actorName orderId orderReference merchantId merchantName personId
       }
       nextCursor
     }

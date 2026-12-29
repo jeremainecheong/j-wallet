@@ -100,12 +100,25 @@ module Refunds
     payment[:amount] - db[TABLE].where(payment_id: payment[:id], status: %w[PENDING SUCCEEDED]).sum(:amount).to_i
   end
 
+  # How much of a refund of value goes back to the buyer's reward rather than
+  # their balance: money first, so a reward never holds up money, and never
+  # more money than was paid.
+  def reward_share(db, payment, value)
+    return 0 if payment[:reward_amount].zero?
+
+    returned = db[TABLE].where(payment_id: payment[:id], status: %w[PENDING SUCCEEDED])
+                        .get { coalesce(sum(amount - reward_amount), 0) }.to_i
+    money_left = payment[:amount] - payment[:reward_amount] - returned
+    [value - money_left, 0].max
+  end
+
   def to_h(row)
     {
       "id" => row[:id], "payment_id" => row[:payment_id], "order_id" => row[:order_id],
-      "amount_minor" => row[:amount], "currency" => row[:currency], "status" => row[:status],
-      "reason" => row[:reason], "failure_reason" => row[:failure_reason], "journal_id" => row[:journal_id],
-      "resolution_journal_id" => row[:resolution_journal_id], "stripe_refund_id" => row[:stripe_refund_id]
+      "amount_minor" => row[:amount], "reward_minor" => row[:reward_amount], "currency" => row[:currency],
+      "status" => row[:status], "reason" => row[:reason], "failure_reason" => row[:failure_reason],
+      "journal_id" => row[:journal_id], "resolution_journal_id" => row[:resolution_journal_id],
+      "stripe_refund_id" => row[:stripe_refund_id]
     }
   end
 end

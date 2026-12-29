@@ -2394,6 +2394,10 @@
             ],
             "format": "uuid",
             "description": "The payment link it was made from."
+          },
+          "reward": {
+            "type": "integer",
+            "description": "How much of the amount was covered by a reward from your shop, when one was used. The buyer paid the rest. Only when you fetch one order."
           }
         },
         "example": {
@@ -3213,6 +3217,7 @@
             "payments": 43600,
             "fees": -1100,
             "refunds": -2250,
+            "rewards": 0,
             "disputes": 0,
             "held": 0,
             "carried_over": 0,
@@ -3234,11 +3239,12 @@
       },
       "PayoutSummary": {
         "type": "object",
-        "description": "A payout in a few figures. Money you paid out is negative, so the eight amounts add up to the payout.",
+        "description": "A payout in a few figures. Money you paid out is negative, so the nine amounts add up to the payout.",
         "required": [
           "payments",
           "fees",
           "refunds",
+          "rewards",
           "disputes",
           "held",
           "carried_over",
@@ -3260,6 +3266,10 @@
           "refunds": {
             "type": "integer",
             "description": "Money sent back to buyers."
+          },
+          "rewards": {
+            "type": "integer",
+            "description": "Set aside for rewards your buyers earned, less what came back unused."
           },
           "disputes": {
             "type": "integer",
@@ -3322,6 +3332,8 @@
               "payment",
               "refund",
               "refund_failed",
+              "reward",
+              "reward_returned",
               "dispute",
               "dispute_fee",
               "dispute_released",
@@ -3336,7 +3348,7 @@
               "payout_returned",
               "adjustment"
             ],
-            "description": "refund_failed gives back a refund that did not go through, dispute_released gives back the money of a dispute you won, payout_fee is what an instant payout costs, kept is the part of your balance this payout leaves for a later one, where it comes back as carried_over, and payout_returned is an earlier payout your bank sent back."
+            "description": "refund_failed gives back a refund that did not go through, reward is money set aside for a reward a buyer earned, reward_returned is one that ran out or was taken back, dispute_released gives back the money of a dispute you won, payout_fee is what an instant payout costs, kept is the part of your balance this payout leaves for a later one, where it comes back as carried_over, and payout_returned is an earlier payout your bank sent back."
           },
           "amount": {
             "type": "integer",
@@ -4341,6 +4353,10 @@
             ],
             "description": "In the smallest currency unit."
           },
+          "reward_minor": {
+            "type": "integer",
+            "description": "How much of the amount a reward from your shop covered, when one was used."
+          },
           "fee_minor": {
             "type": "integer",
             "description": "The J-Wallet fee taken from the amount."
@@ -4412,6 +4428,10 @@
           "amount_minor": {
             "type": "integer",
             "description": "In the smallest currency unit."
+          },
+          "reward_minor": {
+            "type": "integer",
+            "description": "How much of the amount went back to the buyer's reward, not their balance."
           },
           "currency": {
             "type": "string",

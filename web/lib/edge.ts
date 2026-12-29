@@ -15,7 +15,7 @@ export class ApiError extends Error {
 }
 
 export type EdgeRequest = {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: Record<string, unknown>;
   idempotencyKey?: string;
   headers?: Record<string, string>;

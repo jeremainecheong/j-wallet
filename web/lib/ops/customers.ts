@@ -145,6 +145,7 @@ const BUCKETS: Record<string, string> = {
   pending: "Clearing",
   held: "Set aside for a dispute or review",
   reserved: "Kept in reserve",
+  rewards: "Set aside for buyers' rewards",
 };
 export const bucketLabel = (bucket: string) => BUCKETS[bucket] ?? humanize(bucket);
 
@@ -197,7 +198,11 @@ const moved = (status: string | null) => ["SUCCEEDED", "CAPTURED", "COMPLETED", 
 // Card processors' codes read well enough as words: "card_declined", "insufficient_funds".
 const why = (code: string | null) => (code ? humanize(code) : undefined);
 
+const sentences = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(". ") || undefined;
+
 export function describeEvent(event: TimelineEvent, kind: CustomerKind): EventWords {
+  // The amount is the money that moved. A shop's reward may have covered more.
+  const reward = event.rewardMinor && formatMoney(event.rewardMinor, event.currency);
   const shop = event.merchantName ?? "a shop";
   const gone = kind === "merchant" ? "-" : "+";
   switch (event.type) {
@@ -207,12 +212,12 @@ export function describeEvent(event: TimelineEvent, kind: CustomerKind): EventWo
       return { title: event.orderReference || "Order", status: moved(event.status) ? undefined : { code: order.status, label: order.label }, sign: moved(event.status) ? "+" : "" };
     }
     case "wallet_payment":
-      return { title: `Paid ${shop} from the wallet`, status: moved(event.status) ? undefined : paid(event.status), detail: event.orderReference || undefined, sign: "-" };
+      return { title: `Paid ${shop} from the wallet`, status: moved(event.status) ? undefined : paid(event.status), detail: sentences(event.orderReference, reward && `Their reward covered ${reward} more`), sign: "-" };
     case "card_payment":
       return {
         title: moved(event.status) ? `Paid ${shop} by card` : `Tried to pay ${shop} by card`,
         status: moved(event.status) ? undefined : paid(event.status),
-        detail: [event.orderReference, why(event.reason)].filter(Boolean).join(". ") || undefined,
+        detail: sentences(event.orderReference, why(event.reason)),
         sign: moved(event.status) ? "-" : "",
       };
     case "topup":
@@ -225,7 +230,7 @@ export function describeEvent(event: TimelineEvent, kind: CustomerKind): EventWo
       return {
         title: kind === "merchant" ? "Refunded a buyer" : `Refund from ${shop}`,
         status: moved(event.status) ? undefined : badge(event.status, { pending: "On its way", failed: "Did not go through" }),
-        detail: event.reason ? refundReason(event.reason) : undefined,
+        detail: sentences(event.reason && refundReason(event.reason), reward && `Another ${reward} went back to the buyer's reward`),
         sign: moved(event.status) ? gone : "",
       };
     case "dispute":

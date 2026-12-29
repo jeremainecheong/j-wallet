@@ -9,4 +9,5 @@ dependencies:
   - packs/ledger
   - packs/onboarding
   - packs/operators
+  - packs/rewards
   - packs/wallet

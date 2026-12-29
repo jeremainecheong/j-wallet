@@ -1,0 +1,9 @@
+# Rewards a shop gives buyers for paying from their balance. The payments pack
+# calls it inside its transactions; it never calls back.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/onboarding
+  - packs/orders
+  - packs/funds
+  - packs/ledger

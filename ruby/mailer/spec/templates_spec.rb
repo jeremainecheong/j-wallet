@@ -40,6 +40,18 @@ RSpec.describe Jwallet::Mailer::Templates do
     expect(text).to include("Paid with: Visa ending 4242")
   end
 
+  it "shows what a reward covered, and what came back to it" do
+    wallet = { "method" => "WALLET", "amount_minor" => 350 }
+    text = render("receipt", amount_minor: 350, reward_minor: 450, payments: [wallet]).text
+    expect(text).to include("Price: $8.00", "Your reward: -$4.50", "Paid with: Wallet balance")
+    free = render("receipt", amount_minor: 0, reward_minor: 450, payments: [wallet.merge("amount_minor" => 0)]).text
+    expect(free).to include("Your reward: -$4.50")
+    expect(free).not_to include("Paid with")
+    refund = { method: "WALLET", currency: "USD" }
+    expect(render("refund", **refund, amount_minor: 350, reward_minor: 450).text).to include("Back to your reward: $4.50")
+    expect(render("refund", **refund, amount_minor: 0, reward_minor: 450).subject).to end_with("is back")
+  end
+
   it "formats money by currency" do
     format = Jwallet::Mailer::Format
     expect(format.money(1_234_567, "USD")).to eq("$12,345.67")

@@ -9,7 +9,7 @@ import { MerchantAvatar } from "@/components/buyer/MerchantAvatar";
 import { PocketFront } from "@/components/buyer/Pocket";
 import { RollingMoney } from "@/components/motion/RollingMoney";
 import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
-import { ArrowRight, CreditCard, Layers, Wallet } from "@/components/icons";
+import { ArrowRight, Award, CreditCard, Layers, Wallet } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,9 +17,12 @@ import { Label } from "@/components/ui/label";
 import { RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { FundingOption, FundingPlan, Order, PaymentAttempt } from "@/graphql/checkout";
-import { covers, formatMoney } from "@/lib/money";
+import { covers, formatMoney, type Money } from "@/lib/money";
 import { returnLink } from "@/lib/returnUrl";
+import { afterReward, isZero, offerText } from "@/lib/rewards";
 import { cn } from "@/lib/utils";
+import { RewardOutcomePanel } from "@/components/rewards/CheckoutReward";
+import type { OrderReward, RewardOutcome, RewardProgram } from "@/graphql/rewards";
 
 // Buyer surfaces sit on space, not borders (DESIGN.md).
 export const SURFACE = "surface border-0";
@@ -110,6 +113,8 @@ export function Paid({
   attempt,
   plan,
   guest,
+  offer,
+  outcome,
 }: {
   name: string;
   order: Order;
@@ -118,9 +123,16 @@ export function Paid({
   plan: FundingPlan | null;
   // Paid without signing in: the address the receipt went to, or empty.
   guest: { email: string } | null;
+  offer: OrderReward | null;
+  // What paying did for the buyer's reward.
+  outcome: RewardOutcome | null;
 }) {
   const authorized = attempt?.status === "AUTHORIZED";
-  const amount = formatMoney(payment?.amount ?? order.amount);
+  const used = outcome && !isZero(outcome.used) ? outcome.used : null;
+  const total = payment?.amount ?? order.amount;
+  const paid = used ? afterReward(total, used) : total;
+  const free = isZero(paid);
+  const amount = formatMoney(paid);
   const back = returnLink(order.returnUrl, order.id);
   const heading = useRef<HTMLHeadingElement>(null);
   // The form that had focus is gone, so say the outcome and start from here.
@@ -131,7 +143,10 @@ export function Paid({
           ["From your balance", formatMoney(plan.walletAmount)],
           ["On your card", formatMoney(plan.cardAmount)],
         ]
-      : [["Paid with", payment ? "jwallet balance" : "Card"]];
+      : [
+          ...(used ? ([["Price", formatMoney(total)], ["Your reward", `−${formatMoney(used)}`]] as [string, string][]) : []),
+          ...(free ? [] : ([["Paid with", payment ? "jwallet balance" : "Card"]] as [string, string][])),
+        ];
   return (
     <div className="text-center">
       <div className="relative mx-auto h-44 w-40" aria-hidden>
@@ -141,10 +156,10 @@ export function Paid({
         <PocketFront className="h-24 [--sag:0.95rem]" />
       </div>
       <h1 ref={heading} tabIndex={-1} className="font-display rise-in mt-6 text-[2.5rem] big-text:text-4xl leading-[1.1] text-balance outline-none" style={{ "--i": 6 } as React.CSSProperties}>
-        {authorized ? "Payment authorized" : "Paid. That was it."}
+        {authorized ? "Payment authorized" : free ? "This one was on them." : "Paid. That was it."}
       </h1>
       <p className="text-muted-foreground rise-in mx-auto mt-3 max-w-xs text-pretty" style={{ "--i": 7 } as React.CSSProperties}>
-        {authorized ? `${name} takes the ${amount} when your order ships.` : `${amount} is with ${name}.`}
+        {authorized ? `${name} takes the ${amount} when your order ships.` : free ? `Your reward covered it at ${name}.` : `${amount} is with ${name}.`}
         {guest?.email && ` Your receipt is on its way to ${guest.email}.`}
       </p>
       <div className="relative mt-7">
@@ -163,6 +178,7 @@ export function Paid({
           </div>
         </div>
       </div>
+      {outcome && <RewardOutcomePanel offer={offer} outcome={outcome} />}
       {back && (
         <Button asChild size="xl" className="mb-2 w-full">
           <a href={back}>
@@ -245,11 +261,17 @@ export function PayHeader({
   name,
   order,
   description,
+  reward,
+  offer,
   children,
 }: {
   name: string | null;
   order: Order;
   description?: string | null;
+  // Taken off the amount.
+  reward?: Money | null;
+  // Named before sign-in, when there is nothing to choose yet.
+  offer?: RewardProgram | null;
   children?: React.ReactNode;
 }) {
   return (
@@ -260,9 +282,19 @@ export function PayHeader({
         <div className="space-y-2">
           <CardDescription className="text-xs font-semibold tracking-[0.12em] text-white/70 uppercase">Amount due</CardDescription>
           <CardTitle className="text-[3.4rem] big-text:text-[13vw] leading-none font-semibold tracking-[-0.035em]">
-            <RollingMoney amount={order.amount} />
+            <RollingMoney amount={reward ? afterReward(order.amount, reward) : order.amount} testId="amount-due" />
           </CardTitle>
+          {reward && (
+            <p className="text-sm text-white/75">
+              {formatMoney(order.amount)} less your {formatMoney(reward)} reward
+            </p>
+          )}
         </div>
+      )}
+      {offer && (
+        <p className="flex items-center gap-2 border-t border-white/15 pt-4 text-sm font-medium" data-testid="preview-reward">
+          <Award className="size-5 shrink-0" aria-hidden /> {offerText(offer)}
+        </p>
       )}
     </CardHeader>
   );

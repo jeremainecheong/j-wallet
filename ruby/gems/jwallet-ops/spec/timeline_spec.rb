@@ -26,9 +26,9 @@ RSpec.describe Jwallet::Ops::Queries::Timeline, :db do
                              merchant_reference: reference, created_at: at(minutes))
   end
 
-  def pay_by_wallet(minutes, order_id)
+  def pay_by_wallet(minutes, order_id, **)
     insert(:payments, :payments, order_id:, method: "WALLET", wallet_id: wallet, amount: 1_000, fee: 0, currency: "USD",
-                                 status: "SUCCEEDED", journal_id: money_moved, created_at: at(minutes))
+                                 status: "SUCCEEDED", journal_id: money_moved, created_at: at(minutes), **)
   end
 
   def card_attempt(minutes, order_id, status, **)
@@ -36,10 +36,10 @@ RSpec.describe Jwallet::Ops::Queries::Timeline, :db do
                                          buyer_id: buyer, stripe_payment_method_id: "pm_spec", created_at: at(minutes), **)
   end
 
-  def refund(minutes, order_id, payment_id)
+  def refund(minutes, order_id, payment_id, **)
     insert(:payments, :refunds, order_id:, payment_id:, merchant_id: shop, amount: 400, currency: "USD", status: "SUCCEEDED",
                                 reason: "Arrived cold", journal_id: money_moved, created_at: at(minutes),
-                                completed_at: at(minutes))
+                                completed_at: at(minutes), **)
   end
 
   def types(...) = timeline.call(...).events.map { it[:type] }
@@ -62,6 +62,18 @@ RSpec.describe Jwallet::Ops::Queries::Timeline, :db do
     expect(refund_event).to include(id: refunded, amount: 400, reason: "Arrived cold", order_id: paid)
     expect(bought).to include(order_reference: "Table 4", merchant_id: shop, amount: 1_000)
     expect(types(kind: "buyer", id: friend)).to eq(%w[transfer_received])
+  end
+
+  it "keeps what a reward covered apart from the money that moved" do
+    paid = order(1)
+    payment = pay_by_wallet(2, paid, reward_amount: 300)
+    refund(3, paid, payment, reward_amount: 100)
+
+    refunded, bought = timeline.call(kind: "buyer", id: buyer).events
+    expect(bought).to include(amount: 700, reward: 300)
+    expect(refunded).to include(amount: 300, reward: 100)
+    shop_refund, sale = timeline.call(kind: "merchant", id: shop).events
+    expect([shop_refund[:amount], shop_refund[:reward], sale[:amount], sale[:reward]]).to eq([300, 100, 1_000, nil])
   end
 
   it "tells a shop's story, with who paid" do

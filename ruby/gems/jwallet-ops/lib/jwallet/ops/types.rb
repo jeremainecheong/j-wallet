@@ -185,6 +185,7 @@ module Jwallet
         field :id, ID, null: false, description: "The record's own id. A stop and its undoing share one"
         field :at, Time, null: false
         field :amount_minor, Money, hash_key: :amount
+        field :reward_minor, Money, hash_key: :reward, description: "What a shop's reward covered on top of the amount"
         field :currency, String
         field :status, String, description: "Where it stands now; the product, for stopped and allowed"
         field :reason, String

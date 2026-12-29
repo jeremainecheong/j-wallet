@@ -19,7 +19,7 @@ module Jwallet
 
         # Sorts after every real row, so the first page starts at the newest.
         NEWEST = ["9999-12-31T00:00:00Z", "ffffffff-ffff-ffff-ffff-ffffffffffff"].freeze
-        COLUMNS = %i[id at amount currency status order_id person_id reason note actor_id].freeze
+        COLUMNS = %i[id at amount reward currency status order_id person_id reason note actor_id].freeze
 
         # One kind of thing that happens. from: the rows of one customer.
         # columns: SQL for the COLUMNS it has besides at and id.
@@ -27,7 +27,7 @@ module Jwallet
           def self.of(type, group, from, at:, id:, **columns) = new(type:, group:, from:, at:, id:, columns:)
 
           def sql
-            blank = { amount: "NULL::INT8", order_id: "NULL::UUID", person_id: "NULL::UUID" }
+            blank = { amount: "NULL::INT8", reward: "NULL::INT8", order_id: "NULL::UUID", person_id: "NULL::UUID" }
             selected = (COLUMNS - %i[id at]).map { "#{columns[it] || blank[it] || 'NULL::STRING'} AS #{it}" }
             <<~SQL
               SELECT '#{type}' AS type, #{id} AS id, #{at} AS at, #{selected.join(', ')} FROM #{from}
@@ -39,6 +39,12 @@ module Jwallet
 
         MONEY = ->(row) { { amount: "#{row}.amount", currency: "#{row}.currency" } }
 
+        # The money that moved, and the part a shop's reward covered instead.
+        AFTER_REWARD = lambda do |row|
+          { amount: "#{row}.amount - #{row}.reward_amount", reward: "NULLIF(#{row}.reward_amount, 0)",
+            currency: "#{row}.currency" }
+        end
+
         STOPS = lambda do |table, owner|
           [%w[stopped created_at created_by], %w[allowed lifted_at lifted_by]].map do |type, at, by|
             from = "#{table} AS s WHERE s.#{owner} = :id AND s.#{at} IS NOT NULL"
@@ -48,14 +54,14 @@ module Jwallet
         end
 
         REFUND = { at: "r.created_at", id: "r.id", status: "r.status", order_id: "r.order_id", reason: "r.reason",
-                   **MONEY["r"] }.freeze
+                   **AFTER_REWARD["r"] }.freeze
         DISPUTE = { at: "d.opened_at", id: "d.id", status: "COALESCE(d.disposition, d.status)", reason: "d.reason",
                     **MONEY["d"] }.freeze
 
         # Read only for a buyer who has a wallet; :wallets is never empty.
         WALLET = [
           Source.of("wallet_payment", "payments", "payments.payments AS p WHERE p.wallet_id IN :wallets AND p.method = 'WALLET'",
-                    at: "p.created_at", id: "p.id", status: "p.status", order_id: "p.order_id", **MONEY["p"]),
+                    at: "p.created_at", id: "p.id", status: "p.status", order_id: "p.order_id", **AFTER_REWARD["p"]),
           Source.of("topup", "payments", <<~SQL,
             wallet.topups AS t LEFT JOIN payments.payment_attempts AS a ON a.id = t.payment_attempt_id WHERE t.wallet_id IN :wallets
           SQL

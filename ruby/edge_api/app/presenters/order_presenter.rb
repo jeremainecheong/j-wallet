@@ -20,11 +20,15 @@ module OrderPresenter
       "payment" => order.payment_id.presence,
       # Card refunds count from the moment they are asked for, until they fail.
       "amount_refunded" => order.refunded_minor,
-      "refunded" => order.refunded_minor.positive? && order.refunded_minor >= order.amount.amount_minor,
+      "refunded" => refunded?(order),
       # Send the buyer here to pay; they come back to return_url, if one was given.
       "checkout_url" => "#{ENV.fetch('CHECKOUT_BASE_URL', 'http://localhost:3000/checkout').chomp('/')}/#{order.id}",
       "return_url" => order.return_url.presence,
-      "payment_link" => order.payment_link_id.presence
+      "payment_link" => order.payment_link_id.presence,
+      # Only on a paid order that a shop reward covered part of.
+      **(order.reward ? { "reward" => order.reward.amount_minor } : {})
     }
   end
+
+  def refunded?(order) = order.refunded_minor.positive? && order.refunded_minor >= order.amount.amount_minor
 end

@@ -12,6 +12,7 @@ module Types
     field :status, OrderStatusEnum, null: false
     field :intent, OrderIntentEnum, null: false
     field :merchant_name, String, description: "Who the buyer is paying"
+    field :reward, MoneyType, description: "Once paid: how much a shop reward covered"
     field :return_url, String, description: "The merchant's page to go back to after paying"
 
     field :payment_link_id, ID, description: "The payment link it was made from; its merchantReference is then the link's title"

@@ -99,14 +99,15 @@ module Jwallet
       end
 
       # Pays an order from the wallet, a card or both, and says how it went.
-      def pay(shop, buyer, item, order_id, amount, from_wallet:, card: nil)
+      def pay(shop, buyer, item, order_id, amount, from_wallet:, card: default_card(buyer))
         by_card = amount - from_wallet
-        card ||= default_card(buyer) if by_card.positive?
+        facts = { shop:, buyer:, item:, order_id:, amount: }
+        return pay_from_balance(**facts) if by_card.zero?
+
         FundingPlans.approve(db, actor: ACTOR, key: key, order_id:, buyer_id: id_of(buyer), wallet_id: wallet_of(buyer),
                                  wallet_amount: from_wallet, stripe_payment_method_id: card, card_amount: by_card)
-        attempt = FundingPlans.execute(db, actor: ACTOR, key: key, order_id:)["payment_attempt"]
-        attempt &&= charge(attempt)
-        sale({ shop:, buyer:, item:, order_id:, amount: }, by_card, attempt)
+        attempt = charge(FundingPlans.execute(db, actor: ACTOR, key: key, order_id:).fetch("payment_attempt"))
+        sale(facts, by_card, attempt)
       end
 
       # Reserves the money on the card now; the shop takes it when the work is done.
@@ -180,6 +181,13 @@ module Jwallet
       private
 
       def key = SecureRandom.uuid
+
+      # One tap, using whatever reward the buyer has at this shop.
+      def pay_from_balance(order_id:, buyer:, **facts)
+        reward = Rewards.for_order(db, order_id:, buyer_id: id_of(buyer))&.fetch("usable").to_i
+        Payments.pay_with_wallet(db, actor: ACTOR, key: key, order_id:, wallet_id: wallet_of(buyer), reward:)
+        sale({ order_id:, buyer:, **facts }, 0, nil)
+      end
 
       def identify(buyer, buyer_id)
         return if buyer.tier == "UNVERIFIED"

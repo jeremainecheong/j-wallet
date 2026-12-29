@@ -20,7 +20,9 @@ module Mutations
     def refused(error, order)
       if error.details.include?("insufficient funds")
         failure(:INSUFFICIENT_FUNDS, "Your J-Wallet balance does not cover this order", order)
-      elsif error.metadata["error-code"] == "sold_out"
+      elsif error.metadata.to_h["error-code"] == "reward_changed"
+        failure(:REWARD_CHANGED, "Your reward has changed since you opened this page. Nothing was charged.", order)
+      elsif error.metadata.to_h["error-code"] == "sold_out"
         failure(:SOLD_OUT, "Someone else just got the last one. You were not charged.", order)
       else
         current = Checkout.find_order(core, order.id, deadline: core_deadline) || order

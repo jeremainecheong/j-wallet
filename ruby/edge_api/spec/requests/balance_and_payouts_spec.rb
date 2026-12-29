@@ -69,7 +69,8 @@ RSpec.describe "Balance and payouts API", type: :request do
 
   describe "GET /v1/payouts/:id" do
     let(:summary) do
-      PB::PayoutSummary.new(payments_minor: 12_500, fees_minor: -300, refunds_minor: -700, payment_count: 2, transaction_count: 3)
+      PB::PayoutSummary.new(payments_minor: 12_500, fees_minor: -300, refunds_minor: -700, payment_count: 2,
+                            transaction_count: 3)
     end
     let(:explained) do
       PB::ExplainPayoutResponse.new(
@@ -86,7 +87,7 @@ RSpec.describe "Balance and payouts API", type: :request do
 
       expect(json).to include("id" => payout_id, "reconciled" => true, "paid_at" => Time.utc(2026, 12, 7, 2).to_i,
                               "summary" => { "payments" => 12_500, "fees" => -300, "refunds" => -700, "disputes" => 0,
-                                             "held" => 0, "carried_over" => 0, "kept" => 0, "other" => 0,
+                                             "held" => 0, "carried_over" => 0, "kept" => 0, "other" => 0, "rewards" => 0,
                                              "payment_count" => 2, "transaction_count" => 3 },
                               "components" => [{ "kind" => "funds_release", "amount" => 11_500, "source_type" => "funds.release",
                                                  "source" => "rel-1" }])

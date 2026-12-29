@@ -313,6 +313,8 @@ message PayoutSummary {
   // (negative): a shop may ask for part of its balance.
   int64 carried_over_minor = 9;
   int64 kept_minor = 10;
+  // Set aside for rewards buyers earned, less what came back unused.
+  int64 rewards_minor = 11;
 }
 
 message ListPayoutTransactionsRequest {
@@ -325,7 +327,7 @@ message ListPayoutTransactionsRequest {
 
 message PayoutTransaction {
   string id = 1;
-  // payment, refund, refund_failed, dispute, dispute_fee, dispute_released,
+  // payment, refund, refund_failed, reward, reward_returned, dispute, dispute_fee, dispute_released,
   // hold, hold_released, reserve, reserve_released, payout_returned or
   // adjustment.
   string type = 2;

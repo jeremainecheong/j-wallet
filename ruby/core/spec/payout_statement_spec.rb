@@ -62,10 +62,32 @@ RSpec.describe Payouts::Statement, :db do
                "merchant_reference" => "HM-1")]
     )
     expect(summary(paid_out)).to eq("payments_minor" => 10_333, "fees_minor" => -300, "refunds_minor" => -2_500,
+                                    "rewards_minor" => 0,
                                     "disputes_minor" => 0, "held_minor" => 0, "carried_over_minor" => 0,
                                     "kept_minor" => 0, "other_minor" => 0,
                                     "payment_count" => 2, "transaction_count" => 3)
     expect_to_add_up(paid_out)
+  end
+
+  it "keeps money set aside for rewards apart from the sales that earned them" do
+    Rewards.set_program(db, merchant_id: shop, actor: "spec",
+                            terms: { kind: "CASHBACK", currency: "USD", percent_bps: 500, min_purchase: 0, expiry_months: 6 })
+    sale = pay(10_000, "HM-1")
+    release
+    first = payout
+    expect(lines(first).map { it.values_at("type", "amount_minor", "fee_minor", "merchant_reference") })
+      .to contain_exactly(["payment", 10_000, 290, "HM-1"], ["reward", -500, 0, "HM-1"])
+    expect(summary(first)).to include("payments_minor" => 10_000, "fees_minor" => -290, "rewards_minor" => -500,
+                                      "payment_count" => 1)
+    expect_to_add_up(first)
+
+    pay(20_000)
+    refund(sale, 10_000)
+    release
+    second = payout
+    expect(lines(second).map { it.values_at("type", "net_minor") }).to include(["reward_returned", 500], ["refund", -10_000])
+    expect(summary(second)).to include("rewards_minor" => -500)
+    expect_to_add_up(second)
   end
 
   describe "a payout the shop asks for" do

@@ -4,7 +4,7 @@ import type { TimelineEvent } from "./queries";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const event = (fields: Partial<TimelineEvent>): TimelineEvent => ({
-  type: "order", id: ID, at: "2026-12-29T10:00:00Z", amountMinor: "1000", currency: "USD", status: null, reason: null, note: null, actorName: null,
+  type: "order", id: ID, at: "2026-12-29T10:00:00Z", amountMinor: "1000", rewardMinor: null, currency: "USD", status: null, reason: null, note: null, actorName: null,
   orderId: null, orderReference: null, merchantId: null, merchantName: null, personId: null, ...fields,
 });
 
@@ -23,6 +23,13 @@ describe("customers", () => {
     const record = { type: "refund", id: ID, amount: { amount_minor: "500", currency: "USD" } };
     expect(whyFound({ matched_on: "number", record })?.replace(/\s/g, " ")).toBe("Refund of USD 5.00");
     expect(whyFound({ matched_on: "name", record: null })).toBeNull();
+  });
+
+  it("says what a reward covered besides the money that moved", () => {
+    const paid = describeEvent(event({ type: "wallet_payment", merchantName: "Fern", orderReference: "Table 4", rewardMinor: "300" }), "buyer");
+    expect(paid.detail?.replace(/\s/g, " ")).toBe("Table 4. Their reward covered USD 3.00 more");
+    const refund = describeEvent(event({ type: "refund", status: "SUCCEEDED", rewardMinor: "100" }), "merchant");
+    expect(refund.detail?.replace(/\s/g, " ")).toBe("Another USD 1.00 went back to the buyer's reward");
   });
 
   it("puts what is in the way into words", () => {

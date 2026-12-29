@@ -54,6 +54,29 @@ RSpec.describe Mutations::ApproveOrder do
     )
   end
 
+  it "uses the reward the buyer was shown and says what the payment earned" do
+    outcome = Jwallet::Core::V1::RewardOutcome.new(used_minor: 450, earned_minor: 0, stamps_earned: 1, stamps: 1, credit_minor: 0)
+    allow(orders_stub).to receive(:pay_with_wallet)
+      .with(having_attributes(reward_minor: 450), anything)
+      .and_return(Jwallet::Core::V1::PayWithWalletResponse.new(payment_id: "pay-1", order: order_proto, reward: outcome))
+    result = run_graphql(<<~GRAPHQL)
+      mutation {
+        approveOrder(input: { orderId: "#{BuyerGraphqlHelpers::ORDER_ID}", fundingKind: WALLET, idempotencyKey: "k", rewardMinor: "450" }) {
+          reward { stampsEarned stamps used { amountMinor currency } earned { amountMinor } credit { amountMinor } }
+        }
+      }
+    GRAPHQL
+    expect(result.dig("data", "approveOrder", "reward")).to eq(
+      "stampsEarned" => 1, "stamps" => 1, "used" => { "amountMinor" => "450", "currency" => "USD" },
+      "earned" => { "amountMinor" => "0" }, "credit" => { "amountMinor" => "0" }
+    )
+  end
+
+  it "says when the reward is no longer what the buyer was shown" do
+    allow(orders_stub).to receive(:pay_with_wallet).and_raise(refused("reward_changed", "the reward is no longer available"))
+    expect(approve.dig("data", "approveOrder", "errors", 0, "code")).to eq("REWARD_CHANGED")
+  end
+
   it "reports insufficient funds as a user error" do
     allow(orders_stub).to receive(:pay_with_wallet).and_raise(GRPC::FailedPrecondition.new("insufficient funds"))
 

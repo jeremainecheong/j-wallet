@@ -128,6 +128,8 @@ message ActivityEntry {
   // The bank account behind a bank top-up or its return.
   string bank_name = 16;
   string bank_last4 = 17;
+  // ORDER_PAYMENT: the part a reward covered, on top of amount.
+  int64 reward_minor = 18;
 }
 
 message ListActivityResponse {

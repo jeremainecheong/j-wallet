@@ -22,6 +22,13 @@ export type TillSale = {
   paidWith: "BALANCE" | "CARD" | "SPLIT" | null;
 };
 
+// What the signed-in buyer could pay with, before there is an order.
+export const TILL_BUYER_QUERY = `
+  query TillBuyer($currency: String!) { viewer { id wallet(currency: $currency) { available ${MONEY} } } }
+`;
+
+export type TillBuyerData = { viewer: { id: string; wallet: { available: Money } } | null };
+
 export const TILL_SALE_QUERY = `
   query TillSale($code: String!) {
     tillSale(code: $code) {

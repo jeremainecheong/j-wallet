@@ -54,7 +54,7 @@ export function describe(entry: ActivityEntry): Look {
     case "ORDER_PAYMENT":
       return {
         title: entry.merchantName ?? "Order payment",
-        detail: orderLabel(entry),
+        detail: entry.reward ? `${orderLabel(entry) ?? "Order"}, reward used` : orderLabel(entry),
         coin: entry.merchantName ?? "?",
       };
     case "CARD_PAYMENT":
@@ -118,6 +118,7 @@ export function groupByDay(entries: ActivityEntry[]): [string, ActivityEntry[]][
 }
 
 export function signedAmount(entry: ActivityEntry): string {
+  if (entry.amount.amountMinor === "0") return formatMoney(entry.amount);
   const credit = !entry.amount.amountMinor.startsWith("-");
   return `${credit ? "+" : "−"}${formatMoney({ ...entry.amount, amountMinor: entry.amount.amountMinor.replace(/^-/, "") })}`;
 }
@@ -172,7 +173,7 @@ export function ActivityRow({
           <span
             className={cn(
               "tabular text-sm font-semibold",
-              entry.pending ? "text-muted-foreground" : credit ? "text-success" : "text-foreground",
+              entry.pending ? "text-muted-foreground" : credit && entry.amount.amountMinor !== "0" ? "text-success" : "text-foreground",
             )}
           >
             {signedAmount(entry)}

@@ -113,6 +113,10 @@ module Jwallet
           %w[get_refund list_refunds] => %w[edge_api],
           %w[attach_stripe_refund complete_card_refund fail_card_refund] => %w[orchestrator]
         },
+        "RewardsService" => {
+          %w[get_rewards set_reward_program end_reward_program list_buyer_rewards get_order_reward] => %w[edge_api],
+          %w[expire_rewards] => %w[orchestrator]
+        },
         # Each call also needs an operator's session, and their role decides.
         "SupportService" => {
           %w[find_customers get_customer stop_product allow_product] => %w[edge_api]

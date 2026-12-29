@@ -80,8 +80,14 @@ module Support
         held = Funds.balances(@db, id, currency)
         SHOP_BUCKETS.map do |bucket|
           [bucket.to_s, Jwallet::Shared::Money.new(amount_minor: held.fetch(bucket), currency:)]
-        end
+        end + rewards(id, currency)
       end
+    end
+
+    # The shop's own money, put aside for what its regulars have earned.
+    def rewards(id, currency)
+      set_aside = Funds.bucket_balance(@db, id, Rewards::ACCOUNT, currency)
+      set_aside.zero? ? [] : [["rewards", Jwallet::Shared::Money.new(amount_minor: set_aside, currency:)]]
     end
 
     def team(organisation_id)

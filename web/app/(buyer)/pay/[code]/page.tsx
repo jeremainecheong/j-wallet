@@ -45,7 +45,7 @@ async function BuyFromLink({ params }: { params: Params }) {
   if (link.availability !== "OPEN") return <Unavailable link={link} />;
   return (
     <>
-      <EarlyFetch requests={[{ query: LINK_BUYER_QUERY, variables: { currency: (link.amount ?? link.minimum)?.currency ?? "USD" } }]} />
+      <EarlyFetch requests={[{ query: LINK_BUYER_QUERY, variables: { currency: (link.amount ?? link.minimum)?.currency ?? "USD", code: link.code } }]} />
       <Checkout link={link} />
     </>
   );
