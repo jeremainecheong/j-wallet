@@ -56,6 +56,7 @@ ALTER TABLE payments.payment_attempts
 -- A split order is paid by two payments, one per leg, so "paid once" becomes
 -- one successful payment per order and method.
 ALTER TABLE payments.payments ADD COLUMN IF NOT EXISTS funding_plan_id UUID REFERENCES orders.funding_plans (id);
+-- safe: no query names this index
 DROP INDEX IF EXISTS payments.payments@payments_one_success_per_order;
 CREATE UNIQUE INDEX IF NOT EXISTS payments_one_success_per_order_method
   ON payments.payments (order_id, method) WHERE status = 'SUCCEEDED';
