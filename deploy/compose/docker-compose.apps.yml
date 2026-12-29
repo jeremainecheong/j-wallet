@@ -139,6 +139,7 @@ services:
       RAILS_ASSUME_SSL: "false"
       SECRET_KEY_BASE: ${SECRET_KEY_BASE:-local-only-not-a-secret-0123456789abcdef0123456789abcdef0123456789abcdef}
       CORE_TOKEN_EDGE_API: ${CORE_TOKEN_EDGE_API:-local-only-edge-api-caller-token}
+      CHECKOUT_BASE_URL: ${CHECKOUT_BASE_URL:-http://localhost:3000/checkout}
       OPS_DATABASE_URL: postgresql://ops_reader@cockroach:26257/jwallet?sslmode=disable
       OPS_API_TOKEN: ${OPS_API_TOKEN:-local-only-ops-token}
     ports:

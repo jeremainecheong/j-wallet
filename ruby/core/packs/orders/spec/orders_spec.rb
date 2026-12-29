@@ -27,6 +27,20 @@ RSpec.describe Orders, :db do
     expect { create }.to raise_error(Merchants::InvalidRequest)
   end
 
+  it "keeps a return_url, and refuses anything but https or a local http address" do
+    with = lambda { |return_url|
+      described_class.create(db, actor: "spec", key: SecureRandom.uuid, merchant_id: merchant, intent: "CAPTURE",
+                                 amount: usd(100), return_url:)
+    }
+    ["https://shop.example/thanks?x=1", "http://localhost:4000/thanks", ""].each do |url|
+      expect(with.call(url)).to include("return_url" => url)
+    end
+    ["http://shop.example/", "javascript:alert(1)", "https://user:pw@shop.example/", "https:///x", "/thanks", "not a url",
+     "https://shop.example/#{'x' * 2048}"].each do |url|
+      expect { with.call(url) }.to raise_error(Orders::InvalidRequest, /return_url/)
+    end
+  end
+
   describe ".list" do
     it "pages through one merchant's orders newest first" do
       ids = Array.new(5) { new_order(merchant, 100) }

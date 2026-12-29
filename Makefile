@@ -6,7 +6,7 @@ STACK   := docker compose $(if $(wildcard .env),--env-file .env) -f deploy/compo
            -f deploy/compose/docker-compose.apps.yml \
            $(if $(filter sandbox,$(STRIPE)),-f deploy/compose/docker-compose.sandbox.yml)
 
-.PHONY: up down reset stack stack-down kind kind-down migrate seed changefeeds sql proto test test-ruby test-python test-web lint
+.PHONY: up down reset stack stack-down kind kind-down migrate seed changefeeds sql proto test test-ruby test-python test-web test-sdks lint
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -49,7 +49,7 @@ proto:         ## lint protos and regenerate the committed Ruby code
 	cd proto && buf lint && buf format --diff --exit-code
 	proto/generate.sh
 
-test: test-ruby test-python test-web
+test: test-ruby test-python test-web test-sdks
 
 test-ruby:
 	@for d in ruby/gems/jwallet-shared ruby/gems/jwallet-ops ruby/core ruby/orchestrator ruby/stripe_bridge ruby/edge_api ruby/webhook_dispatcher ruby/mailer; do \
@@ -61,7 +61,13 @@ test-python:
 test-web:
 	cd web && npm ci && npm run lint && npm test && npm run build
 
+test-sdks:     ## generated types up to date, then each client library's own checks
+	ruby sdks/generate.rb --check
+	cd sdks/typescript && npm ci && npm run typecheck && npm test
+	cd sdks/python && uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
+	cd sdks/ruby && bundle install --quiet && bundle exec rspec
+
 lint:
-	cd ruby && bundle exec rubocop
+	cd ruby && bundle exec rubocop . ../sdks
 	cd python && uv run ruff check . && uv run ruff format --check .
 	cd web && npm run lint

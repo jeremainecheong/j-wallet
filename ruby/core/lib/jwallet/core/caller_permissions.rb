@@ -90,7 +90,7 @@ module Jwallet
           %w[list_activity] => %w[edge_api]
         },
         "WebhookEndpointsService" => {
-          %w[create_webhook_endpoint list_webhook_endpoints disable_webhook_endpoint list_webhook_deliveries
+          %w[create_webhook_endpoint get_webhook_endpoint list_webhook_endpoints disable_webhook_endpoint list_webhook_deliveries
              resend_webhook_event] => %w[edge_api]
         }
       }.freeze

@@ -1,0 +1,194 @@
+import { HttpClient, pages, type ClientOptions, type RequestOptions } from "./http.ts";
+import type * as T from "./types.ts";
+import { constructEvent, generateTestHeader } from "./webhooks.ts";
+
+export * from "./errors.ts";
+export * from "./types.ts";
+export { API_VERSION, LIBRARY_VERSION, type ClientOptions, type RequestOptions } from "./http.ts";
+export { constructEvent, generateTestHeader, type VerifyOptions } from "./webhooks.ts";
+
+export interface ListParams {
+  /** How many to return per page, 1 to 100. */
+  limit?: number;
+  /** The last id of the previous page. */
+  starting_after?: string;
+}
+
+type PageSize = Pick<ListParams, "limit">;
+
+/**
+ * The J-Wallet API.
+ *
+ *     const jwallet = new JWallet({ apiKey: process.env.JWALLET_API_KEY });
+ *     const order = await jwallet.orders.create({ amount: 4200, currency: "usd" });
+ *
+ * Use it on your server only: the API key must never reach a browser.
+ */
+export class JWallet {
+  readonly orders: Orders;
+  readonly refunds: Refunds;
+  readonly balance: Balance;
+  readonly holds: Holds;
+  readonly payouts: Payouts;
+  readonly disputes: Disputes;
+  readonly account: Account;
+  readonly webhookEndpoints: WebhookEndpoints;
+  /** Checking the webhooks J-Wallet sends you. Needs no API key: constructEvent can also be imported on its own. */
+  readonly webhooks = { constructEvent, generateTestHeader };
+
+  constructor(options: ClientOptions = {}) {
+    const http = new HttpClient(options);
+    this.orders = new Orders(http);
+    this.refunds = new Refunds(http);
+    this.balance = new Balance(http);
+    this.holds = new Holds(http);
+    this.payouts = new Payouts(http);
+    this.disputes = new Disputes(http);
+    this.account = new Account(http);
+    this.webhookEndpoints = new WebhookEndpoints(http);
+  }
+}
+
+class Resource {
+  protected readonly http: HttpClient;
+  constructor(http: HttpClient) {
+    this.http = http;
+  }
+}
+
+/** Ids go into the path, so an empty one would silently call a different endpoint. */
+function segment(id: string): string {
+  if (!id) throw new TypeError("An id is required");
+  return encodeURIComponent(id);
+}
+
+export class Orders extends Resource {
+  create(params: T.OrderCreateParams, options?: RequestOptions): Promise<T.Order> {
+    return this.http.post("/v1/orders", params, options);
+  }
+  retrieve(id: string, options?: RequestOptions): Promise<T.Order> {
+    return this.http.get(`/v1/orders/${segment(id)}`, {}, options);
+  }
+  /** One page, newest first. */
+  list(params: ListParams = {}, options?: RequestOptions): Promise<T.OrderList> {
+    return this.http.get("/v1/orders", params, options);
+  }
+  /** Every order, fetching pages as you go: `for await (const order of jwallet.orders.listAll())`. */
+  listAll(params: PageSize = {}, options?: RequestOptions): AsyncGenerator<T.Order, void, undefined> {
+    return pages((starting_after) => this.list({ limit: 100, ...params, starting_after }, options), (order) => order.id);
+  }
+  /** Pays the order by card from your server, instead of hosted checkout. */
+  confirm(id: string, params: T.OrderConfirmParams, options?: RequestOptions): Promise<T.CardPayment> {
+    return this.http.post(`/v1/orders/${segment(id)}/confirm`, params, options);
+  }
+  /** Takes the money of an authorized order. */
+  capture(id: string, options?: RequestOptions): Promise<T.CardPayment> {
+    return this.http.post(`/v1/orders/${segment(id)}/capture`, {}, options);
+  }
+  /** Releases an authorized order without charging the buyer. */
+  void(id: string, options?: RequestOptions): Promise<T.CardPayment> {
+    return this.http.post(`/v1/orders/${segment(id)}/void`, {}, options);
+  }
+  retrieveCardPayment(id: string, options?: RequestOptions): Promise<T.CardPayment> {
+    return this.http.get(`/v1/orders/${segment(id)}/card_payment`, {}, options);
+  }
+}
+
+export class Refunds extends Resource {
+  /** Refunds an order. Leave amount out to refund everything that is left. */
+  create(orderId: string, params: T.RefundCreateParams = {}, options?: RequestOptions): Promise<T.Refund> {
+    return this.http.post(`/v1/orders/${segment(orderId)}/refunds`, params, options);
+  }
+  /** Every refund of one order. */
+  list(orderId: string, options?: RequestOptions): Promise<T.RefundList> {
+    return this.http.get(`/v1/orders/${segment(orderId)}/refunds`, {}, options);
+  }
+  retrieve(id: string, options?: RequestOptions): Promise<T.Refund> {
+    return this.http.get(`/v1/refunds/${segment(id)}`, {}, options);
+  }
+}
+
+export class Balance extends Resource {
+  retrieve(params: { currency?: string } = {}, options?: RequestOptions): Promise<T.Balance> {
+    return this.http.get("/v1/balance", params, options);
+  }
+}
+
+export class Holds extends Resource {
+  list(params: { status?: T.Hold["status"]; currency?: string } = {}, options?: RequestOptions): Promise<T.HoldList> {
+    return this.http.get("/v1/holds", params, options);
+  }
+}
+
+export class Payouts extends Resource {
+  list(params: ListParams = {}, options?: RequestOptions): Promise<T.PayoutList> {
+    return this.http.get("/v1/payouts", params, options);
+  }
+  listAll(params: PageSize = {}, options?: RequestOptions): AsyncGenerator<T.Payout, void, undefined> {
+    return pages((starting_after) => this.list({ limit: 100, ...params, starting_after }, options), (payout) => payout.id);
+  }
+  /** One payout with the lines it is made of. */
+  retrieve(id: string, options?: RequestOptions): Promise<T.Payout> {
+    return this.http.get(`/v1/payouts/${segment(id)}`, {}, options);
+  }
+}
+
+export class Disputes extends Resource {
+  list(params: ListParams = {}, options?: RequestOptions): Promise<T.DisputeList> {
+    return this.http.get("/v1/disputes", params, options);
+  }
+  listAll(params: PageSize = {}, options?: RequestOptions): AsyncGenerator<T.Dispute, void, undefined> {
+    return pages((starting_after) => this.list({ limit: 100, ...params, starting_after }, options), (dispute) => dispute.id);
+  }
+  retrieve(id: string, options?: RequestOptions): Promise<T.Dispute> {
+    return this.http.get(`/v1/disputes/${segment(id)}`, {}, options);
+  }
+  /** Saves evidence, and sends it when submit is true. */
+  update(id: string, params: T.DisputeUpdateParams, options?: RequestOptions): Promise<T.Dispute> {
+    return this.http.post(`/v1/disputes/${segment(id)}`, params, options);
+  }
+  /** Concedes the dispute. This cannot be undone. */
+  close(id: string, params: T.DisputeCloseParams = {}, options?: RequestOptions): Promise<T.Dispute> {
+    return this.http.post(`/v1/disputes/${segment(id)}/close`, params, options);
+  }
+}
+
+export class Account extends Resource {
+  retrieve(options?: RequestOptions): Promise<T.Account> {
+    return this.http.get("/v1/account", {}, options);
+  }
+  createOnboardingLink(params: T.OnboardingLinkParams = {}, options?: RequestOptions): Promise<T.AccountLink> {
+    return this.http.post("/v1/account/onboarding_link", params, options);
+  }
+}
+
+export class WebhookEndpoints extends Resource {
+  /** Store the secret in the answer: no other call returns it. */
+  create(params: T.WebhookEndpointCreateParams, options?: RequestOptions): Promise<T.WebhookEndpoint & { secret: string }> {
+    return this.http.post("/v1/webhook_endpoints", params, options);
+  }
+  list(options?: RequestOptions): Promise<T.WebhookEndpointList> {
+    return this.http.get("/v1/webhook_endpoints", {}, options);
+  }
+  retrieve(id: string, options?: RequestOptions): Promise<T.WebhookEndpoint> {
+    return this.http.get(`/v1/webhook_endpoints/${segment(id)}`, {}, options);
+  }
+  disable(id: string, options?: RequestOptions): Promise<T.WebhookEndpoint> {
+    return this.http.post(`/v1/webhook_endpoints/${segment(id)}/disable`, {}, options);
+  }
+  listDeliveries(id: string, params: ListParams = {}, options?: RequestOptions): Promise<T.WebhookDeliveryList> {
+    return this.http.get(`/v1/webhook_endpoints/${segment(id)}/deliveries`, params, options);
+  }
+  listAllDeliveries(id: string, params: PageSize = {}, options?: RequestOptions): AsyncGenerator<T.WebhookDelivery, void, undefined> {
+    return pages(
+      (starting_after) => this.listDeliveries(id, { limit: 100, ...params, starting_after }, options),
+      (delivery) => delivery.event,
+    );
+  }
+  /** Queues one more delivery of an event. */
+  resend(id: string, params: T.WebhookResendParams, options?: RequestOptions): Promise<T.WebhookDelivery> {
+    return this.http.post(`/v1/webhook_endpoints/${segment(id)}/resend`, params, options);
+  }
+}
+
+export default JWallet;
