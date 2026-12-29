@@ -25,6 +25,11 @@ module Jwallet
           rpc :GetJournal, ::Jwallet::Core::V1::GetJournalRequest, ::Jwallet::Core::V1::Journal
           rpc :GetBooks, ::Jwallet::Core::V1::GetBooksRequest, ::Jwallet::Core::V1::Books
           rpc :SaveBooks, ::Jwallet::Core::V1::Books, ::Jwallet::Core::V1::Books
+          # What one person on the team gets by email.
+          rpc :GetReportEmails, ::Jwallet::Core::V1::GetReportEmailsRequest, ::Jwallet::Core::V1::ReportEmails
+          rpc :SetReportEmails, ::Jwallet::Core::V1::SetReportEmailsRequest, ::Jwallet::Core::V1::ReportEmails
+          # Queues the emails that are due.
+          rpc :SendReportEmails, ::Jwallet::Core::V1::SendReportEmailsRequest, ::Jwallet::Core::V1::SendReportEmailsResponse
           # Every payment, refund, dispute, payout and other change, oldest first.
           rpc :ListReportEntries, ::Jwallet::Core::V1::ListReportEntriesRequest, ::Jwallet::Core::V1::ListReportEntriesResponse
           # What day it is at the shop.
