@@ -63,4 +63,24 @@ RSpec.describe Jwallet::Core::RewardsService, :db do
     expect(rewards.list_buyer_rewards(v1::ListBuyerRewardsRequest.new(buyer_id:),
                                       nil).rewards.first.credit.amount_minor).to eq(50)
   end
+
+  it "says what a guest's gift card has left, on an order and at the till" do
+    GiftCards.set_shop(db, merchant_id:, enabled: true)
+    gift = GiftCards.buy(db, actor: "spec", key: SecureRandom.uuid, shop_code: GiftCards.shop(db, merchant_id)[:code],
+                             amount: 5_000, from_name: "Theo", to_name: "Ana")
+    pay(gift)
+    code = GiftCards.sold!(db, gift)[:code]
+    id = Till::Sales.create(db, actor: "spec", key: SecureRandom.uuid, merchant_id:, subtotal: 300,
+                                lines: [{ name: "Tea", price: 300, quantity: 1 }])
+    sale = Till::Sales.find!(db, merchant_id:, id:)
+    counter = { till_sale_code: sale[:code] }
+    order = { order_id: new_order(merchant_id, 800) }
+    left = ->(at) { rewards.get_order_reward(v1::GetOrderRewardRequest.new(**at), nil).prepaid&.amount_minor }
+    at_till = Till::Sales.open_order(db, code: sale[:code], tip: 0, total: 300)[:id]
+    { order => order[:order_id], counter => at_till }.each do |at, order_id|
+      expect(left.call(at)).to be_nil
+      GiftCards.use(db, order_id:, code:)
+      expect(left.call(at)).to eq(5_000)
+    end
+  end
 end

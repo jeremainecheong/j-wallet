@@ -111,7 +111,10 @@ module Jwallet
         return PaymentLinks.find_by_code!(@db, request.payment_link_code) unless request.payment_link_code.empty?
 
         order = Orders.find!(@db, request.order_id)
-        order.merge(order_id: order[:id]) if order[:status] == "CREATED" && ::Prepaid.accepted?(order)
+        return unless order[:status] == "CREATED" && ::Prepaid.accepted?(order)
+
+        # Most orders have no prepaid money on them, and then there is nothing more to look up.
+        order.merge(order_id: (order[:id] if order[:prepaid_amount].positive?))
       end
 
       def earned(found)
