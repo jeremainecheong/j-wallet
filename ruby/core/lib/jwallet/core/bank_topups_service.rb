@@ -54,7 +54,8 @@ module Jwallet
 
       def set_auto_topup(request, _call)
         bank_handle do
-          rule = AutoTopups.set(@db, wallet_id: request.wallet_id, bank_account_id: request.bank_account_id,
+          source = { bank_account_id: request.bank_account_id, card_id: request.card_id }.reject { |_, id| id.empty? }
+          rule = AutoTopups.set(@db, wallet_id: request.wallet_id, **source,
                                      threshold: request.threshold_minor, amount: request.amount_minor,
                                      monthly_cap: request.monthly_cap_minor)
           V1::AutoTopupResponse.new(auto_topup: auto_proto(rule))
@@ -81,7 +82,7 @@ module Jwallet
 
       def bank_handle(&)
         handle(&)
-      rescue BankAccounts::NotFound, BuyerAccounts::NotFound, Topups::NotFound => e
+      rescue BankAccounts::NotFound, BuyerAccounts::NotFound, Topups::NotFound, SavedPaymentMethods::NotFound => e
         fail_with GRPC::NotFound, e.message, "resource_missing"
       rescue BankAccounts::InvalidRequest, Topups::InvalidRequest => e
         fail_with GRPC::InvalidArgument, e.message, "parameter_invalid"
@@ -104,7 +105,8 @@ module Jwallet
         return nil unless rule
 
         amounts = %w[threshold amount monthly_cap].to_h { |name| [name.to_sym, minor(rule[name], rule["currency"])] }
-        V1::AutoTopup.new(bank_account_id: rule["bank_account_id"], paused: rule["status"] == "PAUSED",
+        V1::AutoTopup.new(bank_account_id: rule["bank_account_id"].to_s, card_id: rule["card_id"].to_s,
+                          paused: rule["status"] == "PAUSED", paused_reason: rule["paused_reason"].to_s,
                           skipped_reason: rule["skipped_reason"].to_s, **amounts)
       end
     end
