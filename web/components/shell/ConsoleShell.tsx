@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
 import { ConsoleNav, ConsoleNavLinks, type NavItem } from "./ConsoleNav";
 import { SandboxBadge } from "./SandboxBadge";
@@ -9,11 +10,14 @@ export function ConsoleShell({
   area,
   items,
   footer,
+  identity,
   children,
 }: {
   area: string;
   items: NavItem[];
   footer?: React.ReactNode;
+  /** Who is signed in, on its own line above the footer. */
+  identity?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -29,7 +33,8 @@ export function ConsoleShell({
         <Suspense fallback={<ConsoleNavLinks items={items} pathname={null} />}>
           <ConsoleNav items={items} />
         </Suspense>
-        <div className="border-sidebar-border mt-auto hidden items-center gap-2 border-t p-4 md:flex">
+        {identity && <div className="mt-auto hidden px-5 pb-4 md:block">{identity}</div>}
+        <div className={cn("border-sidebar-border hidden items-center gap-2 border-t p-4 md:flex", !identity && "mt-auto")}>
           <SandboxBadge />
           <div className="[&_button]:text-sidebar-foreground/80 [&_a]:text-sidebar-foreground/80 [&_button:hover]:text-sidebar-foreground [&_button:hover]:bg-white/10 ml-auto flex items-center gap-1">
             {footer}

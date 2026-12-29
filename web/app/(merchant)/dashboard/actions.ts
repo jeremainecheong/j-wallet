@@ -44,7 +44,7 @@ export async function signIn(_prev: ActionResult, form: FormData): Promise<Actio
   (await cookies()).set(KEY_COOKIE, key, {
     httpOnly: true,
     sameSite: "strict",
-    secure: process.env.NODE_ENV === "production" && process.env.MERCHANT_COOKIE_INSECURE !== "1",
+    secure: process.env.NODE_ENV === "production" && process.env.COOKIES_INSECURE !== "1",
     path: "/",
     maxAge: 60 * 60 * 12,
   });

@@ -31,8 +31,14 @@ Merchants sign in by pasting a secret key (`sk_test_…`, from `rails jwallet:me
 The key is kept in an httpOnly, SameSite=Strict cookie and used only by server actions and server
 components (`lib/merchant/api.ts`), so browser JavaScript never sees it. Every money-moving request
 carries an Idempotency-Key that is reused when the outcome was unknown, so retrying never charges,
-captures or refunds twice. Behind plain HTTP in production, set `MERCHANT_COOKIE_INSECURE=1`.
+captures or refunds twice. Behind plain HTTP in production, set `COOKIES_INSECURE=1`.
 
 The ops pages are server components that call the read-only ops GraphQL API
 ([`ruby/gems/jwallet-ops`](../ruby/gems/jwallet-ops/README.md)) with `OPS_API_URL` and
-`OPS_API_TOKEN`; the token never reaches the browser.
+`OPS_API_TOKEN`; the token never reaches the browser. That token only proves the call comes from this
+server. Staff sign in at `/ops/sign-in` with an email, password and authenticator code, and every page
+needs their session (httpOnly, SameSite=Strict cookie; 8 hours, or 30 minutes idle). What they open is
+recorded in the audit log at `/audit`, which only the ADMIN role can read. Create the first operator with
+`bin/operator create` in `ruby/core`; it prints the password and the authenticator link once. Set
+`WEB_PROXY_HOPS` to the number of trusted proxies in front of the web server so the recorded address
+is the real one.
