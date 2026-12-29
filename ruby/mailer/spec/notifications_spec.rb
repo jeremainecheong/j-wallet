@@ -61,6 +61,14 @@ RSpec.describe Jwallet::Mailer::Notifications, :db do
                                            "payments" => [include("method" => "WALLET")])
   end
 
+  it "leaves what a reward covered out of what was paid" do
+    order_id, payment_id = paid_order(wallet(buyer_id))
+    admin_db[Sequel[:payments][:payments]].where(id: payment_id).update(reward_amount: 450)
+    notify(event("order.completed", merchant_id:, order: { id: order_id }))
+    expect(queued.first[:data]).to include("amount_minor" => 2_050, "reward_minor" => 450,
+                                           "payments" => [include("amount_minor" => 2_050)])
+  end
+
   it "tells the buyer about a refund" do
     order_id, payment_id = paid_order(wallet(buyer_id))
     notify(event("refund.succeeded", refund_id: SecureRandom.uuid, payment_id:, order_id:, amount_minor: 500, currency: "USD"))
