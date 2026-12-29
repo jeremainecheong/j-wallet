@@ -7,7 +7,7 @@ import { clientIp } from "@/lib/clientIp";
 
 export class BuyerApiNotConfigured extends Error {}
 
-export async function buyerApi(body: string, { session, forwardedFor }: { session: string | null; forwardedFor: string | null }): Promise<Response> {
+export async function buyerApi(body: string, { session, headers }: { session: string | null; headers: Headers }): Promise<Response> {
   const token = process.env.OPS_API_TOKEN;
   if (!token) throw new BuyerApiNotConfigured("OPS_API_TOKEN is not set for the web server.");
   return fetch(new URL("/graphql", process.env.EDGE_API_URL ?? "http://localhost:3001"), {
@@ -16,7 +16,9 @@ export async function buyerApi(body: string, { session, forwardedFor }: { sessio
       "content-type": "application/json",
       accept: "application/graphql-response+json, application/json",
       "x-web-token": token,
-      "x-client-ip": clientIp(forwardedFor),
+      "x-client-ip": clientIp(headers.get("x-forwarded-for")),
+      // Kept with a bank mandate, and names the device a passkey was made on.
+      "user-agent": headers.get("user-agent") ?? "",
       ...(session ? { authorization: `Bearer ${session}` } : {}),
     },
     body,
@@ -27,7 +29,7 @@ export async function buyerApi(body: string, { session, forwardedFor }: { sessio
 
 // Something anyone with the address may see, read while the page is made. No session is sent.
 export async function publicRead<T>(query: string, variables: Record<string, unknown>): Promise<T> {
-  const answer = await buyerApi(JSON.stringify({ query, variables }), { session: null, forwardedFor: (await headers()).get("x-forwarded-for") });
+  const answer = await buyerApi(JSON.stringify({ query, variables }), { session: null, headers: await headers() });
   const { data, errors } = (await answer.json()) as { data?: T; errors?: { message: string }[] };
   if (!data || errors?.length) throw new Error(errors?.[0]?.message ?? `jwallet answered ${answer.status}.`);
   return data;

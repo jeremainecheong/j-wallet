@@ -4,19 +4,22 @@ import { OPENED_FROM, PAGES } from "./pages";
 
 export const newEmail = (who: string) => `${who}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
 
-// No accessibility failures (WCAG 2.2 AA and good practice), one main heading, and nothing off the side of the screen.
-export async function expectUsable(page: Page) {
-  await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
-  await expect(page.locator("h1:visible")).toHaveCount(1);
-  // Text fading in has less contrast than it will have in a moment.
-  await page.evaluate(() =>
+// Text fading in has less contrast than it will have in a moment.
+export const settled = (page: Page) =>
+  page.evaluate(() =>
     Promise.all(
       document
         .getAnimations()
         .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
         .map((animation) => animation.finished.catch(() => {})),
-    ),
+    ).then(() => {}),
   );
+
+// No accessibility failures (WCAG 2.2 AA and good practice), one main heading, and nothing off the side of the screen.
+export async function expectUsable(page: Page) {
+  await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+  await expect(page.locator("h1:visible")).toHaveCount(1);
+  await settled(page);
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
     .analyze();

@@ -1,5 +1,6 @@
 // A small GraphQL client for edge_api. The browser calls /graphql on this
 // origin; app/graphql/route.ts adds the session cookie and passes it on.
+import { untilUnlocked } from "./app/lock";
 import { signedInMark } from "./buyerSession";
 import { requestBody, takeEarly } from "./earlyFetch";
 
@@ -54,6 +55,13 @@ export async function graphql<TData, TVariables extends Record<string, unknown> 
     throw new GraphQLRequestError("jwallet is having trouble right now. Try again in a moment.", "UNAVAILABLE");
   }
   const first = body.errors?.[0];
+  if (first?.extensions?.code === "LOCKED") {
+    // Nothing happened yet. Once the wallet is open the same request goes out again, and only for the same person.
+    const opened = await untilUnlocked();
+    if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+    if (opened) return graphql<TData, TVariables>(query, variables, { signal });
+    throw new GraphQLRequestError("Sign in to continue", "UNAUTHENTICATED");
+  }
   if (first) throw new GraphQLRequestError(first.message, first.extensions?.code ?? "INTERNAL");
   if (!body.data) throw new GraphQLRequestError("Empty response from jwallet.", "INTERNAL");
   return body.data;

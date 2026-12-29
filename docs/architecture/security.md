@@ -4,7 +4,7 @@ Who may do what, where that is decided, and what is left open on purpose.
 
 | Who | How they prove it | Decided in |
 |---|---|---|
-| Buyer | Six-digit email code, then an httpOnly, SameSite=Strict cookie read only by the web server | `web/app/graphql/route.ts`, `ruby/edge_api/app/lib/buyer_sessions.rb` |
+| Buyer | Six-digit email code or a passkey, then an httpOnly, SameSite=Strict cookie read only by the web server | `web/app/graphql/route.ts`, `ruby/edge_api/app/lib/buyer_sessions.rb` |
 | Merchant's server | API key (stored as a hash) | `ruby/edge_api/app/controllers/v1/base_controller.rb` |
 | Merchant's team | Email code, then a role in the organisation | `ruby/core/packs/accounts` |
 | Ops staff | Email, password and authenticator code; sessions and refusals go to an append-only audit log | `ruby/core/packs/operators`, `ruby/core/packs/audit` |
@@ -19,6 +19,9 @@ Who may do what, where that is decided, and what is left open on purpose.
   (`deploy/k8s/scripts/secrets.sh`). Card numbers and identity documents stay at Stripe.
 - **Shared devices.** Nothing private is kept in the browser's page cache. The last balance is kept only by the app on a home screen,
   tied to one sign-in, and goes when that sign-in ends (`web/lib/app/lastBalance.ts`).
+- **Passkeys.** Only the public half is stored (`ruby/core/packs/identity/app/public/passkeys.rb`). Each must check the person, each
+  challenge works once, and adding or removing one is mailed. A session made with one lasts 30 days but locks after five minutes
+  without a request; edge_api enforces that (`buyer_sessions.rb`), and such sessions stay locked when Redis is down.
 - **Scanned codes.** The scanner opens only known links on our own address (`web/lib/scan.ts`).
 - **Outgoing webhooks.** Only public https addresses, checked after the name is resolved
   (`ruby/webhook_dispatcher/lib/jwallet/webhook_dispatcher/url_guard.rb`).

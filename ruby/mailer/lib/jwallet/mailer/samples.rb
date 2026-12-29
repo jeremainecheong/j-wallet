@@ -34,6 +34,7 @@ module Jwallet
         "request_declined" => { **MONEY, "counterparty" => "ben@example.com", "note" => "Dinner on Friday" },
         "money_sent" => { **MONEY, "counterparty" => "ben@example.com" },
         "card_added" => CARD, "card_removed" => CARD, "signed_out_everywhere" => {},
+        "passkey_added" => { "device" => "iPhone" }, "passkey_removed" => { "device" => "iPhone" },
         "api_key_created" => { **SHOP, "prefix" => "sk_test_Ab3x" },
         "payout_paid" => { **MONEY, **SHOP, "payout_id" => ID },
         "payout_failed" => { **MONEY, **SHOP, "payout_id" => ID },
