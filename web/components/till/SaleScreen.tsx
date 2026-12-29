@@ -113,7 +113,7 @@ function Showing({
       </div>
       <div className="mx-auto w-full max-w-md space-y-6">
         <div className="max-lg:text-center">
-          <p className="tabular big-text:text-[14vw] text-6xl leading-none font-semibold tracking-tight">{restMoney(sale.subtotal, sale.currency)}</p>
+          <h1 className="tabular big-text:text-[14vw] text-6xl leading-none font-semibold tracking-tight">{restMoney(sale.subtotal, sale.currency)}</h1>
           <div role="status" className="mt-5">
             <p className="flex items-center gap-2.5 text-lg font-medium max-lg:justify-center">
               {online ? (

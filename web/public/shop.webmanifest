@@ -34,6 +34,10 @@
   ],
   "shortcuts": [
     {
+      "name": "Till",
+      "url": "/till"
+    },
+    {
       "name": "Payment links",
       "url": "/dashboard/links"
     },

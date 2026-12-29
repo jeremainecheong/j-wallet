@@ -12,7 +12,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { currentTeamOrNull } from "@/lib/team/api";
 import { can } from "@/lib/team/team";
 
-export const metadata: Metadata = { title: { template: "%s · jwallet till", default: "Till · jwallet" }, robots: { index: false } };
+// Its own manifest, so a tablet at the counter opens straight to the till from its home screen.
+export const metadata: Metadata = { title: { template: "%s · jwallet till", default: "Till · jwallet" }, robots: { index: false }, manifest: "/till.webmanifest" };
 export const viewport: Viewport = { themeColor: "#0b0b0b" };
 
 // The counter's own screen: one slim bar, then all the room for ringing up.

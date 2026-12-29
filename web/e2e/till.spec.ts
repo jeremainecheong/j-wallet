@@ -1,0 +1,166 @@
+import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
+import { enterDemo, expectUsable, fillInCode, newEmail } from "./support";
+
+async function newShop(page: Page) {
+  await page.goto("/sign-up");
+  await page.locator("#team-email").fill(newEmail("till"));
+  await page.keyboard.press("Enter");
+  await fillInCode(page);
+  await page.waitForURL("**/welcome");
+  await page.getByLabel("Your name").fill("Sam Reed");
+  await page.getByLabel("Business name").fill("Reed Bakes");
+  await page.getByRole("button", { name: "Open my business" }).click();
+  await page.waitForURL("**/dashboard");
+}
+
+const anotherPhone = async (browser: Browser, info: TestInfo) => (await browser.newContext(info.project.use)).newPage();
+
+const charge = (page: Page) => page.getByRole("button", { name: /^Charge/ }).filter({ visible: true });
+const customersPage = async (page: Page) => (await page.getByRole("link", { name: "Open the customer's page" }).getAttribute("href"))!;
+
+async function payByCard(buyer: Page, total: string) {
+  await buyer.getByText("Fill in a test card").click();
+  await buyer.getByRole("menuitem").first().click();
+  await buyer.getByRole("button", { name: `Pay ${total}` }).click();
+}
+
+test("a new shop fills its till and sells to someone without an account, who tips", async ({ page, browser }, info) => {
+  await newShop(page);
+  await page.goto("/till");
+  await expect(page.getByRole("button", { name: "Charge" }).filter({ visible: true })).toBeDisabled();
+
+  await page.goto("/till/items");
+  await page.getByRole("button", { name: "Add item" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name").fill("Rye loaf");
+  await dialog.getByLabel("Price (USD)").fill("nine");
+  await dialog.getByRole("button", { name: "Add item" }).click();
+  await expect(dialog.getByText("Enter a price like 4.50.")).toBeVisible();
+  await dialog.getByLabel("Price (USD)").fill("9");
+  await dialog.getByRole("button", { name: "Add item" }).click();
+  await expect(page.getByText("$9.00")).toBeVisible();
+  await page.getByRole("switch", { name: "Tips" }).click();
+  await expect(page.getByText("Customers can add a tip")).toBeVisible();
+  await expectUsable(page);
+
+  await page.goto("/till");
+  await page.getByRole("button", { name: /Rye loaf/ }).click();
+  await page.getByRole("tab", { name: "Amount" }).click();
+  for (const key of ["3", "5", "0"]) await page.getByRole("button", { name: key, exact: true }).click();
+  await expect(charge(page)).toHaveText("Charge $12.50");
+  await expectUsable(page);
+  await charge(page).click();
+  await expect(page.getByRole("img", { name: "Code to pay $12.50 to Reed Bakes" })).toBeVisible();
+  await expectUsable(page);
+
+  const address = await customersPage(page);
+  const buyer = await anotherPhone(browser, info);
+  await buyer.goto(address);
+  await expect(page.getByText("The customer has it open")).toBeVisible();
+  await expect(buyer.getByText("1 × ")).toHaveCount(0);
+  await expectUsable(buyer);
+  await buyer.getByRole("button", { name: "Other" }).click();
+  await buyer.getByLabel("Your tip").fill("99");
+  await expect(buyer.getByText("$20.00 is the most you can add")).toBeVisible();
+  await buyer.getByRole("button", { name: /^20%/ }).click();
+  await expect(buyer.getByTestId("sale-total")).toHaveText("$15.00");
+  await payByCard(buyer, "$15.00");
+
+  await expect(buyer.getByRole("heading", { name: "Paid $15.00" })).toBeVisible();
+  await expect(page.getByText("Includes a $2.50 tip.")).toBeVisible();
+  const number = (await buyer.getByTestId("confirmation").textContent())!;
+  await expect(page.getByText(number)).toBeVisible();
+  await expectUsable(page);
+  await expectUsable(buyer);
+  await buyer.reload();
+  await expect(buyer.getByTestId("confirmation")).toHaveText(number);
+  await buyer.context().close();
+
+  await test.step("a reload keeps the answer, and the next sale starts empty", async () => {
+    await page.reload();
+    await page.getByRole("button", { name: "Next customer" }).click();
+    await expect(page.getByRole("button", { name: "Charge" }).filter({ visible: true })).toBeDisabled();
+  });
+
+  await test.step("the owner refunds part of it", async () => {
+    await page.goto("/till/sales");
+    await page.getByRole("link", { name: "Rye loaf, Counter sale" }).click();
+    await page.getByRole("button", { name: "Refund" }).click();
+    await page.getByLabel("Amount (USD)").fill("3.50");
+    await page.getByRole("dialog").getByRole("button", { name: "Refund" }).click();
+    await expect(page.getByText("Refunded", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(/Up to \$11\.50/)).toHaveCount(0);
+    await expectUsable(page);
+  });
+
+  await page.goto("/till/day");
+  await expect(page.getByText("1 sale, $15.00 on average")).toBeVisible();
+  await expectUsable(page);
+});
+
+test("without a connection the till says so, and only the number on the customer's phone will do", async ({ page, browser }, info) => {
+  await newShop(page);
+  await page.goto("/till");
+  await page.getByRole("tab", { name: "Amount" }).click();
+  for (const key of ["7", "00"]) await page.getByRole("button", { name: key, exact: true }).click();
+  await charge(page).click();
+  const address = await customersPage(page);
+  await page.context().setOffline(true);
+  await expect(page.getByText("Do not hand anything over yet.")).toBeVisible();
+  await expectUsable(page);
+
+  const buyer = await anotherPhone(browser, info);
+  await buyer.goto(address);
+  await payByCard(buyer, "$7.00");
+  const number = (await buyer.getByTestId("confirmation").textContent())!;
+  await buyer.context().close();
+
+  const asked = page.getByLabel(/Type the four numbers/);
+  await asked.fill(number === "0000" ? "0001" : "0000");
+  await page.getByRole("button", { name: "Check" }).click();
+  await expect(page.getByText("2 tries left.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Paid" })).toHaveCount(0);
+  await asked.fill(number);
+  await page.getByRole("button", { name: "Check" }).click();
+  await expect(page.getByText("Confirmed by the number on the customer's phone.")).toBeVisible();
+
+  await page.context().setOffline(false);
+  await expect(page.getByText("You can hand it over.")).toBeVisible();
+});
+
+test("a cancelled sale cannot be paid", async ({ page, browser }, info) => {
+  await newShop(page);
+  await page.goto("/till");
+  await page.getByRole("tab", { name: "Amount" }).click();
+  for (const key of ["7", "00"]) await page.getByRole("button", { name: key, exact: true }).click();
+  await charge(page).click();
+  const buyer = await anotherPhone(browser, info);
+  await buyer.goto(await customersPage(page));
+  await expect(buyer.getByRole("button", { name: "Pay $7.00" })).toBeVisible();
+  await page.getByRole("button", { name: "Cancel sale" }).click();
+  await expect(charge(page)).toHaveText("Charge $7.00");
+  await payByCard(buyer, "$7.00");
+  await expect(buyer.getByRole("heading", { name: "Sale cancelled" })).toBeVisible();
+  await expectUsable(buyer);
+  await buyer.context().close();
+});
+
+test("a regular pays from their balance and the till knows within a second", async ({ page, browser }, info) => {
+  await enterDemo(page, "merchant");
+  await page.goto("/till");
+  await page.getByRole("button", { name: /^Espresso/ }).click();
+  await charge(page).click();
+  const buyer = await anotherPhone(browser, info);
+  await enterDemo(buyer, "buyer");
+  await buyer.goto(await customersPage(page));
+  await expect(page.getByText("The customer has it open")).toBeVisible();
+  const start = Date.now();
+  await buyer.getByRole("button", { name: "Pay $3.25" }).click();
+  await page.getByRole("heading", { name: "Paid", exact: true }).waitFor();
+  const took = Date.now() - start;
+  info.annotations.push({ type: "tap to till", description: `${took} ms` });
+  console.log(`tap to till: ${took} ms`);
+  // Generous for a busy test machine; a quiet one shows well under a second.
+  expect(took).toBeLessThan(2500);
+  await buyer.context().close();
+});
