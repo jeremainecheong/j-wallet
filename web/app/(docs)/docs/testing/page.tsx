@@ -33,13 +33,13 @@ export default function Testing() {
         <Ic>payment_method</Ic> when you pay an order.
       </P>
       <Table
-        head={["Number", "Name", "What happens"]}
+        head={["Number", "What happens", "Name"]}
         rows={CARDS.map(([id, text]) => [
           <span key="n" className="tabular whitespace-nowrap">
             {cardNumber(id)}
           </span>,
-          <Ic key="id">{id}</Ic>,
           text,
+          <Ic key="id">{id}</Ic>,
         ])}
       />
       <H2>Buyers</H2>
