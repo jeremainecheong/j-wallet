@@ -205,6 +205,9 @@ message StoreOrder {
   repeated TaxAmount taxes = 25;
   bool tax_added = 26;
   string tax_number = 27;
+  // The discount code on the order and what it took off, already gone from total. Unset without one.
+  string discount_code = 28;
+  Money discount = 29;
 }
 
 message ResolveStoreOrderRequest {

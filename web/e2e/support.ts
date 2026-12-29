@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { OPENED_FROM, PAGES } from "./pages";
 
 export const newEmail = (who: string) => `${who}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
@@ -38,6 +38,26 @@ export async function signInAsBuyer(page: Page, email: string) {
   await page.locator("#sign-in-email").fill(email);
   await page.keyboard.press("Enter");
   await fillInCode(page);
+}
+
+export async function newShop(page: Page) {
+  await page.goto("/sign-up");
+  await page.locator("#team-email").fill(newEmail("shop"));
+  await page.keyboard.press("Enter");
+  await fillInCode(page);
+  await page.waitForURL("**/welcome");
+  await page.getByLabel("Your name").fill("Sam Reed");
+  await page.getByLabel("Business name").fill("Reed Bakes");
+  await page.getByRole("button", { name: "Open my business" }).click();
+  await page.waitForURL("**/dashboard");
+}
+
+export const anotherPhone = async (browser: Browser, info: TestInfo) => (await browser.newContext(info.project.use)).newPage();
+
+export async function payByCard(buyer: Page, total: string) {
+  await buyer.getByText("Fill in a test card").click();
+  await buyer.getByRole("menuitem").first().click();
+  await buyer.getByRole("button", { name: `Pay ${total}` }).click();
 }
 
 // Through the demo's doors, as one of the people already living there.

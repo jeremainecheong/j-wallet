@@ -29,10 +29,10 @@ RSpec.describe "The online store, for staff", type: :request do
                                      "hours" => [{ "day" => "mon", "opens" => 480, "closes" => 1_020 }])
     expect(json["orders"]).to eq(
       [{ "id" => id, "object" => "store_order", "number" => "K47", "customer" => "Mina", "note" => "", "state" => "new",
-         "lines" => [{ "name" => "Bun", "detail" => "Warm", "price" => 350, "quantity" => 2 }], "total" => 700, "refunded" => 0,
-         "currency" => "usd", "asap" => true, "order" => "22222222-2222-4222-8222-222222222222", "cancelled_by" => nil,
-         "url" => "http://localhost:3000/o/k7m2xq9rtb", "ready_by" => 1_796_000_600, "created" => 1_796_000_000,
-         "paid" => 1_796_000_030, "started" => nil, "ready" => nil, "closed" => nil }]
+         "lines" => [{ "name" => "Bun", "detail" => "Warm", "price" => 350, "quantity" => 2 }], "total" => 700, "discount" => 0,
+         "refunded" => 0, "currency" => "usd", "asap" => true, "order" => "22222222-2222-4222-8222-222222222222",
+         "cancelled_by" => nil, "url" => "http://localhost:3000/o/k7m2xq9rtb", "ready_by" => 1_796_000_600,
+         "created" => 1_796_000_000, "paid" => 1_796_000_030, "started" => nil, "ready" => nil, "closed" => nil }]
     )
   end
 

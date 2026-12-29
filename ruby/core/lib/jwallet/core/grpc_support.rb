@@ -10,16 +10,28 @@ module Jwallet
     # Shared by the gRPC services: maps domain errors to status codes and
     # converts common messages.
     module GrpcSupport
+      PRECONDITION_CODES = {
+        Orders::SoldOut => "sold_out", Orders::DiscountGone => "discount_gone", Orders::PriceChanged => "price_changed",
+        Onboarding::NotEligible => "merchant_not_eligible", Refunds::Disputed => "payment_disputed",
+        Merchants::LiveModeClosed => "live_mode_unavailable", ::Billing::LimitReached => "plan_limit_reached",
+        ::Rewards::Changed => "reward_changed", Merchants::TooManyKeys => "too_many_api_keys"
+      }.freeze
+
       V1 = Jwallet::Core::V1
+      NOT_FOUND = [Wallet::NotFound, Merchants::NotFound, Orders::NotFound, PaymentLinks::NotFound, Funds::NotFound,
+                   Payments::NotFound, Refunds::NotFound, ::Till::NotFound, Catalog::NotFound, ::Locations::NotFound,
+                   ::Staff::NotFound, ::Tax::NotFound, ::Store::NotFound, Discounts::NotFound,
+                   WebhookDispatcher::Endpoints::NotFound].freeze
       INVALID_REQUESTS = [Wallet::InvalidRequest, Merchants::InvalidRequest, Orders::InvalidRequest, PaymentLinks::InvalidRequest,
                           Payments::InvalidRequest, Funds::InvalidRequest, Refunds::InvalidRequest, Catalog::InvalidRequest,
                           ::Rewards::InvalidRequest, ::Locations::InvalidRequest, ::Customers::InvalidRequest, ::Staff::InvalidRequest,
-                          ::Tax::InvalidRequest, ::Store::InvalidRequest,
+                          ::Tax::InvalidRequest, Discounts::InvalidRequest, ::Store::InvalidRequest,
                           WebhookDispatcher::Endpoints::InvalidRequest, ArgumentError].freeze
       # Refusals whose code precondition_code decides.
       PRECONDITION_ERRORS = [Orders::NotPayable, Onboarding::NotEligible, Identity::LimitExceeded, Refunds::Disputed,
                              Merchants::LiveModeClosed, Merchants::TooManyKeys, ::Billing::LimitReached, ::Till::SaleClosed,
-                             ::Rewards::Changed, ::Store::Refused, ::Customers::NotSendable, ::Staff::Refused].freeze
+                             ::Rewards::Changed, ::Store::Refused, ::Customers::NotSendable, ::Staff::Refused,
+                             Discounts::Refused].freeze
 
       private
 
@@ -28,9 +40,7 @@ module Jwallet
       # edge_api turns into the error code of its REST response.
       def handle
         yield
-      rescue Wallet::NotFound, Merchants::NotFound, Orders::NotFound, PaymentLinks::NotFound, Funds::NotFound, Payments::NotFound,
-             Refunds::NotFound, ::Till::NotFound, Catalog::NotFound, ::Locations::NotFound, ::Staff::NotFound, ::Tax::NotFound,
-             ::Store::NotFound, WebhookDispatcher::Endpoints::NotFound => e
+      rescue *NOT_FOUND => e
         fail_with GRPC::NotFound, e.message, "resource_missing"
       rescue Idempotency::KeyReused => e
         fail_with GRPC::InvalidArgument, e.message, "idempotency_key_reused"
@@ -57,16 +67,9 @@ module Jwallet
 
       def precondition_code(error)
         case error
-        when Identity::LimitExceeded, ::Till::SaleClosed, ::Store::Refused, ::Customers::NotSendable, ::Staff::Refused
-          error.code
-        when Orders::SoldOut then "sold_out"
-        when Onboarding::NotEligible then "merchant_not_eligible"
-        when Refunds::Disputed then "payment_disputed"
-        when Merchants::LiveModeClosed then "live_mode_unavailable"
-        when ::Billing::LimitReached then "plan_limit_reached"
-        when ::Rewards::Changed then "reward_changed"
-        when Merchants::TooManyKeys then "too_many_api_keys"
-        else "order_not_payable"
+        when Identity::LimitExceeded, ::Till::SaleClosed, ::Store::Refused, ::Customers::NotSendable, ::Staff::Refused,
+             Discounts::Refused then error.code
+        else PRECONDITION_CODES.find { |type, _| error.is_a?(type) }&.last || "order_not_payable"
         end
       end
 

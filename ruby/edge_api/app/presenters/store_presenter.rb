@@ -23,9 +23,14 @@ module StorePresenter
               "started" => order.started_at, "ready" => order.ready_at, "closed" => order.closed_at }
     { "id" => order.id, "object" => "store_order", "number" => order.number, "customer" => order.customer,
       "note" => order.note, "state" => order.state.to_s.delete_prefix("STORE_ORDER_STATE_").downcase,
-      "lines" => order.lines.map { TillPresenter.line(it) }, "total" => order.total.amount_minor,
-      "refunded" => order.refunded.amount_minor, "currency" => order.total.currency.downcase, "asap" => order.asap,
+      "lines" => order.lines.map { TillPresenter.line(it) }, **amounts(order), "asap" => order.asap,
       "order" => order.order_id, "cancelled_by" => order.cancelled_by.presence&.downcase, "url" => StoreLinks.order(order.code),
       **times.transform_values { it&.seconds } }
   end
+
+  def amounts(order)
+    { "total" => order.total.amount_minor, "discount" => order.discount&.amount_minor.to_i,
+      "refunded" => order.refunded.amount_minor, "currency" => order.total.currency.downcase }
+  end
+  private_class_method :amounts
 end

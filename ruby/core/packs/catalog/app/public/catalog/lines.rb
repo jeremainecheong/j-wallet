@@ -33,7 +33,8 @@ module Catalog
     def due(lines) = lines.sum { due_for(it) }
 
     # [{name:, percent_ppm:, amount:}] and whether it came on top of the prices.
-    def taxes(lines) = Tax.summary(lines.map { { tax_name: it["tax_name"], tax_ppm: it["tax_ppm"], tax: it["tax"].to_i } })
+    # off is what a discount took off them.
+    def taxes(lines, off: 0) = Tax.summary(Tax.scale(for_order(lines), amount: due(lines) - off))
     def tax_added?(lines) = due(lines) > total(lines)
 
     # The order's lines (Orders.create_within).

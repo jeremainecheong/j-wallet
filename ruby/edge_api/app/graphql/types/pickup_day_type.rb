@@ -8,6 +8,6 @@ module Types
     field :date, String, null: false, description: "On the shop's calendar, such as 2027-01-31"
     field :times, [GraphQL::Types::ISO8601DateTime], null: false
 
-    def times = object[:times].map { Time.at(it.seconds) }
+    def times = object["times"].map { Time.at(it.seconds) }
   end
 end

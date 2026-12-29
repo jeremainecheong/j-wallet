@@ -82,6 +82,19 @@ RSpec.describe Jwallet::Core::StoreService, :db do
     expect(call(:list_store_queue, v1::ListStoreQueueRequest.new(merchant_id:)).orders).to be_empty
   end
 
+  it "shows what a discount code took off, and gives back only what was paid" do
+    terms = { code: "SPRING25", kind: "PERCENT", currency: "USD", percent_bps: 2_500, min_spend: 0 }
+    Discounts.create(db, actor: "spec", key: SecureRandom.uuid, merchant_id:, terms:)
+    order = place
+    Discounts.apply(db, order_id: order.order_id, code: "spring25", buyer_id: nil)
+    order = call(:resolve_store_order, v1::ResolveStoreOrderRequest.new(code: order.code))
+    expect(order).to have_attributes(total: v1::Money.new(usd(6_00).to_h), discount: v1::Money.new(usd(2_00).to_h),
+                                     discount_code: "SPRING25")
+    Payments.pay_with_wallet(db, actor: "spec", key: SecureRandom.uuid, order_id: order.order_id, wallet_id: wallet)
+    call(:cancel_store_order, v1::CancelStoreOrderRequest.new(idempotency: once, code: order.code))
+    expect(balance_of(wallet)).to eq(20_00)
+  end
+
   it "refunds what is left when the shop cancels" do
     order = paid
     Refunds.create_for_order(db, actor: "spec", key: SecureRandom.uuid, order_id: order.order_id, amount: usd(3_00))

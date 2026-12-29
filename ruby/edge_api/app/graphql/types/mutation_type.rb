@@ -11,6 +11,8 @@ module Types
     field :open_till_order, mutation: Mutations::OpenTillOrder
     field :place_store_order, mutation: Mutations::PlaceStoreOrder
     field :cancel_store_order, mutation: Mutations::CancelStoreOrder
+    field :apply_code, mutation: Mutations::ApplyCode
+    field :remove_code, mutation: Mutations::RemoveCode
     field :demo_sign_in, mutation: Mutations::DemoSignIn
     field :start_sign_in, mutation: Mutations::StartSignIn
     field :verify_sign_in, mutation: Mutations::VerifySignIn

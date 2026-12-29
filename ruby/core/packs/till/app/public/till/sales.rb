@@ -24,6 +24,13 @@ module Till
       "CANCELLED" => "this sale was cancelled", "EXPIRED" => "this sale was not paid in time"
     }.freeze
 
+    # What with_orders adds to a sale from its order, till and location.
+    JOINED = {
+      %i[o status] => :order_status, %i[o amount] => :order_amount, %i[o discount_amount] => :order_discount,
+      %i[o discount_code] => :discount_code, %i[o completed_at] => :paid_at, %i[r name] => :register_name,
+      %i[l name] => :location_name, %i[l address] => :location_address
+    }.freeze
+
     module_function
 
     # Rings up a sale once per idempotency key. lines are {item_id:, quantity:}
@@ -80,28 +87,26 @@ module Till
     end
 
     # What the shop's rewards offer this buyer (nil before sign-in) on a sale,
-    # or nil. A reward covers what was sold, never the tip.
+    # or nil. A reward covers what is left after a discount code, never the tip.
     def reward(db, code:, buyer_id: nil)
-      sale = db[SALES].where(code: code.to_s.downcase).first or raise NotFound, "sale #{code} not found"
-      Rewards.for_purchase(db, buyer_id:, amount: sale[:subtotal], **sale.slice(:merchant_id, :currency))
+      sale = with_orders(db).where(code: code.to_s.downcase).first or raise NotFound, "sale #{code} not found"
+      sold = sale[:subtotal] - sale[:order_discount].to_i
+      Rewards.for_purchase(db, buyer_id:, amount: sold, **sale.slice(:merchant_id, :currency))
     end
 
     # The customer decided to pay total, tip included: the order to pay.
-    # Asking again gives the same order, so it needs no key.
+    # Asking again gives the same order, so it needs no key. total is the price
+    # before a discount code; a code on the order stays when the tip changes.
     def open_order(db, code:, tip:, total:)
       Jwallet::Shared::Db.transaction(db) do
         sale = lock!(db, code: code.to_s.downcase)
         check_total!(sale, tip, total)
         closed!(sale) unless %w[WAITING OPENED].include?(status(sale))
-        next Orders.find!(db, sale[:order_id]) if sale[:order_id] && sale[:order_amount] == total
+        next Orders.find!(db, sale[:order_id]) if sale[:order_id] && gross(sale) == total
 
-        Orders.void!(db, sale[:order_id], reason: "amount_changed") if sale[:order_id]
-        amount = Jwallet::Shared::Money.new(amount_minor: total, currency: sale[:currency])
-        order = Orders.create_within(db, merchant_id: sale[:merchant_id], intent: "CAPTURE", amount:,
-                                         merchant_reference: Catalog::Lines.summary(sale[:lines]), pay_before: sale[:expires_at],
-                                         location_id: Registers.location(db, sale[:register_id]),
-                                         lines: Lines.for_order(sale[:lines], tip),
-                                         stock: Catalog::Lines.stock(sale[:lines]))
+        before = sale[:order_id] && Orders.find!(db, sale[:order_id])
+        Orders.void!(db, sale[:order_id], reason: "amount_changed") if before
+        order = Discounts.carry_over!(db, from: before, to: new_order(db, sale, tip, total))
         db[SALES].where(id: sale[:id]).update(order_id: order[:id])
         order
       end
@@ -133,12 +138,24 @@ module Till
       sale[:opened_at] ? "OPENED" : "WAITING"
     end
 
-    # The tax inside the subtotal, as Tax.summary, and whether it came on top of the shop's prices.
-    def taxes(sale) = Catalog::Lines.taxes(sale[:lines])
+    # The tax in what is sold, after any discount, as Tax.summary, and whether it came on top of the shop's prices.
+    def taxes(sale) = Catalog::Lines.taxes(sale[:lines], off: sale[:order_discount].to_i)
     def tax_added?(sale) = Catalog::Lines.tax_added?(sale[:lines])
 
     # nil until there is an order.
-    def tip(sale) = sale[:order_amount] && (sale[:order_amount] - sale[:subtotal])
+    def tip(sale) = sale[:order_amount] && (gross(sale) - sale[:subtotal])
+
+    # What the order would cost without its discount code.
+    def gross(sale) = sale[:order_amount] + sale[:order_discount]
+
+    def new_order(db, sale, tip, total)
+      amount = Jwallet::Shared::Money.new(amount_minor: total, currency: sale[:currency])
+      Orders.create_within(db, merchant_id: sale[:merchant_id], intent: "CAPTURE", amount:,
+                               merchant_reference: Catalog::Lines.summary(sale[:lines]), pay_before: sale[:expires_at],
+                               location_id: Registers.location(db, sale[:register_id]),
+                               lines: Lines.for_order(sale[:lines], tip),
+                               stock: Catalog::Lines.stock(sale[:lines]), tip:)
+    end
 
     def insert(db, **values)
       id = SecureRandom.uuid
@@ -171,7 +188,8 @@ module Till
     def lock!(db, **which)
       sale = db[SALES].where(**which).for_update.first or raise NotFound, "sale not found"
       order = sale[:order_id] ? Orders.lock!(db, sale[:order_id]) : {}
-      Lines.parse(sale).merge(order_status: order[:status], order_amount: order[:amount])
+      Lines.parse(sale).merge(order_status: order[:status], order_amount: order[:amount],
+                              order_discount: order[:discount_amount])
     end
 
     def closed!(sale)
@@ -183,9 +201,7 @@ module Till
       db[SALES.as(:s)].left_join(Orders::TABLE.as(:o), id: Sequel[:s][:order_id])
                       .left_join(Registers::TABLE.as(:r), id: Sequel[:s][:register_id])
                       .left_join(Locations::TABLE.as(:l), id: Sequel[:r][:location_id])
-                      .select(Sequel[:s].*, Sequel[:o][:status].as(:order_status), Sequel[:o][:amount].as(:order_amount),
-                              Sequel[:o][:completed_at].as(:paid_at), Sequel[:r][:name].as(:register_name),
-                              Sequel[:l][:name].as(:location_name), Sequel[:l][:address].as(:location_address))
+                      .select(Sequel[:s].*, *JOINED.map { |(table, column), name| Sequel[table][column].as(name) })
     end
 
     # Adds :paid_with, :refunded and :reward (see Rewards.by_order) to the paid ones.
@@ -208,7 +224,7 @@ module Till
 
     def new_code = Array.new(PaymentLinks::CODE_LENGTH) { PaymentLinks::CODE_ALPHABET.sample(random: SecureRandom) }.join
     def uuids?(*ids) = ids.all? { Jwallet::Shared::Ids.uuid?(it) }
-    private_class_method :insert, :check_subtotal!, :check_total!, :lock!, :closed!, :with_orders, :with_payments, :paid_with,
-                         :new_code, :uuids?
+    private_class_method :new_order, :insert, :check_subtotal!, :check_total!, :lock!, :closed!, :with_orders, :with_payments,
+                         :paid_with, :new_code, :uuids?
   end
 end

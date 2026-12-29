@@ -52,7 +52,7 @@ module Store
     # What the customer follows. Whoever has the address may see it.
     def follow(db, code:)
       row = rows(db).where(code: code.to_s.downcase).first or raise NotFound, "store order #{code} not found"
-      parse(row)
+      with_refunds(db, [parse(row)]).first
     end
 
     # One of the shop's own paid orders.
@@ -211,6 +211,7 @@ module Store
     def rows(db)
       db[TABLE.as(:p)].join(::Orders::TABLE.as(:o), id: Sequel[:p][:order_id])
                       .select(Sequel[:p].*, Sequel[:o][:status].as(:order_status), Sequel[:o][:amount], Sequel[:o][:currency],
+                              Sequel[:o][:discount_amount], Sequel[:o][:discount_code],
                               Sequel[:o][:pay_before], Sequel[:o][:completed_at].as(:paid_at))
     end
 

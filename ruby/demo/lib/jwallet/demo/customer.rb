@@ -29,6 +29,8 @@ module Jwallet
           return declined if @rng.rand < 0.3
 
           Timeline.pass(@rng.rand(40..200))
+        else
+          amount = after_code(shop, order_id, buyer, amount)
         end
         from_wallet = purchase.twist == "disputed" ? 0 : wallet_share(buyer, amount)
         @actions.pay(shop, buyer, item, order_id, amount, from_wallet:)
@@ -40,6 +42,7 @@ module Jwallet
         item = sale.item
         amount = sale.amount
         order_id = Counter.new(@actions).order(basket, tip)
+        amount = after_code(shop, order_id, buyer, amount)
         return @actions.pay_as_guest(shop, item, order_id, amount, Catalog::CARDS.sample(random: @rng)) if buyer.guest?
 
         @actions.pay(shop, buyer, item, order_id, amount, from_wallet: wallet_share(buyer, amount))
@@ -57,6 +60,13 @@ module Jwallet
       end
 
       private
+
+      # Some people have a code from the shop. Returns what they pay.
+      def after_code(shop, order_id, buyer, amount)
+        return amount unless @rng.rand < Catalog::CODE_CHANCE
+
+        @actions.use_code(shop, order_id, buyer.guest? ? nil : buyer, amount)
+      end
 
       def buy_from_link(purchase)
         shop, buyer, item, amount = purchase.to_h.values_at(:shop, :buyer, :item, :amount)

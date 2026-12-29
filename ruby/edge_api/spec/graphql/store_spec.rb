@@ -9,8 +9,8 @@ RSpec.describe Mutations::PlaceStoreOrder do
   def stamp(seconds) = Google::Protobuf::Timestamp.new(seconds:)
 
   let(:front) do
-    small = v1::TillChoice.new(id: "c1", name: "Small")
-    size = v1::TillOption.new(id: "o1", name: "Size", kind: :KIND_ONE, choices: [small])
+    small = v1::ItemChoice.new(id: "c1", name: "Small")
+    size = v1::ItemOption.new(id: "o1", name: "Size", kind: :KIND_ONE, choices: [small])
     v1::StoreFront.new(
       store: v1::Store.new(slug: "fern", merchant_name: "Fern & Field", time_zone: "UTC", hours: v1::StoreHours.new),
       address: "1 Pier Rd",

@@ -156,9 +156,13 @@ module Jwallet
         V1::StoreOrder.new(lines:, total: price.call(row[:amount]), refunded: price.call(row[:refunded].to_i),
                            state: :"STORE_ORDER_STATE_#{::Store::Pickups.state(row)}",
                            ready_by: moment(::Store::Pickups.ready_by(row)),
-                           taxes: tax_amounts(Catalog::Lines.taxes(row[:lines])), tax_added: Catalog::Lines.tax_added?(row[:lines]),
-                           cancelled_by: row[:cancelled_by].to_s, **times,
+                           taxes: tax_amounts(Catalog::Lines.taxes(row[:lines], off: row[:discount_amount])), tax_added: Catalog::Lines.tax_added?(row[:lines]),
+                           cancelled_by: row[:cancelled_by].to_s, **times, **discount(row, price),
                            **row.slice(:id, :code, :merchant_id, :number, :customer, :note, :asap, :order_id), **shop)
+      end
+
+      def discount(row, price)
+        row[:discount_amount].positive? ? { discount_code: row[:discount_code], discount: price.call(row[:discount_amount]) } : {}
       end
 
       def time(stamp) = Time.at(stamp.seconds)

@@ -15,6 +15,7 @@ module Types
     field :note, String, null: false
     field :lines, [TillLineType], null: false, description: "At the shop's own prices"
     field :total, MoneyType, null: false, description: "Tax included"
+    field :discount, OrderDiscountType, description: "The code on it, already taken off total"
     field :refunded, MoneyType, null: false
     field :taxes, [TaxAmountType], null: false, description: "The tax inside the total, by rate"
     field :tax_added, Boolean, null: false, description: "Whether the tax came on top of the prices of the lines"
@@ -38,6 +39,7 @@ module Types
 
     def lines = object.lines.to_a
     def taxes = TaxAmountType.of(object.taxes, object.total.currency)
+    def discount = object.discount && { code: object.discount_code, amount: object.discount }
     def store_slug = object.store_slug.presence
     def tax_number = object.tax_number.presence
     def cancelled_by = object.cancelled_by.presence
