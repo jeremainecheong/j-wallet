@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { FundingOption, FundingPlan, Order, PaymentAttempt } from "@/graphql/checkout";
 import { covers, formatMoney, type Money } from "@/lib/money";
 import { returnLink } from "@/lib/returnUrl";
+import { scannedPath } from "@/lib/scan";
 import { afterReward, isZero, offerText } from "@/lib/rewards";
 import { taxRows, taxText } from "@/lib/taxText";
 import { cn } from "@/lib/utils";
@@ -139,7 +140,9 @@ export function Paid({
   const paid = used ? afterReward(total, used) : total;
   const free = isZero(paid);
   const amount = formatMoney(paid);
-  const back = returnLink(order.returnUrl, order.id);
+  // An order from a shop's jwallet store goes on: the same button leads to how far it is.
+  const follow = order.returnUrl ? scannedPath(order.returnUrl, window.location.origin) : null;
+  const back = follow?.startsWith("/o/") ? null : returnLink(order.returnUrl, order.id);
   const heading = useRef<HTMLHeadingElement>(null);
   // The form that had focus is gone, so say the outcome and start from here.
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
@@ -188,6 +191,13 @@ export function Paid({
         </div>
       </div>
       {outcome && <RewardOutcomePanel offer={offer} outcome={outcome} />}
+      {follow && !back && (
+        <Button asChild size="xl" className="mb-2 w-full">
+          <Link href={follow}>
+            Follow your order <ArrowRight />
+          </Link>
+        </Button>
+      )}
       {back && (
         <Button asChild size="xl" className="mb-2 w-full">
           <a href={back}>
@@ -195,9 +205,9 @@ export function Paid({
           </a>
         </Button>
       )}
-      <Button asChild size="xl" variant={back ? "ghost" : "default"} className="w-full">
+      <Button asChild size="xl" variant={back || follow ? "ghost" : "default"} className="w-full">
         <Link href="/wallet">
-          {guest ? "Get a wallet and pay in one tap next time" : back ? "View your wallet" : "Back to your wallet"} {!back && <ArrowRight />}
+          {guest ? "Get a wallet and pay in one tap next time" : back || follow ? "View your wallet" : "Back to your wallet"} {!back && !follow && <ArrowRight />}
         </Link>
       </Button>
     </div>
