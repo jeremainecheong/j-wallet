@@ -46,9 +46,21 @@ the list in `e2e/pages.spec.ts`.
 The buyer's session is in an httpOnly, SameSite=Strict cookie. Pages call `/graphql` on this server
 (`app/graphql/route.ts`), which refuses requests from other sites, adds the session and passes the call on, so
 page scripts never hold the token. This server proves itself to edge_api with `OPS_API_TOKEN` (the same value on
-both; without it buyers cannot sign in). `localStorage` keeps only a mark that someone is signed in.
+both; without it buyers cannot sign in). `localStorage` keeps a mark that someone is signed in
+and, only in the app on a home screen, the last balance; signing out clears both, and the remembered email.
 Security headers, the content policy included, are in `next.config.ts`: anything loaded from another site has to
 be added there.
+
+### On a home screen
+
+- `public/sw.js` keeps the empty `/wallet` page, the build's own files and `/offline.html`, so the app opens at once and without a
+  connection. It never keeps an answer from `/graphql` or any page with someone's data. It runs in production builds only.
+- `lib/app/lastBalance.ts` is the figure shown while the real one loads. A browser tab keeps none.
+- `lib/graphql.ts` refuses to send a change while the phone is offline. Use `useWalletMove` or `useIdempotencyKey` for anything that
+  moves money: they tell "nothing was sent" from "it may have gone through".
+- `lib/scan.ts` lists the codes the scanner opens: our own `/t/<till>`, `/pay/<code>`, `/checkout/<id>` and `/requests/<id>` links on
+  this site, nothing else. A new kind of QR code belongs in that list. Scanning opens a page and never pays.
+- Shops install their dashboard as a separate app (`public/shop.webmanifest`).
 
 Buyers sign in with their email and a six-digit code (`startSignIn` / `verifySignIn`). The email with it
 opens at `/inbox`; with `JWALLET_SHOW_SIGN_IN_CODES=1` on edge_api and core the page also shows the code with a "Fill in" button. The last
