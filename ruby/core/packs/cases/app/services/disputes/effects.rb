@@ -54,6 +54,9 @@ module Disputes
 
       existing = movement("HOLD")
       return existing[:hold_id] if existing
+      # Lost while unmatched: the platform has borne it, and nothing would
+      # ever release the merchant's money again.
+      return if movement("LOSS")
 
       hold = Funds.hold!(@db, merchant_id: @row[:merchant_id], currency: @currency, amount_minor: @row[:amount],
                               reason: "dispute", reference_type: "cases.dispute", reference_id: @row[:id], kind: "HOLD")

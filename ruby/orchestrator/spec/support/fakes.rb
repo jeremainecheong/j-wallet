@@ -9,7 +9,7 @@ module Fakes
   # Stripe's side: PaymentIntents by id, with scripted answers to create.
   class Stripe
     attr_reader :calls, :intents
-    attr_accessor :create_outcome, :healthy, :refuse_changes
+    attr_accessor :create_outcome, :healthy, :refuse_changes, :paid_before_cancel
 
     def initialize
       @calls = []
@@ -45,7 +45,10 @@ module Fakes
 
     def capture(input) = update(input, "succeeded")
 
-    def cancel(input) = update(input, "canceled")
+    def cancel(input)
+      @intents.fetch(input.fetch("payment_intent_id"))["status"] = "succeeded" if paid_before_cancel
+      update(input, "canceled")
+    end
 
     # What the buyer does in the 3DS window, or Stripe does on its own.
     def set_status(id, status) = @mutex.synchronize { @intents.fetch(id)["status"] = status }
@@ -94,7 +97,8 @@ module Fakes
       @log << [:apply, source, payment_intent["status"]]
       # "processing" is no news: the attempt stays as it is.
       status = STATUS[payment_intent["status"]] || attempts[attempt_id]["status"]
-      status = "DECLINED" if payment_intent["status"] == "requires_payment_method" && payment_intent["last_payment_error"]
+      status = "DECLINED" if %w[requires_payment_method canceled].include?(payment_intent["status"]) &&
+                             payment_intent["last_payment_error"]
       # Like core, an AUTHORIZED report does not undo a capture or void the merchant already asked for.
       status = attempts[attempt_id]["status"] if status == "AUTHORIZED" && REQUESTED.include?(attempts[attempt_id]["status"])
       attempts[attempt_id].merge!("status" => status, "payment_intent_id" => payment_intent["id"])

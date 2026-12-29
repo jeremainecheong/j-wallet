@@ -22,7 +22,7 @@ import type { PaymentMethodPickerHandle } from "@/components/buyer/PaymentMethod
 import { Coin } from "@/components/brand/Coin";
 import { AmountField, amountProblem } from "./AmountField";
 import { approve, loadAttempt, loadLink, loadOrder, openOrder, payAsGuest, type CardChoice } from "./checkoutData";
-import { attemptEnded, attemptSucceeded, checkoutReducer, payable } from "./checkoutState";
+import { attemptEnded, attemptSucceeded, checkoutReducer, offered, payable } from "./checkoutState";
 import { CheckoutSkeleton, FundingOptionRow, OrderSummary, Paid, PayHeader, StatusCard, STATUS_LABEL, SURFACE } from "./parts";
 
 // Card entry and Stripe load only for a buyer who pays by card.
@@ -199,10 +199,23 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink }) {
     }
   }, [state, orderId, link, guest, email, cardFailed]);
 
+  // The sign-in form is gone once it worked: carry on from the name of the shop being paid.
+  const arrived = useRef(false);
+  useEffect(() => {
+    if (state.kind !== "ready" || !arrived.current) return;
+    arrived.current = false;
+    document.getElementById("checkout-title")?.focus({ preventScroll: true });
+  }, [state.kind]);
+
   // A refusal can land under the pinned Pay bar on a phone: bring it into view.
   const failure = state.kind === "ready" ? state.error : null;
   useEffect(() => {
-    if (failure) document.getElementById("checkout-error")?.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (!failure) return;
+    const message = document.getElementById("checkout-error");
+    message?.scrollIntoView({ block: "center", behavior: "smooth" });
+    // The button that had focus was replaced while the card was charged, so carry on from what went wrong. A field
+    // that asked for a correction keeps its focus.
+    if (document.activeElement === document.body) message?.focus({ preventScroll: true });
   }, [failure]);
 
   switch (state.kind) {
@@ -214,7 +227,13 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink }) {
           <Card className={cn(SURFACE, "overflow-hidden py-0")} data-testid="order-preview">
             <PayHeader name={state.order.merchantName ?? payee} order={state.order} />
           </Card>
-          <SignInCard title="Sign in to pay" onSignedIn={() => dispatch({ type: "reload" })} />
+          <SignInCard
+            title="Sign in to pay"
+            onSignedIn={() => {
+              arrived.current = true;
+              dispatch({ type: "reload" });
+            }}
+          />
           <Button variant="ghost" size="lg" className="w-full" onClick={() => dispatch({ type: "reload" })}>
             Pay by card without signing in
           </Button>
@@ -249,7 +268,7 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink }) {
               <Coin name={state.order.merchantName ?? payee} className="size-20 text-3xl" />
             </span>
             <CardTitle className="font-display text-2xl">
-              {state.attempt.status === "REQUIRES_ACTION" ? "Confirm with your bank" : "Processing your card"}
+              <h1>{state.attempt.status === "REQUIRES_ACTION" ? "Confirm with your bank" : "Processing your card"}</h1>
             </CardTitle>
             <CardDescription>
               {actionNote ??
@@ -320,7 +339,7 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink }) {
                       onValueChange={(value) => dispatch({ type: "select", kind: value as FundingOption["kind"] })}
                       className="gap-3"
                     >
-                      {state.options.filter((option) => option.kind !== "SPLIT" || option.enabled).map((option) => (
+                      {offered(state.options).map((option) => (
                         <FundingOptionRow key={option.kind} option={option} amount={state.order.amount} checked={state.selected === option.kind} />
                       ))}
                     </RadioGroup>
@@ -346,7 +365,7 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink }) {
                   </div>
                 )}
                 {state.kind === "ready" && state.error && (
-                  <Alert variant="destructive" id="checkout-error">
+                  <Alert variant="destructive" id="checkout-error" tabIndex={-1} className="outline-none">
                     <AlertCircle />
                     <AlertTitle>{state.error.code === "RETRY" ? "We could not confirm the payment" : "Payment not completed"}</AlertTitle>
                     <AlertDescription>{state.error.message}</AlertDescription>

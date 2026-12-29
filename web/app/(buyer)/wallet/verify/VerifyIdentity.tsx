@@ -6,29 +6,23 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import { IdentityBadge } from "@/components/identity/IdentityBadge";
+import { ProfileForm } from "@/components/identity/ProfileForm";
 import { useBuyerIdentity } from "@/components/identity/useBuyerIdentity";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   START_IDENTITY_VERIFICATION_MUTATION,
-  SUBMIT_BUYER_PROFILE_MUTATION,
   VERIFY_IDENTITY_FOR_TEST_MUTATION,
   type BuyerIdentity,
   type BuyerTier,
   type StartIdentityVerificationData,
-  type SubmitBuyerProfileData,
-  type SubmitBuyerProfileVariables,
   type VerifyIdentityForTestData,
 } from "@/graphql/identity";
 import { graphql } from "@/lib/graphql";
 import {
   checkErrorMessage,
-  COUNTRIES,
   countryName,
   describeLimits,
   TIER_LABEL,
@@ -91,8 +85,8 @@ export function VerifyIdentity() {
           <IdentityBadge tier={identity.tier} />
         </div>
         <p className="text-muted-foreground max-w-2xl text-sm">
-          jwallet verifies buyers in two steps. Each step raises what your wallet can hold and send. Identity documents
-          are checked by Stripe Identity; jwallet keeps only the result.
+          Two short steps, and each one raises what your wallet can hold and send. Stripe checks your ID; jwallet keeps
+          only the result.
         </p>
       </div>
 
@@ -138,41 +132,6 @@ function StepTitle({ n, done, children }: { n: number; done: boolean; children: 
 function ProfileStep({ identity, onSaved }: { identity: BuyerIdentity; onSaved: (identity: BuyerIdentity) => void }) {
   const profile = identity.profile;
   const [editing, setEditing] = useState(!profile);
-  const [firstName, setFirstName] = useState(profile?.firstName ?? "");
-  const [lastName, setLastName] = useState(profile?.lastName ?? "");
-  const [country, setCountry] = useState(profile?.country ?? "US");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const keys = useIdempotencyKey();
-
-  async function save(event: React.FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    setError(null);
-    const input = {
-      firstName: firstName.trim(),
-      lastName: lastName.trim(),
-      country,
-    };
-    try {
-      const { submitBuyerProfile: result } = await graphql<SubmitBuyerProfileData, SubmitBuyerProfileVariables>(
-        SUBMIT_BUYER_PROFILE_MUTATION,
-        {
-          input: { ...input, idempotencyKey: keys.keyFor(JSON.stringify(input)) },
-        },
-      );
-      const [refusal] = result.errors;
-      if (refusal?.code !== "RETRY") keys.settle();
-      if (refusal || !result.identity) return setError(refusal?.message ?? "That did not save.");
-      onSaved(result.identity);
-      setEditing(false);
-      toast.success("Profile saved");
-    } catch (err) {
-      setError(`${err instanceof Error ? err.message : "Something went wrong."} You can safely try again.`);
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
     <Card>
@@ -196,69 +155,16 @@ function ProfileStep({ identity, onSaved }: { identity: BuyerIdentity; onSaved: 
             </Button>
           </div>
         ) : (
-          <form onSubmit={save} className="grid gap-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="grid gap-2">
-                <Label htmlFor="first-name">First name</Label>
-                <Input
-                  id="first-name"
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  required
-                  maxLength={100}
-                  autoComplete="given-name"
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="last-name">Last name</Label>
-                <Input
-                  id="last-name"
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  required
-                  maxLength={100}
-                  autoComplete="family-name"
-                />
-              </div>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="country">Country of residence</Label>
-              <Select value={country} onValueChange={setCountry}>
-                <SelectTrigger id="country" className="w-full sm:w-72">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {COUNTRIES.map((code) => (
-                    <SelectItem key={code} value={code}>
-                      {countryName(code)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            {identity.tier === "VERIFIED" && (
-              <p className="text-muted-foreground text-sm">
-                Changing your name or country means verifying your identity again.
-              </p>
-            )}
-            {error && (
-              <Alert variant="destructive">
-                <AlertCircle />
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
-            <div className="flex gap-2">
-              <Button type="submit" disabled={busy}>
-                {busy && <Loader2 className="animate-spin" />}
-                Save
-              </Button>
-              {profile && (
-                <Button type="button" variant="ghost" disabled={busy} onClick={() => setEditing(false)}>
-                  Cancel
-                </Button>
-              )}
-            </div>
-          </form>
+          <ProfileForm
+            profile={profile}
+            note={identity.tier === "VERIFIED" ? "Changing your name or country means verifying your identity again." : undefined}
+            onSaved={(next) => {
+              onSaved(next);
+              setEditing(false);
+              toast.success(profile ? "Saved" : "Saved. You can send money now.");
+            }}
+            onCancel={profile ? () => setEditing(false) : undefined}
+          />
         )}
       </CardContent>
     </Card>

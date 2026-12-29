@@ -39,7 +39,8 @@ RSpec.describe Funding, :db do
   it "gives the wallet leg back and reopens the order when the card is declined" do
     order_id, attempt = split_order
 
-    expect(apply(attempt, "requires_payment_method", **declined)).to include("status" => "DECLINED")
+    apply(attempt, "requires_payment_method", **declined)
+    expect(apply(attempt, "canceled")).to include("status" => "DECLINED")
     expect(Orders.find!(db, order_id)).to include(status: "CREATED")
     expect(balance_of(wallet)).to eq(6_000)
     expect(FundingPlans.latest_for_order(db, order_id)).to include(status: "FAILED", failure_code: "generic_decline")

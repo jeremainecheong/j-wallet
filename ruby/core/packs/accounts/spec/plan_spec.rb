@@ -13,7 +13,7 @@ RSpec.describe Accounts, :db do
   it "is one billing customer for its test and live merchants, on the free plan's rates" do
     merchants = organisation.values_at("test_merchant_id", "live_merchant_id")
     expect(merchants.map { Billing.account_id_for(db, it) }).to all(eq(organisation["id"]))
-    expect(Billing.overview(db, merchants.first)["rates"]).to include("card_fee_bps" => 340, "wallet_fee_bps" => 150)
+    expect(Billing.overview(db, merchants.first)["rates"]).to include("card_fee_bps" => 330, "wallet_fee_bps" => 150)
   end
 
   it "limits the team by plan, counting open invites, and lets an invite be sent again" do

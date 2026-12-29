@@ -57,6 +57,12 @@ export function attemptEnded(attempt: PaymentAttempt): boolean {
 // Wallet first (no card needed), then balance + card, then card alone.
 const PREFERENCE: FundingKind[] = ["WALLET", "SPLIT", "CARD"];
 
+// What the buyer is shown: ways that work first, ways that do not (an empty balance) after them.
+export function offered(options: FundingOption[]): FundingOption[] {
+  const shown = options.filter((option) => option.kind !== "SPLIT" || option.enabled);
+  return [...shown.filter((option) => option.enabled), ...shown.filter((option) => !option.enabled)];
+}
+
 export function firstEnabled(options: FundingOption[]): FundingKind | null {
   for (const kind of PREFERENCE) if (options.some((option) => option.kind === kind && option.enabled)) return kind;
   return options.find((option) => option.enabled)?.kind ?? null;

@@ -43,7 +43,9 @@ export function Payee({ name, order }: { name: string | null; order: Order }) {
     <div className="flex items-center gap-3">
       <MerchantAvatar name={name} className="ring-2 ring-white/40" />
       <div className="min-w-0">
-        <p className="truncate font-medium">{name ? `Pay ${name}` : "Pay this order"}</p>
+        <h1 id="checkout-title" tabIndex={-1} className="truncate font-medium outline-none">
+          {name ? `Pay ${name}` : "Pay this order"}
+        </h1>
         <p className="truncate text-sm text-white/70">{orderLine(order)}</p>
       </div>
     </div>
@@ -87,7 +89,9 @@ export function StatusCard({
     <Card role={role} className={SURFACE}>
       <CardHeader className="items-center text-center">
         <ArtIcon name={art} className="mx-auto mb-2 size-32" />
-        <CardTitle className="font-display text-2xl">{title}</CardTitle>
+        <CardTitle className="font-display text-2xl">
+          <h1>{title}</h1>
+        </CardTitle>
         <CardDescription>{children}</CardDescription>
       </CardHeader>
       {action && <CardFooter className="justify-center">{action}</CardFooter>}

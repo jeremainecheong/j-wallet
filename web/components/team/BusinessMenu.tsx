@@ -26,7 +26,7 @@ export function BusinessMenu({ team, compact }: { team: Team; compact?: boolean 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={`${organisation.name}: business and account menu`}
+        aria-label={compact ? `${organisation.name}: business and account menu` : undefined}
         className={
           compact
             ? "focus-visible:ring-ring/50 grid size-9 place-items-center rounded-full outline-none focus-visible:ring-[3px]"
@@ -40,7 +40,8 @@ export function BusinessMenu({ team, compact }: { team: Team; compact?: boolean 
               <span className="block truncate text-sm font-medium">{organisation.name}</span>
               <span className="text-sidebar-foreground/60 block truncate text-xs">{user.name || user.email}</span>
             </span>
-            <ChevronUpIcon className="text-sidebar-foreground/60 size-4 shrink-0" />
+            <ChevronUpIcon className="text-sidebar-foreground/60 size-4 shrink-0" aria-hidden />
+            <span className="sr-only">Business and account menu</span>
           </>
         )}
       </DropdownMenuTrigger>

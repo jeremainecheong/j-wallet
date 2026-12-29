@@ -22,11 +22,11 @@
   --muted-foreground: oklch(0.48 0 0);
   --accent: oklch(0.955 0 0);
   --accent-foreground: oklch(0.18 0 0);
-  --destructive: oklch(0.57 0.21 27);
+  --destructive: oklch(0.51 0.2 27);
   --border: oklch(0.91 0 0);
   --input: oklch(0.88 0 0);
   --ring: oklch(0.45 0 0);
-  --success: oklch(0.54 0.14 155);
+  --success: oklch(0.47 0.125 155);
   --success-foreground: oklch(0.985 0 0);
   /* Gold (platinum white, the name is historical): the brand accent (dots, active marks, hero calls to action). */
   --gold: oklch(0.97 0 0);
