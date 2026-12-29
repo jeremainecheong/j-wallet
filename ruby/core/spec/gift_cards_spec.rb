@@ -139,6 +139,13 @@ RSpec.describe GiftCards, :db do
       expect { described_class.use(db, order_id: other, code: "nothing") }.to raise_error(described_class::NotFound)
     end
 
+    it "is not paid for with a deal" do
+      Deals.create(db, actor: "spec", key: SecureRandom.uuid, merchant_id: merchant, price: 5_000, value: 5_500, currency: "USD")
+      offers = ->(order_id) { Deals.on_offer(db, merchant_id: merchant, currency: "USD", paying_for: order_id) }
+      expect(offers.call(buy)).to be_empty
+      expect(offers.call(new_order(merchant, 2_000)).size).to eq(1)
+    end
+
     it "waits while its payment is looked into, and ends if that is lost" do
       card = bought
       credits = db[Prepaid::CREDITS].where(id: card[:credit_id])

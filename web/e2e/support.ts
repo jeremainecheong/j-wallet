@@ -74,7 +74,8 @@ export const fromElsewhere = (context: BrowserContext) => {
 };
 
 export async function payByCard(buyer: Page, total: string) {
-  await buyer.getByText("Fill in a test card").click();
+  // Coming from another checkout, that page stays behind this one, hidden.
+  await buyer.getByText("Fill in a test card").filter({ visible: true }).click();
   await buyer.getByRole("menuitem").first().click();
   await buyer.getByRole("button", { name: `Pay ${total}` }).click();
 }

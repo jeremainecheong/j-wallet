@@ -28,6 +28,10 @@ test("a shop sells a deal, a regular buys it from their wallet, and both see wha
   await expect(buyer.getByTestId("prepaid-here")).toContainText("Come here often?");
   await expectUsable(buyer);
 
+  await buyer.goto(address);
+  await expect(buyer.getByTestId("deal-offer")).toContainText("Covers this and leaves $50 for next time");
+  await expectUsable(buyer);
+
   await buyer.goto("/wallet");
   const shop = buyer.getByTestId("prepaid-shops");
   await expect(shop).toContainText("Pay ahead and get a little more");
@@ -55,6 +59,47 @@ test("a shop sells a deal, a regular buys it from their wallet, and both see wha
   await buyer.goto("/wallet");
   await expect(shop).toContainText("$55.00");
   await expect(shop.getByRole("button")).toHaveCount(0);
+});
+
+test("a regular takes a deal while paying, then goes back and pays with it", async ({ page, browser }, info) => {
+  test.setTimeout(90_000);
+  await newShop(page);
+  await page.goto("/dashboard/deals");
+  await page.getByRole("button", { name: "New deal" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Put it on sale" }).click();
+  await expect(page.getByTestId("deal-5000-5500")).toContainText("On sale");
+  const small = await newLink(page, "Flat white", "5");
+  const big = await newLink(page, "Cake", "60");
+  const buyer = await anotherPhone(browser, info);
+  await buyer.goto(big);
+  await buyer.getByRole("button", { name: "Sign in instead" }).click();
+  await signInAsBuyer(buyer, newEmail("regular"));
+  await expect(buyer.getByRole("group", { name: "Pay with" })).toBeVisible();
+  // The only deal does not cover this.
+  await expect(buyer.getByTestId("amount-due")).toHaveText("$60.00");
+  await expect(buyer.getByTestId("deal-offer")).toHaveCount(0);
+
+  await buyer.goto(small);
+  const seen = (id: string) => buyer.getByTestId(id).filter({ visible: true });
+  const offer = seen("deal-offer");
+  await expectUsable(buyer);
+  await offer.getByRole("button").click();
+  await expect(buyer.getByText("$55 to spend for $50")).toBeVisible();
+  await payByCard(buyer, "$50.00");
+  await buyer.getByRole("link", { name: "Back to what you were paying for" }).click();
+  await expect(buyer).toHaveURL(small);
+  await expect(seen("paid-ahead")).toContainText("$5.00 off now. $50.00 stays for next time.");
+  await expect(offer).toHaveCount(0);
+  await buyer.getByRole("button", { name: "Pay with what you paid ahead" }).click();
+  await expect(seen("prepaid-here")).toContainText("$50.00");
+
+  // With $50 left, the $10 they are short of is what a deal has to cover.
+  await buyer.goto(big);
+  await expect(seen("amount-due")).toHaveText("$10.00");
+  await expect(offer).toContainText("Covers this and leaves $45 for next time");
+  await expectUsable(buyer);
+  await buyer.getByRole("switch").click();
+  await expect(offer).toHaveCount(0);
 });
 
 test("a shop sells ten drinks for the price of nine", async ({ page }) => {

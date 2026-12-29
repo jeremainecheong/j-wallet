@@ -9,7 +9,8 @@ RSpec.describe Jwallet::CoreStub do
     service = Class.new(Jwallet::Core::V1::WalletService::Service) do
       define_method(:get_balance) { |_request, _call| (seen << port) && raise(GRPC::NotFound, "reached") }
     end
-    GRPC::RpcServer.new(pool_size: 1, poll_period: 1).tap do |server|
+    # A thread is free again a moment after its answer went out, so one would refuse the next call now and then.
+    GRPC::RpcServer.new(pool_size: 4, poll_period: 1).tap do |server|
       server.add_http2_port("127.0.0.1:#{port}", :this_port_is_insecure)
       server.handle(service.new)
     end

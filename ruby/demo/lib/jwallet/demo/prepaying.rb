@@ -47,9 +47,12 @@ module Jwallet
 
       # Puts what the buyer has at this shop on the order. Returns what is left to pay.
       def use_prepaid(shop, buyer, order_id, amount)
-        credit_ids = prepaid(shop, buyer).map { it[:id] }
-        return amount if credit_ids.empty?
+        credits = prepaid(shop, buyer)
+        left = amount - credits.sum { it[:balance] }
+        # None there, or it would leave less than a card can take.
+        return amount if credits.empty? || left.between?(1, Customer::SMALLEST_CARD_PAYMENT - 1)
 
+        credit_ids = credits.map { it[:id] }
         Orders.due(Jwallet::Shared::Db.transaction(db) { Prepaid.put_own!(db, order_id:, credit_ids:, buyer_id: id_of(buyer)) })
       end
 
