@@ -34,6 +34,7 @@ module CoreClient
   def emails = @emails ||= build(V1::EmailsService)
   def accounts = @accounts ||= build(V1::AccountsService)
   def billing = @billing ||= build(V1::BillingService)
+  def support = @support ||= build(V1::SupportService)
   def operators = @operators ||= build(V1::OperatorsService)
 
   def build(service) = Jwallet::CoreStub.build(service, address, caller: "edge_api")
