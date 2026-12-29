@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { failure, text, type ActionResult } from "@/lib/actionResult";
-import { problemWith, type Deal } from "@/lib/merchant/deals";
+import { packProblem, packTerms, problemWith, type Deal } from "@/lib/merchant/deals";
 import { parseMoney } from "@/lib/money";
 import { currentTeam, teamApi } from "@/lib/team/api";
 
@@ -22,6 +22,13 @@ async function send(path: string, body?: Record<string, unknown>, idempotencyKey
 export async function createDeal(_previous: Changed, form: FormData): Promise<Changed> {
   const currency = text(form, "currency") || "USD";
   const minor = (name: string) => Number(parseMoney(text(form, name), currency)?.amountMinor ?? 0);
+  if (text(form, "kind") === "item") {
+    const item = { name: text(form, "item"), pieces: Number(text(form, "pieces")), paid_pieces: Number(text(form, "paid_pieces")) };
+    const one = minor("one");
+    const wrong = packProblem(item, one, currency);
+    if (wrong) return { ok: false, error: wrong };
+    return send("", { ...packTerms({ currency, one, ...item }), item: item.name, pieces: item.pieces, paid_pieces: item.paid_pieces }, text(form, "idempotencyKey"));
+  }
   const terms = { currency, price: minor("price"), value: minor("value") };
   const error = problemWith(terms);
   if (error) return { ok: false, error };

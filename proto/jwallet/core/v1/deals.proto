@@ -25,6 +25,13 @@ service DealsService {
   rpc BuyDeal(BuyDealRequest) returns (BuyDealResponse);
 }
 
+// The same deal put in things: 10 flat whites for the price of 9.
+message DealItem {
+  string name = 1;
+  int32 pieces = 2;
+  int32 paid_pieces = 3;
+}
+
 message Deal {
   string id = 1;
   string merchant_id = 2;
@@ -39,6 +46,8 @@ message Deal {
   int64 sold = 7;
   Money taken = 8;
   Money unspent = 9;
+  // Unset for a deal that is only about money.
+  DealItem item = 10;
 }
 
 message CreateDealRequest {
@@ -46,6 +55,8 @@ message CreateDealRequest {
   string merchant_id = 2;
   Money price = 3;
   Money value = 4;
+  // When set, value is the price of pieces and price that of paid_pieces.
+  DealItem item = 5;
 }
 
 message ListDealsRequest {

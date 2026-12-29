@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/shell/ConsoleShell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Can } from "@/components/team/Can";
 import { Skeleton } from "@/components/ui/skeleton";
-import { dealText, MOST_ON_OFFER, totals, type Deal } from "@/lib/merchant/deals";
+import { dealName, dealText, MOST_ON_OFFER, totals, type Deal } from "@/lib/merchant/deals";
 import { restMoney } from "@/lib/merchant/format";
 import { currentTeam, teamApi } from "@/lib/team/api";
 import { can } from "@/lib/team/team";
@@ -84,10 +84,11 @@ function Row({ deal, manage }: { deal: Deal; manage: boolean }) {
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4 md:px-6" data-testid={`deal-${deal.price}-${deal.value}`}>
       <div className="min-w-0 flex-1 basis-52">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-medium">
-          {dealText(deal)}
+          {dealName(deal)}
           <StatusBadge status={deal.active ? "active" : "ended"} label={deal.active ? "On sale" : "Stopped"} />
         </p>
-        <p className="text-muted-foreground tabular mt-1 text-sm">{restMoney(deal.unspent.amount_minor, deal.currency)} still to spend</p>
+        <p className="text-muted-foreground tabular mt-1 text-sm">{deal.item ? `${dealText(deal)}. ` : ""}
+          {restMoney(deal.unspent.amount_minor, deal.currency)} still to spend</p>
       </div>
       <div className="text-sm md:text-right">
         <p className="tabular font-semibold">{restMoney(deal.taken.amount_minor, deal.currency)}</p>

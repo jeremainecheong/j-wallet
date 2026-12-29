@@ -38,6 +38,16 @@ RSpec.describe "Dashboard deals", type: :request do
     end
   end
 
+  it "makes one put in things" do
+    deal.item = PB::DealItem.new(name: "Flat white", pieces: 10, paid_pieces: 9)
+    post base, params: { currency: "usd", price: 4_500, value: 5_000, item: "Flat white", pieces: 10, paid_pieces: 9 },
+               headers: session_headers
+    expect(deals_stub).to have_received(:create_deal).with(having_attributes(item: deal.item), any_args)
+    expect(json["item"]).to eq("name" => "Flat white", "pieces" => 10, "paid_pieces" => 9)
+    noted = have_attributes(target: "Flat white, 10 for the price of 9")
+    expect(accounts_stub).to have_received(:record_audit_event).with(noted, any_args)
+  end
+
   it "is closed to people who only work the till" do
     member_of_organisation(:cashier, permissions: %w[till.sell])
     get base, headers: session_headers

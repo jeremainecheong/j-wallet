@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ChevronRight, Loader2, Plus } from "@/components/icons";
 import type { Deal } from "@/graphql/deals";
 import { GraphQLRequestError } from "@/lib/graphql";
-import { buyDeal, dealText, plainMoney } from "@/lib/deals";
+import { buyDeal, dealText, itemText, plainMoney } from "@/lib/deals";
 
 // One row for each deal a shop sells. A tap makes the order and goes to its checkout.
 export function DealButtons({ name, deals }: { name: string; deals: Deal[] }) {
@@ -33,14 +33,14 @@ export function DealButtons({ name, deals }: { name: string; deals: Deal[] }) {
           type="button"
           disabled={buying !== null}
           aria-busy={buying === deal.id}
-          aria-label={`${dealText(deal)} at ${name}`}
+          aria-label={`${deal.item ? itemText(deal.item) : dealText(deal)} at ${name}`}
           onClick={() => void buy(deal)}
           className="bg-muted/60 hover:bg-muted pressable focus-visible:ring-ring/50 flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-left outline-none focus-visible:ring-[3px]"
         >
           <Plus className="size-5 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1 text-sm">
-            <span className="block font-medium">{dealText(deal)}</span>
-            <span className="text-muted-foreground block">{plainMoney(bonus(deal))} extra, and it never runs out</span>
+            <span className="block font-medium">{deal.item ? itemText(deal.item) : dealText(deal)}</span>
+            <span className="text-muted-foreground block">{deal.item ? `${dealText(deal)} to spend. It never runs out` : `${plainMoney(bonus(deal))} extra, and it never runs out`}</span>
           </span>
           {buying === deal.id ? <Loader2 className="size-5 shrink-0 animate-spin" aria-hidden /> : <ChevronRight className="text-muted-foreground size-5 shrink-0" aria-hidden />}
         </button>

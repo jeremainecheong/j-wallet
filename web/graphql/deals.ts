@@ -3,10 +3,11 @@ import type { Money } from "@/lib/money";
 import { ORDER_FIELDS, type Order, type UserError } from "./checkout";
 
 const MONEY = `{ amountMinor currency }`;
-const DEAL_FIELDS = `id price ${MONEY} value ${MONEY}`;
+const DEAL_FIELDS = `id item { name pieces paidPieces } price ${MONEY} value ${MONEY}`;
 
 // price is what the buyer pays, value what they can then spend at the shop.
-export type Deal = { id: string; price: Money; value: Money };
+// item: the same deal put in things, 10 flat whites for the price of 9.
+export type Deal = { id: string; item: { name: string; pieces: number; paidPieces: number } | null; price: Money; value: Money };
 export type ShopDeals = { merchantId: string; merchantName: string | null; deals: Deal[] };
 // held is paid for and not spent yet, frozen the part of it that waits while the payment for it is checked; deals is empty when the shop sells none.
 export type BuyerShop = ShopDeals & { held: Money; frozen: Money };

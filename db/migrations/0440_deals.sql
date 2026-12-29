@@ -18,11 +18,18 @@ CREATE TABLE IF NOT EXISTS deals.offers (
   -- What the customer pays, and what they can then buy with it.
   price       INT8 NOT NULL CHECK (price BETWEEN 500 AND 50000),
   value       INT8 NOT NULL,
+  -- "10 flat whites for the price of 9" is the same deal put in things instead
+  -- of money, at the price of one on the day it was made.
+  item        STRING CHECK (length(item) BETWEEN 1 AND 60),
+  pieces      INT4 CHECK (pieces BETWEEN 2 AND 50),
+  paid_pieces INT4 CHECK (paid_pieces >= 1),
   status      STRING NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'STOPPED')),
   created_by  STRING NOT NULL,
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
   -- Always better than paying as you go, and never so good that it must be a slip.
   CONSTRAINT worth_buying CHECK (value > price AND value * 2 <= price * 3),
+  CONSTRAINT item_is_whole CHECK (num_nulls(item, pieces, paid_pieces) IN (0, 3)),
+  CONSTRAINT pieces_add_up CHECK (price * pieces = value * paid_pieces),
   INDEX offers_by_merchant (merchant_id, status, price)
 );
 

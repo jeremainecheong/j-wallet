@@ -33,6 +33,19 @@ RSpec.describe Deals, :db do
     expect(offer(5_000, 7_500)).to include(price: 5_000, value: 7_500)
   end
 
+  it "can be put in things, which have to add up" do
+    pack = { currency: "USD", item: " Flat white ", pieces: 10, paid_pieces: 9 }
+    create = lambda do |**terms|
+      described_class.create(db, actor: "spec", key: SecureRandom.uuid, merchant_id: merchant, **pack, **terms)
+    end
+    made = create.call(price: 4_500, value: 5_000)
+    expect(made).to include(item: "Flat white", pieces: 10, paid_pieces: 9)
+    expect(described_class.name(made)).to eq("Flat white, 10 for the price of 9")
+    [{ value: 5_100 }, { item: " " }, { paid_pieces: 10 }, { pieces: 51 }, { value: 5_005, price: 4_505 }].each do |wrong|
+      expect { create.call(price: 4_500, value: 5_000, **wrong) }.to raise_error(described_class::InvalidRequest)
+    end
+  end
+
   it "leaves a customer with few to choose from, also when two people add one at once" do
     3.times { offer(1_000 + it, 1_200) }
     add = lambda do |i|

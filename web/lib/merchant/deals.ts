@@ -2,6 +2,8 @@
 import type { Amount } from "@/lib/billing/types";
 import { restMoney } from "./format";
 
+export type DealItem = { name: string; pieces: number; paid_pieces: number };
+
 export type Deal = {
   id: string;
   currency: string;
@@ -9,6 +11,8 @@ export type Deal = {
   price: number;
   /** What they get to spend. */
   value: number;
+  /** The same deal put in things: 10 flat whites for the price of 9. */
+  item: DealItem | null;
   active: boolean;
   /** Unix seconds. */
   created: number;
@@ -27,6 +31,28 @@ export const plain = (amount: number, currency: string) => restMoney(amount, cur
 
 // "Pay $50, get $55"
 export const dealText = ({ price, value, currency }: Terms) => `Pay ${plain(price, currency)}, get ${plain(value, currency)}`;
+
+// "Flat white, 10 for the price of 9", or the money alone.
+export const dealName = (deal: Terms & { item: DealItem | null }) =>
+  deal.item ? `${deal.item.name}, ${deal.item.pieces} for the price of ${deal.item.paid_pieces}` : dealText(deal);
+
+// What some pieces of one price come to.
+export const packTerms = ({ currency, one, pieces, paid_pieces }: { currency: string; one: number; pieces: number; paid_pieces: number }): Terms => ({
+  currency,
+  price: one * paid_pieces,
+  value: one * pieces,
+});
+
+// What is wrong with a deal put in things, in the same way as problemWith.
+export function packProblem({ name, pieces, paid_pieces }: DealItem, one: number, currency: string): string | null {
+  if (!name) return "Say what it is, like Flat white.";
+  if (!one) return "Enter the price of one.";
+  if (!(pieces >= 2 && pieces <= 50)) return "They can get between 2 and 50.";
+  if (!(paid_pieces >= 1 && paid_pieces < pieces)) return "They pay for fewer than they get.";
+  const terms = packTerms({ currency, one, pieces, paid_pieces });
+  if (terms.price < PRICES.least || terms.price > PRICES.most) return `That comes to ${plain(terms.price, currency)}. ${problemWith(terms)}`;
+  return problemWith(terms) && "That is more than a third off. Give fewer free.";
+}
 
 // What is wrong with the terms, in words the shop can act on. Null when they can go on sale.
 export function problemWith({ currency, price, value }: Terms): string | null {
