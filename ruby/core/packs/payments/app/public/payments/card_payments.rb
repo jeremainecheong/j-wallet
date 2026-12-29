@@ -47,8 +47,9 @@ module Payments
     # ends. The caller then starts PaymentWorkflow for the returned attempt.
     #
     # Someone without an account may pay: buyer_id stays nil, and the receipt
-    # goes to receipt_email if they gave one.
-    def start(db, actor:, key:, order_id:, payment_method_id:, customer_id: nil, buyer_id: nil, receipt_email: nil)
+    # goes to receipt_email if they gave one. expected is the price they agreed to.
+    def start(db, actor:, key:, order_id:, payment_method_id:, customer_id: nil, buyer_id: nil, receipt_email: nil,
+              expected: nil)
       raise InvalidState, "stripe_payment_method_id is required" if payment_method_id.to_s.empty?
       raise ArgumentError, "buyer_id must be a UUID" if buyer_id && !Jwallet::Shared::Ids.uuid?(buyer_id)
 
@@ -58,7 +59,7 @@ module Payments
 
       params = { order_id:, payment_method_id:, customer_id: }
       Idempotency.settle(db, actor:, operation: "payments.card.start", key:, params:, refusals: START_REFUSALS) do
-        order = Orders.lock_for_payment!(db, order_id)
+        order = Orders.lock_for_payment!(db, order_id, expected:) { buyer_id }
         raise Orders::NotPayable, "a card payment must be at least #{MINIMUM} minor units" if order[:amount] < MINIMUM
 
         Merchants.lock_payable!(db, order[:merchant_id])

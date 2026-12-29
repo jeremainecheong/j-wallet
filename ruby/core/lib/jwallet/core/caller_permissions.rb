@@ -49,6 +49,9 @@ module Jwallet
              set_shop_consent answer_by_stop_code] => %w[edge_api],
           %w[run_customer_messages] => %w[orchestrator]
         },
+        "DiscountsService" => {
+          %w[create_discount list_discounts stop_discount apply_discount remove_discount] => %w[edge_api]
+        },
         "DisputesService" => {
           %w[apply_stripe_dispute record_dispute_submission record_dispute_acceptance add_dispute_note] => %w[orchestrator],
           %w[get_dispute] => %w[edge_api orchestrator],

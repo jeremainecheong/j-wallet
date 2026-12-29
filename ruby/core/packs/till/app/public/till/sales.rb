@@ -79,25 +79,29 @@ module Till
     end
 
     # What the shop's rewards offer this buyer (nil before sign-in) on a sale,
-    # or nil. A reward covers what was sold, never the tip.
+    # or nil. A reward covers what is left after a discount code, never the tip.
     def reward(db, code:, buyer_id: nil)
-      sale = db[SALES].where(code: code.to_s.downcase).first or raise NotFound, "sale #{code} not found"
-      Rewards.for_purchase(db, buyer_id:, amount: sale[:subtotal], **sale.slice(:merchant_id, :currency))
+      sale = with_orders(db).where(code: code.to_s.downcase).first or raise NotFound, "sale #{code} not found"
+      sold = sale[:subtotal] - sale[:order_discount].to_i
+      Rewards.for_purchase(db, buyer_id:, amount: sold, **sale.slice(:merchant_id, :currency))
     end
 
     # The customer decided to pay total, tip included: the order to pay.
-    # Asking again gives the same order, so it needs no key.
+    # Asking again gives the same order, so it needs no key. total is the price
+    # before a discount code; a code on the order stays when the tip changes.
     def open_order(db, code:, tip:, total:)
       Jwallet::Shared::Db.transaction(db) do
         sale = lock!(db, code: code.to_s.downcase)
         check_total!(sale, tip, total)
         closed!(sale) unless %w[WAITING OPENED].include?(status(sale))
-        next Orders.find!(db, sale[:order_id]) if sale[:order_id] && sale[:order_amount] == total
+        next Orders.find!(db, sale[:order_id]) if sale[:order_id] && gross(sale) == total
 
-        Orders.void!(db, sale[:order_id], reason: "amount_changed") if sale[:order_id]
+        before = sale[:order_id] && Orders.find!(db, sale[:order_id])
+        Orders.void!(db, sale[:order_id], reason: "amount_changed") if before
         amount = Jwallet::Shared::Money.new(amount_minor: total, currency: sale[:currency])
         order = Orders.create_within(db, merchant_id: sale[:merchant_id], intent: "CAPTURE", amount:,
-                                         merchant_reference: Lines.summary(sale[:lines]), pay_before: sale[:expires_at])
+                                         merchant_reference: Lines.summary(sale[:lines]), pay_before: sale[:expires_at], tip:)
+        order = Discounts.carry_over!(db, from: before, to: order) if before
         db[SALES].where(id: sale[:id]).update(order_id: order[:id])
         order
       end
@@ -130,7 +134,10 @@ module Till
     end
 
     # nil until there is an order.
-    def tip(sale) = sale[:order_amount] && (sale[:order_amount] - sale[:subtotal])
+    def tip(sale) = sale[:order_amount] && (gross(sale) - sale[:subtotal])
+
+    # What the order would cost without its discount code.
+    def gross(sale) = sale[:order_amount] + sale[:order_discount]
 
     def insert(db, **values)
       id = SecureRandom.uuid
@@ -162,7 +169,8 @@ module Till
     def lock!(db, **which)
       sale = db[SALES].where(**which).for_update.first or raise NotFound, "sale not found"
       order = sale[:order_id] ? Orders.lock!(db, sale[:order_id]) : {}
-      Lines.parse(sale).merge(order_status: order[:status], order_amount: order[:amount])
+      Lines.parse(sale).merge(order_status: order[:status], order_amount: order[:amount],
+                              order_discount: order[:discount_amount])
     end
 
     def closed!(sale)
@@ -173,6 +181,7 @@ module Till
     def with_orders(db)
       db[SALES.as(:s)].left_join(Orders::TABLE.as(:o), id: Sequel[:s][:order_id])
                       .select(Sequel[:s].*, Sequel[:o][:status].as(:order_status), Sequel[:o][:amount].as(:order_amount),
+                              Sequel[:o][:discount_amount].as(:order_discount), Sequel[:o][:discount_code],
                               Sequel[:o][:completed_at].as(:paid_at))
     end
 

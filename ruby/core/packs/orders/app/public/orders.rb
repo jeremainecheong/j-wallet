@@ -15,6 +15,10 @@ module Orders
   class NotPayable < StandardError; end
   # The order came from a payment link with nothing left to sell.
   class SoldOut < NotPayable; end
+  # The order's discount code stopped working after it was put on the order.
+  class DiscountGone < NotPayable; end
+  # The order no longer costs what the buyer agreed to pay.
+  class PriceChanged < NotPayable; end
 
   module_function
 
@@ -45,12 +49,13 @@ module Orders
   # way. No payment can start after pay_before. location_id is where it was sold,
   # already checked to be the merchant's (Locations.find!). Returns the row.
   def create_within(db, merchant_id:, intent:, amount:, merchant_reference: "", return_url: "", payment_link_id: nil,
-                    pay_before: nil, location_id: nil)
+                    pay_before: nil, location_id: nil, tip: 0)
     Jwallet::Shared::Db.require_transaction!(db)
     merchant = Merchants.lock_payable!(db, merchant_id)
     order = db[TABLE].returning.insert(id: SecureRandom.uuid, merchant_id: merchant[:id], intent:,
                                        amount: amount.amount_minor, currency: amount.currency, merchant_reference:,
-                                       return_url:, payment_link_id:, pay_before:, location_id:).first
+                                       return_url:, payment_link_id:, pay_before:, location_id:,
+                                       tip_amount: tip).first
     publish(db, "order.created", order)
     order
   end
@@ -64,19 +69,40 @@ module Orders
   # For use inside the transaction that pays the order. Takes an exclusive
   # lock on the order row, so two payments for one order queue and the second
   # sees COMPLETED, then checks the order can be paid. An order from a payment
-  # link takes its unit here, so a limited link cannot sell more than it has;
-  # reopen! and void! give it back. Returns the row.
-  def lock_for_payment!(db, order_id)
-    Jwallet::Shared::Db.require_transaction!(db)
-    raise NotFound, "order #{order_id} not found" unless Jwallet::Shared::Ids.uuid?(order_id)
+  # link takes its unit here, and one with a discount code counts its use, so
+  # neither goes over its limit; reopen! and void! give them back.
+  #
+  # expected is the price the buyer agreed to in minor units, nil when the
+  # caller did not say. The block, called only when it matters, returns who
+  # pays: nil without an account. Returns the row.
+  def lock_for_payment!(db, order_id, expected: nil, &buyer)
+    order = lock_unpaid!(db, order_id)
+    raise PriceChanged, "order #{order_id} now costs #{order[:amount]}, not #{expected}" if expected && expected != order[:amount]
 
-    order = db[TABLE].where(id: order_id).for_update.first or raise NotFound, "order #{order_id} not found"
-    raise NotPayable, "order #{order_id} is #{order[:status]}" unless order[:status] == "CREATED"
-
-    check_in_time!(order)
-    PaymentLinks.take_unit!(db, order)
+    claim!(db, order, &buyer)
     order
   end
+
+  # Locks an order that nobody has started to pay, or refuses. Returns the row.
+  def lock_unpaid!(db, order_id)
+    order = lock!(db, order_id)
+    raise NotPayable, "order #{order_id} is #{order[:status]}" unless order[:status] == "CREATED"
+
+    order
+  end
+
+  # Sets what a locked, unpaid order costs with this discount row, or without
+  # one when nil. off is what it takes away. Returns the changed row.
+  def reprice!(db, order, discount, off: 0)
+    Jwallet::Shared::Db.require_transaction!(db)
+    amount = order[:amount] + order[:discount_amount] - off
+    db[TABLE].where(id: order[:id], status: "CREATED").returning
+             .update(amount:, discount_amount: off, discount_id: discount&.fetch(:id), discount_code: discount&.fetch(:code))
+             .first or raise NotPayable, "order #{order[:id]} changed while being priced"
+  end
+
+  # What discounts are worked out on: the price without the tip.
+  def price_before_discount(order) = order[:amount] + order[:discount_amount] - order[:tip_amount]
 
   # Takes an exclusive lock on the order row whatever its status, for flows
   # that check the status themselves (funding plans). Returns the row.
@@ -89,12 +115,11 @@ module Orders
 
   # Marks a locked order APPROVED because a buyer approved a funding plan for
   # it, or replaced the plan they approved before. Takes the row from lock!.
-  def approve_plan!(db, order)
+  def approve_plan!(db, order, &)
     Jwallet::Shared::Db.require_transaction!(db)
     return if order[:status] == "APPROVED"
 
-    check_in_time!(order)
-    PaymentLinks.take_unit!(db, order)
+    claim!(db, order, &)
     approve!(db, order[:id])
   end
 
@@ -147,7 +172,7 @@ module Orders
   def reopen!(db, order_id)
     Jwallet::Shared::Db.require_transaction!(db)
     order = db[TABLE].where(id: order_id, status: "APPROVED").returning.update(status: "CREATED").first
-    PaymentLinks.return_unit!(db, order) if order
+    give_back!(db, order) if order
   end
 
   # Voids an order whose authorization was released. A no-op if already voided.
@@ -155,7 +180,7 @@ module Orders
     Jwallet::Shared::Db.require_transaction!(db)
     before = db[TABLE].where(id: order_id, status: %w[CREATED APPROVED]).for_update.first or return
     order = db[TABLE].where(id: order_id).returning.update(status: "VOIDED").first
-    PaymentLinks.return_unit!(db, order) if before[:status] == "APPROVED"
+    give_back!(db, order) if before[:status] == "APPROVED"
     publish(db, "order.voided", order, reason:)
   end
 
@@ -167,7 +192,8 @@ module Orders
       "currency" => row[:currency], "status" => row[:status], "merchant_reference" => row[:merchant_reference],
       "return_url" => row[:return_url], "payment_link_id" => row[:payment_link_id],
       "location_id" => row[:location_id],
-      "created_at" => row[:created_at]&.utc&.iso8601(6)
+      "created_at" => row[:created_at]&.utc&.iso8601(6),
+      "discount_code" => row[:discount_code], "discount_minor" => row[:discount_amount]
     }
   end
 
@@ -178,6 +204,7 @@ module Orders
       "id" => row[:id], "object" => "order", "amount" => row[:amount], "currency" => row[:currency].downcase,
       "intent" => row[:intent].downcase, "status" => row[:status].downcase,
       "merchant_reference" => row[:merchant_reference], "payment_link" => row[:payment_link_id],
+      "discount" => row[:discount_id] && { "code" => row[:discount_code], "amount" => row[:discount_amount] },
       "created" => row[:created_at].to_i
     }
   end
@@ -189,10 +216,22 @@ module Orders
                                        payload: { merchant_id: row[:merchant_id], order: event_object(row), **extra })
   end
 
+  # What starting to pay takes from a limited supply, and back again.
+  def claim!(db, order, &)
+    check_in_time!(order)
+    PaymentLinks.take_unit!(db, order)
+    Discounts.claim!(db, order, &)
+  end
+
+  def give_back!(db, order)
+    PaymentLinks.return_unit!(db, order)
+    Discounts.give_back!(db, order)
+  end
+
   def check_in_time!(order)
     return if order[:pay_before].nil? || order[:pay_before] > Time.now
 
     raise NotPayable, "order #{order[:id]} was not paid in time"
   end
-  private_class_method :publish, :check_in_time!
+  private_class_method :publish, :claim!, :give_back!, :check_in_time!
 end
