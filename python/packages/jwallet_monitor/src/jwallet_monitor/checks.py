@@ -35,6 +35,10 @@ BANK_CURRENCY = {"currency": "USD"}  # US bank accounts only
 RUN_TYPES = ("ledger_integrity", "stripe_match")
 
 HELP = {
+    "jwallet_fraud_reviews_waiting": "Payments, transfers, top-ups and payouts waiting for staff to decide.",
+    "jwallet_fraud_reviews_waiting_minor": "Money in them.",
+    "jwallet_fraud_reviews_oldest_seconds": "How long the oldest of them has waited.",
+    "jwallet_fraud_checks_recent": "Fraud checks in the last hour, by what they answered.",
     "jwallet_subscriptions": "Subscriptions that have not ended, by status.",
     "jwallet_subscriptions_due": "Subscriptions waiting for a renewal or a reminder.",
     "jwallet_subscriptions_oldest_due_seconds": "How long the most overdue subscription has waited.",
@@ -78,6 +82,7 @@ HELP = {
     "jwallet_emails_due": "Emails waiting to be sent now",
     "jwallet_emails_oldest_due_seconds": "How overdue the most overdue email is",
     "jwallet_emails_failed": "Emails given up on in the last day",
+    "jwallet_data_cleanup_oldest_seconds": "Longest any rule for removing old personal data has gone without running",
     "jwallet_monitor_check_success": "1 when this check last ran without an error",
     "jwallet_monitor_check_last_success_timestamp_seconds": "When this check last worked",
     "jwallet_monitor_check_duration_seconds": "How long the check took",
@@ -272,6 +277,29 @@ def subscriptions(conn: Connection) -> list[Sample]:
     ]
 
 
+def fraud(conn: Connection) -> list[Sample]:
+    waiting, money, oldest = conn.execute(
+        """SELECT count(*), COALESCE(sum(amount), 0)::INT8,
+                  COALESCE(extract(epoch FROM now() - min(created_at)), 0)::FLOAT8
+             FROM monitoring.risk_reviews WHERE status = 'OPEN'"""
+    ).fetchone()
+    checks = dict(
+        conn.execute(
+            """SELECT action, count(*) FROM monitoring.risk_assessments
+                WHERE enforced AND created_at > now() - INTERVAL '1 hour' GROUP BY action"""
+        ).fetchall()
+    )
+    return [
+        Sample("jwallet_fraud_reviews_waiting", waiting),
+        Sample("jwallet_fraud_reviews_waiting_minor", money),
+        Sample("jwallet_fraud_reviews_oldest_seconds", max(oldest, 0.0)),
+        *(
+            Sample("jwallet_fraud_checks_recent", checks.get(action, 0), {"action": action.lower()})
+            for action in ("ALLOW", "HOLD", "BLOCK")
+        ),
+    ]
+
+
 def stripe_events(conn: Connection) -> list[Sample]:
     count, age = conn.execute(
         """SELECT count(*), COALESCE(extract(epoch FROM now() - min(received_at)), 0)::FLOAT8
@@ -320,6 +348,13 @@ def emails(conn: Connection) -> list[Sample]:
     ]
 
 
+def data_cleanup(conn: Connection) -> list[Sample]:
+    (age,) = conn.execute(
+        "SELECT COALESCE(extract(epoch FROM now() - min(ran_at)), 0)::FLOAT8 FROM monitoring.data_cleanups"
+    ).fetchone()
+    return [Sample("jwallet_data_cleanup_oldest_seconds", max(age, 0.0))]
+
+
 CHECKS = (
     # Reads every balance row, so it runs least often.
     Check("ledger", 60, ledger),
@@ -330,7 +365,9 @@ CHECKS = (
     Check("payouts", 30, payouts),
     Check("disputes", 60, disputes),
     Check("subscriptions", 30, subscriptions),
+    Check("fraud", 60, fraud),
     Check("stripe_events", 15, stripe_events),
     Check("merchant_webhooks", 15, merchant_webhooks),
     Check("emails", 30, emails),
+    Check("data_cleanup", 300, data_cleanup),
 )

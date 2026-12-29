@@ -21,6 +21,22 @@ const COLUMNS = [
       ["Cards", "/wallet?view=cards"],
     ],
   },
+  {
+    title: "Help",
+    links: [
+      ["Help centre", "/help"],
+      ["Contact us", "/help/contact"],
+      ["Status", "/status"],
+    ],
+  },
+  {
+    title: "The small print",
+    links: [
+      ["Terms", "/terms"],
+      ["Privacy", "/privacy"],
+      ["Security", "/security"],
+    ],
+  },
 ] as const;
 
 // Closing band and footer of the public pages: the vault door, falling into the links.
@@ -44,7 +60,7 @@ export function PublicFooter() {
           <Lockup className="text-[1.7rem]" />
           <p className="mt-4 max-w-xs text-sm text-pretty text-white/65">jwallet is a demo. The shops in it are invented and no real money moves.</p>
         </div>
-        <nav className="grid grid-cols-2 gap-10 text-sm sm:gap-16" aria-label="Footer">
+        <nav className="grid grid-cols-2 gap-10 text-sm sm:grid-cols-4 sm:gap-12" aria-label="Footer">
           {COLUMNS.map((column) => (
             <div key={column.title}>
               <p className="font-semibold">{column.title}</p>

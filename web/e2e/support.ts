@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Browser, type Page, type TestInfo } from "@playwright/test";
+import { expect, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 import { OPENED_FROM, PAGES } from "./pages";
 
 export const newEmail = (who: string) => `${who}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
@@ -64,6 +64,14 @@ export async function newLink(page: Page, title: string, amount: string): Promis
 }
 
 export const anotherPhone = async (browser: Browser, info: TestInfo) => (await browser.newContext(info.project.use)).newPage();
+
+// Tests share one address, and the fraud checks stop strangers from an address
+// where cards keep being refused. A test that has a card refused goes
+// somewhere else first, as a different customer would be.
+export const fromElsewhere = (context: BrowserContext) => {
+  const part = () => 1 + Math.floor(Math.random() * 254);
+  return context.setExtraHTTPHeaders({ "x-forwarded-for": `10.${part()}.${part()}.${part()}` });
+};
 
 export async function payByCard(buyer: Page, total: string) {
   await buyer.getByText("Fill in a test card").click();

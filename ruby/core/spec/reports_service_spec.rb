@@ -50,6 +50,23 @@ RSpec.describe Jwallet::Core::ReportsService, :db do
     expect(reports.build_reports(v1::BuildReportsRequest.new, nil).shops).to eq(3)
   end
 
+  it "gives a statement, the entries for the books, and how the books are kept" do
+    sell(20_00)
+    days = { merchant_id:, from: today.iso8601, to: today.iso8601 }
+    statement = reports.get_statement(v1::GetStatementRequest.new(**days), nil)
+    expect(statement).to have_attributes(opening: 0, closing: 19_40)
+    expect(statement.accounts.map(&:purpose)).to eq(["pending"])
+    expect(statement.report.totals.kept).to eq(19_40)
+
+    entry = reports.get_journal(v1::GetJournalRequest.new(**days), nil).entries.first
+    expect(entry.day).to eq(today.iso8601)
+    expect(entry.lines.to_h { [it.account, it.amount] }).to eq("BALANCE" => 19_40, "SALES" => -20_00, "FEES" => 60)
+
+    expect(reports.get_books(v1::GetBooksRequest.new(merchant_id:), nil)).to have_attributes(program: "XERO", saved: false)
+    books = v1::Books.new(merchant_id:, program: "QUICKBOOKS", accounts: { "SALES" => "Coffee" })
+    expect(reports.save_books(books, nil).accounts["SALES"]).to eq("Coffee")
+  end
+
   it "refuses days it cannot read" do
     expect { report(from: "yesterday") }.to raise_error(GRPC::InvalidArgument)
     expect { report(location_id: "x") }.to raise_error(GRPC::InvalidArgument)

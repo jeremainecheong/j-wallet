@@ -19,6 +19,16 @@ export const USUAL_PERIOD: PeriodId = "30d";
 // What the shop can be asked for in one go.
 export const LONGEST = 1_100;
 
+export type Month = { id: string; from: string; to: string; over: boolean };
+
+// The calendar month an address asks for, or the last one that is over.
+export function readMonth(asked: string | undefined, today: string): Month {
+  const known = isDay(`${asked}-01`) && `${asked}-01` <= today;
+  const from = known ? `${asked}-01` : addMonths(startOfMonth(today), -1);
+  const end = endOfMonth(from);
+  return { id: from.slice(0, 7), from, to: end < today ? end : today, over: end < today };
+}
+
 export type Period = {
   id: PeriodId;
   from: string;
@@ -120,8 +130,8 @@ function than(id: PeriodId, compare: Compare, from: string, to: string): string 
 }
 
 // The address of a view, leaving out what is usual.
-export function reportHref(query: Record<string, string | undefined>, path = "/dashboard/reports"): string {
-  const usual: Record<string, string> = { period: USUAL_PERIOD, compare: "before" };
+export function reportHref(query: Record<string, string | undefined>, path = "/dashboard/reports", period: PeriodId = USUAL_PERIOD): string {
+  const usual: Record<string, string> = { period, compare: "before" };
   const kept = Object.entries(query).filter(([key, value]) => value && value !== usual[key]);
   const text = new URLSearchParams(kept as [string, string][]).toString();
   return text ? `${path}?${text}` : path;

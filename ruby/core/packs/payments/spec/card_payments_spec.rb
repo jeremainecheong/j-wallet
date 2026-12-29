@@ -98,6 +98,12 @@ RSpec.describe Payments::CardPayments, :db do
       expect(card_payments(order_id)).to be_empty
     end
 
+    it "asks the buyer nothing when the webhook from before the charge arrives first" do
+      attempt = apply(start(order_id), "requires_confirmation", source: "webhook")
+      expect(attempt).to include("status" => "PENDING")
+      expect(apply(attempt, "succeeded")).to include("status" => "CAPTURED")
+    end
+
     it "treats a decline as final for the attempt and lets the buyer try another card" do
       attempt = start(order_id)
       declined = apply(attempt, "requires_payment_method",

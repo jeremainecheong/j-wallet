@@ -9,7 +9,8 @@ the Stripe fake, so the ledger balances and reconciliation agrees with Stripe, a
 console to find. The build stops if the books do not balance.
 
 Some shops also sell from payment links (`Catalog::LINKS`): a tip jar, a class with a few places left, a box that sold out.
-Most of the people who pay them have no account. Fern & Field also has a till (`Catalog::TILL`), with tips and a cashier.
+Most of the people who pay them have no account. Fern & Field also has a till (`Catalog::TILL`), with tips and a cashier,
+and an online store (`Takeaway`) whose orders keep arriving and moving along. Its pictures are in `photos/`.
 It bills offices and parties as well (`Bills`): paid, late, part paid and draft invoices, and quotes.
 
 ## How history is written
@@ -24,7 +25,8 @@ It bills offices and parties as well (`Bills`): paid, late, part paid and draft 
 4. `ComingBack` lets core work out Fern & Field's customers, then writes what they agreed to, what the shop sent and what followed.
    `Habits` decides who drifts away from the shop and who returns.
 5. `Watch` puts the finished history through the fraud checks, as each moment looked at the time.
-6. `PostRoom` puts the last days' emails in the inbox, and `Books` has the reconciliation service check everything.
+6. `PostRoom` puts the last days' emails in the inbox, `StatusHistory` and `HelpQuestions` write what the status page and
+   support's inbox remember, and `Books` has the reconciliation service check everything.
 
 `Live` then uses the same flows without `Timeline`, for as long as a page keeps asking `/watch`.
 

@@ -9,6 +9,8 @@ module Jwallet
       SMALLEST_CARD_PAYMENT = 50 # Stripe's minimum
       TOP_UPS = [2000, 5000, 5000, 10_000, 10_000, 20_000].freeze
 
+      attr_reader :rng
+
       def initialize(actions, rng: Random.new)
         @actions = actions
         @rng = rng
@@ -50,6 +52,18 @@ module Jwallet
         return @actions.pay_as_guest(shop, item, order_id, amount, Catalog::CARDS.sample(random: @rng)) if buyer.guest?
 
         @actions.pay(shop, buyer, item, order_id, amount, from_wallet: wallet_share(buyer, amount))
+      end
+
+      # Orders ahead in the online store and pays. Returns the Sale and the store's id for the order.
+      def order_ahead(order, takeaway, later: false)
+        shop, buyer, basket = order.to_h.values_at(:shop, :buyer, :basket)
+        placed = takeaway.order(buyer, basket, later:)
+        Timeline.pass(@rng.rand(15..60))
+        facts = [placed[:order_id], placed[:amount]]
+        card = Catalog::CARDS.sample(random: @rng)
+        sale = @actions.pay_as_guest(shop, order.item, *facts, card) if buyer.guest?
+        sale ||= @actions.pay(shop, buyer, order.item, *facts, from_wallet: wallet_share(buyer, placed[:amount]))
+        [sale, placed[:id]]
       end
 
       # Adds money the way people do, in round amounts, within their limits.

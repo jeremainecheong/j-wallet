@@ -23,9 +23,14 @@ module Jwallet
         def due = basket.sum(&:last) + Catalog.counter_tax(basket)
         def amount = due + tip
       end
+      # Ordered ahead in the online store.
+      OrderAhead = Data.define(:at, :buyer, :shop, :basket, :twist) do
+        def item = basket.map(&:first).tally.map { |name, count| count > 1 ? "#{count} #{name}" : name }.join(", ")
+        def amount = basket.sum(&:last) + Catalog.counter_tax(basket)
+      end
       Transfer = Data.define(:at, :buyer, :to, :amount)
 
-      attr_reader :ends_at, :days
+      attr_reader :ends_at, :days, :utc_offset
 
       # Somebody buys one to three things over the counter, and may leave a tip.
       def self.counter_sale(shop, crowd, at, rng)
@@ -33,6 +38,13 @@ module Jwallet
         basket = Array.new([1, 1, 2, 2, 3].sample(random: rng)) { Catalog::TILL.items.sample(random: rng) }
         tip = basket.sum(&:last) * [0, 0, 0, 10, 15, 20].sample(random: rng) / 100
         CounterSale.new(at:, buyer:, shop:, basket:, tip:, twist: rng.rand < 0.02 ? "refunded" : nil)
+      end
+
+      # The same basket ordered ahead, without a tip.
+      def self.order_ahead(shop, crowd, at, rng)
+        sale = counter_sale(shop, crowd, at, rng)
+        twist = { 0 => "refunded", 1 => "cancelled" }[rng.rand(30)]
+        OrderAhead.new(at:, buyer: sale.buyer, shop:, basket: sale.basket, twist:)
       end
 
       # utc_offset is the audience's, in seconds, so shops are busy during its day.
@@ -55,12 +67,15 @@ module Jwallet
       def links_opening(day) = Catalog::LINKS.select { |link| on_stage(link.opens) == day }
       def till_opens?(day) = on_stage(Catalog::TILL.opens) == day
       def till_open? = on_stage(Catalog::TILL.opens) <= days
+      def store_opens?(day) = on_stage(Takeaway::OPENS) == day
+      def store_open? = on_stage(Takeaway::OPENS) <= days
       def buyers_joining(day) = Catalog.buyers.select { |b| on_stage(b.joins) == day }
 
       # Everything people set out to do on a day, in order.
       def events(day)
         rng = Random.new(@seed + day)
         events = purchases(day, rng) + a_day_for_ines(day, rng) + transfers(day, rng) + link_sales(day) + counter_sales(day)
+        events.concat(orders_ahead(day))
         events.concat(last_hour(rng)) if day == days
         events.select { |e| past?(e.at) }.sort_by(&:at)
       end
@@ -105,6 +120,18 @@ module Jwallet
         times = Array.new(poisson(till.rate * @scale, rng)) { moment(shop, day, rng) }
         times += Array.new(4) { |i| Time.at(ends_at - (700 * (i + 1)) - rng.rand(300)) } if day == days
         times.map { |at| Script.counter_sale(shop, crowd, at, rng) }
+      end
+
+      # Its own dice as well. A few of today's are still being made when the visitor arrives.
+      def orders_ahead(day)
+        return [] unless on_stage(Takeaway::OPENS) < day
+
+        rng = Random.new(@seed + day + 300_000)
+        shop = Catalog.shop(Catalog::TILL.shop)
+        crowd = Catalog.crowd.select { |b| on_stage(b.joins) < day }
+        times = Array.new(poisson(Takeaway::RATE * @scale, rng)) { moment(shop, day, rng) }
+        times += [90, 200, 420, 560, 780].map { |ago| Time.at(ends_at - ago) } if day == days
+        times.map { |at| Script.order_ahead(shop, crowd, at, rng) }
       end
 
       # Most people who scan a code are passing by and have no account.

@@ -170,6 +170,14 @@ module Jwallet
         field :details, Json
       end
 
+      class StatusCheck < BaseObject
+        field :name, String, null: false, description: "The part of jwallet, as on the status page"
+        field :level, String, null: false, description: "What the page shows: OPERATIONAL, DEGRADED or OUTAGE"
+        field :reading, String, null: false, description: "What the last check saw, which the page may not follow yet"
+        field :causes, [String], null: false
+        field :checked_at, Time, null: false
+      end
+
       class CustomerKind < GraphQL::Schema::Enum
         Queries::Timeline::KINDS.each { value it.upcase, value: it }
       end

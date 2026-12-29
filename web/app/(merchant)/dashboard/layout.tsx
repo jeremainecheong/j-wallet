@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AppRuntime } from "@/components/app/AppRuntime";
 import { ConsoleShell } from "@/components/shell/ConsoleShell";
 import type { NavItem } from "@/components/shell/ConsoleNav";
+import { StatusNotice } from "@/components/status/Notice";
 import { TeamMenu } from "@/components/team/TeamMenu";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -21,12 +22,14 @@ const items: NavItem[] = [
   { href: "/dashboard/website", label: "Website", icon: "website" },
   { href: "/dashboard/invoices", label: "Invoices", icon: "invoices" },
   { href: "/till", label: "Till", icon: "till" },
+  { href: "/dashboard/store", label: "Online store", short: "Store", icon: "store" },
   { href: "/dashboard/payouts", label: "Balance & payouts", short: "Payouts", icon: "payouts" },
   { href: "/dashboard/customers", label: "Customers", icon: "customers" },
   { href: "/dashboard/rewards", label: "Rewards", icon: "rewards" },
   { href: "/dashboard/deals", label: "Deals", icon: "deals" },
   { href: "/dashboard/discounts", label: "Discounts", icon: "discounts" },
   { href: "/dashboard/disputes", label: "Disputes", icon: "disputes" },
+  { href: "/dashboard/protection", label: "Protection", icon: "protection" },
   { href: "/dashboard/webhooks", label: "Webhooks", icon: "webhooks" },
   { href: "/dashboard/api-keys", label: "API keys", short: "Keys", icon: "keys" },
   { href: "/dashboard/team", label: "Team", icon: "team" },
@@ -58,6 +61,9 @@ export default function MerchantLayout({ children }: { children: React.ReactNode
       }
     >
       <AppRuntime className="top-0" />
+      <Suspense>
+        <StatusNotice />
+      </Suspense>
       {children}
     </ConsoleShell>
   );

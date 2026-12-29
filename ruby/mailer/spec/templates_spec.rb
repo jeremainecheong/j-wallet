@@ -75,4 +75,12 @@ RSpec.describe Jwallet::Mailer::Templates do
     expect(format.money(1_234, "KWD")).to eq("KWD 1.234")
     expect(format.money(-250, "CHF")).to eq("-CHF 2.50")
   end
+
+  it "says in words how a shop did next to the period before" do
+    said = ->(now, was) { render("sales_report", sales_minor: now, before_minor: was).text }
+    expect(said.call(15_000, 10_000)).to include("50% more than the week before.")
+    expect(said.call(9_000, 10_000)).to include("10% less than")
+    expect(said.call(320_000, 10_000)).to include("32 times the week before.")
+    expect(said.call(10_000, 0)).to include("Nothing was sold the week before.")
+  end
 end

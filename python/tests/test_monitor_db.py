@@ -100,6 +100,19 @@ def test_a_subscription_that_should_have_renewed_is_noticed(conn):
     assert value(samples, "jwallet_subscriptions_set_aside") == before + 1
 
 
+def test_somebody_waiting_for_a_fraud_decision_is_noticed(conn):
+    before = value(checks.fraud(conn), "jwallet_fraud_reviews_waiting")
+    conn.execute(
+        "INSERT INTO risk.reviews (id, assessment_id, operation, subject, status, score, reasons, amount, currency, "
+        "created_at) VALUES (gen_random_uuid(), gen_random_uuid(), 'transfer', %s, 'OPEN', 80, '[]', 500, 'USD', "
+        "now() - INTERVAL '400 days')",
+        (str(uuid.uuid4()),),
+    )
+    samples = checks.fraud(conn)
+    assert value(samples, "jwallet_fraud_reviews_waiting") == before + 1
+    assert value(samples, "jwallet_fraud_reviews_oldest_seconds") > 399 * 86400
+
+
 def test_bank_topups_late_and_not_in_the_books_are_noticed(conn):
     def read():
         samples = checks.bank_topups(conn)
@@ -194,3 +207,13 @@ def test_a_failing_check_drops_its_old_numbers(pool):
 def test_the_monitor_role_cannot_read_the_tables_behind_the_views(table):
     with psycopg.connect(MONITOR_URL) as connection, pytest.raises(psycopg.errors.InsufficientPrivilege):
         connection.execute(f"SELECT * FROM {table} LIMIT 1")
+
+
+def test_a_clean_up_rule_that_has_not_run_for_days_shows_its_age(conn):
+    conn.execute("DELETE FROM personal_data.cleanups")
+    assert value(checks.data_cleanup(conn), "jwallet_data_cleanup_oldest_seconds") == 0
+    conn.execute(
+        "INSERT INTO personal_data.cleanups (rule, ran_at) VALUES "
+        "('fresh_rule', now()), ('stuck_rule', now() - INTERVAL '3 days')"
+    )
+    assert value(checks.data_cleanup(conn), "jwallet_data_cleanup_oldest_seconds") == pytest.approx(3 * 86400, abs=60)

@@ -47,7 +47,9 @@ patches:
           spec:
             containers:
               - name: orchestrator
-                env: [{ name: TEMPORAL_METRICS_PORT, value: "9395" }]
+                env:
+                  - { name: TEMPORAL_METRICS_PORT, value: "9395" }
+                  - { name: STATUS_ALERTMANAGER_URL, value: "http://alertmanager:9093" }
                 ports: [{ name: temporal-sdk, containerPort: 9395 }]
   - patch: |-
       apiVersion: apps/v1

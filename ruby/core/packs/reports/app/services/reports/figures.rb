@@ -4,7 +4,8 @@ module Reports
   # Rows of reports.hours as a shop reads them. Costs are positive here, and
   # kept is what is left: sales less every cost.
   module Figures
-    ZERO = { orders: 0, sales: 0, refunds: 0, rewards: 0, fees: 0, disputes: 0, prepaid: 0, other: 0, kept: 0, payouts: 0 }.freeze
+    ZERO = { orders: 0, sales: 0, refunds: 0, rewards: 0, fees: 0, disputes: 0, prepaid: 0, other: 0, kept: 0, payouts: 0,
+             payout_fees: 0 }.freeze
 
     module_function
 
@@ -18,7 +19,8 @@ module Reports
         refunds: -sum.call(%w[refund refund_failed], :gross), rewards: -sum.call(shop, :reward), fees: -sum.call(shop, :fee),
         disputes: -sum.call(%w[dispute dispute_fee], :gross),
         prepaid: -sum.call(shop, :prepaid), other: sum.call(%w[other], :gross),
-        kept: sum.call(shop, :net), payouts: -sum.call(%w[payout], :net)
+        kept: sum.call(shop, :net), payouts: -sum.call(%w[payout], :net),
+        payout_fees: -sum.call(%w[payout], :fee)
       }
     end
 

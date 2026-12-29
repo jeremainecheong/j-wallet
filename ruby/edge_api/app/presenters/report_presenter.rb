@@ -2,7 +2,7 @@
 
 # Reports as the dashboard reads them. Amounts are in minor units.
 module ReportPresenter
-  FIGURES = %w[orders sales refunds rewards fees disputes prepaid other kept payouts].freeze
+  FIGURES = %w[orders sales refunds rewards fees disputes prepaid other kept payouts payout_fees].freeze
   PARTS = %w[tax tips shipping].freeze
   SERIES = %w[times methods channels locations].freeze
   TAX = %w[name percent_ppm sales tax refunds tax_refunded].freeze
@@ -25,6 +25,26 @@ module ReportPresenter
       "time_zone" => page.time_zone }
   end
 
+  # A report, and what was held for the shop at both ends of its days.
+  def statement(statement)
+    accounts = statement.accounts.map { pick(it, %w[purpose opening closing]) }
+    { **sales(statement.report), "object" => "statement", **pick(statement, %w[opening closing]), "accounts" => accounts }
+  end
+
+  def journal(journal)
+    entries = journal.entries.map do |entry|
+      { "day" => entry.day, "lines" => entry.lines.map { { **pick(it, %w[name amount]), "account" => it.account.downcase } } }
+    end
+    { "object" => "list", "currency" => journal.currency.downcase, "data" => entries }
+  end
+
+  def books(books)
+    { "object" => "books", "program" => books.program.downcase, **pick(books, %w[untaxed saved]),
+      "accounts" => books.accounts.to_h.transform_keys(&:downcase) }
+  end
+
+  def emails(emails) = { "object" => "report_emails", "every" => emails.every.map(&:downcase), "address" => emails.address }
+
   def before(report)
     return if report.compare_from.empty?
 
@@ -39,7 +59,7 @@ module ReportPresenter
 
   def entry(entry)
     ids = { "location" => entry.location_id.presence, "order" => entry.order_id.presence }
-    { **pick(entry, ENTRY), **ids, "at" => entry.at.to_time.utc.iso8601, "currency" => entry.currency.downcase,
+    { **pick(entry, ENTRY), **ids, "at" => Time.at(entry.at.seconds).utc.iso8601, "currency" => entry.currency.downcase,
                                    "paid_with" => entry.paid_with.downcase.presence }
   end
 

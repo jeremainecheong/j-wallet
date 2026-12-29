@@ -28,10 +28,15 @@ Half of requests are faster than the median, and 1 in 100 is slower than the 99%
 | Paying with a reward | 180 / 380 ms | 89 / 166 ms |
 | A buyer's rewards | 40 / 110 ms | 19 / 36 ms |
 | A shop's rewards page | 120 / 250 ms | 80 / 184 ms |
+| A month's sales report after a day of 600 sales | 800 / 1,700 ms | 398 / 878 ms |
 | Opening a subscription plan's link | 115 / 220 ms | 57 / 103 ms |
 | A buyer's subscription | 120 / 220 ms | 58 / 104 ms |
 | A shop's subscriptions page | 330 / 600 ms | 166 / 294 ms |
 | Joining a subscription and paying | 580 / 1,100 ms | 291 / 475 ms |
+| Opening an online store | 200 / 450 ms | 106 / 217 ms |
+| Ordering ahead, up to paying | 350 / 650 ms | 176 / 320 ms |
+| A customer following an order | 90 / 200 ms | 45 / 87 ms |
+| The staff's queue, 40 orders waiting | 250 / 450 ms | 130 / 199 ms |
 | Payment made to shop's server told | 500 / 2,000 ms | 158 / 297 ms |
 
 The payout page missed its target at first (445 ms). It read the whole ledger to find one payout's lines, so it would
@@ -50,7 +55,7 @@ attacks we made up, 20 of each kind.
 
 | test | result |
 |---|---|
-| Honest payments, top-ups, transfers and payouts stopped or kept back | 0 of 3,163, so probably under 0.1%. The first run found 123: one rule was too hard on people who had once disputed a payment. The demo's people are calmer than real ones, and the rule was changed on the same data, so expect more in real life |
+| Honest payments, top-ups, transfers and payouts stopped or kept back | 0 of 3,163, so probably under 0.1%. The first run found 123: one rule was too hard on people who had once disputed a payment. A shorter history, where everybody is newer, then showed 3 of 939: new customers who sent a friend $50 to $75 of money just added by card, from a second browser. That rule now starts at $100, and that history has none (2 large sales to strangers there are kept back, as they should be). The price: a thief who sends under $100 at a time meets fewer rules. The demo's people are calmer than real ones, and the rule was changed on the same data, so expect more in real life |
 | Card testing: from one browser, from a new place each time, through a new account | 91%, 74% and 89% of the stolen cards that worked were refused before the thief could learn it |
 | A stolen account sends money to somebody new, or shops | All of it paused. Of large purchases 75% kept back |
 | A stolen card added to a wallet and sent on; a new shop with invented sales | All of it paused |

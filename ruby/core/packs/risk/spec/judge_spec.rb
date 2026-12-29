@@ -120,13 +120,22 @@ RSpec.describe Risk::Judge do
   end
 
   describe "what comes before the score" do
-    let(:entry) { ->(treatment) { [{ "kind" => "buyer", "treatment" => treatment }] } }
+    let(:sender) { attempt("transfer", 5).buyer_id }
+    let(:racing) { { buyer: (1..20).map { past("transfer", 90, it * 10) } } }
+
+    def entry = ->(treatment, value = sender) { [{ "kind" => "buyer", "value" => value, "treatment" => treatment }] }
 
     it "stops the blocked, waves the trusted through, and lets blocked win" do
-      racing = { buyer: (1..20).map { past("transfer", 90, it * 10) } }
       expect(judge(attempt("transfer", 5), picture(entries: entry["BLOCK"])).action).to eq("BLOCK")
       expect(judge(attempt("transfer", 5), picture(racing, entries: entry["TRUST"])).action).to eq("ALLOW")
       expect(judge(attempt("transfer", 5), picture(entries: entry["TRUST"] + entry["BLOCK"])).action).to eq("BLOCK")
+    end
+
+    it "trusts only who acts, and not from a new browser" do
+      somebody_else = picture(racing, entries: entry["TRUST", SecureRandom.uuid])
+      expect(judge(attempt("transfer", 5), somebody_else).action).to eq("HOLD")
+      carried_off = picture(racing, entries: entry["TRUST"], first_device_at: now - (30 * day), device_seen_at: now - minute)
+      expect(judge(attempt("transfer", 5), carried_off).action).to eq("HOLD")
     end
 
     it "remembers what staff declined" do

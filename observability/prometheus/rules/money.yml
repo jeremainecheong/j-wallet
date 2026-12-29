@@ -140,6 +140,38 @@ groups:
         annotations:
           summary: "{{ $value }} subscriptions keep failing for a reason of our own"
           runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/subscriptions.md#subscriptionssetaside
+      - alert: FraudReviewsWaiting
+        expr: jwallet_fraud_reviews_oldest_seconds > 14400
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "Somebody has waited {{ $value | humanizeDuration }} for a decision about their money"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/fraud.md#fraudreviewswaiting
+      - alert: FraudChecksGuessing
+        expr: |
+          sum(rate(jwallet_risk_check_duration_seconds_count{degraded="true"}[5m]))
+            / sum(rate(jwallet_risk_check_duration_seconds_count[5m])) > 0.05
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of fraud checks decide by amount alone"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/fraud.md#fraudchecksguessing
+      - alert: FraudChecksNotKept
+        expr: increase(jwallet_risk_unsaved_total[15m]) > 0
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "{{ $value }} fraud checks were not kept, so later ones know less"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/fraud.md#fraudchecksnotkept
+      - alert: FraudStoppingMany
+        expr: |
+          sum(jwallet_fraud_checks_recent{action!="allow"}) > 20
+            and sum(jwallet_fraud_checks_recent{action!="allow"}) / sum(jwallet_fraud_checks_recent) > 0.05
+        for: 10m
+        labels: { severity: warn }
+        annotations:
+          summary: "{{ $value }} payments and transfers were stopped or kept waiting within an hour"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/fraud.md#fraudstoppingmany
       - alert: StripeEventsNotApplied
         expr: jwallet_stripe_events_oldest_unapplied_seconds > 300
         for: 1m

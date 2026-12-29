@@ -140,6 +140,18 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
 34. **Reports.** Sales stand on top of the same stretch before: a full line now, a thin broken one then, never a second colour. The
     costs hang under the sales like steps down to "You keep", so the sum can be checked by eye. Busy hours are one ink, darker for more.
     Filters live in the address. Every chart has its figures as text on the same page, and every file adds up to what the page says.
-35. **Prepaid deals.** A deal is always one sentence with both numbers, "Pay $50, get $55", never a percentage. The word is "deal" where one is
+    A statement is one sum from what was held to what is held, ready to print, with no panel above it. The books say first whether the
+    file is ready and what is missing, then what will land in which account, before anyone brings it into Xero or QuickBooks.
+    The email says one period and one sum, then five or six rows, and leads to the same figures on the page.
+35. **Status page.** One sentence on the vault says how things are, and "We cannot tell right now" is one of its answers. Below it, a
+    black bar for every day: colour only on days with trouble, and an empty bar for a day nobody measured. Uptime is cut off, never
+    rounded up. What went wrong is told in full, in the words a customer would use.
+36. **The online store** is the shop's window: its picture, whether it is open and when an order could be ready, then what it sells.
+    Item pictures are drawn like the engraving on a note (`design/icons/shelf.py`), and an item without one is just its
+    words, never an empty frame. The basket is one bar at the thumb. Ordering asks for a name to call out and nothing else that is
+    required. An order is a number short enough to shout, K47, and its page says one thing at a time: being made, ready, collected.
+    Staff see only paid orders, soonest first, with one large button each for the next step and Undo instead of a question. Settings
+    say what is still missing before the store can open, and opening it is its own button, never a side effect of saving.
+37. **Prepaid deals.** A deal is always one sentence with both numbers, "Pay $50, get $55", never a percentage. The word is "deal" where one is
     sold and "Prepaid" where the money waits. Money for one shop never adds to the balance: it stands beside the shop's coin as "to spend
     here". Next to every offer stands that it never runs out, and the shop's setup says it is paid as customers spend.

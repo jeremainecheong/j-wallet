@@ -2,8 +2,9 @@ import "server-only";
 import type { List } from "@/lib/merchant/api";
 import type { Location } from "@/lib/merchant/locations";
 import { currentTeam, teamApi } from "@/lib/team/api";
-import { readPeriod, type Period } from "./period";
-import type { Calendar, EntryPage, SalesReport } from "./types";
+import type { By } from "./books";
+import { readMonth, readPeriod, type Period, type PeriodId } from "./period";
+import type { Books, Calendar, EntryPage, Journal, Program, ReportEmails, SalesReport, Statement } from "./types";
 import { CHANNELS } from "./view";
 
 export type Asked = Record<string, string | string[] | undefined>;
@@ -18,17 +19,21 @@ async function reports<T>(path: string, query: Record<string, string | undefined
 }
 
 export const shopCalendar = () => reports<Calendar>("reports/calendar");
+export const myReportEmails = () => reports<ReportEmails>("reports/emails");
 export const shopLocations = async () => (await reports<List<Location>>("locations")).data;
 
+const currencyOf = (query: Record<string, string | undefined>) => (/^[a-z]{3}$/.test(query.currency ?? "") ? query.currency : undefined);
+
 // The report an address asks for. Filters nobody could have chosen are left out rather than refused.
-export async function askedReport(asked: Asked, { items }: { items?: number } = {}) {
+export async function askedReport(asked: Asked, { items, usual }: { items?: number; usual?: PeriodId } = {}) {
   const query = single(asked);
+  query.period ??= usual;
   const { today } = await shopCalendar();
   const period: Period = readPeriod(query, today);
   const filters = {
     location: /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(query.location ?? "") ? query.location : undefined,
     channel: query.channel && query.channel in CHANNELS ? query.channel : undefined,
-    currency: /^[a-z]{3}$/.test(query.currency ?? "") ? query.currency : undefined,
+    currency: currencyOf(query),
   };
   const report = await reports<SalesReport>("reports/sales", {
     from: period.from,
@@ -43,3 +48,26 @@ export async function askedReport(asked: Asked, { items }: { items?: number } = 
 }
 
 export const entryPage = (from: string, to: string, after: string | null) => reports<EntryPage>("reports/entries", { from, to, after: after ?? undefined });
+
+// A calendar month of the shop, and what was held for it at both ends.
+export async function askedStatement(asked: Asked) {
+  const query = single(asked);
+  const { today } = await shopCalendar();
+  const month = readMonth(query.month, today);
+  const statement = await reports<Statement>("reports/statement", { from: month.from, to: month.to, currency: currencyOf(query) });
+  return { statement, month, today };
+}
+
+export const isProgram = (value: string | undefined): value is Program => value === "xero" || value === "quickbooks";
+
+// Without a program, the one the shop uses. For another, the names it starts out with.
+export const shopBooks = (program?: string) => reports<Books>("reports/books", { program: isProgram(program) ? program : undefined });
+
+export async function askedJournal(asked: Asked) {
+  const query = single(asked);
+  const [{ today }, books] = await Promise.all([shopCalendar(), shopBooks(query.program)]);
+  const month = readMonth(query.month, today);
+  const by: By = query.by === "month" ? "month" : "day";
+  const journal = await reports<Journal>("reports/journal", { from: month.from, to: month.to, by, currency: currencyOf(query) });
+  return { journal, books, month, by, today };
+}

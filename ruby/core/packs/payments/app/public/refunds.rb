@@ -48,6 +48,12 @@ module Refunds
     Create.new(db, dispute_check:).for_order(actor:, key:, order_id:, amount:, reason:)
   end
 
+  # Refunds all that is left of an order, inside the caller's transaction. The
+  # caller makes sure it happens once. Returns an Array of refund Hashes.
+  def rest_of_order(db, order_id:, reason: "", dispute_check: nil)
+    Create.new(db, dispute_check:).rest_of_order(order_id:, reason:)
+  end
+
   # Every refund of an order, oldest first.
   def for_order(db, order_id)
     return [] unless Jwallet::Shared::Ids.uuid?(order_id)

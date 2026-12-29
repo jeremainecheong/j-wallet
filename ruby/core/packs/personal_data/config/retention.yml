@@ -1,0 +1,46 @@
+# How long each kind of data is kept. The clean-up (services/personal_data/cleanup.rb)
+# removes what is older, and the public privacy page shows the same list: web/lib/legal/retention.ts
+# repeats it and a web test fails when the two differ.
+rules:
+  - key: sign_in_codes
+    what: Sign-in codes
+    keep: 2 days
+  - key: passkey_challenges
+    what: Unfinished passkey sign-ins
+    keep: 1 day
+  - key: request_receipts
+    what: Records that stop a payment from being made twice when a request is repeated
+    keep: 30 days
+  - key: emails
+    what: Emails we sent you
+    keep: 90 days
+  - key: ended_sessions
+    what: Ended dashboard sessions, with their device and network address
+    keep: 90 days
+  - key: old_invites
+    what: Team invites that were used, withdrawn or ran out
+    keep: 90 days
+  - key: shop_notifications
+    what: Notifications sent to a shop's own systems
+    keep: 90 days
+  - key: card_network_messages
+    what: Messages from our payment processor
+    keep: 180 days
+  - key: receipt_addresses
+    what: Email addresses given for a receipt when paying without an account
+    keep: 1 year
+  - key: pickup_names
+    what: Names, email addresses and notes on orders picked up at a shop
+    keep: 1 year
+  - key: browsers
+    what: Browsers you signed in from and no longer use, as a code
+    keep: 1 year
+  - key: fraud_checks
+    what: Checks for fraud, with the network address and browser as a code
+    keep: 2 years
+  - key: help_conversations
+    what: Closed conversations with support
+    keep: 2 years
+  - key: kept_identities
+    what: Who a deleted account belonged to
+    keep: 5 years

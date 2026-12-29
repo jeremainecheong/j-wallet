@@ -1,8 +1,8 @@
 import { csv, csvText } from "@/lib/csv";
 import { minorToDecimal } from "@/lib/ops/format";
 import { percent } from "@/lib/tax";
-import type { Entry, Figures, SalesReport } from "./types";
-import { CHANNELS, METHODS, bucketText } from "./view";
+import type { Entry, Figures, SalesReport, Statement } from "./types";
+import { CHANNELS, METHODS, bucketText, heldText, statement as steps } from "./view";
 
 const FIGURES: [keyof Figures, string][] = [
   ["orders", "Orders"],
@@ -50,6 +50,20 @@ export function taxesCsv(report: SalesReport): string {
       ...[tax.sales, tax.tax, tax.refunds, tax.tax_refunded, tax.tax - tax.tax_refunded].map(money),
       report.currency.toUpperCase(),
     ]),
+  ]);
+}
+
+export function statementCsv(statement: Statement): string {
+  const { currency, totals, accounts, from, to } = statement;
+  const row = (name: string, amount: number) => [name, minorToDecimal(amount, currency), currency.toUpperCase()];
+  return csv([
+    ["", "Amount", "Currency"],
+    row(`Held at the start of ${from}`, statement.opening),
+    ...steps(totals, null).map((line) => row(line.label, line.amount)),
+    row("Paid to your bank", totals.payout_fees - totals.payouts),
+    ...(totals.payout_fees ? [row("Instant payout fees", -totals.payout_fees)] : []),
+    row(`Held at the end of ${to}`, statement.closing),
+    ...accounts.map(({ purpose, closing }) => row(`Of which ${heldText(purpose).toLowerCase()}`, closing)),
   ]);
 }
 

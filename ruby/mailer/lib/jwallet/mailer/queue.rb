@@ -5,13 +5,15 @@ module Jwallet
     # integration.emails: what is to be sent, and what became of it.
     module Queue
       TABLE = Sequel[:integration][:emails]
+      # Where the addresses of deleted accounts end. Nothing is sent there.
+      NOBODY = "deleted.invalid"
       ADDRESS = /\A[^@\s,<>]+@[^@\s,<>]+\z/
 
       module_function
 
       # Queues one email inside the caller's transaction. Returns its id, or
-      # nil when dedupe_key was already queued or the owner turned this
-      # category off.
+      # nil when dedupe_key was already queued, the owner turned this
+      # category off or their account is deleted.
       #
       # template   a name in Templates; its required data is checked here, so
       #            a mistake fails the caller's test, not the sender
@@ -26,6 +28,8 @@ module Jwallet
         template = Templates.fetch(template)
         to = to.to_s.strip.downcase
         raise ArgumentError, "invalid recipient" unless address?(to)
+
+        return nil if to.end_with?("@#{NOBODY}")
 
         data = data.transform_keys(&:to_s)
         secrets = secrets.transform_keys(&:to_s)

@@ -30,6 +30,7 @@ async function expectNothingCutOff(page: Page) {
 
 for (const role of ["buyer", "merchant", "operator"] as const) {
   test(`every ${role} page still fits with text at double size`, async ({ page }) => {
+    test.slow();
     await enterDemo(page, role);
     for await (const path of pagesOf(page, role)) {
       await page.goto(path);

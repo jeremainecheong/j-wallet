@@ -31,6 +31,7 @@ module Types
     field :push, PushSettingsType, description: "Notifications on the device asking; null where there are none to turn on" do
       argument :endpoint, String, required: false, description: "The browser's address for them, if it has one"
     end
+    field :personal_data, PersonalDataType, description: "Whether the account is going to be deleted; null for sandbox guests"
 
     field :money_requests, [MoneyRequestType], null: false,
                                                description: "Requests waiting for the buyer to pay, newest first"
@@ -49,6 +50,10 @@ module Types
 
     def push(endpoint: nil)
       PushDevice.settings(context.fetch(:core), owner: "buyer:#{object.fetch(:id)}", endpoint:, deadline: CoreClient.deadline)
+    end
+
+    def personal_data
+      PersonalData.find(context.fetch(:core), buyer_id: object.fetch(:id), deadline: CoreClient.deadline)
     end
 
     def money_requests
