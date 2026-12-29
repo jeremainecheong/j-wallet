@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { enterDemo, expectUsable, fillInCode, newEmail, signInAsBuyer } from "./support";
+import { enterDemo, expectUsable, fillInCode, fromElsewhere, newEmail, signInAsBuyer } from "./support";
 
 async function openShop(page: Page) {
   await page.goto("/sign-up");
@@ -134,6 +134,7 @@ test("a refused card does not cost the customer their place", async ({ page, bro
   await openShop(page);
   const address = await openPlan(page, { name: "Plant box", price: "34" });
   const other = await browser.newContext(info.project.use);
+  await fromElsewhere(other);
   const buyer = await other.newPage();
   await buyer.goto(address);
   await signInAsBuyer(buyer, newEmail("grower"));
