@@ -13,12 +13,14 @@ module Orders
   class InvalidRequest < StandardError; end
   # The order is not in a state that can be paid (already paid, voided).
   class NotPayable < StandardError; end
+  # The order came from a payment link with nothing left to sell.
+  class SoldOut < NotPayable; end
 
   module_function
 
   # Creates an order once per idempotency key. Returns the order as a Hash
-  # with string keys.
-  def create(db, actor:, key:, merchant_id:, intent:, amount:, merchant_reference: "", return_url: "")
+  # with string keys. PaymentLinks passes payment_link_id.
+  def create(db, actor:, key:, merchant_id:, intent:, amount:, merchant_reference: "", return_url: "", payment_link_id: nil)
     raise InvalidRequest, "intent must be one of #{INTENTS.join(', ')}" unless INTENTS.include?(intent)
     raise InvalidRequest, "amount must be positive" unless amount.positive?
 
@@ -30,12 +32,13 @@ module Orders
     params = { merchant_id:, intent:, amount_minor: amount.amount_minor, currency: amount.currency, merchant_reference: }
     # Only when given, so keys used before return_url existed still replay.
     params[:return_url] = return_url unless return_url.empty?
+    params[:payment_link_id] = payment_link_id if payment_link_id
     Jwallet::Shared::Db.transaction(db) do
       Idempotency.run(db, actor:, operation: "orders.create", key:, params:) do
         merchant = Merchants.lock_payable!(db, merchant_id)
         order = db[TABLE].returning.insert(id: SecureRandom.uuid, merchant_id: merchant[:id], intent:,
                                            amount: amount.amount_minor, currency: amount.currency, merchant_reference:,
-                                           return_url:).first
+                                           return_url:, payment_link_id:).first
         publish(db, "order.created", order)
         to_h(order)
       end
@@ -50,7 +53,9 @@ module Orders
 
   # For use inside the transaction that pays the order. Takes an exclusive
   # lock on the order row, so two payments for one order queue and the second
-  # sees COMPLETED, then checks the order can be paid. Returns the row.
+  # sees COMPLETED, then checks the order can be paid. An order from a payment
+  # link takes its unit here, so a limited link cannot sell more than it has;
+  # reopen! and void! give it back. Returns the row.
   def lock_for_payment!(db, order_id)
     Jwallet::Shared::Db.require_transaction!(db)
     raise NotFound, "order #{order_id} not found" unless Jwallet::Shared::Ids.uuid?(order_id)
@@ -58,6 +63,7 @@ module Orders
     order = db[TABLE].where(id: order_id).for_update.first or raise NotFound, "order #{order_id} not found"
     raise NotPayable, "order #{order_id} is #{order[:status]}" unless order[:status] == "CREATED"
 
+    PaymentLinks.take_unit!(db, order)
     order
   end
 
@@ -70,13 +76,14 @@ module Orders
     db[TABLE].where(id: order_id).for_update.first or raise NotFound, "order #{order_id} not found"
   end
 
-  # Moves a locked order between states, for example CREATED -> APPROVED when
-  # a buyer approves a funding plan. Raises NotPayable if the order is not in
-  # one of the from states.
-  def transition!(db, order_id, from:, to:)
+  # Marks a locked order APPROVED because a buyer approved a funding plan for
+  # it, or replaced the plan they approved before. Takes the row from lock!.
+  def approve_plan!(db, order)
     Jwallet::Shared::Db.require_transaction!(db)
-    db[TABLE].where(id: order_id, status: Array(from)).update(status: to) == 1 or
-      raise NotPayable, "order #{order_id} is not #{Array(from).join(' or ')}"
+    return if order[:status] == "APPROVED"
+
+    PaymentLinks.take_unit!(db, order)
+    approve!(db, order[:id])
   end
 
   # Marks a locked order paid. Must run in the same transaction as the payment.
@@ -92,12 +99,18 @@ module Orders
 
   # One merchant's orders, newest first. starting_after is the last order id
   # of the previous page. Returns [rows, has_more].
-  def list(db, merchant_id:, limit: 10, starting_after: nil)
+  # payment_link_id narrows the list to that link's orders.
+  def list(db, merchant_id:, limit: 10, starting_after: nil, payment_link_id: nil)
     limit = 10 if limit.to_i.zero?
     raise InvalidRequest, "limit must be between 1 and 100" unless limit.between?(1, 100)
 
     merchant = Merchants.find!(db, merchant_id)
     scope = db[TABLE].where(merchant_id: merchant[:id])
+    unless payment_link_id.to_s.empty?
+      raise InvalidRequest, "payment_link must be a payment link's id" unless Jwallet::Shared::Ids.uuid?(payment_link_id)
+
+      scope = scope.where(payment_link_id:)
+    end
     if starting_after && !starting_after.empty?
       cursor = find!(db, starting_after)
       raise InvalidRequest, "starting_after must be one of this merchant's orders" unless cursor[:merchant_id] == merchant[:id]
@@ -121,15 +134,17 @@ module Orders
   # or canceled, so the buyer may pay again. A no-op in any other state.
   def reopen!(db, order_id)
     Jwallet::Shared::Db.require_transaction!(db)
-    db[TABLE].where(id: order_id, status: "APPROVED").update(status: "CREATED")
+    order = db[TABLE].where(id: order_id, status: "APPROVED").returning.update(status: "CREATED").first
+    PaymentLinks.return_unit!(db, order) if order
   end
 
   # Voids an order whose authorization was released. A no-op if already voided.
   def void!(db, order_id, reason:)
     Jwallet::Shared::Db.require_transaction!(db)
-    return if db[TABLE].where(id: order_id, status: %w[CREATED APPROVED]).update(status: "VOIDED").zero?
-
-    publish(db, "order.voided", find!(db, order_id), reason:)
+    before = db[TABLE].where(id: order_id, status: %w[CREATED APPROVED]).for_update.first or return
+    order = db[TABLE].where(id: order_id).returning.update(status: "VOIDED").first
+    PaymentLinks.return_unit!(db, order) if before[:status] == "APPROVED"
+    publish(db, "order.voided", order, reason:)
   end
 
   def merchant_id_of(db, order_id) = db[TABLE].where(id: order_id).get(:merchant_id)
@@ -138,7 +153,8 @@ module Orders
     {
       "id" => row[:id], "merchant_id" => row[:merchant_id], "intent" => row[:intent], "amount_minor" => row[:amount],
       "currency" => row[:currency], "status" => row[:status], "merchant_reference" => row[:merchant_reference],
-      "return_url" => row[:return_url], "created_at" => row[:created_at]&.utc&.iso8601(6)
+      "return_url" => row[:return_url], "payment_link_id" => row[:payment_link_id],
+      "created_at" => row[:created_at]&.utc&.iso8601(6)
     }
   end
 
@@ -148,7 +164,8 @@ module Orders
     {
       "id" => row[:id], "object" => "order", "amount" => row[:amount], "currency" => row[:currency].downcase,
       "intent" => row[:intent].downcase, "status" => row[:status].downcase,
-      "merchant_reference" => row[:merchant_reference], "created" => row[:created_at].to_i
+      "merchant_reference" => row[:merchant_reference], "payment_link" => row[:payment_link_id],
+      "created" => row[:created_at].to_i
     }
   end
 

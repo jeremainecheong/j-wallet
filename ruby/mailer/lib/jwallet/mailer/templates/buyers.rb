@@ -5,6 +5,7 @@ module Jwallet
     # Emails about a buyer's wallet.
     module Templates
       CHOOSE_REASON = "Choose which emails you get in your wallet, under Account."
+      GUEST_REASON = "You are getting this because this address was given when paying. We will not use it for anything else."
 
       define("welcome", "account") do |_, links|
         Content.new(
@@ -28,9 +29,9 @@ module Jwallet
         Content.new(
           subject: "Your receipt from #{d['merchant']}", preview: "You paid #{money(d)}.",
           eyebrow: "Receipt", title: "Paid to #{d['merchant']}", amount: money(d),
-          blocks: [[:rows, rows], [:button, "See it in your wallet", links.activity],
-                   [:note, "Something wrong with the order? Ask #{d['merchant']} first. They can refund you directly."]],
-          reason: "Choose which receipts you get in your wallet, under Account."
+          blocks: [[:rows, rows], (d["guest"] ? nil : [:button, "See it in your wallet", links.activity]),
+                   [:note, "Something wrong with the order? Ask #{d['merchant']} first. They can refund you directly."]].compact,
+          reason: d["guest"] ? GUEST_REASON : "Choose which receipts you get in your wallet, under Account."
         )
       end
 
@@ -48,8 +49,8 @@ module Jwallet
           blocks: [[:text, body],
                    [:rows, [["Refunded to", place], ["Date", Format.time(d["refunded_at"])],
                             ["Receipt number", Format.reference(d["order_id"])]]],
-                   [:button, "See it in your wallet", links.activity]],
-          reason: CHOOSE_REASON
+                   (d["guest"] ? nil : [:button, "See it in your wallet", links.activity])].compact,
+          reason: d["guest"] ? GUEST_REASON : CHOOSE_REASON
         )
       end
 

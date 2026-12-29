@@ -42,7 +42,7 @@ module Jwallet
           morning(day)
           open_cases(day)
           @splits.plan(day)
-          run(@script.events(day).map { |event| [event.at, event.buyer.slug, -> { act(event, day) }] } + @agenda.delete(day).to_a)
+          run(@script.events(day).map { |event| [event.at, lane(event), -> { act(event, day) }] } + @agenda.delete(day).to_a)
           @progress.call(day, @script.days)
         end
         Finale.new(@actions, @script.ends_at).play
@@ -59,6 +59,7 @@ module Jwallet
       def newcomers(day)
         front = ShopFront.new(@actions)
         run(@script.shops_opening(day).map { |s| [@script.time(day, 7, @rng.rand(50)), s.slug, -> { welcome(front, s, day) }] })
+        run(@script.links_opening(day).map { |l| [@script.time(day, 7, 55), l.shop, -> { @actions.open_link(l) }] })
         run(@script.buyers_joining(day).map { |b| [@script.time(day, 8, @rng.rand(59)), b.slug, -> { @actions.join(b) }] })
       end
 
@@ -144,6 +145,9 @@ module Jwallet
         when Script::Purchase then AfterSale.new(self, @actions, @rng).follow(shopper.buy(event), event, day)
         end
       end
+
+      # Everyone does one thing at a time. Guests are different people, and only queue for the same link.
+      def lane(event) = event.is_a?(Script::Purchase) && event.link ? event.link.slug : event.buyer.slug
 
       # Each lane's thread keeps its own dice.
       def shopper

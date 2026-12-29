@@ -48,9 +48,9 @@ function Row({ invoice }: { invoice: Invoice }) {
   const pdf = link(invoice.pdf_url);
   const name = invoice.number ? `invoice ${invoice.number}` : "this invoice";
   return (
-    <li className="flex items-center gap-4 px-6 py-4 big-text:flex-wrap">
-      <div className="min-w-0 flex-1 big-text:basis-full">
-        <p className="flex flex-wrap items-center gap-x-2.5 font-medium">
+    <li className="flex items-center gap-4 px-6 py-4">
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center gap-2.5 font-medium big-text:flex-wrap">
           {page ? (
             <a href={page} className="hover:underline">
               {day(invoice.issued_at)}

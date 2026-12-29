@@ -109,6 +109,13 @@ async function OrderDetail({ params }: { params: Params }) {
               <Field label="Created">
                 <Time at={order.created} />
               </Field>
+              {order.payment_link && (
+                <Field label="Bought from">
+                  <Link href={`/dashboard/links/${order.payment_link}`} className="underline underline-offset-4">
+                    {order.merchant_reference || "Payment link"}
+                  </Link>
+                </Field>
+              )}
               <Field label="You take the money">{order.intent === "authorize" ? "Later, when you say so" : "As soon as they pay"}</Field>
               <Field label="Paid with">{order.payment ? (card ? "Card" : "jwallet balance") : card ? "Card, not gone through yet" : "Not paid yet"}</Field>
               {card && (

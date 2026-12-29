@@ -88,8 +88,29 @@ RSpec.describe SharedDemo, type: :request do
     end
   end
 
+  it "gives a visitor's payment link fixed words and no way out of the site" do
+    links = instance_double(PB::PaymentLinksService::Stub)
+    CoreClient.stub!(payment_links: links)
+    made = PB::PaymentLink.new(id: merchant_id, code: "k7m2xq9rtb", merchant_id:, title: described_class::LINK_TITLE,
+                               pricing: :PAYMENT_LINK_PRICING_FIXED, amount: PB::Money.new(amount_minor: 900, currency: "USD"),
+                               collected: PB::Money.new(currency: "USD"),
+                               created_at: Google::Protobuf::Timestamp.new(seconds: 1_796_000_000))
+    allow(links).to receive(:create_payment_link).and_return(PB::CreatePaymentLinkResponse.new(payment_link: made))
+    post "/v1/payment_links", params: { title: "rude words", description: "more", amount: 900, currency: "usd",
+                                        return_url: "https://evil.test" }, headers: session_headers
+    expect(response).to have_http_status(:ok)
+    expect(links).to have_received(:create_payment_link)
+      .with(have_attributes(title: described_class::LINK_TITLE, description: "", return_url: ""), anything)
+  end
+
   describe "the buyer's side" do
     include BuyerGraphqlHelpers
+
+    it "takes no receipt address from a guest" do
+      query = 'mutation { payAsGuest(input: { orderId: "o", stripePaymentMethodId: "pm_card_visa", idempotencyKey: "k", ' \
+              'receiptEmail: "me@example.com" }) { errors { message } } }'
+      expect(run_graphql(query, buyer_id: nil).dig("data", "payAsGuest", "errors", 0, "message")).to include("no receipts")
+    end
 
     it "refuses every mutation that is not listed" do
       refused = Types::MutationType.fields.values.map(&:mutation).reject { described_class::MUTATIONS.key?(it.graphql_name) }

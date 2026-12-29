@@ -44,8 +44,8 @@ export default function Testing() {
       />
       <H2>Buyers</H2>
       <P>
-        At checkout, continue as a sandbox guest to skip signing up. A guest starts with an empty balance: open the wallet and add test
-        funds to pay from it.
+        A card needs no account: pay as anyone. To try paying from a balance, choose to sign in, continue as a sandbox guest, then open the
+        wallet and add test funds.
       </P>
       <H2>What to try before you launch</H2>
       <Table

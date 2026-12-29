@@ -7,6 +7,7 @@ module Types
 
     value "INSUFFICIENT_FUNDS", "The wallet balance does not cover the amount"
     value "NOT_PAYABLE", "The order or request is already paid, cancelled or not payable this way"
+    value "SOLD_OUT", "The payment link has nothing left to sell"
     value "NOT_FOUND", "No such order or request, or no account with the recipient's email"
     value "INVALID", "The request was malformed, or the idempotency key was reused for another request"
     value "NOT_ALLOWED", "This server does not allow the action"

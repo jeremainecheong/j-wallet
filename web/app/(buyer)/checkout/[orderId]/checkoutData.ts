@@ -1,0 +1,139 @@
+// What checkout asks the API, with the differences between an order and a payment link, and between a signed-in buyer and
+// a guest, kept out of the page.
+import {
+  APPROVE_ORDER_MUTATION,
+  CHECKOUT_QUERY,
+  GUEST_PAYMENT_QUERY,
+  ORDER_PREVIEW_QUERY,
+  PAY_AS_GUEST_MUTATION,
+  PAYMENT_ATTEMPT_QUERY,
+  type ApproveOrderData,
+  type ApproveOrderVariables,
+  type CheckoutData,
+  type FundingKind,
+  type FundingOption,
+  type FundingPlan,
+  type GuestPaymentData,
+  type Order,
+  type OrderPreviewData,
+  type PayAsGuestData,
+  type PayAsGuestVariables,
+  type Payment,
+  type PaymentAttempt,
+  type PaymentAttemptData,
+  type UserError,
+} from "@/graphql/checkout";
+import {
+  LINK_BUYER_QUERY,
+  OPEN_PAYMENT_LINK_ORDER_MUTATION,
+  type LinkBuyerData,
+  type OpenPaymentLinkOrderData,
+  type OpenPaymentLinkOrderVariables,
+  type PaymentLink,
+} from "@/graphql/paymentLinks";
+import { attemptKey, clearAttemptKey, markSignedOut, rememberedAttempt, signedInMark } from "@/lib/buyerSession";
+import { GraphQLRequestError, graphql } from "@/lib/graphql";
+import type { Money } from "@/lib/money";
+import { CARD_ONLY, draftOptions } from "./checkoutState";
+
+export type CardChoice = { stripePaymentMethodId: string } | { savedPaymentMethodId: string };
+
+type Found = { guest: boolean; order: Order; options: FundingOption[]; attempt: PaymentAttempt | null };
+
+// null when nobody is signed in, or the session has ended.
+async function asBuyer<T extends { viewer: unknown }>(read: () => Promise<T>): Promise<T | null> {
+  if (!signedInMark()) return null;
+  try {
+    const data = await read();
+    return data.viewer ? data : null;
+  } catch (error) {
+    if (!(error instanceof GraphQLRequestError && error.code === "UNAUTHENTICATED")) throw error;
+    markSignedOut();
+    return null;
+  }
+}
+
+export async function loadOrder(orderId: string, signal: AbortSignal): Promise<Found | null> {
+  const mine = await asBuyer(() => graphql<CheckoutData, { orderId: string }>(CHECKOUT_QUERY, { orderId }, { signal }));
+  const order = mine
+    ? mine.checkout?.order
+    : (await graphql<OrderPreviewData, { orderId: string }>(ORDER_PREVIEW_QUERY, { orderId }, { signal })).orderPreview;
+  if (!order) return null;
+  // A reload while a card payment is in flight picks it back up.
+  const remembered = order.status !== "CREATED" ? rememberedAttempt(orderId) : null;
+  const attempt = remembered ? await loadAttempt(orderId, remembered.id, signal) : null;
+  return { guest: !mine, order, options: mine?.checkout?.fundingOptions ?? CARD_ONLY, attempt };
+}
+
+export const currencyOf = (link: PaymentLink) => (link.amount ?? link.minimum)?.currency ?? "USD";
+
+// Stands in for the order until the buyer presses Pay.
+export function draftOrder(link: PaymentLink, chosen: Money | null): Order {
+  return {
+    id: "",
+    merchantReference: link.title,
+    merchantName: link.merchantName,
+    paymentLinkId: link.code,
+    amount: link.amount ?? chosen ?? { amountMinor: "0", currency: currencyOf(link) },
+    status: "CREATED",
+    intent: "CAPTURE",
+  };
+}
+
+// chosen is the amount already typed, if the buyer sets it.
+export async function loadLink(link: PaymentLink, chosen: Money | null, signal: AbortSignal): Promise<Found> {
+  const currency = currencyOf(link);
+  const mine = await asBuyer(() => graphql<LinkBuyerData, { currency: string }>(LINK_BUYER_QUERY, { currency }, { signal }));
+  const order = draftOrder(link, chosen);
+  return { guest: !mine, order, options: draftOptions(mine?.viewer?.wallet.available ?? null, order.amount), attempt: null };
+}
+
+export async function loadAttempt(orderId: string, id: string, signal?: AbortSignal): Promise<PaymentAttempt | null> {
+  const token = rememberedAttempt(orderId)?.guestToken;
+  if (token) return (await graphql<GuestPaymentData, { token: string }>(GUEST_PAYMENT_QUERY, { token }, { signal })).guestPayment;
+  return (await graphql<PaymentAttemptData, { id: string }>(PAYMENT_ATTEMPT_QUERY, { id }, { signal })).paymentAttempt;
+}
+
+// The order for a payment link. Asking again after a lost answer finds the same one.
+export async function openOrder(link: PaymentLink, amount: Money): Promise<{ order: Order } | { error: UserError }> {
+  const purchase = `link:${link.code}:${amount.amountMinor}`;
+  const { openPaymentLinkOrder } = await graphql<OpenPaymentLinkOrderData, OpenPaymentLinkOrderVariables>(
+    OPEN_PAYMENT_LINK_ORDER_MUTATION,
+    { input: { code: link.code, amountMinor: amount.amountMinor, idempotencyKey: attemptKey(purchase) } },
+  );
+  const { order, errors } = openPaymentLinkOrder;
+  if (!order && errors[0]?.code === "RETRY") return { error: errors[0] };
+  clearAttemptKey(purchase);
+  return order ? { order } : { error: errors[0] ?? { code: "INTERNAL", message: "Payment was not completed." } };
+}
+
+export type Outcome = {
+  order: Order | null;
+  payment?: Payment | null;
+  paymentAttempt: PaymentAttempt | null;
+  fundingPlan?: FundingPlan | null;
+  guestToken?: string | null;
+  errors: UserError[];
+};
+
+export async function approve(orderId: string, fundingKind: FundingKind, card: CardChoice | null, walletAmount: Money | null): Promise<Outcome> {
+  const { approveOrder } = await graphql<ApproveOrderData, ApproveOrderVariables>(APPROVE_ORDER_MUTATION, {
+    input: {
+      orderId,
+      fundingKind,
+      idempotencyKey: attemptKey(orderId),
+      ...card,
+      // Pin the wallet leg shown to the buyer, so a balance change in between
+      // cannot silently move more onto the card.
+      walletAmountMinor: fundingKind === "SPLIT" ? walletAmount?.amountMinor : undefined,
+    },
+  });
+  return approveOrder;
+}
+
+export async function payAsGuest(orderId: string, stripePaymentMethodId: string, email: string): Promise<Outcome> {
+  const { payAsGuest: paid } = await graphql<PayAsGuestData, PayAsGuestVariables>(PAY_AS_GUEST_MUTATION, {
+    input: { orderId, stripePaymentMethodId, receiptEmail: email.trim() || undefined, idempotencyKey: attemptKey(orderId) },
+  });
+  return paid;
+}

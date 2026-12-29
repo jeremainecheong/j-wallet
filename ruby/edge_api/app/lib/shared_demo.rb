@@ -10,10 +10,11 @@
 # members, keys, webhook addresses, plans, cards, disputes and other people's
 # sessions.
 #
-# Words a visitor types would greet the next one, so orders and refunds get
-# fixed ones, and an order may not send its buyer to another site. An address is
-# words too, so money can only be asked from people the buyer already deals with,
-# and nobody can be blocked for the visitors who come after.
+# Words a visitor types would greet the next one, so orders, refunds
+# and payment links get fixed ones, and none may send its buyer to another site.
+# A visitor's payment link cannot be edited, and neither can the shops' own.
+# An address is words too, so money can only be asked from people the buyer
+# already deals with, and nobody can be blocked for the visitors who come after.
 module SharedDemo
   MESSAGE = "This is switched off in the shared demo, so everyone finds it the way you did."
   TOO_MUCH = "That is a lot for one visitor. Look around, and try again in a while."
@@ -22,17 +23,20 @@ module SharedDemo
   REFERENCE = "A visitor's order"
   NOTE = "A visitor's request"
   STRANGERS = "In the shared demo you can only ask people Ines already splits bills with, like Maya, Theo or Priya."
+  LINK_TITLE = "A visitor's payment link"
   REASON = "Refunded by a visitor"
 
   # GraphQL mutations, and whether each one moves money.
   MUTATIONS = { "VerifySignIn" => nil, "SignOut" => nil, "ApproveOrder" => :demo_moves, "SendMoney" => :demo_moves,
                 "AddTestFunds" => :demo_moves, "TopUpWallet" => :demo_moves, "RequestMoney" => :demo_moves,
                 "PayMoneyRequest" => :demo_moves, "DeclineMoneyRequest" => :demo_moves, "RemindMoneyRequest" => :demo_moves,
-                "CloseMoneyRequests" => :demo_moves }.freeze
+                "CloseMoneyRequests" => :demo_moves,
+                "OpenPaymentLinkOrder" => :demo_moves, "PayAsGuest" => :demo_moves }.freeze
   # controller#action of the REST and dashboard endpoints.
   ACTIONS = { "v1/orders#create" => :demo_moves, "v1/orders#confirm" => :demo_moves, "v1/orders#capture" => :demo_moves,
               "v1/orders#void" => :demo_refunds, "v1/refunds#create" => :demo_refunds,
-              "v1/webhook_endpoints#resend" => :demo_moves, "app/billing#sync" => :demo_moves,
+              "v1/payment_links#create" => :demo_moves, "v1/webhook_endpoints#resend" => :demo_moves,
+              "app/billing#sync" => :demo_moves,
               "app/sessions#destroy" => nil }.freeze
 
   module_function
