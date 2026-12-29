@@ -27,7 +27,7 @@ RSpec.describe "The till", type: :request do
       "id" => sale_id, "object" => "till_sale", "url" => "http://localhost:3000/t/k7m2xq9rtb", "status" => "waiting",
       "lines" => [{ "name" => "Bun", "price" => 350, "quantity" => 2 }], "subtotal" => 700, "tip" => nil, "total" => 700,
       "currency" => "usd", "confirmation" => "0427", "order" => nil, "created" => 1_796_000_000, "expires" => 1_796_000_900,
-      "paid" => nil, "paid_with" => nil, "refunded" => 0, "taken_by" => "Ana"
+      "paid" => nil, "paid_with" => nil, "refunded" => 0, "taken_by" => "Ana", "reward" => nil
     )
     expect(till).to have_received(:create_till_sale) do |request, **|
       expect(request.idempotency.key).to eq("s1")
@@ -58,14 +58,15 @@ RSpec.describe "The till", type: :request do
   it "says when a sale is paid, and how" do
     sign_in_as(:viewer)
     paid = sale(status: :TILL_SALE_STATUS_PAID, order_id:, tip: usd(100), total: usd(800), paid_at: at(1_796_000_030),
-                paid_with: "BALANCE", refunded: usd(200))
+                paid_with: "BALANCE", refunded: usd(200), reward_used: usd(300), reward_earned: usd(0), stamps_earned: 1)
     allow(till).to receive_messages(get_till_sale: paid,
                                     list_till_sales: PB::ListTillSalesResponse.new(
                                       sales: [paid], has_more: true
                                     ))
     get "/till/sales/#{sale_id}", headers: session_headers
     expect(json).to include("status" => "paid", "order" => order_id, "tip" => 100, "total" => 800, "paid" => 1_796_000_030,
-                            "paid_with" => "balance", "refunded" => 200)
+                            "paid_with" => "balance", "refunded" => 200,
+                            "reward" => { "used" => 300, "earned" => 0, "stamps" => 1 })
     get "/till/sales?limit=1", headers: session_headers
     expect(json).to include("has_more" => true, "data" => [include("id" => sale_id)])
   end
@@ -111,13 +112,15 @@ RSpec.describe "The till", type: :request do
 
   it "adds up a day" do
     sign_in_as(:viewer)
-    totals = { taken: 800, tips: 100, refunded: 0, fees: 20, from_balance: 800, from_card: 0 }.transform_values { usd(it) }
+    totals = { taken: 800, tips: 100, rewards: 300, refunded: 0, fees: 20, from_balance: 800, from_card: 0 }
+             .transform_values { usd(it) }
     day = PB::TillDay.new(sales: 1, hours: [0, 800], items: [PB::TillDay::Item.new(name: "Bun", quantity: 2, amount: usd(700))],
                           people: [PB::TillDay::Person.new(sales: 1, amount: usd(800), tips: usd(100))], **totals)
     allow(till).to receive(:get_till_day).and_return(day)
     get "/till/day?from=1796000000&to=1796086400", headers: session_headers
-    expect(json).to eq("object" => "till_day", "sales" => 1, "currency" => "usd", "taken" => 800, "tips" => 100, "refunded" => 0,
-                       "fees" => 20, "from_balance" => 800, "from_card" => 0, "hours" => [0, 800],
+    expect(json).to eq("object" => "till_day", "sales" => 1, "currency" => "usd", "taken" => 800, "tips" => 100,
+                       "rewards" => 300, "refunded" => 0, "fees" => 20, "from_balance" => 800, "from_card" => 0,
+                       "hours" => [0, 800],
                        "items" => [{ "name" => "Bun", "quantity" => 2, "amount" => 700 }],
                        "people" => [{ "name" => nil, "sales" => 1, "amount" => 800, "tips" => 100 }])
     expect(till).to have_received(:get_till_day).with(having_attributes(from: at(1_796_000_000), to: at(1_796_086_400)), anything)
