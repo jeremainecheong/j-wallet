@@ -42,7 +42,7 @@ module FundingPlans
             "wallet holds #{wallet[:currency]}, the order is in #{order[:currency]}"
     end
 
-    Planner.options(amount: order[:amount], balance: Wallet.balance(db, wallet_id).amount_minor,
+    Planner.options(amount: Orders.due(order), balance: Wallet.balance(db, wallet_id).amount_minor,
                     card: !stripe_payment_method_id.to_s.empty?)
   end
 

@@ -29,7 +29,8 @@ module Jwallet
                       return_url: order["return_url"].to_s, payment_link_id: order["payment_link_id"].to_s,
                       refunded_minor: refunded_minor.to_i, location_id: order["location_id"].to_s,
                       discount_code: order["discount_code"].to_s, discount_minor: order["discount_minor"].to_i,
-                      invoice_id: order["invoice_id"].to_s)
+                      invoice_id: order["invoice_id"].to_s,
+                      prepaid_minor: order["prepaid_minor"].to_i, prepaid_kind: order["prepaid_kind"].to_s)
       end
     end
   end

@@ -45,7 +45,7 @@ module Jwallet
         SQL
 
         REFUND = <<~SQL
-          SELECT m.name AS shop, p.method, COALESCE(w.owner_id, a.buyer_id) AS buyer_id
+          SELECT m.name AS shop, p.method, COALESCE(w.owner_id, a.buyer_id, p.buyer_id) AS buyer_id
             FROM payments.payments p
             JOIN orders.orders o ON o.id = p.order_id
             JOIN onboarding.merchants m ON m.id = o.merchant_id
@@ -53,6 +53,8 @@ module Jwallet
             LEFT JOIN wallet.wallets w ON w.id = p.wallet_id
            WHERE p.id = ? AND p.order_id = ?
         SQL
+
+        REFUNDED_TO = { "WALLET" => "is back in your balance", "PREPAID" => "is back on your gift card" }.freeze
 
         PICKUP = <<~SQL
           SELECT p.id, p.code, p.number, p.stage, p.buyer_id, m.name AS merchant
@@ -145,7 +147,7 @@ module Jwallet
           refund = @db.fetch(REFUND, payload["payment_id"], payload.fetch("order_id")).first or return
           return unless refund[:buyer_id] # A guest has no device of ours.
 
-          where = refund[:method] == "WALLET" ? "is back in your balance" : "is on its way to your card"
+          where = REFUNDED_TO.fetch(refund[:method], "is on its way to your card")
 
           buyer(refund[:buyer_id], "refunds", "refunded/#{payload.fetch('refund_id')}",
                 path: "/wallet?view=activity", expires_at:,

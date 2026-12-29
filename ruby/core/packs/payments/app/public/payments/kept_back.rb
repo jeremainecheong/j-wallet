@@ -23,6 +23,8 @@ module Payments
                              reference_type: REFERENCE, reference_id: review[:id])
       Risk::Reviews.open!(db, review[:id], hold_id: hold.fetch("hold_id"), reference_id: payments.first[:id],
                                            amount: payments.sum { it[:amount] })
+      # Prepaid money is as good as cash, so a doubtful card must not buy any.
+      Prepaid.sale(db, order_id).freeze!
     end
 
     # The card was not charged, so there is nothing to look at.
@@ -43,6 +45,7 @@ module Payments
 
     def give_back(db, review)
       Funds.release_hold!(db, hold_id: review[:hold_id]) if review[:hold_id]
+      Prepaid.sale(db, review[:subject].delete_prefix("payment:")).unfreeze!
     end
   end
 end
