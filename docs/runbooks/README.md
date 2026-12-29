@@ -10,6 +10,7 @@ confirm it, what to do and what never to do. `observability/check.sh` fails if a
 | [reconciliation](reconciliation.md) | Checking ourselves against Stripe |
 | [card-payments](card-payments.md) | Payments that are unknown, stuck or declined |
 | [bank-topups](bank-topups.md) | Money from buyers' banks: late, returned, or not in the books |
+| [fraud](fraud.md) | Payments that wait for a decision, and checks that cannot answer |
 | [subscriptions](subscriptions.md) | Renewals that are late or cannot be handled |
 | [refunds-payouts-disputes](refunds-payouts-disputes.md) | Money going out |
 | [stripe-events](stripe-events.md) | Stripe's webhooks and Stripe being down |
@@ -41,6 +42,8 @@ Damaged data, or a lost demo box: [restore-the-database](restore-the-database.md
 In the ops console, open **Customers**, find them by email, name, shop or any order or payment number, and press **Stop**
 beside what they should not do. It asks for a reason (they may be told it) and a note only staff see. **Allow again** on the
 same page undoes it. Both take effect on the next request and are in the audit log. It needs the OPERATOR or ADMIN role.
+
+To stop a customer, a shop, a card or a browser at every fraud check instead, use **Fraud, Rules and lists** ([fraud](fraud.md)).
 
 When the console is down, run the same thing where core runs, with your own operator email:
 
