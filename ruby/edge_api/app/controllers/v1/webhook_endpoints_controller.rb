@@ -3,12 +3,15 @@
 module V1
   # POST /v1/webhook_endpoints, GET /v1/webhook_endpoints, GET /v1/webhook_endpoints/:id,
   # POST /v1/webhook_endpoints/:id/disable, GET /v1/webhook_endpoints/:id/deliveries,
-  # POST /v1/webhook_endpoints/:id/resend (event_id).
+  # GET /v1/webhook_endpoints/:id/deliveries/:event_id,
+  # POST /v1/webhook_endpoints/:id/resend (event_id), .../resend_failed and .../test (event_type).
   #
   # core scopes every call to the authenticated merchant; another merchant's
   # endpoint is reported as missing.
   class WebhookEndpointsController < BaseController
     self.write_permission = "developers.manage"
+
+    DELIVERY_STATUSES = %w[pending succeeded failed cancelled].freeze
 
     def index
       endpoints = webhooks.list_webhook_endpoints(V1::ListWebhookEndpointsRequest.new(merchant_id:), deadline:).endpoints
@@ -34,10 +37,13 @@ module V1
     end
 
     def deliveries
+      status_param!
       # NOT_FOUND here is the endpoint, so only INVALID_ARGUMENT means a bad cursor.
       page = paged(cursor_errors: [GRPC::InvalidArgument]) do |cursor|
         webhooks.list_webhook_deliveries(
-          V1::ListWebhookDeliveriesRequest.new(merchant_id:, endpoint_id: params[:id].to_s, **cursor), deadline:
+          V1::ListWebhookDeliveriesRequest.new(merchant_id:, endpoint_id: params[:id].to_s, status: params[:status].to_s,
+                                               **cursor),
+          deadline:
         )
       end
       render_list(deliveries_v1_webhook_endpoint_path(params[:id]),
@@ -51,7 +57,36 @@ module V1
       render_resource(WebhookPresenter.delivery(webhooks.resend_webhook_event(request, deadline:).delivery))
     end
 
+    # Once the merchant's server is back: queues what ran out of attempts.
+    def resend_failed
+      request = V1::ResendFailedWebhookEventsRequest.new(merchant_id:, endpoint_id: params[:id].to_s)
+      queued = webhooks.resend_failed_webhook_events(request, deadline:)
+      render_resource({ "object" => "webhook_resend", "count" => queued.count, "has_more" => queued.has_more })
+    end
+
+    def test
+      type = params[:event_type].presence&.to_s || "order.completed"
+      data = SampleEvents.data(type) or
+        raise api_error(400, "invalid_request_error", "parameter_invalid", "event_type is not one jwallet sends",
+                        param: "event_type")
+      request = V1::SendTestWebhookEventRequest.new(merchant_id:, endpoint_id: params[:id].to_s, event_type: type,
+                                                    data_json: JSON.generate(data))
+      render_resource(WebhookPresenter.delivery(webhooks.send_test_webhook_event(request, deadline:).delivery))
+    end
+
+    def delivery
+      request = V1::GetWebhookDeliveryRequest.new(merchant_id:, endpoint_id: params[:id].to_s, event_id: params[:event_id].to_s)
+      render_resource(WebhookPresenter.detail(webhooks.get_webhook_delivery(request, deadline:)))
+    end
+
     private
+
+    def status_param!
+      return if params[:status].blank? || DELIVERY_STATUSES.include?(params[:status])
+
+      raise api_error(400, "invalid_request_error", "parameter_invalid",
+                      "status must be one of #{DELIVERY_STATUSES.join(', ')}", param: "status")
+    end
 
     def webhooks = CoreClient.webhooks
     def deadline = CoreClient.deadline
