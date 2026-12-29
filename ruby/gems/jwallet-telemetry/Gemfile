@@ -1,0 +1,18 @@
+# frozen_string_literal: true
+
+source "https://rubygems.org"
+
+ruby "~> 4.0"
+
+gemspec
+
+gem "jwallet-shared", path: "../jwallet-shared"
+
+group :test do
+  # Optional integrations the gem hooks into when a service has them.
+  gem "grpc", "~> 1.86"
+  gem "rack", "~> 3.2"
+  gem "rack-test", "~> 2.3"
+  gem "rspec", "~> 3.13"
+  gem "temporalio", "~> 1.12"
+end
