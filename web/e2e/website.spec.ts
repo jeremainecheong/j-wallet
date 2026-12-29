@@ -81,7 +81,7 @@ test("a shop sells from its own website", async ({ page, browser, baseURL }, inf
       await checkout(buyer).getByRole("button", { name: "Pay with your jwallet balance" }).click();
       const ours = await opened;
       // Or their free visit, when this is the one.
-      await ours.getByRole("button", { name: /^(Pay \$|Get it free)/ }).click();
+      await ours.getByRole("button", { name: /^(Pay \$[\d.]+|Get it free)$/ }).click();
       await expect(ours.getByText(/Paid\. That was it\.|This one was on them\./)).toBeVisible();
       await expect(checkout(buyer).getByText("Paid. That was it.")).toBeVisible();
     });

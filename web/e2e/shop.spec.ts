@@ -45,7 +45,7 @@ test("a new shop signs up, sends a link and is paid by a new buyer", async ({ pa
   await expectUsable(buyer);
   await buyer.getByRole("button", { name: "Sign in instead" }).click();
   await signInAsBuyer(buyer, newEmail("buyer"));
-  const pay = buyer.getByRole("button", { name: /^Pay \$/ });
+  const pay = buyer.getByRole("button", { name: /^Pay \$[\d.]+$/ });
 
   await test.step("a refused card says so and lets the buyer try another", async () => {
     await buyer.getByText("Fill in a test card").click();
