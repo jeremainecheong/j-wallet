@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 from jwallet_recon.matching import ExternalItem, InternalItem, Policy, match
+from jwallet_recon.stripe_match import fail_returned_refunds
 
 NOW = datetime(2026, 12, 6, 12, tzinfo=UTC)
 START = NOW - timedelta(days=1)
@@ -34,17 +35,6 @@ def test_refund_and_transfer_are_negative_at_stripe():
         POLICY,
     )
     assert r.counts["matched"] == 2 and not r.findings
-
-
-def test_refund_that_bounced_failed_on_both_sides():
-    bounced = [theirs("refund", "re_1", -1000), theirs("refund", "re_1", 1000, type_="refund_failure")]
-    assert kinds(match([ours("refund", "re_1", status="failed")], bounced, POLICY)) == []
-    # Not until core has recorded the bounce too.
-    [finding] = match([ours("refund", "re_1")], bounced, POLICY).findings
-    assert finding.detail["reasons"] == ["amount differs"]
-    # And a refund that Stripe did make is still no failure.
-    [finding] = match([ours("refund", "re_1", status="failed")], bounced[:1], POLICY).findings
-    assert finding.detail["reasons"] == ["we recorded a failure that Stripe shows as succeeded"]
 
 
 def test_amount_mismatch_carries_both_sides():
@@ -137,3 +127,13 @@ def test_parallel_result_equals_serial():
     many = match(ins, exs, POLICY, threads=8, shards=32)
     assert one.counts == many.counts
     assert kinds(one) == kinds(many)
+
+
+def test_a_refund_the_bank_returned_has_failed_on_both_sides():
+    out = theirs("refund", "re_1", -500, type_="refund")
+    back = theirs("refund", "re_1", 500, type_="refund_failure")
+    kept = theirs("refund", "re_2", -700, type_="refund")
+    marked = fail_returned_refunds([out, back, kept])
+    assert [i.status for i in marked] == ["failed", "failed", "succeeded"]
+    r = match([ours("refund", "re_1", 500, "failed"), ours("refund", "re_2", 700, iid="i2")], marked, POLICY)
+    assert not r.findings

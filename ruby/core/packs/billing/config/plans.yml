@@ -1,0 +1,42 @@
+# What J-Wallet charges its merchants. THESE PRICES ARE PLACEHOLDERS.
+#
+# To change a price, rate or limit, edit the plan AND raise its version, then
+# restart core. New subscribers get the new version; existing ones keep the
+# version they bought until they change plan. The free plan (price 0) is where
+# every merchant starts and where a cancelled subscription lands.
+#
+# Amounts are in minor units (cents); rates in basis points (290 = 2.90%).
+# Stripe takes about 2.9% + 30 cents of a card payment, so a card rate below
+# that loses money. Leave a limit out for unlimited.
+currency: USD
+plans:
+  - code: starter
+    version: 1
+    name: Starter
+    description: Everything you need to take your first payments.
+    monthly_price: 0
+    card: { bps: 340, fixed: 30 }
+    wallet: { bps: 150, fixed: 0 }
+    limits: { webhook_endpoints: 5, api_keys: 5, team_members: 2 }
+
+  - code: growth
+    version: 1
+    name: Growth
+    description: Lower rates and room for the whole team.
+    monthly_price: 4900
+    card: { bps: 310, fixed: 30 }
+    wallet: { bps: 100, fixed: 0 }
+    included_payments: 5000
+    overage_price: 2
+    limits: { webhook_endpoints: 10, api_keys: 15, team_members: 10 }
+
+  - code: scale
+    version: 1
+    name: Scale
+    description: Our best rates for busy businesses.
+    monthly_price: 24900
+    card: { bps: 290, fixed: 30 }
+    wallet: { bps: 60, fixed: 0 }
+    included_payments: 50000
+    overage_price: 1
+    limits: { webhook_endpoints: 20, api_keys: 25 }

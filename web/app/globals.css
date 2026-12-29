@@ -529,3 +529,114 @@
     animation: fade 0.16s ease-out both;
   }
 }
+
+/* The front of the card pocket: soft dark leather, lit from above. */
+@utility pocket-flap {
+  background: linear-gradient(175deg, oklch(0.31 0 0), oklch(0.19 0 0) 55%, oklch(0.15 0 0));
+  box-shadow:
+    0 -10px 24px -10px oklch(0 0 0 / 0.55),
+    inset 0 1px 0 oklch(1 0 0 / 0.18);
+}
+
+/* A spending bar slides up inside its track to --fill. */
+@keyframes bar {
+  from {
+    transform: translateY(100%);
+  }
+}
+@utility bar-in {
+  transform: translateY(var(--fill));
+  animation: bar 0.8s calc(var(--i, 0) * 45ms) var(--ease-out-expo) backwards;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* Receipts: the torn edge, the paper feeding out of its slot, the seal landing on it. */
+@utility receipt-edge {
+  mask: conic-gradient(from -45deg at bottom, transparent, black 1deg 89deg, transparent 90deg) 50% / 14px 100%;
+}
+@keyframes print {
+  from {
+    transform: translateY(-101%);
+  }
+}
+@utility print {
+  animation: print 1.5s 0.75s cubic-bezier(0.3, 0.1, 0.2, 1) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: fade 0.16s ease-out both;
+  }
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-4deg) scale(1.7);
+  }
+}
+@utility stamp {
+  transform: rotate(-14deg);
+  animation: stamp 0.35s var(--stamp-delay, 0.25s) cubic-bezier(0.5, 0, 0.2, 1) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: fade 0.16s ease-out both;
+  }
+}
+
+/* Paid: the shop's coin drops into the pocket. */
+@keyframes coin-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-6.5rem) rotate(-120deg);
+  }
+  25% {
+    opacity: 1;
+  }
+  70% {
+    transform: translateY(0.4rem) rotate(6deg);
+  }
+}
+@utility coin-drop {
+  animation: coin-drop 0.75s cubic-bezier(0.5, 0, 0.3, 1) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: fade 0.16s ease-out both;
+  }
+}
+
+/* A card payment on its way: the shop's coin turns on its edge while the bank answers. */
+@keyframes coin-turn {
+  to {
+    transform: perspective(24rem) rotateY(360deg);
+  }
+}
+@utility coin-turn {
+  width: fit-content;
+  animation: coin-turn 2.2s cubic-bezier(0.45, 0.1, 0.55, 0.9) infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* Home: a payment lands at the top of the phone's list, and a coin is struck when its name changes. */
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-1.25rem);
+  }
+}
+@utility row-in {
+  animation: row-in 0.45s var(--ease-out-expo) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: fade 0.16s ease-out both;
+  }
+}
+@keyframes strike {
+  from {
+    transform: scale(1.05) rotate(-3deg);
+    filter: brightness(1.5);
+  }
+}
+@utility strike {
+  animation: strike 0.4s var(--ease-out-expo) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}

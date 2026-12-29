@@ -16,6 +16,12 @@ module Accounts
       end
     end
 
+    # Places on the team in use: members, and people invited but not yet in.
+    def places_taken(db, organisation_id:)
+      invited = db[INVITES].where(organisation_id:, accepted_at: nil, revoked_at: nil).where(Sequel.lit("expires_at > now()"))
+      db[MEMBERSHIPS].where(organisation_id:).count + invited.count
+    end
+
     # Adds a member without an invite: for accepting one, and for seeding.
     # An existing member keeps their role. Runs in the caller's transaction.
     def add!(db, organisation_id:, user_id:, role:)

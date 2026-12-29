@@ -24,6 +24,7 @@ module Accounts
           db[ORGANISATIONS].insert(id:, name:, created_by: user_id)
           db[MEMBERSHIPS].insert(organisation_id: id, user_id:, role: "OWNER")
           Merchants::MODES.each { |mode| Merchants.add!(db, organisation_id: id, mode:, name:, fee_bps: DEFAULT_FEE_BPS) }
+          Billing.enrol!(db, organisation_id: id)
           Audit.record!(db, organisation_id: id, user_id:, action: "organisation.created", detail: { name: })
           { "organisation_id" => id }
         end

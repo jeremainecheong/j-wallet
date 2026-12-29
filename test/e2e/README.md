@@ -11,3 +11,8 @@ test/e2e/start-stack.sh                       # core, workers, stripe_bridge, ed
 set -a; . /tmp/e2e/env; set +a
 cd python && uv run --python 3.14 pytest ../test/e2e -v
 ```
+
+`test_stripe_flows.py` walks the rest of Stripe's surface the same way: the bank's confirmation step, authorise
+then capture or void, a refund the buyer's bank returns, disputes won and lost, top-ups, buyer identity checks,
+and a payout that reaches the bank (it triggers the Temporal schedules and moves the fake's clock). Its header
+says how to run it against the stress stack.

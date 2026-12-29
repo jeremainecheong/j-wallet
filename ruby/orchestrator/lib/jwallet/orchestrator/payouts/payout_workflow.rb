@@ -44,6 +44,10 @@ module Jwallet
         # Not retried, but no proof that nothing was created either: the run
         # fails, and the next one looks the object up first.
         STRIPE_FINAL = [*STRIPE_REJECTIONS, "StripeIdempotencyMismatch"].freeze
+        # Card money reaches the platform's Stripe balance days after the sale.
+        # Until enough has arrived, ask again this often, for this long.
+        FUNDS_RETRY_INTERVAL = 60 * 60
+        FUNDS_WAIT = 7 * 24 * 60 * 60
 
         CORE_OPTIONS = {
           start_to_close_timeout: 30,
@@ -81,11 +85,12 @@ module Jwallet
         def state = { "status" => @status, "payout" => @payout }
 
         # input: merchant_id, currency, minimum_minor (default 1) for a new
-        # payout, or payout_id to resume one; and optionally poll_interval and
-        # late_failure_window in seconds.
+        # payout, or payout_id to resume one; and optionally poll_interval,
+        # late_failure_window and funds_wait in seconds.
         def execute(input)
           @poll_interval = input.fetch("poll_interval", POLL_INTERVAL)
           @late_failure_window = input.fetch("late_failure_window", LATE_FAILURE_WINDOW)
+          @funds_wait = input.fetch("funds_wait", FUNDS_WAIT)
           @payout = input["payout_id"] ? core("CoreGetPayout", "payout_id" => input["payout_id"]) : create(input)
           return finish("SKIPPED", "reason" => @skipped_reason) unless @payout
 
@@ -117,7 +122,7 @@ module Jwallet
         end
 
         def transfer
-          sent = stripe_or_rejection("StripeCreateTransfer", stripe_input)
+          sent = send_transfer
           return release_rejected(sent) if sent[:rejected]
 
           @payout = core("CoreRecordPayoutTransfer", "payout_id" => payout_id, "stripe_transfer_id" => sent.fetch("id"))
@@ -153,6 +158,26 @@ module Jwallet
           @status = "PAID"
           late = watch_for_late_failure
           late ? fail_and_release(late["failure_code"]) : finish("PAID")
+        end
+
+        # The merchant's money is owed whether or not Stripe has settled the
+        # sales behind it, so a platform balance that is short is a reason to
+        # wait (the payout stays PENDING), not to fail the payout. Each ask
+        # has its own number, because Stripe replays a refusal to the same
+        # idempotency key. A refusal means nothing moved, and the activity
+        # looks for an existing transfer first, so asking again is safe.
+        def send_transfer
+          deadline = Temporalio::Workflow.now + @funds_wait
+          (1..).each do |ask|
+            input = ask > 1 ? stripe_input.merge("ask" => ask) : stripe_input
+            transfer = stripe_or_rejection("StripeCreateTransfer", input)
+            waiting = transfer[:rejected] && transfer[:code] == "balance_insufficient" &&
+                      Temporalio::Workflow.now < deadline && Temporalio::Workflow.patched("wait-for-platform-funds")
+            return transfer unless waiting
+
+            @status = "AWAITING_FUNDS"
+            Temporalio::Workflow.sleep(FUNDS_RETRY_INTERVAL)
+          end
         end
 
         def await_outcome

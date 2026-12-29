@@ -8,6 +8,7 @@ require_relative "funds"
 require_relative "workflows/stripe_match"
 require_relative "recovery"
 require_relative "payouts/schedule_workflow"
+require_relative "billing"
 
 module Jwallet
   module Orchestrator
@@ -27,7 +28,8 @@ module Jwallet
                       payouts_cron: ENV.fetch("PAYOUTS_CRON", "0 2 * * *"),
                       payout_minimum_minor: Integer(ENV.fetch("PAYOUT_MINIMUM_MINOR", "100")),
                       stripe_match_every: Float(ENV.fetch("STRIPE_MATCH_EVERY_SECONDS", "3600")),
-                      recovery_every: Float(ENV.fetch("RECOVERY_SWEEP_EVERY_SECONDS", "300")))
+                      recovery_every: Float(ENV.fetch("RECOVERY_SWEEP_EVERY_SECONDS", "300")),
+                      billing_every: Float(ENV.fetch("BILLING_SWEEP_EVERY_SECONDS", "3600")))
         {
           # Never run two checks at once; a slow check makes the next one skip.
           "ledger-integrity" => interval(Workflows::LedgerIntegrity, ledger_integrity_every, id: "ledger-integrity"),
@@ -52,7 +54,10 @@ module Jwallet
           # Restarts whatever payment, refund, payout or dispute has lost its
           # workflow. Work younger than five minutes is still being started.
           "recovery-sweep" => interval(Recovery::SweepWorkflow, recovery_every, id: "recovery-sweep",
-                                                                                args: [{ "min_age_seconds" => 300 }])
+                                                                                args: [{ "min_age_seconds" => 300 }]),
+          # Counts finished days of usage and re-reads billing accounts that may
+          # have missed a webhook.
+          "billing" => interval(Billing::Sweep, billing_every, id: "billing-sweep")
         }
       end
 

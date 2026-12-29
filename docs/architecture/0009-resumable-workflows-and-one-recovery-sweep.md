@@ -1,4 +1,4 @@
-# 0008. Every money workflow resumes, and one sweep restarts the lost ones
+# 0009. Every money workflow resumes, and one sweep restarts the lost ones
 
 Status: accepted (2026-12-29)
 

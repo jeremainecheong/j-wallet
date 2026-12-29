@@ -149,8 +149,7 @@ def _evidence_external(items: list[ExternalItem]) -> list[dict]:
 def _status_reason(ins: list[InternalItem], exs: list[ExternalItem], policy: Policy) -> str | None:
     ours = {i.status for i in ins}
     theirs = {e.status for e in exs}
-    # A refund that Stripe took and later gave back nets to nothing: it failed on both sides.
-    if FAILED in ours and SUCCEEDED in theirs and sum(e.amount for e in exs) != 0:
+    if FAILED in ours and SUCCEEDED in theirs:
         return "we recorded a failure that Stripe shows as succeeded"
     if SUCCEEDED in ours and FAILED in theirs:
         return "Stripe shows a failure that we recorded as succeeded"

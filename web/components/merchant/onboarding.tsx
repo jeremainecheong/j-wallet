@@ -1,7 +1,8 @@
 "use client";
 
 import { AlertCircle, ArrowRight, Loader2 } from "@/components/icons";
-import { useActionState, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useEffect, useState } from "react";
 import { startOnboarding } from "@/app/(merchant)/dashboard/actions";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,17 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+
+// The verdict lands moments after the merchant comes back from the hosted
+// page: look again a few times, further apart, then leave it to a reload.
+export function RefreshWhileChecking() {
+  const router = useRouter();
+  useEffect(() => {
+    const timers = [1000, 3000, 7000, 15_000].map((ms) => setTimeout(() => router.refresh(), ms));
+    return () => timers.forEach(clearTimeout);
+  }, [router]);
+  return null;
+}
 
 export function OnboardingButton({ submitted, label }: { submitted: boolean; label: string }) {
   const [open, setOpen] = useState(false);
@@ -44,7 +56,7 @@ export function OnboardingButton({ submitted, label }: { submitted: boolean; lab
       <DialogFooter>
         <Button type="submit" disabled={pending}>
           {pending && <Loader2 className="animate-spin" />}
-          Continue to Stripe <ArrowRight />
+          Continue <ArrowRight />
         </Button>
       </DialogFooter>
     </form>
@@ -58,7 +70,7 @@ export function OnboardingButton({ submitted, label }: { submitted: boolean; lab
         <DialogHeader>
           <DialogTitle>Verify your business</DialogTitle>
           <DialogDescription>
-            Stripe&apos;s sandbox onboarding collects the rest. You come back here when it is done.
+            A short secure form collects the rest. You come back here when it is done.
           </DialogDescription>
         </DialogHeader>
         {form}

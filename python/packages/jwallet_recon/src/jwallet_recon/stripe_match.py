@@ -16,6 +16,7 @@ import json
 import logging
 import os
 import time
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import psycopg
@@ -39,10 +40,12 @@ TXN_SOURCE = {
     "payment": "capture",
     "refund": "refund",
     "payment_refund": "refund",
-    # The buyer's bank sent a refund back: Stripe returns the amount to us.
     "refund_failure": "refund",
+    "payment_refund_failure": "refund",
     "transfer": "transfer",
 }
+
+REFUND_FAILURES = {"refund_failure", "payment_refund_failure"}
 
 PAYOUT_STATUS = {"paid": "succeeded", "failed": "failed", "canceled": "failed"}
 
@@ -59,6 +62,13 @@ def external_from_txn(txn_id, type_, source_id, payment_intent, amount, currency
     return ExternalItem(source, ref, txn_id, int(amount), currency.lower(), "succeeded", created, type_, account)
 
 
+def fail_returned_refunds(items: list[ExternalItem]) -> list[ExternalItem]:
+    """A refund the buyer's bank sent back has two transactions, out and back.
+    Together they mean the refund failed, so mark both sides of it failed."""
+    returned = {i.stripe_id for i in items if i.type in REFUND_FAILURES}
+    return [replace(i, status="failed") if i.source == "refund" and i.stripe_id in returned else i for i in items]
+
+
 def load_external(conn: psycopg.Connection, lo: datetime, hi: datetime, accounts: list[str]) -> list[ExternalItem]:
     items = [
         external_from_txn(*row)
@@ -68,6 +78,7 @@ def load_external(conn: psycopg.Connection, lo: datetime, hi: datetime, accounts
             (PLATFORM, lo, hi),
         ).fetchall()
     ]
+    items = fail_returned_refunds(items)
     if accounts:
         for po_id, account, amount, currency, status, created in conn.execute(
             "SELECT stripe_payout_id, stripe_account, amount, currency, status, created FROM recon.stripe_payouts "

@@ -20,7 +20,7 @@ module Payments
       merchant = Merchants.find!(db, order[:merchant_id])
       amount = capture.fetch(:amount_minor)
       currency = attempt[:currency]
-      fee = Payments.fee_for(amount, merchant[:fee_bps])
+      fee = Payments.fee_for(amount, merchant, method: "CARD")
       payment_id = SecureRandom.uuid
 
       journal_id = Ledger.post(db, kind: "card_capture", reference_type: "payments.payment", reference_id: payment_id,

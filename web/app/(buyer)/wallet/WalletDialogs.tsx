@@ -3,6 +3,7 @@
 import { AlertCircle, Loader2 } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Coin } from "@/components/brand/Coin";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,7 +13,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,17 +26,14 @@ import {
   type WalletMove,
 } from "@/graphql/wallet";
 import { graphql } from "@/lib/graphql";
+import { personLabel } from "@/lib/insights";
 import { formatMoney, parseMoney } from "@/lib/money";
+import { cn } from "@/lib/utils";
+import { CopyField } from "./parts";
 import { useIdempotencyKey } from "./useIdempotencyKey";
 
-type DialogProps = {
-  buyerId: string;
-  // The signed-in buyer's email, so Send can refuse their own address.
-  email?: string | null;
-  wallet: Wallet;
-  onDone: (wallet: Wallet) => void;
-  children: React.ReactNode;
-};
+type SheetProps = { open: boolean; onOpenChange: (open: boolean) => void };
+type MoveProps = SheetProps & { wallet: Wallet; onDone: (wallet: Wallet) => void };
 
 const PRESETS = ["10", "50", "100"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -72,8 +69,7 @@ function useWalletMove() {
   return { busy, error, setError, run };
 }
 
-export function AddFundsDialog({ wallet, onDone, children }: DialogProps) {
-  const [open, setOpen] = useState(false);
+export function AddFundsDialog({ wallet, onDone, open, onOpenChange }: MoveProps) {
   const [amount, setAmount] = useState("50");
   const move = useWalletMove();
   const parsed = parseMoney(amount, wallet.currency);
@@ -88,12 +84,11 @@ export function AddFundsDialog({ wallet, onDone, children }: DialogProps) {
     if (!result?.wallet) return;
     onDone(result.wallet);
     toast.success(`Added ${formatMoney(parsed)} of test money`);
-    setOpen(false);
+    onOpenChange(false);
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !move.busy && setOpen(next)}>
-      <DialogTrigger asChild>{children}</DialogTrigger>
+    <Dialog open={open} onOpenChange={(next) => !move.busy && onOpenChange(next)}>
       <DialogContent className="sm:max-w-sm">
         <form onSubmit={submit} noValidate className="grid gap-4">
           <DialogHeader>
@@ -110,7 +105,7 @@ export function AddFundsDialog({ wallet, onDone, children }: DialogProps) {
           </div>
           <MoveError message={move.error} />
           <DialogFooter>
-            <Button type="submit" disabled={move.busy} className="w-full sm:w-auto">
+            <Button type="submit" disabled={move.busy} size="lg" className="w-full">
               {move.busy && <Loader2 className="animate-spin" />}
               {parsed ? `Add ${formatMoney(parsed)}` : "Add funds"}
             </Button>
@@ -121,9 +116,24 @@ export function AddFundsDialog({ wallet, onDone, children }: DialogProps) {
   );
 }
 
-export function SendMoneyDialog({ buyerId, email, wallet, onDone, children }: DialogProps) {
-  const [open, setOpen] = useState(false);
-  const [to, setTo] = useState("");
+export function SendMoneyDialog({
+  buyerId,
+  email,
+  wallet,
+  onDone,
+  to,
+  onTo,
+  people,
+  open,
+  onOpenChange,
+}: MoveProps & {
+  buyerId: string;
+  // The signed-in buyer's email, so Send can refuse their own address.
+  email: string | null;
+  to: string;
+  onTo: (to: string) => void;
+  people: string[];
+}) {
   const [amount, setAmount] = useState("");
   const move = useWalletMove();
   const parsed = parseMoney(amount, wallet.currency);
@@ -149,13 +159,12 @@ export function SendMoneyDialog({ buyerId, email, wallet, onDone, children }: Di
     if (!result?.wallet) return;
     onDone(result.wallet);
     toast.success(`Sent ${formatMoney(parsed)} to ${to.trim()}`);
-    setOpen(false);
+    onOpenChange(false);
     setAmount("");
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !move.busy && setOpen(next)}>
-      <DialogTrigger asChild>{children}</DialogTrigger>
+    <Dialog open={open} onOpenChange={(next) => !move.busy && onOpenChange(next)}>
       <DialogContent className="sm:max-w-md">
         <form onSubmit={submit} noValidate className="grid gap-4">
           <DialogHeader>
@@ -169,18 +178,38 @@ export function SendMoneyDialog({ buyerId, email, wallet, onDone, children }: Di
               type="text"
               inputMode="email"
               value={to}
-              onChange={(event) => setTo(event.target.value)}
+              onChange={(event) => onTo(event.target.value)}
               placeholder="friend@example.com"
               autoComplete="off"
               autoCapitalize="none"
               spellCheck={false}
             />
-            <p className="text-muted-foreground text-xs">Their sign-in email, or a buyer id for a guest wallet.</p>
+            {people.length > 0 ? (
+              <div className="flex flex-wrap gap-2 pt-1" role="group" aria-label="Recent people">
+                {people.map((person) => (
+                  <button
+                    key={person}
+                    type="button"
+                    aria-pressed={recipient === person}
+                    onClick={() => onTo(person)}
+                    className={cn(
+                      "pressable focus-visible:ring-ring/50 flex h-9 items-center gap-2 rounded-full pr-3.5 pl-1 text-sm font-medium outline-none focus-visible:ring-[3px]",
+                      recipient === person ? "bg-foreground text-background" : "bg-foreground/6 hover:bg-foreground/10",
+                    )}
+                  >
+                    <Coin name={person} className="size-7 text-xs" />
+                    {personLabel(person, people)}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="text-muted-foreground text-xs">Their sign-in email, or a buyer id for a guest wallet.</p>
+            )}
           </div>
           <AmountField id="send-amount" value={amount} onChange={setAmount} currency={wallet.currency} />
           <MoveError message={move.error} />
           <DialogFooter>
-            <Button type="submit" disabled={move.busy} className="w-full sm:w-auto">
+            <Button type="submit" disabled={move.busy} size="lg" className="w-full">
               {move.busy && <Loader2 className="animate-spin" />}
               {parsed ? `Send ${formatMoney(parsed)}` : "Send"}
             </Button>
@@ -191,18 +220,21 @@ export function SendMoneyDialog({ buyerId, email, wallet, onDone, children }: Di
   );
 }
 
+// The amount is the point of the sheet, so it is set like one.
 function AmountField({ id, value, onChange, currency }: { id: string; value: string; onChange: (v: string) => void; currency: string }) {
   return (
-    <div className="grid gap-2">
-      <Label htmlFor={id}>Amount ({currency})</Label>
-      <Input
+    <div className="bg-foreground/4 focus-within:ring-ring/50 rounded-3xl px-5 pt-4 pb-3 transition-shadow focus-within:ring-[3px]">
+      <Label htmlFor={id} className="text-muted-foreground justify-center font-normal">
+        Amount ({currency})
+      </Label>
+      <input
         id={id}
         inputMode="decimal"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder="0.00"
         autoComplete="off"
-        className="tabular text-lg"
+        className="tabular placeholder:text-foreground/25 w-full bg-transparent text-center text-[2.9rem] leading-tight font-semibold tracking-tight outline-none"
       />
     </div>
   );
@@ -218,3 +250,22 @@ function MoveError({ message }: { message: string | null }) {
   );
 }
 
+export function ReceiveDialog({ buyerId, email, open, onOpenChange }: SheetProps & { buyerId: string; email: string | null }) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Receive money</DialogTitle>
+          <DialogDescription>
+            {email
+              ? "Share your email. Anyone with a jwallet can send you money with it."
+              : "Share your buyer id. Sign in with your email and people can send to that instead."}
+          </DialogDescription>
+        </DialogHeader>
+        <Coin name={email ?? "Guest"} className="mx-auto my-3 size-32 text-5xl" />
+        {email && <CopyField value={email} what="Email" testId="receive-email" />}
+        <CopyField value={buyerId} what="Buyer id" />
+      </DialogContent>
+    </Dialog>
+  );
+}
