@@ -1,0 +1,52 @@
+# A name for each server, from the moment it starts: they must find each other before any is ready.
+apiVersion: v1
+kind: Service
+metadata:
+  name: cockroach-nodes
+  namespace: jwallet
+  labels:
+    app.kubernetes.io/name: cockroach
+    jwallet.dev/tier: infra
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: cockroach
+  ports:
+    - name: sql
+      port: 26257
+---
+# Makes one cluster of the three, once. On a cluster that exists it does nothing.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: cockroach-init
+  namespace: jwallet
+  labels:
+    app.kubernetes.io/name: cockroach-init
+    jwallet.dev/tier: infra
+spec:
+  backoffLimit: 20
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cockroach-init
+    spec:
+      enableServiceLinks: false
+      restartPolicy: OnFailure
+      containers:
+        - name: init
+          image: cockroachdb/cockroach:v26.4.2
+          command:
+            - /bin/sh
+            - -c
+            - |
+              out=$(./cockroach init --insecure --host=cockroach-0.cockroach-nodes 2>&1) && exit 0
+              echo "$out"
+              echo "$out" | grep -q "already been initialized"
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
