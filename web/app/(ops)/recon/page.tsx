@@ -104,11 +104,11 @@ function Summary({ data }: { data: ReconPageData }) {
         <div>
           <h2 className="text-vault-muted text-sm">Unexplained</h2>
           {[...value].map(([currency, minor]) => (
-            <p key={currency} className="tabular mt-1 text-[2.2rem] leading-tight font-semibold tracking-tight md:text-[3rem]">
+            <p key={currency} className="tabular mt-1 text-[2.2rem] big-text:text-[12vw] leading-tight font-semibold tracking-tight md:text-[3rem]">
               {formatMoney(minor, currency)}
             </p>
           ))}
-          {value.size === 0 && <p className="mt-1 text-[2.2rem] leading-tight font-semibold tracking-tight md:text-[3rem]">Balances are off</p>}
+          {value.size === 0 && <p className="mt-1 text-[2.2rem] big-text:text-[12vw] leading-tight font-semibold tracking-tight md:text-[3rem]">Balances are off</p>}
         </div>
         <p className="text-vault-muted text-sm">
           <span className="text-vault-foreground font-medium">{open} open</span>

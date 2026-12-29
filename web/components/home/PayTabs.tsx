@@ -61,13 +61,13 @@ export function PayTabs() {
           {tab.title[1]}
         </h2>
         <p className="text-muted-foreground mt-5 max-w-md text-[1.05rem] text-pretty">{tab.body}</p>
-        <dl className="mt-9 grid max-w-md grid-cols-2 gap-x-8 gap-y-4">
+        <ul className="mt-9 grid max-w-md grid-cols-2 gap-x-8 gap-y-4">
           {tab.facts.map((fact) => (
-            <dt key={fact} className="border-border/70 border-t pt-3 text-[0.95rem] font-medium">
+            <li key={fact} className="border-border/70 border-t pt-3 text-[0.95rem] font-medium">
               {fact}
-            </dt>
+            </li>
           ))}
-        </dl>
+        </ul>
       </div>
     </div>
   );

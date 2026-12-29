@@ -1,11 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { PAGES } from "./pages";
 import { enterDemo, expectUsable } from "./support";
-
-const PAGES = {
-  buyer: ["/wallet", "/wallet?view=activity", "/wallet?view=cards", "/wallet?view=account", "/wallet/verify"],
-  merchant: ["/dashboard", "/dashboard/payouts", "/dashboard/disputes", "/dashboard/webhooks", "/dashboard/api-keys", "/dashboard/team", "/dashboard/billing", "/dashboard/settings"],
-  operator: ["/recon", "/disputes", "/ledger", "/audit"],
-} as const;
 
 for (const role of ["buyer", "merchant", "operator"] as const) {
   for (const theme of ["light", "dark"] as const) {
@@ -24,7 +19,7 @@ for (const role of ["buyer", "merchant", "operator"] as const) {
 
 test("anyone can read the pages in front of the door", async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
-  for (const path of ["/demo", "/sign-up", "/sign-in", "/docs", "/docs/quickstart", "/docs/api/orders", "/ops/sign-in", "/no-such-page"]) {
+  for (const path of ["/", "/pricing", "/demo", "/sign-up", "/sign-in", "/docs", "/docs/quickstart", "/docs/api/orders", "/ops/sign-in", "/no-such-page"]) {
     await page.goto(path);
     await expectUsable(page);
   }

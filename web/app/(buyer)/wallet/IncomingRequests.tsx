@@ -65,10 +65,10 @@ function IncomingRow({
   const amount = formatMoney(request.amount);
   return (
     <li className="py-3">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center justify-end gap-3 big-text:flex-wrap">
         <Link
           href={`/requests/${request.id}`}
-          className="pressable hover:bg-foreground/4 focus-visible:ring-ring/50 -my-1.5 -ml-2.5 flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-2.5 py-2 outline-none focus-visible:ring-[3px]"
+          className="pressable hover:bg-foreground/4 focus-visible:ring-ring/50 -my-1.5 -ml-2.5 flex min-w-0 flex-1 items-center gap-3 rounded-2xl big-text:basis-full px-2.5 py-2 outline-none focus-visible:ring-[3px]"
         >
           <Coin name={request.requesterEmail} />
           <span className="min-w-0 flex-1">

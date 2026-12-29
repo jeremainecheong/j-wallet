@@ -40,7 +40,7 @@ export function RequestsView({
   const { incoming, asks, failed, hasOlder, loadingMore, more, put } = requests;
   return (
     <div className="space-y-7">
-      <div className="flex items-end justify-between gap-4 pr-1">
+      <div className="flex items-end justify-between gap-4 pr-1 big-text:flex-wrap">
         <ViewHeader title="Requests" note="Who owes whom, and who has paid." />
         <Button onClick={() => onRequest()} data-testid="new-request">
           <Plus /> New
@@ -187,7 +187,7 @@ function ShareRow({
     });
 
   return (
-    <li className="flex min-h-16 items-center gap-3 py-2.5" data-testid="ask-share">
+    <li className="flex min-h-16 items-center gap-3 py-2.5 big-text:flex-wrap" data-testid="ask-share">
       <span className="relative">
         <Coin name={share.email} className={cn("size-9 text-sm", !paid && !open && "opacity-45")} />
         {paid && (
@@ -196,7 +196,7 @@ function ShareRow({
           </span>
         )}
       </span>
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 big-text:basis-3/5">
         <span className="block truncate text-sm font-medium" title={share.email}>
           {share.email}
         </span>

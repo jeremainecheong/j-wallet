@@ -80,7 +80,7 @@ function RequestCard({ request }: { request: MoneyRequest }) {
       <h1 className="mt-5 text-sm text-white/80">
         <span className="font-medium break-all text-white">{request.requesterEmail}</span> {request.status === "OPEN" ? "asks" : "asked"} you for
       </h1>
-      <p className="tabular mt-1 text-5xl font-semibold tracking-[-0.03em]" data-testid="request-amount">
+      <p className="tabular mt-1 text-5xl big-text:text-[12vw] font-semibold tracking-[-0.03em]" data-testid="request-amount">
         {formatMoney(request.amount)}
       </p>
       {(request.note || request.merchantName) && <p className="mt-3 text-lg font-medium text-balance">{request.note || request.merchantName}</p>}
