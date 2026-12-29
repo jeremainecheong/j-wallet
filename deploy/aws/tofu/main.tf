@@ -2,13 +2,16 @@
 #
 # Cost shape (details in ../README.md): the instance and its public IPv4 bill only while running;
 # the gp3 root volume bills all the time until `destroy`. No NAT gateway, no load balancer,
-# no Elastic IP, no EKS/RDS/MSK, no inbound ports: access is SSH tunnelled through SSM.
+# no EKS/RDS/MSK, no inbound ports: access is SSH tunnelled through SSM. Setting public_host adds
+# an Elastic IP, ports 80 and 443, and a bucket for database backups (public.tf).
 
 locals {
   arch      = contains(data.aws_ec2_instance_type.this.supported_architectures, "arm64") ? "arm64" : "x86_64"
   k8s_arch  = local.arch == "arm64" ? "arm64" : "amd64"
   az        = sort(data.aws_ec2_instance_type_offerings.this.locations)[0]
   is_spot   = var.market == "spot"
+  public    = var.public_host != ""
+  auto_stop = coalesce(var.auto_stop_hours, local.public ? 0 : 4)
   ami_param = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-${local.arch}"
 }
 
@@ -72,11 +75,24 @@ resource "aws_route_table_association" "public" {
   route_table_id = aws_route_table.public.id
 }
 
-# No ingress rules at all. Egress is open so the box can reach SSM, image registries and Stripe.
+# No ingress rules at all, unless the box is public: then http and https only. Egress is open so the box can reach SSM, image registries and Stripe.
 resource "aws_security_group" "box" {
   name        = var.name
   description = "J-Wallet demo box: no inbound, all outbound"
   vpc_id      = aws_vpc.this.id
+
+  # An explicit empty list, so that clearing public_host closes the ports again.
+  ingress = [for port in local.public ? [80, 443] : [] : {
+    description      = port == 80 ? "http, redirected to https" : "https"
+    from_port        = port
+    to_port          = port
+    protocol         = "tcp"
+    cidr_blocks      = ["0.0.0.0/0"]
+    ipv6_cidr_blocks = []
+    prefix_list_ids  = []
+    security_groups  = []
+    self             = false
+  }]
 
   egress {
     description = "All outbound"
@@ -130,7 +146,7 @@ resource "aws_instance" "box" {
 
   user_data = templatefile("${path.module}/user-data.sh.tftpl", {
     k3s_channel     = var.k3s_channel
-    auto_stop_hours = var.auto_stop_hours
+    auto_stop_hours = local.auto_stop
   })
 
   root_block_device {

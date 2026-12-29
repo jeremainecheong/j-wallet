@@ -6,7 +6,6 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 TF_DIR="$ROOT/deploy/aws/tofu"
 STATE_DIR="$ROOT/deploy/aws/.state"
-OVERLAY="$ROOT/deploy/k8s/overlays/k3s-aws"
 K8S_SCRIPTS="$ROOT/deploy/k8s/scripts"
 TOFU="${TOFU:-tofu}"           # set TOFU=terraform to use Terraform instead
 HTTP_PORT="${HTTP_PORT:-8080}" # local port for the Traefik ingress
@@ -33,6 +32,7 @@ tf_out() {
 
 instance_id() { tf_out instance_id; }
 region() { tf_out region; }
+public_host() { tf_out public_host; } # empty for a box closed to the internet
 awsr() { aws --region "$(region)" "$@"; }
 
 instance_field() {
@@ -119,6 +119,9 @@ cmd_up() {
   tf apply "$@"
   wait_ssm_online
   log "box is up. It installs k3s on first boot (about 2 minutes); then run: jw-aws deploy"
+  if [[ -n "$(public_host)" ]]; then
+    log "add this DNS record before you deploy:  $(public_host)  A  $(tf_out public_ip)"
+  fi
   cmd_cost
 }
 
@@ -141,7 +144,7 @@ cmd_stop() {
   awsr ec2 stop-instances --instance-ids "$id" >/dev/null
   log "stopping $id"
   awsr ec2 wait instance-stopped --instance-ids "$id"
-  log "stopped. Only the EBS volume bills now (see: jw-aws cost)"
+  log "stopped. Only the disk bills now, plus the address if the box is public (see: jw-aws cost)"
 }
 
 cmd_status() {
@@ -156,6 +159,7 @@ cmd_status() {
     echo "deadline:  $(box_ssh 'f=/run/jwallet/stop-at; [ -f $f ] && date -d @$(cat $f) || echo "auto-stop off"')"
     echo "node:      $(box_ssh 'sudo k3s kubectl get nodes --no-headers 2>/dev/null || echo "k3s not ready yet"')"
   fi
+  [[ -z "$(public_host)" ]] || echo "public:    https://$(public_host) ($(tf_out public_ip))"
   [[ -f "$STATE_DIR/tunnel" ]] && echo "tunnel:    open (KUBECONFIG=$KUBECONFIG_FILE)"
   return 0
 }
@@ -167,8 +171,12 @@ cmd_tunnel() {
     up)
       tunnel_up
       fetch_kubeconfig
+      echo "export KUBECONFIG=$KUBECONFIG_FILE"
+      if [[ -n "$(public_host)" ]]; then
+        echo "Open:  https://$(public_host)   (consoles: jw-aws consoles)"
+        return 0
+      fi
       cat <<EOF
-export KUBECONFIG=$KUBECONFIG_FILE
 Open:  http://web.jwallet.localhost:$HTTP_PORT       (buyer and merchant web)
        http://api.jwallet.localhost:$HTTP_PORT       (edge API)
        http://temporal.jwallet.localhost:$HTTP_PORT  (Temporal UI)
@@ -181,52 +189,166 @@ EOF
   esac
 }
 
-cmd_deploy() {
-  need kubectl docker
-  local build=1 env_file="$ROOT/.env" platform images
-  while [[ $# -gt 0 ]]; do
-    case "$1" in
-      --no-build) build=0 ;;
-      --env-file) env_file="$2"; shift ;;
-      *) die "usage: jw-aws deploy [--no-build] [--env-file PATH]" ;;
-    esac
-    shift
-  done
-  [[ -f "$OVERLAY/kustomization.yaml" ]] || die "missing $OVERLAY"
+# kubectl on the box, for the scripts in deploy/k8s/scripts.
+connect() {
+  need kubectl
   tunnel_up
   fetch_kubeconfig
   export KUBECONFIG="$KUBECONFIG_FILE"
-  platform="$(tf_out architecture)"
+}
 
-  mapfile -t images < <(kubectl kustomize "$OVERLAY" | awk '$1 == "image:" && $2 ~ /^jwallet\// {print $2}' | sort -u)
-  [[ ${#images[@]} -gt 0 ]] || die "the overlay references no jwallet/* images"
-
-  if [[ $build -eq 1 ]]; then
-    [[ -x "$K8S_SCRIPTS/build-images.sh" ]] ||
-      die "no $K8S_SCRIPTS/build-images.sh; build ${images[*]} for $platform yourself and rerun with --no-build"
-    log "building images for $platform"
-    # Prints the refs it built; skips roles whose source has not landed yet.
-    mapfile -t images < <(PLATFORM="$platform" "$K8S_SCRIPTS/build-images.sh" "${images[@]}")
-    [[ ${#images[@]} -gt 0 ]] || die "build-images.sh built nothing"
+# Settings for the offline Stripe fake. Its webhook secret is random, because on a public box
+# anyone who knows it could post made-up payment results.
+fake_env() {
+  local file="$STATE_DIR/fake.env"
+  mkdir -p "$STATE_DIR"
+  if [[ ! -s "$file" ]]; then
+    (umask 077 && printf 'STRIPE_SECRET_KEY=sk_test_jwallet_fake\nSTRIPE_PUBLISHABLE_KEY=pk_test_jwallet_fake\nSTRIPE_WEBHOOK_SECRET=whsec_%s\n' \
+      "$(openssl rand -hex 24)" >"$file")
   fi
+  echo "$file"
+}
+
+# Keys the box needs that nobody types in. They are made here and kept here as well as on the box:
+# some columns are encrypted with JWALLET_FIELD_KEYS, so a backup is only complete with this file.
+box_keys() {
+  local file="$STATE_DIR/keys.env" key
+  mkdir -p "$STATE_DIR"
+  (umask 077 && touch "$file")
+  for key in JWALLET_FIELD_KEYS WEBHOOK_SECRET_KEYS MAIL_SECRETS_KEY SECRET_KEY_BASE OPS_API_TOKEN CORE_TOKEN_EDGE_API CORE_TOKEN_ORCHESTRATOR; do
+    grep -q "^$key=" "$file" && continue
+    if [[ "$key" == *_KEYS ]]; then echo "$key=k1:$(openssl rand -hex 32)"; else echo "$key=$(openssl rand -hex 32)"; fi >>"$file"
+  done
+  echo "$file"
+}
+
+env_value() { sed -n "s/^$2=//p" "$1" 2>/dev/null | tail -n 1 || true; }
+
+cmd_deploy() {
+  need kubectl docker git openssl
+  local env_file="$ROOT/.env" stripe="" platform host overlay tag images key
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --env-file) env_file="${2:?--env-file PATH}"; shift ;;
+      --stripe) stripe="${2:?--stripe fake|sandbox}"; shift ;;
+      *) die "usage: jw-aws deploy [--stripe fake|sandbox] [--env-file PATH]" ;;
+    esac
+    shift
+  done
+  host="$(public_host)"
+  key="$(env_value "$env_file" STRIPE_SECRET_KEY)"
+  if [[ -z "$stripe" ]]; then
+    stripe=fake
+    [[ "$key" == sk_test_* && "$key" != *replace_me* ]] && stripe=sandbox
+  fi
+  case "$stripe" in
+    fake) env_file="$(fake_env)" ;;
+    sandbox)
+      [[ "$key" == sk_test_* && "$key" != *replace_me* ]] || die "$env_file has no Stripe sandbox key (sk_test_...)"
+      key="$(env_value "$env_file" STRIPE_WEBHOOK_SECRET)"
+      [[ -z "$host" || ( "$key" == whsec_* && "$key" != *replace_me* ) ]] ||
+        die "$env_file needs the STRIPE_WEBHOOK_SECRET of a sandbox webhook sent to https://$host/stripe/webhooks"
+      key="$(env_value "$env_file" STRIPE_PUBLISHABLE_KEY)"
+      [[ "$key" != pk_test_* || "$key" == *replace_me* ]] || export STRIPE_PUBLISHABLE_KEY="$key"
+      ;;
+    *) die "--stripe must be fake or sandbox" ;;
+  esac
+  overlay="k3s-aws"
+  if [[ -n "$host" ]]; then overlay="public"; fi
+  if [[ "$stripe" == fake ]]; then overlay+="-fake"; fi
+
+  tag="$(date -u +%Y%m%d-%H%M%S)-$(git -C "$ROOT" rev-parse --short HEAD)"
+  [[ -z "$(git -C "$ROOT" status --porcelain)" ]] || { tag+=-edited; log "releasing uncommitted changes"; }
+  connect
+  platform="$(tf_out architecture)"
+  mapfile -t images < <(kubectl kustomize "$ROOT/deploy/k8s/overlays/$overlay" | awk '$1 == "image:" && $2 ~ /^jwallet\// {print $2}' | sort -u)
+  [[ ${#images[@]} -gt 0 ]] || die "the overlay references no jwallet/* images"
+  log "building $tag for $platform (Stripe: $stripe)"
+  local built="$STATE_DIR/built"
+  TAG="$tag" PLATFORM="$platform" "$K8S_SCRIPTS/build-images.sh" "${images[@]}" >"$built"
+  mapfile -t images <"$built"
+  [[ ${#images[@]} -gt 0 ]] || die "build-images.sh built nothing"
 
   # No registry: stream the images straight into k3s's containerd (compressed by ssh -C).
-  log "importing ${images[*]} into k3s"
-  docker save "${images[@]}" | box_ssh -C sudo k3s ctr images import -
+  # Kubernetes stops every service when the disk is nearly full, so stop here first.
+  prune_images "$tag"
+  [[ "$(box_ssh 'df --output=pcent / | tail -n 1 | tr -dc 0-9')" -lt 80 ]] ||
+    die "the box's disk is over 80% full: raise root_volume_gb, then 'up', 'stop' and 'start', or delete old before-restore data (docs/runbooks/restore-the-database.md)"
+  log "importing ${#images[@]} images into k3s"
+  docker save "${images[@]}" | box_ssh -C sudo k3s ctr images import - >/dev/null
 
-  local ns="${JWALLET_NAMESPACE:-jwallet}"
-  kubectl create namespace "$ns" --dry-run=client -o yaml | kubectl apply -f -
-  if [[ -f "$env_file" ]]; then
-    "$K8S_SCRIPTS/secrets.sh" "$env_file"
-  else
-    log "no $env_file: no Stripe keys (copy .env.example to .env with sandbox keys)"
-    "$K8S_SCRIPTS/secrets.sh" # the services still need their own tokens
+  # box_keys goes last: for a name in both files, the last one counts.
+  local secrets="$STATE_DIR/secrets.env"
+  (umask 077 && cat "$env_file" "$(box_keys)" >"$secrets")
+  "$K8S_SCRIPTS/secrets.sh" "$secrets"
+  rm -f "$secrets"
+  PUBLIC_HOST="$host" ACME_EMAIL="$(tf_out acme_email)" BACKUP_URI="$(tf_out backup_uri)" \
+    "$K8S_SCRIPTS/release.sh" deploy "$overlay" "$tag"
+  prune_images "$tag"
+  if [[ -z "$host" ]]; then
+    cmd_tunnel up
+    return 0
   fi
+  BACKUP_URI="$(tf_out backup_uri)" "$K8S_SCRIPTS/backup.sh" schedule >/dev/null
+  check_public "$host"
+}
 
-  # Applies the overlay, waits for the data stores, migrates, then restarts the app roles so
-  # the freshly imported :dev images are used.
-  "$K8S_SCRIPTS/up.sh" k3s-aws
-  cmd_tunnel up
+# Remove images of releases that can no longer be rolled back to, here and on the box.
+prune_images() {
+  local keep
+  keep="$("$K8S_SCRIPTS/release.sh" list 2>/dev/null | awk '{print $NF}' | paste -sd '|' -)" || true
+  [[ -n "$keep" ]] || return 0
+  keep+="|$1"
+  # shellcheck disable=SC2016 # expanded on the box
+  printf '%s\n' "$keep" | box_ssh 'read -r keep; sudo k3s ctr images ls -q | grep "/jwallet/" | grep -vE ":($keep)\$" | xargs -r sudo k3s ctr images rm >/dev/null' || true
+  docker images --format '{{.Repository}}:{{.Tag}}' | grep '^jwallet/' | grep -vE ":($keep|dev)$" | xargs docker rmi >/dev/null 2>&1 || true
+}
+
+# The certificate arrives a few seconds after the first deploy, once DNS points here.
+check_public() {
+  local i
+  for i in $(seq 1 24); do
+    if curl -fsS -o /dev/null -m 10 "https://$1/" 2>/dev/null && curl -fsS -o /dev/null -m 10 -H 'content-type: application/json' -H "origin: https://$1" \
+      -d '{"query":"{__typename}"}' "https://$1/graphql" 2>/dev/null; then
+      log "https://$1 is up"
+      return 0
+    fi
+    sleep 5
+  done
+  die "released, but https://$1 does not answer after $((i * 5))s. Check that its A record is $(tf_out public_ip)"
+}
+
+cmd_releases() { connect; "$K8S_SCRIPTS/release.sh" list; }
+
+cmd_rollback() {
+  connect
+  "$K8S_SCRIPTS/release.sh" rollback "$@"
+  [[ -z "$(public_host)" ]] || check_public "$(public_host)"
+}
+
+cmd_backup() {
+  local uri
+  uri="$(tf_out backup_uri)"
+  [[ -n "$uri" ]] || die "only a public box has a backup bucket (set public_host)"
+  connect
+  BACKUP_URI="$uri" "$K8S_SCRIPTS/backup.sh" "$@"
+}
+
+# The internal pages, on this laptop only.
+cmd_consoles() {
+  connect
+  local ns="${JWALLET_NAMESPACE:-jwallet}"
+  trap 'kill $(jobs -p) 2>/dev/null' EXIT
+  kubectl -n "$ns" port-forward svc/web 3000:3000 >/dev/null &
+  kubectl -n "$ns" port-forward svc/temporal-ui 8233:8080 >/dev/null &
+  kubectl -n "$ns" port-forward svc/cockroach 8080:8080 >/dev/null &
+  cat <<EOF
+Ops console   http://localhost:3000/recon  (also /ledger, /disputes)
+Temporal      http://localhost:8233
+CockroachDB   http://localhost:8080
+Ctrl-C to close.
+EOF
+  wait
 }
 
 cmd_extend() {
@@ -244,20 +366,25 @@ cmd_destroy() {
   log "destroyed. Nothing of the demo box bills any more."
 }
 
-# Prices checked 2026-12-06 for us-east-1, on-demand Linux. Other regions cost more.
+# Prices checked 2026-12-29 for us-east-1, on-demand Linux. Other regions cost more.
 cmd_cost() {
-  local gb
-  gb="$(awk -F'=' '/^ *root_volume_gb *=/{gsub(/[ "]/,"",$2); print $2}' "$TF_DIR/terraform.tfvars" 2>/dev/null || true)"
-  gb="${gb:-40}"
-  awk -v gb="$gb" 'BEGIN {
-    inst = 0.1344; ip = 0.005; ebs_month = gb * 0.08; ebs_hour = ebs_month / 730
-    printf "Running: $%.3f/hour  (t4g.xlarge $%.4f + public IPv4 $%.3f + %d GB gp3 $%.4f)\n", inst + ip + ebs_hour, inst, ip, gb, ebs_hour
-    printf "Stopped: $%.2f/month (the %d GB gp3 volume only)\n", ebs_month, gb
-    printf "Example: 20 demo hours a month = $%.2f\n", 20 * (inst + ip) + ebs_month
-    printf "Destroyed: $0\n"
+  local gb type public
+  gb="$(tfvar root_volume_gb)"
+  type="$(tfvar instance_type)"
+  public="$(tfvar public_host)"
+  awk -v gb="${gb:-40}" -v type="${type:-t4g.xlarge}" -v public="$public" 'BEGIN {
+    price["t4g.large"] = 0.0672; price["t4g.xlarge"] = 0.1344; price["t4g.2xlarge"] = 0.2688
+    if (!(type in price)) { print "No stored price for " type "; see deploy/aws/README.md"; exit }
+    inst = price[type]; ip = 0.005; disk = gb * 0.08
+    held = public == "" ? 0 : ip * 730
+    printf "Running:   $%.3f/hour, $%.0f for a whole month (%s, address, %d GB disk)\n", inst + ip + disk / 730, (inst + ip) * 730 + disk, type, gb
+    printf "Stopped:   $%.2f/month (%s)\n", disk + held, public == "" ? "the disk" : "the disk and the reserved address"
+    printf "20 hours:  $%.2f/month\n", 20 * (inst + (public == "" ? ip : 0)) + disk + held
+    if (public != "") print "Backups in S3 add well under $1 a month at demo size."
   }'
-  echo "Spot (market = \"spot\") cut the instance part to roughly \$0.05-0.08/hour when last checked."
 }
+
+tfvar() { sed -nE "s/^ *$1 *= *\"?([^\" #]*).*/\1/p" "$TF_DIR/terraform.tfvars" 2>/dev/null | tail -n 1 || true; }
 
 cmd_help() {
   cat <<'EOF'
@@ -268,8 +395,14 @@ Usage: deploy/aws/bin/jw-aws COMMAND
   stop                 stop the box (only the disk keeps billing)
   status               state, auto-stop deadline, k3s node
   tunnel [up|down]     forward kube API to :6443 and the ingress to :8080, write a kubeconfig
-  deploy [--no-build]  build arm64 images, import them into k3s, apply the k3s-aws overlay,
-         [--env-file F]  create the Stripe secret, run migrations, restart deployments
+  deploy               build this checkout, import it into k3s, migrate and release it without
+                       downtime. Puts the previous release back if the new one fails.
+    --stripe fake|sandbox  default: sandbox if .env has a sk_test_ key, else the offline fake
+    --env-file F           read Stripe sandbox keys from F instead of .env
+  releases             what is live (*) and what can be rolled back to
+  rollback [release]   put back the previous release, or the one named
+  backup COMMAND       now | list | check | restore ['YYYY-MM-DD HH:MM:SS' UTC]   (public box)
+  consoles             open the ops console, Temporal and CockroachDB on this laptop
   extend HOURS         move the auto-stop deadline to HOURS from now
   ssh [cmd]            shell on the box (through SSM)
   cost                 what it costs running, stopped and destroyed
@@ -283,7 +416,7 @@ main() {
   local cmd="${1:-help}"
   [[ $# -gt 0 ]] && shift
   case "$cmd" in
-    up | start | stop | status | ssh | tunnel | deploy | extend | destroy | cost | help) "cmd_$cmd" "$@" ;;
+    up | start | stop | status | ssh | tunnel | deploy | releases | rollback | backup | consoles | extend | destroy | cost | help) "cmd_$cmd" "$@" ;;
     -h | --help) cmd_help ;;
     *) die "unknown command '$cmd' (try: jw-aws help)" ;;
   esac

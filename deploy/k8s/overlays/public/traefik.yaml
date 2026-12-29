@@ -1,0 +1,23 @@
+# Settings for the Traefik that k3s installs: a Let's Encrypt certificate kept
+# on disk across restarts, http redirected to https, and the visitor's real
+# address kept for rate limiting. Command-line flags are used because the
+# chart's own keys for these move between versions.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    persistence:
+      enabled: true
+      size: 128Mi
+    service:
+      spec:
+        externalTrafficPolicy: Local
+    additionalArguments:
+      - --entrypoints.web.http.redirections.entrypoint.to=:443
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --certificatesresolvers.letsencrypt.acme.email=acme@example.com
+      - --certificatesresolvers.letsencrypt.acme.storage=/data/acme.json
+      - --certificatesresolvers.letsencrypt.acme.tlschallenge=true
