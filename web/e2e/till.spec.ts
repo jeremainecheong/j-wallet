@@ -301,3 +301,71 @@ test("a shop with two places knows which till sold, and who stood at it", async 
   await page.goto("/till/day");
   await expect(page.getByRole("main").getByText("Iris Lowe", { exact: true })).toBeVisible();
 });
+
+test("people clock in at the till and share the tips", async ({ page, browser }, info) => {
+  await newShop(page);
+  const dialog = page.getByRole("dialog");
+  await page.goto("/till/items");
+  await page.getByRole("switch", { name: "Tips" }).click();
+  await expect(page.getByText("Customers can add a tip")).toBeVisible();
+  await page.goto("/dashboard/staff");
+  for (const [name, pin] of [["Wren Abbott", "4821"], ["Iris Lowe", "1207"]]) {
+    await page.getByRole("button", { name: "Add someone" }).click();
+    await dialog.getByLabel("Name").fill(name);
+    await dialog.getByLabel(/^PIN/).fill(pin);
+    await dialog.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+  }
+  await expect(page.getByRole("radio", { name: /Everyone at work/ })).toBeDisabled();
+  await page.getByRole("switch", { name: "Clock in and out" }).click();
+  await expect(page.getByText("The till now keeps hours")).toBeVisible();
+  await page.getByRole("radio", { name: /Everyone at work/ }).click();
+  await expect(page.getByText("New tips are shared")).toBeVisible();
+  await expectUsable(page);
+
+  const menu = page.getByRole("button", { name: /change who or where/ });
+  await page.goto("/till");
+  await page.getByRole("button", { name: "Wren Abbott" }).click();
+  await page.keyboard.type("4821");
+  await expect(page.getByRole("heading", { name: "Start work now?" })).toBeVisible();
+  await expectUsable(page);
+  await page.getByRole("button", { name: "Start work" }).click();
+  await page.getByRole("tab", { name: "Amount" }).waitFor();
+  await menu.click();
+  await expect(page.getByText(/^Working since/)).toBeVisible();
+  await page.getByRole("menuitem", { name: "Somebody else" }).click();
+  await page.getByRole("button", { name: "Iris Lowe" }).click();
+  await page.keyboard.type("1207");
+  await page.getByRole("button", { name: "Start work" }).click();
+
+  await page.getByRole("tab", { name: "Amount" }).click();
+  for (const key of ["1", "0", "00"]) await page.getByRole("button", { name: key, exact: true }).click();
+  await charge(page).click();
+  const buyer = await anotherPhone(browser, info);
+  await buyer.goto(await customersPage(page));
+  await buyer.getByRole("button", { name: /^20%/ }).click();
+  await payByCard(buyer, "$12.00");
+  await expect(page.getByText("Includes a $2.00 tip.")).toBeVisible();
+  await buyer.context().close();
+  await page.getByRole("button", { name: "Next customer" }).click();
+  await menu.click();
+  await page.getByRole("menuitem", { name: "End work" }).click();
+  await expect(page.getByText(/^Iris Lowe worked/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Who is selling?" })).toBeVisible();
+
+  await page.goto("/dashboard/staff/hours");
+  // One sale by Iris, its tip in two halves.
+  await expect(page.getByText(/worked, \$2\.00 in tips/)).toBeVisible();
+  await expect(page.getByText("$1.00", { exact: true })).toHaveCount(2);
+  await expect(page.getByText("At work")).toHaveCount(1);
+  await expectUsable(page);
+  await page.getByRole("button", { name: "Correct the shift of Wren Abbott" }).click();
+  await expectUsable(page);
+  await dialog.getByRole("button", { name: "Remove this shift" }).click();
+  await dialog.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(page.getByText("The shift of Wren Abbott is gone")).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText("$2.00", { exact: true })).toBeVisible();
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download" }).click()]);
+  expect(file.suggestedFilename()).toMatch(/^hours-\d{4}-\d\d-\d\d\.csv$/);
+});
