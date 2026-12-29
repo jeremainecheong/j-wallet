@@ -24,7 +24,8 @@ module App
     # amount: what leaves the balance, fee included. fee: what the person was
     # shown; if it is no longer right nothing is sent.
     def create
-      wanted = V1::RequestPayoutRequest.new(idempotency:, merchant_id:, requested_by: user_id, fee_minor: integer(:fee), method: speed,
+      wanted = V1::RequestPayoutRequest.new(idempotency:, merchant_id:, requested_by: user_id,
+                                            fee_minor: integer(:fee), method: speed,
                                             amount: V1::Money.new(amount_minor: integer(:amount), currency:))
       payout = payouts.request_payout(wanted, deadline:).payout
       PayoutWorkflows.start(payout)
