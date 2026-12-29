@@ -192,6 +192,52 @@ RSpec.describe Funds, :db do
     end
   end
 
+  describe ".release_pending, after an earlier release" do
+    # A sale of 40 that began before the block and ends after it.
+    def during_a_sale
+      began = Queue.new
+      go_on = Queue.new
+      late = Thread.new do
+        in_tx do
+          db.get(Sequel::CURRENT_TIMESTAMP) # the sale is dated now
+          began << true
+          go_on.pop
+          pending = described_class.merchant_account(db, merchant, :pending, "USD")
+          Ledger.post(db, kind: "spec_payment", reference_type: "spec", reference_id: SecureRandom.uuid, currency: "USD",
+                          entries: [[platform("test_funding"), -40], [pending, 40]])
+        end
+      end
+      began.pop
+      yield
+      go_on << true
+      late.join
+    end
+
+    it "finds a sale that was being written during that release" do
+      pay(merchant, 100)
+      release
+      during_a_sale do
+        pay(merchant, 700)
+        expect(release).to include("amount_minor" => 700)
+      end
+      expect(release).to include("amount_minor" => 40)
+      expect(balances).to include(pending: 0, available: 840)
+    end
+
+    it "reads only what came since" do
+      pay(merchant, 100)
+      release
+      pay(merchant, 700)
+      statements = []
+      allow(db).to receive(:log_connection_yield).and_wrap_original do |original, sql, *rest, &block|
+        statements << sql
+        original.call(sql, *rest, &block)
+      end
+      release
+      expect(statements.grep(/NOT IN \(SELECT/)).to contain_exactly(include('created_at" > '))
+    end
+  end
+
   it "validates the reserve policy" do
     expect do
       described_class.set_reserve_policy(db, actor: "spec", key: SecureRandom.uuid, merchant_id: merchant, reserve_bps: 10_001,
