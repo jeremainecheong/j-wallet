@@ -12,6 +12,9 @@ Who may do what, where that is decided, and what is left open on purpose.
 | Stripe | Signed webhooks | `ruby/stripe_bridge/lib/jwallet/stripe_bridge/webhook_app.rb` |
 
 - **Limits.** Per merchant key, per email address for codes, and per network address (`ruby/edge_api/app/lib/address_limits.rb`).
+- **Fraud.** Core scores every payment, top-up, transfer and payout first ([ADR 0016](0016-fraud-checks.md)). It learns where a person is
+  only as keyed hashes (`ruby/edge_api/app/lib/request_origin.rb`), and believes a browser id only from our own web server. Buyers are
+  mailed when their account is opened in a browser it was never used in.
 - **Pages.** The content policy and other headers are in `web/next.config.ts`.
 - **Stored data.** Names, authenticator secrets and webhook secrets are encrypted with keys kept outside the
   database (`ruby/gems/jwallet-shared/lib/jwallet/shared/field_cipher.rb`). To rotate, put a new key in front,
@@ -34,6 +37,8 @@ Who may do what, where that is decided, and what is left open on purpose.
 
 - Someone who knows a buyer's email can use up that address's sign-in codes for 15 minutes.
 - Emails are readable in the database, because accounts are found by them.
+- Clearing the browser makes it look new to fraud checks, so somebody careful can shed what one browser did. The rules on cards, accounts and
+  shops still hold.
 - Pages are built ahead of time, so the content policy has to allow inline scripts. Sessions are out of scripts' reach.
 - Calls between services are not encrypted by the app. Production needs TLS from the platform.
 - There is no self-service export or deletion of a person's data.
