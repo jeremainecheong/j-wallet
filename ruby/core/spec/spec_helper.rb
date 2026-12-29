@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+ENV["MAIL_SECRETS_KEY"] ||= "spec-only-not-a-secret-0123456789abcdef"
 require "securerandom"
 require "jwallet/core"
 
