@@ -8,6 +8,12 @@ import "google/protobuf/timestamp.proto";
 // own calendar days, YYYY-MM-DD, and amounts are in minor units.
 service ReportsService {
   rpc GetSalesReport(GetSalesReportRequest) returns (SalesReport);
+  // A report with what jwallet held for the shop before its days and after.
+  rpc GetStatement(GetStatementRequest) returns (Statement);
+  // The days as entries for a bookkeeping program.
+  rpc GetJournal(GetJournalRequest) returns (Journal);
+  rpc GetBooks(GetBooksRequest) returns (Books);
+  rpc SaveBooks(Books) returns (Books);
   // Every payment, refund, dispute, payout and other change, oldest first.
   rpc ListReportEntries(ListReportEntriesRequest) returns (ListReportEntriesResponse);
   // What day it is at the shop.
@@ -56,6 +62,8 @@ message ReportFigures {
   int64 kept = 10;
   // What reached the bank, and the fees of instant payouts.
   int64 payouts = 11;
+  // The part of payouts that was fees.
+  int64 payout_fees = 12;
 }
 
 message ReportItem {
@@ -115,6 +123,75 @@ message SalesReport {
   repeated ReportItem items = 20;
   int64 item_count = 21;
   repeated ReportTax taxes = 22;
+}
+
+message GetStatementRequest {
+  string merchant_id = 1;
+  string from = 2;
+  string to = 3;
+  string currency = 4;
+}
+
+// opening + report.totals.kept - report.totals.payouts = closing.
+message Statement {
+  SalesReport report = 1;
+  int64 opening = 2;
+  int64 closing = 3;
+  repeated StatementAccount accounts = 4;
+}
+
+message StatementAccount {
+  // pending, available, payout_in_transit, rewards and so on.
+  string purpose = 1;
+  int64 opening = 2;
+  int64 closing = 3;
+}
+
+message GetJournalRequest {
+  string merchant_id = 1;
+  string from = 2;
+  string to = 3;
+  string currency = 4;
+  // DAY or MONTH: what one entry is about.
+  string by = 5;
+}
+
+message Journal {
+  string currency = 1;
+  repeated JournalEntry entries = 2;
+}
+
+// Its lines add up to zero.
+message JournalEntry {
+  string day = 1;
+  repeated JournalLine lines = 2;
+}
+
+message JournalLine {
+  // BALANCE, SALES, REFUNDS, TIPS, SHIPPING, TAX, GIFT_CARDS, REWARDS, FEES, DISPUTES or OTHER.
+  string account = 1;
+  // The tax's.
+  string name = 2;
+  // A debit is above zero.
+  int64 amount = 3;
+}
+
+message GetBooksRequest {
+  string merchant_id = 1;
+  // Empty for the one the shop uses.
+  string program = 2;
+}
+
+message Books {
+  string merchant_id = 1;
+  // XERO or QUICKBOOKS.
+  string program = 2;
+  // Account to code or name, as in JournalLine. Empty where the shop has to choose.
+  map<string, string> accounts = 3;
+  // What the program calls no tax.
+  string untaxed = 4;
+  // Whether the shop has chosen, or these are guesses.
+  bool saved = 5;
 }
 
 message ListReportEntriesRequest {

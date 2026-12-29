@@ -7,6 +7,7 @@ import { ClockHint } from "@/components/reports/Clock";
 import { Downloads } from "@/components/reports/Downloads";
 import { Filters } from "@/components/reports/Filters";
 import { KeepCard } from "@/components/reports/KeepCard";
+import { ReportNav } from "@/components/reports/ReportNav";
 import { SalesPanel } from "@/components/reports/SalesPanel";
 import { Shares } from "@/components/reports/Shares";
 import { ItemsCard, TimesCard } from "@/components/reports/Tables";
@@ -63,6 +64,7 @@ async function Reports(asked: Asked) {
           />
         }
       />
+      <ReportNav />
       <Filters period={period} query={query} today={report.today} locations={open} currencies={report.currencies} currency={report.currency} />
       <Can permission="account.manage">
         <ClockHint timeZone={report.time_zone} />

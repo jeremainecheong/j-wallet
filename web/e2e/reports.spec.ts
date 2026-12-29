@@ -9,6 +9,58 @@ async function choose(page: Page, label: string, option: string) {
   await page.getByRole("option", { name: option, exact: true }).click();
 }
 
+const download = async (page: Page, press: () => Promise<void>) => {
+  const [file] = await Promise.all([page.waitForEvent("download"), press()]);
+  return (await readFile(await file.path(), "utf8")).trim().split("\r\n").map((line) => line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/));
+};
+
+test("a month adds up, from the statement to the tax and the books", async ({ page }) => {
+  await enterDemo(page, "merchant");
+  await page.goto("/dashboard/reports");
+  const tabs = page.getByRole("navigation", { name: "Reports" });
+
+  let closing = 0;
+  await test.step("the statement runs from what was held to what is held", async () => {
+    await tabs.getByRole("link", { name: "Statements" }).click();
+    const sheet = page.getByTestId("statement");
+    await expect(sheet).toBeVisible();
+    const amounts = (await sheet.locator("tbody td").allTextContents()).map(minor);
+    closing = amounts.pop()!;
+    expect(amounts.reduce((sum, amount) => sum + amount, 0)).toBe(closing);
+    await expectUsable(page);
+    const month = page.getByRole("group", { name: "Which month" });
+    await month.getByRole("link").last().click();
+    await expect(page.getByText("is not over yet")).toBeVisible();
+    // The next month starts with what this one left.
+    await expect.poll(async () => minor((await sheet.locator("tbody td").first().textContent())!)).toBe(closing);
+  });
+
+  await test.step("the tax to pay is what the rates add up to", async () => {
+    await tabs.getByRole("link", { name: "Sales tax" }).click();
+    const due = page.getByTestId("tax-due");
+    await expect(due).toBeVisible();
+    const rates = (await page.getByRole("table").locator("tbody tr td:last-child").allTextContents()).map(minor);
+    expect(rates.reduce((sum, amount) => sum + amount, 0)).toBe(minor((await due.textContent())!));
+    await expectUsable(page);
+  });
+
+  await test.step("the books balance, for both programs", async () => {
+    await tabs.getByRole("link", { name: "Accounting" }).click();
+    await expect(page.getByText("Your accounts in Xero")).toBeVisible();
+    await expectUsable(page);
+    const [heading, ...entries] = await download(page, () => page.getByRole("link", { name: /^(Download the file|\w+ \d+ to)/ }).first().click());
+    expect(entries.reduce((total, row) => total + minor(row[heading.indexOf("*Amount")]), 0)).toBe(0);
+    await page.getByRole("link", { name: "QuickBooks" }).click();
+    await expect(page.getByText("Your accounts in QuickBooks")).toBeVisible();
+    await page.getByRole("link", { name: "Make it one for the month" }).click();
+    await expect(page.getByText("One entry for the whole month")).toBeVisible();
+    const rows = await download(page, () => page.getByRole("link", { name: "Download the file" }).click());
+    const sum = (heading: string) => rows.slice(1).reduce((total, row) => total + minor(row[rows[0].indexOf(heading)] || "0"), 0);
+    expect(sum("Debits")).toBeGreaterThan(0);
+    expect(sum("Debits")).toBe(sum("Credits"));
+  });
+});
+
 test("a shop reads its sales, compares them, and takes them along as a spreadsheet", async ({ page }) => {
   await enterDemo(page, "merchant");
   await page.goto("/dashboard/reports?period=last-month");

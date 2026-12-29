@@ -1,11 +1,20 @@
 import { restMoney } from "@/lib/merchant/format";
 import { dayText } from "./days";
-import type { Bucket, Figures, Keyed, SalesReport } from "./types";
+import type { Bucket, Figures, Keyed, SalesReport, TaxLine } from "./types";
 
 export const NOWHERE = "00000000-0000-0000-0000-000000000000";
 
 export const CHANNELS: Record<string, string> = { TILL: "Till", STORE: "Online store", LINK: "Payment links", INVOICE: "Invoices", SUBSCRIPTION: "Subscriptions", ONLINE: "Your website" };
 export const METHODS: Record<string, string> = { CARD: "Card", WALLET: "jwallet balance", PREPAID: "Gift card or prepaid" };
+const HELD: Record<string, string> = {
+  pending: "Settling, ready in a few days",
+  available: "Ready to pay out",
+  payout_in_transit: "On its way to your bank",
+  reserve: "Held back for a dispute",
+  rewards: "Set aside for customers' rewards",
+  prepaid: "Set aside for gift cards",
+};
+export const heldText = (purpose: string) => HELD[purpose] ?? "Held";
 export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 export const ordersText = (count: number) => `${count === 0 ? "No" : count.toLocaleString("en-US")} ${count === 1 ? "order" : "orders"}`;
@@ -90,4 +99,11 @@ export function heat(week: SalesReport["week"]): Heat {
     most: top?.orders ?? 0,
     busiest: top ? { weekday, hour } : null,
   };
+}
+
+// What is owed to the tax office, and the taxed sales it is on, both after refunds.
+export function taxDue(taxes: TaxLine[]): { tax: number; net: number; refunded: number } {
+  const taxed = taxes.filter(({ name }) => name !== "");
+  const add = (of: (line: TaxLine) => number) => taxed.reduce((sum, line) => sum + of(line), 0);
+  return { tax: add((line) => line.tax - line.tax_refunded), net: add((line) => line.sales - line.tax - line.refunds + line.tax_refunded), refunded: add((line) => line.tax_refunded) };
 }

@@ -26,6 +26,37 @@ module Jwallet
         end
       end
 
+      def get_statement(request, _call)
+        handle do
+          found = ::Reports.statement(@db, **span(request))
+          V1::Statement.new(report: report(found), **found.slice(:opening, :closing),
+                            accounts: found[:accounts].map { V1::StatementAccount.new(**it) })
+        end
+      end
+
+      def get_journal(request, _call)
+        handle do
+          found = ::Reports.journal(@db, **span(request), by: request.by.empty? ? "DAY" : request.by)
+          entries = found[:entries].map do |entry|
+            V1::JournalEntry.new(day: entry[:day].iso8601, lines: entry[:lines].map { V1::JournalLine.new(**it) })
+          end
+          V1::Journal.new(currency: found[:currency], entries:)
+        end
+      end
+
+      def get_books(request, _call)
+        handle do
+          books(request.merchant_id, ::Reports::Books.find(@db, request.merchant_id, **given(request, %i[program])))
+        end
+      end
+
+      def save_books(request, _call)
+        handle do
+          books(request.merchant_id, ::Reports::Books.save(@db, merchant_id: request.merchant_id, program: request.program,
+                                                                accounts: request.accounts.to_h, untaxed: request.untaxed))
+        end
+      end
+
       def list_report_entries(request, _call)
         handle do
           page = ::Reports.entries(@db, merchant_id: request.merchant_id, from: day(request.from), to: day(request.to),
@@ -49,6 +80,12 @@ module Jwallet
       end
 
       private
+
+      def span(request)
+        { merchant_id: request.merchant_id, from: day(request.from), to: day(request.to), **given(request, %i[currency]) }
+      end
+
+      def books(merchant_id, found) = V1::Books.new(merchant_id:, **found)
 
       def given(request, names) = names.to_h { [it, request[it.to_s]] }.reject { |_, value| value.empty? }
 

@@ -25,4 +25,12 @@ What a figure counts:
 | Items | What was sold, before refunds: a refund is of an amount, not of an item. |
 | Tax | By the rates on the order's lines; a refund gives back its share, and refunding all of an order gives back all of it. |
 
+Besides sales, the same rows give:
+
+- **`Reports.statement`**: what jwallet held for the shop before some days and after them. Opening + kept - payouts = closing, or it raises.
+- **`Reports.journal`**: the days as double entries for Xero or QuickBooks, each adding up to zero, or it raises. What jwallet holds is an
+  account of its own (BALANCE), and payouts are left out: the bank's statement brings them, as a transfer from BALANCE. GIFT_CARDS moves
+  exactly as the shop's prepaid account in the ledger does, and what a deal gives on top is a cost on the day it is sold.
+- **`Reports::Books`**: which of the shop's own accounts each of those goes to. `web/lib/reports/books.ts` writes the files.
+
 A new kind of journal that changes what a shop has shows up under "other" until `Sums::EVENTS` knows it. It is never lost.

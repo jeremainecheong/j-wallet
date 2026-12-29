@@ -147,6 +147,10 @@ Rails.application.routes.draw do
       delete "customer_messages/automatic/:moment", to: "customer_messages#stop_automatic"
       resources :customer_messages, only: %i[index create]
       get "reports/sales", to: "reports#sales"
+      get "reports/statement", to: "reports#statement"
+      get "reports/journal", to: "reports#journal"
+      get "reports/books", to: "reports#books"
+      put "reports/books", to: "reports#save_books"
       get "reports/calendar", to: "reports#calendar"
       get "reports/entries", to: "reports#entries"
       put "reports/time_zone", to: "reports#time_zone"

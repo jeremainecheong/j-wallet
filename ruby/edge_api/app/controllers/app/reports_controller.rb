@@ -7,6 +7,10 @@ module App
   #
   #   GET sales      from, to; compare_from and compare_to; location, channel, currency, items
   #   GET entries    from, to; after, a page's next: every change, oldest first
+  #   GET statement  from, to; currency: a report with what jwallet held before and after
+  #   GET journal    from, to; currency; by, day or month: entries for a bookkeeping program
+  #   GET books      program: how that program names the shop's accounts
+  #   PUT books      {program, accounts: {account: code or name}, untaxed}
   #   GET calendar   what day it is at the shop
   #   PUT time_zone  {time_zone}: the clock the days go by
   class ReportsController < BaseController
@@ -39,7 +43,35 @@ module App
       render json: ReportPresenter.calendar(reports.get_report_calendar(request, deadline:))
     end
 
+    def statement
+      request = V1::GetStatementRequest.new(**span)
+      render json: ReportPresenter.statement(reports.get_statement(request, deadline: patient))
+    end
+
+    def journal
+      request = V1::GetJournalRequest.new(**span, by: string_param(:by).upcase)
+      render json: ReportPresenter.journal(reports.get_journal(request, deadline: patient))
+    end
+
+    def books
+      request = V1::GetBooksRequest.new(merchant_id:, program: string_param(:program).upcase)
+      render json: ReportPresenter.books(reports.get_books(request, deadline:))
+    end
+
+    def save_books
+      accounts = params[:accounts].respond_to?(:to_unsafe_h) ? params[:accounts].to_unsafe_h : {}
+      books = V1::Books.new(merchant_id:, program: string_param(:program).upcase, untaxed: string_param(:untaxed),
+                            accounts: accounts.to_h { |account, name| [account.upcase, name.to_s] })
+      saved = reports.save_books(books, deadline:)
+      record("books.changed", target: saved.program)
+      render json: ReportPresenter.books(saved)
+    end
+
     private
+
+    def span
+      { merchant_id:, from: string_param(:from), to: string_param(:to), currency: string_param(:currency).upcase }
+    end
 
     # The first report of a shop with a long history adds up all of it.
     def patient = Time.now + 20

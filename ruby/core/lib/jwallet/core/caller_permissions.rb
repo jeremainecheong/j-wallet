@@ -175,7 +175,8 @@ module Jwallet
           %w[run_schedules warn_schedules] => %w[orchestrator]
         },
         "ReportsService" => {
-          %w[get_sales_report list_report_entries get_report_calendar set_report_time_zone] => %w[edge_api],
+          %w[get_sales_report get_statement get_journal get_books save_books list_report_entries get_report_calendar
+             set_report_time_zone] => %w[edge_api],
           %w[build_reports] => %w[orchestrator]
         },
         "TaxService" => {
