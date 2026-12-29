@@ -7,6 +7,7 @@ export const PAGES = {
     "/wallet?view=pots",
     "/wallet?view=planned",
     "/wallet?view=spending",
+    "/wallet?view=statements",
     "/wallet?view=cards",
     "/wallet?view=account",
     "/wallet/verify",
