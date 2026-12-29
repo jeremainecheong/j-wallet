@@ -1,0 +1,23 @@
+name: sdks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ["sdks/**", "examples/**", "ruby/edge_api/openapi/**", "web/public/openapi.json", ".github/workflows/ci-sdks.yml"]
+
+jobs:
+  sdks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - id: ruby
+        run: echo "version=$(cat .ruby-version)" >> "$GITHUB_OUTPUT"
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ steps.ruby.outputs.version }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: astral-sh/setup-uv@v6
+      - run: make test-sdks

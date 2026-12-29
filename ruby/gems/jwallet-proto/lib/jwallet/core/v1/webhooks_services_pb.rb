@@ -21,10 +21,11 @@ module Jwallet
 
           # Returns the signing secret, which no other call returns.
           rpc :CreateWebhookEndpoint, ::Jwallet::Core::V1::CreateWebhookEndpointRequest, ::Jwallet::Core::V1::CreateWebhookEndpointResponse
+          rpc :GetWebhookEndpoint, ::Jwallet::Core::V1::GetWebhookEndpointRequest, ::Jwallet::Core::V1::GetWebhookEndpointResponse
           rpc :ListWebhookEndpoints, ::Jwallet::Core::V1::ListWebhookEndpointsRequest, ::Jwallet::Core::V1::ListWebhookEndpointsResponse
           # Stops deliveries to the endpoint and cancels pending ones.
           rpc :DisableWebhookEndpoint, ::Jwallet::Core::V1::DisableWebhookEndpointRequest, ::Jwallet::Core::V1::DisableWebhookEndpointResponse
-          # Most recent deliveries to one endpoint.
+          # One endpoint's deliveries, newest first, paged with a cursor.
           rpc :ListWebhookDeliveries, ::Jwallet::Core::V1::ListWebhookDeliveriesRequest, ::Jwallet::Core::V1::ListWebhookDeliveriesResponse
           # Queues one more attempt of an event to an endpoint, whatever its state.
           rpc :ResendWebhookEvent, ::Jwallet::Core::V1::ResendWebhookEventRequest, ::Jwallet::Core::V1::ResendWebhookEventResponse

@@ -86,6 +86,7 @@ module Merchants
     api_key_id = SecureRandom.uuid
     db[API_KEYS].insert(id: api_key_id, merchant_id:, name:, created_by:, prefix: secret[0, prefix.length + 4],
                         secret_hash: Sequel.blob(secret_hash(secret)))
+    announce_api_key(db, merchant, api_key_id, secret[0, prefix.length + 4])
     { "api_key_id" => api_key_id, "secret" => secret }
   end
 
@@ -153,8 +154,16 @@ module Merchants
     db[API_KEYS].where(id: key[:id]).update(last_used_at: Sequel::CURRENT_TIMESTAMP)
   end
 
+  # Tells the people behind the shop, so a key they did not create stands out.
+  def announce_api_key(db, merchant, api_key_id, prefix)
+    Jwallet::Mailer::Contacts.merchant_emails(db, merchant[:id]).each do |email|
+      Jwallet::Mailer.enqueue(db, template: "api_key_created", to: email, dedupe_key: "api_key_created/#{api_key_id}/#{email}",
+                                  owner: "merchant:#{merchant[:id]}", data: { merchant: merchant[:name], prefix: })
+    end
+  end
+
   def secret_hash(secret) = Digest::SHA256.digest(secret)
-  private_class_method :secret_hash, :active_keys, :locked_key!, :record_use
+  private_class_method :secret_hash, :active_keys, :locked_key!, :record_use, :announce_api_key
 
   # lock_active! plus the platform's accept_payments decision: the merchant
   # must have finished Stripe onboarding, with no restriction on payments.

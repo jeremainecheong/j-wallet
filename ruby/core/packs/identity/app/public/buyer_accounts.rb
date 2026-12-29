@@ -67,6 +67,8 @@ module BuyerAccounts
       db[CODES].insert(id:, email:, code_hash: Sequel.blob(code_hash(id, code)),
                        expires_at: Sequel.lit("now() + ?::INTERVAL", "#{CODE_TTL} seconds"))
       expires_at = db[CODES].where(id:).get(:expires_at)
+      Jwallet::Mailer.enqueue(db, template: "sign_in_code", to: email, dedupe_key: "sign_in_code/#{id}",
+                                  secrets: { code: }, expires_at:)
       { "sign_in_id" => id, "code" => code, "expires_at" => expires_at }
     end
   end
@@ -111,8 +113,18 @@ module BuyerAccounts
   # Revokes every session token issued until now ("sign out of all devices").
   def sign_out_everywhere!(db, buyer_id)
     find_row!(db, buyer_id)
-    db[ACCOUNTS].where(buyer_id:).update(sessions_valid_after: Sequel.function(:now))
+    Jwallet::Shared::Db.transaction(db) do
+      db[ACCOUNTS].where(buyer_id:).update(sessions_valid_after: Sequel.function(:now))
+      notify(db, find_row!(db, buyer_id), "signed_out_everywhere", SecureRandom.uuid)
+    end
     find!(db, buyer_id)
+  end
+
+  # Emails the buyer about their account, in the caller's transaction.
+  # reference names what happened, so it is mailed once.
+  def notify(db, account, template, reference, **data)
+    Jwallet::Mailer.enqueue(db, template:, to: account[:email], dedupe_key: "#{template}/#{reference}",
+                                owner: "buyer:#{account[:buyer_id]}", data:)
   end
 
   # For sending money by email. Raises NotFound when nobody has that address.
@@ -138,10 +150,11 @@ module BuyerAccounts
 
   def sign_in(db, email)
     new_id = SecureRandom.uuid
-    db[ACCOUNTS].insert_conflict(target: :email).insert(buyer_id: new_id, email:)
+    created = !db[ACCOUNTS].insert_conflict(target: :email).returning(:buyer_id).insert(buyer_id: new_id, email:).empty?
     db[ACCOUNTS].where(email:).update(last_sign_in_at: Sequel.function(:now))
     row = db[ACCOUNTS].where(email:).first
-    [to_hash(row), row[:buyer_id] == new_id]
+    notify(db, row, "welcome", new_id) if created
+    [to_hash(row), created]
   end
 
   def to_hash(row)

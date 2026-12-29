@@ -35,7 +35,11 @@ jobs:
       JWALLET_ALLOW_TEST_FUNDING: "1"
       JWALLET_ALLOW_TEST_ONBOARDING: "1"
       JWALLET_ALLOW_TEST_VERIFICATION: "1"
+      MAIL_SECRETS_KEY: ci-only-not-a-secret-0123456789abcdef
       CORE_GRPC_TARGET: localhost:50051
+      CORE_TOKEN_EDGE_API: local-only-edge-api-caller-token
+      CORE_TOKEN_ORCHESTRATOR: local-only-orchestrator-caller-token
+      CORE_TOKEN_LOADGEN: local-only-loadgen-caller-token
       STRIPE_BRIDGE_URL: http://localhost:4010
       STRIPE_WEBHOOK_SECRET: whsec_ci_chaos
       STRIPE_SECRET_KEY: sk_test_ci_chaos

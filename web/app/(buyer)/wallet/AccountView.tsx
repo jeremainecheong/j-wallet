@@ -3,6 +3,7 @@
 import { Loader2, LogOut } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
+import { EmailPreferences } from "@/components/buyer/EmailPreferences";
 import { Coin } from "@/components/brand/Coin";
 import { ThemeToggle } from "@/components/shell/ThemeToggle";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,11 @@ export function AccountView({ buyerId, email, onSignOut }: { buyerId: string; em
           <CopyField value={buyerId} />
         </div>
       </Section>
+      {email && (
+        <Section title="Emails">
+          <EmailPreferences />
+        </Section>
+      )}
       <div className="surface divide-y">
         <div className="flex items-center justify-between px-4 py-2">
           <span className="text-sm font-medium">Appearance</span>

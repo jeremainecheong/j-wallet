@@ -20,8 +20,8 @@ module Jwallet
           attr_writer :stub
 
           def stub
-            @stub ||= V1::IdentityService::Stub.new(ENV.fetch("CORE_GRPC_ADDRESS", "localhost:50051"),
-                                                    :this_channel_is_insecure)
+            @stub ||= Jwallet::CoreStub.build(V1::IdentityService, ENV.fetch("CORE_GRPC_ADDRESS", "localhost:50051"),
+                                              caller: "orchestrator")
           end
 
           def call(method, request)

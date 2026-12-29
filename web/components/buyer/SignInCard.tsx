@@ -2,6 +2,7 @@
 
 import { ArtIcon } from "@/components/art-icons";
 import { ArrowLeft, Loader2, Sparkles } from "@/components/icons";
+import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -175,11 +176,18 @@ export function SignInCard({
             <div className="bg-warning/10 text-warning-foreground dark:text-warning flex items-center gap-3 rounded-lg border border-dashed p-3 text-sm">
               <Sparkles className="size-4 shrink-0" aria-hidden />
               <span className="flex-1">
-                Sandbox: no email is sent. Your code is{" "}
+                Demo code{" "}
                 <span className="tabular font-semibold" data-testid="dev-code">
                   {step.devCode}
                 </span>
-                .
+                .{" "}
+                <Link
+                  href={`/inbox?to=${encodeURIComponent(step.email)}`}
+                  target="_blank"
+                  className="font-medium underline underline-offset-4"
+                >
+                  See the email
+                </Link>
               </span>
               <Button
                 size="sm"

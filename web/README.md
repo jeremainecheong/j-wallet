@@ -19,11 +19,12 @@ accepts, and Stripe.js is never loaded.
 | --- | --- | --- |
 | `/checkout/[orderId]` | Buyer | GraphQL (`approveOrder` with WALLET, CARD or SPLIT, `paymentAttempt`) |
 | `/wallet` | Buyer | GraphQL (`viewer.wallet`, `addTestFunds`, `topUpWallet` + `topup`, `sendMoney`) |
+| `/inbox` | Anyone, sandbox only | GraphQL (`demoInbox`, `demoEmail`; needs `JWALLET_DEMO_INBOX=1` on edge_api and core) |
 | `/dashboard` (orders, onboarding banner), `/dashboard/orders/[id]`, `/dashboard/payouts(/[id])`, `/dashboard/disputes(/[id])`, `/dashboard/webhooks` | Merchant | REST `/v1` from the server |
 | `/recon`, `/disputes`, `/disputes/[id]`, `/ledger` | Ops (read-only) | ops GraphQL from the server |
 
-Buyers sign in with their email and a six-digit code (`startSignIn` / `verifySignIn`); no email is sent yet, so
-with `JWALLET_SHOW_SIGN_IN_CODES=1` on edge_api the page shows the code with a "Fill in" button. The last
+Buyers sign in with their email and a six-digit code (`startSignIn` / `verifySignIn`). The email with it
+opens at `/inbox`; with `JWALLET_SHOW_SIGN_IN_CODES=1` on edge_api and core the page also shows the code with a "Fill in" button. The last
 address used on the device is filled in next time. "Try it as a sandbox guest" uses `demoSignIn` (edge_api
 needs `JWALLET_ALLOW_DEMO_SIGNIN=1`). Adding test funds needs core started with `JWALLET_ALLOW_TEST_FUNDING=1`.
 

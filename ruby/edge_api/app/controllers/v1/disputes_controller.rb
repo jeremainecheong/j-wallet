@@ -17,12 +17,8 @@ module V1
     RESPONDABLE = %w[NEEDS_RESPONSE WARNING_NEEDS_RESPONSE].freeze
 
     def index
-      page = disputes.list_disputes(
-        V1::ListDisputesRequest.new(merchant_id:, limit: integer_param(:limit, required: false) || 0,
-                                    starting_after: params[:starting_after].to_s), deadline:
-      )
-      render json: { object: "list", url: v1_disputes_path, has_more: page.has_more,
-                     data: page.disputes.map { |dispute| versioned(DisputePresenter.call(dispute)) } }
+      page = paged { |cursor| disputes.list_disputes(V1::ListDisputesRequest.new(merchant_id:, **cursor), deadline:) }
+      render_list(v1_disputes_path, page.disputes.map { |dispute| DisputePresenter.call(dispute) }, has_more: page.has_more)
     end
 
     def show
