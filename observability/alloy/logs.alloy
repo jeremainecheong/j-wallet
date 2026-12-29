@@ -1,0 +1,30 @@
+// Shared by the Docker and Kubernetes log sources. Our services write one JSON
+// object per line; level becomes a label, trace ids become structured metadata
+// (searchable without a new stream per trace). Other lines pass unchanged.
+loki.process "containers" {
+	stage.json {
+		expressions = {level = "", trace_id = "", event = "", time = ""}
+	}
+
+	stage.timestamp {
+		source            = "time"
+		format            = "RFC3339Nano"
+		action_on_failure = "skip"
+	}
+
+	stage.labels {
+		values = {level = ""}
+	}
+
+	stage.structured_metadata {
+		values = {trace_id = "", event = ""}
+	}
+
+	forward_to = [loki.write.loki.receiver]
+}
+
+loki.write "loki" {
+	endpoint {
+		url = "http://loki:3100/loki/api/v1/push"
+	}
+}
