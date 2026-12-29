@@ -11,6 +11,7 @@ module Jwallet
       include Banking
       include PayingOut
       include Saving
+      include Subscribing
 
       CURRENCY = "USD"
       ACTOR = "demo"
