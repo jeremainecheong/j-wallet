@@ -26,6 +26,7 @@ export interface RefundCreateParams {
 }
 
 export interface DisputeUpdateParams {
+  /** What you send to the buyer's bank. */
   evidence?: DisputeEvidence;
   /** Send the saved evidence now. */
   submit?: boolean;
@@ -45,7 +46,9 @@ export interface OnboardingLinkParams {
   business_type?: string;
   /** Two-letter country code. */
   country?: string;
+  /** First name of the person who represents the business. */
   first_name?: string;
+  /** Their last name. */
   last_name?: string;
   /** Where to go after finishing. */
   return_url?: string;
@@ -67,11 +70,14 @@ export interface WebhookResendParams {
 
 /** What you asked a buyer to pay. */
 export interface Order {
+  /** Unique id. */
   id: string;
   object: "order";
   /** In the smallest currency unit. */
   amount: number;
+  /** Three-letter code in lower case, such as usd. */
   currency: string;
+  /** capture takes the money at once. authorize waits for you to capture. */
   intent: "capture" | "authorize";
   /**
    * created is waiting for the buyer, approved has a payment under way or authorized, completed is paid, voided
@@ -100,16 +106,21 @@ export interface OrderList {
 
 /** One attempt to pay an order by card. */
 export interface CardPayment {
+  /** Unique id. */
   id: string;
   object: "card_payment";
+  /** The order's id. */
   order: string;
+  /** In the smallest currency unit. */
   amount: number;
+  /** Three-letter code in lower case, such as usd. */
   currency: string;
   /**
    * captured, declined, canceled and failed are final. unknown means the outcome is still being found out; it is
    * not a failure, so do not start another payment.
    */
   status: "pending" | "requires_action" | "authorized" | "capture_requested" | "cancel_requested" | "captured" | "declined" | "canceled" | "unknown" | "failed";
+  /** manual when the order was created with intent authorize. */
   capture_method: "automatic" | "manual";
   /** The card processor's id for this payment. */
   payment_intent: string | null;
@@ -117,20 +128,28 @@ export interface CardPayment {
   client_secret: string | null;
   /** Why the card was refused, such as card_declined. */
   failure_code: string | null;
+  /** The same reason in words a buyer can read. */
   failure_message: string | null;
 }
 
 /** Money returned to a buyer. */
 export interface Refund {
+  /** Unique id. */
   id: string;
   object: "refund";
+  /** The order's id. */
   order: string;
+  /** The payment's id. */
   payment: string;
+  /** In the smallest currency unit. */
   amount: number;
+  /** Three-letter code in lower case, such as usd. */
   currency: string;
   /** A failed refund returned nothing, and the amount can be refunded again. */
   status: "pending" | "succeeded" | "failed";
+  /** Your note on why. */
   reason: string | null;
+  /** Why the refund did not go through. */
   failure_reason: string | null;
   /** Only when one refund covered both the balance and the card part of an order. */
   related_refunds?: Refund[];
@@ -148,6 +167,7 @@ export interface RefundList {
 /** Your money in one currency. total is the sum of the others. */
 export interface Balance {
   object: "balance";
+  /** Three-letter code in lower case, such as usd. */
   currency: string;
   /** Taken from buyers but not yet ready to pay out. */
   pending: number;
@@ -157,16 +177,22 @@ export interface Balance {
   held: number;
   /** Kept back for a while as a rolling reserve. */
   reserved: number;
+  /** All of the above added up. */
   total: number;
 }
 
 /** Money set aside from your balance. */
 export interface Hold {
+  /** Unique id. */
   id: string;
   object: "hold";
+  /** hold is set aside for one case. reserve is a rolling reserve. */
   kind: "hold" | "reserve";
+  /** In the smallest currency unit. */
   amount: number;
+  /** Three-letter code in lower case, such as usd. */
   currency: string;
+  /** Why it was set aside, such as dispute. */
   reason: string;
   /** released went back to your balance; consumed did not, for example after a lost dispute. */
   status: "active" | "released" | "consumed";
@@ -187,17 +213,24 @@ export interface HoldList {
 
 /** One line of a payout. Fees and refunds are negative. */
 export interface PayoutComponent {
+  /** What this line is. */
   kind: string;
+  /** Negative when it lowers the payout. */
   amount: number;
+  /** What the line came from, such as a payment or a refund. */
   source_type: string;
+  /** That object's id. */
   source: string;
 }
 
 /** One transfer of your available balance to your bank. */
 export interface Payout {
+  /** Unique id. */
   id: string;
   object: "payout";
+  /** In the smallest currency unit. */
   amount: number;
+  /** Three-letter code in lower case, such as usd. */
   currency: string;
   /** released means a failed payout's money is back in your available balance. */
   status: "pending" | "in_transit" | "paid" | "failed" | "released";
@@ -205,6 +238,7 @@ export interface Payout {
   component_count: number;
   /** The connected account that receives it. */
   destination: string | null;
+  /** Why the payout failed. */
   failure_code: string | null;
   /** Unix time in seconds. */
   created: number | null;
@@ -224,55 +258,89 @@ export interface PayoutList {
 
 /** Your side of the story. Every field is text of up to 20,000 characters. */
 export interface DisputeEvidence {
+  /** Logs that show the buyer used the product. */
   access_activity_log?: string;
+  /** The buyer's billing address. */
   billing_address?: string;
+  /** How the buyer was shown your cancellation policy. */
   cancellation_policy_disclosure?: string;
+  /** Why the buyer is not owed a cancellation. */
   cancellation_rebuttal?: string;
+  /** The buyer's email address. */
   customer_email_address?: string;
+  /** The buyer's name. */
   customer_name?: string;
+  /** The IP address the order came from. */
   customer_purchase_ip?: string;
+  /** Why this is not a duplicate of another payment. */
   duplicate_charge_explanation?: string;
+  /** The other payment, if there is one. */
   duplicate_charge_id?: string;
+  /** What you sold. */
   product_description?: string;
+  /** How the buyer was shown your refund policy. */
   refund_policy_disclosure?: string;
+  /** Why the buyer is not owed a refund. */
   refund_refusal_explanation?: string;
+  /** When the service was given. */
   service_date?: string;
+  /** Where it was sent. */
   shipping_address?: string;
+  /** Who delivered it. */
   shipping_carrier?: string;
+  /** When it was sent. */
   shipping_date?: string;
+  /** The carrier's tracking number. */
   shipping_tracking_number?: string;
+  /** Anything else that helps. */
   uncategorized_text?: string;
 }
 
 export interface DisputeEvidenceDetails {
   /** The deadline, in Unix seconds. */
   due_by: number | null;
+  /** When the evidence was sent. Unix time in seconds. */
   submitted_at: number | null;
+  /** Whether a draft is saved. */
   has_evidence: boolean;
 }
 
 export interface DisputeFundsMovement {
+  /** What moved the money. */
   kind: "hold" | "withdrawal" | "fee" | "reinstatement" | "hold_release" | "loss";
+  /** In the smallest currency unit. */
   amount: number;
 }
 
 /** A buyer's bank challenging a payment. */
 export interface Dispute {
+  /** Unique id. */
   id: string;
   object: "dispute";
+  /** The payment's id. */
   payment: string | null;
+  /** In the smallest currency unit. */
   amount: number;
+  /** Three-letter code in lower case, such as usd. */
   currency: string;
   /** The bank's reason, such as fraudulent or product_not_received. */
   reason: string;
+  /**
+   * needs_response waits for your answer, under_review for the bank's. won and lost are final. The warning
+   * statuses are inquiries, before any money moves.
+   */
   status: "warning_needs_response" | "warning_under_review" | "needs_response" | "under_review" | "warning_closed" | "won" | "lost";
   /** How it ended. */
   disposition: "won" | "lost" | "accepted" | "warning_closed" | null;
+  /** What you send to the buyer's bank. */
   evidence: DisputeEvidence;
+  /** Whether you have answered, and by when you must. */
   evidence_details: DisputeEvidenceDetails;
+  /** Every change the dispute made to your balance. */
   funds_movements: DisputeFundsMovement[];
   /** Unix time in seconds. */
   created: number | null;
+  /** Unix time in seconds, once it is over. */
   closed_at: number | null;
 }
 
@@ -285,31 +353,42 @@ export interface DisputeList {
 }
 
 export interface AccountRequirements {
+  /** What to send now. */
   currently_due: string[];
+  /** When it is due. Unix time in seconds. */
   current_deadline: number | null;
+  /** Why something is switched off. */
   disabled_reasons: string[];
 }
 
 export interface AccountRestriction {
+  /** What is paused. */
   product: string;
+  /** Why. */
   reason: string;
 }
 
 /** Your J-Wallet account. */
 export interface Account {
+  /** Unique id. */
   id: string;
   object: "account";
+  /** How far your verification has come. */
   onboarding_status: "not_submitted" | "pending" | "action_required" | "verification_pending" | "verified" | "restricted" | "rejected";
   /** Whether you can take orders. */
   charges_enabled: boolean;
+  /** Whether you can receive payouts. */
   payouts_enabled: boolean;
+  /** What is still needed from you. */
   requirements: AccountRequirements;
+  /** What J-Wallet has paused on your account. */
   restrictions: AccountRestriction[];
 }
 
 /** A single-use onboarding link. */
 export interface AccountLink {
   object: "account_link";
+  /** Open it in a browser. It works once. */
   url: string;
   /** Unix time in seconds. */
   expires_at: number;
@@ -317,10 +396,14 @@ export interface AccountLink {
 
 /** A URL of yours that receives events. */
 export interface WebhookEndpoint {
+  /** Unique id. */
   id: string;
   object: "webhook_endpoint";
+  /** Where events are sent. */
   url: string;
+  /** The event types it receives. "*" is every type. */
   enabled_events: string[];
+  /** A disabled endpoint receives nothing. */
   status: "enabled" | "disabled";
   /** Unix time in seconds. */
   created: number;
@@ -338,13 +421,19 @@ export interface WebhookEndpointList {
 /** One event on its way to one endpoint. */
 export interface WebhookDelivery {
   object: "webhook_delivery";
+  /** The event's id. */
   event: string;
+  /** The endpoint's id. */
   webhook_endpoint: string;
+  /** Such as order.completed. */
   event_type: string;
+  /** pending is still being tried. failed ran out of attempts. cancelled belonged to an endpoint you disabled. */
   status: "pending" | "succeeded" | "failed" | "cancelled";
+  /** How many times it was sent. */
   attempts: number;
   /** The HTTP status your server answered with. */
   last_response_status: number | null;
+  /** What went wrong the last time. */
   last_error: string | null;
   /** While pending, in Unix seconds. */
   next_attempt: number | null;
@@ -363,6 +452,7 @@ export interface WebhookDeliveryList {
 }
 
 export interface ApiError {
+  /** The kind of error. Branch on code instead when you need the reason. */
   type: "invalid_request_error" | "idempotency_error" | "authentication_error" | "rate_limit_error" | "api_error";
   /** A stable reason to branch on. */
   code: string;
@@ -375,6 +465,7 @@ export interface ApiError {
 }
 
 export interface ErrorResponse {
+  /** What went wrong. */
   error: ApiError;
 }
 
@@ -383,7 +474,9 @@ export interface Event<Type extends string = string, Data = Record<string, unkno
   /** The same on every delivery of this event. */
   id: string;
   object: "event";
+  /** Such as order.completed. */
   type: Type;
+  /** The version of the data. */
   schema_version: number;
   /** Unix time in seconds. */
   created: number | null;
@@ -393,18 +486,27 @@ export interface Event<Type extends string = string, Data = Record<string, unkno
 
 /** The order as it was when the event happened. */
 export interface OrderSnapshot {
+  /** Unique id. */
   id: string;
   object: "order";
+  /** In the smallest currency unit. */
   amount: number;
+  /** Three-letter code in lower case, such as usd. */
   currency: string;
+  /** capture or authorize. */
   intent: "capture" | "authorize";
+  /** At that moment. */
   status: "created" | "approved" | "completed" | "voided";
+  /** Your own order number. */
   merchant_reference: string;
+  /** Unix time in seconds. */
   created: number;
 }
 
 export interface OrderEventData {
+  /** Your account's id. */
   merchant_id: string;
+  /** The order's id. */
   order: OrderSnapshot;
   /** On order.completed. */
   payment_id?: string;
@@ -413,7 +515,9 @@ export interface OrderEventData {
 }
 
 export interface PaymentEventData {
+  /** Your account's id. */
   merchant_id: string;
+  /** The order's id. */
   order_id: string;
   /** On payment.succeeded. */
   payment_id?: string;
@@ -423,6 +527,7 @@ export interface PaymentEventData {
   payment_intent_id?: string | null;
   /** When the order was paid with a balance and a card together. */
   funding_plan_id?: string;
+  /** What paid. */
   method?: "WALLET" | "CARD";
   /** In the smallest currency unit. */
   amount_minor?: number | null;
@@ -432,16 +537,24 @@ export interface PaymentEventData {
   currency?: string;
   /** On payment.failed and payment.voided, the card payment's status. */
   status?: string;
+  /** Why the card was refused. */
   failure_code?: string | null;
+  /** What caused the event. */
   source?: string | null;
 }
 
 export interface RefundEventData {
+  /** Your account's id. */
   merchant_id: string;
+  /** The refund's id. */
   refund_id: string;
+  /** The payment's id. */
   payment_id: string;
+  /** The order's id. */
   order_id: string;
+  /** Where the money went back to. */
   method: "WALLET" | "CARD";
+  /** In the smallest currency unit. */
   amount_minor: number;
   /** Upper case here, such as USD. */
   currency: string;
@@ -450,23 +563,32 @@ export interface RefundEventData {
 }
 
 export interface DisputeEventData {
+  /** Your account's id. */
   merchant_id: string;
+  /** The dispute's id. */
   dispute_id: string;
+  /** The payment's id. */
   payment_id: string | null;
+  /** In the smallest currency unit. */
   amount_minor: number;
   /** Upper case here, such as USD. */
   currency: string;
+  /** The bank's reason, such as fraudulent. */
   reason: string;
   /** Upper case here, such as NEEDS_RESPONSE. */
   status: string;
+  /** How it ended. */
   disposition: string | null;
   /** ISO 8601 time. */
   evidence_due_by: string | null;
 }
 
 export interface PayoutEventData {
+  /** Your account's id. */
   merchant_id: string;
+  /** The payout's id. */
   payout_id: string;
+  /** In the smallest currency unit. */
   amount_minor: number;
   /** Upper case here, such as USD. */
   currency: string;
@@ -483,9 +605,13 @@ export interface PayoutEventData {
 }
 
 export interface HoldEventData {
+  /** Your account's id. */
   merchant_id: string;
+  /** The hold's id. */
   hold_id: string;
+  /** HOLD for one case, RESERVE for a rolling reserve. */
   kind: "HOLD" | "RESERVE";
+  /** In the smallest currency unit. */
   amount_minor: number;
   /** Upper case here, such as USD. */
   currency: string;
@@ -494,6 +620,7 @@ export interface HoldEventData {
 }
 
 export interface MerchantEventData {
+  /** Your account's id. */
   merchant_id: string;
   /** Your account with the card processor. */
   stripe_account_id?: string;
