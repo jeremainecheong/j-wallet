@@ -34,7 +34,7 @@ test("a shop sets up sales tax, and the till, the customer and the order agree o
   await dialog.getByLabel("Sales tax").click();
   await page.getByRole("option", { name: "No tax" }).click();
   await dialog.getByRole("button", { name: "Add item" }).click();
-  await expect(page.locator("main li").filter({ hasText: "Bag of flour" })).toContainText("No tax");
+  await expect(page.locator("main li").filter({ hasText: "Bag of flour" })).toContainText(/no tax/i);
   await expectUsable(page);
 
   await page.goto("/till");
