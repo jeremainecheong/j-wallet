@@ -13,8 +13,10 @@ module Jwallet
       #
       # Core commits the refund (and moves the money to refund_in_transit)
       # before this starts, with id "refund-<refund_id>". The caller of
-      # CreateRefund starts it; a lost start is picked up by restarting it with
-      # the same id.
+      # CreateRefund starts it. If that start or a whole run is lost, the
+      # recovery sweep starts it again at any later time: StripeCreateRefund
+      # looks for a refund J-Wallet already made before it creates one. The
+      # workflow ends when Stripe has decided, however long that takes.
       #
       #   create at Stripe --> attach re_ id in core --> succeeded: CompleteCardRefund (done)
       #                                              --> failed or canceled: FailCardRefund (done)
@@ -27,12 +29,8 @@ module Jwallet
         workflow_name "RefundWorkflow"
         workflow_query_attr_reader :state
 
-        # Stripe keeps idempotency keys for at least 24 hours; retry the create
-        # within that window only.
-        CREATE_WINDOW = 23 * 3600
         # Card refunds usually settle in seconds but may stay pending for days.
         POLL = 6 * 3600
-        GIVE_UP = 30 * 24 * 3600
         # Stripe reasons accepted on a refund; anything else is left out.
         STRIPE_REASONS = %w[duplicate fraudulent requested_by_customer].freeze
 
@@ -47,6 +45,7 @@ module Jwallet
           super
           @state = { "status" => "PENDING", "stripe_refund_id" => nil }
           @events_seen = 0
+          @events_read = 0
         end
 
         workflow_signal
@@ -57,20 +56,15 @@ module Jwallet
         def execute(input)
           @refund_id = input.fetch("refund_id")
           @state["refund_id"] = @refund_id
-          started = Temporalio::Workflow.now
 
           stripe_refund = create(input)
           return @state unless stripe_refund
 
           record(core("CoreAttachStripeRefund", "refund_id" => @refund_id, "stripe_refund_id" => stripe_refund["id"]))
           until apply(stripe_refund)
-            if Temporalio::Workflow.now - started > GIVE_UP
-              @state["gave_up"] = true # left PENDING for reconciliation
-              break
-            end
             wait_for_news
-            stripe_refund = stripe("StripeRetrieveRefund", { "stripe_refund_id" => @state["stripe_refund_id"] },
-                                   schedule_to_close: 600)
+            @events_read = @events_seen
+            stripe_refund = stripe("StripeRetrieveRefund", "stripe_refund_id" => @state["stripe_refund_id"])
           end
           @state
         end
@@ -82,7 +76,7 @@ module Jwallet
         def create(input)
           params = input.slice("refund_id", "payment_intent_id", "amount_minor")
           params["reason"] = input["reason"] if STRIPE_REASONS.include?(input["reason"])
-          stripe("StripeCreateRefund", params, schedule_to_close: CREATE_WINDOW)
+          stripe("StripeCreateRefund", params)
         rescue Temporalio::Error::ActivityError => e
           raise unless %w[StripeInvalidRequest StripeCardError].include?(failure_type(e))
 
@@ -108,9 +102,10 @@ module Jwallet
         end
 
         # Waits for a Stripe event about this refund, or POLL seconds in case
-        # a webhook was lost.
+        # a webhook was lost. An event that came in after the last read of
+        # Stripe began counts (older runs replay without that).
         def wait_for_news
-          seen = @events_seen
+          seen = Temporalio::Workflow.patched("wait-from-last-read") ? @events_read : @events_seen
           Temporalio::Workflow.timeout(POLL) { Temporalio::Workflow.wait_condition { @events_seen > seen } }
         rescue Timeout::Error
           nil
@@ -122,12 +117,11 @@ module Jwallet
           refund
         end
 
-        def stripe(activity, input, schedule_to_close:)
-          Temporalio::Workflow.execute_activity(
-            activity, input,
-            task_queue: STRIPE_TASK_QUEUE, start_to_close_timeout: 30, schedule_to_close_timeout: schedule_to_close,
-            retry_policy: STRIPE_RETRY
-          )
+        # No overall time limit: the money is out of the merchant's balance, and
+        # only Stripe's answer can move it on.
+        def stripe(activity, input)
+          Temporalio::Workflow.execute_activity(activity, input, task_queue: STRIPE_TASK_QUEUE, start_to_close_timeout: 30,
+                                                                 retry_policy: STRIPE_RETRY)
         end
 
         def core(activity, input)

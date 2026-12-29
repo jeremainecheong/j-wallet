@@ -49,6 +49,39 @@ RSpec.describe FundingPlans, :db do
     end
   end
 
+  describe ".expire_unexecuted" do
+    def backdate(plan)
+      db[described_class::TABLE].where(id: plan["id"]).update(approved_at: Sequel.lit("now() - INTERVAL '1 hour'"))
+    end
+
+    it "reopens the order of a checkout that died between approval and execution, and it can be paid again" do
+      order_id = new_order(merchant, 5_000)
+      backdate(plan = approve(order_id, wallet_amount: 2_000, card_amount: 3_000))
+
+      expect(described_class.expire_unexecuted(db, older_than: 900)).to be >= 1
+
+      expect(described_class.find!(db, plan["id"])).to include(status: "FAILED", failure_code: "expired")
+      expect(Orders.find!(db, order_id)).to include(status: "CREATED")
+      expect(balance_of(wallet)).to eq(6_000)
+      expect { execute(order_id) }.to raise_error(Orders::NotPayable)
+      Payments.pay_with_wallet(db, actor: "spec", key: SecureRandom.uuid, order_id:, wallet_id: wallet)
+      expect(Orders.find!(db, order_id)).to include(status: "COMPLETED")
+    end
+
+    it "leaves fresh and executing plans alone" do
+      fresh = new_order(merchant, 5_000)
+      approve(fresh, wallet_amount: 2_000, card_amount: 3_000)
+      running = new_order(merchant, 5_000)
+      backdate(approve(running, wallet_amount: 2_000, card_amount: 3_000))
+      execute(running)
+
+      described_class.expire_unexecuted(db, older_than: 900)
+
+      expect([fresh, running].map { Orders.find!(db, it)[:status] }).to eq(%w[APPROVED APPROVED])
+      expect { described_class.expire_unexecuted(db, older_than: 0) }.to raise_error(FundingPlans::InvalidRequest)
+    end
+  end
+
   describe ".approve" do
     it "records the plan and marks the order APPROVED, superseding an earlier unexecuted plan" do
       order_id = new_order(merchant, 10_000)

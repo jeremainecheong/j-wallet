@@ -11,7 +11,7 @@ module Jwallet
     #
     # Every method returns the attempt as a Hash, or nil when core says the
     # input concerned no card attempt:
-    #   {"attempt_id", "status" (e.g. "CAPTURED"), "payment_intent_id"}
+    #   {"attempt_id", "status" (e.g. "CAPTURED"), "payment_intent_id", "created_at"}
     class CoreClient
       # gRPC codes that mean "this request will never succeed": retrying them
       # would only hide a bug, so the activity fails without retry.
@@ -22,7 +22,8 @@ module Jwallet
         return nil if attempt.nil?
 
         { "attempt_id" => attempt.attempt_id, "status" => attempt.status.to_s.delete_prefix("CARD_PAYMENT_STATUS_"),
-          "payment_intent_id" => attempt.payment_intent_id.to_s.empty? ? nil : attempt.payment_intent_id }
+          "payment_intent_id" => attempt.payment_intent_id.to_s.empty? ? nil : attempt.payment_intent_id,
+          "created_at" => attempt.created_at.to_s.empty? ? nil : attempt.created_at }
       end
 
       def initialize(stub: nil, address: ENV.fetch("CORE_GRPC_ADDRESS", "localhost:50051"))
@@ -41,6 +42,10 @@ module Jwallet
 
       def fail_card_payment(attempt_id:, code:, message:)
         call(:fail_card_payment, :FailCardPaymentRequest, attempt_id:, code:, message:)
+      end
+
+      def get_card_payment(attempt_id:)
+        call(:get_card_payment, :GetCardPaymentRequest, attempt_id:)
       end
 
       def apply_stripe_event(stripe_event_id:)

@@ -3,7 +3,7 @@
 ## StripeEventsNotApplied
 
 **Means.** Stripe told us something (a charge succeeded, a refund failed) and our books do not show it yet.
-We have stored the event, so nothing is lost, only late.
+We have stored the event, so nothing is lost, only late. Events Stripe never managed to deliver are fetched every 15 minutes.
 
 **Confirm.** `SELECT stripe_event_id, type, received_at FROM integration.stripe_events WHERE applied_at IS NULL ORDER BY received_at LIMIT 20;`
 

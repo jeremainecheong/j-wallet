@@ -60,7 +60,7 @@ puts them right. An unknown caller: find which pod it is and treat it as a break
 
 **Means.** Workflows of one type end in failure, after all their retries.
 
-**Do.** Temporal, filter by the type and status Failed, open one: the last event has the error. Fix it, then reset or let the matching sweeper start it again.
+**Do.** Temporal, filter by the type and status Failed, open one: the last event has the error. Fix it, and `recovery-sweep` starts it again within five minutes (payments, refunds, payouts and disputes; reset any other).
 
 ## LoopStalled
 

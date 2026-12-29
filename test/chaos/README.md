@@ -14,6 +14,7 @@ cd python && uv run pytest ../test/chaos -v -rsx
 | `test_webhooks.py` | Stripe webhooks duplicated 4x, shuffled, concurrent; a forged signature; card payments whose events are held, released shuffled and replayed 3x | runs when `STRIPE_BRIDGE_URL` and `STRIPE_WEBHOOK_SECRET` are set (stripe-bridge needs Temporal up to boot) |
 | `test_stripe_faults.py` | Stripe create answered with commit-then-drop, a dropped connection, 500, 409 lock_timeout | runs with `STRIPE_FAKE_URL` and `CHAOS_TEMPORAL_CLI` |
 | `test_worker_kill.py` | orchestrator and stripe-bridge workers SIGKILLed while every Stripe create is in flight | also needs `CHAOS_WORKERS_KILL_CMD` and `CHAOS_WORKERS_START_CMD` |
+| `test_recovery.py` | a workflow that never started, or was terminated while Stripe was charging, refunding or transferring; the same days later, when Stripe has forgotten the key; a dispute whose webhook never arrived | needs `STRIPE_FAKE_URL`, `CHAOS_TEMPORAL_CLI` and `ADMIN_DATABASE_URL`; the dispute also `CHAOS_BACKFILL_WITHIN` and stripe-bridge's `bin/sweeper` |
 | `test_consumer_lag.py` | merchant webhook consumer down while 40 payments pile up, then killed again mid-catch-up | needs `CHAOS_CONSUMER_KILL_CMD`, `CHAOS_CONSUMER_START_CMD`, `CHAOS_WEBHOOKS_CMD`, changefeeds and bin/deliver |
 
 A finding the storm test pinned down: a declined request does not burn its key. Core rolls the key's claim

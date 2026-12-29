@@ -40,6 +40,12 @@ module Jwallet
         def execute(input) = core.fail_card_payment(**args(input, :attempt_id, :code, :message))
       end
 
+      class CoreGetCardPayment < CoreActivity
+        activity_name "CoreGetCardPayment"
+
+        def execute(input) = core.get_card_payment(**args(input, :attempt_id))
+      end
+
       class CoreApplyStripeEvent < CoreActivity
         activity_name "CoreApplyStripeEvent"
 

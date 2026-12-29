@@ -54,6 +54,17 @@ RSpec.describe Payouts, :db do
       expect(outbox_types(payout["payout_id"])).to eq(["payout.created"])
     end
 
+    it "answers a replay with the payout as it is now, so nobody transfers a released payout again" do
+      credit_available(1_000)
+      key = "payout-#{merchant}-USD-2026-12-29"
+      id = create(key:)["payout_id"]
+      described_class.mark_failed(db, payout_id: id, failure_code: "balance_insufficient")
+      described_class.release(db, payout_id: id)
+
+      expect(create(key:)).to include("payout_id" => id, "status" => "RELEASED")
+      expect(described_class.find!(db, id)[:workflow_id]).to eq(key)
+    end
+
     it "replays a retried request instead of paying out twice" do
       credit_available(1_000)
       key = SecureRandom.uuid

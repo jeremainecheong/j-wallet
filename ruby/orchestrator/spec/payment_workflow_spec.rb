@@ -10,7 +10,8 @@ RSpec.describe Jwallet::Orchestrator::Workflows::Payment do
   let(:attempt_id) { SecureRandom.uuid }
   let(:input) do
     { "attempt_id" => attempt_id, "order_id" => SecureRandom.uuid, "kind" => "capture", "amount_minor" => 1000,
-      "currency" => "USD", "capture_method" => "automatic", "stripe_payment_method_id" => "pm_card_visa" }
+      "currency" => "USD", "capture_method" => "automatic", "stripe_payment_method_id" => "pm_card_visa",
+      "created_at" => Time.now.utc.iso8601 }
   end
 
   # Runs a core worker and a Stripe worker, then yields a started workflow handle.
@@ -19,7 +20,7 @@ RSpec.describe Jwallet::Orchestrator::Workflows::Payment do
     core_worker = Temporalio::Worker.new(
       client: env.client, task_queue: "core-#{SecureRandom.uuid}", workflows: [described_class],
       activities: [activities::CoreApplyPaymentIntent, activities::CoreMarkOutcomeUnknown,
-                   activities::CoreFailCardPayment].map { |klass| klass.new(core:) }
+                   activities::CoreGetCardPayment, activities::CoreFailCardPayment].map { |klass| klass.new(core:) }
     )
     stripe_worker = Temporalio::Worker.new(
       client: env.client, task_queue: Jwallet::Orchestrator::STRIPE_TASK_QUEUE,
@@ -140,5 +141,95 @@ RSpec.describe Jwallet::Orchestrator::Workflows::Payment do
     creates = stripe.calls.filter_map { |name, i| i["attempt_id"] if name == :create }
     expect(creates.uniq).to eq([attempt_id])
     expect(stripe.intents.size).to eq(1)
+  end
+
+  # A run that was lost, failed or never started is replaced by a new one,
+  # possibly days later, when Stripe has forgotten the idempotency key.
+  describe "picking up an older attempt" do
+    def ago(seconds) = (Time.now - seconds).utc.iso8601
+    def older(age, **extra) = input.merge("created_at" => ago(age), **extra.transform_keys(&:to_s))
+
+    # The PaymentIntent the lost run created.
+    def stripe_has(status)
+      stripe.create_outcome = status
+      stripe.create(input)
+    end
+
+    def wake(handle) = handle.signal(:stripe_event, { "stripe_event_id" => "evt_1", "type" => "payment_intent.succeeded" })
+
+    it "finds the PaymentIntent by search instead of creating a second one" do
+      stripe_has("succeeded")
+      expect(run_workflow(older(2 * 24 * 3600))["status"]).to eq("CAPTURED")
+      expect(stripe.names).to eq([:find])
+    end
+
+    it "reads the PaymentIntent when core knows it, whatever its age" do
+      stripe_has("succeeded")
+      expect(run_workflow(older(600, payment_intent_id: "pi_#{attempt_id}"))["status"]).to eq("CAPTURED")
+      expect(stripe.names).to eq([:retrieve])
+    end
+
+    it "never charges an attempt that did not reach Stripe within its first day: it fails" do
+      expect(run_workflow(older(2 * 24 * 3600))["status"]).to eq("FAILED")
+      expect(stripe.names).to eq([:find])
+      expect(core.log).to eq([[:fail, "not_sent", "The payment never reached Stripe."]])
+    end
+
+    it "carries out a capture asked for while no workflow was running" do
+      stripe_has("requires_capture")
+      core.request(attempt_id, "CAPTURE_REQUESTED")
+      expect(run_workflow(older(3 * 24 * 3600, payment_intent_id: "pi_#{attempt_id}"))["status"]).to eq("CAPTURED")
+      expect(stripe.names).to eq(%i[retrieve capture])
+    end
+
+    it "asks core about the attempt when the caller did not say how old it is" do
+      stripe_has("succeeded")
+      core.attempts[attempt_id]["created_at"] = ago(2 * 24 * 3600)
+      expect(run_workflow(input.except("created_at"))["status"]).to eq("CAPTURED")
+      expect(stripe.names).to eq([:find])
+    end
+
+    it "does nothing for an attempt that has ended" do
+      core.attempts[attempt_id].merge!("status" => "CAPTURED", "created_at" => ago(60))
+      expect(run_workflow(input.except("created_at"))["status"]).to eq("CAPTURED")
+      expect(stripe.names).to be_empty
+    end
+
+    it "waits instead of asking in a loop while Stripe is still processing" do
+      stripe_has("processing")
+      with_workflow(older(600, payment_intent_id: "pi_#{attempt_id}")) do |handle|
+        sleep 1
+        expect(stripe.names).to eq([:retrieve])
+        stripe.set_status("pi_#{attempt_id}", "succeeded")
+        wake(handle)
+        expect(handle.result["status"]).to eq("CAPTURED")
+      end
+    end
+
+    it "waits after a refused capture that changed nothing, then tries again" do
+      stripe_has("requires_capture")
+      core.request(attempt_id, "CAPTURE_REQUESTED")
+      stripe.refuse_changes = true
+      with_workflow(older(600, payment_intent_id: "pi_#{attempt_id}")) do |handle|
+        sleep 1
+        expect(stripe.names).to eq(%i[retrieve capture retrieve])
+        stripe.refuse_changes = false
+        wake(handle)
+        expect(handle.result["status"]).to eq("CAPTURED")
+      end
+    end
+  end
+
+  it "notices an event that arrives while it is still talking to Stripe" do
+    stripe.create_outcome = "requires_action"
+    state = with_workflow do |handle|
+      handle.signal(:stripe_event, { "stripe_event_id" => "evt_1", "type" => "payment_intent.requires_action" })
+      wait_for_status(handle, "REQUIRES_ACTION")
+      50.times { stripe.names.include?(:retrieve) ? break : sleep(0.1) }
+      handle.signal(:cancel, {})
+      handle.result
+    end
+    expect(state["status"]).to eq("CANCELED")
+    expect(stripe.names).to eq(%i[create retrieve cancel])
   end
 end

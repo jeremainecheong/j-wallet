@@ -18,7 +18,10 @@ module Jwallet
 end
 
 RSpec.describe Jwallet::Orchestrator::CoreClient do
-  let(:attempt) { Struct.new(:attempt_id, :status, :payment_intent_id).new("att-1", :CARD_PAYMENT_STATUS_CAPTURED, "pi_1") }
+  let(:attempt) do
+    Struct.new(:attempt_id, :status, :payment_intent_id, :created_at)
+          .new("att-1", :CARD_PAYMENT_STATUS_CAPTURED, "pi_1", "2026-12-29T08:00:00Z")
+  end
   let(:response) { Struct.new(:attempt).new(attempt) }
   let(:stub_class) do
     # Records requests the way CardPaymentsService::Stub would receive them.
@@ -46,7 +49,8 @@ RSpec.describe Jwallet::Orchestrator::CoreClient do
   it "sends the PaymentIntent as JSON and returns the attempt as a Hash" do
     result = client.apply_payment_intent(attempt_id: "att-1", payment_intent: { "id" => "pi_1", "status" => "succeeded" },
                                          source: "api")
-    expect(result).to eq("attempt_id" => "att-1", "status" => "CAPTURED", "payment_intent_id" => "pi_1")
+    expect(result).to eq("attempt_id" => "att-1", "status" => "CAPTURED", "payment_intent_id" => "pi_1",
+                         "created_at" => "2026-12-29T08:00:00Z")
     rpc, req = stub.requests.last
     expect([rpc, req.attempt_id, req.source]).to eq([:apply_payment_intent, "att-1", "api"])
     expect(JSON.parse(req.payment_intent_json)).to eq("id" => "pi_1", "status" => "succeeded")

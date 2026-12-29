@@ -17,6 +17,10 @@ service FundingService {
   // carries the card attempt and the caller starts PaymentWorkflow for it.
   rpc ExecuteFundingPlan(ExecuteFundingPlanRequest) returns (ExecuteFundingPlanResponse);
   rpc GetFundingPlan(GetFundingPlanRequest) returns (GetFundingPlanResponse);
+  // Fails approved plans nobody executed in time (the checkout died between
+  // the two calls) and reopens their orders. The orchestrator's recovery sweep
+  // calls it.
+  rpc ExpireFundingPlans(ExpireFundingPlansRequest) returns (ExpireFundingPlansResponse);
   // Starts a card top-up; the caller starts PaymentWorkflow for the attempt.
   // The wallet is credited when the card payment is captured.
   rpc StartTopup(StartTopupRequest) returns (StartTopupResponse);
@@ -96,6 +100,8 @@ message CardAttemptToRun {
   string kind = 6;
   // Set when the card is one of the buyer's saved cards.
   string stripe_customer_id = 7;
+  // RFC 3339; see CardPaymentAttempt.created_at.
+  string created_at = 8;
 }
 
 message ApproveFundingPlanResponse {
@@ -110,6 +116,15 @@ message ExecuteFundingPlanResponse {
 
 message GetFundingPlanResponse {
   FundingPlan plan = 1;
+}
+
+message ExpireFundingPlansRequest {
+  // Plans approved longer ago than this; at least 60.
+  int64 older_than_seconds = 1;
+}
+
+message ExpireFundingPlansResponse {
+  int32 expired = 1;
 }
 
 message StartTopupRequest {

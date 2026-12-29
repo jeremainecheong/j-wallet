@@ -20,8 +20,12 @@ stop = false
 %w[INT TERM].each { |signal| trap(signal) { stop = true } }
 
 until stop
-  posted = Payments::StripeSettlements.post_available(Jwallet::Core.db)
-  Telemetry.logger.info(event: "settlements.posted", count: posted) if posted.positive?
-  Telemetry::Metrics.beat("stripe-settlements")
+  begin
+    posted = Payments::StripeSettlements.post_available(Jwallet::Core.db)
+    Telemetry.logger.info(event: "settlements.posted", count: posted) if posted.positive?
+    Telemetry::Metrics.beat("stripe-settlements")
+  rescue Sequel::DatabaseError => e
+    Telemetry.logger.error(event: "settlements.failed", error: e.class.name, message: e.message, retry_in: interval)
+  end
   sleep(interval) unless stop
 end

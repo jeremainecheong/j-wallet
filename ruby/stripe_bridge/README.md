@@ -7,10 +7,12 @@ client refuses live keys. This file is the contract other services build on.
 | --- | --- |
 | Stripe activity worker (task queue `stripe`) | `bin/worker` |
 | Webhook receiver (`POST /stripe/webhooks`, `GET /healthz`) | `bundle exec puma config.ru -p 4010` |
-| Sweeper for stored but unapplied events | `bin/sweeper` |
+| Sweeper: re-dispatches events not applied yet, fetches events Stripe never delivered | `bin/sweeper` |
 
 Environment: `STRIPE_SECRET_KEY` (sk_test_...), `STRIPE_WEBHOOK_SECRET`, `STRIPE_API_BASE` (optional, for the
-Stripe fake), `TEMPORAL_ADDRESS`, `DATABASE_URL`, `STRIPE_MAX_RPS` (default 20; the sandbox allows 25).
+Stripe fake), `TEMPORAL_ADDRESS`, `DATABASE_URL`, `STRIPE_MAX_RPS` (default 20; the sandbox allows 25). For the
+sweeper: `STRIPE_EVENT_BACKFILL_EVERY_SECONDS` (default 900) and `STRIPE_EVENT_BACKFILL_GRACE_SECONDS` (default 300,
+how long a webhook gets to arrive by itself).
 
 ## Stripe activities (ruby/stripe_bridge, Temporal task queue `stripe`)
 
@@ -40,7 +42,8 @@ The only code that calls Stripe. Each returns the raw PaymentIntent as a Hash (`
 
 - Workflow type `PaymentWorkflow`, id `card-payment-<attempt_id>`.
 - Input: attempt_id, order_id, amount_minor, currency, capture_method, stripe_payment_method_id,
-  stripe_customer_id (opt).
+  stripe_customer_id (opt), created_at (when core committed the attempt; without it the workflow asks core),
+  payment_intent_id (if core knows it).
 - Signals: `stripe_event` {stripe_event_id, type}, `capture` {}, `cancel` {reason}.
 - Query: `state` returns {status, payment_intent_id, ...}.
 - Core activities it calls (gRPC to core's CardPaymentsService, `CORE_GRPC_ADDRESS`): `CoreApplyPaymentIntent`
@@ -48,8 +51,9 @@ The only code that calls Stripe. Each returns the raw PaymentIntent as a Hash (`
   {attempt_id, code, message}, `CoreApplyStripeEvent` {stripe_event_id}. Each returns the attempt
   {attempt_id, status, payment_intent_id}; the workflow branches on core's status, never its own guess.
 - Unknown outcomes: a create that times out is marked UNKNOWN, then replayed with the same idempotency key
-  (inside 23 hours) or found by metadata search (after), backing off up to an hour; after 3 days it is left to
-  reconciliation. Waiting states poll Stripe (every 15 minutes for 3D Secure, every 6 hours for an
+  (inside 23 hours of the attempt's creation) or found by metadata search (after), backing off up to an hour for as
+  long as it takes. If Stripe still has no record two hours after that window, the attempt ends FAILED (`not_sent`).
+  It may be started again at any time for an attempt that has not ended. Waiting states poll Stripe (every 15 minutes for 3D Secure, every 6 hours for an
   authorization) in case a webhook is lost; 3D Secure is canceled after 24 hours and authorizations after 6 days.
 
 
@@ -71,7 +75,7 @@ The only code that calls Stripe. Each returns the raw PaymentIntent as a Hash (`
 
 Every verified event is stored once, then the receiver starts workflow `StripeEventWorkflow` with id
 `stripe-event-<evt_id>` on `jwallet-core` (id reuse: allow only after failure, so a stored event runs once;
-a sweeper restarts events whose `applied_at` is still NULL). Input: {stripe_event_id, type, object_id,
+the sweeper restarts events whose `applied_at` is still NULL, waiting longer after each try, up to 6 hours). Input: {stripe_event_id, type, object_id,
 account (Connect acct id or nil), object (event.data.object as a Hash)}.
 
 The workflow picks the handler by event-type prefix from `Jwallet::Orchestrator::StripeEvents::ROUTES`

@@ -40,7 +40,7 @@ module Topups
           "attempt_id" => attempt_id, "kind" => "topup", "order_id" => nil, "amount_minor" => amount.amount_minor,
           "currency" => amount.currency,
           "capture_method" => "automatic", "stripe_payment_method_id" => stripe_payment_method_id,
-          "stripe_customer_id" => stripe_customer_id
+          "stripe_customer_id" => stripe_customer_id, "created_at" => Time.now.utc.iso8601
         }
       }
     end

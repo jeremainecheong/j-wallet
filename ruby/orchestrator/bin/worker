@@ -14,10 +14,7 @@ require_relative "../lib/jwallet/orchestrator"
 require_relative "../lib/jwallet/orchestrator/workflows/ping"
 require_relative "../lib/jwallet/orchestrator/workflows/payment"
 require_relative "../lib/jwallet/orchestrator/workflows/refund"
-require_relative "../lib/jwallet/orchestrator/workflows/card_payment_sweep"
-require_relative "../lib/jwallet/orchestrator/activities/card_payment_sweep"
-require_relative "../lib/jwallet/orchestrator/workflows/refund_sweep"
-require_relative "../lib/jwallet/orchestrator/activities/refund_sweep"
+require_relative "../lib/jwallet/orchestrator/recovery"
 require_relative "../lib/jwallet/orchestrator/workflows/stripe_event"
 require_relative "../lib/jwallet/orchestrator/workflows/ledger_integrity"
 require_relative "../lib/jwallet/orchestrator/workflows/stripe_match"
@@ -48,25 +45,24 @@ worker = Temporalio::Worker.new(
   task_queue: TASK_QUEUE,
   workflows: [Workflows::Ping, Workflows::Payment, Workflows::Refund, Workflows::StripeEvent, Workflows::LedgerIntegrity,
               Workflows::Dispute, Workflows::StripeMatch, Workflows::MerchantOnboarding, Workflows::BuyerVerification,
-              Workflows::CardPaymentSweep, Workflows::RefundSweep,
-              *Payouts::WORKFLOWS, *Funds::WORKFLOWS, *SavedCards::WORKFLOWS, *Billing::WORKFLOWS],
+              *Recovery::WORKFLOWS, *Payouts::WORKFLOWS, *Funds::WORKFLOWS, *SavedCards::WORKFLOWS, *Billing::WORKFLOWS],
   activities: [
     Activities::Ping,
     Activities::CoreApplyPaymentIntent.new(core:),
+    Activities::CoreGetCardPayment.new(core:),
     Activities::CoreMarkOutcomeUnknown.new(core:),
     Activities::CoreFailCardPayment.new(core:),
     Activities::CoreApplyStripeEvent.new(core:),
     Activities::CoreAttachStripeRefund.new(refunds:),
     Activities::CoreCompleteCardRefund.new(refunds:),
     Activities::CoreFailCardRefund.new(refunds:),
-    Activities::SweepCardPayments.new,
-    Activities::ListPendingCardRefunds,
     Activities::MarkStripeEventApplied.new(db: Jwallet::Orchestrator.db),
     Activities::Recon::Enqueue,
     Activities::Recon::Status,
     *[Activities::CoreApplyStripeDispute, Activities::CoreGetDispute, Activities::CoreRecordDisputeSubmission,
       Activities::CoreRecordDisputeAcceptance, Activities::CoreAddDisputeNote].map { |klass| klass.new(disputes:) },
     Activities::SignalDisputeWorkflow.new,
+    *Recovery::ACTIVITIES,
     *Payouts::ACTIVITIES,
     *Activities::CoreOnboarding::ALL,
     *Activities::CoreIdentity::ALL,

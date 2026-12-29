@@ -6,8 +6,8 @@ require "temporalio/client"
 # committed as PENDING. Wallet refunds complete inside core and need none.
 # The id "refund-<refund_id>" makes a second start (a merchant retrying with
 # the same Idempotency-Key) a no-op; only a failed workflow is started again.
-# A start lost to a Temporal outage is picked up by the refund-sweeper
-# schedule in orchestrator, and the merchant can also retry.
+# A start lost to a Temporal outage is picked up by orchestrator's recovery
+# sweep, and the merchant can also retry.
 module RefundWorkflows
   WORKFLOW = "RefundWorkflow"
   TASK_QUEUE = "jwallet-core"

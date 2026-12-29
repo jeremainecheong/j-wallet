@@ -37,6 +37,13 @@ RSpec.describe Jwallet::Orchestrator::Payouts::CoreActivities do
     expect(result).to eq("skipped_reason" => "no connected account")
   end
 
+  it "reads a payout to resume" do
+    payout.failure_code = "account_closed"
+    allow(stub).to receive(:get_payout).with(v1::GetPayoutRequest.new(id: "p-1")).and_return(v1::GetPayoutResponse.new(payout:))
+    result = env.run(described_class::Get.new, { "payout_id" => "p-1" })
+    expect(result).to include("payout_id" => "p-1", "status" => "PENDING", "failure_code" => "account_closed")
+  end
+
   it "makes core's refusals non-retryable and leaves other errors to Temporal's retries" do
     allow(stub).to receive(:mark_payout_paid).and_raise(GRPC::FailedPrecondition.new("payout p-1 is PENDING"))
     expect { env.run(described_class::MarkPaid.new, { "payout_id" => "p-1", "stripe_payout_id" => "po_1" }) }
