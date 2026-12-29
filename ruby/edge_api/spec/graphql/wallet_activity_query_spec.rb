@@ -45,6 +45,30 @@ RSpec.describe Types::WalletType do
     expect(page["entries"].last).to include("kind" => "CARD_PAYMENT", "cardBrand" => "visa", "cardLast4" => "4242")
   end
 
+  it "passes on what to look for" do
+    allow(wallet_stub).to receive(:list_activity)
+      .with(having_attributes(search: "flat white", kinds: %i[ACTIVITY_KIND_REFUND], before: nil,
+                              from: having_attributes(seconds: 1_796_083_200)), anything)
+      .and_return(v1::ListActivityResponse.new(entries: [entry]))
+    found = run_graphql(<<~GRAPHQL).dig("data", "viewer", "wallet", "activity", "entries")
+      { viewer { wallet { activity(search: "flat white", kinds: [REFUND], from: "2026-12-01T00:00:00Z") { entries { id } } } } }
+    GRAPHQL
+    expect(found).to eq([{ "id" => "p-1" }])
+  end
+
+  it "gives the wallet's months" do
+    month = v1::StatementMonth.new(month: "2026-12", starts_at: { seconds: 1_796_054_400 }, ends_at: { seconds: 1_798_732_800 },
+                                   opening: usd(100), closing: usd(250), money_in: usd(200), money_out: usd(50), saved: usd(0))
+    allow(wallet_stub).to receive(:list_statements)
+      .with(having_attributes(time_zone: "Asia/Singapore",
+                              months: 12), anything).and_return(v1::ListStatementsResponse.new(months: [month]))
+    months = run_graphql(<<~GRAPHQL).dig("data", "viewer", "wallet", "statements")
+      { viewer { wallet { statements(timeZone: "Asia/Singapore") { month startsAt endsAt closing { amountMinor } } } } }
+    GRAPHQL
+    expect(months).to eq([{ "month" => "2026-12", "startsAt" => "2026-11-30T16:00:00Z", "endsAt" => "2026-12-31T16:00:00Z",
+                            "closing" => { "amountMinor" => "250" } }])
+  end
+
   it "ends with a null cursor and refuses a bad page size or cursor" do
     allow(wallet_stub).to receive(:list_activity).and_return(v1::ListActivityResponse.new(entries: []))
     expect(run_graphql(query).dig("data", "viewer", "wallet", "activity")).to eq("entries" => [], "nextCursor" => nil)
