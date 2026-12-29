@@ -16,7 +16,7 @@ dependencies in each `package.yml` and that privacy. Zeitwerk loads the packs (`
 | orders | `Orders.create`, `Orders.find!`, `Orders.lock_for_payment!`, `Orders.complete!`, `Orders.approve!`, `Orders.reopen!`, `Orders.void!`, `Orders.lock!`, `Orders.transition!` |
 | funds | `Funds.merchant_pending_account`, `Funds.merchant_pending_balance` |
 | payments | `Payments.pay_with_wallet`, `Payments.fee_for`; card payments in `Payments::CardPayments` (`start`, `apply_payment_intent`, `mark_unknown`, `fail`, `request_capture`, `request_void`, `apply_stripe_event`, `insert_attempt!`, `register_settlement`, `card_payment_for_intent`); `Payments::StripeSettlements.post_available` |
-| funding | `FundingPlans.options`, `FundingPlans.approve`, `FundingPlans.execute`, `FundingPlans.find!`, `FundingPlans.latest_for_order`; `Topups.start`, `Topups.find!`; `Funding.register_settlements!` (boot) |
+| funding | `FundingPlans.options`, `FundingPlans.approve`, `FundingPlans.execute`, `FundingPlans.find!`, `FundingPlans.latest_for_order`; `Topups.start`, `Topups.find!`; `BankAccounts`, `BankTopups` and `AutoTopups` (a buyer's bank accounts, top-ups from them, and the rule that tops up a low balance); `Funding.register_settlements!` (boot) |
 
 ## Card payments
 
@@ -42,6 +42,9 @@ it sees to `CardPaymentsService` (proto `jwallet/core/v1/card_payments.proto`):
 
 - A top-up creates a TOPUP card attempt and a `wallet.topups` row and moves no money. On capture the wallet is
   credited from platform `stripe_pending`, so stored value is always backed by money Stripe reports it holds.
+- A bank top-up (`BankTopups`) is the same with `method = 'BANK'`. Its attempt is PROCESSING for days; the wallet is given
+  part of the money ahead through `bank_in_transit`, and what a returned payment leaves uncovered is owed
+  (`Wallet::Owed`, `wallet.debts`). Rules and journals: [ADR 0011](../../docs/architecture/0011-bank-top-ups.md).
 - Planning (`PlanFunding`) offers wallet, card and split plans from the current balance and reserves nothing.
   Approval records the buyer's choice (`orders.funding_plans`) and marks the order APPROVED.
 - Execution follows the approved plan only. A wallet-only plan pays at once. Otherwise the wallet leg moves to the
