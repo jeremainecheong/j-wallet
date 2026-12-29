@@ -206,7 +206,7 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
         });
         // Show what the reward is now, so the next try is for a price the buyer has seen.
         if (error?.code === "REWARD_CHANGED") {
-          const fresh = await loadOrder(order.id).catch(() => null);
+          const fresh = await (sale ? loadSale(sale, tip) : loadOrder(order.id)).catch(() => null);
           if (fresh) {
             setOffer(fresh.offer);
             dispatch({ type: "refreshed", order: fresh.order, options: fresh.options });
@@ -325,7 +325,7 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
         </Card>
       );
     case "paid":
-      if (sale) return <SalePaid sale={sale} guest={guest ? { email: email.trim() } : null} />;
+      if (sale) return <SalePaid sale={sale} guest={guest ? { email: email.trim() } : null} offer={offer} outcome={outcome} />;
       return (
         <Paid
           name={state.order.merchantName ?? payee ?? "this shop"}
@@ -362,12 +362,13 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
             {sale && (
               <SaleHeader
                 sale={sale}
-                amount={state.order.amount}
+                amount={due}
+                reward={fromBalance && using ? usable : null}
                 tip={tip}
                 disabled={busy}
                 onTip={(next) => {
                   setTip(next);
-                  dispatch({ type: "repriced", amount: saleOrder(sale, next).amount });
+                  dispatch({ type: "repriced", amount: saleOrder(sale, next).amount, reward: offer?.usable });
                 }}
               />
             )}

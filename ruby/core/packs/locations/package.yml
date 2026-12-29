@@ -1,0 +1,5 @@
+# Where a shop sells. Packs that sell somewhere ask for the place here.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/onboarding

@@ -46,6 +46,11 @@ module Types
       argument :code, String, required: true
     end
 
+    field :till_sale_reward, OrderRewardType,
+          description: "The same for a sale at the counter; usable covers what was sold, never the tip" do
+      argument :code, String, required: true
+    end
+
     field :payment_attempt, PaymentAttemptType, description: "A card payment attempt; null if no such attempt" do
       argument :id, ID, required: true
     end
@@ -96,12 +101,8 @@ module Types
 
     def order_reward(order_id:) = offer(reward_for(order_id))
 
-    def payment_link_reward(code:)
-      return unless code.present?
-
-      offer(Checkout.reward(core, payment_link_code: code, buyer_id: context[:buyer_id],
-                                  deadline: core_deadline))
-    end
+    def payment_link_reward(code:) = offer_before_order(payment_link_code: code)
+    def till_sale_reward(code:) = offer_before_order(till_sale_code: code)
 
     # The checkout link itself is the capability: the same order id that
     # opens checkout shows the amount and merchant, nothing about any buyer.
@@ -160,6 +161,12 @@ module Types
 
       currency = found.reward.credit.currency
       { shop: found.reward, usable: Jwallet::Core::V1::Money.new(amount_minor: found.usable_minor, currency:) }
+    end
+
+    def offer_before_order(**subject)
+      return if subject.values.any?(&:blank?)
+
+      offer(Checkout.reward(core, **subject, buyer_id: context[:buyer_id], deadline: core_deadline))
     end
 
     # checkout and orderReward are read together, so core is asked once.

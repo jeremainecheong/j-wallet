@@ -76,6 +76,7 @@ Rails.application.routes.draw do
         post :sync
       end
       resource :rewards, only: %i[show update destroy]
+      resources :locations, only: %i[index create update destroy]
       resources :api_keys, only: %i[index create destroy] do
         post :roll, on: :member
       end

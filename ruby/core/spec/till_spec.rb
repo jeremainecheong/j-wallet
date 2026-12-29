@@ -236,4 +236,46 @@ RSpec.describe Till, :db do
       expect([rest.map { it[:id] }, more]).to eq([[sales.first[:id]], false])
     end
   end
+
+  describe "with rewards" do
+    let(:regular) { new_wallet(balance: 100_00) }
+    let(:buyer_id) { db[Sequel[:wallet][:wallets]].where(id: regular).get(:owner_id) }
+
+    before do
+      described_class.set_tips(db, merchant_id: merchant, tips: true)
+      terms = { kind: "CASHBACK", currency: "USD", percent_bps: 2_000, min_purchase: 100, expiry_months: 6 }
+      Rewards.set_program(db, merchant_id: merchant, actor: "spec", terms:)
+    end
+
+    def settle(sale, tip: 0, reward: 0)
+      Payments.pay_with_wallet(db, actor: "spec", key: SecureRandom.uuid, order_id: open_order(sale, tip:)[:id],
+                                   wallet_id: regular, reward:)
+      reload(sale[:id])
+    end
+
+    def offer(sale, buyer_id) = Till::Sales.reward(db, code: sale[:code], buyer_id:)
+
+    it "offers what covers the sale but not the tip, before there is an order" do
+      3.times { settle(ring_up) }
+      bun_only = ring_up(lines: [{ item_id: bun[:id], quantity: 1 }], subtotal: 350)
+      expect(offer(bun_only, buyer_id)).to include("credit" => 840, "usable" => 350)
+      open_order(bun_only, tip: 100)
+      expect(offer(bun_only, buyer_id)).to include("usable" => 350)
+      expect(offer(bun_only, nil)).to include("credit" => 0, "usable" => 0)
+      expect { Till::Sales.reward(db, code: "nothing") }.to raise_error(described_class::NotFound)
+    end
+
+    it "keeps what a reward did on the sale, and out of what was taken" do
+      expect(settle(ring_up)[:reward]).to eq(used: 0, earned: 280, stamps: 0)
+      second = settle(ring_up, tip: 100, reward: 280)
+      expect(second[:reward]).to eq(used: 280, earned: 244, stamps: 0)
+      Refunds.create_for_order(db, actor: "spec", key: SecureRandom.uuid, order_id: second[:order_id])
+
+      from = Time.now - 3_600
+      day = Till::Day.summary(db, merchant_id: merchant, from:, to: from + 86_400)
+      expect(day).to include(sales: 2, taken: 2_620, rewards: 280, tips: 100, refunded: 1_220, from_balance: 2_620, from_card: 0)
+      expect([day[:hours].sum, day[:people].sum { it[:amount] }]).to eq([2_620, 2_620])
+      expect(day[:items].sum { it[:amount] }).to eq(2_800)
+    end
+  end
 end

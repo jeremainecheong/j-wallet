@@ -23,12 +23,16 @@ export type Sale = {
   paid_with: "balance" | "card" | "split" | null;
   refunded: number;
   taken_by: string | null;
+  // What the shop's rewards did, once paid. used is part of total.
+  reward: { used: number; earned: number; stamps: number } | null;
 };
 
 export type Day = {
   sales: number;
   currency: string;
+  // What customers paid. What their rewards covered is in rewards instead.
   taken: number;
+  rewards: number;
   tips: number;
   refunded: number;
   fees: number;

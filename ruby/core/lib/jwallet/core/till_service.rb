@@ -115,13 +115,19 @@ module Jwallet
           lines: sale[:lines].map { |line| line(line, currency) }, subtotal: price(sale[:subtotal], currency),
           tip: tip && price(tip, currency), total: price(sale[:subtotal] + tip.to_i, currency), tips: sale[:tips],
           order_id: sale[:order_id].to_s, created_at: moment(sale[:created_at]), expires_at: moment(sale[:expires_at]),
-          paid_at: moment(sale[:paid_at]), paid_with: sale[:paid_with].to_s
+          paid_at: moment(sale[:paid_at]), paid_with: sale[:paid_with].to_s, **reward(sale)
         }.compact
+      end
+
+      def reward(sale)
+        reward = sale[:reward] or return {}
+        { reward_used: price(reward[:used], sale[:currency]), reward_earned: price(reward[:earned], sale[:currency]),
+          stamps_earned: reward[:stamps] }
       end
 
       def day(day)
         names = Accounts::Users.names(@db, day[:people].filter_map { it[:id] })
-        totals = %i[taken tips refunded fees from_balance from_card].to_h { [it, price(day[it])] }
+        totals = %i[taken tips rewards refunded fees from_balance from_card].to_h { [it, price(day[it])] }
         items = day[:items].map { V1::TillDay::Item.new(**it, amount: price(it[:amount])) }
         people = day[:people].map do |person|
           V1::TillDay::Person.new(name: names[person[:id]].to_s, sales: person[:sales], amount: price(person[:amount]),

@@ -78,6 +78,13 @@ module Till
       with_payments(db, [row]).first
     end
 
+    # What the shop's rewards offer this buyer (nil before sign-in) on a sale,
+    # or nil. A reward covers what was sold, never the tip.
+    def reward(db, code:, buyer_id: nil)
+      sale = db[SALES].where(code: code.to_s.downcase).first or raise NotFound, "sale #{code} not found"
+      Rewards.for_purchase(db, buyer_id:, amount: sale[:subtotal], **sale.slice(:merchant_id, :currency))
+    end
+
     # The customer decided to pay total, tip included: the order to pay.
     # Asking again gives the same order, so it needs no key.
     def open_order(db, code:, tip:, total:)
@@ -169,13 +176,15 @@ module Till
                               Sequel[:o][:completed_at].as(:paid_at))
     end
 
-    # Adds :paid_with and :refunded to the paid ones.
+    # Adds :paid_with, :refunded and :reward (see Rewards.by_order) to the paid ones.
     def with_payments(db, rows)
       paid = rows.select { status(it) == "PAID" }.map { it[:order_id] }
       methods = Payments.methods_by_order(db, paid)
       refunded = Refunds.totals_by_order(db, paid)
+      rewards = Rewards.by_order(db, paid)
       rows.map do |row|
-        Lines.parse(row).merge(paid_with: paid_with(methods[row[:order_id]]), refunded: refunded.fetch(row[:order_id], 0))
+        id = row[:order_id]
+        Lines.parse(row).merge(paid_with: paid_with(methods[id]), refunded: refunded.fetch(id, 0), reward: rewards[id])
       end
     end
 

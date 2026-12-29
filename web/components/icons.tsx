@@ -114,6 +114,7 @@ export const Bell = /* @__PURE__ */ icon("status/alerts", paths.Bell);
 export const Receipt = /* @__PURE__ */ icon("money/receipt", paths.Receipt);
 export const Award = /* @__PURE__ */ icon("money/reward", paths.Award);
 export const Store = /* @__PURE__ */ icon("money/shop", paths.Store);
+export const MapPin = /* @__PURE__ */ icon("objects/place", paths.MapPin);
 export const Key = /* @__PURE__ */ icon("objects/key", paths.Key);
 export const Calendar = /* @__PURE__ */ icon("objects/calendar", paths.Calendar);
 

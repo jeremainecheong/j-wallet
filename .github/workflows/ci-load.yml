@@ -139,6 +139,8 @@ jobs:
           CHAOS_CONSUMER_START_CMD: >-
             cd ${{ github.workspace }}/ruby/webhook_dispatcher &&
             (DATABASE_URL="$DISPATCHER_DATABASE_URL" nohup bundle exec karafka server >> /tmp/karafka.log 2>&1 &)
+          CHAOS_DATABASE_RESTART_CMD: docker restart -t 0 jwallet-cockroach-1
+          CHAOS_TEMPORAL_RESTART_CMD: docker restart jwallet-temporal-1
           CHAOS_BACKFILL_WITHIN: "60"
           CHAOS_WEBHOOKS_CMD: env -C ${{ github.workspace }}/ruby/webhook_dispatcher DATABASE_URL=${{ env.DISPATCHER_DATABASE_URL }} bundle exec bin/webhooks
         run: uv run --python 3.14t pytest ../test/chaos -v -rsx

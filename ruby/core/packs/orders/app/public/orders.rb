@@ -42,14 +42,15 @@ module Orders
   end
 
   # The same inside the caller's transaction, for packs that sell in their own
-  # way. No payment can start after pay_before. Returns the row.
+  # way. No payment can start after pay_before. location_id is where it was sold,
+  # already checked to be the merchant's (Locations.find!). Returns the row.
   def create_within(db, merchant_id:, intent:, amount:, merchant_reference: "", return_url: "", payment_link_id: nil,
-                    pay_before: nil)
+                    pay_before: nil, location_id: nil)
     Jwallet::Shared::Db.require_transaction!(db)
     merchant = Merchants.lock_payable!(db, merchant_id)
     order = db[TABLE].returning.insert(id: SecureRandom.uuid, merchant_id: merchant[:id], intent:,
                                        amount: amount.amount_minor, currency: amount.currency, merchant_reference:,
-                                       return_url:, payment_link_id:, pay_before:).first
+                                       return_url:, payment_link_id:, pay_before:, location_id:).first
     publish(db, "order.created", order)
     order
   end
@@ -165,6 +166,7 @@ module Orders
       "id" => row[:id], "merchant_id" => row[:merchant_id], "intent" => row[:intent], "amount_minor" => row[:amount],
       "currency" => row[:currency], "status" => row[:status], "merchant_reference" => row[:merchant_reference],
       "return_url" => row[:return_url], "payment_link_id" => row[:payment_link_id],
+      "location_id" => row[:location_id],
       "created_at" => row[:created_at]&.utc&.iso8601(6)
     }
   end
