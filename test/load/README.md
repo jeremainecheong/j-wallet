@@ -9,6 +9,7 @@ One command per question. Results against our targets are in [docs/scorecard.md]
 | Can the ledger be made wrong by a cent? | `make fuzz`, `SEED=n` to repeat a run | 1 min |
 | Does anything leak or slow down over time? | `make soak`, `MINUTES=30` | 30 min |
 | How long do people notice a dead service, and is anything lost? | `make kill-drill` | 2 min |
+| The same with two copies of everything and three database servers | `make copies`, then `make copies-drill` | 4 min, then 4 |
 | Can we get the database back? | `make restore-drill` | 1 min |
 | What does a burst, a busy shop or a deploy do? | `jwallet-loadgen steady`, below | you choose |
 | How does core behave when many writers want the same rows? | `jwallet-loadgen run` | 1 min |

@@ -60,6 +60,12 @@ module Jwallet
       # to stop. gRPC's default of one second cuts off payments under load.
       DRAIN_SECONDS = 10
 
+      # Callers look up core's copies when they connect, so a connection must end
+      # now and then for them to find a new copy. gRPC ends it between calls.
+      # Callers also check every 10 seconds that a copy still answers.
+      CONNECTIONS = { "grpc.max_connection_age_ms" => 60_000, "grpc.max_connection_age_grace_ms" => 30_000,
+                      "grpc.http2.min_ping_interval_without_data_ms" => 5_000 }.freeze
+
       # auth runs before any code of ours that acts on the request, so an
       # unknown caller is refused and only counted.
       def initialize(port: Integer(ENV.fetch("CORE_GRPC_PORT", "50051")), services: nil, auth: CallerAuth.from_env)
@@ -67,8 +73,11 @@ module Jwallet
         @services = services
         # Outermost first: telemetry counts refused callers and sees the status
         # DatabaseErrors settles on. It never records call metadata (tokens).
-        interceptors = [Telemetry::Grpc::ServerInterceptor.new, auth, DatabaseErrors.new, RequestOrigin.new]
-        @server = GRPC::RpcServer.new(pool_size: Core.threads, poll_period: DRAIN_SECONDS, interceptors:)
+        # DatabaseErrors stays last: it may run a call twice, and gRPC would skip
+        # whatever came after it the second time.
+        interceptors = [Telemetry::Grpc::ServerInterceptor.new, auth, RequestOrigin.new, DatabaseErrors.new]
+        @server = GRPC::RpcServer.new(pool_size: Core.threads, poll_period: DRAIN_SECONDS, interceptors:,
+                                      server_args: CONNECTIONS)
         @health = Grpc::Health::Checker.new
       end
 

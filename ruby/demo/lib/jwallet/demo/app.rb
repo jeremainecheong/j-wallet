@@ -21,6 +21,7 @@ module Jwallet
         case [request.request_method, *request.path_info.split("/").reject(&:empty?)]
         in ["GET", "healthz"] then json(200, { ok: true })
         in ["GET", "status"] then json(200, @engine.status.to_h)
+        in ["GET", "website"] then json(200, @engine.for_sale("fern-and-field"))
         in ["POST", "hooks", slug] then receive(slug)
         in ["POST", "reset"] then reset(env)
         in ["POST", "watch"] then watch(request)

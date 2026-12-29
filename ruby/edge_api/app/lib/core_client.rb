@@ -16,7 +16,9 @@ module CoreClient
 
   # Per-call deadline. A call that times out may still commit in core, so
   # every mutating call carries an idempotency key the client can retry with.
-  def deadline = Time.now + Float(ENV.fetch("CORE_GRPC_TIMEOUT", "5"))
+  # Long enough to sit out a database server handing over to another (up to 5
+  # seconds) and one repeat.
+  def deadline = Time.now + Float(ENV.fetch("CORE_GRPC_TIMEOUT", "8"))
 
   def orders = @orders ||= build(V1::OrdersService)
   def payment_links = @payment_links ||= build(V1::PaymentLinksService)

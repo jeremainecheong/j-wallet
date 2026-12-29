@@ -15,6 +15,11 @@ RSpec.describe Jwallet::Demo::App do
     expect(client.post("/enter/anyone").status).to eq(404)
   end
 
+  it "tells the example website what the shop sells" do
+    allow(engine).to receive(:for_sale).with("fern-and-field").and_return("tips" => "abc")
+    expect(JSON.parse(client.get("/website").body)).to eq("tips" => "abc")
+  end
+
   it "says how the world is doing along with what happened" do
     answer = JSON.parse(client.post("/watch", input: '{"role":"buyer","since":2}').body)
     expect(answer).to include("cursor" => 3, "state" => "ready", "percent" => 40)

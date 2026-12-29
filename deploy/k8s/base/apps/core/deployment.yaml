@@ -39,13 +39,15 @@ spec:
               containerPort: 50051
             - name: metrics
               containerPort: 9394
+          # As for edge-api: a check that waits in line fails when the database pauses.
           readinessProbe:
-            grpc:
-              port: 50051
+            tcpSocket:
+              port: grpc
             periodSeconds: 5
           livenessProbe:
-            grpc:
-              port: 50051
+            httpGet:
+              path: /healthz
+              port: metrics
             initialDelaySeconds: 20
             periodSeconds: 15
           resources:

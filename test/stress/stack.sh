@@ -7,6 +7,7 @@
 #   test/stress/stack.sh             # every service
 #   test/stress/stack.sh core edge   # just these (the chaos tests restart one at a time)
 #   test/stress/stack.sh --kill core # SIGKILL one service
+#   test/stress/stack.sh core core-2 edge edge-2   # second copies, never started by default (test/recovery/copies_drill.sh)
 #   test/stress/stack.sh --keys      # create two merchants, write their keys to $STRESS_LOG_DIR/env
 #
 # Services: core settlements orchestrator bridge-web bridge-worker bridge-sweeper edge dispatcher delivery mail-consumer mail-sender
@@ -62,6 +63,10 @@ declare -A svc=(
   [delivery]="ruby/webhook_dispatcher|env DATABASE_URL=$dispatcher_db bundle exec bin/deliver"
   [mail-consumer]="ruby/mailer|env DATABASE_URL=$mailer_db bundle exec karafka server"
   [mail-sender]="ruby/mailer|env DATABASE_URL=$mailer_db bundle exec bin/sender"
+  [core-2]="ruby/core|env CORE_GRPC_PORT=50052 bundle exec bin/core"
+  [edge-2]="ruby/edge_api|bundle exec rails server -b 127.0.0.1 -p 3002 -P tmp/pids/server-2.pid"
+  [dispatcher-2]="ruby/webhook_dispatcher|env DATABASE_URL=$dispatcher_db bundle exec karafka server"
+  [delivery-2]="ruby/webhook_dispatcher|env DATABASE_URL=$dispatcher_db bundle exec bin/deliver"
 )
 order=(core settlements orchestrator bridge-worker bridge-web bridge-sweeper edge dispatcher delivery mail-consumer mail-sender)
 
@@ -75,6 +80,10 @@ kill_svc() {
   # Until the last process is gone its port still answers, and the next copy would look ready too soon.
   for _ in $(seq 1 50); do ps -eo pgid=,stat= | awk -v g="$group" '$1 == g && $2 !~ /^Z/ { up = 1 } END { exit !up }' || break; sleep 0.1; done
   rm -f "$pidfile"
+  case $1 in
+    edge) rm -f "$root/ruby/edge_api/tmp/pids/server.pid" ;;
+    edge-2) rm -f "$root/ruby/edge_api/tmp/pids/server-2.pid" ;;
+  esac
 }
 
 launch() {
@@ -89,9 +98,11 @@ start_svc() {
   launch "$1"
   case $1 in
     core) wait_port 50051 ;;
+    core-2) wait_port 50052 ;;
     # stripe-bridge connects to Temporal at boot and exits if it is not ready yet.
     bridge-web) for _ in $(seq 1 30); do wait_port 4010 10 && break; launch "$1"; done ;;
     edge) wait_port 3001 120 ;;
+    edge-2) wait_port 3002 120 ;;
   esac
 }
 

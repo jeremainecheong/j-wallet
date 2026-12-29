@@ -103,6 +103,10 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
 25. **Products.** One list for the till and the store (`components/products`). An item needs a name and a price; photo, heading, options and a
     count wait below. Options are rows of pills with the usual one already chosen, so a flat white is still two taps. "3 left" shows from
     five down, sold out is a flat grey tile that stays in its place, and anyone who sells may say how many are left, because they stand at the shelf.
-26. **Prepaid deals.** A deal is always one sentence with both numbers, "Pay $50, get $55", never a percentage. The word is "deal" where one is
+26. **On other people's websites** we are a guest. The buy button (`public/embed/v1.js`) takes the page's typeface, and its colours and corners
+    if the page sets them; ours is only the small Flap beside the words. The checkout opens over the page as our own ink header and
+    white form, a sheet from below on a phone, with one close button and nothing that leads away. It never knows who is signed in:
+    paying from a balance happens in a window of ours. `/demo/website` is a shop's own site, on purpose nothing like jwallet.
+27. **Prepaid deals.** A deal is always one sentence with both numbers, "Pay $50, get $55", never a percentage. The word is "deal" where one is
     sold and "Prepaid" where the money waits. Money for one shop never adds to the balance: it stands beside the shop's coin as "to spend
     here". Next to every offer stands that it never runs out, and the shop's setup says it is paid as customers spend.

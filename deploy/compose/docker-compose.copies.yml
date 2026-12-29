@@ -1,0 +1,60 @@
+# Two or three of what must not be lost, on one machine, to practise losing one
+# (test/recovery/copies_drill.sh): a CockroachDB cluster of three beside the usual
+# single server, and a front door that shares requests between two copies of edge_api
+# started by test/stress/stack.sh. Its own database: nothing in the usual one changes.
+#
+# A cluster of several needs a licence key after seven days (docs/architecture/0002).
+name: jwallet-copies
+
+x-node: &node
+  image: cockroachdb/cockroach:v26.4.2
+  environment:
+    COCKROACH_SKIP_ENABLING_DIAGNOSTIC_REPORTING: "true"
+    # How long the others wait for a server that has gone silent. The usual 6 seconds suit servers
+    # a continent apart.
+    COCKROACH_RPC_HEARTBEAT_TIMEOUT: 2s
+  healthcheck:
+    test: ["CMD", "curl", "-fs", "http://localhost:8080/health"]
+    interval: 2s
+    timeout: 2s
+    retries: 30
+
+services:
+  db-1:
+    <<: *node
+    command: &start start --insecure --join=db-1,db-2,db-3 --http-addr=0.0.0.0:8080 --cache=256MiB --max-sql-memory=256MiB
+    ports: ["26261:26257", "8091:8080"]
+    networks: { copies: { ipv4_address: 172.30.77.11 }, jwallet: {} }
+    volumes: [db-1:/cockroach/cockroach-data]
+  db-2:
+    <<: *node
+    command: *start
+    ports: ["26262:26257", "8092:8080"]
+    networks: { copies: { ipv4_address: 172.30.77.12 }, jwallet: {} }
+    volumes: [db-2:/cockroach/cockroach-data]
+  db-3:
+    <<: *node
+    command: *start
+    ports: ["26263:26257", "8093:8080"]
+    networks: { copies: { ipv4_address: 172.30.77.13 }, jwallet: {} }
+    volumes: [db-3:/cockroach/cockroach-data]
+
+  front:
+    image: haproxy:3.2-alpine
+    network_mode: host
+    volumes: ["./front.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+
+networks:
+  # Fixed addresses, so that the services reach each server without Docker's port forwarding in
+  # between: that would go on answering for a server which is cut off.
+  copies:
+    ipam: { config: [{ subnet: 172.30.77.0/24 }] }
+  # Kafka lives there, and the changefeeds write to it.
+  jwallet:
+    name: jwallet_default
+    external: true
+
+volumes:
+  db-1:
+  db-2:
+  db-3:

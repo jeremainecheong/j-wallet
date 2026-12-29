@@ -14,7 +14,7 @@ DEMO    := DEMO_UTC_OFFSET=$${DEMO_UTC_OFFSET:-$$(date +%z)} docker compose -f d
 LOADGEN := ADMIN_DATABASE_URL=$${ADMIN_DATABASE_URL:-postgresql://root@localhost:26257/jwallet?sslmode=disable} \
            CORE_TOKEN_LOADGEN=$${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}
 
-.PHONY: up down reset demo stack stack-down observe kind kind-down migrate seed changefeeds sql proto test test-ruby test-python test-web test-browser test-sdks test-observability perf ramp fuzz soak kill-drill restore-drill lint security
+.PHONY: up down reset demo stack stack-down observe kind kind-down migrate seed changefeeds sql proto test test-ruby test-python test-web test-browser test-sdks test-observability perf ramp fuzz soak kill-drill copies copies-drill copies-down restore-drill lint security
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -108,6 +108,15 @@ soak:          ## everyday traffic for MINUTES (30): speed, memory and lost paym
 
 kill-drill:    ## kill core, edge, Redis and the database while payments run
 	$(LOADGEN) test/recovery/kill_drill.sh
+
+copies:        ## three database servers and two copies of each service, beside the usual database (replaces the running services)
+	test/recovery/copies_drill.sh up
+
+copies-drill:  ## take the copies away one at a time under load, and measure what people notice (needs make copies)
+	test/recovery/copies_drill.sh run
+
+copies-down:   ## stop the copies and delete their database
+	test/recovery/copies_drill.sh down
 
 restore-drill: ## lose the database while payments run, and restore it from its backups
 	$(LOADGEN) test/recovery/restore_drill.sh

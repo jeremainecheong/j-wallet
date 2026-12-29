@@ -12,6 +12,7 @@ export const PAGES = {
   merchant: [
     "/dashboard",
     "/dashboard/links",
+    "/dashboard/website",
     "/dashboard/payouts",
     "/dashboard/rewards",
     "/dashboard/deals",

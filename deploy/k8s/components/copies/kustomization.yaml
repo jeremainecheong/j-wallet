@@ -1,0 +1,72 @@
+# More than one of whatever customers would miss, so that losing a pod or a machine goes
+# unnoticed: three database servers, and at least two copies of every service that answers
+# people or moves money. Add it to an overlay on a cluster of three machines or more; on
+# fewer it runs, but then a machine takes several copies with it.
+#
+# Needs a free CockroachDB licence key within seven days of the first start (docs/architecture/0002).
+# An existing single server must be moved first: deploy/k8s/README.md, "Several copies".
+#
+# Still one of each: Kafka, Redis and Temporal. While one of those restarts, payments go on and
+# notifications wait. The Stripe sweeper, card settlements and recon also stay at one,
+# because nobody waits for them and Kubernetes starts them again within a minute.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - cockroach.yaml
+  - core.yaml
+  - scaling.yaml
+  - disruption.yaml
+
+configMapGenerator:
+  - name: jwallet-config
+    behavior: merge
+    literals:
+      # libpq tries the servers in random order and skips one that is gone.
+      - DATABASE_URL=postgresql://ruby_core@cockroach-0.cockroach-nodes:26257,cockroach-1.cockroach-nodes:26257,cockroach-2.cockroach-nodes:26257/jwallet?sslmode=disable
+      - RECON_DATABASE_URL=postgresql://python_recon@cockroach-0.cockroach-nodes:26257,cockroach-1.cockroach-nodes:26257,cockroach-2.cockroach-nodes:26257/jwallet?sslmode=disable
+      # Every copy's address, so calls take turns between them (Jwallet::CoreStub).
+      - CORE_GRPC_ADDRESS=dns:///core-copies:50051
+      - CORE_GRPC_ADDR=dns:///core-copies:50051
+
+patches:
+  - path: cockroach-patch.yaml
+  # Scaled by load (scaling.yaml), so a deploy must not set the number back.
+  - target:
+      kind: Deployment
+      name: ^(core|edge-api|web)$
+    patch: |-
+      - op: remove
+        path: /spec/replicas
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/cpu
+        value: 250m
+  # These share their work out through the database, Kafka or Temporal, so two are safe.
+  - target:
+      kind: Deployment
+      name: ^(orchestrator|stripe-bridge|stripe-bridge-worker|webhook-dispatcher|webhook-delivery|mail-consumer|mail-sender)$
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 2
+  # On different machines where there are any.
+  - target:
+      kind: Deployment
+      labelSelector: jwallet.dev/tier=app
+    patch: |-
+      - op: add
+        path: /spec/template/spec/topologySpreadConstraints
+        value:
+          - maxSkew: 1
+            topologyKey: kubernetes.io/hostname
+            whenUnsatisfiable: ScheduleAnyway
+            labelSelector:
+              matchLabels: {}
+            matchLabelKeys: [app.kubernetes.io/name, pod-template-hash]
+  - target:
+      kind: Deployment
+      name: ^(mail-consumer|mail-sender)$
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/env/0/value
+        value: postgresql://mailer@cockroach-0.cockroach-nodes:26257,cockroach-1.cockroach-nodes:26257,cockroach-2.cockroach-nodes:26257/jwallet?sslmode=disable

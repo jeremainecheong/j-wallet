@@ -48,6 +48,17 @@ describe("checkoutReducer", () => {
     });
   });
 
+  it("keeps the page as it is while someone pays in another window", () => {
+    const opened = checkoutReducer(ready(), { type: "opened", order: { ...order, id: "ord_2" } });
+    expect(opened).toMatchObject({ kind: "ready", selected: "WALLET", order: { id: "ord_2" }, error: null });
+    expect(checkoutReducer(ready(), { type: "opened", error: { code: "NOT_PAYABLE", message: "Sold out" } })).toMatchObject({ order, error: { code: "NOT_PAYABLE" } });
+  });
+
+  it("does not ask for a sign-in to an order that is already paid", () => {
+    const paid = checkoutReducer({ kind: "loading" }, { type: "loaded", order: { ...order, status: "COMPLETED" }, options: [] });
+    expect(checkoutReducer(paid, { type: "signIn" })).toBe(paid);
+  });
+
   it("preselects the first enabled funding option", () => {
     expect(ready()).toMatchObject({ kind: "ready", selected: "WALLET" });
   });
