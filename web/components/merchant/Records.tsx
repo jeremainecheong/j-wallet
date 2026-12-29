@@ -18,7 +18,7 @@ export type RecordRow = {
 // fact; a phone gets two lines a row, so the amount is never off the edge.
 export function Records({ what, rows, whenLabel = "Created" }: { what: string; rows: RecordRow[]; whenLabel?: string }) {
   return (
-    <Table>
+    <Table className="big-text:block">
       <TableHeader className="max-md:sr-only">
         <TableRow>
           <TableHead className="pl-6">{what}</TableHead>
@@ -30,14 +30,14 @@ export function Records({ what, rows, whenLabel = "Created" }: { what: string; r
           </TableHead>
         </TableRow>
       </TableHeader>
-      <TableBody>
+      <TableBody className="big-text:block">
         {rows.map((row) => (
           // The link covers the whole row, so the row is one big target with one name.
-          <TableRow key={row.id} className="group relative">
-            <TableCell className="py-3.5 pl-5 max-md:w-full max-md:max-w-0 md:pl-6">
+          <TableRow key={row.id} className="group relative big-text:block">
+            <TableCell className="py-3.5 pl-5 max-md:w-full max-md:max-w-0 md:pl-6 big-text:block big-text:max-w-none big-text:pb-0">
               <Link
                 href={row.href}
-                className="focus-visible:after:ring-ring/60 block truncate font-medium outline-none after:absolute after:inset-0 focus-visible:after:rounded-lg focus-visible:after:ring-[3px] focus-visible:after:ring-inset md:max-w-72"
+                className="focus-visible:after:ring-ring/60 block truncate font-medium outline-none after:absolute after:inset-0 focus-visible:after:rounded-lg focus-visible:after:ring-[3px] focus-visible:after:ring-inset md:max-w-72 big-text:whitespace-normal"
               >
                 {row.name}
               </Link>
@@ -46,9 +46,9 @@ export function Records({ what, rows, whenLabel = "Created" }: { what: string; r
             </TableCell>
             <TableCell className="max-md:hidden">{row.status}</TableCell>
             <TableCell className="text-muted-foreground max-md:hidden">{row.when}</TableCell>
-            <TableCell className="py-3.5 pr-5 text-right md:pr-2">
+            <TableCell className="py-3.5 pr-5 text-right md:pr-2 big-text:block big-text:pt-1 big-text:pl-5 big-text:text-left">
               <span className="tabular font-semibold">{row.amount}</span>
-              <span className="mt-1 flex justify-end md:hidden">{row.status}</span>
+              <span className="mt-1 flex justify-end md:hidden big-text:justify-start">{row.status}</span>
             </TableCell>
             <TableCell className="pr-5 max-md:hidden">
               <ArrowRight className="text-muted-foreground size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden />

@@ -52,7 +52,7 @@ export function Logo({ className, href = "/", suffix }: { className?: string; hr
     <Link href={href} className={cn("flex items-center gap-2", className)}>
       <Lockup />
       <span className="sr-only">jwallet </span>
-      {suffix && <span className="text-sm font-normal opacity-70">{suffix}</span>}
+      {suffix && <span className="text-sm font-normal opacity-70 big-text:sr-only">{suffix}</span>}
       <span className="sr-only"> home</span>
     </Link>
   );

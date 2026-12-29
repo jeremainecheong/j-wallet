@@ -61,7 +61,7 @@ export function HomeView({
         <section {...place(0, "order-1 space-y-5")} aria-label="Balance">
           <BalanceCard wallet={wallet} email={email} refreshing={refreshing} onRefresh={onRefresh} />
           {/* The sheets load when a pointer or focus first comes near, so the first tap opens at once. */}
-          <div className="grid grid-cols-4 gap-2" onPointerEnter={onWarm} onPointerDown={onWarm} onFocus={onWarm}>
+          <div className="grid grid-cols-4 gap-2 big-text:grid-cols-2" onPointerEnter={onWarm} onPointerDown={onWarm} onFocus={onWarm}>
             {actions.map(({ sheet, icon, label }, i) => (
               <QuickAction key={sheet} icon={icon} label={label} primary={i === 0} onClick={() => onSheet(sheet)} />
             ))}
@@ -165,9 +165,9 @@ function BalanceCard({
       <RollingMoney
         amount={wallet.available}
         testId="wallet-balance"
-        className="mt-6 text-[3.1rem] leading-none font-semibold tracking-[-0.035em]"
+        className="mt-6 text-[3.1rem] big-text:text-[12vw] leading-none font-semibold tracking-[-0.035em]"
       />
-      <div className="mt-7 flex items-center gap-2 text-sm text-white/80">
+      <div className="mt-7 flex items-center gap-2 text-sm text-white/80 big-text:flex-wrap">
         <span className="bg-gold/90 text-gold-foreground rounded-full px-2.5 py-0.5 font-semibold whitespace-nowrap">{wallet.currency}</span>
         <span className="rounded-full bg-white/12 px-2.5 py-0.5 whitespace-nowrap backdrop-blur">Test money</span>
         <span className="ml-auto truncate font-mono text-xs tracking-wide text-white/70">{email ?? "Guest"}</span>
