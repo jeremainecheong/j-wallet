@@ -6,7 +6,7 @@ STACK   := docker compose $(if $(wildcard .env),--env-file .env) -f deploy/compo
            -f deploy/compose/docker-compose.apps.yml \
            $(if $(filter sandbox,$(STRIPE)),-f deploy/compose/docker-compose.sandbox.yml)
 
-.PHONY: up down reset stack stack-down kind kind-down migrate seed changefeeds sql proto test test-ruby test-python test-web test-sdks lint
+.PHONY: up down reset stack stack-down kind kind-down migrate seed changefeeds sql proto test test-ruby test-python test-web test-sdks lint security
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -72,3 +72,6 @@ lint:
 	cd ruby && bundle exec rubocop . ../sdks
 	cd python && uv run ruff check . && uv run ruff format --check .
 	cd web && npm run lint
+
+security:      ## known holes in dependencies, and secrets in git history
+	test/security/scan.sh

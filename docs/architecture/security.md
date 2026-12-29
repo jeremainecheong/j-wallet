@@ -1,0 +1,30 @@
+# Security
+
+Who may do what, where that is decided, and what is left open on purpose.
+
+| Who | How they prove it | Decided in |
+|---|---|---|
+| Buyer | Six-digit email code, then an httpOnly, SameSite=Strict cookie read only by the web server | `web/app/graphql/route.ts`, `ruby/edge_api/app/lib/buyer_sessions.rb` |
+| Merchant's server | API key (stored as a hash) | `ruby/edge_api/app/controllers/v1/base_controller.rb` |
+| Merchant's team | Email code, then a role in the organisation | `ruby/core/packs/accounts` |
+| Ops staff | Email, password and authenticator code; sessions and refusals go to an append-only audit log | `ruby/core/packs/operators`, `ruby/core/packs/audit` |
+| Our own services calling core | One token per service, each with a list of allowed calls | `ruby/core/lib/jwallet/core/caller_permissions.rb` |
+| Stripe | Signed webhooks | `ruby/stripe_bridge/lib/jwallet/stripe_bridge/webhook_app.rb` |
+
+- **Limits.** Per merchant key, per email address for codes, and per network address (`ruby/edge_api/app/lib/address_limits.rb`).
+- **Pages.** The content policy and other headers are in `web/next.config.ts`.
+- **Stored data.** Names, authenticator secrets and webhook secrets are encrypted with keys kept outside the
+  database (`ruby/gems/jwallet-shared/lib/jwallet/shared/field_cipher.rb`). To rotate, put a new key in front,
+  restart, then run `ruby/core/bin/encrypt-fields`. Each service gets only the secrets it needs
+  (`deploy/k8s/scripts/secrets.sh`). Card numbers and identity documents stay at Stripe.
+- **Outgoing webhooks.** Only public https addresses, checked after the name is resolved
+  (`ruby/webhook_dispatcher/lib/jwallet/webhook_dispatcher/url_guard.rb`).
+- **Scans.** `make security` checks every locked dependency and all of git history.
+
+## Known limits
+
+- Someone who knows a buyer's email can use up that address's sign-in codes for 15 minutes.
+- Emails are readable in the database, because accounts are found by them.
+- Pages are built ahead of time, so the content policy has to allow inline scripts. Sessions are out of scripts' reach.
+- Calls between services are not encrypted by the app. Production needs TLS from the platform.
+- There is no self-service export or deletion of a person's data.

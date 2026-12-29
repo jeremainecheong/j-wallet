@@ -1,0 +1,31 @@
+name: security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ["**/Gemfile.lock", "**/package-lock.json", "**/uv.lock", ".gitleaks.toml", "test/security/**", ".github/workflows/ci-security.yml"]
+  # New holes are found in old versions, so look again every Monday.
+  schedule:
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: ruby
+        run: echo "version=$(cat .ruby-version)" >> "$GITHUB_OUTPUT"
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ steps.ruby.outputs.version }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: astral-sh/setup-uv@v6
+      - run: make security
