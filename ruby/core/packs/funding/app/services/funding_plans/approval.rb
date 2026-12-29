@@ -27,6 +27,7 @@ module FundingPlans
     def approve(order_id:, buyer_id:, wallet_id:, wallet_amount:, stripe_payment_method_id:, card_amount:)
       order = Orders.lock!(@db, order_id)
       validate_order!(order, wallet_amount + card_amount)
+      refuse_order_being_paid!(order)
       validate_wallet!(wallet_id, buyer_id, order[:currency]) if wallet_amount.positive?
 
       @db[TABLE].where(order_id:, status: "APPROVED").update(status: "SUPERSEDED")
@@ -60,6 +61,15 @@ module FundingPlans
               "funding plans support #{SUPPORTED_INTENTS.join(', ')} orders"
       end
       raise InvalidRequest, "legs add up to #{total}, the order is for #{order[:amount]}" unless total == order[:amount]
+    end
+
+    # An APPROVED order may only change plans while its plan has not started.
+    # Otherwise a payment is under way (an executing plan, or a card payment
+    # made without a plan), and a second plan would charge the buyer twice.
+    def refuse_order_being_paid!(order)
+      return if order[:status] == "CREATED" || !@db[TABLE].where(order_id: order[:id], status: "APPROVED").empty?
+
+      raise Orders::NotPayable, "order #{order[:id]} is already being paid"
     end
 
     def validate_wallet!(wallet_id, buyer_id, currency)

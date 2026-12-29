@@ -104,6 +104,24 @@ RSpec.describe FundingPlans, :db do
         .to raise_error(FundingPlans::InvalidRequest, /CAPTURE/)
       expect(Orders.find!(db, order_id)).to include(status: "CREATED")
     end
+
+    it "refuses an order that a card payment made without a plan is already paying" do
+      order_id = new_order(merchant, 5_000)
+      Payments::CardPayments.start(db, actor: "spec", key: SecureRandom.uuid, order_id:, payment_method_id: card)
+
+      expect { approve(order_id, wallet_amount: 5_000, card_amount: 0) }.to raise_error(Orders::NotPayable, /already being paid/)
+
+      expect { execute(order_id) }.to raise_error(Orders::NotPayable)
+      expect(balance_of(wallet)).to eq(6_000)
+    end
+
+    it "refuses a new plan while the card leg of the last one is under way" do
+      order_id = new_order(merchant, 5_000)
+      approve(order_id, wallet_amount: 0, card_amount: 5_000)
+      execute(order_id)
+
+      expect { approve(order_id, wallet_amount: 5_000, card_amount: 0) }.to raise_error(Orders::NotPayable, /already being paid/)
+    end
   end
 
   describe ".execute" do
@@ -158,6 +176,18 @@ RSpec.describe FundingPlans, :db do
       # The order is payable again, by any path, rather than stuck APPROVED.
       expect(Orders.find!(db, order_id)).to include(status: "CREATED")
       expect(approve(order_id, wallet_amount: 0, card_amount: 10_000)).to include("status" => "APPROVED")
+    end
+
+    it "leaves a new merchant payable after its first payment fails for lack of money" do
+      new_shop = new_merchant
+      failed = new_order(new_shop, 7_000)
+      approve(failed, wallet_amount: 7_000, card_amount: 0)
+      expect(execute(failed)["funding_plan"]).to include("status" => "FAILED")
+
+      order_id = new_order(new_shop, 1_000)
+      approve(order_id, wallet_amount: 1_000, card_amount: 0)
+
+      expect(execute(order_id)["funding_plan"]).to include("status" => "SUCCEEDED")
     end
 
     it "refuses an order without an approved plan" do

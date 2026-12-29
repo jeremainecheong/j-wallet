@@ -34,8 +34,8 @@ module Ledger
   # change, so an account id, once committed, can be remembered for the life
   # of the process. Payments look up the same merchant and platform accounts
   # on every request; this saves those reads. An id is remembered only after
-  # the transaction that read or opened it commits, so a rolled-back open is
-  # never remembered.
+  # the transaction that read or opened it commits, and any savepoint around
+  # it, so a rolled-back open is never remembered.
   module AccountIds
     @ids = {}
     @lock = Mutex.new
@@ -47,7 +47,7 @@ module Ledger
     def store_after_commit(db, key, id)
       return store(key, id) unless db.in_transaction?
 
-      db.after_commit { store(key, id) }
+      db.after_commit(savepoint: true) { store(key, id) }
     end
 
     def store(key, id) = @lock.synchronize { @ids[key] = id }
