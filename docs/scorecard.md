@@ -16,10 +16,14 @@ Half of requests are faster than the median, and 1 in 100 is slower than the 99%
 | Paying from the wallet | 160 / 350 ms | 104 / 205 ms |
 | Sending money | 120 / 300 ms | 75 / 132 ms |
 | A shop creating an order | 65 / 160 ms | 33 / 65 ms |
-| A shop's list of 100 orders | 85 / 180 ms | 55 / 100 ms |
+| A shop's list of 100 sales, a quarter of them refunded | 85 / 180 ms | 72 / 136 ms |
 | A shop's balance | 32 / 90 ms | 20 / 40 ms |
 | A shop's payouts | 25 / 60 ms | 13 / 25 ms |
 | Payment made to shop's server told | 500 / 2,000 ms | 175 / 299 ms |
+
+The orders list was measured again after it began to show refunds, which cost it about 6 ms; until then this check
+used unpaid orders and read 55 / 100 ms. The other pages met their targets again in the same run. Not measured from
+outside core yet: the page of one payout. Inside core its summary takes about 136 ms for a payout of 5,000 sales.
 
 Everyday traffic, 30 requests a second for 30 minutes (`make soak`): 53,655 requests, none failed.
 Median 24 ms, 99% within 71 ms, 99.9% within 116 ms, slowest 206 ms. The last minutes were no slower than the first.
