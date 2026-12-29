@@ -13,6 +13,7 @@ module App
     include SharedDemo::Controller
 
     V1 = Jwallet::Core::V1
+    MOST_LOCATIONS = 200
 
     before_action :authenticate_member!
     # Nothing here may be cached by a proxy or a browser.
@@ -37,10 +38,12 @@ module App
     def organisation_id = params[:organisation_id].to_s
     def actor = V1::OrganisationActor.new(user_id:, organisation_id:)
 
-    # Refuses unless the member's role in organisation_id has the permission.
-    def require_permission!(permission)
+    # Refuses unless the member's role in organisation_id has one of the
+    # permissions. A manager (location.run) may be kept to some locations: pass
+    # the organisation's within on to core.
+    def require_permission!(*permissions)
       organisation = require_membership!
-      return organisation if organisation.permissions.include?(permission)
+      return organisation if permissions.intersect?(organisation.permissions.to_a)
 
       raise api_error(403, "permission_error", "permission_denied",
                       "Your role does not allow this. Ask an owner or admin of your team.")
@@ -69,6 +72,19 @@ module App
       accounts.record_audit_event(V1::RecordAuditEventRequest.new(actor:, action:, target:, detail_json: "{}"), deadline:)
     rescue GRPC::BadStatus => e
       Rails.logger.error("action not recorded: #{action} user=#{user_id} #{e.class}")
+    end
+
+    # What the member may see of a list, each at the location the block names.
+    def at_their_locations(organisation, rows)
+      return rows if organisation.within.nil?
+
+      rows.select { organisation.within.location_ids.include?(yield(it)) }
+    end
+
+    # Who a manager or cashier is: "locations" is a list of ids, or left out for everywhere.
+    def location_limit
+      given = params[:locations]
+      V1::LocationLimit.new(location_ids: given.first(MOST_LOCATIONS).map(&:to_s)) if given.is_a?(Array)
     end
 
     def string_param(name) = params[name].is_a?(String) ? params[name] : ""

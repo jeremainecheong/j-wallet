@@ -79,6 +79,7 @@ Rails.application.routes.draw do
     resources :photos, only: %i[create]
     resources :sales, only: %i[index show create] do
       post :cancel, on: :member
+      resources :refunds, only: %i[create]
     end
     resources :orders, only: %i[index] do
       get :closed, on: :collection

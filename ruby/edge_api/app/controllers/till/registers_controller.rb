@@ -6,7 +6,7 @@ module Till
   # GET  /till/day       {from, to}, unix seconds, and optionally register or location: one day's totals
   class RegistersController < BaseController
     self.write_permission = "payments.manage"
-    before_action(only: :day) { allowed!(%w[business.view]) } # a cashier sees sales, not what the shop earns
+    before_action(only: :day) { allowed!(%w[business.view location.run]) } # a cashier sees sales, not what the shop earns
 
     def show = render(json: TillPresenter.till(till.get_till(V1::GetTillRequest.new(merchant_id:, place:), deadline:)))
 
@@ -19,7 +19,7 @@ module Till
 
     def day
       from, to = %i[from to].map { Google::Protobuf::Timestamp.new(seconds: integer_param(it)) }
-      request = V1::GetTillDayRequest.new(merchant_id:, from:, to:, register_id: params[:register].to_s,
+      request = V1::GetTillDayRequest.new(merchant_id:, within:, from:, to:, register_id: params[:register].to_s,
                                           location_id: params[:location].to_s)
       render json: TillPresenter.day(till.get_till_day(request, deadline:))
     end

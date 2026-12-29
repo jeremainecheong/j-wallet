@@ -14,7 +14,8 @@ module App
 
     def index
       request = V1::ListLocationsRequest.new(merchant_id:, closed: params[:closed] == "1")
-      render json: list(locations.list_locations(request, deadline:).locations.map { LocationPresenter.call(it) })
+      rows = at_their_locations(@organisation, locations.list_locations(request, deadline:).locations, &:id)
+      render json: list(rows.map { LocationPresenter.call(it) })
     end
 
     def create = save("", "location.opened")
