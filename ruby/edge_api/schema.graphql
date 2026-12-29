@@ -2771,7 +2771,7 @@ type Query {
   moneyRequest(id: ID!): MoneyRequest
 
   """
-  What the buyer paid the order's shop ahead, with gift cards and deals, and can spend on it; null if nothing
+  What the buyer paid the order's shop ahead, with gift cards and deals, and can spend on it, or null
   """
   orderPrepaid(orderId: ID!): Money
 

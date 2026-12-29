@@ -122,7 +122,10 @@ export function Register({
         test={test}
         onSale={(sale) => save((now) => (now.sale?.id === sale.id ? { sale } : {}))}
         onBack={() => save(() => ({ sale: null }))}
-        onNext={() => save(() => ({ sale: null, cart: [] }))}
+        onNext={() => {
+          save(() => ({ sale: null, cart: [] }));
+          refreshItems(); // what was just sold is fewer now
+        }}
       />
     );
   }
