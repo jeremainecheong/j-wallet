@@ -35,6 +35,46 @@ test("a new buyer adds money and sends some to a friend", async ({ page, browser
   await other.close();
 });
 
+test("a buyer splits a bill and the other person pays their share", async ({ page, browser }, info) => {
+  const friend = newEmail("friend");
+  await page.goto("/wallet");
+  await signInAsBuyer(page, newEmail("buyer"));
+  await page.getByRole("button", { name: "Request", exact: true }).click();
+  const ask = page.getByRole("dialog");
+  await ask.getByLabel("First name").fill("Kim");
+  await ask.getByLabel("Last name").fill("Tan");
+  await ask.locator("button[type=submit]").click();
+  await ask.locator("#request-amount").fill("25.01");
+  await ask.locator("#request-people").fill(`${friend},`);
+  await ask.getByRole("switch").click();
+  await ask.getByRole("button", { name: "Ask for $12.50" }).click();
+  await expect(ask).toHaveCount(0);
+  await expect(page.getByTestId("asks")).toContainText("Waiting");
+  await expectUsable(page);
+
+  // Someone who had no wallet when they were asked.
+  const other = await browser.newContext(info.project.use);
+  const theirs = await other.newPage();
+  await theirs.goto("/wallet");
+  await signInAsBuyer(theirs, friend);
+  await theirs.getByRole("button", { name: "Test funds" }).click();
+  await theirs.locator("#fund-amount").fill("20");
+  await theirs.getByRole("button", { name: /^Add \$/ }).click();
+  await expect(theirs.getByTestId("wallet-balance")).toContainText("$20.00");
+  await theirs.locator("a[href^='/requests/']").first().click();
+  await expect(theirs.getByTestId("request-amount")).toContainText("$12.50");
+  await theirs.getByLabel("First name").fill("Lee");
+  await theirs.getByLabel("Last name").fill("Ong");
+  await theirs.getByRole("button", { name: "Continue" }).click();
+  await expectUsable(theirs);
+  await theirs.getByRole("button", { name: "Pay $12.50" }).click();
+  await expect(theirs.getByTestId("request-closed")).toBeVisible();
+  await other.close();
+
+  await page.goto("/wallet");
+  await expect(page.getByTestId("wallet-balance")).toContainText("$12.50");
+});
+
 test("a wallet can be opened with the keyboard alone", async ({ page, isMobile }) => {
   test.skip(isMobile, "phones have no Tab key");
   const tabTo = async (target: Locator) => {
