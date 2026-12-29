@@ -57,6 +57,26 @@ RSpec.describe Jwallet::Demo::Script do
     expect(orders.values.flatten.filter_map(&:twist).uniq).to contain_exactly("refunded", "cancelled")
   end
 
+  it "has every counter sale rung up by someone at work at that till" do
+    [130, 160, 180].each do |day|
+      shifts = script.shifts(day)
+      script.events(day).grep(described_class::CounterSale).each do |sale|
+        expect(shifts.select { it.cover?(sale.at) }.map(&:stand)).to include(sale.stand)
+      end
+    end
+    expect(script.shifts(180).map { |shift| shift.place.name }.uniq).to eq(["Mill Street", "Canal Row"])
+  end
+
+  it "gives nobody two shifts at once, and has someone at each till when the visitor arrives" do
+    (0..23).each do |hour|
+      story = described_class.new(ends_at: Time.utc(2026, 12, 29, hour, 30))
+      story.shifts(180).group_by(&:seller).each_value do |shifts|
+        shifts.sort_by(&:from).each_cons(2) { |one, two| expect(one.to).to be < two.from }
+      end
+      expect(story.shifts(180).select { it.to.nil? }.map(&:till)).to contain_exactly("Front counter", "Garden window", "Counter")
+    end
+  end
+
   it "sells out one of the visitor's limited links and leaves some of the other" do
     sold = (0..180).flat_map { |day| script.events(day) }.grep(described_class::Purchase).filter_map(&:link).map(&:slug).tally
     expect(sold["harvest-box"]).to be > 15
