@@ -35,6 +35,10 @@ BANK_CURRENCY = {"currency": "USD"}  # US bank accounts only
 RUN_TYPES = ("ledger_integrity", "stripe_match")
 
 HELP = {
+    "jwallet_fraud_reviews_waiting": "Payments, transfers, top-ups and payouts waiting for staff to decide.",
+    "jwallet_fraud_reviews_waiting_minor": "Money in them.",
+    "jwallet_fraud_reviews_oldest_seconds": "How long the oldest of them has waited.",
+    "jwallet_fraud_checks_recent": "Fraud checks in the last hour, by what they answered.",
     "jwallet_subscriptions": "Subscriptions that have not ended, by status.",
     "jwallet_subscriptions_due": "Subscriptions waiting for a renewal or a reminder.",
     "jwallet_subscriptions_oldest_due_seconds": "How long the most overdue subscription has waited.",
@@ -272,6 +276,29 @@ def subscriptions(conn: Connection) -> list[Sample]:
     ]
 
 
+def fraud(conn: Connection) -> list[Sample]:
+    waiting, money, oldest = conn.execute(
+        """SELECT count(*), COALESCE(sum(amount), 0)::INT8,
+                  COALESCE(extract(epoch FROM now() - min(created_at)), 0)::FLOAT8
+             FROM monitoring.risk_reviews WHERE status = 'OPEN'"""
+    ).fetchone()
+    checks = dict(
+        conn.execute(
+            """SELECT action, count(*) FROM monitoring.risk_assessments
+                WHERE enforced AND created_at > now() - INTERVAL '1 hour' GROUP BY action"""
+        ).fetchall()
+    )
+    return [
+        Sample("jwallet_fraud_reviews_waiting", waiting),
+        Sample("jwallet_fraud_reviews_waiting_minor", money),
+        Sample("jwallet_fraud_reviews_oldest_seconds", max(oldest, 0.0)),
+        *(
+            Sample("jwallet_fraud_checks_recent", checks.get(action, 0), {"action": action.lower()})
+            for action in ("ALLOW", "HOLD", "BLOCK")
+        ),
+    ]
+
+
 def stripe_events(conn: Connection) -> list[Sample]:
     count, age = conn.execute(
         """SELECT count(*), COALESCE(extract(epoch FROM now() - min(received_at)), 0)::FLOAT8
@@ -330,6 +357,7 @@ CHECKS = (
     Check("payouts", 30, payouts),
     Check("disputes", 60, disputes),
     Check("subscriptions", 30, subscriptions),
+    Check("fraud", 60, fraud),
     Check("stripe_events", 15, stripe_events),
     Check("merchant_webhooks", 15, merchant_webhooks),
     Check("emails", 30, emails),
