@@ -122,6 +122,7 @@ call does not check roles calls `require_permission!("billing.manage")` first.
 | `PUT .../customers/lapsed_days` | After how long without a visit a customer has lapsed (`account.manage`) |
 | `.../customer_messages` (`GET`, `POST`) | What was sent and what followed; write to a group (`account.manage`) or one customer (`customers.manage`) |
 | `PUT`, `DELETE .../customer_messages/automatic/:moment` | The message for `lapsed` customers, or after `visits` (`account.manage`) |
+| `.../discounts` (`GET`, `POST`), `.../discounts/:id/stop` | Discount codes and what they brought in; start one; stop one (`account.manage`) |
 | `GET .../audit_events` | Who did what |
 
 `...` is `/app/organisations/:organisation_id`. With `JWALLET_SHOW_SIGN_IN_CODES=1` (sandbox) responses include the
@@ -164,6 +165,8 @@ web client is written against; a spec fails when it drifts.
   `approveOrder(rewardMinor)` uses exactly that much or answers `REWARD_CHANGED`; `Buyer.rewards` lists where they stand.
 - Shops a buyer shares with: `shopConsent(orderId)` says whether to ask, `setShopConsent` records the answer, `Buyer.shops` lists them.
   `answerShopMessages(code)` is the stop link in a shop's message and works without signing in.
+- Discount codes: `applyCode(orderId, code)` and `removeCode(orderId)` change an open order's amount (no sign-in needed,
+  except for codes that work once per customer). Paying with `expectedMinor` answers `PRICE_CHANGED` instead of charging another amount.
 - `orderPreview(orderId)` needs no sign-in: the checkout link shows the amount, status and merchant name
   (`Order.merchantName`, filled by `GetOrder`) before the buyer signs in. Nothing about any buyer is exposed.
 - `approveOrder` with `WALLET` calls core's `PayWithWallet` with idempotency actor `buyer:<id>` and the
