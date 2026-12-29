@@ -17,6 +17,16 @@ Rails.application.routes.draw do
     end
     resources :payment_links, only: %i[index show create]
     post "payment_links/:id", to: "payment_links#update", as: nil
+    resources :subscription_plans, only: %i[index show create]
+    post "subscription_plans/:id", to: "subscription_plans#update", as: nil
+    resources :subscriptions, only: %i[index show] do
+      member do
+        get :payments
+        post :cancel
+        post :pause
+        post :resume
+      end
+    end
     resource :account, only: %i[show] do
       post :onboarding_link
     end
@@ -81,6 +91,7 @@ Rails.application.routes.draw do
         post :sync
       end
       resource :rewards, only: %i[show update destroy]
+      resource :subscriptions, only: %i[show]
       resources :locations, :tills, :staff, only: %i[index create update destroy]
       put "customers/lapsed_days", to: "customers#lapsed_days"
       resources :customers, only: %i[index show] do
