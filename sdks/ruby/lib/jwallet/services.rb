@@ -84,6 +84,53 @@ module JWallet
     end
   end
 
+  class SubscriptionPlans < Service
+    # name, amount and currency are required.
+    def create(name:, amount:, currency:, idempotency_key: nil, **params)
+      @http.post("/v1/subscription_plans", { name:, amount:, currency:, **params }, idempotency_key:)
+    end
+
+    def retrieve(id) = @http.get("/v1/subscription_plans/#{segment(id)}")
+
+    # One page, newest first.
+    def list(limit: nil, starting_after: nil) = @http.get("/v1/subscription_plans", { limit:, starting_after: })
+
+    def list_all(limit: 100) = every { |after| list(limit:, starting_after: after) }
+
+    # Changes name, description and status, only the ones given. The price,
+    # period and trial cannot be changed.
+    def update(id, idempotency_key: nil, **params)
+      @http.post("/v1/subscription_plans/#{segment(id)}", params, idempotency_key:)
+    end
+  end
+
+  # Customers begin a subscription on the plan's page, so there is no create.
+  class Subscriptions < Service
+    def retrieve(id) = @http.get("/v1/subscriptions/#{segment(id)}")
+
+    # One page, newest first. status and plan keep only those that match.
+    def list(limit: nil, starting_after: nil, status: nil, plan: nil)
+      @http.get("/v1/subscriptions", { limit:, starting_after:, status:, plan: })
+    end
+
+    def list_all(limit: 100, **filter) = every { |after| list(limit:, starting_after: after, **filter) }
+
+    # The last 24 payments. Refund one through its order.
+    def list_payments(id) = @http.get("/v1/subscriptions/#{segment(id)}/payments")
+
+    # Ends it when the period that was paid for is over, or at once.
+    def cancel(id, immediately: nil, idempotency_key: nil)
+      @http.post("/v1/subscriptions/#{segment(id)}/cancel", { immediately: }, idempotency_key:)
+    end
+
+    # From the end of the period, for so many months, or until you resume it.
+    def pause(id, months: nil, idempotency_key: nil)
+      @http.post("/v1/subscriptions/#{segment(id)}/pause", { months: }, idempotency_key:)
+    end
+
+    def resume(id, idempotency_key: nil) = @http.post("/v1/subscriptions/#{segment(id)}/resume", idempotency_key:)
+  end
+
   class Refunds < Service
     # Leave amount out to refund everything that is left.
     def create(order_id, amount: nil, reason: nil, idempotency_key: nil)
