@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
 import { ArrowRight, Check, Loader2 } from "@/components/icons";
 import { RollingMoney } from "@/components/motion/RollingMoney";
-import { RewardOutcomePanel } from "@/components/rewards/CheckoutReward";
+import { PaidReward } from "@/components/rewards/PaidReward";
 import { Time } from "@/components/Time";
 import { Button } from "@/components/ui/button";
 import type { OrderDiscount, TaxLine } from "@/graphql/checkout";
@@ -241,11 +241,9 @@ export function SalePaid({
           <Loader2 className="text-vault-muted mx-auto mt-6 size-6 animate-spin" aria-label="Getting your receipt" />
         )}
       </section>
-      {outcome && (
-        <div className="mt-6 -mb-4">
-          <RewardOutcomePanel offer={offer} outcome={outcome} />
-        </div>
-      )}
+      <div className="mt-6 -mb-2 empty:hidden">
+        <PaidReward orderId={sale.orderId} offer={offer} outcome={outcome} email={guest?.email} />
+      </div>
       {done && (
         <ReceiptPaper
           className="mx-4 mt-8 mb-6 text-left"

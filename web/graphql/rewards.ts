@@ -1,4 +1,4 @@
-// What shops give back for paying from the balance, against edge_api's schema.
+// What shops give back for paying, against edge_api's schema.
 import type { Money } from "@/lib/money";
 
 export type RewardProgram = {
@@ -23,15 +23,21 @@ export type ShopReward = {
   expiresAt: string | null;
 };
 
-// usable is what this order can use now.
+// usable is what a payment from the balance can use now. A card can use a little less (usableWith in lib/rewards.ts).
 export type OrderReward = { shop: ShopReward; usable: Money };
 
 export type RewardOutcome = { used: Money; earned: Money; stampsEarned: number; stamps: number; credit: Money };
 
+// What a payment by card did, read once it is through. claimUntil is set while it belongs to nobody, because whoever paid
+// has no account; stamps and credit are then 0.
+export type EarnedReward = RewardOutcome & { merchantName: string; program: RewardProgram; claimUntil: string | null };
+
+const PROGRAM_FIELDS = `program { kind every percentBps expiryMonths rewardAmount { amountMinor currency } minPurchase { amountMinor currency } }`;
+
 const SHOP_REWARD_FIELDS = `
   merchantId merchantName stamps visits expiresAt
   credit { amountMinor currency }
-  program { kind every percentBps expiryMonths rewardAmount { amountMinor currency } minPurchase { amountMinor currency } }
+  ${PROGRAM_FIELDS}
 `;
 
 export const ORDER_REWARD_FIELDS = `usable { amountMinor currency } shop { ${SHOP_REWARD_FIELDS} }`;
@@ -39,6 +45,23 @@ export const ORDER_REWARD_FIELDS = `usable { amountMinor currency } shop { ${SHO
 export const REWARD_OUTCOME_FIELDS = `
   stampsEarned stamps used { amountMinor currency } earned { amountMinor currency } credit { amountMinor currency }
 `;
+
+// guestToken instead of orderId for a payment made without an account.
+export const EARNED_REWARD_QUERY = `
+  query EarnedReward($orderId: ID, $guestToken: String) {
+    earnedReward(orderId: $orderId, guestToken: $guestToken) { merchantName claimUntil ${REWARD_OUTCOME_FIELDS} ${PROGRAM_FIELDS} }
+  }
+`;
+
+export type EarnedRewardData = { earnedReward: EarnedReward | null };
+export type EarnedRewardVariables = { orderId?: string; guestToken?: string };
+
+export const CLAIM_REWARD_MUTATION = `
+  mutation ClaimReward($input: ClaimRewardInput!) { claimReward(input: $input) { errors { code message } } }
+`;
+
+export type ClaimRewardData = { claimReward: { errors: { code: string; message: string }[] } };
+export type ClaimRewardVariables = { input: { guestToken: string; email: string } };
 
 export const REWARDS_QUERY = `
   query Rewards { viewer { id rewards { ${SHOP_REWARD_FIELDS} } } }

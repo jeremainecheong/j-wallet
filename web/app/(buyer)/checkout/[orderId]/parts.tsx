@@ -22,7 +22,7 @@ import { returnLink } from "@/lib/returnUrl";
 import { afterReward, isZero, offerText } from "@/lib/rewards";
 import { taxRows, taxText } from "@/lib/taxText";
 import { cn } from "@/lib/utils";
-import { RewardOutcomePanel } from "@/components/rewards/CheckoutReward";
+import { PaidReward } from "@/components/rewards/PaidReward";
 import type { OrderReward, RewardOutcome, RewardProgram } from "@/graphql/rewards";
 
 // Buyer surfaces sit on space, not borders (DESIGN.md).
@@ -134,7 +134,7 @@ export function Paid({
   outcome: RewardOutcome | null;
 }) {
   const authorized = attempt?.status === "AUTHORIZED";
-  const used = outcome && !isZero(outcome.used) ? outcome.used : null;
+  const used = attempt?.reward ?? (outcome && !isZero(outcome.used) ? outcome.used : null);
   const total = payment?.amount ?? order.amount;
   const paid = used ? afterReward(total, used) : total;
   const free = isZero(paid);
@@ -187,7 +187,7 @@ export function Paid({
           </div>
         </div>
       </div>
-      {outcome && <RewardOutcomePanel offer={offer} outcome={outcome} />}
+      <PaidReward orderId={order.id} offer={offer} outcome={outcome} email={guest?.email} />
       {back && (
         <Button asChild size="xl" className="mb-2 w-full">
           <a href={back}>

@@ -17,7 +17,7 @@ import { clearAttemptKey, forgetAttempt, markSignedOut, rememberAttempt, remembe
 import { noAnswer } from "@/lib/app/unsent";
 import { GraphQLRequestError } from "@/lib/graphql";
 import { covers, formatMoney, parseMoney } from "@/lib/money";
-import { afterReward, atMost, isZero } from "@/lib/rewards";
+import { afterReward, atMost, isZero, usableWith } from "@/lib/rewards";
 import { minorToDecimal } from "@/lib/ops/format";
 import { CheckoutReward } from "@/components/rewards/CheckoutReward";
 import type { OrderReward, RewardOutcome } from "@/graphql/rewards";
@@ -130,8 +130,11 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
         if (stopped || !attempt) return;
         dispatch({ type: "attemptUpdated", attempt });
         if (attemptEnded(attempt)) {
-          forgetAttempt(orderId);
-          if (!attemptSucceeded(attempt)) cardFailed();
+          // One that went through is what shows the payer what it earned (EarnedByCard), also after a reload.
+          if (!attemptSucceeded(attempt)) {
+            forgetAttempt(orderId);
+            cardFailed();
+          }
           return;
         }
         if (attempt.status === "REQUIRES_ACTION" && attempt.clientSecret && !actedOn.has(attempt.clientSecret)) {
@@ -159,7 +162,13 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
 
   // A link where the buyer types the amount can use no more than that.
   const price = state.kind === "ready" || state.kind === "paying" ? state.order.amount : null;
-  const usable = offer && price && !isZero(offer.usable) && !isZero(price) ? atMost(offer.usable, price) : null;
+  const selected = state.kind === "ready" || state.kind === "paying" ? state.selected : null;
+  // What the reward can cover with the way of paying that is picked.
+  const usable = price && usableWith(selected, offer?.usable ?? null, price);
+  // Without it the balance may not be enough, and then there is nothing to choose.
+  const balance = state.kind === "ready" || state.kind === "paying" ? state.options.find((option) => option.kind === "WALLET")?.available : null;
+  const optional = selected !== "WALLET" || Boolean(price && balance && covers(balance, price));
+  const reward = useIt || !optional ? usable : null;
   // The order to pay or put a code on, made now if there is none yet.
   const drafted = useRef<{ price: string; order: Order } | null>(null);
   const open = useCallback(
@@ -215,7 +224,6 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
   const pay = useCallback(async () => {
     if (state.kind !== "ready" || !state.selected) return;
     const fundingKind = state.selected;
-    const reward = fundingKind === "WALLET" && useIt ? usable : null;
     const option = state.options.find((o) => o.kind === fundingKind);
     let order = state.order;
     const named = (answer: Order) => {
@@ -289,7 +297,7 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
       unsure.current = told.unsure;
       dispatch({ type: "rejected", error: { code: told.unsure ? "RETRY" : "OFFLINE", message: told.message }, order });
     }
-  }, [state, orderId, link, sale, tip, open, settleOn, reread, onClosed, guest, email, cardFailed, usable, useIt]);
+  }, [state, orderId, link, sale, tip, open, settleOn, reread, onClosed, guest, email, cardFailed, reward]);
 
   // Back online after a payment without an answer: look the order up instead of leaving the buyer to guess.
   const waiting = state.kind === "ready" && state.error?.code === "RETRY" && orderId !== null;
@@ -402,27 +410,24 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
       const busy = state.kind === "paying";
       const problem = choosing && amountProblem(choosing, typed);
       const canPay = payable(state.order) && state.selected !== null && !problem && !coding;
-      const wallet = state.options.find((option) => option.kind === "WALLET");
-      const fromBalance = state.selected === "WALLET";
-      // Without the reward the balance may not be enough, and then there is nothing to choose.
-      const optional = Boolean(wallet?.available && covers(wallet.available, state.order.amount));
-      const using = usable !== null && (useIt || !optional);
-      const balancePays = using ? afterReward(state.order.amount, usable) : state.order.amount;
-      const due = fromBalance ? balancePays : state.order.amount;
+      const due = reward ? afterReward(state.order.amount, reward) : state.order.amount;
+      // Its row says what the balance would hold afterwards, also while another way is picked.
+      const fromBalance = useIt ? usableWith("WALLET", offer?.usable ?? null, state.order.amount) : null;
+      const balancePays = selected === "WALLET" ? due : fromBalance ? afterReward(state.order.amount, fromBalance) : state.order.amount;
       return (
         <Card className={cn(SURFACE, "overflow-hidden pt-0", payable(state.order) && "pb-0")}>
           <PayHeader
             name={state.order.merchantName ?? payee}
             order={state.order}
             description={link?.description}
-            reward={fromBalance && using ? usable : null}
+            reward={reward}
             offer={guest && payable(state.order) ? offer?.shop.program : null}
           >
             {sale ? (
               <SaleHeader
                 sale={sale}
                 amount={due}
-                reward={fromBalance && using ? usable : null}
+                reward={reward}
                 discount={state.order.discount ?? null}
                 taxes={(state.order.discount && state.order.taxes) || sale.taxes}
                 tip={tip}
@@ -484,8 +489,8 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
                   <CheckoutReward
                     offer={offer}
                     due={due}
-                    fromBalance={fromBalance}
-                    using={using}
+                    usable={usable}
+                    using={reward !== null}
                     onUse={
                       optional
                         ? (use) => {
