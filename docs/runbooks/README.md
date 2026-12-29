@@ -9,6 +9,7 @@ confirm it, what to do and what never to do. `observability/check.sh` fails if a
 | [ledger](ledger.md) | The books: balance, overdrafts, drift |
 | [reconciliation](reconciliation.md) | Checking ourselves against Stripe |
 | [card-payments](card-payments.md) | Payments that are unknown, stuck or declined |
+| [bank-topups](bank-topups.md) | Money from buyers' banks: late, returned, or not in the books |
 | [refunds-payouts-disputes](refunds-payouts-disputes.md) | Money going out |
 | [stripe-events](stripe-events.md) | Stripe's webhooks and Stripe being down |
 | [webhooks-and-emails](webhooks-and-emails.md) | What we tell merchants and buyers |
