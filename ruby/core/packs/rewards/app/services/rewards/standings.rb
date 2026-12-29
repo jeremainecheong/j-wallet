@@ -20,6 +20,21 @@ module Rewards
       rows.map { |row| to_h(db, row, row) }
     end
 
+    def waiting(db, merchant_id, buyer_ids)
+      program = Programs.active(db, Merchants.find!(db, merchant_id))
+      card = { needed: Programs.stamps_needed(program), reward: program[:reward_amount] } if program&.fetch(:kind) == "STAMPS"
+      rows = db[MEMBERS].where(merchant_id:, buyer_id: buyer_ids).where(Sequel.lit("credit > 0 OR stamps > 0"))
+                        .where(Sequel.lit("expires_at IS NULL OR expires_at > now()")).order(:credit).all
+      # Somebody with rewards in two currencies hears of the larger one.
+      rows.filter_map do |row|
+        counts = card && row[:currency] == program[:currency]
+        next unless row[:credit].positive? || counts
+
+        [row[:buyer_id], { credit: Members.backing(row[:credit]), currency: row[:currency], expires_at: row[:expires_at]&.iso8601,
+                           stamps: counts ? row[:stamps] : 0, **(counts ? card : {}) }]
+      end.to_h
+    end
+
     # nil unless the shop's rewards apply to the order's currency or the buyer
     # has credit left.
     def for_order(db, order, buyer_id)
