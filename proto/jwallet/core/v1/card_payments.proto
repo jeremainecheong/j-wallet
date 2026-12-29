@@ -73,6 +73,9 @@ message CardPaymentAttempt {
   string created_at = 15;
   // Stripe's payment method type, card or us_bank_account.
   string payment_type = 16;
+  // SETUP: the buyer is here and agrees to later payments with this card.
+  // RENEWAL: one of those, with nobody there. Empty for a one-off payment.
+  string recurring = 17;
 }
 
 message StartCardPaymentRequest {

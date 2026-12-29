@@ -31,7 +31,8 @@ RSpec.describe Accounts::Sessions, :db do
     member = join(organisation, "SUPPORT")
     session = open_session(member)
     merchant_id = organisation["test_merchant_id"]
-    expect(access(session["token"], merchant_id)["permissions"]).to eq(%w[business.view till.sell payments.manage])
+    expect(access(session["token"], merchant_id)["permissions"])
+      .to eq(%w[business.view till.sell payments.manage customers.manage])
 
     Accounts::Members.remove(db, **actor(organisation, user), member_id: member)
     expect { access(session["token"], merchant_id) }.to raise_error(Accounts::NotFound)

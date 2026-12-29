@@ -1,5 +1,6 @@
 // One request from this server to jwallet's API, with errors as ApiError.
 import "server-only";
+import { fetchPatiently } from "./patience";
 
 export const edgeApiUrl = () => process.env.EDGE_API_URL ?? "http://localhost:3001";
 
@@ -24,7 +25,7 @@ export type EdgeRequest = {
 export async function edgeRequest<T>(path: string, { method = "GET", body, idempotencyKey, headers }: EdgeRequest = {}): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${edgeApiUrl()}${path}`, {
+    const init: RequestInit = {
       method,
       headers: {
         accept: "application/json",
@@ -35,7 +36,8 @@ export async function edgeRequest<T>(path: string, { method = "GET", body, idemp
       body: body ? JSON.stringify(body) : undefined,
       cache: "no-store",
       signal: AbortSignal.timeout(10_000),
-    });
+    };
+    response = await fetchPatiently(`${edgeApiUrl()}${path}`, init, { repeatable: method === "GET" || idempotencyKey !== undefined });
   } catch {
     throw new ApiError("jwallet did not answer. It may or may not have taken effect; try again.", 503, "unreachable");
   }

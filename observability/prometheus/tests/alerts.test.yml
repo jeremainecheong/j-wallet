@@ -50,6 +50,17 @@ tests:
         eval_time: 120m
         exp_samples: [{ value: 1 }]
 
+  - name: renewals that fall behind are noticed after a while, not at the first late minute
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_subscriptions_oldest_due_seconds', values: "0+60x60" }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="SubscriptionsLate", alertstate="firing"})
+        eval_time: 14m
+      - expr: count(ALERTS{alertname="SubscriptionsLate", alertstate="firing"})
+        eval_time: 30m
+        exp_samples: [{ value: 1 }]
+
   - name: advances that are not in the books page
     interval: 1m
     input_series:
@@ -112,3 +123,16 @@ tests:
     promql_expr_test:
       - expr: count(ALERTS{alertname="BudgetBurningFast", alertstate="firing"})
         eval_time: 62m
+
+  - name: a full house warns, and pages once payments are refused
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_requests_turned_away_total{kind="look"}', values: 0+600x40 }
+      - { series: 'jwallet_requests_turned_away_total{kind="act"}', values: "0x20 0+60x20" }
+    promql_expr_test:
+      - expr: count by (alertname) (ALERTS{alertname=~"TurningPeopleAway|PaymentsTurnedAway", alertstate="firing"})
+        eval_time: 15m
+        exp_samples: [{ labels: '{alertname="TurningPeopleAway"}', value: 1 }]
+      - expr: count by (alertname) (ALERTS{alertname=~"TurningPeopleAway|PaymentsTurnedAway", alertstate="firing"})
+        eval_time: 30m
+        exp_samples: [{ labels: '{alertname="TurningPeopleAway"}', value: 1 }, { labels: '{alertname="PaymentsTurnedAway"}', value: 1 }]

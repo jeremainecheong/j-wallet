@@ -34,6 +34,7 @@ test("a shop sells its last seat from a payment link, to someone without an acco
   const buyer = await other.newPage();
   await buyer.goto(address!);
   await expect(buyer.getByText("Only one left")).toBeVisible();
+  await expect(buyer.getByTestId("amount-due")).toContainText("40.00");
   await expectUsable(buyer);
   await buyer.getByText("Fill in a test card").click();
   await buyer.getByRole("menuitem").first().click();

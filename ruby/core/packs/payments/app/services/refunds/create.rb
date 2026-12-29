@@ -101,7 +101,8 @@ module Refunds
       journal_id = Ledger.post(@db, kind: card ? "card_refund_requested" : "wallet_refund", reference_type: "payments.refund",
                                     reference_id: refund_id, currency: payment[:currency],
                                     entries: entries(payment, value, reward, wallet))
-      @db[TABLE].insert(id: refund_id, payment_id: payment[:id], order_id: payment[:order_id], amount: value,
+      @db[TABLE].insert(id: refund_id, payment_id: payment[:id], order_id: payment[:order_id],
+                        merchant_id: payment[:merchant_id], amount: value,
                         reward_amount: reward, currency: payment[:currency], status: card ? "PENDING" : "SUCCEEDED",
                         reason:, journal_id:,
                         completed_at: card ? nil : Sequel::CURRENT_TIMESTAMP)

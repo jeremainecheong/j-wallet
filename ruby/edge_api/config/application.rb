@@ -51,7 +51,7 @@ module EdgeApi
     # Next, so that turning a request away costs next to nothing.
     require_relative "../app/lib/overload"
     config.middleware.insert_after Jwallet::Telemetry::Rack, Overload,
-                                   max_waiting: Integer(ENV.fetch("MAX_WAITING_REQUESTS", 100))
+                                   max_waiting: Integer(ENV.fetch("MAX_WAITING_REQUESTS", 150))
 
     # Innermost, so /v1 requests that fail before their controller runs still
     # answer with the API's error envelope.

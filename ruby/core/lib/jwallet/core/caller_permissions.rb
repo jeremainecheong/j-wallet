@@ -43,6 +43,12 @@ module Jwallet
           %w[request_capture] => NOBODY,
           %w[void_card_authorization] => %w[edge_api]
         },
+        "CustomersService" => {
+          %w[list_customers get_customer set_lapsed_days add_customer_note remove_customer_note list_campaigns
+             send_customer_message set_automatic_message stop_automatic_message get_shop_consent list_shop_consents
+             set_shop_consent answer_by_stop_code] => %w[edge_api],
+          %w[run_customer_messages] => %w[orchestrator]
+        },
         "DisputesService" => {
           %w[apply_stripe_dispute record_dispute_submission record_dispute_acceptance add_dispute_note] => %w[orchestrator],
           %w[get_dispute] => %w[edge_api orchestrator],
@@ -119,6 +125,12 @@ module Jwallet
         "RewardsService" => {
           %w[get_rewards set_reward_program end_reward_program list_buyer_rewards get_order_reward] => %w[edge_api],
           %w[expire_rewards] => %w[orchestrator]
+        },
+        "SubscriptionsService" => {
+          %w[create_subscription_plan get_subscription_plan list_subscription_plans update_subscription_plan list_subscriptions
+             get_subscription_results get_subscription change_subscription get_subscription_offer start_subscription
+             list_buyer_subscriptions set_subscription_payment pay_subscription] => %w[edge_api],
+          %w[run_subscriptions] => %w[orchestrator]
         },
         "TillService" => {
           %w[get_till set_till_tips save_till_item archive_till_item set_till_item_stock add_product_photo

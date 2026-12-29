@@ -1,0 +1,94 @@
+# frozen_string_literal: true
+
+require "securerandom"
+
+module Subscriptions
+  # A buyer joins a plan: a free trial starts, or the first period is paid.
+  class Join
+    # Final for the key: a buyer told no must not be charged later.
+    REFUSALS = { Refused => %i[code], Ledger::InsufficientFunds => %i[ledger_account_id], Orders::NotPayable => %i[message],
+                 Wallet::InvalidRequest => %i[message] }.freeze
+
+    def initialize(db, now:)
+      @db = db
+      @now = now
+    end
+
+    def offer(plan, buyer_id)
+      trial = plan[:trial_days].positive? && !tried_before?(plan, buyer_id)
+      first_charge_at = trial ? @now + (plan[:trial_days] * Periods::DAY) : @now
+      { plan:, open: Plans.open?(@db, plan), trial:, due_today: trial ? 0 : plan[:amount], first_charge_at:,
+        next_charge_at: trial ? first_charge_at : Periods.after(@now, plan, 1), mine: mine(plan, buyer_id)&.fetch(:id) }
+    end
+
+    def call(actor:, key:, plan_id:, buyer_id:, method:, due_today:, card_id: nil)
+      Collect.check_method!(method, card_id)
+      open_wallet(plan_id, buyer_id) if method == "WALLET"
+      params = { plan_id:, buyer_id:, method:, card_id:, due_today: }
+      Idempotency.settle(@db, actor:, operation: "subscriptions.join", key:, params:, refusals: REFUSALS) do
+        plan = @db[PLANS].where(id: plan_id).for_share.first if Jwallet::Shared::Ids.uuid?(plan_id)
+        raise NotFound, "plan #{plan_id} not found" unless plan
+
+        BuyerAccounts.find!(@db, buyer_id)
+        check!(plan, buyer_id, card_id, due_today)
+        start(plan, buyer_id:, method:, card_id:)
+      end
+    end
+
+    private
+
+    # Later payments happen inside a transaction, which is no place to open one.
+    def open_wallet(plan_id, buyer_id)
+      BuyerAccounts.find!(@db, buyer_id)
+      currency = @db[PLANS].where(id: plan_id).get(:currency) if Jwallet::Shared::Ids.uuid?(plan_id)
+      Wallet.open(@db, owner_id: buyer_id, currency:) if currency
+    end
+
+    def check!(plan, buyer_id, card_id, due_today)
+      raise Refused, "plan_closed" unless plan[:status] == "ACTIVE"
+      raise Refused, "already_joined" if mine(plan, buyer_id)
+      raise Refused, "offer_changed" unless due_today == offer(plan, buyer_id)[:due_today]
+
+      Merchants.lock_payable!(@db, plan[:merchant_id])
+      SavedPaymentMethods.find!(@db, buyer_id:, id: card_id) if card_id
+    rescue SavedPaymentMethods::NotFound
+      raise Refused, "card_unusable"
+    end
+
+    def start(plan, **buyer)
+      record = insert(plan, trial: offer(plan, buyer[:buyer_id])[:trial], **buyer)
+      attempt = record.status == "TRIALING" ? greet(record) : first_payment(record)
+      { "subscription_id" => record.row[:id], "attempt" => attempt }
+    end
+
+    def insert(plan, trial:, **buyer)
+      first_paid = trial ? @now + (plan[:trial_days] * Periods::DAY) : @now
+      period = trial ? [@now, first_paid] : Periods.bounds(plan, anchor_at: @now, anchor_number: 1, number: 1)
+      row = @db[TABLE].returning.insert(id: SecureRandom.uuid, plan_id: plan[:id], merchant_id: plan[:merchant_id], **buyer,
+                                        status: trial ? "TRIALING" : "JOINING", anchor_at: first_paid, period_start: period[0],
+                                        period_end: period[1], created_at: @now).first
+      Record.new(@db, row)
+    end
+
+    def greet(record)
+      record.update
+      News.event(@db, "created", record)
+      News.email(@db, "started", record, record.row[:id], trial_until: record.row[:period_end])
+      nil
+    end
+
+    def first_payment(record)
+      Bill.new(@db, now: @now).open(record, number: 1)
+      Collect.new(@db).call(record, with_buyer: true)
+    end
+
+    def mine(plan, buyer_id) = theirs(buyer_id).where(plan_id: plan[:id]).exclude(status: "CANCELED").first
+
+    def tried_before?(plan, buyer_id)
+      !theirs(buyer_id).where(merchant_id: plan[:merchant_id])
+                       .where(Sequel.lit("cancel_reason IS DISTINCT FROM 'first_payment_failed'")).empty?
+    end
+
+    def theirs(buyer_id) = Jwallet::Shared::Ids.uuid?(buyer_id) ? @db[TABLE].where(buyer_id:) : @db[TABLE].where(false)
+  end
+end

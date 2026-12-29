@@ -151,27 +151,29 @@ module Funds
     Jwallet::Shared::Db.transaction(db) { Release.new(db).call(merchant_id:, currency:, as_of:) }
   end
 
-  # Releases pending funds for every merchant with unreleased postings made
-  # at or before as_of, each merchant in its own transaction (see
+  # Releases pending funds made at or before as_of for every merchant that
+  # still holds some, each merchant in its own transaction (see
   # release_pending). Run on a schedule. Returns {"merchants", "amount_minor",
   # "reserved_minor"} for what was released.
   def release_all_pending(db, currency:, as_of: Time.now)
-    released = merchants_with_unreleased(db, currency, as_of).filter_map do |merchant_id|
+    released = merchants_with_unreleased(db, currency).filter_map do |merchant_id|
       release_pending(db, merchant_id:, currency:, as_of:)
     end
     { "merchants" => released.size, "amount_minor" => released.sum { |r| r["amount_minor"] },
       "reserved_minor" => released.sum { |r| r["reserved_minor"] } }
   end
 
-  def merchants_with_unreleased(db, currency, as_of)
-    accounts = Sequel[:ledger_accounts]
-    postings = Sequel[:postings]
-    db[Ledger::POSTINGS].join(Ledger::ACCOUNTS, id: :ledger_account_id)
-                        .where(accounts[:owner_type] => "merchant", accounts[:purpose] => "pending")
-                        .where(accounts[:currency] => currency)
-                        .where(postings[:created_at] <= as_of)
-                        .exclude(postings[:id] => db[RELEASE_ITEMS].select(:posting_id))
-                        .distinct.select_map(accounts[:owner_id])
+  # Shops that may have something to release. Unreleased postings add up to
+  # exactly what the pending account holds (a release claims its own debit
+  # too), so an account that is not above zero has nothing to give, and nobody has to
+  # read the history of every shop to find that out.
+  def merchants_with_unreleased(db, currency)
+    held = %i[balances balance_shards].map { |table| db[Sequel[:ledger][table]].select(:ledger_account_id, :amount) }
+    db[Ledger::ACCOUNTS].join(held.reduce { |all, part| all.union(part, all: true, from_self: false) }.as(:held),
+                              ledger_account_id: :id)
+                        .where(owner_type: "merchant", purpose: "pending", currency:)
+                        .group(:owner_id).having { sum(:amount) > 0 } # rubocop:disable Style/NumericPredicate
+                        .order(:owner_id).select_map(:owner_id)
   end
 
   # Releases every active hold or reserve whose release_after has passed, each

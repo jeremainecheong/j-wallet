@@ -135,10 +135,17 @@ module Jwallet
         HTML
       end
 
+      # A quiet way out below the rest.
+      def html_link(label, url)
+        <<~HTML.chomp
+          <p class="muted" style="margin:18px 0 0;font:14px/21px #{SANS};text-align:center;"><a class="muted" href="#{h(url)}" style="color:#{MUTED};text-decoration:underline;">#{h(label)}</a></p>
+        HTML
+      end
+
       def text_block(kind, *args)
         case kind
         when :rows then args.first.map { |label, value| "#{label}: #{value}" }
-        when :button then ["#{args[0]}: #{args[1]}"]
+        when :button, :link then ["#{args[0]}: #{args[1]}"]
         else args
         end
       end

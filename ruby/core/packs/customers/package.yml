@@ -1,0 +1,11 @@
+# Who comes back to a shop, what they agreed to and what the shop wrote to
+# them. It reads orders and payments after the fact; nothing here runs while
+# somebody pays, and no money pack calls it.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/onboarding
+  - packs/orders
+  - packs/payments
+  - packs/identity
+  - packs/integration

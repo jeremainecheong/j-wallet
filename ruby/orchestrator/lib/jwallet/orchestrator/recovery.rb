@@ -6,6 +6,7 @@ require_relative "recovery/payouts"
 require_relative "recovery/disputes"
 require_relative "recovery/funding_plans"
 require_relative "recovery/rewards"
+require_relative "recovery/shop_messages"
 require_relative "recovery/sweep_workflow"
 
 module Jwallet
@@ -26,7 +27,7 @@ module Jwallet
     # already exists at Stripe before it creates anything (see each workflow).
     module Recovery
       WORKFLOWS = [SweepWorkflow].freeze
-      ACTIVITIES = [CardPayments, Refunds, Payouts, Disputes, FundingPlans, Rewards].freeze
+      ACTIVITIES = [CardPayments, Refunds, Payouts, Disputes, FundingPlans, Rewards, ShopMessages].freeze
     end
   end
 end

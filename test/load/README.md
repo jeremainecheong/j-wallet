@@ -4,7 +4,8 @@ One command per question. Results against our targets are in [docs/scorecard.md]
 
 | question | command | takes |
 |---|---|---|
-| Is what people wait for still fast? | `make perf` | 1 min |
+| Is what people wait for still fast? | `make perf` | 2 min |
+| How much can it take, and what happens past that? | `make ramp` | 3 min |
 | Can the ledger be made wrong by a cent? | `make fuzz`, `SEED=n` to repeat a run | 1 min |
 | Does anything leak or slow down over time? | `make soak`, `MINUTES=30` | 30 min |
 | How long do people notice a dead service, and is anything lost? | `make kill-drill` | 2 min |
@@ -48,7 +49,7 @@ Needs the whole stack with changefeeds and a raised per-merchant rate limit, or 
 
 It drives edge_api over HTTP on 8 threads, 5 seconds per journey, then compares each with
 `test/load/targets.json` and exits 1 on a miss, a failed request or a ledger that does not add up. It takes about
-a minute. Run single journeys with `jwallet-loadgen api --journeys pay,balance` and only webhooks with
+two minutes. Run single journeys with `jwallet-loadgen api --journeys pay,balance` and only webhooks with
 `jwallet-loadgen webhooks`.
 
 | journey | before: per s, p50, p99 | after: per s, p50, p99 | after, second run | target p50 / p99 |
@@ -77,9 +78,27 @@ answer in the webhooks row, which is part of the lag. Targets are roughly twice 
 varies by up to a third between runs here, and a check that fails at random gets ignored. They catch a journey
 that got twice as slow, not one that got 10% slower.
 
+Nine journeys came later, for payouts, the till and rewards (`shops.py`). Their setup takes most of a minute: it builds
+a payout of 1,000 sales and 120 shops that may each pay out instantly once. Their numbers are on the scorecard.
+
 **Comparing two versions.** Run both cores at once on different ports (`CORE_GRPC_PORT`) against the same database and
 alternate `jwallet-loadgen run --target`. Numbers from different days, or before and after the database grew, do
 not compare.
+
+## The highest load: `make ramp`
+
+Offers the mix of `steady` at 75 to 600 requests a second, 8 seconds each, and does not stop when it breaks. It
+reports how many were answered within a second on the first try, the same for payments alone, how many were told to
+wait, and how busy each part's processor was. The highest load is the last pace at which 99% held.
+
+edge_api decides whom to turn away in `app/lib/overload.rb` from how many requests are waiting: browsing from 35% of
+`MAX_WAITING_REQUESTS` (150), opening a checkout or a till sale from 70%, payments only when it is full. Each answer
+says when to come back. The website asks again by itself (`web/lib/patience.ts`). Tried and not kept: 24 threads for
+edge_api in place of 8. It did not raise the highest load, because the database's processor is what runs out.
+
+**Watch for whole-table reads.** They are fast on a small database and get slower with every sale. In CockroachDB,
+`crdb_internal.statement_statistics` marks them (`metadata->>'fullScan'`). Three were found that way. Run core as
+`ruby_core`, never `root`: as root, the spec that tries to rewrite a posting succeeds and leaves a broken journal.
 
 ## Everyday traffic, with something going wrong
 

@@ -13,12 +13,12 @@ module Jwallet
       V1 = Jwallet::Core::V1
       INVALID_REQUESTS = [Wallet::InvalidRequest, Merchants::InvalidRequest, Orders::InvalidRequest, PaymentLinks::InvalidRequest,
                           Payments::InvalidRequest, Funds::InvalidRequest, Refunds::InvalidRequest, Catalog::InvalidRequest,
-                          ::Rewards::InvalidRequest, ::Locations::InvalidRequest,
+                          ::Rewards::InvalidRequest, ::Locations::InvalidRequest, ::Customers::InvalidRequest,
                           WebhookDispatcher::Endpoints::InvalidRequest, ArgumentError].freeze
       # Refusals whose code precondition_code decides.
       PRECONDITION_ERRORS = [Orders::NotPayable, Onboarding::NotEligible, Identity::LimitExceeded, Refunds::Disputed,
                              Merchants::LiveModeClosed, Merchants::TooManyKeys, ::Billing::LimitReached, ::Till::SaleClosed,
-                             ::Rewards::Changed].freeze
+                             ::Rewards::Changed, ::Customers::NotSendable].freeze
 
       private
 
@@ -56,7 +56,7 @@ module Jwallet
 
       def precondition_code(error)
         case error
-        when Identity::LimitExceeded, ::Till::SaleClosed then error.code
+        when Identity::LimitExceeded, ::Till::SaleClosed, ::Customers::NotSendable then error.code
         when Orders::SoldOut then "sold_out"
         when Onboarding::NotEligible then "merchant_not_eligible"
         when Refunds::Disputed then "payment_disputed"

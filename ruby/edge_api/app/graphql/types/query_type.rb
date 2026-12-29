@@ -51,6 +51,11 @@ module Types
       argument :code, String, required: true
     end
 
+    field :shop_consent, ShopConsentType,
+          description: "What the buyer agreed to with the shop of an order they paid; null if they paid no such order" do
+      argument :order_id, ID, required: true
+    end
+
     field :payment_attempt, PaymentAttemptType, description: "A card payment attempt; null if no such attempt" do
       argument :id, ID, required: true
     end
@@ -97,6 +102,13 @@ module Types
 
       reward = reward_for(order_id)&.usable_minor.to_i
       { order:, funding_options: Checkout.funding_options(core, buyer_id:, order:, reward:, deadline: core_deadline) }
+    end
+
+    def shop_consent(order_id:)
+      core.customers.get_shop_consent(Jwallet::Core::V1::GetShopConsentRequest.new(buyer_id: buyer_id!, order_id:),
+                                      deadline: core_deadline)
+    rescue GRPC::NotFound, GRPC::InvalidArgument
+      nil
     end
 
     def order_reward(order_id:) = offer(reward_for(order_id))
