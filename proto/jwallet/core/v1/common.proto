@@ -15,3 +15,9 @@ message IdempotencyContext {
   string actor = 1;
   string key = 2;
 }
+
+// The locations somebody is kept to. Left out of a message, they are kept to
+// none in particular and may act everywhere; an empty list is nowhere.
+message LocationLimit {
+  repeated string location_ids = 1;
+}

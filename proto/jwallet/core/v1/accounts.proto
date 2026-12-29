@@ -3,6 +3,7 @@ syntax = "proto3";
 package jwallet.core.v1;
 
 import "jwallet/core/v1/buyers.proto";
+import "jwallet/core/v1/common.proto";
 
 // People who use the merchant dashboard: sign-in, organisations, team
 // members, invites and the API keys a team manages.
@@ -107,6 +108,8 @@ message MerchantAccess {
   string mode = 3;
   string role = 4;
   repeated string permissions = 5;
+  // Only a MANAGER or CASHIER has one.
+  LocationLimit within = 6;
 }
 
 message TeamSession {
@@ -140,7 +143,8 @@ message RenameUserRequest {
 message Organisation {
   string id = 1;
   string name = 2;
-  // The acting user's role: OWNER, ADMIN, DEVELOPER, SUPPORT, VIEWER or CASHIER.
+  // The acting user's role: OWNER, ADMIN, DEVELOPER, SUPPORT, VIEWER, MANAGER
+  // or CASHIER.
   string role = 3;
   // payments.manage, developers.manage, account.manage, team.manage,
   // billing.manage.
@@ -149,6 +153,8 @@ message Organisation {
   string live_merchant_id = 6;
   // Whether this deployment takes live payments.
   bool live_open = 7;
+  // As MerchantAccess.within.
+  LocationLimit within = 8;
 }
 
 message CreateOrganisationRequest {
@@ -176,12 +182,15 @@ message Member {
   string role = 4;
   int64 created_at_unix = 5;
   int64 last_sign_in_at_unix = 6;
+  LocationLimit within = 7;
 }
 
 message ChangeMemberRoleRequest {
   OrganisationActor actor = 1;
   string member_id = 2;
   string role = 3;
+  // Refused when empty. Ignored for roles that see the whole business.
+  LocationLimit within = 4;
 }
 
 message RemoveMemberRequest {
@@ -199,12 +208,15 @@ message Invite {
   string inviter = 6;
   int64 created_at_unix = 7;
   int64 expires_at_unix = 8;
+  LocationLimit within = 9;
 }
 
 message CreateInviteRequest {
   OrganisationActor actor = 1;
   string email = 2;
   string role = 3;
+  // As ChangeMemberRoleRequest.within.
+  LocationLimit within = 4;
 }
 
 message CreateInviteResponse {
