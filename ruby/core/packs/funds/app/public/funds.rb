@@ -153,32 +153,50 @@ module Funds
 
   # Releases pending funds made at or before as_of for every merchant that
   # still holds some, each merchant in its own transaction (see
-  # release_pending). Run on a schedule. Returns {"merchants", "amount_minor",
-  # "reserved_minor"} for what was released.
-  def release_all_pending(db, currency:, as_of: Time.now)
-    released = merchants_with_unreleased(db, currency).filter_map do |merchant_id|
+  # release_pending). Run on a schedule. With thousands of shops that takes minutes, so it stops when `stop_at`
+  # (Funds.clock) has passed, and goes on `after` the merchant it got to. Returns {"merchants", "amount_minor",
+  # "reserved_minor"} for what was released, "last" for the merchant it got to, and "more" when it stopped early.
+  def release_all_pending(db, currency:, as_of: Time.now, after: nil, stop_at: nil)
+    waiting = merchants_with_unreleased(db, currency, after:)
+    seen = 0
+    released = waiting.lazy.take_while { stop_at.nil? || seen.zero? || clock < stop_at }.filter_map do |merchant_id|
+      seen += 1
       release_pending(db, merchant_id:, currency:, as_of:)
-    end
+    end.to_a
     { "merchants" => released.size, "amount_minor" => released.sum { |r| r["amount_minor"] },
-      "reserved_minor" => released.sum { |r| r["reserved_minor"] } }
+      "reserved_minor" => released.sum { |r| r["reserved_minor"] },
+      "last" => seen.zero? ? after : waiting[seen - 1], "more" => seen < waiting.size }
   end
+
+  def clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
   # Shops that may have something to release. Unreleased postings add up to
   # exactly what the pending account holds (a release claims its own debit
   # too), so an account that is not above zero has nothing to give, and nobody has to
-  # read the history of every shop to find that out.
-  def merchants_with_unreleased(db, currency)
-    held = %i[balances balance_shards].map { |table| db[Sequel[:ledger][table]].select(:ledger_account_id, :amount) }
-    db[Ledger::ACCOUNTS].join(held.reduce { |all, part| all.union(part, all: true, from_self: false) }.as(:held),
-                              ledger_account_id: :id)
-                        .where(owner_type: "merchant", purpose: "pending", currency:)
-                        .group(:owner_id).having { sum(:amount) > 0 } # rubocop:disable Style/NumericPredicate
-                        .order(:owner_id).select_map(:owner_id)
+  # read the history of every shop to find that out. Joined before the union, or the balance of every customer is
+  # read too.
+  def merchants_with_unreleased(db, currency, after: nil)
+    pending = db[Ledger::ACCOUNTS].where(owner_type: "merchant", purpose: "pending", currency:)
+    pending = pending.where { owner_id > after } if after
+    held = %i[balances balance_shards].map do |table|
+      pending.join(Sequel[:ledger][table], ledger_account_id: :id).select(:owner_id, :amount)
+    end
+    held.reduce { |all, part| all.union(part, all: true) }
+        .group(:owner_id).having { sum(:amount) > 0 } # rubocop:disable Style/NumericPredicate
+        .order(:owner_id).select_map(:owner_id)
   end
 
   # Releases every active hold or reserve whose release_after has passed, each
-  # in its own transaction. Returns how many were released.
-  def release_due(db, now: Time.now, limit: 500)
+  # in its own transaction. Returns how many were released: `limit` at most, or with `stop_at` (Funds.clock) as many as
+  # there are until then.
+  def release_due(db, now: Time.now, limit: 500, stop_at: nil)
+    released = release_some(db, now, limit)
+    return released if stop_at.nil? || released < limit || clock >= stop_at
+
+    released + release_due(db, now:, limit:, stop_at:)
+  end
+
+  def release_some(db, now, limit)
     due = db[HOLDS].where(status: "ACTIVE").where { release_after <= now }.order(:release_after).limit(limit).select_map(:id)
     due.count do |hold_id|
       Jwallet::Shared::Db.transaction(db) { Holds.new(db).release(hold_id:, only_if_active: true) }

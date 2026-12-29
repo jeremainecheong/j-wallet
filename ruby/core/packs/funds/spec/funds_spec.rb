@@ -192,6 +192,23 @@ RSpec.describe Funds, :db do
     end
   end
 
+  describe ".release_all_pending, when time runs out" do
+    it "stops after the shop it is at, and goes on with the next one when asked again" do
+      shops = Array.new(3) { |i| "ffffffff-ffff-4fff-#{%w[8 9 a][i]}fff-#{SecureRandom.hex(6)}" }
+      shops.each do |shop|
+        db[Sequel[:onboarding][:merchants]].insert(id: shop, name: "Last in line")
+        pay(shop, 50)
+      end
+      after = "ffffffff-ffff-4fff-8000-000000000000"
+      runs = Array.new(3) do
+        described_class.release_all_pending(db, currency: "USD", as_of: Time.now + 5, after:, stop_at: described_class.clock)
+                       .tap { |run| after = run.fetch("last") }
+      end
+      expect(runs.map { |run| run.values_at("merchants", "last") }).to eq(shops.map { |shop| [1, shop] })
+      expect(runs.map { |run| run["more"] }).to eq([true, true, false])
+    end
+  end
+
   describe ".release_pending, after an earlier release" do
     # A sale of 40 that began before the block and ends after it.
     def during_a_sale

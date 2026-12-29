@@ -12,16 +12,24 @@ module Jwallet
       class PayoutScheduleWorkflow < Temporalio::Workflow::Definition
         workflow_name "PayoutScheduleWorkflow"
 
+        # Temporal lets one run have 2,000 children on the way, and payouts take days. So a run starts one page of them
+        # and the rest is for the next run.
+        PAGE = 500
+
         def execute(input)
-          currency = input.fetch("currency", "USD")
-          minimum = input.fetch("minimum_minor", 100)
-          date = Temporalio::Workflow.now.utc.strftime("%Y-%m-%d")
+          run = { "currency" => "USD", "minimum_minor" => 100, "date" => Temporalio::Workflow.now.utc.strftime("%Y-%m-%d"),
+                  "due" => 0, "started" => 0 }.merge(input)
           due = Temporalio::Workflow.execute_activity(
-            "CoreListDuePayouts", { "currency" => currency, "minimum_minor" => minimum, "date" => date },
+            "CoreListDuePayouts", run.slice("currency", "minimum_minor", "date", "after").merge("limit" => PAGE),
             **PayoutWorkflow::CORE_OPTIONS
           )
-          started = due.count { |merchant_id| start(merchant_id, currency, minimum, date) }
-          { "due" => due.size, "started" => started }
+          run["due"] += due.size
+          run["started"] += due.count do |merchant_id|
+            start(merchant_id, *run.values_at("currency", "minimum_minor", "date"))
+          end
+          raise Temporalio::Workflow::ContinueAsNewError, run.merge("after" => due.last) if due.size == PAGE
+
+          run.slice("due", "started")
         end
 
         private

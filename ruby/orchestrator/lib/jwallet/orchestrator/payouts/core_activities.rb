@@ -48,7 +48,8 @@ module Jwallet
           def execute(input)
             call do
               request = V1::ListDuePayoutsRequest.new(currency: input.fetch("currency"),
-                                                      minimum_minor: input.fetch("minimum_minor"), date: input["date"].to_s)
+                                                      minimum_minor: input.fetch("minimum_minor"), date: input["date"].to_s,
+                                                      after_merchant_id: input["after"].to_s, limit: input["limit"].to_i)
               core.list_due_payouts(request).merchant_ids.to_a
             end
           end

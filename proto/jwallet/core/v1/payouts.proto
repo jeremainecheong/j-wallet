@@ -101,6 +101,9 @@ message ListDuePayoutsRequest {
   int64 minimum_minor = 2;
   // The day of the run, YYYY-MM-DD. Empty means today (UTC).
   string date = 3;
+  // A page at a time, in the order of the ids: those after this one, and at most this many. 0 returns all.
+  string after_merchant_id = 4;
+  int32 limit = 5;
 }
 
 message ListDuePayoutsResponse {
