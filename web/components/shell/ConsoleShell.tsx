@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { cn } from "@/lib/utils";
+import { CommandMenu, type CommandSearch } from "./CommandMenu";
 import { Logo } from "./Logo";
 import { ConsoleNav, ConsoleNavLinks, type NavItem } from "./ConsoleNav";
 import { SandboxBadge } from "./SandboxBadge";
@@ -11,6 +12,7 @@ export function ConsoleShell({
   items,
   footer,
   identity,
+  search,
   children,
 }: {
   area: string;
@@ -18,6 +20,8 @@ export function ConsoleShell({
   footer?: React.ReactNode;
   /** Who is signed in, on its own line above the footer. */
   identity?: React.ReactNode;
+  /** Where words typed in the quick menu are looked up. */
+  search?: CommandSearch;
   children: React.ReactNode;
 }) {
   return (
@@ -26,9 +30,13 @@ export function ConsoleShell({
         <div className="flex h-16 items-center gap-2 px-5">
           <Logo suffix={area} />
           <div className="ml-auto flex items-center gap-1 md:hidden [&_button]:text-sidebar-foreground [&_button:hover]:bg-white/10">
+            <CommandMenu items={items} search={search} compact />
             {footer}
             <ThemeToggle />
           </div>
+        </div>
+        <div className="hidden px-3 pt-2 md:block">
+          <CommandMenu items={items} search={search} />
         </div>
         <Suspense fallback={<ConsoleNavLinks items={items} pathname={null} />}>
           <ConsoleNav items={items} />
