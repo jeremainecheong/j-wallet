@@ -7,7 +7,7 @@
 RSpec.describe PersonalData::Erasure, :db do
   let(:suspects) do
     /\A(email|.*_email|recipient|buyer_id|owner_id|requester_id|first_name|last_name|name_tokens|phone|address|note|customer|
-        customer_name|customer_address|ip|user_agent|endpoint_hash|
+        from_name|to_name|customer_name|customer_address|ip|user_agent|endpoint_hash|
         device_key|address_key|card_key|counterparty_id)\z/x
   end
 
@@ -17,6 +17,7 @@ RSpec.describe PersonalData::Erasure, :db do
       identity.buyer_profiles.last_name identity.buyer_profiles.name_tokens identity.buyer_tiers.buyer_id
       identity.passkeys.buyer_id identity.passkey_challenges.buyer_id identity.saved_payment_methods.buyer_id
       identity.sign_in_codes.email identity.verification_checks.buyer_id identity.buyer_restrictions.note
+      gifts.cards.from_name gifts.cards.to_name gifts.cards.to_email
       orders.store_orders.buyer_id orders.store_orders.email orders.store_orders.note orders.store_orders.customer
       risk.devices.buyer_id risk.devices.device_key
       integration.push_subscriptions.endpoint_hash customers.customers.buyer_id customers.visits.buyer_id
@@ -35,7 +36,7 @@ RSpec.describe PersonalData::Erasure, :db do
       rewards.members.buyer_id wallet.asks.requester_id
       wallet.money_requests.requester_id wallet.wallets.owner_id ledger.ledger_accounts.owner_id personal_data.deletions.buyer_id
       personal_data.kept_identities.buyer_id subscriptions.subscriptions.buyer_id
-      orders.discount_uses.buyer_id deals.sales.buyer_id
+      orders.discount_uses.buyer_id deals.sales.buyer_id gifts.cards.buyer_id
       risk.assessments.buyer_id risk.assessments.counterparty_id risk.assessments.card_key risk.assessments.address_key
       risk.assessments.device_key risk.reviews.buyer_id risk.reviews.counterparty_id
     ]
