@@ -161,7 +161,7 @@ RSpec.describe Jwallet::Mailer::Push, :db do
       described_class::Choices.set(admin_db, owner, "transfers", false)
       expect(notify(transfer)).to eq(0)
       expect(described_class::Choices.list(db, owner).to_h { it.values_at(:category, :enabled) })
-        .to eq("transfers" => false, "requests" => true, "refunds" => true, "pickups" => true)
+        .to eq("transfers" => false, "requests" => true, "refunds" => true, "pickups" => true, "shops" => true)
     end
 
     it "refuses a kind the owner cannot have" do

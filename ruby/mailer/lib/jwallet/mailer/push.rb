@@ -30,6 +30,7 @@ module Jwallet
         ["requests", "buyer", "Requests", "When someone asks you for money, or answers you"],
         ["refunds", "buyer", "Refunds", "When a shop sends money back"],
         ["pickups", "buyer", "Orders to pick up", "When something you ordered ahead is ready"],
+        ["shops", "buyer", "Messages from shops", "When a shop you agreed to hear from writes to you"],
         ["orders", "user", "Online orders", "When a customer orders ahead"],
         ["sales", "user", "Sales", "When a customer pays"],
         ["payouts", "user", "Payouts", "When a payout reaches your bank, or fails"],
