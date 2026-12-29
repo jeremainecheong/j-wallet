@@ -19,11 +19,20 @@ Half of requests are faster than the median, and 1 in 100 is slower than the 99%
 | A shop's list of 100 sales, a quarter of them refunded | 85 / 180 ms | 72 / 136 ms |
 | A shop's balance | 32 / 90 ms | 20 / 40 ms |
 | A shop's payouts | 25 / 60 ms | 13 / 25 ms |
-| Payment made to shop's server told | 500 / 2,000 ms | 175 / 299 ms |
+| One payout of 1,000 sales, line by line | 350 / 800 ms | 173 / 404 ms |
+| Paying out instantly | 250 / 600 ms | 132 / 271 ms |
+| The till: ringing up a sale | 95 / 200 ms | 47 / 78 ms |
+| The till: waiting for the customer to pay | 28 / 70 ms | 13 / 26 ms |
+| The till: the customer opens the sale | 45 / 120 ms | 20 / 47 ms |
+| The till: the customer pays | 240 / 500 ms | 129 / 252 ms |
+| Paying with a reward | 180 / 380 ms | 89 / 166 ms |
+| A buyer's rewards | 40 / 110 ms | 19 / 36 ms |
+| A shop's rewards page | 120 / 250 ms | 80 / 184 ms |
+| Payment made to shop's server told | 500 / 2,000 ms | 158 / 297 ms |
 
-The orders list was measured again after it began to show refunds, which cost it about 6 ms; until then this check
-used unpaid orders and read 55 / 100 ms. The other pages met their targets again in the same run. Not measured from
-outside core yet: the page of one payout. Inside core its summary takes about 136 ms for a payout of 5,000 sales.
+The payout page missed its target at first (445 ms). It read the whole ledger to find one payout's lines, so it would
+have become slower with every payment anyone made. It now reads only its own lines. The daily release of money to
+shops and the lookup of a card payment by its Stripe reference had the same fault, also fixed.
 
 Everyday traffic, 30 requests a second for 30 minutes (`make soak`): 53,655 requests, none failed.
 Median 24 ms, 99% within 71 ms, 99.9% within 116 ms, slowest 206 ms. The last minutes were no slower than the first.
@@ -66,6 +75,21 @@ yet wait for traffic to move away.
 |---|---|---|
 | Twice what the machine can do (300 a second), for 10 seconds; 20 seconds in the run before | Nobody was refused, and everybody waited up to 20 seconds, also after it ended | Everybody has an answer within 0.9 seconds. About half are told to try again, and normal speed is back 5 to 10 seconds after |
 | One shop with 80% of all sales | not measured | No effect: 99% within 61 ms |
+
+### The highest load it takes
+
+Everyday traffic, three requests in ten a payment or transfer, at one pace after another. `make ramp`
+
+| requests a second | answered within a second, first try | payments and transfers alone | told to try again | failed |
+|---|---|---|---|---|
+| 120 | 100% | 100% | 0 | 0 |
+| **150, the highest load held** | 99.2% | 100% | under 1% | 0 |
+| 200 | 65.7% | **100%** (52% before) | the rest, all of it browsing and opening checkouts | 0 |
+| 300 | 39.4% | **80.2%** (30% before) | the rest | 0 |
+
+What runs out first is the processor, most of it used by the database. Past the limit jwallet keeps doing as much
+work as at the limit, and gives up browsing first, then opening a checkout, and payments last. The website and the
+app wait and ask again by themselves for up to 6 seconds. Two alerts say when people are being turned away.
 
 ## Getting the database back
 
