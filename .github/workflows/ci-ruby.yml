@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [gems/jwallet-shared, gems/jwallet-telemetry, gems/jwallet-ops, core, orchestrator, stripe_bridge, edge_api, webhook_dispatcher, mailer]
+        app: [gems/jwallet-shared, gems/jwallet-telemetry, gems/jwallet-ops, core, orchestrator, stripe_bridge, edge_api, webhook_dispatcher, mailer, demo]
     defaults:
       run:
         working-directory: ruby/${{ matrix.app }}

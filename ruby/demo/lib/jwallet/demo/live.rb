@@ -1,0 +1,143 @@
+# frozen_string_literal: true
+
+module Jwallet
+  module Demo
+    # Keeps the world going while someone watches: every few seconds a person
+    # buys, tops up or sends money, through the same flows as history but now.
+    # Nothing happens when nobody has looked for a minute.
+    class Live
+      WATCHED_FOR = 60
+      PAUSE = 3.0..8.0
+      HOUSEKEEPING = 60
+      KEEP = 60
+      # What each visitor is most likely to look at.
+      HOME = { "merchant" => "fern-and-field" }.freeze
+
+      def initialize(actions:, backdate:, log: ->(message) { warn message })
+        @actions = actions
+        @backdate = backdate
+        @customer = Customer.new(actions)
+        @log = log
+        @rng = Random.new
+        @events = []
+        @next_id = 0
+        @lock = Mutex.new
+        @watched_until = Time.at(0)
+        @role = nil
+        @gift_due = Time.now + 45
+        @housekept = Time.at(0)
+      end
+
+      def run
+        @thread = Thread.new do
+          until @stopped
+            housekeep if Time.now - @housekept > HOUSEKEEPING
+            step if watched?
+            sleep(watched? ? @rng.rand(PAUSE) : 1)
+          end
+        end
+      end
+
+      def stop
+        @stopped = true
+        @thread&.join(20)
+      end
+
+      # A visitor is looking. Returns what happened after the event they saw last.
+      def watch(role:, since:)
+        @lock.synchronize do
+          @watched_until = Time.now + WATCHED_FOR
+          @role = role
+          { "cursor" => @next_id, "events" => since ? @events.select { |e| e["id"] > since } : @events.last(8) }
+        end
+      end
+
+      def watched? = Time.now < @watched_until
+
+      def step
+        case @rng.rand
+        when ...0.76 then purchase
+        when ...0.86 then top_up
+        when ...0.95 then transfer
+        else refund
+        end
+      rescue Identity::LimitExceeded, Ledger::InsufficientFunds
+        nil
+      rescue StandardError => e
+        @log.call("demo live: #{e.class}: #{e.message}")
+      end
+
+      private
+
+      def purchase
+        shop = pick_shop
+        item, amount = shop.products.sample(random: @rng)
+        buyer = crowd.sample(random: @rng)
+        twist = @rng.rand < 0.05 ? "declined" : nil
+        sale = @customer.buy(Script::Purchase.new(at: nil, buyer:, shop:, item:, amount:, twist:)) or return
+        kind = { "CAPTURED" => "payment", "COMPLETED" => "payment", "AUTHORIZED" => "booking" }.fetch(sale.status, "declined")
+        @last_sale = sale if kind == "payment"
+        note(kind, buyer: buyer.name, shop: shop.name, item:, amount:, paid_by: sale.paid_by)
+      end
+
+      def top_up
+        buyer = crowd.sample(random: @rng)
+        amount = [2000, 5000, 10_000].sample(random: @rng)
+        note("topup", buyer: buyer.name, amount:) if @actions.top_up(buyer, amount)
+      end
+
+      def transfer
+        from, to = crowd.select(&:verified?).sample(2, random: @rng)
+        if @role == "buyer" && Time.now > @gift_due # now and then the visitor gets something
+          from = Catalog::MAYA
+          to = Catalog::INES
+          @gift_due = Time.now + 180
+        end
+        amount = @rng.rand(2..9) * 250
+        @customer.top_up(from, at_least: amount) if @actions.balance(from) < amount
+        @actions.send_money(from, to, amount)
+        note("transfer", buyer: from.name, to: to.name, amount:)
+      end
+
+      def refund
+        sale = @last_sale or return
+        @last_sale = nil
+        @actions.refund(sale, sale.amount, Builder::REFUND_REASONS.sample(random: @rng))
+        note("refund", buyer: sale.buyer.name, shop: sale.shop.name, item: sale.item, amount: sale.amount)
+      end
+
+      def pick_shop
+        home = HOME[@role]
+        return Catalog.shop(home) if home && @rng.rand < 0.55
+
+        open = Catalog::SHOPS.select { |s| s.rate.positive? }
+        open.max_by { |s| @rng.rand**(1 / s.rate) } # weighted by how busy each shop is
+      end
+
+      def crowd = @crowd ||= Catalog.buyers - [Catalog::INES]
+
+      def note(kind, **facts)
+        @lock.synchronize do
+          @next_id += 1
+          @events << { "id" => @next_id, "kind" => kind, "at" => Time.now.to_i }.merge(facts.transform_keys(&:to_s))
+          @events.shift while @events.size > KEEP
+        end
+      end
+
+      # Payouts made by the builder have no workflow of their own to notice
+      # that the bank received them, so land them here. Webhooks for history
+      # are still going out for a while after it is written.
+      def housekeep
+        @housekept = Time.now
+        @backdate.date_deliveries
+        sent = @actions.db[Payouts::PAYOUTS].where(status: "TRANSFERRED").exclude(stripe_payout_id: nil).limit(50).all
+        sent.each do |row|
+          at_bank = @actions.stripe.get("payouts/#{row[:stripe_payout_id]}", {}, account: row[:stripe_account_id])
+          @actions.land(Payouts.to_h(row)) if at_bank["status"] == "paid"
+        end
+      rescue StandardError => e
+        @log.call("demo housekeeping: #{e.class}: #{e.message}")
+      end
+    end
+  end
+end
