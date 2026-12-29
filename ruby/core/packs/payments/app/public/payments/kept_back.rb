@@ -45,7 +45,7 @@ module Payments
 
     def give_back(db, review)
       Funds.release_hold!(db, hold_id: review[:hold_id]) if review[:hold_id]
-      Prepaid.sale(db, review[:order_id]).unfreeze!
+      Prepaid.sale(db, review[:subject].delete_prefix("payment:")).unfreeze!
     end
   end
 end

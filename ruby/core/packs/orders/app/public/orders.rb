@@ -133,7 +133,8 @@ module Orders
     full_lines = Lines.reprice!(db, order, amount)
     # The prepaid part is worked out again below, and must never exceed the amount.
     row = db[TABLE].where(id: order[:id], status: "CREATED").returning
-                   .update(amount:, prepaid_amount: 0, discount_amount: off, discount_id: discount&.fetch(:id), discount_code: discount&.fetch(:code),
+                   .update(amount:, prepaid_amount: 0, discount_amount: off, discount_id: discount&.fetch(:id),
+                           discount_code: discount&.fetch(:code),
                            full_lines: off.positive? ? full_lines : nil)
                    .first or raise NotPayable, "order #{order[:id]} changed while being priced"
     order[:prepaid_amount].positive? ? @prepaid.repriced(db, row) : row

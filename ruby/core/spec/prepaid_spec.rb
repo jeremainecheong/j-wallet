@@ -46,8 +46,8 @@ RSpec.describe Prepaid, :db do
   def dispute(attempt, status)
     withdrawn = [{ "id" => "txn_w", "amount" => -attempt["amount_minor"], "fee" => 1_500 }]
     object = { "id" => "dp_#{attempt['attempt_id']}", "object" => "dispute", "amount" => attempt["amount_minor"],
-               "currency" => "usd", "charge" => "ch_x", "payment_intent" => attempt["payment_intent_id"], "reason" => "fraudulent",
-               "status" => status,
+               "currency" => "usd", "charge" => "ch_x", "payment_intent" => attempt["payment_intent_id"],
+               "reason" => "fraudulent", "status" => status,
                "created" => 1_796_550_000, "evidence_details" => { "due_by" => 1_797_400_000 },
                "balance_transactions" => withdrawn }
     Disputes.apply_stripe_dispute(db, dispute: object)
@@ -238,6 +238,31 @@ RSpec.describe Prepaid, :db do
       expect(now(credit)).to include(status: "CANCELLED", balance: 0)
       refund(visit)
       expect([now(credit)[:balance], owed]).to eq([0, 0])
+    end
+  end
+
+  describe "a sale held for a fraud check" do
+    around { |example| Risk.with_mode("enforce") { example.run } }
+
+    before do
+      reasons = [{ "rule" => "spec", "points" => 80, "text" => "Because the spec says so" }]
+      allow(Risk::Judge).to receive(:call).and_return(Risk::Verdict.of("HOLD", score: 80, reasons:, sign_in: false))
+    end
+
+    def review(id) = db[Risk::Reviews::TABLE].where(subject: "payment:#{id}").first
+
+    it "cannot be spent until it turns out fine" do
+      credit, _attempt, id = sold_by_card
+      expect(now(credit)[:status]).to eq("FROZEN")
+      tx { Payments::KeptBack.give_back(db, review(id)) }
+      expect(now(credit)).to include(status: "ACTIVE", balance: 5_000)
+    end
+
+    it "is gone when the payment is refunded instead" do
+      credit, _attempt, id = sold_by_card
+      refund(id)
+      expect(now(credit)).to include(balance: 0)
+      expect([owed, review(id)[:status]]).to eq([0, "CLOSED"])
     end
   end
 end
