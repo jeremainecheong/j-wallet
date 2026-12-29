@@ -103,6 +103,13 @@ async function OrderDetail({ params }: { params: Params }) {
               <Field label="Payment" mono>
                 {order.payment ?? "—"}
               </Field>
+              {order.payment_link && (
+                <Field label="Bought from">
+                  <Link href={`/dashboard/links/${order.payment_link}`} className="underline underline-offset-4">
+                    {order.merchant_reference || "Payment link"}
+                  </Link>
+                </Field>
+              )}
             </dl>
           </CardContent>
         </Card>

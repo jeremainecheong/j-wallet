@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 };
 
 const COUNTER = [
-  ["Sell with a link", "Name a price, copy the link and send it. No website needed."],
+  ["Sell with a link", "Name a price, then send the link or print its QR code. Customers pay by card without signing up."],
   ["Refund in a click", "All of it or part of it, back to however they paid."],
   ["Answer a dispute", "Send your side of the story before the deadline, from the same page."],
   ["See it reach your bank", "Each payout lists the sales, refunds and fees inside it."],

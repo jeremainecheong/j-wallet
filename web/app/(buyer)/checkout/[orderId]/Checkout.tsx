@@ -21,9 +21,9 @@ import { SignInCard } from "@/components/buyer/SignInCard";
 import type { PaymentMethodPickerHandle } from "@/components/buyer/PaymentMethodPicker";
 import { Coin } from "@/components/brand/Coin";
 import { AmountField, amountProblem } from "./AmountField";
-import { approve, loadAttempt, loadLink, loadOrder, openOrder, payAsGuest, type CardChoice } from "./checkoutData";
+import { approve, currencyOf, draftOrder, loadAttempt, loadLink, loadOrder, openOrder, payAsGuest, type CardChoice } from "./checkoutData";
 import { attemptEnded, attemptSucceeded, checkoutReducer, offered, payable } from "./checkoutState";
-import { CheckoutSkeleton, FundingOptionRow, OrderSummary, Paid, PayHeader, StatusCard, STATUS_LABEL, SURFACE } from "./parts";
+import { CheckoutSkeleton, FundingOptionRow, OrderSummary, Paid, Payee, PayHeader, StatusCard, STATUS_LABEL, SURFACE } from "./parts";
 
 // Card entry and Stripe load only for a buyer who pays by card.
 const cardForm = () => import("@/components/buyer/PaymentMethodPicker");
@@ -220,7 +220,7 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink }) {
 
   switch (state.kind) {
     case "loading":
-      return <CheckoutSkeleton />;
+      return <CheckoutSkeleton payee={link && !orderId ? <Payee name={link.merchantName} order={draftOrder(link, null)} /> : undefined} />;
     case "signIn":
       return (
         <div className="space-y-4">
@@ -400,5 +400,3 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink }) {
     }
   }
 }
-
-const currencyOf = (link: PaymentLink) => (link.amount ?? link.minimum)?.currency ?? "USD";

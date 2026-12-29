@@ -562,6 +562,21 @@
   }
 }
 
+/* A payment link's poster fills the sheet, and its coin prints in its own shades. */
+@page poster {
+  margin: 0;
+}
+@utility poster {
+  page: poster;
+  print-color-adjust: exact;
+  @media print {
+    width: 100%;
+    max-width: none;
+    height: 100vh;
+    aspect-ratio: auto;
+  }
+}
+
 /* Receipts: the torn edge, the paper feeding out of its slot, the seal landing on it. */
 @utility receipt-edge {
   mask: conic-gradient(from -45deg at bottom, transparent, black 1deg 89deg, transparent 90deg) 50% / 14px 100%;

@@ -65,22 +65,27 @@ export async function loadOrder(orderId: string, signal: AbortSignal): Promise<F
   return { guest: !mine, order, options: mine?.checkout?.fundingOptions ?? CARD_ONLY, attempt };
 }
 
-// chosen is the amount already typed, if the buyer sets it.
-export async function loadLink(link: PaymentLink, chosen: Money | null, signal: AbortSignal): Promise<Found> {
-  const currency = (link.amount ?? link.minimum)?.currency ?? "USD";
-  const mine = await asBuyer(() => graphql<LinkBuyerData, { currency: string }>(LINK_BUYER_QUERY, { currency }, { signal }));
-  const amount = link.amount ?? chosen ?? { amountMinor: "0", currency };
-  // Stands in for the order until the buyer presses Pay.
-  const order: Order = {
+export const currencyOf = (link: PaymentLink) => (link.amount ?? link.minimum)?.currency ?? "USD";
+
+// Stands in for the order until the buyer presses Pay.
+export function draftOrder(link: PaymentLink, chosen: Money | null): Order {
+  return {
     id: "",
     merchantReference: link.title,
     merchantName: link.merchantName,
     paymentLinkId: link.code,
-    amount,
+    amount: link.amount ?? chosen ?? { amountMinor: "0", currency: currencyOf(link) },
     status: "CREATED",
     intent: "CAPTURE",
   };
-  return { guest: !mine, order, options: draftOptions(mine?.viewer?.wallet.available ?? null, amount), attempt: null };
+}
+
+// chosen is the amount already typed, if the buyer sets it.
+export async function loadLink(link: PaymentLink, chosen: Money | null, signal: AbortSignal): Promise<Found> {
+  const currency = currencyOf(link);
+  const mine = await asBuyer(() => graphql<LinkBuyerData, { currency: string }>(LINK_BUYER_QUERY, { currency }, { signal }));
+  const order = draftOrder(link, chosen);
+  return { guest: !mine, order, options: draftOptions(mine?.viewer?.wallet.available ?? null, order.amount), attempt: null };
 }
 
 export async function loadAttempt(orderId: string, id: string, signal?: AbortSignal): Promise<PaymentAttempt | null> {

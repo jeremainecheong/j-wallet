@@ -52,14 +52,17 @@ export function Payee({ name, order }: { name: string | null; order: Order }) {
   );
 }
 
-export function CheckoutSkeleton() {
+// payee is what is known before the rest has loaded, so nothing already on screen changes.
+export function CheckoutSkeleton({ payee }: { payee?: React.ReactNode }) {
   return (
     <Card aria-busy="true" aria-label="Loading order" className={cn(SURFACE, "overflow-hidden pt-0")}>
-      <div className="bg-brand space-y-7 p-6 pb-7">
-        <div className="flex items-center gap-3">
-          <Skeleton className="size-10 rounded-full bg-white/15" />
-          <Skeleton className="h-5 w-40 bg-white/15" />
-        </div>
+      <div className="bg-brand space-y-7 p-6 pb-7 text-white">
+        {payee ?? (
+          <div className="flex items-center gap-3">
+            <Skeleton className="size-10 rounded-full bg-white/15" />
+            <Skeleton className="h-5 w-40 bg-white/15" />
+          </div>
+        )}
         <Skeleton className="h-14 w-48 bg-white/15" />
       </div>
       <CardContent className="space-y-3">
