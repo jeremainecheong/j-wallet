@@ -9,6 +9,10 @@ kind: Kustomization
 resources:
   - ../k3s
 
+# A demo box with test money, reachable only through the tunnel.
+components:
+  - ../../components/test-switches
+
 labels:
   - pairs:
       jwallet.dev/environment: aws-demo

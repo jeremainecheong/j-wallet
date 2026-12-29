@@ -18,8 +18,8 @@ module Jwallet
       module CoreStub
         class << self
           def funds
-            @funds ||= Jwallet::Core::V1::FundsService::Stub.new(ENV.fetch("CORE_GRPC_ADDRESS", "localhost:50051"),
-                                                                 :this_channel_is_insecure)
+            @funds ||= Jwallet::CoreStub.build(Jwallet::Core::V1::FundsService, ENV.fetch("CORE_GRPC_ADDRESS", "localhost:50051"),
+                                               caller: "orchestrator")
           end
 
           attr_writer :funds

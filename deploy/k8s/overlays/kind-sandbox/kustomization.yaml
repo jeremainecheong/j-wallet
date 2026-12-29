@@ -7,6 +7,9 @@ kind: Kustomization
 resources:
   - ../../base
 
+components:
+  - ../../components/test-switches
+
 # Local only: let merchant webhooks go to plain-http and private addresses,
 # such as a test server on the host.
 configMapGenerator:

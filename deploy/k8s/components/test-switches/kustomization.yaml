@@ -1,0 +1,18 @@
+# Test and demo stacks only: money, onboarding and identity checks that skip
+# Stripe, sign-in without a password, and sign-in codes shown on screen.
+# Nothing outside this file turns them on, so an overlay without this
+# component is safe by default.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+configMapGenerator:
+  - name: jwallet-config
+    behavior: merge
+    literals:
+      - JWALLET_ALLOW_TEST_FUNDING=1
+      - JWALLET_ALLOW_DEMO_SIGNIN=1
+      - JWALLET_SHOW_SIGN_IN_CODES=1
+      - JWALLET_ALLOW_TEST_ONBOARDING=1
+      - JWALLET_ALLOW_TEST_VERIFICATION=1
+      # Shows every email at /inbox, codes included.
+      - JWALLET_DEMO_INBOX=1

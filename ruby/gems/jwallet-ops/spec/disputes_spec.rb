@@ -12,7 +12,7 @@ RSpec.describe Jwallet::Ops::Queries::Disputes, :db do
     closed_new = dispute(status: "LOST", disposition: "LOST", opened_at: Time.now - (5 * 86_400), closed_at: Time.now)
 
     mine = [later, sooner, closed_old, closed_new].map { |d| d[:id] }
-    expect(ids(disputes.list).select { |id| mine.include?(id) })
+    expect(ids(disputes.list(limit: 500)).select { |id| mine.include?(id) })
       .to eq([sooner[:id], later[:id], closed_new[:id], closed_old[:id]])
   end
 

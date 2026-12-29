@@ -63,9 +63,9 @@ module Jwallet
       # card payments change, and specs inject a fake instead.
       def stub
         @stub ||= begin
-          require "grpc"
+          require "jwallet/core_stub"
           require "jwallet/core/v1/card_payments_services_pb"
-          Jwallet::Core::V1::CardPaymentsService::Stub.new(@address, :this_channel_is_insecure)
+          Jwallet::CoreStub.build(Jwallet::Core::V1::CardPaymentsService, @address, caller: "orchestrator")
         end
       end
     end
