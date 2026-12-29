@@ -18,8 +18,8 @@ module Jwallet
       end
 
       define("receipt", "receipts", needs: %w[merchant amount_minor currency paid_at order_id payments]) do |d, links|
-        rows = [["Date", Format.time(d["paid_at"])]]
-        rows << ["Shop reference", d["merchant_reference"]] unless d["merchant_reference"].to_s.empty?
+        rows = [["Date", Format.time(d["paid_at"])], ["Pickup number", d["pickup_number"]],
+                ["Shop reference", d["merchant_reference"]]].reject { it.last.to_s.empty? }
         reward = d["reward_minor"].to_i
         paid = d["payments"].reject { it["amount_minor"].zero? }
         if reward.positive?
@@ -39,11 +39,19 @@ module Jwallet
           subject: "Your receipt from #{d['merchant']}",
           preview: paid.empty? ? "Your reward covered it." : "You paid #{money(d)}.",
           eyebrow: "Receipt", title: "Paid to #{d['merchant']}", amount: money(d),
-          blocks: [[:rows, rows], (d["guest"] ? nil : [:button, "See it in your wallet", links.activity]),
+          blocks: [[:rows, rows], follow_or_see(d, links),
                    [:note, "Something wrong with the order? Ask #{d['merchant']} first. They can refund you directly."]].compact,
           reason: d["guest"] ? GUEST_REASON : "Choose which receipts you get in your wallet, under Account."
         )
       end
+
+      # Somebody waiting for their order wants that page, not their wallet.
+      def self.follow_or_see(data, links)
+        return [:button, "Follow your order", links.store_order(data["pickup_code"])] if data["pickup_code"]
+
+        [:button, "See it in your wallet", links.activity] unless data["guest"]
+      end
+      private_class_method :follow_or_see
 
       define("refund", "refunds", needs: %w[merchant amount_minor currency refunded_at order_id method]) do |d, links|
         next reward_returned(d, links) if d["amount_minor"].zero?

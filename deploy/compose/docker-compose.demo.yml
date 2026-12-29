@@ -45,12 +45,16 @@ services:
       cockroach: { condition: service_healthy }
       stripe-fake: { condition: service_healthy }
 
-  # Browser tests turn notifications on with an address at a push service that does not exist.
-  core: &push-tests
+  core:
     environment:
-      PUSH_EXTRA_HOSTS: ${PUSH_EXTRA_HOSTS:-push.invalid}
+      # Browser tests turn notifications on with an address at a push service that does not exist.
+      PUSH_EXTRA_HOSTS: &push-tests ${PUSH_EXTRA_HOSTS:-push.invalid}
+      # Fraud checks are on, except where strangers share one buyer's account and all look like thieves.
+      RISK_MODE: ${RISK_MODE:-${JWALLET_SHARED_DEMO:+observe}}
 
-  mail-sender: *push-tests
+  mail-sender:
+    environment:
+      PUSH_EXTRA_HOSTS: *push-tests
 
   orchestrator:
     environment:

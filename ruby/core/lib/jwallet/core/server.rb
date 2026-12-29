@@ -31,12 +31,16 @@ require_relative "operators_service"
 require_relative "money_requests_service"
 require_relative "tax_service"
 require_relative "till_service"
+require_relative "store_service"
 require_relative "locations_service"
 require_relative "staff_service"
 require_relative "passkeys_service"
 require_relative "push_service"
+require_relative "invoices_service"
 require_relative "database_errors"
 require_relative "caller_auth"
+require_relative "request_origin"
+require_relative "risk_metrics"
 
 module Jwallet
   module Core
@@ -49,7 +53,7 @@ module Jwallet
                   IdentityService, BuyersService, AccountsService, OperatorsService, EmailsService, BillingService,
                   MoneyRequestsService, BankTopupsService, TillService, PasskeysService, RewardsService,
                   LocationsService, CustomersService, DiscountsService, PrepaidService, SubscriptionsService,
-                  StaffService, SavingsService, TaxService].freeze
+                  StaffService, SavingsService, TaxService, StoreService, InvoicesService].freeze
 
       # How long requests already running may take to finish once core is told
       # to stop. gRPC's default of one second cuts off payments under load.
@@ -62,7 +66,7 @@ module Jwallet
         @services = services
         # Outermost first: telemetry counts refused callers and sees the status
         # DatabaseErrors settles on. It never records call metadata (tokens).
-        interceptors = [Telemetry::Grpc::ServerInterceptor.new, auth, DatabaseErrors.new]
+        interceptors = [Telemetry::Grpc::ServerInterceptor.new, auth, DatabaseErrors.new, RequestOrigin.new]
         @server = GRPC::RpcServer.new(pool_size: Core.threads, poll_period: DRAIN_SECONDS, interceptors:)
         @health = Grpc::Health::Checker.new
       end
@@ -72,6 +76,8 @@ module Jwallet
       def start
         # A missing key stops core here, not the first request that needs it.
         Jwallet::Shared::FieldCipher.default
+        ::Risk.mode
+        ::Risk.observer = RiskMetrics
         WebhookDispatcher.secrets
         @server.add_http2_port("0.0.0.0:#{@port}", :this_port_is_insecure)
         @server.handle(@health)

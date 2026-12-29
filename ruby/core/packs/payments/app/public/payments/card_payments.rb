@@ -38,7 +38,7 @@ module Payments
     @settlements = {}
 
     # Final for the key: a card must not be charged after its owner was told no.
-    START_REFUSALS = { Orders::NotPayable => %i[message] }.freeze
+    START_REFUSALS = { Orders::NotPayable => %i[message], **Risk::REFUSALS }.freeze
 
     module_function
 
@@ -58,21 +58,27 @@ module Payments
       end
 
       params = { order_id:, payment_method_id:, customer_id: }
-      Idempotency.settle(db, actor:, operation: "payments.card.start", key:, params:, refusals: START_REFUSALS) do
-        start_within(db, order_id:, payment_method_id:, customer_id:, buyer_id:, receipt_email:, expected:)
+      risk = Risk.check(operation: "card_payment", actor:, key:, order_id:, buyer_id:, card: payment_method_id)
+      result = Idempotency.settle(db, actor:, operation: "payments.card.start", key:, params:, refusals: START_REFUSALS) do
+        start_within(db, order_id:, payment_method_id:, customer_id:, buyer_id:, receipt_email:, expected:, risk:)
       end
+      risk.record(result["attempt_id"])
+      result
     end
 
     # The same in the caller's transaction and under its key, for packs that
     # take payments of their own. recurring is "SETUP" when the buyer is here
-    # and agrees to later payments, "RENEWAL" for one of those.
+    # and agrees to later payments, "RENEWAL" for one of those. risk is what
+    # Risk.check said before the transaction, when the buyer is here.
     def start_within(db, order_id:, payment_method_id:, customer_id: nil, buyer_id: nil, receipt_email: nil, recurring: nil,
-                     expected: nil)
+                     expected: nil, risk: Risk::Unchecked)
       Jwallet::Shared::Db.require_transaction!(db)
       order = Orders.lock_for_payment!(db, order_id, expected:) { buyer_id }
       raise Orders::NotPayable, "a card payment must be at least #{MINIMUM} minor units" if Orders.due(order) < MINIMUM
 
       Merchants.lock_payable!(db, order[:merchant_id])
+      risk.enforce!(db, order_id: order[:id], **order.slice(:amount, :currency, :merchant_id))
+      risk.review!(db)
       attempt_id = insert_attempt!(db, kind: "ORDER", order_id: order[:id], amount: Orders.due(order),
                                        currency: order[:currency],
                                        capture_method: order[:intent] == "AUTHORIZE" ? "manual" : "automatic",

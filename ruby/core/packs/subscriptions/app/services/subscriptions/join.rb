@@ -7,7 +7,7 @@ module Subscriptions
   class Join
     # Final for the key: a buyer told no must not be charged later.
     REFUSALS = { Refused => %i[code], Ledger::InsufficientFunds => %i[ledger_account_id], Orders::NotPayable => %i[message],
-                 Wallet::InvalidRequest => %i[message] }.freeze
+                 Wallet::InvalidRequest => %i[message], **Risk::REFUSALS }.freeze
 
     def initialize(db, now:)
       @db = db
@@ -25,14 +25,17 @@ module Subscriptions
       Collect.check_method!(method, card_id)
       open_wallet(plan_id, buyer_id) if method == "WALLET"
       params = { plan_id:, buyer_id:, method:, card_id:, due_today: }
-      Idempotency.settle(@db, actor:, operation: "subscriptions.join", key:, params:, refusals: REFUSALS) do
+      risk = Collect.check(@db, actor:, key:, plan: due_today.positive? && find_plan(plan_id), buyer_id:, method:, card_id:)
+      result = Idempotency.settle(@db, actor:, operation: "subscriptions.join", key:, params:, refusals: REFUSALS) do
         plan = @db[PLANS].where(id: plan_id).for_share.first if Jwallet::Shared::Ids.uuid?(plan_id)
         raise NotFound, "plan #{plan_id} not found" unless plan
 
         BuyerAccounts.find!(@db, buyer_id)
         check!(plan, buyer_id, card_id, due_today)
-        start(plan, buyer_id:, method:, card_id:)
+        start(plan, risk, buyer_id:, method:, card_id:)
       end
+      risk.record(result.dig("attempt", "attempt_id"))
+      result
     end
 
     private
@@ -55,9 +58,11 @@ module Subscriptions
       raise Refused, "card_unusable"
     end
 
-    def start(plan, **buyer)
+    def find_plan(id) = Jwallet::Shared::Ids.uuid?(id) ? @db[PLANS].where(id:).first : nil
+
+    def start(plan, risk, **buyer)
       record = insert(plan, trial: offer(plan, buyer[:buyer_id])[:trial], **buyer)
-      attempt = record.status == "TRIALING" ? greet(record) : first_payment(record)
+      attempt = record.status == "TRIALING" ? greet(record) : first_payment(record, risk)
       { "subscription_id" => record.row[:id], "attempt" => attempt }
     end
 
@@ -77,9 +82,9 @@ module Subscriptions
       nil
     end
 
-    def first_payment(record)
+    def first_payment(record, risk)
       Bill.new(@db, now: @now).open(record, number: 1)
-      Collect.new(@db).call(record, with_buyer: true)
+      Collect.new(@db).call(record, with_buyer: true, risk:)
     end
 
     def mine(plan, buyer_id) = theirs(buyer_id).where(plan_id: plan[:id]).exclude(status: "CANCELED").first

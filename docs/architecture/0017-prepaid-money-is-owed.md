@@ -32,6 +32,7 @@ Order of things: a discount code changes the price, prepaid money covers part of
 | A purchase is refunded | Money first, then prepaid money, last used first |
 | The sale is refunded | At most `balance × paid / value`, rounded down; takes the matching credit with it |
 | That card refund bounces | The credit comes back (`prepaid_restored`) |
+| The sale is held for a fraud check | The credit is frozen until somebody decides |
 | The sale is disputed | The credit is frozen; back when the shop wins, `prepaid_cancelled` when it loses |
 
 ## Consequences

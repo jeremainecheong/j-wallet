@@ -1,0 +1,251 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "google/protobuf/timestamp.proto";
+import "jwallet/core/v1/common.proto";
+import "jwallet/core/v1/refunds.proto";
+import "jwallet/core/v1/tax.proto";
+import "jwallet/core/v1/till.proto";
+
+// A shop's online store: customers order ahead and pick up. An order is paid
+// like any other; a store order adds what to make, for whom and for when.
+service StoreService {
+  // The shop's own view. merchant_id is empty when it has no store yet.
+  rpc GetStore(GetStoreRequest) returns (Store);
+  // Creates it or changes it. What is absent stays as it is.
+  rpc SaveStore(SaveStoreRequest) returns (Store);
+  // Stops new orders for a while, or takes them again.
+  rpc PauseStore(PauseStoreRequest) returns (Store);
+  // How long an order takes right now.
+  rpc SetStorePrep(SetStorePrepRequest) returns (Store);
+
+  // What a customer sees at the store's address.
+  rpc ResolveStore(ResolveStoreRequest) returns (StoreFront);
+  rpc PlaceStoreOrder(PlaceStoreOrderRequest) returns (StoreOrder);
+  // For whoever has the order's address.
+  rpc ResolveStoreOrder(ResolveStoreOrderRequest) returns (StoreOrder);
+
+  // Paid orders to make and hand over, soonest first.
+  rpc ListStoreQueue(ListStoreQueueRequest) returns (ListStoreOrdersResponse);
+  // Collected and cancelled orders, latest first.
+  rpc ListClosedStoreOrders(ListClosedStoreOrdersRequest) returns (ListStoreOrdersResponse);
+  rpc MoveStoreOrder(MoveStoreOrderRequest) returns (StoreOrder);
+  // Refunds it in full and takes it off the queue. Safe to repeat: the caller
+  // starts a workflow for each card refund that comes back PENDING.
+  rpc CancelStoreOrder(CancelStoreOrderRequest) returns (CancelStoreOrderResponse);
+}
+
+message OpeningHours {
+  // mon, tue, wed, thu, fri, sat or sun.
+  string day = 1;
+  // Minutes after midnight on the shop's clock.
+  int32 opens = 2;
+  int32 closes = 3;
+}
+
+message StoreHours {
+  repeated OpeningHours ranges = 1;
+}
+
+message StoreDates {
+  // 2027-01-31
+  repeated string dates = 1;
+}
+
+message Store {
+  string merchant_id = 1;
+  string merchant_name = 2;
+  // The public part of its address.
+  string slug = 3;
+  bool published = 4;
+  string about = 5;
+  string address = 6;
+  string pickup_note = 7;
+  string photo_id = 8;
+  string location_id = 9;
+  StoreHours hours = 10;
+  StoreDates closed = 11;
+  int32 prep_minutes = 12;
+  int32 slot_minutes = 13;
+  // Absent for no limit.
+  optional int32 slot_limit = 14;
+  int32 days_ahead = 15;
+  // Set while no new orders are taken.
+  google.protobuf.Timestamp paused_until = 16;
+  string time_zone = 17;
+}
+
+message GetStoreRequest {
+  string merchant_id = 1;
+}
+
+message SaveStoreRequest {
+  string merchant_id = 1;
+  optional string slug = 2;
+  optional bool published = 3;
+  optional string about = 4;
+  optional string address = 5;
+  optional string pickup_note = 6;
+  // Empty takes it away.
+  optional string photo_id = 7;
+  // Empty for none.
+  optional string location_id = 8;
+  StoreHours hours = 9;
+  StoreDates closed = 10;
+  optional int32 prep_minutes = 11;
+  optional int32 slot_minutes = 12;
+  // 0 for no limit.
+  optional int32 slot_limit = 13;
+  optional int32 days_ahead = 14;
+  optional string time_zone = 15;
+}
+
+message PauseStoreRequest {
+  string merchant_id = 1;
+  // 0 takes orders again.
+  int32 minutes = 2;
+}
+
+message SetStorePrepRequest {
+  string merchant_id = 1;
+  int32 minutes = 2;
+}
+
+message ResolveStoreRequest {
+  string slug = 1;
+}
+
+message PickupDay {
+  // On the shop's clock.
+  string date = 1;
+  repeated google.protobuf.Timestamp times = 2;
+}
+
+message StoreFront {
+  Store store = 1;
+  // The address to go to, from the location when it has one.
+  string address = 2;
+  repeated TillItem items = 3;
+  // Set while it is open.
+  google.protobuf.Timestamp closes_at = 4;
+  // Set while it is closed and will open within a week.
+  google.protobuf.Timestamp opens_at = 5;
+  // When an order placed now could be ready. Absent when that is not on offer.
+  google.protobuf.Timestamp soonest = 6;
+  // The days with free pickup times.
+  repeated PickupDay days = 7;
+  TaxSettings tax = 8;
+}
+
+message PlaceStoreOrderRequest {
+  IdempotencyContext idempotency = 1;
+  string slug = 2;
+  // Products only, with the ids of the choices picked.
+  repeated TillSaleLine lines = 3;
+  // What the page showed, with any tax the shop adds to its prices.
+  int64 subtotal_minor = 4;
+  // Absent for as soon as possible.
+  google.protobuf.Timestamp pickup_at = 5;
+  string customer = 6;
+  string note = 7;
+  string email = 8;
+  // The signed-in buyer. Empty for a guest.
+  string buyer_id = 9;
+  // Where customers follow their orders, up to the code.
+  string follow_url = 10;
+}
+
+enum StoreOrderState {
+  STORE_ORDER_STATE_UNSPECIFIED = 0;
+  STORE_ORDER_STATE_UNPAID = 1;
+  // A card payment is under way. It may still be declined.
+  STORE_ORDER_STATE_PAYING = 2;
+  // Nobody paid in time.
+  STORE_ORDER_STATE_EXPIRED = 3;
+  // Paid; the shop has not started.
+  STORE_ORDER_STATE_NEW = 4;
+  STORE_ORDER_STATE_PREPARING = 5;
+  STORE_ORDER_STATE_READY = 6;
+  STORE_ORDER_STATE_COLLECTED = 7;
+  STORE_ORDER_STATE_CANCELLED = 8;
+}
+
+message StoreOrder {
+  string id = 1;
+  string code = 2;
+  string merchant_id = 3;
+  string merchant_name = 4;
+  string store_slug = 5;
+  // What staff call out, like K47.
+  string number = 6;
+  string customer = 7;
+  string note = 8;
+  repeated TillLine lines = 9;
+  Money total = 10;
+  Money refunded = 11;
+  StoreOrderState state = 12;
+  bool asap = 13;
+  // When it should be ready.
+  google.protobuf.Timestamp ready_by = 14;
+  google.protobuf.Timestamp created_at = 15;
+  google.protobuf.Timestamp paid_at = 16;
+  google.protobuf.Timestamp started_at = 17;
+  google.protobuf.Timestamp ready_at = 18;
+  google.protobuf.Timestamp closed_at = 19;
+  // SHOP or CUSTOMER.
+  string cancelled_by = 20;
+  // The order to pay.
+  string order_id = 21;
+  // Where to go. Only when a customer asks.
+  string address = 22;
+  string pickup_note = 23;
+  string time_zone = 24;
+  // The tax inside the total, by rate, and whether it came on top of the prices of the lines.
+  repeated TaxAmount taxes = 25;
+  bool tax_added = 26;
+  string tax_number = 27;
+  // The discount code on the order and what it took off, already gone from total. Unset without one.
+  string discount_code = 28;
+  Money discount = 29;
+}
+
+message ResolveStoreOrderRequest {
+  string code = 1;
+}
+
+message ListStoreQueueRequest {
+  string merchant_id = 1;
+}
+
+message ListClosedStoreOrdersRequest {
+  string merchant_id = 1;
+  // 1 to 100; 0 means 20.
+  int32 limit = 2;
+  string starting_after = 3;
+}
+
+message ListStoreOrdersResponse {
+  repeated StoreOrder orders = 1;
+  bool has_more = 2;
+}
+
+message MoveStoreOrderRequest {
+  string merchant_id = 1;
+  string id = 2;
+  // NEW, PREPARING, READY or COLLECTED.
+  StoreOrderState state = 3;
+}
+
+// By the shop with merchant_id and id, or by the customer with code.
+message CancelStoreOrderRequest {
+  IdempotencyContext idempotency = 1;
+  string merchant_id = 2;
+  string id = 3;
+  string code = 4;
+}
+
+message CancelStoreOrderResponse {
+  StoreOrder order = 1;
+  repeated Refund refunds = 2;
+}

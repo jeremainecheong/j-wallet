@@ -3,7 +3,7 @@
 module JWallet
   # Use it on your server only: the API key must never reach a browser.
   class Client
-    attr_reader :orders, :payment_links, :subscription_plans, :subscriptions, :refunds, :balance, :holds, :payouts, :disputes,
+    attr_reader :orders, :payment_links, :invoices, :subscription_plans, :subscriptions, :refunds, :balance, :holds, :payouts, :disputes,
                 :account, :webhook_endpoints
 
     # api_key defaults to JWALLET_API_KEY and base_url to JWALLET_BASE_URL,
@@ -15,6 +15,7 @@ module JWallet
       @payment_links = PaymentLinks.new(http)
       @subscription_plans = SubscriptionPlans.new(http)
       @subscriptions = Subscriptions.new(http)
+      @invoices = Invoices.new(http)
       @refunds = Refunds.new(http)
       @balance = Balance.new(http)
       @holds = Holds.new(http)

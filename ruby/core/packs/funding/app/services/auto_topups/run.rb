@@ -36,12 +36,20 @@ module AutoTopups
       return skip(rule, "monthly_limit") if spent(wallet_id) + rule[:amount] > rule[:monthly_cap]
 
       amount = Jwallet::Shared::Money.new(amount_minor: rule[:amount], currency: rule[:currency])
-      started = BankTopups::Start.new(@db).call(wallet_id:, bank_account_id: rule[:bank_account_id], amount:, auto: true)
+      started = BankTopups::Start.new(@db).call(wallet_id:, bank_account_id: rule[:bank_account_id], amount:, auto: true) { check(rule, amount) }
       ran(wallet_id, skipped_reason: nil)
       notify(wallet_id, started.fetch("topup"))
       started.fetch("payment_attempt")
     rescue Identity::LimitExceeded => e
       skip(rule, e.code)
+    rescue Risk::Refused
+      skip(rule, "being_checked")
+    end
+
+    def check(rule, amount)
+      risk = Risk.check(operation: "top_up", actor: "auto_topup", key: SecureRandom.uuid, amount:, to_wallet_id: rule[:wallet_id])
+      risk.enforce!(@db)
+      risk.record
     end
 
     # Try again tomorrow: the cap and the wallet's limits are rolling.

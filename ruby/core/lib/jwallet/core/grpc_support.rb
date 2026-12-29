@@ -21,16 +21,19 @@ module Jwallet
       V1 = Jwallet::Core::V1
       NOT_FOUND = [Wallet::NotFound, Merchants::NotFound, Orders::NotFound, PaymentLinks::NotFound, Funds::NotFound,
                    Payments::NotFound, Refunds::NotFound, ::Till::NotFound, Catalog::NotFound, ::Locations::NotFound,
-                   ::Staff::NotFound, ::Tax::NotFound, Discounts::NotFound, ::Prepaid::NotFound, WebhookDispatcher::Endpoints::NotFound].freeze
+                   ::Staff::NotFound, ::Tax::NotFound, ::Store::NotFound, Discounts::NotFound, ::Invoices::NotFound,
+                   ::Prepaid::NotFound, WebhookDispatcher::Endpoints::NotFound].freeze
       INVALID_REQUESTS = [Wallet::InvalidRequest, Merchants::InvalidRequest, Orders::InvalidRequest, PaymentLinks::InvalidRequest,
                           Payments::InvalidRequest, Funds::InvalidRequest, Refunds::InvalidRequest, Catalog::InvalidRequest,
                           ::Rewards::InvalidRequest, ::Locations::InvalidRequest, ::Customers::InvalidRequest, ::Staff::InvalidRequest,
-                          ::Tax::InvalidRequest, Discounts::InvalidRequest, ::Prepaid::InvalidRequest,
+                          ::Tax::InvalidRequest, Discounts::InvalidRequest, ::Store::InvalidRequest, ::Invoices::InvalidRequest,
+                          ::Prepaid::InvalidRequest,
                           WebhookDispatcher::Endpoints::InvalidRequest, ArgumentError].freeze
       # Refusals whose code precondition_code decides.
       PRECONDITION_ERRORS = [Orders::NotPayable, Onboarding::NotEligible, Identity::LimitExceeded, Refunds::Disputed,
                              Merchants::LiveModeClosed, Merchants::TooManyKeys, ::Billing::LimitReached, ::Till::SaleClosed,
-                             ::Rewards::Changed, ::Customers::NotSendable, ::Staff::Refused, Discounts::Refused].freeze
+                             ::Rewards::Changed, ::Store::Refused, ::Customers::NotSendable, ::Staff::Refused,
+                             Discounts::Refused, ::Invoices::Refused, ::Risk::Refused].freeze
 
       private
 
@@ -66,8 +69,8 @@ module Jwallet
 
       def precondition_code(error)
         case error
-        when Identity::LimitExceeded, ::Till::SaleClosed, ::Customers::NotSendable, ::Staff::Refused,
-             Discounts::Refused then error.code
+        when Identity::LimitExceeded, ::Till::SaleClosed, ::Store::Refused, ::Customers::NotSendable, ::Staff::Refused,
+             Discounts::Refused, ::Invoices::Refused, ::Risk::Refused then error.code
         else PRECONDITION_CODES.find { |type, _| error.is_a?(type) }&.last || "order_not_payable"
         end
       end

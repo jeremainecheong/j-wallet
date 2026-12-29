@@ -92,6 +92,15 @@ RSpec.describe Mutations::SendMoney do
     expect(send_money(key: "send-7")).to include("transferId" => "t-3")
   end
 
+  it "passes on what a fraud check says, in core's words" do
+    shown_as = { "under_review" => "UNDER_REVIEW", "stopped_for_safety" => "STOPPED", "check_unavailable" => "TRY_LATER" }
+    shown_as.each do |code, shown|
+      refusal = GRPC::FailedPrecondition.new("Words for people.", { "error-code" => code })
+      allow(wallet_stub).to receive(:transfer).and_raise(refusal)
+      expect(send_money(key: code)["errors"]).to eq([{ "code" => shown, "message" => "Words for people." }])
+    end
+  end
+
   it "needs a recipient" do
     input = { "amountMinor" => "100", "idempotencyKey" => "send-4" }
     expect(run_graphql(mutation, variables: { "input" => input }).dig("data", "sendMoney", "errors", 0, "code")).to eq("INVALID")

@@ -138,6 +138,8 @@ module Discounts
   def put!(db, order, discount, buyer_id, trusted: false)
     # Subscriptions have prices of their own, and count on being paid in full.
     raise Refused.new("a subscription's payment", code: "discount_unknown") if order[:subscription_charge_id]
+    # So do invoices: what a customer owes is what the shop wrote down.
+    raise Refused.new("an invoice's payment", code: "discount_unknown") if order[:invoice_id]
     # Its value is a promise of money, not a price.
     raise Refused.new("a sale of prepaid money", code: "discount_unknown") if order[:prepaid_kind]
 

@@ -13,6 +13,7 @@
 # Words a visitor types would greet the next one, so orders, refunds
 # and payment links get fixed ones, and none may send its buyer to another site.
 # Amounts typed at the till go without a name, and its items stay as they are.
+# What a visitor may do with invoices: SharedDemo::Invoices.
 # A visitor's payment link cannot be edited, and neither can the shops' own.
 # An address is words too, so money can only be asked from people the buyer
 # already deals with, and nobody can be blocked for the visitors who come after.
@@ -35,14 +36,19 @@ module SharedDemo
                 "PayMoneyRequest" => :demo_moves, "DeclineMoneyRequest" => :demo_moves, "RemindMoneyRequest" => :demo_moves,
                 "CloseMoneyRequests" => :demo_moves,
                 "OpenPaymentLinkOrder" => :demo_moves, "OpenTillOrder" => :demo_moves, "PayAsGuest" => :demo_moves,
+                "PlaceStoreOrder" => :demo_moves, "CancelStoreOrder" => :demo_refunds,
+                "OpenInvoiceOrder" => :demo_moves, "AcceptQuote" => :demo_moves, "DeclineQuote" => :demo_moves,
                 "TopUpFromBank" => :demo_moves, "ApplyCode" => :demo_moves, "RemoveCode" => :demo_moves,
                 "MovePotMoney" => :demo_moves, "MoveRoundUps" => :demo_moves }.freeze
   # controller#action of the REST and dashboard endpoints.
   ACTIONS = { "v1/orders#create" => :demo_moves, "v1/orders#confirm" => :demo_moves, "v1/orders#capture" => :demo_moves,
               "v1/orders#void" => :demo_refunds, "v1/refunds#create" => :demo_refunds,
-              "v1/payment_links#create" => :demo_moves, "v1/webhook_endpoints#resend" => :demo_moves,
+              "v1/payment_links#create" => :demo_moves, "v1/invoices#create" => :demo_moves,
+              "v1/invoices#deliver" => :demo_moves, "v1/invoices#cancel" => :demo_moves,
+              "v1/webhook_endpoints#resend" => :demo_moves,
               "v1/webhook_endpoints#test" => :demo_moves,
               "till/sales#create" => :demo_moves, "till/sales#cancel" => :demo_moves,
+              "till/orders#stage" => :demo_moves, "till/orders#cancel" => :demo_refunds,
               "app/billing#sync" => :demo_moves, "app/payouts#create" => :demo_moves,
               "app/pushes#status" => nil, "app/sessions#destroy" => nil }.freeze
 

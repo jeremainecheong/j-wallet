@@ -68,11 +68,13 @@ message Order {
   // to pay. Empty and 0 without one.
   string discount_code = 18;
   int64 discount_minor = 19;
+  // The invoice it pays, or a part of it. Empty for other orders.
+  string invoice_id = 20;
   // The part of amount that gift cards or prepaid deals cover. A card or
   // balance pays the rest.
-  int64 prepaid_minor = 20;
+  int64 prepaid_minor = 21;
   // GIFT_CARD or DEAL for an order that sells one. Empty for anything else.
-  string prepaid_kind = 21;
+  string prepaid_kind = 22;
 }
 
 message OrderLine {

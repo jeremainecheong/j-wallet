@@ -33,7 +33,7 @@ module Prepaid
     end
 
     # The most of what was paid that can be refunded now, or nil when nothing was sold.
-    def refundable = @credit && (@credit[:status] == "ACTIVE" ? Prepaid.refundable(@credit) : 0)
+    def refundable = @credit && (%w[ACTIVE FROZEN].include?(@credit[:status]) ? Prepaid.refundable(@credit) : 0)
 
     # A refund returns amount of what was paid: takes its share of the credit
     # with it, all of it when nothing refundable is left. Returns what it took.
@@ -53,7 +53,7 @@ module Prepaid
       Sale.post(@db, @credit, "prepaid_restored", cut, reference_type: "payments.refund", reference_id: refund_id)
     end
 
-    # The payment that bought it is disputed, and how that ended.
+    # The payment that bought it is disputed or being looked into, and how that ended.
     def freeze! = move("ACTIVE", "FROZEN")
     def unfreeze! = move("FROZEN", "ACTIVE")
 

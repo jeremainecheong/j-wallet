@@ -1,5 +1,6 @@
 # Test and demo stacks only: money, onboarding and identity checks that skip
-# Stripe, sign-in without a password, and sign-in codes shown on screen.
+# Stripe, sign-in without a password, sign-in codes shown on screen, and fraud
+# checks that only watch.
 # Nothing outside this file turns them on, so an overlay without this
 # component is safe by default.
 apiVersion: kustomize.config.k8s.io/v1alpha1
@@ -14,5 +15,7 @@ configMapGenerator:
       - JWALLET_SHOW_SIGN_IN_CODES=1
       - JWALLET_ALLOW_TEST_ONBOARDING=1
       - JWALLET_ALLOW_TEST_VERIFICATION=1
+      # Fraud checks score everything and stop nothing: tests move money as nobody would.
+      - RISK_MODE=observe
       # Shows every email at /inbox, codes included.
       - JWALLET_DEMO_INBOX=1

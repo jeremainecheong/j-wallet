@@ -71,14 +71,15 @@ module Orders
   # order takes out of stock, {product id => how many}. Without lines, an order of
   # a shop that charges tax is one amount with its default tax inside. Returns the row.
   def create_within(db, merchant_id:, intent:, amount:, merchant_reference: "", return_url: "", payment_link_id: nil,
-                    pay_before: nil, location_id: nil, tip: 0, subscription_charge_id: nil, stock: {}, lines: nil,
-                    prepaid_kind: nil)
+                    pay_before: nil, location_id: nil, tip: 0, subscription_charge_id: nil, invoice_id: nil,
+                    stock: {}, lines: nil, prepaid_kind: nil)
     Jwallet::Shared::Db.require_transaction!(db)
     merchant = Merchants.lock_payable!(db, merchant_id)
     order = db[TABLE].returning.insert(id: SecureRandom.uuid, merchant_id: merchant[:id], intent:,
                                        amount: amount.amount_minor, currency: amount.currency, merchant_reference:,
                                        return_url:, payment_link_id:, pay_before:, location_id:,
-                                       tip_amount: tip, subscription_charge_id:, prepaid_kind:, holds_stock: stock.any?).first
+                                       tip_amount: tip, subscription_charge_id:, invoice_id:, prepaid_kind:,
+                                       holds_stock: stock.any?).first
     Lines.add!(db, order, lines || Lines.for_amount(db, merchant, order))
     Catalog::Stock.plan(db, order[:id], stock) if stock.any?
     publish(db, "order.created", order)
@@ -180,6 +181,7 @@ module Orders
     publish(db, "order.completed", row, payment_id:)
     @prepaid.paid(db, row, payment_id) if row[:prepaid_amount].positive? || row[:prepaid_kind]
     @subscriptions.paid(db, row) if row[:subscription_charge_id]
+    InvoiceBalance.add_order!(db, row)
   end
 
   # One merchant's orders, newest first. starting_after is the last order id
@@ -242,7 +244,7 @@ module Orders
       "id" => row[:id], "merchant_id" => row[:merchant_id], "intent" => row[:intent], "amount_minor" => row[:amount],
       "currency" => row[:currency], "status" => row[:status], "merchant_reference" => row[:merchant_reference],
       "return_url" => row[:return_url], "payment_link_id" => row[:payment_link_id],
-      "location_id" => row[:location_id],
+      "location_id" => row[:location_id], "invoice_id" => row[:invoice_id],
       "created_at" => row[:created_at]&.utc&.iso8601(6),
       "discount_code" => row[:discount_code], "discount_minor" => row[:discount_amount],
       "prepaid_minor" => row[:prepaid_amount], "prepaid_kind" => row[:prepaid_kind]
@@ -255,7 +257,7 @@ module Orders
     {
       "id" => row[:id], "object" => "order", "amount" => row[:amount], "currency" => row[:currency].downcase,
       "intent" => row[:intent].downcase, "status" => row[:status].downcase,
-      "merchant_reference" => row[:merchant_reference], "payment_link" => row[:payment_link_id],
+      "merchant_reference" => row[:merchant_reference], "payment_link" => row[:payment_link_id], "invoice" => row[:invoice_id],
       "discount" => row[:discount_id] && { "code" => row[:discount_code], "amount" => row[:discount_amount] },
       "created" => row[:created_at].to_i
     }

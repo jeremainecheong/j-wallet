@@ -59,6 +59,22 @@ export type Sale = {
 // Tax the shop adds to its prices, before any code: what the lines leave of the subtotal.
 export const taxOnTop = ({ subtotal, lines }: Pick<Sale, "subtotal" | "lines">) => subtotal - lines.reduce((sum, { price, quantity }) => sum + price * quantity, 0);
 
+// The end of a day at one till, or what it took since the last one (then without id and closed).
+export type Closing = {
+  id: string | null;
+  number: number;
+  register: string | null;
+  location: string | null;
+  opened: number | null;
+  closed: number | null;
+  closed_by: string | null;
+  sales: number;
+  refunds: number;
+  currency: string;
+  // Null for a cashier, who may close the till but not see what the shop took.
+  money: (Pick<Day, "taken" | "discounts" | "tips" | "rewards" | "refunded" | "fees" | "from_balance" | "from_card" | "people"> & { taxes: TaxAmount[] }) | null;
+};
+
 export type Day = {
   sales: number;
   currency: string;

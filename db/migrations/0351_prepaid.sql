@@ -24,8 +24,8 @@ CREATE TABLE IF NOT EXISTS prepaid.credits (
   owner_id     UUID,
   -- WAITING    sold, not paid yet: it holds nothing
   -- ACTIVE     can be spent, also when nothing is left
-  -- FROZEN     the payment that bought it is disputed
-  -- CANCELLED  that dispute was lost: the money went back to the buyer
+  -- FROZEN     the payment that bought it is disputed or being checked
+  -- CANCELLED  a dispute was lost: the money went back to the buyer
   status       STRING NOT NULL DEFAULT 'WAITING' CHECK (status IN ('WAITING', 'ACTIVE', 'FROZEN', 'CANCELLED')),
   -- The order that sold it.
   order_id     UUID NOT NULL UNIQUE REFERENCES orders.orders (id),

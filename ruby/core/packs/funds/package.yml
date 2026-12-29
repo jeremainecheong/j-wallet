@@ -5,3 +5,4 @@ dependencies:
   - packs/onboarding
   - packs/ledger
   - packs/integration
+  - packs/risk

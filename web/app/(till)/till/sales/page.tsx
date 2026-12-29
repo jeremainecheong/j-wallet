@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { List } from "@/lib/merchant/api";
 import { restMoney } from "@/lib/merchant/format";
+import { currentTeamOrNull } from "@/lib/team/api";
+import { can } from "@/lib/team/team";
 import { tillApi } from "@/lib/till/api";
 import { linesText, refundState, takenText } from "@/lib/till/sale";
 import type { Sale } from "@/lib/till/types";
@@ -21,11 +23,29 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default function SalesPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <TillPage title="Sales" description="Everything paid at the counter, newest first.">
+    <TillPage
+      title="Sales"
+      description="Everything paid at the counter, newest first."
+      action={
+        <Suspense fallback={null}>
+          <EndTheDay />
+        </Suspense>
+      }
+    >
       <Suspense fallback={<Skeleton className="h-[32rem] rounded-3xl" />}>
         <WithTill>{(team) => Sales(team.merchantId, searchParams)}</WithTill>
       </Suspense>
     </TillPage>
+  );
+}
+
+async function EndTheDay() {
+  const team = await currentTeamOrNull();
+  if (!team || !can(team, "till.sell")) return null;
+  return (
+    <Button asChild variant="outline">
+      <Link href="/till/close">End the day</Link>
+    </Button>
   );
 }
 

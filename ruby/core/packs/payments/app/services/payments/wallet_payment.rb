@@ -18,7 +18,7 @@ module Payments
     OPERATION = "payments.wallet"
     # Final for the key: a buyer told no must not find the order paid later.
     REFUSALS = { Ledger::InsufficientFunds => %i[ledger_account_id], Orders::NotPayable => %i[message],
-                 Rewards::Changed => %i[message] }.freeze
+                 Rewards::Changed => %i[message], **Risk::REFUSALS }.freeze
 
     def initialize(db)
       @db = db
@@ -28,14 +28,18 @@ module Payments
       params = { order_id:, wallet_id: }
       # Only when used, so keys from before rewards existed still replay.
       params[:reward] = reward unless reward.zero?
-      Idempotency.settle(@db, actor:, operation: OPERATION, key:, params:, refusals: REFUSALS) do
-        within(order_id:, wallet_id:, reward:, expected:)
+      risk = Risk.check(operation: "wallet_payment", actor:, key:, order_id:, from_wallet_id: wallet_id)
+      result = Idempotency.settle(@db, actor:, operation: OPERATION, key:, params:, refusals: REFUSALS) do
+        within(order_id:, wallet_id:, reward:, expected:, risk:)
       end
+      risk.record(result["payment_id"])
+      result
     end
 
-    def within(order_id:, wallet_id:, reward: 0, expected: nil)
+    def within(order_id:, wallet_id:, reward: 0, expected: nil, risk: Risk::Unchecked)
       order = Orders.lock_for_payment!(@db, order_id, expected:) { Wallet.find!(@db, wallet_id)[:owner_id] }
-      pay(order, wallet_id, reward)
+      risk.enforce!(@db, order_id: order[:id], **order.slice(:amount, :currency, :merchant_id))
+      pay(order, wallet_id, reward).tap { KeptBack.paid(@db, order_id) if risk.review!(@db) }
     end
 
     private

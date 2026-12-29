@@ -19,7 +19,7 @@ RSpec.describe SharedDemo, type: :request do
   # [verb, path pattern, "controller#action"] of everything that writes.
   def self.writes
     routes = Rails.application.routes.routes.select do |route|
-      route.path.spec.to_s.start_with?("/v1/", "/app/", "/till") && %w[POST PATCH PUT DELETE].include?(route.verb)
+      route.path.spec.to_s.start_with?("/v1/", "/app/", "/till", "/invoicing") && %w[POST PATCH PUT DELETE].include?(route.verb)
     end
     routes.map { [it.verb, it.path.spec.to_s.delete_suffix("(.:format)"), it.defaults.values_at(:controller, :action).join("#")] }
   end

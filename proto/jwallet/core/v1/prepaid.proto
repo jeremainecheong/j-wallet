@@ -30,7 +30,7 @@ message PrepaidCredit {
   Money paid = 5;
   int64 value_minor = 6;
   int64 balance_minor = 7;
-  // ACTIVE, FROZEN while the payment that bought it is disputed, or CANCELLED.
+  // ACTIVE, FROZEN while the payment that bought it is disputed or checked, or CANCELLED.
   string status = 8;
   google.protobuf.Timestamp created_at = 9;
 }
