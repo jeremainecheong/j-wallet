@@ -50,7 +50,7 @@ RSpec.describe Jwallet::Demo::Script do
   end
 
   it "takes orders ahead once the store opens, with a few still being made at the end" do
-    opened = Jwallet::Demo::Catalog::STORE[:opens]
+    opened = Jwallet::Demo::Takeaway::OPENS
     orders = (0..180).to_h { |day| [day, script.events(day).grep(described_class::OrderAhead)] }
     expect(orders.select { |_, placed| placed.any? }.keys.min).to be > opened
     expect(orders[180].count { |order| order.at > ends_at - 800 }).to be >= 5

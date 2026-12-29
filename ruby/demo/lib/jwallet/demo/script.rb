@@ -67,8 +67,8 @@ module Jwallet
       def links_opening(day) = Catalog::LINKS.select { |link| on_stage(link.opens) == day }
       def till_opens?(day) = on_stage(Catalog::TILL.opens) == day
       def till_open? = on_stage(Catalog::TILL.opens) <= days
-      def store_opens?(day) = on_stage(Catalog::STORE[:opens]) == day
-      def store_open? = on_stage(Catalog::STORE[:opens]) <= days
+      def store_opens?(day) = on_stage(Takeaway::OPENS) == day
+      def store_open? = on_stage(Takeaway::OPENS) <= days
       def buyers_joining(day) = Catalog.buyers.select { |b| on_stage(b.joins) == day }
 
       # Everything people set out to do on a day, in order.
@@ -120,12 +120,12 @@ module Jwallet
 
       # Its own dice as well. A few of today's are still being made when the visitor arrives.
       def orders_ahead(day)
-        return [] unless on_stage(Catalog::STORE[:opens]) < day
+        return [] unless on_stage(Takeaway::OPENS) < day
 
         rng = Random.new(@seed + day + 300_000)
         shop = Catalog.shop(Catalog::TILL.shop)
         crowd = Catalog.crowd.select { |b| on_stage(b.joins) < day }
-        times = Array.new(poisson(Catalog::STORE[:rate] * @scale, rng)) { moment(shop, day, rng) }
+        times = Array.new(poisson(Takeaway::RATE * @scale, rng)) { moment(shop, day, rng) }
         times += [90, 200, 420, 560, 780].map { |ago| Time.at(ends_at - ago) } if day == days
         times.map { |at| Script.order_ahead(shop, crowd, at, rng) }
       end

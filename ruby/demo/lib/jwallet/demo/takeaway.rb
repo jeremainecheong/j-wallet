@@ -7,6 +7,9 @@ module Jwallet
     # The online store of the shop with a till: customers order ahead, staff
     # make it and hand it over.
     class Takeaway
+      # It opened after the till. The rate is online orders on an ordinary day.
+      OPENS = 146
+      RATE = 6.0
       ALL_DAY = ::Store::Calendar::DAYS.to_h { [it, [[0, 1440]]] }.freeze
       HOURS = ::Store::Calendar::DAYS.to_h { [it, [[7 * 60, 22 * 60]]] }.freeze
       ABOUT = "Coffee, bakes and a few good things to take home. Order ahead and it is waiting by the window when you walk in."

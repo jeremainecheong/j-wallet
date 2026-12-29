@@ -181,9 +181,6 @@ module Jwallet
                               ["Banana bread", 395], ["Cheese toastie", 850], ["Ember espresso, 500 g", 1950],
                               ["Ceramic keep cup", 2850]])
 
-      # Its online store opened after the till. The rate is online orders on an ordinary day.
-      STORE = { opens: 146, rate: 6.0 }.freeze
-
       # Someone who pays a link by card without an account.
       GUEST = Buyer.new(slug: "guest", first_name: "Someone", last_name: "", country: "US", tier: "GUEST", joins: 0,
                         habit: "card", cards: %w[pm_card_visa], favourites: [])

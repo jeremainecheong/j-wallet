@@ -58,6 +58,10 @@ module Jwallet
           @progress.call(day, @script.days)
         end
         Finale.new(@actions, @script.ends_at).play
+        fill_shelves
+      end
+
+      def fill_shelves
         Counter.new(@actions).restock if @script.till_open?
         @takeaway.settle if @script.store_open?
       end
