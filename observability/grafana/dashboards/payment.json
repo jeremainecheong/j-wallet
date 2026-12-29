@@ -116,7 +116,7 @@
       "type": "loki",
       "uid": "loki"
      },
-     "expr": "{service=~\".+\"} |= \"$id\"",
+     "expr": "{service=~\".+\", service!~\"grafana|loki\"} |= \"$id\"",
      "maxLines": 200
     }
    ],

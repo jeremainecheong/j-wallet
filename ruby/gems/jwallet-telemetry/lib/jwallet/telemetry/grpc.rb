@@ -18,7 +18,7 @@ module Jwallet
           started = Metrics.now
           code = "OK"
           Tracing.in_span("core #{rpc}", kind: :server, refusal: Grpc.method(:refusal?),
-                                             parent: Tracing.parent_from(call&.metadata || {})) do |span|
+                                         parent: Tracing.parent_from(call&.metadata || {})) do |span|
             span.add_attributes(Tracing.ids(request).merge("rpc.system" => "grpc", "rpc.method" => rpc)) if span.recording?
             yield.tap { |response| span.add_attributes(Tracing.ids(response)) if span.recording? }
           rescue StandardError => e

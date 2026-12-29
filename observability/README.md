@@ -46,6 +46,13 @@ jwallet-monitor ── reads the books every few seconds ── /metrics ──>
 - **Telemetry never breaks a payment.** Traces are sent in the background and dropped when nobody listens.
   With `OTEL_EXPORTER_OTLP_ENDPOINT` unset there is no tracing at all.
 
+## What it costs
+
+Measured 2026-12-29 with `jwallet-loadgen` against core, five alternating runs each, everything on one 4-CPU
+machine: 139 wallet transfers a second without this code, 143 with metrics and logs on (no difference beyond
+noise), 128 with every trace kept as well. If those 7% matter, keep fewer traces with
+`OTEL_TRACES_SAMPLER`; metrics and money checks are not affected.
+
 ## Settings
 
 | Variable | Effect |

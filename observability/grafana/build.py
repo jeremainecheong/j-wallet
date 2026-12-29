@@ -624,7 +624,7 @@ def payment():
         10,
     )
     board.add(
-        logs("What the services said", '{service=~".+"} |= "$id"', "Every log line that mentions the id."), 24, 14
+        logs("What the services said", '{service=~".+", service!~"grafana|loki"} |= "$id"', "Every log line that mentions the id."), 24, 14
     )
     return board
 
