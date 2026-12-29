@@ -11,6 +11,7 @@ module Jwallet
 
       def recon = @recon ||= Queries::ReconExceptions.new(@db.call)
       def disputes = @disputes ||= Queries::Disputes.new(@db.call)
+      def risk = @risk ||= Queries::Risk.new(@db.call)
       def audit = @audit ||= Queries::AuditLog.new(@db.call)
       def timeline = @timeline ||= Queries::Timeline.new(@db.call)
       def ledger = @ledger ||= Queries::LedgerLookup.new(@db.call)
@@ -58,6 +59,16 @@ module Jwallet
         argument :cursor, String, required: false
         argument :limit, Int, required: false, default_value: 40
       end
+      field :risk_summary, Types::RiskSummary, null: false
+      field :risk_reviews, [Types::RiskReview], null: false do
+        argument :view, Types::RiskView, required: false, default_value: "OPEN"
+        argument :limit, Int, required: false, default_value: 100
+      end
+      field :risk_review, Types::RiskReview do
+        argument :id, ID
+      end
+      field :risk_entries, [Types::RiskEntry], null: false
+      field :risk_rules, [Types::RiskRule], null: false
 
       def operator = context[:operator]
 
@@ -87,6 +98,12 @@ module Jwallet
       end
 
       def ledger_lookup(query:) = queries.ledger.call(query)
+
+      def risk_summary = queries.risk.summary
+      def risk_reviews(**) = queries.risk.reviews(**)
+      def risk_review(id:) = queries.risk.review(id)
+      def risk_entries = queries.risk.entries
+      def risk_rules = queries.risk.rules
 
       private
 
