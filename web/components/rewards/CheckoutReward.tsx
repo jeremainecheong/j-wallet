@@ -49,7 +49,7 @@ export function CheckoutReward({
             ))}
         </div>
       )}
-      {program && !(ready && using && fromBalance && isZero(due)) && (
+      {program && !(ready && (!fromBalance || (using && isZero(due)))) && (
         <div className="space-y-3">
           {!ready && (
             <p className="flex items-center gap-2 text-sm font-medium">

@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Rewards" };
 export default function RewardsPage() {
   return (
     <>
-      <PageHeader title="Rewards" description="Give regulars a reason to come back and to pay from their balance, which costs you less than a card." />
+      <PageHeader title="Rewards" description="Give regulars a reason to come back and pay from their balance." />
       <Suspense fallback={<Skeleton className="h-96 rounded-[2rem]" />}>
         <WithMerchant>{() => Content()}</WithMerchant>
       </Suspense>

@@ -15,7 +15,7 @@ import { shortMoney } from "@/lib/billing/plans";
 import type { Rates } from "@/lib/billing/types";
 import { asBuyersSee, type Program, type Terms } from "@/lib/merchant/rewards";
 import { parseMoney } from "@/lib/money";
-import { mostReward, offerText, percentText, roundCost } from "@/lib/rewards";
+import { mostReward, offerText, ordinal, percentText, roundCost } from "@/lib/rewards";
 import { cn } from "@/lib/utils";
 import { StampCard } from "./StampCard";
 
@@ -24,6 +24,7 @@ type Shared = { shop: string; rates: Rates; usual: number; canManage: boolean };
 const EVERY = [5, 6, 8, 10, 12];
 const PERCENT = [200, 300, 500, 1000];
 const MONTHS = [3, 6, 12];
+const monthsText = (n: number) => (n === 1 ? "1 month" : `${n} months`);
 
 // What is running now, as customers see it, with the way to change or stop it.
 export function CurrentReward({ program, ...shared }: Shared & { program: Program }) {
@@ -54,7 +55,7 @@ export function CurrentReward({ program, ...shared }: Shared & { program: Progra
 
 function smallPrint({ kind, min_purchase, expiry_months, currency }: Terms): string {
   const from = min_purchase > 0 ? `Purchases from ${shortMoney({ amount_minor: min_purchase, currency })} count` : "Every purchase counts";
-  return `${from} when paid from a jwallet balance. ${kind === "stamps" ? "Stamps and rewards end" : "It ends"} ${expiry_months} months after someone's last visit.`;
+  return `${from} when paid from a jwallet balance. ${kind === "stamps" ? "Stamps and rewards end" : "It ends"} ${monthsText(expiry_months)} after someone's last visit.`;
 }
 
 export function SetUpReward({
@@ -111,11 +112,11 @@ export function SetUpReward({
           />
           {stamps ? (
             <>
-              <Choice legend="Which visit is on you?" value={every} onChange={setEvery} options={EVERY.map((n) => [n, `${n}th`])} />
+              <Choice legend="Which visit is on you?" value={every} onChange={setEvery} options={EVERY.map((n) => [n, ordinal(n)])} label={ordinal} />
               <Amount id={ids.reward} label="Worth up to" value={reward} onChange={setReward} currency={currency} problem={problem && ids.problem} />
             </>
           ) : (
-            <Choice legend="How much comes back?" value={percent} onChange={setPercent} options={PERCENT.map((bps) => [bps, percentText(bps)])} />
+            <Choice legend="How much comes back?" value={percent} onChange={setPercent} options={PERCENT.map((bps) => [bps, percentText(bps)])} label={percentText} />
           )}
           <Amount
             id={ids.least}
@@ -125,7 +126,7 @@ export function SetUpReward({
             currency={currency}
             problem={problem && ids.problem}
           />
-          <Choice legend="Ends after this long without a visit" value={months} onChange={setMonths} options={MONTHS.map((n) => [n, `${n} months`])} />
+          <Choice legend="Ends after this long without a visit" value={months} onChange={setMonths} options={MONTHS.map((n) => [n, monthsText(n)])} label={monthsText} />
         </fieldset>
         {problem && (
           <p id={ids.problem} role="status" className="text-destructive mt-5 text-sm">
@@ -155,7 +156,7 @@ export function SetUpReward({
           )}
         </div>
       </Form>
-      <div className="space-y-6 lg:sticky lg:top-8 lg:self-start">
+      <div className="grid gap-8 lg:sticky lg:top-8 lg:self-start">
         <Preview terms={shown} shop={shop} />
         {!problem && <Cost terms={terms} rates={rates} usual={usual} />}
       </div>
@@ -183,21 +184,24 @@ function Choice<T extends string | number>({
   options,
   value,
   onChange,
+  label = String,
   wide = false,
 }: {
   legend: string;
   options: [value: T, label: string, note?: string][];
   value: T;
   onChange: (value: T) => void;
+  /** Names a value that is not among the options, set some other way. */
+  label?: (value: T) => string;
   wide?: boolean;
 }) {
   const name = useId();
-  const all = options.some(([option]) => option === value) ? options : [...options, [value, String(value)] as [T, string]];
+  const all = options.some(([option]) => option === value) ? options : [...options, [value, label(value)] as [T, string]];
   return (
     <fieldset>
       <legend className="mb-2.5 text-sm font-medium">{legend}</legend>
       <div className={cn("flex flex-wrap gap-2", wide && "grid sm:grid-cols-2")}>
-        {all.map(([option, label, note]) => (
+        {all.map(([option, text, note]) => (
           <label
             key={option}
             className={cn(
@@ -206,7 +210,7 @@ function Choice<T extends string | number>({
             )}
           >
             <input type="radio" name={name} className="sr-only" checked={option === value} onChange={() => onChange(option)} />
-            {label}
+            {text}
             {note && <span className="text-muted-foreground block text-sm font-normal">{note}</span>}
           </label>
         ))}

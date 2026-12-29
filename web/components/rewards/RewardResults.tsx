@@ -44,7 +44,7 @@ export function RewardResults({ report }: { report: RewardsReport }) {
       </div>
       <dl className="grid border-t border-white/12 max-sm:divide-y sm:grid-cols-2 xl:grid-cols-4 xl:divide-x [&>*]:border-white/12">
         <Figure label="Rewards used" value={shortMoney(month.cost)} note="What they cost you in 30 days" />
-        <Figure label="Card fees saved" value={shortMoney(month.fees_saved)} note="On the same sales, against your card rate" />
+        <Figure label="Card fees saved" value={shortMoney(month.fees_saved)} note="Against your card rate" />
         <Figure label="Came back" value={`${back}%`} note={`${report.returning_members} of ${report.members} customers`} />
         <Figure label="Set aside" value={shortMoney(outstanding)} note="Earned and not used yet" />
       </dl>
