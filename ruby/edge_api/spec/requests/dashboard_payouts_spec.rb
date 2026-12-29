@@ -64,6 +64,12 @@ RSpec.describe "Paying out from the dashboard", type: :request do
     expect(PayoutWorkflows).not_to have_received(:start)
   end
 
+  it "keeps the balance from a cashier" do
+    sign_in_as(:cashier)
+    get "/app/payouts/options", headers: session_headers
+    expect(response).to have_http_status(:forbidden)
+  end
+
   it "refuses roles that may not move money, API keys and requests without a key" do
     %i[viewer support developer].each do |role|
       sign_in_as(role)
