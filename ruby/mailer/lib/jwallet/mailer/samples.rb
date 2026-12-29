@@ -24,7 +24,13 @@ module Jwallet
       DATA = {
         "sign_in_code" => { "code" => "481920" },
         "team_sign_in_code" => { "code" => "730164" },
+        "confirm_code" => { "code" => "295713", "action" => "delete" },
+        "deletion_scheduled" => { "due_at" => "2027-01-12T08:30:00Z" }, "deletion_cancelled" => {},
+        "deletion_held" => { "blockers" => %w[money_left dispute_open] },
         "team_invite" => { "organisation" => "Kinfolk Coffee", "inviter" => "Mei Tan", "role" => "ADMIN", "token" => "sample" },
+        "help_received" => { "reference" => "H-7K4PQ2", "token" => "sample" },
+        "help_reply" => { "reference" => "H-7K4PQ2", "token" => "sample",
+                          "answer" => "Hello Ines,\n\nYour refund left the shop this morning. Cards can take days to show it." },
         "welcome" => {},
         "receipt" => { **MONEY, **SHOP, "merchant_reference" => "INV-2041", "order_id" => ID, "paid_at" => AT,
                                         "tax_number" => "M9-0012345-6",
