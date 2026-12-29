@@ -6,8 +6,7 @@ require_relative "../orchestrator"
 require_relative "workflows/ledger_integrity"
 require_relative "funds"
 require_relative "workflows/stripe_match"
-require_relative "workflows/card_payment_sweep"
-require_relative "workflows/refund_sweep"
+require_relative "recovery"
 require_relative "payouts/schedule_workflow"
 
 module Jwallet
@@ -17,6 +16,9 @@ module Jwallet
     module Schedules
       Schedule = Temporalio::Client::Schedule
 
+      # Replaced by recovery-sweep; deleted wherever an older release made them.
+      RETIRED = %w[card-payment-sweeper refund-sweeper].freeze
+
       module_function
 
       def definitions(ledger_integrity_every: Float(ENV.fetch("LEDGER_INTEGRITY_EVERY_SECONDS", "3600")),
@@ -24,7 +26,8 @@ module Jwallet
                       settle_delay_seconds: Integer(ENV.fetch("FUNDS_SETTLE_DELAY_SECONDS", "0")),
                       payouts_cron: ENV.fetch("PAYOUTS_CRON", "0 2 * * *"),
                       payout_minimum_minor: Integer(ENV.fetch("PAYOUT_MINIMUM_MINOR", "100")),
-                      stripe_match_every: Float(ENV.fetch("STRIPE_MATCH_EVERY_SECONDS", "3600")))
+                      stripe_match_every: Float(ENV.fetch("STRIPE_MATCH_EVERY_SECONDS", "3600")),
+                      recovery_every: Float(ENV.fetch("RECOVERY_SWEEP_EVERY_SECONDS", "300")))
         {
           # Never run two checks at once; a slow check makes the next one skip.
           "ledger-integrity" => interval(Workflows::LedgerIntegrity, ledger_integrity_every, id: "ledger-integrity"),
@@ -45,20 +48,12 @@ module Jwallet
           ),
           # External reconciliation against Stripe; reads are cached in recon.*,
           # so an hourly run costs few of the sandbox's Stripe reads.
-          "stripe-match" => interval(Workflows::StripeMatch, stripe_match_every, id: "stripe-match")
-        }.merge("card-payment-sweeper" => card_payment_sweeper, "refund-sweeper" => refund_sweeper)
-      end
-
-      # Restarts refund workflows whose start was lost after core committed
-      # the card refund (Workflows::RefundSweep).
-      def refund_sweeper(every: Float(ENV.fetch("REFUND_SWEEP_EVERY_SECONDS", "300")))
-        interval(Workflows::RefundSweep, every, id: "refund-sweep", args: [{ "min_age_seconds" => 300 }])
-      end
-
-      # Restarts or re-signals card payment workflows whose start or signal
-      # was lost after core committed (Activities::SweepCardPayments).
-      def card_payment_sweeper(every: Float(ENV.fetch("CARD_PAYMENT_SWEEP_EVERY_SECONDS", "300")))
-        interval(Workflows::CardPaymentSweep, every, id: "card-payment-sweep", args: [{ "min_age_seconds" => 300 }])
+          "stripe-match" => interval(Workflows::StripeMatch, stripe_match_every, id: "stripe-match"),
+          # Restarts whatever payment, refund, payout or dispute has lost its
+          # workflow. Work younger than five minutes is still being started.
+          "recovery-sweep" => interval(Recovery::SweepWorkflow, recovery_every, id: "recovery-sweep",
+                                                                                args: [{ "min_age_seconds" => 300 }])
+        }
       end
 
       # A schedule that starts the workflow every `every` seconds and skips a
@@ -78,6 +73,16 @@ module Jwallet
         rescue Temporalio::Error::ScheduleAlreadyRunningError
           client.schedule_handle(id).update { Schedule::Update.new(schedule:) }
           warn "updated schedule #{id}"
+        end
+        retire(client)
+      end
+
+      def retire(client, ids = RETIRED)
+        ids.each do |id|
+          client.schedule_handle(id).delete
+          warn "deleted schedule #{id}"
+        rescue Temporalio::Error::RPCError => e
+          raise unless e.code == Temporalio::Error::RPCError::Code::NOT_FOUND
         end
       end
     end

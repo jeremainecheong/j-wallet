@@ -37,8 +37,13 @@ module Jwallet
         POLL = 24 * 3600
         SYSTEM = "system:dispute-workflow"
 
+        # Our keys or permissions are wrong. Not Stripe's answer to the case, so
+        # the call is made again until someone has fixed them.
+        MISCONFIGURED = %w[StripeAuthentication StripePermission].freeze
+        MISCONFIGURED_WAIT = 15 * 60
+
         STRIPE_RETRY = Temporalio::RetryPolicy.new(
-          initial_interval: 1, backoff_coefficient: 2.0, max_interval: 60,
+          initial_interval: 1, backoff_coefficient: 2.0, max_interval: 300,
           non_retryable_error_types: %w[StripeInvalidRequest StripeIdempotencyMismatch StripeAuthentication StripePermission]
         )
         CORE_RETRY = Temporalio::RetryPolicy.new(initial_interval: 1, backoff_coefficient: 2.0, max_interval: 30)
@@ -46,6 +51,7 @@ module Jwallet
         def initialize
           super
           @events_seen = 0
+          @events_read = 0
           @requests = []
           @done = {}
         end
@@ -97,7 +103,7 @@ module Jwallet
         def submit!(actor)
           # The merchant saves evidence in core and then asks for submission,
           # so submit what core holds now, not what this workflow last read.
-          @state = core("CoreGetDispute", dispute_ids) if Temporalio::Workflow.patched("refresh-before-submit")
+          read_case if Temporalio::Workflow.patched("refresh-before-submit")
           return note("submit_ignored", actor, "status" => @state["status"]) unless respondable?
 
           answer = stripe("StripeUpdateDispute", dispute_ids.merge("evidence" => @state["evidence"], "submit" => true))
@@ -136,11 +142,13 @@ module Jwallet
 
         # Waits for a signal, the next deadline step or the daily poll.
         def wait_for_change
-          seen = @events_seen
+          # Core applies an event before it signals us, so one that came in after
+          # our last read of the case is news (older runs replay without that).
+          seen = Temporalio::Workflow.patched("wait-from-last-read") ? @events_read : @events_seen
           Temporalio::Workflow.timeout(seconds_until_next_step) do
             Temporalio::Workflow.wait_condition { @events_seen > seen || @requests.any? }
           end
-          @state = core("CoreGetDispute", dispute_ids) if @events_seen > seen
+          read_case if @events_seen > seen
         rescue Timeout::Error
           poll_stripe
         end
@@ -155,7 +163,13 @@ module Jwallet
           (steps.min - now).clamp(1, POLL)
         end
 
+        def read_case
+          @events_read = @events_seen
+          @state = core("CoreGetDispute", dispute_ids)
+        end
+
         def poll_stripe
+          @events_read = @events_seen
           answer = stripe("StripeRetrieveDispute", dispute_ids)
           @state = core("CoreApplyStripeDispute", { "dispute" => answer }) if answer
         end
@@ -174,15 +188,25 @@ module Jwallet
           nil
         end
 
-        # Stripe calls that Stripe rejects for good (for example evidence
-        # submitted after the deadline) are noted on the case, not retried.
+        # Asks until Stripe answers: a submission or an acceptance must survive
+        # an outage of any length. Only what Stripe itself rejects (for example
+        # evidence sent after the deadline) is noted on the case and dropped.
         def stripe(activity, input)
           Temporalio::Workflow.execute_activity(activity, input, task_queue: STRIPE_TASK_QUEUE, start_to_close_timeout: 30,
-                                                                 schedule_to_close_timeout: 3600, retry_policy: STRIPE_RETRY)
+                                                                 retry_policy: STRIPE_RETRY)
         rescue Temporalio::Error::ActivityError => e
           @last_error = e.cause&.message || e.message
+          if misconfigured?(e) && Temporalio::Workflow.patched("retry-misconfigured")
+            note("stripe_unavailable", SYSTEM, "activity" => activity, "error" => @last_error) if once("misconfigured")
+            Temporalio::Workflow.sleep(MISCONFIGURED_WAIT)
+            retry
+          end
           note("stripe_rejected", SYSTEM, "activity" => activity, "error" => @last_error)
           nil
+        end
+
+        def misconfigured?(error)
+          error.cause.is_a?(Temporalio::Error::ApplicationError) && MISCONFIGURED.include?(error.cause.type)
         end
 
         def core(activity, input)

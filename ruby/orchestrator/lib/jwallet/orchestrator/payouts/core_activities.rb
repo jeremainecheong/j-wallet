@@ -34,7 +34,8 @@ module Jwallet
               "payout_id" => payout.id, "merchant_id" => payout.merchant_id, "stripe_account_id" => payout.stripe_account_id,
               "amount_minor" => payout.amount.amount_minor, "currency" => payout.amount.currency,
               "status" => payout.status.to_s.delete_prefix("PAYOUT_STATUS_"), "stripe_transfer_id" => payout.stripe_transfer_id,
-              "stripe_payout_id" => payout.stripe_payout_id, "stripe_reversal_id" => payout.stripe_reversal_id
+              "stripe_payout_id" => payout.stripe_payout_id, "stripe_reversal_id" => payout.stripe_reversal_id,
+              "failure_code" => payout.failure_code
             }
           end
         end
@@ -66,6 +67,15 @@ module Jwallet
               response = core.create_payout(request)
               response.payout ? payout_hash(response.payout) : { "skipped_reason" => response.skipped_reason }
             end
+          end
+        end
+
+        # {payout_id} -> payout
+        class Get < Base
+          activity_name "CoreGetPayout"
+
+          def execute(input)
+            call { payout_hash(core.get_payout(V1::GetPayoutRequest.new(id: input.fetch("payout_id"))).payout) }
           end
         end
 
@@ -134,7 +144,7 @@ module Jwallet
           end
         end
 
-        ALL = [ListDue, Create, RecordTransfer, RecordSent, MarkPaid, MarkFailed, Release].freeze
+        ALL = [ListDue, Create, Get, RecordTransfer, RecordSent, MarkPaid, MarkFailed, Release].freeze
       end
     end
   end
