@@ -76,6 +76,11 @@ Behaviour that matters for J-Wallet:
 | `GET /_fake/objects/{type}/{id}`, `GET /_fake/effects?idempotency_key=..&account=..` | Inspect state; how many times a keyed request took effect. |
 | `POST /_fake/config`, `POST /_fake/reset`, `GET /_fake/state` | Change settings (rate limits, `search_lag_seconds` ...), clear everything, runtime facts including GIL state. |
 
+Any call (API or control) may carry `Stripe-Fake-Now: <unix seconds>`. It then runs as if it were that
+moment, so object timestamps, settlement and dispute dates land in the past, and the clock is back to
+normal for the next call. `POST /_fake/clock/rest` `{"resting": true}` keeps calls without the header from
+letting due work happen meanwhile, or a hold placed in June would expire before June is over. The demo world (`ruby/demo`) writes its history this way.
+
 ## Free-threaded Python
 
 Each connection gets a thread (`ThreadingHTTPServer`). Request parsing, JSON encoding, signing and
