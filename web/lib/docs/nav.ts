@@ -35,7 +35,7 @@ export const searchIndex: SearchEntry[] = [
       href: `/docs/api/${tag.slug}#${op.slug}`,
       label: op.summary,
       detail: `${op.verb.toUpperCase()} ${op.path}`,
-      words: `${tag.name} ${op.sdk.resource} ${op.sdk.method}`,
+      words: [tag.name, op.sdk.resource, op.sdk.method, op.description, ...[...op.queryFields, ...op.bodyFields].map((field) => field.name)].join(" "),
     })),
   ),
   ...events.map((event) => ({ href: `/docs/events#${slugify(event.type)}`, label: event.type, detail: "Event", words: event.description })),

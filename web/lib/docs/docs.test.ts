@@ -80,6 +80,7 @@ describe("navigation and search", () => {
   it("puts matches in the title first and needs every word", () => {
     expect(search(searchIndex, "refund order")[0].label).toBe("Refund an order");
     expect(search(searchIndex, "signature")[0].href).toBe("/docs/webhooks");
+    expect(search(searchIndex, "dispute evidence").map((entry) => entry.label)).toContain("Answer a dispute");
     expect(search(searchIndex, "refund zebra")).toEqual([]);
     expect(search(searchIndex, " ")).toHaveLength(8);
   });
