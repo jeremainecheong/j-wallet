@@ -159,3 +159,6 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     required. An order is a number short enough to shout, K47, and its page says one thing at a time: being made, ready, collected.
     Staff see only paid orders, soonest first, with one large button each for the next step and Undo instead of a question. Settings
     say what is still missing before the store can open, and opening it is its own button, never a side effect of saving.
+37. **Prepaid deals.** A deal is always one sentence with both numbers, "Pay $50, get $55", never a percentage. The word is "deal" where one is
+    sold and "Prepaid" where the money waits. Money for one shop never adds to the balance: it stands beside the shop's coin as "to spend
+    here". Next to every offer stands that it never runs out, and the shop's setup says it is paid as customers spend.

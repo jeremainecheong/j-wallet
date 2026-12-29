@@ -65,6 +65,12 @@ module Types
       argument :code, String, required: true
     end
 
+    field :shop_deals, ShopDealsType,
+          description: "What a shop sells ahead for more than it costs, readable before sign-in; null if nothing" do
+      argument :shop, DealShopInput, required: true
+      argument :currency, String, required: false, default_value: "USD"
+    end
+
     field :earned_reward, EarnedRewardType,
           description: "What a finished payment earned, or null. For the buyer who paid the order, or, with the token from \
 payAsGuest, for whoever paid without an account" do
@@ -141,6 +147,8 @@ payAsGuest, for whoever paid without an account" do
     rescue GRPC::NotFound, GRPC::InvalidArgument
       nil
     end
+
+    def shop_deals(shop:, currency:) = ShopDeals.find(core, shop.to_h, currency:, deadline: core_deadline)
 
     def order_reward(order_id:) = offer(reward_for(order_id))
 

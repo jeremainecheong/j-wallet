@@ -52,6 +52,9 @@ module Jwallet
         "PrepaidService" => {
           %w[list_credits put_prepaid pay_with_prepaid] => %w[edge_api]
         },
+        "DealsService" => {
+          %w[create_deal list_deals stop_deal list_shop_deals list_buyer_shops buy_deal] => %w[edge_api]
+        },
         "DiscountsService" => {
           %w[create_discount list_discounts stop_discount apply_discount remove_discount] => %w[edge_api]
         },
