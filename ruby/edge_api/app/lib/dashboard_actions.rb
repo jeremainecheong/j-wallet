@@ -12,6 +12,7 @@ module DashboardActions
     "payment_links#create" => "payment_link.created", "payment_links#update" => "payment_link.changed",
     "items#create" => "till_item.created", "items#update" => "till_item.changed", "items#archive" => "till_item.removed",
     "stock#update" => "till_item.counted",
+    "stores#update" => "store.changed", "orders#cancel" => "store_order.cancelled",
     "registers#update" => "till.changed",
     "payouts#create" => "payout.requested", "payouts#schedule" => "payout.schedule_changed",
     "accounts#onboarding_link" => "business.verification_opened"

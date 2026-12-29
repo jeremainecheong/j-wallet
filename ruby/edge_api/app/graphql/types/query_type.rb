@@ -31,6 +31,15 @@ module Types
       argument :code, String, required: true
     end
 
+    field :store, StoreType, description: "A shop's online store; null if there is none at this address" do
+      argument :slug, String, required: true
+    end
+
+    field :store_order, StoreOrderType,
+          description: "An order placed ahead, readable by whoever has its address; null if there is no such order" do
+      argument :code, String, required: true
+    end
+
     field :guest_payment, PaymentAttemptType,
           description: "A card payment made without an account, from the token payAsGuest returned; null once it expires" do
       argument :token, String, required: true
@@ -146,6 +155,18 @@ module Types
 
     def till_sale(code:)
       core.till.resolve_till_sale(Jwallet::Core::V1::ResolveTillSaleRequest.new(code:), deadline: core_deadline)
+    rescue GRPC::NotFound
+      nil
+    end
+
+    def store(slug:)
+      core.store.resolve_store(Jwallet::Core::V1::ResolveStoreRequest.new(slug:), deadline: core_deadline)
+    rescue GRPC::NotFound
+      nil
+    end
+
+    def store_order(code:)
+      core.store.resolve_store_order(Jwallet::Core::V1::ResolveStoreOrderRequest.new(code:), deadline: core_deadline)
     rescue GRPC::NotFound
       nil
     end

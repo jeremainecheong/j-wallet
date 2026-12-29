@@ -9,6 +9,8 @@ module Types
     field :pay_as_guest, mutation: Mutations::PayAsGuest
     field :open_payment_link_order, mutation: Mutations::OpenPaymentLinkOrder
     field :open_till_order, mutation: Mutations::OpenTillOrder
+    field :place_store_order, mutation: Mutations::PlaceStoreOrder
+    field :cancel_store_order, mutation: Mutations::CancelStoreOrder
     field :demo_sign_in, mutation: Mutations::DemoSignIn
     field :start_sign_in, mutation: Mutations::StartSignIn
     field :verify_sign_in, mutation: Mutations::VerifySignIn
