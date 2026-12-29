@@ -58,3 +58,5 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
 16. **Docs.** `/docs` is ink on paper: serif page titles, plain text, and code on black panels in both themes, shaded only by weight
     and grey (`lib/docs/highlight.ts`). Copy may be technical here. Reference pages come from `public/openapi.json`; guides use
     `components/docs/prose.tsx`. One language choice follows the reader through every sample.
+17. **Billing** answers "what would this cost me?" before it asks for a choice: the sales slider prices every plan with its fees, and the
+    lowest one is outlined even when it is not the one on sale or in use. The plan in force sits on `bg-brand`, like a balance.
