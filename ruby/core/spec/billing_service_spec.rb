@@ -12,7 +12,7 @@ RSpec.describe Jwallet::Core::BillingService, :db do
 
   def subscribe(plan)
     snapshot = { id: "sub_#{merchant_id}", customer: "cus_#{merchant_id}", account_id: merchant_id, status: "active",
-                 cancel_at_period_end: false, price_lookup_key: "jwallet_#{plan}_v1", current_period_start: Time.now.to_i - 60,
+                 cancel_at_period_end: false, price_lookup_key: "jwallet_#{plan}_v2", current_period_start: Time.now.to_i - 60,
                  current_period_end: Time.now.to_i + 86_400 }
     service.get_billing(v1::GetBillingRequest.new(merchant_id:), nil)
     service.apply_subscription_snapshot(
@@ -69,7 +69,7 @@ RSpec.describe Jwallet::Core::BillingService, :db do
     set = service.set_merchant_rates(v1::SetMerchantRatesRequest.new(actor: "ops:ana", merchant_id:, rates:, reason: "deal"), nil)
     expect(set).to have_attributes(card_fee_bps: 250, wallet_fee_fixed: 0)
     cleared = service.set_merchant_rates(v1::SetMerchantRatesRequest.new(actor: "ops:ana", merchant_id:, reason: "over"), nil)
-    expect(cleared.card_fee_bps).to eq(340)
+    expect(cleared.card_fee_bps).to eq(330)
   end
 
   it "keeps the Stripe customer once recorded" do
