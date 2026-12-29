@@ -25,7 +25,7 @@ module Jwallet
           rpc :EndRewardProgram, ::Jwallet::Core::V1::EndRewardProgramRequest, ::Jwallet::Core::V1::EndRewardProgramResponse
           # Where a buyer stands at each shop, latest visit first.
           rpc :ListBuyerRewards, ::Jwallet::Core::V1::ListBuyerRewardsRequest, ::Jwallet::Core::V1::ListBuyerRewardsResponse
-          # What the shop behind an order or a payment link offers and, for a known buyer, what they can use now.
+          # What the shop behind an order, a payment link or a till sale offers and, for a known buyer, what they can use now.
           rpc :GetOrderReward, ::Jwallet::Core::V1::GetOrderRewardRequest, ::Jwallet::Core::V1::GetOrderRewardResponse
           # Ends rewards nobody came back for in time.
           rpc :ExpireRewards, ::Jwallet::Core::V1::ExpireRewardsRequest, ::Jwallet::Core::V1::ExpireRewardsResponse
