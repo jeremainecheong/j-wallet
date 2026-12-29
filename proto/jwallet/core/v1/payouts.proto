@@ -315,6 +315,8 @@ message PayoutSummary {
   int64 kept_minor = 10;
   // Set aside for rewards buyers earned, less what came back unused.
   int64 rewards_minor = 11;
+  // Set aside for gift cards and prepaid deals sold, less what came back.
+  int64 prepaid_minor = 12;
 }
 
 message ListPayoutTransactionsRequest {
