@@ -1,0 +1,27 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { BuyerShell } from "@/components/shell/BuyerShell";
+import { EarlyFetch } from "@/components/shell/EarlyFetch";
+import { SUBSCRIPTION_QUERY } from "@/graphql/subscriptions";
+import { ORDER_ID } from "@/lib/earlyFetch";
+import { SubscriptionPage } from "./SubscriptionPage";
+
+export const metadata: Metadata = { title: "Subscription", robots: { index: false } };
+
+async function One({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return <SubscriptionPage id={id} />;
+}
+
+export default function Page({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <BuyerShell>
+      <EarlyFetch requests={[{ query: SUBSCRIPTION_QUERY, variables: { id: ORDER_ID, currency: "USD" } }]} />
+      <div className="mx-auto w-full max-w-md">
+        <Suspense fallback={null}>
+          <One params={params} />
+        </Suspense>
+      </div>
+    </BuyerShell>
+  );
+}

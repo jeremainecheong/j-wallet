@@ -153,16 +153,17 @@ module Onboarding
     true
   end
 
-  # Ops stops one product for a merchant, once per key. Returns the restriction.
-  def restrict(db, actor:, key:, merchant_id:, product:, reason:)
+  # Ops stops one product for a merchant, once per key. The shop sees the
+  # reason; note is for staff only. Returns the restriction.
+  def restrict(db, actor:, key:, merchant_id:, product:, reason:, note: "")
     raise InvalidRequest, "unknown product #{product}" unless Eligibility::PRODUCTS.include?(product)
     raise InvalidRequest, "reason is required" if reason.to_s.strip.empty?
 
     Merchants.find!(db, merchant_id)
     Jwallet::Shared::Db.transaction(db) do
-      Idempotency.run(db, actor:, operation: "onboarding.restrict", key:, params: { merchant_id:, product:, reason: }) do
+      Idempotency.run(db, actor:, operation: "onboarding.restrict", key:, params: { merchant_id:, product:, reason:, note: }) do
         id = SecureRandom.uuid
-        db[RESTRICTIONS].insert(id:, merchant_id:, product:, reason:, created_by: actor)
+        db[RESTRICTIONS].insert(id:, merchant_id:, product:, reason:, note:, created_by: actor)
         emit(db, merchant_id, "merchant.restriction_added", restriction_id: id, product:, reason:)
         audit(db, "merchant.restricted", actor, merchant_id, restriction_id: id, product:, reason:)
         restriction_view(db[RESTRICTIONS].where(id:).first)

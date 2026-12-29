@@ -22,6 +22,8 @@ module Jwallet
         def cards = "#{base}/wallet?view=cards"
         def account = "#{base}/wallet?view=account"
         def requests = "#{base}/wallet?view=requests"
+        def planned = "#{base}/wallet?view=planned"
+        def spending = "#{base}/wallet?view=spending"
         def pot(id) = "#{base}/wallet?view=pots&pot=#{id}"
         def request(id) = "#{base}/requests/#{id}"
         def shops = "#{base}/wallet?view=account#shops"
@@ -93,6 +95,7 @@ module Jwallet
 end
 
 require_relative "templates/buyers"
+require_relative "templates/savings"
 require_relative "templates/shops"
 require_relative "templates/stores"
 require_relative "templates/security"

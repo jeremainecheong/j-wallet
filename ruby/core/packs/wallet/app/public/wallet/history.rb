@@ -36,7 +36,7 @@ module Wallet
 
     Entry = Data.define(:id, :kind, :amount, :created_at, :order_id, :order_reference, :merchant_name,
                         :counterparty_owner_id, :counterparty_email, :journal_id, :card_brand, :card_last4, :pending,
-                        :money_request_id, :note, :bank_name, :bank_last4, :reward_minor, :pot_name)
+                        :money_request_id, :note, :bank_name, :bank_last4, :reward_minor, :pot_name, :planned)
     Page = Data.define(:entries, :next_cursor)
 
     # What moved, newest first, without explaining it: ledger postings on the
@@ -132,7 +132,7 @@ module Wallet
                 card_brand: row[:card_brand], card_last4: row[:card_last4], pending: row[:pending] == true,
                 money_request_id: row[:money_request_id], note: row[:note],
                 bank_name: row[:bank_name], bank_last4: row[:bank_last4], reward_minor: row[:reward_amount].to_i,
-                pot_name: row[:pot_name])
+                pot_name: row[:pot_name], planned: row[:planned] || false)
     end
 
     def kind(row)

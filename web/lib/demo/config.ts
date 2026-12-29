@@ -24,16 +24,16 @@ export type DemoLive = DemoStatus & { shared: boolean; cursor: number; events: D
 export const PERSONAS: Record<DemoRole, { name: string; title: string; home: string; pitch: string; enter: string }> = {
   buyer: {
     name: "Ines Calder",
-    title: "The buyer",
+    title: "The regular",
     home: "/wallet",
-    pitch: "Check a balance, send a friend twenty dollars and look back over six months of coffee, books and candles.",
+    pitch: "See how close the next free coffee is, scan a shop's code to pay, and look back over six months of regular haunts.",
     enter: "Open their wallet",
   },
   merchant: {
     name: "Fern & Field Coffee",
     title: "The shop",
-    home: "/dashboard",
-    pitch: "Watch orders come in, refund one, answer a dispute and see when the money reaches the bank.",
+    home: "/dashboard/rewards",
+    pitch: "See who keeps coming back, what their free coffees cost, and what they spend. Then ring up a sale of your own.",
     enter: "Open the dashboard",
   },
   operator: {

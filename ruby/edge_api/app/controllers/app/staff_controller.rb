@@ -9,26 +9,26 @@ module App
   #   PATCH   /:id change them; without a pin the old one stays
   #   DELETE  /:id they leave; their past sales keep their name
   class StaffController < BaseController
-    before_action { @organisation = require_permission!(request.get? ? "business.view" : "team.manage") }
-
-    MAX_LOCATIONS = 200
+    before_action { @organisation = require_permission!(request.get? ? "business.view" : "team.manage", "location.run") }
 
     def index
-      render json: list(staff.list_staff(V1::ListStaffRequest.new(merchant_id:), deadline:).staff.map { StaffPresenter.call(it) })
+      people = staff.list_staff(V1::ListStaffRequest.new(merchant_id:, within:), deadline:).staff
+      render json: list(people.map { StaffPresenter.call(it) })
     end
 
     def create = save("", "staff.added")
     def update = save(params[:id].to_s, string_param(:pin).empty? ? "staff.changed" : "staff.pin_changed")
 
     def destroy
-      show(staff.remove_staff(V1::RemoveStaffRequest.new(merchant_id:, id: params[:id].to_s), deadline:), "staff.removed")
+      request = V1::RemoveStaffRequest.new(merchant_id:, within:, id: params[:id].to_s)
+      show(staff.remove_staff(request, deadline:), "staff.removed")
     end
 
     private
 
     def save(id, action)
-      request = V1::SaveStaffRequest.new(merchant_id:, id:, name: string_param(:name), pin: string_param(:pin),
-                                         location_ids: Array(params[:locations]).first(MAX_LOCATIONS).map(&:to_s))
+      request = V1::SaveStaffRequest.new(merchant_id:, within:, id:, name: string_param(:name), pin: string_param(:pin),
+                                         location_ids: Array(params[:locations]).first(MOST_LOCATIONS).map(&:to_s))
       show(staff.save_staff(request, deadline:), action)
     end
 
@@ -38,6 +38,7 @@ module App
     end
 
     def staff = CoreClient.staff
+    def within = @organisation.within
     def merchant_id = merchant_of(@organisation)
   end
 end

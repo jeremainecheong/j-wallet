@@ -1,0 +1,122 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "jwallet/core/v1/common.proto";
+
+// Planned payments: money that goes to a person or into the owner's own pot
+// on a date, once or again and again. A schedule belongs to one wallet; one of
+// another wallet reads as missing.
+service SchedulesService {
+  // The schedules that are not over, soonest first.
+  rpc ListSchedules(ListSchedulesRequest) returns (ListSchedulesResponse);
+  rpc CreateSchedule(CreateScheduleRequest) returns (ScheduleResponse);
+  // Changes what moves from the next date on.
+  rpc UpdateSchedule(UpdateScheduleRequest) returns (ScheduleResponse);
+  // Pauses, resumes, skips one date or stops for good. Each is safe to repeat.
+  rpc ChangeSchedule(ChangeScheduleRequest) returns (ScheduleResponse);
+  // Moves the money that is due. Called on a schedule.
+  rpc RunSchedules(RunSchedulesRequest) returns (RunSchedulesResponse);
+  // Tells owners whose balance is short of what is due within a day.
+  rpc WarnSchedules(WarnSchedulesRequest) returns (WarnSchedulesResponse);
+}
+
+enum ScheduleEvery {
+  SCHEDULE_EVERY_UNSPECIFIED = 0;
+  SCHEDULE_EVERY_ONCE = 1;
+  SCHEDULE_EVERY_WEEK = 2;
+  SCHEDULE_EVERY_FORTNIGHT = 3;
+  SCHEDULE_EVERY_MONTH = 4;
+}
+
+enum ScheduleChange {
+  SCHEDULE_CHANGE_UNSPECIFIED = 0;
+  SCHEDULE_CHANGE_PAUSE = 1;
+  SCHEDULE_CHANGE_RESUME = 2;
+  SCHEDULE_CHANGE_SKIP = 3;
+  SCHEDULE_CHANGE_STOP = 4;
+}
+
+message Schedule {
+  string id = 1;
+  Money amount = 2;
+  string note = 3;
+  ScheduleEvery every = 4;
+  // YYYY-MM-DD, as are all dates here. Empty when there is none.
+  string first_on = 5;
+  string next_on = 6;
+  string until_on = 7;
+  bool paused = 8;
+  // Dates missed in a row, and why the last one was, for its owner to read.
+  int32 misses = 9;
+  string missed_why = 10;
+  // The person it goes to, or the pot.
+  string to_email = 11;
+  string to_owner_id = 12;
+  string pot_id = 13;
+  string pot_name = 14;
+  bool ended = 15;
+}
+
+message ListSchedulesRequest {
+  string wallet_id = 1;
+}
+
+message ListSchedulesResponse {
+  repeated Schedule schedules = 1;
+}
+
+message CreateScheduleRequest {
+  IdempotencyContext idempotency = 1;
+  string wallet_id = 2;
+  // One of these two.
+  string to_wallet_id = 3;
+  string pot_id = 4;
+  Money amount = 5;
+  // Up to 80 characters; the person it goes to reads it.
+  string note = 6;
+  ScheduleEvery every = 7;
+  string first_on = 8;
+  string until_on = 9;
+  // Such as "Asia/Singapore".
+  string time_zone = 10;
+}
+
+message UpdateScheduleRequest {
+  string wallet_id = 1;
+  string schedule_id = 2;
+  int64 amount_minor = 3;
+  string note = 4;
+}
+
+message ChangeScheduleRequest {
+  string wallet_id = 1;
+  string schedule_id = 2;
+  ScheduleChange change = 3;
+  // SKIP: the date to skip, so asking twice skips one.
+  string skip_on = 4;
+}
+
+message ScheduleResponse {
+  Schedule schedule = 1;
+}
+
+message RunSchedulesRequest {
+  // Schedules to look at in this call; 0 means 200.
+  int32 limit = 1;
+}
+
+message RunSchedulesResponse {
+  // Schedules looked at. Fewer than the limit means none are left.
+  int32 looked_at = 1;
+  int32 moved = 2;
+}
+
+message WarnSchedulesRequest {
+  int32 limit = 1;
+}
+
+message WarnSchedulesResponse {
+  int32 looked_at = 1;
+  int32 warned = 2;
+}

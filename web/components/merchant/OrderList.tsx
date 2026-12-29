@@ -14,24 +14,13 @@ import { orderStatus } from "@/lib/merchant/words";
 
 const STEP = 25;
 
-export function OrderList({ orders, more, now, initialSearch, first }: { orders: Order[]; more: boolean; now: number; initialSearch: string; first?: React.ReactNode }) {
+export function OrderList({ orders, more, now, initialSearch }: { orders: Order[]; more: boolean; now: number; initialSearch: string }) {
   const [tab, setTab] = useState<OrderTab>("all");
   const [search, setSearch] = useState(initialSearch);
   const [limit, setLimit] = useState(STEP);
   const query = useDeferredValue(search);
   const found = orders.filter((order) => matchesOrder(order, query));
   const shown = found.filter((order) => inTab(order, tab));
-
-  if (orders.length === 0) {
-    return (
-      <div className="surface rise-in flex flex-col items-center px-6 py-14 text-center" style={{ "--i": 1 } as React.CSSProperties}>
-        <ArtIcon name="receipt" className="mb-4 size-32" />
-        <h2 className="font-display text-2xl">Your first order starts here</h2>
-        <p className="text-muted-foreground mt-2 max-w-sm text-pretty">Say what it costs, send the buyer the link, and watch it turn paid. It is a test, so no real money moves.</p>
-        {first && <div className="mt-6">{first}</div>}
-      </div>
-    );
-  }
 
   return (
     <section aria-label="Orders" className="rise-in space-y-4" style={{ "--i": 1 } as React.CSSProperties}>

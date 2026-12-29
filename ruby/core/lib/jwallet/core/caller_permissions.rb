@@ -139,6 +139,10 @@ module Jwallet
           %w[get_rewards set_reward_program end_reward_program list_buyer_rewards get_order_reward] => %w[edge_api],
           %w[expire_rewards] => %w[orchestrator]
         },
+        # Each call also needs an operator's session, and their role decides.
+        "SupportService" => {
+          %w[find_customers get_customer stop_product allow_product] => %w[edge_api]
+        },
         "StaffService" => {
           %w[list_staff save_staff remove_staff get_staff_settings set_staff_settings list_shifts save_shift
              delete_shift] => %w[edge_api]
@@ -146,13 +150,22 @@ module Jwallet
         "SubscriptionsService" => {
           %w[create_subscription_plan get_subscription_plan list_subscription_plans update_subscription_plan list_subscriptions
              get_subscription_results get_subscription change_subscription get_subscription_offer start_subscription
-             list_buyer_subscriptions set_subscription_payment pay_subscription] => %w[edge_api],
+             list_buyer_subscriptions set_subscription_payment pay_subscription use_subscription
+             list_subscription_uses undo_subscription_use] => %w[edge_api],
           %w[run_subscriptions] => %w[orchestrator]
         },
         "SavingsService" => {
           %w[list_pots update_pot close_pot set_round_ups turn_off_round_ups move_round_ups] => %w[edge_api],
           %w[create_pot get_pot move_pot_money] => %w[edge_api loadgen],
           %w[run_round_ups] => %w[orchestrator]
+        },
+        "SpendingService" => {
+          %w[get_spending set_budget] => %w[edge_api],
+          %w[check_budgets] => %w[orchestrator]
+        },
+        "SchedulesService" => {
+          %w[list_schedules create_schedule update_schedule change_schedule] => %w[edge_api],
+          %w[run_schedules warn_schedules] => %w[orchestrator]
         },
         "TaxService" => {
           %w[get_tax_settings update_tax_settings save_tax_rate archive_tax_rate] => %w[edge_api]

@@ -11,12 +11,13 @@ module Till
 
     module_function
 
-    # The totals of the whole shop, one till or one location.
-    def summary(db, merchant_id:, from:, to:, register_id: nil, location_id: nil)
+    # The totals of the whole shop, one till, one location, or the locations within.
+    def summary(db, merchant_id:, from:, to:, register_id: nil, location_id: nil, within: nil)
       raise InvalidRequest, "the day must be at most #{LONGEST / 3600} hours" unless (to - from).between?(1, LONGEST)
 
       Merchants.find!(db, merchant_id)
-      place = { Sequel[:s][:register_id] => register_id, Sequel[:o][:location_id] => location_id }.compact
+      place = [[Sequel[:s][:register_id], register_id], [Sequel[:o][:location_id], location_id],
+               [Sequel[:o][:location_id], within]].select(&:last)
       sales = Totals.read(db, paid_between(db, merchant_id, from, to).where(place))
       { **Totals.of(db, sales), refunded: refunded(db, merchant_id, from, to, place),
                                 hours: hours(sales, from, to), items: items(sales), people: Totals.people(sales) }

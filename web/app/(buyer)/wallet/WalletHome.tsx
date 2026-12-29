@@ -27,12 +27,15 @@ import { LastKnown } from "./LastKnown";
 import { ActivityView } from "./ActivityView";
 import { HomeView } from "./HomeView";
 import { useRewards } from "./useRewards";
+import { useSubscriptions } from "./useSubscriptions";
 import { useBank } from "./useBank";
 import { useHistory } from "./useHistory";
 import type { RequestDraft } from "./RequestDialog";
 import { useRequests } from "./useRequests";
 import { useSavedCards } from "./useSavedCards";
 import { useSavings } from "./useSavings";
+import { NOW, type When } from "./WhenField";
+import { isoDay } from "@/lib/schedules";
 
 type State =
   | { kind: "loading" }
@@ -60,6 +63,8 @@ const Scanner = lazily(() => import("@/components/app/Scanner").then((m) => m.Sc
 const ReceiptDialog = lazily(() => import("./ReceiptDialog").then((m) => m.ReceiptDialog), { missing: SheetMissing });
 const CardsView = lazily(() => import("./CardsView").then((m) => m.CardsView), viewPart);
 const PotsView = lazily(() => import("./PotsView").then((m) => m.PotsView), viewPart);
+const PlannedView = lazily(() => import("./PlannedView").then((m) => m.PlannedView), viewPart);
+const SpendingView = lazily(() => import("./SpendingView").then((m) => m.SpendingView), viewPart);
 const AccountView = lazily(() => import("./AccountView").then((m) => m.AccountView), viewPart);
 const warm = () => {
   // A failed early load is not an error: opening the sheet asks again.
@@ -132,11 +137,11 @@ export function WalletHome() {
           />
           <LogoMark className="size-11 shadow-lg" />
           <h1 className="font-display mt-16 max-w-[15rem] text-[2.15rem] leading-[1.08]">
-            Your wallet, <em className="text-foil">one tap</em> from paid.
+            Pay as usual. <em className="text-foil">Get one free.</em>
           </h1>
-          <p className="text-vault-muted mt-3 text-sm">A balance, saved cards and one-tap checkout. Sandbox money only.</p>
+          <p className="text-vault-muted mt-3 text-sm">Stamps and cash back from every jwallet shop, in one place on your phone. Test money only.</p>
         </div>
-        <SignInCard title="Sign in to your wallet" onSignedIn={reload} />
+        <SignInCard title="Open your wallet" onSignedIn={reload} />
       </div>
     );
   }
@@ -222,6 +227,7 @@ function SignedIn({
   const { buyerId, email, wallet, recent } = state;
   const history = useHistory(wallet.currency, version);
   const rewards = useRewards(version);
+  const subscriptions = useSubscriptions(version);
   const requests = useRequests(version);
   const saved = useSavedCards(email !== null);
   const savings = useSavings(wallet.currency, version);
@@ -231,6 +237,7 @@ function SignedIn({
   // Once opened a sheet stays mounted, so a retry after a lost connection still knows which payment it was making.
   const [seen, setSeen] = useState<readonly SheetName[]>([]);
   const [sendTo, setSendTo] = useState("");
+  const [sendWhen, setSendWhen] = useState<When>(NOW);
   const [receipt, setReceipt] = useState<ActivityEntry | null>(null);
 
   // Each draft gets a fresh sheet, and each shortfall a fresh top-up.
@@ -246,6 +253,11 @@ function SignedIn({
   };
   const send = (to: string) => {
     setSendTo(to);
+    setSendWhen(NOW);
+    show("send");
+  };
+  const planNew = () => {
+    setSendWhen({ every: "MONTH", on: isoDay(new Date()), note: "" });
     show("send");
   };
   const openReceipt = (entry: ActivityEntry) => {
@@ -313,10 +325,12 @@ function SignedIn({
             cards={saved.failed ? [] : saved.cards}
             rewards={rewards}
             savings={savings.savings}
+            subscriptions={subscriptions}
+            schedules={savings.schedules}
             refreshing={refreshing}
             onRefresh={onRefresh}
             bank={bank.bank}
-            onSheet={(name) => (name === "topup" ? topUpFrom(null) : show(name))}
+            onSheet={(name) => (name === "topup" ? topUpFrom(null) : name === "send" ? send(sendTo) : show(name))}
             onTopUp={topUpFrom}
             onWarm={warm}
             onSend={send}
@@ -330,6 +344,10 @@ function SignedIn({
           <RequestsView buyerId={email && buyerId} requests={requests} wallet={payable} onRequest={ask} onPaid={paid} onShort={topUpFor} onRetry={onRefresh} />
         )}
         {view === "pots" && <PotsView savings={savings} wallet={payable} onMoved={onMoved} onRetry={onRefresh} />}
+        {view === "planned" && (
+          <PlannedView schedules={savings.schedules} failed={savings.failed} currency={wallet.currency} onChanged={onRefresh} onNew={planNew} />
+        )}
+        {view === "spending" && <SpendingView currency={wallet.currency} version={version} />}
         {view === "activity" && <ActivityView history={history} onOpen={openReceipt} />}
         {view === "cards" && <CardsView hasAccount={email !== null} saved={saved} bank={bank} onBankChanged={onRefresh} />}
         {view === "account" && <AccountView buyerId={buyerId} email={email} onSignOut={onSignOut} />}
@@ -345,6 +363,12 @@ function SignedIn({
           wallet={wallet}
           bank={bank.bank}
           onDone={onMoved}
+          onPlanned={() => {
+            onRefresh();
+            go("planned");
+          }}
+          when={sendWhen}
+          onWhen={setSendWhen}
           to={sendTo}
           onTo={setSendTo}
           people={people}

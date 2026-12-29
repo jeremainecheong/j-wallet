@@ -21,6 +21,8 @@ export type Order = {
   returnUrl?: string | null;
   // Set when it was made from a payment link; merchantReference is then what the link sells.
   paymentLinkId?: string | null;
+  // Set when it pays an invoice, which is owed as written: no codes.
+  invoiceId?: string | null;
   discount?: OrderDiscount | null;
   // The tax inside the amount, by rate. Only when the order is read by itself.
   taxes?: TaxLine[];
@@ -74,7 +76,7 @@ export type PaymentAttempt = {
   failureMessage: string | null;
 };
 
-const ATTEMPT_FIELDS = `
+export const ATTEMPT_FIELDS = `
   id
   status
   clientSecret
@@ -107,6 +109,7 @@ export const ORDER_FIELDS = `
   intent
   returnUrl
   paymentLinkId
+  invoiceId
   amount { amountMinor currency }
   discount { code amount { amountMinor currency } }
 `;

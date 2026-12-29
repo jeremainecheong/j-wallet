@@ -25,6 +25,9 @@ module Jwallet
         ]
       end
 
+      # Tables that keep name_tokens beside first_name and last_name.
+      PEOPLE = { Sequel[:identity][:buyer_profiles] => :buyer_id, Sequel[:onboarding][:people] => :id }.freeze
+
       BATCH = 500
       REPLIES = Sequel[:integration][:idempotency_requests]
 
@@ -38,6 +41,7 @@ module Jwallet
       # any more, are left as they are.
       def refresh
         counts = self.class.columns.to_h { |column| ["#{column.table.column}.#{column.name}", refresh_column(column)] }
+        PEOPLE.each { |table, id| counts["#{table.column}.name_tokens"] = refresh_name_tokens(table, id) }
         counts.merge("idempotency_requests.secret" => refresh_replies)
       end
 
@@ -45,7 +49,7 @@ module Jwallet
 
       def refresh_column(column)
         count = Count.new(0, 0)
-        each_row(column) do |id, value|
+        each_row(column.table, column.id, column.name) do |id, value|
           reseal(column.cipher, value, column.context(id), count) do |sealed|
             @db[column.table].where(column.id => id, column.name => value).update(column.name => sealed)
           end
@@ -53,18 +57,39 @@ module Jwallet
         count
       end
 
-      def each_row(column, &)
+      def each_row(table, id, *columns, &)
         last = nil
         loop do
-          scope = @db[column.table].order(column.id).limit(BATCH)
-          scope = scope.where { Sequel[column.id] > last } if last
-          rows = scope.select_map([column.id, column.name])
+          scope = @db[table].order(id).limit(BATCH)
+          scope = scope.where { Sequel[id] > last } if last
+          rows = scope.select_map([id, *columns])
           rows.each(&)
           return if rows.size < BATCH
 
           last = rows.last.first
         end
       end
+
+      # The words support finds people by, made from the names above.
+      def refresh_name_tokens(table, id_column)
+        count = Count.new(0, 0)
+        index = Jwallet::Shared::NameIndex.default
+        each_row(table, id_column, :first_name, :last_name, stored_tokens) do |id, first, last, tokens|
+          next if index.current?(tokens&.split)
+
+          names = { first_name: first, last_name: last }
+          plain = names.map do |name, value|
+            Jwallet::Shared::FieldCipher.default.read(value, context: "#{table.column}.#{name}:#{id}")
+          end
+          count.rewritten += @db[table].where(id_column => id, **names).update(name_tokens: index.column(*plain))
+        rescue Jwallet::Shared::FieldCipher::Undecryptable
+          count.unreadable += 1
+        end
+        count
+      end
+
+      # Read as text: the connection has no array type.
+      def stored_tokens = Sequel.function(:array_to_string, :name_tokens, " ").as(:name_tokens)
 
       # A stored reply to "create webhook endpoint" repeats the secret.
       def refresh_replies

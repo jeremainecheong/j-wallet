@@ -4,7 +4,10 @@ require_relative "spec_helper"
 
 RSpec.describe Jwallet::Demo::Pots do
   let(:world) { instance_double(Jwallet::Demo::World, buyers: { "ines.calder" => {} }) }
-  let(:actions) { instance_double(Jwallet::Demo::Actions, balance: 1_000_00, round_up: nil, move_round_ups: nil, world:) }
+  let(:actions) do
+    instance_double(Jwallet::Demo::Actions, balance: 1_000_00, round_up: nil, move_round_ups: nil, plan_ahead: nil,
+                                            set_budget: nil, world:)
+  end
   let(:script) { Jwallet::Demo::Script.new(ends_at: Time.utc(2026, 12, 29, 4, 30)) }
   let(:agenda) { Hash.new { |hash, day| hash[day] = [] } }
   let(:builder) { instance_double(Jwallet::Demo::Builder) }
@@ -43,6 +46,14 @@ RSpec.describe Jwallet::Demo::Pots do
     expect(agenda.keys).to eq([1])
     agenda[1].each(&:call)
     expect(actions).to have_received(:open_pot).exactly(6).times
+  end
+
+  it "plans the rent and a weekly deposit from tomorrow on" do
+    ines = Jwallet::Demo::Catalog::INES
+    expect(actions).to have_received(:plan_ahead)
+      .with(ines, 420_00, hash_including(every: "MONTH", first_on: Date.new(2027, 1, 1)))
+    expect(actions).to have_received(:plan_ahead)
+      .with(ines, 50_00, every: "WEEK", first_on: Date.new(2027, 1, 1), pot_id: "Lisbon in May")
   end
 
   it "rounds purchases up into the rainy day pot" do

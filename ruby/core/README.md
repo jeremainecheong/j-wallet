@@ -104,8 +104,8 @@ JWALLET_ALLOW_TEST_FUNDING=1 JWALLET_ALLOW_TEST_ONBOARDING=1 JWALLET_ALLOW_TEST_
 
 Buyers' and representatives' names, staff authenticator secrets and webhook signing secrets are encrypted in the
 database with `JWALLET_FIELD_KEYS` and `WEBHOOK_SECRET_KEYS` (see `.env.example`; core needs both to start). After
-upgrading a database from before that, or after putting a new key in front, run `bin/encrypt-fields`. Sign-in emails
-stay readable, because accounts are found by them.
+upgrading a database from before that, or after putting a new key in front, run `bin/encrypt-fields`. It also
+fills the fingerprints support searches names by. Sign-in emails stay readable, because accounts are found by them.
 
 Core refuses to start without `CORE_TOKEN_EDGE_API` or `CORE_TOKEN_ORCHESTRATOR` (see `.env.example`). Every call must
 carry the caller's token, and `lib/jwallet/core/caller_permissions.rb` lists what each caller may use. A new RPC

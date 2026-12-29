@@ -10,6 +10,7 @@ console to find. The build stops if the books do not balance.
 
 Some shops also sell from payment links (`Catalog::LINKS`): a tip jar, a class with a few places left, a box that sold out.
 Most of the people who pay them have no account. Fern & Field also has a till (`Catalog::TILL`), with tips and a cashier.
+It bills offices and parties as well (`Bills`): paid, late, part paid and draft invoices, and quotes.
 
 ## How history is written
 
@@ -17,6 +18,7 @@ Most of the people who pay them have no account. Fern & Field also has a till (`
 2. `Builder` plays it day by day through core. `Timeline` notes which moment of the story each database transaction stands
    for, dates the events it publishes, and `Stripe-Fake-Now` tells the Stripe fake what day it is.
    `Splits` adds what Ines and her friends ask each other for; anyone she asks while you watch answers within a minute.
+   `Passes` opens what shops sell by subscription and lets people join, pause and leave; two payments are overdue when you arrive.
 3. `Backdate` moves every row to its moment. A row's timestamps are the `now()` of the transaction that wrote it, so this is a
    lookup, not a guess.
 4. `Watch` puts the finished history through the fraud checks, as each moment looked at the time.

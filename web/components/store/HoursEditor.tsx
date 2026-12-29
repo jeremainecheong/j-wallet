@@ -35,10 +35,10 @@ export function HoursEditor({ initial, disabled }: { initial: Range[]; disabled:
                   const change = (part: Partial<Stretch>) => set(day, stretches.map((one, at) => (at === i ? { ...one, ...part } : one)));
                   const which = i ? `, stretch ${i + 1}` : "";
                   return (
-                    <div key={i} className="flex flex-wrap items-center gap-2">
-                      <Input type="time" value={stretch.opens} disabled={disabled} required aria-label={`${name} opens${which}`} className="tabular h-10 min-w-26 max-w-36 flex-1" onChange={(event) => change({ opens: event.target.value })} />
+                    <div key={i} className="flex flex-wrap items-center gap-1.5">
+                      <Input type="time" value={stretch.opens} disabled={disabled} required aria-label={`${name} opens${which}`} className="tabular h-10 max-w-36 min-w-[6.6rem] flex-1 px-2 sm:px-3" onChange={(event) => change({ opens: event.target.value })} />
                       <span className="text-muted-foreground text-sm">to</span>
-                      <Input type="time" value={stretch.closes} disabled={disabled} required aria-label={`${name} closes${which}`} className="tabular h-10 min-w-26 max-w-36 flex-1" onChange={(event) => change({ closes: event.target.value })} />
+                      <Input type="time" value={stretch.closes} disabled={disabled} required aria-label={`${name} closes${which}`} className="tabular h-10 max-w-36 min-w-[6.6rem] flex-1 px-2 sm:px-3" onChange={(event) => change({ closes: event.target.value })} />
                       {!disabled && i > 0 && (
                         <Button type="button" variant="ghost" size="icon" aria-label={`Remove this stretch on ${name}`} onClick={() => set(day, stretches.filter((_, at) => at !== i))}>
                           <X />

@@ -1,6 +1,6 @@
 // Team accounts as the dashboard's API returns them. Times are Unix seconds.
-export type Role = "owner" | "admin" | "developer" | "support" | "viewer" | "cashier";
-export type Permission = "business.view" | "till.sell" | "payments.manage" | "developers.manage" | "account.manage" | "team.manage" | "billing.manage" | "payouts.manage";
+export type Role = "owner" | "admin" | "developer" | "support" | "viewer" | "manager" | "cashier";
+export type Permission = "business.view" | "till.sell" | "location.run" | "payments.manage" | "developers.manage" | "account.manage" | "team.manage" | "billing.manage" | "payouts.manage";
 export type Mode = "test" | "live";
 
 export type User = { id: string; email: string; name: string };
@@ -13,6 +13,8 @@ export type Organisation = {
   test_merchant: string | null;
   live_merchant: string | null;
   live_open: boolean;
+  /** Where a manager or cashier may be, by id. Null for everywhere. */
+  locations: string[] | null;
 };
 
 export type Invite = {
@@ -21,6 +23,8 @@ export type Invite = {
   organisation_name?: string;
   email: string;
   role: Role;
+  /** Left out for everywhere. */
+  locations?: string[];
   inviter?: string;
   created: number;
   expires_at: number;
@@ -30,7 +34,7 @@ export type Invite = {
 
 export type Profile = { user: User; organisations: Organisation[]; invites: Invite[] };
 
-export type Member = { id: string; email: string; name: string; role: Role; joined: number; last_sign_in: number | null };
+export type Member = { id: string; email: string; name: string; role: Role; joined: number; last_sign_in: number | null; locations: string[] | null };
 
 export type ApiKey = { id: string; name: string; prefix: string; created: number; last_used: number | null; expires_at: number | null };
 

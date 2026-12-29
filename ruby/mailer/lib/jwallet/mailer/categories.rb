@@ -20,7 +20,7 @@ module Jwallet
         ["transfers", 2, "buyer", "Wallet money", "Top-ups, and money sent or received"],
         ["requests", 1, "buyer", "Requests", "When someone asks you for money, or says no to you"],
         ["pickups", 1, "buyer", "Orders to pick up", "When something you ordered ahead is ready"],
-        ["savings", 2, "buyer", "Savings", "When a pot reaches its goal"],
+        ["savings", 2, "buyer", "Savings and budgets", "When a pot reaches its goal, or a budget is nearly used"],
         ["shops", 3, "buyer", "Messages from shops", "When a shop you agreed to hear from writes to you"],
         ["payouts", 2, "merchant", "Payouts", "When a payout reaches your bank"],
         ["disputes", 2, "merchant", "Dispute results", "When a dispute is won, lost or closed"],

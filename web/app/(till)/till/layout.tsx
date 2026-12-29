@@ -11,7 +11,7 @@ import { TillNav, type TillTab } from "@/components/till/TillNav";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { currentTeamOrNull } from "@/lib/team/api";
-import { can } from "@/lib/team/team";
+import { can, seesTakings } from "@/lib/team/team";
 import { openTill } from "@/lib/till/api";
 
 // Its own manifest, so a tablet at the counter opens straight to the till from its home screen.
@@ -65,7 +65,8 @@ async function Shop() {
     ...(can(team, "till.sell") ? [{ href: "/till", label: "Sell" }] : []),
     { href: "/till/orders", label: "Orders" },
     { href: "/till/sales", label: "Sales" },
-    ...(sees ? [{ href: "/till/day", label: "Today" }] : []),
+    ...(seesTakings(team) ? [{ href: "/till/day", label: "Today" }] : []),
+    ...(can(team, "location.run") ? [{ href: "/till/staff", label: "Staff" }] : []),
     { href: "/till/items", label: "Items" },
   ];
   return (

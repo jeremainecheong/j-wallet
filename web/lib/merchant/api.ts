@@ -43,6 +43,7 @@ export type Order = {
   taxes?: TaxAmount[];
   // The payment link it was made from.
   payment_link?: string | null;
+  invoice?: string | null;
 };
 
 export type PaymentLink = {

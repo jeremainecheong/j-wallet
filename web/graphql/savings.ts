@@ -1,6 +1,7 @@
 // Savings pots and round-ups (edge_api Wallet.savings and Wallet.pot).
 import type { Money } from "@/lib/money";
 import type { UserError } from "./checkout";
+import { SCHEDULE_FIELDS, type Schedule } from "./schedules";
 import type { Wallet } from "./wallet";
 
 const MONEY = "{ amountMinor currency }";
@@ -22,14 +23,15 @@ export type Savings = { pots: Pot[]; total: Money; roundUps: RoundUps | null };
 
 const POT = `id name balance ${MONEY} goal ${MONEY} targetOn goalReached closed createdAt`;
 
+// Pots, round-ups and planned payments: everything the wallet keeps for later, in one request.
 export const SAVINGS_QUERY = `
   query Savings($currency: String) {
     viewer { id wallet(currency: $currency) { id savings {
       pots { ${POT} } total ${MONEY} roundUps { potId multiple waiting ${MONEY} purchases }
-    } } }
+    } schedules { ${SCHEDULE_FIELDS} } } }
   }
 `;
-export type SavingsData = { viewer: { id: string; wallet: { id: string; savings: Savings } } | null };
+export type SavingsData = { viewer: { id: string; wallet: { id: string; savings: Savings; schedules: Schedule[] } } | null };
 
 export type PotMoveKind = "BY_HAND" | "ROUND_UP" | "SCHEDULED" | "CLOSING";
 // One change of a pot's balance. amount is signed: positive went in.

@@ -4,7 +4,7 @@ import { Activity, CreditCard, Home, Scan, UserRound } from "@/components/icons"
 import { useCallback, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 
-export const WALLET_VIEWS = ["home", "activity", "cards", "account", "requests", "pots"] as const;
+export const WALLET_VIEWS = ["home", "activity", "cards", "account", "requests", "pots", "planned", "spending"] as const;
 export type WalletView = (typeof WALLET_VIEWS)[number];
 
 // Paying with the camera sits in the middle of the bar, under the thumb.
@@ -57,8 +57,9 @@ export function useOpenPot(): [string | null, (id: string | null) => void] {
   return [id, open];
 }
 
-// Requests and pots open from Home and keep its tab lit.
-const tabOf = (view: WalletView) => (view === "requests" || view === "pots" ? "home" : view);
+// Requests, pots, planned payments and spending open from Home and keep its tab lit.
+const FROM_HOME: readonly WalletView[] = ["requests", "pots", "planned", "spending"];
+const tabOf = (view: WalletView) => (FROM_HOME.includes(view) ? "home" : view);
 
 // Bottom tab bar on phones, a segmented control under the header on wider screens.
 export function WalletNav({ view, onChange, onScan }: { view: WalletView; onChange: (view: WalletView) => void; onScan: () => void }) {

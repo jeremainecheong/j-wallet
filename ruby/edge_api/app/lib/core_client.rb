@@ -44,6 +44,8 @@ module CoreClient
   def identity = @identity ||= build(V1::IdentityService)
   def money_requests = @money_requests ||= build(V1::MoneyRequestsService)
   def savings = @savings ||= build(V1::SavingsService)
+  def schedules = @schedules ||= build(V1::SchedulesService)
+  def spending = @spending ||= build(V1::SpendingService)
   def passkeys = @passkeys ||= build(V1::PasskeysService)
   def emails = @emails ||= build(V1::EmailsService)
   def push = @push ||= build(V1::PushService)
@@ -52,6 +54,7 @@ module CoreClient
   def rewards = @rewards ||= build(V1::RewardsService)
   def customers = @customers ||= build(V1::CustomersService)
   def subscriptions = @subscriptions ||= build(V1::SubscriptionsService)
+  def support = @support ||= build(V1::SupportService)
   def operators = @operators ||= build(V1::OperatorsService)
 
   def build(service) = Jwallet::CoreStub.build(service, address, caller: "edge_api", interceptors: [RequestOrigin::Sender.new])

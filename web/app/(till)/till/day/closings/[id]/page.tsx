@@ -11,7 +11,7 @@ import { TillPage } from "@/components/till/TillPage";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/edge";
 import { restMoney } from "@/lib/merchant/format";
-import { can, type Team } from "@/lib/team/team";
+import { seesTakings, type Team } from "@/lib/team/team";
 import { tillApi } from "@/lib/till/api";
 import type { Closing } from "@/lib/till/types";
 
@@ -37,7 +37,7 @@ export default function ClosingPage({ params }: { params: Params }) {
 }
 
 async function Details(team: Team, params: Params) {
-  if (!can(team, "business.view")) redirect("/till");
+  if (!seesTakings(team)) redirect("/till");
   const { id } = await params;
   const closing = await tillApi<Closing>(`/closings/${encodeURIComponent(id)}`, team.merchantId).catch((error: unknown) => {
     if (error instanceof ApiError && error.status === 404) return null;

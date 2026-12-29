@@ -112,15 +112,18 @@ const SENTENCES: Record<string, string> = {
 // What happened, to follow the person's name.
 export function describeEvent({ action, target, detail }: Pick<HistoryEvent, "action" | "target" | "detail">): string {
   const role = (value: unknown) => roleLabel(String(value ?? "").toLowerCase() as Role).toLowerCase();
+  const places = (value: unknown) => (Array.isArray(value) && value.length ? ` at ${value.join(", ")}` : "");
   switch (action) {
     case "organisation.renamed":
       return `renamed the business to ${detail.name}`;
     case "member.invited":
-      return `invited ${target} as ${role(detail.role)}`;
+      return `invited ${target} as ${role(detail.role)}${places(detail.locations)}`;
     case "member.joined":
       return `joined as ${role(detail.role)}`;
     case "member.role_changed":
-      return `changed ${target} from ${role(detail.from)} to ${role(detail.to)}`;
+      return `changed ${target} from ${role(detail.from)} to ${role(detail.to)}${places(detail.locations)}`;
+    case "member.locations_changed":
+      return Array.isArray(detail.locations) ? `keeps ${target} to ${detail.locations.join(", ")}` : `lets ${target} work at every location`;
     case "api_key.created":
       return `created the key ${target}`;
     case "api_key.rolled":

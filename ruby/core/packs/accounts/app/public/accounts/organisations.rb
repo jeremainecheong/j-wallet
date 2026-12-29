@@ -52,13 +52,13 @@ module Accounts
     def for_user(db, user_id:)
       rows = db[MEMBERSHIPS].join(ORGANISATIONS, id: :organisation_id).where(user_id:)
                             .order(Sequel[:memberships][:created_at], :organisation_id)
-                            .select(:organisation_id, :role, :name).all
+                            .select(:organisation_id, :role, :location_ids, :name).all
       merchants = db[Merchants::TABLE].where(organisation_id: rows.map { it[:organisation_id] })
                                       .select(:id, :organisation_id, :mode).all.group_by { it[:organisation_id] }
       rows.map do |row|
         ids = merchants.fetch(row[:organisation_id], []).to_h { [it[:mode], it[:id]] }
         { "id" => row[:organisation_id], "name" => row[:name], "role" => row[:role],
-          "permissions" => Roles.permissions(row[:role]),
+          "permissions" => Roles.permissions(row[:role]), "location_ids" => Reach.load(row[:location_ids]),
           "test_merchant_id" => ids["TEST"], "live_merchant_id" => ids["LIVE"], "live_open" => Merchants.live_mode? }
       end
     end

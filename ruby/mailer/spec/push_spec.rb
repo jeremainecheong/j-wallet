@@ -146,6 +146,16 @@ RSpec.describe Jwallet::Mailer::Push, :db do
       expect(Array.new(3) { notify(event) }).to eq([1, 0, 0])
     end
 
+    it "tells the owner of a planned payment when it needs them" do
+      turn_on
+      about = { schedule_id: SecureRandom.uuid, wallet_id: wallet(buyer_id), due_on: "2027-01-01",
+                amount_minor: 900, currency: "USD" }
+      2.times { notify(event("wallet.schedule.short", free_minor: 10, **about)) }
+      notify(event("wallet.schedule.missed", why: "Short", paused: false, **about))
+      expect(messages.map { it[:content]["path"] }).to eq(["/wallet?view=planned"] * 2)
+      expect(messages.last[:content]["title"]).to eq("A planned payment did not go through")
+    end
+
     it "leaves out a kind that was turned off" do
       turn_on
       described_class::Choices.set(admin_db, owner, "transfers", false)
@@ -174,6 +184,22 @@ RSpec.describe Jwallet::Mailer::Push, :db do
       expect(notify(paid)).to eq(2)
       expect(messages.first[:content]).to include("title" => "New online order K47", "body" => "2 Bun, Latte",
                                                   "path" => "/till/orders")
+    end
+
+    it "tells nobody at another location about an order placed ahead" do
+      merchant_id, people = shop(%w[OWNER MANAGER CASHIER])
+      people.each_value { turn_on(PushTestPhone.new, owner: "user:#{it}") }
+      paid = sale(merchant_id)
+      harbour = SecureRandom.uuid
+      insert(:onboarding, :locations, id: harbour, merchant_id:, name: "Harbour", address: "")
+      order = paid["payload"]["order"]["id"]
+      admin_db[Sequel[:orders][:orders]].where(id: order).update(location_id: harbour)
+      ahead(merchant_id, order)
+      { "MANAGER" => harbour, "CASHIER" => SecureRandom.uuid }.each do |role, location|
+        admin_db[Sequel[:accounts][:memberships]].where(user_id: people[role])
+                                                 .update(location_ids: Sequel.cast(JSON.generate([location]), :jsonb))
+      end
+      expect(notify(paid)).to eq(2)
     end
 
     it "tells the customer it is ready, unless staff took that back" do

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "time"
+
 module Jwallet
   module Demo
     # Moves every row the builder wrote to its moment in the story. Timeline
@@ -14,7 +16,8 @@ module Jwallet
       # The outbox is a log of what was published and feeds Kafka, and PostRoom sees to the emails.
       UNTOUCHED = %w[integration.outbox integration.emails integration.demo_inbox integration.idempotency_requests billing.plans
                      identity.sign_in_codes].freeze
-      SCHEMAS = %w[accounts billing cases funds identity integration ledger onboarding orders payments rewards risk wallet].freeze
+      SCHEMAS = %w[accounts billing cases funds identity integration ledger onboarding orders payments rewards risk subscriptions
+                   wallet].freeze
       MOMENTS = Sequel[:demo][:moments]
 
       def initialize(admin, log: ->(message) { warn message })
@@ -45,9 +48,10 @@ module Jwallet
       private
 
       def load_moments(notes)
+        noted = notes.uniq(&:first)
+        @walls = noted.map { |wall, story| [Time.parse(wall), story] }.sort_by(&:first)
         @admin.run("TRUNCATE demo.moments")
-        notes.uniq(&:first).each_slice(1000) { |slice| @admin[MOMENTS].import(%i[wall story], slice) }
-        @moments = @admin[MOMENTS].order(:wall).select_map(%i[wall story])
+        noted.each_slice(1000) { |slice| @admin[MOMENTS].import(%i[wall story], slice) }
       end
 
       def move_relative(table, column, anchor)
@@ -57,26 +61,23 @@ module Jwallet
 
       # Returns how many rows were written outside a noted transaction.
       def move(table, column, since)
-        move_exactly(table, column)
-        strays = @admin.from(Sequel.lit(table)).where(Sequel.identifier(column) => since..Time.now).select_map(column.to_sym)
-        return 0 if strays.empty? || settle(strays).zero?
-
-        move_exactly(table, column)
-        strays.size
-      end
-
-      def move_exactly(table, column)
         @admin.run("UPDATE #{table} AS t SET #{column} = m.story FROM demo.moments AS m WHERE t.#{column} = m.wall")
-      end
+        name = Sequel.lit(table)
+        written = @admin.from(name).where(Sequel.identifier(column) => since..Time.now)
+        count = written.count
+        return 0 if count.zero?
 
-      # Gives times without a moment of their own the one before them. Returns how many got one.
-      def settle(times)
-        found = times.uniq.filter_map do |time|
-          after = @moments.bsearch_index { |wall, _| wall > time } || @moments.size
-          [time, @moments[after - 1].last] if after.positive?
+        # The moments are in memory: asking the database for the nearest one of each row took it minutes.
+        nearest = written.distinct.select_map(Sequel.identifier(column).as(:wall)).filter_map do |wall|
+          index = @walls.bsearch_index { |noted, _| noted > wall } || @walls.size
+          [wall, @walls[index - 1].last] if index.positive?
         end
-        @admin[MOMENTS].insert_conflict.import(%i[wall story], found)
-        found.size
+        nearest.each_slice(1000) do |slice|
+          values = slice.map { |wall, story| "(#{@admin.literal(wall)}, #{@admin.literal(story)})" }.join(", ")
+          @admin.run("UPDATE #{table} AS t SET #{column} = m.story::TIMESTAMPTZ FROM (VALUES #{values}) AS m (wall, story) " \
+                     "WHERE t.#{column} = m.wall::TIMESTAMPTZ")
+        end
+        count
       end
 
       def columns

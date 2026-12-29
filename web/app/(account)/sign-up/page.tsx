@@ -3,16 +3,16 @@ import Link from "next/link";
 import { SignInFlow } from "@/components/team/SignInFlow";
 
 export const metadata: Metadata = {
-  title: "Create your business",
-  description: "Open a jwallet business account and take your first test payment in a few minutes.",
+  title: "Open your shop",
+  description: "Choose what your regulars get and take a first test payment in a few minutes.",
 };
 
 export default function SignUpPage() {
   return (
     <>
       <SignInFlow
-        title="Create your business"
-        description="Take your first test payment in a few minutes. Start with your work email; we'll send a code to check it's yours."
+        title="Open your shop"
+        description="Name it, choose what your regulars get, and take a first test payment. Start with your work email; we'll send a code to check it's yours."
       />
       <p className="text-vault-muted text-center text-sm">
         Already have an account?{" "}

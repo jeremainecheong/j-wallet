@@ -7,6 +7,8 @@ module Till
   # POST /till/store/pause  {minutes}: no new orders for a while; 0 takes them again
   # POST /till/store/prep   {minutes}: how long an order takes right now
   class StoresController < BaseController
+    include AtTheStore
+
     self.write_permission = "till.sell"
 
     TEXTS = { slug: :slug, about: :about, address: :address, pickup_note: :pickup_note, photo: :photo_id, location: :location_id,
@@ -17,8 +19,9 @@ module Till
 
     # Whoever stands at the counter may say how busy it is; the rest is for managers.
     before_action(only: :update) { allowed!(%w[payments.manage]) }
+    before_action(only: %i[pause prep]) { store_here! }
 
-    def show = render_store(store.get_store(V1::GetStoreRequest.new(merchant_id:), deadline:))
+    def show = render_store(shop)
 
     def update
       texts = TEXTS.filter_map { |given, field| [field, params[given].to_s] if params.key?(given) }.to_h
@@ -38,7 +41,6 @@ module Till
 
     private
 
-    def store = CoreClient.store
     def render_store(store) = render(json: { "object" => "store_settings", "store" => StorePresenter.store(store) })
 
     # Being busy is not a change to the business.

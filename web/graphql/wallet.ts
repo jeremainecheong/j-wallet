@@ -47,15 +47,17 @@ export type ActivityEntry = {
   pending: boolean;
   // The part of the purchase, or of its refund, that a shop's reward covered.
   reward: Money | null;
-  // What a money request that a transfer paid was for.
+  // What a transfer was for: the money request it paid, or the plan it came from.
   note: string | null;
+  // A transfer its sender had planned ahead.
+  planned: boolean;
   // The savings pot money went into or came out of.
   potName: string | null;
 };
 
 export type ActivityPage = { entries: ActivityEntry[]; nextCursor: string | null };
 
-const ACTIVITY_FIELDS = `entries { id kind amount { amountMinor currency } createdAt orderId orderReference merchantName counterpartyId counterpartyEmail cardBrand cardLast4 bankName bankLast4 pending note potName reward { amountMinor currency } } nextCursor`;
+const ACTIVITY_FIELDS = `entries { id kind amount { amountMinor currency } createdAt orderId orderReference merchantName counterpartyId counterpartyEmail cardBrand cardLast4 bankName bankLast4 pending note planned potName reward { amountMinor currency } } nextCursor`;
 
 export const WALLET_QUERY = `
   query Wallet($currency: String) {

@@ -5,6 +5,10 @@ module Accounts
   # team list. The other permissions are for changes. Cashiers only have the
   # till, so someone hired for a Saturday does not see what the shop earns.
   #
+  # A manager runs what happens at the counter (location.run): the till's staff
+  # and their hours, its days, and refunds of what it sold. They and cashiers
+  # can be kept to some locations (Accounts::Reach).
+  #
   # A developer can create API keys, and a key can do anything the API can,
   # so developers may manage payments too: pretending otherwise would be a
   # rule that one extra click gets around. Paying the shop's balance out
@@ -21,8 +25,11 @@ module Accounts
       "DEVELOPER" => %w[business.view till.sell payments.manage developers.manage],
       "SUPPORT" => %w[business.view till.sell payments.manage customers.manage],
       "VIEWER" => %w[business.view],
+      "MANAGER" => %w[till.sell location.run],
       "CASHIER" => %w[till.sell]
     }.freeze
+    # The others see the whole business, so keeping them to a place would be pretending.
+    AT_LOCATIONS = %w[MANAGER CASHIER].freeze
 
     module_function
 

@@ -19,6 +19,7 @@ const entry = (kind: ActivityEntry["kind"], amountMinor: string, daysAgo: number
   pending: false,
   reward: null,
   note: null,
+  planned: false,
   potName: null,
   ...extra,
 });

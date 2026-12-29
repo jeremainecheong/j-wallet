@@ -7,16 +7,19 @@ module Till
   # POST /till/orders/:id/stage   {stage}: new, preparing, ready or collected
   # POST /till/orders/:id/cancel  gives the customer all their money back
   class OrdersController < BaseController
+    include AtTheStore
+
     self.write_permission = "till.sell"
 
     STAGES = %w[new preparing ready collected].freeze
 
     # As for any other refund.
-    before_action(only: :cancel) { allowed!(%w[payments.manage]) }
+    before_action(only: :cancel) { allowed!(%w[payments.manage location.run]) }
+    # The store hands over at one place. Someone who may not be there has no business with its orders.
+    before_action(except: :index) { store_here! }
 
     def index
-      shop = store.get_store(V1::GetStoreRequest.new(merchant_id:), deadline:)
-      orders = shop.merchant_id.empty? ? [] : queue
+      orders = shop.merchant_id.empty? || !@team_session.may_be_at?(shop.location_id) ? [] : queue
       render json: { "object" => "store_queue", "store" => StorePresenter.store(shop),
                      "orders" => orders.map { StorePresenter.order(it) } }
     end
@@ -41,7 +44,6 @@ module Till
 
     private
 
-    def store = CoreClient.store
     def queue = store.list_store_queue(V1::ListStoreQueueRequest.new(merchant_id:), deadline:).orders
 
     # The team's history is for changes to the business, not for every coffee. A refund is one.

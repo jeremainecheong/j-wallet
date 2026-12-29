@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Award, BookOpen, Browser, Gavel, IdBadge, Key, Landmark, LayoutDashboard, MapPin, QrCode, Receipt, Scale, ShieldCheck, Settings, ShoppingCart, Store, Tag, Users, Webhook, type Icon } from "@/components/icons";
+import { Award, BookOpen, Browser, Gavel, IdBadge, Invoice, Key, Landmark, LayoutDashboard, MapPin, QrCode, Receipt, Repeat, Scale, ShieldCheck, Settings, ShoppingCart, Store, Tag, Users, Webhook, type Icon } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 // Icons by name so server layouts can pass plain data.
-const ICONS = { dashboard: LayoutDashboard, links: QrCode, website: Browser, till: Store, store: ShoppingCart, payouts: Landmark, webhooks: Webhook, recon: Scale, disputes: Gavel, ledger: BookOpen, audit: ShieldCheck, keys: Key, team: Users, billing: Receipt, settings: Settings, rewards: Award, discounts: Tag, locations: MapPin, staff: IdBadge } satisfies Record<
+const ICONS = { dashboard: LayoutDashboard, links: QrCode, subscriptions: Repeat, website: Browser, invoices: Invoice, till: Store, store: ShoppingCart, payouts: Landmark, webhooks: Webhook, recon: Scale, disputes: Gavel, ledger: BookOpen, audit: ShieldCheck, keys: Key, team: Users, customers: Users, billing: Receipt, settings: Settings, rewards: Award, discounts: Tag, locations: MapPin, staff: IdBadge } satisfies Record<
   string,
   Icon
 >;
