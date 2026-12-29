@@ -529,6 +529,39 @@ class PayoutEventData(TypedDict):
     stripe_reversal_id: NotRequired[str | None]
 
 
+class HoldEventData(TypedDict):
+    merchant_id: str
+    hold_id: str
+    kind: Literal["HOLD", "RESERVE"]
+    amount_minor: int
+    # Upper case here, such as USD.
+    currency: str
+    # On hold.placed.
+    reason: NotRequired[str]
+
+
+class MerchantEventData(TypedDict):
+    merchant_id: str
+    # Your account with the card processor.
+    stripe_account_id: NotRequired[str]
+    # On merchant.onboarding_submitted.
+    capabilities: NotRequired[list[str]]
+    # On merchant.verification_updated, such as VERIFIED.
+    verification_status: NotRequired[str]
+    # On merchant.verification_updated.
+    previous_status: NotRequired[str]
+    # On merchant.verification_updated.
+    next_actions: NotRequired[list[dict[str, Any]]]
+    # On merchant.verification_updated: whether you can accept payments and receive payouts, with reasons.
+    eligibility: NotRequired[dict[str, Any]]
+    # On the restriction events.
+    restriction_id: NotRequired[str]
+    # On the restriction events.
+    product: NotRequired[Literal["accept_payments", "receive_payouts"]]
+    # On merchant.restriction_added.
+    reason: NotRequired[str]
+
+
 EventType = Literal[
     "order.created",
     "order.completed",
@@ -547,4 +580,12 @@ EventType = Literal[
     "payout.paid",
     "payout.failed",
     "payout.released",
+    "hold.placed",
+    "hold.released",
+    "hold.consumed",
+    "merchant.onboarding_submitted",
+    "merchant.connected_account_created",
+    "merchant.verification_updated",
+    "merchant.restriction_added",
+    "merchant.restriction_lifted",
 ]
