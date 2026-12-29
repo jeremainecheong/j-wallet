@@ -123,6 +123,10 @@ module Jwallet
       MAYA = Buyer.new(slug: "maya.brandt", first_name: "Maya", last_name: "Brandt", country: "US", tier: "VERIFIED", joins: 2,
                        habit: "wallet", cards: %w[pm_card_mastercard], favourites: %w[tallow-and-wick marrow-street-bakery])
 
+      # Spent a bank top-up that then came back, and owes the difference.
+      WREN = Buyer.new(slug: "wren.hallam", first_name: "Wren", last_name: "Hallam", country: "US", tier: "VERIFIED", joins: 40,
+                       habit: "wallet", cards: %w[pm_card_visa_debit], favourites: %w[northside-books])
+
       NAMES = %w[
         Theo/Lindqvist Priya/Ravenhill Callum/Osei Hana/Whitlock Mateo/Birch Freya/Tamblyn Idris/Coleford Lena/Marchetti
         Oscar/Nightingale Amara/Fenwick Jonah/Sable Mei/Harrowgate Rafael/Thorne Elsie/Dunmore Kofi/Larkspur Nina/Voss
@@ -140,10 +144,10 @@ module Jwallet
 
       def shop(slug) = SHOPS.find { |s| s.slug == slug } || raise(KeyError, "no shop #{slug}")
 
-      # Everyone else, the same people every time: who joins when, how they
+      # Everyone, the same people every time: who joins when, how they
       # like to pay and where they shop follow from their place in the list.
       def buyers
-        @buyers ||= [MAYA, INES] + NAMES.each_with_index.map do |name, i|
+        @buyers ||= [MAYA, INES, WREN] + NAMES.each_with_index.map do |name, i|
           first, last = name.split("/")
           rng = Random.new(7919 * (i + 1))
           Buyer.new(slug: "#{first}.#{last}".downcase, first_name: first, last_name: last, country: COUNTRIES.sample(random: rng),
@@ -152,6 +156,9 @@ module Jwallet
                     favourites: SHOPS.reject { |s| s.trait?("onboarding") }.map(&:slug).sample(3, random: rng))
         end
       end
+
+      # Who buys things of their own accord; Ines and Wren have their own stories.
+      def crowd = buyers - [INES, WREN]
 
       def tier(index)
         case index % 10

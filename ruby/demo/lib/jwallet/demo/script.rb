@@ -31,6 +31,7 @@ module Jwallet
       # Local midnight at the start of day n; day `days` is today.
       def midnight(day) = @last_midnight - ((days - day) * DAY)
       def time(day, hour, minute = 0) = Time.at(midnight(day) + (hour * 3600) + (minute * 60))
+      def day(moment) = (moment.to_i - midnight(0)) / DAY
       def past?(moment) = moment.to_i < ends_at
 
       def shops_opening(day) = Catalog::SHOPS.select { |s| on_stage(s.opens) == day }
@@ -51,7 +52,7 @@ module Jwallet
 
       def purchases(day, rng)
         open = Catalog::SHOPS.select { |s| s.rate.positive? && on_stage(s.opens) < day }
-        crowd = Catalog.buyers.select { |b| on_stage(b.joins) < day } - [Catalog::INES]
+        crowd = Catalog.crowd.select { |b| on_stage(b.joins) < day }
         return [] if crowd.empty?
 
         open.flat_map do |shop|
@@ -102,7 +103,7 @@ module Jwallet
       end
 
       def transfers(day, rng)
-        crowd = Catalog.buyers.select { |b| on_stage(b.joins) < day }
+        crowd = (Catalog.buyers - [Catalog::WREN]).select { |b| on_stage(b.joins) < day }
         senders = crowd.select(&:can_send?)
         return [] if senders.size < 3
 
@@ -120,7 +121,7 @@ module Jwallet
         shops = [Catalog.shop("fern-and-field")] + Catalog::SHOPS.select { |s| s.rate > 1 }.sample(4, random: rng)
         shops.each_with_index.map do |shop, i|
           at = Time.at(ends_at - (3400 / (i + 1)) - rng.rand(60..240))
-          purchase(shop, pick_buyer(shop, Catalog.buyers - [Catalog::INES], rng), at, rng).with(twist: nil)
+          purchase(shop, pick_buyer(shop, Catalog.crowd, rng), at, rng).with(twist: nil)
         end
       end
 

@@ -54,7 +54,8 @@ RSpec.describe Jwallet::Orchestrator::Banks do
     fakes = BankAccountFakes
     with_client do |client|
       core = Temporalio::Worker.new(client:, task_queue: Jwallet::Orchestrator::TASK_QUEUE,
-                                    workflows: [described_class::LinkBank], activities: [fakes::SETUP, fakes::RECORD].map { it.new(world) })
+                                    workflows: [described_class::LinkBank],
+                                    activities: [fakes::SETUP, fakes::RECORD].map { it.new(world) })
       stripe = Temporalio::Worker.new(client:, task_queue: Jwallet::Orchestrator::STRIPE_TASK_QUEUE,
                                       activities: [fakes::LINK, fakes::DETACH].map { it.new(world) })
       Temporalio::Worker.run_all(core, stripe) do
