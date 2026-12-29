@@ -1,0 +1,177 @@
+# frozen_string_literal: true
+
+module Jwallet
+  module Demo
+    # Plays the script day by day through real ledger flows. Mornings are for
+    # money that moves by itself (settlement, releases, payouts); then people
+    # get on with their day, several at a time, each in their own order.
+    class Builder
+      LANES = 8
+      PAYDAYS = [1, 4].freeze # Monday and Thursday
+      SETTLE_DAYS = 2
+      REFUND_REASONS = ["Arrived damaged", "Changed their mind", "Wrong size", "Item out of stock", "Ordered twice"].freeze
+      DISPUTE_REASONS = %w[product_not_received fraudulent product_unacceptable duplicate].freeze
+      MAX_MISHAPS = 40
+      # Disputes still open when the visitor arrives: days before the end, shop, how far along, reason.
+      OPEN_CASES = [[6, "fern-and-field", "in_review", "product_not_received"],
+                    [4, "fern-and-field", "drafted", "product_unacceptable"],
+                    [3, "northside-books", "untouched", "fraudulent"], [1, "saltgrass", "untouched", "duplicate"]].freeze
+
+      attr_reader :sales, :mishaps
+
+      def initialize(actions:, script:, log: ->(message) { warn message }, progress: ->(*) {})
+        @actions = actions
+        @db = actions.db
+        @script = script
+        @log = log
+        @progress = progress
+        @rng = Random.new(41)
+        @settlement = Settlement.new(actions)
+        @agenda = Hash.new { |hash, day| hash[day] = [] }
+        @day_started = {}
+        @sales = Hash.new { |hash, slug| hash[slug] = [] }
+        @lock = Mutex.new
+        @mishaps = 0
+      end
+
+      def play
+        (0..@script.days).each do |day|
+          @day_started[day] = @db.get(Sequel.lit("now()"))
+          newcomers(day)
+          morning(day)
+          open_cases(day)
+          run(@script.events(day).map { |event| [event.at, event.buyer.slug, -> { act(event, day) }] } + @agenda.delete(day).to_a)
+          @progress.call(day, @script.days)
+        end
+        Finale.new(@actions, @script.ends_at).play
+      end
+
+      # Something to do on a later day, unless the story ends first.
+      def later(day, hour, lane, &work)
+        at = @script.time(day, hour, @rng.rand(60))
+        @lock.synchronize { @agenda[day] << [at, lane, work] } if @script.past?(at)
+      end
+
+      private
+
+      def newcomers(day)
+        front = ShopFront.new(@actions)
+        run(@script.shops_opening(day).map { |s| [@script.time(day, 7, @rng.rand(50)), s.slug, -> { welcome(front, s, day) }] })
+        run(@script.buyers_joining(day).map { |b| [@script.time(day, 8, @rng.rand(59)), b.slug, -> { @actions.join(b) }] })
+      end
+
+      def welcome(front, shop, day)
+        front.open(shop)
+        merchant_id = @actions.world.shop(shop).fetch("merchant_id")
+        if shop.trait?("reserve")
+          Funds.set_reserve_policy(@db, actor: Actions::ACTOR, key: SecureRandom.uuid, merchant_id:,
+                                        reserve_bps: 1000, reserve_days: 30)
+        end
+        listen_for_events(shop, merchant_id) if shop.trait?("webhooks")
+        later(@script.days - 1, 8, shop.slug) { front.look_in(shop) }
+        subscribe(front, shop, day) if shop.trait?("subscribes")
+        return unless shop.trait?("risk_hold")
+
+        later(@script.days - 9, 11, shop.slug) do
+          Funds.place_hold(@db, actor: Actions::ACTOR, key: SecureRandom.uuid, merchant_id:, amount: @actions.usd(300_00),
+                                reason: "Reviewing an unusual run of large orders")
+        end
+      end
+
+      # Outgrows the free plan within the week. Stripe collects each month from then on.
+      def subscribe(front, shop, day)
+        plan = Subscription.new(@actions, shop)
+        first = day + 5
+        later(first, 14, shop.slug) { plan.start("growth") }
+        (first + 32).step(@script.days, 31) { |renewed| later(renewed, 16, shop.slug) { plan.sync } }
+        later(@script.days - 2, 15, shop.slug) { front.invite(shop) }
+      end
+
+      # Some shops have connected their own systems, at addresses this process serves.
+      def listen_for_events(shop, merchant_id)
+        config = WebhookDispatcher::Config.from_env(ENV.to_h.merge("WEBHOOK_ALLOW_HTTP" => "1"))
+        url = "#{ENV.fetch('DEMO_HOOKS_URL', 'http://127.0.0.1:4020')}/hooks/#{shop.slug}"
+        later(@script.days - 5, 8, shop.slug) { WebhookDispatcher::Endpoints.create(@db, merchant_id:, url:, config:) }
+      end
+
+      def morning(day)
+        at = @script.time(day, 5)
+        return unless @script.past?(at)
+
+        Timeline.at(at) { @settlement.settle }
+        shops = Catalog::SHOPS.select { |s| s.rate.positive? && @actions.world.shops.key?(s.slug) }
+        run(shops.map { |shop| [at + 600, shop.slug, -> { release(shop, day) }] })
+        # One at a time: each payout reads the shop's whole balance history, and side by side they would only collide.
+        run(shops.map { |shop| [at + 3600, "payouts", -> { pay_out(shop, day) }] }) if payday?(day)
+      end
+
+      # The day before each one opens, choose which recent sale it is about.
+      def open_cases(day)
+        OPEN_CASES.each do |days_left, slug, ending, reason|
+          next unless day == @script.days - days_left - 1
+
+          recent = @sales[slug].select { |sold, sale| day - sold <= 30 && sale.amount >= 1500 }
+          chosen = recent.sample(random: @rng) or next
+          @sales[slug].delete(chosen)
+          AfterSale.new(self, @actions, @rng).dispute(chosen.last, day + 1, reason:, ending:)
+        end
+      end
+
+      def payday?(day) = PAYDAYS.include?(@script.time(day, 12).utc.wday) || day == @script.days - 1
+
+      def release(shop, day)
+        as_of = @day_started[day - SETTLE_DAYS] or return # sales whose card money has reached us
+        released = Funds.release_pending(@db, merchant_id: @actions.world.shop(shop).fetch("merchant_id"),
+                                              currency: Actions::CURRENCY, as_of:)
+        hold_id = released && released["hold_id"] or return
+        later(day + 30, 5, shop.slug) { Funds.release_hold(@db, actor: Actions::ACTOR, key: SecureRandom.uuid, hold_id:) }
+      end
+
+      def pay_out(shop, day)
+        payout = @actions.pay_out(shop) or return
+        if shop.trait?("payout_fails") && !@bounced && day > @script.days * 0.85
+          @bounced = true
+          return later(day + 1, 10, shop.slug) { @actions.bounce(payout, "account_closed") }
+        end
+        later(day + SETTLE_DAYS, 9, shop.slug) { @actions.land(payout) }
+      end
+
+      def act(event, day)
+        case event
+        when Script::Transfer then give(event)
+        when Script::Purchase then AfterSale.new(self, @actions, @rng).follow(shopper.buy(event), event, day)
+        end
+      end
+
+      # Each lane's thread keeps its own dice.
+      def shopper
+        Thread.current[:jwallet_demo_shopper] ||= Customer.new(@actions, rng: Random.new(@lock.synchronize do
+          @rng.rand(1 << 30)
+        end))
+      end
+
+      def give(transfer)
+        short = transfer.amount - @actions.balance(transfer.buyer)
+        return if short.positive? && !shopper.top_up(transfer.buyer, at_least: short)
+
+        @actions.send_money(transfer.buyer, transfer.to, transfer.amount)
+      rescue Identity::LimitExceeded
+        nil # basic accounts may only send so much
+      end
+
+      # Runs [time, lane, work] items: lanes in parallel, one lane's items in order.
+      def run(items)
+        lanes = items.group_by { |_, lane, _| lane.sum % LANES }
+        lanes.values.map { |lane| Thread.new { lane.sort_by(&:first).each { |at, _, work| attempt(at, work) } } }.each(&:join)
+        raise "too many things went wrong while building the demo world" if mishaps > MAX_MISHAPS
+      end
+
+      def attempt(at, work)
+        Timeline.at(at, &work)
+      rescue StandardError => e
+        @lock.synchronize { @mishaps += 1 }
+        @log.call("demo: #{e.class}: #{e.message} (#{e.backtrace&.grep(%r{/demo/})&.first})")
+      end
+    end
+  end
+end

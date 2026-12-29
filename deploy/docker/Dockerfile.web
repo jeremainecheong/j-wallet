@@ -3,6 +3,9 @@ WORKDIR /app
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY web/ ./
+# Set to 1 only by `make demo`: adds the demo's pages and controls (web/lib/demo).
+ARG JWALLET_DEMO=
+ENV NEXT_PUBLIC_JWALLET_DEMO=${JWALLET_DEMO}
 # A pk_test_ key turns on Stripe's own card fields and bank step. Empty for the Stripe fake.
 ARG NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=
 ENV NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}

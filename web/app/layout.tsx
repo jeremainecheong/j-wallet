@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import { DemoDock } from "@/components/demo/DemoDock";
 import { ThemeProvider } from "@/components/shell/ThemeProvider";
 import { Toaster } from "@/components/ui/sonner";
+import { demoEnabled } from "@/lib/demo/config";
 import "./globals.css";
 
 // The display serif for hero headlines and page titles; Geist does everything else. Only the two faces every page opens
@@ -42,6 +45,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="min-h-dvh font-sans">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           {children}
+          {demoEnabled && (
+            <Suspense>
+              <DemoDock />
+            </Suspense>
+          )}
           <Toaster richColors closeButton mobileOffset={{ bottom: "calc(5rem + env(safe-area-inset-bottom))" }} />
         </ThemeProvider>
       </body>

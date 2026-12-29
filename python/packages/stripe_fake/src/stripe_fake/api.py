@@ -53,6 +53,7 @@ class Request:
     idempotency_key: str | None = None
     api_version: str | None = None
     request_id: str = ""
+    now: int | None = None  # the time to run this request at, when a caller writes history (see Clock.pinned)
     extra_headers: dict = field(default_factory=dict)
 
 
@@ -172,6 +173,7 @@ class StripeApi(BillingApi):
         return pickle.dumps(
             {
                 "offset": self.clock.offset,
+                "resting": self.clock.resting,
                 "seed": self.seed,
                 "store": self.store.dump(),
                 "idempotency": {k: (at, fp, vars(r)) for k, (at, fp, r) in self.idempotency.items()},
@@ -183,7 +185,7 @@ class StripeApi(BillingApi):
         """Take over a dump() made by an earlier process. Caller holds the lock."""
         state = pickle.loads(data)
         clock = Clock()
-        clock.offset = state["offset"]
+        clock.offset, clock.resting = state["offset"], state["resting"]
         store = Store(state["seed"], clock)
         store.load(state["store"])
         self.idempotency = {k: (at, fp, Response(**r)) for k, (at, fp, r) in state["idempotency"].items()}
@@ -196,7 +198,7 @@ class StripeApi(BillingApi):
 
     def handle(self, req: Request) -> Response:
         """Run one API request. Returns a Response whose body is already a private copy."""
-        with self.lock:
+        with self.lock, self.clock.pinned(req.now):
             self._current = None
             self._tick()
             if limited := self._rate_limited(req):
@@ -276,6 +278,8 @@ class StripeApi(BillingApi):
         )
 
     def _tick(self) -> None:
+        if not self.clock.runs:
+            return
         for name, args in self.store.due():
             getattr(self, name)(*args)
         now = self.clock.now()

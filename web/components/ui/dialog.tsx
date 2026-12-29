@@ -51,7 +51,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "bg-card data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 ease-out-expo fixed z-50 grid w-full gap-4 overflow-y-auto overscroll-contain duration-300 outline-none data-[state=closed]:duration-200",
+          "bg-card data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 ease-out-expo fixed z-50 grid w-full grid-cols-1 gap-4 overflow-y-auto overscroll-contain duration-300 outline-none data-[state=closed]:duration-200",
           // A sheet from the bottom edge on a phone, in reach of a thumb; a centred dialog from sm up.
           "max-sm:data-[state=open]:slide-in-from-bottom-16 max-sm:data-[state=closed]:slide-out-to-bottom-16 inset-x-0 bottom-0 max-h-[92dvh] rounded-t-[2rem] p-6 pt-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[0_-20px_60px_-20px_oklch(0_0_0/0.4)]",
           "sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95 sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:border sm:p-7 sm:shadow-2xl",
