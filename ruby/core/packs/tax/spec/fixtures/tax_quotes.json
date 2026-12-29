@@ -1,0 +1,10 @@
+[
+  { "why": "one coffee, tax on top", "inclusive": false, "lines": [[450, 80000]], "due": [486], "tax": [36] },
+  { "why": "the same coffee, tax inside", "inclusive": true, "lines": [[450, 80000]], "due": [450], "tax": [33] },
+  { "why": "New York's 8.875%", "inclusive": false, "lines": [[1999, 88750]], "due": [2176], "tax": [177] },
+  { "why": "half a cent rounds up", "inclusive": false, "lines": [[50, 90000]], "due": [55], "tax": [5] },
+  { "why": "three small lines share one rounding", "inclusive": false, "lines": [[105, 90000], [105, 90000], [105, 90000]], "due": [115, 114, 114], "tax": [10, 9, 9] },
+  { "why": "the cent goes to the line that lost the most", "inclusive": false, "lines": [[101, 100000], [109, 100000]], "due": [111, 120], "tax": [10, 11] },
+  { "why": "each rate is rounded by itself, and an untaxed line stays out", "inclusive": true, "lines": [[1090, 90000], [500, null], [1000, 50000], [333, 0]], "due": [1090, 500, 1000, 333], "tax": [90, 0, 48, 0] },
+  { "why": "a free line", "inclusive": false, "lines": [[0, 90000], [100, 90000]], "due": [0, 109], "tax": [0, 9] }
+]

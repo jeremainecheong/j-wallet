@@ -15,10 +15,16 @@ module Jwallet
       class CreatePaymentIntent < Base
         activity_name "StripeCreatePaymentIntent"
 
+        # Banks approve later payments far more often when the first one said
+        # they would come, and must be told when the buyer is not there: then
+        # they answer yes or no, and never ask for a confirmation nobody sees.
+        RECURRING = { "SETUP" => { setup_future_usage: "off_session" }, "RENEWAL" => { off_session: true } }.freeze
+
         # input: attempt_id, order_id (nil for top-ups), kind, amount_minor,
         # currency, capture_method, stripe_payment_method_id,
         # stripe_customer_id (optional), payment_type (optional: card, or
-        # us_bank_account, whose mandate was given when it was linked)
+        # us_bank_account, whose mandate was given when it was linked),
+        # recurring (optional: SETUP or RENEWAL)
         def execute(input)
           attempt_id = fetch(input, :attempt_id)
           params = {
@@ -33,7 +39,8 @@ module Jwallet
               jwallet_attempt_id: attempt_id,
               jwallet_order_id: optional(input, :order_id),
               jwallet_kind: optional(input, :kind) || "capture"
-            }.compact
+            }.compact,
+            **RECURRING.fetch(optional(input, :recurring), {})
           }.compact
 
           stripe_call(idempotency_key: "#{attempt_id}:create") do |client, opts|

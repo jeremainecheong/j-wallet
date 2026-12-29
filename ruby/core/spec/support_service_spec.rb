@@ -143,6 +143,16 @@ RSpec.describe Jwallet::Core::SupportService, :db do
       expect(customer.last_seen_at_unix).to be_within(60).of(Time.now.to_i)
     end
 
+    it "says how much a buyer has saved, but not what for" do
+      buyer = new_buyer
+      pot = Savings.create(db, actor: "spec", key: SecureRandom.uuid, wallet_id: buyer[:wallet_id], name: "Divorce lawyer")
+      Savings.move(db, actor: "spec", key: SecureRandom.uuid, wallet_id: buyer[:wallet_id], pot_id: pot[:id],
+                       amount: Jwallet::Shared::Money.new(amount_minor: 20_00, currency: "USD"))
+      customer = get("buyer", buyer[:id])
+      expect(customer.balances.map { [it.bucket, it.amount.amount_minor] }).to eq([["wallet", 30_00], ["savings", 20_00]])
+      expect(customer.to_s).not_to include("Divorce")
+    end
+
     it "says what a buyer owes us" do
       buyer = new_buyer
       db[Wallet::Owed::DEBTS].insert(wallet_id: buyer[:wallet_id], amount: 1_200, currency: "USD")

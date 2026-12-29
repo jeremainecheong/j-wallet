@@ -22,9 +22,10 @@ RSpec.describe "Ops customers", type: :request do
   let(:customer) do
     stop = PB::ProductStop.new(id: "s1", reason: "account_review", note: "Called us", stopped_by: "Nadia",
                                stopped_at_unix: 1_800_000_000)
-    PB::SupportCustomer.new(customer: ref, name: "Ines Calder", email: "ines@example.com", may_act: true, joined_at_unix: 1_700_000_000,
-                     verification: "BASIC", balances: [PB::CustomerBalance.new(bucket: "wallet", amount: usd)],
-                     products: [PB::CustomerProduct.new(product: "send_money", allowed: false, stops: [stop])])
+    PB::SupportCustomer.new(customer: ref, name: "Ines Calder", email: "ines@example.com", may_act: true,
+                            joined_at_unix: 1_700_000_000,
+                            verification: "BASIC", balances: [PB::CustomerBalance.new(bucket: "wallet", amount: usd)],
+                            products: [PB::CustomerProduct.new(product: "send_money", allowed: false, stops: [stop])])
   end
   let(:opened) do
     { "name" => "Ines Calder", "may_act" => true, "last_seen_at" => nil, "joined_at" => "2023-11-14T22:13:20Z",

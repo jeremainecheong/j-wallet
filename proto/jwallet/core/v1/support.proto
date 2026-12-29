@@ -120,7 +120,7 @@ message SupportCustomer {
 }
 
 message CustomerBalance {
-  // wallet, and owed when they owe us, for a buyer; available, pending, held, reserved and rewards for a shop.
+  // wallet, savings when they have any, and owed when they owe us, for a buyer; available, pending, held, reserved and rewards for a shop.
   string bucket = 1;
   Money amount = 2;
 }

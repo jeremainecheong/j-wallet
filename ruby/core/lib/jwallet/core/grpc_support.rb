@@ -12,13 +12,14 @@ module Jwallet
     module GrpcSupport
       V1 = Jwallet::Core::V1
       INVALID_REQUESTS = [Wallet::InvalidRequest, Merchants::InvalidRequest, Orders::InvalidRequest, PaymentLinks::InvalidRequest,
-                          Payments::InvalidRequest, Funds::InvalidRequest, Refunds::InvalidRequest, ::Till::InvalidRequest,
-                          ::Rewards::InvalidRequest, ::Locations::InvalidRequest, ::Customers::InvalidRequest,
+                          Payments::InvalidRequest, Funds::InvalidRequest, Refunds::InvalidRequest, Catalog::InvalidRequest,
+                          ::Rewards::InvalidRequest, ::Locations::InvalidRequest, ::Customers::InvalidRequest, ::Staff::InvalidRequest,
+                          ::Tax::InvalidRequest,
                           WebhookDispatcher::Endpoints::InvalidRequest, ArgumentError].freeze
       # Refusals whose code precondition_code decides.
       PRECONDITION_ERRORS = [Orders::NotPayable, Onboarding::NotEligible, Identity::LimitExceeded, Refunds::Disputed,
                              Merchants::LiveModeClosed, Merchants::TooManyKeys, ::Billing::LimitReached, ::Till::SaleClosed,
-                             ::Rewards::Changed, ::Customers::NotSendable].freeze
+                             ::Rewards::Changed, ::Customers::NotSendable, ::Staff::Refused].freeze
 
       private
 
@@ -28,7 +29,8 @@ module Jwallet
       def handle
         yield
       rescue Wallet::NotFound, Merchants::NotFound, Orders::NotFound, PaymentLinks::NotFound, Funds::NotFound, Payments::NotFound,
-             Refunds::NotFound, ::Till::NotFound, ::Locations::NotFound, WebhookDispatcher::Endpoints::NotFound => e
+             Refunds::NotFound, ::Till::NotFound, Catalog::NotFound, ::Locations::NotFound, ::Staff::NotFound, ::Tax::NotFound,
+             WebhookDispatcher::Endpoints::NotFound => e
         fail_with GRPC::NotFound, e.message, "resource_missing"
       rescue Idempotency::KeyReused => e
         fail_with GRPC::InvalidArgument, e.message, "idempotency_key_reused"
@@ -55,7 +57,7 @@ module Jwallet
 
       def precondition_code(error)
         case error
-        when Identity::LimitExceeded, ::Till::SaleClosed, ::Customers::NotSendable then error.code
+        when Identity::LimitExceeded, ::Till::SaleClosed, ::Customers::NotSendable, ::Staff::Refused then error.code
         when Orders::SoldOut then "sold_out"
         when Onboarding::NotEligible then "merchant_not_eligible"
         when Refunds::Disputed then "payment_disputed"
@@ -66,6 +68,12 @@ module Jwallet
         else "order_not_payable"
         end
       end
+
+      # Timestamps to Ruby times and back. An unset one is nil.
+      def time(stamp) = stamp && Time.at(stamp.seconds, stamp.nanos, :nsec)
+      def moment(time) = time && Google::Protobuf::Timestamp.new(seconds: time.to_i, nanos: time.nsec)
+
+      def time!(stamp, name) = time(stamp) || raise(ArgumentError, "#{name} is required")
 
       def fail_with(status_class, message, code)
         raise status_class.new(message, { "error-code" => code })

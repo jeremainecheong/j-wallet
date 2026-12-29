@@ -34,6 +34,16 @@ RSpec.describe Jwallet::StripeBridge::Activities do
         .with(hash_including(metadata: { jwallet_attempt_id: attempt_id, jwallet_kind: "topup" }), anything)
     end
 
+    it "says whether the buyer agrees to later payments, or is not there for this one" do
+      sent = []
+      allow(payment_intents).to receive(:create) do |params, _|
+        sent << params.slice(:off_session, :setup_future_usage)
+        payment_intent
+      end
+      ["SETUP", "RENEWAL", nil].each { activity.execute(create_input.merge("recurring" => it)) }
+      expect(sent).to eq([{ setup_future_usage: "off_session" }, { off_session: true }, {}])
+    end
+
     it "returns the declined PaymentIntent instead of failing" do
       declined = { id: "pi_2", object: "payment_intent", status: "requires_payment_method",
                    last_payment_error: { code: "card_declined", decline_code: "generic_decline" } }

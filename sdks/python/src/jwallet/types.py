@@ -54,6 +54,42 @@ class PaymentLinkUpdateParams(TypedDict):
     quantity: NotRequired[int]
 
 
+class SubscriptionPlanCreateParams(TypedDict):
+    # What you are selling. The customer sees it first.
+    name: str
+    # A sentence or two the customer sees under the name.
+    description: NotRequired[str]
+    # The price of one period, in the smallest currency unit.
+    amount: int
+    # Three-letter currency code, such as usd.
+    currency: str
+    # What a period is counted in.
+    period_unit: NotRequired[Literal["week", "month", "year"]]
+    # How many units one period is. 3 with month charges every quarter. At most 1 with year.
+    period_count: NotRequired[int]
+    # Free days before the first payment. Each customer gets one trial in your shop.
+    trial_days: NotRequired[int]
+
+
+class SubscriptionPlanUpdateParams(TypedDict):
+    # What you are selling.
+    name: NotRequired[str]
+    # Send an empty string to remove it.
+    description: NotRequired[str]
+    # closed takes nobody new. ended also ends it for everyone on it, for good.
+    status: NotRequired[Literal["active", "closed", "ended"]]
+
+
+class SubscriptionCancelParams(TypedDict):
+    # End it now, and not when the period that was paid for is over.
+    immediately: NotRequired[bool]
+
+
+class SubscriptionPauseParams(TypedDict):
+    # How long. 0 pauses until you resume it.
+    months: NotRequired[int]
+
+
 class OrderConfirmParams(TypedDict):
     # A card. In the sandbox use a test card such as pm_card_visa.
     payment_method: str
@@ -144,6 +180,37 @@ class Order(TypedDict):
     # How much of the amount was covered by a reward from your shop, when one was used. The buyer paid the rest.
     # Only when you fetch one order.
     reward: NotRequired[int]
+    # What was sold, when it is known. The amounts add up to the order's amount and have the tax in them. Only when
+    # you fetch one order.
+    lines: NotRequired[list[OrderLine]]
+    # The sales tax inside the amount. Comes with lines.
+    amount_tax: NotRequired[int]
+    # The sales tax inside the amount, by rate. Comes with lines.
+    taxes: NotRequired[list[TaxAmount]]
+
+
+class OrderLine(TypedDict):
+    """One thing an order was made of."""
+
+    # amount is a sale nobody listed the items of.
+    kind: Literal["sale", "tip", "shipping", "gift_card", "amount"]
+    name: str
+    # What sets it apart, such as a size.
+    detail: str | None
+    quantity: int
+    # For all of them, with the tax in it.
+    amount: int
+    # The sales tax inside the amount.
+    tax: int
+
+
+class TaxAmount(TypedDict):
+    # What your shop calls the tax, such as GST.
+    name: str
+    # The rate in parts per million: 88750 is 8.875%.
+    percent_ppm: int
+    # In the smallest currency unit.
+    amount: int
 
 
 class OrderList(TypedDict):
@@ -198,6 +265,138 @@ class PaymentLinkList(TypedDict):
     # Whether there is another page.
     has_more: bool
     data: list[PaymentLink]
+
+
+class SubscriptionPlan(TypedDict):
+    """Something you sell that renews by itself."""
+
+    # Unique id.
+    id: str
+    object: Literal["subscription_plan"]
+    # The page where customers join. Share it or print it as a QR code.
+    url: str
+    # active can be joined, closed keeps its customers but takes nobody new, ended is over for everyone.
+    status: Literal["active", "closed", "ended"]
+    # What you are selling.
+    name: str
+    # Shown under the name. Empty when you gave none.
+    description: str
+    # The price of one period, in the smallest currency unit.
+    amount: int
+    # Three-letter code in lower case, such as usd.
+    currency: str
+    # What a period is counted in.
+    period_unit: Literal["week", "month", "year"]
+    # How many units one period is.
+    period_count: int
+    # Free days before the first payment. 0 for none.
+    trial_days: int
+    # How many customers are on the plan now.
+    subscribers: dict[str, Any]
+    # Unix time in seconds.
+    created: int
+
+
+class SubscriptionPlanList(TypedDict):
+    object: Literal["list"]
+    url: str
+    # Whether there is another page.
+    has_more: bool
+    data: list[SubscriptionPlan]
+
+
+class Subscription(TypedDict):
+    """One customer on one of your plans."""
+
+    # Unique id.
+    id: str
+    object: Literal["subscription"]
+    # The plan's id.
+    plan: str
+    # The plan's name.
+    plan_name: str
+    # The customer's id. The same person has the same id on all your plans.
+    customer: str
+    # The customer agreed to share it when joining. null if you may not see it.
+    customer_email: str | None
+    # joining has its first payment under way, trialing is free for now, active is paid up, past_due has a renewal
+    # that did not go through and is being tried again, paused is not charged for now, canceled is over.
+    status: Literal["joining", "trialing", "active", "past_due", "paused", "canceled"]
+    # The price of one period, in the smallest currency unit.
+    amount: int
+    # Three-letter code in lower case, such as usd.
+    currency: str
+    # What a period is counted in.
+    period_unit: Literal["week", "month", "year"]
+    # How many units one period is.
+    period_count: int
+    # What the customer pays with.
+    pay_with: Literal["balance", "card"]
+    # Unix time in seconds.
+    current_period_start: int
+    # When the next payment is due, as Unix time in seconds.
+    current_period_end: int
+    # Whether it ends then instead.
+    cancel_at_period_end: bool
+    # Whether it pauses then instead.
+    pause_at_period_end: bool
+    # When a pause is over. null when it waits for someone to resume it.
+    resumes_at: int | None
+    # Who ended or paused it.
+    stopped_by: Literal["customer", "shop", "jwallet"] | None
+    # When it ended.
+    canceled_at: int | None
+    # Why it ended: requested, payment_failed, first_payment_failed, disputed or shop_unavailable. null while it
+    # runs.
+    cancel_reason: str | None
+    # Why the overdue payment did not go through.
+    failure_code: str | None
+    # When the overdue payment is tried again. null when it waits for the customer.
+    next_try_at: int | None
+    # Unix time in seconds.
+    created: int
+
+
+class SubscriptionList(TypedDict):
+    object: Literal["list"]
+    url: str
+    # Whether there is another page.
+    has_more: bool
+    data: list[Subscription]
+
+
+class SubscriptionPayment(TypedDict):
+    """What a subscription was charged for one period."""
+
+    # Unique id.
+    id: str
+    object: Literal["subscription_payment"]
+    # The order it was paid with. Refund it there.
+    order: str
+    # In the smallest currency unit.
+    amount: int
+    # Three-letter code in lower case, such as usd.
+    currency: str
+    # open is still being tried, failed was given up.
+    status: Literal["open", "paid", "failed"]
+    # Unix time in seconds.
+    period_start: int
+    # Unix time in seconds.
+    period_end: int
+    # How often it was tried.
+    tries: int
+    # Why the last try did not go through.
+    failure_code: str | None
+    # When it was paid.
+    paid_at: int | None
+
+
+class SubscriptionPaymentList(TypedDict):
+    object: Literal["list"]
+    url: str
+    # Whether there is another page.
+    has_more: bool
+    data: list[SubscriptionPayment]
 
 
 class CardPayment(TypedDict):
@@ -935,6 +1134,54 @@ class PayoutEventData(TypedDict):
     stripe_reversal_id: NotRequired[str | None]
 
 
+class SubscriptionSnapshot(TypedDict):
+    """The subscription when the event happened."""
+
+    # Unique id.
+    id: str
+    object: Literal["subscription"]
+    # The plan's id.
+    plan: str
+    # The plan's name.
+    plan_name: str
+    # The customer's id.
+    customer: str
+    # As on the subscription.
+    status: Literal["joining", "trialing", "active", "past_due", "paused", "canceled"]
+    # The price of one period, in the smallest currency unit.
+    amount: int
+    # Three-letter code in lower case, such as usd.
+    currency: str
+    # Unix time in seconds.
+    current_period_start: int
+    # Unix time in seconds.
+    current_period_end: int
+    # Whether it ends then.
+    cancel_at_period_end: bool
+    # Whether it pauses then.
+    pause_at_period_end: bool
+    # When a pause is over.
+    resumes_at: int | None
+    # When it ended.
+    canceled_at: int | None
+    # Why it ended.
+    cancel_reason: str | None
+    # Unix time in seconds.
+    created: int
+
+
+class SubscriptionEventData(TypedDict):
+    # Your account's id.
+    merchant_id: str
+    subscription: SubscriptionSnapshot
+    # The order of the payment, when there was one.
+    order: NotRequired[str]
+    # On subscription.payment_failed.
+    failure_code: NotRequired[str | None]
+    # On subscription.payment_failed. null when it waits for the customer.
+    next_try_at: NotRequired[int | None]
+
+
 class HoldEventData(TypedDict):
     # Your account's id.
     merchant_id: str
@@ -1001,6 +1248,11 @@ EventType = Literal[
     "hold.placed",
     "hold.released",
     "hold.consumed",
+    "subscription.created",
+    "subscription.renewed",
+    "subscription.payment_failed",
+    "subscription.updated",
+    "subscription.canceled",
     "merchant.onboarding_submitted",
     "merchant.connected_account_created",
     "merchant.verification_updated",

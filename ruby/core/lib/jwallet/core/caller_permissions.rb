@@ -117,6 +117,9 @@ module Jwallet
              mark_payout_failed downgrade_payout release_payout get_payout] => %w[orchestrator],
           %w[list_payouts explain_payout list_payout_transactions get_payout_options set_payout_schedule] => %w[edge_api]
         },
+        "PushService" => {
+          %w[get_push_settings save_push_device remove_push_device set_push_preference] => %w[edge_api]
+        },
         "RefundsService" => {
           %w[create_refund] => %w[edge_api loadgen],
           %w[get_refund list_refunds] => %w[edge_api],
@@ -130,9 +133,30 @@ module Jwallet
         "SupportService" => {
           %w[find_customers get_customer stop_product allow_product] => %w[edge_api]
         },
+        "StaffService" => {
+          %w[list_staff save_staff remove_staff get_staff_settings set_staff_settings list_shifts save_shift
+             delete_shift] => %w[edge_api]
+        },
+        "SubscriptionsService" => {
+          %w[create_subscription_plan get_subscription_plan list_subscription_plans update_subscription_plan list_subscriptions
+             get_subscription_results get_subscription change_subscription get_subscription_offer start_subscription
+             list_buyer_subscriptions set_subscription_payment pay_subscription] => %w[edge_api],
+          %w[run_subscriptions] => %w[orchestrator]
+        },
+        "SavingsService" => {
+          %w[list_pots update_pot close_pot set_round_ups turn_off_round_ups move_round_ups] => %w[edge_api],
+          %w[create_pot get_pot move_pot_money] => %w[edge_api loadgen],
+          %w[run_round_ups] => %w[orchestrator]
+        },
+        "TaxService" => {
+          %w[get_tax_settings update_tax_settings save_tax_rate archive_tax_rate] => %w[edge_api]
+        },
         "TillService" => {
-          %w[get_till set_till_tips save_till_item archive_till_item create_till_sale get_till_sale list_till_sales
-             cancel_till_sale get_till_day resolve_till_sale open_till_order] => %w[edge_api]
+          %w[get_till set_till_tips save_till_item archive_till_item set_till_item_stock add_product_photo
+             get_product_photo create_till_sale get_till_sale list_till_sales
+             cancel_till_sale get_till_day resolve_till_sale open_till_order
+             list_till_registers save_till_register close_till_register
+             sign_in_till sign_out_till clock_till get_till_people] => %w[edge_api]
         },
         "WalletService" => {
           %w[open_wallet get_balance transfer fund_for_test] => %w[edge_api loadgen],

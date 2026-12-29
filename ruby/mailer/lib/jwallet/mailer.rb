@@ -14,10 +14,12 @@ require_relative "mailer/layout"
 require_relative "mailer/templates"
 require_relative "mailer/queue"
 require_relative "mailer/contacts"
+require_relative "mailer/push"
 require_relative "mailer/demo_inbox"
 
 module Jwallet
-  # Emails J-Wallet sends to buyers and merchants.
+  # Emails J-Wallet sends to buyers and merchants, and the notifications on
+  # their phones (Push).
   #
   # Queueing is a database write, so it commits or rolls back with the change
   # the email is about:

@@ -144,10 +144,18 @@ function Showing({
               <span className="min-w-0 truncate">
                 {line.quantity > 1 && `${line.quantity} × `}
                 {line.name}
+                {line.detail && `, ${line.detail}`}
               </span>
               <span className="tabular">{restMoney(line.price * line.quantity, sale.currency)}</span>
             </li>
           ))}
+          {sale.tax_added &&
+            sale.taxes?.map((tax) => (
+              <li key={`${tax.name} ${tax.percent_ppm}`} className="flex justify-between gap-4">
+                <span className="min-w-0 truncate">{tax.name}</span>
+                <span className="tabular">{restMoney(tax.amount, sale.currency)}</span>
+              </li>
+            ))}
         </ul>
         <div className="flex flex-wrap gap-3 max-lg:justify-center">
           <Button variant="outline" size="lg" disabled={cancelling || sale.status === "paying"} onClick={cancel}>

@@ -19,12 +19,31 @@ module Jwallet
           self.unmarshal_class_method = :decode
           self.service_name = 'jwallet.core.v1.TillService'
 
+          # The tills a shop sells on, in the order places and tills were added.
+          rpc :ListTillRegisters, ::Jwallet::Core::V1::ListTillRegistersRequest, ::Jwallet::Core::V1::ListTillRegistersResponse
+          # Adds a till, or changes the one named by id.
+          rpc :SaveTillRegister, ::Jwallet::Core::V1::SaveTillRegisterRequest, ::Jwallet::Core::V1::TillRegister
+          # Its past sales keep pointing at it.
+          rpc :CloseTillRegister, ::Jwallet::Core::V1::CloseTillRegisterRequest, ::Jwallet::Core::V1::TillRegister
           # Everything the till screen needs to start.
           rpc :GetTill, ::Jwallet::Core::V1::GetTillRequest, ::Jwallet::Core::V1::Till
+          # Someone types their PIN. FAILED_PRECONDITION with till_not_chosen,
+          # staff_pin_wrong, staff_pin_wait, staff_pin_locked or staff_elsewhere.
+          rpc :SignInTill, ::Jwallet::Core::V1::SignInTillRequest, ::Jwallet::Core::V1::SignInTillResponse
+          rpc :SignOutTill, ::Jwallet::Core::V1::SignOutTillRequest, ::Jwallet::Core::V1::SignOutTillResponse
+          # Whoever is at the till starts or ends work.
+          rpc :ClockTill, ::Jwallet::Core::V1::ClockTillRequest, ::Jwallet::Core::V1::ClockTillResponse
+          # What each person sold, worked and got in tips, over at most 35 days.
+          rpc :GetTillPeople, ::Jwallet::Core::V1::GetTillPeopleRequest, ::Jwallet::Core::V1::GetTillPeopleResponse
           rpc :SetTillTips, ::Jwallet::Core::V1::SetTillTipsRequest, ::Jwallet::Core::V1::Till
           # Creates an item, or changes the one named by id.
           rpc :SaveTillItem, ::Jwallet::Core::V1::SaveTillItemRequest, ::Jwallet::Core::V1::TillItem
           rpc :ArchiveTillItem, ::Jwallet::Core::V1::ArchiveTillItemRequest, ::Jwallet::Core::V1::TillItem
+          # How many are left, from whoever just looked at the shelf.
+          rpc :SetTillItemStock, ::Jwallet::Core::V1::SetTillItemStockRequest, ::Jwallet::Core::V1::TillItem
+          rpc :AddProductPhoto, ::Jwallet::Core::V1::AddProductPhotoRequest, ::Jwallet::Core::V1::AddProductPhotoResponse
+          # Anyone may see it.
+          rpc :GetProductPhoto, ::Jwallet::Core::V1::GetProductPhotoRequest, ::Jwallet::Core::V1::GetProductPhotoResponse
           rpc :CreateTillSale, ::Jwallet::Core::V1::CreateTillSaleRequest, ::Jwallet::Core::V1::TillSale
           rpc :GetTillSale, ::Jwallet::Core::V1::GetTillSaleRequest, ::Jwallet::Core::V1::TillSale
           # Paid sales, newest first, paged with a cursor.

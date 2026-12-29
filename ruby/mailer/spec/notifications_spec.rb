@@ -52,6 +52,18 @@ RSpec.describe Jwallet::Mailer::Notifications, :db do
     [order_id, payment_id]
   end
 
+  it "says when a pot reaches its goal, once for each goal" do
+    wallet_id = wallet(buyer_id)
+    id = SecureRandom.uuid
+    account = ledger_row(:ledger_accounts, owner_type: "wallet", owner_id: id, purpose: "pot", currency: "USD")
+    insert(:wallet, :pots, id:, wallet_id:, ledger_account_id: account, name: "Lisbon", currency: "USD", goal: 5_000)
+    [5_000, 5_000, 8_000].each do |goal_minor|
+      notify(event("wallet.pot.goal_reached", pot_id: id, wallet_id:, goal_minor:, currency: "USD"))
+    end
+    expect(queued.map { it[:data]["amount_minor"] }).to eq([5_000, 8_000])
+    expect(queued.first).to include(template: "pot_goal_reached", recipient: email, data: include("pot" => "Lisbon"))
+  end
+
   it "sends the buyer one receipt per order, however often the event arrives" do
     order_id, = paid_order(wallet(buyer_id))
     3.times { notify(event("order.completed", merchant_id:, order: { id: order_id })) }
@@ -59,6 +71,18 @@ RSpec.describe Jwallet::Mailer::Notifications, :db do
     expect(queued.first).to include(template: "receipt", recipient: email, owner: "buyer:#{buyer_id}")
     expect(queued.first[:data]).to include("merchant" => "Kinfolk Coffee", "amount_minor" => 2_500,
                                            "payments" => [include("method" => "WALLET")])
+  end
+
+  it "adds up the tax on a receipt by rate" do
+    order_id, = paid_order(wallet(buyer_id))
+    admin_db[Sequel[:onboarding][:merchants]].where(id: merchant_id).update(tax_number: "M-1")
+    [["Bun", 1_000, 80], ["Bun again", 1_000, 81], ["Beans", 500, 0]].each_with_index do |(name, amount, tax), position|
+      insert(:orders, :order_lines, order_id:, position:, merchant_id:, kind: "SALE", name:, quantity: 1, amount:, tax:,
+                                    **(tax.zero? ? {} : { tax_rate_id: SecureRandom.uuid, tax_name: "GST", tax_ppm: 90_000 }))
+    end
+    notify(event("order.completed", merchant_id:, order: { id: order_id }))
+    expect(queued.first[:data]).to include("tax_number" => "M-1",
+                                           "taxes" => [{ "name" => "GST", "percent_ppm" => 90_000, "amount_minor" => 161 }])
   end
 
   it "leaves what a reward covered out of what was paid" do

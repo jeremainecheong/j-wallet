@@ -33,6 +33,7 @@ module Jwallet
         @splits = Splits.new(self, actions, script)
         @support_desk = SupportDesk.new(self, actions, script)
         @paydays = Paydays.new(self, actions, script)
+        @pots = Pots.new(self, actions, script)
         @mishaps = 0
         @bank_money = BankMoney.new(self, actions, script)
       end
@@ -46,11 +47,13 @@ module Jwallet
           @support_desk.plan(day)
           @bank_money.plan(day)
           @splits.plan(day)
+          @pots.plan(day)
           ask_for_payouts(day)
           run(@script.events(day).map { |event| [event.at, lane(event), -> { act(event, day) }] } + @agenda.delete(day).to_a)
           @progress.call(day, @script.days)
         end
         Finale.new(@actions, @script.ends_at).play
+        Counter.new(@actions).restock if @script.till_open?
       end
 
       # Something to do on a later day, unless the story ends first.

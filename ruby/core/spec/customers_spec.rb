@@ -93,6 +93,14 @@ RSpec.describe Customers, :db do
       expect(row(ana)).to include(visits: 1, spent: 1_000, group: "NEW")
     end
 
+    it "counts a subscription's renewal as spending, not as a visit" do
+      visit(ana, 1_000)
+      renewal = visit(ana, 2_500)
+      db[Orders::TABLE].where(id: renewal).update(subscription_charge_id: SecureRandom.uuid)
+      sync
+      expect(row(ana)).to include(visits: 1, spent: 3_500)
+    end
+
     it "hides somebody who got everything back" do
       order_id = visit(ana, 500)
       Refunds.create_for_order(db, actor: "spec", key: SecureRandom.uuid, order_id:)

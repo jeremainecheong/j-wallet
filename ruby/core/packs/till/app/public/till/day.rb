@@ -12,7 +12,8 @@ module Till
 
     module_function
 
-    # Returns the totals; people is keyed by who rang the sales up (nil for an API key).
+    # Returns the totals; people are who stood at the till: a staff_id, or without one the
+    # account it was signed in with (taken_by).
     def summary(db, merchant_id:, from:, to:)
       raise InvalidRequest, "the day must be at most #{LONGEST / 3600} hours" unless (to - from).between?(1, LONGEST)
 
@@ -29,13 +30,18 @@ module Till
       }
     end
 
+    # Sales paid in that time, as :s joined to their orders as :o.
+    def paid_between(db, merchant_id, from, to)
+      db[SALES.as(:s)].join(Orders::TABLE.as(:o), id: Sequel[:s][:order_id])
+                      .where(Sequel[:s][:merchant_id] => merchant_id, Sequel[:o][:status] => "COMPLETED")
+                      .where { (s[:created_at] >= from - LOOK_BACK) & (s[:created_at] < to) }
+                      .where { (o[:completed_at] >= from) & (o[:completed_at] < to) }
+    end
+
     def paid(db, merchant_id, from, to)
-      rows = db[SALES.as(:s)].join(Orders::TABLE.as(:o), id: Sequel[:s][:order_id])
-                             .where(Sequel[:s][:merchant_id] => merchant_id, Sequel[:o][:status] => "COMPLETED")
-                             .where { (s[:created_at] >= from - LOOK_BACK) & (s[:created_at] < to) }
-                             .where { (o[:completed_at] >= from) & (o[:completed_at] < to) }
-                             .select(Sequel[:s][:lines], :subtotal, :taken_by, :order_id, Sequel[:o][:amount], :completed_at)
-      with_rewards(db, rows)
+      rows = paid_between(db, merchant_id, from, to)
+      with_rewards(db, rows.select(Sequel[:s][:lines], :subtotal, :taken_by, :staff_id, :order_id, Sequel[:o][:amount],
+                                   :completed_at))
     end
 
     # :reward is the part of the sale a reward covered.
@@ -61,14 +67,14 @@ module Till
 
     def items(sales)
       sold = sales.flat_map { it[:lines] }.group_by { it["name"] }.map do |name, lines|
-        { name:, quantity: lines.sum { it["quantity"] }, amount: Lines.total(lines) }
+        { name:, quantity: lines.sum { it["quantity"] }, amount: Catalog::Lines.total(lines) }
       end
       sold.sort_by { [-it[:amount], it[:name]] }.first(BEST_SELLERS)
     end
 
     def people(sales)
-      people = sales.group_by { it[:taken_by] }.map do |id, own|
-        { id:, sales: own.size, amount: own.sum { paid_for(it) }, tips: own.sum { tip(it) } }
+      people = sales.group_by { it[:staff_id] ? { staff_id: it[:staff_id] } : { taken_by: it[:taken_by] } }.map do |who, own|
+        { **who, sales: own.size, amount: own.sum { paid_for(it) }, tips: own.sum { tip(it) } }
       end
       people.sort_by { -it[:amount] }
     end

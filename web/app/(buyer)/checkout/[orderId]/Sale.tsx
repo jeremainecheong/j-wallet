@@ -14,6 +14,7 @@ import { TILL_SALE_QUERY, type TillSale, type TillSaleData } from "@/graphql/til
 import { graphql } from "@/lib/graphql";
 import { formatMoney, parseMoney, type Money } from "@/lib/money";
 import { afterReward, isZero } from "@/lib/rewards";
+import { taxRows, taxText } from "@/lib/taxText";
 import { mostTip, tipChoices } from "@/lib/till/tip";
 import { PAID_WITH } from "@/lib/till/types";
 import { cn } from "@/lib/utils";
@@ -53,19 +54,27 @@ export function SaleHeader({
           </li>
         ))}
         {more > 0 && <li>and {more} more</li>}
+        {sale.taxAdded &&
+          sale.taxes.map((tax) => (
+            <li key={`${tax.name} ${tax.percentPpm}`} className="flex justify-between gap-4">
+              <span className="min-w-0 truncate">{tax.name}</span>
+              <span className="tabular">{formatMoney(tax.amount)}</span>
+            </li>
+          ))}
         {reward && (
           <li className="flex justify-between gap-4 font-medium text-white">
             <span>Your reward</span>
             <span className="tabular">−{formatMoney(reward)}</span>
           </li>
         )}
+        {!sale.taxAdded && taxText(sale) && <li className="text-white/70">{taxText(sale)}</li>}
       </ul>
       {sale.tips && <TipPicker subtotal={sale.subtotal} tip={tip} disabled={disabled} onTip={onTip} />}
     </div>
   );
 }
 
-const lineName = ({ name, quantity }: TillSale["lines"][number]) => (quantity > 1 ? `${quantity} × ${name}` : name);
+const lineName = ({ name, detail, quantity }: TillSale["lines"][number]) => `${quantity > 1 ? `${quantity} × ` : ""}${name}${detail ? `, ${detail}` : ""}`;
 const lineTotal = ({ price, quantity }: TillSale["lines"][number]): Money => ({ ...price, amountMinor: String(BigInt(price.amountMinor) * BigInt(quantity)) });
 
 const choiceStyle = (on: boolean) =>
@@ -228,7 +237,9 @@ export function SalePaid({
           coin={<ReceiptCoin name={sale.merchantName} />}
           amount={formatMoney(paid)}
           rows={[
+            ...(sale.soldAt ? [["At", sale.soldAt] as [string, string]] : []),
             ...sale.lines.map((line): [string, string] => [lineName(line), formatMoney(lineTotal(line))]),
+            ...taxRows(sale, sale.taxAdded),
             ...(sale.tip && sale.tip.amountMinor !== "0" ? [["Tip", formatMoney(sale.tip)] as [string, string]] : []),
             ...(used ? [["Your reward", `−${formatMoney(used)}`] as [string, string]] : []),
             ...(sale.paidWith && !free ? [["Paid with", PAID_WITH[sale.paidWith.toLowerCase() as keyof typeof PAID_WITH]] as [string, string]] : []),

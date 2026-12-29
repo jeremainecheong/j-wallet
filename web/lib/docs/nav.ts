@@ -10,6 +10,7 @@ const GUIDES = [
   { href: "/docs", label: "Overview", words: "introduction start" },
   { href: "/docs/quickstart", label: "Quickstart", words: "first payment api key sandbox order checkout" },
   { href: "/docs/payment-links", label: "Payment links", words: "sell share qr code poster tip jar donation no code guest" },
+  { href: "/docs/subscriptions", label: "Subscriptions", words: "membership monthly pass recurring renew plan trial cancel pause dunning retry" },
   { href: "/docs/webhooks", label: "Webhooks", words: "events signature verify secret retry endpoint" },
   { href: "/docs/testing", label: "Test cards", words: "sandbox decline dispute 3-d secure pm_card_visa" },
   { href: "/docs/libraries", label: "Client libraries", words: "sdk typescript node python ruby install" },

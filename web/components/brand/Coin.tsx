@@ -11,12 +11,13 @@ const FINISH_CLASS: Record<Finish, string> = {
 
 // A struck coin with its own engraving, drawn from the name. Every shop and person gets one, and it is the same coin
 // wherever they appear. Decoration: always sits next to the name in text.
-export function Coin({ name, className, finish }: { name: string | null | undefined; className?: string; finish?: Finish }) {
+export function Coin({ name, className, finish, style }: { name: string | null | undefined; className?: string; finish?: Finish; style?: React.CSSProperties }) {
   const label = name?.trim() || "?";
   return (
     <span
       aria-hidden
       className={cn("relative grid size-10 shrink-0 place-items-center rounded-full", FINISH_CLASS[finish ?? finishFor(label)], className)}
+      style={style}
     >
       <svg viewBox="-50 -50 100 100" className="absolute inset-0 size-full" fill="none" stroke="currentColor">
         <circle r="46" strokeWidth="4" strokeOpacity="0.28" strokeDasharray="1.6 2.2" />

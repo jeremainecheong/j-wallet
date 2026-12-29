@@ -1,7 +1,7 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
+import { lazily, SheetMissing } from "@/components/app/lazily";
 import { Search } from "@/components/icons";
 import type { NavItem } from "./ConsoleNav";
 
@@ -9,7 +9,7 @@ import type { NavItem } from "./ConsoleNav";
 // "customers" is the console's search for people, whose words never go in an address.
 export type CommandSearch = { label: string; href: string } | "customers";
 
-const CommandDialog = dynamic(() => import("./CommandDialog").then((m) => m.CommandDialog));
+const CommandDialog = lazily(() => import("./CommandDialog").then((m) => m.CommandDialog), { missing: SheetMissing });
 
 // The console's quick menu: Cmd+K or Ctrl+K anywhere, or this button. The dialog loads the first time it opens.
 export function CommandMenu({ items, search, compact }: { items: NavItem[]; search?: CommandSearch; compact?: boolean }) {

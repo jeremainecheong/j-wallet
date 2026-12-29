@@ -10,4 +10,5 @@ dependencies:
   - packs/onboarding
   - packs/operators
   - packs/rewards
+  - packs/savings
   - packs/wallet

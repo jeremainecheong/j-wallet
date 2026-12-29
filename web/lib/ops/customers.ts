@@ -140,6 +140,7 @@ export const verificationWords = (kind: CustomerKind, verification: string) =>
 
 const BUCKETS: Record<string, string> = {
   wallet: "In their wallet",
+  savings: "In their savings pots",
   owed: "They owe us",
   available: "Ready to pay out",
   pending: "Clearing",

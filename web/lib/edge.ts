@@ -2,7 +2,7 @@
 import "server-only";
 import { fetchPatiently } from "./patience";
 
-const edgeApiUrl = () => process.env.EDGE_API_URL ?? "http://localhost:3001";
+export const edgeApiUrl = () => process.env.EDGE_API_URL ?? "http://localhost:3001";
 
 export class ApiError extends Error {
   constructor(

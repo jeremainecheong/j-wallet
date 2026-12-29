@@ -34,7 +34,13 @@ module Support
       { joined_at: account&.fetch(:created_at) || wallets.map { it[:created_at] }.min,
         last_seen_at: account&.fetch(:last_sign_in_at), verification: status["tier"],
         country: status.dig("profile", "country").to_s, mode: "", people: [], products:,
-        balances: wallets.map { ["wallet", Wallet.balance(@db, it[:id])] } + debts(wallets) }
+        balances: wallets.map { ["wallet", Wallet.balance(@db, it[:id])] } + savings(wallets) + debts(wallets) }
+    end
+
+    # In total only: people name their pots after private things.
+    def savings(wallets)
+      totals = wallets.map { Savings.overview(@db, wallet_id: it[:id]) }.select { it.total.positive? }
+      totals.map { ["savings", Jwallet::Shared::Money.new(amount_minor: it.total, currency: it.currency)] }
     end
 
     # What they owe us, because a bank took a top-up back after it was spent.

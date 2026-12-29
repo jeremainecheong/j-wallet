@@ -17,10 +17,11 @@ module Jwallet
       Purchase = Data.define(:at, :buyer, :shop, :item, :amount, :twist, :link) do
         def initialize(link: nil, **) = super
       end
-      # basket is [[name, price], ...]; tip is on top of it.
+      # basket is [[name, price], ...]; tax and tip are on top of it.
       CounterSale = Data.define(:at, :buyer, :shop, :basket, :tip, :twist) do
         def item = basket.map(&:first).tally.map { |name, count| count > 1 ? "#{count} #{name}" : name }.join(", ")
-        def amount = basket.sum(&:last) + tip
+        def due = basket.sum(&:last) + Catalog.counter_tax(basket)
+        def amount = due + tip
       end
       Transfer = Data.define(:at, :buyer, :to, :amount)
 
@@ -53,6 +54,7 @@ module Jwallet
       def shops_opening(day) = Catalog::SHOPS.select { |s| on_stage(s.opens) == day }
       def links_opening(day) = Catalog::LINKS.select { |link| on_stage(link.opens) == day }
       def till_opens?(day) = on_stage(Catalog::TILL.opens) == day
+      def till_open? = on_stage(Catalog::TILL.opens) <= days
       def buyers_joining(day) = Catalog.buyers.select { |b| on_stage(b.joins) == day }
 
       # Everything people set out to do on a day, in order.

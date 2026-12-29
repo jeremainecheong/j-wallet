@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { toBytes, toText } from "./passkeys";
+import { toBytes, toText } from "./bytes";
 
-describe("passkey bytes", () => {
+describe("bytes as text", () => {
   it("go to base64url and back", () => {
     const bytes = Uint8Array.from([0, 251, 255, 254, 62, 63, 128]);
     const text = toText(bytes.buffer);

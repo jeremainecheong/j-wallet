@@ -2,6 +2,7 @@
 
 require_relative "grpc_support"
 require_relative "order_proto"
+require_relative "tax_proto"
 
 module Jwallet
   module Core
@@ -9,6 +10,7 @@ module Jwallet
     class OrdersService < Jwallet::Core::V1::OrdersService::Service
       include GrpcSupport
       include OrderProto
+      include TaxProto
 
       INTENTS = { ORDER_INTENT_CAPTURE: "CAPTURE", ORDER_INTENT_AUTHORIZE: "AUTHORIZE" }.freeze
 
@@ -32,7 +34,10 @@ module Jwallet
           order = Orders.to_h(Orders.find!(@db, request.id))
           proto = order_proto(order, money: money_by_order([order]))
           proto.reward = reward_paid(order)
-          proto.merchant_name = Merchants.find!(@db, order["merchant_id"])[:name].to_s
+          merchant = Merchants.find!(@db, order["merchant_id"])
+          proto.merchant_name = merchant[:name].to_s
+          proto.tax_number = merchant[:tax_number]
+          add_lines(proto, Orders.lines(@db, order["id"]))
           V1::GetOrderResponse.new(order: proto)
         end
       end
@@ -74,6 +79,15 @@ module Jwallet
       end
 
       private
+
+      def add_lines(proto, lines)
+        lines.each do |line|
+          proto.lines << V1::OrderLine.new(
+            **line.slice(:kind, :name, :quantity), detail: line[:detail].to_s, amount_minor: line[:amount], tax_minor: line[:tax]
+          )
+        end
+        proto.taxes.concat(tax_amounts(::Tax.summary(lines)))
+      end
 
       def reward_outcome(reward)
         reward && V1::RewardOutcome.new(used_minor: reward["used"], earned_minor: reward["earned"], stamps: reward["stamps"],

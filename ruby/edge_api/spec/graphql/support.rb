@@ -9,6 +9,12 @@ module BuyerGraphqlHelpers
   WALLET_ID = "5e4d3c2b-1a09-4f8e-9d7c-6b5a4f3e2d1c"
   ATTEMPT_ID = "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d"
 
+  # The core services a query may call, each with its stub below.
+  CORE = %i[
+    orders wallet card_payments funding buyers identity emails payment_links money_requests bank_topups till push passkeys
+    rewards customers savings subscriptions
+  ].freeze
+
   def orders_stub = @orders_stub ||= instance_double(V1::OrdersService::Stub)
   def wallet_stub = @wallet_stub ||= instance_double(V1::WalletService::Stub)
   def card_payments_stub = @card_payments_stub ||= instance_double(V1::CardPaymentsService::Stub)
@@ -20,10 +26,13 @@ module BuyerGraphqlHelpers
   def customers_stub = @customers_stub ||= instance_double(V1::CustomersService::Stub)
   def bank_topups_stub = @bank_topups_stub ||= instance_double(V1::BankTopupsService::Stub)
   def money_requests_stub = @money_requests_stub ||= instance_double(V1::MoneyRequestsService::Stub)
+  def savings_stub = @savings_stub ||= instance_double(V1::SavingsService::Stub)
+  def push_stub = @push_stub ||= instance_double(V1::PushService::Stub)
   def passkeys_stub = @passkeys_stub ||= instance_double(V1::PasskeysService::Stub)
   def payment_links_stub = @payment_links_stub ||= instance_double(V1::PaymentLinksService::Stub)
+  def subscriptions_stub = @subscriptions_stub ||= instance_double(V1::SubscriptionsService::Stub)
   def till_stub = @till_stub ||= instance_double(V1::TillService::Stub)
-  def workflows = @workflows ||= class_double(PaymentWorkflows, start: true)
+  def workflows = @workflows ||= class_double(PaymentWorkflows, start: true, signal: true)
   def identity_checks = @identity_checks ||= class_double(IdentityVerifications)
   def saved_cards = @saved_cards ||= class_double(SavedCardWorkflows)
 
@@ -32,11 +41,7 @@ module BuyerGraphqlHelpers
 
   def run_graphql(query, variables: {}, buyer_id: BUYER_ID, demo_sign_in: false, show_sign_in_codes: false,
                   demo_inbox: false, cookie_session: false)
-    core = Struct.new(:orders, :wallet, :card_payments, :funding, :buyers, :identity, :emails, :payment_links,
-                      :money_requests, :bank_topups, :till, :passkeys, :rewards, :customers)
-                 .new(orders_stub, wallet_stub, card_payments_stub, funding_stub, buyers_stub,
-                      identity_stub, emails_stub, payment_links_stub, money_requests_stub,
-                      bank_topups_stub, till_stub, passkeys_stub, rewards_stub, customers_stub)
+    core = Struct.new(*CORE).new(*CORE.map { public_send(:"#{it}_stub") })
     context = { core:, workflows:, identity_checks:, saved_cards:, buyer_id:, buyer_tokens: tokens, guest_tokens:,
                 cookie_session:, address: "203.0.113.1", user_agent: "Safari",
                 demo_sign_in:, show_sign_in_codes:, demo_inbox: }

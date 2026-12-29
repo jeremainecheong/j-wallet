@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+// A shop's sales tax: its rates, and how it charges them. The tax of a sale
+// is worked out by core when the order is made and is on Order.lines.
+service TaxService {
+  rpc GetTaxSettings(GetTaxSettingsRequest) returns (TaxSettings);
+  rpc UpdateTaxSettings(UpdateTaxSettingsRequest) returns (TaxSettings);
+  // Creates a rate, or changes the one named by id from the next sale on.
+  rpc SaveTaxRate(SaveTaxRateRequest) returns (TaxSettings);
+  rpc ArchiveTaxRate(ArchiveTaxRateRequest) returns (TaxSettings);
+}
+
+message TaxRate {
+  string id = 1;
+  string name = 2;
+  // Parts per million: 8.875% is 88750.
+  int32 percent_ppm = 3;
+}
+
+message TaxSettings {
+  // In the order they were added.
+  repeated TaxRate rates = 1;
+  // Empty when a sale is only taxed if its item says so.
+  string default_rate_id = 2;
+  // Whether the shop's prices already have the tax in them.
+  bool inclusive = 3;
+  // The registration number on receipts.
+  string number = 4;
+}
+
+message GetTaxSettingsRequest {
+  string merchant_id = 1;
+}
+
+message UpdateTaxSettingsRequest {
+  string merchant_id = 1;
+  string default_rate_id = 2;
+  bool inclusive = 3;
+  string number = 4;
+}
+
+message SaveTaxRateRequest {
+  string merchant_id = 1;
+  // Empty to create one.
+  string id = 2;
+  string name = 3;
+  int32 percent_ppm = 4;
+}
+
+message ArchiveTaxRateRequest {
+  string merchant_id = 1;
+  string id = 2;
+}
+
+// How much of a sale is tax at one rate.
+message TaxAmount {
+  string name = 1;
+  int32 percent_ppm = 2;
+  int64 amount_minor = 3;
+}

@@ -8,7 +8,7 @@ module Till
     self.write_permission = "payments.manage"
     before_action(only: :day) { allowed!(%w[business.view]) } # a cashier sees sales, not what the shop earns
 
-    def show = render(json: TillPresenter.till(till.get_till(V1::GetTillRequest.new(merchant_id:), deadline:)))
+    def show = render(json: TillPresenter.till(till.get_till(V1::GetTillRequest.new(merchant_id:, place:), deadline:)))
 
     def update
       tips = { "true" => true, "false" => false }[params[:tips].to_s]

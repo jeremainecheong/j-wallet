@@ -77,6 +77,29 @@ def test_a_card_payment_with_an_unknown_outcome_ages(conn):
     assert value(samples, "jwallet_card_attempts_open_minor", status="UNKNOWN", currency="XTS") == 700
 
 
+def test_a_subscription_that_should_have_renewed_is_noticed(conn):
+    buyer, plan = uuid.uuid4(), uuid.uuid4()
+    conn.execute("INSERT INTO identity.buyer_accounts (buyer_id, email) VALUES (%s, %s)", (buyer, f"{buyer}@x.test"))
+    (merchant,) = conn.execute(
+        "INSERT INTO onboarding.merchants (id, name) VALUES (gen_random_uuid(), 'X') RETURNING id"
+    ).fetchone()
+    conn.execute(
+        "INSERT INTO subscriptions.plans (id, code, merchant_id, name, amount, currency, period_unit, period_count) "
+        "VALUES (%s, %s, %s, 'Pass', 500, 'USD', 'MONTH', 1)",
+        (plan, str(plan), merchant),
+    )
+    before = value(checks.subscriptions(conn), "jwallet_subscriptions_set_aside")
+    conn.execute(
+        "INSERT INTO subscriptions.subscriptions (id, plan_id, merchant_id, buyer_id, status, method, anchor_at, "
+        "period_start, period_end, due_at, set_aside_at) VALUES (gen_random_uuid(), %s, %s, %s, 'ACTIVE', 'WALLET', "
+        "now(), now(), now(), now() - INTERVAL '400 days', now())",
+        (plan, merchant, buyer),
+    )
+    samples = checks.subscriptions(conn)
+    assert value(samples, "jwallet_subscriptions_oldest_due_seconds") > 399 * 86400
+    assert value(samples, "jwallet_subscriptions_set_aside") == before + 1
+
+
 def test_bank_topups_late_and_not_in_the_books_are_noticed(conn):
     def read():
         samples = checks.bank_topups(conn)

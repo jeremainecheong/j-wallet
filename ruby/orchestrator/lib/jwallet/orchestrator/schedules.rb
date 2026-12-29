@@ -10,6 +10,8 @@ require_relative "recovery"
 require_relative "payouts/schedule_workflow"
 require_relative "billing"
 require_relative "bank_accounts"
+require_relative "subscriptions"
+require_relative "habits"
 
 module Jwallet
   module Orchestrator
@@ -31,7 +33,9 @@ module Jwallet
                       stripe_match_every: Float(ENV.fetch("STRIPE_MATCH_EVERY_SECONDS", "3600")),
                       recovery_every: Float(ENV.fetch("RECOVERY_SWEEP_EVERY_SECONDS", "300")),
                       billing_every: Float(ENV.fetch("BILLING_SWEEP_EVERY_SECONDS", "3600")),
-                      bank_topups_every: Float(ENV.fetch("BANK_TOPUP_SWEEP_EVERY_SECONDS", "60")))
+                      bank_topups_every: Float(ENV.fetch("BANK_TOPUP_SWEEP_EVERY_SECONDS", "60")),
+                      subscriptions_every: Float(ENV.fetch("SUBSCRIPTIONS_EVERY_SECONDS", "60")),
+                      habits_every: Float(ENV.fetch("WALLET_HABITS_EVERY_SECONDS", "60")))
         {
           # Never run two checks at once; a slow check makes the next one skip.
           "ledger-integrity" => interval(Workflows::LedgerIntegrity, ledger_integrity_every, id: "ledger-integrity"),
@@ -60,6 +64,10 @@ module Jwallet
           # Starts automatic top-ups for wallets that ran low, and collects what
           # wallets owe from money that has arrived.
           "bank-topups" => interval(Banks::Sweep, bank_topups_every, id: "bank-topup-sweep"),
+          # Renews, retries, resumes and ends what shops' customers subscribed to.
+          "subscriptions" => interval(Subscriptions::Sweep, subscriptions_every, id: "subscriptions-sweep"),
+          # Sets the change from purchases aside once a wallet's day is up.
+          "wallet-habits" => interval(Habits::Sweep, habits_every, id: "wallet-habits-sweep"),
           # Counts finished days of usage and re-reads billing accounts that may
           # have missed a webhook.
           "billing" => interval(Billing::Sweep, billing_every, id: "billing-sweep")

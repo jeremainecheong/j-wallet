@@ -17,21 +17,32 @@ module Jwallet
       def open
         ::Till.set_tips(@db, merchant_id:, tips: true)
         @till.items.each do |name, price|
-          ::Till.save_item(@db, merchant_id:, name:, price:)
+          tax_rate_id = ::Tax::UNTAXED if Catalog::UNTAXED.include?(name)
+          ::Catalog.save(@db, merchant_id:, name:, price:, tax_rate_id:, **Shelf.fields(name))
           Timeline.pass(20)
         end
       end
 
       # Rings up [[name, price], ...]; the customer scans the code and adds a tip. Returns their order's id.
       def order(basket, tip)
-        on_sale = ::Till.open(@db, merchant_id:)[:items].to_h { |item| [item[:name], item[:id]] }
-        lines = basket.tally.map { |(name, _), quantity| { item_id: on_sale.fetch(name), quantity: } }
-        subtotal = basket.sum(&:last)
+        on_sale = ::Catalog.on_sale(@db, merchant_id).to_h { |item| [item[:name], item] }
+        lines = basket.tally.map do |(name, _), quantity|
+          { item_id: on_sale.fetch(name)[:id], choices: Shelf.usual(on_sale[name]), quantity: }
+        end
+        subtotal = basket.sum(&:last) + Catalog.counter_tax(basket)
         id = ::Till::Sales.create(@db, actor: Actions::ACTOR, key: SecureRandom.uuid, merchant_id:, lines:, subtotal:,
                                        taken_by: cashier)
         Timeline.pass(20)
         code = ::Till::Sales.find!(@db, merchant_id:, id:)[:code]
         ::Till::Sales.open_order(@db, code:, tip:, total: subtotal + tip)[:id]
+      end
+
+      # Fills up whatever is running low. Nothing is counted before the first time.
+      def restock
+        ::Catalog.on_sale(@db, merchant_id).each do |item|
+          keeps = Shelf::ITEMS[item[:name]]&.keeps or next
+          ::Catalog.count(@db, merchant_id:, id: item[:id], count: keeps) if item[:stock].to_i < 3
+        end
       end
 
       private

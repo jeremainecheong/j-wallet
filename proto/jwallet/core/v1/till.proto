@@ -5,17 +5,37 @@ package jwallet.core.v1;
 import "google/protobuf/timestamp.proto";
 import "jwallet/core/v1/common.proto";
 import "jwallet/core/v1/orders.proto";
+import "jwallet/core/v1/tax.proto";
 
 // The till: a shop takes payment at the counter. Staff put a sale together,
 // the customer scans its code and pays from their phone, and the till asks
 // GetTillSale until it is paid. Only the order's own status makes it PAID.
 service TillService {
+  // The tills a shop sells on, in the order places and tills were added.
+  rpc ListTillRegisters(ListTillRegistersRequest) returns (ListTillRegistersResponse);
+  // Adds a till, or changes the one named by id.
+  rpc SaveTillRegister(SaveTillRegisterRequest) returns (TillRegister);
+  // Its past sales keep pointing at it.
+  rpc CloseTillRegister(CloseTillRegisterRequest) returns (TillRegister);
   // Everything the till screen needs to start.
   rpc GetTill(GetTillRequest) returns (Till);
+  // Someone types their PIN. FAILED_PRECONDITION with till_not_chosen,
+  // staff_pin_wrong, staff_pin_wait, staff_pin_locked or staff_elsewhere.
+  rpc SignInTill(SignInTillRequest) returns (SignInTillResponse);
+  rpc SignOutTill(SignOutTillRequest) returns (SignOutTillResponse);
+  // Whoever is at the till starts or ends work.
+  rpc ClockTill(ClockTillRequest) returns (ClockTillResponse);
+  // What each person sold, worked and got in tips, over at most 35 days.
+  rpc GetTillPeople(GetTillPeopleRequest) returns (GetTillPeopleResponse);
   rpc SetTillTips(SetTillTipsRequest) returns (Till);
   // Creates an item, or changes the one named by id.
   rpc SaveTillItem(SaveTillItemRequest) returns (TillItem);
   rpc ArchiveTillItem(ArchiveTillItemRequest) returns (TillItem);
+  // How many are left, from whoever just looked at the shelf.
+  rpc SetTillItemStock(SetTillItemStockRequest) returns (TillItem);
+  rpc AddProductPhoto(AddProductPhotoRequest) returns (AddProductPhotoResponse);
+  // Anyone may see it.
+  rpc GetProductPhoto(GetProductPhotoRequest) returns (GetProductPhotoResponse);
   rpc CreateTillSale(CreateTillSaleRequest) returns (TillSale);
   rpc GetTillSale(GetTillSaleRequest) returns (TillSale);
   // Paid sales, newest first, paged with a cursor.
@@ -30,11 +50,86 @@ service TillService {
   rpc OpenTillOrder(OpenTillOrderRequest) returns (OpenTillOrderResponse);
 }
 
+// One device a shop sells on.
+message TillRegister {
+  string id = 1;
+  string name = 2;
+  // Empty for a shop without locations.
+  string location_id = 3;
+  string location_name = 4;
+}
+
+// Which till a device is, and who stands at it.
+message TillPlace {
+  // Empty when the shop has several tills and this one was not chosen yet, or
+  // when it has none.
+  string register_id = 1;
+  // From SignInTill. Empty when nobody typed a PIN.
+  string staff_token = 2;
+}
+
+message TillPerson {
+  string id = 1;
+  string name = 2;
+  // Set while they are clocked in.
+  google.protobuf.Timestamp working_since = 3;
+}
+
+// A product: the till and the online store share one list.
 message TillItem {
   string id = 1;
   string name = 2;
   Money price = 3;
   bool archived = 4;
+  // One of the shop's rates, "none" when never taxed, empty for the default.
+  string tax_rate_id = 5;
+  string description = 6;
+  // The heading it stands under. Empty for none.
+  string category = 7;
+  repeated ItemOption options = 8;
+  // How many are left. Absent when the shop does not count this one.
+  optional int64 stock = 9;
+  // Whether the online store sells it.
+  bool online = 10;
+  // Empty for none.
+  string photo_id = 11;
+}
+
+// Size, milk, extras.
+message ItemOption {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    // Exactly one choice, the first unless the customer says otherwise.
+    KIND_ONE = 1;
+    // None, some or all.
+    KIND_ANY = 2;
+  }
+  // Empty for a new one.
+  string id = 1;
+  string name = 2;
+  Kind kind = 3;
+  repeated ItemChoice choices = 4;
+}
+
+message ItemChoice {
+  // Empty for a new one.
+  string id = 1;
+  string name = 2;
+  // Added to the item's price.
+  int64 price_minor = 3;
+  // For today, say: the oat milk ran out.
+  bool sold_out = 4;
+}
+
+message ItemOptions {
+  repeated ItemOption options = 1;
+}
+
+message StockCount {
+  // Absent to stop counting.
+  optional int64 count = 1;
+  // What the screen showed when it was typed. Sales since then are kept.
+  optional int64 seen = 2;
 }
 
 message Till {
@@ -43,6 +138,18 @@ message Till {
   bool tips = 3;
   // In the order they were added.
   repeated TillItem items = 4;
+  // Every till of the shop.
+  repeated TillRegister registers = 5;
+  // The one this is. Empty while it has to be chosen.
+  string register_id = 6;
+  // Who can stand at it. When there is anybody, selling takes a PIN.
+  repeated TillPerson staff = 7;
+  // Who stands at it now.
+  TillPerson person = 8;
+  // For the till to show the total with tax before the sale is rung up.
+  TaxSettings tax = 9;
+  // Whether staff clock in and out here.
+  bool clock = 10;
 }
 
 message TillLine {
@@ -50,6 +157,8 @@ message TillLine {
   // For one.
   Money price = 2;
   int32 quantity = 3;
+  // The choices: "Large, Oat milk".
+  string detail = 4;
 }
 
 enum TillSaleStatus {
@@ -72,7 +181,9 @@ message TillSale {
   string code = 2;
   string merchant_id = 3;
   string merchant_name = 4;
+  // At the shop's own prices.
   repeated TillLine lines = 5;
+  // What the customer pays before a tip, tax included.
   Money subtotal = 6;
   // Set once there is an order.
   Money tip = 7;
@@ -91,17 +202,111 @@ message TillSale {
   string paid_with = 16;
   // Refunded so far, for the merchant only.
   Money refunded = 17;
-  // Who rang it up, for the merchant only.
+  // Who rang it up, for the merchant only: who stood at the till, else the
+  // team member it was signed in as.
   string taken_by = 18;
   // What the shop's rewards did, once PAID from a balance: the part of the
   // total a reward covered, and what the sale earned.
   Money reward_used = 19;
   Money reward_earned = 20;
   int32 stamps_earned = 21;
+  // Where it was sold. Empty for a shop without locations.
+  string location_name = 22;
+  string location_address = 23;
+  // The till, for the merchant only.
+  string register_name = 24;
+  // The tax inside subtotal, by rate.
+  repeated TaxAmount taxes = 25;
+  // The tax was added to the prices of the lines, not already in them.
+  bool tax_added = 26;
+  string tax_number = 27;
+}
+
+message ListTillRegistersRequest {
+  string merchant_id = 1;
+}
+
+message ListTillRegistersResponse {
+  repeated TillRegister registers = 1;
+}
+
+message SaveTillRegisterRequest {
+  string merchant_id = 1;
+  // Empty to add one.
+  string id = 2;
+  string name = 3;
+  // Required when the shop has locations.
+  string location_id = 4;
+}
+
+message CloseTillRegisterRequest {
+  string merchant_id = 1;
+  string id = 2;
 }
 
 message GetTillRequest {
   string merchant_id = 1;
+  TillPlace place = 2;
+}
+
+message SignInTillRequest {
+  string merchant_id = 1;
+  string register_id = 2;
+  string person_id = 3;
+  string pin = 4;
+}
+
+message SignInTillResponse {
+  TillPerson person = 1;
+  // For the till to send with every sale. Only its hash is stored.
+  string token = 2;
+}
+
+message SignOutTillRequest {
+  string merchant_id = 1;
+  string staff_token = 2;
+}
+
+message SignOutTillResponse {}
+
+message ClockTillRequest {
+  string merchant_id = 1;
+  TillPlace place = 2;
+  bool working = 3;
+}
+
+message ClockTillResponse {
+  // The shift now open, or the one just ended. Unset when there was none.
+  google.protobuf.Timestamp started_at = 1;
+  google.protobuf.Timestamp ended_at = 2;
+}
+
+message GetTillPeopleRequest {
+  string merchant_id = 1;
+  google.protobuf.Timestamp from = 2;
+  google.protobuf.Timestamp to = 3;
+  // Empty for all of them.
+  string location_id = 4;
+}
+
+message GetTillPeopleResponse {
+  message Person {
+    // Empty when nobody had typed a PIN; name is then the team member's.
+    string staff_id = 1;
+    string name = 2;
+    int64 sales = 3;
+    // What customers paid, tips included, and how much of it went back since.
+    Money amount = 4;
+    Money refunded = 5;
+    // Left as tips on what they sold.
+    Money tips = 6;
+    // Theirs once shared tips are shared.
+    Money tips_due = 7;
+    int64 seconds = 8;
+    // Clocked in now.
+    bool working = 9;
+  }
+  repeated Person people = 1;
 }
 
 message SetTillTipsRequest {
@@ -115,6 +320,40 @@ message SaveTillItemRequest {
   string id = 2;
   string name = 3;
   int64 price_minor = 4;
+  // As TillItem.tax_rate_id. Absent stays as it is, like all that follows.
+  optional string tax_rate_id = 5;
+  optional string description = 6;
+  optional string category = 7;
+  ItemOptions options = 8;
+  optional bool online = 9;
+  // Empty to take the photo away.
+  optional string photo_id = 10;
+  StockCount stock = 11;
+}
+
+message SetTillItemStockRequest {
+  string merchant_id = 1;
+  string id = 2;
+  StockCount stock = 3;
+}
+
+message AddProductPhotoRequest {
+  string merchant_id = 1;
+  // WebP, JPEG or PNG, at most 400 kB.
+  bytes image = 2;
+}
+
+message AddProductPhotoResponse {
+  string photo_id = 1;
+}
+
+message GetProductPhotoRequest {
+  string id = 1;
+}
+
+message GetProductPhotoResponse {
+  string type = 1;
+  bytes image = 2;
 }
 
 message ArchiveTillItemRequest {
@@ -128,6 +367,8 @@ message TillSaleLine {
   string name = 2;
   int64 price_minor = 3;
   int32 quantity = 4;
+  // The ids of the choices picked, for an item with options.
+  repeated string choices = 5;
 }
 
 message CreateTillSaleRequest {
@@ -136,9 +377,12 @@ message CreateTillSaleRequest {
   // The team member at the till. Empty for an API key.
   string user_id = 3;
   repeated TillSaleLine lines = 4;
-  // What the till showed. A price changed since then is refused rather than
+  // What the till showed, with any tax it adds. A price changed since then is refused rather than
   // charged.
   int64 subtotal_minor = 5;
+  // FAILED_PRECONDITION when the shop has several tills and none is named
+  // (till_not_chosen), or has staff and nobody typed a PIN (till_staff_needed).
+  TillPlace place = 6;
 }
 
 message GetTillSaleRequest {

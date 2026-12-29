@@ -45,6 +45,16 @@ module JWallet
     "hold.released",
     # Held money was taken, for example after a lost dispute.
     "hold.consumed",
+    # A customer joined one of your plans. Either their trial began or the first period is paid.
+    "subscription.created",
+    # The next period is paid. Keep giving the customer what they pay for.
+    "subscription.renewed",
+    # A renewal could not be charged. J-Wallet tries again at next_try_at and has told the customer.
+    "subscription.payment_failed",
+    # The customer or your shop paused it, resumed it, chose to end it, or changed what pays.
+    "subscription.updated",
+    # It is over. Stop giving the customer what they paid for.
+    "subscription.canceled",
     # Your application was received.
     "merchant.onboarding_submitted",
     # Your account with the card processor is ready to verify.

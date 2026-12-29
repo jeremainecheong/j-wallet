@@ -1,6 +1,6 @@
 // Paying a sale at the counter, against edge_api's schema.
 import type { Money } from "@/lib/money";
-import { ORDER_FIELDS, type Order, type UserError } from "./checkout";
+import { ORDER_FIELDS, TAX_FIELDS, type Order, type TaxLine, type UserError } from "./checkout";
 import { ORDER_REWARD_FIELDS, type OrderReward } from "./rewards";
 
 const MONEY = `{ amountMinor currency }`;
@@ -9,8 +9,12 @@ export type TillSale = {
   code: string;
   merchantName: string;
   status: "WAITING" | "OPENED" | "PAYING" | "PAID" | "CANCELLED" | "EXPIRED";
-  lines: { name: string; quantity: number; price: Money }[];
+  lines: { name: string; detail: string | null; quantity: number; price: Money }[];
+  // With any tax in it. taxAdded: the tax came on top of the prices of the lines.
   subtotal: Money;
+  taxes: TaxLine[];
+  taxAdded: boolean;
+  taxNumber: string | null;
   // Whether the shop takes tips; tip is set once the customer pressed Pay.
   tips: boolean;
   tip: Money | null;
@@ -21,6 +25,8 @@ export type TillSale = {
   expiresAt: string;
   paidAt: string | null;
   paidWith: "BALANCE" | "CARD" | "SPLIT" | null;
+  // "Harbour, 14 Quay Street". Null when the shop has no locations.
+  soldAt: string | null;
   // What the shop's rewards did, once paid. used is part of total.
   reward: { used: Money; earned: Money; stampsEarned: number } | null;
 };
@@ -44,8 +50,9 @@ export type TillRewardData = Pick<TillBuyerData, "tillSaleReward">;
 export const TILL_SALE_QUERY = `
   query TillSale($code: String!) {
     tillSale(code: $code) {
-      code merchantName status tips confirmation orderId expiresAt paidAt paidWith
-      lines { name quantity price ${MONEY} }
+      code merchantName status tips confirmation orderId expiresAt paidAt paidWith soldAt
+      lines { name detail quantity price ${MONEY} }
+      taxAdded ${TAX_FIELDS}
       subtotal ${MONEY} tip ${MONEY} total ${MONEY}
       reward { used ${MONEY} earned ${MONEY} stampsEarned }
     }
