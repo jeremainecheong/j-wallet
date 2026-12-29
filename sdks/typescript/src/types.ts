@@ -149,7 +149,7 @@ export interface SubscriptionPlanCreateParams {
 
 /** What people on the plan get to use at the counter. Leave it out for nothing. */
 export interface SubscriptionPlanIncludesParams {
-  /** In the singular, such as coffee. */
+  /** In the singular, such as class. */
   name: string;
   /** How many. */
   count?: number;
@@ -390,7 +390,7 @@ export interface SubscriptionPlan {
   period_count: number;
   /** Free days before the first payment. 0 for none. */
   trial_days: number;
-  /** What people on the plan get to use, such as one coffee a day. null for nothing. */
+  /** What people on the plan get to use, such as one class a day. null for nothing. */
   includes: SubscriptionPlanIncludes | null;
   /** Whether customers on your other plans are offered this one to switch to. */
   switchable: boolean;
@@ -400,9 +400,9 @@ export interface SubscriptionPlan {
   created: number;
 }
 
-/** What people on the plan get to use, such as one coffee a day. null for nothing. */
+/** What people on the plan get to use, such as one class a day. null for nothing. */
 export interface SubscriptionPlanIncludes {
-  /** In the singular, such as coffee. */
+  /** In the singular, such as class. */
   name: string;
   /** How many. */
   count: number;
@@ -481,7 +481,7 @@ export interface Subscription {
 
 /** What the customer gets to use, and what is left of it. null for nothing. */
 export interface SubscriptionIncludes {
-  /** In the singular, such as coffee. */
+  /** In the singular, such as class. */
   name: string;
   /** How many. */
   count: number;
@@ -547,7 +547,7 @@ export interface SubscriptionUse {
   subscription: string;
   /** The plan's name. */
   plan_name: string;
-  /** What it was, such as coffee. */
+  /** What it was, such as class. */
   name: string;
   /** Four digits that the customer's phone shows too. */
   number: string;

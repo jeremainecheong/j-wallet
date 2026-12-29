@@ -176,7 +176,7 @@ test("a cancelled sale cannot be paid", async ({ page, browser }, info) => {
 test("a regular pays from their balance and the till knows within a second", async ({ page, browser }, info) => {
   await enterDemo(page, "merchant");
   await standAtTheTill(page);
-  await page.getByRole("button", { name: /^Cheese toastie/ }).click();
+  await page.getByRole("button", { name: /^Linen tea towel/ }).click();
   await charge(page).click();
   const buyer = await anotherPhone(browser, info);
   await enterDemo(buyer, "buyer");
@@ -268,7 +268,7 @@ test("a cashier has the till and nothing else", async ({ page }) => {
   await expectUsable(page);
   // They stand at the shelf, so they say what is left; names and prices take a manager.
   await page.goto("/till/items");
-  await expect(page.getByRole("button", { name: /^Oat flat white: .*Change$/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Olive oil soap: .*Change$/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Add item" })).toHaveCount(0);
   await expectUsable(page);
   for (const closed of ["/dashboard", "/till/day"]) {

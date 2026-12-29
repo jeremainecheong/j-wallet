@@ -94,7 +94,7 @@ export async function standAtTheTill(page: Page, till = "Front counter") {
   await page.getByRole("button", { name: /Working$/ }).first().click();
   await expect(page.getByText("everyone’s PIN is 1234")).toBeVisible();
   await page.keyboard.type("1234");
-  await expect(page.getByRole("button", { name: /^Oat flat white/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Olive oil soap/ })).toBeVisible();
 }
 
 // Every page of a role, the ones with an id in their address included.

@@ -44,7 +44,7 @@ export function asBuyersSee(terms: Terms): RewardProgram {
   };
 }
 
-// Before a shop has sales of its own: a coffee and something to eat.
+// Before a shop has sales of its own: a small sale.
 const USUAL_SALE = 800;
 
 // A usual sale, from what the shop has sold.

@@ -80,7 +80,7 @@ RSpec.describe Jwallet::Demo::Script do
   it "sells out one of the visitor's limited links and leaves some of the other" do
     sold = (0..180).flat_map { |day| script.events(day) }.grep(described_class::Purchase).filter_map(&:link).map(&:slug).tally
     expect(sold["harvest-box"]).to be > 15
-    expect(sold["latte-art"]).to be_between(3, 11)
+    expect(sold["wreath-class"]).to be_between(3, 11)
   end
 
   it "only uses addresses that can never belong to anyone" do

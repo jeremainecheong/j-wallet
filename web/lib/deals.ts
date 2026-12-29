@@ -10,7 +10,7 @@ export const plainMoney = (money: Money) => formatMoney(money).replace(/\.00$/, 
 // "Pay $50, get $55"
 export const dealText = ({ price, value }: Deal) => `Pay ${plainMoney(price)}, get ${plainMoney(value)}`;
 
-// "Flat white, 10 for the price of 9"
+// "Haircut, 10 for the price of 9"
 export const itemText = ({ name, pieces, paidPieces }: NonNullable<Deal["item"]>) => `${name}, ${pieces} for the price of ${paidPieces}`;
 
 // A buyer who took a deal while paying for something goes back to it afterwards. Only to a page of ours that takes payment.

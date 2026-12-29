@@ -28,8 +28,8 @@ test("anyone can read the pages in front of the door", async ({ page, isMobile }
 test("support finds a dispute and follows its money", async ({ page }) => {
   await enterDemo(page, "operator");
   await page.goto("/disputes?view=all");
-  await page.getByRole("link", { name: "Fern & Field Coffee" }).first().click();
-  await expect(page.getByRole("heading", { level: 1, name: /Fern & Field Coffee/ })).toBeVisible();
+  await page.getByRole("link", { name: "Fern & Field" }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: /Fern & Field/ })).toBeVisible();
   await expectUsable(page);
   await page.getByRole("link", { name: "Dispute fee" }).click();
   await expect(page.getByText(/all balanced/)).toBeVisible();

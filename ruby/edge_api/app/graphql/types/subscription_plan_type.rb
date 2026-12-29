@@ -14,7 +14,7 @@ module Types
     field :period_count, Int, null: false, description: "How many units one period is"
     field :trial_days, Int, null: false
 
-    field :includes, String, description: "What people get to use, in the singular, such as coffee; null for nothing"
+    field :includes, String, description: "What people get to use, in the singular, such as class; null for nothing"
     field :includes_count, Int, null: false
     field :includes_every, PlanEveryEnum
 

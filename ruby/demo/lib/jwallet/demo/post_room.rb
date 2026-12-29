@@ -51,6 +51,7 @@ module Jwallet
 
       def letter(row)
         data = row[:data].is_a?(String) ? JSON.parse(row[:data]) : row[:data].to_h
+        data = data.merge(Mailer::Vault.open(row[:secrets].to_s, context: row[:dedupe_key])) if row[:secrets]
         message = Mailer.render(row[:template], data, id: row[:id], to: row[:recipient])
         { id: row[:id], recipient: message.to, sender: message.from, subject: message.subject, preview: message.preview,
           html: message.html, text: message.text, sent_at: row[:created_at] + rand(3..20) }

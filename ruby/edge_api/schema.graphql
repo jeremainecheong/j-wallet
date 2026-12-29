@@ -2570,7 +2570,7 @@ type Mutation {
   ): UpdateSchedulePayload
 
   """
-  Use one of what the plan includes, such as today's coffee. The shop sees it at once
+  Use one of what the plan includes, such as today's class. The shop sees it at once
   """
   useSubscription(
     """
@@ -5112,7 +5112,7 @@ type SubscriptionPlan {
   id: ID!
 
   """
-  What people get to use, in the singular, such as coffee; null for nothing
+  What people get to use, in the singular, such as class; null for nothing
   """
   includes: String
   includesCount: Int!

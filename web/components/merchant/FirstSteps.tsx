@@ -21,10 +21,10 @@ export async function FirstSteps() {
   const reward = report?.program;
   const steps = [
     ...(reward || can(team, "account.manage")
-      ? [{ href: "/dashboard/rewards", title: "Choose what regulars get", body: reward ? offerText(asBuyersSee(reward)) : "A free drink after so many visits, or money back on each one.", done: Boolean(reward) }]
+      ? [{ href: "/dashboard/rewards", title: "Choose what regulars get", body: reward ? offerText(asBuyersSee(reward)) : "A free visit after so many, or money back on each one.", done: Boolean(reward) }]
       : []),
     { href: "/dashboard/links", title: "Make a code for your counter", body: "Name a price, or let customers type it. Then print the poster.", done: Boolean(links?.data.length) },
-    { href: "/till", title: "Ring up a test sale", body: "Open the till, add a drink, and pay it from your own phone.", done: false },
+    { href: "/till", title: "Ring up a test sale", body: "Open the till, add something you sell, and pay it from your own phone.", done: false },
   ];
   const next = steps.findIndex((step) => !step.done);
   return (

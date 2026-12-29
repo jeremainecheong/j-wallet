@@ -10,12 +10,12 @@ module Jwallet
       SHOPS = { "fern-and-field" => 45, "northside-books" => 60 }.freeze
       # Days before the end, shop, amount and what is written on it.
       GIFTS = [
-        [112, "fern-and-field", 25_00, "Happy birthday! Coffee is on me."],
+        [112, "fern-and-field", 25_00, "Happy birthday! Pick something you love."],
         [97, "northside-books", 50_00, "For the train rides."],
         [83, "fern-and-field", 50_00, "Thank you for looking after the cat."],
         [71, "fern-and-field", 25_00, "Good luck on Monday."],
         [58, "northside-books", 40_00, "Something long for the holidays."],
-        [47, "fern-and-field", 100_00, "To many slow mornings."],
+        [47, "fern-and-field", 100_00, "For the new kitchen."],
         [36, "northside-books", 25_00, "I still owe you a paperback."],
         [28, "fern-and-field", 30_00, "Welcome to the neighbourhood!"],
         [19, "fern-and-field", 50_00, "You earned this one."],

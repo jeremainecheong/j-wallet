@@ -10,14 +10,14 @@ import { Actions } from "@/components/site/Actions";
 import { PublicFooter } from "@/components/site/PublicFooter";
 import { PublicHeader } from "@/components/site/PublicHeader";
 
-// Written for one reader: the owner of a cafe or a bubble tea shop. One idea, clear in the first screen: customers pay, the
+// Written for one reader: the owner of a shop, whatever it sells. One idea, clear in the first screen: customers pay, the
 // shop's stamp lands by itself, and they come back. Everything claimed here is something the app does today.
 // The photographs in public/art/money-* are clean plates; every word and control is real HTML. The hero and the closing
 // band have fixed light and dark tones, so they keep their own text colours in either theme.
 
 export const metadata: Metadata = {
   title: { absolute: "jwallet: turn first-time customers into regulars" },
-  description: "Stamps and cash back, built into paying. For cafes and bubble tea shops. No paper cards, no phone numbers, no app to build.",
+  description: "Stamps and cash back, built into paying. For any shop, whatever it sells. No paper cards, no phone numbers, no app to build.",
 };
 
 const STEPS = [
@@ -27,11 +27,11 @@ const STEPS = [
 ] as const;
 
 const COUNTER = [
-  ["See if it works", "Sales to people who came back, week by week, next to what the rewards cost you."],
-  ["Bring back the quiet ones", "See who has stopped coming, and write to the ones who said you may."],
-  ["A till on any tablet", "Ring up drinks, add a tip, and let each barista sign in with four digits."],
+  ["See if it works", "How many first-time customers came back within 30 days, and what the rewards cost you."],
+  ["Bring back the quiet ones", "A message goes out by itself when someone stops coming, if they said you may write."],
+  ["A till on any tablet", "Ring up a sale, add a tip, and let everyone on the team sign in with four digits."],
   ["Order ahead", "Your own online store. They pick a time, and you call out the number."],
-  ["A coffee pass", "One price a month, a coffee a day. They show it on their phone at the counter."],
+  ["Passes and memberships", "Eight classes a month, or a wash a week. Members show it on their phone at the counter."],
   ["Paid into your bank", "Each payout lists the sales, refunds and fees inside it."],
 ] as const;
 
@@ -43,7 +43,7 @@ export default function Home() {
         <section className="relative isolate overflow-clip bg-[#e2e1df] text-neutral-950">
           <Image src="/art/money-hero.webp" alt="" fill priority sizes="100vw" className="-z-10 object-cover object-[center_62%]" />
           <div className="relative z-10 mx-auto flex max-w-6xl flex-col items-center px-5 pt-28 text-center md:pt-32">
-            <p className="rise-in text-[0.95rem] font-medium text-neutral-700">For cafes and bubble tea shops</p>
+            <p className="rise-in text-[0.95rem] font-medium text-neutral-700">For any shop, whatever you sell</p>
             <h1 className="font-display rise-in mt-4 max-w-4xl text-[2.6rem] leading-[1.03] text-balance max-[22rem]:text-[2.2rem] sm:text-6xl md:text-[4.75rem]">
               Turn first-time customers into regulars.
             </h1>
@@ -104,11 +104,11 @@ export default function Home() {
             />
             <ReceiptPaper
               className="absolute right-3 bottom-0 w-64 rotate-[5deg] md:-left-12 md:right-auto md:w-72 md:-rotate-6"
-              name="Fern & Field Coffee"
-              coin={<ReceiptCoin name="Fern & Field Coffee" />}
+              name="Fern & Field"
+              coin={<ReceiptCoin name="Fern & Field" />}
               amount="$0.00"
               rows={[
-                ["Flat white and a bun", "$8.00"],
+                ["Soap and a card", "$8.00"],
                 ["8th visit", "−$8.00"],
               ]}
               reference="JW 1004 0800"

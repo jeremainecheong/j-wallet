@@ -160,7 +160,7 @@ class SubscriptionPlanCreateParams(TypedDict):
 class SubscriptionPlanIncludesParams(TypedDict):
     """What people on the plan get to use at the counter. Leave it out for nothing."""
 
-    # In the singular, such as coffee.
+    # In the singular, such as class.
     name: str
     # How many.
     count: NotRequired[int]
@@ -395,7 +395,7 @@ class SubscriptionPlan(TypedDict):
     period_count: int
     # Free days before the first payment. 0 for none.
     trial_days: int
-    # What people on the plan get to use, such as one coffee a day. null for nothing.
+    # What people on the plan get to use, such as one class a day. null for nothing.
     includes: SubscriptionPlanIncludes | None
     # Whether customers on your other plans are offered this one to switch to.
     switchable: bool
@@ -406,9 +406,9 @@ class SubscriptionPlan(TypedDict):
 
 
 class SubscriptionPlanIncludes(TypedDict):
-    """What people on the plan get to use, such as one coffee a day. null for nothing."""
+    """What people on the plan get to use, such as one class a day. null for nothing."""
 
-    # In the singular, such as coffee.
+    # In the singular, such as class.
     name: str
     # How many.
     count: int
@@ -485,7 +485,7 @@ class Subscription(TypedDict):
 class SubscriptionIncludes(TypedDict):
     """What the customer gets to use, and what is left of it. null for nothing."""
 
-    # In the singular, such as coffee.
+    # In the singular, such as class.
     name: str
     # How many.
     count: int
@@ -553,7 +553,7 @@ class SubscriptionUse(TypedDict):
     subscription: str
     # The plan's name.
     plan_name: str
-    # What it was, such as coffee.
+    # What it was, such as class.
     name: str
     # Four digits that the customer's phone shows too.
     number: str

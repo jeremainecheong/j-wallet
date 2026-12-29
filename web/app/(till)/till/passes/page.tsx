@@ -28,8 +28,8 @@ async function Passes(team: Team) {
   return (
     <div className="surface flex flex-col items-center px-6 py-14 text-center">
       <ArtIcon name="coin" className="mb-4 size-28" />
-      <h2 className="font-display text-2xl">Sell a coffee a day</h2>
-      <p className="text-muted-foreground mt-2 max-w-sm text-pretty">Make a subscription that includes something, such as one coffee a day. Members use it here with one tap on their phone.</p>
+      <h2 className="font-display text-2xl">Sell a pass</h2>
+      <p className="text-muted-foreground mt-2 max-w-sm text-pretty">Make a subscription that includes something, such as eight classes a month. Members use it here with one tap on their phone.</p>
       {can(team, "payments.manage") && (
         <Button asChild className="mt-5">
           <Link href="/dashboard/subscriptions">Open subscriptions</Link>
