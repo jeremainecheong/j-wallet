@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DocTitle, H2, Ic, Next, P, Table } from "@/components/docs/prose";
+import { TEST_CARDS, formatCardNumber } from "@/lib/testCards";
 
 export const metadata: Metadata = { title: "Test cards", description: "Cards that succeed, decline, dispute or ask for a bank check." };
 
@@ -11,10 +12,16 @@ const CARDS = [
   ["pm_card_chargeDeclinedInsufficientFunds", "Declined for insufficient funds"],
   ["pm_card_chargeDeclinedExpiredCard", "Declined because the card expired"],
   ["pm_card_chargeDeclinedIncorrectCvc", "Declined for a wrong security code"],
-  ["pm_card_threeDSecure2Required", "The card payment waits in requires_action for the bank's check"],
+  ["pm_card_threeDSecure2Required", "The bank asks the buyer to approve it first"],
   ["pm_card_createDispute", "Succeeds, then the buyer disputes it"],
   ["pm_card_refundFail", "Succeeds, but a refund to it fails later"],
 ];
+
+function cardNumber(id: string) {
+  const card = TEST_CARDS.find((test) => test.id === id);
+  if (!card) throw new Error(`The card form does not know ${id}`);
+  return formatCardNumber(card.number);
+}
 
 export default function Testing() {
   return (
@@ -22,9 +29,19 @@ export default function Testing() {
       <DocTitle title="Test cards">Nothing here moves real money. Each card behaves the same way every time, so you can try the bad days too.</DocTitle>
       <H2>Cards</H2>
       <P>
-        Pass one as <Ic>payment_method</Ic> when you pay an order from your server. Checkout offers the common ones in a list.
+        At checkout, type the number with any future expiry date and any security code. From your server, pass the name as{" "}
+        <Ic>payment_method</Ic> when you pay an order.
       </P>
-      <Table head={["Card", "What happens"]} rows={CARDS.map(([card, text]) => [<Ic key={card}>{card}</Ic>, text])} />
+      <Table
+        head={["Number", "Name", "What happens"]}
+        rows={CARDS.map(([id, text]) => [
+          <span key="n" className="tabular whitespace-nowrap">
+            {cardNumber(id)}
+          </span>,
+          <Ic key="id">{id}</Ic>,
+          text,
+        ])}
+      />
       <H2>Buyers</H2>
       <P>
         At checkout, continue as a sandbox guest to skip signing up. A guest starts with an empty balance: open the wallet and add test

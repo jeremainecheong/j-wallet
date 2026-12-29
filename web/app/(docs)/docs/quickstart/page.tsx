@@ -36,8 +36,8 @@ docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-com
 
         <Step title="Send the buyer to checkout">
           <P>
-            Redirect the buyer to the order&apos;s <Ic>checkout_url</Ic>. Open it yourself to try: continue as a sandbox guest, choose a
-            card and pay. Afterwards checkout offers the way back to your <Ic>return_url</Ic>, with <Ic>order_id</Ic> added to it.
+            Redirect the buyer to the order&apos;s <Ic>checkout_url</Ic>. Open it yourself to try: continue as a sandbox guest, pay
+            with the card 4242 4242 4242 4242, any future date and any code. Afterwards checkout offers the way back to your <Ic>return_url</Ic>, with <Ic>order_id</Ic> added to it.
           </P>
           <Note>Coming back is not proof of payment. Anyone can open your return page. Wait for the webhook before you ship.</Note>
         </Step>
