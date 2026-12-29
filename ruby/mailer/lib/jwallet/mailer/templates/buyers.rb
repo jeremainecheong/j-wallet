@@ -4,6 +4,8 @@ module Jwallet
   module Mailer
     # Emails about a buyer's wallet.
     module Templates
+      CHOOSE_REASON = "Choose which emails you get in your wallet, under Account."
+
       define("welcome", "account") do |_, links|
         Content.new(
           subject: "Welcome to jwallet", preview: "Your wallet is open.", eyebrow: "Welcome", title: "Your wallet is open",
@@ -47,7 +49,7 @@ module Jwallet
                    [:rows, [["Refunded to", place], ["Date", Format.time(d["refunded_at"])],
                             ["Receipt number", Format.reference(d["order_id"])]]],
                    [:button, "See it in your wallet", links.activity]],
-          reason: "Choose which emails you get in your wallet, under Account."
+          reason: CHOOSE_REASON
         )
       end
 
@@ -57,17 +59,21 @@ module Jwallet
           eyebrow: "Top-up", title: "Your wallet is topped up", amount: money(d),
           blocks: [[:rows, [["From", Format.card(d["brand"], d["last4"])], ["Date", Format.time(d["at"])]]],
                    [:button, "Open your wallet", links.wallet]],
-          reason: "Choose which emails you get in your wallet, under Account."
+          reason: CHOOSE_REASON
         )
       end
 
       define("money_received", "transfers", needs: %w[amount_minor currency at counterparty]) do |d, links|
+        rows = [["From", d["counterparty"]], ["Date", Format.time(d["at"])]]
+        rows << ["For", d["note"]] unless d["note"].to_s.empty?
+        rows << ["So far", "#{d['paid']} of #{d['asked']} have paid"] if d["asked"].to_i > 1
+        requested = d["asked"].to_i.positive?
         Content.new(
-          subject: "#{d['counterparty']} sent you #{money(d)}", preview: "It is in your wallet now.",
-          eyebrow: "Money in", title: "You have been paid", amount: money(d),
-          blocks: [[:rows, [["From", d["counterparty"]], ["Date", Format.time(d["at"])]]],
-                   [:button, "Open your wallet", links.wallet]],
-          reason: "Choose which emails you get in your wallet, under Account."
+          subject: requested ? "#{d['counterparty']} paid you #{money(d)}" : "#{d['counterparty']} sent you #{money(d)}",
+          preview: "It is in your wallet now.", eyebrow: requested ? "Request paid" : "Money in",
+          title: "You have been paid", amount: money(d),
+          blocks: [[:rows, rows], [:button, "Open your wallet", requested ? links.requests : links.wallet]],
+          reason: CHOOSE_REASON
         )
       end
 
@@ -75,10 +81,51 @@ module Jwallet
         Content.new(
           subject: "You sent #{money(d)} to #{d['counterparty']}", preview: "It has arrived.",
           eyebrow: "Money out", title: "Your money has arrived", amount: money(d),
-          blocks: [[:rows, [["To", d["counterparty"]], ["Date", Format.time(d["at"])]]],
+          blocks: [[:rows, [["To", d["counterparty"]], ["Date", Format.time(d["at"])],
+                            (["For", d["note"]] unless d["note"].to_s.empty?)].compact],
                    [:button, "See your activity", links.activity],
                    [:note, "Not you? Open Account in your wallet and sign out of all devices."]],
-          reason: "Choose which emails you get in your wallet, under Account."
+          reason: CHOOSE_REASON
+        )
+      end
+
+      # Being asked for money. The reader may not know the asker or us, so it
+      # says who asks, that nothing happens by itself, and how to stop it.
+      ASKED = lambda do |d, links, words|
+        shop = d["merchant"].to_s
+        rows = [["From", d["requester"]]]
+        rows << ["For", d["note"]] unless d["note"].to_s.empty?
+        rows << ["Paid at", shop] unless shop.empty?
+        rows << ["Pay by", Format.date(d["expires_at"])]
+        start = "You can open a free wallet with this address and pay from there." if d["new_here"]
+        Content.new(
+          subject: words[:subject], preview: "Nothing is paid until you say so.", eyebrow: words[:eyebrow], title: words[:title],
+          amount: money(d),
+          blocks: [[:rows, rows], *([[:text, start]] if start),
+                   [:button, "See the request", links.request(d["request_id"])],
+                   [:note, "Do not know #{d['requester']}? Open the request and choose Block to never hear from them again."]],
+          reason: d["new_here"] ? "#{d['requester']} entered this address to ask you for money." : CHOOSE_REASON
+        )
+      end
+
+      define("money_requested", "requests", needs: %w[amount_minor currency requester request_id expires_at]) do |d, links|
+        ASKED.call(d, links, { subject: "#{d['requester']} asks you for #{money(d)}", eyebrow: "Request",
+                               title: "Can you pay your share?" })
+      end
+
+      define("request_reminder", "requests", needs: %w[amount_minor currency requester request_id expires_at]) do |d, links|
+        ASKED.call(d, links, { subject: "Reminder: #{money(d)} for #{d['requester']}", eyebrow: "Reminder",
+                               title: "Still waiting for your share" })
+      end
+
+      define("request_declined", "requests", needs: %w[amount_minor currency counterparty]) do |d, links|
+        what = [d["note"], d["merchant"]].find { !it.to_s.empty? }
+        Content.new(
+          subject: "#{d['counterparty']} declined your request", preview: "They will not be paying #{money(d)}.",
+          eyebrow: "Request declined", title: "They said no", amount: money(d),
+          blocks: [[:rows, [["Asked", d["counterparty"]], (["For", what] if what)].compact],
+                   [:button, "See your requests", links.requests]],
+          reason: CHOOSE_REASON
         )
       end
     end
