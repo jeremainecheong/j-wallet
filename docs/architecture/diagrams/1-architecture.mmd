@@ -24,7 +24,7 @@ flowchart TB
     subgraph PY["PYTHON 3.14t BOUNDARY: reads and computes only"]
         direction LR
         REC["recon<br/>matching, integrity,<br/>statements"]
-        PRJ["projector<br/>reporting models"]
+        MON["monitor<br/>metrics from the database"]
         LG["loadgen +<br/>stripe-fake"]
     end
 
@@ -46,7 +46,6 @@ flowchart TB
     CRDB -- "7 changefeed" --> KAF
     KAF -- "8" --> WD
     WD -- "8 webhooks" --> MS
-    KAF -- "8" --> PRJ
-    PRJ -- "reporting.*" --> CRDB
+    CRDB -- "monitoring.* views" --> MON
     ORC -- "9 enqueue run" --> CRDB
     REC -- "9 claim, read ledger, write recon.*" --> CRDB

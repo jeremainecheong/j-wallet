@@ -33,5 +33,12 @@ then finishes it. Ask the merchant to correct their bank details before the next
 
 **Means.** A buyer's bank is taking money back, no evidence has been sent, and under three days are left. Without evidence it is lost.
 
-**Do.** Ops console, Disputes, sorted by deadline. Ask the merchant for evidence, or submit what we have. If the merchant wants to give up, close the
-dispute so that the fee is final.
+**Do.** Ops console, Disputes, sorted by deadline. The shop answers from its own dashboard, so ask it for evidence first. An hour
+before the deadline the workflow submits the draft by itself if there is one. To act for the shop:
+
+```sh
+temporal workflow signal -w dispute-<Stripe dispute id> --name submit_evidence --input '{"actor":"you@example.com"}'
+temporal workflow signal -w dispute-<Stripe dispute id> --name accept --input '{"actor":"you@example.com","reason":"shop gave up"}'
+```
+
+Accepting gives the money up for good.
