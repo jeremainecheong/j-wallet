@@ -44,3 +44,6 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     faces every page opens with are preloaded.
 11. **Email.** Same ink and silver, in `ruby/mailer`: a vault header with the engraving, serif title and big amount, then white rows
     and one pill button. System fonts carry the body because mail apps drop web fonts. `/inbox` shows every email the demo sent.
+12. **Docs.** `/docs` is ink on paper: serif page titles, plain text, and code on black panels in both themes, shaded only by weight
+    and grey (`lib/docs/highlight.ts`). Copy may be technical here. Reference pages come from `public/openapi.json`; guides use
+    `components/docs/prose.tsx`. One language choice follows the reader through every sample.
