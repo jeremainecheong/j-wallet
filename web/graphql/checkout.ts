@@ -74,7 +74,7 @@ export type PaymentAttempt = {
   failureMessage: string | null;
 };
 
-const ATTEMPT_FIELDS = `
+export const ATTEMPT_FIELDS = `
   id
   status
   clientSecret
