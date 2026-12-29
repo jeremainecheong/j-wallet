@@ -7,12 +7,13 @@ import { RollingMoney } from "@/components/motion/RollingMoney";
 import { Wordmark } from "@/components/shell/Logo";
 import { formatMoney } from "@/lib/money";
 
-const SHOPS = [
+export const SHOPS = [
   { name: "Fern & Field Coffee", short: "Coffee", minor: 450 },
   { name: "Northside Books", short: "Books", minor: 1890 },
   { name: "Osteria Lume", short: "Dinner", minor: 6400 },
   { name: "Halfmoon Records", short: "Vinyl", minor: 3200 },
 ] as const;
+export type Shop = (typeof SHOPS)[number];
 
 type Row = { id: number; name: string; when: string; minor: number };
 const START: Row[] = [
@@ -25,7 +26,7 @@ const usd = (minor: number) => formatMoney({ amountMinor: String(minor), currenc
 const signed = (minor: number) => `${minor < 0 ? "−" : "+"}${usd(Math.abs(minor))}`;
 
 // A wallet to play with on the home page: tap a shop and it is paid. Sample money that lives only on this page.
-export function PlayPhone() {
+export function PlayPhone({ onPay }: { onPay?: (shop: Shop) => void }) {
   const [balance, setBalance] = useState(128460);
   const [rows, setRows] = useState(START);
   const [note, setNote] = useState("");
@@ -68,7 +69,10 @@ export function PlayPhone() {
             key={shop.name}
             type="button"
             disabled={balance < shop.minor}
-            onClick={() => move(shop.name, -shop.minor)}
+            onClick={() => {
+              move(shop.name, -shop.minor);
+              onPay?.(shop);
+            }}
             aria-label={`Pay ${shop.name} ${usd(shop.minor)}`}
             className="group flex flex-col items-center rounded-2xl py-2 text-xs font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-neutral-400 disabled:opacity-40"
           >

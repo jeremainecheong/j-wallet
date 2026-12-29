@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Coin } from "@/components/brand/Coin";
-import { ArrowRight, ChevronDownIcon, ChevronUpIcon, Loader2, Mail } from "@/components/icons";
+import { ChevronDownIcon, ChevronUpIcon, Loader2, Mail } from "@/components/icons";
 import { DEMO_ROLES, PERSONAS, roleAt, type DemoEvent } from "@/lib/demo/config";
 import { concerns, headline } from "@/lib/demo/feed";
 import { cn } from "@/lib/utils";
@@ -69,7 +69,6 @@ export function DemoDock() {
   }, [latestId]);
   const tucked = !open && (latestId === null || told === latestId);
 
-  if (pathname === "/") return <Invitation />;
   if (!role) return null;
 
   return (
@@ -147,27 +146,6 @@ export function DemoDock() {
         )}
         {open ? <ChevronDownIcon className="size-4 shrink-0" /> : <ChevronUpIcon className="size-4 shrink-0" />}
       </button>
-    </div>
-  );
-}
-
-// On the home page: one way in.
-function Invitation() {
-  return (
-    <div className="pointer-events-none fixed inset-x-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex justify-center md:justify-end">
-      <Link
-        href="/demo"
-        className="bg-vault rise-in pressable focus-visible:ring-gold/60 pointer-events-auto flex h-13 items-center gap-3 rounded-full pr-5 pl-2 text-[0.95rem] font-medium shadow-[0_18px_40px_-16px_oklch(0.15_0_0/0.8)] ring-1 ring-white/12 outline-none focus-visible:ring-[3px]"
-        style={{ "--i": 6 } as React.CSSProperties}
-      >
-        <span className="flex -space-x-2.5">
-          {DEMO_ROLES.map((key) => (
-            <Coin key={key} name={PERSONAS[key].name} className="size-9 text-sm" />
-          ))}
-        </span>
-        Walk into the demo
-        <ArrowRight className="size-4" />
-      </Link>
     </div>
   );
 }
