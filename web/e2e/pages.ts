@@ -58,5 +58,5 @@ export const OPENED_FROM: { role: keyof typeof PAGES; list: string; link: string
   { role: "merchant", list: "/dashboard/subscriptions", link: "/dashboard/subscriptions/plans/" },
   { role: "merchant", list: "/dashboard/subscriptions", link: "/dashboard/subscriptions/people/" },
   { role: "merchant", list: "/dashboard/webhooks", link: "/dashboard/webhooks/" },
-  { role: "operator", list: "/risk", link: "/risk/" },
+  { role: "operator", list: "/risk", link: "/risk/reviews/" },
 ];
