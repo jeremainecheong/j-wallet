@@ -1,0 +1,102 @@
+"use client";
+
+// Small pieces shared by the wallet's views.
+import { Check, ChevronRight, Copy, ShieldAlert, ShieldCheck } from "@/components/icons";
+import Link from "next/link";
+import { useState } from "react";
+import { toast } from "sonner";
+import { IdentityBadge } from "@/components/identity/IdentityBadge";
+import { useBuyerIdentity } from "@/components/identity/useBuyerIdentity";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+export function ViewHeader({ title, note }: { title: string; note?: string }) {
+  return (
+    <header className="space-y-1 px-4">
+      <h1 className="font-display text-[2.6rem] leading-none">{title}</h1>
+      {note && <p className="text-muted-foreground text-sm">{note}</p>}
+    </header>
+  );
+}
+
+export function Section({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section className="space-y-2.5">
+      <div className="flex min-h-8 items-center justify-between pl-4">
+        <h2 className="text-muted-foreground text-xs font-semibold tracking-[0.12em] uppercase">{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export function TextButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <Button variant="ghost" size="sm" className="text-primary hover:text-primary h-8" onClick={onClick}>
+      {children}
+    </Button>
+  );
+}
+
+const LEVEL_PROMPT = {
+  SUBMIT_PROFILE: "Add your name to send money and raise limits",
+  VERIFY_IDENTITY: "Verify your identity to raise your limits",
+  WAIT: "We are checking your document",
+  NONE: "Verified. See your limits",
+} as const;
+
+// One-line account level. Home shows it only while there is a step to take;
+// Account always shows it.
+export function LevelRow({ always = false }: { always?: boolean }) {
+  const { state } = useBuyerIdentity();
+  if (state.kind !== "ready" || (!always && state.identity.nextAction === "NONE")) return null;
+  const { tier, nextAction } = state.identity;
+  const done = nextAction === "NONE";
+  const Icon = done ? ShieldCheck : ShieldAlert;
+  return (
+    <Link
+      href="/wallet/verify"
+      className="surface pressable hover:bg-accent/40 flex min-h-14 items-center gap-3 px-4 py-3"
+      data-testid="verify-row"
+    >
+      <Icon className={cn("size-5 shrink-0", done ? "text-success" : "text-warning")} aria-hidden />
+      <span className="min-w-0 flex-1 text-sm">
+        <span className="sr-only">{tier}: </span>
+        {LEVEL_PROMPT[nextAction]}
+      </span>
+      {always && <IdentityBadge tier={tier} />}
+      <ChevronRight className="text-muted-foreground size-5 shrink-0" aria-hidden />
+    </Link>
+  );
+}
+
+export function CopyField({ value, what = "Buyer id", testId = "buyer-id" }: { value: string; what?: string; testId?: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="bg-muted flex items-center gap-2 rounded-xl py-1 pr-1 pl-3">
+      <code className="flex-1 truncate font-mono text-sm" data-testid={testId}>
+        {value}
+      </code>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="size-9"
+        aria-label={`Copy ${what.toLowerCase()}`}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(value);
+            setCopied(true);
+            toast.success(`${what} copied`);
+            setTimeout(() => setCopied(false), 1500);
+          } catch {
+            toast.error("Could not copy. Select it and copy it instead.");
+          }
+        }}
+      >
+        {copied ? <Check /> : <Copy />}
+      </Button>
+    </div>
+  );
+}
+
