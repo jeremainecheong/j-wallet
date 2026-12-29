@@ -77,6 +77,8 @@ const SENTENCES: Record<string, string> = {
   "webhook.created": "added a webhook endpoint",
   "webhook.disabled": "turned off a webhook endpoint",
   "webhook.resent": "sent a webhook event again",
+  "billing.plan_requested": "asked to move to the {target} plan",
+  "billing.portal_opened": "opened the card and invoice page",
   "business.verification_opened": "opened business verification",
 };
 
