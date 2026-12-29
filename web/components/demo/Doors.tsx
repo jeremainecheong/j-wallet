@@ -10,7 +10,7 @@ import { useEnter } from "./useEnter";
 
 // Three people to be. While their world is still being made, how far along it is.
 export function Doors() {
-  const { status } = useDemoLive(null, true);
+  const { status, shared } = useDemoLive(null, true);
   const { enter, entering } = useEnter();
   const ready = status?.state === "ready";
 
@@ -48,13 +48,14 @@ export function Doors() {
         {status?.state === "building" && <Progress percent={status.percent} step={status.step} />}
         {status?.state === "failed" && (
           <p className="text-vault-muted text-center text-sm">
-            {status.step}. <StartOver className="ml-1 align-middle underline underline-offset-4" />
+            {status.step}.{" "}
+            {shared ? "It tries again by itself in a minute." : <StartOver className="ml-1 align-middle underline underline-offset-4" />}
           </p>
         )}
         {ready && (
           <div className="view-in flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
             <p className="text-vault-muted text-sm">Everyone and everything here is invented. No real money moves.</p>
-            <StartOver />
+            {!shared && <StartOver />}
           </div>
         )}
       </div>
