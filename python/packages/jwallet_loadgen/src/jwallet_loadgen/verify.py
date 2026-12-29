@@ -16,7 +16,7 @@ it is checking, whatever URL it is given.
 """
 
 import psycopg
-from jwallet_recon.ledger_integrity import BALANCE_DRIFT_SQL, UNBALANCED_JOURNALS_SQL
+from jwallet_recon.ledger_integrity import BALANCE_DRIFT_SQL, SHARDS, UNBALANCED_JOURNALS_SQL, stretch
 
 from .scenarios import Expected
 
@@ -29,10 +29,11 @@ def connect(url: str) -> psycopg.Connection:
 
 def ledger_problems(conn: psycopg.Connection) -> list[str]:
     problems = []
-    for account_id, balance, posted in conn.execute(BALANCE_DRIFT_SQL, {"shards": 1, "shard": 0}):
-        problems.append(f"ledger account {account_id}: balance {balance} but postings sum to {posted}")
-    for journal_id, currency, total in conn.execute(UNBALANCED_JOURNALS_SQL):
-        problems.append(f"journal {journal_id} sums to {total} {currency}, not zero")
+    for shard in range(SHARDS):
+        for account_id, balance, posted in conn.execute(BALANCE_DRIFT_SQL, stretch(shard)):
+            problems.append(f"ledger account {account_id}: balance {balance} but postings sum to {posted}")
+        for journal_id, currency, total in conn.execute(UNBALANCED_JOURNALS_SQL, stretch(shard)):
+            problems.append(f"journal {journal_id} sums to {total} {currency}, not zero")
     return problems
 
 

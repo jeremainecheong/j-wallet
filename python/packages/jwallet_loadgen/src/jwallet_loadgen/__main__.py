@@ -8,6 +8,8 @@
     jwallet-loadgen fuzz --seeds 1,2,3 --duration 45
     jwallet-loadgen steady --rate 30 --duration 60 --burst 20:15:150
     jwallet-loadgen ramp --rates 75,150,300,600
+    jwallet-loadgen history --sales 20000000 --books books.json
+    jwallet-loadgen books
     jwallet-loadgen compare report-3.14.json report-3.14t.json
 
 Core address: --target or CORE_GRPC_TARGET (default localhost:50051).
@@ -25,11 +27,26 @@ from pathlib import Path
 
 from jwallet_common import runtime
 
-from . import edge, fuzz, probe, ramp, report, runner, shops, steady, subscriptions, targets, webhook_lag
+from . import (
+    edge,
+    fuzz,
+    history,
+    looking_back,
+    probe,
+    ramp,
+    report,
+    runner,
+    shops,
+    steady,
+    subscriptions,
+    targets,
+    verify,
+    webhook_lag,
+)
 from .core import Core
 from .scenarios import SCENARIOS
 
-JOURNEYS = edge.JOURNEYS | shops.JOURNEYS | subscriptions.JOURNEYS
+JOURNEYS = edge.JOURNEYS | shops.JOURNEYS | subscriptions.JOURNEYS | looking_back.JOURNEYS
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -114,6 +131,21 @@ def main(argv: list[str] | None = None) -> int:
     p_ramp.add_argument("--db", default=os.environ.get("LOADGEN_DATABASE_URL") or os.environ.get("ADMIN_DATABASE_URL"))
     p_ramp.add_argument("--json", type=Path)
 
+    p_hist = sub.add_parser("history", help="fill an empty database with years of books (test/load/README.md)")
+    p_hist.add_argument("--buyers", type=int, default=history.Size.buyers)
+    p_hist.add_argument("--sales", type=int, default=history.Size.sales)
+    p_hist.add_argument("--shops", type=int, default=history.Size.shops)
+    p_hist.add_argument("--transfers", type=int, default=history.Size.transfers)
+    p_hist.add_argument("--days", type=int, default=history.Size.days)
+    p_hist.add_argument("--threads", type=int, default=4)
+    p_hist.add_argument("--host", default="127.0.0.1", help="this machine, as the database server sees it")
+    p_hist.add_argument("--books", type=Path, required=True, help="write who to sign in as here")
+    p_books = sub.add_parser("books", help="add up the whole ledger: does every journal and every balance agree?")
+    for p in (p_hist, p_books):
+        p.add_argument("--edge", default=os.environ.get("LOADGEN_EDGE_URL", "http://127.0.0.1:3001"))
+        p.add_argument("--target", default=os.environ.get("CORE_GRPC_TARGET", "localhost:50051"))
+        p.add_argument("--db", default=os.environ.get("LOADGEN_DATABASE_URL") or os.environ.get("ADMIN_DATABASE_URL"))
+
     p_cmp = sub.add_parser("compare", help="compare report JSONs side by side")
     p_cmp.add_argument("reports", type=Path, nargs="+")
 
@@ -125,6 +157,15 @@ def main(argv: list[str] | None = None) -> int:
         print(report.compare(args.reports))
         return 0
 
+    if args.command == "history":
+        size = history.Size(args.buyers, args.sales, args.shops, args.transfers, args.days)
+        history.run(Core(args.target), edge.Edge(args.edge), args.db, size, args.host, args.threads, args.books)
+        return 0
+    if args.command == "books":
+        with verify.connect(args.db) as conn:
+            problems = verify.ledger_problems(conn)
+        print("\n".join(problems) or "Every journal sums to zero and every balance is the sum of its postings.")
+        return 1 if problems else 0
     if args.command == "fuzz":
         if not args.db:
             parser.error("fuzz needs --db or LOADGEN_DATABASE_URL")

@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from . import proto
 from .core import Core
 from .edge import Buyer, Call, Edge, Journey, World
-from .shops import Shop, _good, _open_shops
+from .shops import Shop, _good, open_shops
 
 PRICE = 200
 MEMBERS = 100
@@ -49,7 +49,7 @@ class Members:
 
     @classmethod
     def build(cls, core: Core, edge: Edge, world: World) -> Members:
-        shops = _open_shops(core, edge, world)
+        shops = open_shops(core, edge, world.actor)
         terms = {"name": "Coffee pass", "description": "One a day.", "amount": PRICE, "currency": "usd"}
 
         def plan(shop: Shop) -> tuple[str, str]:

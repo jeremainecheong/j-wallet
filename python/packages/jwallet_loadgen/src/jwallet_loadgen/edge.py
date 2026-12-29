@@ -11,6 +11,7 @@ whose ledger does not add up is VOID and its latencies do not count.
 
 import http.client
 import json
+import os
 import random
 import select
 import socket
@@ -21,6 +22,7 @@ from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
@@ -28,7 +30,7 @@ import psycopg
 import psycopg.sql
 
 from . import metrics, proto, verify
-from .core import MERCHANTS, ORDERS, WALLET, Core
+from .core import ORDERS, WALLET, Core
 
 if TYPE_CHECKING:
     from .shops import Shops
@@ -96,6 +98,9 @@ class Edge:
 
 
 SELLERS = 4
+# The file `jwallet-loadgen history` wrote. If set, journeys run on the shops and customers in it, which have
+# years of business behind them, instead of new ones.
+BOOKS = "LOADGEN_BOOKS"
 
 
 @dataclass(slots=True)
@@ -124,9 +129,13 @@ class World:
     shops: Shops | None = None  # built by the first journey that needs it (shops.py)
     members: Members | None = None  # likewise (subscriptions.py)
     lock: threading.Lock = field(default_factory=threading.Lock)
+    regular: bool = False  # whether one buyer has a long history (looking_back.py)
+    books: dict = field(default_factory=dict)  # what history.py wrote, if this runs on it
 
     @classmethod
     def build(cls, core: Core, edge: Edge, buyers: int, merchants: int, orders_each: int, threads: int) -> World:
+        if path := os.environ.get(BOOKS):
+            return cls.from_books(core, json.loads(Path(path).read_text()), orders_each, threads)
         actor = f"loadgen-{uuid.uuid4()}"
 
         def buyer(_: int) -> Buyer:
@@ -140,8 +149,7 @@ class World:
 
         def merchant(i: int) -> Merchant:
             merchant_id = core.create_merchant(actor, str(uuid.uuid4()), f"loadgen shop {i}", 290)
-            key = proto.text(core._ok(MERCHANTS + "CreateApiKey", proto.encode({1: merchant_id})), 2)
-            return Merchant(merchant_id, key)
+            return Merchant(merchant_id, core.create_api_key(merchant_id))
 
         with ThreadPoolExecutor(max_workers=threads) as ex:
             world = cls(actor, list(ex.map(buyer, range(buyers))), list(ex.map(merchant, range(merchants))))
@@ -149,11 +157,22 @@ class World:
             world.open_orders = list(ex.map(lambda m: world.order(core, m), shops))
             # A few transfers each way, so the wallet page has something to list.
             ring = [(b.wallet, world.buyers[(i + 1) % buyers].wallet) for i, b in enumerate(world.buyers)] * 4
-            list(ex.map(lambda pair: world._transfer(core, *pair), ring))
+            list(ex.map(lambda pair: world.transfer(core, *pair), ring))
             # Shops of their own: other journeys would push unpaid orders to the top of the page.
             world.sellers = list(ex.map(merchant, range(SELLERS)))
             sales = [(m, i) for m in world.sellers for i in range(100)]
             list(ex.map(lambda sale: world._sell(core, *sale), sales))
+        return world
+
+    @classmethod
+    def from_books(cls, core: Core, books: dict, orders_each: int, threads: int) -> World:
+        """The shops and customers that `jwallet-loadgen history` gave years of business."""
+        shops = [Merchant(shop["id"], shop["key"]) for shop in books["shops"]]
+        buyers = [Buyer(buyer["id"], buyer["token"], buyer["wallet"]) for buyer in books["buyers"]]
+        world = cls(f"loadgen-{uuid.uuid4()}", buyers, shops, sellers=shops[:SELLERS], books=books)
+        with ThreadPoolExecutor(max_workers=threads) as ex:
+            due = [shop for shop in shops for _ in range(orders_each)]
+            world.open_orders = list(ex.map(lambda shop: world.order(core, shop), due))
         return world
 
     def _sell(self, core: Core, merchant: Merchant, i: int) -> None:
@@ -165,7 +184,7 @@ class World:
     def order(self, core: Core, merchant: Merchant, amount: int = 100) -> str:
         return core.create_order(self.actor, str(uuid.uuid4()), merchant.id, proto.Money(amount, "USD"), "loadgen")
 
-    def _transfer(self, core: Core, source: str, dest: str) -> None:
+    def transfer(self, core: Core, source: str, dest: str) -> None:
         payload = proto.transfer(self.actor, str(uuid.uuid4()), source, dest, proto.Money(100, "USD"))
         core._ok(WALLET + "Transfer", payload)
 
@@ -312,7 +331,8 @@ def latency_ms(sorted_seconds: list[float]) -> dict[str, float]:
 def _money_problems(db_url: str, table: str, ids: list[str]) -> list[str]:
     """The ledger adds up, and every success left its own row."""
     with verify.connect(db_url) as conn:
-        problems = verify.ledger_problems(conn)
+        # Adding up years of books takes longer than a journey: `jwallet-loadgen books` does it once.
+        problems = [] if os.environ.get(BOOKS) else verify.ledger_problems(conn)
         query = psycopg.sql.SQL("SELECT count(*) FROM {} WHERE id = ANY(%s::UUID[])").format(
             psycopg.sql.Identifier(*table.split("."))
         )

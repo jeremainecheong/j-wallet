@@ -58,8 +58,10 @@ class Shops:
     @classmethod
     def build(cls, core: Core, edge: Edge, world: World, payout_shops: int = 120) -> Shops:
         with ThreadPoolExecutor(max_workers=16) as ex:
-            owners = -(-(SELLERS + payout_shops) // ORGS_PER_OWNER)
-            shops = [shop for few in ex.map(lambda _: _open_shops(core, edge, world), range(owners)) for shop in few]
+            old = [Shop(s["id"], s["organisation"], s["token"]) for s in world.books.get("shops", [])[:SELLERS]]
+            owners = -(-(SELLERS - len(old) + payout_shops) // ORGS_PER_OWNER)
+            new = [shop for few in ex.map(lambda _: open_shops(core, edge, world.actor), range(owners)) for shop in few]
+            shops = old + new
             counters, paying = shops[:SELLERS], shops[SELLERS:]
             for shop in counters:
                 terms = {"kind": "cashback", "currency": "usd", "percent_bps": 500, "expiry_months": 6}
@@ -92,14 +94,14 @@ def _sign_in(edge: Edge) -> str:
     return _good(edge.request("POST", "/app/sign_in/verify", {}, code))["token"]
 
 
-def _open_shops(core: Core, edge: Edge, world: World) -> list[Shop]:
+def open_shops(core: Core, edge: Edge, actor: str) -> list[Shop]:
     """One new owner's businesses, one after another: they contend for the owner's row."""
     token, shops = _sign_in(edge), []
     for _ in range(ORGS_PER_OWNER):
         headers = {"Authorization": f"Bearer {token}", "Idempotency-Key": str(uuid.uuid4())}
         made = _good(edge.request("POST", "/app/organisations", headers, {"name": "loadgen counter"}))
         shop = made["test_merchant"]
-        core._ok(ONBOARDING + "VerifyForTest", proto.verify_merchant_for_test(world.actor, str(uuid.uuid4()), shop))
+        core._ok(ONBOARDING + "VerifyForTest", proto.verify_merchant_for_test(actor, str(uuid.uuid4()), shop))
         shops.append(Shop(shop, made["id"], token))
     return shops
 
@@ -141,6 +143,10 @@ def _shops(world: World, core: Core, edge: Edge) -> Shops:
         if world.shops is None:
             world.shops = Shops.build(core, edge, world)
     return world.shops
+
+
+def counters(world: World, core: Core, edge: Edge) -> list[Shop]:
+    return _shops(world, core, edge).counters
 
 
 # -- the journeys ----------------------------------------------------------------
