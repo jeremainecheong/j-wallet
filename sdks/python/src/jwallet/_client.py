@@ -28,6 +28,7 @@ class JWallet:
     ) -> None:
         http = HttpClient(api_key, base_url, api_version, max_retries, timeout)
         self.orders = Orders(http)
+        self.payment_links = PaymentLinks(http)
         self.refunds = Refunds(http)
         self.balance = Balance(http)
         self.holds = Holds(http)
@@ -70,9 +71,12 @@ class Orders(_Resource):
     def retrieve(self, id: str) -> t.Order:
         return cast(t.Order, self._http.get(f"/v1/orders/{segment(id)}"))
 
-    def list(self, *, limit: int | None = None, starting_after: str | None = None) -> t.OrderList:
-        """One page, newest first."""
-        return cast(t.OrderList, self._http.get("/v1/orders", {"limit": limit, "starting_after": starting_after}))
+    def list(
+        self, *, limit: int | None = None, starting_after: str | None = None, payment_link: str | None = None
+    ) -> t.OrderList:
+        """One page, newest first. payment_link keeps only the orders made from that link."""
+        query = {"limit": limit, "starting_after": starting_after, "payment_link": payment_link}
+        return cast(t.OrderList, self._http.get("/v1/orders", query))
 
     def list_all(self, *, limit: int = 100) -> Iterator[t.Order]:
         """Every order, fetching pages of ``limit`` as you go."""
@@ -93,6 +97,60 @@ class Orders(_Resource):
 
     def retrieve_card_payment(self, id: str) -> t.CardPayment:
         return cast(t.CardPayment, self._http.get(f"/v1/orders/{segment(id)}/card_payment"))
+
+
+class PaymentLinks(_Resource):
+    def create(
+        self,
+        *,
+        title: str,
+        currency: str,
+        description: str | None = None,
+        pricing: Literal["fixed", "open"] | None = None,
+        amount: int | None = None,
+        minimum: int | None = None,
+        suggested: int | None = None,
+        quantity: int | None = None,
+        return_url: str | None = None,
+        idempotency_key: str | None = None,
+    ) -> t.PaymentLink:
+        body = {
+            "title": title,
+            "currency": currency,
+            "description": description,
+            "pricing": pricing,
+            "amount": amount,
+            "minimum": minimum,
+            "suggested": suggested,
+            "quantity": quantity,
+            "return_url": return_url,
+        }
+        return cast(t.PaymentLink, self._http.post("/v1/payment_links", body, idempotency_key))
+
+    def retrieve(self, id: str) -> t.PaymentLink:
+        return cast(t.PaymentLink, self._http.get(f"/v1/payment_links/{segment(id)}"))
+
+    def update(
+        self,
+        id: str,
+        *,
+        title: str | None = None,
+        description: str | None = None,
+        active: bool | None = None,
+        quantity: int | None = None,
+        idempotency_key: str | None = None,
+    ) -> t.PaymentLink:
+        """Changes only what you pass. The price cannot be changed."""
+        body = {"title": title, "description": description, "active": active, "quantity": quantity}
+        return cast(t.PaymentLink, self._http.post(f"/v1/payment_links/{segment(id)}", body, idempotency_key))
+
+    def list(self, *, limit: int | None = None, starting_after: str | None = None) -> t.PaymentLinkList:
+        """One page, newest first."""
+        query = {"limit": limit, "starting_after": starting_after}
+        return cast(t.PaymentLinkList, self._http.get("/v1/payment_links", query))
+
+    def list_all(self, *, limit: int = 100) -> Iterator[t.PaymentLink]:
+        return pages(lambda after: self.list(limit=limit, starting_after=after))
 
 
 class Refunds(_Resource):

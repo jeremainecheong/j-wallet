@@ -41,8 +41,11 @@ module JWallet
 
     def retrieve(id) = @http.get("/v1/orders/#{segment(id)}")
 
-    # One page, newest first.
-    def list(limit: nil, starting_after: nil) = @http.get("/v1/orders", { limit:, starting_after: })
+    # One page, newest first. payment_link keeps only the orders made from
+    # that link.
+    def list(limit: nil, starting_after: nil, payment_link: nil)
+      @http.get("/v1/orders", { limit:, starting_after:, payment_link: })
+    end
 
     # Every order, fetching pages as you go.
     def list_all(limit: 100) = every { |after| list(limit:, starting_after: after) }
@@ -59,6 +62,26 @@ module JWallet
     def void(id, idempotency_key: nil) = @http.post("/v1/orders/#{segment(id)}/void", idempotency_key:)
 
     def retrieve_card_payment(id) = @http.get("/v1/orders/#{segment(id)}/card_payment")
+  end
+
+  class PaymentLinks < Service
+    # title and currency are required, and amount unless pricing is open.
+    def create(title:, currency:, idempotency_key: nil, **params)
+      @http.post("/v1/payment_links", { title:, currency:, **params }, idempotency_key:)
+    end
+
+    def retrieve(id) = @http.get("/v1/payment_links/#{segment(id)}")
+
+    # One page, newest first.
+    def list(limit: nil, starting_after: nil) = @http.get("/v1/payment_links", { limit:, starting_after: })
+
+    def list_all(limit: 100) = every { |after| list(limit:, starting_after: after) }
+
+    # Changes title, description, active and quantity, only the ones given.
+    # The price cannot be changed.
+    def update(id, idempotency_key: nil, **params)
+      @http.post("/v1/payment_links/#{segment(id)}", params, idempotency_key:)
+    end
   end
 
   class Refunds < Service

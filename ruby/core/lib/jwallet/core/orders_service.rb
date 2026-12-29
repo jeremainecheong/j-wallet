@@ -1,13 +1,14 @@
 # frozen_string_literal: true
 
-require "time"
 require_relative "grpc_support"
+require_relative "order_proto"
 
 module Jwallet
   module Core
     # gRPC transport for the orders and payments packs.
     class OrdersService < Jwallet::Core::V1::OrdersService::Service
       include GrpcSupport
+      include OrderProto
 
       INTENTS = { ORDER_INTENT_CAPTURE: "CAPTURE", ORDER_INTENT_AUTHORIZE: "AUTHORIZE" }.freeze
 
@@ -38,7 +39,8 @@ module Jwallet
       def list_orders(request, _call)
         handle do
           rows, has_more = Orders.list(@db, merchant_id: request.merchant_id, limit: request.limit,
-                                            starting_after: request.starting_after)
+                                            starting_after: request.starting_after,
+                                            payment_link_id: request.payment_link_id)
           orders = rows.map { |row| Orders.to_h(row) }
           money = money_by_order(orders)
           V1::ListOrdersResponse.new(orders: orders.map { |order| order_proto(order, money:) }, has_more:)
@@ -70,27 +72,9 @@ module Jwallet
 
       private
 
-      # Orders.to_h carries created_at as an ISO 8601 string, so a replayed
-      # idempotent response (stored as JSON) has the same shape as a fresh one.
-      def timestamp(iso8601)
-        return nil if iso8601.nil?
-
-        time = Time.iso8601(iso8601)
-        Google::Protobuf::Timestamp.new(seconds: time.to_i, nanos: time.nsec)
-      end
-
       # The captured payment and refunded amount of the COMPLETED orders among them.
       def money_by_order(orders)
         Payments.taken_and_refunded(@db, orders.select { it["status"] == "COMPLETED" }.map { it["id"] })
-      end
-
-      def order_proto(order, money: {})
-        payment_id, refunded_minor = money[order["id"]]&.values_at(:payment_id, :refunded_minor)
-        V1::Order.new(id: order["id"], merchant_id: order["merchant_id"], intent: :"ORDER_INTENT_#{order['intent']}",
-                      amount: V1::Money.new(amount_minor: order["amount_minor"], currency: order["currency"]),
-                      status: :"ORDER_STATUS_#{order['status']}", merchant_reference: order["merchant_reference"],
-                      created_at: timestamp(order["created_at"]), payment_id: payment_id.to_s,
-                      return_url: order["return_url"].to_s, refunded_minor: refunded_minor.to_i)
       end
     end
   end

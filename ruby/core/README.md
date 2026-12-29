@@ -12,6 +12,7 @@ dependencies in each `package.yml` and that privacy. Zeitwerk loads the packs (`
 | ledger | `Ledger.post` (balanced journal, ordered row locks, funds check), `Ledger.open_account`, `Ledger.balance` / `Ledger.balances` |
 | integration | `Idempotency.run` (claim key and effect in one transaction, replay stored response) |
 | wallet | `Wallet.open`, `Wallet.balance`, `Wallet.transfer`, `Wallet.fund_for_test`, `Wallet.lock_for_movement!` |
+| requests | `MoneyRequests.create` (ask one person or split a bill), `pay`, `decline`, `remind`, `close`, `unblock`, and the reads `ask!`, `asks`, `incoming`, `find!`, `blocked` |
 | onboarding | `Merchants.create`, `Merchants.find!`, `Merchants.lock_active!` |
 | orders | `Orders.create`, `Orders.find!`, `Orders.lock_for_payment!`, `Orders.complete!`, `Orders.approve!`, `Orders.reopen!`, `Orders.void!`, `Orders.lock!`, `Orders.transition!` |
 | funds | `Funds.merchant_pending_account`, `Funds.merchant_pending_balance` |
@@ -51,12 +52,27 @@ it sees to `CardPaymentsService` (proto `jwallet/core/v1/card_payments.proto`):
   the fee is the fee on the whole order. On decline the hold is released, the plan FAILS and the order reopens so
   the buyer can choose again. UNKNOWN keeps the hold until Stripe's answer is known.
 
+## Money requests
+
+`MoneyRequestsService` (proto `jwallet/core/v1/requests.proto`) keeps who asked whom for what:
+
+- An ask (`wallet.asks`) holds one request (`wallet.money_requests`) per person, and the shares plus the asker's own
+  add up to the total to the cent. People are named by email address, so someone without an account can be asked, and
+  the answer never says whether they have one.
+- Paying is one `Wallet.transfer` in the transaction that marks the request PAID, so the usual limits apply and a request
+  is paid once however often it is tried.
+- A request expires after 14 days. Nothing sweeps them: OPEN past `expires_at` reads as EXPIRED.
+- Splitting an order cannot ask for more than was paid, less refunds and what is already asked for.
+- Blocking is silent: the asker's requests to that address look open and are never shown or mailed.
+- Events `wallet.request.created`, `.reminded` and `.declined` tell the mailer.
+
 ## Concurrency rules
 
 - Every connection runs SERIALIZABLE and honours `FOR SHARE` (`Jwallet::Shared::Db::SESSION_SETTINGS`).
   CockroachDB ignores `FOR SHARE` under SERIALIZABLE unless `enable_shared_locking_for_serializable` is on.
 - Locks are always taken in this order, so no two transactions can wait on each other in a cycle:
-  order (exclusive) → merchant (shared) → wallets (shared, by id) → ledger balances (exclusive, by ledger account id).
+  order or money request (exclusive) → merchant (shared) → wallets (shared, by id) →
+  ledger balances (exclusive, by ledger account id).
   Only accounts with a floor (`non_negative`) are locked. The others, such as fee revenue and a merchant's pending
   balance, take part in every payment, so each posting adds to one of 16 `ledger.balance_shards` rows instead of
   queueing for one row. Read a balance with `Ledger.balance(s)`, which adds the shards up, never from

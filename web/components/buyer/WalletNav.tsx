@@ -4,7 +4,7 @@ import { Activity, CreditCard, Home, UserRound } from "@/components/icons";
 import { useCallback, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 
-export const WALLET_VIEWS = ["home", "activity", "cards", "account"] as const;
+export const WALLET_VIEWS = ["home", "activity", "cards", "account", "requests"] as const;
 export type WalletView = (typeof WALLET_VIEWS)[number];
 
 const ITEMS = [
@@ -42,6 +42,9 @@ export function useWalletView(): [WalletView, (view: WalletView) => void] {
   return [view, go];
 }
 
+// Requests open from Home and keep its tab lit.
+const tabOf = (view: WalletView) => (view === "requests" ? "home" : view);
+
 // Bottom tab bar on phones, a segmented control under the header on wider screens.
 export function WalletNav({ view, onChange }: { view: WalletView; onChange: (view: WalletView) => void }) {
   return (
@@ -57,10 +60,10 @@ export function WalletNav({ view, onChange }: { view: WalletView; onChange: (vie
         <span
           aria-hidden
           className="bg-gold absolute inset-y-1.5 left-1.5 w-[calc((100%-0.75rem)/4)] rounded-full transition-transform duration-500 ease-out-expo motion-reduce:transition-none"
-          style={{ transform: `translateX(${ITEMS.findIndex((item) => item.view === view) * 100}%)` }}
+          style={{ transform: `translateX(${ITEMS.findIndex((item) => item.view === tabOf(view)) * 100}%)` }}
         />
         {ITEMS.map(({ view: item, label, icon: Icon }) => {
-          const active = view === item;
+          const active = tabOf(view) === item;
           return (
             <li key={item}>
               <button

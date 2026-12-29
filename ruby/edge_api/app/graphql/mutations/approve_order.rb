@@ -17,6 +17,8 @@ module Mutations
   # (actor, operation, key) in the same transaction as the effect, and the
   # workflow id is derived from the attempt.
   class ApproveOrder < BaseMutation
+    include OrderRefusals
+
     V1 = Jwallet::Core::V1
 
     description "Pay an order as the signed-in buyer"
@@ -176,26 +178,6 @@ module Mutations
     end
 
     def current(order) = Checkout.find_order(core, order.id, deadline: core_deadline) || order
-
-    def core_refusal(error, order)
-      case error
-      when GRPC::FailedPrecondition then refused(error, order)
-      when GRPC::NotFound then failure(:NOT_FOUND, "Order not found")
-      when GRPC::InvalidArgument then failure(:INVALID, error.details, order)
-      when GRPC::Aborted, GRPC::Unavailable, GRPC::DeadlineExceeded
-        failure(:RETRY, "We could not confirm the payment. Try again; you will not be charged twice.", order)
-      else raise error
-      end
-    end
-
-    def refused(error, order)
-      if error.details.include?("insufficient funds")
-        failure(:INSUFFICIENT_FUNDS, "Your J-Wallet balance does not cover this order", order)
-      else
-        current = Checkout.find_order(core, order.id, deadline: core_deadline) || order
-        failure(:NOT_PAYABLE, "This order can no longer be paid", current)
-      end
-    end
 
     def failure(code, message, order = nil)
       { order:, payment: nil, payment_attempt: nil, funding_plan: nil, errors: [user_error(code.to_s, message)] }

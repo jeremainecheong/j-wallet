@@ -18,6 +18,9 @@ module Types
     field :card_last4, String
     field :pending, Boolean, null: false, description: "CARD_REFUND still on its way to the card"
 
+    field :money_request_id, ID, description: "The money request a transfer paid"
+    field :note, String, description: "What that request was for"
+
     def kind = object.kind.to_s.delete_prefix("ACTIVITY_KIND_").then { |name| name == "UNSPECIFIED" ? "OTHER" : name }
     def created_at = Time.at(object.created_at.seconds, object.created_at.nanos, :nsec).utc
     def order_id = object.order_id.presence
@@ -25,6 +28,8 @@ module Types
     def merchant_name = object.merchant_name.presence
     def counterparty_id = object.counterparty_owner_id.presence
     def counterparty_email = object.counterparty_email.presence
+    def money_request_id = object.money_request_id.presence
+    def note = object.note.presence
     def card_brand = object.card_brand.presence
     def card_last4 = object.card_last4.presence
   end

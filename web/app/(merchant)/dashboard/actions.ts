@@ -1,6 +1,5 @@
 "use server";
 
-import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
@@ -8,12 +7,15 @@ import {
   type CardPayment,
   type Dispute,
   type Order,
+  type PaymentLink,
   type Refund,
   type WebhookEndpoint,
 } from "@/lib/merchant/api";
 import { failure, text, type ActionResult } from "@/lib/actionResult";
 import { EVIDENCE_FIELDS } from "@/lib/merchant/evidence";
+import { publicUrl } from "@/lib/merchant/paymentLinks";
 import { parseMoney } from "@/lib/money";
+import { siteOrigin } from "@/lib/origin";
 
 export async function createOrder(_prev: ActionResult<{ order: Order }>, form: FormData): Promise<ActionResult<{ order: Order }>> {
   const currency = text(form, "currency").toUpperCase() || "USD";
@@ -32,6 +34,79 @@ export async function createOrder(_prev: ActionResult<{ order: Order }>, form: F
   } catch (error) {
     return failure(error);
   }
+}
+
+// The new link comes back with its public address, ready to share.
+export async function createPaymentLink(
+  _prev: ActionResult<{ link: PaymentLink; url: string }>,
+  form: FormData,
+): Promise<ActionResult<{ link: PaymentLink; url: string }>> {
+  const currency = text(form, "currency").toUpperCase() || "USD";
+  const title = text(form, "title");
+  if (!title) return { ok: false, error: "Say what you are selling." };
+  const open = text(form, "pricing") === "open";
+  // Each field that holds money, and whether it must be filled in.
+  const money: [string, boolean][] = open ? [["minimum", false], ["suggested", false]] : [["amount", true]];
+  const amounts: Record<string, string> = {};
+  for (const [name, required] of money) {
+    const typed = text(form, name);
+    const amount = parseMoney(typed, currency);
+    if (!amount && (typed || required)) return { ok: false, error: "Enter an amount more than zero, like 25 or 25.50." };
+    if (amount) amounts[name] = amount.amountMinor;
+  }
+  const quantity = wholeNumber(text(form, "quantity"));
+  if (quantity === undefined) return { ok: false, error: NOT_A_QUANTITY };
+  try {
+    const link = await merchantApi<PaymentLink>("/v1/payment_links", {
+      method: "POST",
+      idempotencyKey: text(form, "idempotencyKey"),
+      body: {
+        title,
+        description: text(form, "description"),
+        pricing: open ? "open" : "fixed",
+        currency,
+        ...amounts,
+        ...(quantity ? { quantity } : {}),
+      },
+    });
+    revalidatePath("/dashboard/links");
+    return { ok: true, link, url: publicUrl(link, await siteOrigin()) };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+// Sends only the fields the form has, so switching a link off does not touch its title.
+export async function changePaymentLink(
+  _prev: ActionResult<{ link: PaymentLink }>,
+  form: FormData,
+): Promise<ActionResult<{ link: PaymentLink }>> {
+  const body: Record<string, unknown> = {};
+  for (const field of ["title", "description"]) if (form.has(field)) body[field] = text(form, field);
+  if (body.title === "") return { ok: false, error: "Say what you are selling." };
+  if (form.has("active")) body.active = text(form, "active") === "true";
+  if (form.has("quantity")) {
+    const quantity = wholeNumber(text(form, "quantity"));
+    if (quantity === undefined) return { ok: false, error: NOT_A_QUANTITY };
+    body.quantity = quantity ?? 0; // no limit
+  }
+  const id = text(form, "linkId");
+  try {
+    const link = await merchantApi<PaymentLink>(`/v1/payment_links/${encodeURIComponent(id)}`, { method: "POST", body });
+    revalidatePath(`/dashboard/links/${id}`);
+    revalidatePath("/dashboard/links");
+    return { ok: true, link };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+const NOT_A_QUANTITY = "Enter how many you have as a whole number, or leave it blank for no limit.";
+
+// null when left blank, undefined when it is not a whole number above zero.
+function wholeNumber(typed: string): number | null | undefined {
+  if (!typed) return null;
+  return /^[1-9]\d{0,6}$/.test(typed) ? Number(typed) : undefined;
 }
 
 export async function changeOrder(
@@ -172,16 +247,13 @@ export async function startOnboarding(_prev: ActionResult, form: FormData): Prom
   if (!submitted && (!legalName || !/^\S+@\S+\.\S+$/.test(email))) {
     return { ok: false, error: "Enter your business's legal name and a support email." };
   }
-  const head = await headers();
-  const host = head.get("x-forwarded-host") ?? head.get("host");
-  const proto = head.get("x-forwarded-proto") ?? "http";
   let url: string;
   try {
     const link = await merchantApi<{ url: string }>("/v1/account/onboarding_link", {
       method: "POST",
       body: {
         ...(submitted ? {} : { legal_name: legalName, support_email: email }),
-        ...(host ? { return_url: `${proto}://${host}/dashboard` } : {}),
+        return_url: `${await siteOrigin()}/dashboard`,
       },
     });
     url = link.url;

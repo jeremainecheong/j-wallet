@@ -23,7 +23,8 @@ module OrderPresenter
       "refunded" => order.refunded_minor.positive? && order.refunded_minor >= order.amount.amount_minor,
       # Send the buyer here to pay; they come back to return_url, if one was given.
       "checkout_url" => "#{ENV.fetch('CHECKOUT_BASE_URL', 'http://localhost:3000/checkout').chomp('/')}/#{order.id}",
-      "return_url" => order.return_url.presence
+      "return_url" => order.return_url.presence,
+      "payment_link" => order.payment_link_id.presence
     }
   end
 end

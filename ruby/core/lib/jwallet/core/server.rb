@@ -5,6 +5,7 @@ require "grpc/health/checker"
 require "jwallet/telemetry/grpc"
 require_relative "wallet_service"
 require_relative "orders_service"
+require_relative "payment_links_service"
 require_relative "merchants_service"
 require_relative "onboarding_service"
 require_relative "card_payments_service"
@@ -20,6 +21,7 @@ require_relative "billing_service"
 require_relative "emails_service"
 require_relative "accounts_service"
 require_relative "operators_service"
+require_relative "money_requests_service"
 require_relative "database_errors"
 require_relative "caller_auth"
 
@@ -29,9 +31,10 @@ module Jwallet
     # service per domain as each phase lands.
     class Server
       SERVICE_NAME = "jwallet.core.v1"
-      SERVICES = [WalletService, OrdersService, MerchantsService, FundsService, PayoutsService, CardPaymentsService,
-                  RefundsService, WebhooksService, DisputesService, FundingService, OnboardingService, IdentityService,
-                  BuyersService, AccountsService, OperatorsService, EmailsService, BillingService].freeze
+      SERVICES = [WalletService, OrdersService, PaymentLinksService, MerchantsService, FundsService, PayoutsService,
+                  CardPaymentsService, RefundsService, WebhooksService, DisputesService, FundingService, OnboardingService,
+                  IdentityService, BuyersService, AccountsService, OperatorsService, EmailsService, BillingService,
+                  MoneyRequestsService].freeze
 
       # auth runs before any code of ours that acts on the request, so an
       # unknown caller is refused and only counted.

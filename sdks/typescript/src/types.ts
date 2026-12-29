@@ -13,6 +13,38 @@ export interface OrderCreateParams {
   return_url?: string;
 }
 
+export interface PaymentLinkCreateParams {
+  /** What you are selling. The buyer sees it first. */
+  title: string;
+  /** A sentence or two the buyer sees under the title. */
+  description?: string;
+  /** fixed charges everyone amount. open lets the buyer choose, for tips and donations. */
+  pricing?: "fixed" | "open";
+  /** The price, in the smallest currency unit. Required when pricing is fixed. */
+  amount?: number;
+  /** The least a buyer may choose when pricing is open. */
+  minimum?: number;
+  /** What the amount starts with when pricing is open. */
+  suggested?: number;
+  /** Three-letter currency code, such as usd. */
+  currency: string;
+  /** How many can be sold. Leave it out for no limit. */
+  quantity?: number;
+  /** Where checkout sends the buyer after paying. https, or http for localhost. */
+  return_url?: string;
+}
+
+export interface PaymentLinkUpdateParams {
+  /** What you are selling. */
+  title?: string;
+  /** Send an empty string to remove it. */
+  description?: string;
+  /** Whether the link takes payments. */
+  active?: boolean;
+  /** How many can be sold in total, not fewer than are sold already. 0 removes the limit. */
+  quantity?: number;
+}
+
 export interface OrderConfirmParams {
   /** A card. In the sandbox use a test card such as pm_card_visa. */
   payment_method: string;
@@ -101,6 +133,8 @@ export interface Order {
   checkout_url: string;
   /** Where checkout sends the buyer after paying. */
   return_url: string | null;
+  /** The payment link it was made from. */
+  payment_link: string | null;
 }
 
 export interface OrderList {
@@ -109,6 +143,51 @@ export interface OrderList {
   /** Whether there is another page. */
   has_more: boolean;
   data: Order[];
+}
+
+/** Something you sell at an address of its own. Every payment makes an order that names the link. */
+export interface PaymentLink {
+  /** Unique id. */
+  id: string;
+  object: "payment_link";
+  /** The address to share. */
+  url: string;
+  /** Whether it takes payments. */
+  active: boolean;
+  /** What you are selling. */
+  title: string;
+  /** Shown under the title. Empty when you gave none. */
+  description: string;
+  /** open lets the buyer choose the amount. */
+  pricing: "fixed" | "open";
+  /** The price when fixed, in the smallest currency unit. */
+  amount: number | null;
+  /** The least a buyer may choose when pricing is open. */
+  minimum: number | null;
+  /** What the amount starts with when pricing is open. */
+  suggested: number | null;
+  /** Three-letter code in lower case, such as usd. */
+  currency: string;
+  /** How many can be sold. null for no limit. */
+  quantity: number | null;
+  /** How many are neither sold nor being paid for. null for no limit. */
+  remaining: number | null;
+  /** How many orders have been paid. */
+  sales: number;
+  /** What those orders add up to, before fees and refunds. */
+  amount_collected: number;
+  /** Where checkout sends the buyer after paying. */
+  return_url: string | null;
+  /** Unix time in seconds. */
+  created: number;
+}
+
+export interface PaymentLinkList {
+  object: "list";
+  url: string;
+  /** Whether there is another page. */
+  has_more: boolean;
+  data: PaymentLink[];
 }
 
 /** One attempt to pay an order by card. */
@@ -568,6 +647,8 @@ export interface OrderSnapshot {
   merchant_reference: string;
   /** Unix time in seconds. */
   created: number;
+  /** The payment link it was made from. */
+  payment_link?: string | null;
 }
 
 export interface OrderEventData {
@@ -711,7 +792,7 @@ export interface MerchantEventData {
 
 /** The data each event type carries. */
 export interface EventDataByType {
-  /** You created an order. */
+  /** You created an order, or a buyer opened one from a payment link. */
   "order.created": OrderEventData;
   /** The order is paid in full. Ship on this one. */
   "order.completed": OrderEventData;

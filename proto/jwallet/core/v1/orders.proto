@@ -47,6 +47,8 @@ message Order {
   string merchant_name = 9;
   // Where checkout sends the buyer after paying. Empty when not set.
   string return_url = 10;
+  // The payment link it came from. Empty for orders made any other way.
+  string payment_link_id = 11;
   // What has gone back to the buyer, in minor units, counting card refunds
   // that are still on their way. The status stays COMPLETED.
   int64 refunded_minor = 12;
@@ -80,6 +82,8 @@ message ListOrdersRequest {
   int32 limit = 2;
   // Return orders created before this order (the last id of the previous page).
   string starting_after = 3;
+  // Only orders from this payment link, when set.
+  string payment_link_id = 4;
 }
 
 message ListOrdersResponse {

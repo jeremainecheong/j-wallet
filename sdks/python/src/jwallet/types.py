@@ -22,6 +22,38 @@ class OrderCreateParams(TypedDict):
     return_url: NotRequired[str]
 
 
+class PaymentLinkCreateParams(TypedDict):
+    # What you are selling. The buyer sees it first.
+    title: str
+    # A sentence or two the buyer sees under the title.
+    description: NotRequired[str]
+    # fixed charges everyone amount. open lets the buyer choose, for tips and donations.
+    pricing: NotRequired[Literal["fixed", "open"]]
+    # The price, in the smallest currency unit. Required when pricing is fixed.
+    amount: NotRequired[int]
+    # The least a buyer may choose when pricing is open.
+    minimum: NotRequired[int]
+    # What the amount starts with when pricing is open.
+    suggested: NotRequired[int]
+    # Three-letter currency code, such as usd.
+    currency: str
+    # How many can be sold. Leave it out for no limit.
+    quantity: NotRequired[int]
+    # Where checkout sends the buyer after paying. https, or http for localhost.
+    return_url: NotRequired[str]
+
+
+class PaymentLinkUpdateParams(TypedDict):
+    # What you are selling.
+    title: NotRequired[str]
+    # Send an empty string to remove it.
+    description: NotRequired[str]
+    # Whether the link takes payments.
+    active: NotRequired[bool]
+    # How many can be sold in total, not fewer than are sold already. 0 removes the limit.
+    quantity: NotRequired[int]
+
+
 class OrderConfirmParams(TypedDict):
     # A card. In the sandbox use a test card such as pm_card_visa.
     payment_method: str
@@ -107,6 +139,8 @@ class Order(TypedDict):
     checkout_url: str
     # Where checkout sends the buyer after paying.
     return_url: str | None
+    # The payment link it was made from.
+    payment_link: str | None
 
 
 class OrderList(TypedDict):
@@ -115,6 +149,52 @@ class OrderList(TypedDict):
     # Whether there is another page.
     has_more: bool
     data: list[Order]
+
+
+class PaymentLink(TypedDict):
+    """Something you sell at an address of its own. Every payment makes an order that names the link."""
+
+    # Unique id.
+    id: str
+    object: Literal["payment_link"]
+    # The address to share.
+    url: str
+    # Whether it takes payments.
+    active: bool
+    # What you are selling.
+    title: str
+    # Shown under the title. Empty when you gave none.
+    description: str
+    # open lets the buyer choose the amount.
+    pricing: Literal["fixed", "open"]
+    # The price when fixed, in the smallest currency unit.
+    amount: int | None
+    # The least a buyer may choose when pricing is open.
+    minimum: int | None
+    # What the amount starts with when pricing is open.
+    suggested: int | None
+    # Three-letter code in lower case, such as usd.
+    currency: str
+    # How many can be sold. null for no limit.
+    quantity: int | None
+    # How many are neither sold nor being paid for. null for no limit.
+    remaining: int | None
+    # How many orders have been paid.
+    sales: int
+    # What those orders add up to, before fees and refunds.
+    amount_collected: int
+    # Where checkout sends the buyer after paying.
+    return_url: str | None
+    # Unix time in seconds.
+    created: int
+
+
+class PaymentLinkList(TypedDict):
+    object: Literal["list"]
+    url: str
+    # Whether there is another page.
+    has_more: bool
+    data: list[PaymentLink]
 
 
 class CardPayment(TypedDict):
@@ -624,6 +704,8 @@ class OrderSnapshot(TypedDict):
     merchant_reference: str
     # Unix time in seconds.
     created: int
+    # The payment link it was made from.
+    payment_link: NotRequired[str | None]
 
 
 class OrderEventData(TypedDict):

@@ -27,7 +27,8 @@ module Wallet
     }.freeze
 
     Entry = Data.define(:id, :kind, :amount, :created_at, :order_id, :order_reference, :merchant_name,
-                        :counterparty_owner_id, :counterparty_email, :journal_id, :card_brand, :card_last4, :pending)
+                        :counterparty_owner_id, :counterparty_email, :journal_id, :card_brand, :card_last4, :pending,
+                        :money_request_id, :note)
     Page = Data.define(:entries, :next_cursor)
 
     # What moved, newest first, without explaining it: ledger postings on the
@@ -108,7 +109,8 @@ module Wallet
                 amount: Jwallet::Shared::Money.new(amount_minor: row[:amount], currency: row[:currency]),
                 order_id: row[:order_id], order_reference: row[:merchant_reference], merchant_name: row[:merchant_name],
                 counterparty_owner_id: row[:counterparty_owner_id], counterparty_email: row[:counterparty_email],
-                card_brand: row[:card_brand], card_last4: row[:card_last4], pending: row[:pending] == true)
+                card_brand: row[:card_brand], card_last4: row[:card_last4], pending: row[:pending] == true,
+                money_request_id: row[:money_request_id], note: row[:note])
     end
 
     def kind(row)

@@ -58,11 +58,41 @@ module Jwallet
                             amount: usd(amount))
       end
 
+      # Asks people ({ buyer => amount }) for money and returns { buyer => request id }.
+      def ask(from, shares, note: "", own_share: 0, order_id: nil)
+        total = usd(own_share + shares.values.sum)
+        id = MoneyRequests.create(db, actor: ACTOR, key: key, requester_id: id_of(from), total:, own_share:, note:, order_id:,
+                                      shares: shares.map { |buyer, amount| { email: buyer.email, amount_minor: amount } })
+        requests = db[MoneyRequests::REQUESTS].where(ask_id: id).select_hash(:payer_email, :id)
+        shares.to_h { |buyer, _| [buyer, requests.fetch(buyer.email)] }
+      end
+
+      def pay_request(buyer, request_id)
+        MoneyRequests.pay(db, actor: ACTOR, key: key, request_id:, buyer_id: id_of(buyer))
+      end
+
       # ---- purchases -------------------------------------------------------
 
       def order(shop, item, amount, intent: "CAPTURE")
         Orders.create(db, actor: ACTOR, key: key, merchant_id: world.shop(shop).fetch("merchant_id"), intent:,
                           amount: usd(amount), merchant_reference: item).fetch("id")
+      end
+
+      # Puts something on sale at an address of its own.
+      def open_link(link)
+        merchant_id = world.shop(link.shop).fetch("merchant_id")
+        price = { pricing: "FIXED", amount: link.amount }
+        price = { pricing: "OPEN", minimum: 100, suggested: link.suggested } unless link.amount
+        id = PaymentLinks.create(db, actor: ACTOR, key: key, merchant_id:, title: link.title, description: link.description,
+                                     currency: CURRENCY, quantity: link.quantity, **price)
+        world.remember_link(link, "code" => PaymentLinks.find!(db, merchant_id:, id:)[:code])
+      end
+
+      # The order for one sale of it, or nil once it has sold out.
+      def order_from(link, amount)
+        PaymentLinks.open_order(db, actor: ACTOR, key: key, code: world.link(link).fetch("code"), amount:).fetch("id")
+      rescue Orders::SoldOut
+        nil
       end
 
       # Pays an order from the wallet, a card or both, and says how it went.
@@ -82,6 +112,12 @@ module Jwallet
         attempt = Payments::CardPayments.start(db, actor: ACTOR, key: key, order_id:, payment_method_id: default_card(buyer),
                                                    customer_id:, buyer_id: id_of(buyer))
         sale({ shop:, buyer:, item:, order_id:, amount: }, amount, charge(attempt))
+      end
+
+      # Pays by card without an account.
+      def pay_as_guest(shop, item, order_id, amount, card)
+        attempt = Payments::CardPayments.start(db, actor: ACTOR, key: key, order_id:, payment_method_id: card)
+        sale({ shop:, buyer: Catalog::GUEST, item:, order_id:, amount: }, amount, charge(attempt))
       end
 
       def capture(sale)

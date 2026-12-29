@@ -53,6 +53,8 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     shop's coin in the pocket and prints the receipt. Card brands are named in type on our own metals, never in network colours.
 13. **Quick send** lists only people the buyer has paid, never people who only sent money in, and shows the whole address when two
     share a name, so a lookalike address cannot put itself one tap away.
+    Requests follow the same rule: someone the buyer paid before is paid from the list, a first request opens on its own page
+    with a warning, Decline and Block. The asker takes the odd cents of an even split, and `/requests/<id>` works signed out.
 14. **Home is playable.** The hero phone takes real taps (`PlayPhone`, sample money kept on the page) and each one prints what the
     shop keeps (`HeroSale`), three sliders price the reader's own month (`YourMonth`), `TryDemo` walks into the demo in one click, a shop's coin is struck from
     whatever name is typed (`StrikeCoin`), and the sellers' chart can be scrubbed. Clip with `overflow-clip`, not `overflow-hidden`,
@@ -64,5 +66,8 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
 16. **Docs.** `/docs` is ink on paper: tight page titles, plain text, and code on black panels in both themes, shaded only by weight
     and grey (`lib/docs/highlight.ts`). Copy may be technical here. Reference pages come from `public/openapi.json`; guides use
     `components/docs/prose.tsx`. One language choice follows the reader through every sample.
-17. **Billing** answers "what would this cost me?" before it asks for a choice: the sales slider prices every plan with its fees, and the
+17. **Payment links.** The link is the checkout: item, amount, card form and Pay on one phone screen, with signing in offered below and
+    never in the way. The poster (`/pay/<code>/poster`) is a sheet of black on white in both themes: shop, item, price, code, address. A QR
+    code is always drawn dark on white with its quiet margin (`components/links/QrImage`), and never with a logo over it.
+18. **Billing** answers "what would this cost me?" before it asks for a choice: the sales slider prices every plan with its fees, and the
     lowest one is outlined even when it is not the one on sale or in use. The plan in force sits on `bg-brand`, like a balance.

@@ -25,7 +25,7 @@ module Jwallet
         Jwallet::Shared::Db.require_transaction!(db)
         template = Templates.fetch(template)
         to = to.to_s.strip.downcase
-        raise ArgumentError, "invalid recipient" unless to.length <= 254 && ADDRESS.match?(to)
+        raise ArgumentError, "invalid recipient" unless address?(to)
 
         data = data.transform_keys(&:to_s)
         secrets = secrets.transform_keys(&:to_s)
@@ -38,6 +38,8 @@ module Jwallet
           secrets: secrets.empty? ? nil : Sequel.blob(Vault.seal(secrets, context: dedupe_key)), expires_at:
         ).first&.fetch(:id)
       end
+
+      def address?(text) = text.length <= 254 && ADDRESS.match?(text)
 
       # Puts a FAILED email back in the queue. An email whose secrets were
       # erased cannot be rebuilt; its owner asks for a new code instead.

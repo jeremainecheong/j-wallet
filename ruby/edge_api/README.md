@@ -56,6 +56,11 @@ Card refunds start `RefundWorkflow` (`app/lib/refund_workflows.rb`, id `refund-<
 way; wallet refunds complete inside core. Orchestrator's sweeper schedules restart either kind of
 workflow if a start was lost.
 
+Payment links (`/v1/payment_links`) sell without a shop: core keeps the link and its stock, and the order is made only when a
+buyer presses Pay (`openPaymentLinkOrder`). Their address is `PAYMENT_LINK_BASE_URL` (default `http://localhost:3000/pay`) plus
+the code. Card payments need no account: `payAsGuest` returns a signed token that lets that browser follow its own
+payment and nothing else (`app/lib/guest_payment_token.rb`).
+
 Conventions (`V1::BaseController`):
 
 - **Authentication.** `Authorization: Bearer sk_test_...`, or the key as the basic-auth username. core
