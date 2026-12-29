@@ -29,8 +29,8 @@ SELECT journal_id, sum(amount) FROM ledger.postings GROUP BY journal_id HAVING s
 
 **Confirm.** `SELECT a.id, a.owner_type, a.owner_id, a.purpose, b.amount FROM ledger.balances b JOIN ledger.ledger_accounts a ON a.id = b.ledger_account_id WHERE a.non_negative AND b.amount < 0;`
 
-**Do.** Read the account's last journals (`ledger.postings` by `ledger_account_id`). Block the wallet or put a hold on the
-merchant in the ops console, then correct it with a journal. Merchant *pending* balances may go negative by design and are not counted here.
+**Do.** Read the account's last journals (`ledger.postings` by `ledger_account_id`). Stop the buyer from sending
+money, or the shop from being paid out, with [`bin/restrict`](README.md#stop-a-buyer-or-a-shop), then correct it with a journal. Merchant *pending* balances may go negative by design and are not counted here.
 
 ## LedgerDrift
 

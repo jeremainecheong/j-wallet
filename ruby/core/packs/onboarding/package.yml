@@ -1,5 +1,6 @@
 enforce_dependencies: true
 enforce_privacy: true
 dependencies:
+  - packs/audit
   - packs/identity
   - packs/integration
