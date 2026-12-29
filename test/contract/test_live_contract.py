@@ -153,6 +153,13 @@ def test_orders_and_refunds(jwallet, inbox):
     assert [r["id"] for r in jwallet.refunds.list(done["id"])["data"]] == [refund["id"]]
 
 
+def test_payment_links(jwallet, inbox):
+    link = jwallet.payment_links.create(title="Contract mug", currency="usd", amount=1800, quantity=3)
+    assert jwallet.payment_links.retrieve(link["id"])["title"] == "Contract mug"
+    assert jwallet.payment_links.update(link["id"], active=False)["active"] is False
+    assert link["id"] in [each["id"] for each in jwallet.payment_links.list(limit=10)["data"]]
+
+
 def test_authorize_then_capture_or_void(jwallet, inbox):
     kept, released = (paid(jwallet, intent="authorize", until=("authorized",)) for _ in range(2))
     jwallet.orders.capture(kept["id"])
