@@ -67,9 +67,35 @@ RSpec.describe "Reports", type: :request do
       .with(have_attributes(action: "time_zone.changed", target: "Europe/Paris"), any_args)
   end
 
+  it "states what was held before and after the days, and gives entries for the books" do
+    accounts = [PB::StatementAccount.new(purpose: "pending", opening: 5_00, closing: 29_10)]
+    statement = PB::Statement.new(report:, opening: 5_00, closing: 29_10, accounts:)
+    lines = [PB::JournalLine.new(account: "BALANCE", amount: 2_00),
+             PB::JournalLine.new(account: "TAX", name: "Sales tax", amount: -2_00)]
+    journal = PB::Journal.new(currency: "USD", entries: [PB::JournalEntry.new(day: "2026-12-01", lines:)])
+    allow(reports).to receive_messages(get_statement: statement, get_journal: journal)
+    days = { from: "2026-12-01", to: "2026-12-02" }
+    get "#{base}/statement", params: days, headers: session_headers
+    expect(json).to include("object" => "statement", "opening" => 5_00, "closing" => 29_10, "totals" => include("kept" => 24_10),
+                            "accounts" => [{ "purpose" => "pending", "opening" => 5_00, "closing" => 29_10 }])
+    get "#{base}/journal", params: { **days, by: "month" }, headers: session_headers
+    expect(json["data"].first["lines"]).to include("account" => "tax", "name" => "Sales tax", "amount" => -2_00)
+    expect(reports).to have_received(:get_journal).with(have_attributes(by: "MONTH", from: "2026-12-01"), any_args)
+  end
+
+  it "keeps the names of the shop's accounts, and notes who changed them" do
+    allow(reports).to receive(:save_books) { |books, **| books }
+    put "#{base}/books", params: { program: "xero", accounts: { sales: "200" }, untaxed: "No VAT" }, headers: session_headers
+    expect(json).to include("program" => "xero", "accounts" => { "sales" => "200" }, "untaxed" => "No VAT")
+    expect(accounts_stub).to have_received(:record_audit_event).with(have_attributes(action: "books.changed"), any_args)
+    member_of_organisation(:viewer, permissions: %w[business.view])
+    put "#{base}/books", params: { program: "xero" }, headers: session_headers
+    expect(response).to have_http_status(:forbidden)
+  end
+
   it "keeps the shop's figures from a cashier" do
     member_of_organisation(:cashier, permissions: %w[till.sell])
-    %w[sales entries calendar].each do |page|
+    %w[sales entries calendar statement journal books].each do |page|
       get "#{base}/#{page}", params: { from: "2026-12-01", to: "2026-12-02" }, headers: session_headers
       expect(response).to have_http_status(:forbidden)
     end
