@@ -8,11 +8,14 @@ module Jwallet
   # The demo world: invented shops and people with six months of history and
   # activity while someone watches. Never part of a real deployment (see Guard).
   module Demo
+    # On the public internet, where visitors share one world: edge_api refuses
+    # what would spoil it (SharedDemo there), and it starts over by itself.
+    def self.shared? = ENV["JWALLET_SHARED_DEMO"] == "1"
   end
 end
 
 %w[guard catalog script timeline fake_stripe world actions shop_front subscription customer settlement after_sale finale
-   builder backdate wipe
+   builder backdate wipe stripe_post
    post_room books live door engine schedules app].each do |file|
   require_relative "demo/#{file}"
 end

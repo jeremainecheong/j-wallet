@@ -1,0 +1,11 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Starts the demo world over. Run it beside the demo service, which takes this
+# from its own machine only once the demo is shared:
+#   docker compose exec demo bin/start-over
+require "net/http"
+
+answer = Net::HTTP.post(URI("http://127.0.0.1:#{ENV.fetch('PORT', '4020')}/reset"), "")
+puts answer.body
+exit answer.is_a?(Net::HTTPSuccess)

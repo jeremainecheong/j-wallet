@@ -18,7 +18,8 @@ export type DemoEvent = {
   item?: string;
 };
 
-export type DemoLive = DemoStatus & { cursor: number; events: DemoEvent[] };
+/** shared: strangers are in the same world, so nobody gets to start it over. */
+export type DemoLive = DemoStatus & { shared: boolean; cursor: number; events: DemoEvent[] };
 
 export const PERSONAS: Record<DemoRole, { name: string; title: string; home: string; pitch: string; enter: string }> = {
   buyer: {

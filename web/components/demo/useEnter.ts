@@ -11,6 +11,19 @@ import { graphql } from "@/lib/graphql";
 
 const doors: Record<DemoRole, () => Promise<Entered>> = { buyer: enterBuyer, merchant: enterMerchant, operator: enterOperator };
 
+const TRIES = 5;
+
+async function walkIn(role: DemoRole): Promise<boolean> {
+  const entered = await doors[role]();
+  if (!entered.ok || !entered.signIn) return entered.ok;
+  const { signInId, code, email } = entered.signIn;
+  const { verifySignIn } = await graphql<VerifySignInData, VerifySignInVariables>(VERIFY_SIGN_IN_MUTATION, { input: { signInId, code } });
+  if (!verifySignIn.token) return false;
+  markSignedIn();
+  rememberEmail(email);
+  return true;
+}
+
 // Walks in as one of the cast and opens their first page.
 export function useEnter() {
   const router = useRouter();
@@ -20,16 +33,10 @@ export function useEnter() {
     if (entering) return;
     setEntering(role);
     try {
-      const entered = await doors[role]();
-      if (!entered.ok) throw new Error("the door is shut");
-      if (entered.signIn) {
-        const { signInId, code, email } = entered.signIn;
-        const { verifySignIn } = await graphql<VerifySignInData, VerifySignInVariables>(VERIFY_SIGN_IN_MUTATION, {
-          input: { signInId, code },
-        });
-        if (!verifySignIn.token) throw new Error("no session");
-        markSignedIn();
-        rememberEmail(email);
+      // A code stops working when somebody else comes in as the same person a moment before, so take another.
+      for (let tries = 1; !(await walkIn(role)); tries++) {
+        if (tries === TRIES) throw new Error("the door is shut");
+        await new Promise((resolve) => window.setTimeout(resolve, Math.random() * 400 * tries));
       }
       router.push(PERSONAS[role].home);
       router.refresh();

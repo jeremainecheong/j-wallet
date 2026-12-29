@@ -21,6 +21,22 @@ RSpec.describe Jwallet::Demo::App do
     expect(engine).to have_received(:watch).with(role: "buyer", since: 2)
   end
 
+  it "starts over for anyone at home, and only from its own machine once shared" do
+    expect(client.post("/reset").status).to eq(202)
+    shared = Rack::MockRequest.new(described_class.new(engine, shared: true))
+    expect(shared.post("/reset", "REMOTE_ADDR" => "10.42.0.9", "HTTP_X_FORWARDED_FOR" => "127.0.0.1").status).to eq(403)
+    expect(shared.post("/reset", "REMOTE_ADDR" => "127.0.0.1").status).to eq(202)
+    expect(engine).to have_received(:reset).twice
+    expect(JSON.parse(shared.post("/watch").body)).to include("shared" => true)
+  end
+
+  it "starts over at four in the morning where the audience lives" do
+    singapore = 8 * 3600
+    now = Time.utc(2026, 12, 29, 9, 43)
+    expect(Jwallet::Demo::Engine.next_night(now, singapore)).to eq(Time.utc(2026, 12, 29, 20))
+    expect(Jwallet::Demo::Engine.next_night(Time.utc(2026, 12, 29, 20), singapore)).to eq(Time.utc(2026, 12, 30, 20))
+  end
+
   it "answers a broken body plainly" do
     expect(client.post("/watch", input: "{").status).to eq(400)
   end
