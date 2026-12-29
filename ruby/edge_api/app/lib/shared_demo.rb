@@ -34,7 +34,7 @@ module SharedDemo
                 "AddTestFunds" => :demo_moves, "TopUpWallet" => :demo_moves, "RequestMoney" => :demo_moves,
                 "PayMoneyRequest" => :demo_moves, "DeclineMoneyRequest" => :demo_moves, "RemindMoneyRequest" => :demo_moves,
                 "CloseMoneyRequests" => :demo_moves,
-                "OpenPaymentLinkOrder" => :demo_moves, "OpenTillOrder" => :demo_moves, "PayAsGuest" => :demo_moves,
+                "OpenPaymentLinkOrder" => :demo_moves, "OpenTillOrder" => :demo_moves, "PayAsGuest" => :demo_moves, "ClaimReward" => nil,
                 "TopUpFromBank" => :demo_moves, "ApplyCode" => :demo_moves, "RemoveCode" => :demo_moves,
                 "MovePotMoney" => :demo_moves, "MoveRoundUps" => :demo_moves }.freeze
   # controller#action of the REST and dashboard endpoints.

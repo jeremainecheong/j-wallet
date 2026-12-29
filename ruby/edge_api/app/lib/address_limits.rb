@@ -18,6 +18,8 @@ module AddressLimits
     demo_sign_in: [30, 15.minutes],
     # Paying without an account. Low enough to be useless for trying out stolen cards.
     guest_payment: [20, 15.minutes],
+    # Each one with an address sends an email. Everyone in a shop shares its Wi-Fi's one address.
+    claim_reward: [60, 15.minutes],
     payment_link_order: [40, 15.minutes],
     # Trying out codes. Everyone in a shop shares its Wi-Fi's one address.
     checkout_code: [120, 15.minutes],

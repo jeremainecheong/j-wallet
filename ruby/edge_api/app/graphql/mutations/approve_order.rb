@@ -42,13 +42,15 @@ module Mutations
              required: false, description: "The order's amount as shown; refused with PRICE_CHANGED if it is another by now"
     argument :reward_minor, GraphQL::Types::BigInt,
              required: false,
-             description: "For WALLET: how much of the shop's reward to use, as shown in orderReward.usable (default: none)"
+             description: "For WALLET and CARD: how much of the shop's reward to use, at most orderReward.usable (default: none). \
+A card pays the rest, which must be at least 50 minor units"
 
     field :order, Types::OrderType
     field :payment, Types::PaymentType, description: "Set when the money moved at once (WALLET)"
     field :payment_attempt, Types::PaymentAttemptType, description: "Set for CARD and SPLIT; poll it for the outcome"
     field :funding_plan, Types::FundingPlanType, description: "Set for SPLIT"
-    field :reward, Types::RewardOutcomeType, description: "WALLET: what the payment used and earned, when the shop has rewards"
+    field :reward, Types::RewardOutcomeType, description: "WALLET: what the payment used and earned, when the shop has rewards. \
+For CARD and SPLIT read earnedReward once the attempt is through"
     field :errors, [Types::UserErrorType], null: false
 
     def resolve(order_id:, funding_kind:, idempotency_key:, stripe_payment_method_id: nil, saved_payment_method_id: nil,
@@ -71,7 +73,7 @@ module Mutations
       @key = idempotency_key
       @expected_minor = expected_minor
       case funding_kind
-      when "CARD" then pay_with_card(order, stripe_payment_method_id.to_s)
+      when "CARD" then pay_with_card(order, stripe_payment_method_id.to_s, reward_minor)
       when "SPLIT" then pay_split(buyer_id, order, stripe_payment_method_id.to_s, wallet_amount_minor)
       else pay_with_wallet(buyer_id, order, reward_minor)
       end
@@ -96,13 +98,13 @@ module Mutations
       core_refusal(e, order)
     end
 
-    def pay_with_card(order, payment_method_id)
+    def pay_with_card(order, payment_method_id, reward_minor)
       return failure(:INVALID, "stripePaymentMethodId is required for CARD", order) if payment_method_id.empty?
 
       request = Jwallet::Core::V1::StartCardPaymentRequest.new(idempotency:, order_id: order.id,
                                                                stripe_payment_method_id: payment_method_id,
                                                                stripe_customer_id: @stripe_customer_id.to_s,
-                                                               buyer_id: buyer_id!, expected_minor: @expected_minor)
+                                                               buyer_id: buyer_id!, reward_minor:, expected_minor: @expected_minor)
       attempt = core.card_payments.start_card_payment(request, deadline: core_deadline).attempt
       context.fetch(:workflows).start(attempt)
       current = Checkout.find_order(core, order.id, deadline: core_deadline) || order
