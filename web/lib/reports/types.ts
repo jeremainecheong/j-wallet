@@ -72,3 +72,5 @@ export type Journal = { currency: string; data: JournalEntry[] };
 export type Program = "xero" | "quickbooks";
 // saved: the shop has said so. Until then these are the names the program starts out with.
 export type Books = { program: Program; accounts: Record<string, string>; untaxed: string; saved: boolean };
+
+export type ReportEmails = { every: ("day" | "week" | "month")[]; address: string };

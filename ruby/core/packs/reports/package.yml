@@ -4,6 +4,7 @@
 enforce_dependencies: true
 enforce_privacy: true
 dependencies:
+  - packs/accounts
   - packs/ledger
   - packs/onboarding
   - packs/orders

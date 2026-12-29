@@ -32,7 +32,7 @@ function Share({ title, rows, names, currency }: { title: string; rows: Keyed[];
         {sold.map((row) => (
           <li key={row.key}>
             <div className="flex items-baseline justify-between gap-3">
-              <span className="min-w-0 truncate font-medium">{names[row.key] ?? "A closed location"}</span>
+              <span className="big-text:whitespace-normal min-w-0 truncate font-medium">{names[row.key] ?? "A closed location"}</span>
               <span className="tabular shrink-0 font-medium">{restMoney(row.sales, currency)}</span>
             </div>
             <div className="bg-foreground/6 mt-2 h-1.5 rounded-full" aria-hidden>

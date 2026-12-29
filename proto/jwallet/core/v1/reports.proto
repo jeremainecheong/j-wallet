@@ -14,6 +14,11 @@ service ReportsService {
   rpc GetJournal(GetJournalRequest) returns (Journal);
   rpc GetBooks(GetBooksRequest) returns (Books);
   rpc SaveBooks(Books) returns (Books);
+  // What one person on the team gets by email.
+  rpc GetReportEmails(GetReportEmailsRequest) returns (ReportEmails);
+  rpc SetReportEmails(SetReportEmailsRequest) returns (ReportEmails);
+  // Queues the emails that are due.
+  rpc SendReportEmails(SendReportEmailsRequest) returns (SendReportEmailsResponse);
   // Every payment, refund, dispute, payout and other change, oldest first.
   rpc ListReportEntries(ListReportEntriesRequest) returns (ListReportEntriesResponse);
   // What day it is at the shop.
@@ -192,6 +197,31 @@ message Books {
   string untaxed = 4;
   // Whether the shop has chosen, or these are guesses.
   bool saved = 5;
+}
+
+message GetReportEmailsRequest {
+  string merchant_id = 1;
+  string user_id = 2;
+}
+
+message SetReportEmailsRequest {
+  string merchant_id = 1;
+  string user_id = 2;
+  // All that the person wants: DAY, WEEK and MONTH. Empty stops them.
+  repeated string every = 3;
+}
+
+message ReportEmails {
+  repeated string every = 1;
+  // Where they go: the address the person signs in with.
+  string address = 2;
+}
+
+message SendReportEmailsRequest {}
+
+message SendReportEmailsResponse {
+  // How many were due, sent or not.
+  int32 due = 1;
 }
 
 message ListReportEntriesRequest {

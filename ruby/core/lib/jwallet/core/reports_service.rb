@@ -71,8 +71,24 @@ module Jwallet
       def set_report_time_zone(request, _call)
         handle do
           Merchants.set_time_zone!(@db, merchant_id: request.merchant_id, time_zone: request.time_zone)
+          ::Reports::Emails.replan!(@db, request.merchant_id)
           calendar(request.merchant_id)
         end
+      end
+
+      def get_report_emails(request, _call)
+        handle { V1::ReportEmails.new(**::Reports::Emails.find(@db, merchant_id: request.merchant_id, user_id: request.user_id)) }
+      end
+
+      def set_report_emails(request, _call)
+        handle do
+          V1::ReportEmails.new(**::Reports::Emails.choose(@db, merchant_id: request.merchant_id, user_id: request.user_id,
+                                                               every: request.every.to_a))
+        end
+      end
+
+      def send_report_emails(_request, _call)
+        handle { V1::SendReportEmailsResponse.new(due: ::Reports::Emails.run(@db)) }
       end
 
       def build_reports(_request, _call)

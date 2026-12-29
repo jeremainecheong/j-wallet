@@ -28,7 +28,7 @@ export function MonthPicker({ month, today, path, query = {} }: { month: Month; 
         </Link>
       </Button>
       <Select value={month.from} onValueChange={(day) => start(() => router.push(href(day), { scroll: false }))}>
-        <SelectTrigger aria-label="Month" className="w-48 rounded-full pl-4">
+        <SelectTrigger aria-label="Month" className="big-text:w-auto big-text:min-w-0 big-text:flex-1 w-48 rounded-full pl-4">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

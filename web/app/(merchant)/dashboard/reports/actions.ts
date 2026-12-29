@@ -29,3 +29,15 @@ export async function saveBooks(_previous: ActionResult, form: FormData): Promis
     return failure(error);
   }
 }
+
+export async function saveReportEmails(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  try {
+    const { organisation, merchantId } = await currentTeam();
+    const body = { every: form.getAll("every").map(String) };
+    await teamApi(`/app/organisations/${organisation.id}/reports/emails?merchant_id=${merchantId}`, { method: "PUT", body });
+    revalidatePath("/dashboard/reports");
+    return { ok: true };
+  } catch (error) {
+    return failure(error);
+  }
+}

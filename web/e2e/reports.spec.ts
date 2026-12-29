@@ -103,6 +103,30 @@ test("a shop reads its sales, compares them, and takes them along as a spreadshe
   });
 });
 
+test("an owner chooses what comes by email, and the email leads back", async ({ page }, info) => {
+  await enterDemo(page, "merchant");
+  await page.goto("/dashboard/reports?emails=1");
+  const dialog = page.getByRole("dialog", { name: "Sales by email" });
+  const weekly = dialog.getByRole("checkbox", { name: /Every Monday/ });
+  await expect(dialog).toBeVisible();
+  await expectUsable(page);
+  test.skip(info.project.name !== "desktop", "it is one person's choice: two runs would undo each other");
+  const before = await weekly.isChecked();
+  await weekly.click();
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/dashboard\/reports$/);
+
+  await test.step("the choice is kept", async () => {
+    await page.reload();
+    await page.getByRole("button", { name: /^Email/ }).click();
+    await expect(weekly).toBeChecked({ checked: !before });
+    await weekly.click();
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toBeHidden();
+  });
+});
+
 test("the chart answers to the keyboard", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "a keyboard");
   await enterDemo(page, "merchant");

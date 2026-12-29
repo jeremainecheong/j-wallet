@@ -33,4 +33,8 @@ Besides sales, the same rows give:
   exactly as the shop's prepaid account in the ledger does, and what a deal gives on top is a cost on the day it is sold.
 - **`Reports::Books`**: which of the shop's own accounts each of those goes to. `web/lib/reports/books.ts` writes the files.
 
+- **`Reports::Emails`**: the figures of a finished day, week or month for each person who asked, at seven in the morning at the shop. The
+  orchestrator's schedule asks core to send what is due; the email is queued in the transaction that plans the next, so none is sent twice.
+  Someone who left the team, or may no longer see the figures, is dropped.
+
 A new kind of journal that changes what a shop has shows up under "other" until `Sums::EVENTS` knows it. It is never lost.
