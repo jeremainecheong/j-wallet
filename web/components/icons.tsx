@@ -90,6 +90,21 @@ export const UserRound = icon(
     <path d="M4 21a8 8 0 0 1 16 0" />
   </>,
 );
+export const Users = icon(
+  "navigation/team",
+  <>
+    <circle cx="9" cy="8" r="4" />
+    <path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M19 14a7 7 0 0 1 3 7" />
+  </>,
+);
+export const Sliders = icon(
+  "navigation/settings",
+  <>
+    <circle cx="15" cy="7" r="3" />
+    <circle cx="9" cy="17" r="3" />
+    <path d="M3 7h9M18 7h3M3 17h3M12 17h9" />
+  </>,
+);
 export const LayoutDashboard = icon(
   "navigation/dashboard",
   <>
@@ -213,6 +228,13 @@ export const Flag = icon("objects/flag", <path d="M5 21V4M5 4c4-2 7 2 12 0v9c-5 
 export const FlaskConical = icon("objects/sandbox", <path d="M9 3h6M10 3v6l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3M7 15h10" />);
 export const BookOpen = icon("objects/ledger", <path d="M12 6C10 4.5 7 4 3 4.5v14c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5v-14C17 4 14 4.5 12 6zM12 6v14" />);
 export const Layers = icon("objects/layers", <path d="M12 3l9 5-9 5-9-5zM3 14l9 5 9-5" />);
+export const Key = icon(
+  "objects/key",
+  <>
+    <circle cx="8" cy="16" r="5" />
+    <path d="M11.5 12.5L21 3M16 8l3 3" />
+  </>,
+);
 export const Webhook = icon(
   "objects/webhook",
   <>

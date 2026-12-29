@@ -5,6 +5,7 @@ import { AccountBanner } from "@/components/merchant/AccountBanner";
 import { NewOrderDialog } from "@/components/merchant/forms";
 import { CountUpMoney } from "@/components/motion/CountUpMoney";
 import { WithMerchant } from "@/components/merchant/guard";
+import { Can } from "@/components/team/Can";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,7 +17,7 @@ import { restMoney, shortId, unixTime } from "@/lib/merchant/format";
 export default function OrdersPage() {
   return (
     <>
-      <PageHeader title="Orders" description="Everything buyers owe you or have paid. Create an order to get a checkout link." actions={<NewOrderDialog />} />
+      <PageHeader title="Orders" description="Everything buyers owe you or have paid. Create an order to get a checkout link." actions={<Can permission="payments.manage"><NewOrderDialog /></Can>} />
       <Suspense fallback={null}>
         <AccountBanner />
       </Suspense>

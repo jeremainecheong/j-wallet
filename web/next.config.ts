@@ -13,6 +13,17 @@ const nextConfig: NextConfig = {
     // Art files keep their name, so they are cached for a month rather than forever.
     return [{ source: "/art/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }] }];
   },
+  async redirects() {
+    // Signed-out visitors go straight to sign-in, without a flash of the dashboard. Anyone with a cookie is checked by the page.
+    return [
+      {
+        source: "/dashboard/:path*",
+        missing: [{ type: "cookie", key: "jw_session" }],
+        destination: "/sign-in?next=/dashboard/:path*",
+        permanent: false,
+      },
+    ];
+  },
   async rewrites() {
     return [{ source: "/graphql", destination: `${edgeApiUrl}/graphql` }];
   },

@@ -1,0 +1,46 @@
+// Team accounts as the dashboard's API returns them. Times are Unix seconds.
+export type Role = "owner" | "admin" | "developer" | "support" | "viewer";
+export type Permission = "payments.manage" | "developers.manage" | "account.manage" | "team.manage" | "billing.manage";
+export type Mode = "test" | "live";
+
+export type User = { id: string; email: string; name: string };
+
+export type Organisation = {
+  id: string;
+  name: string;
+  role: Role;
+  permissions: Permission[];
+  test_merchant: string | null;
+  live_merchant: string | null;
+  live_open: boolean;
+};
+
+export type Invite = {
+  id: string;
+  organisation?: string;
+  organisation_name?: string;
+  email: string;
+  role: Role;
+  inviter?: string;
+  created: number;
+  expires_at: number;
+  /** Only in the sandbox, where no email is sent. */
+  dev_token?: string;
+};
+
+export type Profile = { user: User; organisations: Organisation[]; invites: Invite[] };
+
+export type Member = { id: string; email: string; name: string; role: Role; joined: number; last_sign_in: number | null };
+
+export type ApiKey = { id: string; name: string; prefix: string; created: number; last_used: number | null; expires_at: number | null };
+
+export type Device = { id: string; user_agent: string; ip: string; current: boolean; created: number; last_seen: number };
+
+export type HistoryEvent = {
+  id: string;
+  action: string;
+  target: string;
+  detail: Record<string, unknown>;
+  actor: string;
+  created: number;
+};

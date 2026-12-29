@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Gavel, Landmark, LayoutDashboard, Scale, ShieldCheck, Webhook, type Icon } from "@/components/icons";
+import { BookOpen, Gavel, Key, Landmark, LayoutDashboard, Scale, ShieldCheck, Sliders, Users, Webhook, type Icon } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 // Icons by name so server layouts can pass plain data.
-const ICONS = { dashboard: LayoutDashboard, payouts: Landmark, webhooks: Webhook, recon: Scale, disputes: Gavel, ledger: BookOpen, audit: ShieldCheck } satisfies Record<
+const ICONS = { dashboard: LayoutDashboard, payouts: Landmark, webhooks: Webhook, recon: Scale, disputes: Gavel, ledger: BookOpen, audit: ShieldCheck, keys: Key, team: Users, settings: Sliders } satisfies Record<
   string,
   Icon
 >;

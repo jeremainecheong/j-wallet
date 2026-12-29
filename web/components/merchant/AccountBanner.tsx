@@ -1,12 +1,15 @@
 import { ShieldAlert } from "@/components/icons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { merchantApi, merchantKey, type Account } from "@/lib/merchant/api";
+import { merchantApi, type Account } from "@/lib/merchant/api";
+import { currentTeamOrNull } from "@/lib/team/api";
+import { can } from "@/lib/team/team";
 import { statusLabel } from "@/components/StatusBadge";
 import { OnboardingButton } from "./onboarding";
 
 // Shown until the merchant can both take payments and receive payouts.
 export async function AccountBanner() {
-  if (!(await merchantKey())) return null;
+  const team = await currentTeamOrNull();
+  if (!team) return null;
   let account: Account;
   try {
     account = await merchantApi<Account>("/v1/account");
@@ -27,7 +30,8 @@ export async function AccountBanner() {
           Status: {statusLabel(account.onboarding_status)}.
           {due.length > 0 && ` Stripe still needs: ${due.map(statusLabel).join(", ").toLowerCase()}.`}
         </span>
-        {account.onboarding_status !== "rejected" && (
+        {!can(team, "account.manage") && <span>An owner or admin can finish this.</span>}
+        {account.onboarding_status !== "rejected" && can(team, "account.manage") && (
           <OnboardingButton submitted={submitted} label={submitted ? "Continue onboarding" : "Start onboarding"} />
         )}
       </AlertDescription>
