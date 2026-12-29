@@ -55,7 +55,7 @@ export function CurrentReward({ program, ...shared }: Shared & { program: Progra
 
 function smallPrint({ kind, min_purchase, expiry_months, currency }: Terms): string {
   const from = min_purchase > 0 ? `Purchases from ${shortMoney({ amount_minor: min_purchase, currency })} count` : "Every purchase counts";
-  return `${from} when paid from a jwallet balance. ${kind === "stamps" ? "Stamps and rewards end" : "It ends"} ${monthsText(expiry_months)} after someone's last visit.`;
+  return `${from}, by card or from a balance. ${kind === "stamps" ? "Stamps and rewards end" : "It ends"} ${monthsText(expiry_months)} after someone's last visit.`;
 }
 
 export function SetUpReward({
@@ -269,7 +269,7 @@ function Preview({ terms, shop }: { terms: Terms; shop: string }) {
   );
 }
 
-// The honest sum: what is given away against the card fees that paying from a balance saves.
+// The honest sum: what is given away, whichever way they pay.
 function Cost({ terms, rates, usual }: { terms: Terms; rates: Rates; usual: number }) {
   const sale = Math.max(usual, terms.min_purchase);
   const { visits, sales, given, saved } = roundCost(asBuyersSee(terms), sale, rates);
@@ -281,12 +281,12 @@ function Cost({ terms, rates, usual }: { terms: Terms; rates: Rates; usual: numb
         What {visits} visits of {show(sale)} cost you
       </h3>
       <dl className="mt-3 divide-y border-y">
-        <Line label="You give" value={show(given)} />
-        <Line label="You save in card fees" value={`−${show(saved)}`} />
-        <Line label={net > 0 ? "Your cost" : "You are ahead by"} value={show(Math.abs(net))} strong />
+        <Line label="When they pay by card" value={show(given)} strong />
+        <Line label="Share of those sales" value={`${((given / sales) * 100).toFixed(1)}%`} />
+        <Line label={net > 0 ? "When they pay from their balance" : "From their balance, you are ahead by"} value={show(Math.abs(net))} />
       </dl>
       <p className="text-muted-foreground mt-3 text-pretty">
-        {net > 0 ? `That is ${((net / sales) * 100).toFixed(1)}% of those sales. ` : ""}The saving counts when they would have paid by card otherwise.
+        It costs you once somebody has earned it, never before. A refund or a disputed card takes it back. A balance is cheaper because you pay {show(saved)} less in fees.
       </p>
     </section>
   );

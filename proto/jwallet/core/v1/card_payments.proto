@@ -76,6 +76,8 @@ message CardPaymentAttempt {
   // SETUP: the buyer is here and agrees to later payments with this card.
   // RENEWAL: one of those, with nobody there. Empty for a one-off payment.
   string recurring = 17;
+  // The part of the order that the buyer's reward covers beside this card.
+  int64 reward_minor = 18;
 }
 
 message StartCardPaymentRequest {
@@ -91,6 +93,9 @@ message StartCardPaymentRequest {
   // The price as shown to the buyer. Refused with price_changed if it is not
   // that any more; 0 to skip the check.
   int64 expected_minor = 7;
+  // How much of the buyer's credit at this shop to use, as shown to them. The
+  // card is charged the rest. Refused with reward_changed when it is gone.
+  int64 reward_minor = 8;
 }
 
 message ApplyPaymentIntentRequest {

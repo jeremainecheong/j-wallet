@@ -5,7 +5,7 @@ import type { Bucket, Figures, Keyed, SalesReport, TaxLine } from "./types";
 export const NOWHERE = "00000000-0000-0000-0000-000000000000";
 
 export const CHANNELS: Record<string, string> = { TILL: "Till", STORE: "Online store", LINK: "Payment links", INVOICE: "Invoices", SUBSCRIPTION: "Subscriptions", ONLINE: "Your website" };
-export const METHODS: Record<string, string> = { CARD: "Card", WALLET: "jwallet balance", PREPAID: "Gift card or prepaid" };
+export const METHODS: Record<string, string> = { CARD: "Card", WALLET: "jwallet balance", PREPAID: "Gift card or prepaid", REWARD: "Reward" };
 const HELD: Record<string, string> = {
   pending: "Settling, ready in a few days",
   available: "Ready to pay out",

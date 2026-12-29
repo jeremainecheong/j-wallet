@@ -25,7 +25,7 @@ RSpec.describe PersonalData::Erasure, :db do
       payments.payment_attempts.receipt_email payments.payments.receipt_email
       wallet.asks.note wallet.money_requests.payer_email wallet.request_blocks.email
       wallet.schedules.note wallet.schedule_runs.note
-      wallet.request_blocks.requester_id
+      wallet.request_blocks.requester_id rewards.visits.claim_email
     ]
   end
   let(:only_the_id) do

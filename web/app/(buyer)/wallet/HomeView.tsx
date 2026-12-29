@@ -44,7 +44,7 @@ const AppSuggestion = lazily(() => import("./Suggestion").then((m) => m.AppSugge
 
 const place = (i: number, className?: string) => ({ className: cn("rise-in", className), style: { "--i": i } as React.CSSProperties });
 
-// One column on a phone in the order the classes give; two columns on a wide screen, money on the left, history on the right.
+// Rewards lead. Below them, one column on a phone in the order the classes give; two columns on a wide screen, money on the left, history on the right.
 export function HomeView({
   buyerId,
   wallet,
@@ -83,7 +83,7 @@ export function HomeView({
   history: History;
   requests: Requests;
   cards: SavedCard[] | null;
-  rewards: ShopReward[] | null;
+  rewards: ShopReward[];
   prepaid: BuyerShop[] | null;
   savings: Savings | null;
   subscriptions: Subscription[] | null;
@@ -110,6 +110,11 @@ export function HomeView({
   const between = <Between requests={requests} wallet={payable} onPaid={onPaid} onShort={onShort} onAll={() => go("requests")} />;
   return (
     <div className="flex flex-col gap-7 lg:grid lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:items-start lg:gap-10">
+      {rewards.length > 0 && (
+        <div {...place(0, "min-w-0 lg:col-span-2")}>
+          <ShopRewards rewards={rewards} />
+        </div>
+      )}
       <div className="contents lg:flex lg:flex-col lg:gap-7">
         <section {...place(0, "order-1 space-y-5")} aria-label="Balance">
           <BalanceCard wallet={wallet} staleSince={staleSince} email={email} refreshing={refreshing} onRefresh={onRefresh} />
@@ -136,14 +141,9 @@ export function HomeView({
             <YourSubscriptions subscriptions={subscriptions} />
           </div>
         )}
-        {rewards?.length === 0 && recent.every((entry) => !entry.merchantName) && (
+        {rewards.length === 0 && recent.every((entry) => !entry.merchantName) && (
           <div {...place(2, "order-3")}>
             <FirstVisit onScan={() => onSheet("scan")} />
-          </div>
-        )}
-        {rewards && rewards.length > 0 && (
-          <div {...place(2, "order-4")}>
-            <ShopRewards rewards={rewards} />
           </div>
         )}
         {schedules && schedules.length > 0 && (

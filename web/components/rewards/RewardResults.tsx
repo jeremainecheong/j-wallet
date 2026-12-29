@@ -44,18 +44,23 @@ export function RewardResults({ report }: { report: RewardsReport }) {
       </div>
       <dl className="grid border-t border-white/12 max-sm:divide-y sm:grid-cols-2 xl:grid-cols-4 xl:divide-x [&>*]:border-white/12">
         <Figure label="Rewards used" value={shortMoney(month.cost)} note="What they cost you in 30 days" />
-        <Figure label="Card fees saved" value={shortMoney(month.fees_saved)} note="Against your card rate" />
+        <Figure label="Card fees saved" value={shortMoney(month.fees_saved)} note="When they paid from a balance" />
         <Figure label="Came back" value={`${back}%`} note={`${report.returning_members} of ${report.members} customers`} />
         <Figure label="Set aside" value={shortMoney(outstanding)} note="Earned and not used yet" />
       </dl>
+      {report.unclaimed > 0 && (
+        <p className="text-vault-muted border-t border-white/12 px-6 py-4 text-sm text-pretty md:px-8" data-testid="unclaimed">
+          {report.unclaimed === 1 ? "1 more purchase was" : `${report.unclaimed} more purchases were`} paid by card without an account, and the reward not kept yet. It costs you nothing until it is.
+        </p>
+      )}
     </section>
   );
 }
 
 function headline({ repeat_sales, cost }: RewardsReport["last_30_days"]): string {
   if (repeat_sales.amount_minor === 0) return "Your first returning customer shows up here.";
-  if (cost.amount_minor === 0) return "No rewards used yet. Only purchases paid from a balance count here.";
-  return `${shortMoney({ ...repeat_sales, amount_minor: Math.round(repeat_sales.amount_minor / cost.amount_minor) * 100 })} for every ${shortMoney({ ...cost, amount_minor: 100 })} of rewards. Only purchases paid from a balance count here.`;
+  if (cost.amount_minor === 0) return "No rewards used yet.";
+  return `${shortMoney({ ...repeat_sales, amount_minor: Math.round(repeat_sales.amount_minor / cost.amount_minor) * 100 })} for every ${shortMoney({ ...cost, amount_minor: 100 })} of rewards.`;
 }
 
 function Figure({ label, value, note }: { label: string; value: string; note: string }) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { RewardOutcome, RewardProgram } from "@/graphql/rewards";
-import { afterReward, earning, earningText, endsText, offerText, ordinal, outcomeText, roundCost } from "./rewards";
+import type { RewardOutcome, RewardProgram, ShopReward } from "@/graphql/rewards";
+import { afterReward, claimText, earning, earningText, endsText, offerText, ordinal, outcomeText, readyFirst, roundCost, toSpend, usableWith } from "./rewards";
 
 const usd = (amount: number) => ({ amountMinor: String(amount), currency: "USD" });
 const stamps: RewardProgram = { kind: "STAMPS", every: 10, rewardAmount: usd(600), percentBps: null, minPurchase: usd(500), expiryMonths: 6 };
@@ -41,6 +41,37 @@ describe("rewards", () => {
   it("takes the reward off, never below nothing", () => {
     expect(afterReward(usd(950), usd(600))).toEqual(usd(350));
     expect(afterReward(usd(500), usd(600))).toEqual(usd(0));
+  });
+
+  it("leaves a card something to charge, and gives a split none", () => {
+    expect(usableWith("WALLET", usd(600), usd(620))).toEqual(usd(600));
+    expect(usableWith("CARD", usd(600), usd(620))).toEqual(usd(570));
+    expect(usableWith("CARD", usd(600), usd(2_000))).toEqual(usd(600));
+    expect(usableWith("CARD", usd(600), usd(50))).toBeNull();
+    expect(usableWith("SPLIT", usd(600), usd(2_000))).toBeNull();
+    expect(usableWith("WALLET", usd(0), usd(2_000))).toBeNull();
+  });
+
+  it("tells someone without an account what they can keep", () => {
+    expect(claimText(stamps, outcome({ stampsEarned: 1 }))).toEqual({ title: "You earned a stamp", body: "Keep it. 8 more and a visit is on them, up to $6." });
+    expect(claimText(cashback, outcome({ earned: usd(45) })).title).toBe("$0.45 of that is yours to spend here");
+  });
+
+  it("puts shops with something to spend first, then the cards closest to full", () => {
+    const shop = (merchantId: string, credit: number, over: Partial<ShopReward> = {}): ShopReward => ({
+      merchantId,
+      merchantName: merchantId,
+      program: stamps,
+      stamps: 0,
+      credit: usd(credit),
+      visits: 1,
+      expiresAt: null,
+      ...over,
+    });
+    const shops = [shop("new", 0), shop("half", 0, { stamps: 5 }), shop("nearly", 0, { stamps: 8 }), shop("latest", 300), shop("older", 600)];
+    expect(readyFirst(shops).map((s) => s.merchantId)).toEqual(["latest", "older", "nearly", "half", "new"]);
+    expect(toSpend(shops)).toEqual({ total: usd(900), shops: 2 });
+    expect(toSpend([shop("new", 0)])).toBeNull();
   });
 
   it("mentions an end only when it is near", () => {

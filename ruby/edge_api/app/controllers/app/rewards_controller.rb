@@ -2,8 +2,8 @@
 
 module App
   # /app/organisations/:organisation_id/rewards: what a shop gives buyers back
-  # for paying from their balance. merchant_id picks which of the
-  # organisation's merchants, as on the billing page.
+  # for paying. merchant_id picks which of the organisation's merchants, as
+  # on the billing page.
   #
   #   GET     terms now (null when off), how they are doing, and the shop's
   #           rates, so the page can set the cost against the fees saved

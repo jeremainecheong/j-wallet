@@ -98,6 +98,7 @@ module Jwallet
   end
 end
 
+require_relative "templates/rewards"
 require_relative "templates/buyers"
 require_relative "templates/savings"
 require_relative "templates/shops"

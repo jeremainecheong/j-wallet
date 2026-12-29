@@ -8418,9 +8418,10 @@
             "enum": [
               "WALLET",
               "CARD",
-              "PREPAID"
+              "PREPAID",
+              "REWARD"
             ],
-            "description": "Where the money went back to."
+            "description": "Where the money went back to. REWARD: the credit your shop had given, used with a card."
           },
           "amount_minor": {
             "type": "integer",

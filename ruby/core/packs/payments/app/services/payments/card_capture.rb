@@ -3,11 +3,12 @@
 require "securerandom"
 
 module Payments
-  # Settles card attempts that pay one merchant order in full. Called by the
-  # state machine inside its transaction, once per attempt outcome.
+  # Settles card attempts that pay one merchant order in full, or all of it
+  # that the buyer's reward did not cover. Called by the state machine inside
+  # its transaction, once per attempt outcome.
   #
   # Lock order matches the rest of core: attempt (already held) -> order
-  # (exclusive) -> merchant -> ledger balances.
+  # (exclusive) -> merchant -> reward member (exclusive) -> ledger balances.
   module CardCapture
     module_function
 
@@ -21,6 +22,8 @@ module Payments
       amount = capture.fetch(:amount_minor)
       currency = attempt[:currency]
       fee = Payments.fee_for(amount, merchant, method: "CARD")
+      reward = attempt[:reward_amount]
+      visit = Rewards.visit!(db, order:, merchant:, buyer_id: attempt[:buyer_id], held: reward)
       payment_id = SecureRandom.uuid
 
       journal_id = Ledger.post(db, kind: "card_capture", reference_type: "payments.payment", reference_id: payment_id,
@@ -29,9 +32,30 @@ module Payments
                                  stripe_payment_intent_id: capture[:payment_intent_id],
                                  stripe_charge_id: capture[:stripe_charge_id], amount:, fee:, currency:,
                                  status: "SUCCEEDED", journal_id:)
+      pay_with_reward(db, order, reward) if reward.positive?
       Orders.complete!(db, order[:id], payment_id:)
-      emit(db, "payment.succeeded", attempt, merchant[:id], payment_id:, amount_minor: amount, fee_minor: fee,
-                                                            source: capture[:source])
+      visit&.record!(payment_id:, paid: amount, fee_saved: 0)
+      succeeded(db, attempt, merchant[:id], payment_id:, fee_minor: fee, source: capture[:source])
+    end
+
+    # As with a balance, the amount includes what the reward covered.
+    def succeeded(db, attempt, merchant_id, **details)
+      amount, reward = attempt.values_at(:amount, :reward_amount)
+      details[:reward_minor] = reward if reward.positive?
+      emit(db, "payment.succeeded", attempt, merchant_id, amount_minor: amount + reward, **details)
+    end
+
+    # The reward's part is a payment of its own, so the card's is always what
+    # Stripe charged. No fee is charged on it.
+    def pay_with_reward(db, order, amount)
+      id = SecureRandom.uuid
+      merchant_id, currency = order.values_at(:merchant_id, :currency)
+      Ledger.post(db, kind: "payment_from_reward", reference_type: "payments.payment", reference_id: id, currency:,
+                      entries: [[Rewards.account(db, merchant_id, currency), -amount],
+                                [Funds.merchant_pending_account(db, merchant_id, currency), amount]]) do |journal_id|
+        [db[Payments::TABLE].insert_sql(id:, order_id: order[:id], method: "REWARD", amount:, reward_amount: amount, fee: 0,
+                                        currency:, status: "SUCCEEDED", journal_id:)]
+      end
     end
 
     def authorized(db, attempt)
@@ -49,8 +73,14 @@ module Payments
       else
         Orders.reopen!(db, attempt[:order_id])
       end
+      give_back_reward(db, attempt) if attempt[:reward_amount].positive?
       emit(db, voided ? "payment.voided" : "payment.failed", attempt, Orders.merchant_id_of(db, attempt[:order_id]),
            status: attempt[:status], failure_code: attempt[:failure_code])
+    end
+
+    def give_back_reward(db, attempt)
+      Rewards.release!(db, merchant_id: Orders.merchant_id_of(db, attempt[:order_id]), amount: attempt[:reward_amount],
+                           **attempt.slice(:buyer_id, :currency))
     end
 
     # Buyer's card money arrives in the platform's Stripe pending balance; the

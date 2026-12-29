@@ -15,7 +15,8 @@ module Jwallet
         ::Prepaid::Gone => "prepaid_gone",
         Onboarding::NotEligible => "merchant_not_eligible", Refunds::Disputed => "payment_disputed",
         Merchants::LiveModeClosed => "live_mode_unavailable", ::Billing::LimitReached => "plan_limit_reached",
-        ::Rewards::Changed => "reward_changed", Merchants::TooManyKeys => "too_many_api_keys"
+        ::Rewards::Changed => "reward_changed", ::Rewards::NotClaimable => "reward_not_claimable",
+        Merchants::TooManyKeys => "too_many_api_keys"
       }.freeze
 
       V1 = Jwallet::Core::V1
@@ -32,8 +33,9 @@ module Jwallet
       # Refusals whose code precondition_code decides.
       PRECONDITION_ERRORS = [Orders::NotPayable, Onboarding::NotEligible, Identity::LimitExceeded, Refunds::Disputed,
                              Merchants::LiveModeClosed, Merchants::TooManyKeys, ::Billing::LimitReached, ::Till::SaleClosed,
-                             ::Rewards::Changed, ::Store::Refused, ::Customers::NotSendable, ::Staff::Refused,
-                             Discounts::Refused, ::Invoices::Refused, ::Risk::Refused, ::Deals::Refused].freeze
+                             ::Rewards::Changed, ::Rewards::NotClaimable, ::Store::Refused, ::Customers::NotSendable,
+                             ::Staff::Refused, Discounts::Refused, ::Invoices::Refused, ::Risk::Refused,
+                             ::Deals::Refused].freeze
 
       private
 

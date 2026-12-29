@@ -54,7 +54,7 @@ module Payments
       raise InvalidRequest, "prepaid money covers this order; pay with that" if amount.zero?
       raise Rewards::InvalidRequest, "a reward cannot cover more than the order" if reward > amount
 
-      visit = open_visit(order, merchant, wallet, reward)
+      visit = Rewards.visit!(@db, order:, merchant:, buyer_id: wallet[:owner_id], use: reward)
       paid = amount - reward
       fee = Payments.fee_for(paid, merchant, method: "WALLET")
       payment_id = SecureRandom.uuid
@@ -74,14 +74,6 @@ module Payments
       end
       { "payment_id" => payment_id, "journal_id" => journal_id, "order_id" => order[:id], "fee_minor" => fee,
         **record_visit(visit, payment_id, merchant, paid:, fee:) }
-    end
-
-    # Buying prepaid money earns nothing and takes no reward: spending it is the visit.
-    def open_visit(order, merchant, wallet, reward)
-      raise Rewards::InvalidRequest, "a reward cannot buy prepaid money" if order[:prepaid_kind] && reward.positive?
-      return if order[:prepaid_kind]
-
-      Rewards.visit!(@db, merchant:, buyer_id: wallet[:owner_id], currency: order[:currency], use: reward)
     end
 
     def record_visit(visit, payment_id, merchant, paid:, fee:)
