@@ -76,7 +76,7 @@ function ProductForm({ currency, tax, product, products, onDone }: Props & { onD
           <div className="grid min-w-0 flex-1 gap-3">
             <div className="grid gap-2">
               <Label htmlFor={`${id}-name`}>Name</Label>
-              <Input id={`${id}-name`} name="name" defaultValue={product?.name} maxLength={60} autoComplete="off" placeholder="Flat white" className="h-11" required />
+              <Input id={`${id}-name`} name="name" defaultValue={product?.name} maxLength={60} autoComplete="off" placeholder="Beeswax candle" className="h-11" required />
             </div>
             <div className="grid gap-2">
               <Label htmlFor={`${id}-price`}>Price ({currency})</Label>
@@ -95,7 +95,7 @@ function ProductForm({ currency, tax, product, products, onDone }: Props & { onD
         </div>
         <div className="grid gap-2">
           <Label htmlFor={`${id}-category`}>Heading (optional)</Label>
-          <Input id={`${id}-category`} name="category" defaultValue={product?.category} maxLength={40} autoComplete="off" list={`${id}-headings`} placeholder="Coffee" className="h-11" />
+          <Input id={`${id}-category`} name="category" defaultValue={product?.category} maxLength={40} autoComplete="off" list={`${id}-headings`} placeholder="Home" className="h-11" />
           <datalist id={`${id}-headings`}>
             {headings.map((heading) => (
               <option key={heading} value={heading} />

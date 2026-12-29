@@ -13,7 +13,7 @@ export default function SubscriptionsGuide() {
   return (
     <div className="max-w-3xl">
       <DocTitle title="Subscriptions">
-        Sell something that renews by itself, such as a monthly coffee pass. Customers join on a page of ours, and every payment arrives as
+        Sell something that renews by itself, such as a monthly class pass. Customers join on a page of ours, and every payment arrives as
         an order.
       </DocTitle>
 
@@ -56,7 +56,7 @@ export default function SubscriptionsGuide() {
 
       <H2>Something to use at the counter</H2>
       <P>
-        A plan can include something, such as one coffee a day or eight classes a month. The customer presses Use on their phone, and your
+        A plan can include something, such as one wash a day or eight classes a month. The customer presses Use on their phone, and your
         till shows it at the same moment with the same four digits. What is not used is not saved up, and a day begins at midnight in your
         time zone.
       </P>

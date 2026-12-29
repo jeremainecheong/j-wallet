@@ -258,7 +258,7 @@ export const ARTICLES: Article[] = [
     section: "Paying",
     title: "How rewards work",
     summary: "Stamps and cash back from shops you visit, however you pay.",
-    also: "stamps loyalty points cashback free coffee expire",
+    also: "stamps loyalty points cashback free visit expire",
     body: [
       "Some shops thank their regulars: every so many visits is on them, or you get a part of what you pay back to spend there. It counts whether you pay from your balance, by card or with a gift card.",
       "Your rewards are in your wallet, and the checkout offers them to you when you can use one. Each belongs to the shop that gave it.",
@@ -353,8 +353,8 @@ export const ARTICLES: Article[] = [
     audience: "customers",
     section: "Paying",
     title: "Use a pass at the counter",
-    summary: "How to get what your subscription includes, such as a coffee a day.",
-    also: "coffee pass redeem today number till daily free drink left",
+    summary: "How to get what your subscription includes, such as eight classes a month.",
+    also: "pass membership redeem today number till daily left",
     body: [
       {
         steps: [
@@ -521,7 +521,7 @@ export const ARTICLES: Article[] = [
     section: "Getting paid",
     title: "Sell a subscription",
     summary: "People join once and pay by themselves after that.",
-    also: "membership pass recurring plan monthly weekly coffee",
+    also: "membership pass recurring plan monthly weekly",
     body: [
       {
         steps: [
@@ -530,7 +530,7 @@ export const ARTICLES: Article[] = [
           "Customers join on their phone. You see who has joined, who is late and who left.",
         ],
       },
-      "A plan can include something to collect, such as one coffee a day. Members press a button on their phone, and your till shows a matching number under [Passes](/till/passes). Press Give back there if it was a mistake.",
+      "A plan can include something to collect, such as eight classes a month. Members press a button on their phone, and your till shows a matching number under [Passes](/till/passes). Press Give back there if it was a mistake.",
       { note: "The price and the period cannot change later, because people agreed to them. Make a new plan instead, and close the old one to new people." },
       "Members can [switch](/help/switch-plans) between your plans by themselves. What they have not used comes off the new price, and you are paid the difference like any other sale. To keep a plan out of that list, untick it under Edit.",
       "When a payment fails we try again and tell the customer. If it keeps failing, the subscription ends. You cannot charge someone by hand, and they can leave whenever they want.",

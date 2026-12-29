@@ -34,7 +34,7 @@ export function NewDealDialog() {
 
 const KINDS = [
   { value: "money", label: "Money", hint: "Pay $50, get $55" },
-  { value: "item", label: "Something you sell", hint: "10 drinks for the price of 9" },
+  { value: "item", label: "Something you sell", hint: "10 visits for the price of 9" },
 ] as const;
 
 function DealForm({ onDone }: { onDone: () => void }) {
@@ -85,7 +85,7 @@ function DealForm({ onDone }: { onDone: () => void }) {
       {item ? (
         <div className="grid grid-cols-2 items-end gap-3 big-text:grid-cols-1">
           <Field name="item" label="What is it?">
-            <Input {...field("item")} maxLength={60} placeholder="Flat white" />
+            <Input {...field("item")} maxLength={60} placeholder="Haircut" />
           </Field>
           <Field name="one" label={`Price of one, tax included (${CURRENCY})`}>
             <Input {...field("one")} inputMode="decimal" placeholder="5.00" />

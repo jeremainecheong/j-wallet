@@ -121,7 +121,7 @@ module JWallet
     # The last 30 times something the plan includes was used.
     def list_uses(id) = @http.get("/v1/subscriptions/#{segment(id)}/uses")
 
-    # Uses one of what the plan includes, such as today's coffee.
+    # Uses one of what the plan includes, such as today's class.
     def use(id, idempotency_key: nil) = @http.post("/v1/subscriptions/#{segment(id)}/use", idempotency_key:)
 
     # Ends it when the period that was paid for is over, or at once.

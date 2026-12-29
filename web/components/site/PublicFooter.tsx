@@ -51,7 +51,7 @@ export function PublicFooter() {
           <br />
           Look around first.
         </h2>
-        <p className="mt-5 max-w-md text-lg text-pretty text-white/75">Step behind the counter of a coffee shop, or into a regular&apos;s wallet. Nothing to fill in.</p>
+        <p className="mt-5 max-w-md text-lg text-pretty text-white/75">Step behind the counter of a shop, or into a regular&apos;s wallet. Nothing to fill in.</p>
         <Actions dark className="mt-9" />
       </div>
 

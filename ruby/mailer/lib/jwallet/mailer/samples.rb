@@ -8,12 +8,12 @@ module Jwallet
       ID = "7d5c1a2e-3f4b-4c5d-8e9f-0a1b2c3d4e5f"
       AT = "2026-12-29T08:30:00Z"
       MONEY = { "amount_minor" => 12_850, "currency" => "USD", "at" => AT }.freeze
-      SHOP = { "merchant" => "Kinfolk Coffee" }.freeze
+      SHOP = { "merchant" => "Kinfolk Goods" }.freeze
       CARD = { "brand" => "visa", "last4" => "4242" }.freeze
 
       BANK = { "bank_name" => "Maple Bank", "last4" => "6789" }.freeze
 
-      PASS = { **SHOP, "subscription_id" => ID, "plan" => "Coffee pass", "amount_minor" => 2_500, "currency" => "USD",
+      PASS = { **SHOP, "subscription_id" => ID, "plan" => "Class pass", "amount_minor" => 2_500, "currency" => "USD",
                        "period_unit" => "MONTH", "period_count" => 1 }.freeze
       SOON = "2027-01-28T08:30:00Z"
 
@@ -27,7 +27,7 @@ module Jwallet
         "confirm_code" => { "code" => "295713", "action" => "delete" },
         "deletion_scheduled" => { "due_at" => "2027-01-12T08:30:00Z" }, "deletion_cancelled" => {},
         "deletion_held" => { "blockers" => %w[money_left dispute_open] },
-        "team_invite" => { "organisation" => "Kinfolk Coffee", "inviter" => "Mei Tan", "role" => "ADMIN", "token" => "sample" },
+        "team_invite" => { "organisation" => "Kinfolk Goods", "inviter" => "Mei Tan", "role" => "ADMIN", "token" => "sample" },
         "help_received" => { "reference" => "H-7K4PQ2", "token" => "sample" },
         "help_reply" => { "reference" => "H-7K4PQ2", "token" => "sample",
                           "answer" => "Hello Ines,\n\nYour refund left the shop this morning. Cards can take days to show it." },
@@ -50,7 +50,7 @@ module Jwallet
                                               "free_minor" => 1_250 },
         "planned_payment_missed" => { **MONEY, "destination" => "tom@example.com", "due_on" => "2027-01-01",
                                                "why" => "There was not enough in your balance", "paused" => false },
-        "budget_reached" => { "currency" => "USD", "shop" => "Kinfolk Coffee", "month" => "2027-01-01", "level" => 80,
+        "budget_reached" => { "currency" => "USD", "shop" => "Kinfolk Goods", "month" => "2027-01-01", "level" => 80,
                               "budget_minor" => 6_000, "spent_minor" => 4_920 },
         "pot_goal_reached" => { **MONEY, "pot" => "Lisbon in May", "pot_id" => ID, "since" => "2026-09-02T08:30:00Z" },
         "money_received" => { **MONEY, "counterparty" => "ana@example.com" },
@@ -71,8 +71,8 @@ module Jwallet
         "sales_report" => { **SHOP, "every" => "WEEK", "from" => "2026-12-21", "to" => "2026-12-27", "currency" => "USD",
                                     "orders" => 184, "sales_minor" => 241_350, "refunds_minor" => 1_850, "kept_minor" => 232_214,
                                     "before_minor" => 215_020, "tax_minor" => 17_240, "best_day" => "2026-12-26",
-                                    "items" => [{ "name" => "Flat white", "quantity" => 96 },
-                                                { "name" => "Cinnamon bun", "quantity" => 41 }] },
+                                    "items" => [{ "name" => "Linen napkins", "quantity" => 96 },
+                                                { "name" => "Beeswax candle", "quantity" => 41 }] },
         "payout_paid" => { **MONEY, **SHOP, "payout_id" => ID },
         "payout_failed" => { **MONEY, **SHOP, "payout_id" => ID },
         "payout_slower" => { **MONEY, **SHOP, "payout_id" => ID, "waived_fee_minor" => 196 },

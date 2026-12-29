@@ -8,7 +8,7 @@ Nothing is faked on the way in. Every payment, refund, dispute, top-up, transfer
 the Stripe fake, so the ledger balances and reconciliation agrees with Stripe, apart from three strays planted for the ops
 console to find. The build stops if the books do not balance.
 
-Some shops also sell from payment links (`Catalog::LINKS`): a tip jar, a class with a few places left, a box that sold out.
+Some shops also sell from payment links (`Catalog::LINKS`): a fund for street trees, a class with a few places left, a box that sold out.
 Most of the people who pay them have no account. Fern & Field also sells over the counter at two locations (`PLACES`), with
 three tills, shared tips and a manager who sees only their own location. `Rota` says who works when, and `Crew` clocks them in,
 sells under their PIN (everyone's is 1234) and closes the tills each evening. Its online
