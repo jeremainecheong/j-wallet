@@ -161,6 +161,79 @@ run "auto_stop_can_be_disabled" {
   }
 }
 
+run "closed_box_has_no_public_parts" {
+  command = plan
+
+  assert {
+    condition     = length(aws_eip.box) == 0 && length(aws_s3_bucket.backups) == 0 && length(aws_iam_role_policy.backups) == 0
+    error_message = "a closed box must not pay for an address or a bucket"
+  }
+}
+
+run "public_box" {
+  command = apply
+
+  variables {
+    public_host = "pay.example.com"
+    acme_email  = "ops@example.com"
+  }
+
+  assert {
+    condition     = toset([for r in aws_security_group.box.ingress : r.from_port]) == toset([80, 443])
+    error_message = "a public box opens http and https and nothing else"
+  }
+
+  assert {
+    condition     = strcontains(aws_instance.box.user_data, "AUTO_STOP_HOURS=0")
+    error_message = "a public box must not switch itself off"
+  }
+
+  assert {
+    condition     = length(aws_eip.box) == 1
+    error_message = "a public box needs an address that survives a stop"
+  }
+
+  assert {
+    condition = alltrue([
+      aws_s3_bucket_public_access_block.backups[0].block_public_acls,
+      aws_s3_bucket_public_access_block.backups[0].block_public_policy,
+      aws_s3_bucket_public_access_block.backups[0].ignore_public_acls,
+      aws_s3_bucket_public_access_block.backups[0].restrict_public_buckets,
+    ])
+    error_message = "backups must never be public"
+  }
+
+  assert {
+    condition     = !strcontains(aws_iam_role_policy.backups[0].policy, "DeleteObjectVersion") && !strcontains(aws_iam_role_policy.backups[0].policy, "s3:*")
+    error_message = "the box must not be able to destroy backups for good"
+  }
+
+  assert {
+    condition     = startswith(output.backup_uri, "s3://") && endswith(output.backup_uri, "/cockroach?AUTH=implicit&AWS_REGION=us-east-1")
+    error_message = "backup URI must use the instance role and the bucket's region"
+  }
+}
+
+run "public_needs_an_email" {
+  command = plan
+
+  variables {
+    public_host = "pay.example.com"
+  }
+
+  expect_failures = [aws_eip.box]
+}
+
+run "rejects_a_url_as_host" {
+  command = plan
+
+  variables {
+    public_host = "https://pay.example.com"
+  }
+
+  expect_failures = [var.public_host]
+}
+
 run "rejects_unknown_market" {
   command = plan
 
