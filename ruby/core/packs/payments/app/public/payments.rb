@@ -63,13 +63,21 @@ module Payments
     db[TABLE].where(order_id:, status: "SUCCEEDED").order(:method, :id).all
   end
 
-  # Order id => id of its captured (SUCCEEDED) payment, for the given orders
-  # that have one. Read only.
-  def succeeded_by_order(db, order_ids)
+  # Order id => {payment_id:, refunded_minor:} for the given orders that have
+  # a captured (SUCCEEDED) payment. PENDING card refunds count as refunded
+  # until they fail, as in Refunds.remaining. One statement, so a page of
+  # orders costs one round trip. Read only.
+  def taken_and_refunded(db, order_ids)
     ids = order_ids.select { Jwallet::Shared::Ids.uuid?(it) }
     return {} if ids.empty?
 
-    db[TABLE].where(order_id: ids, status: "SUCCEEDED").select_hash(:order_id, :id)
+    refunds = db[Refunds::TABLE].where(order_id: ids, status: %w[PENDING SUCCEEDED])
+                                .select(:order_id, Sequel.cast(nil, :uuid).as(:payment_id), :amount)
+    db[TABLE].where(order_id: ids, status: "SUCCEEDED").select(:order_id, Sequel[:id].as(:payment_id), Sequel.as(0, :amount))
+             .union(refunds, all: true, from_self: false).all.group_by { it[:order_id] }
+             .transform_values do |rows|
+               { payment_id: rows.filter_map { it[:payment_id] }.min, refunded_minor: rows.sum { it[:amount] } }
+             end
   end
 
   # The platform fee for a payment, in minor units: a share rounded half up

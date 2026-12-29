@@ -29,7 +29,7 @@ module Jwallet
       def get_order(request, _call)
         handle do
           order = Orders.to_h(Orders.find!(@db, request.id))
-          proto = order_proto(order, payment_ids: payment_ids([order]))
+          proto = order_proto(order, money: money_by_order([order]))
           proto.merchant_name = Merchants.find!(@db, order["merchant_id"])[:name].to_s
           V1::GetOrderResponse.new(order: proto)
         end
@@ -40,8 +40,8 @@ module Jwallet
           rows, has_more = Orders.list(@db, merchant_id: request.merchant_id, limit: request.limit,
                                             starting_after: request.starting_after)
           orders = rows.map { |row| Orders.to_h(row) }
-          payments = payment_ids(orders)
-          V1::ListOrdersResponse.new(orders: orders.map { |order| order_proto(order, payment_ids: payments) }, has_more:)
+          money = money_by_order(orders)
+          V1::ListOrdersResponse.new(orders: orders.map { |order| order_proto(order, money:) }, has_more:)
         end
       end
 
@@ -61,9 +61,10 @@ module Jwallet
         handle do
           result = Payments.pay_with_wallet(@db, **idempotency(request), order_id: request.order_id, wallet_id: request.wallet_id)
           order = Orders.to_h(Orders.find!(@db, result.fetch("order_id")))
+          money = { order["id"] => { payment_id: result.fetch("payment_id") } }
           V1::PayWithWalletResponse.new(payment_id: result.fetch("payment_id"), journal_id: result.fetch("journal_id"),
                                         fee: V1::Money.new(amount_minor: result.fetch("fee_minor"), currency: order["currency"]),
-                                        order: order_proto(order, payment_ids: { order["id"] => result.fetch("payment_id") }))
+                                        order: order_proto(order, money:))
         end
       end
 
@@ -78,17 +79,18 @@ module Jwallet
         Google::Protobuf::Timestamp.new(seconds: time.to_i, nanos: time.nsec)
       end
 
-      # Captured payment ids of the COMPLETED orders among them.
-      def payment_ids(orders)
-        Payments.succeeded_by_order(@db, orders.select { it["status"] == "COMPLETED" }.map { it["id"] })
+      # The captured payment and refunded amount of the COMPLETED orders among them.
+      def money_by_order(orders)
+        Payments.taken_and_refunded(@db, orders.select { it["status"] == "COMPLETED" }.map { it["id"] })
       end
 
-      def order_proto(order, payment_ids: {})
+      def order_proto(order, money: {})
+        payment_id, refunded_minor = money[order["id"]]&.values_at(:payment_id, :refunded_minor)
         V1::Order.new(id: order["id"], merchant_id: order["merchant_id"], intent: :"ORDER_INTENT_#{order['intent']}",
                       amount: V1::Money.new(amount_minor: order["amount_minor"], currency: order["currency"]),
                       status: :"ORDER_STATUS_#{order['status']}", merchant_reference: order["merchant_reference"],
-                      created_at: timestamp(order["created_at"]), payment_id: payment_ids[order["id"]].to_s,
-                      return_url: order["return_url"].to_s)
+                      created_at: timestamp(order["created_at"]), payment_id: payment_id.to_s,
+                      return_url: order["return_url"].to_s, refunded_minor: refunded_minor.to_i)
       end
     end
   end

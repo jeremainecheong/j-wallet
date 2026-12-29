@@ -84,10 +84,23 @@ module Jwallet
       def explain_payout(request, _call)
         payouts do
           result = Payouts.explain(@db, request.payout_id)
+          summary = Payouts.summary(@db, request.payout_id)
           V1::ExplainPayoutResponse.new(
             payout: payout_proto(result.fetch("payout")), complete: result.fetch("complete"),
             components_total_minor: result.fetch("components_total_minor"),
-            components: result.fetch("components").map { |c| V1::PayoutComponent.new(**c.transform_keys(&:to_sym)) }
+            components: result.fetch("components").map { |c| V1::PayoutComponent.new(**c.transform_keys(&:to_sym)) },
+            summary: V1::PayoutSummary.new(**summary.transform_keys(&:to_sym))
+          )
+        end
+      end
+
+      def list_payout_transactions(request, _call)
+        payouts do
+          payout, lines, has_more = Payouts.transactions(@db, request.payout_id, limit: request.limit,
+                                                                                 starting_after: request.starting_after)
+          V1::ListPayoutTransactionsResponse.new(
+            payout: payout_proto(payout), has_more:,
+            transactions: lines.map { V1::PayoutTransaction.new(**it.transform_keys(&:to_sym)) }
           )
         end
       end
@@ -111,7 +124,8 @@ module Jwallet
           status: STATUSES.fetch(hash.fetch("status")), component_count: hash.fetch("component_count"),
           journal_id: hash.fetch("journal_id"), stripe_transfer_id: hash["stripe_transfer_id"].to_s,
           stripe_payout_id: hash["stripe_payout_id"].to_s, stripe_reversal_id: hash["stripe_reversal_id"].to_s,
-          failure_code: hash["failure_code"].to_s, created_at: hash["created_at"].to_s
+          failure_code: hash["failure_code"].to_s, created_at: hash["created_at"].to_s,
+          paid_at: hash["paid_at"].to_s
         )
       end
     end
