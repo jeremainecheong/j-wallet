@@ -281,16 +281,35 @@ class WebhookEndpoints(_Resource):
         return cast(t.WebhookEndpoint, self._http.post(f"/v1/webhook_endpoints/{segment(id)}/disable"))
 
     def list_deliveries(
-        self, id: str, *, limit: int | None = None, starting_after: str | None = None
+        self, id: str, *, status: str | None = None, limit: int | None = None, starting_after: str | None = None
     ) -> t.WebhookDeliveryList:
-        query = {"limit": limit, "starting_after": starting_after}
+        query = {"status": status, "limit": limit, "starting_after": starting_after}
         return cast(t.WebhookDeliveryList, self._http.get(f"/v1/webhook_endpoints/{segment(id)}/deliveries", query))
 
-    def list_all_deliveries(self, id: str, *, limit: int = 100) -> Iterator[t.WebhookDelivery]:
-        return pages(lambda after: self.list_deliveries(id, limit=limit, starting_after=after), cursor="event")
+    def list_all_deliveries(
+        self, id: str, *, status: str | None = None, limit: int = 100
+    ) -> Iterator[t.WebhookDelivery]:
+        return pages(
+            lambda after: self.list_deliveries(id, status=status, limit=limit, starting_after=after), cursor="event"
+        )
+
+    def retrieve_delivery(self, id: str, event_id: str) -> t.WebhookDeliveryDetail:
+        """One delivery with the body that was sent and what your server answered each time."""
+        path = f"/v1/webhook_endpoints/{segment(id)}/deliveries/{segment(event_id)}"
+        return cast(t.WebhookDeliveryDetail, self._http.get(path))
 
     def resend(self, id: str, *, event_id: str) -> t.WebhookDelivery:
         """Queues one more delivery of an event."""
         return cast(
             t.WebhookDelivery, self._http.post(f"/v1/webhook_endpoints/{segment(id)}/resend", {"event_id": event_id})
+        )
+
+    def resend_failed(self, id: str) -> t.WebhookResendSummary:
+        """Queues everything that ran out of attempts, up to 1,000 at a time."""
+        return cast(t.WebhookResendSummary, self._http.post(f"/v1/webhook_endpoints/{segment(id)}/resend_failed"))
+
+    def send_test(self, id: str, *, event_type: str | None = None) -> t.WebhookDelivery:
+        """Sends an invented event, signed like a real one. order.completed unless you name another."""
+        return cast(
+            t.WebhookDelivery, self._http.post(f"/v1/webhook_endpoints/{segment(id)}/test", {"event_type": event_type})
         )

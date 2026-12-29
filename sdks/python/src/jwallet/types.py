@@ -603,6 +603,8 @@ class Account(TypedDict):
     # Unique id.
     id: str
     object: Literal["account"]
+    # Whether your key moves real money.
+    livemode: bool
     # How far your verification has come.
     onboarding_status: Literal[
         "not_submitted",
@@ -645,6 +647,8 @@ class WebhookEndpoint(TypedDict):
     enabled_events: list[str]
     # A disabled endpoint receives nothing.
     status: Literal["enabled", "disabled"]
+    # Whether its events are about real money.
+    livemode: bool
     # Unix time in seconds.
     created: int
     # Signs every event sent here. Only in the answer to create.
@@ -682,6 +686,74 @@ class WebhookDelivery(TypedDict):
     delivered: int | None
     # Unix time in seconds.
     created: int
+    # Whether it is an invented event you asked for.
+    test_event: bool
+
+
+class WebhookAttempt(TypedDict):
+    """One request to your server."""
+
+    # 1 for the first.
+    number: int
+    # Whether you asked for this one.
+    trigger: Literal["automatic", "resend"]
+    # Whether your server answered with a 2xx.
+    succeeded: bool
+    # The HTTP status your server answered with.
+    response_status: int | None
+    # The first kilobyte of the answer.
+    response_body: str | None
+    # Why there was no answer, such as a timeout.
+    error: str | None
+    # Unix time in seconds.
+    started: int
+    # How long your server took.
+    duration_ms: int
+
+
+class WebhookDeliveryDetail(TypedDict):
+    """A delivery with everything that was sent and answered."""
+
+    object: Literal["webhook_delivery"]
+    # The event's id.
+    event: str
+    # The endpoint's id.
+    webhook_endpoint: str
+    # Such as order.completed.
+    event_type: str
+    # pending is still being tried. failed ran out of attempts. cancelled belonged to an endpoint you disabled.
+    status: Literal["pending", "succeeded", "failed", "cancelled"]
+    # How many times it was sent.
+    attempts: int
+    # The HTTP status your server answered with.
+    last_response_status: int | None
+    # What went wrong the last time.
+    last_error: str | None
+    # While pending, in Unix seconds.
+    next_attempt: int | None
+    # Unix time in seconds.
+    delivered: int | None
+    # Unix time in seconds.
+    created: int
+    # Whether it is an invented event you asked for.
+    test_event: bool
+    # The exact JSON sent on every attempt, before signing.
+    body: str
+    # Newest first, at most 50.
+    attempt_log: list[WebhookAttempt]
+
+
+class WebhookTestParams(TypedDict):
+    # Any event type, such as order.completed.
+    event_type: NotRequired[str]
+
+
+class WebhookResendSummary(TypedDict):
+    object: Literal["webhook_resend"]
+    # How many were queued.
+    count: int
+    # Whether more failed deliveries are left.
+    has_more: bool
 
 
 class WebhookDeliveryList(TypedDict):
@@ -720,6 +792,10 @@ class Event(TypedDict):
     type: str
     # The version of the data.
     schema_version: int
+    # Whether it is about real money.
+    livemode: bool
+    # Present and true on an invented event you asked for. Never ship on one.
+    test_event: NotRequired[bool]
     # Unix time in seconds.
     created: int | None
     # What happened. Its fields depend on type.
