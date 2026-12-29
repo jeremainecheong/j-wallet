@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { ChevronLeft } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
 import { StatusBadge } from "@/components/StatusBadge";
-import { SubscriberActions } from "@/components/subscriptions/forms";
+import { HandOver, SubscriberActions } from "@/components/subscriptions/forms";
 import { Can } from "@/components/team/Can";
 import { Time } from "@/components/Time";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { Skeleton } from "@/components/ui/skeleton";
 import { MerchantApiError, merchantApi, type List } from "@/lib/merchant/api";
 import { restMoney } from "@/lib/merchant/format";
-import { dayStyle, nextStep, refusedText, subscriberMark, termsText, who, whyLeft, type Subscriber, type SubscriberPayment } from "@/lib/merchant/subscriptions";
+import { dayStyle, nextStep, refusedText, stillLeft, subscriberMark, termsText, who, whyLeft, type PassUse, type Subscriber, type SubscriberPayment } from "@/lib/merchant/subscriptions";
 
 export const metadata: Metadata = { title: "Member" };
 
@@ -37,10 +37,12 @@ async function SubscriberDetail({ params }: { params: Params }) {
   const id = encodeURIComponent((await params).id);
   let sub: Subscriber;
   let payments: List<SubscriberPayment>;
+  let uses: List<PassUse>;
   try {
-    [sub, payments] = await Promise.all([
+    [sub, payments, uses] = await Promise.all([
       merchantApi<Subscriber>(`/v1/subscriptions/${id}`),
       merchantApi<List<SubscriberPayment>>(`/v1/subscriptions/${id}/payments`),
+      merchantApi<List<PassUse>>(`/v1/subscriptions/${id}/uses`),
     ]);
   } catch (error) {
     if (!(error instanceof MerchantApiError && error.status === 404)) throw error;
@@ -69,7 +71,10 @@ async function SubscriberDetail({ params }: { params: Params }) {
           </p>
         </div>
         <Can permission="payments.manage">
-          <SubscriberActions subscriber={sub} />
+          <div className="flex flex-wrap items-center gap-2">
+            <HandOver subscriber={sub} />
+            <SubscriberActions subscriber={sub} />
+          </div>
         </Can>
       </div>
       <dl className="surface rise-in grid sm:grid-cols-3 sm:divide-x max-sm:divide-y">
@@ -85,6 +90,7 @@ async function SubscriberDetail({ params }: { params: Params }) {
         </p>
       )}
       {sub.status === "canceled" && <p className="text-muted-foreground">{whyLeft(sub)}</p>}
+      {sub.includes && <Used sub={sub} uses={uses.data} />}
       <section aria-label="Payments" className="space-y-3">
         <h2 className="font-display text-xl">Payments</h2>
         {payments.data.length === 0 ? (
@@ -112,6 +118,34 @@ async function SubscriberDetail({ params }: { params: Params }) {
         )}
       </section>
     </>
+  );
+}
+
+function Used({ sub, uses }: { sub: Subscriber; uses: PassUse[] }) {
+  const running = sub.status === "active" || sub.status === "trialing";
+  return (
+    <section aria-label="Used" className="space-y-3">
+      <div>
+        <h2 className="font-display text-xl">Used at the counter</h2>
+        {running && <p className="text-muted-foreground mt-0.5 text-sm">{stillLeft(sub)}.</p>}
+      </div>
+      {uses.length === 0 ? (
+        <div className="surface text-muted-foreground px-6 py-10 text-center text-sm">Nothing yet.</div>
+      ) : (
+        <ul className="surface divide-y overflow-hidden" data-testid="member-uses">
+          {uses.slice(0, 10).map((use) => (
+            <li key={use.id} className="flex items-center justify-between gap-4 px-5 py-3 text-sm md:px-6">
+              <span className={use.undone_at ? "text-muted-foreground" : "font-medium"}>
+                <Time at={use.used_at} />
+              </span>
+              <span className="text-muted-foreground">
+                {use.undone_at ? "Given back" : use.used_by === "shop" ? "Handed over by you" : <span className="tabular">{use.number}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

@@ -18,7 +18,7 @@ RSpec.describe Risk::Judge do
 
   def past(operation, dollars, ago, **given)
     Risk::Past.new(operation:, amount: dollars * 100, seconds: (now - ago).to_f, action: "ALLOW", enforced: true, outcome: nil,
-                   buyer_id: ids[:buyer], counterparty_id: nil, card_key: nil, **given)
+                   buyer_id: ids[:buyer], counterparty_id: nil, card_key: nil, device_key: nil, sale_id: nil, **given)
   end
 
   def picture(rows = {}, **known)
@@ -61,6 +61,67 @@ RSpec.describe Risk::Judge do
       guest = attempt("card_payment", 1, buyer_id: nil, card_key: "pm_9", device_key: nil)
       expect(judge(guest,
                    picture({ address: declined }, account_opened_at: nil))).to have_attributes(action: "BLOCK", sign_in: true)
+    end
+
+    describe "at a cafe where everybody uses one Wi-Fi" do
+      def failed(count, **given)
+        (1..count).map { past("card_payment", 5, it * minute, card_key: "pm_#{it}", buyer_id: nil, outcome: "DECLINED", **given) }
+      end
+
+      def fresh_browsers(count) = failed(count).map.with_index { |row, n| row.with(device_key: "browser #{n}") }
+      def guest(**) = attempt("card_payment", 5, buyer_id: nil, card_key: "pm_x", device_key: "own phone", **)
+      def newcomers(rows) = picture(rows, account_opened_at: nil)
+
+      it "stops only the person whose cards are declined" do
+        bad_luck = failed(9, device_key: "their phone")
+        expect(judge(guest, newcomers({ address: bad_luck }))).to have_attributes(action: "ALLOW", score: 0)
+        theirs = newcomers({ address: bad_luck, device: bad_luck })
+        expect(judge(guest(device_key: "their phone"), theirs).action).to eq("BLOCK")
+      end
+
+      it "does not mind a few declined guests among many whose cards work" do
+        paid = (1..8).map { past("card_payment", 5, it * minute, card_key: "ok_#{it}", buyer_id: nil, device_key: "phone #{it}") }
+        expect(judge(guest, newcomers({ address: paid + fresh_browsers(8) })).score).to eq(0)
+      end
+
+      it "forgives a browser once a card of its works" do
+        rows = failed(4).flat_map do |row|
+          phone = "phone #{row.card_key}"
+          [row.with(device_key: phone), row.with(device_key: phone, outcome: nil, card_key: "other #{row.card_key}")]
+        end
+        expect(judge(guest, newcomers({ address: rows })).score).to eq(0)
+      end
+
+      it "still stops a thief there who cleans the browser for every card" do
+        verdict = judge(guest, newcomers({ address: fresh_browsers(4) }))
+        expect(verdict).to have_attributes(action: "BLOCK", sign_in: true)
+        expect(judge(attempt("top_up", 5, card_key: "pm_x"), newcomers({ address: fresh_browsers(8) })).action).to eq("HOLD")
+      end
+
+      it "lets the counter go on through all of it, and through an attack on the shop's pages" do
+        attack = fresh_browsers(15).map.with_index { |row, n| row.with(seconds: (now - (n * 20)).to_f) }
+        rows = { address: attack, shop: attack }
+        expect(judge(guest, newcomers(rows)).action).to eq("BLOCK")
+        expect(judge(guest(sale_id: ids[:sale]), newcomers(rows))).to have_attributes(action: "ALLOW", score: 0)
+      end
+
+      it "stops one sale on which card after card is tried, whatever the browser" do
+        rows = { sale: fresh_browsers(4).map { it.with(sale_id: ids[:sale]) } }
+        expect(judge(guest(sale_id: ids[:sale]), newcomers(rows)).action).to eq("BLOCK")
+      end
+
+      it "does not close the counter because of one sale, but does when most sales there are declined" do
+        one_sale = failed(15, sale_id: ids[:bad_sale]).map.with_index { |row, n| row.with(seconds: (now - (n * 20)).to_f) }
+        expect(judge(guest(sale_id: ids[:sale]), newcomers({ shop: one_sale })).score).to eq(0)
+        many = one_sale.map { it.with(sale_id: SecureRandom.uuid) }
+        expect(fired(judge(guest(sale_id: ids[:sale]), newcomers({ shop: many })))).to eq(["shop_card_testing"])
+      end
+
+      it "lets a tablet on the counter take one customer's card after another" do
+        served = (1..9).map { past("card_payment", 5, it * minute, card_key: "ok_#{it}", buyer_id: nil) }
+        expect(judge(guest(sale_id: ids[:sale]), newcomers({ device: served })).score).to eq(0)
+        expect(judge(guest(sale_id: ids[:sale]), newcomers({ device: failed(4) })).action).to eq("BLOCK")
+      end
     end
 
     it "asks guests to sign in while a shop is used to try cards, and lets signed-in customers pay" do

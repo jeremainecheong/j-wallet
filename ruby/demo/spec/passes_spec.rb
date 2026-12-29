@@ -3,7 +3,10 @@
 require_relative "spec_helper"
 
 RSpec.describe Jwallet::Demo::Passes do
-  let(:actions) { instance_double(Jwallet::Demo::Actions, balance: 1_000_00, send_money: nil, leave: nil, take_a_break: nil) }
+  let(:actions) do
+    instance_double(Jwallet::Demo::Actions, balance: 1_000_00, send_money: nil, leave: nil, take_a_break: nil,
+                                            ready_to_use: %w[a b c d], use_pass: nil)
+  end
   let(:script) { Jwallet::Demo::Script.new(ends_at: Time.utc(2026, 12, 29, 4, 30)) }
   let(:agenda) { Hash.new { |hash, day| hash[day] = [] } }
   let(:builder) { instance_double(Jwallet::Demo::Builder) }
@@ -38,6 +41,11 @@ RSpec.describe Jwallet::Demo::Passes do
 
   it "leaves two members without the money for their next payment" do
     expect(actions).to have_received(:send_money).with(anything, Jwallet::Demo::Catalog::MAYA, 1_000_00 - 400).twice
+  end
+
+  it "brings members in for their coffee, and leaves today's to the visitor" do
+    expect(actions).to have_received(:use_pass).at_least(80).times
+    expect(actions).to have_received(:ready_to_use).with(except: [ines]).at_most(described_class::VISITS.size).times
   end
 
   it "renews what is due three times a day" do

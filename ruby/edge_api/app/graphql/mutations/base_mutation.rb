@@ -35,6 +35,9 @@ module Mutations
 
     def within_limit?(name) = AddressLimits.allow?(name, context[:address].to_s)
 
+    # The network and browser of this request, for SignInCodeLimits.
+    def from = { address: context[:address].to_s, device: RequestOrigin.device }
+
     def user_error(code, message) = { code:, message: }
   end
 end

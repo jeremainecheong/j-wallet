@@ -1,7 +1,7 @@
 import { ChevronDownIcon } from "@/components/icons";
 
 const PLACES: { name: string; steps: string[]; note?: string }[] = [
-  { name: "WordPress", steps: ["Edit the page and add a block.", "Choose Custom HTML and paste.", "Press Update."], note: "Running a WooCommerce shop? The plugin below adds jwallet to its checkout instead." },
+  { name: "WordPress", steps: ["Edit the page and add a block.", "Choose Custom HTML and paste.", "Press Update."], note: "Running a WooCommerce shop? The plugin further down adds jwallet to its checkout instead." },
   { name: "Squarespace", steps: ["Edit the page and add a Code block.", "Leave it on HTML, turn off Display source, and paste.", "Save."], note: "Code blocks that hold scripts need a Squarespace plan that includes them." },
   { name: "Wix", steps: ["In the editor choose Add, then Embed code, then Embed HTML.", "Paste, and stretch the box around the button.", "Publish."], note: "Wix keeps pasted code in a small frame, so the checkout opens in a new tab there." },
   { name: "Shopify", steps: ["Open the theme editor on the page.", "Add a Custom liquid section and paste.", "Save."], note: "This sells beside your Shopify checkout, not inside it. Orders appear here, not in Shopify." },

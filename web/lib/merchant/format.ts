@@ -6,6 +6,9 @@ export function restMoney(amount: number | string, currency: string): string {
 }
 
 // "Dec 29, 2026, 6:32 PM" on the clock of the zone given. UTC says so, since nobody's watch shows it.
+// "9:41 AM", for a list that is all about today.
+export const hourIn = (at: number, timeZone: string) => new Date(at * 1000).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone });
+
 export function clockTime(seconds: number, timeZone: string): string {
   const text = new Date(seconds * 1000).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone });
   return timeZone === "UTC" ? `${text} UTC` : text;

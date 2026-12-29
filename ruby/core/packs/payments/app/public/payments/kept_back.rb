@@ -20,7 +20,7 @@ module Payments
       return unless net.positive?
 
       hold = Funds.hold!(db, merchant_id: review[:merchant_id], currency: review[:currency], amount_minor: net, reason: REASON,
-                             reference_type: REFERENCE, reference_id: review[:id])
+                             reference_type: REFERENCE, reference_id: review[:id], uncleared: true)
       Risk::Reviews.open!(db, review[:id], hold_id: hold.fetch("hold_id"), reference_id: payments.first[:id],
                                            amount: payments.sum { it[:amount] })
       # Prepaid money is as good as cash, so a doubtful card must not buy any.
