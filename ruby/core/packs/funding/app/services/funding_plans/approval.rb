@@ -49,9 +49,14 @@ module FundingPlans
       end
       raise InvalidRequest, "a plan needs at least one leg" if (wallet_amount + card_amount).zero?
       raise InvalidRequest, "the wallet leg needs a wallet_id" if wallet_amount.positive? && params[:wallet_id].to_s.empty?
-      return unless card_amount.positive? && params[:stripe_payment_method_id].to_s.empty?
 
-      raise InvalidRequest, "the card leg needs a stripe_payment_method_id"
+      validate_card_leg!(card_amount, params[:stripe_payment_method_id]) if card_amount.positive?
+    end
+
+    def validate_card_leg!(amount, stripe_payment_method_id)
+      minimum = Payments::CardPayments::MINIMUM
+      raise InvalidRequest, "the card leg must be at least #{minimum} minor units" if amount < minimum
+      raise InvalidRequest, "the card leg needs a stripe_payment_method_id" if stripe_payment_method_id.to_s.empty?
     end
 
     def validate_order!(order, total)

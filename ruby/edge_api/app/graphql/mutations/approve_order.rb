@@ -36,7 +36,7 @@ module Mutations
              description: "For CARD and SPLIT: one of the buyer's saved cards, instead of stripePaymentMethodId"
     argument :wallet_amount_minor, GraphQL::Types::BigInt,
              required: false,
-             description: "For SPLIT: how much comes from the wallet (default: the whole balance); the card pays the rest"
+             description: "For SPLIT: how much comes from the wallet (default: all it can); the card pays the rest"
 
     field :order, Types::OrderType
     field :payment, Types::PaymentType, description: "Set when the money moved at once (WALLET)"
@@ -134,8 +134,7 @@ module Mutations
       end
 
       wallet_id = Checkout.wallet_id(core, buyer_id:, currency: order.amount.currency, deadline: core_deadline)
-      wallet_amount ||= core.wallet.get_balance(V1::GetBalanceRequest.new(wallet_id:), deadline: core_deadline)
-                            .available.amount_minor
+      wallet_amount ||= suggested_wallet_leg(order, wallet_id)
       unless wallet_amount.positive? && wallet_amount < order.amount.amount_minor
         return failure(:INVALID, "walletAmountMinor must be more than 0 and less than the order amount", order)
       end
@@ -145,6 +144,11 @@ module Mutations
       core_refusal(e, order)
     rescue Temporalio::Error
       failure(:RETRY, "We could not start the card payment. Try again; you will not be charged twice.", order)
+    end
+
+    def suggested_wallet_leg(order, wallet_id)
+      balance = core.wallet.get_balance(V1::GetBalanceRequest.new(wallet_id:), deadline: core_deadline).available
+      Checkout.wallet_leg(order, balance.amount_minor)
     end
 
     # Both steps reuse the buyer's idempotency key (core scopes keys by

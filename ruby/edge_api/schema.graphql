@@ -62,7 +62,7 @@ input ApproveOrderInput {
   stripePaymentMethodId: String
 
   """
-  For SPLIT: how much comes from the wallet (default: the whole balance); the card pays the rest
+  For SPLIT: how much comes from the wallet (default: all it can); the card pays the rest
   """
   walletAmountMinor: BigInt
 }
