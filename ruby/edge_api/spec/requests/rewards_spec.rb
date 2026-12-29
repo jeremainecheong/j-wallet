@@ -24,7 +24,7 @@ RSpec.describe "Dashboard rewards", type: :request do
     allow(rewards_stub).to receive(:get_rewards).with(PB::GetRewardsRequest.new(merchant_id:), any_args).and_return(results)
     allow(rewards_stub).to receive_messages(set_reward_program: program, end_reward_program: PB::EndRewardProgramResponse.new)
     sign_in_as(:owner)
-    member_of_organisation(:owner, permissions: %w[account.manage])
+    member_of_organisation(:owner, permissions: %w[business.view account.manage])
   end
 
   it "shows the terms, how they are doing and the shop's rates" do
@@ -35,6 +35,13 @@ RSpec.describe "Dashboard rewards", type: :request do
     expect(json["program"]).to include("kind" => "stamps", "every" => 10, "reward_amount" => 450, "percent_bps" => nil)
     expect(json["last_30_days"]).to include("visits" => 210, "cost" => { "amount_minor" => 4_500, "currency" => "USD" })
     expect(json["weeks"]).to eq([{ "starts_on" => "2026-12-28", "repeat_sales_minor" => 20_000, "cost_minor" => 900 }])
+  end
+
+  it "keeps what the shop earns from a cashier" do
+    member_of_organisation(:cashier, permissions: %w[till.sell])
+    get base, headers: session_headers
+    expect(response).to have_http_status(:forbidden)
+    expect(rewards_stub).not_to have_received(:get_rewards)
   end
 
   it "says when rewards are off" do
@@ -67,7 +74,7 @@ RSpec.describe "Dashboard rewards", type: :request do
     expect([response.status, json.dig("error", "message")]).to eq([400, "every must be 2 to 50"])
   end
 
-  it "lets everyone on the team look, and only owners and admins change" do
+  it "lets everyone who sees the business look, and only owners and admins change" do
     member_of_organisation(:viewer)
     get base, headers: session_headers
     expect(response).to have_http_status(:ok)
