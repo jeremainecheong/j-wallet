@@ -17,12 +17,12 @@ export function useWalletMove() {
     try {
       const result = await call(keys.keyFor(fingerprint));
       const [refusal] = result.errors;
-      if (refusal?.code !== "RETRY") keys.settle();
+      keys.answered(refusal?.code);
       if (!refusal) return result;
       setError(refusal.message);
       return null;
     } catch (err) {
-      setError(`${err instanceof Error ? err.message : "Something went wrong."} You can safely try again.`);
+      setError(keys.unanswered(err));
       return null;
     } finally {
       setBusy(false);
