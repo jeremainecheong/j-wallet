@@ -15,15 +15,18 @@ export const metadata: Metadata = {
 
 const items: NavItem[] = [
   { href: "/dashboard", label: "Orders", icon: "dashboard", exact: true },
+  { href: "/dashboard/reports", label: "Reports", icon: "reports" },
   { href: "/dashboard/links", label: "Payment links", short: "Links", icon: "links" },
   { href: "/dashboard/subscriptions", label: "Subscriptions", short: "Members", icon: "subscriptions" },
   { href: "/dashboard/website", label: "Website", icon: "website" },
   { href: "/dashboard/invoices", label: "Invoices", icon: "invoices" },
   { href: "/till", label: "Till", icon: "till" },
   { href: "/dashboard/payouts", label: "Balance & payouts", short: "Payouts", icon: "payouts" },
+  { href: "/dashboard/customers", label: "Customers", icon: "customers" },
   { href: "/dashboard/rewards", label: "Rewards", icon: "rewards" },
   { href: "/dashboard/discounts", label: "Discounts", icon: "discounts" },
   { href: "/dashboard/disputes", label: "Disputes", icon: "disputes" },
+  { href: "/dashboard/protection", label: "Protection", icon: "protection" },
   { href: "/dashboard/webhooks", label: "Webhooks", icon: "webhooks" },
   { href: "/dashboard/api-keys", label: "API keys", short: "Keys", icon: "keys" },
   { href: "/dashboard/team", label: "Team", icon: "team" },

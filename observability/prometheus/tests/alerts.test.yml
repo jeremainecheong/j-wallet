@@ -61,6 +61,42 @@ tests:
         eval_time: 30m
         exp_samples: [{ value: 1 }]
 
+  - name: a review nobody looks at is noticed after four hours
+    interval: 5m
+    input_series:
+      - { series: 'jwallet_fraud_reviews_oldest_seconds', values: "0+300x72" }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FraudReviewsWaiting", alertstate="firing"})
+        eval_time: 235m
+      - expr: count(ALERTS{alertname="FraudReviewsWaiting", alertstate="firing"})
+        eval_time: 255m
+        exp_samples: [{ value: 1 }]
+
+  - name: fraud checks that guess are noticed, a single one is not
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_risk_check_duration_seconds_count{operation="transfer", action="ALLOW", degraded="false"}', values: "0+100x60" }
+      - { series: 'jwallet_risk_check_duration_seconds_count{operation="transfer", action="ALLOW", degraded="true"}', values: "0+1x30 30+20x30" }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FraudChecksGuessing", alertstate="firing"})
+        eval_time: 29m
+      - expr: count(ALERTS{alertname="FraudChecksGuessing", alertstate="firing"})
+        eval_time: 50m
+        exp_samples: [{ value: 1 }]
+
+  - name: many stopped payments are noticed, but not on a busy day with a few
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_fraud_checks_recent{action="allow"}', values: "1000x60" }
+      - { series: 'jwallet_fraud_checks_recent{action="hold"}', values: "10x60" }
+      - { series: 'jwallet_fraud_checks_recent{action="block"}', values: "15x30 200x30" }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FraudStoppingMany", alertstate="firing"})
+        eval_time: 30m
+      - expr: count(ALERTS{alertname="FraudStoppingMany", alertstate="firing"})
+        eval_time: 50m
+        exp_samples: [{ value: 1 }]
+
   - name: advances that are not in the books page
     interval: 1m
     input_series:

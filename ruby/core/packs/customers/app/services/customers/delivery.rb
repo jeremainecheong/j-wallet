@@ -102,12 +102,25 @@ module Customers
     end
 
     def write(id, buyer_id, email, name, stop_code)
+      notify(id, buyer_id)
       return unless email
 
       data = { merchant: @merchant[:name], title: @campaign[:title], body: @campaign[:body], stop_code:, name:,
                link_code: }.compact
       Jwallet::Mailer.enqueue(@db, template: "shop_message", to: email, dedupe_key: "shop_message/#{id}",
                                    owner: "buyer:#{buyer_id}", data:, expires_at: Time.now + (EXPIRES_DAYS * 86_400))
+    end
+
+    # A lock screen never says which shop somebody goes to, unless they asked it to. Without a payment link a tap
+    # opens the buyer's list of shops, where each one can be stopped.
+    def notify(id, buyer_id)
+      Jwallet::Mailer::Push::Queue.enqueue(
+        @db, owners: ["buyer:#{buyer_id}"], category: "shops", dedupe_key: "shop_message/#{id}",
+             plain: { title: "A message from a shop", body: "Someone you buy from wrote to you." },
+             detailed: { title: @merchant[:name], body: @campaign[:title] },
+             path: link_code ? "/pay/#{link_code}" : "/wallet?view=account#shops", tag: "shop/#{@merchant[:id]}",
+             expires_at: Time.now + (EXPIRES_DAYS * 86_400)
+      )
     end
 
     # The payment link behind the button, unless it was closed since.

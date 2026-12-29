@@ -131,3 +131,12 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
 32. **Finding and keeping.** Search answers from what is on the screen at once, then from the whole history a moment later; the count says
     "20+" while there may be more, and looking further back is one button. A statement is black on white paper, no decoration: four figures,
     then every line with the balance after it. What a card paid is in grey, because it never touched the balance.
+33. **Customers** are people first: a coin, a first name and how often they come, never a table of contact details. Someone who has not
+    agreed is a pearl coin and six letters, with the same figures, so a shop can still look after them without knowing who they are.
+    The question comes once, after Paid, with both answers the same size; "No thanks" is kept and never asked again. The way out is one
+    tap in the email (`/stop/<code>` acts at once and offers Undo) and one switch in the wallet. Writing shows the email as it will
+    arrive, says how many people get it before the button does, and asks once more. What followed is counted as "came in within
+    14 days", never as earned by the message: some would have come anyway.
+34. **Reports.** Sales stand on top of the same stretch before: a full line now, a thin broken one then, never a second colour. The
+    costs hang under the sales like steps down to "You keep", so the sum can be checked by eye. Busy hours are one ink, darker for more.
+    Filters live in the address. Every chart has its figures as text on the same page, and every file adds up to what the page says.

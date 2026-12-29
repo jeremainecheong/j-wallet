@@ -146,6 +146,11 @@ Rails.application.routes.draw do
       put "customer_messages/automatic/:moment", to: "customer_messages#automatic"
       delete "customer_messages/automatic/:moment", to: "customer_messages#stop_automatic"
       resources :customer_messages, only: %i[index create]
+      get "reports/sales", to: "reports#sales"
+      get "reports/calendar", to: "reports#calendar"
+      get "reports/entries", to: "reports#entries"
+      put "reports/time_zone", to: "reports#time_zone"
+      resource :protection, only: %i[show update], controller: :protection
       resource :tax, only: %i[show update], controller: :tax do
         post :rates, action: :save_rate
         post "rates/:id", action: :save_rate, as: :rate
@@ -174,5 +179,13 @@ Rails.application.routes.draw do
   get "/ops/customers/:kind/:id", to: "ops_customers#show"
   post "/ops/customers/:kind/:id/stops", to: "ops_customers#stop"
   post "/ops/customers/:kind/:id/stops/:stop_id/undo", to: "ops_customers#allow"
+  scope "/ops/risk", controller: :ops_risk do
+    post "reviews/:id/decision", action: :decide
+    post "entries", action: :add_entry
+    delete "entries/:id", action: :remove_entry
+    post "rules/try", action: :try_rule
+    post "rules", action: :add_rule
+    delete "rules/:id", action: :remove_rule
+  end
   mount Jwallet::Ops::GraphqlApp.new(authenticate: OperatorSessions.method(:authenticate)) => "/ops/graphql"
 end

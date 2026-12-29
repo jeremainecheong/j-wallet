@@ -19,7 +19,7 @@ RSpec.describe Jwallet::Core::PushService, :db do
     expect(settings).to have_attributes(on: false, public_key: a_string_matching(/\A[\w-]{87}\z/))
     expect(turn_on).to have_attributes(on: true, show_details: false)
     expect(turn_on(show_details: true)).to have_attributes(on: true, show_details: true)
-    expect(settings.preferences.map(&:category)).to eq(%w[transfers requests refunds pickups])
+    expect(settings.preferences.map(&:category)).to eq(%w[transfers requests refunds pickups shops])
   end
 
   it "greets a device once" do
