@@ -53,6 +53,15 @@ RSpec.describe Refunds, :db do
       expect(balance_of(buyer)).to eq(7_000)
     end
 
+    it "gives a refused request the same answer every time" do
+      payment_id = paid(1_000)
+      key = SecureRandom.uuid
+      2.times do
+        expect { refund(payment_id, 2_000, key:) }.to raise_error(Refunds::NotRefundable, /exceeds the 1000 remaining/)
+      end
+      expect(refund(payment_id, 1_000)).to include("status" => "SUCCEEDED")
+    end
+
     it "replays a retried request instead of refunding twice, and rejects the key with other parameters" do
       payment_id = paid(1_000)
       key = SecureRandom.uuid
