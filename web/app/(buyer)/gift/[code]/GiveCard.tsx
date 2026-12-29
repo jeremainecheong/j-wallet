@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { GiftFace } from "@/components/gifts/GiftFace";
 import { ArrowRight, Loader2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -37,7 +37,9 @@ export function GiveCard({ code, shop }: { code: string; shop: GiftShop }) {
   const [words, setWords] = useState({ toName: "", fromName: "", message: "" });
   const [byEmail, setByEmail] = useState(false);
   const [toEmail, setToEmail] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  const [leaving, leave] = useTransition();
+  const busy = sending || leaving;
   const [error, setError] = useState<string | null>(null);
 
   const ready = usual.find(({ amountMinor }) => amountMinor === chosen);
@@ -64,10 +66,9 @@ export function GiveCard({ code, shop }: { code: string; shop: GiftShop }) {
       keys.answered(refusal?.code);
       if (answer.order) {
         if (answer.token) rememberGift(answer.order.id, answer.token);
-        // Stays busy until the checkout is there.
-        return router.push(`/checkout/${answer.order.id}`);
-      }
-      setError(refusal?.message ?? "That did not go through.");
+        const { id } = answer.order;
+        leave(() => router.push(`/checkout/${id}`));
+      } else setError(refusal?.message ?? "That did not go through.");
     } catch (reason) {
       setError(keys.unanswered(reason));
     }

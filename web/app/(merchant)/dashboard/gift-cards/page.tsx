@@ -52,7 +52,7 @@ async function Content() {
           </section>
         )}
       </div>
-      <aside className="surface space-y-5 p-6">
+      <section aria-label="Your gift page" className="surface space-y-5 p-6">
         <div>
           <h2 className="font-medium">{url ? "Where people buy them" : "Not on sale"}</h2>
           <p className="text-muted-foreground mt-1 text-sm text-pretty">
@@ -61,7 +61,7 @@ async function Content() {
         </div>
         {url && <ShareLink url={url} title={`Gift cards for ${name}`} />}
         {manage && <SellSwitch enabled={report.enabled} />}
-      </aside>
+      </section>
     </div>
   );
 }
