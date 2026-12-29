@@ -18,6 +18,7 @@ from urllib.parse import urlencode
 from . import proto
 from .core import FUNDS, ONBOARDING, ORDERS, Core
 from .edge import APPROVE, SELLERS, Call, Edge, Journey, Merchant, World
+from .grpc_h2 import UNAVAILABLE
 
 PAYOUTS = "/jwallet.core.v1.PayoutsService/"
 ORGS_PER_OWNER = 10  # core lets one person own this many businesses
@@ -116,7 +117,11 @@ def _sell(core: Core, world: World, i: int, merchant_id: str) -> None:
 
 def _settle(core: Core) -> None:
     """Turns everything sold so far into money that can be paid out."""
-    reply = core.call(FUNDS + "RunReleases", proto.encode({1: "USD", 2: 0}), timeout=120.0)
+    # The core closes a connection after a minute, maybe in the middle of this. The next sweep does what is left.
+    for _ in range(5):
+        reply = core.call(FUNDS + "RunReleases", proto.encode({1: "USD", 2: 0}), timeout=120.0)
+        if reply.code != UNAVAILABLE:
+            break
     if not reply.ok:
         raise RuntimeError(f"RunReleases: {reply.code_name}: {reply.message}")
 

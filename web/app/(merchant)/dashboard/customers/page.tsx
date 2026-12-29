@@ -5,6 +5,7 @@ import { ArtIcon } from "@/components/art-icons";
 import { CustomerFilters } from "@/components/customers/CustomerFilters";
 import { CustomerList } from "@/components/customers/CustomerList";
 import { CustomersPanel } from "@/components/customers/CustomersPanel";
+import { FirstTimers } from "@/components/customers/FirstTimers";
 import { LapsedDays } from "@/components/customers/LapsedDays";
 import { Mail } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
@@ -72,7 +73,8 @@ async function Customers(searchParams: SearchParams) {
         </>
       )}
       <CustomersPanel page={page} />
-      <section aria-label="Customers" className="rise-in space-y-4" style={{ "--i": 1 } as React.CSSProperties}>
+      <FirstTimers visits={page.first_visits} />
+      <section aria-label="Customers" className="rise-in space-y-4" style={{ "--i": 2 } as React.CSSProperties}>
         <CustomerFilters key={view.group ?? "all"} view={view} groups={page.groups} contacts={page.contacts} />
         {view.group && (
           <p className="text-muted-foreground text-sm">

@@ -155,7 +155,7 @@ export function StampPhone() {
           coin={<ReceiptCoin name={shop.name} />}
           amount={formatMoney(shown?.amount ?? shop.price)}
           rows={[
-            ["Paid with", "jwallet"],
+            ["Paid with", shown?.free ? "Your reward" : "Card"],
             shop.program.every ? ["Stamps", `${stampsNow(shop.program, card)} of ${stampsNeeded(shop.program)}`] : ["To spend here", formatMoney(card.credit)],
           ]}
           reference={`JW ${1004 + card.visits} ${shop.price.amountMinor}`}

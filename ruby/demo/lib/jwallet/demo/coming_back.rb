@@ -8,8 +8,8 @@ module Jwallet
     # sent is written down under the same rules (agreed, at most one a week).
     class ComingBack
       DAY = 86_400
-      Words = Data.define(:days_ago, :audience, :title, :body, :link, :after_visits) do
-        def initialize(link: nil, after_visits: nil, **) = super
+      Words = Data.define(:days_ago, :audience, :title, :body, :link, :after_visits, :after_days) do
+        def initialize(link: nil, after_visits: nil, after_days: nil, **) = super
         def automatic? = days_ago.is_a?(Range)
       end
 
@@ -24,6 +24,9 @@ module Jwallet
         Words.new(days_ago: 9, audience: "ALL", title: "Learn to pour a heart", link: "latte-art",
                   body: "Iris is teaching latte art on Saturday at 10 am. Twelve places, two hours and more milk than is " \
                         "sensible."),
+        Words.new(days_ago: (0..110), audience: "FIRST", after_days: 5, title: "It was good to meet you",
+                  body: "Thank you for trying us. The first cup tells you about the beans, the second one about the people. " \
+                        "Come and see us again."),
         Words.new(days_ago: (0..60), audience: "VISITS", after_visits: 10, title: "Ten visits already",
                   body: "Thank you for coming back again and again. Next time you are in, tell us your name for the cup and " \
                         "pick a cookie."),
@@ -65,7 +68,7 @@ module Jwallet
         sent = @admin[Customers::MESSAGES.as(:m)].join(Customers::CAMPAIGNS.as(:g), id: Sequel[:m][:campaign_id])
                                                  .where { Sequel[:m][:sent_at] > since }
                                                  .select(Sequel[:m][:id], :sent_at, :buyer_id, Sequel[:m][:merchant_id], :title,
-                                                         :body, :payment_link_id).all
+                                                         :body, :payment_link_id, :shows_reward).all
         sent.each { |message| letter(message) }
       end
 
@@ -139,6 +142,7 @@ module Jwallet
         link = code && @db[PaymentLinks::TABLE].where(code:).get(:id)
         @admin[Customers::CAMPAIGNS].returning(:id).insert(
           merchant_id:, kind: words.automatic? ? "AUTOMATIC" : "ONCE", audience: words.audience, after_visits: words.after_visits,
+          after_days: words.after_days, shows_reward: words.automatic?,
           title: words.title, body: words.body, payment_link_id: link, status: words.automatic? ? "ON" : "DONE",
           created_by: "user:#{owner_id}", created_at: at, done_at: (at + 4 unless words.automatic?)
         ).first[:id]
@@ -158,18 +162,28 @@ module Jwallet
 
       def by_itself(words, times)
         on = days_before(words.days_ago.max)
-        ats = if words.audience == "VISITS"
-                [times[words.after_visits - 1]&.+((Customers::Delivery::AFTER_VISIT_MINUTES * 60) + 300)]
-              else
-                times.each_with_index.map { |at, i| at + lapsed_after if times[i + 1].nil? || times[i + 1] > at + lapsed_after }
+        ats = case words.audience
+              when "VISITS" then [times[words.after_visits - 1]&.+((Customers::Delivery::AFTER_VISIT_MINUTES * 60) + 300)]
+              when "FIRST" then quiet_after(times.first(2), words.after_days * DAY)
+              else times.each_cons(2).flat_map { quiet_after(it, lapsed_after) } + quiet_after(times.last(1), lapsed_after)
               end
         ats.compact.find { it > on && it < @ends_at }
+      end
+
+      # The moment this long after a visit, unless the next one came first.
+      def quiet_after(visits, time)
+        at, following = visits
+        at && (following.nil? || following > at + time) ? [at + time] : []
       end
 
       def occasion(words, id, person, at)
         return id unless words.automatic?
 
-        words.audience == "VISITS" ? "VISITS/#{words.after_visits}" : "LAPSED/#{person[:times].count { it < at }}"
+        case words.audience
+        when "VISITS" then "VISITS/#{words.after_visits}"
+        when "FIRST" then "FIRST"
+        else "LAPSED/#{person[:times].count { it < at }}"
+        end
       end
 
       def written_to(merchant_id, buyer_id, at)
@@ -196,7 +210,8 @@ module Jwallet
         link = message[:payment_link_id] && @db[PaymentLinks::TABLE].where(id: message[:payment_link_id]).get(:code)
         data = { merchant: Merchants.find!(@db, merchant_id)[:name], title: message[:title], body: message[:body],
                  stop_code: @db[Customers::CONSENTS].where(merchant_id:, buyer_id:).get(:stop_code),
-                 name: Identity.first_names(@db, [buyer_id])[buyer_id], link_code: link }.compact
+                 name: Identity.first_names(@db, [buyer_id])[buyer_id], link_code: link,
+                 reward: (Rewards.waiting(@db, merchant_id:, buyer_ids: [buyer_id])[buyer_id] if message[:shows_reward]) }.compact
         to = @db[BuyerAccounts::ACCOUNTS].where(buyer_id:).get(:email)
         Jwallet::Shared::Db.transaction(@admin) do
           Mailer.enqueue(@admin, template: "shop_message", to:, data:, dedupe_key: "shop_message/#{message[:id]}",

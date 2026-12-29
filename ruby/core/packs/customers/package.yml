@@ -9,3 +9,4 @@ dependencies:
   - packs/payments
   - packs/identity
   - packs/integration
+  - packs/rewards

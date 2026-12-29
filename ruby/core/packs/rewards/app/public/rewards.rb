@@ -62,6 +62,10 @@ module Rewards
   # Where a buyer stands at each shop, latest visit first.
   def standings(db, buyer_id) = Standings.of_buyer(db, buyer_id)
 
+  # What each of these buyers has waiting at a shop, by buyer id: {credit:, currency:, stamps:, expires_at:} and, under
+  # stamps, {needed:, reward:}. Buyers with nothing are left out.
+  def waiting(db, merchant_id:, buyer_ids:) = Standings.waiting(db, merchant_id, buyer_ids)
+
   # What an order's shop offers this buyer (nil before sign-in): a standing
   # with "usable", or nil when there is nothing to earn or use.
   def for_order(db, order_id:, buyer_id: nil) = Standings.for_order(db, Orders.find!(db, order_id), buyer_id)

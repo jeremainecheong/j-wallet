@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { audienceText, customerName, howOften, running, sumGroups, trouble, type Campaign } from "./customers";
 
 const campaign = (changes: Partial<Campaign>): Campaign => ({
-  id: "g-1", automatic: true, audience: "lapsed", after_visits: null, customer_id: null, title: "Hi", body: "Hi", payment_link_id: null, status: "on",
+  id: "g-1", automatic: true, audience: "lapsed", after_visits: null, after_days: null, shows_reward: false, customer_id: null, title: "Hi", body: "Hi", payment_link_id: null, status: "on",
   sent: 0, came_back: 0, sales: { amount_minor: 0, currency: "USD" }, created_at: "2026-12-01T00:00:00Z", last_sent_at: null, ...changes,
 });
 
@@ -32,7 +32,8 @@ describe("customers", () => {
     const on = campaign({ id: "g-2" });
     expect(running([campaign({ status: "done" }), on], "lapsed")).toBe(on);
     expect(running([on], "visits")).toBeNull();
-    expect(audienceText({ audience: "visits", after_visits: 10 })).toBe("After 10 visits");
+    expect(audienceText({ audience: "visits", after_visits: 10, after_days: null })).toBe("After 10 visits");
+    expect(audienceText({ audience: "first", after_visits: null, after_days: 5 })).toBe("5 days after a first visit");
   });
 
   it("catches web addresses and empty words before they are sent", () => {
