@@ -31,12 +31,15 @@ export function BusyCard({ week, currency }: { week: SalesReport["week"]; curren
           <table className="w-full flex-1 table-fixed border-separate border-spacing-0.5" onPointerLeave={() => setAt(null)}>
             <thead>
               <tr className="text-muted-foreground text-xs">
-                <th className="w-12">
+                <th className="big-text:w-16 w-12">
                   <span className="sr-only">Hour</span>
                 </th>
                 {WEEKDAYS.map((day) => (
                   <th key={day} scope="col" className="pb-1 font-normal">
-                    <span aria-hidden>{day.slice(0, 3)}</span>
+                    <span aria-hidden>
+                      {day[0]}
+                      <span className="big-text:hidden">{day.slice(1, 3)}</span>
+                    </span>
                     <span className="sr-only">{day}</span>
                   </th>
                 ))}
