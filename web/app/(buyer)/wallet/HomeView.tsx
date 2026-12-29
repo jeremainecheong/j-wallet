@@ -173,7 +173,7 @@ function Between({
 
 // People you already moved money with, one tap from sending again.
 function People({ history, onSend, onNew }: { history: History; onSend: (email: string) => void; onNew: () => void }) {
-  const face = "pressable focus-visible:ring-ring/50 flex w-16 shrink-0 flex-col items-center gap-2 rounded-xl text-xs font-medium outline-none focus-visible:ring-[3px]";
+  const face = "pressable focus-visible:ring-ring/50 relative flex w-16 shrink-0 flex-col items-center gap-2 rounded-xl text-xs font-medium outline-none focus-visible:ring-[3px]";
   if (!history.entries && !history.failed) return <Skeleton className="h-20 rounded-2xl" />;
   const people = recentPeople(history.entries ?? []);
   return (

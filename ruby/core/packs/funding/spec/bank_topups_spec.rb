@@ -108,6 +108,21 @@ RSpec.describe BankTopups, :db do
                           amount: usd(amount))
     end
 
+    it "does not let it pay a request for money either" do
+      email = db[BuyerAccounts::ACCOUNTS].where(buyer_id:).get(:email)
+      report(started = topup(5_000), "processing")
+      asked = MoneyRequests.create(db, actor: "spec", key: SecureRandom.uuid, requester_id: new_buyer, total: usd(1_500),
+                                       own_share: 0, shares: [{ email:, amount_minor: 1_500 }],
+                                       note: "Dinner", order_id: nil)
+      request_id = MoneyRequests.ask!(db, asked)[:shares].first[:id]
+      pay = -> { MoneyRequests.pay(db, actor: "spec", key: SecureRandom.uuid, request_id:, buyer_id:) }
+
+      expect(&pay).to raise_error(Identity::LimitExceeded) { |e| expect(e.code).to eq("funds_not_cleared") }
+      report(started, "succeeded")
+      pay.call
+      expect(balance_of(wallet)).to eq(3_500)
+    end
+
     it "lets it be spent in shops but not sent to people" do
       Wallet.fund_for_test(db, actor: "spec", key: SecureRandom.uuid, wallet_id: wallet, amount: usd(2_000))
       started = topup(5_000)
