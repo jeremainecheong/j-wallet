@@ -19,7 +19,9 @@ module Mutations
     field :errors, [Types::UserErrorType], null: false
 
     def resolve(email:)
-      return failure(:RATE_LIMITED, "Too many codes. Wait a few minutes and try again.") unless within_limit?(:start_sign_in)
+      unless SignInCodeLimits.allow?(email, **from)
+        return failure(:RATE_LIMITED, "Too many codes. Wait a few minutes and try again.")
+      end
 
       response = core.buyers.start_sign_in(Jwallet::Core::V1::StartSignInRequest.new(email:), deadline: core_deadline)
       Rails.logger.info("sign-in code issued sign_in_id=#{response.sign_in_id}")
