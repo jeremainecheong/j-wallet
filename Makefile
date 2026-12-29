@@ -14,7 +14,7 @@ DEMO    := DEMO_UTC_OFFSET=$${DEMO_UTC_OFFSET:-$$(date +%z)} docker compose -f d
 LOADGEN := ADMIN_DATABASE_URL=$${ADMIN_DATABASE_URL:-postgresql://root@localhost:26257/jwallet?sslmode=disable} \
            CORE_TOKEN_LOADGEN=$${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}
 
-.PHONY: up down reset demo stack stack-down observe kind kind-down migrate check-migrations seed changefeeds sql proto test test-ruby test-python test-web test-browser test-sdks test-observability perf ramp fuzz soak kill-drill copies copies-drill copies-down restore-drill lint security
+.PHONY: up down reset demo stack stack-down observe kind kind-down migrate check-migrations seed changefeeds sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill copies copies-drill copies-down restore-drill lint security
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -82,6 +82,12 @@ test-python:
 
 test-browser:  ## the main journeys in a real browser (needs `make demo` running)
 	cd web && npm ci && npx playwright install chromium && npm run test:e2e
+
+test-woocommerce: ## the plugin inside a real WooCommerce shop, alone and paid through `make demo` (needs it running)
+	integrations/woocommerce/test/shop.sh up
+	integrations/woocommerce/test/shop.sh wp eval-file /test/plugin_test.php
+	cd web && WOOCOMMERCE_URL=http://127.0.0.1:8088 npx playwright test --project=woocommerce
+	integrations/woocommerce/test/shop.sh down
 
 test-web:
 	cd web && npm ci && npm run lint && npm test && npm run build

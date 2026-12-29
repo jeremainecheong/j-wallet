@@ -26,6 +26,8 @@ configMapGenerator:
     behavior: merge
     literals:
       - WEB_BASE_URL=https://jwallet.example.com
+      # The merchant API as other people's servers reach it; the dashboard shows it to WooCommerce shops.
+      - PUBLIC_API_URL=https://jwallet.example.com
       - CHECKOUT_BASE_URL=https://jwallet.example.com/checkout
       - PAYMENT_LINK_BASE_URL=https://jwallet.example.com/pay
       - ONBOARDING_RETURN_URL=https://jwallet.example.com/dashboard

@@ -13,6 +13,8 @@ module Risk
 
       NAMES = {
         card_testing: "Card testing without an account, one browser",
+        network_testing: "Card testing from one network, new browser each time",
+        counter_testing: "A shop testing cards on its own till",
         spread_testing: "Card testing from a new place every time",
         account_testing: "Card testing through a new account",
         takeover_transfer: "Stolen account, money sent to somebody new",
@@ -77,6 +79,19 @@ module Risk
       def card_testing
         where = { merchant_id: shop, **place }
         60.times { try("card_payment", 200, outcome: bank_says, card_key: fresh, order_id: fresh, **where) }
+      end
+
+      def network_testing
+        where = { merchant_id: shop, address_key: fresh }
+        60.times { try("card_payment", 200, outcome: bank_says, card_key: fresh, order_id: fresh, **where, device_key: fresh) }
+      end
+
+      def counter_testing
+        at = shop
+        60.times do
+          sale = { order_id: fresh, sale_id: fresh, merchant_id: at }
+          try("card_payment", 200, outcome: bank_says, card_key: fresh, **sale, **place)
+        end
       end
 
       def spread_testing

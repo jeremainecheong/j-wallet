@@ -6,20 +6,23 @@ module Risk
     MINUTE = 60
     HOUR = 60 * MINUTE
     DAY = 24 * HOUR
-    # only: count just this operation.
-    Window = Data.define(:part, :column, :seconds, :limit, :only) do
-      def initialize(only: nil, **) = super
+    # only: count just this operation. also: what else to read of each row; the
+    # index has to hold it.
+    Window = Data.define(:part, :column, :seconds, :limit, :only, :also) do
+      def initialize(only: nil, also: [], **) = super
     end
 
     BUYER = Window.new(part: :buyer, column: :buyer_id, seconds: 365 * DAY, limit: 50)
     DEVICE = Window.new(part: :device, column: :device_key, seconds: DAY, limit: 40)
-    ADDRESS = Window.new(part: :address, column: :address_key, seconds: HOUR, limit: 40)
+    ADDRESS = Window.new(part: :address, column: :address_key, seconds: HOUR, limit: 40, also: %i[device_key])
+    SALE = Window.new(part: :sale, column: :sale_id, seconds: HOUR, limit: 40)
     RECIPIENT = Window.new(part: :recipient, column: :counterparty_id, seconds: DAY, limit: 40)
-    SHOP_NOW = Window.new(part: :shop, column: :merchant_id, seconds: 10 * MINUTE, limit: 60, only: "card_payment")
+    SHOP_NOW = Window.new(part: :shop, column: :merchant_id, seconds: 10 * MINUTE, limit: 60, only: "card_payment",
+                          also: %i[sale_id])
     SHOP_LATELY = Window.new(part: :shop, column: :merchant_id, seconds: 30 * DAY, limit: 500)
 
     BY_OPERATION = {
-      "card_payment" => [BUYER, DEVICE, ADDRESS, SHOP_NOW],
+      "card_payment" => [BUYER, DEVICE, ADDRESS, SALE, SHOP_NOW],
       "wallet_payment" => [BUYER, DEVICE],
       "top_up" => [BUYER, DEVICE, ADDRESS],
       "transfer" => [BUYER, DEVICE, RECIPIENT],

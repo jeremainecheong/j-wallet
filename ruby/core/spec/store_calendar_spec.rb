@@ -27,6 +27,13 @@ RSpec.describe Store::Calendar do
     expect(at(ny(4, 7, 59)).soonest).to be_nil
   end
 
+  it "takes orders just before midnight when it stays open past it" do
+    hours = described_class::DAYS.to_h { [it, [[0, 1440]]] }
+    late = ny(5, 0) - 300
+    expect(at(late, hours:).soonest).to eq(ny(5, 0, 5))
+    expect(at(late, hours:, closed_dates: ["2027-01-05"]).soonest).to be_nil
+  end
+
   it "offers times on the quarter hour, never before it can be ready" do
     today, tomorrow = at(ny(4, 15, 58)).days
     expect(today.date.iso8601).to eq("2027-01-04")

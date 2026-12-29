@@ -56,6 +56,7 @@ module Risk
                WHERE e.removed_at IS NULL AND (e.merchant_id IS NULL OR e.merchant_id = a.merchant_id)
                  AND e.value IN (a.buyer_id::STRING, a.counterparty_id::STRING, a.merchant_id::STRING, :card_key, :address_key,
                                  :device_key)) AS entries,
+             (SELECT id FROM orders.till_sales WHERE order_id = :order_id::UUID) AS sale_id,
              s.strictness, s.guest_limit
         FROM a LEFT JOIN risk.shop_settings AS s ON s.merchant_id = a.merchant_id
     SQL
@@ -64,7 +65,9 @@ module Risk
                "payout" => %i[merchant_id] }.freeze
     NOTHING = { order_id: nil, buyer_id: nil, merchant_id: nil, from_wallet_id: nil, to_wallet_id: nil }.freeze
     GIVEN = %i[amount currency card_key address_key device_key].freeze
-    private_constant :GIVEN, :ORDER, :SUBJECTS, :FACTS, :NEEDED, :NOTHING
+    # What only some windows read of a row, and its type.
+    EXTRA = { device_key: :text, sale_id: :uuid }.freeze
+    private_constant :EXTRA, :GIVEN, :ORDER, :SUBJECTS, :FACTS, :NEEDED, :NOTHING
 
     def initialize(db)
       @db = db
@@ -79,7 +82,7 @@ module Risk
       return unless NEEDED.fetch(source).all? { Jwallet::Shared::Ids.uuid?(ids[it]) }
 
       row = facts_statement(source).call({ amount: 0, currency: "USD" }.merge(given.slice(*GIVEN), ids)).first or return
-      attempt = Attempt.build(**given, **row.slice(:amount, :currency, :buyer_id, :merchant_id, :counterparty_id),
+      attempt = Attempt.build(**given, **row.slice(:amount, :currency, :buyer_id, :merchant_id, :counterparty_id, :sale_id),
                               order_id: ids[:order_id])
       Facts.new(attempt:, picture: picture(row))
     end
@@ -137,7 +140,8 @@ module Risk
                                      .where(Sequel[:created_at] > Sequel.cast(:"$#{window.part}_since", :timestamptz))
       rows = rows.where(operation: window.only) if window.only
       rows.reverse(:created_at).limit(window.limit)
-          .select(Sequel.cast(window.part.to_s, :text).as(:part), *(Past.members - [:seconds]),
+          .select(Sequel.cast(window.part.to_s, :text).as(:part), *(Past.members - [:seconds, *EXTRA.keys]),
+                  *EXTRA.map { |name, type| window.also.include?(name) ? name : Sequel.cast(nil, type).as(name) },
                   Sequel.cast(Sequel.extract(:epoch, :created_at), :float).as(:seconds)).from_self
     end
   end

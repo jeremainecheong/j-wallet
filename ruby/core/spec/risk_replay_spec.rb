@@ -53,6 +53,50 @@ RSpec.describe Risk::Replay, :db do
     expect(stored.map(&:operation)).to eq(["transfer", *(["wallet_payment"] * 6)])
   end
 
+  # An hour at one address: somebody pays every 40 seconds, at the till, on
+  # the shop's pages, or adding money to a new account. One card in ten is declined.
+  describe "a busy cafe on one Wi-Fi" do
+    let(:opening) { Time.utc(2027, 5, 1, 12) }
+    let(:cafe) { { merchant_id: SecureRandom.uuid, address_key: "cafe Wi-Fi" } }
+    let(:memory) { described_class::Memory.new(buyers: {}, shops: {}) }
+
+    def try(at, outcome: nil, **about)
+      given = { operation: "card_payment", amount: 6_50, card_key: SecureRandom.uuid, at:, **cafe, **about }
+      memory.check(Risk::Attempt.build(id: SecureRandom.uuid, **given), enforced: true, outcome:).first.action
+    end
+
+    def customer(number)
+      about = { device_key: "phone #{number}", outcome: ("DECLINED" if (number % 10) == 9) }
+      case number % 3
+      when 0 then { sale_id: SecureRandom.uuid, **about }
+      when 1 then about
+      else { operation: "top_up", merchant_id: nil, buyer_id: joined_now, **about }
+      end
+    end
+
+    def joined_now = SecureRandom.uuid.tap { memory.buyers[it] = opening }
+
+    # Both answers by time: [customers', thief's]. thief: what they do every 15 seconds.
+    def an_hour
+      steps = (0...90).map { |n| [n * 40, :guest, customer(n)] } + (0...240).map { |n| [(n * 15) + 5, :thief, yield(n)] }
+      answers = steps.sort_by(&:first).map { |second, who, about| [who, about, try(opening + second, **about)] }
+      answers.partition { |who, *| who == :guest }
+    end
+
+    it "serves everybody while one person tries card after card" do
+      guests, thief = an_hour { { device_key: "thief", outcome: "DECLINED" } }
+      expect(guests.map(&:last).uniq).to eq(["ALLOW"])
+      expect(thief.first(5).map(&:last)).to eq(%w[ALLOW ALLOW ALLOW ALLOW BLOCK])
+      expect(thief.count { |*, answer| answer == "ALLOW" }).to be <= 40
+    end
+
+    it "keeps the counter open and stops a thief who cleans the browser each time" do
+      guests, thief = an_hour { |n| { device_key: "fresh #{n}", outcome: "DECLINED" } }
+      expect(guests.select { |_, about, _| about[:sale_id] }.map(&:last).uniq).to eq(["ALLOW"])
+      expect(thief.count { |*, answer| answer == "ALLOW" }).to be <= 40
+    end
+  end
+
   describe "the attacks" do
     let(:now) { Time.utc(2027, 5, 1) }
     let(:results) do

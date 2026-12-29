@@ -10,6 +10,7 @@ import { Can } from "@/components/team/Can";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Builder, type ForSale } from "@/components/website/Builder";
+import { WooCommerce } from "@/components/website/WooCommerce";
 import { WhereToPaste } from "@/components/website/WhereToPaste";
 import { merchantApi, type Account, type List, type PaymentLink } from "@/lib/merchant/api";
 import { restMoney } from "@/lib/merchant/format";
@@ -17,6 +18,9 @@ import { linkState, priceText } from "@/lib/merchant/paymentLinks";
 import { siteOrigin } from "@/lib/origin";
 
 export const metadata: Metadata = { title: "Website" };
+
+// Where a shop's own server finds the merchant API. EDGE_API_URL is our address for it, inside.
+const API = process.env.PUBLIC_API_URL ?? "http://localhost:3001";
 
 type Props = { searchParams: Promise<{ link?: string }> };
 
@@ -53,12 +57,15 @@ async function Website({ searchParams }: Props) {
     .map((link) => ({ id: link.id, code: new URL(link.url).pathname.split("/").pop()!, title: link.title, price: priceText(link), label: buttonLabel(link) }));
   if (links.length === 0) {
     return (
-      <div className="surface rise-in flex flex-col items-center px-6 py-14 text-center">
-        <ArtIcon name="coin" className="mb-4 size-32" />
-        <h2 className="font-display text-2xl">First, something to sell</h2>
-        <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
-          A button sells one thing at one price, or whatever people like to give. Make a payment link for it, and the button appears here.
-        </p>
+      <div className="space-y-10">
+        <div className="surface rise-in flex flex-col items-center px-6 py-14 text-center">
+          <ArtIcon name="coin" className="mb-4 size-32" />
+          <h2 className="font-display text-2xl">First, something to sell</h2>
+          <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
+            A button sells one thing at one price, or whatever people like to give. Make a payment link for it, and the button appears here.
+          </p>
+        </div>
+        <WooCommerce api={API} />
       </div>
     );
   }
@@ -70,6 +77,7 @@ async function Website({ searchParams }: Props) {
         <h2 className="font-display text-2xl">Where to paste it</h2>
         <WhereToPaste />
       </section>
+      <WooCommerce api={API} />
       <section className="surface flex flex-wrap items-center justify-between gap-4 p-6">
         <div className="max-w-xl">
           <h2 className="font-medium">Packing orders with your own software?</h2>
