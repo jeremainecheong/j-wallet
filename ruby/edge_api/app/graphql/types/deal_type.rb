@@ -6,6 +6,7 @@ module Types
     graphql_name "Deal"
 
     field :id, ID, null: false
+    field :item, DealItemType, description: "Null for a deal that is only about money"
     field :price, MoneyType, null: false, description: "What the buyer pays"
     field :value, MoneyType, null: false, description: "What they can then spend at the shop"
   end

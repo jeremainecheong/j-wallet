@@ -747,6 +747,11 @@ type Deal {
   id: ID!
 
   """
+  Null for a deal that is only about money
+  """
+  item: DealItem
+
+  """
   What the buyer pays
   """
   price: Money!
@@ -755,6 +760,20 @@ type Deal {
   What they can then spend at the shop
   """
   value: Money!
+}
+
+type DealItem {
+  name: String!
+
+  """
+  How many of them the buyer pays for
+  """
+  paidPieces: Int!
+
+  """
+  How many the value buys, at the price of one when the deal was made
+  """
+  pieces: Int!
 }
 
 input DealShop @oneOf {

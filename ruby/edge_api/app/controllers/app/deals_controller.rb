@@ -6,6 +6,7 @@ module App
   #
   #   GET   deals with their results, those on offer first
   #   POST  make one: currency, price (what customers pay), value (what they get)
+  #         item, pieces, paid_pieces: the same put in things, 10 flat whites for the price of 9
   #   POST  :id/stop  nobody can buy it from then on
   class DealsController < BaseController
     before_action { @organisation = require_permission!(request.get? ? "business.view" : "account.manage") }
@@ -16,7 +17,7 @@ module App
     end
 
     def create
-      request = V1::CreateDealRequest.new(idempotency:, merchant_id:, price: money(:price), value: money(:value))
+      request = V1::CreateDealRequest.new(idempotency:, merchant_id:, price: money(:price), value: money(:value), item:)
       made = CoreClient.deals.create_deal(request, deadline:)
       record("deal.created", target: DealPresenter.label(made))
       render json: DealPresenter.call(made), status: :created
@@ -32,6 +33,12 @@ module App
 
     def merchant_id = merchant_of(@organisation)
     def idempotency = V1::IdempotencyContext.new(actor: "user:#{user_id}", key: request.headers["Idempotency-Key"].to_s)
+
+    def item
+      name = string_param(:item)
+      V1::DealItem.new(name:, pieces: number(:pieces, most: 99), paid_pieces: number(:paid_pieces, most: 99)) if name.present?
+    end
+
     def money(name) = V1::Money.new(amount_minor: number(name), currency: string_param(:currency).upcase)
   end
 end
