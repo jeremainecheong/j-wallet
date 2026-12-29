@@ -41,9 +41,18 @@ module Jwallet
 
       def list_activity(request, _call)
         handle do
-          page = Wallet.activity(@db, wallet_id: request.wallet_id, limit: request.limit, cursor: request.cursor)
+          page = Wallet.activity(@db, wallet_id: request.wallet_id, limit: request.limit, cursor: request.cursor,
+                                      **filter(request))
           V1::ListActivityResponse.new(entries: page.entries.map { |entry| activity_proto(entry) },
                                        next_cursor: page.next_cursor.to_s)
+        end
+      end
+
+      def list_statements(request, _call)
+        handle do
+          months = request.months.zero? ? 12 : request.months
+          list = Wallet::Statements.list(@db, wallet_id: request.wallet_id, time_zone: request.time_zone, months:)
+          V1::ListStatementsResponse.new(months: list.map { statement_proto(it) })
         end
       end
 
@@ -58,10 +67,22 @@ module Jwallet
 
       private
 
+      # What was asked for, and only that.
+      def filter(request)
+        { kinds: request.kinds.map { it.to_s.delete_prefix("ACTIVITY_KIND_").downcase.to_sym }, words: request.search.strip,
+          from: time(request.from), before: time(request.before) }.reject { |_, value| [nil, "", []].include?(value) }
+      end
+
+      def statement_proto(month)
+        money = month.to_h.slice(:opening, :closing, :money_in, :money_out, :saved)
+        V1::StatementMonth.new(month: month.month, starts_at: timestamp(month.starts_at), ends_at: timestamp(month.ends_at),
+                               **money.transform_values { V1::Money.new(amount_minor: it, currency: month.currency) })
+      end
+
       def activity_proto(entry)
         V1::ActivityEntry.new(
           id: entry.id, kind: :"ACTIVITY_KIND_#{entry.kind.upcase}", amount: to_proto(entry.amount),
-          created_at: Google::Protobuf::Timestamp.new(seconds: entry.created_at.to_i, nanos: entry.created_at.nsec),
+          created_at: timestamp(entry.created_at),
           order_id: entry.order_id.to_s, order_reference: entry.order_reference.to_s,
           merchant_name: entry.merchant_name.to_s, counterparty_owner_id: entry.counterparty_owner_id.to_s,
           journal_id: entry.journal_id.to_s, counterparty_email: entry.counterparty_email.to_s,
@@ -69,6 +90,9 @@ module Jwallet
           reward_minor: entry.reward_minor, pot_name: entry.pot_name.to_s, planned: entry.planned, **source_proto(entry)
         )
       end
+
+      def time(stamp) = stamp && Time.at(stamp.seconds, stamp.nanos, :nsec).utc
+      def timestamp(time) = Google::Protobuf::Timestamp.new(seconds: time.to_i, nanos: time.nsec)
 
       # The card or bank account an entry's money came from.
       def source_proto(entry)
