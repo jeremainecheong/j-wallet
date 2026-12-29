@@ -22,6 +22,7 @@ module Jwallet
         ["pickups", 1, "buyer", "Orders to pick up", "When something you ordered ahead is ready"],
         ["savings", 2, "buyer", "Savings and budgets", "When a pot reaches its goal, or a budget is nearly used"],
         ["shops", 3, "buyer", "Messages from shops", "When a shop you agreed to hear from writes to you"],
+        ["reports", 3, nil, "Sales reports", nil],
         ["payouts", 2, "merchant", "Payouts", "When a payout reaches your bank"],
         ["disputes", 2, "merchant", "Dispute results", "When a dispute is won, lost or closed"],
         ["invoice_news", 2, "merchant", "Invoices", "When a customer pays an invoice or answers a quote"]
