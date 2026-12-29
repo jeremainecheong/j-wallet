@@ -32,6 +32,8 @@ module Jwallet
         "api_key_created" => { **SHOP, "prefix" => "sk_test_Ab3x" },
         "payout_paid" => { **MONEY, **SHOP, "payout_id" => ID },
         "payout_failed" => { **MONEY, **SHOP, "payout_id" => ID },
+        "payout_slower" => { **MONEY, **SHOP, "payout_id" => ID, "waived_fee_minor" => 196 },
+        "payout_account_changed" => { **SHOP, "bank_name" => "First Bank", "last4" => "6789", "changed_at" => AT },
         "dispute_opened" => { **MONEY, **SHOP, "dispute_id" => ID, "reason" => "product_not_received",
                                                "evidence_due_by" => "2027-01-08T23:59:00Z" },
         "dispute_closed" => { **MONEY, **SHOP, "dispute_id" => ID, "disposition" => "WON" },
