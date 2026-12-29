@@ -89,6 +89,7 @@ module Jwallet
         later(@script.days - 1, 8, shop.slug) { front.look_in(shop) }
         subscribe(front, shop, day) if shop.trait?("subscribes")
         reward_regulars(front, shop, day)
+        hand_out_codes(front, shop, day)
         return unless shop.trait?("risk_hold")
 
         later(@script.days - 9, 11, shop.slug) do
@@ -100,6 +101,14 @@ module Jwallet
       def reward_regulars(front, shop, day)
         starts, terms = Catalog::REWARDS[shop.slug]
         later([starts * @script.days / 180, day + 1].max, 7, shop.slug) { front.give_rewards(shop, terms) } if terms
+      end
+
+      def hand_out_codes(front, shop, day)
+        scaled = ->(wanted) { [wanted * @script.days / 180, day + 1].max }
+        Catalog::CODES.fetch(shop.slug, []).each do |starts, terms, stops|
+          later(scaled.call(starts), 7, shop.slug) { front.start_code(shop, terms) }
+          later(scaled.call(stops) + 1, 7, shop.slug) { front.stop_code(shop, terms.fetch(:code)) } if stops
+        end
       end
 
       # Outgrows the free plan within the week. Stripe collects each month from then on.

@@ -33,6 +33,10 @@
       "description": "Sell what renews by itself, such as a monthly coffee pass. A plan has a page of its own where customers join, pay from their balance or a card, and leave again. Every payment arrives as an order."
     },
     {
+      "name": "Invoices",
+      "description": "Bill one customer by a date you choose. They pay online at the invoice's own address, all at once, a deposit first or in parts, and every payment arrives as an order. A quote is the same thing to accept first."
+    },
+    {
       "name": "Card payments",
       "description": "The card payment behind an order. Most integrations use hosted checkout and only need these calls to capture or void an authorization, or to see why a card was declined."
     },
@@ -1252,6 +1256,581 @@
         "responses": {
           "200": {
             "$ref": "#/components/responses/Subscription"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/invoices": {
+      "post": {
+        "operationId": "createInvoice",
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Create an invoice or a quote",
+        "description": "Starts a draft. Nobody sees it until you send it. What you leave out of note, due_on and remind comes from your invoice settings in the dashboard.",
+        "x-sdk": {
+          "resource": "invoices",
+          "method": "create"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceCreateParams"
+              },
+              "example": {
+                "customer_name": "Ada Lowe",
+                "customer_email": "ada@lowe.example",
+                "lines": [
+                  {
+                    "name": "Garden plan",
+                    "price": 40000
+                  },
+                  {
+                    "name": "Planting",
+                    "quantity": "6.5",
+                    "price": 5500
+                  }
+                ],
+                "deposit": 20000,
+                "due_on": "2027-01-31"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceCreateParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Invoice"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "get": {
+        "operationId": "listInvoices",
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "List invoices",
+        "description": "Your invoices, or your quotes, newest first. The list leaves payments empty; retrieve one to see them.",
+        "x-sdk": {
+          "resource": "invoices",
+          "method": "list"
+        },
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "invoice, unless you say quote.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "invoice",
+                "quote"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Only these. For quotes, unpaid means not answered yet, overdue means the last day has passed, and paid means accepted.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "draft",
+                "unpaid",
+                "overdue",
+                "paid",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Part of the customer's name or email, or of the number.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/StartingAfter"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of invoices",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/invoices/{id}": {
+      "get": {
+        "operationId": "retrieveInvoice",
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Retrieve an invoice",
+        "x-sdk": {
+          "resource": "invoices",
+          "method": "retrieve"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InvoiceId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Invoice"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "updateInvoice",
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Change an invoice",
+        "description": "Changes only what you send; lines replaces all lines. Once it is sent, your customer holds a copy, so only due_on and remind can change.",
+        "x-sdk": {
+          "resource": "invoices",
+          "method": "update"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InvoiceId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceUpdateParams"
+              },
+              "example": {
+                "due_on": "2027-02-28"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceUpdateParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Invoice"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/invoices/{id}/send": {
+      "post": {
+        "operationId": "sendInvoice",
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Send an invoice",
+        "description": "Gives it its number and emails it to the customer. With email set to false nothing is emailed, and you pass on its url yourself. Sending it again changes nothing.",
+        "x-sdk": {
+          "resource": "invoices",
+          "method": "send"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InvoiceId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceSendParams"
+              },
+              "example": {
+                "email": true
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceSendParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Invoice"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/invoices/{id}/cancel": {
+      "post": {
+        "operationId": "cancelInvoice",
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Cancel an invoice",
+        "description": "Nobody can pay or accept it any more. It keeps its number, and what was paid stays paid; refund that from its order.",
+        "x-sdk": {
+          "resource": "invoices",
+          "method": "cancel"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InvoiceId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Invoice"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/invoices/{id}/discard": {
+      "post": {
+        "operationId": "discardInvoice",
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Discard a draft",
+        "description": "Deletes a draft for good, and returns it as it was. Cancel an invoice that was sent instead.",
+        "x-sdk": {
+          "resource": "invoices",
+          "method": "discard"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InvoiceId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Invoice"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/invoices/{id}/remind": {
+      "post": {
+        "operationId": "remindInvoice",
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Send a reminder",
+        "description": "Emails the customer again now. Allowed once in 24 hours; automatic reminders go out by themselves.",
+        "x-sdk": {
+          "resource": "invoices",
+          "method": "remind"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InvoiceId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Invoice"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/invoices/{id}/payments": {
+      "post": {
+        "operationId": "recordInvoicePayment",
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Record a payment made another way",
+        "description": "For cash, a cheque or a bank transfer your customer paid you directly. It counts towards the invoice and moves no money.",
+        "x-sdk": {
+          "resource": "invoices",
+          "method": "record_payment"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InvoiceId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoicePaymentParams"
+              },
+              "example": {
+                "amount": 20000,
+                "method": "cash"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoicePaymentParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Invoice"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/invoices/{id}/payments/{payment_id}/remove": {
+      "post": {
+        "operationId": "removeInvoicePayment",
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Remove a recorded payment",
+        "description": "Takes back a payment you recorded by mistake. A payment made online is refunded from its order instead.",
+        "x-sdk": {
+          "resource": "invoices",
+          "method": "remove_payment"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/InvoiceId"
+          },
+          {
+            "name": "payment_id",
+            "in": "path",
+            "required": true,
+            "description": "The recorded payment's id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Invoice"
           },
           "400": {
             "$ref": "#/components/responses/InvalidRequest"
@@ -2524,6 +3103,186 @@
         "status": "CANCELED"
       }
     },
+    "invoice.sent": {
+      "description": "An invoice was sent, or a quote was accepted and became one.",
+      "data": "InvoiceEventData",
+      "example": {
+        "merchant_id": "c0bae089-faf3-48b8-bb10-d58f36610a5c",
+        "invoice": {
+          "id": "0f1e2d3c-4b5a-4968-8776-655443322110",
+          "object": "invoice",
+          "kind": "invoice",
+          "status": "sent",
+          "number": "INV-0042",
+          "customer_name": "Ada Lowe",
+          "customer_email": "ada@example.com",
+          "currency": "usd",
+          "total": 42000,
+          "amount_paid": 0,
+          "amount_remaining": 42000,
+          "due_on": "2027-01-31",
+          "created": 1798531200
+        }
+      }
+    },
+    "invoice.part_paid": {
+      "description": "Some of an invoice was paid.",
+      "data": "InvoiceEventData",
+      "example": {
+        "merchant_id": "c0bae089-faf3-48b8-bb10-d58f36610a5c",
+        "invoice": {
+          "id": "0f1e2d3c-4b5a-4968-8776-655443322110",
+          "object": "invoice",
+          "kind": "invoice",
+          "status": "part_paid",
+          "number": "INV-0042",
+          "customer_name": "Ada Lowe",
+          "customer_email": "ada@example.com",
+          "currency": "usd",
+          "total": 42000,
+          "amount_paid": 12000,
+          "amount_remaining": 30000,
+          "due_on": "2027-01-31",
+          "created": 1798531200
+        },
+        "amount": 12000,
+        "order_id": "5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10"
+      }
+    },
+    "invoice.paid": {
+      "description": "An invoice is paid in full, online or as you recorded it.",
+      "data": "InvoiceEventData",
+      "example": {
+        "merchant_id": "c0bae089-faf3-48b8-bb10-d58f36610a5c",
+        "invoice": {
+          "id": "0f1e2d3c-4b5a-4968-8776-655443322110",
+          "object": "invoice",
+          "kind": "invoice",
+          "status": "paid",
+          "number": "INV-0042",
+          "customer_name": "Ada Lowe",
+          "customer_email": "ada@example.com",
+          "currency": "usd",
+          "total": 42000,
+          "amount_paid": 42000,
+          "amount_remaining": 0,
+          "due_on": "2027-01-31",
+          "created": 1798531200
+        },
+        "amount": 30000,
+        "order_id": "5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10"
+      }
+    },
+    "invoice.cancelled": {
+      "description": "You cancelled an invoice.",
+      "data": "InvoiceEventData",
+      "example": {
+        "merchant_id": "c0bae089-faf3-48b8-bb10-d58f36610a5c",
+        "invoice": {
+          "id": "0f1e2d3c-4b5a-4968-8776-655443322110",
+          "object": "invoice",
+          "kind": "invoice",
+          "status": "cancelled",
+          "number": "INV-0042",
+          "customer_name": "Ada Lowe",
+          "customer_email": "ada@example.com",
+          "currency": "usd",
+          "total": 42000,
+          "amount_paid": 0,
+          "amount_remaining": 42000,
+          "due_on": "2027-01-31",
+          "created": 1798531200
+        }
+      }
+    },
+    "quote.sent": {
+      "description": "A quote was sent.",
+      "data": "InvoiceEventData",
+      "example": {
+        "merchant_id": "c0bae089-faf3-48b8-bb10-d58f36610a5c",
+        "invoice": {
+          "id": "a9b8c7d6-e5f4-4a3b-8c2d-1e0f9a8b7c6d",
+          "object": "invoice",
+          "kind": "quote",
+          "status": "sent",
+          "number": "QUO-0007",
+          "customer_name": "Ada Lowe",
+          "customer_email": "ada@example.com",
+          "currency": "usd",
+          "total": 42000,
+          "amount_paid": 0,
+          "amount_remaining": 42000,
+          "due_on": "2027-01-31",
+          "created": 1798531200
+        }
+      }
+    },
+    "quote.accepted": {
+      "description": "The customer accepted a quote. An invoice.sent for the invoice follows.",
+      "data": "InvoiceEventData",
+      "example": {
+        "merchant_id": "c0bae089-faf3-48b8-bb10-d58f36610a5c",
+        "invoice": {
+          "id": "a9b8c7d6-e5f4-4a3b-8c2d-1e0f9a8b7c6d",
+          "object": "invoice",
+          "kind": "quote",
+          "status": "accepted",
+          "number": "QUO-0007",
+          "customer_name": "Ada Lowe",
+          "customer_email": "ada@example.com",
+          "currency": "usd",
+          "total": 42000,
+          "amount_paid": 0,
+          "amount_remaining": 42000,
+          "due_on": "2027-01-31",
+          "created": 1798531200
+        }
+      }
+    },
+    "quote.declined": {
+      "description": "The customer declined a quote.",
+      "data": "InvoiceEventData",
+      "example": {
+        "merchant_id": "c0bae089-faf3-48b8-bb10-d58f36610a5c",
+        "invoice": {
+          "id": "a9b8c7d6-e5f4-4a3b-8c2d-1e0f9a8b7c6d",
+          "object": "invoice",
+          "kind": "quote",
+          "status": "declined",
+          "number": "QUO-0007",
+          "customer_name": "Ada Lowe",
+          "customer_email": "ada@example.com",
+          "currency": "usd",
+          "total": 42000,
+          "amount_paid": 0,
+          "amount_remaining": 42000,
+          "due_on": "2027-01-31",
+          "created": 1798531200
+        }
+      }
+    },
+    "quote.cancelled": {
+      "description": "You cancelled a quote.",
+      "data": "InvoiceEventData",
+      "example": {
+        "merchant_id": "c0bae089-faf3-48b8-bb10-d58f36610a5c",
+        "invoice": {
+          "id": "a9b8c7d6-e5f4-4a3b-8c2d-1e0f9a8b7c6d",
+          "object": "invoice",
+          "kind": "quote",
+          "status": "cancelled",
+          "number": "QUO-0007",
+          "customer_name": "Ada Lowe",
+          "customer_email": "ada@example.com",
+          "currency": "usd",
+          "total": 42000,
+          "amount_paid": 0,
+          "amount_remaining": 42000,
+          "due_on": "2027-01-31",
+          "created": 1798531200
+        }
+      }
+    },
     "refund.requested": {
       "description": "A card refund was sent and is pending.",
       "data": "RefundEventData",
@@ -2980,6 +3739,15 @@
           "type": "string"
         }
       },
+      "InvoiceId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "The invoice's id.",
+        "schema": {
+          "type": "string"
+        }
+      },
       "RefundId": {
         "name": "id",
         "in": "path",
@@ -3082,6 +3850,16 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/Subscription"
+            }
+          }
+        }
+      },
+      "Invoice": {
+        "description": "The invoice",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Invoice"
             }
           }
         }
@@ -3193,6 +3971,24 @@
       }
     },
     "schemas": {
+      "Discount": {
+        "type": "object",
+        "description": "A discount code a buyer used.",
+        "required": [
+          "code",
+          "amount"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The code."
+          },
+          "amount": {
+            "type": "integer",
+            "description": "What it took off, in the currency's smallest unit."
+          }
+        }
+      },
       "OrderCreateParams": {
         "type": "object",
         "required": [
@@ -3283,6 +4079,181 @@
             "type": "string",
             "maxLength": 2048,
             "description": "Where checkout sends the buyer after paying. https, or http for localhost."
+          }
+        }
+      },
+      "InvoiceLineParams": {
+        "type": "object",
+        "required": [
+          "name",
+          "price"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What it is. Up to 200 characters."
+          },
+          "quantity": {
+            "type": "string",
+            "description": "A number with up to two decimals, such as \"3\" or \"1.5\". One unless you say so."
+          },
+          "price": {
+            "type": "integer",
+            "description": "For one, in the smallest currency unit."
+          },
+          "tax_rate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A tax rate's id, or none for no tax. Your usual rate unless you say so."
+          }
+        }
+      },
+      "InvoiceCreateParams": {
+        "type": "object",
+        "required": [
+          "customer_name",
+          "lines"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "invoice",
+              "quote"
+            ],
+            "description": "invoice, unless you say quote."
+          },
+          "customer_name": {
+            "type": "string",
+            "description": "Who it is for. Up to 200 characters."
+          },
+          "customer_email": {
+            "type": "string",
+            "description": "Where to send it. Needed unless you pass on its url yourself."
+          },
+          "customer_address": {
+            "type": "string",
+            "description": "Shown on the invoice. Up to 300 characters."
+          },
+          "lines": {
+            "type": "array",
+            "description": "What you are charging for. 1 to 100 lines.",
+            "items": {
+              "$ref": "#/components/schemas/InvoiceLineParams"
+            }
+          },
+          "deposit": {
+            "type": "integer",
+            "description": "What to ask for first, in the smallest currency unit. 0 for none."
+          },
+          "part_payments": {
+            "type": "boolean",
+            "description": "Whether the customer may pay any part they like. False unless you say so."
+          },
+          "note": {
+            "type": "string",
+            "description": "Shown at the bottom, such as your terms. Up to 1000 characters."
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date",
+            "description": "The last day to pay, such as 2027-01-31. For a quote, the last day to accept it."
+          },
+          "due_days": {
+            "type": "integer",
+            "description": "Used when you give no due_on: days from now. For a quote, days to pay once accepted."
+          },
+          "remind": {
+            "type": "boolean",
+            "description": "Whether to email reminders around the due date."
+          }
+        }
+      },
+      "InvoiceUpdateParams": {
+        "type": "object",
+        "properties": {
+          "customer_name": {
+            "type": "string",
+            "description": "Who it is for. Up to 200 characters."
+          },
+          "customer_email": {
+            "type": "string",
+            "description": "Where to send it. Needed unless you pass on its url yourself."
+          },
+          "customer_address": {
+            "type": "string",
+            "description": "Shown on the invoice. Up to 300 characters."
+          },
+          "lines": {
+            "type": "array",
+            "description": "What you are charging for. 1 to 100 lines.",
+            "items": {
+              "$ref": "#/components/schemas/InvoiceLineParams"
+            }
+          },
+          "deposit": {
+            "type": "integer",
+            "description": "What to ask for first, in the smallest currency unit. 0 for none."
+          },
+          "part_payments": {
+            "type": "boolean",
+            "description": "Whether the customer may pay any part they like. False unless you say so."
+          },
+          "note": {
+            "type": "string",
+            "description": "Shown at the bottom, such as your terms. Up to 1000 characters."
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date",
+            "description": "The last day to pay, such as 2027-01-31. For a quote, the last day to accept it."
+          },
+          "due_days": {
+            "type": "integer",
+            "description": "Used when you give no due_on: days from now. For a quote, days to pay once accepted."
+          },
+          "remind": {
+            "type": "boolean",
+            "description": "Whether to email reminders around the due date."
+          }
+        }
+      },
+      "InvoiceSendParams": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "boolean",
+            "description": "Whether to email it. True unless you say so."
+          }
+        }
+      },
+      "InvoicePaymentParams": {
+        "type": "object",
+        "required": [
+          "amount",
+          "method"
+        ],
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "description": "In the smallest currency unit, up to what is left to pay."
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "bank_transfer",
+              "cheque",
+              "other"
+            ],
+            "description": "How you were paid."
+          },
+          "paid_on": {
+            "type": "string",
+            "format": "date",
+            "description": "The day you were paid. Today unless you say so."
           }
         }
       },
@@ -3547,7 +4518,8 @@
           "refunded",
           "checkout_url",
           "return_url",
-          "payment_link"
+          "payment_link",
+          "invoice"
         ],
         "properties": {
           "id": {
@@ -3628,6 +4600,25 @@
             "format": "uuid",
             "description": "The payment link it was made from."
           },
+          "discount": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Discount"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The discount code the buyer used at checkout, if any. It has already been taken off the amount, so the amount can be lower than what you created the order with."
+          },
+          "invoice": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The invoice it pays, or a part of it."
+          },
           "reward": {
             "type": "integer",
             "description": "How much of the amount was covered by a reward from your shop, when one was used. The buyer paid the rest. Only when you fetch one order."
@@ -3665,7 +4656,8 @@
           "refunded": false,
           "checkout_url": "http://localhost:3000/checkout/7f1c0c1e-55a0-4d0e-8f6e-2b8b3a1f9c10",
           "return_url": "https://shop.example/thanks",
-          "payment_link": null
+          "payment_link": null,
+          "invoice": null
         }
       },
       "OrderLine": {
@@ -4410,6 +5402,463 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SubscriptionPayment"
+            }
+          }
+        }
+      },
+      "InvoiceLine": {
+        "type": "object",
+        "description": "One thing on an invoice.",
+        "required": [
+          "name",
+          "quantity",
+          "price",
+          "tax_rate",
+          "amount",
+          "tax"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What it is."
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Such as \"3\" or \"1.5\"."
+          },
+          "price": {
+            "type": "integer",
+            "description": "For one, in the smallest currency unit, as you gave it."
+          },
+          "tax_rate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The tax rate you asked for. null for your usual one."
+          },
+          "amount": {
+            "type": "integer",
+            "description": "What the customer pays for this line, tax included."
+          },
+          "tax": {
+            "type": "integer",
+            "description": "How much of amount is tax."
+          }
+        }
+      },
+      "InvoicePayment": {
+        "type": "object",
+        "description": "Money that came in for an invoice.",
+        "required": [
+          "id",
+          "order",
+          "amount",
+          "method",
+          "paid_at",
+          "amount_refunded"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique id."
+          },
+          "order": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The order that paid. null when you recorded it yourself."
+          },
+          "amount": {
+            "type": "integer",
+            "description": "In the smallest currency unit."
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "balance",
+              "card",
+              "split",
+              "cash",
+              "bank_transfer",
+              "cheque",
+              "other"
+            ],
+            "description": "split is a balance and a card together. cash, bank_transfer, cheque and other are ones you recorded."
+          },
+          "paid_at": {
+            "type": "string",
+            "description": "A time in ISO 8601, or only the day when you recorded it."
+          },
+          "amount_refunded": {
+            "type": "integer",
+            "description": "How much of it went back to the customer."
+          }
+        }
+      },
+      "Invoice": {
+        "type": "object",
+        "description": "An invoice or a quote for one customer.",
+        "required": [
+          "id",
+          "object",
+          "kind",
+          "status",
+          "number",
+          "url",
+          "customer_name",
+          "customer_email",
+          "customer_address",
+          "lines",
+          "taxes",
+          "currency",
+          "subtotal",
+          "tax",
+          "tax_inclusive",
+          "total",
+          "deposit",
+          "amount_paid",
+          "amount_remaining",
+          "amount_due_now",
+          "amount_refunded",
+          "part_payments",
+          "note",
+          "issued_on",
+          "due_on",
+          "due_days",
+          "remind",
+          "reminders",
+          "payments",
+          "created",
+          "sent_at",
+          "viewed_at",
+          "paid_at",
+          "cancelled_at",
+          "answered_at",
+          "reminded_at",
+          "next_reminder_at",
+          "answered_by",
+          "quote",
+          "invoice"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique id."
+          },
+          "object": {
+            "const": "invoice"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "invoice",
+              "quote"
+            ],
+            "description": "A quote is accepted first and then becomes an invoice."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "sent",
+              "viewed",
+              "part_paid",
+              "paying",
+              "overdue",
+              "paid",
+              "cancelled",
+              "accepted",
+              "declined",
+              "expired"
+            ],
+            "description": "viewed means the customer opened it, and paying that a payment is under way. An invoice is overdue the day after due_on, even when part of it is paid. accepted, declined and expired are for quotes. A refund does not change it; see amount_refunded."
+          },
+          "number": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Such as INV-0042. Given when it is sent, in order and without gaps."
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The customer's page. null for a draft."
+          },
+          "customer_name": {
+            "type": "string",
+            "description": "Who it is for."
+          },
+          "customer_email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where it is sent."
+          },
+          "customer_address": {
+            "type": "string",
+            "description": "Shown on the invoice. Empty when you gave none."
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvoiceLine"
+            },
+            "description": "What you are charging for."
+          },
+          "taxes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxAmount"
+            },
+            "description": "The taxes in the total."
+          },
+          "currency": {
+            "type": "string",
+            "description": "Three-letter code in lower case, such as usd."
+          },
+          "subtotal": {
+            "type": "integer",
+            "description": "The total without tax."
+          },
+          "tax": {
+            "type": "integer",
+            "description": "All tax in the total."
+          },
+          "tax_inclusive": {
+            "type": "boolean",
+            "description": "Whether the prices on the lines include tax."
+          },
+          "total": {
+            "type": "integer",
+            "description": "What the customer owes in all, in the smallest currency unit."
+          },
+          "deposit": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "What is asked for first. null for none."
+          },
+          "amount_paid": {
+            "type": "integer",
+            "description": "Paid so far, online and as you recorded it, before refunds."
+          },
+          "amount_remaining": {
+            "type": "integer",
+            "description": "What is left to pay."
+          },
+          "amount_due_now": {
+            "type": "integer",
+            "description": "The rest of the deposit, or all that is left."
+          },
+          "amount_refunded": {
+            "type": "integer",
+            "description": "How much went back to the customer."
+          },
+          "part_payments": {
+            "type": "boolean",
+            "description": "Whether the customer may pay any part they like."
+          },
+          "note": {
+            "type": "string",
+            "description": "Shown at the bottom."
+          },
+          "issued_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The day it was sent."
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date",
+            "description": "The last day to pay, or to accept a quote."
+          },
+          "due_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "On a quote, days to pay once accepted."
+          },
+          "remind": {
+            "type": "boolean",
+            "description": "Whether reminders are emailed around the due date."
+          },
+          "reminders": {
+            "type": "integer",
+            "description": "How many reminders were sent."
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvoicePayment"
+            },
+            "description": "What came in, oldest first. Empty in a list."
+          },
+          "created": {
+            "type": "integer",
+            "description": "Unix time in seconds."
+          },
+          "sent_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When it was sent."
+          },
+          "viewed_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When the customer first opened it."
+          },
+          "paid_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When it was paid in full."
+          },
+          "cancelled_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When you cancelled it."
+          },
+          "answered_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When a quote was accepted or declined."
+          },
+          "reminded_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When the last reminder went out."
+          },
+          "next_reminder_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When the next one goes out."
+          },
+          "answered_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The name typed by whoever accepted a quote."
+          },
+          "quote": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The quote this invoice came from."
+          },
+          "invoice": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The invoice this quote became."
+          }
+        },
+        "example": {
+          "id": "5b8a3c1e-4d2f-4e6a-9b7c-1f0e2d3c4b5a",
+          "object": "invoice",
+          "kind": "invoice",
+          "status": "sent",
+          "number": "INV-0042",
+          "url": "http://localhost:3000/i/k7m2p9xq4rt8w3hn5cbz",
+          "customer_name": "Ada Lowe",
+          "customer_email": "ada@lowe.example",
+          "customer_address": "",
+          "lines": [
+            {
+              "name": "Garden plan",
+              "quantity": "1",
+              "price": 40000,
+              "tax_rate": null,
+              "amount": 40000,
+              "tax": 0
+            }
+          ],
+          "taxes": [],
+          "currency": "usd",
+          "subtotal": 40000,
+          "tax": 0,
+          "tax_inclusive": false,
+          "total": 40000,
+          "deposit": 20000,
+          "amount_paid": 0,
+          "amount_remaining": 40000,
+          "amount_due_now": 20000,
+          "amount_refunded": 0,
+          "part_payments": false,
+          "note": "Thank you for your business.",
+          "issued_on": "2026-12-29",
+          "due_on": "2027-01-31",
+          "due_days": null,
+          "remind": true,
+          "reminders": 0,
+          "payments": [],
+          "created": 1798531200,
+          "sent_at": 1798531260,
+          "viewed_at": null,
+          "paid_at": null,
+          "cancelled_at": null,
+          "answered_at": null,
+          "reminded_at": null,
+          "next_reminder_at": 1801126800,
+          "answered_by": null,
+          "quote": null,
+          "invoice": null
+        }
+      },
+      "InvoiceList": {
+        "type": "object",
+        "required": [
+          "object",
+          "url",
+          "has_more",
+          "data"
+        ],
+        "properties": {
+          "object": {
+            "const": "list"
+          },
+          "url": {
+            "type": "string"
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": "Whether there is another page."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Invoice"
             }
           }
         }
@@ -6311,6 +7760,25 @@
             ],
             "format": "uuid",
             "description": "The payment link it was made from."
+          },
+          "discount": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Discount"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The discount code the buyer used, already taken off the amount."
+          },
+          "invoice": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The invoice it pays, or a part of it."
           }
         }
       },
@@ -6338,6 +7806,128 @@
           "reason": {
             "type": "string",
             "description": "On order.voided."
+          }
+        }
+      },
+      "InvoiceSnapshot": {
+        "type": "object",
+        "description": "The invoice or quote when the event happened. Retrieve it for its lines.",
+        "required": [
+          "id",
+          "object",
+          "kind",
+          "status",
+          "number",
+          "customer_name",
+          "customer_email",
+          "currency",
+          "total",
+          "amount_paid",
+          "amount_remaining",
+          "due_on",
+          "created"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique id."
+          },
+          "object": {
+            "const": "invoice"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "invoice",
+              "quote"
+            ],
+            "description": "invoice or quote."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "sent",
+              "part_paid",
+              "paid",
+              "cancelled",
+              "accepted",
+              "declined"
+            ],
+            "description": "What just happened to it."
+          },
+          "number": {
+            "type": "string",
+            "description": "Such as INV-0042."
+          },
+          "customer_name": {
+            "type": "string",
+            "description": "Who it is for."
+          },
+          "customer_email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where it is sent."
+          },
+          "currency": {
+            "type": "string",
+            "description": "Three-letter code in lower case, such as usd."
+          },
+          "total": {
+            "type": "integer",
+            "description": "In the smallest currency unit."
+          },
+          "amount_paid": {
+            "type": "integer",
+            "description": "Paid so far."
+          },
+          "amount_remaining": {
+            "type": "integer",
+            "description": "What is left to pay."
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date",
+            "description": "The last day to pay, or to accept a quote."
+          },
+          "created": {
+            "type": "integer",
+            "description": "Unix time in seconds."
+          }
+        }
+      },
+      "InvoiceEventData": {
+        "type": "object",
+        "required": [
+          "merchant_id",
+          "invoice"
+        ],
+        "properties": {
+          "merchant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Your account's id."
+          },
+          "invoice": {
+            "$ref": "#/components/schemas/InvoiceSnapshot",
+            "description": "The invoice or quote."
+          },
+          "amount": {
+            "type": "integer",
+            "description": "On invoice.part_paid and invoice.paid, what was just paid."
+          },
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The order that paid it. Missing when you recorded the payment."
+          },
+          "quote": {
+            "type": "string",
+            "format": "uuid",
+            "description": "On invoice.sent",
+            "the accepted quote it came from.": null
           }
         }
       },

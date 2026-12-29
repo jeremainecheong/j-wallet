@@ -58,6 +58,7 @@ module Generate
 
     def type(schema)
       return Generate.ref_name(schema) if schema["$ref"]
+      return schema["oneOf"].map { type(it) }.join(" | ") if schema["oneOf"]
       return JSON.generate(schema["const"]) if schema.key?("const")
       return schema["enum"].map { JSON.generate(it) }.join(" | ") if schema["enum"]
 
@@ -156,6 +157,7 @@ module Generate
 
     def type(schema)
       return Generate.ref_name(schema) if schema["$ref"]
+      return schema["oneOf"].map { type(it) }.join(" | ") if schema["oneOf"]
       return "Literal[#{JSON.generate(schema['const'])}]" if schema.key?("const")
 
       if schema["enum"]

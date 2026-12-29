@@ -10,7 +10,8 @@ module Wallet
   class Transfer
     OPERATION = "wallet.transfer"
     # Final for the key: a sender told no must not find the money gone later.
-    REFUSALS = { Ledger::InsufficientFunds => %i[ledger_account_id], Identity::LimitExceeded => %i[code message] }.freeze
+    REFUSALS = { Ledger::InsufficientFunds => %i[ledger_account_id], Identity::LimitExceeded => %i[code message],
+                 **Risk::REFUSALS }.freeze
 
     def initialize(db)
       @db = db
@@ -20,9 +21,12 @@ module Wallet
       validate!(from_wallet_id, to_wallet_id, amount)
       params = { from_wallet_id:, to_wallet_id:, amount_minor: amount.amount_minor, currency: amount.currency }
 
-      Idempotency.settle(@db, actor:, operation: OPERATION, key:, params:, refusals: REFUSALS) do
-        within(from_wallet_id:, to_wallet_id:, amount:)
+      risk = Risk.check(operation: "transfer", actor:, key:, amount:, from_wallet_id:, to_wallet_id:)
+      result = Idempotency.settle(@db, actor:, operation: OPERATION, key:, params:, refusals: REFUSALS) do
+        within(from_wallet_id:, to_wallet_id:, amount:) { risk.enforce!(@db) }
       end
+      risk.record(result["transfer_id"])
+      result
     end
 
     # The transfer itself, inside a transaction the caller already opened and
@@ -31,6 +35,7 @@ module Wallet
       validate!(from_wallet_id, to_wallet_id, amount)
       from, to = Wallet.lock_for_movement!(@db, [from_wallet_id, to_wallet_id], amount.currency)
       Limits.check_transfer!(@db, from, to, amount)
+      yield if block_given?
       move(from, to, amount)
     end
 

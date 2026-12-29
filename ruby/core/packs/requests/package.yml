@@ -5,3 +5,4 @@ dependencies:
   - packs/integration
   - packs/ledger
   - packs/wallet
+  - packs/risk

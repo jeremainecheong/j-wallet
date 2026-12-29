@@ -1,14 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { toast } from "sonner";
 import { Coin } from "@/components/brand/Coin";
-import { Clock, Lock, MapPin, Store } from "@/components/icons";
+import { Clock, Lock, MapPin, Receipt, Store } from "@/components/icons";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { duration } from "@/lib/merchant/hours";
+import { registerName } from "@/lib/till/sale";
 import type { Person, Register } from "@/lib/till/types";
 import { usePlace } from "./usePlace";
-
-const placeText = ({ name, location_name }: Register) => (location_name ? `${location_name}, ${name}` : name);
 
 const hourOf = (seconds: number) => new Date(seconds * 1000).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
@@ -23,7 +23,7 @@ export function AtTheTill({ shop, person, register, several, clock }: { shop: st
     if (!shift) toast.error("No connection. Try again in a moment.");
     else if (shift.started && shift.ended) toast.success(`${person?.name} worked ${duration(shift.ended - shift.started)}`);
   };
-  const where = register && placeText(register);
+  const where = register && registerName(register);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -53,6 +53,11 @@ export function AtTheTill({ shop, person, register, several, clock }: { shop: st
             <Clock /> {person.working_since ? "End work" : "Start work"}
           </DropdownMenuItem>
         )}
+        <DropdownMenuItem asChild className="rounded-lg py-2">
+          <Link href="/till/close">
+            <Receipt /> End the day
+          </Link>
+        </DropdownMenuItem>
         {several && (
           <DropdownMenuItem className="rounded-lg py-2" onSelect={() => go(choose(null))}>
             <MapPin /> This is another till

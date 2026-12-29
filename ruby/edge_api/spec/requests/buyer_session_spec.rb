@@ -44,6 +44,37 @@ RSpec.describe "Buyer sessions and address limits", type: :request do
       .to eq(body.dig("data", "demoSignIn", "viewer", "id"))
   end
 
+  describe "where a request came from, for fraud checks" do
+    let(:sent) { {} }
+
+    before do
+      allow(buyers_stub).to receive(:start_sign_in) do
+        RequestOrigin::Sender.new.request_response(metadata: sent) { PB::StartSignInResponse.new(sign_in_id: "s-1") }
+      end
+    end
+
+    def origin(headers)
+      sent.clear
+      post_graphql(start, headers)
+      sent.dup
+    end
+
+    it "tells core about the same place in the same way, and never the address itself" do
+      device = { "X-Client-Device" => "2f1e9d6c-0b7a-4c55-9d5e-1a2b3c4d5e6f" }
+      first = origin(web_server.merge(device))
+      expect(first.keys).to contain_exactly("x-risk-address", "x-risk-device")
+      expect(first.values).to all(match(/\A\h{32}\z/))
+      expect(origin(web_server.merge(device))).to eq(first)
+      expect(origin(web_server.merge("X-Client-Ip" => "198.51.100.8"))["x-risk-address"]).not_to eq(first["x-risk-address"])
+    end
+
+    it "does not believe a browser id that did not come through our web server" do
+      expect(origin("X-Client-Device" => "2f1e9d6c-0b7a-4c55-9d5e-1a2b3c4d5e6f")).not_to include("x-risk-device")
+      expect(origin(web_server.merge("X-Client-Device" => "no"))).not_to include("x-risk-device")
+      expect(RequestOrigin.address).to be_nil
+    end
+  end
+
   it "gives other clients the token in the answer, whatever they claim to be" do
     body = post_graphql(demo_sign_in, "X-Web-Token" => "guess")
     expect(body.dig("data", "demoSignIn", "token").length).to be > 40

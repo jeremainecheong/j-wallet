@@ -9,6 +9,15 @@ from __future__ import annotations
 from typing import Any, Literal, NotRequired, TypedDict
 
 
+class Discount(TypedDict):
+    """A discount code a buyer used."""
+
+    # The code.
+    code: str
+    # What it took off, in the currency's smallest unit.
+    amount: int
+
+
 class OrderCreateParams(TypedDict):
     # What the buyer pays, in the smallest currency unit. 4200 is $42.00.
     amount: int
@@ -41,6 +50,79 @@ class PaymentLinkCreateParams(TypedDict):
     quantity: NotRequired[int]
     # Where checkout sends the buyer after paying. https, or http for localhost.
     return_url: NotRequired[str]
+
+
+class InvoiceLineParams(TypedDict):
+    # What it is. Up to 200 characters.
+    name: str
+    # A number with up to two decimals, such as "3" or "1.5". One unless you say so.
+    quantity: NotRequired[str]
+    # For one, in the smallest currency unit.
+    price: int
+    # A tax rate's id, or none for no tax. Your usual rate unless you say so.
+    tax_rate: NotRequired[str | None]
+
+
+class InvoiceCreateParams(TypedDict):
+    # invoice, unless you say quote.
+    kind: NotRequired[Literal["invoice", "quote"]]
+    # Who it is for. Up to 200 characters.
+    customer_name: str
+    # Where to send it. Needed unless you pass on its url yourself.
+    customer_email: NotRequired[str]
+    # Shown on the invoice. Up to 300 characters.
+    customer_address: NotRequired[str]
+    # What you are charging for. 1 to 100 lines.
+    lines: list[InvoiceLineParams]
+    # What to ask for first, in the smallest currency unit. 0 for none.
+    deposit: NotRequired[int]
+    # Whether the customer may pay any part they like. False unless you say so.
+    part_payments: NotRequired[bool]
+    # Shown at the bottom, such as your terms. Up to 1000 characters.
+    note: NotRequired[str]
+    # The last day to pay, such as 2027-01-31. For a quote, the last day to accept it.
+    due_on: NotRequired[str]
+    # Used when you give no due_on: days from now. For a quote, days to pay once accepted.
+    due_days: NotRequired[int]
+    # Whether to email reminders around the due date.
+    remind: NotRequired[bool]
+
+
+class InvoiceUpdateParams(TypedDict):
+    # Who it is for. Up to 200 characters.
+    customer_name: NotRequired[str]
+    # Where to send it. Needed unless you pass on its url yourself.
+    customer_email: NotRequired[str]
+    # Shown on the invoice. Up to 300 characters.
+    customer_address: NotRequired[str]
+    # What you are charging for. 1 to 100 lines.
+    lines: NotRequired[list[InvoiceLineParams]]
+    # What to ask for first, in the smallest currency unit. 0 for none.
+    deposit: NotRequired[int]
+    # Whether the customer may pay any part they like. False unless you say so.
+    part_payments: NotRequired[bool]
+    # Shown at the bottom, such as your terms. Up to 1000 characters.
+    note: NotRequired[str]
+    # The last day to pay, such as 2027-01-31. For a quote, the last day to accept it.
+    due_on: NotRequired[str]
+    # Used when you give no due_on: days from now. For a quote, days to pay once accepted.
+    due_days: NotRequired[int]
+    # Whether to email reminders around the due date.
+    remind: NotRequired[bool]
+
+
+class InvoiceSendParams(TypedDict):
+    # Whether to email it. True unless you say so.
+    email: NotRequired[bool]
+
+
+class InvoicePaymentParams(TypedDict):
+    # In the smallest currency unit, up to what is left to pay.
+    amount: int
+    # How you were paid.
+    method: Literal["cash", "bank_transfer", "cheque", "other"]
+    # The day you were paid. Today unless you say so.
+    paid_on: NotRequired[str]
 
 
 class PaymentLinkUpdateParams(TypedDict):
@@ -177,6 +259,11 @@ class Order(TypedDict):
     return_url: str | None
     # The payment link it was made from.
     payment_link: str | None
+    # The discount code the buyer used at checkout, if any. It has already been taken off the amount, so the amount
+    # can be lower than what you created the order with.
+    discount: NotRequired[Discount | None]
+    # The invoice it pays, or a part of it.
+    invoice: str | None
     # How much of the amount was covered by a reward from your shop, when one was used. The buyer paid the rest.
     # Only when you fetch one order.
     reward: NotRequired[int]
@@ -397,6 +484,146 @@ class SubscriptionPaymentList(TypedDict):
     # Whether there is another page.
     has_more: bool
     data: list[SubscriptionPayment]
+
+
+class InvoiceLine(TypedDict):
+    """One thing on an invoice."""
+
+    # What it is.
+    name: str
+    # Such as "3" or "1.5".
+    quantity: str
+    # For one, in the smallest currency unit, as you gave it.
+    price: int
+    # The tax rate you asked for. null for your usual one.
+    tax_rate: str | None
+    # What the customer pays for this line, tax included.
+    amount: int
+    # How much of amount is tax.
+    tax: int
+
+
+class InvoicePayment(TypedDict):
+    """Money that came in for an invoice."""
+
+    # Unique id.
+    id: str
+    # The order that paid. null when you recorded it yourself.
+    order: str | None
+    # In the smallest currency unit.
+    amount: int
+    # split is a balance and a card together. cash, bank_transfer, cheque and other are ones you recorded.
+    method: Literal["balance", "card", "split", "cash", "bank_transfer", "cheque", "other"]
+    # A time in ISO 8601, or only the day when you recorded it.
+    paid_at: str
+    # How much of it went back to the customer.
+    amount_refunded: int
+
+
+class Invoice(TypedDict):
+    """An invoice or a quote for one customer."""
+
+    # Unique id.
+    id: str
+    object: Literal["invoice"]
+    # A quote is accepted first and then becomes an invoice.
+    kind: Literal["invoice", "quote"]
+    # viewed means the customer opened it, and paying that a payment is under way. An invoice is overdue the day
+    # after due_on, even when part of it is paid. accepted, declined and expired are for quotes. A refund does not
+    # change it; see amount_refunded.
+    status: Literal[
+        "draft",
+        "sent",
+        "viewed",
+        "part_paid",
+        "paying",
+        "overdue",
+        "paid",
+        "cancelled",
+        "accepted",
+        "declined",
+        "expired",
+    ]
+    # Such as INV-0042. Given when it is sent, in order and without gaps.
+    number: str | None
+    # The customer's page. null for a draft.
+    url: str | None
+    # Who it is for.
+    customer_name: str
+    # Where it is sent.
+    customer_email: str | None
+    # Shown on the invoice. Empty when you gave none.
+    customer_address: str
+    # What you are charging for.
+    lines: list[InvoiceLine]
+    # The taxes in the total.
+    taxes: list[TaxAmount]
+    # Three-letter code in lower case, such as usd.
+    currency: str
+    # The total without tax.
+    subtotal: int
+    # All tax in the total.
+    tax: int
+    # Whether the prices on the lines include tax.
+    tax_inclusive: bool
+    # What the customer owes in all, in the smallest currency unit.
+    total: int
+    # What is asked for first. null for none.
+    deposit: int | None
+    # Paid so far, online and as you recorded it, before refunds.
+    amount_paid: int
+    # What is left to pay.
+    amount_remaining: int
+    # The rest of the deposit, or all that is left.
+    amount_due_now: int
+    # How much went back to the customer.
+    amount_refunded: int
+    # Whether the customer may pay any part they like.
+    part_payments: bool
+    # Shown at the bottom.
+    note: str
+    # The day it was sent.
+    issued_on: str | None
+    # The last day to pay, or to accept a quote.
+    due_on: str
+    # On a quote, days to pay once accepted.
+    due_days: int | None
+    # Whether reminders are emailed around the due date.
+    remind: bool
+    # How many reminders were sent.
+    reminders: int
+    # What came in, oldest first. Empty in a list.
+    payments: list[InvoicePayment]
+    # Unix time in seconds.
+    created: int
+    # When it was sent.
+    sent_at: int | None
+    # When the customer first opened it.
+    viewed_at: int | None
+    # When it was paid in full.
+    paid_at: int | None
+    # When you cancelled it.
+    cancelled_at: int | None
+    # When a quote was accepted or declined.
+    answered_at: int | None
+    # When the last reminder went out.
+    reminded_at: int | None
+    # When the next one goes out.
+    next_reminder_at: int | None
+    # The name typed by whoever accepted a quote.
+    answered_by: str | None
+    # The quote this invoice came from.
+    quote: str | None
+    # The invoice this quote became.
+    invoice: str | None
+
+
+class InvoiceList(TypedDict):
+    object: Literal["list"]
+    url: str
+    # Whether there is another page.
+    has_more: bool
+    data: list[Invoice]
 
 
 class CardPayment(TypedDict):
@@ -1021,6 +1248,10 @@ class OrderSnapshot(TypedDict):
     created: int
     # The payment link it was made from.
     payment_link: NotRequired[str | None]
+    # The discount code the buyer used, already taken off the amount.
+    discount: NotRequired[Discount | None]
+    # The invoice it pays, or a part of it.
+    invoice: NotRequired[str | None]
 
 
 class OrderEventData(TypedDict):
@@ -1032,6 +1263,49 @@ class OrderEventData(TypedDict):
     payment_id: NotRequired[str]
     # On order.voided.
     reason: NotRequired[str]
+
+
+class InvoiceSnapshot(TypedDict):
+    """The invoice or quote when the event happened. Retrieve it for its lines."""
+
+    # Unique id.
+    id: str
+    object: Literal["invoice"]
+    # invoice or quote.
+    kind: Literal["invoice", "quote"]
+    # What just happened to it.
+    status: Literal["sent", "part_paid", "paid", "cancelled", "accepted", "declined"]
+    # Such as INV-0042.
+    number: str
+    # Who it is for.
+    customer_name: str
+    # Where it is sent.
+    customer_email: str | None
+    # Three-letter code in lower case, such as usd.
+    currency: str
+    # In the smallest currency unit.
+    total: int
+    # Paid so far.
+    amount_paid: int
+    # What is left to pay.
+    amount_remaining: int
+    # The last day to pay, or to accept a quote.
+    due_on: str
+    # Unix time in seconds.
+    created: int
+
+
+class InvoiceEventData(TypedDict):
+    # Your account's id.
+    merchant_id: str
+    # The invoice or quote.
+    invoice: InvoiceSnapshot
+    # On invoice.part_paid and invoice.paid, what was just paid.
+    amount: NotRequired[int]
+    # The order that paid it. Missing when you recorded the payment.
+    order_id: NotRequired[str]
+    # On invoice.sent
+    quote: NotRequired[str]
 
 
 class PaymentEventData(TypedDict):
@@ -1234,6 +1508,14 @@ EventType = Literal[
     "payment.succeeded",
     "payment.failed",
     "payment.voided",
+    "invoice.sent",
+    "invoice.part_paid",
+    "invoice.paid",
+    "invoice.cancelled",
+    "quote.sent",
+    "quote.accepted",
+    "quote.declined",
+    "quote.cancelled",
     "refund.requested",
     "refund.succeeded",
     "refund.failed",

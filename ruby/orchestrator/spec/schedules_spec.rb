@@ -63,6 +63,13 @@ RSpec.describe Jwallet::Orchestrator::Schedules do
     expect(schedule.policy.overlap).to eq(Temporalio::Client::Schedule::OverlapPolicy::SKIP)
   end
 
+  it "looks for invoice reminders every ten minutes" do
+    schedule = described_class.definitions.fetch("invoice-reminders")
+    expect(schedule.spec.intervals.map(&:every)).to eq([600])
+    expect(schedule.action.workflow).to eq("InvoiceReminders")
+    expect(schedule.policy.overlap).to eq(Temporalio::Client::Schedule::OverlapPolicy::SKIP)
+  end
+
   it "deletes the schedules the recovery sweep replaced, if an older release made them" do
     gone = instance_double(Temporalio::Client::ScheduleHandle)
     left = instance_double(Temporalio::Client::ScheduleHandle, delete: nil)

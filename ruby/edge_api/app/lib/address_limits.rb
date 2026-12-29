@@ -19,8 +19,11 @@ module AddressLimits
     # Paying without an account. Low enough to be useless for trying out stolen cards.
     guest_payment: [20, 15.minutes],
     payment_link_order: [40, 15.minutes],
-    # Everyone in a shop shares its Wi-Fi's one address.
+    # Trying out codes. Everyone in a shop shares its Wi-Fi's one address.
+    checkout_code: [120, 15.minutes],
+    invoice: [60, 15.minutes],
     till_order: [600, 15.minutes],
+    store_order: [600, 15.minutes],
     # The way out of a shop's messages, open to anyone with the link from one.
     stop_code: [120, 15.minutes],
     team_start_sign_in: [10, 15.minutes],

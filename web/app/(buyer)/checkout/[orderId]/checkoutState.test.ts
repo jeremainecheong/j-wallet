@@ -36,6 +36,18 @@ describe("checkoutReducer", () => {
     expect(again).toMatchObject({ kind: "ready", selected: "CARD", error: { code: "REWARD_CHANGED" } });
   });
 
+  it("takes the new price from a code, keeps the way to pay and clears an old refusal", () => {
+    const refused: CheckoutState = { kind: "ready", order, options: [wallet], selected: "WALLET", error: { code: "DISCOUNT_GONE", message: "x" } };
+    const cheaper: Order = { ...order, amount: { amountMinor: "2000", currency: "USD" }, discount: { code: "BEANS5", amount: { amountMinor: "500", currency: "USD" } } };
+    expect(checkoutReducer(refused, { type: "discounted", order: cheaper, options: [wallet, cardOn] })).toEqual({
+      kind: "ready",
+      order: cheaper,
+      options: [wallet, cardOn],
+      selected: "WALLET",
+      error: null,
+    });
+  });
+
   it("preselects the first enabled funding option", () => {
     expect(ready()).toMatchObject({ kind: "ready", selected: "WALLET" });
   });

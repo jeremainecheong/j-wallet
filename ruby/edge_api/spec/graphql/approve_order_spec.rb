@@ -20,9 +20,10 @@ RSpec.describe Mutations::ApproveOrder do
     GRAPHQL
   end
 
-  def approve(funding_kind: "WALLET", key: "attempt-1", payment_method: nil, wallet_amount: nil, **)
+  def approve(funding_kind: "WALLET", key: "attempt-1", payment_method: nil, wallet_amount: nil, expected: nil, **)
     input = { "orderId" => BuyerGraphqlHelpers::ORDER_ID, "fundingKind" => funding_kind, "idempotencyKey" => key }
     input["stripePaymentMethodId"] = payment_method if payment_method
+    input["expectedMinor"] = expected.to_s if expected
     input["walletAmountMinor"] = wallet_amount.to_s if wallet_amount
     run_graphql(mutation, variables: { "input" => input }, **)
   end
@@ -52,6 +53,25 @@ RSpec.describe Mutations::ApproveOrder do
                         idempotency: having_attributes(actor: "buyer:#{BuyerGraphqlHelpers::BUYER_ID}", key: "attempt-1")),
       hash_including(:deadline)
     )
+  end
+
+  it "charges only the price the buyer was shown" do
+    allow(orders_stub).to receive(:pay_with_wallet).with(having_attributes(expected_minor: 2_000), anything)
+                                                   .and_raise(refused("price_changed", "now 2500"))
+    %w[WALLET SPLIT].each do |funding_kind|
+      payload = approve(funding_kind:, payment_method: "pm_card_visa", expected: 2_000).dig("data", "approveOrder")
+      expect(payload["errors"].first).to include("code" => "PRICE_CHANGED", "message" => /Nothing was charged/)
+    end
+  end
+
+  it "takes off a code that stopped working, so the next try is for the full price" do
+    allow(orders_stub).to receive(:pay_with_wallet).and_raise(refused("discount_gone", "expired"))
+    allow(discounts_stub).to receive(:remove_discount)
+      .and_return(Jwallet::Core::V1::RemoveDiscountResponse.new(order: order_proto))
+    payload = approve.dig("data", "approveOrder")
+    expect(payload["errors"].first["code"]).to eq("CODE_GONE")
+    expect(discounts_stub).to have_received(:remove_discount).with(having_attributes(order_id: BuyerGraphqlHelpers::ORDER_ID),
+                                                                   anything)
   end
 
   it "uses the reward the buyer was shown and says what the payment earned" do

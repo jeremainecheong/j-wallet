@@ -9,6 +9,7 @@
 # response header and the answer itself says only "cookie".
 class GraphqlController < ApplicationController
   before_action :limit_address!
+  before_action { RequestOrigin.read(request, address) }
 
   def execute
     query = params[:query]

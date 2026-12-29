@@ -83,6 +83,7 @@ module Passkeys
       end
       db[KEYS].where(id: key[:id]).update(sign_count: Integer(used.sign_count), last_used_at: Sequel.function(:now))
       db[BuyerAccounts::ACCOUNTS].where(buyer_id: key[:buyer_id]).update(last_sign_in_at: Sequel.function(:now))
+      BuyerAccounts.signed_in(db, BuyerAccounts.find_row!(db, key[:buyer_id]))
       BuyerAccounts.find!(db, key[:buyer_id])
     end
   end

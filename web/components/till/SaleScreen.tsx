@@ -15,7 +15,8 @@ import { chime } from "@/lib/till/chime";
 import { follow, settled } from "@/lib/till/follow";
 import { useOnline } from "@/lib/till/store";
 import { rewardText } from "@/lib/till/sale";
-import type { Sale } from "@/lib/till/types";
+import { taxName } from "@/lib/taxText";
+import { taxOnTop, type Sale } from "@/lib/till/types";
 import { useScreenAwake } from "@/lib/till/useScreenAwake";
 
 type Props = {
@@ -149,13 +150,18 @@ function Showing({
               <span className="tabular">{restMoney(line.price * line.quantity, sale.currency)}</span>
             </li>
           ))}
-          {sale.tax_added &&
-            sale.taxes?.map((tax) => (
-              <li key={`${tax.name} ${tax.percent_ppm}`} className="flex justify-between gap-4">
-                <span className="min-w-0 truncate">{tax.name}</span>
-                <span className="tabular">{restMoney(tax.amount, sale.currency)}</span>
-              </li>
-            ))}
+          {sale.tax_added && (
+            <li className="flex justify-between gap-4">
+              <span className="min-w-0 truncate">{taxName(sale.taxes ?? [])}</span>
+              <span className="tabular">{restMoney(taxOnTop(sale), sale.currency)}</span>
+            </li>
+          )}
+          {sale.discount > 0 && (
+            <li className="text-foreground flex justify-between gap-4 font-medium">
+              <span>Code</span>
+              <span className="tabular">−{restMoney(sale.discount, sale.currency)}</span>
+            </li>
+          )}
         </ul>
         <div className="flex flex-wrap gap-3 max-lg:justify-center">
           <Button variant="outline" size="lg" disabled={cancelling || sale.status === "paying"} onClick={cancel}>

@@ -38,6 +38,8 @@ module Mutations
              required: false,
              description: "For SPLIT: how much comes from the wallet (default: all it can); the card pays the rest"
 
+    argument :expected_minor, GraphQL::Types::BigInt,
+             required: false, description: "The order's amount as shown; refused with PRICE_CHANGED if it is another by now"
     argument :reward_minor, GraphQL::Types::BigInt,
              required: false,
              description: "For WALLET: how much of the shop's reward to use, as shown in orderReward.usable (default: none)"
@@ -50,7 +52,7 @@ module Mutations
     field :errors, [Types::UserErrorType], null: false
 
     def resolve(order_id:, funding_kind:, idempotency_key:, stripe_payment_method_id: nil, saved_payment_method_id: nil,
-                wallet_amount_minor: nil, reward_minor: 0)
+                wallet_amount_minor: nil, reward_minor: 0, expected_minor: 0)
       buyer_id = buyer_id!
       return failure(:INVALID, "idempotency_key must be 1 to 255 characters") unless idempotency_key.length.between?(1, 255)
 
@@ -67,6 +69,7 @@ module Mutations
 
       @actor = "buyer:#{buyer_id}"
       @key = idempotency_key
+      @expected_minor = expected_minor
       case funding_kind
       when "CARD" then pay_with_card(order, stripe_payment_method_id.to_s)
       when "SPLIT" then pay_split(buyer_id, order, stripe_payment_method_id.to_s, wallet_amount_minor)
@@ -83,7 +86,8 @@ module Mutations
 
     def pay_with_wallet(buyer_id, order, reward_minor)
       wallet_id = Checkout.wallet_id(core, buyer_id:, currency: order.amount.currency, deadline: core_deadline)
-      request = Jwallet::Core::V1::PayWithWalletRequest.new(idempotency:, order_id: order.id, wallet_id:, reward_minor:)
+      request = Jwallet::Core::V1::PayWithWalletRequest.new(idempotency:, order_id: order.id, wallet_id:, reward_minor:,
+                                                            expected_minor: @expected_minor)
       response = core.orders.pay_with_wallet(request, deadline: core_deadline)
       payment = { id: response.payment_id, funding_kind: "WALLET", amount: response.order.amount }
       { order: response.order, payment:, payment_attempt: nil, errors: [],
@@ -98,7 +102,7 @@ module Mutations
       request = Jwallet::Core::V1::StartCardPaymentRequest.new(idempotency:, order_id: order.id,
                                                                stripe_payment_method_id: payment_method_id,
                                                                stripe_customer_id: @stripe_customer_id.to_s,
-                                                               buyer_id: buyer_id!)
+                                                               buyer_id: buyer_id!, expected_minor: @expected_minor)
       attempt = core.card_payments.start_card_payment(request, deadline: core_deadline).attempt
       context.fetch(:workflows).start(attempt)
       current = Checkout.find_order(core, order.id, deadline: core_deadline) || order
@@ -137,6 +141,11 @@ module Mutations
       return failure(:INVALID, "stripePaymentMethodId is required for SPLIT", order) if payment_method_id.empty?
       unless order.intent == :ORDER_INTENT_CAPTURE
         return failure(:NOT_PAYABLE, "Only orders paid at once can be split; pay this one by card", order)
+      end
+
+      # Core checks that the two parts add up to the price, so the price is settled here.
+      unless [0, order.amount.amount_minor].include?(@expected_minor)
+        return failure(:PRICE_CHANGED, "The price has changed since you opened this page. Nothing was charged.", order)
       end
 
       wallet_id = Checkout.wallet_id(core, buyer_id:, currency: order.amount.currency, deadline: core_deadline)

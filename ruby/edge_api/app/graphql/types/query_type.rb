@@ -31,6 +31,20 @@ module Types
       argument :code, String, required: true
     end
 
+    field :store, StoreType, description: "A shop's online store; null if there is none at this address" do
+      argument :slug, String, required: true
+    end
+
+    field :store_order, StoreOrderType,
+          description: "An order placed ahead, readable by whoever has its address; null if there is no such order" do
+      argument :code, String, required: true
+    end
+
+    field :invoice, InvoiceType,
+          description: "An invoice or quote, readable by whoever has its address; null if there is none" do
+      argument :code, String, required: true
+    end
+
     field :guest_payment, PaymentAttemptType,
           description: "A card payment made without an account, from the token payAsGuest returned; null once it expires" do
       argument :token, String, required: true
@@ -150,12 +164,30 @@ module Types
       nil
     end
 
+    def store(slug:)
+      core.store.resolve_store(Jwallet::Core::V1::ResolveStoreRequest.new(slug:), deadline: core_deadline)
+    rescue GRPC::NotFound
+      nil
+    end
+
+    def store_order(code:)
+      core.store.resolve_store_order(Jwallet::Core::V1::ResolveStoreOrderRequest.new(code:), deadline: core_deadline)
+    rescue GRPC::NotFound
+      nil
+    end
+
     def subscription_offer(code:)
       open_wallet!
       Subscriptions.offer(core, code:, buyer_id: context[:buyer_id], deadline: core_deadline)
     end
 
     def subscription(id:) = Subscriptions.find(core, id:, buyer_id: buyer_id!, deadline: core_deadline)
+
+    def invoice(code:)
+      core.invoices.resolve_invoice(Jwallet::Core::V1::ResolveInvoiceRequest.new(code:), deadline: core_deadline).invoice
+    rescue GRPC::NotFound
+      nil
+    end
 
     def guest_payment(token:)
       attempt_id = context.fetch(:guest_tokens).attempt_id(token) or return

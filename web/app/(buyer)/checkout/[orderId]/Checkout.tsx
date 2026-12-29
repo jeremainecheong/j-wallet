@@ -10,7 +10,7 @@ import { RadioGroup } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import type { FundingOption } from "@/graphql/checkout";
+import type { FundingOption, Order, OrderDiscount } from "@/graphql/checkout";
 import type { PaymentLink } from "@/graphql/paymentLinks";
 import type { TillSale } from "@/graphql/tillSales";
 import { clearAttemptKey, forgetAttempt, markSignedOut, rememberAttempt, rememberedEmail } from "@/lib/buyerSession";
@@ -21,12 +21,13 @@ import { afterReward, atMost, isZero } from "@/lib/rewards";
 import { minorToDecimal } from "@/lib/ops/format";
 import { CheckoutReward } from "@/components/rewards/CheckoutReward";
 import type { OrderReward, RewardOutcome } from "@/graphql/rewards";
+import { CodeBox } from "@/components/buyer/CodeBox";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import type { PaymentMethodPickerHandle } from "@/components/buyer/PaymentMethodPicker";
 import { lazily, PartMissing } from "@/components/app/lazily";
 import { Coin } from "@/components/brand/Coin";
 import { AmountField, amountProblem } from "./AmountField";
-import { approve, currencyOf, draftOrder, loadAttempt, loadLink, loadOrder, loadSale, openOrder, openSaleOrder, payAsGuest, saleOrder, type CardChoice } from "./checkoutData";
+import { approve, changeCode, currencyOf, draftOrder, loadAttempt, loadLink, loadOrder, loadSale, openOrder, openSaleOrder, payAsGuest, saleOrder, type CardChoice } from "./checkoutData";
 import { attemptEnded, attemptSucceeded, checkoutReducer, offered, payable } from "./checkoutState";
 import { SaleHeader, SalePaid } from "./Sale";
 import { CheckoutSkeleton, FundingOptionRow, OrderSummary, Paid, Payee, PayHeader, StatusCard, STATUS_LABEL, SURFACE } from "./parts";
@@ -37,6 +38,9 @@ const PaymentMethodPicker = lazily(() => cardForm().then((m) => m.PaymentMethodP
   loading: <Skeleton className="h-24 rounded-xl" />,
   missing: PartMissing,
 });
+
+// Refusals after which the order costs something else than the page says.
+const REPRICED = new Set(["REWARD_CHANGED", "PRICE_CHANGED", "CODE_GONE"]);
 
 const POLL_MS = 1500;
 const SLOW_POLL_MS = 5000;
@@ -49,6 +53,9 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
   const link = "link" in props ? props.link : null;
   const { sale, onClosed } = "sale" in props ? props : { sale: null, onClosed: null };
   const [tip, setTip] = useState(sale?.tip ? Number(sale.tip.amountMinor) : 0);
+  // The code on a sale. Any other order brings its own.
+  const [saleCode, setSaleCode] = useState<OrderDiscount | null>(sale?.discount ?? null);
+  const [coding, setCoding] = useState(false);
   const [orderId, setOrderId] = useState("orderId" in props ? props.orderId : null);
   const [state, dispatch] = useReducer(checkoutReducer, { kind: "loading" });
   // Not signed in: pays by card, and may leave an address for the receipt.
@@ -90,7 +97,7 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
     if (state.kind !== "loading") return;
     const controller = new AbortController();
     (async () => {
-      const found = sale ? await loadSale(sale, tip, controller.signal) : orderId ? await loadOrder(orderId, controller.signal) : link && (await loadLink(link, parseMoney(typed, currencyOf(link)), controller.signal));
+      const found = sale ? await loadSale(sale, tip, saleCode, controller.signal) : orderId ? await loadOrder(orderId, controller.signal) : link && (await loadLink(link, parseMoney(typed, currencyOf(link)), controller.signal));
       if (!found) return dispatch({ type: "notFound" });
       setGuest(found.guest);
       setEmail((current) => current || rememberedEmail());
@@ -103,7 +110,7 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
       else dispatch({ type: "loadFailed", message: error instanceof Error ? error.message : "Something went wrong." });
     });
     return () => controller.abort();
-    // typed and tip only matter when the page (re)loads.
+    // typed, tip and saleCode only matter when the page (re)loads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.kind, orderId, link, sale]);
 
@@ -153,13 +160,68 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
   // A link where the buyer types the amount can use no more than that.
   const price = state.kind === "ready" || state.kind === "paying" ? state.order.amount : null;
   const usable = offer && price && !isZero(offer.usable) && !isZero(price) ? atMost(offer.usable, price) : null;
+  // The order to pay or put a code on, made now if there is none yet.
+  const drafted = useRef<{ price: string; order: Order } | null>(null);
+  const open = useCallback(
+    async (order: Order): ReturnType<typeof openOrder> => {
+      if (sale) return openSaleOrder(sale, tip);
+      if (orderId || !link) return { order };
+      const price = order.amount.amountMinor;
+      if (drafted.current?.price === price) return drafted.current;
+      const opened = await openOrder(link, order.amount);
+      if ("order" in opened) drafted.current = { price, order: opened.order };
+      return opened;
+    },
+    [sale, tip, orderId, link],
+  );
+  // From here on the page is this order's.
+  const settleOn = useCallback(
+    (order: Order) => {
+      setOrderId(order.id);
+      if (link) window.history.replaceState(null, "", `/checkout/${order.id}`);
+    },
+    [link],
+  );
+  // What the order costs now and how it can be paid.
+  const reread = useCallback(
+    async (order: Order) => {
+      const fresh = sale ? await loadSale(sale, tip, order.discount ?? null) : await loadOrder(order.id);
+      if (sale) setSaleCode(order.discount ?? null);
+      if (fresh) setOffer(fresh.offer);
+      return fresh;
+    },
+    [sale, tip],
+  );
+  const setCode = async (code: string | null): Promise<string | null> => {
+    if (state.kind !== "ready") return null;
+    setCoding(true);
+    try {
+      const opened = await open(state.order);
+      if ("error" in opened) return opened.error.message;
+      const changed = await changeCode(opened.order.id, code);
+      if ("error" in changed) return changed.error.message;
+      // Another price is another request, so an earlier attempt must not be repeated for it.
+      clearAttemptKey(opened.order.id);
+      settleOn(changed.order);
+      const fresh = await reread(changed.order);
+      if (fresh) dispatch({ type: "discounted", order: fresh.order, options: fresh.options });
+      return null;
+    } catch {
+      return "That did not go through. Check your connection and try again.";
+    } finally {
+      setCoding(false);
+    }
+  };
   const pay = useCallback(async () => {
     if (state.kind !== "ready" || !state.selected) return;
     const fundingKind = state.selected;
     const reward = fundingKind === "WALLET" && useIt ? usable : null;
     const option = state.options.find((o) => o.kind === fundingKind);
     let order = state.order;
-    const named = (answer: typeof order) => (sale ? saleOrder(sale, tip, answer) : { ...answer, taxes: state.order.taxes, taxNumber: state.order.taxNumber });
+    const named = (answer: Order) => {
+      const taxed = { ...answer, taxes: answer.taxes ?? state.order.taxes, taxNumber: answer.taxNumber ?? state.order.taxNumber };
+      return sale ? saleOrder(sale, tip, answer.discount ?? null, taxed) : taxed;
+    };
     dispatch({ type: "submit" });
     let choice: CardChoice | null = null;
     if (fundingKind !== "WALLET") {
@@ -176,21 +238,21 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
     }
     try {
       if (sale || (!orderId && link)) {
-        const opened = sale ? await openSaleOrder(sale, tip) : await openOrder(link!, order.amount);
+        const opened = await open(order);
         if ("error" in opened) {
           if (opened.error.code === "NOT_PAYABLE") onClosed?.();
           cardFailed();
           dispatch({ type: "rejected", error: opened.error });
           return;
         }
-        order = opened.order;
-        setOrderId(order.id);
-        if (link) window.history.replaceState(null, "", `/checkout/${order.id}`);
+        // Charge what the page showed, whatever the order says now.
+        order = { ...opened.order, amount: order.amount };
+        settleOn(order);
       }
       const paid =
         guest && choice && "stripePaymentMethodId" in choice
-          ? await payAsGuest(order.id, choice.stripePaymentMethodId, email)
-          : await approve(order.id, fundingKind, choice, option?.walletAmount ?? null, reward);
+          ? await payAsGuest(order, choice.stripePaymentMethodId, email)
+          : await approve(order, fundingKind, choice, option?.walletAmount ?? null, reward);
       const [error] = paid.errors;
       unsure.current = error?.code === "RETRY";
       if (error || !paid.order) {
@@ -204,13 +266,10 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
           error: error ?? { code: "INTERNAL", message: "Payment was not completed." },
           order: paid.order ? named(paid.order) : order,
         });
-        // Show what the reward is now, so the next try is for a price the buyer has seen.
-        if (error?.code === "REWARD_CHANGED") {
-          const fresh = await (sale ? loadSale(sale, tip) : loadOrder(order.id)).catch(() => null);
-          if (fresh) {
-            setOffer(fresh.offer);
-            dispatch({ type: "refreshed", order: fresh.order, options: fresh.options });
-          }
+        // Show what it costs now, so the next try is for a price the buyer has seen.
+        if (error && REPRICED.has(error.code)) {
+          const fresh = await reread(paid.order ?? order).catch(() => null);
+          if (fresh) dispatch({ type: "refreshed", order: fresh.order, options: fresh.options });
         }
         return;
       }
@@ -230,7 +289,7 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
       unsure.current = told.unsure;
       dispatch({ type: "rejected", error: { code: told.unsure ? "RETRY" : "OFFLINE", message: told.message }, order });
     }
-  }, [state, orderId, link, sale, tip, onClosed, guest, email, cardFailed, usable, useIt]);
+  }, [state, orderId, link, sale, tip, open, settleOn, reread, onClosed, guest, email, cardFailed, usable, useIt]);
 
   // Back online after a payment without an answer: look the order up instead of leaving the buyer to guess.
   const waiting = state.kind === "ready" && state.error?.code === "RETRY" && orderId !== null;
@@ -262,7 +321,7 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
 
   switch (state.kind) {
     case "loading":
-      return <CheckoutSkeleton payee={sale ? <Payee name={sale.merchantName} order={saleOrder(sale, tip)} /> : link && !orderId ? <Payee name={link.merchantName} order={draftOrder(link, null)} /> : undefined} />;
+      return <CheckoutSkeleton payee={sale ? <Payee name={sale.merchantName} order={saleOrder(sale, tip, saleCode)} /> : link && !orderId ? <Payee name={link.merchantName} order={draftOrder(link, null)} /> : undefined} />;
     case "signIn":
       return (
         <div className="space-y-4">
@@ -342,7 +401,7 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
     case "paying": {
       const busy = state.kind === "paying";
       const problem = choosing && amountProblem(choosing, typed);
-      const canPay = payable(state.order) && state.selected !== null && !problem;
+      const canPay = payable(state.order) && state.selected !== null && !problem && !coding;
       const wallet = state.options.find((option) => option.kind === "WALLET");
       const fromBalance = state.selected === "WALLET";
       // Without the reward the balance may not be enough, and then there is nothing to choose.
@@ -364,11 +423,13 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
                 sale={sale}
                 amount={due}
                 reward={fromBalance && using ? usable : null}
+                discount={state.order.discount ?? null}
+                taxes={(state.order.discount && state.order.taxes) || sale.taxes}
                 tip={tip}
-                disabled={busy}
+                disabled={busy || coding}
                 onTip={(next) => {
                   setTip(next);
-                  dispatch({ type: "repriced", amount: saleOrder(sale, next).amount, reward: offer?.usable });
+                  dispatch({ type: "repriced", amount: saleOrder(sale, next, saleCode).amount, reward: offer?.usable });
                 }}
               />
             ) : choosing ? (
@@ -386,6 +447,9 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
             ) : null}
           </PayHeader>
           <CardContent className="space-y-6">
+            {payable(state.order) && (
+              <CodeBox discount={state.order.discount ?? null} disabled={busy || coding || Boolean(problem)} onApply={setCode} onRemove={() => setCode(null)} />
+            )}
             {payable(state.order) ? (
               <form
                 id="checkout-form"
@@ -457,7 +521,14 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
                   <Alert variant="destructive" id="checkout-error" tabIndex={-1} className="outline-none">
                     <AlertCircle />
                     <AlertTitle>{state.error.code === "RETRY" ? "We could not confirm the payment" : "Payment not completed"}</AlertTitle>
-                    <AlertDescription>{state.error.message}</AlertDescription>
+                    <AlertDescription>
+                      {state.error.message}
+                      {state.error.code === "SIGN_IN_TO_PAY" && guest && (
+                        <Button type="button" className="mt-3" onClick={() => dispatch({ type: "signIn" })}>
+                          Sign in to pay
+                        </Button>
+                      )}
+                    </AlertDescription>
                   </Alert>
                 )}
               </form>

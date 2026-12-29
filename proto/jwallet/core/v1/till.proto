@@ -44,6 +44,15 @@ service TillService {
   // payment is under way.
   rpc CancelTillSale(CancelTillSaleRequest) returns (TillSale);
   rpc GetTillDay(GetTillDayRequest) returns (TillDay);
+  // What a till took since its last closing: a closing without an id.
+  rpc GetOpenTillDay(GetTillRequest) returns (TillClosing);
+  // Ends the day at a till. Its totals are fixed from then on. The same id
+  // again gives the same closing. FAILED_PRECONDITION with till_empty when
+  // nothing was sold or refunded since the last one.
+  rpc CloseTillDay(CloseTillDayRequest) returns (TillClosing);
+  rpc GetTillClosing(GetTillClosingRequest) returns (TillClosing);
+  // Newest first, paged with a cursor.
+  rpc ListTillClosings(ListTillClosingsRequest) returns (ListTillClosingsResponse);
   // What the customer who scanned the code may see.
   rpc ResolveTillSale(ResolveTillSaleRequest) returns (TillSale);
   // The customer decided to pay: their order, with their tip in it.
@@ -187,7 +196,7 @@ message TillSale {
   Money subtotal = 6;
   // Set once there is an order.
   Money tip = 7;
-  // subtotal, plus the tip once there is an order.
+  // subtotal, plus the tip once there is an order, less its discount.
   Money total = 8;
   bool tips = 9;
   TillSaleStatus status = 10;
@@ -215,11 +224,14 @@ message TillSale {
   string location_address = 23;
   // The till, for the merchant only.
   string register_name = 24;
-  // The tax inside subtotal, by rate.
+  // The tax in it by rate, after any discount.
   repeated TaxAmount taxes = 25;
   // The tax was added to the prices of the lines, not already in them.
   bool tax_added = 26;
   string tax_number = 27;
+  // The discount code on its order, and what it took off. Unset without one.
+  string discount_code = 28;
+  Money discount = 29;
 }
 
 message ListTillRegistersRequest {
@@ -413,6 +425,65 @@ message GetTillDayRequest {
   // The day as the shop's clock has it, at most 26 hours.
   google.protobuf.Timestamp from = 2;
   google.protobuf.Timestamp to = 3;
+  // Optional: only this till, or this location.
+  string register_id = 4;
+  string location_id = 5;
+}
+
+message CloseTillDayRequest {
+  string merchant_id = 1;
+  // A UUID the caller makes up.
+  string id = 2;
+  TillPlace place = 3;
+  string user_id = 4;
+}
+
+message GetTillClosingRequest {
+  string merchant_id = 1;
+  string id = 2;
+}
+
+message ListTillClosingsRequest {
+  string merchant_id = 1;
+  string register_id = 2;
+  string location_id = 3;
+  int32 limit = 4;
+  string starting_after = 5;
+}
+
+message ListTillClosingsResponse {
+  // Without taxes and people.
+  repeated TillClosing closings = 1;
+  bool has_more = 2;
+}
+
+// The end of a day at one till. Amounts are as in TillDay.
+message TillClosing {
+  string id = 1;
+  // Counts up at each till, without gaps.
+  int64 number = 2;
+  // Empty for a shop that sells without tills.
+  string register_id = 3;
+  string register_name = 4;
+  string location_id = 5;
+  string location_name = 6;
+  // Unset before the first sale of a till that was never closed.
+  google.protobuf.Timestamp opened_at = 7;
+  google.protobuf.Timestamp closed_at = 8;
+  string closed_by = 9;
+  int64 sales = 10;
+  Money taken = 11;
+  Money tips = 12;
+  Money rewards = 13;
+  Money fees = 14;
+  Money from_balance = 15;
+  Money from_card = 16;
+  int64 refunds = 17;
+  Money refunded = 18;
+  // The tax inside the sales, refunds not taken off.
+  repeated TaxAmount taxes = 19;
+  repeated TillDay.Person people = 20;
+  Money discounts = 21;
 }
 
 message TillDay {
@@ -444,6 +515,8 @@ message TillDay {
   repeated Person people = 10;
   // What rewards covered.
   Money rewards = 11;
+  // What discount codes took off. Not part of taken.
+  Money discounts = 12;
 }
 
 message ResolveTillSaleRequest {
@@ -453,7 +526,7 @@ message ResolveTillSaleRequest {
 message OpenTillOrderRequest {
   string code = 1;
   int64 tip_minor = 2;
-  // What the customer agreed to pay: the subtotal and the tip.
+  // The subtotal and the tip, before any discount code on the order.
   int64 total_minor = 3;
 }
 

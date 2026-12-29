@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "tzinfo"
 require "zeitwerk"
 require "jwallet/mailer"
 require "jwallet/shared"

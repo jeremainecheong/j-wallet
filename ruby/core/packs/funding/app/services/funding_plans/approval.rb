@@ -9,6 +9,8 @@ module FundingPlans
   # execution, which then fails rather than changing the plan.
   class Approval
     OPERATION = "funding_plans.approve"
+    # Final for the key: see Idempotency.settle.
+    REFUSALS = Risk::REFUSALS
 
     def initialize(db)
       @db = db
@@ -17,25 +19,39 @@ module FundingPlans
     def call(actor:, key:, order_id:, buyer_id:, wallet_id:, wallet_amount:, stripe_payment_method_id:, card_amount:)
       params = { order_id:, buyer_id:, wallet_id:, wallet_amount:, stripe_payment_method_id:, card_amount: }
       validate_shape!(params)
-      Jwallet::Shared::Db.transaction(@db) do
-        Idempotency.run(@db, actor:, operation: OPERATION, key:, params:) { approve(**params) }
-      end
+      risk = check(actor, key, params)
+      plan = Idempotency.settle(@db, actor:, operation: OPERATION, key:, params:, refusals: REFUSALS) { approve(risk, **params) }
+      risk.record(plan["id"])
+      plan
     end
 
     private
 
-    def approve(order_id:, buyer_id:, wallet_id:, wallet_amount:, stripe_payment_method_id:, card_amount:)
+    # The card decides which rules apply; a plan without one is a payment from
+    # the balance.
+    def check(actor, key, params)
+      if params[:card_amount].positive?
+        Risk.check(operation: "card_payment", actor:, key:, card: params[:stripe_payment_method_id],
+                   **params.slice(:order_id, :buyer_id))
+      else
+        Risk.check(operation: "wallet_payment", actor:, key:, order_id: params[:order_id], from_wallet_id: params[:wallet_id])
+      end
+    end
+
+    def approve(risk, order_id:, buyer_id:, wallet_id:, wallet_amount:, stripe_payment_method_id:, card_amount:)
       order = Orders.lock!(@db, order_id)
       validate_order!(order, wallet_amount + card_amount)
       refuse_order_being_paid!(order)
       validate_wallet!(wallet_id, buyer_id, order[:currency]) if wallet_amount.positive?
+      risk.enforce!(@db, **order.slice(:amount, :currency, :merchant_id))
+      risk.review!(@db)
 
       @db[TABLE].where(order_id:, status: "APPROVED").update(status: "SUPERSEDED")
       plan_id = SecureRandom.uuid
       @db[TABLE].insert(id: plan_id, order_id:, buyer_id:, currency: order[:currency],
                         wallet_id: wallet_amount.positive? ? wallet_id : nil, wallet_amount:,
                         stripe_payment_method_id: card_amount.positive? ? stripe_payment_method_id : nil, card_amount:)
-      Orders.approve_plan!(@db, order)
+      Orders.approve_plan!(@db, order) { buyer_id }
       FundingPlans.to_h(FundingPlans.find!(@db, plan_id))
     end
 

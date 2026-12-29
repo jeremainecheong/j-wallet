@@ -1,0 +1,5 @@
+# Fraud checks. Money packs ask it before they act; it reads what it needs by
+# SQL and uses no other pack, so none of them can end up in a circle with it.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies: []

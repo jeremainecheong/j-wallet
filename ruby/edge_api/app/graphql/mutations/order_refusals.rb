@@ -4,6 +4,9 @@ module Mutations
   # What to tell a buyer when core will not take a payment for an order. The
   # mutation supplies failure(code, message, order).
   module OrderRefusals
+    # Core's words say what the buyer can do about it.
+    SAFETY = { "payment_blocked" => :STOPPED, "sign_in_to_pay" => :SIGN_IN_TO_PAY, "check_unavailable" => :TRY_LATER }.freeze
+
     private
 
     # core names the product when an order has several.
@@ -24,16 +27,33 @@ module Mutations
     end
 
     def refused(error, order)
+      safety = SAFETY[error.metadata.to_h["error-code"]]
+      return failure(safety, error.details, order) if safety
+
       if error.details.include?("insufficient funds")
         failure(:INSUFFICIENT_FUNDS, "Your J-Wallet balance does not cover this order", order)
       elsif error.metadata.to_h["error-code"] == "reward_changed"
         failure(:REWARD_CHANGED, "Your reward has changed since you opened this page. Nothing was charged.", order)
+      elsif error.metadata.to_h["error-code"] == "price_changed"
+        failure(:PRICE_CHANGED, "The price has changed since you opened this page. Nothing was charged.", current_order(order))
+      elsif error.metadata.to_h["error-code"] == "discount_gone"
+        failure(:CODE_GONE, "The discount code no longer works, so this is the full price. Nothing was charged.",
+                without_code(order))
       elsif error.metadata.to_h["error-code"] == "sold_out"
         failure(:SOLD_OUT, sold_out(error.details), order)
       else
-        current = Checkout.find_order(core, order.id, deadline: core_deadline) || order
-        failure(:NOT_PAYABLE, "This order can no longer be paid", current)
+        failure(:NOT_PAYABLE, "This order can no longer be paid", current_order(order))
       end
+    end
+
+    def current_order(order) = Checkout.find_order(core, order.id, deadline: core_deadline) || order
+
+    # Takes off a code that stopped working, so the buyer can pay the full price.
+    def without_code(order)
+      core.discounts.remove_discount(Jwallet::Core::V1::RemoveDiscountRequest.new(order_id: order.id),
+                                     deadline: core_deadline).order
+    rescue GRPC::BadStatus
+      current_order(order)
     end
   end
 end

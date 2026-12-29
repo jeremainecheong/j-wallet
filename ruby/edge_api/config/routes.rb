@@ -27,6 +27,17 @@ Rails.application.routes.draw do
         post :resume
       end
     end
+    resources :invoices, only: %i[index show create] do
+      member do
+        post :send, action: :deliver
+        post :cancel
+        post :remind
+        post :payments, action: :record_payment
+        post "payments/:payment_id/remove", action: :remove_payment
+        post :discard
+      end
+    end
+    post "invoices/:id", to: "invoices#update", as: nil
     resource :account, only: %i[show] do
       post :onboarding_link
     end
@@ -59,6 +70,8 @@ Rails.application.routes.draw do
     post "clock", to: "people#clock"
     post "person", to: "people#create"
     delete "person", to: "people#destroy"
+    get "closings/now", to: "closings#now"
+    resources :closings, only: %i[index show create]
     resources :items, only: %i[create]
     post "items/:id", to: "items#update", as: nil
     post "items/:id/archive", to: "items#archive", as: nil
@@ -67,10 +80,25 @@ Rails.application.routes.draw do
     resources :sales, only: %i[index show create] do
       post :cancel, on: :member
     end
+    resources :orders, only: %i[index] do
+      get :closed, on: :collection
+      post :stage, on: :member
+      post :cancel, on: :member
+    end
+    get "store", to: "stores#show"
+    post "store", to: "stores#update", as: nil
+    post "store/pause", to: "stores#pause", as: :store_pause
+    post "store/prep", to: "stores#prep", as: :store_prep
   end
 
   # Team accounts, for the dashboard: sign-in, organisations, members and the
   # keys they manage (App::BaseController). Session tokens only.
+  scope "/invoicing", module: :invoicing, as: :invoicing do
+    get "summary", to: "overviews#summary"
+    get "settings", to: "overviews#settings"
+    post "settings", to: "overviews#update"
+  end
+
   scope "/app", module: :app, as: :app do
     post "sign_in", to: "sign_ins#create"
     post "sign_in/verify", to: "sign_ins#verify"
@@ -96,6 +124,9 @@ Rails.application.routes.draw do
         post :plan
         post :portal
         post :sync
+      end
+      resources :discounts, only: %i[index create] do
+        post :stop, on: :member
       end
       resource :rewards, only: %i[show update destroy]
       resource :subscriptions, only: %i[show]
