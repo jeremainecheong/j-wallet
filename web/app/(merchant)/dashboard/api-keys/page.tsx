@@ -71,16 +71,14 @@ function KeyCard({ title, description, keys, merchantId }: { title: string; desc
       <CardHeader>
         <CardTitle>{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
-        {keys.length > 0 && (
-          <CardAction>
-            <NewKeyDialog merchantId={merchantId} />
-          </CardAction>
-        )}
+        {/* One dialog for the empty and the filled card: it must stay open, showing the secret, while the list fills in. */}
+        <CardAction>
+          <NewKeyDialog merchantId={merchantId} />
+        </CardAction>
       </CardHeader>
       {keys.length === 0 ? (
-        <CardContent className="flex flex-col items-center gap-4 py-10 text-center">
-          <p className="text-muted-foreground text-sm">No keys yet. Create one to connect your website or app.</p>
-          <NewKeyDialog merchantId={merchantId} label="Create your first key" />
+        <CardContent className="text-muted-foreground py-10 text-center text-sm">
+          No keys yet. Create one to connect your website or app.
         </CardContent>
       ) : (
         <ul className="divide-y">

@@ -36,6 +36,17 @@ export function SignInFlow({
   const [busy, setBusy] = useState<"start" | "verify" | null>(null);
   const errorId = useId();
 
+  // Next.js keeps a page it leaves, hidden and with its state. Someone who signs out and comes back starts from the email.
+  useEffect(
+    () => () => {
+      setStep(null);
+      setCode("");
+      setError(null);
+      setBusy(null);
+    },
+    [],
+  );
+
   async function start(address: string) {
     const normalized = address.trim().toLowerCase();
     if (!EMAIL.test(normalized)) return setError("Enter a valid email address.");

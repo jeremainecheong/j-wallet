@@ -19,9 +19,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { ApiKey } from "@/lib/team/types";
-import { useToast } from "./members";
+import { useToastAction } from "./useToastAction";
 
-export function NewKeyDialog({ merchantId, label = "New key" }: { merchantId: string; label?: string }) {
+export function NewKeyDialog({ merchantId }: { merchantId: string }) {
   const [state, action, pending] = useActionState(createKey, null);
   const dialog = useDialogState(state, pending);
   const secret = dialog.shown?.ok ? dialog.shown.secret : null;
@@ -29,7 +29,7 @@ export function NewKeyDialog({ merchantId, label = "New key" }: { merchantId: st
     <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger asChild>
         <Button size="sm">
-          <Plus /> {label}
+          <Plus /> New key
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md" {...(secret ? KEEP_OPEN : {})}>
@@ -71,7 +71,7 @@ const GRACE = [
 export function KeyActions({ apiKey, merchantId }: { apiKey: ApiKey; merchantId: string }) {
   return (
     <div className="flex justify-end gap-2">
-      {!apiKey.expires_at && <ReplaceKeyDialog apiKey={apiKey} merchantId={merchantId} />}
+      <ReplaceKeyDialog apiKey={apiKey} merchantId={merchantId} />
       <RevokeKeyDialog apiKey={apiKey} merchantId={merchantId} />
     </div>
   );
@@ -84,11 +84,14 @@ function ReplaceKeyDialog({ apiKey, merchantId }: { apiKey: ApiKey; merchantId: 
   const secret = dialog.shown?.ok ? dialog.shown.secret : null;
   return (
     <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
-      <DialogTrigger asChild>
-        <Button size="sm" variant="outline" aria-label={`Replace ${apiKey.name}`}>
-          <RefreshCw /> Replace
-        </Button>
-      </DialogTrigger>
+      {/* The dialog outlives its button: it still shows the new secret once the list says this key is on its way out. */}
+      {!apiKey.expires_at && (
+        <DialogTrigger asChild>
+          <Button size="sm" variant="outline" aria-label={`Replace ${apiKey.name}`}>
+            <RefreshCw /> Replace
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent className="sm:max-w-md" {...(secret ? KEEP_OPEN : {})}>
         {secret ? (
           <SecretOnce secret={secret} onDone={dialog.close} />
@@ -132,9 +135,8 @@ function ReplaceKeyDialog({ apiKey, merchantId }: { apiKey: ApiKey; merchantId: 
 }
 
 function RevokeKeyDialog({ apiKey, merchantId }: { apiKey: ApiKey; merchantId: string }) {
-  const [state, action, pending] = useActionState(revokeKey, null);
+  const [state, action, pending] = useToastAction(revokeKey, `${apiKey.name} is revoked`);
   const dialog = useDialogState(state, pending);
-  useToast(state, `${apiKey.name} is revoked`);
   return (
     <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger asChild>

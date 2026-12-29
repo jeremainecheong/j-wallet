@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
-import { toast } from "sonner";
+import { useActionState, useState, useSyncExternalStore } from "react";
 import { changeRole, inviteMember, leaveTeam, removeMember, withdrawInvite } from "@/app/(merchant)/dashboard/teamActions";
 import { Loader2, Mail, Plus } from "@/components/icons";
 import { CopyButton } from "@/components/merchant/forms";
@@ -19,9 +18,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { ActionResult } from "@/lib/actionResult";
 import type { Invite, Member, Role } from "@/lib/team/types";
 import { RolePicker } from "./RolePicker";
+import { useToastAction } from "./useToastAction";
 
 const noSubscribe = () => () => {};
 
@@ -103,10 +102,8 @@ function InviteLink({ token }: { token: string }) {
 }
 
 export function PendingInviteActions({ invite }: { invite: Invite }) {
-  const [sent, resend, sending] = useActionState(inviteMember, null);
-  const [withdrawn, withdraw, withdrawing] = useActionState(withdrawInvite, null);
-  useToast(sent, sent?.ok && sent.invite.dev_token ? "New link made. The old one no longer works." : `Sent to ${invite.email} again`);
-  useToast(withdrawn, `Invite for ${invite.email} withdrawn`);
+  const [sent, resend, sending] = useToastAction(inviteMember, `Sent to ${invite.email} again. The earlier link no longer works.`);
+  const [withdrawn, withdraw, withdrawing] = useToastAction(withdrawInvite, `Invite for ${invite.email} withdrawn`);
   const busy = sending || withdrawing;
   return (
     <div className="grid gap-2">
@@ -125,24 +122,25 @@ export function PendingInviteActions({ invite }: { invite: Invite }) {
           </Button>
         </form>
       </div>
+      <FormError state={sent} />
+      <FormError state={withdrawn} />
       {sent?.ok && sent.invite.dev_token && <InviteLink token={sent.invite.dev_token} />}
     </div>
   );
 }
 
 export function MemberDialog({ member, actorRole }: { member: Member; actorRole: Role }) {
-  const [state, action, pending] = useActionState(changeRole, null);
-  const [removed, remove, removing] = useActionState(removeMember, null);
+  const name = member.name || member.email;
+  const [state, action, pending] = useToastAction(changeRole, `${name}'s role is changed`);
+  const [removed, remove, removing] = useToastAction(removeMember, `${name} is off the team`);
   const [confirming, setConfirming] = useState(false);
   const busy = pending || removing;
   const dialog = useDialogState(state, busy);
-  const name = member.name || member.email;
   const [handled, setHandled] = useState(state);
   if (state !== handled) {
     setHandled(state);
     if (state?.ok) dialog.close();
   }
-  useToast(state, `${name}'s role is changed`);
   return (
     <Dialog
       open={dialog.open}
@@ -162,7 +160,7 @@ export function MemberDialog({ member, actorRole }: { member: Member; actorRole:
             <DialogHeader>
               <DialogTitle>Remove {name}?</DialogTitle>
               <DialogDescription>
-                They lose access at once. API keys they created keep working, so replace any key only they should have known.
+                They lose access within seconds. API keys they created keep working, so replace any key only they should have known.
               </DialogDescription>
             </DialogHeader>
             <input type="hidden" name="memberId" value={member.id} />
@@ -181,7 +179,7 @@ export function MemberDialog({ member, actorRole }: { member: Member; actorRole:
           <form action={action} className="grid gap-5">
             <DialogHeader>
               <DialogTitle>{name}</DialogTitle>
-              <DialogDescription>Changes apply at once, wherever they are signed in.</DialogDescription>
+              <DialogDescription>Changes apply within seconds, wherever they are signed in.</DialogDescription>
             </DialogHeader>
             <input type="hidden" name="memberId" value={member.id} />
             <RolePicker actorRole={actorRole} defaultValue={member.role} />
@@ -216,7 +214,7 @@ export function LeaveDialog({ business }: { business: string }) {
         <form action={action} className="grid gap-5">
           <DialogHeader>
             <DialogTitle>Leave {business}?</DialogTitle>
-            <DialogDescription>You lose access at once. Someone on the team has to invite you to come back.</DialogDescription>
+            <DialogDescription>You lose access within seconds. Someone on the team has to invite you to come back.</DialogDescription>
           </DialogHeader>
           <FormError state={dialog.shown} />
           <DialogFooter>
@@ -229,12 +227,4 @@ export function LeaveDialog({ business }: { business: string }) {
       </DialogContent>
     </Dialog>
   );
-}
-
-// Says so when a form with no dialog to close has gone through, or not.
-export function useToast(state: ActionResult<object>, done: string) {
-  useEffect(() => {
-    if (state?.ok) toast.success(done);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per answer, whatever the text becomes later
-  }, [state]);
 }

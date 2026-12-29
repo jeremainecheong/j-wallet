@@ -69,7 +69,7 @@ async function Settings() {
       <Card className="gap-2 lg:col-span-2">
         <CardHeader>
           <CardTitle>Where you are signed in</CardTitle>
-          <CardDescription>Sign out anything you do not recognise. It takes effect at once.</CardDescription>
+          <CardDescription>Sign out anything you do not recognise. It takes effect within seconds.</CardDescription>
         </CardHeader>
         <ul className="divide-y">
           {devices.map((device) => (

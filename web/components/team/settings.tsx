@@ -7,12 +7,11 @@ import { FormError } from "@/components/merchant/formState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useToast } from "./members";
+import { useToastAction } from "./useToastAction";
 
 export function NameForm({ kind, name }: { kind: "business" | "you"; name: string }) {
-  const [state, action, pending] = useActionState(kind === "business" ? renameBusiness : renameMe, null);
-  useToast(state, "Saved");
-  const id = `${kind}-name`;
+  const [state, action, pending] = useToastAction(kind === "business" ? renameBusiness : renameMe, "Saved");
+  const id = `rename-${kind}`; // not the ids of the set-up form, which Next.js may keep in the page, hidden
   return (
     <form action={action} className="grid gap-3">
       <Label htmlFor={id}>{kind === "business" ? "Business name" : "Your name"}</Label>
@@ -30,8 +29,7 @@ export function NameForm({ kind, name }: { kind: "business" | "you"; name: strin
 }
 
 export function SignOutDeviceButton({ deviceId, device }: { deviceId: string; device: string }) {
-  const [state, action, pending] = useActionState(signOutDevice, null);
-  useToast(state, `${device} is signed out`);
+  const [state, action, pending] = useToastAction(signOutDevice, `${device} is signed out`);
   return (
     <form action={action} className="flex items-center gap-2">
       <input type="hidden" name="deviceId" value={deviceId} />

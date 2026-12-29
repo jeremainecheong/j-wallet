@@ -1,6 +1,6 @@
 // The dashboard's two cookies. jw_session holds the session token, which only
-// this server reads; core checks it on every request, so ending it there works
-// at once whatever the cookie says. jw_merchant remembers which business was
+// this server reads; core checks it on every change and within seconds on reads, so ending it there works
+// whatever the cookie says. jw_merchant remembers which business was
 // open and grants nothing.
 //
 // Both are SameSite=Lax, not Strict: people come back here from Stripe and
