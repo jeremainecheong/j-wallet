@@ -70,6 +70,9 @@ module Jwallet
           %w[find_buyer_by_session restrict_buyer lift_buyer_restriction] => NOBODY,
           %w[verify_buyer_for_test] => %w[edge_api loadgen]
         },
+        "LocationsService" => {
+          %w[list_locations save_location close_location] => %w[edge_api]
+        },
         "MerchantsService" => {
           %w[create_merchant create_api_key] => %w[edge_api loadgen],
           %w[authenticate_api_key] => %w[edge_api],

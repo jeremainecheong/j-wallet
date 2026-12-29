@@ -23,6 +23,7 @@ const items: NavItem[] = [
   { href: "/dashboard/webhooks", label: "Webhooks", icon: "webhooks" },
   { href: "/dashboard/api-keys", label: "API keys", short: "Keys", icon: "keys" },
   { href: "/dashboard/team", label: "Team", icon: "team" },
+  { href: "/dashboard/locations", label: "Locations", icon: "locations" },
   { href: "/dashboard/billing", label: "Billing", icon: "billing" },
   { href: "/dashboard/settings", label: "Settings", icon: "settings" },
 ];
