@@ -66,6 +66,12 @@ export function SignInCard({
   const [busy, setBusy] = useState<"start" | "verify" | "guest" | null>(null);
   const errorId = useId();
 
+  // What was behind the sign-in starts from its top, wherever the keyboard had scrolled the page to.
+  function arrive() {
+    window.scrollTo({ top: 0 });
+    onSignedIn();
+  }
+
   async function start(address: string) {
     const normalized = address.trim().toLowerCase();
     if (!EMAIL.test(normalized)) {
@@ -125,7 +131,7 @@ export function SignInCard({
       }
       markSignedIn();
       rememberEmail(step.email);
-      onSignedIn();
+      arrive();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not sign in.");
       setBusy(null);
@@ -141,7 +147,7 @@ export function SignInCard({
         { input: {} },
       );
       markSignedIn();
-      onSignedIn();
+      arrive();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not sign in.");
       setBusy(null);
@@ -164,7 +170,9 @@ export function SignInCard({
             <ArrowLeft /> Use another email
           </Button>
           <ArtIcon name="mail" className="mx-auto mb-1 size-28" />
-          <CardTitle className="font-display text-2xl">Check your email</CardTitle>
+          <CardTitle className="font-display text-2xl">
+            <h2>Check your email</h2>
+          </CardTitle>
           <CardDescription>
             Enter the code we sent to{" "}
             <span className="text-foreground font-medium">{step.email}</span>.
@@ -244,7 +252,9 @@ export function SignInCard({
   return (
     <Card className="rounded-2xl border-0">
       <CardHeader>
-        <CardTitle className="font-display text-2xl">{title}</CardTitle>
+        <CardTitle className="font-display text-2xl">
+          <h2>{title}</h2>
+        </CardTitle>
         <CardDescription>
           Use your email. We&apos;ll send a one-time code, so there&apos;s no
           password to remember.

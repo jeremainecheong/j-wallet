@@ -12,7 +12,8 @@ export default function DemoPage() {
   return (
     <div className="bg-vault text-vault-foreground min-h-dvh">
       <header className="mx-auto flex h-18 max-w-6xl items-center px-5">
-        <Link href="/" className="flex items-center gap-2.5" aria-label="jwallet home">
+        <Link href="/" className="flex items-center gap-2.5">
+          <span className="sr-only">jwallet home</span>
           <LogoMark className="size-9" />
           <Wordmark className="text-[1.3rem]" />
         </Link>
