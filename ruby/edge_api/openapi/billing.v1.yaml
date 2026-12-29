@@ -1,0 +1,231 @@
+openapi: 3.1.0
+info:
+  title: J-Wallet merchant Billing API
+  version: "2026-12-06"
+  description: |
+    What a business pays J-Wallet: its plan, usage and invoices. A business has one billing account for
+    its test and live merchants. Changes need an API key, or a team member who may manage billing.
+    Rates are basis points (310 is 3.10%) plus a fixed amount in minor units.
+servers:
+  - url: http://localhost:3001
+security:
+  - bearerKey: []
+paths:
+  /v1/plans:
+    get:
+      summary: Plans on sale
+      responses:
+        "200":
+          description: The plans, cheapest first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  object: { const: list }
+                  data: { type: array, items: { $ref: "#/components/schemas/Plan" } }
+                  has_more: { type: boolean }
+  /v1/billing:
+    get:
+      summary: The billing account
+      responses:
+        "200": { $ref: "#/components/responses/Billing" }
+        "401": { $ref: "#/components/responses/Error" }
+  /v1/billing/invoices:
+    get:
+      summary: Invoices, newest first
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 12 } }
+      responses:
+        "200":
+          description: The invoices
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  object: { const: list }
+                  data: { type: array, items: { $ref: "#/components/schemas/Invoice" } }
+                  has_more: { type: boolean }
+  /v1/billing/plan:
+    post:
+      summary: Move to a plan
+      description: |
+        The first paid plan answers with a page to pay on. After that a dearer plan is charged for and
+        starts at once; a cheaper one, or the free plan, starts when the paid period ends. Naming the
+        current plan drops a change that has not started.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plan, return_url]
+              properties:
+                plan: { type: string, example: growth }
+                return_url: { type: string, format: uri, description: "Where the page sends the customer back; no query" }
+      responses:
+        "200":
+          description: The updated billing account, or a page to send the customer to
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/Billing" }
+                  - { $ref: "#/components/schemas/Redirect" }
+        "402": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/billing/portal:
+    post:
+      summary: A page to change the card and see invoices
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [return_url]
+              properties:
+                return_url: { type: string, format: uri }
+      responses:
+        "200":
+          description: The page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Redirect" }
+        "409": { $ref: "#/components/responses/Error" }
+  /v1/billing/sync:
+    post:
+      summary: Read the subscription again, after the customer comes back from either page
+      responses:
+        "200": { $ref: "#/components/responses/Billing" }
+components:
+  securitySchemes:
+    bearerKey: { type: http, scheme: bearer, description: "Secret key, sk_test_..." }
+  schemas:
+    Money:
+      type: object
+      required: [amount_minor, currency]
+      properties:
+        amount_minor: { type: integer }
+        currency: { type: string, example: USD }
+    Rate:
+      type: object
+      properties:
+        bps: { type: integer }
+        fixed: { type: integer }
+    Rates:
+      type: object
+      properties:
+        card: { $ref: "#/components/schemas/Rate" }
+        wallet: { $ref: "#/components/schemas/Rate" }
+    Plan:
+      type: object
+      properties:
+        object: { const: plan }
+        id: { type: string, example: growth }
+        name: { type: string }
+        description: { type: string }
+        price: { $ref: "#/components/schemas/Money", description: Per month }
+        included_payments: { type: [integer, "null"], description: Per month; null means payments are not counted }
+        overage_price: { $ref: "#/components/schemas/Money", description: For each payment beyond the included ones }
+        rates: { $ref: "#/components/schemas/Rates" }
+        limits:
+          type: object
+          description: One that is missing is unlimited
+          properties:
+            webhook_endpoints: { type: integer }
+            api_keys: { type: integer }
+            team_members: { type: integer }
+    Billing:
+      type: object
+      properties:
+        object: { const: billing }
+        id: { type: string, format: uuid }
+        plan: { $ref: "#/components/schemas/Plan" }
+        pending_plan:
+          description: The plan that starts at current_period_end, if another one was chosen
+          oneOf: [{ $ref: "#/components/schemas/Plan" }, { type: "null" }]
+        status: { type: string, enum: [free, active, trialing, past_due] }
+        current_period_start: { type: [string, "null"], format: date-time }
+        current_period_end: { type: [string, "null"], format: date-time }
+        rates: { $ref: "#/components/schemas/Rates", description: The rates in force for this merchant }
+        custom_rates: { type: boolean, description: Rates were agreed separately and do not follow the plan }
+        card:
+          type: [object, "null"]
+          properties:
+            brand: { type: string }
+            last4: { type: string }
+            exp_month: { type: integer }
+            exp_year: { type: integer }
+        has_portal: { type: boolean }
+        usage:
+          type: object
+          properties:
+            from: { type: string, format: date-time }
+            to: { type: string, format: date-time }
+            payments: { type: integer }
+            volume: { $ref: "#/components/schemas/Money" }
+            fees: { $ref: "#/components/schemas/Money" }
+            included_payments: { type: [integer, "null"] }
+            overage_payments: { type: integer }
+            overage_amount: { $ref: "#/components/schemas/Money" }
+            days:
+              type: array
+              items:
+                type: object
+                properties:
+                  date: { type: string, format: date }
+                  payments: { type: integer }
+                  volume_minor: { type: integer }
+        limits:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string, enum: [webhook_endpoints, api_keys, team_members] }
+              used: { type: [integer, "null"] }
+              maximum: { type: [integer, "null"], description: null means unlimited }
+    Invoice:
+      type: object
+      properties:
+        object: { const: invoice }
+        id: { type: string }
+        number: { type: [string, "null"] }
+        status: { type: string, enum: [open, paid, void, uncollectible] }
+        description: { type: string }
+        amount_due: { $ref: "#/components/schemas/Money" }
+        amount_paid: { $ref: "#/components/schemas/Money" }
+        url: { type: [string, "null"], format: uri }
+        pdf_url: { type: [string, "null"], format: uri }
+        issued_at: { type: string, format: date-time }
+        paid_at: { type: [string, "null"], format: date-time }
+        next_attempt_at: { type: [string, "null"], format: date-time }
+    Redirect:
+      type: object
+      properties:
+        object: { const: billing_redirect }
+        url: { type: string, format: uri }
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          required: [type, code, message]
+          properties:
+            type: { type: string }
+            code: { type: string, example: card_declined }
+            message: { type: string }
+            param: { type: string }
+  responses:
+    Billing:
+      description: The billing account
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Billing" }
+    Error:
+      description: An error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }

@@ -13,7 +13,9 @@ and change goes to `core` over gRPC (`app/lib/core_client.rb`).
 ## Merchant REST API
 
 Documented in [`openapi/orders.v1.yaml`](openapi/orders.v1.yaml) and, for webhook endpoints
-(`/v1/webhook_endpoints`: create, list, disable, deliveries, resend), [`openapi/webhooks.v1.yaml`](openapi/webhooks.v1.yaml).
+(`/v1/webhook_endpoints`: create, list, disable, deliveries, resend), [`openapi/webhooks.v1.yaml`](openapi/webhooks.v1.yaml). What the merchant pays J-Wallet
+(`/v1/plans`, `/v1/billing`) is in [`openapi/billing.v1.yaml`](openapi/billing.v1.yaml); give one merchant its own
+rates with `bin/rails jwallet:rates`.
 
 ```sh
 # Terminal 1: core (needs make up migrate seed)

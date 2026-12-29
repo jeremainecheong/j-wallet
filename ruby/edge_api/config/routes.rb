@@ -18,6 +18,13 @@ Rails.application.routes.draw do
     resource :account, only: %i[show] do
       post :onboarding_link
     end
+    resources :plans, only: %i[index]
+    resource :billing, only: %i[show], controller: :billing do
+      get :invoices
+      post :plan
+      post :portal
+      post :sync
+    end
     resource :balance, only: %i[show], controller: :balance
     resources :holds, only: %i[index]
     resources :payouts, only: %i[index show]
