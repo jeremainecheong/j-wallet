@@ -10,6 +10,8 @@ gem "grpc", "~> 1.86"
 gem "jwallet-proto", path: "../gems/jwallet-proto", require: "jwallet_proto"
 # Read-only ops console API, mounted at /ops/graphql (config/routes.rb).
 gem "jwallet-ops", path: "../gems/jwallet-ops", require: "jwallet/ops"
+# Logs, traces, metrics and health checks (config/initializers/telemetry.rb).
+gem "jwallet-telemetry", path: "../gems/jwallet-telemetry", require: "jwallet/telemetry/rack"
 gem "puma", "~> 8.1"
 gem "rails", "~> 8.1.4"
 # Rails.cache for API-key lookups and rate limits when REDIS_URL is set.

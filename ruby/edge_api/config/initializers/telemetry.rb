@@ -1,0 +1,19 @@
+# frozen_string_literal: true
+
+require "jwallet/telemetry/grpc"
+
+Jwallet::Telemetry.setup("edge-api") unless Rails.env.test?
+Jwallet::Telemetry::Grpc.instrument_clients!
+
+# Ready means core answers; a merchant or buyer request can do nothing without it.
+Jwallet::Telemetry::Health.check("core") do
+  stub = Grpc::Health::V1::Health::Stub.new(CoreClient.address, :this_channel_is_insecure)
+  stub.check(Grpc::Health::V1::HealthCheckRequest.new, deadline: Time.now + 2).status == :SERVING
+end
+
+# In production the telemetry middleware writes one line per request, without
+# parameters. Rails' own request lines would repeat it and print them.
+if Rails.env.production?
+  Rails.application.config.middleware.delete Rails::Rack::Logger
+  ActiveSupport.on_load(:action_controller) { ActionController::LogSubscriber.detach_from(:action_controller) }
+end

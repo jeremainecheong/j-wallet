@@ -95,6 +95,12 @@ module V1
       nil
     end
 
+    # Rails calls this after each action; the telemetry middleware reads it.
+    def append_info_to_payload(payload)
+      super
+      request.env[Jwallet::Telemetry::Rack::IDS] = { "merchant_id" => @merchant_id }.compact
+    end
+
     # The idempotency context for a mutating core call. Keys are scoped to
     # the merchant, so two merchants can use the same key.
     def idempotency

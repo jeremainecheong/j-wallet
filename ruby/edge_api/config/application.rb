@@ -43,6 +43,9 @@ module EdgeApi
     # Skip views, helpers and assets when generating a new resource.
     config.api_only = true
 
+    # Outermost, so it also times and records requests that fail in Rails.
+    config.middleware.insert_before 0, Jwallet::Telemetry::Rack
+
     # Shared by API-key lookups and rate limits, so every Puma process and
     # replica sees the same counters. Falls back to per-process memory.
     # If Redis fails, reads miss and writes are dropped (keys are re-checked

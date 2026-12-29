@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "temporalio/client"
+require "jwallet/telemetry/temporal"
 require "timeout"
 
 # Starts the SaveCard and RemoveCard workflows (ruby/orchestrator), which
@@ -52,7 +52,6 @@ module SavedCardWorkflows
   end
 
   def client
-    @client ||= Temporalio::Client.connect(ENV.fetch("TEMPORAL_ADDRESS", "localhost:7233"),
-                                           ENV.fetch("TEMPORAL_NAMESPACE", "default"))
+    @client ||= Jwallet::Telemetry::Temporal.connect
   end
 end
