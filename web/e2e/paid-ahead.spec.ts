@@ -8,7 +8,7 @@ const buyDeal = async (buyer: Page) => {
   await expect(buyer.getByText("$55 to spend for $50")).toBeVisible();
   // It is what will be spent, so nothing is taken off it.
   await expect(buyer.getByTestId("amount-due")).toHaveText("$50.00");
-  await expect(buyer.getByRole("button", { name: "Add a code" })).toHaveCount(0);
+  await expect(buyer.getByRole("button", { name: "Add a code or gift card" })).toHaveCount(0);
   await buyer.getByRole("button", { name: "Pay $50.00" }).click();
   await expect(buyer.getByTestId("prepaid-here")).toContainText("$55.00");
 };

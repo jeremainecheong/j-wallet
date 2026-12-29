@@ -12,7 +12,7 @@ async function newCode(page: Page, code: string, fill: (dialog: ReturnType<Page[
 }
 
 async function type(buyer: Page, code: string) {
-  await buyer.getByLabel("Code from the shop").fill(code);
+  await buyer.getByLabel("Code or gift card").fill(code);
   await buyer.getByRole("button", { name: "Apply" }).click();
 }
 
@@ -36,7 +36,7 @@ test("a shop makes a code, a stranger uses it on a payment link, and the shop se
 
   const buyer = await anotherPhone(browser, info);
   await buyer.goto(address);
-  await buyer.getByRole("button", { name: "Add a code" }).click();
+  await buyer.getByRole("button", { name: "Add a code or gift card" }).click();
   await type(buyer, "nope");
   await expect(buyer.getByText("That code does not work here. Check it and try again.")).toBeVisible();
   await expectUsable(buyer);
@@ -51,7 +51,7 @@ test("a shop makes a code, a stranger uses it on a payment link, and the shop se
   await test.step("it comes off and goes back on, and a reload keeps it", async () => {
     await buyer.getByRole("button", { name: "Remove SPRING20" }).click();
     await expect(buyer.getByTestId("amount-due")).toHaveText("$40.00");
-    await buyer.getByRole("button", { name: "Add a code" }).click();
+    await buyer.getByRole("button", { name: "Add a code or gift card" }).click();
     await type(buyer, "SPRING20");
     await expect(buyer.getByTestId("amount-due")).toHaveText("$32.00");
     await buyer.reload();
@@ -70,13 +70,13 @@ test("a shop makes a code, a stranger uses it on a payment link, and the shop se
     await buyer.goto(address);
     await buyer.getByRole("button", { name: "Sign in instead" }).click();
     await signInAsBuyer(buyer, newEmail("code"));
-    await buyer.getByRole("button", { name: "Add a code" }).click();
+    await buyer.getByRole("button", { name: "Add a code or gift card" }).click();
     await type(buyer, "ONCE5");
     await expect(buyer.getByTestId("amount-due")).toHaveText("$35.00");
     await payByCard(buyer, "$35.00");
     await expect(buyer.getByText("Paid. That was it.")).toBeVisible();
     await buyer.goto(address);
-    await buyer.getByRole("button", { name: "Add a code" }).click();
+    await buyer.getByRole("button", { name: "Add a code or gift card" }).click();
     await type(buyer, "ONCE5");
     await expect(buyer.getByText("You have already used that code.")).toBeVisible();
   });
@@ -110,7 +110,7 @@ test("a code at the counter takes the discount off the sale and never off the ti
 
   const buyer = await anotherPhone(browser, info);
   await buyer.goto(address);
-  await buyer.getByRole("button", { name: "Add a code" }).click();
+  await buyer.getByRole("button", { name: "Add a code or gift card" }).click();
   await type(buyer, "half");
   await expect(buyer.getByTestId("sale-total")).toHaveText("$10.00");
   await buyer.getByRole("button", { name: /^20%/ }).click();

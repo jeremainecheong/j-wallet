@@ -68,8 +68,8 @@ test("a buyer pays over the shop, and staff give some back", async ({ page, brow
     await buyer.getByRole("button", { name: "Continue to payment" }).click();
     await payByCard(popUp(buyer), /^Declined/, "$48.00");
     await expect(popUp(buyer).getByText("Payment not completed")).toBeVisible();
-    await popUp(buyer).getByRole("button", { name: "Add a code" }).click();
-    await popUp(buyer).getByLabel("Code from the shop").fill("BEANS5");
+    await popUp(buyer).getByRole("button", { name: "Add a code or gift card" }).click();
+    await popUp(buyer).getByLabel("Code or gift card").fill("BEANS5");
     await popUp(buyer).getByRole("button", { name: "Apply" }).click();
     await payByCard(popUp(buyer), /./, "$43.00");
     await buyer.waitForURL(/order-received\/\d+/);
