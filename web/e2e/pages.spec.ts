@@ -19,7 +19,7 @@ for (const role of ["buyer", "merchant", "operator"] as const) {
 
 test("anyone can read the pages in front of the door", async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
-  for (const path of ["/", "/pricing", "/demo", "/sign-up", "/sign-in", "/docs", "/docs/quickstart", "/docs/website", "/docs/api/orders", "/ops/sign-in", "/no-such-page"]) {
+  for (const path of ["/", "/pricing", "/status", "/help", "/help/refunds", "/help/contact", "/terms", "/privacy", "/security", "/demo", "/sign-up", "/sign-in", "/docs", "/docs/quickstart", "/docs/website", "/docs/api/orders", "/ops/sign-in", "/no-such-page"]) {
     await page.goto(path);
     await expectUsable(page);
   }
