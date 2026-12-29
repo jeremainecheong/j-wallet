@@ -97,7 +97,7 @@ export function OrderList({ orders, more, now, initialSearch, first }: { orders:
                 id: order.id,
                 href: `/dashboard/orders/${order.id}`,
                 name: order.merchant_reference || `Order ${shortId(order.id)}`,
-                note: order.intent === "authorize" && inTab(order, "waiting") ? "Charged later" : undefined,
+                note: inTab(order, "refunded") && !order.refunded ? `${restMoney(order.amount_refunded, order.currency)} refunded` : order.intent === "authorize" && inTab(order, "waiting") ? "Charged later" : undefined,
                 status: <StatusBadge status={status} label={label} />,
                 when: timeAgo(order.created, now),
                 amount: restMoney(order.amount, order.currency),

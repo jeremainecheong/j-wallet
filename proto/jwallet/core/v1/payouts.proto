@@ -24,6 +24,9 @@ service PayoutsService {
   rpc ReleasePayout(ReleasePayoutRequest) returns (ReleasePayoutResponse);
   // The captures, fees, holds and refunds behind a payout.
   rpc ExplainPayout(ExplainPayoutRequest) returns (ExplainPayoutResponse);
+  // The same, sale by sale: each payment, refund, dispute and reserve a
+  // payout is made of, oldest first. Their nets add up to the payout.
+  rpc ListPayoutTransactions(ListPayoutTransactionsRequest) returns (ListPayoutTransactionsResponse);
 }
 
 enum PayoutStatus {
@@ -50,6 +53,8 @@ message Payout {
   string failure_code = 11;
   // RFC 3339.
   string created_at = 12;
+  // RFC 3339. Empty until the bank has it.
+  string paid_at = 13;
 }
 
 message ListDuePayoutsRequest {
@@ -161,4 +166,56 @@ message ExplainPayoutResponse {
   // Marker present, component count matches the manifest, and the
   // components minus the payout sum to zero.
   bool complete = 4;
+  PayoutSummary summary = 5;
+}
+
+// A payout in the few figures an owner checks, in minor units. Signed, so
+// they add up to the payout.
+message PayoutSummary {
+  // Sales before fees.
+  int64 payments_minor = 1;
+  int64 fees_minor = 2;
+  int64 refunds_minor = 3;
+  // Money held for disputes, dispute fees, and money returned by won ones.
+  int64 disputes_minor = 4;
+  // Other holds and reserves, placed and given back.
+  int64 held_minor = 5;
+  // Earlier payouts that came back, and adjustments.
+  int64 other_minor = 6;
+  int64 payment_count = 7;
+  int64 transaction_count = 8;
+}
+
+message ListPayoutTransactionsRequest {
+  string payout_id = 1;
+  // 1 to 1000; 0 means 100.
+  int32 limit = 2;
+  // The last transaction id of the previous page.
+  string starting_after = 3;
+}
+
+message PayoutTransaction {
+  string id = 1;
+  // payment, refund, refund_failed, dispute, dispute_fee, dispute_released,
+  // hold, hold_released, reserve, reserve_released, payout_returned or
+  // adjustment.
+  string type = 2;
+  // Signed. net = amount - fee.
+  int64 amount_minor = 3;
+  int64 fee_minor = 4;
+  int64 net_minor = 5;
+  // The order behind it, when there is one.
+  string order_id = 6;
+  string merchant_reference = 7;
+  // The payment, refund, dispute, hold or payout it is about.
+  string source_id = 8;
+  // RFC 3339.
+  string created_at = 9;
+}
+
+message ListPayoutTransactionsResponse {
+  // So callers can check whose it is and what the lines must add up to.
+  Payout payout = 1;
+  repeated PayoutTransaction transactions = 2;
+  bool has_more = 3;
 }

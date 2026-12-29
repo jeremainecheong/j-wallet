@@ -60,6 +60,7 @@ function answerName({ sdk }: Operation): string {
   const { resource, method } = sdk;
   if (method === "retrieve_card_payment" || method === "confirm" || method === "capture" || method === "void") return "payment";
   if (method === "list_deliveries") return "deliveries";
+  if (method === "list_transactions") return "transactions";
   if (method === "resend") return "delivery";
   if (method === "create_onboarding_link") return "link";
   const plural = resource === "webhook_endpoints" ? "endpoints" : resource;

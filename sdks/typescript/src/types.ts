@@ -113,7 +113,7 @@ export interface Order {
   intent: "capture" | "authorize";
   /**
    * created is waiting for the buyer, approved has a payment under way or authorized, completed is paid, voided
-   * was cancelled.
+   * was cancelled. A refund does not change it; see amount_refunded.
    */
   status: "created" | "approved" | "completed" | "voided";
   /** Your own order number. Empty when you gave none. */
@@ -122,6 +122,13 @@ export interface Order {
   created: number;
   /** The payment */
   payment: string | null;
+  /**
+   * How much went back to the buyer. More than 0 and less than amount is a partial refund. Counts card refunds
+   * that are still on their way.
+   */
+  amount_refunded: number;
+  /** Whether all of it went back. */
+  refunded: boolean;
   /** Send the buyer here to pay. */
   checkout_url: string;
   /** Where checkout sends the buyer after paying. */
@@ -290,7 +297,7 @@ export interface HoldList {
   data: Hold[];
 }
 
-/** One line of a payout. Fees and refunds are negative. */
+/** One movement of your balance that a payout took, often a whole day of sales. Transactions show each order. */
 export interface PayoutComponent {
   /** What this line is. */
   kind: string;
@@ -313,7 +320,7 @@ export interface Payout {
   currency: string;
   /** released means a failed payout's money is back in your available balance. */
   status: "pending" | "in_transit" | "paid" | "failed" | "released";
-  /** How many lines the payout is made of. */
+  /** How many components the payout is made of. */
   component_count: number;
   /** The connected account that receives it. */
   destination: string | null;
@@ -321,10 +328,70 @@ export interface Payout {
   failure_code: string | null;
   /** Unix time in seconds. */
   created: number | null;
+  /** When it reached your bank. Unix time in seconds. */
+  paid_at: number | null;
+  /** What the payout is made of. Only when you retrieve one payout. */
+  summary?: PayoutSummary;
   /** Only when you retrieve one payout. */
   components?: PayoutComponent[];
-  /** Whether the lines add up to the amount. Only when you retrieve one payout. */
+  /** Whether the components and the summary add up to the amount. Only when you retrieve one payout. */
   reconciled?: boolean;
+}
+
+/** A payout in a few figures. Money you paid out is negative, so the six amounts add up to the payout. */
+export interface PayoutSummary {
+  /** What buyers paid */
+  payments: number;
+  /** J-Wallet's fees on those payments. */
+  fees: number;
+  /** Money sent back to buyers. */
+  refunds: number;
+  /** Disputed payments and dispute fees, less what came back from disputes you won. */
+  disputes: number;
+  /** Other money set aside or given back to you. */
+  held: number;
+  /** Earlier payouts your bank returned. */
+  other: number;
+  /** How many payments. */
+  payment_count: number;
+  /** How many transactions in all. */
+  transaction_count: number;
+}
+
+/** One payment, refund, dispute or other movement behind a payout. */
+export interface PayoutTransaction {
+  /** Unique id. */
+  id: string;
+  object: "payout_transaction";
+  /**
+   * refund_failed gives back a refund that did not go through, dispute_released gives back the money of a dispute
+   * you won, and payout_returned is an earlier payout your bank sent back.
+   */
+  type: "payment" | "refund" | "refund_failed" | "dispute" | "dispute_fee" | "dispute_released" | "hold" | "hold_released" | "reserve" | "reserve_released" | "payout_returned" | "adjustment";
+  /** Before the fee. Negative when it lowers the payout. */
+  amount: number;
+  /** The J-Wallet fee taken from a payment. */
+  fee: number;
+  /** What it adds to the payout. amount less fee. */
+  net: number;
+  /** Three-letter code in lower case, such as usd. */
+  currency: string;
+  /** The order's id, when there is one. */
+  order: string | null;
+  /** Your own order number. Empty when there is none. */
+  merchant_reference: string;
+  /** The id of the payment, refund, dispute, hold or payout. */
+  source: string | null;
+  /** Unix time in seconds. */
+  created: number;
+}
+
+export interface PayoutTransactionList {
+  object: "list";
+  url: string;
+  /** Whether there is another page. */
+  has_more: boolean;
+  data: PayoutTransaction[];
 }
 
 export interface PayoutList {

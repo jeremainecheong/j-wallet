@@ -21,7 +21,7 @@ export default function PayoutsPage() {
     <>
       <PageHeader
         title="Balance & payouts"
-        description="Where your money is, and every payout to your bank with what it was made of. Payouts run daily and take the whole available balance."
+        description="Where your money is, and every payout to your bank. Open one to see the orders in it. Payouts run daily and take the whole available balance."
       />
       <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
         <WithMerchant>{() => Content()}</WithMerchant>
@@ -112,7 +112,6 @@ async function Content() {
           <Records
             what="Payout"
             rows={payouts.data.map((payout) => ({
-              ...itemCount(payout.component_count),
               id: payout.id,
               href: `/dashboard/payouts/${payout.id}`,
               name: <Time at={payout.created} day />,
@@ -125,11 +124,6 @@ async function Content() {
       </Card>
     </>
   );
-}
-
-function itemCount(count: number) {
-  const words = `Made of ${count} ${count === 1 ? "item" : "items"}`;
-  return { note: words, phoneNote: words };
 }
 
 // Brightest is the money closest to the shop's bank.

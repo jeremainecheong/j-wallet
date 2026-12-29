@@ -36,6 +36,28 @@ RSpec.describe Jwallet::Core::OrdersService, :db do
     expect(created.payment_id).to eq("")
   end
 
+  it "says how much of each order went back, and keeps its status" do
+    merchant_id = new_merchant
+    order_ids = Array.new(3) { new_order(merchant_id, 2_000) }
+    wallet_id = new_wallet(balance: 10_000)
+    payments = order_ids.map { Payments.pay_with_wallet(db, actor: "spec", key: SecureRandom.uuid, order_id: it, wallet_id:) }
+    refund = lambda do |payment, minor|
+      Refunds.create(db, actor: "spec", key: SecureRandom.uuid, payment_id: payment["payment_id"], amount: usd(minor))
+    end
+    refund.call(payments[0], 500)
+    refund.call(payments[0], 250)
+    refund.call(payments[1], 2_000)
+    # A card refund that failed gave nothing back.
+    failed = refund.call(payments[2], 100)
+    db[Refunds::TABLE].where(id: failed["id"]).update(status: "FAILED")
+
+    listed = orders.list_orders(v1::ListOrdersRequest.new(merchant_id:), nil).orders.to_h { [it.id, it] }
+    expect(listed.values_at(*order_ids).map(&:refunded_minor)).to eq([750, 2_000, 0])
+    expect(listed.values.map(&:status).uniq).to eq([:ORDER_STATUS_COMPLETED])
+    expect(orders.get_order(v1::GetOrderRequest.new(id: order_ids[0]), nil).order)
+      .to have_attributes(refunded_minor: 750, payment_id: payments[0]["payment_id"])
+  end
+
   it "maps a second payment of the same order to FAILED_PRECONDITION" do
     order_id = new_order(new_merchant, 100)
     pay = lambda {

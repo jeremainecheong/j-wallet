@@ -64,6 +64,7 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
 15. **Consoles.** One vault panel leads each page with the figure that matters and its chart; the list follows. Never a row of equal
     stat boxes. Orders are found by tab, by typing, or from anywhere with Cmd+K (`CommandMenu`). Operations lists the oldest
     problem first, says what it means in a sentence, and opens the evidence in place. Say when a figure covers only the latest orders.
+    A payout is shown as the sum it is, top to bottom, then every order in it: an owner is holding it against a bank statement.
 16. **Docs.** `/docs` is ink on paper: tight page titles, plain text, and code on black panels in both themes, shaded only by weight
     and grey (`lib/docs/highlight.ts`). Copy may be technical here. Reference pages come from `public/openapi.json`; guides use
     `components/docs/prose.tsx`. One language choice follows the reader through every sample.

@@ -8,10 +8,9 @@ const say = (words: Record<string, string>, code: string) => {
 
 const ORDER_STATUS: Record<string, string> = { created: "Not paid yet", approved: "Being paid", completed: "Paid", voided: "Cancelled" };
 
-// refunded: how much of the order went back, in minor units.
-export function orderStatus(order: Pick<Order, "status" | "amount">, refunded = BigInt(0)): { status: string; label: string } {
-  if (order.status === "completed" && refunded >= BigInt(order.amount)) return { status: "refunded", label: "Refunded" };
-  if (order.status === "completed" && refunded > BigInt(0)) return { status: "refunded", label: "Partly refunded" };
+export function orderStatus(order: Pick<Order, "status" | "amount_refunded" | "refunded">): { status: string; label: string } {
+  if (order.refunded) return { status: "refunded", label: "Refunded" };
+  if (Number(order.amount_refunded) > 0) return { status: "refunded", label: "Partly refunded" };
   return { status: order.status, label: say(ORDER_STATUS, order.status) };
 }
 
@@ -71,20 +70,19 @@ const PAYOUT_STATUS: Record<string, string> = { pending: "Getting ready", in_tra
 export const payoutStatus = (status: string) => say(PAYOUT_STATUS, status);
 
 const PAYOUT_LINE: Record<string, string> = {
-  funds_release: "Sales that cleared",
-  funds_hold: "Money set aside",
-  funds_hold_release: "Money no longer set aside",
-  card_refund_requested: "Refund to a card",
-  card_refund_failed: "Refund that did not go through",
-  wallet_refund: "Refund to a wallet",
-  payout_released: "Returned from an earlier payout",
-  payout_failed: "Returned from an earlier payout",
+  payment: "Sale",
+  refund: "Refund",
+  refund_failed: "Refund that did not go through",
+  dispute: "Disputed payment",
   dispute_fee: "Dispute fee",
-  dispute_withdrawal: "Dispute, taken by the bank",
-  dispute_reinstatement: "Dispute won, money returned",
-  subscription_invoice: "Your plan",
+  dispute_released: "Dispute you won",
+  hold: "Set aside",
+  hold_released: "No longer set aside",
+  reserve: "Safety reserve for refunds",
+  reserve_released: "Safety reserve, given back",
+  payout_returned: "Returned from an earlier payout",
 };
-export const payoutLine = (kind: string) => say(PAYOUT_LINE, kind);
+export const payoutLine = (type: string) => say(PAYOUT_LINE, type);
 
 export function holdReason(hold: Pick<Hold, "kind" | "reason">): string {
   if (hold.reason === "dispute") return "A disputed payment";

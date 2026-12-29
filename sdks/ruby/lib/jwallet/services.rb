@@ -110,8 +110,19 @@ module JWallet
 
     def list_all(limit: 100) = every { |after| list(limit:, starting_after: after) }
 
-    # One payout with the lines it is made of.
+    # One payout with a summary of what it is made of.
     def retrieve(id) = @http.get("/v1/payouts/#{segment(id)}")
+
+    # The payments, refunds and disputes behind a payout, oldest first. limit
+    # goes up to 1000.
+    def list_transactions(id, limit: nil, starting_after: nil)
+      @http.get("/v1/payouts/#{segment(id)}/transactions", { limit:, starting_after: })
+    end
+
+    # Every one of them, fetching pages as you go. Their net adds up to the payout.
+    def list_all_transactions(id, limit: 1000)
+      every { |after| list_transactions(id, limit:, starting_after: after) }
+    end
   end
 
   class Disputes < Service
