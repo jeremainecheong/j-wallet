@@ -25,6 +25,7 @@ module Types
     value "CODE_GONE", "The order's discount code stopped working and was taken off: order has the new price"
     value "PRICE_CHANGED", "It no longer costs what the buyer was shown. On an order, order has the new price"
     value "ALREADY_JOINED", "The buyer has this subscription already"
+    value "USED_UP", "Everything the plan includes has been used; read moreAt"
     value "OFFER_CHANGED", "The amount the buyer was shown is not right any more; read subscriptionOffer again"
     value "BANK_ACCOUNT_REFUSED", "The bank account cannot be used; link another one"
     value "FUNDS_NOT_CLEARED", "Part of the balance is from a bank top-up still on its way: for shops, not people"

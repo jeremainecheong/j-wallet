@@ -167,6 +167,7 @@ class SubscriptionPlans(_Resource):
         period_unit: Literal["week", "month", "year"] | None = None,
         period_count: int | None = None,
         trial_days: int | None = None,
+        includes: t.SubscriptionPlanIncludesParams | None = None,
         idempotency_key: str | None = None,
     ) -> t.SubscriptionPlan:
         body = {
@@ -177,6 +178,7 @@ class SubscriptionPlans(_Resource):
             "period_unit": period_unit,
             "period_count": period_count,
             "trial_days": trial_days,
+            "includes": includes,
         }
         return cast(t.SubscriptionPlan, self._http.post("/v1/subscription_plans", body, idempotency_key))
 
@@ -232,6 +234,15 @@ class Subscriptions(_Resource):
     def list_payments(self, id: str) -> t.SubscriptionPaymentList:
         """The last 24 payments. Refund one through its order."""
         return cast(t.SubscriptionPaymentList, self._http.get(f"/v1/subscriptions/{segment(id)}/payments"))
+
+    def list_uses(self, id: str) -> t.SubscriptionUseList:
+        """The last 30 times something the plan includes was used."""
+        return cast(t.SubscriptionUseList, self._http.get(f"/v1/subscriptions/{segment(id)}/uses"))
+
+    def use(self, id: str, *, idempotency_key: str | None = None) -> t.SubscriptionUse:
+        """Uses one of what the plan includes, such as today's coffee."""
+        path = f"/v1/subscriptions/{segment(id)}/use"
+        return cast(t.SubscriptionUse, self._http.post(path, {}, idempotency_key))
 
     def cancel(self, id: str, *, immediately: bool | None = None, idempotency_key: str | None = None) -> t.Subscription:
         """Ends it when the period that was paid for is over, or at once."""

@@ -107,4 +107,37 @@ RSpec.describe Jwallet::Core::SubscriptionsService, :db do
     expect(ask(:run_subscriptions).due).to eq(0)
     expect(code_of(:run_subscriptions, lane: 2, lanes: 2)).to eq("parameter_invalid")
   end
+
+  describe "a plan that includes something" do
+    let(:plan) do
+      ask(:create_subscription_plan, idempotency: idem, merchant_id:, name: "Coffee pass", includes: "coffee", includes_count: 1,
+                                     includes_every: "DAY", period_unit: "MONTH",
+                                     price: v1::Money.new(amount_minor: 2_500, currency: "USD")).plan
+    end
+
+    it "is used once, seen by both sides, and taken back by the shop" do
+      expect(plan).to have_attributes(includes: "coffee", includes_count: 1, includes_every: "DAY")
+      id = start.subscription.id
+      used = ask(:use_subscription, idempotency: idem, id:, buyer_id:)
+      expect(used.subscription).to have_attributes(uses_left: 0, more_at: be_truthy)
+      expect(used.use).to have_attributes(plan_name: "Coffee pass", includes: "coffee", used_by: "BUYER", number: /\A\d{4}\z/)
+      expect(code_of(:use_subscription, idempotency: idem, id:, merchant_id:)).to eq("subscription_used_up")
+
+      expect(ask(:list_subscription_uses, merchant_id:).uses).to eq([used.use])
+      expect(ask(:get_subscription, id:, buyer_id:).uses).to eq([used.use])
+      expect(ask(:get_subscription_results, merchant_id:).used).to eq(1)
+
+      expect(code_of(:undo_subscription_use, merchant_id: new_merchant, id: used.use.id)).to eq("resource_missing")
+      expect(ask(:undo_subscription_use, merchant_id:, id: used.use.id).use.undone_at).to be_truthy
+      again = ask(:use_subscription, idempotency: idem, id:, merchant_id:)
+      expect(again.use.used_by).to eq("SHOP")
+    end
+
+    it "belongs to one buyer and one shop" do
+      id = start.subscription.id
+      expect(code_of(:use_subscription, idempotency: idem, id:, buyer_id: new_buyer)).to eq("resource_missing")
+      expect(code_of(:use_subscription, idempotency: idem, id:, merchant_id: new_merchant)).to eq("resource_missing")
+      expect(ask(:list_subscription_uses, merchant_id: new_merchant).uses).to be_empty
+    end
+  end
 end

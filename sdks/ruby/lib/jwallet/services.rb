@@ -118,6 +118,12 @@ module JWallet
     # The last 24 payments. Refund one through its order.
     def list_payments(id) = @http.get("/v1/subscriptions/#{segment(id)}/payments")
 
+    # The last 30 times something the plan includes was used.
+    def list_uses(id) = @http.get("/v1/subscriptions/#{segment(id)}/uses")
+
+    # Uses one of what the plan includes, such as today's coffee.
+    def use(id, idempotency_key: nil) = @http.post("/v1/subscriptions/#{segment(id)}/use", idempotency_key:)
+
     # Ends it when the period that was paid for is over, or at once.
     def cancel(id, immediately: nil, idempotency_key: nil)
       @http.post("/v1/subscriptions/#{segment(id)}/cancel", { immediately: }, idempotency_key:)

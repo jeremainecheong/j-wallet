@@ -150,7 +150,8 @@ module Jwallet
         "SubscriptionsService" => {
           %w[create_subscription_plan get_subscription_plan list_subscription_plans update_subscription_plan list_subscriptions
              get_subscription_results get_subscription change_subscription get_subscription_offer start_subscription
-             list_buyer_subscriptions set_subscription_payment pay_subscription] => %w[edge_api],
+             list_buyer_subscriptions set_subscription_payment pay_subscription use_subscription
+             list_subscription_uses undo_subscription_use] => %w[edge_api],
           %w[run_subscriptions] => %w[orchestrator]
         },
         "SavingsService" => {

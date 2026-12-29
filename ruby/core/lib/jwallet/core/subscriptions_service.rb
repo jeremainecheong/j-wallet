@@ -27,7 +27,8 @@ module Jwallet
           row = PLANS.create(@db, **idempotency(request), merchant_id: request.merchant_id, name: request.name,
                                                           description: request.description, amount: price.amount_minor,
                                                           currency: price.currency, period_unit: request.period_unit,
-                                                          period_count: count, trial_days: request.trial_days)
+                                                          period_count: count, trial_days: request.trial_days,
+                                                          included: included(request))
           V1::CreateSubscriptionPlanResponse.new(plan: own_plan(row))
         end
       end
@@ -70,8 +71,8 @@ module Jwallet
           weeks = found[:weeks].map do |week|
             V1::SubscriptionWeek.new(starts_on: week[:starts_on].iso8601, taken_minor: week[:taken], payments: week[:payments])
           end
-          V1::GetSubscriptionResultsResponse.new(**found.slice(:active, :trialing, :past_due, :paused, :joined, :left), **amounts,
-                                                 weeks:)
+          V1::GetSubscriptionResultsResponse.new(**found.slice(:active, :trialing, :past_due, :paused, :joined, :left, :used),
+                                                 **amounts, weeks:)
         end
       end
 
@@ -79,7 +80,8 @@ module Jwallet
         answer do
           row = SUBS.find_for!(@db, request.id, **owner(request))
           V1::GetSubscriptionResponse.new(subscription: subscriptions_proto([row]).first,
-                                          charges: SUBS.charges(@db, row[:id]).map { charge_proto(it) })
+                                          charges: SUBS.charges(@db, row[:id]).map { charge_proto(it) },
+                                          uses: uses_proto(SUBS.uses(@db, row[:id])))
         end
       end
 
@@ -95,6 +97,29 @@ module Jwallet
                 else raise ArgumentError, "change is required"
                 end
           V1::ChangeSubscriptionResponse.new(subscription: subscriptions_proto([row]).first)
+        end
+      end
+
+      def use_subscription(request, _call)
+        answer do
+          id = SUBS.find_for!(@db, request.id, **owner(request))[:id]
+          use = SUBS.use(@db, **idempotency(request), id:, by: request.buyer_id.empty? ? "SHOP" : "BUYER")
+          V1::UseSubscriptionResponse.new(subscription: subscriptions_proto([SUBS.find!(@db, id)]).first,
+                                          use: uses_proto([use]).first)
+        end
+      end
+
+      def list_subscription_uses(request, _call)
+        answer do
+          merchant_id = Merchants.find!(@db, request.merchant_id)[:id]
+          V1::ListSubscriptionUsesResponse.new(uses: uses_proto(SUBS.uses_today(@db, merchant_id)))
+        end
+      end
+
+      def undo_subscription_use(request, _call)
+        answer do
+          use = SUBS.undo_use(@db, id: request.id, merchant_id: request.merchant_id)
+          V1::UndoSubscriptionUseResponse.new(use: uses_proto([use]).first)
         end
       end
 
@@ -166,6 +191,12 @@ module Jwallet
         fail_with GRPC::InvalidArgument, e.message, "parameter_invalid"
       rescue SUBS::Refused => e
         fail_with GRPC::FailedPrecondition, e.message, "subscription_#{e.code}"
+      end
+
+      def included(request)
+        return if request.includes.empty?
+
+        { includes: request.includes, includes_count: request.includes_count, includes_every: request.includes_every }
       end
 
       # Whose subscription it must be: exactly one side.

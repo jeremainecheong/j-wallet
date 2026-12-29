@@ -22,6 +22,8 @@ Rails.application.routes.draw do
     resources :subscriptions, only: %i[index show] do
       member do
         get :payments
+        get :uses
+        post :use
         post :cancel
         post :pause
         post :resume
@@ -77,6 +79,8 @@ Rails.application.routes.draw do
     post "items/:id/archive", to: "items#archive", as: nil
     post "items/:id/stock", to: "stock#update", as: nil
     resources :photos, only: %i[create]
+    get "passes", to: "passes#index"
+    post "passes/:id/undo", to: "passes#undo", as: :undo_pass
     resources :sales, only: %i[index show create] do
       post :cancel, on: :member
       resources :refunds, only: %i[create]
