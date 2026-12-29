@@ -19,6 +19,7 @@ accepts, and Stripe.js is never loaded.
 | --- | --- | --- |
 | `/checkout/[orderId]` | Buyer | GraphQL (`approveOrder` with WALLET, CARD or SPLIT, `paymentAttempt`) |
 | `/wallet` | Buyer | GraphQL (`viewer.wallet`, `addTestFunds`, `topUpWallet` + `topup`, `sendMoney`) |
+| `/docs`, `/docs/api/[resource]` | Developers | nothing: built from `public/openapi.json` and `lib/docs` |
 | `/inbox` | Anyone, sandbox only | GraphQL (`demoInbox`, `demoEmail`; needs `JWALLET_DEMO_INBOX=1` on edge_api and core) |
 | `/dashboard` (orders, onboarding banner), `/dashboard/orders/[id]`, `/dashboard/payouts(/[id])`, `/dashboard/disputes(/[id])`, `/dashboard/webhooks` | Merchant | REST `/v1` from the server |
 | `/recon`, `/disputes`, `/disputes/[id]`, `/ledger` | Ops (read-only) | ops GraphQL from the server |
