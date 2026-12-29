@@ -148,15 +148,7 @@ payAsGuest, for whoever paid without an account" do
       nil
     end
 
-    # An extra on the page: when core cannot say, checkout goes on without it.
-    def shop_deals(shop:, currency:)
-      request = Jwallet::Core::V1::ListShopDealsRequest.new(**shop.to_h, currency:)
-      found = core.deals.list_shop_deals(request, deadline: core_deadline)
-      found unless found.deals.empty?
-    rescue GRPC::BadStatus => e
-      Rails.logger.warn("deals left out: #{e.class}") unless e.is_a?(GRPC::NotFound) || e.is_a?(GRPC::InvalidArgument)
-      nil
-    end
+    def shop_deals(shop:, currency:) = ShopDeals.find(core, shop.to_h, currency:, deadline: core_deadline)
 
     def order_reward(order_id:) = offer(reward_for(order_id))
 
