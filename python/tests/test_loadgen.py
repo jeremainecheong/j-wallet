@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 from jwallet_common import runtime
-from jwallet_loadgen import edge, fuzz, grpc_h2, metrics, probe, proto, ramp, shops, steady, targets
+from jwallet_loadgen import edge, fuzz, grpc_h2, metrics, probe, proto, ramp, shops, steady, subscriptions, targets
 from jwallet_loadgen.core import Attempted, Outcome, classify
 from jwallet_loadgen.grpc_h2 import Reply
 from jwallet_loadgen.scenarios import Expected, Op, Spread
@@ -100,7 +100,7 @@ def test_a_journey_misses_each_limit_it_breaks():
 
 
 def test_the_committed_targets_name_real_journeys():
-    known = {*edge.JOURNEYS, *shops.JOURNEYS, "webhooks"}
+    known = {*edge.JOURNEYS, *shops.JOURNEYS, *subscriptions.JOURNEYS, "webhooks"}
     path = Path(__file__).parents[2] / "test/load/targets.json"
     assert targets.load(path, known).keys() == known
 
