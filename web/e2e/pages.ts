@@ -29,6 +29,7 @@ export const PAGES = {
     "/dashboard/customers",
     "/dashboard/customers/messages",
     "/dashboard/customers/messages/new",
+    "/dashboard/customers/messages/new?automatic=first",
     "/dashboard/rewards",
     "/dashboard/discounts",
     "/dashboard/disputes",
