@@ -30,9 +30,9 @@ export function ReceiptPaper({
         </div>
         <dl className="mt-5 border-y border-dashed border-neutral-300 py-3 text-sm">
           {rows.map(([label, value]) => (
-            <div key={label} className="flex justify-between gap-6 py-1.5">
-              <dt className="shrink-0 text-neutral-600">{label}</dt>
-              <dd className="min-w-0 text-right font-medium break-words">{value}</dd>
+            <div key={label} className="big-text:flex-wrap big-text:gap-x-3 big-text:gap-y-0 flex justify-between gap-6 py-1.5">
+              <dt className="big-text:shrink shrink-0 text-neutral-600">{label}</dt>
+              <dd className="ml-auto min-w-0 text-right font-medium break-words">{value}</dd>
             </div>
           ))}
         </dl>

@@ -20,13 +20,14 @@ module Jwallet
       # What a purchase left behind: enough to refund or dispute it later.
       Sale = Data.define(:shop, :buyer, :item, :order_id, :amount, :status, :paid_by, :charge_id)
 
-      attr_reader :db, :admin, :stripe, :world
+      attr_reader :db, :admin, :stripe, :world, :counter
 
       def initialize(db:, admin:, stripe:, world:)
         @db = db
         @admin = admin
         @stripe = stripe
         @world = world
+        @counter = Counter.new(self)
       end
 
       # ---- people ----------------------------------------------------------

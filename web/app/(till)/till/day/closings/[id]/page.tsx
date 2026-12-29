@@ -47,7 +47,7 @@ async function Details(team: Team, params: Params) {
   const money = (minor: number) => restMoney(minor, closing.currency);
   const shop = team.organisation.name;
   return (
-    <div className="grid items-start gap-8 md:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 md:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
       <ReceiptPaper name={closingPlace(closing, shop)} coin={<ReceiptCoin name={shop} />} amount={money(closing.money.taken)} rows={closingRows(closing)} reference={`Day ${closing.number}`} />
       <div className="space-y-6">
         <section className="surface p-6">
