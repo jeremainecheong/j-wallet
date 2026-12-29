@@ -146,14 +146,11 @@ export function Paid({
   const paid = used ? afterReward(total, used) : total;
   const free = isZero(paid);
   const amount = formatMoney(paid);
-<<<<<<< HEAD
   // An order from a shop's jwallet store goes on: the same button leads to how far it is.
-  const follow = order.returnUrl ? scannedPath(order.returnUrl, window.location.origin) : null;
-  const back = follow?.startsWith("/o/") ? null : returnLink(order.returnUrl, order.id);
-=======
-  const back = returnLink(order.returnUrl, order.id);
+  const own = order.returnUrl ? scannedPath(order.returnUrl, window.location.origin) : null;
+  const follow = own?.startsWith("/o/") ? own : null;
+  const back = follow ? null : returnLink(order.returnUrl, order.id);
   const finish = onDone ?? (isPaymentWindow() ? () => window.close() : null);
->>>>>>> origin/main
   const heading = useRef<HTMLHeadingElement>(null);
   // The form that had focus is gone, so say the outcome and start from here.
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
@@ -203,38 +200,27 @@ export function Paid({
         </div>
       </div>
       {outcome && <RewardOutcomePanel offer={offer} outcome={outcome} />}
-<<<<<<< HEAD
-      {follow && !back && (
+      {!finish && follow && (
         <Button asChild size="xl" className="mb-2 w-full">
           <Link href={follow}>
             Follow your order <ArrowRight />
           </Link>
         </Button>
       )}
-      {back && (
-=======
       {finish ? (
         <Button size="xl" className={cn("mb-2 w-full", onDone && "sticky bottom-3 z-20")} onClick={finish}>
           {onDone ? "Done" : `Back to ${name}`}
         </Button>
       ) : back ? (
->>>>>>> origin/main
         <Button asChild size="xl" className="mb-2 w-full">
           <a href={back}>
             Back to {name} <ArrowRight />
           </a>
         </Button>
-<<<<<<< HEAD
-      )}
-      <Button asChild size="xl" variant={back || follow ? "ghost" : "default"} className="w-full">
-        <Link href="/wallet">
-          {guest ? "Get a wallet and pay in one tap next time" : back || follow ? "View your wallet" : "Back to your wallet"} {!back && !follow && <ArrowRight />}
-=======
       ) : null}
-      <Button asChild size="xl" variant={back || finish ? "ghost" : "default"} className="h-auto min-h-13 w-full whitespace-normal">
+      <Button asChild size="xl" variant={back || follow || finish ? "ghost" : "default"} className="h-auto min-h-13 w-full whitespace-normal">
         <Link href="/wallet" target={onDone && "_blank"}>
-          {guest ? "Get a wallet and pay in one tap next time" : back ? "View your wallet" : "Back to your wallet"} {!back && !finish && <ArrowRight />}
->>>>>>> origin/main
+          {guest ? "Get a wallet and pay in one tap next time" : back || follow ? "View your wallet" : "Back to your wallet"} {!back && !follow && !finish && <ArrowRight />}
         </Link>
       </Button>
     </div>
