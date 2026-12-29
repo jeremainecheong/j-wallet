@@ -8,6 +8,7 @@ import { DecideReview } from "@/components/ops/DecideReview";
 import { ui as styles } from "@/components/ops/ui";
 import { StatusBadge } from "@/components/StatusBadge";
 import { opsQuery } from "@/lib/ops/client";
+import { customerPath } from "@/lib/ops/customers";
 import { formatMoney, formatTime, isUuid } from "@/lib/ops/format";
 import type { Operator } from "@/lib/ops/queries";
 import { ACTIONS, OPERATIONS, RISK_REVIEW, SIGNALS, STATUSES, showSignal, type RiskCheck, type RiskReview } from "@/lib/ops/risk";
@@ -111,11 +112,11 @@ function Decision({ review, mayDecide }: { review: RiskReview; mayDecide: boolea
 
 function Facts({ review }: { review: RiskReview }) {
   const ids = [
-    ["Customer", review.buyerId],
-    ["Sent to", review.counterpartyId],
-    ["Shop", review.merchantId],
-    ["Order", review.orderId],
-    ["In the ledger", review.referenceId],
+    ["Customer", review.buyerId, review.buyerId && customerPath("buyer", review.buyerId)],
+    ["Sent to", review.counterpartyId, review.counterpartyId && customerPath("buyer", review.counterpartyId)],
+    ["Shop", review.merchantId, review.merchantId && customerPath("merchant", review.merchantId)],
+    ["Order", review.orderId, null],
+    ["In the ledger", review.referenceId, `/ledger?q=${review.referenceId}`],
   ] as const;
   return (
     <section className={styles.section}>
@@ -131,10 +132,10 @@ function Facts({ review }: { review: RiskReview }) {
           ))}
         {ids
           .filter(([, value]) => value)
-          .map(([label, value]) => (
+          .map(([label, value, href]) => (
             <div key={label} className="contents">
               <dt>{label}</dt>
-              <dd className={styles.mono}>{label === "In the ledger" ? <Link href={`/ledger?q=${value}`}>{value}</Link> : value}</dd>
+              <dd className={styles.mono}>{href ? <Link href={href}>{value}</Link> : value}</dd>
             </div>
           ))}
       </dl>
