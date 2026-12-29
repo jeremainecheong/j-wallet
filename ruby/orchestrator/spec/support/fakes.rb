@@ -9,7 +9,7 @@ module Fakes
   # Stripe's side: PaymentIntents by id, with scripted answers to create.
   class Stripe
     attr_reader :calls, :intents
-    attr_accessor :create_outcome, :healthy
+    attr_accessor :create_outcome, :healthy, :refuse_changes
 
     def initialize
       @calls = []
@@ -56,7 +56,7 @@ module Fakes
 
     def update(input, status)
       pi = @intents.fetch(input.fetch("payment_intent_id"))
-      if %w[succeeded canceled].include?(pi["status"])
+      if refuse_changes || %w[succeeded canceled].include?(pi["status"])
         raise Temporalio::Error::ApplicationError.new("unexpected state", type: "StripeInvalidRequest",
                                                                           non_retryable: true)
       end
@@ -80,7 +80,7 @@ module Fakes
   # Core's side: maps PaymentIntents to attempt statuses, forward-only.
   class Core
     STATUS = { "requires_action" => "REQUIRES_ACTION", "requires_capture" => "AUTHORIZED",
-               "succeeded" => "CAPTURED", "canceled" => "CANCELED", "processing" => "PENDING" }.freeze
+               "succeeded" => "CAPTURED", "canceled" => "CANCELED" }.freeze
 
     attr_reader :log, :attempts
 
@@ -92,7 +92,8 @@ module Fakes
 
     def apply_payment_intent(attempt_id:, payment_intent:, source:)
       @log << [:apply, source, payment_intent["status"]]
-      status = STATUS[payment_intent["status"]]
+      # "processing" is no news: the attempt stays as it is.
+      status = STATUS[payment_intent["status"]] || attempts[attempt_id]["status"]
       status = "DECLINED" if payment_intent["status"] == "requires_payment_method" && payment_intent["last_payment_error"]
       # Like core, an AUTHORIZED report does not undo a capture or void the merchant already asked for.
       status = attempts[attempt_id]["status"] if status == "AUTHORIZED" && REQUESTED.include?(attempts[attempt_id]["status"])
@@ -113,6 +114,11 @@ module Fakes
     def fail_card_payment(attempt_id:, code:, message:)
       @log << [:fail, code, message]
       attempts[attempt_id].merge!("status" => "FAILED")
+    end
+
+    def get_card_payment(attempt_id:)
+      @log << [:get, attempt_id]
+      attempts[attempt_id]
     end
 
     def apply_stripe_event(stripe_event_id:)

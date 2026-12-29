@@ -9,6 +9,7 @@ module RefundFakes
   class Stripe
     attr_reader :calls
     attr_accessor :create_status, :refuse
+    attr_writer :on_create
 
     def initialize
       @calls = []
@@ -25,6 +26,7 @@ module RefundFakes
                                                                                             non_retryable: true)
         end
 
+        @on_create&.call
         id = "re_#{input.fetch('refund_id')}"
         @refunds[id] ||= { "id" => id, "object" => "refund", "status" => create_status, "amount" => input["amount_minor"],
                            "metadata" => { "jwallet_refund_id" => input["refund_id"] } }
@@ -143,5 +145,26 @@ RSpec.describe Jwallet::Orchestrator::Workflows::Refund do
     expect(state["status"]).to eq("FAILED")
     expect(core.log.first).to eq([:attach, "re_#{refund_id}"])
     expect(core.log).to include([:fail, "expired_or_canceled_card"])
+  end
+
+  it "re-reads Stripe at once for an event that arrived while it was still creating the refund" do
+    stripe.create_status = "pending"
+    creating = Queue.new
+    signalled = Queue.new
+    stripe.on_create = lambda do
+      creating << true
+      signalled.pop
+    end
+    state = with_workflow do |handle, _|
+      creating.pop
+      handle.signal(:stripe_event, { "stripe_event_id" => "evt_1", "type" => "refund.updated" })
+      signalled << true
+      wait_until { stripe.calls.map(&:first).include?(:retrieve) }
+      stripe.settle("re_#{refund_id}", "succeeded")
+      handle.signal(:stripe_event, { "stripe_event_id" => "evt_2", "type" => "refund.updated" })
+      handle.result
+    end
+
+    expect(state["status"]).to eq("SUCCEEDED")
   end
 end

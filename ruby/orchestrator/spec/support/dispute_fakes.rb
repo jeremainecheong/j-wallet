@@ -8,7 +8,7 @@ module DisputeFakes
   # Stripe's side: dispute objects by id.
   class Stripe
     attr_reader :calls, :disputes
-    attr_accessor :reject_updates
+    attr_accessor :reject_updates, :outage
 
     def initialize
       @calls = []
@@ -21,6 +21,8 @@ module DisputeFakes
     def call(name, input)
       @mutex.synchronize do
         @calls << [name, input]
+        raise Temporalio::Error::ApplicationError.new("stripe down", type: "StripeTransient") if outage
+
         public_send(name, input)
       end
     end

@@ -129,6 +129,21 @@ RSpec.describe Jwallet::Orchestrator::Workflows::Dispute do
     expect(core.notes).to include("stripe_rejected")
   end
 
+  it "holds on to a submission through a Stripe outage" do
+    stripe.outage = true
+    with_workflow(evidence: { "uncategorized_text" => "Delivered" }) do |handle|
+      handle.signal(:submit_evidence, { "actor" => "ops:ana" })
+      100.times { stripe.names.count(:update) > 1 ? break : sleep(0.1) }
+      stripe.outage = false
+      wait_until(handle) { |state| state["status"] == "UNDER_REVIEW" }
+      stripe_decides(handle, "won")
+      handle.result
+    end
+
+    expect(core.log).to include([:submitted, "ops:ana"])
+    expect(core.notes).to be_empty
+  end
+
   it "starts the case's workflow from a charge.dispute.created event" do
     stripe.open(stripe_dispute_id)
     event = { "stripe_event_id" => "evt_#{SecureRandom.hex(4)}", "type" => "charge.dispute.created",
