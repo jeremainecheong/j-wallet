@@ -13,6 +13,7 @@ module Types
     field :subtotal, MoneyType, null: false
     field :tips, Boolean, null: false, description: "Whether the shop takes tips"
     field :tip, MoneyType, description: "Set once the customer pressed Pay"
+    field :discount, OrderDiscountType, description: "The code on its order, already taken off total"
     field :total, MoneyType, null: false
     field :confirmation, String, description: "The number to show at the counter; null until it is paid"
     field :order_id, ID, description: "Set once the customer pressed Pay"
@@ -23,6 +24,7 @@ module Types
 
     def reward = object.reward_used && object
     def confirmation = object.confirmation.presence
+    def discount = object.discount && { code: object.discount_code, amount: object.discount }
     def order_id = object.order_id.presence
     def paid_with = object.paid_with.presence
     def expires_at = Time.at(object.expires_at.seconds)
