@@ -4,7 +4,7 @@ export const ROLES: { value: Role; label: string; description: string }[] = [
   { value: "owner", label: "Owner", description: "Everything, including other owners." },
   { value: "admin", label: "Admin", description: "Everything except owners: team, billing, payouts, settings, payments." },
   { value: "developer", label: "Developer", description: "API keys, webhooks and payments." },
-  { value: "support", label: "Support", description: "Orders, refunds and disputes." },
+  { value: "support", label: "Support", description: "Orders, refunds, disputes and customers." },
   { value: "viewer", label: "Viewer", description: "Sees everything, changes nothing." },
   { value: "manager", label: "Manager", description: "Runs the tills: staff, hours, day totals and refunds of what they sold." },
   { value: "cashier", label: "Cashier", description: "Takes payments at the till. Sees nothing else." },

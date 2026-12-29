@@ -247,6 +247,24 @@ RSpec.describe Customers, :db do
       expect(emails(ana).size).to eq(2)
     end
 
+    it "reaches their phone too, naming the shop only where they asked for details" do
+      agree(ana)
+      agree(ben, messages: false)
+      push = Jwallet::Mailer::Push
+      private_phone, open_phone, bens = [[ana, false], [ana, true], [ben, true]].map do |person, show_details|
+        db[push::Devices::TABLE].returning(:id).insert(audience: "buyer", owner: "buyer:#{person[:id]}", show_details:,
+                                                       endpoint_hash: Sequel.blob(SecureRandom.bytes(32)),
+                                                       sealed: Sequel.blob("x")).first[:id]
+      end
+      write
+      shown = db[push::Queue::TABLE].where(subscription_id: [private_phone, open_phone, bens])
+                                    .select_hash(:subscription_id, :content).transform_values { JSON.parse(it) }
+      expect(shown.keys).to contain_exactly(private_phone, open_phone)
+      expect(shown[private_phone].values.join(" ")).not_to match(/Spec Shop|We miss you/)
+      expect(shown[open_phone]).to include("title" => "Spec Shop", "body" => "We miss you",
+                                           "path" => "/wallet?view=account#shops")
+    end
+
     it "writes once a week however many people press at the same time" do
       agree(ana)
       race(6) { write }
@@ -287,11 +305,11 @@ RSpec.describe Customers, :db do
 
     it "refuses web addresses, hidden characters and empty words" do
       agree(ana)
-      ["Go to evil.com now", "https://x", "www.shop", ""].each do |body|
+      ["Go to evil.com now", "evil.quest/x", "EVIL.SG", "https://x", "www.shop", ""].each do |body|
         expect { write(body:) }.to raise_error(described_class::InvalidRequest)
       end
-      write(title: "Hi\u202E there", body: "We open at 8.30.\r\nSee you")
-      expect(emails(ana).first[:data]).to include("title" => "Hi there", "body" => "We open at 8.30.\nSee you")
+      write(title: "Hi\u202E there", body: "We open at 8.30.\r\nSee you.Bye")
+      expect(emails(ana).first[:data]).to include("title" => "Hi there", "body" => "We open at 8.30.\nSee you.Bye")
     end
 
     it "carries only the shop's own open payment link" do

@@ -7,7 +7,9 @@ RSpec.describe "Dashboard customers", type: :request do
     PB::Customer.new(id: "c-1", code: "K7Q2AB", name: "Ana", email: "ana@example.com", group: "REGULAR", visits: 5, shared: true,
                      spent: usd(4_200))
   end
-  let(:weeks) { [PB::CustomerWeek.new(starts_on: "2026-12-28", customers: 4, returning: 2)] }
+  let(:weeks) do
+    [PB::CustomerWeek.new(starts_on: "2026-12-28", customers: 4, returning: 2), PB::CustomerWeek.new(starts_on: "2027-01-04")]
+  end
   let(:groups) { [PB::CustomerGroup.new(name: "REGULAR", count: 5, agreed: 3, reachable: 2)] }
 
   def usd(amount_minor) = PB::Money.new(amount_minor:, currency: "USD")
@@ -41,7 +43,8 @@ RSpec.describe "Dashboard customers", type: :request do
     get "#{base}/customers", params: { group: "regular", q: "ana", sort: "spent", offset: 25 }, headers: session_headers
     expect(json).to include("month" => 4, "contacts" => true,
                             "groups" => { "regular" => { "count" => 5, "agreed" => 3, "reachable" => 2 } },
-                            "weeks" => [{ "starts_on" => "2026-12-28", "customers" => 4, "returning" => 2 }])
+                            "weeks" => [{ "starts_on" => "2026-12-28", "customers" => 4, "returning" => 2 },
+                                        { "starts_on" => "2027-01-04", "customers" => 0, "returning" => 0 }])
     expect(json["customers"].first).to include("name" => "Ana", "group" => "regular",
                                                "spent" => { "amount_minor" => 4_200, "currency" => "USD" })
     expect(customers_stub).to have_received(:list_customers)

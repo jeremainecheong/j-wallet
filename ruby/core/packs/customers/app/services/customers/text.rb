@@ -8,8 +8,10 @@ module Customers
     # Control characters can reorder or hide text. Line breaks are fine.
     HIDDEN = /[[\p{Cc}\p{Bidi_Control}]&&[^\n]]/
     # Messages come from jwallet's address, so they never carry a shop's own
-    # links: the button opens a payment link of the shop or nothing.
-    LINK = %r{://|\bwww\.|\b[\w-]+\.(?:com|net|org|io|co|shop|store|app|info|biz|link|ly|me|xyz|site|online)\b}i
+    # links: the button opens a payment link of the shop or nothing. Mail apps
+    # turn anything like name.ending into a link, so any ending counts; "back.See
+    # you", a missing space, does not.
+    LINK = %r{://|\bwww\.|[\p{L}\p{N}_-]\.(?:\p{Ll}{2,}|\p{Lu}{2,})(?!\p{L})}
 
     module_function
 

@@ -1,6 +1,6 @@
 // Team accounts as the dashboard's API returns them. Times are Unix seconds.
 export type Role = "owner" | "admin" | "developer" | "support" | "viewer" | "manager" | "cashier";
-export type Permission = "business.view" | "till.sell" | "location.run" | "payments.manage" | "developers.manage" | "account.manage" | "team.manage" | "billing.manage" | "payouts.manage";
+export type Permission = "business.view" | "till.sell" | "location.run" | "payments.manage" | "developers.manage" | "customers.manage" | "account.manage" | "team.manage" | "billing.manage" | "payouts.manage";
 export type Mode = "test" | "live";
 
 export type User = { id: string; email: string; name: string };

@@ -99,7 +99,10 @@ module Jwallet
         backdate.call(Timeline.drain, since:)
         Bills.plan_reminders(@db)
         show("building", 92, "Delivering the post")
-        PostRoom.new(@admin).call(Timeline.drain_events, ends_at: Time.at(script.ends_at))
+        ends_at = Time.at(script.ends_at)
+        regulars = ComingBack.new(db: @db, admin: @admin, world:, ends_at:)
+        regulars.call
+        PostRoom.new(@admin).call(Timeline.drain_events, ends_at:) { |since| regulars.post(since:) }
         Watch.new(@admin, log: @log).look_back
         show("building", 94, "Checking the books")
         check_books(script)

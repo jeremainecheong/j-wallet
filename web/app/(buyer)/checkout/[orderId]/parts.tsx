@@ -22,6 +22,7 @@ import { returnLink } from "@/lib/returnUrl";
 import { afterReward, isZero, offerText } from "@/lib/rewards";
 import { taxRows, taxText } from "@/lib/taxText";
 import { cn } from "@/lib/utils";
+import { HearFromShop } from "@/components/buyer/HearFromShop";
 import { RewardOutcomePanel } from "@/components/rewards/CheckoutReward";
 import type { OrderReward, RewardOutcome, RewardProgram } from "@/graphql/rewards";
 
@@ -196,6 +197,7 @@ export function Paid({
         </div>
       </div>
       {outcome && <RewardOutcomePanel offer={offer} outcome={outcome} />}
+      {!guest && <HearFromShop orderId={order.id} />}
       {finish ? (
         <Button size="xl" className={cn("mb-2 w-full", onDone && "sticky bottom-3 z-20")} onClick={finish}>
           {onDone ? "Done" : `Back to ${name}`}
