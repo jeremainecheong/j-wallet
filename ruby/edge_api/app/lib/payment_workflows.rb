@@ -15,7 +15,7 @@ module PaymentWorkflows
   def workflow_id(attempt_id) = "card-payment-#{attempt_id}"
 
   # Returns true if this call started the workflow, false if it was already
-  # running or done. Raises if Temporal cannot be reached.
+  # running. Raises if Temporal cannot be reached.
   def start(attempt)
     client.start_workflow(WORKFLOW, input(attempt), id: workflow_id(attempt.attempt_id), task_queue: TASK_QUEUE)
     true
@@ -25,14 +25,13 @@ module PaymentWorkflows
 
   # Sends "capture" or "cancel" to the attempt's workflow after core has
   # recorded the request (CAPTURE_REQUESTED / CANCEL_REQUESTED). Signal-with-
-  # start, so a workflow whose start was lost is started with the signal
-  # already queued. A finished workflow is never started again
-  # (REJECT_DUPLICATE): its attempt has ended, and the signal is moot.
-  # Returns false in that case.
+  # start, so a workflow whose start was lost, or whose run failed, is started
+  # with the signal already queued. One that completed is not started again:
+  # its attempt has ended, and the signal is moot. Returns false in that case.
   def signal(attempt, name, payload = {})
     start = Temporalio::Client::WithStartWorkflowOperation.new(
       WORKFLOW, input(attempt), id: workflow_id(attempt.attempt_id), task_queue: TASK_QUEUE,
-                                id_reuse_policy: Temporalio::WorkflowIDReusePolicy::REJECT_DUPLICATE
+                                id_reuse_policy: Temporalio::WorkflowIDReusePolicy::ALLOW_DUPLICATE_FAILED_ONLY
     )
     client.signal_with_start_workflow(name.to_s, payload, start_workflow_operation: start)
     true
@@ -48,8 +47,11 @@ module PaymentWorkflows
       "attempt_id" => attempt.attempt_id, "order_id" => attempt.order_id.presence,
       "amount_minor" => attempt.amount.amount_minor, "currency" => attempt.amount.currency,
       "capture_method" => attempt.capture_method, "stripe_payment_method_id" => attempt.stripe_payment_method_id,
-      "stripe_customer_id" => attempt.respond_to?(:stripe_customer_id) ? attempt.stripe_customer_id.presence : nil
-    }
+      "stripe_customer_id" => attempt.respond_to?(:stripe_customer_id) ? attempt.stripe_customer_id.presence : nil,
+      # How old the attempt is decides whether Stripe may still be asked to
+      # create its PaymentIntent, or only to find it.
+      "created_at" => attempt.created_at.presence
+    }.compact
     input["kind"] = attempt.kind if attempt.is_a?(Jwallet::Core::V1::CardAttemptToRun) && attempt.kind.present?
     input
   end
