@@ -4,7 +4,7 @@
 # database of its own that believes every table has twenty million rows, and lists the queries for which it then
 # chose to read all of one. About five minutes; the local stack can stay up.
 #
-#   RSPEC   how to run rspec in ruby/core, with DATABASE_URL passed on (default: bundle exec rspec)
+#   RSPEC   how to run rspec in ruby/core, with DATABASE_URL and ADMIN_DATABASE_URL passed on (default: bundle exec rspec)
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -28,11 +28,15 @@ sql -e "SELECT table_schema, table_name, column_name, data_type FROM information
         USING (table_schema, table_name) WHERE table_type = 'BASE TABLE' AND table_schema <> 'public'" |
   tail -n +2 | python3 check_queries.py grow | sql >/dev/null
 
+passed=0
+export DATABASE_URL="postgresql://ruby_core@localhost:${port}/jwallet?sslmode=disable"
+export ADMIN_DATABASE_URL="postgresql://root@localhost:${port}/jwallet?sslmode=disable"
 # shellcheck disable=SC2086
-(cd ../ruby/core && DATABASE_URL="postgresql://ruby_core@localhost:${port}/jwallet?sslmode=disable" ${RSPEC:-bundle exec rspec})
+(cd ../ruby/core && ${RSPEC:-bundle exec rspec}) || passed=$?
 
 sql -e "SET allow_unsafe_internals = true" -e "
   SELECT DISTINCT regexp_replace(metadata->>'query', '\s+', ' ', 'g') FROM crdb_internal.statement_statistics
    WHERE (metadata->>'fullScan')::BOOL AND metadata->>'stmtType' = 'TypeDML' AND metadata->>'db' = 'jwallet'
      AND app_name NOT LIKE '\$ %' AND metadata->>'query' NOT SIMILAR TO '%(crdb_internal|pg_catalog)%'" |
   tail -n +3 | python3 check_queries.py report
+exit "${passed}"
