@@ -10,11 +10,14 @@ module Customers
     MAX_SEARCHED = 5_000
     WEEKS = 12
 
+    # By number, counted from the first. Each customer's visits of a week are put together before
+    # anything else is done with them, because a busy shop has several times as many visits as customers.
     WEEKS_SQL = <<~SQL
-      SELECT date_trunc('week', v.at AT TIME ZONE 'UTC')::DATE AS starts_on, count(DISTINCT v.buyer_id) AS customers,
-             count(DISTINCT v.buyer_id) FILTER (WHERE c.first_visit_at < v.at) AS returning
-        FROM customers.visits v JOIN customers.customers c ON c.merchant_id = v.merchant_id AND c.buyer_id = v.buyer_id
-       WHERE v.merchant_id = :merchant_id AND v.at >= :since AND v.kept
+      SELECT week, count(*) AS customers, count(*) FILTER (WHERE c.first_visit_at < v.last) AS returning
+        FROM (SELECT buyer_id, floor((extract(epoch FROM at) - extract(epoch FROM :since::TIMESTAMPTZ)) / 604800)::INT8 AS week,
+                     max(at) AS last
+                FROM customers.visits WHERE merchant_id = :merchant_id AND at >= :since AND kept GROUP BY 1, 2) AS v
+        JOIN customers.customers c ON c.merchant_id = :merchant_id AND c.buyer_id = v.buyer_id
        GROUP BY 1
     SQL
 
@@ -114,10 +117,9 @@ module Customers
       today = Time.now.utc.to_date
       first = today - (today.cwday - 1) - (7 * (WEEKS - 1))
       found = @db.fetch(WEEKS_SQL, merchant_id: @merchant_id,
-                                   since: Time.utc(first.year, first.month, first.day)).as_hash(:starts_on)
+                                   since: Time.utc(first.year, first.month, first.day)).as_hash(:week)
       Array.new(WEEKS) do |i|
-        starts_on = first + (7 * i)
-        found.fetch(starts_on, { customers: 0, returning: 0 }).merge(starts_on:)
+        found.fetch(i, { customers: 0, returning: 0 }).except(:week).merge(starts_on: first + (7 * i))
       end
     end
   end

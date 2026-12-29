@@ -20,6 +20,22 @@ RSpec.describe Staff, :db do
     expect(described_class.used?(db, merchant_id: new_merchant)).to be(false)
   end
 
+  it "adds somebody, and a till, when the database asks for the work to be done again" do
+    place = harbour
+    conflicts = []
+    allow(db).to receive(:transaction).and_wrap_original do |original, *args, &work|
+      next original.call(*args, &work) if db.in_transaction? || !conflicts.shift
+
+      original.call(*args) { work.call && raise(Sequel::SerializationFailure, "restart transaction") }
+    end
+    conflicts << true
+    expect(hire("Iris", location_ids: [place])).to include(name: "Iris")
+    conflicts << true
+    expect(Till::Registers.save(db, merchant_id: merchant, name: "Back", location_id: place)).to include(name: "Back")
+    expect(conflicts).to be_empty
+    expect(described_class.list(db, merchant_id: merchant).map { it[:location_ids] }).to eq([[place]])
+  end
+
   it "refuses what makes no sense" do
     [["", "1234"], ["x" * 61, "1234"], ["Wren", ""], ["Wren", "12a4"], ["Wren", "12345"], ["Wren", "1234\n"]].each do |name, pin|
       expect { described_class.save(db, merchant_id: merchant, name:, pin:) }.to raise_error(described_class::InvalidRequest)

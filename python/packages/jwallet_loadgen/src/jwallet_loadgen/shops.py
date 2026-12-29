@@ -119,10 +119,13 @@ def open_shops(core: Core, edge: Edge, actor: str) -> list[Shop]:
 def _staff_up(edge: Edge, shop: Shop) -> None:
     """A location, which comes with a till, and somebody at work there, so the till is timed as a busy shop uses it."""
     home, headers = f"/app/organisations/{shop.organisation}", shop.headers()
-    place = _good(edge.request("POST", f"{home}/locations", headers, {"name": "High Street"}))["id"]
-    person = _good(edge.request("POST", f"{home}/staff", headers, {"name": "Sam", "pin": "2468", "locations": [place]}))
+    # The busy shop of the books has them from an earlier run. With a second one, staff would have to choose a till.
+    places = _good(edge.request("GET", f"{home}/locations", shop.headers()))["data"]
+    place = (places or [_good(edge.request("POST", f"{home}/locations", headers, {"name": "High Street"}))])[0]["id"]
+    sam = {"name": f"Sam {uuid.uuid4().hex[:6]}", "pin": f"{random.randrange(10_000):04}", "locations": [place]}
+    person = _good(edge.request("POST", f"{home}/staff", headers, sam))
     _good(edge.request("PATCH", f"{home}/staff_settings", headers, {"clock": True, "share_tips": True}))
-    shop.staff = _good(edge.request("POST", "/till/person", headers, {"id": person["id"], "pin": "2468"}))["token"]
+    shop.staff = _good(edge.request("POST", "/till/person", headers, {"id": person["id"], "pin": sam["pin"]}))["token"]
     _good(edge.request("POST", "/till/clock", shop.headers(), {"working": True}))
 
 
@@ -133,14 +136,16 @@ def _sell(core: Core, world: World, i: int, merchant_id: str) -> None:
 
 
 def _settle(core: Core) -> None:
-    """Turns everything sold so far into money that can be paid out."""
-    # The core closes a connection after a minute, maybe in the middle of this. The next sweep does what is left.
-    for _ in range(5):
-        reply = core.call(FUNDS + "RunReleases", proto.encode({1: "USD", 2: 0}), timeout=120.0)
-        if reply.code != UNAVAILABLE:
-            break
-    if not reply.ok:
-        raise RuntimeError(f"RunReleases: {reply.code_name}: {reply.message}")
+    """Turns everything sold so far into money that can be paid out, some shops at a time, as the schedule does."""
+    after, lost, more = "", 0, True
+    while more:
+        reply = core.call(FUNDS + "RunReleases", proto.encode({1: "USD", 2: 0, 3: after, 4: 20}), timeout=60.0)
+        if reply.code == UNAVAILABLE and (lost := lost + 1) < 5:
+            continue  # core closes a connection after a minute, maybe in the middle of this
+        if not reply.ok:
+            raise RuntimeError(f"RunReleases: {reply.code_name}: {reply.message}")
+        done = proto.decode(reply.body)
+        more, after = 5 in done, proto.text(done, 6)
 
 
 def _pay_out(core: Core, world: World, merchant_id: str) -> str:

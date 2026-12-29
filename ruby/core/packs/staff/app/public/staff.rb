@@ -68,14 +68,16 @@ module Staff
   def save(db, merchant_id:, name:, pin: nil, location_ids: [], id: nil, within: nil)
     values = { name: name!(name) }
     values.update(Pin.columns(pin)) unless id && pin.to_s.empty?
-    Jwallet::Shared::Db.transaction(db) do
+    # id keeps its value in here: the database may ask for all of this again, and nobody new was added then.
+    saved = Jwallet::Shared::Db.transaction(db) do
       only_theirs!(db, merchant_id, id, location_ids, within) if within
       location_ids.uniq.each { Locations.find!(db, merchant_id:, id: it) }
-      id ? change(db, merchant_id, id, values) : id = add(db, merchant_id, values)
-      db[PLACES].where(staff_id: id).delete
-      db[PLACES].multi_insert(location_ids.uniq.map { { staff_id: id, location_id: it } })
+      staff_id = id ? change(db, merchant_id, id, values) : add(db, merchant_id, values)
+      db[PLACES].where(staff_id:).delete
+      db[PLACES].multi_insert(location_ids.uniq.map { { staff_id:, location_id: it } })
+      staff_id
     end
-    find!(db, merchant_id:, id:)
+    find!(db, merchant_id:, id: saved)
   end
 
   # They leave, and their shift ends. Their past sales keep their name.
@@ -154,6 +156,7 @@ module Staff
     find!(db, merchant_id:, id:)
     db[TABLE].where(id:).update(values)
     sign_out_everywhere(db, id) if values.key?(:pin_hash)
+    id
   end
 
   # [:right, token], or why not: :wait, :locked or the tries left.

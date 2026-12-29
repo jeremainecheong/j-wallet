@@ -27,12 +27,6 @@ module Reports
        WHERE m.id = :merchant_id
     SQL
 
-    FIRST_SQL = <<~SQL
-      SELECT (min(first) AT TIME ZONE :zone)::DATE AS day FROM (
-        SELECT (SELECT p.created_at FROM ledger.postings AS p WHERE p.ledger_account_id = a.id ORDER BY p.created_at LIMIT 1) AS first
-          FROM ledger.ledger_accounts AS a WHERE a.owner_type = 'merchant' AND a.owner_id = :merchant_id)
-    SQL
-
     # Where the shop's clock is and how far its days are worked out:
     # {time_zone:, today:, closed:, built_through:}.
     def self.state(db, merchant_id) = db.fetch(STATE_SQL, merchant_id:).first
@@ -90,7 +84,15 @@ module Reports
     end
 
     def ready?(state) = state[:built_through] && state[:built_through] >= state[:closed]
-    def first_day(zone) = @db.fetch(FIRST_SQL, merchant_id: @merchant_id, zone:).get(:day)
+
+    # One account at a time: asked for all of them in one statement, the
+    # database reads every posting they have.
+    def first_day(zone)
+      accounts = @db[Ledger::ACCOUNTS].where(owner_type: "merchant", owner_id: @merchant_id).select_map(:id)
+      first = accounts.filter_map { @db[Ledger::POSTINGS].where(ledger_account_id: it).order(:created_at).get(:created_at) }.min
+      first && @db.get(Sequel.lit("(?::TIMESTAMPTZ AT TIME ZONE ?)::DATE", first, zone))
+    end
+
     def clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
   end
 end
