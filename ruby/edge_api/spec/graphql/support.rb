@@ -16,6 +16,7 @@ module BuyerGraphqlHelpers
   def identity_stub = @identity_stub ||= instance_double(V1::IdentityService::Stub)
   def buyers_stub = @buyers_stub ||= instance_double(V1::BuyersService::Stub)
   def emails_stub = @emails_stub ||= instance_double(V1::EmailsService::Stub)
+  def money_requests_stub = @money_requests_stub ||= instance_double(V1::MoneyRequestsService::Stub)
   def workflows = @workflows ||= class_double(PaymentWorkflows, start: true)
   def identity_checks = @identity_checks ||= class_double(IdentityVerifications)
   def saved_cards = @saved_cards ||= class_double(SavedCardWorkflows)
@@ -24,9 +25,9 @@ module BuyerGraphqlHelpers
 
   def run_graphql(query, variables: {}, buyer_id: BUYER_ID, demo_sign_in: false, show_sign_in_codes: false,
                   demo_inbox: false, cookie_session: false)
-    core = Struct.new(:orders, :wallet, :card_payments, :funding, :buyers, :identity, :emails)
+    core = Struct.new(:orders, :wallet, :card_payments, :funding, :buyers, :identity, :emails, :money_requests)
                  .new(orders_stub, wallet_stub, card_payments_stub, funding_stub, buyers_stub,
-                      identity_stub, emails_stub)
+                      identity_stub, emails_stub, money_requests_stub)
     context = { core:, workflows:, identity_checks:, saved_cards:, buyer_id:, buyer_tokens: tokens,
                 cookie_session:, address: "203.0.113.1", demo_sign_in:, show_sign_in_codes:, demo_inbox: }
     JwalletSchema.execute(query, variables:, context:).to_h
