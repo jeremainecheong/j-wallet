@@ -13,6 +13,9 @@ Sales at the counter: a shop's items, what was rung up, and one day's totals.
 - **Prices** come from the shop's list at the time of sale and are kept on the sale. When the till shows an older price the sale is refused
   (`till_price_changed`) and nothing is charged.
 - **Tips** are off until the shop turns them on, at most the sale itself or $20. A sale is $0.50 to $10,000.
+- **Rewards** come from the rewards pack: `Till::Sales.reward` is what a customer may use before there is an order, and it covers what
+  was sold, never the tip. A paid sale says what a reward covered and what it earned. The day counts what customers paid as taken and what
+  rewards covered on its own line, because no money came in for it.
 - Refunds are ordinary ones on the order (`Payments`).
 
 Who may do what is in the accounts pack: a CASHIER has `till.sell` alone. Items, tips and refunds need `payments.manage`, the day's totals

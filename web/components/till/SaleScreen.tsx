@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ArtIcon } from "@/components/art-icons";
-import { AlertCircle, Check, ExternalLink, Loader2 } from "@/components/icons";
+import { AlertCircle, Award, Check, ExternalLink, Loader2 } from "@/components/icons";
 import { QrImage } from "@/components/links/QrImage";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { TillError, tillFetch } from "@/lib/till/browser";
 import { chime } from "@/lib/till/chime";
 import { follow, settled } from "@/lib/till/follow";
 import { useOnline } from "@/lib/till/store";
+import { rewardText } from "@/lib/till/sale";
 import type { Sale } from "@/lib/till/types";
 import { useScreenAwake } from "@/lib/till/useScreenAwake";
 
@@ -221,6 +222,7 @@ function NumberCheck({ confirmation, onChecked }: { confirmation: string; onChec
 function PaidScreen({ sale, checked, onNext }: { sale: Sale; checked: boolean; onNext: () => void }) {
   const next = useRef<HTMLButtonElement>(null);
   useEffect(() => next.current?.focus({ preventScroll: true }), []);
+  const reward = rewardText(sale);
   const amount = sale.status === "paid" ? sale.total : sale.subtotal;
   return (
     <section className="bg-vault flex flex-1 flex-col items-center justify-center gap-8 [background-size:auto,auto,cover] p-6 text-center" aria-live="assertive">
@@ -237,6 +239,11 @@ function PaidScreen({ sale, checked, onNext }: { sale: Sale; checked: boolean; o
               ? `Includes a ${restMoney(sale.tip ?? 0, sale.currency)} tip.`
               : "You can hand it over."}
         </p>
+        {reward && (
+          <p className="mt-3 flex items-center justify-center gap-2 text-pretty" data-testid="till-reward">
+            <Award className="size-5 shrink-0" aria-hidden /> {reward}
+          </p>
+        )}
       </div>
       <p className="text-vault-muted text-sm">
         Number on their phone <span className="tabular text-vault-foreground ml-1.5 text-lg font-semibold tracking-[0.2em]">{sale.confirmation}</span>

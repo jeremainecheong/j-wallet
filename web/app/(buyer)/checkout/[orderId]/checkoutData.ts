@@ -34,7 +34,16 @@ import {
   type PaymentLink,
 } from "@/graphql/paymentLinks";
 import type { OrderReward, RewardOutcome } from "@/graphql/rewards";
-import { OPEN_TILL_ORDER_MUTATION, TILL_BUYER_QUERY, type OpenTillOrderData, type OpenTillOrderVariables, type TillBuyerData, type TillSale } from "@/graphql/tillSales";
+import {
+  OPEN_TILL_ORDER_MUTATION,
+  TILL_BUYER_QUERY,
+  TILL_REWARD_QUERY,
+  type OpenTillOrderData,
+  type OpenTillOrderVariables,
+  type TillBuyerData,
+  type TillRewardData,
+  type TillSale,
+} from "@/graphql/tillSales";
 import { attemptKey, clearAttemptKey, markSignedOut, rememberedAttempt, signedInMark } from "@/lib/buyerSession";
 import { GraphQLRequestError, graphql } from "@/lib/graphql";
 import type { Money } from "@/lib/money";
@@ -134,15 +143,18 @@ export function saleOrder(sale: TillSale, tip: number, order?: Order): Order {
 
 const withTip = ({ subtotal }: TillSale, tip: number): Money => ({ ...subtotal, amountMinor: String(BigInt(subtotal.amountMinor) + BigInt(tip)) });
 
-export async function loadSale(sale: TillSale, tip: number, signal: AbortSignal): Promise<Found> {
+export async function loadSale(sale: TillSale, tip: number, signal?: AbortSignal): Promise<Found> {
   const { currency } = sale.subtotal;
+  const { code } = sale;
   const remembered = sale.orderId ? rememberedAttempt(sale.orderId) : null;
   const [mine, attempt] = await Promise.all([
-    asBuyer(() => graphql<TillBuyerData, { currency: string }>(TILL_BUYER_QUERY, { currency }, { signal })),
+    asBuyer(() => graphql<TillBuyerData, { currency: string; code: string }>(TILL_BUYER_QUERY, { currency, code }, { signal })),
     remembered ? loadAttempt(sale.orderId!, remembered.id, signal) : null,
   ]);
   const order = saleOrder(sale, tip);
-  return { guest: !mine, order, options: draftOptions(mine?.viewer?.wallet.available ?? null, order.amount), offer: null, attempt };
+  const { tillSaleReward: offer } =
+    mine ?? (await graphql<TillRewardData, { code: string }>(TILL_REWARD_QUERY, { code }, { signal }).catch(() => ({ tillSaleReward: null })));
+  return { guest: !mine, order, options: draftOptions(mine?.viewer?.wallet.available ?? null, order.amount, offer?.usable), offer, attempt };
 }
 
 // Asking again with the same tip finds the same order; another tip replaces it, as long as nothing was paid.

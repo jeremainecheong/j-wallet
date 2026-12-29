@@ -52,7 +52,7 @@ async function Sale({ params }: { params: Params }) {
     default:
       return (
         <>
-          <EarlyFetch requests={[{ query: TILL_BUYER_QUERY, variables: { currency: sale.subtotal.currency } }]} />
+          <EarlyFetch requests={[{ query: TILL_BUYER_QUERY, variables: { currency: sale.subtotal.currency, code: sale.code } }]} />
           <PaySale sale={sale} />
         </>
       );

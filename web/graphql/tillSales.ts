@@ -1,6 +1,7 @@
 // Paying a sale at the counter, against edge_api's schema.
 import type { Money } from "@/lib/money";
 import { ORDER_FIELDS, type Order, type UserError } from "./checkout";
+import { ORDER_REWARD_FIELDS, type OrderReward } from "./rewards";
 
 const MONEY = `{ amountMinor currency }`;
 
@@ -20,14 +21,25 @@ export type TillSale = {
   expiresAt: string;
   paidAt: string | null;
   paidWith: "BALANCE" | "CARD" | "SPLIT" | null;
+  // What the shop's rewards did, once paid. used is part of total.
+  reward: { used: Money; earned: Money; stampsEarned: number } | null;
 };
 
-// What the signed-in buyer could pay with, before there is an order.
+// What the signed-in buyer could pay with, before there is an order. The reward's usable part never covers a tip.
 export const TILL_BUYER_QUERY = `
-  query TillBuyer($currency: String!) { viewer { id wallet(currency: $currency) { available ${MONEY} } } }
+  query TillBuyer($currency: String!, $code: String!) {
+    viewer { id wallet(currency: $currency) { available ${MONEY} } }
+    tillSaleReward(code: $code) { ${ORDER_REWARD_FIELDS} }
+  }
 `;
 
-export type TillBuyerData = { viewer: { id: string; wallet: { available: Money } } | null };
+export type TillBuyerData = { viewer: { id: string; wallet: { available: Money } } | null; tillSaleReward: OrderReward | null };
+
+export const TILL_REWARD_QUERY = `
+  query TillReward($code: String!) { tillSaleReward(code: $code) { ${ORDER_REWARD_FIELDS} } }
+`;
+
+export type TillRewardData = Pick<TillBuyerData, "tillSaleReward">;
 
 export const TILL_SALE_QUERY = `
   query TillSale($code: String!) {
@@ -35,6 +47,7 @@ export const TILL_SALE_QUERY = `
       code merchantName status tips confirmation orderId expiresAt paidAt paidWith
       lines { name quantity price ${MONEY} }
       subtotal ${MONEY} tip ${MONEY} total ${MONEY}
+      reward { used ${MONEY} earned ${MONEY} stampsEarned }
     }
   }
 `;
