@@ -34,6 +34,8 @@ export STRIPE_WEBHOOK_SECRET="${STRIPE_WEBHOOK_SECRET:-whsec_stress}"
 # Production looks for undelivered Stripe events every 15 minutes; tests cannot wait for that.
 export STRIPE_EVENT_BACKFILL_EVERY_SECONDS="${STRIPE_EVENT_BACKFILL_EVERY_SECONDS:-10}" STRIPE_EVENT_BACKFILL_GRACE_SECONDS="${STRIPE_EVENT_BACKFILL_GRACE_SECONDS:-3}"
 export JWALLET_ALLOW_TEST_FUNDING=1 JWALLET_ALLOW_TEST_ONBOARDING=1 JWALLET_ALLOW_TEST_VERIFICATION=1 JWALLET_ALLOW_DEMO_SIGNIN=1 JWALLET_SHOW_SIGN_IN_CODES=1 WEBHOOK_ALLOW_HTTP=1 WEBHOOK_ALLOW_PRIVATE_HOSTS=1
+# Load that no honest shop would see: fraud checks do all their work, but stop nothing.
+export RISK_MODE="${RISK_MODE:-observe}"
 export RAILS_ENV=production RAILS_FORCE_SSL=false RAILS_ASSUME_SSL=false RAILS_LOG_LEVEL=warn
 export SECRET_KEY_BASE="${SECRET_KEY_BASE:-stress-only-not-a-secret-0123456789abcdef0123456789abcdef0123456789abcdef}"
 export OPS_DATABASE_URL="${OPS_DATABASE_URL:-postgresql://ops_reader@localhost:26257/jwallet?sslmode=disable}"

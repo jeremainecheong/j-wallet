@@ -56,9 +56,10 @@ module Jwallet
 
     module_function
 
-    def build(service, address, caller:)
+    # interceptors: the caller's own, for what else its requests carry.
+    def build(service, address, caller:, interceptors: [])
       token = tokens(caller).first
-      interceptors = token ? [CallerToken.new(token)] : []
+      interceptors = [CallerToken.new(token), *interceptors] if token
       address = "ipv4:#{address}" if address.include?(",")
       service::Stub.new(address, :this_channel_is_insecure, interceptors:, channel_args: channel_args(service::Service))
     end

@@ -9,6 +9,9 @@ import { parseMoney } from "@/lib/money";
 const CHANGED: Record<string, string> = {
   balance_changed: "Your balance has just changed and no longer covers this. Check the amount and try again.",
   fee_changed: "The fee has changed. Check it and try again.",
+  under_review: "We are checking this payout before it is sent. Your money is safe, and nothing is needed from you.",
+  stopped_for_safety: "We could not send this payout. Contact support and we will look at it with you.",
+  check_unavailable: "We could not check this payout just now. Nothing has moved. Try again in a few minutes.",
   instant_amount_too_large: "That is more than can go instantly right now. Send less, or choose standard.",
 };
 

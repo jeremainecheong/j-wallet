@@ -69,6 +69,7 @@ module FundingPlans
       sale = Books::Sale.new(plan:, order:, merchant:)
       payment_id = Books.pay_wallet_leg!(@db, sale, wallet, fee:, source_account: wallet[:ledger_account_id])
       Orders.complete!(@db, order[:id], payment_id:)
+      Payments::KeptBack.paid(@db, order[:id])
       @db[TABLE].where(id: plan[:id]).update(status: "SUCCEEDED", completed_at: Sequel::CURRENT_TIMESTAMP)
       nil
     end

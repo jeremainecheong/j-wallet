@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-# Buyer KYC reads and refusals, as calls to core's IdentityService.
+# Buyer KYC reads, as calls to core's IdentityService, and why core would not
+# move money for a buyer: their limits, or a fraud check.
 module Kyc
   V1 = Jwallet::Core::V1
 
@@ -15,7 +16,10 @@ module Kyc
     "too_many_bank_topups" => "LIMIT_EXCEEDED",
     "funds_not_cleared" => "FUNDS_NOT_CLEARED",
     "money_owed" => "MONEY_OWED",
-    "bank_account_blocked" => "BANK_ACCOUNT_REFUSED"
+    "bank_account_blocked" => "BANK_ACCOUNT_REFUSED",
+    "under_review" => "UNDER_REVIEW",
+    "stopped_for_safety" => "STOPPED",
+    "check_unavailable" => "TRY_LATER"
   }.freeze
 
   module_function

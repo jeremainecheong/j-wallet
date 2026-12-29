@@ -66,9 +66,9 @@ module Wallet
 
   # The same transfer for another pack's use case (paying a money request), in
   # that pack's transaction and under its idempotency key.
-  def transfer_within(db, from_wallet_id:, to_wallet_id:, amount:)
+  def transfer_within(db, from_wallet_id:, to_wallet_id:, amount:, &)
     Jwallet::Shared::Db.require_transaction!(db)
-    Transfer.new(db).within(from_wallet_id:, to_wallet_id:, amount:)
+    Transfer.new(db).within(from_wallet_id:, to_wallet_id:, amount:, &)
   end
 
   # Credits a wallet from the platform's test funding account, once per key.

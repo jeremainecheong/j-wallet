@@ -23,7 +23,7 @@ module Payouts
 
       result = Jwallet::Shared::Db.transaction(@db) do
         Idempotency.run(@db, actor:, operation: OPERATION, key:, params: { merchant_id:, currency:, minimum: }) do
-          create(merchant_id, currency, minimum, key)
+          create(merchant_id, currency, minimum, key) { |amount| check(actor, key, merchant_id, amount, currency) }
         end
       end
       # A replay's stored response is the payout as it was created. The caller
@@ -46,9 +46,23 @@ module Payouts
       claim = Claim.new(@db, merchant_id:, currency:)
       amount = claim.payable
       return skipped("available #{amount} is below the minimum #{minimum}") if amount < minimum
+      return skipped("being checked before it is sent") unless yield(amount)
 
       claim.take(gross: amount, fee: 0, workflow_id:, stripe_account_id: destination[:stripe_account_id],
                  **Bank.columns(destination[:bank]))
+    end
+
+    # What is paid is only known here, inside the transaction, so the check is
+    # too; it reads through connections of its own. The money stays where it
+    # is and goes out with the first run after somebody has said yes.
+    def check(actor, key, merchant_id, amount, currency)
+      amount = Jwallet::Shared::Money.new(amount_minor: amount, currency:)
+      risk = Risk.check(operation: "payout", actor:, key:, amount:, merchant_id:)
+      risk.enforce!(@db)
+      risk.record
+      true
+    rescue Risk::Refused
+      false
     end
 
     def skipped(reason) = { "payout_id" => nil, "reason" => reason }

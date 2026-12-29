@@ -4,6 +4,9 @@ module Mutations
   # What to tell a buyer when core will not take a payment for an order. The
   # mutation supplies failure(code, message, order).
   module OrderRefusals
+    # Core's words say what the buyer can do about it.
+    SAFETY = { "payment_blocked" => :STOPPED, "sign_in_to_pay" => :SIGN_IN_TO_PAY, "check_unavailable" => :TRY_LATER }.freeze
+
     private
 
     # core names the product when an order has several.
@@ -24,6 +27,9 @@ module Mutations
     end
 
     def refused(error, order)
+      safety = SAFETY[error.metadata.to_h["error-code"]]
+      return failure(safety, error.details, order) if safety
+
       if error.details.include?("insufficient funds")
         failure(:INSUFFICIENT_FUNDS, "Your J-Wallet balance does not cover this order", order)
       elsif error.metadata.to_h["error-code"] == "reward_changed"

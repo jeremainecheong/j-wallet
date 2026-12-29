@@ -70,6 +70,8 @@ Rails.application.routes.draw do
     post "clock", to: "people#clock"
     post "person", to: "people#create"
     delete "person", to: "people#destroy"
+    get "closings/now", to: "closings#now"
+    resources :closings, only: %i[index show create]
     resources :items, only: %i[create]
     post "items/:id", to: "items#update", as: nil
     post "items/:id/archive", to: "items#archive", as: nil

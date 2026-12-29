@@ -47,6 +47,7 @@ Mermaid sources in [`diagrams/`](diagrams/) render on GitHub:
 | [0013](0013-customers-are-asked.md) | A shop sees who a customer is, and writes to them, once they agree |
 | [0014](0014-subscriptions-are-ordinary-orders.md) | A subscription is a calendar that makes ordinary orders |
 | [0015](0015-savings-pots.md) | A savings pot is an account of its own, not a note on the balance |
+| [0016](0016-fraud-checks.md) | Every payment is checked for fraud before money moves, and people decide the doubtful ones |
 
 [Security](security.md): who may do what, where that is decided, and the known limits.
 

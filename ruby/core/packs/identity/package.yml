@@ -3,3 +3,4 @@ enforce_privacy: true
 dependencies:
   - packs/audit
   - packs/integration
+  - packs/risk
