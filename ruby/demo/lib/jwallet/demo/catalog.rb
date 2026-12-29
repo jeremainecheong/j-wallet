@@ -162,6 +162,10 @@ module Jwallet
       MAYA = Buyer.new(slug: "maya.brandt", first_name: "Maya", last_name: "Brandt", country: "US", tier: "VERIFIED", joins: 2,
                        habit: "wallet", cards: %w[pm_card_mastercard], favourites: %w[tallow-and-wick marrow-street-bakery])
 
+      # Spent a bank top-up that then came back, and owes the difference.
+      WREN = Buyer.new(slug: "wren.hallam", first_name: "Wren", last_name: "Hallam", country: "US", tier: "VERIFIED", joins: 40,
+                       habit: "wallet", cards: %w[pm_card_visa_debit], favourites: %w[northside-books])
+
       NAMES = %w[
         Theo/Lindqvist Priya/Ravenhill Callum/Osei Hana/Whitlock Mateo/Birch Freya/Tamblyn Idris/Coleford Lena/Marchetti
         Oscar/Nightingale Amara/Fenwick Jonah/Sable Mei/Harrowgate Rafael/Thorne Elsie/Dunmore Kofi/Larkspur Nina/Voss
@@ -182,7 +186,7 @@ module Jwallet
       # What someone pays at a link: its price, or an amount near the suggested one.
       def price(link, rng) = link.amount || [300, link.suggested, link.suggested, 1000, 1500].sample(random: rng)
 
-      # Everyone else, the same people every time: who joins when, how they
+      # Everyone, the same people every time: who joins when, how they
       # like to pay and where they shop follow from their place in the list.
       def buyers
         @buyers ||= [MAYA, INES] + NAMES.each_with_index.map do |name, i|
@@ -192,8 +196,11 @@ module Jwallet
                     tier: tier(i), joins: i < 12 ? i / 4 : 5 + ((i - 12) * 165 / NAMES.size) + rng.rand(6),
                     habit: HABITS.sample(random: rng), cards: CARDS.sample(rng.rand(1..2), random: rng),
                     favourites: SHOPS.reject { |s| s.trait?("onboarding") }.map(&:slug).sample(3, random: rng))
-        end
+        end + [WREN]
       end
+
+      # Who buys things of their own accord; Ines and Wren have their own stories.
+      def crowd = buyers - [INES, WREN]
 
       def tier(index)
         case index % 10

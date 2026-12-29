@@ -5,7 +5,7 @@ require_relative "base"
 module Jwallet
   module StripeBridge
     module Activities
-      # PaymentIntent activities for the card PaymentWorkflow. Each returns the
+      # PaymentIntent activities for PaymentWorkflow. Each returns the
       # PaymentIntent as a plain Hash (string keys), which core applies with
       # CardPaymentsService.ApplyPaymentIntent.
       #
@@ -17,7 +17,8 @@ module Jwallet
 
         # input: attempt_id, order_id (nil for top-ups), kind, amount_minor,
         # currency, capture_method, stripe_payment_method_id,
-        # stripe_customer_id (optional)
+        # stripe_customer_id (optional), payment_type (optional: card, or
+        # us_bank_account, whose mandate was given when it was linked)
         def execute(input)
           attempt_id = fetch(input, :attempt_id)
           params = {
@@ -25,7 +26,7 @@ module Jwallet
             currency: fetch(input, :currency).downcase,
             capture_method: optional(input, :capture_method) || "automatic",
             payment_method: fetch(input, :stripe_payment_method_id),
-            payment_method_types: ["card"],
+            payment_method_types: [optional(input, :payment_type) || "card"],
             confirm: true,
             customer: optional(input, :stripe_customer_id),
             metadata: {

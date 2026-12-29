@@ -1,6 +1,6 @@
 # demo
 
-The demo world: fourteen invented shops and fifty-two invented customers with six months behind them, and a new purchase
+The demo world: fourteen invented shops and fifty-three invented customers with six months behind them, and a new purchase
 every few seconds while someone is looking. `make demo`, then open http://localhost:3000/demo and walk in as a buyer, a shop
 or the operations desk. "Start over" builds it afresh.
 

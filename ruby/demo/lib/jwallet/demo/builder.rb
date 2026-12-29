@@ -33,6 +33,7 @@ module Jwallet
         @lock = Mutex.new
         @splits = Splits.new(self, actions, script)
         @mishaps = 0
+        @bank_money = BankMoney.new(self, actions, script)
       end
 
       def play
@@ -41,6 +42,7 @@ module Jwallet
           newcomers(day)
           morning(day)
           open_cases(day)
+          @bank_money.plan(day)
           @splits.plan(day)
           run(@script.events(day).map { |event| [event.at, lane(event), -> { act(event, day) }] } + @agenda.delete(day).to_a)
           @progress.call(day, @script.days)
@@ -52,6 +54,11 @@ module Jwallet
       def later(day, hour, lane, &work)
         at = @script.time(day, hour, @rng.rand(60))
         @lock.synchronize { @agenda[day] << [at, lane, work] } if @script.past?(at)
+      end
+
+      # The same for an exact time.
+      def on(time, lane, &work)
+        @lock.synchronize { @agenda[@script.day(time)] << [time, lane, work] } if @script.past?(time)
       end
 
       private

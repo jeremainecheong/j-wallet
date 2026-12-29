@@ -16,6 +16,7 @@ module Jwallet
         "order.completed" => :receipt,
         "refund.succeeded" => :refund,
         "wallet.topped_up" => :top_up,
+        "wallet.topup_returned" => :top_up_returned,
         "wallet.transfer.completed" => :transfer,
         "wallet.request.created" => :money_requested,
         "wallet.request.reminded" => :request_reminder,
@@ -105,12 +106,26 @@ module Jwallet
       end
 
       def top_up(payload, at)
-        card = @db[Sequel[:payments][:payment_attempts].as(:a)]
-               .left_join(Sequel[:identity][:saved_payment_methods].as(:c),
-                          { stripe_payment_method_id: Sequel[:a][:stripe_payment_method_id] })
-               .where(Sequel[:a][:id] => payload["payment_attempt_id"]).select(Sequel[:c][:brand], Sequel[:c][:last4]).first.to_h
         to_buyer(wallet_owner(payload.fetch("wallet_id")), "top_up", "top_up/#{payload.fetch('topup_id')}",
-                 at:, brand: card[:brand], last4: card[:last4], **amount(payload))
+                 at:, **top_up_source(payload), **amount(payload))
+      end
+
+      def top_up_returned(payload, at)
+        to_buyer(wallet_owner(payload.fetch("wallet_id")), "top_up_returned", "top_up_returned/#{payload.fetch('topup_id')}",
+                 at:, return_code: payload["return_code"], owed_minor: payload["owed_minor"], **top_up_source(payload),
+                 **amount(payload))
+      end
+
+      # The card or bank account the money came from.
+      def top_up_source(payload)
+        banks = @db[Sequel[:wallet][:topups]].join(Sequel[:identity][:bank_accounts], id: :bank_account_id)
+        bank = banks.where(Sequel[:topups][:id] => payload.fetch("topup_id")).select(:bank_name, :last4).first
+        return bank if bank
+
+        @db[Sequel[:payments][:payment_attempts].as(:a)]
+          .left_join(Sequel[:identity][:saved_payment_methods].as(:c),
+                     { stripe_payment_method_id: Sequel[:a][:stripe_payment_method_id] })
+          .where(Sequel[:a][:id] => payload["payment_attempt_id"]).select(Sequel[:c][:brand], Sequel[:c][:last4]).first.to_h
       end
 
       def transfer(payload, at)

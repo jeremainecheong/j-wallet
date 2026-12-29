@@ -38,6 +38,7 @@ export function ReceiptDialog({
     entry.note && person && ["For", entry.note],
     person && [sent ? "To" : "From", person],
     card && [entry.kind === "CARD_REFUND" ? "Back to" : "Paid with", card],
+    entry.bankName && [entry.kind === "TOP_UP_RETURNED" ? "Back to" : "From", `${entry.bankName} •••• ${entry.bankLast4}`],
     entry.kind === "ORDER_PAYMENT" && ["Paid with", "jwallet balance"],
     ["Status", entry.pending ? "On its way" : "Complete"],
   ].filter(Boolean) as [string, string][];

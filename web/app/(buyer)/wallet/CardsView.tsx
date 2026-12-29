@@ -22,17 +22,29 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { SAVE_CARD_MUTATION, type SaveCardData, type SaveCardVariables, type SavedCard } from "@/graphql/cards";
 import { graphql } from "@/lib/graphql";
+import { BankSection } from "./BankSection";
 import { ViewHeader } from "./parts";
+import type { Bank } from "./useBank";
 import type { SavedCards } from "./useSavedCards";
 
-export function CardsView({ hasAccount, saved }: { hasAccount: boolean; saved: SavedCards }) {
+export function CardsView({
+  hasAccount,
+  saved,
+  bank,
+  onBankChanged,
+}: {
+  hasAccount: boolean;
+  saved: SavedCards;
+  bank: Bank;
+  onBankChanged: () => void;
+}) {
   const { cards, failed, pending, change, add } = saved;
   const [picked, setPicked] = useState<string | null>(null);
   const card = cards?.find((c) => c.id === picked) ?? cards?.find((c) => c.isDefault) ?? cards?.[0];
 
   return (
     <div className="space-y-6">
-      <ViewHeader title="Cards" note="Tap a card to pull it out. The one that pays first is already picked at checkout." />
+      <ViewHeader title="Cards and banks" note="Tap a card to pull it out. The one that pays first is already picked at checkout." />
       {!hasAccount ? (
         <Empty>Sign in with your email to save cards and pay in one tap.</Empty>
       ) : failed ? (
@@ -68,6 +80,7 @@ export function CardsView({ hasAccount, saved }: { hasAccount: boolean; saved: S
           </AddCardDialog>
         </>
       )}
+      {hasAccount && <BankSection bank={bank} onChanged={onBankChanged} />}
     </div>
   );
 }

@@ -30,6 +30,7 @@ module CoreClient
   def payouts = @payouts ||= build(V1::PayoutsService)
   def funding = @funding ||= build(V1::FundingService)
   def disputes = @disputes ||= build(V1::DisputesService)
+  def bank_topups = @bank_topups ||= build(V1::BankTopupsService)
   def buyers = @buyers ||= build(V1::BuyersService)
   def onboarding = @onboarding ||= build(V1::OnboardingService)
   def identity = @identity ||= build(V1::IdentityService)

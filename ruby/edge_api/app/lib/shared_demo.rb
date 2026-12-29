@@ -28,11 +28,13 @@ module SharedDemo
   REASON = "Refunded by a visitor"
 
   # GraphQL mutations, and whether each one moves money.
+  # Linking banks and automatic top-ups stay out: they would outlive the visitor in a wallet everyone shares.
   MUTATIONS = { "VerifySignIn" => nil, "SignOut" => nil, "ApproveOrder" => :demo_moves, "SendMoney" => :demo_moves,
                 "AddTestFunds" => :demo_moves, "TopUpWallet" => :demo_moves, "RequestMoney" => :demo_moves,
                 "PayMoneyRequest" => :demo_moves, "DeclineMoneyRequest" => :demo_moves, "RemindMoneyRequest" => :demo_moves,
                 "CloseMoneyRequests" => :demo_moves,
-                "OpenPaymentLinkOrder" => :demo_moves, "OpenTillOrder" => :demo_moves, "PayAsGuest" => :demo_moves }.freeze
+                "OpenPaymentLinkOrder" => :demo_moves, "OpenTillOrder" => :demo_moves, "PayAsGuest" => :demo_moves,
+                "TopUpFromBank" => :demo_moves }.freeze
   # controller#action of the REST and dashboard endpoints.
   ACTIONS = { "v1/orders#create" => :demo_moves, "v1/orders#confirm" => :demo_moves, "v1/orders#capture" => :demo_moves,
               "v1/orders#void" => :demo_refunds, "v1/refunds#create" => :demo_refunds,

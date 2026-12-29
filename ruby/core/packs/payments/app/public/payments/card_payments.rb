@@ -20,8 +20,8 @@ module Payments
     ATTEMPTS = Sequel[:payments][:payment_attempts]
     STRIPE_EVENTS = Sequel[:integration][:stripe_events]
 
-    STATUSES = %w[PENDING REQUIRES_ACTION AUTHORIZED CAPTURE_REQUESTED CANCEL_REQUESTED CAPTURED DECLINED FAILED
-                  CANCELED UNKNOWN].freeze
+    STATUSES = %w[PENDING REQUIRES_ACTION PROCESSING AUTHORIZED CAPTURE_REQUESTED CANCEL_REQUESTED CAPTURED DECLINED
+                  FAILED CANCELED UNKNOWN].freeze
     TERMINAL = %w[CAPTURED DECLINED FAILED CANCELED].freeze
     SOURCES = %w[api lookup webhook].freeze
     # The least Stripe charges to a card, in minor units ($0.50). edge_api's
@@ -145,14 +145,29 @@ module Payments
       }
     end
 
+    # Stripe took a payment back for good: a dispute lost, which is also how a
+    # bank payment that bounces after it arrived is reported. Tells whoever
+    # started the payment, in the caller's transaction. Returns whether
+    # anybody was told.
+    def charged_back(db, payment_intent_id:, amount_minor:, reason:)
+      Jwallet::Shared::Db.require_transaction!(db)
+      attempt = db[ATTEMPTS].where(stripe_payment_intent_id: payment_intent_id.to_s).first or return false
+      handler = settlement_for(attempt)
+      return false unless handler.respond_to?(:charged_back)
+
+      handler.charged_back(db, attempt, amount_minor:, reason:)
+      true
+    end
+
     # Inserts an attempt in the caller's transaction and returns its id. For
     # packs that start card payments of their own (top-ups, split funding),
     # which also register a settlement for them.
     def insert_attempt!(db, kind:, amount:, currency:, capture_method:, stripe_payment_method_id:, order_id: nil,
-                        wallet_id: nil, funding_plan_id: nil, stripe_customer_id: nil, buyer_id: nil, receipt_email: nil)
+                        wallet_id: nil, funding_plan_id: nil, stripe_customer_id: nil, buyer_id: nil, receipt_email: nil,
+                        method: "CARD")
       Jwallet::Shared::Db.require_transaction!(db)
       attempt_id = SecureRandom.uuid
-      db[ATTEMPTS].insert(id: attempt_id, kind:, order_id:, wallet_id:, funding_plan_id:, capture_method:, amount:,
+      db[ATTEMPTS].insert(id: attempt_id, kind:, method:, order_id:, wallet_id:, funding_plan_id:, capture_method:, amount:,
                           currency:, stripe_payment_method_id:, stripe_customer_id:, buyer_id:, receipt_email:)
       attempt_id
     rescue Sequel::UniqueConstraintViolation
@@ -162,7 +177,9 @@ module Payments
     # Registers how attempts started by another pack settle. name is
     # "funding_plan" (attempts with a funding_plan_id) or "topup" (kind
     # TOPUP). The handler gets captured(db, attempt_row, capture) and
-    # failed(db, attempt_row), inside core's transaction, once per attempt.
+    # failed(db, attempt_row), inside core's transaction, once per attempt,
+    # and if it has them, processing(db, attempt_row) when a bank payment is
+    # on its way and charged_back (above).
     def register_settlement(name, handler)
       @settlements[name.to_s] = handler
     end
@@ -185,7 +202,8 @@ module Payments
         "capture_method" => row[:capture_method], "stripe_payment_method_id" => row[:stripe_payment_method_id],
         "stripe_customer_id" => row[:stripe_customer_id], "failure_code" => row[:failure_code],
         "failure_message" => row[:failure_message], "buyer_id" => row[:buyer_id],
-        "created_at" => row[:created_at]&.utc&.iso8601
+        "created_at" => row[:created_at]&.utc&.iso8601,
+        "payment_type" => row[:method] == "BANK" ? "us_bank_account" : "card"
       }
     end
 

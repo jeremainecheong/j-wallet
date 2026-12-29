@@ -16,6 +16,7 @@ import urllib.parse
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from .banks import BANK_BEHAVIOUR, BankApi
 from .billing import BillingApi
 from .clock import Clock
 from .errors import StripeError, invalid, missing
@@ -105,7 +106,7 @@ OPEN_DISPUTE = {"warning_needs_response", "warning_under_review", "needs_respons
 COMMON = {"expand", "metadata"}
 
 
-class StripeApi(BillingApi):
+class StripeApi(BillingApi, BankApi):
     def __init__(self, config: Config | None = None, emit: Callable[[dict], None] | None = None) -> None:
         self.config = config or Config()
         self.emit = emit or (lambda event: None)
@@ -159,6 +160,7 @@ class StripeApi(BillingApi):
         r("POST", r"/v1/payment_methods/(pm_\w+)/attach", self.attach_payment_method)
         r("POST", r"/v1/payment_methods/(pm_\w+)/detach", self.detach_payment_method)
         self.billing_routes(r)
+        self.bank_routes(r)
 
     def reset(self) -> None:
         self.clock = Clock()
@@ -551,7 +553,7 @@ class StripeApi(BillingApi):
 
     def _known_payment_method(self, pm: str, customer: str | None = None) -> None:
         saved = self.store.get(pm, "payment_method")
-        if saved is None and pm not in CARD_BEHAVIOUR:
+        if saved is None and pm not in CARD_BEHAVIOUR and pm not in BANK_BEHAVIOUR:
             raise missing("PaymentMethod", pm, "payment_method")
         # Like Stripe: a PaymentMethod attached to a Customer is only usable
         # with that Customer.
@@ -620,6 +622,11 @@ class StripeApi(BillingApi):
     def _confirm(self, pi: dict, pm: str) -> None:
         pi["payment_method"] = pm
         pi["last_payment_error"] = None
+        if self._bank(pm):
+            self._debit(pi)
+            return
+        if "card" not in pi["payment_method_types"]:
+            raise invalid("This PaymentIntent does not take cards.", "payment_method")
         behaviour = self._card(pm)[2]
         if behaviour == "three_d_secure":
             pi["status"] = "requires_action"
@@ -1676,6 +1683,8 @@ class StripeApi(BillingApi):
             return saved
         if pm_id in CARD_BEHAVIOUR:
             return self._payment_method_object(pm_id, pm_id, None)
+        if pm_id in BANK_BEHAVIOUR:
+            return self._bank_payment_method(pm_id, pm_id, None)
         raise missing("payment_method", pm_id)
 
     def attach_payment_method(self, req: Request, pm_id: str):
@@ -1683,6 +1692,8 @@ class StripeApi(BillingApi):
         customer_id = self._required(p, "customer")
         customer = self._get(req, "customer", customer_id, "customer")
         saved = self.store.get(pm_id, "payment_method")
+        if self._bank(pm_id) and (saved is None or not saved["customer"]):
+            raise invalid("A bank account is attached by confirming a SetupIntent with it.", "payment_method")
         if saved is None:
             if pm_id not in CARD_BEHAVIOUR:
                 raise missing("payment_method", pm_id)

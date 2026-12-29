@@ -5,6 +5,7 @@ $LOAD_PATH.unshift(__dir__) unless $LOAD_PATH.include?(__dir__)
 
 require "jwallet/core_stub"
 require "jwallet/core/v1/buyers_services_pb"
+require "jwallet/core/v1/bank_topups_services_pb"
 require "jwallet/core/v1/billing_services_pb"
 require "jwallet/core/v1/accounts_services_pb"
 require "jwallet/core/v1/card_payments_services_pb"
