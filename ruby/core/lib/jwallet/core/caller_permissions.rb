@@ -94,6 +94,9 @@ module Jwallet
           %w[create_order pay_with_wallet] => %w[edge_api loadgen],
           %w[get_order list_orders capture_order] => %w[edge_api]
         },
+        "PasskeysService" => {
+          %w[start_passkey_setup add_passkey start_passkey_sign_in verify_passkey list_passkeys remove_passkey] => %w[edge_api]
+        },
         "PaymentLinksService" => {
           %w[create_payment_link get_payment_link list_payment_links update_payment_link resolve_payment_link
              open_payment_link_order] => %w[edge_api]

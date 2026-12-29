@@ -1,0 +1,76 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+// Passkeys of buyers with an account. Options and credentials are the JSON of
+// the browser's own passkey API (WebAuthn), passed through as text.
+//
+// Errors, by error-code: passkey_refused (UNAUTHENTICATED) when an answer does
+// not check out, passkey_expired (UNAUTHENTICATED) when it came too late or
+// was used before, too_many_passkeys (FAILED_PRECONDITION).
+service PasskeysService {
+  // To make a passkey on the signed-in buyer's device.
+  rpc StartPasskeySetup(StartPasskeySetupRequest) returns (PasskeyChallenge);
+  rpc AddPasskey(AddPasskeyRequest) returns (Passkey);
+  // To sign in with one. With a buyer_id only that buyer's passkeys count.
+  rpc StartPasskeySignIn(StartPasskeySignInRequest) returns (PasskeyChallenge);
+  rpc VerifyPasskey(VerifyPasskeyRequest) returns (VerifyPasskeyResponse);
+  // Oldest first. Empty for sandbox guests, who have no account.
+  rpc ListPasskeys(ListPasskeysRequest) returns (ListPasskeysResponse);
+  // Returns the ones that are left. Removing one twice is fine.
+  rpc RemovePasskey(RemovePasskeyRequest) returns (ListPasskeysResponse);
+}
+
+message Passkey {
+  string id = 1;
+  string name = 2;
+  int64 created_at_unix = 3;
+  // 0 when it was never used.
+  int64 last_used_at_unix = 4;
+}
+
+message PasskeyChallenge {
+  string challenge_id = 1;
+  string options_json = 2;
+}
+
+message StartPasskeySetupRequest {
+  string buyer_id = 1;
+}
+
+message AddPasskeyRequest {
+  string buyer_id = 1;
+  string challenge_id = 2;
+  string credential_json = 3;
+  // Where it was made, for the buyer to recognise: "iPhone".
+  string name = 4;
+}
+
+message StartPasskeySignInRequest {
+  string buyer_id = 1;
+}
+
+message VerifyPasskeyRequest {
+  // As in StartPasskeySignInRequest.
+  string buyer_id = 1;
+  string challenge_id = 2;
+  string credential_json = 3;
+}
+
+message VerifyPasskeyResponse {
+  string buyer_id = 1;
+  string email = 2;
+}
+
+message ListPasskeysRequest {
+  string buyer_id = 1;
+}
+
+message ListPasskeysResponse {
+  repeated Passkey passkeys = 1;
+}
+
+message RemovePasskeyRequest {
+  string buyer_id = 1;
+  string id = 2;
+}
