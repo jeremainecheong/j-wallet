@@ -54,6 +54,8 @@ message Order {
   int64 refunded_minor = 12;
   // The part of a paid order that the buyer's reward covered. GetOrder only.
   Money reward = 13;
+  // Where it was sold. Empty for anything not sold at a location.
+  string location_id = 14;
 }
 
 message CreateOrderRequest {

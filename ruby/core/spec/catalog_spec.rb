@@ -72,9 +72,8 @@ RSpec.describe Catalog, :db do
       end
       small = ids(coffee, "Small")
       groups = coffee[:options].map do |group|
-        { **group.transform_keys(&:to_sym), choices: group["choices"].map do
-          it.transform_keys(&:to_sym).merge(available: false)
-        end }
+        choices = group["choices"].map { it.transform_keys(&:to_sym).merge(available: false) }
+        { **group.transform_keys(&:to_sym), choices: }
       end
       save("Flat white", 450, id: coffee[:id], options: groups)
       expect { price({ item_id: coffee[:id], choices: small, quantity: 1 }) }.to raise_error(Catalog::Gone)

@@ -49,6 +49,7 @@ module Jwallet
           @progress.call(day, @script.days)
         end
         Finale.new(@actions, @script.ends_at).play
+        Counter.new(@actions).restock if @script.till_open?
       end
 
       # Something to do on a later day, unless the story ends first.

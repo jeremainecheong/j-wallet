@@ -10,6 +10,7 @@ module Till
 
     MAX_OPTIONS = 6
     MAX_CHOICES = 20
+    KINDS = { "one" => :KIND_ONE, "any" => :KIND_ANY }.freeze
 
     def create = save("")
     def update = save(params[:id].to_s)
@@ -35,7 +36,7 @@ module Till
     # [{id, name, kind: "one" or "any", choices: [{id, name, price, sold_out}]}]; ids only for those that exist.
     def options
       V1::ItemOptions.new(options: list(params[:options], MAX_OPTIONS).map do |option|
-        kind = { "one" => :KIND_ONE, "any" => :KIND_ANY }[option[:kind]] or raise bad_options
+        kind = KINDS[option[:kind]] or raise bad_options
         choices = list(option[:choices], MAX_CHOICES).map do |choice|
           price = choice[:price]
           raise bad_options unless price.is_a?(Integer) && price.between?(0, 1_000_000)

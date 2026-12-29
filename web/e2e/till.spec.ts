@@ -32,7 +32,7 @@ test("a new shop fills its till and sells to someone without an account, who tip
   await page.goto("/till/items");
   await page.getByRole("button", { name: "Add item" }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Name").fill("Rye loaf");
+  await dialog.getByLabel("Name", { exact: true }).fill("Rye loaf");
   await dialog.getByLabel("Price (USD)").fill("nine");
   await dialog.getByRole("button", { name: "Add item" }).click();
   await expect(dialog.getByText("Enter a price like 4.50.")).toBeVisible();
@@ -126,6 +126,54 @@ test("without a connection the till says so, and only the number on the customer
 
   await page.context().setOffline(false);
   await expect(page.getByText("You can hand it over.")).toBeVisible();
+});
+
+test("sizes, milk and how many are left", async ({ page, browser }, info) => {
+  await newShop(page);
+  await page.goto("/till/items");
+  await page.getByRole("button", { name: "Add item" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name", { exact: true }).fill("Cold brew");
+  await dialog.getByLabel("Price (USD)").fill("4");
+  await dialog.getByLabel("Heading (optional)").fill("Coffee");
+  await dialog.getByRole("button", { name: "Size" }).click();
+  await dialog.getByLabel("What Large adds to the price").fill("0.80");
+  await dialog.getByRole("switch", { name: "Count how many are left" }).click();
+  await dialog.getByLabel("How many are left", { exact: true }).fill("2");
+  await expectUsable(page);
+  await dialog.getByRole("button", { name: "Add item" }).click();
+  await expect(page.getByRole("button", { name: "Cold brew: 2 left. Change" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Coffee" })).toBeVisible();
+  await expectUsable(page);
+
+  const ring = async (size: string, price: string) => {
+    await page.getByRole("button", { name: /^Cold brew/ }).click();
+    await page.getByRole("radio", { name: new RegExp(size) }).click();
+    await page.getByRole("button", { name: `Add ${price}` }).click();
+  };
+  await page.goto("/till");
+  await ring("Large", "$4.80");
+  await ring("Small", "$4.00");
+  await expect(charge(page)).toHaveText("Charge $8.80");
+  await expectUsable(page);
+  await charge(page).click();
+  const buyer = await anotherPhone(browser, info);
+  await buyer.goto(await customersPage(page));
+  await expect(buyer.getByText("Large")).toBeVisible();
+  await expectUsable(buyer);
+  await payByCard(buyer, "$8.80");
+  await expect(buyer.getByRole("heading", { name: "Paid $8.80" })).toBeVisible();
+  await buyer.context().close();
+  await page.getByRole("button", { name: "Next customer" }).click();
+  await expect(page.getByRole("button", { name: /^Cold brew/ })).toBeDisabled();
+  await expect(page.getByText("Sold out")).toBeVisible();
+
+  await page.goto("/till/items");
+  await page.getByRole("button", { name: "Cold brew: sold out. Change" }).click();
+  await page.getByRole("dialog").getByLabel("How many are left").fill("12");
+  await page.getByRole("button", { name: "One more" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("button", { name: "Cold brew: 13 left. Change" })).toBeVisible();
 });
 
 test("a cancelled sale cannot be paid", async ({ page, browser }, info) => {
@@ -236,7 +284,12 @@ test("a cashier has the till and nothing else", async ({ page }) => {
   await page.locator("tbody a").first().click();
   await expect(page.getByText("Ask a manager.")).toBeVisible();
   await expectUsable(page);
-  for (const closed of ["/dashboard", "/till/day", "/till/items"]) {
+  // They stand at the shelf, so they say what is left; names and prices take a manager.
+  await page.goto("/till/items");
+  await expect(page.getByRole("button", { name: /^Oat flat white: .*Change$/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add item" })).toHaveCount(0);
+  await expectUsable(page);
+  for (const closed of ["/dashboard", "/till/day"]) {
     await page.goto(closed);
     await page.waitForURL("**/till");
   }
