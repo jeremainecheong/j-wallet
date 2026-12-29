@@ -88,6 +88,8 @@ const SENTENCES: Record<string, string> = {
   "location.closed": "closed the location {target}",
   "rewards.changed": "set the shop's rewards",
   "rewards.stopped": "stopped the shop's rewards",
+  "discount.created": "started the discount code {target}",
+  "discount.stopped": "stopped the discount code {target}",
   "payout.requested": "asked for payout {id}",
   "payout.schedule_changed": "changed when payouts go out",
   "business.verification_opened": "opened business verification",

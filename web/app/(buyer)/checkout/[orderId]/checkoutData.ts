@@ -1,12 +1,16 @@
 // What checkout asks the API, with the differences between an order and a payment link, and between a signed-in buyer and
 // a guest, kept out of the page.
 import {
+  APPLY_CODE_MUTATION,
   APPROVE_ORDER_MUTATION,
   CHECKOUT_QUERY,
   GUEST_PAYMENT_QUERY,
   ORDER_PREVIEW_QUERY,
   PAY_AS_GUEST_MUTATION,
   PAYMENT_ATTEMPT_QUERY,
+  REMOVE_CODE_MUTATION,
+  type ApplyCodeData,
+  type ApplyCodeVariables,
   type ApproveOrderData,
   type ApproveOrderVariables,
   type CheckoutData,
@@ -15,12 +19,15 @@ import {
   type FundingPlan,
   type GuestPaymentData,
   type Order,
+  type OrderDiscount,
   type OrderPreviewData,
   type PayAsGuestData,
   type PayAsGuestVariables,
   type Payment,
   type PaymentAttempt,
   type PaymentAttemptData,
+  type RemoveCodeData,
+  type RemoveCodeVariables,
   type UserError,
 } from "@/graphql/checkout";
 import {
@@ -127,10 +134,11 @@ export async function openOrder(link: PaymentLink, amount: Money): Promise<{ ord
 }
 
 // A sale at the counter, as the order it becomes when the customer presses Pay.
-export function saleOrder(sale: TillSale, tip: number, order?: Order): Order {
+export function saleOrder(sale: TillSale, tip: number, discount: OrderDiscount | null, order?: Order): Order {
   return {
     id: sale.orderId ?? "",
-    amount: withTip(sale, tip),
+    amount: { ...sale.subtotal, amountMinor: String(BigInt(withTip(sale, tip).amountMinor) - BigInt(discount?.amount.amountMinor ?? 0)) },
+    discount,
     status: sale.status === "PAYING" ? "APPROVED" : "CREATED",
     intent: "CAPTURE",
     ...order,
@@ -143,7 +151,7 @@ export function saleOrder(sale: TillSale, tip: number, order?: Order): Order {
 
 const withTip = ({ subtotal }: TillSale, tip: number): Money => ({ ...subtotal, amountMinor: String(BigInt(subtotal.amountMinor) + BigInt(tip)) });
 
-export async function loadSale(sale: TillSale, tip: number, signal?: AbortSignal): Promise<Found> {
+export async function loadSale(sale: TillSale, tip: number, discount: OrderDiscount | null, signal?: AbortSignal): Promise<Found> {
   const { currency } = sale.subtotal;
   const { code } = sale;
   const remembered = sale.orderId ? rememberedAttempt(sale.orderId) : null;
@@ -151,7 +159,7 @@ export async function loadSale(sale: TillSale, tip: number, signal?: AbortSignal
     asBuyer(() => graphql<TillBuyerData, { currency: string; code: string }>(TILL_BUYER_QUERY, { currency, code }, { signal })),
     remembered ? loadAttempt(sale.orderId!, remembered.id, signal) : null,
   ]);
-  const order = saleOrder(sale, tip);
+  const order = saleOrder(sale, tip, discount);
   const { tillSaleReward: offer } =
     mine ?? (await graphql<TillRewardData, { code: string }>(TILL_REWARD_QUERY, { code }, { signal }).catch(() => ({ tillSaleReward: null })));
   return { guest: !mine, order, options: draftOptions(mine?.viewer?.wallet.available ?? null, order.amount, offer?.usable), offer, attempt };
@@ -163,7 +171,15 @@ export async function openSaleOrder(sale: TillSale, tip: number): Promise<{ orde
     input: { code: sale.code, tipMinor: String(tip), totalMinor: withTip(sale, tip).amountMinor },
   });
   const { order, errors } = openTillOrder;
-  return order ? { order: saleOrder(sale, tip, order) } : { error: errors[0] ?? { code: "INTERNAL", message: "Payment was not completed." } };
+  return order ? { order: saleOrder(sale, tip, order.discount ?? null, order) } : { error: errors[0] ?? { code: "INTERNAL", message: "Payment was not completed." } };
+}
+
+// Puts a code on the order, or takes it off (null). The order comes back with its new price.
+export async function changeCode(orderId: string, code: string | null): Promise<{ order: Order } | { error: UserError }> {
+  const { order, errors } = code
+    ? (await graphql<ApplyCodeData, ApplyCodeVariables>(APPLY_CODE_MUTATION, { input: { orderId, code } })).applyCode
+    : (await graphql<RemoveCodeData, RemoveCodeVariables>(REMOVE_CODE_MUTATION, { input: { orderId } })).removeCode;
+  return order && !errors[0] ? { order } : { error: errors[0] ?? { code: "INTERNAL", message: "That did not work. Try again." } };
 }
 
 export type Outcome = {
@@ -176,9 +192,9 @@ export type Outcome = {
   errors: UserError[];
 };
 
-// reward is what the page took off the price: all of it is used, or nothing is paid.
+// Only the price the page shows is charged. reward is what the page took off it: all of it is used, or nothing is paid.
 export async function approve(
-  orderId: string,
+  { id: orderId, amount }: Order,
   fundingKind: FundingKind,
   card: CardChoice | null,
   walletAmount: Money | null,
@@ -189,6 +205,7 @@ export async function approve(
       orderId,
       fundingKind,
       idempotencyKey: attemptKey(orderId),
+      expectedMinor: amount.amountMinor,
       ...card,
       // Pin the wallet leg shown to the buyer, so a balance change in between
       // cannot silently move more onto the card.
@@ -199,9 +216,9 @@ export async function approve(
   return approveOrder;
 }
 
-export async function payAsGuest(orderId: string, stripePaymentMethodId: string, email: string): Promise<Outcome> {
+export async function payAsGuest({ id: orderId, amount }: Order, stripePaymentMethodId: string, email: string): Promise<Outcome> {
   const { payAsGuest: paid } = await graphql<PayAsGuestData, PayAsGuestVariables>(PAY_AS_GUEST_MUTATION, {
-    input: { orderId, stripePaymentMethodId, receiptEmail: email.trim() || undefined, idempotencyKey: attemptKey(orderId) },
+    input: { orderId, stripePaymentMethodId, receiptEmail: email.trim() || undefined, expectedMinor: amount.amountMinor, idempotencyKey: attemptKey(orderId) },
   });
   return paid;
 }

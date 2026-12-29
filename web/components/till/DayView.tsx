@@ -105,6 +105,7 @@ function Figures({ day }: { day: Day }) {
             <Row label="Refunds" value={day.refunded ? `−${money(day.refunded)}` : money(0)} />
             <Row label="Fees" value={day.fees ? `−${money(day.fees)}` : money(0)} />
             {day.rewards > 0 && <Row label="Rewards you gave, not in Taken" value={money(day.rewards)} quiet />}
+            {day.discounts > 0 && <Row label="Taken off with codes, not in Taken" value={money(day.discounts)} quiet />}
             <Row label="Kept" value={money(day.taken - day.refunded - day.fees)} strong />
           </dl>
           {day.taken > 0 && (

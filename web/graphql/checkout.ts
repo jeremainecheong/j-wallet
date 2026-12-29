@@ -6,6 +6,9 @@ import { ORDER_REWARD_FIELDS, REWARD_OUTCOME_FIELDS, type OrderReward, type Rewa
 export type OrderStatus = "CREATED" | "APPROVED" | "COMPLETED" | "VOIDED";
 export type FundingKind = "WALLET" | "CARD" | "SPLIT";
 
+// A code from the shop and what it took off. An order's amount is what is left.
+export type OrderDiscount = { code: string; amount: Money };
+
 export type Order = {
   id: string;
   merchantReference: string | null;
@@ -18,6 +21,7 @@ export type Order = {
   returnUrl?: string | null;
   // Set when it was made from a payment link; merchantReference is then what the link sells.
   paymentLinkId?: string | null;
+  discount?: OrderDiscount | null;
 };
 
 export type FundingOption = {
@@ -98,6 +102,7 @@ export const ORDER_FIELDS = `
   returnUrl
   paymentLinkId
   amount { amountMinor currency }
+  discount { code amount { amountMinor currency } }
 `;
 
 // Readable before sign-in: the checkout link shows what and whom you pay.
@@ -169,6 +174,8 @@ export type ApproveOrderVariables = {
     walletAmountMinor?: string;
     // WALLET: the reward the buyer was shown, all of it or none.
     rewardMinor?: string;
+    // The order's price the buyer was shown. Another price is refused.
+    expectedMinor: string;
   };
 };
 
@@ -188,8 +195,26 @@ export type PayAsGuestData = {
 };
 
 export type PayAsGuestVariables = {
-  input: { orderId: string; stripePaymentMethodId: string; receiptEmail?: string; idempotencyKey: string };
+  input: { orderId: string; stripePaymentMethodId: string; receiptEmail?: string; expectedMinor: string; idempotencyKey: string };
 };
+
+export const APPLY_CODE_MUTATION = `
+  mutation ApplyCode($input: ApplyCodeInput!) {
+    applyCode(input: $input) { order { ${ORDER_FIELDS} } errors { code message } }
+  }
+`;
+
+export const REMOVE_CODE_MUTATION = `
+  mutation RemoveCode($input: RemoveCodeInput!) {
+    removeCode(input: $input) { order { ${ORDER_FIELDS} } errors { code message } }
+  }
+`;
+
+type CodeChanged = { order: Order | null; errors: UserError[] };
+export type ApplyCodeData = { applyCode: CodeChanged };
+export type ApplyCodeVariables = { input: { orderId: string; code: string } };
+export type RemoveCodeData = { removeCode: CodeChanged };
+export type RemoveCodeVariables = { input: { orderId: string } };
 
 export const DEMO_SIGN_IN_MUTATION = `
   mutation DemoSignIn($input: DemoSignInInput!) {

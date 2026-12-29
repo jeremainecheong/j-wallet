@@ -57,6 +57,7 @@ async function Details(team: Team, params: Params) {
         amount={money(sale.total - (sale.reward?.used ?? 0))}
         rows={[
           ...sale.lines.map((line): [string, React.ReactNode] => [line.quantity > 1 ? `${line.quantity} × ${line.name}` : line.name, money(line.price * line.quantity)]),
+          ...(sale.discount ? [["Code", `−${money(sale.discount)}`] as [string, React.ReactNode]] : []),
           ...(sale.tip ? [["Tip", money(sale.tip)] as [string, React.ReactNode]] : []),
           ...(sale.reward?.used ? [["Their reward", `−${money(sale.reward.used)}`] as [string, React.ReactNode]] : []),
           ["Paid", <Time key="paid" at={sale.paid} />],

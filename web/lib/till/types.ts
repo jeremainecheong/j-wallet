@@ -12,6 +12,8 @@ export type Sale = {
   subtotal: number;
   // Null until the customer pressed Pay.
   tip: number | null;
+  // What a code took off, already gone from total.
+  discount: number;
   total: number;
   currency: string;
   // What the customer's phone shows once they have paid.
@@ -33,6 +35,8 @@ export type Day = {
   // What customers paid. What their rewards covered is in rewards instead.
   taken: number;
   rewards: number;
+  // What codes took off. Not in taken either.
+  discounts: number;
   tips: number;
   refunded: number;
   fees: number;

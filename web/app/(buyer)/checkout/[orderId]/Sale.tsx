@@ -9,6 +9,7 @@ import { RollingMoney } from "@/components/motion/RollingMoney";
 import { RewardOutcomePanel } from "@/components/rewards/CheckoutReward";
 import { Time } from "@/components/Time";
 import { Button } from "@/components/ui/button";
+import type { OrderDiscount } from "@/graphql/checkout";
 import type { OrderReward, RewardOutcome } from "@/graphql/rewards";
 import { TILL_SALE_QUERY, type TillSale, type TillSaleData } from "@/graphql/tillSales";
 import { graphql } from "@/lib/graphql";
@@ -24,14 +25,16 @@ export function SaleHeader({
   sale,
   amount,
   reward,
+  discount,
   tip,
   disabled,
   onTip,
 }: {
   sale: TillSale;
-  // What is left to pay after the reward.
+  // What is left to pay after the code and the reward.
   amount: Money;
   reward: Money | null;
+  discount: OrderDiscount | null;
   tip: number;
   disabled: boolean;
   onTip: (tip: number) => void;
@@ -53,6 +56,12 @@ export function SaleHeader({
           </li>
         ))}
         {more > 0 && <li>and {more} more</li>}
+        {discount && (
+          <li className="flex justify-between gap-4 font-medium text-white">
+            <span className="min-w-0 break-all">{discount.code}</span>
+            <span className="tabular">−{formatMoney(discount.amount)}</span>
+          </li>
+        )}
         {reward && (
           <li className="flex justify-between gap-4 font-medium text-white">
             <span>Your reward</span>
@@ -229,6 +238,7 @@ export function SalePaid({
           amount={formatMoney(paid)}
           rows={[
             ...sale.lines.map((line): [string, string] => [lineName(line), formatMoney(lineTotal(line))]),
+            ...(sale.discount ? [[sale.discount.code, `−${formatMoney(sale.discount.amount)}`] as [string, string]] : []),
             ...(sale.tip && sale.tip.amountMinor !== "0" ? [["Tip", formatMoney(sale.tip)] as [string, string]] : []),
             ...(used ? [["Your reward", `−${formatMoney(used)}`] as [string, string]] : []),
             ...(sale.paidWith && !free ? [["Paid with", PAID_WITH[sale.paidWith.toLowerCase() as keyof typeof PAID_WITH]] as [string, string]] : []),
