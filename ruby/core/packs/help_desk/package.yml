@@ -1,0 +1,7 @@
+# Questions from the help centre and the conversations that follow.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/audit
+  - packs/operators
+  - packs/support
