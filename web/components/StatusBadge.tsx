@@ -50,9 +50,10 @@ export function statusLabel(status: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-export function StatusBadge({ status, label }: { status: string; label?: string }) {
+// The tones are made for paper. On the black vault a badge takes the text's own colour.
+export function StatusBadge({ status, label, onVault = false }: { status: string; label?: string; onVault?: boolean }) {
   return (
-    <Badge variant={TONES[status.toLowerCase()] ?? "secondary"}>
+    <Badge variant={onVault ? "gold" : (TONES[status.toLowerCase()] ?? "secondary")}>
       <span className="size-1.5 rounded-full bg-current opacity-80" aria-hidden />
       {label ?? statusLabel(status)}
     </Badge>

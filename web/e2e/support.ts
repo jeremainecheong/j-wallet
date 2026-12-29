@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
+import { OPENED_FROM, PAGES } from "./pages";
 
 export const newEmail = (who: string) => `${who}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
 
@@ -44,4 +45,13 @@ export async function enterDemo(page: Page, role: "buyer" | "merchant" | "operat
   const doors = page.locator("article").getByRole("button");
   await doors.nth(["buyer", "merchant", "operator"].indexOf(role)).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/demo"), { timeout: 30_000 });
+}
+
+// Every page of a role, the ones with an id in their address included.
+export async function* pagesOf(page: Page, role: keyof typeof PAGES): AsyncGenerator<string> {
+  yield* PAGES[role];
+  for (const { list, link } of OPENED_FROM.filter((opened) => opened.role === role)) {
+    await page.goto(list);
+    yield (await page.locator(`main a[href^="${link}"]`).first().getAttribute("href"))!;
+  }
 }

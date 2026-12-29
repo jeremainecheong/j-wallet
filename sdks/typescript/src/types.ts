@@ -113,7 +113,7 @@ export interface Order {
   intent: "capture" | "authorize";
   /**
    * created is waiting for the buyer, approved has a payment under way or authorized, completed is paid, voided
-   * was cancelled.
+   * was cancelled. A refund does not change it; see amount_refunded.
    */
   status: "created" | "approved" | "completed" | "voided";
   /** Your own order number. Empty when you gave none. */
@@ -122,6 +122,13 @@ export interface Order {
   created: number;
   /** The payment */
   payment: string | null;
+  /**
+   * How much went back to the buyer. More than 0 and less than amount is a partial refund. Counts card refunds
+   * that are still on their way.
+   */
+  amount_refunded: number;
+  /** Whether all of it went back. */
+  refunded: boolean;
   /** Send the buyer here to pay. */
   checkout_url: string;
   /** Where checkout sends the buyer after paying. */
@@ -290,7 +297,7 @@ export interface HoldList {
   data: Hold[];
 }
 
-/** One line of a payout. Fees and refunds are negative. */
+/** One movement of your balance that a payout took, often a whole day of sales. Transactions show each order. */
 export interface PayoutComponent {
   /** What this line is. */
   kind: string;
@@ -307,13 +314,13 @@ export interface Payout {
   /** Unique id. */
   id: string;
   object: "payout";
-  /** In the smallest currency unit. */
+  /** What reaches your bank, in the smallest currency unit. */
   amount: number;
   /** Three-letter code in lower case, such as usd. */
   currency: string;
   /** released means a failed payout's money is back in your available balance. */
   status: "pending" | "in_transit" | "paid" | "failed" | "released";
-  /** How many lines the payout is made of. */
+  /** How many components the payout is made of. */
   component_count: number;
   /** The connected account that receives it. */
   destination: string | null;
@@ -321,10 +328,97 @@ export interface Payout {
   failure_code: string | null;
   /** Unix time in seconds. */
   created: number | null;
+  /** How it travels. Instant payouts land within minutes. */
+  method: "standard" | "instant";
+  /** How it was asked for. An instant payout your bank could not take goes the standard way instead. */
+  requested_method: "standard" | "instant";
+  /** True when your schedule made it */
+  automatic: boolean;
+  /** What an instant payout costs. It leaves your balance on top of the amount. */
+  fee: number;
+  /** An instant fee that went back to your balance. */
+  waived_fee: number;
+  /** The bank it goes to. */
+  bank_name: string | null;
+  /** The last four digits of the bank account. */
+  bank_last4: string | null;
+  /** When it left for your bank. Unix time in seconds. */
+  sent_at: number | null;
+  /** When your bank should have it. Unix time in seconds. */
+  arrival_date: number | null;
+  /** When your bank got it. Unix time in seconds. */
+  paid_at: number | null;
+  /** When it failed. Unix time in seconds. */
+  failed_at: number | null;
+  /** When a failed payout's money was back in your balance. Unix time in seconds. */
+  released_at: number | null;
+  /** What the payout is made of. Only when you retrieve one payout. */
+  summary?: PayoutSummary;
   /** Only when you retrieve one payout. */
   components?: PayoutComponent[];
-  /** Whether the lines add up to the amount. Only when you retrieve one payout. */
+  /** Whether the components and the summary add up to the amount. Only when you retrieve one payout. */
   reconciled?: boolean;
+}
+
+/** A payout in a few figures. Money you paid out is negative, so the eight amounts add up to the payout. */
+export interface PayoutSummary {
+  /** What buyers paid */
+  payments: number;
+  /** J-Wallet's fees on those payments, and the fee of an instant payout. */
+  fees: number;
+  /** Money sent back to buyers. */
+  refunds: number;
+  /** Disputed payments and dispute fees, less what came back from disputes you won. */
+  disputes: number;
+  /** Other money set aside or given back to you. */
+  held: number;
+  /** What earlier payouts left in your balance. */
+  carried_over: number;
+  /** What this payout leaves in your balance, when you asked for part of it. */
+  kept: number;
+  /** Earlier payouts your bank returned. */
+  other: number;
+  /** How many payments. */
+  payment_count: number;
+  /** How many transactions in all. */
+  transaction_count: number;
+}
+
+/** One payment, refund, dispute or other movement behind a payout. */
+export interface PayoutTransaction {
+  /** Unique id. */
+  id: string;
+  object: "payout_transaction";
+  /**
+   * refund_failed gives back a refund that did not go through, dispute_released gives back the money of a dispute
+   * you won, payout_fee is what an instant payout costs, kept is the part of your balance this payout leaves for a
+   * later one, where it comes back as carried_over, and payout_returned is an earlier payout your bank sent back.
+   */
+  type: "payment" | "refund" | "refund_failed" | "dispute" | "dispute_fee" | "dispute_released" | "hold" | "hold_released" | "reserve" | "reserve_released" | "payout_fee" | "payout_fee_returned" | "kept" | "carried_over" | "payout_returned" | "adjustment";
+  /** Before the fee. Negative when it lowers the payout. */
+  amount: number;
+  /** The J-Wallet fee */
+  fee: number;
+  /** What it adds to the payout. amount less fee. */
+  net: number;
+  /** Three-letter code in lower case, such as usd. */
+  currency: string;
+  /** The order's id, when there is one. */
+  order: string | null;
+  /** Your own order number. Empty when there is none. */
+  merchant_reference: string;
+  /** The id of the payment, refund, dispute, hold or payout. */
+  source: string | null;
+  /** Unix time in seconds. */
+  created: number;
+}
+
+export interface PayoutTransactionList {
+  object: "list";
+  url: string;
+  /** Whether there is another page. */
+  has_more: boolean;
+  data: PayoutTransaction[];
 }
 
 export interface PayoutList {
@@ -679,8 +773,14 @@ export interface PayoutEventData {
   journal_id?: string;
   /** On payout.paid. */
   stripe_payout_id?: string;
-  /** On payout.failed. */
+  /** On payout.failed and payout.updated. */
   failure_code?: string;
+  /** On payout.created and payout.updated. */
+  method?: "standard" | "instant";
+  /** On payout.created and payout.updated. */
+  fee_minor?: number;
+  /** On payout.updated. */
+  waived_fee_minor?: number;
   /** On payout.released. */
   stripe_reversal_id?: string | null;
 }
@@ -721,6 +821,12 @@ export interface MerchantEventData {
   product?: "accept_payments" | "receive_payouts";
   /** On merchant.restriction_added. */
   reason?: string;
+  /** On merchant.payout_account_updated. */
+  bank_name?: string;
+  /** On merchant.payout_account_updated. */
+  last4?: string;
+  /** ISO 8601 time, on merchant.payout_account_updated. */
+  changed_at?: string;
 }
 
 /** The data each event type carries. */
@@ -753,6 +859,8 @@ export interface EventDataByType {
   "dispute.closed": DisputeEventData;
   /** A payout was created from your available balance. */
   "payout.created": PayoutEventData;
+  /** An instant payout could not go instantly and carries on as a standard one for free. */
+  "payout.updated": PayoutEventData;
   /** The payout was sent to your bank. */
   "payout.paid": PayoutEventData;
   /** Your bank or the payment network refused the payout. */
@@ -775,6 +883,8 @@ export interface EventDataByType {
   "merchant.restriction_added": MerchantEventData;
   /** A pause was lifted. */
   "merchant.restriction_lifted": MerchantEventData;
+  /** Your payouts go to a different bank account. Payouts pause for a day. */
+  "merchant.payout_account_updated": MerchantEventData;
 }
 
 export type EventType = keyof EventDataByType;

@@ -40,6 +40,10 @@ export const PRICE_LIST: Plan[] = [
 // What Stripe, Square Plus and Shopify Basic all charge for a US card online (checked December 2026).
 export const TYPICAL_CARD: Rate = { bps: 290, fixed: 30 };
 
+// What an instant payout costs. Regular ones are free. ruby/core/packs/funds/config/instant_payouts.yml is what is charged;
+// merchant/payOut.test.ts fails when the two differ.
+export const INSTANT_PAYOUT = { fee_bps: 150, fee_minimum: 50 };
+
 /** What one payment costs the shop, rounded the way core rounds it. */
 export const feeOn = (amount: number, { bps, fixed }: Rate) => Math.min(Math.floor((amount * bps + 5_000) / 10_000) + fixed, amount);
 

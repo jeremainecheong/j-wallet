@@ -22,7 +22,9 @@ Rails.application.routes.draw do
     end
     resource :balance, only: %i[show], controller: :balance
     resources :holds, only: %i[index]
-    resources :payouts, only: %i[index show]
+    resources :payouts, only: %i[index show] do
+      get :transactions, on: :member
+    end
     resources :disputes, only: %i[index show]
     post "disputes/:id", to: "disputes#update", as: nil
     post "disputes/:id/close", to: "disputes#close", as: :close_dispute
@@ -56,6 +58,9 @@ Rails.application.routes.draw do
     post "sign_in/verify", to: "sign_ins#verify"
     resource :session, only: %i[destroy]
     resources :sessions, only: %i[index destroy]
+    get "payouts/options", to: "payouts#options"
+    post "payouts/schedule", to: "payouts#schedule"
+    post "payouts", to: "payouts#create"
     resource :profile, only: %i[show update], controller: :profile
     post "invites/preview", to: "invites#preview"
     post "invites/:id/accept", to: "invites#accept"

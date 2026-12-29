@@ -30,7 +30,7 @@ module CoreDoubles
 
   def sign_in_as(role, user_id: "44444444-4444-4444-8444-444444444444")
     staff = %w[business.view till.sell payments.manage]
-    permissions = { owner: staff + %w[developers.manage account.manage team.manage billing.manage],
+    permissions = { owner: staff + %w[developers.manage account.manage team.manage billing.manage payouts.manage],
                     developer: staff + %w[developers.manage], support: staff, viewer: %w[business.view],
                     cashier: %w[till.sell] }.fetch(role)
     allow(accounts_stub).to receive(:record_audit_event).and_return(PB::AccountsEmpty.new)

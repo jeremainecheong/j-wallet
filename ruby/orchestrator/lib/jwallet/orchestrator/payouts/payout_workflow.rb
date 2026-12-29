@@ -21,6 +21,12 @@ module Jwallet
       #      failed, Stripe reverses the Transfer, core releases the money to
       #      the merchant's available balance for the next payout.
       #
+      # An instant payout that Stripe refuses, or that fails for a reason that
+      # is about speed and not about the bank account, carries on as a standard
+      # payout: core gives the fee back and the same money leaves again under a
+      # new key. It never becomes two payouts, because the first attempt has
+      # definitely failed by then.
+      #
       # Started with a payout_id it resumes that payout from whatever step core
       # has recorded, so a run that failed or was lost can be replaced at any
       # time (the recovery sweep does; so does a payout.failed that arrives
@@ -37,6 +43,12 @@ module Jwallet
 
         # How often to read the payout from Stripe while waiting for a webhook.
         POLL_INTERVAL = 6 * 60 * 60
+        # The same for an instant payout, which lands within minutes.
+        INSTANT_POLL_INTERVAL = 10 * 60
+        # Failures of an instant payout that a standard one can get past. The
+        # others (a closed account, wrong details) would fail again.
+        TOO_FAST = %w[could_not_process declined instant_payouts_unsupported instant_payouts_limit_exceeded
+                      unsupported_card unknown].freeze
         # How long after paid to keep listening for a late payout.failed.
         LATE_FAILURE_WINDOW = 10 * 24 * 60 * 60
         # Stripe definitely refused, so nothing was created.
@@ -88,7 +100,7 @@ module Jwallet
         # payout, or payout_id to resume one; and optionally poll_interval,
         # late_failure_window and funds_wait in seconds.
         def execute(input)
-          @poll_interval = input.fetch("poll_interval", POLL_INTERVAL)
+          @poll_interval = input["poll_interval"]
           @late_failure_window = input.fetch("late_failure_window", LATE_FAILURE_WINDOW)
           @funds_wait = input.fetch("funds_wait", FUNDS_WAIT)
           @payout = input["payout_id"] ? core("CoreGetPayout", "payout_id" => input["payout_id"]) : create(input)
@@ -131,16 +143,35 @@ module Jwallet
 
         def pay_out
           sent = send_payout
+          return fall_back(sent[:code]) if sent[:rejected] && instant?
           return fail_and_release(sent[:rejected]) if sent[:rejected]
 
-          @payout = core("CoreRecordPayoutSent", "payout_id" => payout_id, "stripe_payout_id" => sent.fetch("id"))
+          @payout = core("CoreRecordPayoutSent", "payout_id" => payout_id, "stripe_payout_id" => sent.fetch("id"),
+                                                 "arrival_date" => sent["arrival_date"])
           note_status(sent)
           outcome = await_outcome
-          return fail_and_release(outcome["failure_code"]) if outcome["status"] == "failed"
+          return failed_on_the_way(outcome["failure_code"]) if outcome["status"] == "failed"
 
           @payout = core("CoreMarkPayoutPaid", "payout_id" => payout_id, "stripe_payout_id" => stripe_payout_id)
           watch_paid
         end
+
+        def failed_on_the_way(failure_code)
+          instant? && TOO_FAST.include?(failure_code) ? fall_back(failure_code) : fail_and_release(failure_code)
+        end
+
+        # Carries on the standard way, for free.
+        def fall_back(failure_code)
+          downgrade(failure_code)
+          pay_out
+        end
+
+        def downgrade(failure_code)
+          @payout = core("CoreDowngradePayout", "payout_id" => payout_id, "failure_code" => failure_code.to_s,
+                                                "stripe_payout_id" => stripe_payout_id)
+        end
+
+        def instant? = @payout["method"] == "INSTANT"
 
         # The payout Stripe made for us: read it if core knows its id, else
         # create it.
@@ -166,6 +197,7 @@ module Jwallet
         # has its own number, because Stripe replays a refusal to the same
         # idempotency key. A refusal means nothing moved, and the activity
         # looks for an existing transfer first, so asking again is safe.
+        # Nobody pays for an instant payout that waits.
         def send_transfer
           deadline = Temporalio::Workflow.now + @funds_wait
           (1..).each do |ask|
@@ -175,6 +207,7 @@ module Jwallet
                       Temporalio::Workflow.now < deadline && Temporalio::Workflow.patched("wait-for-platform-funds")
             return transfer unless waiting
 
+            downgrade(transfer[:code]) if instant?
             @status = "AWAITING_FUNDS"
             Temporalio::Workflow.sleep(FUNDS_RETRY_INTERVAL)
           end
@@ -183,13 +216,15 @@ module Jwallet
         def await_outcome
           @status = "AWAITING_STRIPE"
           loop do
-            Temporalio::Workflow.timeout(@poll_interval) { Temporalio::Workflow.wait_condition { @evidence[stripe_payout_id] } }
+            Temporalio::Workflow.timeout(poll_interval) { Temporalio::Workflow.wait_condition { @evidence[stripe_payout_id] } }
             return @evidence[stripe_payout_id]
           rescue Timeout::Error
             note_status(retrieve_payout)
             return @evidence[stripe_payout_id] if @evidence[stripe_payout_id]
           end
         end
+
+        def poll_interval = @poll_interval || (instant? ? INSTANT_POLL_INTERVAL : POLL_INTERVAL)
 
         # A paid payout can still fail later (the bank returns it). Keep
         # listening for a while; the window only ends the listening.
@@ -248,7 +283,8 @@ module Jwallet
           {
             "payout_id" => payout_id, "workflow_id" => Temporalio::Workflow.info.workflow_id,
             "amount_minor" => @payout.fetch("amount_minor"),
-            "currency" => @payout.fetch("currency"), "stripe_account_id" => @payout.fetch("stripe_account_id")
+            "currency" => @payout.fetch("currency"), "stripe_account_id" => @payout.fetch("stripe_account_id"),
+            "method" => instant? ? "instant" : "standard", "bank_account_id" => @payout["bank_account_id"]
           }
         end
 

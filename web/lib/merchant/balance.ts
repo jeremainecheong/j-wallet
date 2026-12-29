@@ -12,7 +12,7 @@ export type BucketView = {
 };
 
 const BUCKETS: { key: BucketKey; label: string; hint: string }[] = [
-  { key: "available", label: "Available", hint: "Goes out in the next payout" },
+  { key: "available", label: "Available", hint: "Ready to go to your bank" },
   { key: "pending", label: "Pending", hint: "Paid by buyers, clearing now" },
   { key: "held", label: "Held", hint: "Set aside until a dispute is settled" },
   { key: "reserved", label: "Reserved", hint: "Kept a while in case of refunds" },

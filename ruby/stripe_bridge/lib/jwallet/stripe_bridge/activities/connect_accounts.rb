@@ -62,7 +62,8 @@ module Jwallet
       end
 
       # Reads a connected account and keeps only what core needs to judge it:
-      # capability statuses and requirement names, never personal data.
+      # capability statuses, requirement names and which bank account it is paid
+      # on (as Stripe shows it to the owner: the bank and the last digits).
       class RetrieveAccount < Base
         activity_name "StripeRetrieveAccount"
 
@@ -87,8 +88,20 @@ module Jwallet
             "capabilities" => account["capabilities"] || {},
             "requirements" => REQUIREMENT_LISTS.to_h { |k| [k, Array(requirements[k])] }
                                                .merge("disabled_reason" => requirements["disabled_reason"],
-                                                      "current_deadline" => requirements["current_deadline"])
+                                                      "current_deadline" => requirements["current_deadline"]),
+            "payout_account" => payout_account(account)
           }
+        end
+
+        # The account Stripe pays out to: the default for the account's currency.
+        def self.payout_account(account)
+          found = Array(account.dig("external_accounts", "data"))
+          found = found.find { it["default_for_currency"] && it["currency"] == account["default_currency"] } || found.first
+          return nil unless found
+
+          { "id" => found["id"], "kind" => found["object"], "name" => found["bank_name"] || found["brand"],
+            "last4" => found["last4"], "fingerprint" => found["fingerprint"],
+            "instant" => Array(found["available_payout_methods"]).include?("instant") }
         end
       end
     end

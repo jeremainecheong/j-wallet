@@ -94,8 +94,28 @@ RSpec.describe Onboarding, :db do
       expect(status).to include("verification_status" => "VERIFIED", "charges_enabled" => true, "payouts_enabled" => true)
       expect(status["eligibility"].values.map { |d| d["eligible"] }).to eq([true, true])
       expect(Merchants.payout_destination(db, merchant_id)).to eq(stripe_account_id: account_id, payouts_enabled: true,
-                                                                  eligible: true, reasons: [])
+                                                                  eligible: true, reasons: [], bank: nil)
       expect(events("merchant.verification_updated").size).to eq(1)
+    end
+
+    it "dates a change of bank account and tells the shop, but not a new id for the same account" do
+      now = Time.now.utc
+      apply = lambda do |after, **bank|
+        account = { "id" => "ba_1", "kind" => "bank_account", "name" => "First Bank", "last4" => "6789", "instant" => true,
+                    "fingerprint" => "fp_1" }.merge(bank.transform_keys(&:to_s))
+        described_class.apply_account(db, snapshot: snapshot("payout_account" => account), observed_at: (now + after).iso8601(6))
+        described_class.payout_account(db, merchant_id)
+      end
+      first = apply.call(0)
+      expect(first).to include(id: "ba_1", last4: "6789", instant: true, changed_at: nil)
+      expect(first[:since]).to be < now
+      expect(apply.call(1, id: "ba_2")).to include(id: "ba_2", changed_at: nil)
+      expect(events("merchant.payout_account_updated")).to be_empty
+
+      changed = apply.call(2, id: "ba_3", fingerprint: "fp_2", last4: "1111")
+      expect(changed[:changed_at]).to be_within(0.001).of(now + 2)
+      expect(changed[:since]).to eq(changed[:changed_at])
+      expect(events("merchant.payout_account_updated").size).to eq(1)
     end
 
     it "ignores a snapshot older than the one applied" do

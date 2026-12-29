@@ -64,6 +64,7 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
 15. **Consoles.** One vault panel leads each page with the figure that matters and its chart; the list follows. Never a row of equal
     stat boxes. Orders are found by tab, by typing, or from anywhere with Cmd+K (`CommandMenu`). Operations lists the oldest
     problem first, says what it means in a sentence, and opens the evidence in place. Say when a figure covers only the latest orders.
+    A payout is shown as the sum it is, top to bottom, then every order in it: an owner is holding it against a bank statement.
 16. **Docs.** `/docs` is ink on paper: tight page titles, plain text, and code on black panels in both themes, shaded only by weight
     and grey (`lib/docs/highlight.ts`). Copy may be technical here. Reference pages come from `public/openapi.json`; guides use
     `components/docs/prose.tsx`. One language choice follows the reader through every sample.
@@ -82,3 +83,7 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     Paid turns the whole screen dark with the tick, readable from across a counter, and nothing else in the till looks like that.
     Only jwallet's answer, or the number from a paid customer's phone, shows it. Without a connection the till says it cannot see
     the payment and not to hand anything over. Tips start at "No tip", the same size as the rest, and nothing is suggested by weight or colour.
+21. **Payouts.** The balance panel carries the only gold button on the page, Pay out now, and when it cannot be used the reason stands
+    beside it. The dialog starts with everything that is ready, shows what leaves, the fee and what reaches the bank before the button, and the
+    button repeats the last figure. Standard and free is chosen until the shop picks Instant. A payout then has one line of steps with
+    times (`PayoutProgress`) and the page follows it by itself.

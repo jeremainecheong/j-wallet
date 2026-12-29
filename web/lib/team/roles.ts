@@ -2,7 +2,7 @@ import type { Role } from "./types";
 
 export const ROLES: { value: Role; label: string; description: string }[] = [
   { value: "owner", label: "Owner", description: "Everything, including other owners." },
-  { value: "admin", label: "Admin", description: "Everything except owners: team, billing, settings, payments." },
+  { value: "admin", label: "Admin", description: "Everything except owners: team, billing, payouts, settings, payments." },
   { value: "developer", label: "Developer", description: "API keys, webhooks and payments." },
   { value: "support", label: "Support", description: "Orders, refunds and disputes." },
   { value: "viewer", label: "Viewer", description: "Sees everything, changes nothing." },

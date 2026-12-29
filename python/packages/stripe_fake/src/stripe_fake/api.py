@@ -5,6 +5,7 @@ Stripe's documented objects closely enough for stripe-ruby to deserialise them, 
 J-Wallet reads are kept up to date.
 """
 
+import hashlib
 import heapq
 import json
 import pickle
@@ -15,6 +16,8 @@ import time
 import urllib.parse
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from .banks import BANK_BEHAVIOUR, BankApi
 from .billing import BillingApi
@@ -34,6 +37,7 @@ class Config:
     api_version: str = "2026-11-17.clover"
     settlement_days: int = 2  # card funds pending -> available, like a US account
     payout_days: int = 2  # payout created -> arrival_date
+    instant_payout_seconds: int = 20  # Stripe says within 30 minutes; most take seconds
     fee_bps: int = 290  # 2.9% + 30
     fee_fixed: int = 30
     dispute_fee: int = 1500
@@ -102,6 +106,9 @@ NEW_ACCOUNT_DUE = [
     "tos_acceptance.date",
     "tos_acceptance.ip",
 ]
+# Instant payouts in USD: 0.50 to 9,999 each, ten a day per account, days starting at midnight US Central time.
+INSTANT_MINIMUM, INSTANT_MAXIMUM, INSTANT_PER_DAY = 50, 999_900, 10
+INSTANT_DAY = ZoneInfo("America/Chicago")
 OPEN_DISPUTE = {"warning_needs_response", "warning_under_review", "needs_response", "under_review"}
 COMMON = {"expand", "metadata"}
 
@@ -132,6 +139,7 @@ class StripeApi(BillingApi, BankApi):
         r("GET", r"/v1/accounts/(acct_\w+)", self.get_account)
         r("POST", r"/v1/accounts/(acct_\w+)", self.update_account)
         r("POST", r"/v1/account_links", self.create_account_link)
+        r("GET", r"/v1/accounts/(acct_\w+)/external_accounts", self.list_external_accounts)
         r("POST", r"/v1/transfers", self.create_transfer)
         r("GET", r"/v1/transfers", self.list_transfers)
         r("GET", r"/v1/transfers/(tr_\w+)", self.get_transfer)
@@ -1006,6 +1014,7 @@ class StripeApi(BillingApi, BankApi):
                 "tos_acceptance": {"date": None, "ip": None},
                 "type": acct_type,
                 "_account": None,
+                "_payout_failure": None,
             },
         )
         return account
@@ -1091,6 +1100,8 @@ class StripeApi(BillingApi, BankApi):
         if verified:
             account["details_submitted"] = True
             account["requirements"] = self._requirements([], None)
+            if not account["external_accounts"]["data"]:
+                self._add_bank(account)
         else:
             due = list(past_due or ["individual.verification.document"])
             account["requirements"] = self._requirements(due, disabled_reason or "requirements.past_due", past_due=due)
@@ -1101,6 +1112,50 @@ class StripeApi(BillingApi, BankApi):
             capability = {"id": name, "object": "capability", "account": acct_id, "requested": True, "status": status}
             self._event("capability.updated", capability, account=acct_id)
         return account
+
+    def _add_bank(self, account: dict, name: str = "STRIPE TEST BANK", last4: str = "6789", instant: bool = True):
+        """Makes this the account's only bank account, as replacing it in the Express dashboard does."""
+        digest = hashlib.sha256(f"{account['id']}:{name}:{last4}".encode()).hexdigest()[:16]
+        bank = {
+            "id": self.store.new_id("ba"),
+            "object": "bank_account",
+            "account": account["id"],
+            "account_holder_name": account["business_profile"].get("name"),
+            "account_holder_type": "company",
+            "available_payout_methods": ["standard", "instant"] if instant else ["standard"],
+            "bank_name": name,
+            "country": account["country"],
+            "currency": account["default_currency"],
+            "default_for_currency": True,
+            "fingerprint": digest,
+            "last4": last4,
+            "metadata": {},
+            "routing_number": "110000000",
+            "status": "new",
+        }
+        account["external_accounts"]["data"] = [bank]
+        return bank
+
+    def set_bank(self, acct_id: str, **bank) -> dict:
+        """Test control: the owner replaces the bank account they are paid on."""
+        account = self.store.get(acct_id, "account")
+        if account is None:
+            raise missing("account", acct_id, "account")
+        self._current = None
+        previous = {"external_accounts": render(account["external_accounts"])}
+        found = self._add_bank(account, **bank)
+        self._event("account.external_account.created", found, account=acct_id)
+        self._event("account.updated", account, account=acct_id, previous=previous)
+        return found
+
+    def list_external_accounts(self, req: Request, acct_id: str):
+        items = self.get_account(req, acct_id)["external_accounts"]["data"]
+        return self._list(
+            Request("GET", req.path, req.params),
+            items,
+            f"/v1/accounts/{acct_id}/external_accounts",
+            {"object": "object"},
+        )
 
     # ---- identity ----------------------------------------------------------------------------
 
@@ -1346,6 +1401,7 @@ class StripeApi(BillingApi, BankApi):
         method = p.get("method", "standard")
         if method not in ("standard", "instant"):
             raise invalid(f"Invalid method: {method}", "method")
+        account = None
         if req.account:
             account = self.store.get(req.account, "account")
             if account is None:
@@ -1361,7 +1417,11 @@ class StripeApi(BillingApi, BankApi):
                 f"You can use the /v1/balance endpoint to view your Stripe balance (available: {available}).",
                 code="balance_insufficient",
             )
+        destination = self._payout_destination(req.account, currency, p.get("destination"))
+        if method == "instant":
+            self._check_instant(req.account, amount, currency, destination)
         now = self.clock.now()
+        wait = self.config.instant_payout_seconds if method == "instant" else self.config.payout_days * DAY
         po_id = self.store.new_id("po")
         bt = self._bt(req.account, "payout", -amount, currency, po_id)
         payout = self.store.add(
@@ -1370,13 +1430,13 @@ class StripeApi(BillingApi, BankApi):
                 "id": po_id,
                 "object": "payout",
                 "amount": amount,
-                "arrival_date": now if method == "instant" else now + self.config.payout_days * DAY,
+                "arrival_date": now + wait,
                 "automatic": False,
                 "balance_transaction": bt["id"],
                 "created": now,
                 "currency": currency,
                 "description": p.get("description"),
-                "destination": f"ba_fake_{req.account or 'platform'}",
+                "destination": destination["id"] if destination else f"ba_fake_{req.account or 'platform'}",
                 "failure_balance_transaction": None,
                 "failure_code": None,
                 "failure_message": None,
@@ -1389,12 +1449,50 @@ class StripeApi(BillingApi, BankApi):
                 "status": "pending",
                 "type": "bank_account",
                 "_account": req.account,
-                "_fail": None,
+                "_fail": account.get("_payout_failure") if method == "instant" and account else None,
             },
         )
         self._event("payout.created", payout, account=req.account)
         self.store.at(payout["arrival_date"], "_arrive", payout)
         return payout
+
+    def _payout_destination(self, acct_id: str | None, currency: str, wanted: str | None) -> dict | None:
+        account = self.store.get(acct_id, "account") if acct_id else None
+        banks = account["external_accounts"]["data"] if account else []
+        if wanted:
+            found = next((b for b in banks if b["id"] == wanted), None)
+            if found is None:
+                raise invalid(f"No such external account: '{wanted}'", "destination", "resource_missing")
+            return found
+        return next((b for b in banks if b["currency"] == currency and b["default_for_currency"]), None)
+
+    def _check_instant(self, acct_id: str | None, amount: int, currency: str, destination: dict | None) -> None:
+        if destination is None or "instant" not in destination["available_payout_methods"]:
+            raise invalid("This account cannot receive instant payouts.", "method", "instant_payouts_unsupported")
+        if amount < INSTANT_MINIMUM:
+            raise invalid("The amount is below the minimum for instant payouts.", "amount", "amount_too_small")
+        if amount > INSTANT_MAXIMUM:
+            raise invalid("The amount is over the maximum for instant payouts.", "amount", "amount_too_large")
+        today = datetime.fromtimestamp(self.clock.now(), INSTANT_DAY).date()
+        made = [
+            p
+            for p in self.store.all("payout")
+            if p["_account"] == acct_id
+            and p["method"] == "instant"
+            and datetime.fromtimestamp(p["created"], INSTANT_DAY).date() == today
+        ]
+        if len(made) >= INSTANT_PER_DAY:
+            raise invalid(
+                "You have reached the daily limit for instant payouts.", "method", "instant_payouts_limit_exceeded"
+            )
+
+    def fail_instant_payouts(self, acct_id: str, code: str | None) -> dict:
+        """Test control: the account's bank turns down every instant payout from now on (None: takes them again)."""
+        account = self.store.get(acct_id, "account")
+        if account is None:
+            raise missing("account", acct_id, "account")
+        account["_payout_failure"] = code
+        return account
 
     def _arrive(self, payout: dict) -> None:
         if payout["status"] not in ("pending", "in_transit"):
@@ -1604,6 +1702,10 @@ class StripeApi(BillingApi, BankApi):
             ],
             "pending": [
                 {"amount": v["pending"], "currency": c, "source_types": {"card": v["pending"]}}
+                for c, v in currencies.items()
+            ],
+            "instant_available": [
+                {"amount": max(v["available"], 0), "currency": c, "source_types": {"card": max(v["available"], 0)}}
                 for c, v in currencies.items()
             ],
             "livemode": False,

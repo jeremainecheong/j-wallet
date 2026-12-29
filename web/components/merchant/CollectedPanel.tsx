@@ -5,7 +5,7 @@ import { TrendChart } from "@/components/charts/TrendChart";
 import { RollingMoney } from "@/components/motion/RollingMoney";
 import type { Order } from "@/lib/merchant/api";
 import { restMoney } from "@/lib/merchant/format";
-import { collectedByDay, dayLabel, inTab } from "@/lib/merchant/orders";
+import { collectedByDay, dayLabel, inTab, isPaid } from "@/lib/merchant/orders";
 
 const RANGES = [7, 14, 30] as const;
 
@@ -18,7 +18,7 @@ export function CollectedPanel({ orders, more, now }: { orders: Order[]; more: b
   const collected = collectedByDay(orders, currency, range, now, more);
   const points = collected.days.map((day) => ({ label: dayLabel(day.start), value: day.minor, display: restMoney(day.minor, currency), note: String(day.orders) }));
   const mine = orders.filter((order) => order.currency === currency);
-  const paid = mine.filter((order) => inTab(order, "paid"));
+  const paid = mine.filter(isPaid);
   const waiting = mine.filter((order) => inTab(order, "waiting"));
   const total = (list: Order[]) => list.reduce((sum, order) => sum + Number(order.amount), 0);
 
@@ -36,7 +36,7 @@ export function CollectedPanel({ orders, more, now }: { orders: Order[]; more: b
                   className="mt-2 text-[2.6rem] big-text:text-[12vw] leading-none font-semibold tracking-tight md:text-[3.4rem]"
                 />
                 <p className="text-vault-muted mt-3 text-sm">
-                  {day ? ordersText(Number(day.note)) : <Change now={collected.minor} before={collected.previousMinor} currency={currency} range={range} orders={collected.orders} />}
+                  {day ? ordersText(Number(day.note)) : <Change now={collected.minor} before={collected.previousMinor} currency={currency} range={range} orders={collected.orders} refunded={collected.refunded} />}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -65,8 +65,8 @@ export function CollectedPanel({ orders, more, now }: { orders: Order[]; more: b
 
 const ordersText = (count: number) => (count === 0 ? "No orders" : `${count} order${count === 1 ? "" : "s"}`);
 
-function Change({ now, before, currency, range, orders }: { now: number; before: number | null; currency: string; range: number; orders: number }) {
-  const count = `${orders} paid order${orders === 1 ? "" : "s"}, before refunds`;
+function Change({ now, before, currency, range, orders, refunded }: { now: number; before: number | null; currency: string; range: number; orders: number; refunded: number }) {
+  const count = `${orders} paid order${orders === 1 ? "" : "s"}${refunded > 0 ? `, ${restMoney(refunded, currency)} refunded since` : ""}`;
   if (!before) return count;
   const percent = Math.round(((now - before) / before) * 100);
   // From a small start a percentage only sounds dramatic, so say what it grew from.

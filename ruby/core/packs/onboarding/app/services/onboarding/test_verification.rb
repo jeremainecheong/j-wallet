@@ -42,6 +42,8 @@ module Onboarding
     def verified(account_id)
       {
         "id" => account_id, "charges_enabled" => true, "payouts_enabled" => true, "details_submitted" => true,
+        "payout_account" => { "id" => "ba_test_#{account_id.delete_prefix('acct_test_')}", "kind" => "bank_account",
+                              "name" => "Test Bank", "last4" => "6789", "instant" => true },
         "capabilities" => { "card_payments" => "active", "transfers" => "active" },
         "requirements" => { "currently_due" => [], "eventually_due" => [], "past_due" => [], "pending_verification" => [],
                             "disabled_reason" => nil, "current_deadline" => nil }

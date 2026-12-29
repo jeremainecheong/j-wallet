@@ -18,6 +18,9 @@ export type Order = {
   merchant_reference: string;
   created: number | null;
   payment: string | null;
+  // What went back to the buyer. The status stays completed.
+  amount_refunded: number | string;
+  refunded: boolean;
   checkout_url?: string;
   return_url?: string | null;
   // The payment link it was made from.
@@ -119,10 +122,39 @@ export type Payout = {
   destination: string | null;
   failure_code: string | null;
   created: number | null;
+  method: "standard" | "instant";
+  requested_method: "standard" | "instant";
+  automatic: boolean;
+  fee: number;
+  waived_fee: number;
+  bank_name: string | null;
+  bank_last4: string | null;
+  sent_at: number | null;
+  arrival_date: number | null;
+  paid_at: number | null;
+  failed_at: number | null;
+  released_at: number | null;
 };
 
-export type PayoutComponent = { kind: string; amount: number | string; source_type: string; source: string };
-export type PayoutDetail = Payout & { components: PayoutComponent[]; reconciled: boolean };
+// Signed, so the eight amounts add up to the payout.
+export type PayoutSummary = Record<"payments" | "fees" | "refunds" | "disputes" | "held" | "carried_over" | "kept" | "other", number | string> & {
+  payment_count: number;
+  transaction_count: number;
+};
+export type PayoutDetail = Payout & { summary: PayoutSummary; reconciled: boolean };
+
+export type PayoutTransaction = {
+  id: string;
+  type: string;
+  amount: number | string;
+  fee: number | string;
+  net: number | string;
+  currency: string;
+  order: string | null;
+  merchant_reference: string;
+  source: string | null;
+  created: number;
+};
 
 export type Dispute = {
   id: string;

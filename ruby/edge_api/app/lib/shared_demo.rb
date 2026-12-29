@@ -40,7 +40,7 @@ module SharedDemo
               "v1/orders#void" => :demo_refunds, "v1/refunds#create" => :demo_refunds,
               "v1/payment_links#create" => :demo_moves, "v1/webhook_endpoints#resend" => :demo_moves,
               "till/sales#create" => :demo_moves, "till/sales#cancel" => :demo_moves,
-              "app/billing#sync" => :demo_moves,
+              "app/billing#sync" => :demo_moves, "app/payouts#create" => :demo_moves,
               "app/sessions#destroy" => nil }.freeze
 
   module_function
