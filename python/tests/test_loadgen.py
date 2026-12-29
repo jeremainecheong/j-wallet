@@ -1,7 +1,11 @@
 """Unit tests for jwallet_loadgen that need no running services."""
 
+import json
+from pathlib import Path
+
+import pytest
 from jwallet_common import runtime
-from jwallet_loadgen import grpc_h2, metrics, probe, proto
+from jwallet_loadgen import edge, grpc_h2, metrics, probe, proto, targets
 from jwallet_loadgen.core import Attempted, Outcome, classify
 from jwallet_loadgen.grpc_h2 import Reply
 from jwallet_loadgen.scenarios import Expected, Op, Spread
@@ -77,3 +81,33 @@ def test_probe_reports_speedup():
     result = probe.run(threads=2, iterations=20_000, repeats=1)
     assert result["speedup"] > 0
     assert result["gil_enabled"] == runtime.gil_enabled()
+
+
+def _row(**changes) -> dict:
+    latency = {"p50": 10.0, "p95": 20.0, "p99": 30.0}
+    row = {"journey": "pay", "status": "VALID", "problems": [], "requests": 100, "failed": 0, "per_s": 50.0}
+    return {**row, "latency_ms": latency, **changes}
+
+
+def test_a_journey_misses_each_limit_it_breaks():
+    limits = {"p50_ms": 10, "p99_ms": 30, "per_s": 50}
+    assert targets.misses(_row(), limits) == []
+    slow = _row(per_s=49.9, latency_ms={"p50": 11.0, "p95": 20.0, "p99": 31.0})
+    assert len(targets.misses(slow, limits)) == 3
+    assert "failed" in targets.misses(_row(failed=1), limits)[0]
+    assert "nothing succeeded" in targets.misses(_row(requests=0), limits)[0]
+    assert "broke the ledger" in targets.misses(_row(status="VOID", problems=["lost money"]), {})[0]
+
+
+def test_the_committed_targets_name_real_journeys():
+    known = {*edge.JOURNEYS, "webhooks"}
+    path = Path(__file__).parents[2] / "test/load/targets.json"
+    assert targets.load(path, known).keys() == known
+
+
+@pytest.mark.parametrize("content", [{}, {"about": "x"}, {"pya": {"p50_ms": 1}}, {"pay": {"p5_ms": 1}}, {"pay": {}}])
+def test_targets_that_would_check_nothing_are_refused(tmp_path, content):
+    path = tmp_path / "targets.json"
+    path.write_text(json.dumps(content))
+    with pytest.raises(ValueError, match="targets.json"):
+        targets.load(path, {"pay"})
