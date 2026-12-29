@@ -100,6 +100,14 @@ RSpec.describe Jwallet::Mailer::Push, :db do
     event("order.completed", merchant_id:, order: { id: order_id })
   end
 
+  def ahead(merchant_id, order_id, **row)
+    lines = [{ name: "Bun", price: 350, quantity: 2 }, { name: "Latte", price: 450, quantity: 1 }]
+    SecureRandom.uuid.tap do |id|
+      insert(:orders, :store_orders, id:, order_id:, merchant_id:, code: "code#{id[0, 6]}", number: "K47", customer: "Ines",
+                                     lines: JSON.generate(lines), asap: true, pickup_at: Time.now, prep_minutes: 5, **row)
+    end
+  end
+
   describe "what a lock screen shows" do
     it "says money came in, but not how much or from whom" do
       turn_on
@@ -143,7 +151,7 @@ RSpec.describe Jwallet::Mailer::Push, :db do
       described_class::Choices.set(admin_db, owner, "transfers", false)
       expect(notify(transfer)).to eq(0)
       expect(described_class::Choices.list(db, owner).to_h { it.values_at(:category, :enabled) })
-        .to eq("transfers" => false, "requests" => true, "refunds" => true)
+        .to eq("transfers" => false, "requests" => true, "refunds" => true, "pickups" => true)
     end
 
     it "refuses a kind the owner cannot have" do
@@ -156,6 +164,27 @@ RSpec.describe Jwallet::Mailer::Push, :db do
       expect(notify(sale(merchant_id))).to eq(2)
       payout = event("payout.paid", merchant_id:, payout_id: SecureRandom.uuid, amount_minor: 900, currency: "USD")
       expect(notify(payout)).to eq(1)
+    end
+
+    it "tells everyone who makes them about an order placed ahead, instead of a sale" do
+      merchant_id, people = shop(%w[OWNER CASHIER])
+      people.each_value { turn_on(PushTestPhone.new, owner: "user:#{it}", show_details: true) }
+      paid = sale(merchant_id)
+      ahead(merchant_id, paid["payload"]["order"]["id"])
+      expect(notify(paid)).to eq(2)
+      expect(messages.first[:content]).to include("title" => "New online order K47", "body" => "2 Bun, Latte",
+                                                  "path" => "/till/orders")
+    end
+
+    it "tells the customer it is ready, unless staff took that back" do
+      turn_on
+      merchant_id, = shop(%w[OWNER])
+      id = ahead(merchant_id, sale(merchant_id)["payload"]["order"]["id"], stage: "READY", buyer_id:)
+      expect(notify(event("store_order.ready", store_order_id: id))).to eq(1)
+      expect(messages.first[:content]).to include("title" => "Your order is ready", "path" => "/o/code#{id[0, 6]}")
+      admin_db[Sequel[:orders][:store_orders]].where(id:).update(stage: "PREPARING")
+      expect(notify(event("store_order.ready", store_order_id: id))).to eq(0)
+      expect(notify(event("store_order.cancelled", store_order_id: id))).to eq(1)
     end
 
     it "says so when a sale moved no real money" do

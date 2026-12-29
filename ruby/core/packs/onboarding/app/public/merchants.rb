@@ -55,6 +55,14 @@ module Merchants
     db[TABLE].where(id: merchant_id).first or raise NotFound, "merchant #{merchant_id} not found"
   end
 
+  # Where the shop's clock is, as an IANA name: its days, reports and opening hours follow it.
+  def set_time_zone!(db, merchant_id:, time_zone:)
+    known = TZInfo::Timezone.all_identifiers.include?(time_zone)
+    raise InvalidRequest, "time_zone must be a name like Asia/Singapore" unless known
+
+    db[TABLE].where(id: find!(db, merchant_id)[:id]).update(time_zone:)
+  end
+
   # For use inside a transaction that pays the merchant: takes a shared lock
   # on the merchant row so a suspension waits for in-flight payments, and
   # checks the merchant is ACTIVE. Returns the row.

@@ -78,6 +78,15 @@ Rails.application.routes.draw do
     resources :sales, only: %i[index show create] do
       post :cancel, on: :member
     end
+    resources :orders, only: %i[index] do
+      get :closed, on: :collection
+      post :stage, on: :member
+      post :cancel, on: :member
+    end
+    get "store", to: "stores#show"
+    post "store", to: "stores#update", as: nil
+    post "store/pause", to: "stores#pause", as: :store_pause
+    post "store/prep", to: "stores#prep", as: :store_prep
   end
 
   # Team accounts, for the dashboard: sign-in, organisations, members and the

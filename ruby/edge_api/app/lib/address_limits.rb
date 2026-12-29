@@ -23,6 +23,7 @@ module AddressLimits
     checkout_code: [120, 15.minutes],
     invoice: [60, 15.minutes],
     till_order: [600, 15.minutes],
+    store_order: [600, 15.minutes],
     # The way out of a shop's messages, open to anyone with the link from one.
     stop_code: [120, 15.minutes],
     team_start_sign_in: [10, 15.minutes],
