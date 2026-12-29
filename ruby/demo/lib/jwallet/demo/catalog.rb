@@ -125,6 +125,18 @@ module Jwallet
         "plum-harbor" => [40, { kind: "STAMPS", every: 6, reward_amount: 2500, min_purchase: 3000, expiry_months: 12 }]
       }.freeze
 
+      # Discount codes: the day a shop starts one, its terms, and the day it stops it (nil: still working).
+      # The first one an order qualifies for is the one people try.
+      CODES = {
+        "fern-and-field" => [
+          [120, { code: "SLOWTUESDAY", kind: "PERCENT", percent_bps: 2000 }, 150],
+          [151, { code: "BEANS5", kind: "AMOUNT", amount: 500, min_spend: 2500, max_uses: 200 }, nil],
+          [40, { code: "HELLO10", kind: "PERCENT", percent_bps: 1000, once_per_customer: true }, nil]
+        ],
+        "northside-books" => [[90, { code: "READMORE", kind: "PERCENT", percent_bps: 1500, min_spend: 4000 }, nil]]
+      }.freeze
+      CODE_CHANCE = 0.12
+
       # Things sold at an address of their own (payment links).
       # amount:   the price, or nil when the buyer chooses, usually near suggested
       # quantity: how many there are, or nil for no limit

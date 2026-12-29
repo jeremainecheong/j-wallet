@@ -51,10 +51,22 @@ module Jwallet
         ids = @actions.world.shop(shop)
         Rewards.set_program(@db, merchant_id: ids.fetch("merchant_id"), actor: "user:#{ids.fetch('owner_id')}",
                                  terms: { currency: Actions::CURRENCY, **terms })
-        Jwallet::Shared::Db.transaction(@db) do
-          Accounts::Audit.record!(@db, organisation_id: ids.fetch("organisation_id"), user_id: ids.fetch("owner_id"),
-                                       action: "rewards.changed", target: terms.fetch(:kind).downcase, detail: {})
-        end
+        note(ids, "rewards.changed", terms.fetch(:kind).downcase)
+      end
+
+      def start_code(shop, terms)
+        ids = @actions.world.shop(shop)
+        Discounts.create(@db, actor: "user:#{ids.fetch('owner_id')}", key: key, merchant_id: ids.fetch("merchant_id"),
+                              terms: { currency: Actions::CURRENCY, min_spend: 0, **terms })
+        note(ids, "discount.created", terms.fetch(:code))
+      end
+
+      def stop_code(shop, code)
+        ids = @actions.world.shop(shop)
+        merchant_id = ids.fetch("merchant_id")
+        id = Discounts.list(@db, merchant_id:).find { it[:code] == code }.fetch(:id)
+        Discounts.stop(@db, merchant_id:, id:)
+        note(ids, "discount.stopped", code)
       end
 
       # The newest colleague has not answered yet.
@@ -65,6 +77,14 @@ module Jwallet
       end
 
       private
+
+      # In the business's history, as the owner's doing.
+      def note(ids, action, target)
+        Jwallet::Shared::Db.transaction(@db) do
+          Accounts::Audit.record!(@db, organisation_id: ids.fetch("organisation_id"), user_id: ids.fetch("owner_id"),
+                                       action:, target:, detail: {})
+        end
+      end
 
       def touch(table, row, column)
         Jwallet::Shared::Db.transaction(@db) { @db[table].where(row).update(column => Sequel::CURRENT_TIMESTAMP) }
