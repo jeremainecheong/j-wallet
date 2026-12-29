@@ -54,7 +54,7 @@ export function AmountField({
         />
       </div>
       <p id="link-amount-hint" role="status" className="min-h-5 text-sm text-white/75">
-        {problem ?? ""}
+        {problem ?? (link.minimum && `${formatMoney(link.minimum)} or more`)}
       </p>
     </div>
   );

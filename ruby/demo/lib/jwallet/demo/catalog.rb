@@ -133,7 +133,7 @@ module Jwallet
         Link.new(slug: "market-stall", shop: "fern-and-field", title: "Market stall: cold brew", amount: 650, suggested: nil,
                  quantity: nil, description: "Scan, pay, take a bottle from the ice.", rate: 1.8, opens: 140),
         Link.new(slug: "signed-edition", shop: "northside-books", title: "Low Winter Sun, signed", amount: 6400, suggested: nil,
-                 quantity: 20, description: "Signed and numbered at the shop. One each, please.", rate: 0.7, opens: 135),
+                 quantity: 30, description: "Signed and numbered at the shop. One each, please.", rate: 0.7, opens: 135),
         Link.new(slug: "loaf-forward", shop: "marrow-street-bakery", title: "Buy a loaf for a neighbour", amount: nil,
                  suggested: 850, quantity: nil, description: "We bake it and hand it to someone who needs it.", rate: 0.6,
                  opens: 90),

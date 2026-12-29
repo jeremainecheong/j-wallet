@@ -150,7 +150,7 @@ class PaymentLinks(_Resource):
         return cast(t.PaymentLinkList, self._http.get("/v1/payment_links", query))
 
     def list_all(self, *, limit: int = 100) -> Iterator[t.PaymentLink]:
-        return every(lambda after: self.list(limit=limit, starting_after=after))
+        return pages(lambda after: self.list(limit=limit, starting_after=after))
 
 
 class Refunds(_Resource):
