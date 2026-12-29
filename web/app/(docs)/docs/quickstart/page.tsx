@@ -66,7 +66,7 @@ docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-com
 
       <H2>See it all working</H2>
       <P>
-        The repository has a small print shop that does everything on this page in about 200 lines of TypeScript. Look in{" "}
+        The repository has a small print shop that does everything on this page in a few hundred lines of TypeScript. Look in{" "}
         <Ic>examples/shop</Ic>; <Ic>src/shop.ts</Ic> holds every line that talks to jwallet.
       </P>
       <Code title="Terminal">{`(cd sdks/typescript && npm ci)

@@ -21,6 +21,8 @@ Described in one file, [`openapi/v1.yaml`](openapi/v1.yaml). The docs site (`web
 - After changing it, run `ruby sdks/generate.rb` from the repository root and commit what it writes.
 
 ```sh
+# Both terminals: how core knows who is calling
+export CORE_TOKEN_EDGE_API=local-only-edge-api-caller-token
 # Terminal 1: core (needs make up migrate seed)
 cd ruby/core && DATABASE_URL=postgresql://ruby_core@localhost:26257/jwallet?sslmode=disable bundle exec bin/core
 # Terminal 2: edge_api on :3001

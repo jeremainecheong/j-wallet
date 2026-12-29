@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { AlertCircle, ArrowRight, CheckCircle2, CreditCard, Layers, Loader2, RotateCcw, SearchX, ShieldCheck, Wallet } from "@/components/icons";
+import { ArtIcon, type ArtIconName } from "@/components/art-icons";
+import { AlertCircle, ArrowRight, CreditCard, Layers, Loader2, RotateCcw, ShieldCheck, Wallet } from "@/components/icons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { returnLink } from "@/lib/returnUrl";
 import { cn } from "@/lib/utils";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import {
   APPROVE_ORDER_MUTATION,
@@ -36,12 +38,21 @@ import {
   rememberedAttempt,
 } from "@/lib/buyerSession";
 import { GraphQLRequestError, graphql } from "@/lib/graphql";
-import { formatMoney } from "@/lib/money";
+import { covers, formatMoney } from "@/lib/money";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import { MerchantAvatar } from "@/components/buyer/MerchantAvatar";
-import { handleCardAction } from "@/components/buyer/CardEntry";
-import { PaymentMethodPicker, discardCard, type PaymentMethodPickerHandle } from "@/components/buyer/PaymentMethodPicker";
+import type { PaymentMethodPickerHandle } from "@/components/buyer/PaymentMethodPicker";
+import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
+import { Coin } from "@/components/brand/Coin";
+import { RollingMoney } from "@/components/motion/RollingMoney";
 import { attemptEnded, attemptSucceeded, checkoutReducer, payable } from "./checkoutState";
+
+// Card entry and Stripe load only for a buyer who pays by card.
+const cardForm = () => import("@/components/buyer/PaymentMethodPicker");
+const PaymentMethodPicker = dynamic(() => cardForm().then((m) => m.PaymentMethodPicker), {
+  ssr: false,
+  loading: () => <Skeleton className="h-24 rounded-xl" />,
+});
 
 // Buyer surfaces sit on space, not borders (DESIGN.md).
 const SURFACE = "surface border-0";
@@ -80,7 +91,7 @@ export function Checkout({ orderId }: { orderId: string }) {
     const used = lastCard.current;
     lastCard.current = null;
     if (!used) return;
-    if (used.fresh) void discardCard(used.id);
+    if (used.fresh) void cardForm().then((m) => m.discardCard(used.id));
     setCardPrefs((prefs) => ({
       prefer: used.fresh ? "new" : used.id,
       hide: used.fresh ? [...prefs.hide, used.id] : prefs.hide,
@@ -135,6 +146,7 @@ export function Checkout({ orderId }: { orderId: string }) {
           return;
         }
         if (attempt.status === "REQUIRES_ACTION" && attempt.clientSecret && !actedOn.has(attempt.clientSecret)) {
+          const { handleCardAction } = await import("@/components/buyer/CardEntry");
           actedOn.add(attempt.clientSecret);
           const shown = await handleCardAction(attempt.clientSecret);
           setActionNote(shown ? null : "Your bank needs to confirm this payment, which this sandbox page cannot show.");
@@ -234,14 +246,14 @@ export function Checkout({ orderId }: { orderId: string }) {
       );
     case "notFound":
       return (
-        <StatusCard icon={<SearchX className="text-muted-foreground size-6" />} title="Order not found">
+        <StatusCard art="lost" title="Order not found">
           Check the link from the merchant, or ask them for a new one.
         </StatusCard>
       );
     case "loadFailed":
       return (
         <StatusCard
-          icon={<AlertCircle className="text-destructive size-6" />}
+          art="cracked"
           title="Could not load this order"
           role="alert"
           action={
@@ -257,10 +269,10 @@ export function Checkout({ orderId }: { orderId: string }) {
       return (
         <Card aria-live="polite" className={SURFACE}>
           <CardHeader className="items-center text-center">
-            <div className="bg-primary/10 text-primary mx-auto grid size-12 place-items-center rounded-full">
-              <Loader2 className="size-6 animate-spin" aria-hidden />
-            </div>
-            <CardTitle className="text-xl">
+            <span className="coin-turn mx-auto mb-2 block">
+              <Coin name={state.order.merchantName ?? payee} className="size-20 text-3xl" />
+            </span>
+            <CardTitle className="font-display text-3xl font-normal">
               {state.attempt.status === "REQUIRES_ACTION" ? "Confirm with your bank" : "Processing your card"}
             </CardTitle>
             <CardDescription>
@@ -275,41 +287,16 @@ export function Checkout({ orderId }: { orderId: string }) {
           </CardContent>
         </Card>
       );
-    case "paid": {
-      const back = returnLink(state.order.returnUrl, orderId);
+    case "paid":
       return (
-        <Card className={SURFACE}>
-          <CardHeader className="items-center text-center">
-            <div className="pop-in bg-success/15 text-success mx-auto grid size-12 place-items-center rounded-full">
-              <CheckCircle2 className="size-7" aria-hidden />
-            </div>
-            <CardTitle className="text-xl">
-              {state.attempt?.status === "AUTHORIZED" ? "Payment authorized" : "Payment complete"}
-            </CardTitle>
-            <CardDescription>
-              <Receipt payment={state.payment} attempt={state.attempt} plan={state.plan ?? null} />
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <OrderSummary order={state.order} />
-          </CardContent>
-          <CardFooter className="flex-col gap-2">
-            {back && (
-              <Button asChild size="lg" className="w-full">
-                <a href={back}>
-                  Back to {payee ?? "the shop"} <ArrowRight />
-                </a>
-              </Button>
-            )}
-            <Button asChild variant={back ? "ghost" : "outline"} className="w-full">
-              <Link href="/wallet">
-                View your wallet {!back && <ArrowRight />}
-              </Link>
-            </Button>
-          </CardFooter>
-        </Card>
+        <Paid
+          name={state.order.merchantName ?? payee ?? "this shop"}
+          order={state.order}
+          payment={state.payment}
+          attempt={state.attempt}
+          plan={state.plan ?? null}
+        />
       );
-    }
     case "ready":
     case "paying": {
       const busy = state.kind === "paying";
@@ -320,8 +307,8 @@ export function Checkout({ orderId }: { orderId: string }) {
             <Payee name={state.order.merchantName ?? payee} order={state.order} />
             <div className="space-y-2">
               <CardDescription className="text-xs font-semibold tracking-[0.12em] text-white/70 uppercase">Amount due</CardDescription>
-              <CardTitle className="tabular text-[3rem] leading-none font-semibold tracking-[-0.035em]">
-                {formatMoney(state.order.amount)}
+              <CardTitle className="text-[3.4rem] leading-none font-semibold tracking-[-0.035em]">
+                <RollingMoney amount={state.order.amount} />
               </CardTitle>
             </div>
           </CardHeader>
@@ -343,7 +330,7 @@ export function Checkout({ orderId }: { orderId: string }) {
                     className="gap-3"
                   >
                     {state.options.filter((option) => option.kind !== "SPLIT" || option.enabled).map((option) => (
-                      <FundingOptionRow key={option.kind} option={option} checked={state.selected === option.kind} />
+                      <FundingOptionRow key={option.kind} option={option} amount={state.order.amount} checked={state.selected === option.kind} />
                     ))}
                   </RadioGroup>
                 </fieldset>
@@ -430,28 +417,32 @@ function OrderPreview({ orderId }: { orderId: string }) {
 
 function CheckoutSkeleton() {
   return (
-    <Card aria-busy="true" aria-label="Loading order" className={SURFACE}>
-      <CardHeader>
-        <Skeleton className="h-4 w-24" />
-        <Skeleton className="h-9 w-40" />
-      </CardHeader>
+    <Card aria-busy="true" aria-label="Loading order" className={cn(SURFACE, "overflow-hidden pt-0")}>
+      <div className="bg-brand space-y-7 p-6 pb-7">
+        <div className="flex items-center gap-3">
+          <Skeleton className="size-10 rounded-full bg-white/15" />
+          <Skeleton className="h-5 w-40 bg-white/15" />
+        </div>
+        <Skeleton className="h-14 w-48 bg-white/15" />
+      </div>
       <CardContent className="space-y-3">
-        <Skeleton className="h-20 w-full" />
-        <Skeleton className="h-14 w-full" />
-        <Skeleton className="h-14 w-full" />
+        <Skeleton className="h-4 w-20" />
+        <Skeleton className="h-18 w-full rounded-2xl" />
+        <Skeleton className="h-18 w-full rounded-2xl" />
+        <Skeleton className="mt-6 h-13 w-full rounded-full" />
       </CardContent>
     </Card>
   );
 }
 
 function StatusCard({
-  icon,
+  art,
   title,
   children,
   action,
   role,
 }: {
-  icon: React.ReactNode;
+  art: ArtIconName;
   title: string;
   children: React.ReactNode;
   action?: React.ReactNode;
@@ -460,8 +451,8 @@ function StatusCard({
   return (
     <Card role={role} className={SURFACE}>
       <CardHeader className="items-center text-center">
-        <div className="bg-muted mx-auto grid size-12 place-items-center rounded-full">{icon}</div>
-        <CardTitle className="text-xl">{title}</CardTitle>
+        <ArtIcon name={art} className="mx-auto mb-2 size-32" />
+        <CardTitle className="font-display text-3xl font-normal">{title}</CardTitle>
         <CardDescription>{children}</CardDescription>
       </CardHeader>
       {action && <CardFooter className="justify-center">{action}</CardFooter>}
@@ -469,49 +460,79 @@ function StatusCard({
   );
 }
 
-function Receipt({
+// Paid: the shop's coin drops into the pocket, then the receipt feeds out of it.
+function Paid({
+  name,
+  order,
   payment,
   attempt,
   plan,
 }: {
+  name: string;
+  order: Order;
   payment: { id: string; amount: Order["amount"] } | null;
   attempt: PaymentAttempt | null;
   plan: FundingPlan | null;
 }) {
-  if (plan && attempt) {
-    const verb = attempt.status === "AUTHORIZED" ? "Authorized" : "Paid";
-    return (
-      <>
-        {verb} {formatMoney(plan.walletAmount)} from your jwallet balance and {formatMoney(plan.cardAmount)} by card.
-        <span className="mt-2 block">
-          Reference <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">{attempt.id}</code>
+  const authorized = attempt?.status === "AUTHORIZED";
+  const amount = formatMoney(payment?.amount ?? order.amount);
+  const back = returnLink(order.returnUrl, order.id);
+  const heading = useRef<HTMLHeadingElement>(null);
+  // The form that had focus is gone, so say the outcome and start from here.
+  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
+  const paidWith: [string, string][] =
+    plan && attempt
+      ? [
+          ["From your balance", formatMoney(plan.walletAmount)],
+          ["On your card", formatMoney(plan.cardAmount)],
+        ]
+      : [["Paid with", payment ? "jwallet balance" : "Card"]];
+  return (
+    <div className="text-center">
+      <div className="relative mx-auto h-44 w-40" aria-hidden>
+        <span className="coin-drop absolute inset-x-0 top-3 mx-auto block w-fit">
+          <Coin name={name} className="size-26 text-[2.6rem]" />
         </span>
-      </>
-    );
-  }
-  if (payment) {
-    return (
-      <>
-        Paid {formatMoney(payment.amount)} from your jwallet balance.
-        <span className="mt-2 block">
-          Reference <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">{payment.id}</code>
+        <span className="pocket-flap absolute inset-x-0 bottom-0 h-24 rounded-t-lg rounded-b-[1.75rem]">
+          <span className="absolute inset-2 rounded-t rounded-b-[1.3rem] border-[1.5px] border-dashed border-white/35" />
         </span>
-      </>
-    );
-  }
-  if (attempt) {
-    const verb = attempt.status === "AUTHORIZED" ? "Authorized" : "Paid";
-    const tail = attempt.status === "AUTHORIZED" ? " The merchant takes the payment when they ship." : "";
-    return (
-      <>
-        {verb} {formatMoney(attempt.amount)} by card.{tail}
-        <span className="mt-2 block">
-          Reference <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">{attempt.id}</code>
-        </span>
-      </>
-    );
-  }
-  return null;
+      </div>
+      <h1 ref={heading} tabIndex={-1} className="font-display rise-in mt-6 text-5xl leading-none text-balance outline-none" style={{ "--i": 6 } as React.CSSProperties}>
+        {authorized ? "Payment authorized" : "Paid. That was it."}
+      </h1>
+      <p className="text-muted-foreground rise-in mx-auto mt-3 max-w-xs text-pretty" style={{ "--i": 7 } as React.CSSProperties}>
+        {authorized ? `${name} takes the ${amount} when your order ships.` : `${amount} is with ${name}.`}
+      </p>
+      <div className="relative mt-7">
+        <div aria-hidden className="relative z-10 mx-2 h-3 rounded-full bg-gradient-to-b from-neutral-950 to-neutral-700 ring-1 ring-black/10 dark:ring-white/15" />
+        <div className="-mt-1.5 overflow-hidden px-6 pb-8">
+          <div className="print [--stamp-delay:2.15s]">
+            <ReceiptPaper
+              className="text-left"
+              name={name}
+              coin={<ReceiptCoin name={name} />}
+              amount={amount}
+              rows={[["Order", orderRef(order).replace(/^order\s+/i, "")], ...paidWith, ["Status", authorized ? "Authorized" : "Paid"]]}
+              reference={payment?.id ?? attempt?.id ?? order.id}
+              stamp={authorized ? undefined : "Paid"}
+            />
+          </div>
+        </div>
+      </div>
+      {back && (
+        <Button asChild size="xl" className="mb-2 w-full">
+          <a href={back}>
+            Back to {name} <ArrowRight />
+          </a>
+        </Button>
+      )}
+      <Button asChild size="xl" variant={back ? "ghost" : "default"} className="w-full">
+        <Link href="/wallet">
+          {back ? "View your wallet" : "Back to your wallet"} {!back && <ArrowRight />}
+        </Link>
+      </Button>
+    </div>
+  );
 }
 
 const STATUS_VARIANT = { CREATED: "secondary", APPROVED: "info", COMPLETED: "success", VOIDED: "outline" } as const;
@@ -537,7 +558,7 @@ function OrderSummary({ order }: { order: Order }) {
   );
 }
 
-function FundingOptionRow({ option, checked }: { option: FundingOption; checked: boolean }) {
+function FundingOptionRow({ option, amount, checked }: { option: FundingOption; amount: Order["amount"]; checked: boolean }) {
   const id = `funding-${option.kind.toLowerCase()}`;
   const wallet = option.kind === "WALLET";
   const split = option.kind === "SPLIT";
@@ -547,7 +568,9 @@ function FundingOptionRow({ option, checked }: { option: FundingOption; checked:
     split && option.walletAmount && option.cardAmount
       ? `${formatMoney(option.walletAmount)} from your balance, ${formatMoney(option.cardAmount)} on a card`
       : wallet
-        ? null
+        ? option.available && covers(option.available, amount)
+          ? `Leaves ${formatMoney({ ...amount, amountMinor: String(BigInt(option.available.amountMinor) - BigInt(amount.amountMinor)) })}`
+          : null
         : "A saved card or a new one";
   return (
     <Label

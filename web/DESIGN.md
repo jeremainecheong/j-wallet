@@ -44,6 +44,14 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     faces every page opens with are preloaded.
 11. **Email.** Same ink and silver, in `ruby/mailer`: a vault header with the engraving, serif title and big amount, then white rows
     and one pill button. System fonts carry the body because mail apps drop web fonts. `/inbox` shows every email the demo sent.
-12. **Docs.** `/docs` is ink on paper: serif page titles, plain text, and code on black panels in both themes, shaded only by weight
+12. **Objects.** Saved cards live in a stitched pocket, the logo made real (`components/buyer/Pocket`): closed on the home view, and a
+    card is pulled out to act on it. Money that moved has a paper receipt (`ReceiptPaper`), white in both themes. Paying drops the
+    shop's coin in the pocket and prints the receipt. Card brands are named in type on our own metals, never in network colours.
+13. **Quick send** lists only people the buyer has paid, never people who only sent money in, and shows the whole address when two
+    share a name, so a lookalike address cannot put itself one tap away.
+14. **Home is playable.** The hero phone takes real taps (`PlayPhone`, sample money kept on the page), a shop's coin is struck from
+    whatever name is typed (`StrikeCoin`), and the sellers' chart can be scrubbed. Clip with `overflow-clip`, not `overflow-hidden`,
+    around anything focusable: a hidden box still scrolls when something inside it takes focus.
+15. **Docs.** `/docs` is ink on paper: serif page titles, plain text, and code on black panels in both themes, shaded only by weight
     and grey (`lib/docs/highlight.ts`). Copy may be technical here. Reference pages come from `public/openapi.json`; guides use
     `components/docs/prose.tsx`. One language choice follows the reader through every sample.

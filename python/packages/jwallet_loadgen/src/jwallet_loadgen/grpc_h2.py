@@ -11,6 +11,7 @@ thread its own Channel: no locks, no shared state, so threads really run in
 parallel on 3.14t.
 """
 
+import os
 import socket
 import time
 from dataclasses import dataclass
@@ -53,12 +54,19 @@ class Reply:
         return CODE_NAMES.get(self.code, str(self.code))
 
 
+def caller_token() -> str:
+    """The token core knows loadgen by; the first one while it is being replaced ("new,old")."""
+    return os.environ.get("CORE_TOKEN_LOADGEN", "").split(",")[0].strip()
+
+
 class Channel:
-    def __init__(self, target: str, connect_timeout: float = 5.0):
+    def __init__(self, target: str, connect_timeout: float = 5.0, token: str | None = None):
         host, _, port = target.rpartition(":")
         self.host, self.port = host or "localhost", int(port)
         self.authority = f"{self.host}:{self.port}"
         self.connect_timeout = connect_timeout
+        token = caller_token() if token is None else token
+        self._auth = [("authorization", f"Bearer {token}")] if token else []
         self._sock: socket.socket | None = None
         self._conn: h2.connection.H2Connection | None = None
 
@@ -101,6 +109,7 @@ class Channel:
                 (":authority", self.authority),
                 ("content-type", "application/grpc"),
                 ("te", "trailers"),
+                *self._auth,
                 ("grpc-timeout", f"{max(1, int(timeout * 1000))}m"),
             ],
         )

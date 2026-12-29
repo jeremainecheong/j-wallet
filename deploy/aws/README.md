@@ -92,7 +92,7 @@ on your laptop with the tunnel open.
 `jw-aws deploy` reads the `jwallet/*` images from `kubectl kustomize deploy/k8s/overlays/k3s-aws`,
 builds them for the box's platform with `deploy/k8s/scripts/build-images.sh`, streams
 `docker save` over SSH into `k3s ctr images import` (no registry, no ECR storage charge),
-creates the `jwallet-stripe` secret from `.env` with `deploy/k8s/scripts/secrets.sh`, then runs
+creates the secrets (Stripe keys from `.env`) with `deploy/k8s/scripts/secrets.sh`, then runs
 `deploy/k8s/scripts/up.sh k3s-aws` (apply, wait for data stores, migrate, restart apps).
 
 ## State and safety

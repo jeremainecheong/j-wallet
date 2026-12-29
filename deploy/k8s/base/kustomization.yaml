@@ -16,7 +16,7 @@ resources:
   - apps
 
 # Shared, non-secret settings. Every app role loads it with envFrom, so the
-# names match .env.example. Stripe keys live in the jwallet-stripe Secret,
+# names match .env.example. Secrets are separate, one per service,
 # created out of band by scripts/secrets.sh.
 configMapGenerator:
   - name: jwallet-config
@@ -34,13 +34,7 @@ configMapGenerator:
       # Ops console: edge-api serves the read-only API, web calls it server-side.
       - OPS_DATABASE_URL=postgresql://ops_reader@cockroach:26257/jwallet?sslmode=disable
       - OPS_API_URL=http://edge-api:3001/ops/graphql
-      # Stripe sandbox and test money only (see .env.example).
-      - JWALLET_ALLOW_TEST_FUNDING=1
-      - JWALLET_ALLOW_DEMO_SIGNIN=1
-      - JWALLET_SHOW_SIGN_IN_CODES=1
-      - JWALLET_ALLOW_TEST_ONBOARDING=1
-      - JWALLET_ALLOW_TEST_VERIFICATION=1
-      # Emails land in the demo inbox at /inbox and reach nobody (ruby/mailer/README.md).
+      # Test money, demo sign-in and the demo inbox are off here: components/test-switches.
+      # The inbox provider keeps every email and sends none (ruby/mailer/README.md).
       - MAIL_PROVIDER=inbox
-      - JWALLET_DEMO_INBOX=1
       - WEB_BASE_URL=http://localhost:3000

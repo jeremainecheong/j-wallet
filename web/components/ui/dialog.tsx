@@ -39,8 +39,12 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & { showCloseButton?: boolean }) {
+  // Radix gives focus back to a DialogTrigger only. Dialogs opened from code go back to whatever had focus.
+  const opener = React.useRef<Element | null>(null);
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -53,6 +57,17 @@ function DialogContent({
           "sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95 sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:border sm:p-7 sm:shadow-2xl",
           className,
         )}
+        onOpenAutoFocus={(event) => {
+          opener.current = document.activeElement;
+          onOpenAutoFocus?.(event);
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          const from = opener.current;
+          if (event.defaultPrevented || !(from instanceof HTMLElement) || from === document.body || !from.isConnected) return;
+          event.preventDefault();
+          from.focus();
+        }}
         {...props}
       >
         {children}
