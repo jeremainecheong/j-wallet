@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { FundingOption, FundingPlan, Order, PaymentAttempt } from "@/graphql/checkout";
 import { covers, formatMoney, type Money } from "@/lib/money";
 import { returnLink } from "@/lib/returnUrl";
+import { scannedPath } from "@/lib/scan";
 import { afterReward, isZero, offerText } from "@/lib/rewards";
 import { taxRows, taxText } from "@/lib/taxText";
 import { cn } from "@/lib/utils";
@@ -148,7 +149,10 @@ export function Paid({
   // Covered by what was paid ahead alone, that is what was paid.
   const allAhead = ahead !== null && free && !used;
   const amount = formatMoney(allAhead ? ahead : rest);
-  const back = returnLink(order.returnUrl, order.id);
+  // An order from a shop's jwallet store goes on: the same button leads to how far it is.
+  const own = order.returnUrl ? scannedPath(order.returnUrl, window.location.origin) : null;
+  const follow = own?.startsWith("/o/") ? own : null;
+  const back = follow ? null : returnLink(order.returnUrl, order.id);
   const finish = onDone ?? (isPaymentWindow() ? () => window.close() : null);
   const heading = useRef<HTMLHeadingElement>(null);
   // The form that had focus is gone, so say the outcome and start from here.
@@ -200,6 +204,13 @@ export function Paid({
         </div>
       </div>
       {outcome && <RewardOutcomePanel offer={offer} outcome={outcome} />}
+      {!finish && follow && (
+        <Button asChild size="xl" className="mb-2 w-full">
+          <Link href={follow}>
+            Follow your order <ArrowRight />
+          </Link>
+        </Button>
+      )}
       {!guest && <HearFromShop orderId={order.id} />}
       {finish ? (
         <Button size="xl" className={cn("mb-2 w-full", onDone && "sticky bottom-3 z-20")} onClick={finish}>
@@ -212,9 +223,9 @@ export function Paid({
           </a>
         </Button>
       ) : null}
-      <Button asChild size="xl" variant={back || finish ? "ghost" : "default"} className="h-auto min-h-13 w-full whitespace-normal">
+      <Button asChild size="xl" variant={back || follow || finish ? "ghost" : "default"} className="h-auto min-h-13 w-full whitespace-normal">
         <Link href="/wallet" target={onDone && "_blank"}>
-          {guest ? "Get a wallet and pay in one tap next time" : back ? "View your wallet" : "Back to your wallet"} {!back && !finish && <ArrowRight />}
+          {guest ? "Get a wallet and pay in one tap next time" : back || follow ? "View your wallet" : "Back to your wallet"} {!back && !follow && !finish && <ArrowRight />}
         </Link>
       </Button>
     </div>

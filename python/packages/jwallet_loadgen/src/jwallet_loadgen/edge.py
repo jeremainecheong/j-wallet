@@ -32,6 +32,7 @@ from .core import MERCHANTS, ORDERS, WALLET, Core
 
 if TYPE_CHECKING:
     from .shops import Shops
+    from .stores import Store
     from .subscriptions import Members
 
 ACTIVITY = """entries { id kind amount { amountMinor currency } createdAt orderId orderReference merchantName
@@ -123,6 +124,7 @@ class World:
     journeys: dict[str, Journey] = field(default_factory=lambda: JOURNEYS)
     shops: Shops | None = None  # built by the first journey that needs it (shops.py)
     members: Members | None = None  # likewise (subscriptions.py)
+    stores: list[Store] | None = None  # likewise (stores.py)
     lock: threading.Lock = field(default_factory=threading.Lock)
 
     @classmethod

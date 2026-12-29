@@ -105,4 +105,19 @@ RSpec.describe Jwallet::Core::StoreService, :db do
     expect { call(:cancel_store_order, elsewhere) }
       .to raise_error(GRPC::NotFound)
   end
+
+  it "takes back what the order earned, and leaves disputed money alone" do
+    terms = { kind: "CASHBACK", currency: "USD", percent_bps: 1_000, min_purchase: 0, expiry_months: 6 }
+    Rewards.set_program(db, merchant_id:, actor: "spec", terms:)
+    credit = -> { db[Rewards::MEMBERS].where(merchant_id:).sum(:credit) }
+    order = paid
+    expect(credit.call).to eq(80)
+    cancel = v1::CancelStoreOrderRequest.new(idempotency: once, merchant_id:, id: order.id)
+    allow(Disputes).to receive(:refund_blocker).and_return("the bank is looking into it", nil)
+    expect { call(:cancel_store_order, cancel) }.to refusal("payment_disputed")
+    expect([credit.call, stock, balance_of(wallet)]).to eq([80, 3, 12_00])
+    call(:cancel_store_order, v1::CancelStoreOrderRequest.new(idempotency: once, merchant_id:, id: order.id))
+    expect([credit.call, stock, balance_of(wallet)]).to eq([0, 5, 20_00])
+    expect(Funds.balances(db, merchant_id, "USD")[:total]).to eq(0)
+  end
 end
