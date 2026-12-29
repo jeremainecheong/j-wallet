@@ -5,6 +5,9 @@
 - `e2e/`: buyer checkout by card with every process real and Stripe faked: a card payment must reach a
   final status on its own (no hand-started workflows). See e2e/README.md.
 - `security/`: known holes in dependencies and secrets in git history. Run `make security`; needs no stack.
+- `recovery/`: lose things on purpose while payments run, and measure the outage and what is lost.
+  `make kill-drill` kills core, edge, Redis and the database in turn; `make restore-drill` restores the
+  database from its backups on a new server and compares it to the cent. Results: docs/scorecard.md.
 - `load/`: how to run `jwallet-loadgen` and read its report (distinct committed payments/s, p99, expected
   declines, technical errors and retries reported separately; every balance reconciled afterwards, or the
   run is void). See load/README.md.
