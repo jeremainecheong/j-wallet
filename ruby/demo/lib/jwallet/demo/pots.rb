@@ -49,10 +49,11 @@ module Jwallet
         @pots[pot[:name]] = id
       end
 
+      # In a world shorter than the pot is old, the first deposit opens it.
       # Money still on its way from a bank cannot be set aside, so then it waits a day.
       def deposit(pot, day)
         @customer.top_up(INES, at_least: pot[:amount]) if @actions.balance(INES) < pot[:amount]
-        @actions.save_up(INES, @pots.fetch(pot[:name]), pot[:amount])
+        @actions.save_up(INES, @pots[pot[:name]] || start(pot), pot[:amount])
       rescue Identity::LimitExceeded
         ines(day + 1, 9) { deposit(pot, day + 1) } if day + 1 < @script.days
       end
