@@ -58,6 +58,13 @@ RSpec.describe Jwallet::Ops::Queries::ReconExceptions, :db do
     expect(after[:oldest_opened_at]).to be <= Time.now - (10 * 86_400)
   end
 
+  it "summarises exceptions that have no currency beside ones that do" do
+    recon_exception(run_id: run[:id], currency: nil)
+    recon_exception(run_id: run[:id])
+
+    expect(recon.summary[:by_age].map { |r| r[:currency] }).to include(nil, "USD")
+  end
+
   it "lists runs newest first with their stats" do
     old = recon_run(created_at: Time.now - 7200)
     run

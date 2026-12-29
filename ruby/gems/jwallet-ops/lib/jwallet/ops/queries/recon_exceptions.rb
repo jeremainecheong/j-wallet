@@ -46,7 +46,7 @@ module Jwallet
 
           {
             by_kind: open.group_and_count(:currency, :kind).select_append(value_sum).order(:currency, :kind).all,
-            by_age: by_age.all.sort_by { |row| [BUCKET_ORDER.index(row[:bucket]), row[:currency]] },
+            by_age: by_age.all.sort_by { |row| [BUCKET_ORDER.index(row[:bucket]), row[:currency].to_s] },
             oldest_opened_at: open.min(:opened_at)
           }
         end
