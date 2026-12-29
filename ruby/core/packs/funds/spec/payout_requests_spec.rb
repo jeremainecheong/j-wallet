@@ -96,6 +96,15 @@ RSpec.describe Payouts, :db do
       expect(ask(400, key:)["payout_id"]).to eq(first["payout_id"])
       expect { ask(500, key:) }.to raise_error(Idempotency::KeyReused)
     end
+
+    it "stays refused for a late copy of the same request, even once the money is there" do
+      key = SecureRandom.uuid
+      credit(300)
+      expect { ask(400, key:) }.to refused("balance_changed")
+      credit(5_000)
+      expect { ask(400, key:) }.to refused("balance_changed")
+      expect(ask(400)).to include("amount_minor" => 400)
+    end
   end
 
   describe "an instant payout" do

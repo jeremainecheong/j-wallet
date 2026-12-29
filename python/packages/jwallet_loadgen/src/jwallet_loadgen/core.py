@@ -21,6 +21,7 @@ CARDS = "/jwallet.core.v1.CardPaymentsService/"
 REFUNDS = "/jwallet.core.v1.RefundsService/"
 ONBOARDING = "/jwallet.core.v1.OnboardingService/"
 IDENTITY = "/jwallet.core.v1.IdentityService/"
+FUNDS = "/jwallet.core.v1.FundsService/"
 
 
 class Outcome(enum.StrEnum):

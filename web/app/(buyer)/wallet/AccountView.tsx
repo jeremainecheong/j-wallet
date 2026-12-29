@@ -3,6 +3,7 @@
 import { Loader2, LogOut } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
+import { InstallRow } from "@/components/app/InstallCard";
 import { BlockedPeople } from "@/components/buyer/BlockedPeople";
 import { EmailPreferences } from "@/components/buyer/EmailPreferences";
 import { Coin } from "@/components/brand/Coin";
@@ -39,6 +40,7 @@ export function AccountView({ buyerId, email, onSignOut }: { buyerId: string; em
       <Section title="Account level">
         <LevelRow always />
       </Section>
+      <InstallRow />
       <Section title="Your buyer id">
         <div className="surface space-y-3 p-4">
           <p className="text-muted-foreground text-sm">Share it so someone can send you money.</p>

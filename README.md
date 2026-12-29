@@ -61,7 +61,7 @@ proto/     shared contracts (buf)              db/        SQL migrations, roles,
 ruby/      core, orchestrator, stripe_bridge,   python/    free-threaded recon, monitor,
            edge_api, webhook_dispatcher, mailer            loadgen, stripe_fake
 web/       Next.js                              deploy/    compose, docker, k8s, aws
-test/      e2e, chaos, load, contract           docs/      ADRs, diagrams, runbooks
+test/      e2e, chaos, load, contract           docs/      ADRs, diagrams, runbooks, scorecard
 sdks/      TypeScript, Python, Ruby clients     examples/  a sample shop that takes payments
 observability/  dashboards, alerts, service targets, log and trace collection
 ```

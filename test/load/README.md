@@ -1,7 +1,16 @@
 # Load tests
 
-Two questions, two commands: `make perf` asks whether what people wait for is still fast, and
-`jwallet-loadgen run` asks how core behaves when many writers want the same rows.
+One command per question. Results against our targets are in [docs/scorecard.md](../../docs/scorecard.md).
+
+| question | command | takes |
+|---|---|---|
+| Is what people wait for still fast? | `make perf` | 1 min |
+| Can the ledger be made wrong by a cent? | `make fuzz`, `SEED=n` to repeat a run | 1 min |
+| Does anything leak or slow down over time? | `make soak`, `MINUTES=30` | 30 min |
+| How long do people notice a dead service, and is anything lost? | `make kill-drill` | 2 min |
+| Can we get the database back? | `make restore-drill` | 1 min |
+| What does a burst, a busy shop or a deploy do? | `jwallet-loadgen steady`, below | you choose |
+| How does core behave when many writers want the same rows? | `jwallet-loadgen run` | 1 min |
 
 `jwallet-loadgen` (python/packages/jwallet_loadgen) drives core over gRPC from many threads, then proves the
 ledger still counts. A run is only reported as VALID when, afterwards:
@@ -68,6 +77,28 @@ that got twice as slow, not one that got 10% slower.
 **Comparing two versions.** Run both cores at once on different ports (`CORE_GRPC_PORT`) against the same database and
 alternate `jwallet-loadgen run --target`. Numbers from different days, or before and after the database grew, do
 not compare.
+
+## Everyday traffic, with something going wrong
+
+`jwallet-loadgen steady` sends a mix of page views, payments and transfers at a fixed pace, whether or not earlier
+ones were answered, and times each from the moment it was due. So a stall counts against everyone it kept waiting,
+which `make perf` cannot see. A failed request is counted, then sent again with the same key as our client libraries
+do. Afterwards every payment and transfer that was confirmed is looked up in the database.
+
+```sh
+jwallet-loadgen steady --rate 30 --duration 40 --hot-share 0.8              # one shop has 80% of the sales
+jwallet-loadgen steady --rate 30 --duration 40 --burst 10:10:300 --threads 4000   # twice what this machine can do
+jwallet-loadgen steady --edge http://CLUSTER-IP:3001 --rate 30 --duration 90 \
+  --event "10:kubectl -n jwallet rollout restart deploy/core" \
+  --event "50:kubectl -n jwallet rollout restart deploy/edge-api"            # a deploy
+```
+
+If the report says the load generator sent requests late, it ran out of threads and the times mean little.
+
+`jwallet-loadgen fuzz` keeps its own books beside the ledger while it throws transfers, payments, racing refunds and
+holds at core, loses answers, sends requests twice and replays old ones. `--disrupt "COMMAND"` runs something during
+it, such as a script that kills core. To check that it still catches mistakes, break core on purpose: it found both a
+fee rounded down at exactly half a cent, and an idempotency check skipped 2% of the time.
 
 ## Scenarios
 

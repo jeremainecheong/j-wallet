@@ -8,6 +8,8 @@ module Payouts
   # the same money twice.
   class Request
     OPERATION = "payouts.request"
+    # Final for the key: a late copy must not go out after the shop was told no.
+    REFUSALS = { Refused => %i[code message] }.freeze
     MESSAGES = {
       "not_eligible" => "this business cannot receive payouts yet",
       "bank_changed" => "your bank details changed less than a day ago; payouts start again a day after the change",
@@ -29,10 +31,8 @@ module Payouts
     def call(actor:, key:, merchant_id:, currency:, gross:, method:, fee:, requested_by: nil)
       validate!(merchant_id, gross, method, fee, requested_by)
       params = { merchant_id:, currency:, gross:, method:, fee: }
-      result = Jwallet::Shared::Db.transaction(@db) do
-        Idempotency.run(@db, actor:, operation: OPERATION, key:, params:) do
-          create(**params, requested_by:)
-        end
+      result = Idempotency.settle(@db, actor:, operation: OPERATION, key:, params:, refusals: REFUSALS) do
+        create(**params, requested_by:)
       end
       Payouts.to_h(Payouts.find!(@db, result.fetch("payout_id")))
     end

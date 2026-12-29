@@ -1,3 +1,5 @@
+import { forgetBalance } from "./app/lastBalance";
+
 // The session itself is in a cookie page scripts cannot read (lib/buyer/session.ts). This mark only says that someone
 // signed in here, and changes with each sign-in: a page uses it to skip requests that would come back signed out, and to
 // tell an answer for this sign-in from one for the last. It is worth nothing to anyone who copies it.
@@ -28,13 +30,17 @@ export function markSignedIn(): void {
   window.localStorage.setItem(SIGNED_IN_KEY, crypto.randomUUID());
 }
 
+// Whoever holds the device next finds nothing of this buyer's: not the balance, nor a count on the app's icon.
 export function markSignedOut(): void {
   window.localStorage.removeItem(SIGNED_IN_KEY);
+  forgetBalance();
+  void navigator.clearAppBadge?.().catch(() => {});
 }
 
-// Ends the session on this device.
+// Ends the session on this device, and forgets whose it was. A session that merely ran out keeps the address filled in.
 export async function signOut(): Promise<void> {
   markSignedOut();
+  forgetEmail();
   const response = await fetch("/session", { method: "DELETE" });
   if (!response.ok) throw new Error("Could not sign you out. Check your connection and try again.");
 }
