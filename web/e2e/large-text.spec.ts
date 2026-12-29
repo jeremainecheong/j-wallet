@@ -40,3 +40,15 @@ for (const role of ["buyer", "merchant", "operator"] as const) {
     }
   });
 }
+
+test("opening hours fit too, with days off and a break for lunch", async ({ page }) => {
+  await enterDemo(page, "merchant");
+  await page.goto("/dashboard/store");
+  await page.getByRole("switch", { name: "Open on Monday" }).click();
+  await page.getByRole("button", { name: "Another stretch on Tuesday" }).click();
+  await expectUsable(page);
+  await expectNothingCutOff(page);
+  // A time field cuts off its own AM or PM without any text on the page to measure.
+  const narrow = await page.locator("input[type=time], input[type=date]").evaluateAll((fields) => fields.filter((field) => field.clientWidth < 250).length);
+  expect(narrow).toBe(0);
+});

@@ -183,7 +183,7 @@ function ClosedDates({ id, dates, onChange, disabled }: { id: string; dates: str
     <div className="grid grid-cols-1 content-start gap-2">
       <Label htmlFor={`${id}-closed`}>Closed on (optional)</Label>
       {!disabled && (
-        <div className="flex gap-2">
+        <div className="flex gap-2 big-text:flex-col big-text:items-start">
           <Input id={`${id}-closed`} type="date" value={next} onChange={(event) => setNext(event.target.value)} className="tabular h-11 min-w-0" />
           <Button type="button" variant="outline" className="h-11" disabled={!next} onClick={add}>
             <Plus /> Add
