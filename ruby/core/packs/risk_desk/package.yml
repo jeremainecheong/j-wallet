@@ -1,0 +1,12 @@
+# What staff decide about fraud, and what follows from it: money given back or
+# refunded, an email, a list entry. The checks themselves are packs/risk.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/risk
+  - packs/payments
+  - packs/cases
+  - packs/identity
+  - packs/operators
+  - packs/audit
+  - packs/onboarding
