@@ -37,9 +37,11 @@ module Jwallet
         moved["attempt"]&.then { charge(it) }
       end
 
-      # Subscriptions with something left to use now, such as today's newspaper.
-      def ready_to_use(except: [])
-        rows = db[Subscriptions::TABLE].where(status: %w[TRIALING ACTIVE]).exclude(buyer_id: except.map { id_of(it) }).all
+      # Subscriptions of these people with something left to use now, such as today's newspaper.
+      # Whoever has not joined jwallet yet has none.
+      def ready_to_use(people)
+        known = people.filter_map { world.buyers[it.slug]&.fetch("buyer_id") }
+        rows = db[Subscriptions::TABLE].where(status: %w[TRIALING ACTIVE], buyer_id: known).all
         left = Subscriptions.uses_left(db, rows, Subscriptions::Plans.by_id(db, rows.map { it[:plan_id] }), now: right_now)
         rows.select { left.dig(it[:id], :left).to_i.positive? }.map { it[:id] }
       end

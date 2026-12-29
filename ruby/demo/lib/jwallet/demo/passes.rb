@@ -149,7 +149,7 @@ module Jwallet
       # Ines still has hers today: the visitor is the one to use it.
       def visit(day)
         rng = Random.new(day)
-        @actions.ready_to_use(except: day == @script.days ? [INES] : []).each do |id|
+        @actions.ready_to_use(day == @script.days ? Catalog.crowd : [*Catalog.crowd, INES]).each do |id|
           @actions.use_pass(id, ago: rng.rand(1500)) if rng.rand < 0.45
         end
       end
