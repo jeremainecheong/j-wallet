@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ArtIcon } from "@/components/art-icons";
 import { DataError, Empty, Loading, Pill } from "@/components/ops/parts";
 import { opsQuery } from "@/lib/ops/client";
 import { formatMoney, formatTime, humanize } from "@/lib/ops/format";
@@ -43,7 +44,14 @@ async function LedgerContent({ searchParams }: { searchParams: SearchParams }) {
           Look up
         </button>
       </form>
-      {q && <Results q={q} />}
+      {q ? (
+        <Results q={q} />
+      ) : (
+        <div className="flex flex-col items-center py-10 text-center">
+          <ArtIcon name="scale" className="mb-3 size-32" />
+          <p className="text-muted-foreground max-w-xs text-sm text-pretty">Look something up to see where every cent of it went.</p>
+        </div>
+      )}
     </>
   );
 }
@@ -88,7 +96,7 @@ function JournalCard({ journal }: { journal: Journal }) {
     <article className={styles.journal} aria-label={`Journal ${journal.id}`}>
       <div className={styles.journalHead}>
         <strong>{humanize(journal.kind)}</strong>
-        <span className={styles.mono}>
+        <span className={`${styles.mono} break-all`}>
           {journal.referenceType}:
           <Link href={`/ledger?q=${journal.referenceType}:${journal.referenceId}`}>{journal.referenceId}</Link>
         </span>
@@ -105,16 +113,17 @@ function JournalCard({ journal }: { journal: Journal }) {
           {journal.balanced ? <Pill tone="ok">Balanced</Pill> : <Pill tone="bad">Does not sum to zero</Pill>}
         </span>
       </div>
-      <div className={`${styles.muted} ${styles.mono}`}>
+      <div className={`${styles.muted} ${styles.mono} break-all`}>
         journal {journal.id}
       </div>
-      <table className={styles.table}>
+      <table className={`${styles.table} max-sm:[&_td]:px-1.5 max-sm:[&_th]:px-1.5`}>
         <thead>
           <tr>
             <th>Account</th>
-            <th>Owner</th>
-            <th className={styles.num}>Out</th>
-            <th className={styles.num}>In</th>
+            <th className="max-md:hidden">Owner</th>
+            <th className={`${styles.num} max-sm:hidden`}>Out</th>
+            <th className={`${styles.num} max-sm:hidden`}>In</th>
+            <th className={`${styles.num} sm:hidden`}>Amount</th>
           </tr>
         </thead>
         <tbody>
@@ -124,11 +133,16 @@ function JournalCard({ journal }: { journal: Journal }) {
               <tr key={p.id}>
                 <td>
                   {humanize(p.account.ownerType)} · {p.account.purpose}
-                  <div className={`${styles.mono} ${styles.muted}`}>{p.account.id}</div>
+                  <div className={`${styles.mono} ${styles.muted} break-all`}>{p.account.id}</div>
+                  {p.account.ownerId && <div className={`${styles.mono} ${styles.muted} break-all md:hidden`}>owner {p.account.ownerId}</div>}
                 </td>
-                <td className={styles.mono}>{p.account.ownerId ?? <span className={styles.muted}>platform</span>}</td>
-                <td className={styles.num}>{amount < BigInt(0) ? formatMoney(-amount, p.currency) : ""}</td>
-                <td className={styles.num}>{amount > BigInt(0) ? formatMoney(amount, p.currency) : ""}</td>
+                <td className={`${styles.mono} max-md:hidden`}>{p.account.ownerId ?? <span className={styles.muted}>platform</span>}</td>
+                <td className={`${styles.num} whitespace-nowrap max-sm:hidden`}>{amount < BigInt(0) ? formatMoney(-amount, p.currency) : ""}</td>
+                <td className={`${styles.num} whitespace-nowrap max-sm:hidden`}>{amount > BigInt(0) ? formatMoney(amount, p.currency) : ""}</td>
+                <td className={`${styles.num} whitespace-nowrap sm:hidden`}>
+                  {amount > BigInt(0) ? "+" : ""}
+                  {formatMoney(amount, p.currency)}
+                </td>
               </tr>
             );
           })}

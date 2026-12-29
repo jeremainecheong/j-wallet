@@ -11,7 +11,7 @@ export const ui = {
   muted: "text-muted-foreground text-xs",
   mono: "font-mono text-xs",
   num: "tabular text-right",
-  tableWrap: "ops-table bg-card border-border/70 overflow-x-auto rounded-3xl border",
+  tableWrap: "ops-table max-md:[&_td]:whitespace-nowrap bg-card border-border/70 overflow-x-auto rounded-3xl border",
   table:
     "w-full caption-bottom text-sm [&_thead_tr]:border-b [&_th]:text-muted-foreground [&_th]:h-10 [&_th]:px-4 [&_th]:text-left [&_th]:align-middle [&_th]:text-[0.7rem] [&_th]:font-semibold [&_th]:tracking-[0.08em] [&_th]:uppercase [&_th]:whitespace-nowrap [&_th.tabular]:text-right [&_td]:px-4 [&_td]:py-3 [&_td]:align-top [&_tbody_tr]:border-b [&_tbody_tr]:border-border/60 [&_tbody_tr:last-child]:border-0 [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-accent/40 [&_a]:text-primary [&_a]:underline-offset-4 [&_a:hover]:underline",
   dl: "grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[12rem_1fr] [&_dt]:text-muted-foreground [&_dd]:min-w-0 [&_dd]:break-all [&_a]:text-primary [&_a:hover]:underline",
@@ -31,7 +31,7 @@ export const ui = {
   select:
     "border-input dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 h-10 min-w-32 appearance-none rounded-xl border bg-card select-chevron py-1 pr-9 pl-3 text-sm font-normal shadow-xs outline-none focus-visible:ring-[3px]",
   inputWide:
-    "border-input dark:bg-input/30 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-10 w-full min-w-72 flex-1 rounded-xl border bg-card px-3 py-1 font-mono text-sm font-normal shadow-xs outline-none focus-visible:ring-[3px]",
+    "border-input dark:bg-input/30 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-10 w-full flex-1 sm:min-w-96 rounded-xl border bg-card px-3 py-1 font-mono text-sm font-normal shadow-xs outline-none focus-visible:ring-[3px]",
   button:
     "bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-10 items-center justify-center rounded-full px-5 text-sm font-medium shadow-xs transition-colors",
   buttonGhost:

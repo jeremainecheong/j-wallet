@@ -29,6 +29,7 @@ export default function MerchantLayout({ children }: { children: React.ReactNode
           </Suspense>
         </div>
       }
+      search={{ label: "Find an order", href: "/dashboard?q=" }}
       footer={
         <div className="md:hidden">
           <Suspense fallback={<Skeleton className="size-8 rounded-full bg-white/10" />}>
