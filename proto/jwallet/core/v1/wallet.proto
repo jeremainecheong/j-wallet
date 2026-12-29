@@ -115,6 +115,8 @@ message ActivityEntry {
   string counterparty_email = 12;
   // CARD_REFUND still on its way to the card.
   bool pending = 13;
+  // ORDER_PAYMENT: the part a reward covered, on top of amount.
+  int64 reward_minor = 14;
 }
 
 message ListActivityResponse {

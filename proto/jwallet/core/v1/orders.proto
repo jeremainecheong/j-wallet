@@ -47,6 +47,8 @@ message Order {
   string merchant_name = 9;
   // Where checkout sends the buyer after paying. Empty when not set.
   string return_url = 10;
+  // The part of a paid order that the buyer's reward covered. GetOrder only.
+  Money reward = 11;
 }
 
 message CreateOrderRequest {
@@ -100,6 +102,9 @@ message PayWithWalletRequest {
   IdempotencyContext idempotency = 1;
   string order_id = 2;
   string wallet_id = 3;
+  // How much of the buyer's reward at this shop to use, in minor units, as
+  // shown to them. Refused with reward_changed if they no longer have it.
+  int64 reward_minor = 4;
 }
 
 message PayWithWalletResponse {
@@ -108,4 +113,16 @@ message PayWithWalletResponse {
   // The platform fee kept from the amount; the merchant receives the rest.
   Money fee = 3;
   Order order = 4;
+  // Unset at a shop without rewards.
+  RewardOutcome reward = 5;
+}
+
+// What a payment did to the buyer's reward at the shop.
+message RewardOutcome {
+  int64 used_minor = 1;
+  int64 earned_minor = 2;
+  int32 stamps_earned = 3;
+  // Where the buyer stands now.
+  int32 stamps = 4;
+  int64 credit_minor = 5;
 }

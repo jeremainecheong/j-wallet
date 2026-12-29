@@ -1,0 +1,123 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "google/protobuf/timestamp.proto";
+import "jwallet/core/v1/common.proto";
+
+// Rewards a shop gives buyers for paying from their balance.
+service RewardsService {
+  // The shop's terms and how they are doing.
+  rpc GetRewards(GetRewardsRequest) returns (GetRewardsResponse);
+  // Starts rewards, or replaces the terms. The same terms again change nothing.
+  rpc SetRewardProgram(SetRewardProgramRequest) returns (RewardProgram);
+  // Nothing more is earned. Buyers keep what they have.
+  rpc EndRewardProgram(EndRewardProgramRequest) returns (EndRewardProgramResponse);
+  // Where a buyer stands at each shop, latest visit first.
+  rpc ListBuyerRewards(ListBuyerRewardsRequest) returns (ListBuyerRewardsResponse);
+  // What an order's shop offers and, for a known buyer, what they can use now.
+  rpc GetOrderReward(GetOrderRewardRequest) returns (GetOrderRewardResponse);
+  // Ends rewards nobody came back for in time.
+  rpc ExpireRewards(ExpireRewardsRequest) returns (ExpireRewardsResponse);
+}
+
+message RewardProgram {
+  string id = 1;
+  // STAMPS or CASHBACK.
+  string kind = 2;
+  string currency = 3;
+  // STAMPS: every Nth visit is on the shop, up to reward_amount_minor.
+  int32 every = 4;
+  int64 reward_amount_minor = 5;
+  // CASHBACK: the share of what was paid, in basis points.
+  int32 percent_bps = 6;
+  int64 min_purchase_minor = 7;
+  int32 expiry_months = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
+
+message GetRewardsRequest {
+  string merchant_id = 1;
+}
+
+message RewardWeek {
+  // The week's Monday, YYYY-MM-DD.
+  string starts_on = 1;
+  int64 repeat_sales_minor = 2;
+  int64 cost_minor = 3;
+}
+
+message GetRewardsResponse {
+  // Unset when rewards are off.
+  RewardProgram program = 1;
+  // Buyers who have paid from their balance since rewards began, and those who came back.
+  int64 members = 2;
+  int64 returning_members = 3;
+  // Set aside for rewards that buyers have not used yet.
+  Money outstanding = 4;
+  // The last 30 days, refunds taken off.
+  int64 visits = 5;
+  Money sales = 6;
+  // Sales to someone who had been before.
+  Money repeat_sales = 7;
+  // Rewards used.
+  Money cost = 8;
+  // What the same sales would have cost by card, less what they did cost.
+  Money fees_saved = 9;
+  // The last 12 weeks, oldest first, every week present.
+  repeated RewardWeek weeks = 10;
+}
+
+message SetRewardProgramRequest {
+  string merchant_id = 1;
+  string actor = 2;
+  RewardProgram program = 3;
+}
+
+message EndRewardProgramRequest {
+  string merchant_id = 1;
+}
+
+message EndRewardProgramResponse {}
+
+message ListBuyerRewardsRequest {
+  string buyer_id = 1;
+}
+
+message BuyerReward {
+  string merchant_id = 1;
+  string merchant_name = 2;
+  // Unset when the shop has stopped its rewards; credit can still be spent.
+  RewardProgram program = 3;
+  int32 stamps = 4;
+  Money credit = 5;
+  int64 visits = 6;
+  // When stamps and credit end unless the buyer comes back first.
+  google.protobuf.Timestamp expires_at = 7;
+}
+
+message ListBuyerRewardsResponse {
+  repeated BuyerReward rewards = 1;
+}
+
+message GetOrderRewardRequest {
+  string order_id = 1;
+  // Empty before sign-in.
+  string buyer_id = 2;
+}
+
+message GetOrderRewardResponse {
+  // Unset when there is nothing to earn or use.
+  BuyerReward reward = 1;
+  // The most of the credit this order can use.
+  int64 usable_minor = 2;
+}
+
+message ExpireRewardsRequest {
+  // 0 means 200.
+  int32 limit = 1;
+}
+
+message ExpireRewardsResponse {
+  int32 expired = 1;
+}
