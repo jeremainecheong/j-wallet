@@ -18,15 +18,17 @@ const contentSecurityPolicy = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
-  "frame-ancestors 'none'",
 ].join("; ");
+// Nobody may put our pages inside theirs, except the checkout made for it: it never uses a session, so there is nothing
+// on it that a page around it could trick someone into doing (components/embed).
+const EMBEDDED = "/embed/:path+";
+const policy = (ancestors: string) => ({ key: "Content-Security-Policy", value: `${contentSecurityPolicy}; frame-ancestors ${ancestors}` });
 
 const securityHeaders = [
-  { key: "Content-Security-Policy", value: contentSecurityPolicy },
+  policy("'none'"),
   // Browsers act on this only over https.
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
   { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // The camera reads codes to pay (components/app/Scanner), on our pages only.
   { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=(self \"https://js.stripe.com\")" },
@@ -44,6 +46,17 @@ const nextConfig: NextConfig = {
     // Art files keep their name, so they are cached for a month rather than forever.
     return [
       { source: "/:path*", headers: securityHeaders },
+      { source: "/((?!embed/).*)", headers: [{ key: "X-Frame-Options", value: "DENY" }] },
+      { source: EMBEDDED, headers: [policy("*")] },
+      // Shops load this file on every page of theirs, so it is kept for an hour and then refreshed behind the scenes.
+      {
+        source: "/embed/v1.js",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=3600, stale-while-revalidate=604800" },
+          { key: "Cross-Origin-Resource-Policy", value: "cross-origin" },
+          { key: "Access-Control-Allow-Origin", value: "*" },
+        ],
+      },
       { source: "/art/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }] },
     ];
   },

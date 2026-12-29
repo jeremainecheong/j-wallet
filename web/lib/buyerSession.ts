@@ -9,8 +9,37 @@ export const SIGNED_IN_KEY = "jwallet.signedIn";
 // with it filled in (the way a consumer wallet recognises a returning buyer).
 const EMAIL_KEY = "jwallet.lastEmail";
 
+// On another shop's website our checkout is always a guest's: a session must never be one careless tap away inside
+// somebody else's page. Set before the page asks for anything.
+let guestOnly = false;
+export const stayGuest = () => void (guestOnly = true);
+export const isGuestOnly = () => guestOnly;
+
+// What an attempt needs across reloads. A browser that refuses storage inside another site's page throws on touching it;
+// then it lasts as long as the page.
+const kept = new Map<string, string>();
+const tab = {
+  getItem: (name: string) => within(() => window.sessionStorage.getItem(name)) ?? kept.get(name) ?? null,
+  setItem(name: string, value: string) {
+    kept.set(name, value);
+    within(() => window.sessionStorage.setItem(name, value));
+  },
+  removeItem(name: string) {
+    kept.delete(name);
+    within(() => window.sessionStorage.removeItem(name));
+  },
+};
+
+function within<T>(touch: () => T): T | null {
+  try {
+    return touch();
+  } catch {
+    return null;
+  }
+}
+
 export function rememberedEmail(): string {
-  if (typeof window === "undefined") return "";
+  if (typeof window === "undefined" || guestOnly) return "";
   return window.localStorage.getItem(EMAIL_KEY) ?? "";
 }
 
@@ -23,7 +52,7 @@ export function forgetEmail(): void {
 }
 
 export function signedInMark(): string | null {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined" || guestOnly) return null;
   return window.localStorage.getItem(SIGNED_IN_KEY);
 }
 
@@ -56,15 +85,15 @@ export async function signOut({ keepEmail = false }: { keepEmail?: boolean } = {
 // a retry after a timeout cannot pay twice. Cleared once the payment is known.
 export function attemptKey(orderId: string): string {
   const name = `jwallet.checkout.${orderId}`;
-  const existing = window.sessionStorage.getItem(name);
+  const existing = tab.getItem(name);
   if (existing) return existing;
   const key = crypto.randomUUID();
-  window.sessionStorage.setItem(name, key);
+  tab.setItem(name, key);
   return key;
 }
 
 export function clearAttemptKey(orderId: string): void {
-  window.sessionStorage.removeItem(`jwallet.checkout.${orderId}`);
+  tab.removeItem(`jwallet.checkout.${orderId}`);
 }
 
 // The card payment attempt in flight for an order, so a reload can resume
@@ -75,16 +104,16 @@ export type RememberedAttempt = { id: string; guestToken?: string };
 const attemptName = (orderId: string) => `jwallet.checkout.${orderId}.attempt`;
 
 export function rememberAttempt(orderId: string, attempt: RememberedAttempt): void {
-  window.sessionStorage.setItem(attemptName(orderId), JSON.stringify(attempt));
+  tab.setItem(attemptName(orderId), JSON.stringify(attempt));
 }
 
 export function rememberedAttempt(orderId: string): RememberedAttempt | null {
-  const saved = window.sessionStorage.getItem(attemptName(orderId));
+  const saved = tab.getItem(attemptName(orderId));
   if (!saved) return null;
   // Tabs opened before guests could pay kept the bare id.
   return saved.startsWith("{") ? (JSON.parse(saved) as RememberedAttempt) : { id: saved };
 }
 
 export function forgetAttempt(orderId: string): void {
-  window.sessionStorage.removeItem(attemptName(orderId));
+  tab.removeItem(attemptName(orderId));
 }
