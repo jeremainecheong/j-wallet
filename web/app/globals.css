@@ -566,13 +566,19 @@
 @page poster {
   margin: 0;
 }
-@utility poster {
+/* On the body: a named page further in would start a second, empty sheet. */
+body:has(.poster) {
   page: poster;
+}
+@utility poster {
   print-color-adjust: exact;
   @media print {
     width: 100%;
     max-width: none;
     height: 100vh;
+    overflow: hidden;
+    break-inside: avoid;
+    break-after: avoid;
     aspect-ratio: auto;
   }
 }

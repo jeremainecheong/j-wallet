@@ -28,6 +28,26 @@ It wipes and rewrites a whole database and lets anyone in, so `Guard` refuses to
 offline fake, no variable holds a live key, and the database is empty or already the demo's own. Its port is never published:
 the web server calls it, and only in a build made with `JWALLET_DEMO=1`. It is not part of the Kubernetes manifests.
 
+## Putting it online
+
+On the internet everyone walks in as the same three people, so set `JWALLET_SHARED_DEMO=1` on both this service and `edge_api`.
+Then:
+
+- `edge_api` allows only the writes listed in `SharedDemo` (`ruby/edge_api/app/lib/shared_demo.rb`): orders, payments, refunds,
+  top-ups and transfers, up to 500.00 at a time and a limited number per visitor. Everything else is refused, new endpoints
+  included. That covers sign-up and sign-in codes, so no visitor's email address is stored, and names, team, keys, webhook
+  addresses, plans, cards, disputes and other visitors' sessions.
+- What visitors type never reaches the next one: orders and refunds get fixed words, and an order cannot link to another site.
+- "Start over" is gone. The world starts over at `DEMO_RESET_HOUR` and after a failed build, or when you run
+  `bin/start-over` inside this container. It takes about four minutes, during which the doors are shut.
+- Ines's wallet is topped up when it runs low.
+
+Also needed: a database and Stripe fake of its own, the fake's `/_fake` controls and this service's port kept private, no email
+provider keys (mail goes to the demo inbox), `ADDRESS_LIMIT_MULTIPLIER` left at 1, and `OPS_API_TOKEN` set on web and `edge_api`
+so limits count visitors rather than the web server.
+
+Try it at home with `JWALLET_SHARED_DEMO=1 ADDRESS_LIMIT_MULTIPLIER=1 make demo`.
+
 ## Settings
 
 | Variable | |
@@ -35,6 +55,7 @@ the web server calls it, and only in a build made with `JWALLET_DEMO=1`. It is n
 | `DEMO_DAYS` | Length of the story, 180 |
 | `DEMO_SCALE` | How busy the shops are, 0.6. The build takes about as long as there are payments to make |
 | `DEMO_UTC_OFFSET` | The audience's time zone, as `date +%z` prints it, so shops are busy during its day |
+| `JWALLET_SHARED_DEMO`, `DEMO_RESET_HOUR` | See "Putting it online"; the hour is 4, in the audience's time zone |
 | `DATABASE_URL`, `ADMIN_DATABASE_URL` | Core's role, and root for moving dates and starting over |
 | `STRIPE_API_BASE`, `TEMPORAL_ADDRESS`, `DEMO_HOOKS_URL`, `DEMO_STRIPE_WEBHOOK_URL` | Where the rest of the stack is |
 

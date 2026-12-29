@@ -10,6 +10,7 @@ module App
   class BaseController < ActionController::API
     include ActionController::HttpAuthentication::Token::ControllerMethods
     include ApiErrors
+    include SharedDemo::Controller
 
     V1 = Jwallet::Core::V1
 

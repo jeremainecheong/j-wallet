@@ -30,7 +30,15 @@ module Jwallet
         ((hours.to_i * 3600) + (minutes.to_i * 60)) * (sign == "-" ? -1 : 1)
       end
 
+      # The next time it is DEMO_RESET_HOUR o'clock where the audience lives.
+      def self.next_night(now, utc_offset, hour: Integer(ENV.fetch("DEMO_RESET_HOUR", "4")))
+        local = now.getutc + utc_offset
+        due = Time.utc(local.year, local.month, local.day, hour) - utc_offset
+        due > now ? due : due + (24 * 60 * 60)
+      end
+
       def start
+        keep_fresh if Demo.shared?
         Guard.check_stripe!(@stripe)
         World.prepare!(@admin)
         Billing.plans(@db) # publishes the price list on an empty database
@@ -70,6 +78,7 @@ module Jwallet
       def build
         World.new.save(@admin, status: "BUILDING") # mark the database as ours before touching it
         Wipe.new(@admin).call
+        stripe_post.hold
         Timeline.drain
         Timeline.drain_events
         since = @admin.get(Sequel.lit("clock_timestamp()"))
@@ -91,6 +100,7 @@ module Jwallet
       def play(world, script)
         actions = Actions.new(db: @db, admin: @admin, stripe: @stripe, world:)
         progress = lambda do |day, days|
+          stripe_post.hold if (day % 5).zero?
           show("building", 2 + (85 * day / days), day < days / 8 ? "Opening the shops" : "Living through month #{(day / 30) + 1}")
         end
         builder = Builder.new(actions:, script:, log: @log, progress:)
@@ -113,8 +123,10 @@ module Jwallet
         @stripe.control("clock/rest", { resting: true })
         @stripe.control("webhooks/config", { url: nil })
         yield.tap do
+          opened = openings_of_open_disputes
+          stripe_post.file(except: opened)
           @stripe.control("webhooks/config", { url: webhook_url })
-          hand_over_disputes
+          opened.each { |event_id| @stripe.control("webhooks/replay", { event_id: }) }
         end
       ensure
         @stripe.control("webhooks/config", { url: webhook_url }) if webhook_url
@@ -123,14 +135,13 @@ module Jwallet
       end
 
       # Open disputes need their workflow; Stripe's opening event starts it.
-      def hand_over_disputes
+      def openings_of_open_disputes
         open = @db[Disputes::DISPUTES].where(status: Disputes::OPEN_STATUSES).select_map(:stripe_dispute_id)
-        @stripe.all("events", { type: "charge.dispute.created" }).each do |event|
-          next unless open.include?(event.dig("data", "object", "id"))
-
-          @stripe.control("webhooks/replay", { event_id: event["id"] })
-        end
+        @stripe.all("events", { type: "charge.dispute.created" })
+               .select { |event| open.include?(event.dig("data", "object", "id")) }.map { it["id"] }
       end
+
+      def stripe_post = StripePost.new(@admin, @stripe)
 
       def go_live(world)
         @world = world
@@ -138,6 +149,21 @@ module Jwallet
         @live = Live.new(actions:, backdate: Backdate.new(@admin, log: @log), log: @log)
         @live.run
         show("ready", 100, "Ready")
+      end
+
+      # A shared demo starts over each night, and tries again after a failure:
+      # nobody there can press the button.
+      def keep_fresh
+        @keep_fresh ||= Thread.new do
+          due = Engine.next_night(Time.now, @options[:utc_offset])
+          loop do
+            sleep 60
+            next unless Time.now >= due || @status.state == "failed"
+
+            due = Engine.next_night(Time.now, @options[:utc_offset])
+            reset
+          end
+        end
       end
 
       def stripe_seed = @stripe.control("state").fetch("seed")

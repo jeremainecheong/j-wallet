@@ -2,16 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
-import { ArrowRight } from "@/components/icons";
+import { Records } from "@/components/merchant/Records";
+import { Time } from "@/components/Time";
 import { WithMerchant } from "@/components/merchant/guard";
 import { PageHeader } from "@/components/shell/ConsoleShell";
-import { StatusBadge, statusLabel } from "@/components/StatusBadge";
+import { StatusBadge } from "@/components/StatusBadge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { merchantApi, type Balance, type Hold, type List, type Payout } from "@/lib/merchant/api";
 import { balanceView, barShares, type BucketView } from "@/lib/merchant/balance";
-import { restMoney, unixTime } from "@/lib/merchant/format";
+import { restMoney } from "@/lib/merchant/format";
+import { holdReason, payoutStatus } from "@/lib/merchant/words";
 
 export const metadata: Metadata = { title: "Balance & payouts" };
 
@@ -66,37 +67,38 @@ async function Content() {
       {holds.data.length > 0 && (
         <Card className="pb-0">
           <CardHeader>
-            <CardTitle>Active holds</CardTitle>
-            <CardDescription>Money set aside for disputes, reserves or a manual hold. It is still yours.</CardDescription>
+            <CardTitle>
+              <h2>Money set aside</h2>
+            </CardTitle>
+            <CardDescription>Kept back for now in case a buyer needs it back. It is still yours.</CardDescription>
           </CardHeader>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="pl-6">Kind</TableHead>
-                <TableHead>Amount</TableHead>
-                <TableHead>Reason</TableHead>
-                <TableHead className="pr-6">Releases</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+          <CardContent className="pb-6">
+            <ul className="divide-y text-sm">
               {holds.data.map((hold) => (
-                <TableRow key={hold.id}>
-                  <TableCell className="pl-6">{statusLabel(hold.kind)}</TableCell>
-                  <TableCell className="tabular">{restMoney(hold.amount, hold.currency)}</TableCell>
-                  <TableCell className="text-muted-foreground">
+                <li key={hold.id} className="flex items-start justify-between gap-4 py-3">
+                  <span className="min-w-0">
                     {hold.source_type === "dispute" && hold.source ? (
-                      <Link href={`/dashboard/disputes/${hold.source}`} className="hover:underline">
-                        {hold.reason || "Dispute"}
+                      <Link href={`/dashboard/disputes/${hold.source}`} className="font-medium underline underline-offset-4">
+                        {holdReason(hold)}
                       </Link>
                     ) : (
-                      hold.reason || "—"
+                      <span className="font-medium">{holdReason(hold)}</span>
                     )}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground pr-6">{hold.release_after ? unixTime(hold.release_after) : "When resolved"}</TableCell>
-                </TableRow>
+                    <span className="text-muted-foreground mt-1 block text-xs">
+                      {hold.release_after ? (
+                        <>
+                          Yours again <Time at={hold.release_after} />
+                        </>
+                      ) : (
+                        "Yours again once this is settled"
+                      )}
+                    </span>
+                  </span>
+                  <span className="tabular shrink-0 font-medium">{restMoney(hold.amount, hold.currency)}</span>
+                </li>
               ))}
-            </TableBody>
-          </Table>
+            </ul>
+          </CardContent>
         </Card>
       )}
 
@@ -104,47 +106,30 @@ async function Content() {
         {payouts.data.length === 0 ? (
           <CardContent className="text-muted-foreground flex flex-col items-center px-6 py-12 text-center text-sm text-balance">
             <ArtIcon name="bank" className="text-foreground mb-4 size-32" />
-            No payouts yet. The daily payout sends your available balance once your account is onboarded.
+            No payouts yet. Once we have checked your details, your available balance goes to your bank every day.
           </CardContent>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="pl-6">Payout</TableHead>
-                <TableHead>Amount</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="hidden md:table-cell">Items</TableHead>
-                <TableHead className="hidden md:table-cell">Created</TableHead>
-                <TableHead className="w-10" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {payouts.data.map((payout) => (
-                <TableRow key={payout.id} className="group">
-                  <TableCell className="pl-6 font-mono text-xs">
-                    <Link href={`/dashboard/payouts/${payout.id}`} className="hover:underline">
-                      {payout.id}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="tabular font-medium">{restMoney(payout.amount, payout.currency)}</TableCell>
-                  <TableCell>
-                    <StatusBadge status={payout.status} />
-                  </TableCell>
-                  <TableCell className="tabular text-muted-foreground hidden md:table-cell">{payout.component_count}</TableCell>
-                  <TableCell className="text-muted-foreground hidden md:table-cell">{unixTime(payout.created)}</TableCell>
-                  <TableCell>
-                    <Link href={`/dashboard/payouts/${payout.id}`} aria-label={`Open payout ${payout.id}`}>
-                      <ArrowRight className="text-muted-foreground size-4 transition-transform group-hover:translate-x-0.5" />
-                    </Link>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <Records
+            what="Payout"
+            rows={payouts.data.map((payout) => ({
+              ...itemCount(payout.component_count),
+              id: payout.id,
+              href: `/dashboard/payouts/${payout.id}`,
+              name: <Time at={payout.created} day />,
+              status: <StatusBadge status={payout.status} label={payoutStatus(payout.status)} />,
+              when: <Time at={payout.created} />,
+              amount: restMoney(payout.amount, payout.currency),
+            }))}
+          />
         )}
       </Card>
     </>
   );
+}
+
+function itemCount(count: number) {
+  const words = `Made of ${count} ${count === 1 ? "item" : "items"}`;
+  return { note: words, phoneNote: words };
 }
 
 // Brightest is the money closest to the shop's bank.

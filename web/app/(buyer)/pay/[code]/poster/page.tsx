@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Poster", robots: { index: false } };
 // no sign-in and can be printed from any computer.
 export default function PosterPage({ params }: { params: Promise<{ code: string }> }) {
   return (
-    <div className="min-h-dvh bg-neutral-200 print:bg-white dark:bg-neutral-900">
+    <div className="min-h-dvh bg-neutral-200 print:min-h-0 print:bg-white dark:bg-neutral-900">
       <PrintBar />
       <Suspense fallback={null}>
         <Poster params={params} />

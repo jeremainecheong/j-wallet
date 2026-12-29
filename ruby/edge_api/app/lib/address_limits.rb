@@ -20,7 +20,10 @@ module AddressLimits
     payment_link_order: [40, 15.minutes],
     team_start_sign_in: [10, 15.minutes],
     team_verify_sign_in: [30, 15.minutes],
-    api_key_refusals: [60, 5.minutes]
+    api_key_refusals: [60, 5.minutes],
+    # One visitor to the shared demo (SharedDemo).
+    demo_moves: [60, 1.hour],
+    demo_refunds: [6, 1.hour]
   }.freeze
 
   module_function

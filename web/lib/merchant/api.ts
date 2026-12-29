@@ -4,7 +4,7 @@
 import "server-only";
 import { edgeRequest } from "@/lib/edge";
 import { sessionToken } from "@/lib/team/session";
-import { currentTeam } from "@/lib/team/api";
+import { currentTeam, visitorHeaders } from "@/lib/team/api";
 
 export { ApiError as MerchantApiError } from "@/lib/edge";
 
@@ -96,7 +96,7 @@ export async function merchantApi<T>(path: string, options: RequestOptions = {})
   const { merchantId } = await currentTeam();
   return edgeRequest<T>(path, {
     ...options,
-    headers: { authorization: `Bearer ${await sessionToken()}`, "jwallet-merchant": merchantId },
+    headers: { authorization: `Bearer ${await sessionToken()}`, "jwallet-merchant": merchantId, ...(await visitorHeaders()) },
   });
 }
 

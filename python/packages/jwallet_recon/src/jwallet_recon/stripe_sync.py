@@ -3,6 +3,7 @@
 Stripe balance transactions never change their amount, fee, currency or
 available_on after creation, so a time range read once is never read again: the
 range lives in recon.stripe_sync_cursors and the rows in recon.stripe_balance_txns.
+Only the last hour is read again, because Stripe may list a transaction late.
 Payouts do change status, so payouts still pending or in transit are re-read by id.
 
 Reads are spread over threads (time slices of one list, or one connected account
@@ -25,6 +26,9 @@ log = logging.getLogger(__name__)
 PLATFORM = "platform"
 BALANCE_TXN_TYPES_WITH_PI = {"charge", "payment"}
 OPEN_PAYOUT_STATUSES = ("pending", "in_transit")
+
+# Stripe's clock may be behind ours, and a list may miss what was made a moment ago.
+LATE_LISTING = timedelta(hours=1)
 
 Range = tuple[datetime, datetime]
 
@@ -50,6 +54,11 @@ def covered_after(want: Range, have: Range | None) -> Range:
     if have is None or want[1] < have[0] or want[0] > have[1]:
         return want
     return (min(want[0], have[0]), max(want[1], have[1]))
+
+
+def settled_part(r: Range, now: datetime) -> Range:
+    """The part of a range just read that can be trusted to be complete."""
+    return (r[0], max(r[0], min(r[1], now - LATE_LISTING)))
 
 
 def slices(r: Range, parts: int) -> list[Range]:
@@ -177,7 +186,7 @@ class Syncer:
         parts = [s for g in todo for s in slices(g, self.threads)]
         with ThreadPoolExecutor(max_workers=self.threads, thread_name_prefix="stripe-read") as ex:
             list(ex.map(fetch, parts))
-        new = covered_after(want, have)
+        new = settled_part(covered_after(want, have), datetime.now(UTC))
         with self.pool.connection() as conn:
             conn.execute(UPSERT_CURSOR_SQL, (stream, new[0], new[1]))
 

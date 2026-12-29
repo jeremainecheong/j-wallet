@@ -6,6 +6,8 @@ module App
   class SessionsController < BaseController
     def index
       sessions = accounts.list_sessions(V1::UserRef.new(user_id:), deadline:).sessions
+      # The others are other visitors.
+      sessions = sessions.select { it.id == team_session.id } if SharedDemo.on?
       render json: list(sessions.map { TeamPresenter.session(it, current: it.id == team_session.id) })
     end
 

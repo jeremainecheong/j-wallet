@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowRight } from "@/components/icons";
+import { Records } from "@/components/merchant/Records";
+import { Time } from "@/components/Time";
 import { WithMerchant } from "@/components/merchant/guard";
 import { PageHeader } from "@/components/shell/ConsoleShell";
-import { StatusBadge, statusLabel } from "@/components/StatusBadge";
+import { StatusBadge } from "@/components/StatusBadge";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { merchantApi, type Dispute, type List } from "@/lib/merchant/api";
 import { dueIn, respondable } from "@/lib/merchant/disputes";
-import { restMoney, unixTime } from "@/lib/merchant/format";
+import { restMoney } from "@/lib/merchant/format";
+import { disputeReason, disputeStatus } from "@/lib/merchant/words";
 
 export const metadata: Metadata = { title: "Disputes" };
 
@@ -20,7 +20,7 @@ export default function DisputesPage() {
     <>
       <PageHeader
         title="Disputes"
-        description="Chargebacks your buyers opened with their bank. Respond with evidence before the deadline, or accept."
+        description="When a buyer asks their bank for the money back. Answer with proof before the deadline, or accept it."
       />
       <Suspense fallback={<Skeleton className="h-72 rounded-xl" />}>
         <WithMerchant>{() => Disputes()}</WithMerchant>
@@ -47,45 +47,27 @@ async function Disputes() {
   }
   return (
     <Card className="py-0">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="pl-6">Amount</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Reason</TableHead>
-            <TableHead>Respond by</TableHead>
-            <TableHead className="hidden md:table-cell">Opened</TableHead>
-            <TableHead className="w-10" />
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {disputes.map((d) => {
-            const due = dueIn(d);
-            return (
-              <TableRow key={d.id} className="group">
-                <TableCell className="tabular pl-6 font-medium">
-                  <Link href={`/dashboard/disputes/${d.id}`} className="hover:underline">
-                    {restMoney(d.amount, d.currency)}
-                  </Link>
-                </TableCell>
-                <TableCell>
-                  <StatusBadge status={d.disposition ?? d.status} />
-                </TableCell>
-                <TableCell className="text-muted-foreground">{statusLabel(d.reason)}</TableCell>
-                <TableCell>
-                  {due ? <Badge variant={due.urgent ? "destructive" : "outline"}>{due.label}</Badge> : <span className="text-muted-foreground">—</span>}
-                </TableCell>
-                <TableCell className="text-muted-foreground hidden md:table-cell">{unixTime(d.created)}</TableCell>
-                <TableCell>
-                  <Link href={`/dashboard/disputes/${d.id}`} aria-label="Open dispute">
-                    <ArrowRight className="text-muted-foreground size-4 transition-transform group-hover:translate-x-0.5" />
-                  </Link>
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
+      <Records
+        what="Dispute"
+        whenLabel="Opened"
+        rows={disputes.map((d) => {
+          const due = dueIn(d);
+          return {
+            id: d.id,
+            href: `/dashboard/disputes/${d.id}`,
+            name: disputeReason(d.reason),
+            status: due ? (
+              <Badge variant={due.urgent ? "destructive" : "warning"}>
+                Answer needed, {due.label}
+              </Badge>
+            ) : (
+              <StatusBadge status={d.disposition ?? d.status} label={disputeStatus(d.disposition ?? d.status)} />
+            ),
+            when: <Time at={d.created} />,
+            amount: restMoney(d.amount, d.currency),
+          };
+        })}
+      />
     </Card>
   );
 }

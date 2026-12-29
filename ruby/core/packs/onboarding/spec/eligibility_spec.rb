@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 RSpec.describe Onboarding::Eligibility do
-  let(:merchant) { { status: "ACTIVE" } }
+  let(:merchant) { { status: "ACTIVE", mode: "LIVE" } }
   let(:requirements) { { "currently_due" => [], "past_due" => [], "disabled_reason" => nil } }
   let(:account) do
     { stripe_account_id: "acct_1", payouts_enabled: true,
@@ -19,6 +19,18 @@ RSpec.describe Onboarding::Eligibility do
 
   it "refuses both products without a connected account" do
     expect(decide(account: nil).values.flat_map { |d| d["reasons"] }.uniq).to eq(["no_connected_account"])
+  end
+
+  it "lets a test business take payments before it is verified, but not be paid out" do
+    result = decide(account: nil, merchant: { status: "ACTIVE", mode: "TEST" })
+    expect(result["accept_payments"]).to eq("eligible" => true, "reasons" => [])
+    expect(result["receive_payouts"]["reasons"]).to eq(["no_connected_account"])
+  end
+
+  it "stops a restricted or suspended test business from taking payments" do
+    result = decide(account: nil, merchant: { status: "SUSPENDED", mode: "TEST" },
+                    restrictions: [{ product: "accept_payments", reason: "fraud_review" }])
+    expect(result["accept_payments"]["reasons"]).to eq(["merchant_suspended", "restricted:fraud_review"])
   end
 
   it "refuses payments until transfers are active, since money leaves only by transfer" do

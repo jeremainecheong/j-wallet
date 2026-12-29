@@ -79,10 +79,11 @@ RSpec.describe Onboarding, :db do
   describe ".apply_account" do
     before { onboard! }
 
-    it "starts with nothing eligible" do
+    it "starts with payouts refused" do
       status = described_class.status(db, merchant_id)
       expect(status["verification_status"]).to eq("ACCOUNT_PENDING")
-      expect(status["eligibility"]["accept_payments"]).to eq("eligible" => false, "reasons" => ["capability_transfers_inactive"])
+      expect(status["eligibility"]["receive_payouts"])
+        .to eq("eligible" => false, "reasons" => %w[capability_transfers_inactive payouts_disabled])
     end
 
     it "turns Stripe's verified account into eligibility and emits one event per change" do
@@ -112,7 +113,7 @@ RSpec.describe Onboarding, :db do
       status = described_class.apply_account(db, snapshot: overdue, observed_at: Time.now.utc.iso8601(6))
       expect(status["verification_status"]).to eq("RESTRICTED")
       expect(status["next_actions"]).to eq(["individual.verification.document"])
-      expect { described_class.require_eligible!(db, merchant_id, "accept_payments") }
+      expect { described_class.require_eligible!(db, merchant_id, "receive_payouts") }
         .to raise_error(Onboarding::NotEligible, /requirements_past_due/)
     end
 

@@ -29,6 +29,10 @@ module Mutations
       return failure(:INVALID, "stripePaymentMethodId is required") if stripe_payment_method_id.empty?
       return failure(:RATE_LIMITED, "Too many payments. Wait a few minutes and try again.") unless within_limit?(:guest_payment)
 
+      if SharedDemo.on? && receipt_email.present?
+        return failure(:INVALID, "The shared demo sends no receipts. Leave the email empty.")
+      end
+
       order = Checkout.find_order(core, order_id, deadline: core_deadline)
       return failure(:NOT_FOUND, "Order not found") unless order
 

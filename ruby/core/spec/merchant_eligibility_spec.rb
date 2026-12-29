@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# Merchants take payments only once the platform clears them to accept
-# payments (verified Stripe account, no restriction). Lives outside the packs
+# A live merchant takes payments only once the platform clears it (verified
+# Stripe account, no restriction). A test one starts at once. Lives outside the packs
 # because it exercises orders and payments together with onboarding.
 RSpec.describe Merchants, ".lock_payable!", :db do
   let(:account_id) { "acct_#{SecureRandom.hex(8)}" }
@@ -16,8 +16,13 @@ RSpec.describe Merchants, ".lock_payable!", :db do
       "requirements" => { "currently_due" => [], "past_due" => [], "pending_verification" => [], "disabled_reason" => nil } }
   end
 
-  it "refuses orders until the merchant is verified" do
+  it "takes a new test merchant's first order before it is verified" do
+    expect(create_order(new_merchant(verified: false))).to include("status" => "CREATED")
+  end
+
+  it "refuses live orders until the merchant is verified" do
     merchant_id = new_merchant(verified: false)
+    db[Sequel[:onboarding][:merchants]].where(id: merchant_id).update(mode: "LIVE")
     expect { create_order(merchant_id) }.to raise_error(Onboarding::NotEligible, /no_connected_account/)
 
     Onboarding.submit_application(

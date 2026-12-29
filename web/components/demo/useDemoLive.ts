@@ -11,6 +11,7 @@ const EVERY = 3000;
 export function useDemoLive(role: DemoRole | null, active: boolean, onEvents?: (events: DemoEvent[]) => void) {
   const [status, setStatus] = useState<DemoStatus | null>(null);
   const [events, setEvents] = useState<DemoEvent[]>([]);
+  const [shared, setShared] = useState(true);
   const cursor = useRef<number | null>(null);
   const hear = useRef(onEvents);
   useEffect(() => {
@@ -35,6 +36,7 @@ export function useDemoLive(role: DemoRole | null, active: boolean, onEvents?: (
             const restarted = cursor.current !== null && live.cursor < cursor.current;
             const first = cursor.current === null || restarted;
             cursor.current = live.cursor;
+            setShared(live.shared);
             setStatus({ state: live.state, percent: live.percent, step: live.step });
             setEvents((seen) => merge(restarted ? [] : seen, live.events));
             if (!first && live.events.length > 0) hear.current?.(live.events);
@@ -52,5 +54,5 @@ export function useDemoLive(role: DemoRole | null, active: boolean, onEvents?: (
     };
   }, [role, active]);
 
-  return { status, events };
+  return { status, events, shared };
 }

@@ -20,8 +20,13 @@ module Jwallet
       # The web server exchanges the code for a session, as the sign-in form does.
       def buyer
         email = Catalog::INES.email
-        @admin[BuyerAccounts::CODES].where(email:).delete # visitors share this address and would hit its limit
-        BuyerAccounts.start_sign_in(@db, email:).slice("sign_in_id", "code").merge("email" => email, "name" => Catalog::INES.name)
+        # Visitors share this address and would meet its limits. Earlier codes
+        # keep working: another visitor may be on the way in with one.
+        @admin[BuyerAccounts::CODES].where(email:).update(created_at: Sequel.lit("now() - INTERVAL '2 days'"))
+        started = BuyerAccounts.start_sign_in(@db, email:)
+        # Nor should each visitor leave a code in her inbox.
+        @admin[Mailer::Queue::TABLE].where(dedupe_key: "sign_in_code/#{started['sign_in_id']}").delete
+        started.slice("sign_in_id", "code").merge("email" => email, "name" => Catalog::INES.name)
       end
 
       def merchant

@@ -26,9 +26,9 @@ module V1
       # core's names end in _minor; the merchant's do not.
       amounts = %i[amount minimum suggested].to_h { [:"#{it}_minor", integer_param(it, required: false) || 0] }
       request = V1::CreatePaymentLinkRequest.new(
-        idempotency:, merchant_id:, title: params[:title].to_s, description: params[:description].to_s, pricing: pricing_param,
-        currency: currency_param, quantity: integer_param(:quantity, required: false),
-        return_url: params[:return_url].to_s, **amounts
+        idempotency:, merchant_id:, pricing: pricing_param, currency: currency_param,
+        quantity: integer_param(:quantity, required: false), **amounts,
+        **(SharedDemo.on? ? { title: SharedDemo::LINK_TITLE } : buyer_facing_params)
       )
       render_link(links.create_payment_link(request, deadline:))
     end
@@ -47,6 +47,8 @@ module V1
     def links = CoreClient.payment_links
     def deadline = CoreClient.deadline
     def render_link(response) = render_resource(PaymentLinkPresenter.call(response.payment_link))
+
+    def buyer_facing_params = %i[title description return_url].to_h { [it, params[it].to_s] }
 
     def pricing_param
       PRICINGS.fetch(params.fetch(:pricing, "fixed").to_s) do
