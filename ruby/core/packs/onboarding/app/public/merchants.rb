@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "digest"
+require "json"
 require "securerandom"
 
 # Merchants: who can sell through J-Wallet and on what terms. Stripe Connect
@@ -13,6 +14,17 @@ module Merchants
   MAX_ACTIVE_KEYS = 25
   USE_RECORDED_EVERY = 5 * 60 # seconds
   NOT_EXPIRED = Sequel.lit("(expires_at IS NULL OR expires_at > now())")
+  PAYABLE_SQL = <<~SQL
+    SELECT m.*,
+           a.stripe_account_id, a.capabilities, a.requirements, a.payouts_enabled,
+           (SELECT COALESCE(jsonb_agg(jsonb_build_object('product', r.product, 'reason', r.reason) ORDER BY r.created_at), '[]')
+              FROM onboarding.restrictions AS r
+             WHERE r.merchant_id = m.id AND r.lifted_at IS NULL)::STRING AS restrictions
+      FROM onboarding.merchants AS m
+      LEFT JOIN onboarding.connected_accounts AS a ON a.merchant_id = m.id
+     WHERE m.id = :merchant_id
+       FOR SHARE OF m
+  SQL
 
   class NotFound < StandardError; end
   class InvalidRequest < StandardError; end
@@ -49,8 +61,7 @@ module Merchants
   def lock_active!(db, merchant_id)
     Jwallet::Shared::Db.require_transaction!(db)
     merchant = db[TABLE].where(id: merchant_id).for_share.first or raise NotFound, "merchant #{merchant_id} not found"
-    raise InvalidRequest, "merchant #{merchant_id} is #{merchant[:status]}" unless merchant[:status] == "ACTIVE"
-
+    check_active!(merchant)
     merchant
   end
 
@@ -64,6 +75,11 @@ module Merchants
 
   # Live keys work only on a deployment that has opened live payments.
   def live_mode? = ENV["JWALLET_LIVE_MODE"] == "1"
+
+  def check_active!(merchant)
+    raise InvalidRequest, "merchant #{merchant[:id]} is #{merchant[:status]}" unless merchant[:status] == "ACTIVE"
+  end
+  private_class_method :check_active!
 
   # Issues a secret API key. Returns {"api_key_id", "secret"}; the secret is
   # not stored and cannot be shown again.
@@ -172,9 +188,18 @@ module Merchants
   # must have finished Stripe onboarding, with no restriction on payments.
   # For any code that is about to take money for the merchant. Raises
   # Onboarding::NotEligible with the reasons.
+  # The connected account and restrictions come with the merchant row in one
+  # statement, because every order and payment asks.
   def lock_payable!(db, merchant_id)
-    merchant = lock_active!(db, merchant_id)
-    Onboarding.require_eligible!(db, merchant_id, "accept_payments", merchant:)
+    Jwallet::Shared::Db.require_transaction!(db)
+    raise NotFound, "merchant #{merchant_id} not found" unless Jwallet::Shared::Ids.uuid?(merchant_id)
+
+    row = db.fetch(PAYABLE_SQL, merchant_id:).first or raise NotFound, "merchant #{merchant_id} not found"
+    account = row.slice(:stripe_account_id, :capabilities, :requirements, :payouts_enabled)
+    merchant = row.except(:restrictions, *account.keys)
+    check_active!(merchant)
+    facts = { merchant:, account:, restrictions: JSON.parse(row[:restrictions], symbolize_names: true) }
+    Onboarding.require_eligible!(db, merchant_id, "accept_payments", facts:)
     merchant
   end
 

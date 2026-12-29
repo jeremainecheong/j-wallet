@@ -1,0 +1,86 @@
+# frozen_string_literal: true
+
+module Wallet
+  # Adds to a page of wallet movements what explains each one: the order and
+  # merchant behind a payment, release or refund, the other buyer in a
+  # transfer, the card behind a card payment. A read model, like History: it
+  # reads the tables that own each kind of reference by SQL.
+  #
+  # One statement per kind of thing the page holds, each a lookup by primary
+  # key, so a page of transfers never touches the order tables.
+  class Explain
+    # Journal reference type => the table whose row names the order.
+    ORDER_SOURCES = {
+      "payments.payment" => Sequel[:payments][:payments],
+      "orders.funding_plan" => Sequel[:orders][:funding_plans],
+      "payments.refund" => Sequel[:payments][:refunds]
+    }.freeze
+    ORDERS = Sequel[:orders][:orders]
+    MERCHANTS = Sequel[:onboarding][:merchants]
+    ACCOUNTS = Sequel[:identity][:buyer_accounts]
+    CARDS = Sequel[:identity][:saved_payment_methods]
+
+    def initialize(db, wallet)
+      @db = db
+      @wallet = wallet
+    end
+
+    def call(rows)
+      rows = rows.map(&:dup)
+      add_orders(rows)
+      add_counterparties(rows)
+      add_cards(rows)
+      rows
+    end
+
+    private
+
+    def add_orders(rows)
+      ORDER_SOURCES.each do |type, table|
+        explained = rows.select { |row| row[:reference_type] == type }
+        orders = lookup(table, explained.map { |row| row[:reference_id] }, :id, :order_id)
+        explained.each { |row| row[:order_id] = orders[row[:reference_id]] }
+      end
+      ids = rows.filter_map { |row| row[:order_id] }.uniq
+      return if ids.empty?
+
+      orders = @db[ORDERS].left_join(MERCHANTS, id: :merchant_id).where(Sequel[:orders][:id] => ids)
+                          .select(Sequel[:orders][:id], :merchant_reference, :name).as_hash(:id)
+      rows.each do |row|
+        order = orders[row[:order_id]] or next
+        row.update(merchant_reference: order[:merchant_reference], merchant_name: order[:name])
+      end
+    end
+
+    def add_counterparties(rows)
+      moved = rows.select { |row| row[:reference_type] == Transfer::OPERATION }
+      return if moved.empty?
+
+      wallets = @db[TRANSFERS].where(id: moved.map { |row| row[:reference_id] }).select(:id, :from_wallet_id, :to_wallet_id)
+                              .to_h { |t| [t[:id], ([t[:from_wallet_id], t[:to_wallet_id]] - [@wallet[:id]]).first] }
+      owners = lookup(WALLETS, wallets.values.compact, :id, :owner_id)
+      emails = lookup(ACCOUNTS, owners.values, :buyer_id, :email)
+      moved.each do |row|
+        owner = owners[wallets[row[:reference_id]]]
+        row.update(counterparty_owner_id: owner, counterparty_email: emails[owner])
+      end
+    end
+
+    def add_cards(rows)
+      ids = rows.filter_map { |row| row[:stripe_payment_method_id] }.uniq
+      return if ids.empty?
+
+      cards = @db[CARDS].where(stripe_payment_method_id: ids).select(:stripe_payment_method_id, :brand, :last4)
+                        .as_hash(:stripe_payment_method_id)
+      rows.each do |row|
+        card = cards[row[:stripe_payment_method_id]] or next
+        row.update(card_brand: card[:brand], card_last4: card[:last4])
+      end
+    end
+
+    def lookup(table, ids, key, value)
+      ids = ids.compact.uniq
+      ids.empty? ? {} : @db[table].where(key => ids).select_hash(key, value)
+    end
+  end
+end

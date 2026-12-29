@@ -64,12 +64,14 @@ module Funds
   # What the merchant may be paid now, in minor units.
   def available_balance(db, merchant_id, currency) = bucket_balance(db, merchant_id, :available, currency)
 
-  # Every bucket in minor units, plus the total position. Reads one snapshot.
+  # Every bucket in minor units, plus the total position, in one statement and
+  # so from one snapshot.
   # Returns {pending:, available:, held:, reserved:, total:}.
   def balances(db, merchant_id, currency)
-    amounts = db.transaction(isolation: :serializable, read_only: true) do
-      BUCKETS.to_h { |bucket| [bucket, bucket_balance(db, merchant_id, bucket, currency)] }
-    end
+    accounts = db[Ledger::ACCOUNTS].where(owner_type: "merchant", owner_id: merchant_id, currency:)
+                                   .select_hash(:purpose, :id)
+    held = Ledger.balances(db, accounts.values)
+    amounts = BUCKETS.to_h { |bucket| [bucket, held.fetch(accounts[bucket.to_s], 0)] }
     { pending: amounts[:pending], available: amounts[:available], held: amounts[:held], reserved: amounts[:reserve],
       total: amounts.values.sum }
   end
