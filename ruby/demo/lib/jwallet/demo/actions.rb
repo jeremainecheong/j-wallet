@@ -118,10 +118,10 @@ module Jwallet
         due = prepaid ? use_prepaid(shop, buyer, order_id, amount) : amount
         return pay_from_prepaid(**facts) if due.zero?
 
-        from_wallet = from_wallet == amount ? due : [from_wallet, due - Customer::SMALLEST_CARD_PAYMENT].min
+        from_wallet = from_wallet == amount ? due : [from_wallet, due - Customer::SMALLEST_CARD_PAYMENT].min.clamp(0..)
         by_card = due - from_wallet
-        return pay_from_balance(**facts) if by_card.zero?
-        return pay_by_card(card, **facts) if from_wallet.zero?
+        return pay_from_balance(due:, **facts) if by_card.zero?
+        return pay_by_card(card, due:, **facts) if from_wallet.zero?
 
         FundingPlans.approve(db, actor: ACTOR, key: key, order_id:, buyer_id: id_of(buyer), wallet_id: wallet_of(buyer),
                                  wallet_amount: from_wallet, stripe_payment_method_id: card, card_amount: by_card)
@@ -201,21 +201,22 @@ module Jwallet
 
       def key = SecureRandom.uuid
 
-      # One tap, using whatever reward the buyer has at this shop.
-      def pay_from_balance(order_id:, buyer:, **facts)
-        reward = Rewards.for_order(db, order_id:, buyer_id: id_of(buyer))&.fetch("usable").to_i
+      # One tap, using whatever reward the buyer has at this shop. due is what prepaid money left to pay.
+      def pay_from_balance(order_id:, buyer:, due:, **facts)
+        reward = [reward_for(order_id, buyer), due].min
         Payments.pay_with_wallet(db, actor: ACTOR, key: key, order_id:, wallet_id: wallet_of(buyer), reward:)
         sale({ order_id:, buyer:, **facts }, 0, nil)
       end
 
       # The same with a card, which still has to be charged something.
-      def pay_by_card(card, order_id:, buyer:, amount:, **facts)
-        usable = Rewards.for_order(db, order_id:, buyer_id: id_of(buyer))&.fetch("usable").to_i
-        reward = [usable, amount - Payments::CardPayments::MINIMUM].min.clamp(0..)
+      def pay_by_card(card, order_id:, buyer:, amount:, due:, **facts)
+        reward = [reward_for(order_id, buyer), due - Payments::CardPayments::MINIMUM].min.clamp(0..)
         attempt = Payments::CardPayments.start(db, actor: ACTOR, key: key, order_id:, payment_method_id: card, reward:,
                                                    customer_id: world.buyer(buyer)["customer_id"], buyer_id: id_of(buyer))
         sale({ order_id:, buyer:, amount:, **facts }, amount, charge(attempt))
       end
+
+      def reward_for(order_id, buyer) = Rewards.for_order(db, order_id:, buyer_id: id_of(buyer))&.fetch("usable").to_i
 
       def identify(buyer, buyer_id)
         return if buyer.tier == "UNVERIFIED"

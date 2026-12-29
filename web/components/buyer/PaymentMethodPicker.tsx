@@ -44,7 +44,16 @@ export type PaymentMethodPickerHandle = {
   // Resolves the buyer's choice. A new card with "save" ticked is saved first
   // and comes back as a saved card.
   choice(): Promise<PaymentChoice>;
+  // False while the saved cards or the card fields are on their way.
+  ready(): boolean;
 };
+
+const CARD_WAIT_MS = 8_000;
+
+// Someone may press Pay before the cards are there: wait for them instead of refusing.
+export async function whenReady(card: { current: PaymentMethodPickerHandle | null }): Promise<void> {
+  for (const until = Date.now() + CARD_WAIT_MS; !card.current?.ready() && Date.now() < until; ) await new Promise((done) => setTimeout(done, 50));
+}
 
 const NEW = "new";
 
@@ -100,6 +109,7 @@ export function PaymentMethodPicker({
   useImperativeHandle(
     ref,
     () => ({
+      ready: () => cards !== null && (selected !== NEW || entry.current !== null),
       async choice() {
         if (selected !== NEW) return { savedPaymentMethodId: selected };
         const method = await entry.current?.paymentMethod();
@@ -123,7 +133,7 @@ export function PaymentMethodPicker({
         return { savedPaymentMethodId: saved.id, fresh: true };
       },
     }),
-    [selected, hasAccount, save, keep],
+    [cards, selected, hasAccount, save, keep],
   );
 
   if (cards === null) return <Skeleton className="h-24 rounded-xl" />;

@@ -264,6 +264,9 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
     dispatch({ type: "submit" });
     let choice: CardChoice | null = null;
     if (fundingKind !== "WALLET" && !covered) {
+      await cardForm()
+        .then((m) => m.whenReady(card))
+        .catch(() => {}); // the form says so itself
       const picked = await card.current?.choice().catch((error: unknown) => ({
         error: error instanceof Error ? error.message : "Could not use this card.",
       }));
