@@ -16,7 +16,10 @@ class GraphqlController < ApplicationController
 
     context = graphql_context
     result = JwalletSchema.execute(query, variables: variables, operation_name: params[:operationName], context:)
-    response.headers["X-Buyer-Session"] = context[:new_session] if context[:new_session]
+    if context[:new_session]
+      response.headers["X-Buyer-Session"] = context[:new_session]
+      response.headers["X-Buyer-Session-Seconds"] = context[:new_session_seconds].to_s
+    end
     GraphqlTelemetry.describe(request.env, result)
     render json: result
   rescue JSON::ParserError
@@ -28,12 +31,18 @@ class GraphqlController < ApplicationController
   def graphql_context
     tokens = BuyerToken.default
     token = request.authorization.to_s.delete_prefix("Bearer ").strip
+    session = tokens.session(token)
+    buyer_id = BuyerSessions.buyer_id(CoreClient, session, token)
+    locked = buyer_id && BuyerSessions.locked?(session, token)
     {
       core: CoreClient,
       buyer_tokens: tokens,
       guest_tokens: GuestPaymentToken.default,
-      buyer_id: BuyerSessions.buyer_id(CoreClient, tokens.session(token), token),
+      buyer_id: (buyer_id unless locked),
+      # Signed in, but the wallet is locked: whose it is, for the passkey that opens it.
+      locked_buyer_id: (buyer_id if locked),
       buyer_token: token,
+      buyer_session: session,
       cookie_session: CallerAddress.web_server?(request),
       address:,
       workflows: PaymentWorkflows,

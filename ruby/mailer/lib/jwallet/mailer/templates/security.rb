@@ -52,6 +52,29 @@ module Jwallet
         )
       end
 
+      define("passkey_added", "security", needs: %w[device]) do |d, links|
+        Content.new(
+          subject: "A passkey was added to your wallet", preview: "#{d['device']} can now open your wallet.",
+          eyebrow: "Security", title: "Passkey added",
+          blocks: [[:text, "Your wallet now opens with the face, finger or screen lock you use on this device: #{d['device']}."],
+                   [:button, "See your passkeys", links.account],
+                   [:note, "Not you? Remove the passkey, then sign out of all devices. Both are under Account."]],
+          reason: SECURITY_REASON
+        )
+      end
+
+      define("passkey_removed", "security", needs: %w[device]) do |d, links|
+        Content.new(
+          subject: "A passkey was removed from your wallet", preview: "The passkey made on #{d['device']} no longer works.",
+          eyebrow: "Security", title: "Passkey removed",
+          blocks: [[:text, "The passkey made on this device no longer opens your wallet: #{d['device']}. You can still sign in " \
+                           "with an emailed code."],
+                   [:button, "See your passkeys", links.account],
+                   [:note, "Not you? Sign out of all devices under Account."]],
+          reason: SECURITY_REASON
+        )
+      end
+
       define("signed_out_everywhere", "security") do |_, links|
         Content.new(
           subject: "You were signed out on every device", preview: "Sign in again with a new code.",
