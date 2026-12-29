@@ -12,6 +12,7 @@ export const RETENTION: { what: string; keep: string }[] = [
   { what: "Messages from our payment processor", keep: "180 days" },
   { what: "Email addresses given for a receipt when paying without an account", keep: "1 year" },
   { what: "Names, email addresses and notes on orders picked up at a shop", keep: "1 year" },
+  { what: "Names, messages and email addresses on gift cards", keep: "1 year" },
   { what: "Browsers you signed in from and no longer use, as a code", keep: "1 year" },
   { what: "Checks for fraud, with the network address and browser as a code", keep: "2 years" },
   { what: "Closed conversations with support", keep: "2 years" },

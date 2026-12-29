@@ -28,7 +28,7 @@ import type { PaymentMethodPickerHandle } from "@/components/buyer/PaymentMethod
 import { lazily, PartMissing } from "@/components/app/lazily";
 import { Coin } from "@/components/brand/Coin";
 import { AmountField, amountProblem } from "./AmountField";
-import { approve, changeCode, currencyOf, draftOrder, loadAttempt, loadLink, loadOrder, loadSale, openOrder, openSaleOrder, payAsGuest, payWithPrepaid, saleOrder, type CardChoice } from "./checkoutData";
+import { approve, changeCode, currencyOf, draftOrder, loadAttempt, loadLink, loadOrder, loadSale, openOrder, openSaleOrder, payAsGuest, payWithPrepaid, saleOrder, type CardChoice, type CodeChange } from "./checkoutData";
 import { afterPrepaid, attemptEnded, attemptSucceeded, checkoutReducer, offered, payable, prepaidPart, waysToPay } from "./checkoutState";
 import { SaleHeader, SalePaid } from "./Sale";
 import { CheckoutSkeleton, FundingOptionRow, isPaymentWindow, OrderSummary, Paid, Payee, PayHeader, StatusCard, STATUS_LABEL, SURFACE } from "./parts";
@@ -88,6 +88,8 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
   // What the buyer paid the shop ahead, and whether it goes first.
   const [credit, setCredit] = useState<Money | null>(null);
   const [useCredit, setUseCredit] = useState(true);
+  // What stays on a guest's gift cards after this payment.
+  const [kept, setKept] = useState<Money | null>(null);
   const payeeName = useRef<string | null>(null);
   useEffect(() => {
     payeeName.current = payee;
@@ -215,28 +217,30 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
   );
   // What the order costs now and how it can be paid.
   const reread = useCallback(
-    async (order: Order) => {
+    async (order: Order, spend = useCredit) => {
       const fresh = sale ? await loadSale(sale, tip, order.discount ?? null) : await loadOrder(order.id);
       if (sale) setSaleCode(order.discount ?? null);
       if (!fresh) return null;
       setOffer(fresh.offer);
       setCredit(fresh.credit);
-      return { order: fresh.order, options: waysToPay(fresh, useCredit) };
+      return { order: fresh.order, options: waysToPay(fresh, spend) };
     },
     [sale, tip, useCredit],
   );
-  const setCode = async (code: string | null): Promise<string | null> => {
+  const setCode = async (change: CodeChange): Promise<string | null> => {
     if (state.kind !== "ready") return null;
     setCoding(true);
     try {
       const opened = await open(state.order);
       if ("error" in opened) return opened.error.message;
-      const changed = await changeCode(opened.order.id, code);
+      const changed = await changeCode(opened.order.id, change);
       if ("error" in changed) return changed.error.message;
       // Another price is another request, so an earlier attempt must not be repeated for it.
       clearAttemptKey(opened.order.id);
       settleOn(changed.order);
-      const fresh = await reread(changed.order);
+      // Whoever types a gift card wants to use it.
+      if (changed.giftCard) setUseCredit(true);
+      const fresh = await reread(changed.order, changed.giftCard || useCredit);
       if (fresh) dispatch({ type: "discounted", order: fresh.order, options: fresh.options });
       return null;
     } catch {
@@ -256,6 +260,7 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
       const taxed = { ...answer, taxes: answer.taxes ?? state.order.taxes, taxNumber: answer.taxNumber ?? state.order.taxNumber };
       return sale ? saleOrder(sale, tip, answer.discount ?? null, taxed) : taxed;
     };
+    setKept(guest && credit && prepaid ? afterReward(credit, prepaid) : null);
     dispatch({ type: "submit" });
     let choice: CardChoice | null = null;
     if (fundingKind !== "WALLET" && !covered) {
@@ -286,7 +291,7 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
       const paid = covered
         ? await payWithPrepaid(order, guest ? email : "")
         : guest && choice && "stripePaymentMethodId" in choice
-          ? await payAsGuest(order, choice.stripePaymentMethodId, email)
+          ? await payAsGuest(order, left, choice.stripePaymentMethodId, email)
           : await approve(order, left, prepaid !== null, fundingKind, choice, option?.walletAmount ?? null, reward);
       const [error] = paid.errors;
       unsure.current = error?.code === "RETRY";
@@ -324,7 +329,7 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
       unsure.current = told.unsure;
       dispatch({ type: "rejected", error: { code: told.unsure ? "RETRY" : "OFFLINE", message: told.message }, order });
     }
-  }, [state, orderId, link, sale, tip, open, settleOn, reread, onClosed, guest, email, cardFailed, reward, prepaid, left]);
+  }, [state, orderId, link, sale, tip, open, settleOn, reread, onClosed, guest, email, cardFailed, reward, prepaid, credit, left]);
 
   const busy = state.kind === "paying" || (state.kind === "processing" && !state.slow);
   useEffect(() => around?.busy(busy), [around, busy]);
@@ -472,6 +477,7 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
           guest={guest ? { email: email.trim() } : null}
           offer={offer}
           outcome={outcome}
+          kept={kept}
           onDone={around?.done}
         />
       );
@@ -495,6 +501,7 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
             description={link?.description}
             due={due}
             prepaid={prepaid}
+            byCard={guest}
             reward={reward}
             offer={guest && payable(state.order) ? offer?.shop.program : null}
           >
@@ -503,6 +510,7 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
                 sale={sale}
                 amount={due}
                 prepaid={prepaid}
+                byCard={guest}
                 reward={reward}
                 discount={state.order.discount ?? null}
                 taxes={(state.order.discount && state.order.taxes) || sale.taxes}
@@ -528,7 +536,7 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
           </PayHeader>
           <CardContent className="space-y-6">
             {payable(state.order) && !elsewhere && !state.order.invoiceId && !state.order.prepaidKind && (
-              <CodeBox discount={state.order.discount ?? null} disabled={busy || coding || Boolean(problem)} onApply={setCode} onRemove={() => setCode(null)} />
+              <CodeBox discount={state.order.discount ?? null} disabled={busy || coding || Boolean(problem)} onApply={(code) => setCode({ add: code })} onRemove={() => setCode({ remove: "discount" })} />
             )}
             {payable(state.order) && elsewhere ? (
               <div role="status" className="grid justify-items-center gap-3 py-4 text-center">
@@ -559,6 +567,7 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
                     covers={ahead}
                     using={useCredit}
                     disabled={busy || coding}
+                    onRemove={guest ? () => void setCode({ remove: "giftCards" }) : undefined}
                     onUse={(use) => {
                       // As with a reward: another price is another request.
                       if (orderId) clearAttemptKey(orderId);
@@ -657,7 +666,7 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
             <CardFooter className="bg-card sticky bottom-0 z-10 flex-col gap-2 rounded-b-3xl pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:static sm:pb-6">
               <Button form="checkout-form" type="submit" size="xl" className="w-full" disabled={busy || !canPay} aria-busy={busy}>
                 {busy ? <Loader2 className="animate-spin" /> : <ShieldCheck />}
-                {state.kind === "paying" ? "Paying…" : problem ? "Pay" : covered ? "Pay with what you paid ahead" : isZero(due) ? "Get it free" : `Pay ${formatMoney(due)}`}
+                {state.kind === "paying" ? "Paying…" : problem ? "Pay" : covered ? (guest ? "Pay with your gift card" : "Pay with what you paid ahead") : isZero(due) ? "Get it free" : `Pay ${formatMoney(due)}`}
               </Button>
               {around && (
                 <Button type="button" variant="outline" size="lg" className="w-full" disabled={busy || Boolean(problem)} onClick={() => void payElsewhere()}>

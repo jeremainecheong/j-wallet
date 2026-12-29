@@ -47,10 +47,13 @@ export const TILL_BUYER_QUERY = `
 export type TillBuyerData = { viewer: { id: string; wallet: { available: Money } } | null; tillSaleReward: OrderReward | null; tillSalePrepaid: Money | null };
 
 export const TILL_REWARD_QUERY = `
-  query TillReward($code: String!) { tillSaleReward(code: $code) { ${ORDER_REWARD_FIELDS} } }
+  query TillReward($code: String!) {
+    tillSaleReward(code: $code) { ${ORDER_REWARD_FIELDS} }
+    tillSalePrepaid(code: $code) ${MONEY}
+  }
 `;
 
-export type TillRewardData = Pick<TillBuyerData, "tillSaleReward">;
+export type TillRewardData = Pick<TillBuyerData, "tillSaleReward" | "tillSalePrepaid">;
 
 export const TILL_SALE_QUERY = `
   query TillSale($code: String!) {

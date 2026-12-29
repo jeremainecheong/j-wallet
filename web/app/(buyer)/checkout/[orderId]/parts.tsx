@@ -8,6 +8,7 @@ import { Coin } from "@/components/brand/Coin";
 import { MerchantAvatar } from "@/components/buyer/MerchantAvatar";
 import { PocketFront } from "@/components/buyer/Pocket";
 import { RollingMoney } from "@/components/motion/RollingMoney";
+import { GiftReady } from "@/components/gifts/GiftReady";
 import { PrepaidHere } from "@/components/deals/PrepaidHere";
 import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
 import { ArrowRight, Award, CreditCard, Layers, Wallet } from "@/components/icons";
@@ -128,6 +129,7 @@ export function Paid({
   guest,
   offer,
   outcome,
+  kept,
   onDone,
 }: {
   name: string;
@@ -140,6 +142,8 @@ export function Paid({
   offer: OrderReward | null;
   // What paying did for the buyer's reward.
   outcome: RewardOutcome | null;
+  // What stays on a guest's gift card.
+  kept: Money | null;
   // On a shop's own website: closes the checkout.
   onDone?: () => void;
 }) {
@@ -164,7 +168,7 @@ export function Paid({
   const off = order.discount;
   const priced: [string, string][] = off || used || (ahead && !allAhead) ? [["Price", formatMoney(fullPrice(order))]] : [];
   if (off) priced.push([off.code, `−${formatMoney(off.amount)}`]);
-  if (ahead && !allAhead) priced.push(["Paid ahead", `−${formatMoney(ahead)}`]);
+  if (ahead && !allAhead) priced.push([guest ? "Gift card" : "Paid ahead", `−${formatMoney(ahead)}`]);
   if (used) priced.push(["Your reward", `−${formatMoney(used)}`]);
   const paidWith: [string, string][] =
     plan && attempt
@@ -174,7 +178,7 @@ export function Paid({
         ]
       : [
           // Paid in another window, or before this page was opened: how is not known here.
-          ...(allAhead ? ([["Paid with", "What you paid ahead"]] as [string, string][]) : free || (!payment && !attempt) ? [] : ([["Paid with", payment ? "jwallet balance" : "Card"]] as [string, string][])),
+          ...(allAhead ? ([["Paid with", guest ? "Gift card" : "What you paid ahead"]] as [string, string][]) : free || (!payment && !attempt) ? [] : ([["Paid with", payment ? "jwallet balance" : "Card"]] as [string, string][])),
         ];
   return (
     <div className={cn("text-center", onDone && "px-5 pt-5 pb-3")}>
@@ -188,9 +192,15 @@ export function Paid({
         {authorized ? "Payment authorized" : free && !ahead ? "This one was on them." : "Paid. That was it."}
       </h1>
       <p className="text-muted-foreground rise-in mx-auto mt-3 max-w-xs text-pretty" style={{ "--i": 7 } as React.CSSProperties}>
-        {authorized ? `${name} takes the ${amount} when your order ships.` : ahead && free ? `What you paid ahead ${used ? "and your reward covered" : "covered"} it at ${name}.` : free ? `Your reward covered it at ${name}.` : `${amount} is with ${name}.`}
+        {authorized ? `${name} takes the ${amount} when your order ships.` : ahead && free ? `${guest ? "Your gift card" : "What you paid ahead"} ${used ? "and your reward covered" : "covered"} it at ${name}.` : free ? `Your reward covered it at ${name}.` : `${amount} is with ${name}.`}
+        {kept && !isZero(kept) && ` Your gift card still has ${formatMoney(kept)}.`}
         {guest?.email && ` Your receipt is on its way to ${guest.email}.`}
       </p>
+      {order.prepaidKind === "GIFT_CARD" && (
+        <div className="mt-7">
+          <GiftReady orderId={order.id} />
+        </div>
+      )}
       <div className="mt-7 -mb-3 empty:hidden">
         <PaidReward orderId={order.id} ask={allAhead && !guest} offer={offer} outcome={outcome} email={guest?.email} />
       </div>
@@ -210,7 +220,7 @@ export function Paid({
           </div>
         </div>
       </div>
-      {!guest && !onDone && <PrepaidHere orderId={order.id} name={name} />}
+      {!guest && !onDone && order.prepaidKind !== "GIFT_CARD" && <PrepaidHere orderId={order.id} name={name} />}
       {!finish && follow && (
         <Button asChild size="xl" className="mb-2 w-full">
           <Link href={follow}>
@@ -319,6 +329,7 @@ export function PayHeader({
   description,
   due = order.amount,
   prepaid,
+  byCard = false,
   reward,
   offer,
   children,
@@ -329,6 +340,8 @@ export function PayHeader({
   // What is left to pay once prepaid money and a reward are taken off the amount.
   due?: Money;
   prepaid?: Money | null;
+  // That is from gift cards, by someone without an account.
+  byCard?: boolean;
   reward?: Money | null;
   // Named before sign-in, when there is nothing to choose yet.
   offer?: RewardProgram | null;
@@ -349,7 +362,7 @@ export function PayHeader({
               {formatMoney(fullPrice(order))} less{" "}
               {listed([
                 order.discount && `${formatMoney(order.discount.amount)} with ${order.discount.code}`,
-                prepaid && `${formatMoney(prepaid)} you paid ahead`,
+                prepaid && `${formatMoney(prepaid)} ${byCard ? "from your gift card" : "you paid ahead"}`,
                 reward && `your ${formatMoney(reward)} reward`,
               ])}
             </p>

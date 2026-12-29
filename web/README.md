@@ -46,6 +46,9 @@ the list in `e2e/pages.spec.ts`.
 | `/dashboard/rewards` | Merchant | `/app/organisations/:id/rewards` from the server |
 | `/dashboard/discounts` | Merchant | `/app/organisations/:id/discounts` from the server |
 | `/dashboard/deals` | Merchant | `/app/organisations/:id/deals` from the server |
+| `/dashboard/gift-cards` | Merchant | `/app/organisations/:id/gift_cards` from the server |
+| `/gift/[code](/poster)` | Anyone buying a gift card | GraphQL (`giftShop`, `buyGiftCard`, then checkout and `boughtGiftCard`) |
+| `/g/[code]` | Whoever was given one. The address is the card | GraphQL (`giftCard`, `claimGiftCard`) |
 | `/dashboard/team(/history)`, `/dashboard/api-keys`, `/dashboard/settings` | Merchant | `/app` endpoints from the server |
 | `/till`, `/till/sales(/[id])`, `/till/day(/closings)`, `/till/close`, `/till/items`, `/till/staff(/hours)` | Shop staff. A cashier sells; a manager also has the day and the staff | `/till` endpoints from the server; the screen asks `/till/api/*` here, which adds the session |
 | `/photos/[id]` | Anyone | edge_api `/photos/:id`, passed on with a year of caching: a photo never changes |
@@ -70,7 +73,7 @@ be added there.
 - `lib/app/lastBalance.ts` is the figure shown while the real one loads. A browser tab keeps none.
 - `lib/graphql.ts` refuses to send a change while the phone is offline. Use `useWalletMove` or `useIdempotencyKey` for anything that
   moves money: they tell "nothing was sent" from "it may have gone through".
-- `lib/scan.ts` lists the codes the scanner opens: our own `/t/<till>`, `/s/<shop>`, `/o/<order>`, `/pay/<code>`, `/checkout/<id>` and `/requests/<id>` links on
+- `lib/scan.ts` lists the codes the scanner opens: our own `/t/<till>`, `/s/<shop>`, `/o/<order>`, `/pay/<code>`, `/gift/<code>`, `/g/<gift card>`, `/checkout/<id>` and `/requests/<id>` links on
   this site, nothing else. A new kind of QR code belongs in that list. Scanning opens a page and never pays.
 - With a passkey (`lib/passkeys.ts`) the wallet locks after five minutes without a request. edge_api refuses with `LOCKED`, `graphql()`
   holds the request, `components/app/LockScreen` asks, and the same request goes out again. Passkeys belong to the address in
