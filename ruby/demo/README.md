@@ -8,6 +8,9 @@ Nothing is faked on the way in. Every payment, refund, dispute, top-up, transfer
 the Stripe fake, so the ledger balances and reconciliation agrees with Stripe, apart from three strays planted for the ops
 console to find. The build stops if the books do not balance.
 
+Some shops also sell from payment links (`Catalog::LINKS`): a tip jar, a class with a few places left, a box that sold out.
+Most of the people who pay them have no account.
+
 ## How history is written
 
 1. `Script` decides who sets out to do what, and when. It is pure: the same seed tells the same story.

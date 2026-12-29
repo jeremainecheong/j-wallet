@@ -55,13 +55,16 @@ export function PaymentMethodPicker({
   disabled,
   prefer,
   hide = [],
+  guest = false,
 }: {
   ref: Ref<PaymentMethodPickerHandle>;
   disabled: boolean;
   prefer?: string;
   hide?: string[];
+  // Not signed in, so there are no saved cards to ask for.
+  guest?: boolean;
 }) {
-  const [cards, setCards] = useState<SavedCard[] | null>(null);
+  const [cards, setCards] = useState<SavedCard[] | null>(guest ? [] : null);
   const [hasAccount, setHasAccount] = useState(false);
   const [selected, setSelected] = useState<string>(NEW);
   const [save, setSave] = useState(true);
@@ -70,6 +73,7 @@ export function PaymentMethodPicker({
   const saveKey = useRef<{ pm: string; key: string } | null>(null);
 
   useEffect(() => {
+    if (guest) return;
     const controller = new AbortController();
     graphql<SavedCardsData>(SAVED_CARDS_QUERY, {}, { signal: controller.signal })
       .then(({ viewer }) => {

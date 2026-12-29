@@ -271,7 +271,7 @@ export function AmountField({
         placeholder="0.00"
         autoComplete="off"
         disabled={disabled}
-        className="tabular placeholder:text-foreground/25 w-full bg-transparent text-center text-[2.9rem] leading-tight font-semibold tracking-tight outline-none"
+        className="tabular placeholder:text-foreground/25 w-full bg-transparent text-center text-[2.9rem] big-text:text-[13vw] leading-tight font-semibold tracking-tight outline-none"
       />
     </div>
   );

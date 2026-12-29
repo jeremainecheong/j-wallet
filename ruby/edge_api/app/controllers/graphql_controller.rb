@@ -31,6 +31,7 @@ class GraphqlController < ApplicationController
     {
       core: CoreClient,
       buyer_tokens: tokens,
+      guest_tokens: GuestPaymentToken.default,
       buyer_id: BuyerSessions.buyer_id(CoreClient, tokens.session(token), token),
       buyer_token: token,
       cookie_session: CallerAddress.web_server?(request),

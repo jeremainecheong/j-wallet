@@ -152,7 +152,7 @@ export function ActivityRow({
       <button
         type="button"
         onClick={() => onOpen(entry)}
-        className="pressable hover:bg-foreground/4 focus-visible:ring-ring/50 -mx-2.5 flex w-[calc(100%+1.25rem)] items-center gap-3 rounded-2xl px-2.5 py-3.5 text-left outline-none focus-visible:ring-[3px]"
+        className="pressable hover:bg-foreground/4 focus-visible:ring-ring/50 -mx-2.5 flex w-[calc(100%+(var(--spacing)*5))] items-center gap-3 big-text:flex-wrap rounded-2xl px-2.5 py-3.5 text-left outline-none focus-visible:ring-[3px]"
       >
         <span className="relative">
           <ActivityMark entry={entry} />
@@ -162,13 +162,13 @@ export function ActivityRow({
             </span>
           )}
         </span>
-        <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex min-w-0 flex-1 flex-col big-text:basis-3/5">
           <span className="truncate text-sm font-medium">{look.title}</span>
           <span className="text-muted-foreground truncate text-sm">
             {[when(entry.createdAt, withDay), look.detail].filter(Boolean).join(" · ")}
           </span>
         </span>
-        <span className="flex flex-col items-end">
+        <span className="flex flex-col items-end big-text:w-full">
           <span
             className={cn(
               "tabular text-sm font-semibold",

@@ -10,24 +10,29 @@
 # members, keys, webhook addresses, plans, cards, disputes and other people's
 # sessions.
 #
-# Words a visitor types would greet the next one, so orders and refunds get
-# fixed ones, and an order may not send its buyer to another site.
+# Words a visitor types would greet the next one, so orders, refunds
+# and payment links get fixed ones, and none may send its buyer to another site.
+# A visitor's payment link cannot be edited, and neither can the shops' own.
 module SharedDemo
   MESSAGE = "This is switched off in the shared demo, so everyone finds it the way you did."
   TOO_MUCH = "That is a lot for one visitor. Look around, and try again in a while."
   TOO_BIG = "The shared demo stops at 500 at a time, so one visitor cannot turn a coffee shop into a bank."
   MAX_AMOUNT = 500_00
   REFERENCE = "A visitor's order"
+  LINK_TITLE = "A visitor's payment link"
   REASON = "Refunded by a visitor"
 
   # GraphQL mutations, and whether each one moves money.
+  # Linking banks and automatic top-ups stay out: they would outlive the visitor in a wallet everyone shares.
   MUTATIONS = { "VerifySignIn" => nil, "SignOut" => nil, "ApproveOrder" => :demo_moves, "SendMoney" => :demo_moves,
                 "AddTestFunds" => :demo_moves, "TopUpWallet" => :demo_moves,
+                "OpenPaymentLinkOrder" => :demo_moves, "PayAsGuest" => :demo_moves,
                 "TopUpFromBank" => :demo_moves }.freeze
   # controller#action of the REST and dashboard endpoints.
   ACTIONS = { "v1/orders#create" => :demo_moves, "v1/orders#confirm" => :demo_moves, "v1/orders#capture" => :demo_moves,
               "v1/orders#void" => :demo_refunds, "v1/refunds#create" => :demo_refunds,
-              "v1/webhook_endpoints#resend" => :demo_moves, "app/billing#sync" => :demo_moves,
+              "v1/payment_links#create" => :demo_moves, "v1/webhook_endpoints#resend" => :demo_moves,
+              "app/billing#sync" => :demo_moves,
               "app/sessions#destroy" => nil }.freeze
 
   module_function

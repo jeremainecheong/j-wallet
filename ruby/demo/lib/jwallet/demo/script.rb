@@ -13,7 +13,10 @@ module Jwallet
       # Saturday is the busiest day, Tuesday the slowest.
       WEEKDAYS = [0.95, 0.8, 0.75, 0.9, 1.0, 1.25, 1.4].freeze # Sunday first
 
-      Purchase = Data.define(:at, :buyer, :shop, :item, :amount, :twist)
+      # link is the payment link it was bought from, if any.
+      Purchase = Data.define(:at, :buyer, :shop, :item, :amount, :twist, :link) do
+        def initialize(link: nil, **) = super
+      end
       Transfer = Data.define(:at, :buyer, :to, :amount)
 
       attr_reader :ends_at, :days
@@ -35,12 +38,13 @@ module Jwallet
       def past?(moment) = moment.to_i < ends_at
 
       def shops_opening(day) = Catalog::SHOPS.select { |s| on_stage(s.opens) == day }
+      def links_opening(day) = Catalog::LINKS.select { |link| on_stage(link.opens) == day }
       def buyers_joining(day) = Catalog.buyers.select { |b| on_stage(b.joins) == day }
 
       # Everything people set out to do on a day, in order.
       def events(day)
         rng = Random.new(@seed + day)
-        events = purchases(day, rng) + a_day_for_ines(day, rng) + transfers(day, rng)
+        events = purchases(day, rng) + a_day_for_ines(day, rng) + transfers(day, rng) + link_sales(day)
         events.concat(last_hour(rng)) if day == days
         events.select { |e| past?(e.at) }.sort_by(&:at)
       end
@@ -59,6 +63,23 @@ module Jwallet
           expected = shop.rate * popularity(shop, day) * WEEKDAYS[Time.at(midnight(day) + @utc_offset).utc.wday] * @scale
           Array.new(poisson(expected, rng)) { purchase(shop, pick_buyer(shop, crowd, rng), moment(shop, day, rng), rng) }
         end
+      end
+
+      # Its own dice, so that a new link does not rewrite everybody else's story.
+      def link_sales(day)
+        rng = Random.new(@seed + day + 100_000)
+        crowd = Catalog.crowd.select { |b| on_stage(b.joins) < day }
+        Catalog::LINKS.select { |link| on_stage(link.opens) < day }.flat_map do |link|
+          Array.new(poisson(link.rate * @scale, rng)) { link_sale(link, crowd, moment(Catalog.shop(link.shop), day, rng), rng) }
+        end
+      end
+
+      # Most people who scan a code are passing by and have no account.
+      def link_sale(link, crowd, at, rng)
+        buyer = crowd.empty? || rng.rand < 0.6 ? Catalog::GUEST : crowd.sample(random: rng)
+        twist = "refunded" if link.amount && rng.rand < 0.03
+        amount = Catalog.price(link, rng)
+        Purchase.new(at:, buyer:, shop: Catalog.shop(link.shop), item: link.title, amount:, twist:, link:)
       end
 
       # The visitor's own account: something most weeks, always from shops she likes.

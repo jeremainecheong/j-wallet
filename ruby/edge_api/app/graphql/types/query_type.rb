@@ -16,6 +16,16 @@ module Types
       argument :order_id, ID, required: true
     end
 
+    field :payment_link, PaymentLinkType,
+          description: "What a payment link sells, readable by anyone with its address; null if there is no such link" do
+      argument :code, String, required: true
+    end
+
+    field :guest_payment, PaymentAttemptType,
+          description: "A card payment made without an account, from the token payAsGuest returned; null once it expires" do
+      argument :token, String, required: true
+    end
+
     field :payment_attempt, PaymentAttemptType, description: "A card payment attempt; null if no such attempt" do
       argument :id, ID, required: true
     end
@@ -66,6 +76,18 @@ module Types
     # opens checkout shows the amount and merchant, nothing about any buyer.
     def order_preview(order_id:)
       Checkout.find_order(core, order_id, deadline: core_deadline)
+    end
+
+    def payment_link(code:)
+      request = Jwallet::Core::V1::ResolvePaymentLinkRequest.new(code:)
+      core.payment_links.resolve_payment_link(request, deadline: core_deadline).payment_link
+    rescue GRPC::NotFound
+      nil
+    end
+
+    def guest_payment(token:)
+      attempt_id = context.fetch(:guest_tokens).attempt_id(token) or return
+      Checkout.find_attempt(core, attempt_id, deadline: core_deadline)
     end
 
     # Attempt ids are random UUIDs returned only to the buyer who started the

@@ -21,7 +21,8 @@ module Jwallet
           CARD.start(@db, **idempotency(request), order_id: request.order_id,
                                                   payment_method_id: request.stripe_payment_method_id,
                                                   customer_id: presence(request.stripe_customer_id),
-                                                  buyer_id: presence(request.buyer_id))
+                                                  buyer_id: presence(request.buyer_id),
+                                                  receipt_email: presence(request.receipt_email))
         end
       end
 

@@ -90,6 +90,10 @@ module Jwallet
           %w[create_order pay_with_wallet] => %w[edge_api loadgen],
           %w[get_order list_orders capture_order] => %w[edge_api]
         },
+        "PaymentLinksService" => {
+          %w[create_payment_link get_payment_link list_payment_links update_payment_link resolve_payment_link
+             open_payment_link_order] => %w[edge_api]
+        },
         "PayoutsService" => {
           %w[create_payout] => %w[orchestrator loadgen],
           %w[list_due_payouts record_payout_transfer record_payout_sent mark_payout_paid

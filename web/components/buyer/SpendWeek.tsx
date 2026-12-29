@@ -21,8 +21,8 @@ export function SpendWeek({ entries, hasOlder, currency }: { entries: ActivityEn
   const most = week.days.reduce((max, d) => (d.spentMinor > max ? d.spentMinor : max), BigInt(1));
   const total = week.totalMinor > BigInt(0);
   return (
-    <section className="surface flex h-[17.5rem] flex-col p-5" aria-label="Spending in the last 7 days">
-      <div className="flex items-start justify-between gap-4">
+    <section className="surface flex h-[17.5rem] big-text:h-auto flex-col p-5" aria-label="Spending in the last 7 days">
+      <div className="flex items-start justify-between gap-4 big-text:flex-col">
         <div>
           <p className="text-muted-foreground text-sm">{day ? `Spent ${day.long === "Today" || day.long === "Yesterday" ? day.long.toLowerCase() : `on ${day.long}`}` : "Spent in the last 7 days"}</p>
           <RollingMoney amount={money(day ? day.spentMinor : week.totalMinor)} className="mt-1.5 text-[2rem] leading-none font-semibold tracking-tight" />

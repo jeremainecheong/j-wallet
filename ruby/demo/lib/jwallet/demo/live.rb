@@ -73,13 +73,27 @@ module Jwallet
 
       def purchase
         shop = pick_shop
-        item, amount = shop.products.sample(random: @rng)
-        buyer = crowd.sample(random: @rng)
-        twist = @rng.rand < 0.05 ? "declined" : nil
-        sale = @customer.buy(Script::Purchase.new(at: nil, buyer:, shop:, item:, amount:, twist:)) or return
+        sale = @customer.buy(link_purchase(shop) || shelf_purchase(shop)) or return
+        buyer, item, amount = sale.to_h.values_at(:buyer, :item, :amount)
         kind = { "CAPTURED" => "payment", "COMPLETED" => "payment", "AUTHORIZED" => "booking" }.fetch(sale.status, "declined")
         @last_sale = sale if kind == "payment"
         note(kind, buyer: buyer.name, shop: shop.name, item:, amount:, paid_by: sale.paid_by)
+      end
+
+      def shelf_purchase(shop)
+        item, amount = shop.products.sample(random: @rng)
+        twist = @rng.rand < 0.05 ? "declined" : nil
+        Script::Purchase.new(at: nil, buyer: crowd.sample(random: @rng), shop:, item:, amount:, twist:)
+      end
+
+      # One in three sales at a shop with payment links comes from one of them.
+      def link_purchase(shop)
+        links = Catalog::LINKS.select { |link| link.shop == shop.slug && @actions.world.links.key?(link.slug) }
+        link = links.sample(random: @rng)
+        return if link.nil? || @rng.rand > 0.33
+
+        buyer = @rng.rand < 0.6 ? Catalog::GUEST : crowd.sample(random: @rng)
+        Script::Purchase.new(at: nil, buyer:, shop:, item: link.title, amount: Catalog.price(link, @rng), twist: nil, link:)
       end
 
       def top_up

@@ -83,6 +83,8 @@ message StartCardPaymentRequest {
   // The buyer paying, when a buyer (not a merchant API key) started it. Lets
   // the buyer's activity list the purchase.
   string buyer_id = 5;
+  // Where to send the receipt when someone without an account pays. Optional.
+  string receipt_email = 6;
 }
 
 message ApplyPaymentIntentRequest {

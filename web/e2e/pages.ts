@@ -1,0 +1,6 @@
+// Every page a signed-in person can open from the menus.
+export const PAGES = {
+  buyer: ["/wallet", "/wallet?view=activity", "/wallet?view=cards", "/wallet?view=account", "/wallet/verify"],
+  merchant: ["/dashboard", "/dashboard/links", "/dashboard/payouts", "/dashboard/disputes", "/dashboard/webhooks", "/dashboard/api-keys", "/dashboard/team", "/dashboard/billing", "/dashboard/settings"],
+  operator: ["/recon", "/disputes", "/ledger", "/audit"],
+} as const;

@@ -15,6 +15,9 @@ module AddressLimits
     start_sign_in: [10, 15.minutes],
     verify_sign_in: [30, 15.minutes],
     demo_sign_in: [30, 15.minutes],
+    # Paying without an account. Low enough to be useless for trying out stolen cards.
+    guest_payment: [20, 15.minutes],
+    payment_link_order: [40, 15.minutes],
     team_start_sign_in: [10, 15.minutes],
     team_verify_sign_in: [30, 15.minutes],
     api_key_refusals: [60, 5.minutes],
