@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { BankFunding } from "@/graphql/bank";
 import {
   ADD_TEST_FUNDS_MUTATION,
   SEND_MONEY_MUTATION,
@@ -25,6 +26,7 @@ import {
   type Wallet,
   type WalletMove,
 } from "@/graphql/wallet";
+import { sendable } from "@/lib/bank";
 import { graphql } from "@/lib/graphql";
 import { personLabel } from "@/lib/insights";
 import { formatMoney, parseMoney } from "@/lib/money";
@@ -90,6 +92,7 @@ export function SendMoneyDialog({
   buyerId,
   email,
   wallet,
+  bank,
   onDone,
   to,
   onTo,
@@ -100,6 +103,7 @@ export function SendMoneyDialog({
   buyerId: string;
   // The signed-in buyer's email, so Send can refuse their own address.
   email: string | null;
+  bank: BankFunding | null;
   to: string;
   onTo: (to: string) => void;
   people: string[];
@@ -107,6 +111,9 @@ export function SendMoneyDialog({
   const [amount, setAmount] = useState("");
   const move = useWalletMove();
   const parsed = parseMoney(amount, wallet.currency);
+  // Money the bank has yet to pay is for shops, not people.
+  const can = sendable(wallet.available, bank);
+  const waiting = can.amountMinor !== wallet.available.amountMinor;
   const recipient = to.trim().toLowerCase();
   const { state: identity, replace } = useBuyerIdentity();
   // Sending needs a name on file. Ask for it here, before anything is typed, instead of refusing at the end.
@@ -122,9 +129,7 @@ export function SendMoneyDialog({
       return move.setError("That is your own wallet.");
     }
     if (!parsed) return move.setError("Enter an amount more than zero, like 25 or 25.50.");
-    if (BigInt(parsed.amountMinor) > BigInt(wallet.available.amountMinor)) {
-      return move.setError(`You have ${formatMoney(wallet.available)} available.`);
-    }
+    if (BigInt(parsed.amountMinor) > BigInt(can.amountMinor)) return move.setError(`You can send up to ${formatMoney(can)}.`);
     const result = await move.run(`send:${recipient}:${parsed.amountMinor}`, async (idempotencyKey) => {
       const input = { ...parsed, idempotencyKey, ...(byEmail ? { toEmail: recipient } : { toBuyerId: recipient }) };
       return (await graphql<SendMoneyData, { input: typeof input }>(SEND_MONEY_MUTATION, { input })).sendMoney;
@@ -151,7 +156,11 @@ export function SendMoneyDialog({
           <form onSubmit={submit} noValidate className="grid gap-4">
             <DialogHeader>
               <DialogTitle>Send money</DialogTitle>
-              <DialogDescription>Moves money between jwallet balances instantly. You have {formatMoney(wallet.available)}.</DialogDescription>
+              <DialogDescription>
+                {waiting
+                  ? `You can send ${formatMoney(can)} now. The rest of your balance is waiting for your bank.`
+                  : `Moves money between jwallet balances instantly. You have ${formatMoney(wallet.available)}.`}
+              </DialogDescription>
             </DialogHeader>
             <div className="grid gap-2">
               <Label htmlFor="send-to">To</Label>

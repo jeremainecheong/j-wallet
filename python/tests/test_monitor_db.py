@@ -77,6 +77,42 @@ def test_a_card_payment_with_an_unknown_outcome_ages(conn):
     assert value(samples, "jwallet_card_attempts_open_minor", status="UNKNOWN", currency="XTS") == 700
 
 
+def test_bank_topups_late_and_not_in_the_books_are_noticed(conn):
+    def read():
+        samples = checks.bank_topups(conn)
+        names = ("jwallet_bank_advances_difference_minor", "jwallet_bank_advances_minor", "jwallet_wallet_debts")
+        return [value(samples, name) for name in names], value(samples, "jwallet_bank_topups_oldest_overdue_seconds")
+
+    (difference, ahead, debts), _ = read()
+    buyer = uuid.uuid4()
+    conn.execute("INSERT INTO identity.buyer_accounts (buyer_id, email) VALUES (%s, %s)", (buyer, f"{buyer}@x.test"))
+    (wallet,) = conn.execute(
+        "INSERT INTO wallet.wallets (id, owner_id, currency, ledger_account_id) "
+        "VALUES (gen_random_uuid(), %s, 'USD', %s) RETURNING id",
+        (buyer, add_account(conn, 0)),
+    ).fetchone()
+    (attempt,) = conn.execute(
+        "INSERT INTO payments.payment_attempts (id, kind, method, capture_method, amount, currency, "
+        "stripe_payment_method_id, status) "
+        "VALUES (gen_random_uuid(), 'TOPUP', 'BANK', 'automatic', 5000, 'USD', 'pm_x', 'PROCESSING') RETURNING id"
+    ).fetchone()
+    (account,) = conn.execute(
+        "INSERT INTO identity.bank_accounts (buyer_id, stripe_payment_method_id, bank_name, last4, account_type, "
+        "fingerprint) VALUES (%s, 'pm_x', 'Harbor Bank', '6789', 'checking', 'fp') RETURNING id",
+        (buyer,),
+    ).fetchone()
+    conn.execute(
+        "INSERT INTO wallet.topups (id, wallet_id, payment_attempt_id, amount, currency, method, bank_account_id, "
+        "accepted_at, expected_on, advanced) VALUES (gen_random_uuid(), %s, %s, 5000, 'USD', 'BANK', %s, "
+        "now() - INTERVAL '400 days', now()::DATE - 390, 700)",
+        (wallet, attempt, account),
+    )
+    conn.execute("INSERT INTO wallet.debts (wallet_id, amount, currency) VALUES (%s, 300, 'USD')", (wallet,))
+    counts, late = read()
+    assert counts == [difference + 700, ahead + 700, debts + 1]
+    assert late > 388 * 86400
+
+
 def test_an_unapplied_stripe_event_is_a_backlog_until_applied(conn):
     event = f"evt_{uuid.uuid4().hex}"
     conn.execute(

@@ -39,6 +39,7 @@ export function ReceiptDialog({
     entry.note && person && ["For", entry.note],
     person && [sent ? "To" : "From", person],
     card && [entry.kind === "CARD_REFUND" ? "Back to" : "Paid with", card],
+    entry.bankName && [entry.kind === "TOP_UP_RETURNED" ? "Back to" : "From", `${entry.bankName} •••• ${entry.bankLast4}`],
     entry.reward && [entry.kind === "REFUND" ? "Back to your reward" : "Your reward", `${entry.kind === "REFUND" ? "" : "−"}${formatMoney(entry.reward)}`],
     entry.kind === "ORDER_PAYMENT" && entry.amount.amountMinor !== "0" && ["Paid with", "jwallet balance"],
     ["Status", entry.pending ? "On its way" : "Complete"],

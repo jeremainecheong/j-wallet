@@ -34,7 +34,7 @@ the list in `e2e/pages.spec.ts`.
 | Route | Who | Talks to |
 | --- | --- | --- |
 | `/checkout/[orderId]` | Buyer | GraphQL (`approveOrder` with WALLET, CARD or SPLIT, `paymentAttempt`) |
-| `/wallet` | Buyer | GraphQL (`viewer.wallet`, `addTestFunds`, `topUpWallet` + `topup`, `sendMoney`) |
+| `/wallet` | Buyer | GraphQL (`viewer.wallet`, `addTestFunds`, `topUpWallet` + `topup`, `sendMoney`; `wallet.bank`, `linkBankAccount`, `topUpFromBank`, `setAutoTopUp`) |
 | `/`, `/pricing` | Anyone | nothing: prices in `lib/pricing.ts`, held to core's `plans.yml` by a test |
 | `/docs`, `/docs/api/[resource]` | Developers | nothing: built from `public/openapi.json` and `lib/docs` |
 | `/inbox` | Anyone, sandbox only | GraphQL (`demoInbox`, `demoEmail`; needs `JWALLET_DEMO_INBOX=1` on edge_api and core) |

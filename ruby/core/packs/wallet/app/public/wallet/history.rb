@@ -18,6 +18,11 @@ module Wallet
     KINDS = {
       "test_funding" => :test_funds,
       "card_topup" => :card_top_up,
+      "bank_topup_advance" => :bank_top_up,
+      "bank_topup" => :bank_top_up,
+      "bank_topup_return" => :top_up_returned,
+      "topup_chargeback" => :top_up_returned,
+      "owed_repayment" => :owed_repaid,
       "wallet_payment" => :order_payment,
       "wallet_hold" => :order_payment,
       "wallet_hold_release" => :payment_released,
@@ -28,7 +33,7 @@ module Wallet
 
     Entry = Data.define(:id, :kind, :amount, :created_at, :order_id, :order_reference, :merchant_name,
                         :counterparty_owner_id, :counterparty_email, :journal_id, :card_brand, :card_last4, :pending,
-                        :money_request_id, :note, :reward_minor)
+                        :money_request_id, :note, :bank_name, :bank_last4, :reward_minor)
     Page = Data.define(:entries, :next_cursor)
 
     # What moved, newest first, without explaining it: ledger postings on the
@@ -122,7 +127,8 @@ module Wallet
                 order_id: row[:order_id], order_reference: row[:merchant_reference], merchant_name: row[:merchant_name],
                 counterparty_owner_id: row[:counterparty_owner_id], counterparty_email: row[:counterparty_email],
                 card_brand: row[:card_brand], card_last4: row[:card_last4], pending: row[:pending] == true,
-                money_request_id: row[:money_request_id], note: row[:note], reward_minor: row[:reward_amount].to_i)
+                money_request_id: row[:money_request_id], note: row[:note],
+                bank_name: row[:bank_name], bank_last4: row[:bank_last4], reward_minor: row[:reward_amount].to_i)
     end
 
     def kind(row)

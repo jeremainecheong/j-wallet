@@ -12,6 +12,7 @@ import { Tilt } from "@/components/motion/Tilt";
 import { LogoMark } from "@/components/shell/Logo";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { BankFunding } from "@/graphql/bank";
 import type { SavedCard } from "@/graphql/cards";
 import type { MoneyRequest } from "@/graphql/requests";
 import type { ShopReward } from "@/graphql/rewards";
@@ -20,6 +21,7 @@ import { personLabel, recentPeople } from "@/lib/insights";
 import { formatMoney } from "@/lib/money";
 import { askProgress, sum } from "@/lib/split";
 import { cn } from "@/lib/utils";
+import { BankNews, type TopUpStart } from "./BankNews";
 import { IncomingRequests } from "./IncomingRequests";
 import { LevelRow, Section, TextButton } from "./parts";
 import type { SheetName } from "./WalletHome";
@@ -31,15 +33,18 @@ const place = (i: number, className?: string) => ({ className: cn("rise-in", cla
 // One column on a phone in the order the classes give; two columns on a wide screen, money on the left, history on the right.
 export function HomeView({
   wallet,
+  payable,
   email,
   recent,
   history,
   requests,
   cards,
   rewards,
+  bank,
   refreshing,
   onRefresh,
   onSheet,
+  onTopUp,
   onWarm,
   onSend,
   onReceipt,
@@ -48,15 +53,19 @@ export function HomeView({
   go,
 }: {
   wallet: Wallet;
+  // The same wallet with only what can be sent to people.
+  payable: Wallet;
   email: string | null;
   recent: ActivityEntry[];
   history: History;
   requests: Requests;
   cards: SavedCard[] | null;
   rewards: ShopReward[] | null;
+  bank: BankFunding | null;
   refreshing: boolean;
   onRefresh: () => void;
   onSheet: (sheet: SheetName) => void;
+  onTopUp: (start: TopUpStart) => void;
   onWarm: () => void;
   onSend: (email: string) => void;
   onReceipt: (entry: ActivityEntry) => void;
@@ -66,12 +75,12 @@ export function HomeView({
 }) {
   const actions = [
     { sheet: "funds", icon: Plus, label: "Test funds" },
-    { sheet: "topup", icon: CreditCard, label: "Card top-up" },
+    { sheet: "topup", icon: CreditCard, label: "Top up" },
     { sheet: "send", icon: Send, label: "Send" },
     { sheet: "request", icon: ArrowDownLeft, label: "Request" },
     { sheet: "receive", icon: QrCode, label: "Receive" },
   ] as const;
-  const between = <Between requests={requests} wallet={wallet} onPaid={onPaid} onShort={onShort} onAll={() => go("requests")} />;
+  const between = <Between requests={requests} wallet={payable} onPaid={onPaid} onShort={onShort} onAll={() => go("requests")} />;
   return (
     <div className="flex flex-col gap-7 lg:grid lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:items-start lg:gap-10">
       <div className="contents lg:flex lg:flex-col lg:gap-7">
@@ -84,6 +93,9 @@ export function HomeView({
             ))}
           </div>
         </section>
+        <div {...place(1, "order-2 empty:hidden")}>
+          <BankNews bank={bank} entries={history.entries} onTopUp={onTopUp} />
+        </div>
         <div {...place(1, "order-3")}>
           <People history={history} onSend={onSend} onNew={() => onSheet("send")} />
         </div>
@@ -170,7 +182,7 @@ function Between({
 
 // People you already moved money with, one tap from sending again.
 function People({ history, onSend, onNew }: { history: History; onSend: (email: string) => void; onNew: () => void }) {
-  const face = "pressable relative focus-visible:ring-ring/50 flex w-16 shrink-0 flex-col items-center gap-2 rounded-xl text-xs font-medium outline-none focus-visible:ring-[3px]";
+  const face = "pressable focus-visible:ring-ring/50 relative flex w-16 shrink-0 flex-col items-center gap-2 rounded-xl text-xs font-medium outline-none focus-visible:ring-[3px]";
   if (!history.entries && !history.failed) return <Skeleton className="h-20 rounded-2xl" />;
   const people = recentPeople(history.entries ?? []);
   return (

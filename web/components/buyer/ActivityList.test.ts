@@ -14,6 +14,8 @@ const entry = (over: Partial<ActivityEntry>): ActivityEntry => ({
   counterpartyEmail: null,
   cardBrand: null,
   cardLast4: null,
+  bankName: null,
+  bankLast4: null,
   pending: false,
   reward: null,
   note: null,
@@ -33,6 +35,12 @@ suite("describe", () => {
     const got = describe(entry({ kind: "TRANSFER_RECEIVED", counterpartyId: "0b0b0b0b-0000-0000-0000-000000000000" }));
     expect(got.detail).toBe("From 0b0b0b0b…");
     expect(describe(entry({ kind: "TRANSFER_SENT", counterpartyEmail: "bo@example.com", note: "Taxi" }))).toMatchObject({ title: "Taxi", detail: "To bo@example.com" });
+  });
+
+  it("names the bank a top-up came from, and went back to", () => {
+    const bank = { bankName: "Harbor Bank", bankLast4: "6789" };
+    expect(describe(entry({ kind: "BANK_TOP_UP", ...bank })).detail).toBe("Harbor Bank •••• 6789");
+    expect(describe(entry({ kind: "TOP_UP_RETURNED", ...bank }))).toMatchObject({ title: "Top-up came back", detail: "Harbor Bank •••• 6789" });
   });
 
   it("shows a card refund as on its way while pending, then back on the card", () => {

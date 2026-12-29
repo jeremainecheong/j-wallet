@@ -1,4 +1,4 @@
-# 0011. Rewards are money the shop has set aside
+# 0012. Rewards are money the shop has set aside
 
 Status: accepted (2026-12-29)
 

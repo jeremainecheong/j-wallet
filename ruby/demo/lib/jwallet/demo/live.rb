@@ -157,7 +157,7 @@ module Jwallet
         open.max_by { |s| @rng.rand**(1 / s.rate) } # weighted by how busy each shop is
       end
 
-      def crowd = @crowd ||= Catalog.buyers - [Catalog::INES]
+      def crowd = Catalog.crowd
 
       def note(kind, **facts)
         @lock.synchronize do

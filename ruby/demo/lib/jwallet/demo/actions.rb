@@ -8,6 +8,8 @@ module Jwallet
     # calls and Stripe requests as the real app. Used for history (inside
     # Timeline.at) and for live activity alike.
     class Actions
+      include Banking
+
       CURRENCY = "USD"
       ACTOR = "demo"
       DECLINES = %w[pm_card_chargeDeclined pm_card_chargeDeclinedInsufficientFunds pm_card_chargeDeclinedIncorrectCvc].freeze
@@ -235,12 +237,12 @@ module Jwallet
         customer.fetch("id")
       end
 
-      # Charges the card and tells core what Stripe said, like PaymentWorkflow.
+      # Charges the card or bank account and tells core what Stripe said, like PaymentWorkflow.
       def charge(attempt)
         id = attempt.fetch("attempt_id")
         params = {
           amount: attempt["amount_minor"], currency: "usd", capture_method: attempt["capture_method"], confirm: true,
-          payment_method: attempt["stripe_payment_method_id"], payment_method_types: ["card"],
+          payment_method: attempt["stripe_payment_method_id"], payment_method_types: [attempt.fetch("payment_type", "card")],
           customer: attempt["stripe_customer_id"],
           metadata: { jwallet_attempt_id: id, jwallet_order_id: attempt["order_id"], jwallet_kind: attempt["kind"].downcase }
         }

@@ -12,7 +12,7 @@ require_relative "payment/stripe_calls"
 module Jwallet
   module Orchestrator
     module Workflows
-      # Drives one card payment attempt through Stripe.
+      # Drives one card or bank payment attempt through Stripe.
       #
       # Core commits the attempt (a durable id) before this starts, with id
       # "card-payment-<attempt_id>". The workflow calls Stripe through the
@@ -23,6 +23,7 @@ module Jwallet
       #                               --> DECLINED         (cancel, so it cannot be paid later; done)
       #                               --> REQUIRES_ACTION  (3DS: wait for the buyer, else cancel)
       #                               --> AUTHORIZED       (wait for capture or cancel, else cancel)
+      #                               --> PROCESSING       (a bank payment: wait days for the bank)
       #                               --> UNKNOWN          (timeout: replay create, then search)
       #
       # It can be started at any time for an attempt that has not ended, also
@@ -33,7 +34,7 @@ module Jwallet
       #
       # Input: attempt_id, order_id, kind, amount_minor, currency,
       # capture_method, stripe_payment_method_id, stripe_customer_id,
-      # created_at (when core committed the attempt, RFC 3339), and
+      # payment_type (Stripe's, card if absent), created_at (when core committed the attempt, RFC 3339), and
       # payment_intent_id if core knows it.
       # Signals: stripe_event {stripe_event_id, type}, capture {amount_minor (optional, partial)},
       # cancel {reason}.
@@ -65,6 +66,8 @@ module Jwallet
         # While waiting, re-read Stripe this often in case a webhook was lost.
         ACTION_POLL = 15 * 60
         AUTH_POLL = 6 * 3600
+        # Banks answer after days; Stripe tells us the moment they do.
+        BANK_POLL = 6 * 3600
 
         STRIPE_REFUSALS = %w[StripeCardError StripeInvalidRequest StripeIdempotencyMismatch
                              StripeAuthentication StripePermission].freeze
@@ -118,6 +121,7 @@ module Jwallet
             case status
             when "REQUIRES_ACTION" then await_customer_action
             when "AUTHORIZED" then await_capture_decision
+            when "PROCESSING" then await_bank
             when "CAPTURE_REQUESTED" then capture_payment_intent
             # Core took the merchant's void before its signal reached us.
             when "CANCEL_REQUESTED" then cancel_payment_intent(@cancel_reason || "requested_by_customer")
@@ -193,6 +197,13 @@ module Jwallet
           return capture_payment_intent if @capture_requested
           return cancel_payment_intent(@cancel_reason || "abandoned") if @cancel_reason || past?(deadline)
 
+          refresh
+        end
+
+        # There is no deadline: the money is with the bank, and only the bank
+        # can say what became of it.
+        def await_bank
+          wait_for(Temporalio::Workflow.now + BANK_POLL, BANK_POLL) { false }
           refresh
         end
 
@@ -317,7 +328,7 @@ module Jwallet
 
         def create_input
           @input.slice("attempt_id", "order_id", "kind", "amount_minor", "currency", "capture_method",
-                       "stripe_payment_method_id", "stripe_customer_id")
+                       "stripe_payment_method_id", "stripe_customer_id", "payment_type")
         end
 
         def core(activity, input)

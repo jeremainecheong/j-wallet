@@ -38,6 +38,7 @@ DEFAULT_WINDOW = timedelta(days=7)
 TXN_SOURCE = {
     "charge": "capture",
     "payment": "capture",
+    "payment_failure_refund": "capture",
     "refund": "refund",
     "payment_refund": "refund",
     "refund_failure": "refund",
@@ -50,6 +51,8 @@ TXN_SOURCE = {
 DISPUTE_CATEGORIES = {"dispute", "dispute_reversal"}
 
 REFUND_FAILURES = {"refund_failure", "payment_refund_failure"}
+
+BANK_FAILURE = "payment_failure_refund"
 
 PAYOUT_STATUS = {"paid": "succeeded", "failed": "failed", "canceled": "failed"}
 
@@ -73,17 +76,32 @@ def fail_returned_refunds(items: list[ExternalItem]) -> list[ExternalItem]:
     return [replace(i, status="failed") if i.source == "refund" and i.stripe_id in returned else i for i in items]
 
 
-def load_external(conn: psycopg.Connection, lo: datetime, hi: datetime, accounts: list[str]) -> list[ExternalItem]:
-    items = [
-        external_from_txn(*row)
-        for row in conn.execute(
-            "SELECT stripe_txn_id, type, source_id, payment_intent_id, amount, currency, created, stripe_account, "
-            "reporting_category "
-            "FROM recon.stripe_balance_txns WHERE stripe_account = %s AND created >= %s AND created < %s",
-            (PLATFORM, lo, hi),
-        ).fetchall()
-    ]
-    items = fail_returned_refunds(items)
+def settle_bank_payments(items: list[ExternalItem], available_on: dict[str, datetime], now: datetime):
+    """A bank payment (type "payment") is listed the day it is made and decided days later: it counts once its
+    money is available, or as failed when a second transaction undoes it."""
+    undone = {i.stripe_id: i.occurred_at for i in items if i.type == BANK_FAILURE}
+    out = []
+    for i in items:
+        if i.type == BANK_FAILURE or (i.type == "payment" and i.stripe_id in undone):
+            i = replace(i, status="failed", settled_at=undone[i.stripe_id])
+        elif i.type == "payment":
+            due = available_on[i.object_id]
+            i = replace(i, status="pending" if due > now else "succeeded", settled_at=due)
+        out.append(i)
+    return out
+
+
+def load_external(
+    conn: psycopg.Connection, lo: datetime, hi: datetime, accounts: list[str], now: datetime
+) -> list[ExternalItem]:
+    rows = conn.execute(
+        "SELECT stripe_txn_id, type, source_id, payment_intent_id, amount, currency, created, stripe_account, "
+        "reporting_category, available_on "
+        "FROM recon.stripe_balance_txns WHERE stripe_account = %s AND created >= %s AND created < %s",
+        (PLATFORM, lo, hi),
+    ).fetchall()
+    items = [external_from_txn(*row[:-1]) for row in rows]
+    items = settle_bank_payments(fail_returned_refunds(items), {row[0]: row[-1] for row in rows}, now)
     if accounts:
         for po_id, account, amount, currency, status, created in conn.execute(
             "SELECT stripe_payout_id, stripe_account, amount, currency, status, created FROM recon.stripe_payouts "
@@ -203,7 +221,7 @@ def run(pool: ConnectionPool, run_id: str, client: StripeClient | None = None, n
     if accounts:
         syncer.payouts((lo, hi), accounts)
     with pool.connection() as conn:
-        external = load_external(conn, lo, hi, accounts)
+        external = load_external(conn, lo, hi, accounts, now)
 
     t_match = time.perf_counter()
     result = match(internal, external, Policy(start, end, now, grace=GRACE), threads=THREADS)

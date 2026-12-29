@@ -11,7 +11,7 @@ module Jwallet
       # - PENDING, UNKNOWN: PaymentWorkflow should be asking Stripe right now.
       # - CAPTURE_REQUESTED, CANCEL_REQUESTED: the merchant asked and Stripe
       #   has not answered; the request is signalled again, with start.
-      # - REQUIRES_ACTION, AUTHORIZED: waiting for the buyer or the merchant,
+      # - REQUIRES_ACTION, AUTHORIZED, PROCESSING: waiting for the buyer, the merchant or a bank,
       #   for days perhaps, but something must be there to end the wait.
       #
       # It never calls StartCardPayment or creates an attempt, and the workflow
@@ -24,7 +24,7 @@ module Jwallet
         SIGNALS = { "CAPTURE_REQUESTED" => ["capture", {}],
                     "CANCEL_REQUESTED" => ["cancel", { "reason" => "requested_by_customer" }] }.freeze
         ACTIVE = (%w[PENDING UNKNOWN] + SIGNALS.keys).freeze
-        WAITING = %w[REQUIRES_ACTION AUTHORIZED].freeze
+        WAITING = %w[REQUIRES_ACTION AUTHORIZED PROCESSING].freeze
         WAITING_MIN_AGE = 3600
 
         private
@@ -50,6 +50,7 @@ module Jwallet
             "currency" => row[:currency], "capture_method" => row[:capture_method],
             "stripe_payment_method_id" => row[:stripe_payment_method_id],
             "stripe_customer_id" => row[:stripe_customer_id], "created_at" => row[:created_at].utc.iso8601,
+            "payment_type" => ("us_bank_account" if row[:method] == "BANK"),
             "payment_intent_id" => row[:stripe_payment_intent_id], "kind" => workflow_kind(row) }.compact
         end
 

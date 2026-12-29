@@ -36,6 +36,8 @@ module Jwallet
         "#{BRANDS.fetch(brand.to_s, 'Card')} ending #{last4}"
       end
 
+      def bank(name, last4) = "#{name} ending #{last4}"
+
       # A short number people can quote, from an id.
       def reference(id) = "JW-#{id.to_s.delete('-')[0, 8].upcase}"
 

@@ -17,6 +17,9 @@ export type ActivityKind =
   | "REFUND"
   | "CARD_PAYMENT"
   | "CARD_REFUND"
+  | "BANK_TOP_UP"
+  | "TOP_UP_RETURNED"
+  | "OWED_REPAID"
   | "OTHER";
 
 // One movement of the balance, from the ledger. amount is signed.
@@ -34,6 +37,9 @@ export type ActivityEntry = {
   // CARD_PAYMENT or CARD_REFUND with a saved card.
   cardBrand: string | null;
   cardLast4: string | null;
+  // BANK_TOP_UP, or TOP_UP_RETURNED when it came from a bank.
+  bankName: string | null;
+  bankLast4: string | null;
   // CARD_REFUND still on its way to the card.
   pending: boolean;
   // The part of the purchase, or of its refund, that a shop's reward covered.
@@ -44,7 +50,7 @@ export type ActivityEntry = {
 
 export type ActivityPage = { entries: ActivityEntry[]; nextCursor: string | null };
 
-const ACTIVITY_FIELDS = `entries { id kind amount { amountMinor currency } createdAt orderId orderReference merchantName counterpartyId counterpartyEmail cardBrand cardLast4 pending note reward { amountMinor currency } } nextCursor`;
+const ACTIVITY_FIELDS = `entries { id kind amount { amountMinor currency } createdAt orderId orderReference merchantName counterpartyId counterpartyEmail cardBrand cardLast4 bankName bankLast4 pending note reward { amountMinor currency } } nextCursor`;
 
 export const WALLET_QUERY = `
   query Wallet($currency: String) {
@@ -93,7 +99,7 @@ const TOPUP_FIELDS = `
   paymentAttempt { id status clientSecret failureMessage amount { amountMinor currency } }
 `;
 
-export type TopupStatus = "PENDING" | "SUCCEEDED" | "FAILED";
+export type TopupStatus = "PENDING" | "SUCCEEDED" | "FAILED" | "RETURNED";
 export type Topup = {
   id: string;
   status: TopupStatus;

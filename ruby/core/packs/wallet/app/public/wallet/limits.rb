@@ -35,13 +35,38 @@ module Wallet
                                           "#{sender.tier} buyers may send at most #{money(sender.max_send, amount)} at a time")
       end
       window!(sender, :send_window, sent(db, from[:id]), amount) if sender.send_window
+      settled!(db, from, amount)
       recipient = policies.fetch(to[:owner_id])
       balance!(db, to, amount, recipient, "recipient_balance_limit_exceeded") do
         "The recipient's wallet cannot hold more money until they verify their identity"
       end
     end
 
-    # A card top-up about to start: top-up volume and balance cap, both
+    # Money given ahead of a bank top-up may be spent in shops but not sent on:
+    # once it has reached somebody else there is no taking it back. And a
+    # wallet that owes money pays that first.
+    def settled!(db, wallet, amount)
+      held, owed = held_and_owed(db, wallet[:id])
+      if owed.positive?
+        raise Identity::LimitExceeded.new("money_owed", "Pay back the #{money(owed, amount)} you owe before sending money")
+      end
+      return if held.zero?
+
+      left = [Ledger.balance(db, wallet[:ledger_account_id]) - held, 0].max
+      return if amount.amount_minor <= left
+
+      raise Identity::LimitExceeded.new("funds_not_cleared",
+                                        "#{money(held, amount)} of your balance is from a bank top-up still on its way. " \
+                                        "You can pay shops with it now, and send up to #{money(left, amount)} to people")
+    end
+
+    def held_and_owed(db, wallet_id)
+      held = db[TOPUPS].where(wallet_id:, status: "PENDING").select(Sequel.function(:sum, :advanced))
+      owed = db[Owed::DEBTS].where(wallet_id:).select(:amount)
+      db.select(held.as(:held), owed.as(:owed)).first.values_at(:held, :owed).map(&:to_i)
+    end
+
+    # A top-up about to start: top-up volume and balance cap, both
     # counting top-ups that are still pending.
     def check_topup!(db, wallet, amount)
       policy = Identity.policy(db, wallet[:owner_id])
@@ -80,9 +105,10 @@ module Wallet
       db[TRANSFERS].where(from_wallet_id: wallet_id).where(Sequel[:created_at] > window_start).sum(:amount).to_i
     end
 
-    # [pending total, window total] of the wallet's top-ups that were not refused.
+    # [still to come, window total] of the wallet's top-ups that were not
+    # refused. What a bank top-up gave ahead is in the balance already.
     def topups(db, wallet_id)
-      pending = Sequel.function(:sum, Sequel.case({ { status: "PENDING" } => :amount }, 0)).as(:pending)
+      pending = Sequel.function(:sum, Sequel.case({ { status: "PENDING" } => Sequel[:amount] - :advanced }, 0)).as(:pending)
       row = db[TOPUPS].where(wallet_id:, status: %w[PENDING SUCCEEDED]).where(Sequel[:created_at] > window_start)
                       .select(pending, Sequel.function(:sum, :amount).as(:total)).first
       [row[:pending].to_i, row[:total].to_i]

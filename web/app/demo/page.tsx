@@ -24,7 +24,7 @@ export default function DemoPage() {
             One payment, <em className="text-foil">three sides.</em>
           </h1>
           <p className="text-vault-muted rise-in mx-auto mt-5 max-w-lg text-lg text-pretty" style={{ "--i": 1 } as React.CSSProperties}>
-            Fourteen shops and fifty-two customers, six months in. Pick someone and look around.
+            Fourteen shops and fifty-three customers, six months in. Pick someone and look around.
           </p>
         </div>
         <Doors />

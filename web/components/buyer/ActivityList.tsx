@@ -3,7 +3,7 @@
 // The wallet statement as a list: one row per ledger movement, with who or
 // what it was for, when, and a signed amount.
 import { ArtIcon } from "@/components/art-icons";
-import { ArrowDownLeft, ArrowUpRight, CircleDashed, CreditCard, Plus, RotateCcw, Undo2, type Icon } from "@/components/icons";
+import { ArrowDownLeft, ArrowUpRight, CircleDashed, CreditCard, Landmark, Plus, RotateCcw, Undo2, type Icon } from "@/components/icons";
 import type { ActivityEntry } from "@/graphql/wallet";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -26,6 +26,7 @@ const counterparty = (entry: ActivityEntry) =>
   entry.counterpartyEmail ?? (entry.counterpartyId ? shortId(entry.counterpartyId) : null);
 const cardLabel = (entry: ActivityEntry) =>
   entry.cardLast4 ? `${brandName(entry.cardBrand ?? "card")} •••• ${entry.cardLast4}` : null;
+const bankLabel = (entry: ActivityEntry) => (entry.bankName ? `${entry.bankName} •••• ${entry.bankLast4}` : null);
 const orderLabel = (entry: ActivityEntry) =>
   entry.orderReference ?? (entry.orderId ? `Order #${entry.orderId.slice(0, 8)}` : null);
 
@@ -76,6 +77,12 @@ export function describe(entry: ActivityEntry): Look {
       return { title: `Returned by ${merchant}`, detail: "Card part did not go through", icon: Undo2, tint: TINTS.slate };
     case "REFUND":
       return { title: `Refund from ${merchant}`, detail: orderLabel(entry), icon: RotateCcw, tint: TINTS.amber };
+    case "BANK_TOP_UP":
+      return { title: "Bank top-up", detail: bankLabel(entry), icon: Landmark, tint: TINTS.sky };
+    case "TOP_UP_RETURNED":
+      return { title: "Top-up came back", detail: bankLabel(entry) ?? "Returned to your card", icon: Undo2, tint: TINTS.slate };
+    case "OWED_REPAID":
+      return { title: "Paid back", detail: "What you owed for a top-up", icon: Undo2, tint: TINTS.slate };
     default:
       return { title: "Balance adjustment", detail: null, icon: CircleDashed, tint: TINTS.slate };
   }

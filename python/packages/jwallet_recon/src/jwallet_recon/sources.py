@@ -69,12 +69,14 @@ SOURCES = [
     # A wallet top-up is a Stripe charge with no payments.payments row: the
     # attempt itself carries the PaymentIntent. Only captured ones count; one
     # Stripe captured but core never recorded stays a missing_internal exception.
+    # A bank top-up is at Stripe from the day it is made, whatever becomes of it.
     Source(
         "capture",
         {
             "payments.payment_attempts": {
                 "id",
                 "kind",
+                "method",
                 "stripe_payment_intent_id",
                 "amount",
                 "currency",
@@ -86,9 +88,11 @@ SOURCES = [
         SELECT id::STRING, stripe_payment_intent_id, amount, lower(currency), status, created_at,
                NULL::STRING, NULL::STRING
           FROM payments.payment_attempts
-         WHERE kind = 'TOPUP' AND status = 'CAPTURED' AND created_at >= %(lo)s AND created_at < %(hi)s
+         WHERE kind = 'TOPUP'
+           AND (status = 'CAPTURED' OR method = 'BANK' AND status IN ('PROCESSING', 'DECLINED', 'CANCELED'))
+           AND created_at >= %(lo)s AND created_at < %(hi)s
         """,
-        {"CAPTURED": SUCCEEDED},
+        {"CAPTURED": SUCCEEDED, "PROCESSING": PENDING, "DECLINED": FAILED, "CANCELED": FAILED},
     ),
     # A plan invoice paid by card: money J-Wallet earned, not a merchant's payment.
     # An invoice settled by credit charged nothing, so Stripe has nothing to match.
