@@ -131,8 +131,19 @@ class Payouts(_Resource):
         return pages(lambda after: self.list(limit=limit, starting_after=after))
 
     def retrieve(self, id: str) -> t.Payout:
-        """One payout with the lines it is made of."""
+        """One payout with a summary of what it is made of."""
         return cast(t.Payout, self._http.get(f"/v1/payouts/{segment(id)}"))
+
+    def list_transactions(
+        self, id: str, *, limit: int | None = None, starting_after: str | None = None
+    ) -> t.PayoutTransactionList:
+        """The payments, refunds and disputes behind a payout, oldest first. ``limit`` goes up to 1000."""
+        params = {"limit": limit, "starting_after": starting_after}
+        return cast(t.PayoutTransactionList, self._http.get(f"/v1/payouts/{segment(id)}/transactions", params))
+
+    def list_all_transactions(self, id: str, *, limit: int = 1000) -> Iterator[t.PayoutTransaction]:
+        """Every one of them, fetching pages as you go. Their ``net`` adds up to the payout."""
+        return pages(lambda after: self.list_transactions(id, limit=limit, starting_after=after))
 
 
 class Disputes(_Resource):
