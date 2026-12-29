@@ -46,6 +46,8 @@ Rails.application.routes.draw do
     resources :items, only: %i[create]
     post "items/:id", to: "items#update", as: nil
     post "items/:id/archive", to: "items#archive", as: nil
+    post "items/:id/stock", to: "stock#update", as: nil
+    resources :photos, only: %i[create]
     resources :sales, only: %i[index show create] do
       post :cancel, on: :member
     end
@@ -81,6 +83,9 @@ Rails.application.routes.draw do
       end
     end
   end
+
+  # Pictures of products, for anyone.
+  get "photos/:id", to: "photos#show"
 
   # Buyer checkout GraphQL (the checkout thread's GraphqlController).
   post "/graphql", to: "graphql#execute"

@@ -11,7 +11,20 @@ module TillPresenter
 
   def item(item)
     { "id" => item.id, "object" => "till_item", "name" => item.name, "price" => item.price.amount_minor,
-      "archived" => item.archived }
+      "archived" => item.archived, "description" => item.description, "category" => item.category,
+      "options" => item.options.map { option(it) }, "stock" => (item.stock if item.has_stock?), "online" => item.online,
+      "photo" => item.photo_id.presence }
+  end
+
+  def option(option)
+    choices = option.choices.map do |choice|
+      { "id" => choice.id, "name" => choice.name, "price" => choice.price_minor, "sold_out" => choice.sold_out }
+    end
+    { "id" => option.id, "name" => option.name, "kind" => option.kind == :KIND_ONE ? "one" : "any", "choices" => choices }
+  end
+
+  def line(line)
+    { "name" => line.name, "detail" => line.detail.presence, "price" => line.price.amount_minor, "quantity" => line.quantity }
   end
 
   def sale(sale)
@@ -21,7 +34,7 @@ module TillPresenter
       "object" => "till_sale",
       "url" => url(sale.code),
       "status" => sale.status.to_s.delete_prefix("TILL_SALE_STATUS_").downcase,
-      "lines" => sale.lines.map { { "name" => it.name, "price" => it.price.amount_minor, "quantity" => it.quantity } },
+      "lines" => sale.lines.map { line(it) },
       "confirmation" => sale.confirmation,
       "order" => sale.order_id.presence,
       "created" => sale.created_at.seconds,
