@@ -2,6 +2,7 @@
 
 require "grpc"
 require "grpc/health/checker"
+require "jwallet/telemetry/grpc"
 require_relative "wallet_service"
 require_relative "orders_service"
 require_relative "merchants_service"
@@ -28,7 +29,9 @@ module Jwallet
       def initialize(port: Integer(ENV.fetch("CORE_GRPC_PORT", "50051")), services: nil)
         @port = port
         @services = services
-        @server = GRPC::RpcServer.new(pool_size: Core.threads, interceptors: [DatabaseErrors.new])
+        # Outermost first: telemetry sees the status DatabaseErrors settles on.
+        interceptors = [Telemetry::Grpc::ServerInterceptor.new, DatabaseErrors.new]
+        @server = GRPC::RpcServer.new(pool_size: Core.threads, interceptors:)
         @health = Grpc::Health::Checker.new
       end
 
@@ -44,7 +47,7 @@ module Jwallet
         services.each { |service| @server.handle(service) }
         @health.set_status_for_services(Grpc::Health::V1::HealthCheckResponse::ServingStatus::SERVING, "", SERVICE_NAME)
         mark_not_serving_on_exit
-        warn "core listening on :#{@port}"
+        Telemetry.logger.info(event: "core.listening", port: @port)
         @server.run_till_terminated_or_interrupted(%w[INT TERM])
       end
 
