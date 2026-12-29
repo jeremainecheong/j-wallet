@@ -30,7 +30,8 @@ module Jwallet
       def authenticate_api_key(request, _call)
         handle do
           result = Merchants.authenticate(@db, secret: request.secret)
-          V1::AuthenticateApiKeyResponse.new(merchant_id: result.fetch("merchant_id"), api_key_id: result.fetch("api_key_id"))
+          V1::AuthenticateApiKeyResponse.new(merchant_id: result.fetch("merchant_id"), api_key_id: result.fetch("api_key_id"),
+                                             mode: result.fetch("mode"), expires_at_unix: result["expires_at"].to_i)
         end
       end
 
