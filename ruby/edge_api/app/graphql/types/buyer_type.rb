@@ -17,6 +17,8 @@ module Types
 
     field :rewards, [ShopRewardType], null: false, description: "Where the buyer stands at shops with rewards, latest visit first"
 
+    field :shops, [ShopConsentType], null: false, description: "Shops the buyer shares their name and email with"
+
     field :email_preferences, [EmailPreferenceType], null: false,
                                                      description: "Emails the buyer can turn off; empty for sandbox guests"
 
@@ -65,6 +67,12 @@ module Types
       context.fetch(:core).rewards.list_buyer_rewards(
         Jwallet::Core::V1::ListBuyerRewardsRequest.new(buyer_id: object.fetch(:id)), deadline: CoreClient.deadline
       ).rewards
+    end
+
+    def shops
+      context.fetch(:core).customers.list_shop_consents(
+        Jwallet::Core::V1::ListShopConsentsRequest.new(buyer_id: object.fetch(:id)), deadline: CoreClient.deadline
+      ).shops
     end
 
     def payment_methods
