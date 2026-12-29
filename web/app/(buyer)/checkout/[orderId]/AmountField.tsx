@@ -34,7 +34,7 @@ export function AmountField({
       <label htmlFor="link-amount" className="text-xs font-semibold tracking-[0.12em] text-white/70 uppercase">
         You choose the amount
       </label>
-      <div className="flex items-baseline gap-1 border-b border-white/30 pb-1 text-[3.4rem] leading-none font-semibold tracking-[-0.035em] focus-within:border-white">
+      <div className="flex items-baseline gap-1 border-b border-white/30 pb-1 text-[3.4rem] big-text:text-[13vw] leading-none font-semibold tracking-[-0.035em] focus-within:border-white">
         <span aria-hidden className={cn(!value && "text-white/50")}>
           {link.minimum && symbolOf(link.minimum)}
         </span>

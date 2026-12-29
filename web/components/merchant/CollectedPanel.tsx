@@ -33,7 +33,7 @@ export function CollectedPanel({ orders, more, now }: { orders: Order[]; more: b
                 <RollingMoney
                   testId="collected"
                   amount={{ amountMinor: String(day?.value ?? collected.minor), currency: currency.toUpperCase() }}
-                  className="mt-2 text-[2.6rem] leading-none font-semibold tracking-tight md:text-[3.4rem]"
+                  className="mt-2 text-[2.6rem] big-text:text-[12vw] leading-none font-semibold tracking-tight md:text-[3.4rem]"
                 />
                 <p className="text-vault-muted mt-3 text-sm">
                   {day ? ordersText(Number(day.note)) : <Change now={collected.minor} before={collected.previousMinor} currency={currency} range={range} orders={collected.orders} />}
@@ -48,7 +48,7 @@ export function CollectedPanel({ orders, more, now }: { orders: Order[]; more: b
             </div>
           )}
         </TrendChart>
-        <div className="text-vault-muted mt-3 flex justify-between text-xs">
+        <div className="text-vault-muted mt-3 flex flex-wrap justify-between gap-x-3 text-xs">
           <span>{points[0].label}</span>
           {!collected.complete && <span>Counted from your latest {orders.length} orders</span>}
           <span>Today</span>
@@ -92,14 +92,14 @@ function Figure({ label, value, note }: { label: string; value: string; note: st
 
 function Pills<T extends string | number>({ label, options, value, onChange }: { label: string; options: [T, string][]; value: T; onChange: (value: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="flex rounded-full bg-white/8 p-1">
+    <div role="group" aria-label={label} className="flex rounded-full bg-white/8 p-1 big-text:flex-wrap big-text:rounded-2xl">
       {options.map(([id, text]) => (
         <button
           key={id}
           type="button"
           aria-pressed={value === id}
           onClick={() => onChange(id)}
-          className="pressable text-vault-muted hover:text-vault-foreground h-8 rounded-full px-3 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-white/50 aria-pressed:bg-white aria-pressed:text-neutral-950"
+          className="pressable text-vault-muted hover:text-vault-foreground h-8 rounded-full px-3 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-[3px] focus-visible:ring-white/50 aria-pressed:bg-white aria-pressed:text-neutral-950"
         >
           {text}
         </button>

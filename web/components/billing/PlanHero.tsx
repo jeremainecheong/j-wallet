@@ -20,7 +20,7 @@ export function PlanHero({ billing, canManage }: { billing: Billing; canManage: 
       <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
         <div>
           <p className="text-white/70 text-xs font-medium tracking-[0.14em] uppercase">Your plan</p>
-          <h2 id="billing-plan" className="font-display mt-2 text-5xl leading-[1.1] md:text-6xl">
+          <h2 id="billing-plan" className="font-display mt-2 text-5xl big-text:text-[14vw] leading-[1.1] md:text-6xl">
             {plan.name}
           </h2>
           <p className="mt-4 text-lg">
@@ -43,7 +43,7 @@ export function PlanHero({ billing, canManage }: { billing: Billing; canManage: 
           )}
         </div>
         <div className="border-t border-white/12 pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
-          <dl className="grid grid-cols-2 gap-x-10">
+          <dl className="grid grid-cols-2 gap-x-10 big-text:grid-cols-1 big-text:gap-y-4">
             <Rate label="Card payments" value={rateText(rates.card, currency)} />
             <Rate label="jwallet balance" value={rateText(rates.wallet, currency)} />
           </dl>

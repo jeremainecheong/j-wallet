@@ -36,10 +36,10 @@ export function YourMonth() {
           />
           {less < 0 && <p className="mt-4 max-w-sm text-pretty">With few balance payments, a plain card service is cheaper. jwallet pays off once regulars use their balance.</p>}
         </div>
-        <dl className="grid gap-6">
+        <ul className="grid gap-6">
           <Bar label={`jwallet ${plan.name}, all fees`} amount={whole(here)} share={here / widest} strong />
           <Bar label="All by card, at 2.9% + 30¢" amount={whole(byCard)} share={byCard / widest} />
-        </dl>
+        </ul>
         <Link href="/pricing" className="group inline-flex w-fit items-center gap-2 rounded-full font-medium underline-offset-4 hover:underline">
           See every plan <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
         </Link>
@@ -50,10 +50,10 @@ export function YourMonth() {
 
 function Bar({ label, amount, share, strong = false }: { label: string; amount: string; share: number; strong?: boolean }) {
   return (
-    <div>
+    <li>
       <div className="flex items-baseline justify-between gap-4">
-        <dt className="text-vault-muted text-sm">{label}</dt>
-        <dd className="tabular text-lg font-semibold">{amount}</dd>
+        <span className="text-vault-muted text-sm">{label}</span>
+        <span className="tabular text-lg font-semibold">{amount}</span>
       </div>
       <div aria-hidden className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/10">
         <div
@@ -61,6 +61,6 @@ function Bar({ label, amount, share, strong = false }: { label: string; amount: 
           style={{ transform: `scaleX(${share})` }}
         />
       </div>
-    </div>
+    </li>
   );
 }

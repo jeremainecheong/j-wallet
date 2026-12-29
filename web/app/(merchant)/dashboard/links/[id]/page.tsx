@@ -80,7 +80,7 @@ async function LinkDetail({ params }: { params: Params }) {
         <div className="min-w-0 space-y-6 max-lg:order-2">
           <section aria-label="Collected" className="bg-vault ring-foil rise-in relative isolate overflow-hidden rounded-[2rem] p-6 md:p-8">
             <h2 className="text-vault-muted text-sm">Collected</h2>
-            <p className="tabular mt-2 text-[2.6rem] leading-none font-semibold tracking-tight md:text-[3.4rem]">
+            <p className="tabular mt-2 text-[2.6rem] big-text:text-[12vw] leading-none font-semibold tracking-tight md:text-[3.4rem]">
               {restMoney(link.amount_collected, link.currency)}
             </p>
             <p className="text-vault-muted mt-3 text-sm">{salesText(link.sales)}, before fees and refunds.</p>

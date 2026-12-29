@@ -100,10 +100,10 @@ function Collected({ links, more }: { links: PaymentLink[]; more: boolean }) {
   const { currency, minor, sales, ranked, otherCurrencies } = collectedByLinks(links);
   const best = Number(ranked[0]?.amount_collected ?? 0);
   return (
-    <section aria-label="Collected from links" className="bg-vault ring-foil rise-in relative isolate grid gap-8 overflow-hidden rounded-[2rem] p-6 md:grid-cols-2 md:p-8">
+    <section aria-label="Collected from links" className="bg-vault ring-foil rise-in relative isolate grid grid-cols-1 gap-8 overflow-hidden rounded-[2rem] p-6 md:grid-cols-2 md:p-8">
       <div>
         <h2 className="text-vault-muted text-sm">Collected from links</h2>
-        <p className="tabular mt-2 text-[2.6rem] leading-none font-semibold tracking-tight md:text-[3.4rem]">{restMoney(minor, currency)}</p>
+        <p className="tabular mt-2 text-[2.6rem] big-text:text-[12vw] leading-none font-semibold tracking-tight md:text-[3.4rem]">{restMoney(minor, currency)}</p>
         <p className="text-vault-muted mt-3 text-sm">
           {salesText(sales)}, before fees and refunds.
           {more && ` Counted from your latest ${links.length} links.`}
@@ -111,11 +111,11 @@ function Collected({ links, more }: { links: PaymentLink[]; more: boolean }) {
         </p>
       </div>
       {ranked.length > 0 && (
-        <ol className="grid content-center gap-3.5" aria-label="Best sellers">
+        <ol className="grid grid-cols-1 content-center gap-3.5" aria-label="Best sellers">
           {ranked.slice(0, 4).map((link) => (
             <li key={link.id} className="text-sm">
               <div className="flex justify-between gap-4">
-                <span className="truncate">{link.title}</span>
+                <span className="min-w-0 truncate">{link.title}</span>
                 <span className="tabular text-vault-muted">{restMoney(link.amount_collected, link.currency)}</span>
               </div>
               <div className="mt-1.5 h-1 rounded-full bg-white/12" aria-hidden>

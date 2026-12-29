@@ -140,7 +140,7 @@ export function Paid({
         </span>
         <PocketFront className="h-24 [--sag:0.95rem]" />
       </div>
-      <h1 ref={heading} tabIndex={-1} className="font-display rise-in mt-6 text-[2.5rem] leading-[1.1] text-balance outline-none" style={{ "--i": 6 } as React.CSSProperties}>
+      <h1 ref={heading} tabIndex={-1} className="font-display rise-in mt-6 text-[2.5rem] big-text:text-4xl leading-[1.1] text-balance outline-none" style={{ "--i": 6 } as React.CSSProperties}>
         {authorized ? "Payment authorized" : "Paid. That was it."}
       </h1>
       <p className="text-muted-foreground rise-in mx-auto mt-3 max-w-xs text-pretty" style={{ "--i": 7 } as React.CSSProperties}>
@@ -259,7 +259,7 @@ export function PayHeader({
       {children ?? (
         <div className="space-y-2">
           <CardDescription className="text-xs font-semibold tracking-[0.12em] text-white/70 uppercase">Amount due</CardDescription>
-          <CardTitle className="text-[3.4rem] leading-none font-semibold tracking-[-0.035em]">
+          <CardTitle className="text-[3.4rem] big-text:text-[13vw] leading-none font-semibold tracking-[-0.035em]">
             <RollingMoney amount={order.amount} />
           </CardTitle>
         </div>

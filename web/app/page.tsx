@@ -31,33 +31,32 @@ const COUNTER = [
 
 export default function Home() {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <section className="relative isolate overflow-clip bg-[#e2e1df] text-neutral-950">
-        <Image src="/art/money-hero.webp" alt="" fill priority sizes="100vw" className="-z-10 object-cover object-[center_62%]" />
-        <PublicHeader onPhoto />
-
-        <div className="relative z-10 mx-auto flex max-w-6xl flex-col items-center px-5 pt-12 text-center md:pt-16">
-          <h1 className="font-display rise-in text-[2.9rem] leading-[1.02] text-balance sm:text-6xl md:text-[5.25rem]">
-            Keep more
-            <br />
-            of every sale.
-          </h1>
-          <p className="rise-in mt-6 max-w-xl text-lg text-balance text-neutral-800 md:text-xl" style={{ "--i": 1 } as React.CSSProperties}>
-            A checkout for your shop and a wallet for your regulars. A $4.50 coffee costs you 7¢ when they pay from it, not 43¢ by card.
-          </p>
-          <div className="rise-in mt-8" style={{ "--i": 2 } as React.CSSProperties}>
-            <Actions className="justify-center" />
-          </div>
-
-          <div className="rise-in mt-12 mb-14 md:mt-14 md:mb-16" style={{ "--i": 3 } as React.CSSProperties}>
-            <HeroSale />
-          </div>
-        </div>
-
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#141414] to-transparent" />
-      </section>
-
+    <div className="relative flex min-h-dvh flex-col">
+      <PublicHeader onPhoto />
       <main className="flex-1">
+        <section className="relative isolate overflow-clip bg-[#e2e1df] text-neutral-950">
+          <Image src="/art/money-hero.webp" alt="" fill priority sizes="100vw" className="-z-10 object-cover object-[center_62%]" />
+          <div className="relative z-10 mx-auto flex max-w-6xl flex-col items-center px-5 pt-30 text-center md:pt-34">
+            <h1 className="font-display rise-in text-[2.9rem] leading-[1.02] text-balance sm:text-6xl md:text-[5.25rem]">
+              Keep more
+              <br />
+              of every sale.
+            </h1>
+            <p className="rise-in mt-6 max-w-xl text-lg text-balance text-neutral-800 md:text-xl" style={{ "--i": 1 } as React.CSSProperties}>
+              A checkout for your shop and a wallet for your regulars. A $4.50 coffee costs you 7¢ when they pay from it, not 43¢ by card.
+            </p>
+            <div className="rise-in mt-8" style={{ "--i": 2 } as React.CSSProperties}>
+              <Actions className="justify-center" />
+            </div>
+
+            <div className="rise-in mt-12 mb-14 md:mt-14 md:mb-16" style={{ "--i": 3 } as React.CSSProperties}>
+              <HeroSale />
+            </div>
+          </div>
+
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#141414] to-transparent" />
+        </section>
+
         <section className="reveal mx-auto max-w-6xl px-5 pt-24 md:pt-32">
           <YourMonth />
           <p className="text-muted-foreground mt-4 px-1 text-xs text-pretty">
