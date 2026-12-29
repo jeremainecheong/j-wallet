@@ -13,20 +13,20 @@ module Jwallet
         def initialize(moves_to: nil, **) = super
       end
       PLANS = [
-        Plan.new(slug: "coffee-pass", shop: "fern-and-field", opens: 38, wanted: 22,
-                 terms: { name: "Coffee pass", description: "Any size, every day we are open. Bring your own cup.",
+        Plan.new(slug: "daily-paper", shop: "fern-and-field", opens: 38, wanted: 22,
+                 terms: { name: "Daily paper", description: "Any newspaper on the rack, every day we are open.",
                           amount: 3900, period_unit: "MONTH", trial_days: 7, switchable: true,
-                          included: { includes: "coffee", includes_count: 1, includes_every: "DAY" } }),
-        Plan.new(slug: "filter-pass", shop: "fern-and-field", opens: 60, wanted: 14, moves_to: "coffee-pass",
-                 terms: { name: "Filter pass", description: "One filter coffee a day, from whatever is on the batch brewer.",
+                          included: { includes: "newspaper", includes_count: 1, includes_every: "DAY" } }),
+        Plan.new(slug: "local-paper", shop: "fern-and-field", opens: 60, wanted: 14, moves_to: "daily-paper",
+                 terms: { name: "Local paper", description: "The Brooklyn morning paper, every day we are open.",
                           amount: 2400, period_unit: "MONTH", switchable: true,
-                          included: { includes: "filter coffee", includes_count: 1, includes_every: "DAY" } }),
-        Plan.new(slug: "bean-box", shop: "fern-and-field", opens: 70, wanted: 9,
-                 terms: { name: "Bean box", description: "This fortnight's roast, waiting at the counter.",
+                          included: { includes: "local paper", includes_count: 1, includes_every: "DAY" } }),
+        Plan.new(slug: "flower-box", shop: "fern-and-field", opens: 70, wanted: 9,
+                 terms: { name: "Flower box", description: "What is in season, waiting at the counter every two weeks.",
                           amount: 1650, period_unit: "WEEK", period_count: 2,
-                          included: { includes: "bag of beans", includes_count: 1, includes_every: "PERIOD" } }),
+                          included: { includes: "box of flowers", includes_count: 1, includes_every: "PERIOD" } }),
         Plan.new(slug: "friends", shop: "fern-and-field", opens: 104, wanted: 6,
-                 terms: { name: "Friends of Fern & Field", description: "10% off everything, and first pick of the small lots.",
+                 terms: { name: "Friends of Fern & Field", description: "10% off everything, and first pick of new things.",
                           amount: 6000, period_unit: "YEAR" }),
         Plan.new(slug: "book-club", shop: "northside-books", opens: 92, wanted: 9,
                  terms: { name: "Book club", description: "A new paperback each month, and a chair to argue about it in.",
@@ -41,7 +41,7 @@ module Jwallet
       # Hours at which what is due gets done. In the app that is every minute.
       ROUNDS = [6, 13, 20].freeze
       LANE = "subscriptions"
-      # Members come in for their coffee in the morning, or at lunch, on most
+      # Members come in for their newspaper in the morning, or at lunch, on most
       # days. Pages look back a month, so only the last weeks are written.
       VISITS = [9, 12].freeze
       VISITED_DAYS = 32
@@ -102,7 +102,7 @@ module Jwallet
       def unlucky = @unlucky ||= Catalog.crowd.select { it.verified? && it.joins < 100 }.last(2)
 
       def short_of_money
-        days = [["coffee-pass", 7], ["bean-box", 14]].map { |slug, free| [slug, @script.days - 1 - free] }
+        days = [["daily-paper", 7], ["flower-box", 14]].map { |slug, free| [slug, @script.days - 1 - free] }
         days.zip(unlucky).filter_map do |(slug, day), buyer|
           plan = PLANS.find { it.slug == slug }
           [day, plan, buyer, [:runs_dry, @script.days - 1 - day]] if day > on_stage([plan.opens, buyer.joins].max)
@@ -158,7 +158,7 @@ module Jwallet
       def ines(day)
         left = @script.days - day
         case left
-        when 97 then hers(day, "coffee-pass", by: "WALLET", backed: true)
+        when 97 then hers(day, "daily-paper", by: "WALLET", backed: true)
         when 50 then hers(day, "record-of-the-month", by: "WALLET") { |id| pause_later(id, day + 28) }
         when 6 then hers(day, "book-club", by: "CARD")
         end

@@ -30,12 +30,12 @@ module Jwallet
 
       SHOPS = [
         Shop.new(
-          slug: "fern-and-field", name: "Fern & Field Coffee", legal_name: "Fern and Field Coffee LLC",
+          slug: "fern-and-field", name: "Fern & Field", legal_name: "Fern and Field Goods LLC",
           owner: %w[Rowan Ashdown], fee_bps: 250, rate: 6.0, opens: 0, hours: "morning", traits: %w[subscribes webhooks],
-          products: [["Ember espresso, 500 g", 1950], ["Meadow filter, 250 g", 1425], ["Flat white and almond croissant", 950],
-                     ["Cold brew, six bottles", 2400], ["Pour-over kit", 5800], ["Weekly beans subscription", 1650],
-                     ["Oat flat white", 525], ["Ceramic keep cup", 2850], ["Barista class for two", 12_000],
-                     ["Decaf Hollow, 500 g", 1875], ["Batch brew and banana bread", 875], ["Office box, 3 kg", 9450]]
+          products: [["Olive oil, 750 ml", 1950], ["Candle refill, pair", 1425], ["Soap and a greeting card", 925],
+                     ["Honey, six jars", 2400], ["Window box kit", 5800], ["Flowers, large bunch", 1650],
+                     ["Olive oil soap", 525], ["Stoneware vase", 2850], ["Wreath class for two", 12_000],
+                     ["Linen napkins, set of four", 1875], ["Country loaf and honey", 875], ["Office plants, set of three", 9450]]
         ),
         Shop.new(
           slug: "northside-books", name: "Northside Books", legal_name: "Northside Books Cooperative",
@@ -70,10 +70,10 @@ module Jwallet
                      ["Two milk teas and a mochi", 1675], ["Iced oolong, large", 550], ["Tea for the office, eight cups", 4800]]
         ),
         Shop.new(
-          slug: "quillfeather", name: "Quillfeather Stationery", legal_name: "Quillfeather Paper Company",
+          slug: "ash-and-comb", name: "Ash & Comb Barbers", legal_name: "Ash and Comb Barbers LLC",
           owner: %w[Linus Okafor-Reed], fee_bps: 290, rate: 1.4, opens: 24, hours: "day", traits: [],
-          products: [["Linen notebook, dotted", 2200], ["Fountain pen, fine nib", 5600], ["Letterpress cards, box of ten", 2800],
-                     ["Desk planner", 3400], ["Ink sampler", 1850]]
+          products: [["Haircut", 3200], ["Haircut and beard", 5600], ["Beard trim", 1850],
+                     ["Hot towel shave", 3400], ["Matte clay, 100 ml", 2200]]
         ),
         Shop.new(
           slug: "plum-harbor", name: "Plum Harbor Ceramics", legal_name: "Plum Harbor Ceramics Studio",
@@ -123,6 +123,7 @@ module Jwallet
         "northside-books" => [21, { kind: "CASHBACK", percent_bps: 500, min_purchase: 0, expiry_months: 12 }],
         "marrow-street-bakery" => [30, { kind: "CASHBACK", percent_bps: 300, min_purchase: 0, expiry_months: 6 }],
         "pearl-and-pine" => [18, { kind: "STAMPS", every: 8, reward_amount: 700, min_purchase: 500, expiry_months: 6 }],
+        "ash-and-comb" => [34, { kind: "STAMPS", every: 6, reward_amount: 3200, min_purchase: 1800, expiry_months: 12 }],
         "plum-harbor" => [40, { kind: "STAMPS", every: 6, reward_amount: 2500, min_purchase: 3000, expiry_months: 12 }]
       }.freeze
 
@@ -131,21 +132,21 @@ module Jwallet
       CODES = {
         "fern-and-field" => [
           [120, { code: "SLOWTUESDAY", kind: "PERCENT", percent_bps: 2000 }, 150],
-          [151, { code: "BEANS5", kind: "AMOUNT", amount: 500, min_spend: 2500, max_uses: 200 }, nil],
+          [151, { code: "TAKE5", kind: "AMOUNT", amount: 500, min_spend: 2500, max_uses: 200 }, nil],
           [40, { code: "HELLO10", kind: "PERCENT", percent_bps: 1000, once_per_customer: true }, nil]
         ],
         "northside-books" => [[90, { code: "READMORE", kind: "PERCENT", percent_bps: 1500, min_spend: 4000 }, nil]]
       }.freeze
       CODE_CHANCE = 0.12
 
-      # Sales tax, in parts per million, which shops add at the till and include everywhere else. What is made elsewhere
-      # and sold in a bag is not taxed.
+      # Sales tax, in parts per million, which shops add at the till and include everywhere else. Groceries
+      # are not taxed.
       TAX = {
         "fern-and-field" => { name: "Sales tax", percent_ppm: 88_750, number: "NY 47-2093318" },
         "northside-books" => { name: "Sales tax", percent_ppm: 62_500, number: "MA 11830274" },
         "marrow-street-bakery" => { name: "Meals tax", percent_ppm: 70_000, number: "" }
       }.freeze
-      UNTAXED = ["Ember espresso, 500 g"].freeze
+      UNTAXED = ["Olive oil, 750 ml", "Country loaf", "Wildflower honey"].freeze
 
       # Things sold at an address of their own (payment links).
       # amount:   the price, or nil when the buyer chooses, usually near suggested
@@ -153,15 +154,15 @@ module Jwallet
       # rate:     sales on an ordinary day; opens as for shops
       Link = Data.define(:slug, :shop, :title, :description, :amount, :suggested, :quantity, :rate, :opens)
       LINKS = [
-        Link.new(slug: "tips", shop: "fern-and-field", title: "Tip the baristas", amount: nil, suggested: 500, quantity: nil,
-                 description: "Every cent goes to the people behind the bar.", rate: 1.3, opens: 60),
-        Link.new(slug: "latte-art", shop: "fern-and-field", title: "Latte art class, Saturday 10 am", amount: 6500,
-                 suggested: nil, quantity: 12, description: "Two hours with Iris. Beans, milk and a lot of practice included.",
+        Link.new(slug: "tree-fund", shop: "fern-and-field", title: "Plant a tree on Mill Street", amount: nil,
+                 suggested: 500, quantity: nil, description: "Every cent goes to the street tree fund.", rate: 1.3, opens: 60),
+        Link.new(slug: "wreath-class", shop: "fern-and-field", title: "Wreath class, Saturday 10 am", amount: 6500,
+                 suggested: nil, quantity: 12, description: "Two hours with Iris. Flowers, wire and scissors included.",
                  rate: 0.9, opens: 167),
         Link.new(slug: "harvest-box", shop: "fern-and-field", title: "Harvest box, first pick", amount: 4800, suggested: nil,
-                 quantity: 15, description: "Three small lots, roasted once and never again.", rate: 1.6, opens: 128),
-        Link.new(slug: "market-stall", shop: "fern-and-field", title: "Market stall: cold brew", amount: 650, suggested: nil,
-                 quantity: nil, description: "Scan, pay, take a bottle from the ice.", rate: 1.8, opens: 140),
+                 quantity: 15, description: "Fruit, honey and flowers from three farms nearby.", rate: 1.6, opens: 128),
+        Link.new(slug: "market-stall", shop: "fern-and-field", title: "Market stall: flowers", amount: 650, suggested: nil,
+                 quantity: nil, description: "Scan, pay, take a bunch from the bucket.", rate: 1.8, opens: 140),
         Link.new(slug: "signed-edition", shop: "northside-books", title: "Low Winter Sun, signed", amount: 6400, suggested: nil,
                  quantity: 30, description: "Signed and numbered at the shop. One each, please.", rate: 0.7, opens: 135),
         Link.new(slug: "loaf-forward", shop: "marrow-street-bakery", title: "Buy a loaf for a neighbour", amount: nil,
@@ -179,7 +180,7 @@ module Jwallet
       # The two people the demo is told through: the visitor signs in as Ines.
       INES = Buyer.new(slug: "ines.calder", first_name: "Ines", last_name: "Calder", country: "US", tier: "VERIFIED", joins: 4,
                        habit: "wallet", cards: %w[pm_card_visa pm_card_amex],
-                       favourites: %w[fern-and-field pearl-and-pine northside-books plum-harbor])
+                       favourites: %w[fern-and-field ash-and-comb northside-books plum-harbor])
       MAYA = Buyer.new(slug: "maya.brandt", first_name: "Maya", last_name: "Brandt", country: "US", tier: "VERIFIED", joins: 2,
                        habit: "wallet", cards: %w[pm_card_mastercard], favourites: %w[tallow-and-wick marrow-street-bakery])
 

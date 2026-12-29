@@ -37,7 +37,7 @@ module Jwallet
         moved["attempt"]&.then { charge(it) }
       end
 
-      # Subscriptions with something left to use now, such as today's coffee.
+      # Subscriptions with something left to use now, such as today's newspaper.
       def ready_to_use(except: [])
         rows = db[Subscriptions::TABLE].where(status: %w[TRIALING ACTIVE]).exclude(buyer_id: except.map { id_of(it) }).all
         left = Subscriptions.uses_left(db, rows, Subscriptions::Plans.by_id(db, rows.map { it[:plan_id] }), now: right_now)

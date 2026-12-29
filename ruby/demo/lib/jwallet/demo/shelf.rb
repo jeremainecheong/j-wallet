@@ -9,32 +9,32 @@ module Jwallet
       Item = Data.define(:category, :description, :options, :keeps)
 
       choice = ->(name, price = 0, **more) { { name:, price:, **more } }
-      size = { name: "Size", kind: "ONE", choices: [choice.call("Small"), choice.call("Large", 80)] }
-      milk = { name: "Milk", kind: "ONE",
-               choices: [choice.call("Whole"), choice.call("Oat", 60), choice.call("Almond", 60),
-                         choice.call("Soy", 50, available: false)] }
-      extras = { name: "Extras", kind: "ANY",
-                 choices: [choice.call("Extra shot", 90), choice.call("Vanilla", 50), choice.call("Decaf")] }
-      oat = { **milk, choices: [choice.call("Oat"), choice.call("Whole"), choice.call("Almond")] }
-      leaf = { name: "Tea", kind: "ONE",
-               choices: [choice.call("Breakfast"), choice.call("Earl Grey"), choice.call("Fresh mint")] }
-      grind = { name: "Grind", kind: "ONE", choices: [choice.call("Whole bean"), choice.call("Espresso"), choice.call("Filter")] }
+      scent = { name: "Scent", kind: "ONE",
+                choices: [choice.call("Lavender"), choice.call("Cedar"), choice.call("Unscented"),
+                          choice.call("Rose", 50, available: false)] }
+      herb = { name: "Herb", kind: "ONE", choices: [choice.call("Basil"), choice.call("Mint"), choice.call("Thyme")] }
+      size = { name: "Size", kind: "ONE", choices: [choice.call("Small"), choice.call("Large", 400)] }
+      gift = { name: "Extras", kind: "ANY", choices: [choice.call("Gift wrap", 200), choice.call("Handwritten note", 50)] }
+      inside = { name: "Inside", kind: "ONE",
+                 choices: [choice.call("Blank"), choice.call("Happy birthday"), choice.call("Thank you")] }
+      colour = { name: "Colour", kind: "ONE", choices: [choice.call("Natural"), choice.call("Green"), choice.call("Red")] }
+      slice = { name: "How", kind: "ONE", choices: [choice.call("Whole"), choice.call("Sliced")] }
+      taste = { name: "Taste", kind: "ONE", choices: [choice.call("Mild"), choice.call("Peppery")] }
       glaze = { name: "Colour", kind: "ONE", choices: [choice.call("Oat white"), choice.call("Moss"), choice.call("Ink")] }
-      warm = { name: "How", kind: "ONE", choices: [choice.call("As it is"), choice.call("Warmed")] }
 
       ITEMS = {
-        "Espresso" => ["Coffee", "Our Ember blend, short and syrupy.", [extras]],
-        "Oat flat white" => ["Coffee", "Two shots under silky oat milk.", [size, oat, extras]],
-        "Filter of the day" => ["Coffee", "Brewed by the hour. Ask us what is on.", [size]],
-        "Iced latte" => ["Coffee", "Cold milk, two shots, plenty of ice.", [size, milk, extras]],
-        "Hot chocolate" => ["Not coffee", "Dark chocolate, melted, not powdered.", [size, milk]],
-        "Pot of tea" => ["Not coffee", "Loose leaf, enough for two cups.", [leaf]],
-        "Almond croissant" => ["Bakes", "Twice baked, with a frangipane middle.", [warm], 14],
-        "Cardamom bun" => ["Bakes", "Knotted by hand and out of the oven at seven.", [warm], 18],
-        "Banana bread" => ["Bakes", "A thick slice, with walnuts.", [warm], 5],
-        "Cheese toastie" => ["Lunch", "Three cheeses and mustard on sourdough.", []],
-        "Ember espresso, 500 g" => ["To take home", "Chocolate, cherry and brown sugar. Roasted on Mondays.", [grind], 24],
-        "Ceramic keep cup" => ["To take home", "Thrown and glazed two streets away. Holds a large.", [glaze], 11]
+        "Poppy seeds" => ["Garden", "Red field poppies. Sow in spring, or in autumn if you are patient.", []],
+        "Herb pot" => ["Garden", "Grown on our own roof. Likes a sunny sill.", [herb, gift]],
+        "Garden twine" => ["Garden", "Eighty metres of jute that ties up anything.", [colour]],
+        "Olive oil soap" => ["Home", "Cut by hand and dried for six weeks.", [scent, gift]],
+        "Beeswax candle" => ["Home", "Burns for thirty hours and smells of honey.", [size, gift]],
+        "Long matches" => ["Home", "For candles in deep jars.", [], 5],
+        "Linen tea towel" => ["Home", "Washed soft. Gets better every year.", []],
+        "Stoneware vase" => ["Home", "Thrown and glazed two streets away.", [glaze, gift], 11],
+        "Greeting card" => ["Paper", "Printed on a press older than the shop.", [inside]],
+        "Country loaf" => ["Pantry", "From the bakery on Marrow Street, every morning.", [slice], 14],
+        "Wildflower honey" => ["Pantry", "From the hives behind Canal Row.", [], 18],
+        "Olive oil, 750 ml" => ["Pantry", "Pressed in November by a family of four.", [taste], 24]
       }.transform_values { |category, description, options, keeps| Item.new(category:, description:, options:, keeps:) }.freeze
 
       module_function
