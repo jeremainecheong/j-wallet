@@ -1,5 +1,6 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
-import { expectUsable, fillInCode, newEmail, signInAsBuyer } from "./support";
+import { enterDemo, expectUsable, fillInCode, newEmail, signInAsBuyer } from "./support";
 
 test("a new shop signs up, sends a link and is paid by a new buyer", async ({ page, browser }, info) => {
   await page.goto("/sign-up");
@@ -69,5 +70,27 @@ test("a new shop signs up, sends a link and is paid by a new buyer", async ({ pa
     await page.getByRole("button", { name: "Refund", exact: true }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Refund", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Refunds" })).toBeVisible();
+    await page.goto("/dashboard");
+    await expect(page.getByRole("row", { name: /Sourdough for Kim/ }).getByText("Refunded", { exact: true }).locator("visible=true")).toBeVisible();
   });
+});
+
+test("a shop matches a payout to its bank statement, to the cent", async ({ page }) => {
+  await enterDemo(page, "merchant");
+  await page.goto("/dashboard/payouts");
+  await page.locator('main a[href^="/dashboard/payouts/"]').first().click();
+  const cents = (text: string) => Math.round(Number(text.replace(/[$,]/g, "")) * 100);
+  const amount = cents(await page.getByTestId("payout-amount").innerText());
+  const parts = await page.locator('[data-testid^="sum-"] dd').allInnerTexts();
+  expect(parts.length).toBeGreaterThan(1);
+  expect(parts.reduce((sum, part) => sum + cents(part), 0)).toBe(amount);
+
+  const saving = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download spreadsheet" }).click();
+  const file = await saving;
+  expect(file.suggestedFilename()).toMatch(/^payout-\d{4}-\d\d-\d\d-[0-9a-f]{8}\.csv$/);
+  const [head, ...rows] = (await readFile(await file.path(), "utf8")).trim().split("\r\n");
+  expect(head).toContain("Net");
+  // Counted from the end, because a reference may hold commas.
+  expect(rows.reduce((sum, row) => sum + Math.round(Number(row.split(",").at(-4)) * 100), 0)).toBe(amount);
 });

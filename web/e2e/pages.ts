@@ -4,3 +4,10 @@ export const PAGES = {
   merchant: ["/dashboard", "/dashboard/payouts", "/dashboard/disputes", "/dashboard/webhooks", "/dashboard/api-keys", "/dashboard/team", "/dashboard/billing", "/dashboard/settings"],
   operator: ["/recon", "/disputes", "/ledger", "/audit"],
 } as const;
+
+// Pages with an id in their address: the first link that starts like this on
+// the list they are opened from.
+export const OPENED_FROM: { role: keyof typeof PAGES; list: string; link: string }[] = [
+  { role: "merchant", list: "/dashboard", link: "/dashboard/orders/" },
+  { role: "merchant", list: "/dashboard/payouts", link: "/dashboard/payouts/" },
+];
