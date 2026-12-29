@@ -159,6 +159,14 @@ module Jwallet
           %w[create_pot get_pot move_pot_money] => %w[edge_api loadgen],
           %w[run_round_ups] => %w[orchestrator]
         },
+        "SpendingService" => {
+          %w[get_spending set_budget] => %w[edge_api],
+          %w[check_budgets] => %w[orchestrator]
+        },
+        "SchedulesService" => {
+          %w[list_schedules create_schedule update_schedule change_schedule] => %w[edge_api],
+          %w[run_schedules warn_schedules] => %w[orchestrator]
+        },
         "TaxService" => {
           %w[get_tax_settings update_tax_settings save_tax_rate archive_tax_rate] => %w[edge_api]
         },
