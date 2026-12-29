@@ -100,6 +100,8 @@ const SENTENCES: Record<string, string> = {
   "shift.removed": "took away a shift of {target}",
   "rewards.changed": "set the shop's rewards",
   "rewards.stopped": "stopped the shop's rewards",
+  "deal.created": "put the deal {target} on offer",
+  "deal.stopped": "stopped the deal {target}",
   "discount.created": "started the discount code {target}",
   "discount.stopped": "stopped the discount code {target}",
   "payout.requested": "asked for payout {id}",
