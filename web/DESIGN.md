@@ -76,7 +76,12 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     called "Last known balance" and carries its time; it is never shown as the balance. Offline, one black bar says nothing can be paid,
     and an error after Pay or Send says "nothing was sent" only when that is certain, else that it may have gone through
     (`lib/app/unsent.ts`). We offer the home screen once, below something that already went well, and "Not now" holds for 60 days.
-20. **Payouts.** The balance panel carries the only gold button on the page, Pay out now, and when it cannot be used the reason stands
+20. **Till.** One slim ink bar, then all the room for ringing up: white tiles with a name and a price, the sale beside them on a tablet
+    and under a thumb on a phone, one black Charge button. A sale fills the screen with its code, because the customer is a step away.
+    Paid turns the whole screen dark with the tick, readable from across a counter, and nothing else in the till looks like that.
+    Only jwallet's answer, or the number from a paid customer's phone, shows it. Without a connection the till says it cannot see
+    the payment and not to hand anything over. Tips start at "No tip", the same size as the rest, and nothing is suggested by weight or colour.
+21. **Payouts.** The balance panel carries the only gold button on the page, Pay out now, and when it cannot be used the reason stands
     beside it. The dialog starts with everything that is ready, shows what leaves, the fee and what reaches the bank before the button, and the
     button repeats the last figure. Standard and free is chosen until the shop picks Instant. A payout then has one line of steps with
     times (`PayoutProgress`) and the page follows it by itself.

@@ -3,7 +3,7 @@
 module App
   # Paying a shop out from the dashboard, for the merchant in JWallet-Merchant.
   # Moving money to the bank and choosing when it goes need payouts.manage
-  # (owners and admins); anyone on the team may see what is possible.
+  # (owners and admins); anyone who sees the business may see what is possible.
   #
   #   GET  /app/payouts/options   what may go now, what it costs, what is in the way
   #   POST /app/payouts           pay out some or all of it, once per Idempotency-Key
@@ -12,9 +12,10 @@ module App
   # These are for people only. An API key cannot send money to a bank.
   class PayoutsController < BaseController
     PERMISSION = "payouts.manage"
+    VIEW = "business.view" # a cashier sees no balance
     METHODS = { "standard" => :PAYOUT_METHOD_STANDARD, "instant" => :PAYOUT_METHOD_INSTANT }.freeze
 
-    before_action :may_pay_out!, unless: -> { request.get? }
+    before_action { allowed!(request.get? ? VIEW : PERMISSION) }
 
     def options
       found = payouts.get_payout_options(V1::GetPayoutOptionsRequest.new(merchant_id:, currency:), deadline:)
@@ -54,8 +55,8 @@ module App
     def merchant_id = access.merchant_id
     def payouts = CoreClient.payouts
 
-    def may_pay_out!
-      return if access.allows?(PERMISSION)
+    def allowed!(permission)
+      return if access.allows?(permission)
 
       raise api_error(403, "permission_error", "permission_denied",
                       "Your role does not allow this. Ask an owner or admin of your team.")

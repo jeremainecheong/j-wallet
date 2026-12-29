@@ -60,7 +60,7 @@ export function DemoDock() {
   }, [open]);
 
   // On a phone, news about the person being played shows for a moment, then the pill tucks itself away to a coin. At
-  // checkout it stays a coin, above the pinned Pay button.
+  // checkout and the till it stays a coin, above the pinned button.
   const latest = events[0];
   const latestId = latest?.id ?? null;
   useEffect(() => {
@@ -69,7 +69,7 @@ export function DemoDock() {
     return () => window.clearTimeout(timer);
   }, [latestId]);
   const mine = latest !== undefined && concerns(latest, role);
-  const checkout = pathname.startsWith("/checkout");
+  const checkout = /^\/(checkout|pay|t)\/|^\/till$/.test(pathname);
   const tucked = !open && (!mine || checkout || told === latestId);
 
   if (!role) return null;

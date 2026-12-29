@@ -14,8 +14,10 @@ Who may use the merchant dashboard, and what they may do there.
 | Developer | yes | yes | | | |
 | Support | yes | | | | |
 | Viewer | | | | | |
+| Cashier | takes payments at the till, no refunds | | | | |
 
-Every member can read payments, balances and the team list. Only owners can make, change or remove owners, and an
+Every member can read payments, balances and the team list, except a cashier, who has the till (`till.sell`) and no
+`business.view`. Only owners can make, change or remove owners, and an
 organisation always keeps one.
 
 Rules worth knowing before changing this pack:

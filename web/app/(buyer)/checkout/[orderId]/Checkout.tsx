@@ -13,6 +13,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { FundingOption } from "@/graphql/checkout";
 import type { PaymentLink } from "@/graphql/paymentLinks";
+import type { TillSale } from "@/graphql/tillSales";
 import { clearAttemptKey, forgetAttempt, markSignedOut, rememberAttempt, rememberedEmail } from "@/lib/buyerSession";
 import { noAnswer } from "@/lib/app/unsent";
 import { GraphQLRequestError } from "@/lib/graphql";
@@ -22,8 +23,9 @@ import { SignInCard } from "@/components/buyer/SignInCard";
 import type { PaymentMethodPickerHandle } from "@/components/buyer/PaymentMethodPicker";
 import { Coin } from "@/components/brand/Coin";
 import { AmountField, amountProblem } from "./AmountField";
-import { approve, currencyOf, draftOrder, loadAttempt, loadLink, loadOrder, openOrder, payAsGuest, type CardChoice } from "./checkoutData";
+import { approve, currencyOf, draftOrder, loadAttempt, loadLink, loadOrder, loadSale, openOrder, openSaleOrder, payAsGuest, saleOrder, type CardChoice } from "./checkoutData";
 import { attemptEnded, attemptSucceeded, checkoutReducer, offered, payable } from "./checkoutState";
+import { SaleHeader, SalePaid } from "./Sale";
 import { CheckoutSkeleton, FundingOptionRow, OrderSummary, Paid, Payee, PayHeader, StatusCard, STATUS_LABEL, SURFACE } from "./parts";
 
 // Card entry and Stripe load only for a buyer who pays by card.
@@ -38,9 +40,12 @@ const SLOW_POLL_MS = 5000;
 const SLOW_AFTER_MS = 30_000;
 
 // Pays an order, or buys from a payment link. A link has no order until the buyer presses Pay; from then on the page is
-// that order's checkout, address included, so a reload picks up where it was.
-export function Checkout(props: { orderId: string } | { link: PaymentLink }) {
+// that order's checkout, address included, so a reload picks up where it was. A sale at the counter keeps its own address,
+// which is also its receipt; onClosed says it can no longer be paid.
+export function Checkout(props: { orderId: string } | { link: PaymentLink } | { sale: TillSale; onClosed: () => void }) {
   const link = "link" in props ? props.link : null;
+  const { sale, onClosed } = "sale" in props ? props : { sale: null, onClosed: null };
+  const [tip, setTip] = useState(sale?.tip ? Number(sale.tip.amountMinor) : 0);
   const [orderId, setOrderId] = useState("orderId" in props ? props.orderId : null);
   const [state, dispatch] = useReducer(checkoutReducer, { kind: "loading" });
   // Not signed in: pays by card, and may leave an address for the receipt.
@@ -78,7 +83,7 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink }) {
     if (state.kind !== "loading") return;
     const controller = new AbortController();
     (async () => {
-      const found = orderId ? await loadOrder(orderId, controller.signal) : link && (await loadLink(link, parseMoney(typed, currencyOf(link)), controller.signal));
+      const found = sale ? await loadSale(sale, tip, controller.signal) : orderId ? await loadOrder(orderId, controller.signal) : link && (await loadLink(link, parseMoney(typed, currencyOf(link)), controller.signal));
       if (!found) return dispatch({ type: "notFound" });
       setGuest(found.guest);
       setEmail((current) => current || rememberedEmail());
@@ -90,9 +95,9 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink }) {
       else dispatch({ type: "loadFailed", message: error instanceof Error ? error.message : "Something went wrong." });
     });
     return () => controller.abort();
-    // typed only matters when the page (re)loads.
+    // typed and tip only matter when the page (re)loads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.kind, orderId, link]);
+  }, [state.kind, orderId, link, sale]);
 
   // Follow a card attempt until it settles. The browser never decides the
   // outcome: J-Wallet's record (fed by Stripe) does.
@@ -142,6 +147,7 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink }) {
     const fundingKind = state.selected;
     const option = state.options.find((o) => o.kind === fundingKind);
     let order = state.order;
+    const named = (answer: typeof order) => (sale ? saleOrder(sale, tip, answer) : answer);
     dispatch({ type: "submit" });
     let choice: CardChoice | null = null;
     if (fundingKind !== "WALLET") {
@@ -157,16 +163,17 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink }) {
         "savedPaymentMethodId" in picked ? { id: picked.savedPaymentMethodId, fresh: Boolean(picked.fresh) } : { id: "new", fresh: false };
     }
     try {
-      if (!orderId && link) {
-        const opened = await openOrder(link, order.amount);
+      if (sale || (!orderId && link)) {
+        const opened = sale ? await openSaleOrder(sale, tip) : await openOrder(link!, order.amount);
         if ("error" in opened) {
+          if (opened.error.code === "NOT_PAYABLE") onClosed?.();
           cardFailed();
           dispatch({ type: "rejected", error: opened.error });
           return;
         }
         order = opened.order;
         setOrderId(order.id);
-        window.history.replaceState(null, "", `/checkout/${order.id}`);
+        if (link) window.history.replaceState(null, "", `/checkout/${order.id}`);
       }
       const paid =
         guest && choice && "stripePaymentMethodId" in choice
@@ -183,16 +190,16 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink }) {
         dispatch({
           type: "rejected",
           error: error ?? { code: "INTERNAL", message: "Payment was not completed." },
-          order: paid.order ?? order,
+          order: paid.order ? named(paid.order) : order,
         });
         return;
       }
       clearAttemptKey(order.id);
       if (paid.paymentAttempt) {
         rememberAttempt(order.id, { id: paid.paymentAttempt.id, guestToken: paid.guestToken ?? undefined });
-        dispatch({ type: "attemptStarted", order: paid.order, attempt: paid.paymentAttempt, plan: paid.fundingPlan });
+        dispatch({ type: "attemptStarted", order: named(paid.order), attempt: paid.paymentAttempt, plan: paid.fundingPlan });
       } else if (paid.payment) {
-        dispatch({ type: "approved", order: paid.order, payment: paid.payment });
+        dispatch({ type: "approved", order: named(paid.order), payment: paid.payment });
       }
     } catch (error) {
       if (error instanceof GraphQLRequestError && error.code === "UNAUTHENTICATED") markSignedOut();
@@ -202,7 +209,7 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink }) {
       unsure.current = told.unsure;
       dispatch({ type: "rejected", error: { code: told.unsure ? "RETRY" : "OFFLINE", message: told.message }, order });
     }
-  }, [state, orderId, link, guest, email, cardFailed]);
+  }, [state, orderId, link, sale, tip, onClosed, guest, email, cardFailed]);
 
   // Back online after a payment without an answer: look the order up instead of leaving the buyer to guess.
   const waiting = state.kind === "ready" && state.error?.code === "RETRY" && orderId !== null;
@@ -234,7 +241,7 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink }) {
 
   switch (state.kind) {
     case "loading":
-      return <CheckoutSkeleton payee={link && !orderId ? <Payee name={link.merchantName} order={draftOrder(link, null)} /> : undefined} />;
+      return <CheckoutSkeleton payee={sale ? <Payee name={sale.merchantName} order={saleOrder(sale, tip)} /> : link && !orderId ? <Payee name={link.merchantName} order={draftOrder(link, null)} /> : undefined} />;
     case "signIn":
       return (
         <div className="space-y-4">
@@ -297,6 +304,7 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink }) {
         </Card>
       );
     case "paid":
+      if (sale) return <SalePaid sale={sale} guest={guest ? { email: email.trim() } : null} />;
       return (
         <Paid
           name={state.order.merchantName ?? payee ?? "this shop"}
@@ -315,6 +323,18 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink }) {
       return (
         <Card className={cn(SURFACE, "overflow-hidden pt-0", payable(state.order) && "pb-0")}>
           <PayHeader name={state.order.merchantName ?? payee} order={state.order} description={link?.description}>
+            {sale && (
+              <SaleHeader
+                sale={sale}
+                amount={state.order.amount}
+                tip={tip}
+                disabled={busy}
+                onTip={(next) => {
+                  setTip(next);
+                  dispatch({ type: "repriced", amount: saleOrder(sale, next).amount });
+                }}
+              />
+            )}
             {choosing && (
               <AmountField
                 link={choosing}

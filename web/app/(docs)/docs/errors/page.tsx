@@ -57,7 +57,7 @@ export default function Errors() {
         key when you give none. That covers their own retries, but not yours after a crash.
       </P>
       <Note>
-        A refused refund uses up its key: a repeat gets the same refusal, even after you have fixed the cause. That way a copy that was held
+        A refused payment or refund uses up its key: a repeat gets the same refusal, even after you have fixed the cause. That way a copy that was held
         up on the way can never go through once you have been told no. Send the next attempt with a new key.
       </Note>
 

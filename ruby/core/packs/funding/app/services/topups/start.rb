@@ -7,6 +7,8 @@ module Topups
   # credited on capture (see Settlement).
   class Start
     OPERATION = "topups.start"
+    # Final for the key: a card must not be charged after its owner was told no.
+    REFUSALS = { Identity::LimitExceeded => %i[code message] }.freeze
 
     def initialize(db)
       @db = db
@@ -15,8 +17,8 @@ module Topups
     def call(actor:, key:, wallet_id:, amount:, stripe_payment_method_id:)
       validate!(amount, stripe_payment_method_id)
       params = { wallet_id:, amount_minor: amount.amount_minor, currency: amount.currency, stripe_payment_method_id: }
-      Jwallet::Shared::Db.transaction(@db) do
-        Idempotency.run(@db, actor:, operation: OPERATION, key:, params:) { start(wallet_id, amount, stripe_payment_method_id) }
+      Idempotency.settle(@db, actor:, operation: OPERATION, key:, params:, refusals: REFUSALS) do
+        start(wallet_id, amount, stripe_payment_method_id)
       end
     end
 

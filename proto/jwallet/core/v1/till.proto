@@ -1,0 +1,210 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "google/protobuf/timestamp.proto";
+import "jwallet/core/v1/common.proto";
+import "jwallet/core/v1/orders.proto";
+
+// The till: a shop takes payment at the counter. Staff put a sale together,
+// the customer scans its code and pays from their phone, and the till asks
+// GetTillSale until it is paid. Only the order's own status makes it PAID.
+service TillService {
+  // Everything the till screen needs to start.
+  rpc GetTill(GetTillRequest) returns (Till);
+  rpc SetTillTips(SetTillTipsRequest) returns (Till);
+  // Creates an item, or changes the one named by id.
+  rpc SaveTillItem(SaveTillItemRequest) returns (TillItem);
+  rpc ArchiveTillItem(ArchiveTillItemRequest) returns (TillItem);
+  rpc CreateTillSale(CreateTillSaleRequest) returns (TillSale);
+  rpc GetTillSale(GetTillSaleRequest) returns (TillSale);
+  // Paid sales, newest first, paged with a cursor.
+  rpc ListTillSales(ListTillSalesRequest) returns (ListTillSalesResponse);
+  // Stops a sale from being paid. FAILED_PRECONDITION once it is paid or a
+  // payment is under way.
+  rpc CancelTillSale(CancelTillSaleRequest) returns (TillSale);
+  rpc GetTillDay(GetTillDayRequest) returns (TillDay);
+  // What the customer who scanned the code may see.
+  rpc ResolveTillSale(ResolveTillSaleRequest) returns (TillSale);
+  // The customer decided to pay: their order, with their tip in it.
+  rpc OpenTillOrder(OpenTillOrderRequest) returns (OpenTillOrderResponse);
+}
+
+message TillItem {
+  string id = 1;
+  string name = 2;
+  Money price = 3;
+  bool archived = 4;
+}
+
+message Till {
+  string merchant_name = 1;
+  string currency = 2;
+  bool tips = 3;
+  // In the order they were added.
+  repeated TillItem items = 4;
+}
+
+message TillLine {
+  string name = 1;
+  // For one.
+  Money price = 2;
+  int32 quantity = 3;
+}
+
+enum TillSaleStatus {
+  TILL_SALE_STATUS_UNSPECIFIED = 0;
+  // Nobody has scanned the code.
+  TILL_SALE_STATUS_WAITING = 1;
+  // A phone has opened the page.
+  TILL_SALE_STATUS_OPENED = 2;
+  // A card payment is under way. It may still be declined.
+  TILL_SALE_STATUS_PAYING = 3;
+  TILL_SALE_STATUS_PAID = 4;
+  TILL_SALE_STATUS_CANCELLED = 5;
+  // Nobody paid in time.
+  TILL_SALE_STATUS_EXPIRED = 6;
+}
+
+message TillSale {
+  string id = 1;
+  // The public part of the address behind the QR code.
+  string code = 2;
+  string merchant_id = 3;
+  string merchant_name = 4;
+  repeated TillLine lines = 5;
+  Money subtotal = 6;
+  // Set once there is an order.
+  Money tip = 7;
+  // subtotal, plus the tip once there is an order.
+  Money total = 8;
+  bool tips = 9;
+  TillSaleStatus status = 10;
+  // For the merchant from the start; for the customer only once PAID.
+  string confirmation = 11;
+  string order_id = 12;
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp expires_at = 14;
+  // Set when PAID.
+  google.protobuf.Timestamp paid_at = 15;
+  // BALANCE, CARD or SPLIT. Set when PAID.
+  string paid_with = 16;
+  // Refunded so far, for the merchant only.
+  Money refunded = 17;
+  // Who rang it up, for the merchant only.
+  string taken_by = 18;
+}
+
+message GetTillRequest {
+  string merchant_id = 1;
+}
+
+message SetTillTipsRequest {
+  string merchant_id = 1;
+  bool tips = 2;
+}
+
+message SaveTillItemRequest {
+  string merchant_id = 1;
+  // Empty to create one.
+  string id = 2;
+  string name = 3;
+  int64 price_minor = 4;
+}
+
+message ArchiveTillItemRequest {
+  string merchant_id = 1;
+  string id = 2;
+}
+
+// Either an item, or an amount with an optional name.
+message TillSaleLine {
+  string item_id = 1;
+  string name = 2;
+  int64 price_minor = 3;
+  int32 quantity = 4;
+}
+
+message CreateTillSaleRequest {
+  IdempotencyContext idempotency = 1;
+  string merchant_id = 2;
+  // The team member at the till. Empty for an API key.
+  string user_id = 3;
+  repeated TillSaleLine lines = 4;
+  // What the till showed. A price changed since then is refused rather than
+  // charged.
+  int64 subtotal_minor = 5;
+}
+
+message GetTillSaleRequest {
+  string merchant_id = 1;
+  string id = 2;
+}
+
+message ListTillSalesRequest {
+  string merchant_id = 1;
+  // 1 to 100; 0 means 20.
+  int32 limit = 2;
+  // The last id of the previous page.
+  string starting_after = 3;
+}
+
+message ListTillSalesResponse {
+  repeated TillSale sales = 1;
+  bool has_more = 2;
+}
+
+message CancelTillSaleRequest {
+  string merchant_id = 1;
+  string id = 2;
+}
+
+message GetTillDayRequest {
+  string merchant_id = 1;
+  // The day as the shop's clock has it, at most 26 hours.
+  google.protobuf.Timestamp from = 2;
+  google.protobuf.Timestamp to = 3;
+}
+
+message TillDay {
+  message Item {
+    string name = 1;
+    int64 quantity = 2;
+    Money amount = 3;
+  }
+  message Person {
+    string name = 1;
+    int64 sales = 2;
+    Money amount = 3;
+    Money tips = 4;
+  }
+  int64 sales = 1;
+  // What customers paid, tips included.
+  Money taken = 2;
+  Money tips = 3;
+  // Refunds of till sales made this day, whichever day the sale was.
+  Money refunded = 4;
+  Money fees = 5;
+  Money from_balance = 6;
+  Money from_card = 7;
+  // What was taken in each hour after from.
+  repeated int64 hours = 8;
+  // Best sellers first, at most 10.
+  repeated Item items = 9;
+  repeated Person people = 10;
+}
+
+message ResolveTillSaleRequest {
+  string code = 1;
+}
+
+message OpenTillOrderRequest {
+  string code = 1;
+  int64 tip_minor = 2;
+  // What the customer agreed to pay: the subtotal and the tip.
+  int64 total_minor = 3;
+}
+
+message OpenTillOrderResponse {
+  Order order = 1;
+}

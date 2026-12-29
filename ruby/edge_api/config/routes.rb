@@ -36,6 +36,19 @@ Rails.application.routes.draw do
     match "*path", to: "unknown_routes#show", via: :all, as: nil
   end
 
+  # The till at a shop's counter (Till::BaseController). Session tokens only.
+  scope "/till", module: :till, as: :till do
+    get "/", to: "registers#show"
+    post "settings", to: "registers#update"
+    get "day", to: "registers#day"
+    resources :items, only: %i[create]
+    post "items/:id", to: "items#update", as: nil
+    post "items/:id/archive", to: "items#archive", as: nil
+    resources :sales, only: %i[index show create] do
+      post :cancel, on: :member
+    end
+  end
+
   # Team accounts, for the dashboard: sign-in, organisations, members and the
   # keys they manage (App::BaseController). Session tokens only.
   scope "/app", module: :app, as: :app do

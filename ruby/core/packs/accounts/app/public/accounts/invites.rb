@@ -35,7 +35,7 @@ module Accounts
     # Open invites, newest first; expired ones stay listed so they can be sent again.
     def list(db, user_id:, organisation_id:)
       Jwallet::Shared::Db.transaction(db) do
-        Access.role!(db, user_id:, organisation_id:)
+        Access.require!(db, "business.view", user_id:, organisation_id:)
         open_scope(db).where(organisation_id:).reverse(:created_at).all.map { view(it) }
       end
     end

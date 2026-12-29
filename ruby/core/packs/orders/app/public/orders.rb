@@ -35,14 +35,23 @@ module Orders
     params[:payment_link_id] = payment_link_id if payment_link_id
     Jwallet::Shared::Db.transaction(db) do
       Idempotency.run(db, actor:, operation: "orders.create", key:, params:) do
-        merchant = Merchants.lock_payable!(db, merchant_id)
-        order = db[TABLE].returning.insert(id: SecureRandom.uuid, merchant_id: merchant[:id], intent:,
-                                           amount: amount.amount_minor, currency: amount.currency, merchant_reference:,
-                                           return_url:, payment_link_id:).first
-        publish(db, "order.created", order)
+        order = create_within(db, merchant_id:, intent:, amount:, merchant_reference:, return_url:, payment_link_id:)
         to_h(order)
       end
     end
+  end
+
+  # The same inside the caller's transaction, for packs that sell in their own
+  # way. No payment can start after pay_before. Returns the row.
+  def create_within(db, merchant_id:, intent:, amount:, merchant_reference: "", return_url: "", payment_link_id: nil,
+                    pay_before: nil)
+    Jwallet::Shared::Db.require_transaction!(db)
+    merchant = Merchants.lock_payable!(db, merchant_id)
+    order = db[TABLE].returning.insert(id: SecureRandom.uuid, merchant_id: merchant[:id], intent:,
+                                       amount: amount.amount_minor, currency: amount.currency, merchant_reference:,
+                                       return_url:, payment_link_id:, pay_before:).first
+    publish(db, "order.created", order)
+    order
   end
 
   def find!(db, order_id)
@@ -63,6 +72,7 @@ module Orders
     order = db[TABLE].where(id: order_id).for_update.first or raise NotFound, "order #{order_id} not found"
     raise NotPayable, "order #{order_id} is #{order[:status]}" unless order[:status] == "CREATED"
 
+    check_in_time!(order)
     PaymentLinks.take_unit!(db, order)
     order
   end
@@ -82,6 +92,7 @@ module Orders
     Jwallet::Shared::Db.require_transaction!(db)
     return if order[:status] == "APPROVED"
 
+    check_in_time!(order)
     PaymentLinks.take_unit!(db, order)
     approve!(db, order[:id])
   end
@@ -175,5 +186,11 @@ module Orders
     Jwallet::Shared::Outbox.append(db, topic: EVENTS_TOPIC, partition_key: row[:id], event_type:,
                                        payload: { merchant_id: row[:merchant_id], order: event_object(row), **extra })
   end
-  private_class_method :publish
+
+  def check_in_time!(order)
+    return if order[:pay_before].nil? || order[:pay_before] > Time.now
+
+    raise NotPayable, "order #{order[:id]} was not paid in time"
+  end
+  private_class_method :publish, :check_in_time!
 end
