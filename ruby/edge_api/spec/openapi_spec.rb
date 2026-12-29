@@ -16,7 +16,7 @@ RSpec.describe OpenapiContract do
 
   it "describes every /v1 route, and no route that does not exist" do
     routes = Rails.application.routes.routes.filter_map do |route|
-      path = route.path.spec.to_s.delete_suffix("(.:format)").gsub(/:order_id|:id/, "{id}")
+      path = route.path.spec.to_s.delete_suffix("(.:format)").gsub(/:order_id|:id\b/, "{id}").gsub(/:(\w+)/, '{\1}')
       "#{route.verb.downcase} #{path}" if path.start_with?("/v1/") && !path.include?("*")
     end
     expect(operations.keys).to match_array(routes.uniq)
@@ -44,6 +44,14 @@ RSpec.describe OpenapiContract do
     sent = sources.flat_map { |code| code.scan(names) }.flatten.uniq
     sent |= ["refund.failed"] # built from the refund's status
     expect(document["x-events"].keys).to match_array(sent)
+  end
+
+  # Test events are made from these.
+  it "gives every event an example that fits its data" do
+    problems = document["x-events"].flat_map do |type, event|
+      described_class.strict.schema(event["data"]).validate(event["example"]).map { "#{type}: #{it['error']}" }
+    end
+    expect(problems).to eq([])
   end
 
   it "lists the versions the API accepts" do
