@@ -17,19 +17,45 @@ module Payments
 
     module_function
 
-    # Posts up to limit available charges not yet settled. Safe to run from
-    # several processes at once. Returns the number posted.
-    def post_available(db, limit: 100)
-      pending(db, limit).count { |txn| post(db, txn) }
+    # Posts every available charge not yet settled, batch by batch. Safe to
+    # run from several processes at once. Returns the number posted.
+    #
+    # A transaction that cannot be posted is reported to on_error and skipped,
+    # and the walk goes on after it, so one bad row never holds back the money
+    # behind it. It is tried again on the next call.
+    def post_available(db, limit: 100, on_error: method(:report))
+      posted = 0
+      after = nil
+      loop do
+        batch = pending(db, limit, after)
+        posted += batch.count { |txn| post_or_skip(db, txn, on_error) }
+        return posted if batch.size < limit
+
+        after = batch.last
+      end
     end
 
-    def pending(db, limit)
+    def report(txn, error) = warn("settlement of #{txn[:stripe_txn_id]} failed: #{error.message}")
+
+    def post_or_skip(db, txn, on_error)
+      post(db, txn)
+    rescue Sequel::DatabaseConnectionError, Sequel::DatabaseDisconnectError
+      raise # not about this row
+    rescue StandardError => e
+      on_error.call(txn, e)
+      false
+    end
+
+    def pending(db, limit, after)
       # available_on, not the mirrored status: Stripe fixes it when the
       # transaction is created, while the mirror may lag behind.
-      db[BALANCE_TXNS].where(type: CHARGE_TYPES, stripe_account: "platform")
-                      .where { available_on <= Sequel::CURRENT_TIMESTAMP }
-                      .exclude(stripe_txn_id: db[TABLE].select(:stripe_txn_id))
-                      .order(:available_on, :stripe_txn_id).limit(limit).all
+      scope = db[BALANCE_TXNS].where(type: CHARGE_TYPES, stripe_account: "platform")
+                              .where { available_on <= Sequel::CURRENT_TIMESTAMP }
+                              .exclude(stripe_txn_id: db[TABLE].select(:stripe_txn_id))
+      if after
+        scope = scope.where(Sequel.lit("(available_on, stripe_txn_id) > (?, ?)", after[:available_on], after[:stripe_txn_id]))
+      end
+      scope.order(:available_on, :stripe_txn_id).limit(limit).all
     end
 
     # Gross arrives as pending; when available, the platform holds the net
@@ -59,6 +85,6 @@ module Payments
         [Ledger.platform_account(db, "stripe_fees", currency), -txn[:fee]]
       ].reject { |_, value| value.zero? }
     end
-    private_class_method :pending, :entries
+    private_class_method :pending, :report, :post_or_skip, :entries
   end
 end

@@ -172,7 +172,8 @@ module Payments
         "client_secret" => row[:client_secret], "amount_minor" => row[:amount], "currency" => row[:currency],
         "capture_method" => row[:capture_method], "stripe_payment_method_id" => row[:stripe_payment_method_id],
         "stripe_customer_id" => row[:stripe_customer_id], "failure_code" => row[:failure_code],
-        "failure_message" => row[:failure_message], "buyer_id" => row[:buyer_id]
+        "failure_message" => row[:failure_message], "buyer_id" => row[:buyer_id],
+        "created_at" => row[:created_at]&.utc&.iso8601
       }
     end
 

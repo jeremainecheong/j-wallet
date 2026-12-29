@@ -63,6 +63,13 @@ module FundingPlans
     Execution.new(db).call(actor:, key:, order_id:)
   end
 
+  # Fails plans approved more than older_than seconds ago that were never
+  # executed, and reopens their orders so the buyer can pay again. Approval
+  # claims no money, so there is nothing to give back. Returns how many.
+  def expire_unexecuted(db, older_than:, limit: 200)
+    Expiry.new(db).call(older_than:, limit:)
+  end
+
   def find!(db, plan_id)
     raise NotFound, "funding plan #{plan_id} not found" unless Jwallet::Shared::Ids.uuid?(plan_id)
 

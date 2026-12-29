@@ -88,7 +88,8 @@ module FundingPlans
       {
         "attempt_id" => attempt_id, "kind" => "capture", "order_id" => plan[:order_id], "amount_minor" => plan[:card_amount],
         "currency" => plan[:currency], "capture_method" => "automatic",
-        "stripe_payment_method_id" => plan[:stripe_payment_method_id], "stripe_customer_id" => stripe_customer_id
+        "stripe_payment_method_id" => plan[:stripe_payment_method_id], "stripe_customer_id" => stripe_customer_id,
+        "created_at" => Time.now.utc.iso8601
       }
     end
   end

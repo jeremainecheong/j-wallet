@@ -30,20 +30,31 @@ module Refunds
     def succeed(refund_id:, stripe_refund_id:)
       raise InvalidRequest, "stripe_refund_id is required" if stripe_refund_id.to_s.empty?
 
-      resolve(refund_id, "SUCCEEDED", match: ->(row) { row[:stripe_refund_id] == stripe_refund_id }) do |refund, _payment|
+      # The same Stripe refund already failed: failed is its last state, so
+      # this is an older report arriving late.
+      stale = ->(row) { row[:status] == "FAILED" && row[:stripe_refund_id] == stripe_refund_id }
+      resolve(refund_id, "SUCCEEDED", match: ->(row) { row[:stripe_refund_id] == stripe_refund_id }, stale:) do |refund, _payment|
         claim_stripe_id!(refund, stripe_refund_id)
         journal_id = post(refund, "card_refund_succeeded", Ledger.platform_account(@db, "stripe_pending", refund[:currency]))
         { resolution_journal_id: journal_id, stripe_refund_id: }
       end
     end
 
-    # refund_in_transit -> merchant pending: the merchant gets the money back
-    # and the amount is refundable again.
+    # The merchant gets the money back and the amount is refundable again.
+    #
+    # Usually from refund_in_transit. A refund that had already succeeded can
+    # still bounce days later (Stripe: the buyer's bank returned it, and the
+    # money is back in our Stripe balance), so then from stripe_pending, in a
+    # journal of its own beside the one that recorded the success.
     def fail(refund_id:, failure_reason:)
-      resolve(refund_id, "FAILED", match: ->(_row) { true }) do |refund, payment|
+      resolve(refund_id, "FAILED", match: ->(_row) { true }, from: %w[PENDING SUCCEEDED]) do |refund, payment|
         merchant_account = Funds.merchant_pending_account(@db, payment[:merchant_id], refund[:currency])
-        journal_id = post(refund, "card_refund_failed", merchant_account)
-        { resolution_journal_id: journal_id, failure_reason: failure_reason.to_s[0, REASON_MAX] }
+        journal = if refund[:status] == "SUCCEEDED"
+                    { return_journal_id: post(refund, "card_refund_returned", merchant_account, source: "stripe_pending") }
+                  else
+                    { resolution_journal_id: post(refund, "card_refund_failed", merchant_account) }
+                  end
+        { **journal, failure_reason: failure_reason.to_s[0, REASON_MAX] }
       end
     end
 
@@ -69,10 +80,10 @@ module Refunds
       raise Conflict, "Stripe refund #{stripe_refund_id} already belongs to another refund"
     end
 
-    def resolve(refund_id, status, match:)
+    def resolve(refund_id, status, match:, stale: ->(_row) { false }, from: %w[PENDING])
       locked(refund_id) do |refund|
-        next Refunds.to_h(refund) if refund[:status] == status && match.call(refund)
-        raise Conflict, "refund #{refund_id} is already #{refund[:status]}" unless refund[:status] == "PENDING"
+        next Refunds.to_h(refund) if (refund[:status] == status && match.call(refund)) || stale.call(refund)
+        raise Conflict, "refund #{refund_id} is already #{refund[:status]}" unless from.include?(refund[:status])
 
         payment = Payments.find!(@db, refund[:payment_id])
         changes = yield(refund, payment)
@@ -82,10 +93,10 @@ module Refunds
       end
     end
 
-    def post(refund, kind, destination)
+    def post(refund, kind, destination, source: "refund_in_transit")
       currency = refund[:currency]
       Ledger.post(@db, kind:, reference_type: "payments.refund", reference_id: refund[:id], currency:,
-                       entries: [[Ledger.platform_account(@db, "refund_in_transit", currency), -refund[:amount]],
+                       entries: [[Ledger.platform_account(@db, source, currency), -refund[:amount]],
                                  [destination, refund[:amount]]])
     end
 

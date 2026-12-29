@@ -56,6 +56,13 @@ module Jwallet
         end
       end
 
+      def expire_funding_plans(request, _call)
+        funding_handle do
+          expired = FundingPlans.expire_unexecuted(@db, older_than: request.older_than_seconds)
+          V1::ExpireFundingPlansResponse.new(expired:)
+        end
+      end
+
       def start_topup(request, _call)
         funding_handle do
           result = Topups.start(@db, **idempotency(request), wallet_id: request.wallet_id, amount: money(request.amount),
@@ -106,7 +113,8 @@ module Jwallet
                                  amount: minor(attempt["amount_minor"], attempt["currency"]),
                                  capture_method: attempt["capture_method"],
                                  stripe_payment_method_id: attempt["stripe_payment_method_id"],
-                                 stripe_customer_id: attempt["stripe_customer_id"].to_s)
+                                 stripe_customer_id: attempt["stripe_customer_id"].to_s,
+                                 created_at: attempt["created_at"].to_s)
       end
 
       def topup_proto(topup)

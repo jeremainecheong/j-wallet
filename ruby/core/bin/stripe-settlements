@@ -14,7 +14,11 @@ stop = false
 %w[INT TERM].each { |signal| trap(signal) { stop = true } }
 
 until stop
-  posted = Payments::StripeSettlements.post_available(Jwallet::Core.db)
-  warn "posted #{posted} stripe settlements" if posted.positive?
+  begin
+    posted = Payments::StripeSettlements.post_available(Jwallet::Core.db)
+    warn "posted #{posted} stripe settlements" if posted.positive?
+  rescue Sequel::DatabaseError => e
+    warn "settlement pass failed, trying again in #{interval}s: #{e.class}: #{e.message}"
+  end
   sleep(interval) unless stop
 end
