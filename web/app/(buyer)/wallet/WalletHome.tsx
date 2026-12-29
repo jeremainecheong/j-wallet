@@ -53,7 +53,7 @@ import {
 } from "@/graphql/wallet";
 import { ActivityRow, EmptyActivity, groupByDay } from "@/components/buyer/ActivityList";
 import { LogoMark } from "@/components/shell/Logo";
-import { clearBuyerToken } from "@/lib/buyerSession";
+import { markSignedIn, markSignedOut, signedInMark, signOut as endSession } from "@/lib/buyerSession";
 import { GraphQLRequestError, graphql } from "@/lib/graphql";
 import { cn } from "@/lib/utils";
 import { AddFundsDialog, SendMoneyDialog } from "./WalletDialogs";
@@ -80,13 +80,14 @@ export function WalletHome() {
     graphql<WalletData, { currency: string }>(WALLET_QUERY, { currency: "USD" }, { signal: controller.signal })
       .then(({ viewer }) => {
         if (!viewer) return setState({ kind: "signedOut" });
+        if (!signedInMark()) markSignedIn();
         const { activity, ...wallet } = viewer.wallet;
         setState({ kind: "ready", buyerId: viewer.id, email: viewer.email, wallet, recent: activity.entries });
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         if (error instanceof GraphQLRequestError && error.code === "UNAUTHENTICATED") {
-          clearBuyerToken();
+          markSignedOut();
           return setState({ kind: "signedOut" });
         }
         setState({ kind: "failed", message: error instanceof Error ? error.message : "Something went wrong." });
@@ -137,8 +138,13 @@ export function WalletHome() {
     setState({ ...state, wallet: next });
     reload();
   };
-  const signOut = () => {
-    clearBuyerToken();
+  const signOut = async () => {
+    try {
+      await endSession();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not sign you out.");
+      return;
+    }
     go("home");
     setState({ kind: "signedOut" });
   };

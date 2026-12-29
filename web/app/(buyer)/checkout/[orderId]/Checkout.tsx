@@ -29,7 +29,7 @@ import {
 import {
   attemptKey,
   clearAttemptKey,
-  clearBuyerToken,
+  markSignedOut,
   forgetAttempt,
   rememberAttempt,
   rememberedAttempt,
@@ -102,7 +102,7 @@ export function Checkout({ orderId }: { orderId: string }) {
     })().catch((error: unknown) => {
       if (controller.signal.aborted) return;
       if (error instanceof GraphQLRequestError && error.code === "UNAUTHENTICATED") {
-        clearBuyerToken();
+        markSignedOut();
         dispatch({ type: "signedOut" });
       } else if (error instanceof GraphQLRequestError && error.code === "NOT_FOUND") {
         dispatch({ type: "notFound" });

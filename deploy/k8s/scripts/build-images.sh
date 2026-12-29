@@ -3,7 +3,6 @@
 # whose code exists. Usage: build-images.sh [image ...]   (default: all)
 #   PLATFORM=linux/arm64  build for another architecture (default: the host's)
 #   TAG=dev               image tag (default dev, which the manifests use)
-#   EDGE_API_URL=...      where web forwards /graphql (default http://edge-api:3001)
 #   PRUNE_BUILD_CACHE=1   drop the build cache after each image (small CI disks)
 # Prints the built image names, one per line, on stdout.
 source "$(dirname "$0")/lib.sh"
@@ -18,7 +17,7 @@ declare -A IMAGES=(
   [webhook-dispatcher]="Dockerfile.ruby|SERVICE=webhook_dispatcher|ruby/webhook_dispatcher/Gemfile"
   [mailer]="Dockerfile.ruby|SERVICE=mailer|ruby/mailer/Gemfile"
   [python]="Dockerfile.python||python/pyproject.toml"
-  [web]="Dockerfile.web|EDGE_API_URL=${EDGE_API_URL:-http://edge-api:3001}|web/package.json"
+  [web]="Dockerfile.web||web/package.json"
 )
 
 wanted=("$@")

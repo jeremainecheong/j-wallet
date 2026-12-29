@@ -3,13 +3,12 @@ WORKDIR /app
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY web/ ./
-# Next.js bakes rewrites in at build time: where /graphql is forwarded.
-ARG EDGE_API_URL=http://edge-api:3001
-ENV EDGE_API_URL=${EDGE_API_URL}
 RUN npm run build
 
 FROM node:24.23.0-trixie-slim
 ENV NODE_ENV=production
+# Where edge_api is; set it when the container runs.
+ENV EDGE_API_URL=http://edge-api:3001
 WORKDIR /app
 COPY --from=build /app ./
 USER node

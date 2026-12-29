@@ -31,7 +31,7 @@ import {
 import {
   rememberEmail,
   rememberedEmail,
-  saveBuyerToken,
+  markSignedIn,
 } from "@/lib/buyerSession";
 import { graphql } from "@/lib/graphql";
 
@@ -122,7 +122,7 @@ export function SignInCard({
         setBusy(null);
         return;
       }
-      saveBuyerToken(verifySignIn.token);
+      markSignedIn();
       rememberEmail(step.email);
       onSignedIn();
     } catch (err) {
@@ -135,11 +135,11 @@ export function SignInCard({
     setBusy("guest");
     setError(null);
     try {
-      const { demoSignIn } = await graphql<DemoSignInData, DemoSignInVariables>(
+      await graphql<DemoSignInData, DemoSignInVariables>(
         DEMO_SIGN_IN_MUTATION,
         { input: {} },
       );
-      saveBuyerToken(demoSignIn.token);
+      markSignedIn();
       onSignedIn();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not sign in.");

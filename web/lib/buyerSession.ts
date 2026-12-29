@@ -1,6 +1,7 @@
-// The buyer's session token from edge_api's verifySignIn (or the sandbox
-// demoSignIn). A production deployment would move it to an httpOnly cookie.
-const TOKEN_KEY = "jwallet.buyerToken";
+// The session itself is in a cookie page scripts cannot read (lib/buyer/session.ts). This mark only says that someone
+// signed in here, and changes with each sign-in: a page uses it to skip requests that would come back signed out, and to
+// tell an answer for this sign-in from one for the last. It is worth nothing to anyone who copies it.
+export const SIGNED_IN_KEY = "jwallet.signedIn";
 // The last address that signed in on this device, so the next sign-in starts
 // with it filled in (the way a consumer wallet recognises a returning buyer).
 const EMAIL_KEY = "jwallet.lastEmail";
@@ -18,17 +19,24 @@ export function forgetEmail(): void {
   window.localStorage.removeItem(EMAIL_KEY);
 }
 
-export function readBuyerToken(): string | null {
+export function signedInMark(): string | null {
   if (typeof window === "undefined") return null;
-  return window.localStorage.getItem(TOKEN_KEY);
+  return window.localStorage.getItem(SIGNED_IN_KEY);
 }
 
-export function saveBuyerToken(token: string): void {
-  window.localStorage.setItem(TOKEN_KEY, token);
+export function markSignedIn(): void {
+  window.localStorage.setItem(SIGNED_IN_KEY, crypto.randomUUID());
 }
 
-export function clearBuyerToken(): void {
-  window.localStorage.removeItem(TOKEN_KEY);
+export function markSignedOut(): void {
+  window.localStorage.removeItem(SIGNED_IN_KEY);
+}
+
+// Ends the session on this device.
+export async function signOut(): Promise<void> {
+  markSignedOut();
+  const response = await fetch("/session", { method: "DELETE" });
+  if (!response.ok) throw new Error("Could not sign you out. Check your connection and try again.");
 }
 
 // One idempotency key per checkout attempt, kept across reloads in this tab so
