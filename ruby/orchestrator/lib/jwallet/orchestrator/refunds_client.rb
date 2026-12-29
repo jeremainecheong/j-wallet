@@ -51,9 +51,9 @@ module Jwallet
       # refunds change, and specs inject a fake instead.
       def stub
         @stub ||= begin
-          require "grpc"
+          require "jwallet/core_stub"
           require "jwallet/core/v1/refunds_services_pb"
-          Jwallet::Core::V1::RefundsService::Stub.new(@address, :this_channel_is_insecure)
+          Jwallet::CoreStub.build(Jwallet::Core::V1::RefundsService, @address, caller: "orchestrator")
         end
       end
     end

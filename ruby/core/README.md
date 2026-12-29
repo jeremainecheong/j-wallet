@@ -70,7 +70,13 @@ make up migrate seed                      # from the repo root
 export DATABASE_URL=postgresql://ruby_core@localhost:26257/jwallet?sslmode=disable
 bundle exec rspec                         # unit, database and concurrency specs
 bundle exec packwerk check                # pack boundaries
-JWALLET_ALLOW_TEST_FUNDING=1 JWALLET_ALLOW_TEST_ONBOARDING=1 JWALLET_ALLOW_TEST_VERIFICATION=1 bin/core  # gRPC :50051
+JWALLET_ALLOW_TEST_FUNDING=1 JWALLET_ALLOW_TEST_ONBOARDING=1 JWALLET_ALLOW_TEST_VERIFICATION=1 \
+  MAIL_SECRETS_KEY=local-only-not-a-secret-0123456789abcdef bin/core  # gRPC :50051
 ```
+
+Core refuses to start without `CORE_TOKEN_EDGE_API` or `CORE_TOKEN_ORCHESTRATOR` (see `.env.example`). Every call must
+carry the caller's token, and `lib/jwallet/core/caller_permissions.rb` lists what each caller may use. A new RPC
+needs an entry there; `spec/caller_permissions_spec.rb` fails until it has one. Ruby callers build stubs with
+`Jwallet::CoreStub.build(service, address, caller: "edge_api")`.
 
 Specs tagged `:db` are skipped when `DATABASE_URL` is unset; CI always runs them.

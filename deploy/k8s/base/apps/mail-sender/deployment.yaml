@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mail-sender
+  labels:
+    app.kubernetes.io/name: mail-sender
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mail-sender
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mail-sender
+    spec:
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+      containers:
+        - name: mail-sender
+          image: jwallet/mailer:dev
+          imagePullPolicy: IfNotPresent
+          command: ["bundle", "exec", "bin/sender"]
+          # Its own database role: it reads what an email says and writes only the queue.
+          env:
+            - name: DATABASE_URL
+              value: postgresql://mailer@cockroach:26257/jwallet?sslmode=disable
+          envFrom:
+            - configMapRef:
+                name: jwallet-config
+            - secretRef:
+                name: jwallet-mail
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi

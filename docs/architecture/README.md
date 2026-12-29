@@ -23,6 +23,7 @@ Mermaid sources in [`diagrams/`](diagrams/) render on GitHub:
 | Committed changes reach consumers | Transactional outbox published by CockroachDB changefeeds |
 | One Stripe object per logical operation | Durable id committed before calling Stripe; Stripe idempotency key derived from it; lookup by metadata after key expiry |
 | Work never stays stuck | Every money workflow can be started again at any time and resumes from what core and Stripe say; `recovery-sweep` starts one for any unfinished row that has none ([0008](0008-resumable-workflows-and-one-recovery-sweep.md)) |
+| An email is sent once | `integration.emails`, one row per key, written with the change it is about; retried after an unknown outcome only while the provider still recognises its key |
 | Unknown outcomes are never guessed | `UNKNOWN` attempt state resolved by reading Stripe, waiting for the webhook, or reconciliation |
 | Webhooks applied once | Stored once by Stripe event id; effects keyed by resource and allowed state transitions |
 | No Stripe event is missed | Stored events are re-dispatched until applied, with backoff; events Stripe could not deliver are fetched from its event list every 15 minutes |

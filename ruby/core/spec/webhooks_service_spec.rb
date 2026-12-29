@@ -59,6 +59,25 @@ RSpec.describe Jwallet::Core::WebhooksService, :db do
     expect(listed.map(&:event_id)).to eq([event_id])
   end
 
+  it "retrieves one endpoint and pages its deliveries newest first" do
+    endpoint_id = create_endpoint(merchant_id).endpoint.id
+    get = v1::GetWebhookEndpointRequest.new(merchant_id:, endpoint_id:)
+    expect(service.get_webhook_endpoint(get, nil).endpoint).to have_attributes(id: endpoint_id, status: "enabled")
+
+    events = Array.new(3) { payment_event(merchant_id) }
+    events.each do |event_id|
+      service.resend_webhook_event(v1::ResendWebhookEventRequest.new(merchant_id:, endpoint_id:, event_id:), nil)
+    end
+    list = lambda { |**page|
+      service.list_webhook_deliveries(v1::ListWebhookDeliveriesRequest.new(merchant_id:, endpoint_id:, limit: 2, **page), nil)
+    }
+    first = list.call
+    rest = list.call(starting_after: first.deliveries.last.event_id)
+    expect([first.has_more, rest.has_more]).to eq([true, false])
+    expect((first.deliveries.to_a + rest.deliveries.to_a).map(&:event_id)).to eq(events.reverse)
+    expect { list.call(starting_after: SecureRandom.uuid) }.to raise_error(GRPC::InvalidArgument, /not delivered/)
+  end
+
   it "hides other merchants' endpoints and events" do
     endpoint = create_endpoint(merchant_id).endpoint
     other = new_merchant

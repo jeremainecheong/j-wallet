@@ -14,7 +14,9 @@ faster (MaplePay guide, chapter 05).
 
 ```sh
 make up migrate seed                            # CockroachDB
+export CORE_TOKEN_LOADGEN=local-only-loadgen-caller-token   # both terminals: core accepts loadgen by this
 (cd ruby/core && JWALLET_ALLOW_TEST_FUNDING=1 JWALLET_ALLOW_TEST_ONBOARDING=1 JWALLET_ALLOW_TEST_VERIFICATION=1 \
+  MAIL_SECRETS_KEY=local-only-not-a-secret-0123456789abcdef \
   DATABASE_URL=postgresql://ruby_core@localhost:26257/jwallet?sslmode=disable bundle exec bin/core)
 cd python
 export ADMIN_DATABASE_URL=postgresql://root@localhost:26257/jwallet?sslmode=disable
@@ -24,7 +26,7 @@ uv run jwallet-loadgen compare /tmp/gil.json /tmp/t.json
 uv run --python 3.14t jwallet-loadgen probe     # do threads run in parallel here at all?
 ```
 
-On Kubernetes: `kubectl apply -k deploy/k8s/components/loadgen`, then `kubectl -n jwallet logs -f job/loadgen`.
+On Kubernetes (`make kind` sets the token; elsewhere run `LOADGEN=1 deploy/k8s/scripts/secrets.sh` first): `kubectl apply -k deploy/k8s/components/loadgen`, then `kubectl -n jwallet logs -f job/loadgen`.
 
 ## Scenarios
 

@@ -12,11 +12,16 @@ mkdir -p "$logs"
 
 export DATABASE_URL="${DATABASE_URL:-postgresql://ruby_core@localhost:26257/jwallet?sslmode=disable}"
 export JWALLET_FIELD_KEYS="${JWALLET_FIELD_KEYS:-local:6c6f63616c2d6f6e6c792d6e6f742d612d7365637265742d6b65792d30303031}"
+# Local only: how core knows which service is calling.
+export CORE_TOKEN_EDGE_API="${CORE_TOKEN_EDGE_API:-local-only-edge-api-caller-token}"
+export CORE_TOKEN_ORCHESTRATOR="${CORE_TOKEN_ORCHESTRATOR:-local-only-orchestrator-caller-token}"
+export CORE_TOKEN_LOADGEN="${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}"
 export TEMPORAL_ADDRESS="${TEMPORAL_ADDRESS:-localhost:7233}"
 export STRIPE_SECRET_KEY=sk_test_e2e
 export STRIPE_WEBHOOK_SECRET=whsec_e2e
 export STRIPE_API_BASE=http://127.0.0.1:12111
 export JWALLET_ALLOW_DEMO_SIGNIN=1 JWALLET_SHOW_SIGN_IN_CODES=1
+export MAIL_SECRETS_KEY=e2e-only-not-a-secret-0123456789abcdef
 export RAILS_ENV=development
 
 wait_port() { timeout "${2:-60}" bash -c "until (echo > /dev/tcp/127.0.0.1/$1) 2>/dev/null; do sleep 1; done"; }

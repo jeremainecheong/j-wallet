@@ -8,13 +8,10 @@ module V1
     INTENTS = { "capture" => :ORDER_INTENT_CAPTURE, "authorize" => :ORDER_INTENT_AUTHORIZE }.freeze
 
     def index
-      page = CoreClient.orders.list_orders(
-        V1::ListOrdersRequest.new(merchant_id:, limit: integer_param(:limit, required: false) || 0,
-                                  starting_after: params[:starting_after].to_s),
-        deadline: CoreClient.deadline
-      )
-      render json: { object: "list", url: v1_orders_path, has_more: page.has_more,
-                     data: page.orders.map { |order| versioned(OrderPresenter.call(order)) } }
+      page = paged do |cursor|
+        CoreClient.orders.list_orders(V1::ListOrdersRequest.new(merchant_id:, **cursor), deadline: CoreClient.deadline)
+      end
+      render_list(v1_orders_path, page.orders.map { |order| OrderPresenter.call(order) }, has_more: page.has_more)
     end
 
     def show
@@ -25,7 +22,7 @@ module V1
       request = V1::CreateOrderRequest.new(
         idempotency:, merchant_id:, intent: intent_param,
         amount: V1::Money.new(amount_minor: integer_param(:amount), currency: currency_param),
-        merchant_reference: params[:merchant_reference].to_s
+        merchant_reference: params[:merchant_reference].to_s, return_url: params[:return_url].to_s
       )
       order = CoreClient.orders.create_order(request, deadline: CoreClient.deadline).order
       render_resource(OrderPresenter.call(order))

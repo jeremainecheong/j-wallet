@@ -23,6 +23,9 @@ jobs:
     env:
       ADMIN_DATABASE_URL: postgresql://root@localhost:26257/jwallet?sslmode=disable
       CORE_GRPC_TARGET: localhost:50051
+      CORE_TOKEN_EDGE_API: local-only-edge-api-caller-token
+      CORE_TOKEN_ORCHESTRATOR: local-only-orchestrator-caller-token
+      CORE_TOKEN_LOADGEN: local-only-loadgen-caller-token
       STRIPE_FAKE_URL: http://127.0.0.1:12111
       STRIPE_WEBHOOK_SECRET: whsec_stress
       CHAOS_TEMPORAL_CLI: docker exec jwallet-temporal-1 temporal
@@ -46,6 +49,8 @@ jobs:
         with: { ruby-version: "${{ steps.ruby.outputs.version }}", bundler-cache: true, working-directory: ruby/edge_api }
       - uses: ruby/setup-ruby@v1
         with: { ruby-version: "${{ steps.ruby.outputs.version }}", bundler-cache: true, working-directory: ruby/webhook_dispatcher }
+      - uses: ruby/setup-ruby@v1
+        with: { ruby-version: "${{ steps.ruby.outputs.version }}", bundler-cache: true, working-directory: ruby/mailer }
       - uses: astral-sh/setup-uv@v6
       - name: Start the Stripe fake and every Ruby service
         run: |

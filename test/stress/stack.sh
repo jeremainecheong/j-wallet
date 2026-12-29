@@ -9,7 +9,7 @@
 #   test/stress/stack.sh --kill core # SIGKILL one service
 #   test/stress/stack.sh --keys      # create two merchants, write their keys to $STRESS_LOG_DIR/env
 #
-# Services: core settlements orchestrator bridge-web bridge-worker bridge-sweeper edge dispatcher delivery
+# Services: core settlements orchestrator bridge-web bridge-worker bridge-sweeper edge dispatcher delivery mail-consumer mail-sender
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -18,6 +18,10 @@ mkdir -p "$logs"
 
 export DATABASE_URL="${DATABASE_URL:-postgresql://ruby_core@localhost:26257/jwallet?sslmode=disable}"
 export JWALLET_FIELD_KEYS="${JWALLET_FIELD_KEYS:-local:6c6f63616c2d6f6e6c792d6e6f742d612d7365637265742d6b65792d30303031}"
+# Local only: how core knows which service is calling.
+export CORE_TOKEN_EDGE_API="${CORE_TOKEN_EDGE_API:-local-only-edge-api-caller-token}"
+export CORE_TOKEN_ORCHESTRATOR="${CORE_TOKEN_ORCHESTRATOR:-local-only-orchestrator-caller-token}"
+export CORE_TOKEN_LOADGEN="${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}"
 export TEMPORAL_ADDRESS="${TEMPORAL_ADDRESS:-localhost:7233}"
 export KAFKA_BROKERS="${KAFKA_BROKERS:-localhost:9092}"
 export REDIS_URL="${REDIS_URL:-redis://localhost:6379/0}"
@@ -33,6 +37,8 @@ export SECRET_KEY_BASE="${SECRET_KEY_BASE:-stress-only-not-a-secret-0123456789ab
 export OPS_DATABASE_URL="${OPS_DATABASE_URL:-postgresql://ops_reader@localhost:26257/jwallet?sslmode=disable}"
 export OPS_API_TOKEN="${OPS_API_TOKEN:-stress-ops-token}"
 export RATE_LIMIT_PER_SECOND="${RATE_LIMIT_PER_SECOND:-25}"
+export MAIL_SECRETS_KEY="${MAIL_SECRETS_KEY:-stress-only-not-a-secret-0123456789abcdef}" JWALLET_DEMO_INBOX=1
+mailer_db="${MAILER_DATABASE_URL:-postgresql://mailer@localhost:26257/jwallet?sslmode=disable}"
 dispatcher_db="${DISPATCHER_DATABASE_URL:-postgresql://webhook_dispatcher@localhost:26257/jwallet?sslmode=disable}"
 
 # name -> "directory|command". Each runs in its own process group, recorded
@@ -47,8 +53,10 @@ declare -A svc=(
   [edge]="ruby/edge_api|bundle exec rails server -b 127.0.0.1 -p 3001"
   [dispatcher]="ruby/webhook_dispatcher|env DATABASE_URL=$dispatcher_db bundle exec karafka server"
   [delivery]="ruby/webhook_dispatcher|env DATABASE_URL=$dispatcher_db bundle exec bin/deliver"
+  [mail-consumer]="ruby/mailer|env DATABASE_URL=$mailer_db bundle exec karafka server"
+  [mail-sender]="ruby/mailer|env DATABASE_URL=$mailer_db bundle exec bin/sender"
 )
-order=(core settlements orchestrator bridge-worker bridge-web bridge-sweeper edge dispatcher delivery)
+order=(core settlements orchestrator bridge-worker bridge-web bridge-sweeper edge dispatcher delivery mail-consumer mail-sender)
 
 wait_port() { timeout "${2:-90}" bash -c "until (echo > /dev/tcp/127.0.0.1/$1) 2>/dev/null; do sleep 1; done"; }
 

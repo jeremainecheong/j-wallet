@@ -35,7 +35,7 @@ class OtherTenantCore
   def respond_to_missing?(...) = true
 end
 
-RSpec.describe "Tenant isolation", type: :request do
+RSpec.describe "Tenant isolation", :off_contract, type: :request do # its core refuses calls that never fail for real
   credentials = { "an API key" => :auth_headers, "a dashboard session" => :session_headers }
 
   let(:core) { OtherTenantCore.new(merchant_id) }
@@ -56,8 +56,8 @@ RSpec.describe "Tenant isolation", type: :request do
     end
   end
 
-  # Every route, so a new endpoint is covered the day it is added.
-  Rails.application.routes.routes.select { it.path.spec.to_s.start_with?("/v1/") }.each do |route|
+  # Every route but the catch-all 404, so a new endpoint is covered the day it is added.
+  Rails.application.routes.routes.select { it.path.spec.to_s.start_with?("/v1/") && it.verb.present? }.each do |route|
     describe "#{route.verb} #{route.path.spec}" do
       let(:path) { route.path.spec.to_s.delete_suffix("(.:format)").gsub(/:\w+/, "77777777-7777-4777-8777-777777777777") }
 

@@ -9,6 +9,13 @@ RSpec.describe Jwallet::Core::BuyersService, :db do
 
   let(:email) { "svc-#{SecureRandom.hex(6)}@example.com" }
 
+  before { stub_const("ENV", ENV.to_h.merge("JWALLET_SHOW_SIGN_IN_CODES" => "1")) }
+
+  it "keeps the code out of the response unless the sandbox shows codes" do
+    stub_const("ENV", ENV.to_h.merge("JWALLET_SHOW_SIGN_IN_CODES" => "0"))
+    expect(buyers.start_sign_in(v1::StartSignInRequest.new(email:), nil).code).to eq("")
+  end
+
   it "signs a buyer in with a code" do
     started = buyers.start_sign_in(v1::StartSignInRequest.new(email:), nil)
     expect(started.expires_at_unix).to be > Time.now.to_i

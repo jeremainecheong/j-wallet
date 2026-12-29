@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require "grpc"
 require "jwallet_proto"
+require "jwallet/core_stub"
 require "temporalio/activity"
 require_relative "../../orchestrator"
 
@@ -32,8 +32,8 @@ module Jwallet
         private
 
         def stub
-          @stub ||= Jwallet::Core::V1::FundingService::Stub.new(ENV.fetch("CORE_GRPC_ADDRESS", "localhost:50051"),
-                                                                :this_channel_is_insecure)
+          @stub ||= Jwallet::CoreStub.build(Jwallet::Core::V1::FundingService,
+                                            ENV.fetch("CORE_GRPC_ADDRESS", "localhost:50051"), caller: "orchestrator")
         end
       end
     end

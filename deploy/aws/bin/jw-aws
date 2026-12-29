@@ -219,7 +219,8 @@ cmd_deploy() {
   if [[ -f "$env_file" ]]; then
     "$K8S_SCRIPTS/secrets.sh" "$env_file"
   else
-    log "no $env_file: skipping the Stripe secret (copy .env.example to .env with sandbox keys)"
+    log "no $env_file: no Stripe keys (copy .env.example to .env with sandbox keys)"
+    "$K8S_SCRIPTS/secrets.sh" # the services still need their own tokens
   fi
 
   # Applies the overlay, waits for the data stores, migrates, then restarts the app roles so
