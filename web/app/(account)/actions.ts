@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { failure, text, type ActionResult } from "@/lib/actionResult";
 import { publicApi, teamApi } from "@/lib/team/api";
 import { clearSession, openMerchantId, setOpenMerchant, setSession } from "@/lib/team/session";
-import { pickTeam, safeNext } from "@/lib/team/team";
+import { can, pickTeam, safeNext } from "@/lib/team/team";
 import type { Organisation, Profile } from "@/lib/team/types";
 
 export type StartedSignIn = { signInId: string; devCode: string | null };
@@ -45,14 +45,15 @@ async function landing(token: string, next: string | null | undefined): Promise<
   const team = pickTeam(profile, await openMerchantId());
   if (!team) return "/welcome";
   await setOpenMerchant(team.merchantId);
-  return safeNext(next);
+  return can(team, "business.view") ? safeNext(next) : "/till";
 }
 
 async function join(inviteId: string, token?: string): Promise<string> {
   const joined = await teamApi<Organisation>(`/app/invites/${encodeURIComponent(inviteId)}/accept`, { method: "POST", token });
   if (joined.test_merchant) await setOpenMerchant(joined.test_merchant);
   const { user } = await teamApi<Profile>("/app/profile", { token });
-  return user.name ? "/dashboard" : "/welcome";
+  if (!user.name) return "/welcome";
+  return joined.permissions.includes("business.view") ? "/dashboard" : "/till";
 }
 
 export async function acceptInvite(_prev: ActionResult, form: FormData): Promise<ActionResult> {

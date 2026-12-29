@@ -1,0 +1,72 @@
+import type { Metadata, Viewport } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { LayoutDashboard } from "@/components/icons";
+import { SandboxBadge } from "@/components/shell/SandboxBadge";
+import { ThemeToggle } from "@/components/shell/ThemeToggle";
+import { BusinessMenu } from "@/components/team/BusinessMenu";
+import { SoundToggle } from "@/components/till/SoundToggle";
+import { TillNav, type TillTab } from "@/components/till/TillNav";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { currentTeamOrNull } from "@/lib/team/api";
+import { can } from "@/lib/team/team";
+
+export const metadata: Metadata = { title: { template: "%s · jwallet till", default: "Till · jwallet" }, robots: { index: false } };
+export const viewport: Viewport = { themeColor: "#0b0b0b" };
+
+// The counter's own screen: one slim bar, then all the room for ringing up.
+export default function TillLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <header className="bg-vault flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:px-6">
+        <Suspense
+          fallback={
+            <>
+              <Skeleton className="size-9 rounded-full bg-white/10" />
+              <Skeleton className="h-10 w-64 max-w-full rounded-full bg-white/10 max-sm:order-last max-sm:w-full" />
+            </>
+          }
+        >
+          <Shop />
+        </Suspense>
+        <div className="[&_button:hover]:bg-white/10 [&_a:hover]:bg-white/10 [&_button:hover]:text-vault-foreground [&_a:hover]:text-vault-foreground ml-auto flex items-center gap-1">
+          <SandboxBadge className="max-sm:hidden" />
+          <SoundToggle />
+          <ThemeToggle />
+        </div>
+      </header>
+      <main className="flex flex-1 flex-col">{children}</main>
+    </div>
+  );
+}
+
+async function Shop() {
+  const team = await currentTeamOrNull();
+  if (!team) return <span className="font-medium">Till</span>;
+  const sees = can(team, "business.view");
+  const tabs: TillTab[] = [
+    ...(can(team, "till.sell") ? [{ href: "/till", label: "Sell" }] : []),
+    { href: "/till/sales", label: "Sales" },
+    ...(sees ? [{ href: "/till/day", label: "Today" }] : []),
+    ...(can(team, "payments.manage") ? [{ href: "/till/items", label: "Items" }] : []),
+  ];
+  return (
+    <>
+      <div className="flex min-w-0 items-center gap-2.5">
+        <BusinessMenu team={team} compact />
+        <span className="max-w-[9.5rem] truncate font-medium sm:max-w-56">{team.organisation.name}</span>
+      </div>
+      <div className="max-sm:order-last max-sm:w-full">
+        <TillNav tabs={tabs} />
+      </div>
+      {sees && (
+        <Button asChild variant="ghost" size="icon" className="hover:text-vault-foreground order-2 hover:bg-white/10 max-sm:ml-auto max-sm:-mr-3 sm:order-none">
+          <Link href="/dashboard" aria-label="Back to the dashboard" title="Back to the dashboard">
+            <LayoutDashboard />
+          </Link>
+        </Button>
+      )}
+    </>
+  );
+}

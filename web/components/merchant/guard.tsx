@@ -3,6 +3,7 @@ import { AlertCircle } from "@/components/icons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { MerchantApiError } from "@/lib/merchant/api";
 import { currentTeam } from "@/lib/team/api";
+import { can } from "@/lib/team/team";
 import { RetryLink } from "./forms";
 
 // Renders a dashboard page for someone who is signed in with a business open,
@@ -10,7 +11,8 @@ import { RetryLink } from "./forms";
 // between two calls lands on sign-in as well.
 export async function WithMerchant({ children }: { children: () => Promise<React.ReactNode> }) {
   try {
-    await currentTeam();
+    // A cashier has the till and nothing else.
+    if (!can(await currentTeam(), "business.view")) redirect("/till");
     return await children();
   } catch (error) {
     unstable_rethrow(error);

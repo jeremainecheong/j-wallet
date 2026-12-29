@@ -17,6 +17,7 @@ module Till
     MAX_LINES = 60
     MAX_QUANTITY = 99
     MAX_TOTAL = 1_000_000
+    MIN_TOTAL = 50 # the least a card can be charged
     # A tip may match the sale, or reach this on a small one. More is a slipped finger.
     GENEROUS_TIP = 2_000
     MAX_REFERENCE = 80
@@ -136,7 +137,7 @@ module Till
 
     def check_subtotal!(lines, subtotal)
       sum = Lines.total(lines)
-      raise InvalidRequest, "a sale must be at most #{MAX_TOTAL}" if sum > MAX_TOTAL
+      raise InvalidRequest, "a sale must be between #{MIN_TOTAL} and #{MAX_TOTAL}" unless sum.between?(MIN_TOTAL, MAX_TOTAL)
       return if sum == subtotal
 
       raise SaleClosed.new("a price has changed: these items now cost #{sum}, not #{subtotal}", code: "till_price_changed")
