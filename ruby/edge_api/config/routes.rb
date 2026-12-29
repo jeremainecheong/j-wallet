@@ -77,6 +77,10 @@ Rails.application.routes.draw do
     post "payouts/schedule", to: "payouts#schedule"
     post "payouts", to: "payouts#create"
     resource :profile, only: %i[show update], controller: :profile
+    # Notifications on this device. The browser's address for them is sent in the body, never in a URL.
+    resource :push, only: %i[create update destroy] do
+      post :status
+    end
     post "invites/preview", to: "invites#preview"
     post "invites/:id/accept", to: "invites#accept"
     resources :organisations, only: %i[create update] do

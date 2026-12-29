@@ -41,6 +41,7 @@ module CoreClient
   def savings = @savings ||= build(V1::SavingsService)
   def passkeys = @passkeys ||= build(V1::PasskeysService)
   def emails = @emails ||= build(V1::EmailsService)
+  def push = @push ||= build(V1::PushService)
   def accounts = @accounts ||= build(V1::AccountsService)
   def billing = @billing ||= build(V1::BillingService)
   def rewards = @rewards ||= build(V1::RewardsService)
