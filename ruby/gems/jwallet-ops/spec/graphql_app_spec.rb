@@ -8,10 +8,20 @@ RSpec.describe Jwallet::Ops::GraphqlApp do
   let(:token) { "spec-token" }
   let(:db) { nil }
   # Rack::Lint checks every response against the Rack spec (puma runs it in development).
-  let(:app) { Rack::Lint.new(described_class.new(db:, token:)) }
+  let(:app) { Rack::Lint.new(described_class.new(db:, token:, authenticate:)) }
+  let(:role) { "VIEWER" }
+  let(:seen) { [] }
+  let(:authenticate) do
+    lambda do |**request|
+      seen << request
+      operator_class.new("op-1", "ada@example.com", "Ada", role) if request[:token] == "good-session"
+    end
+  end
+  let(:operator_class) { Struct.new(:operator_id, :email, :name, :role) }
 
-  def gql(query, variables = {}, auth: "Bearer #{token}")
+  def gql(query, variables = {}, auth: "Bearer #{token}", session: "good-session")
     header "Authorization", auth if auth
+    header "X-Ops-Session", session if session
     post "/", JSON.generate(query:, variables:), "CONTENT_TYPE" => "application/json"
     JSON.parse(last_response.body)
   end
@@ -32,7 +42,7 @@ RSpec.describe Jwallet::Ops::GraphqlApp do
   end
 
   context "when no token is configured" do
-    let(:app) { Rack::Lint.new(described_class.new(db:, token: nil)) }
+    let(:app) { Rack::Lint.new(described_class.new(db:, token: nil, authenticate:)) }
 
     around do |example|
       saved = ENV.delete("OPS_API_TOKEN")
@@ -45,6 +55,40 @@ RSpec.describe Jwallet::Ops::GraphqlApp do
       gql("{ reconSummary { oldestOpenedAt } }", auth: "Bearer ")
       expect(last_response.status).to eq(401)
     end
+  end
+
+  it "refuses the web server's token without a live operator session" do
+    [nil, "", "ended-session"].each do |session|
+      body = gql("{ operator { email } }", session:)
+      expect(last_response.status).to eq(401)
+      expect(body.dig("errors", 0, "extensions", "code")).to eq("OPERATOR_SESSION")
+    end
+  end
+
+  it "refuses every session when nothing can check them" do
+    unchecked = Rack::MockRequest.new(Rack::Lint.new(described_class.new(token:)))
+    response = unchecked.post("/", :input => JSON.generate(query: "{ __typename }"), "HTTP_X_OPS_SESSION" => "good-session",
+                                   "HTTP_AUTHORIZATION" => "Bearer #{token}")
+    expect(response.status).to eq(401)
+  end
+
+  it "says who is signed in" do
+    expect(gql("{ operator { id email name role } }")["data"]["operator"])
+      .to eq("id" => "op-1", "email" => "ada@example.com", "name" => "Ada", "role" => "VIEWER")
+  end
+
+  it "reports what is being viewed from the query, whatever it is named" do
+    header "X-Client-Ip", "203.0.113.9"
+    gql("query Harmless($query: String!) { operator { id } x: ledgerLookup(query: $query) { query } }", { query: 42 })
+    expect(seen.last).to include(operation: "ledgerLookup", target: "42", ip: "203.0.113.9")
+    gql("{ operator { id } __typename }")
+    expect(seen.last).to include(operation: "")
+  end
+
+  it "keeps the audit log from operators who are not administrators" do
+    body = gql("{ auditEvents { action } }")
+    expect(body.dig("errors", 0, "extensions", "code")).to eq("FORBIDDEN")
+    expect(body["data"]).to be_nil
   end
 
   it "accepts only POST with a JSON query" do
@@ -61,6 +105,20 @@ RSpec.describe Jwallet::Ops::GraphqlApp do
 
   context "with a database", :db do
     let(:db) { ops_db }
+
+    context "when the operator is an administrator" do
+      let(:role) { "ADMIN" }
+
+      it "lists security events, newest first" do
+        actor = "spec-#{uuid}"
+        %w[spec.first spec.second].each do |action|
+          DbHelpers.admin[Sequel[:audit][:events]].insert(actor_type: "service", actor_id: actor, action:)
+        end
+        body = gql("query($a: String) { auditEvents(actorId: $a) { action actorType details } }", { a: actor })
+        events = body.dig("data", "auditEvents")
+        expect(events.map { it["action"] }).to eq(%w[spec.second spec.first])
+      end
+    end
 
     it "answers the console's queries end to end" do
       run = recon_run
