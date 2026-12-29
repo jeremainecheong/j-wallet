@@ -73,7 +73,6 @@ export function PlayPhone({ onPay }: { onPay?: (shop: Shop) => void }) {
               move(shop.name, -shop.minor);
               onPay?.(shop);
             }}
-            aria-label={`Pay ${shop.name} ${usd(shop.minor)}`}
             className="group flex flex-col items-center rounded-2xl py-2 text-xs font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-neutral-400 disabled:opacity-40"
           >
             <span className="block transition-transform duration-300 ease-out-expo group-hover:-translate-y-1 group-active:translate-y-0.5 group-active:scale-90 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 motion-reduce:group-active:scale-none">
@@ -81,6 +80,7 @@ export function PlayPhone({ onPay }: { onPay?: (shop: Shop) => void }) {
             </span>
             <span className="mt-2">{shop.short}</span>
             <span className="tabular text-neutral-600">{usd(shop.minor)}</span>
+            <span className="sr-only">, pay {shop.name}</span>
           </button>
         ))}
       </div>
