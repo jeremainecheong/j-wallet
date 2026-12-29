@@ -26,7 +26,7 @@ module Jwallet
         when 118 then ines(day, 9) { first_try(day) }
         when 64 then ines(day, 10) { link_and_top_up }
         when 50 then ines(day, 10) { @actions.top_up_automatically(Catalog::INES, @account, **RULE) }
-        when 1 then ines(day, 9) { send_from_bank(Catalog::INES, @account, 150_00) if @account }
+        when 1 then (ines(day, 9) { send_from_bank(Catalog::INES, @account, 150_00) } if @account)
         when 11 then wren(day, 9) { overspend }
         end
         ines(day, 21) { @actions.run_automatic_top_ups.each { |payment| follow(Catalog::INES, payment) } } if @account
