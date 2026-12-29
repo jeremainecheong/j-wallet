@@ -1,0 +1,111 @@
+# frozen_string_literal: true
+
+module Jwallet
+  module Core
+    # Which service may call each gRPC method. A method that is missing here
+    # is refused, and caller_permissions_spec fails until it is added, so
+    # adding an RPC means deciding who may use it.
+    module CallerPermissions
+      # loadgen is the load and chaos test client. Give it a token only on
+      # stacks that hold test money.
+      CALLERS = %w[edge_api orchestrator loadgen].freeze
+      # Built and tested, but no service calls it yet.
+      NOBODY = [].freeze
+
+      METHODS = {
+        "AccountsService" => {
+          %w[start_team_sign_in verify_team_sign_in authenticate_session list_sessions revoke_session get_profile
+             rename_user create_organisation rename_organisation get_team change_member_role remove_member
+             create_invite revoke_invite preview_invite accept_invite list_team_api_keys create_team_api_key
+             roll_team_api_key revoke_team_api_key list_audit_events record_audit_event] => %w[edge_api]
+        },
+        "BuyersService" => {
+          %w[start_sign_in verify_sign_in get_buyer_account find_buyer_by_email sign_out_everywhere
+             list_saved_payment_methods get_saved_payment_method set_default_payment_method
+             remove_saved_payment_method] => %w[edge_api],
+          %w[get_card_setup record_stripe_customer record_saved_payment_method] => %w[orchestrator]
+        },
+        "CardPaymentsService" => {
+          %w[start_card_payment get_card_payment] => %w[edge_api loadgen],
+          %w[apply_payment_intent mark_outcome_unknown fail_card_payment apply_stripe_event] => %w[orchestrator],
+          %w[request_capture] => NOBODY,
+          %w[void_card_authorization] => %w[edge_api]
+        },
+        "DisputesService" => {
+          %w[apply_stripe_dispute record_dispute_submission record_dispute_acceptance add_dispute_note] => %w[orchestrator],
+          %w[get_dispute] => %w[edge_api orchestrator],
+          %w[list_disputes save_dispute_evidence] => %w[edge_api]
+        },
+        "EmailsService" => {
+          %w[list_email_preferences set_email_preference list_demo_inbox get_demo_email] => %w[edge_api]
+        },
+        "FundingService" => {
+          %w[plan_funding get_funding_plan] => NOBODY,
+          %w[approve_funding_plan execute_funding_plan start_topup] => %w[edge_api loadgen],
+          %w[get_topup] => %w[edge_api]
+        },
+        "FundsService" => {
+          %w[get_merchant_balances] => %w[edge_api loadgen],
+          %w[place_hold release_hold] => %w[loadgen],
+          %w[list_holds] => %w[edge_api],
+          %w[set_reserve_policy] => NOBODY,
+          %w[run_releases] => %w[orchestrator loadgen]
+        },
+        "IdentityService" => {
+          %w[get_buyer_identity submit_buyer_profile start_verification] => %w[edge_api],
+          %w[get_verification_request record_verification_session apply_verification_snapshot] => %w[orchestrator],
+          %w[find_buyer_by_session restrict_buyer lift_buyer_restriction] => NOBODY,
+          %w[verify_buyer_for_test] => %w[edge_api loadgen]
+        },
+        "MerchantsService" => {
+          %w[create_merchant] => %w[edge_api loadgen],
+          %w[create_api_key authenticate_api_key revoke_api_key] => %w[edge_api]
+        },
+        "OnboardingService" => {
+          %w[submit_application get_onboarding] => %w[edge_api],
+          %w[get_connected_account_request record_connected_account apply_account_snapshot
+             find_merchant_by_account] => %w[orchestrator],
+          %w[restrict_product lift_restriction] => NOBODY,
+          %w[verify_for_test] => %w[edge_api loadgen]
+        },
+        "OperatorsService" => {
+          %w[sign_in_operator authenticate_operator sign_out_operator] => %w[edge_api]
+        },
+        "OrdersService" => {
+          %w[create_order pay_with_wallet] => %w[edge_api loadgen],
+          %w[get_order list_orders capture_order] => %w[edge_api]
+        },
+        "PayoutsService" => {
+          %w[list_due_payouts create_payout record_payout_transfer record_payout_sent mark_payout_paid
+             mark_payout_failed release_payout] => %w[orchestrator],
+          %w[get_payout] => NOBODY,
+          %w[list_payouts explain_payout] => %w[edge_api]
+        },
+        "RefundsService" => {
+          %w[create_refund get_refund list_refunds] => %w[edge_api],
+          %w[attach_stripe_refund complete_card_refund fail_card_refund] => %w[orchestrator]
+        },
+        "WalletService" => {
+          %w[open_wallet get_balance transfer fund_for_test] => %w[edge_api loadgen],
+          %w[list_activity] => %w[edge_api]
+        },
+        "WebhookEndpointsService" => {
+          %w[create_webhook_endpoint get_webhook_endpoint list_webhook_endpoints disable_webhook_endpoint list_webhook_deliveries
+             resend_webhook_event] => %w[edge_api]
+        }
+      }.freeze
+
+      # {"OrdersService" => {"get_order" => ["edge_api"]}}
+      BY_METHOD = METHODS.transform_values do |groups|
+        groups.flat_map { |names, callers| names.map { |name| [name, callers] } }.to_h.freeze
+      end.freeze
+
+      module_function
+
+      # service: the full gRPC name, jwallet.core.v1.OrdersService
+      def allowed?(caller, service, method)
+        BY_METHOD.dig(service.delete_prefix("jwallet.core.v1."), method.to_s)&.include?(caller) || false
+      end
+    end
+  end
+end

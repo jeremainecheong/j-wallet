@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module V1
-  # POST /v1/webhook_endpoints, GET /v1/webhook_endpoints,
+  # POST /v1/webhook_endpoints, GET /v1/webhook_endpoints, GET /v1/webhook_endpoints/:id,
   # POST /v1/webhook_endpoints/:id/disable, GET /v1/webhook_endpoints/:id/deliveries,
   # POST /v1/webhook_endpoints/:id/resend (event_id).
   #
@@ -12,8 +12,12 @@ module V1
 
     def index
       endpoints = webhooks.list_webhook_endpoints(V1::ListWebhookEndpointsRequest.new(merchant_id:), deadline:).endpoints
-      render json: { object: "list", url: v1_webhook_endpoints_path, has_more: false,
-                     data: endpoints.map { |endpoint| versioned(WebhookPresenter.endpoint(endpoint)) } }
+      render_list(v1_webhook_endpoints_path, endpoints.map { |endpoint| WebhookPresenter.endpoint(endpoint) })
+    end
+
+    def show
+      request = V1::GetWebhookEndpointRequest.new(merchant_id:, endpoint_id: params[:id].to_s)
+      render_resource(WebhookPresenter.endpoint(webhooks.get_webhook_endpoint(request, deadline:).endpoint))
     end
 
     # The response carries the signing secret; no later call returns it.
@@ -30,10 +34,14 @@ module V1
     end
 
     def deliveries
-      request = V1::ListWebhookDeliveriesRequest.new(merchant_id:, endpoint_id: params[:id].to_s, limit: limit_param)
-      list = webhooks.list_webhook_deliveries(request, deadline:).deliveries
-      render json: { object: "list", url: deliveries_v1_webhook_endpoint_path(params[:id]), has_more: false,
-                     data: list.map { |delivery| versioned(WebhookPresenter.delivery(delivery)) } }
+      # NOT_FOUND here is the endpoint, so only INVALID_ARGUMENT means a bad cursor.
+      page = paged(cursor_errors: [GRPC::InvalidArgument]) do |cursor|
+        webhooks.list_webhook_deliveries(
+          V1::ListWebhookDeliveriesRequest.new(merchant_id:, endpoint_id: params[:id].to_s, **cursor), deadline:
+        )
+      end
+      render_list(deliveries_v1_webhook_endpoint_path(params[:id]),
+                  page.deliveries.map { |delivery| WebhookPresenter.delivery(delivery) }, has_more: page.has_more)
     end
 
     # Queues another attempt. Safe to repeat: each call only asks for one
@@ -63,15 +71,6 @@ module V1
       return Array(events).map(&:to_s) if events.is_a?(Array) || events.is_a?(String)
 
       raise api_error(400, "invalid_request_error", "parameter_invalid", "enabled_events must be a list", param: "enabled_events")
-    end
-
-    def limit_param
-      return 0 if params[:limit].blank?
-
-      limit = Integer(params[:limit].to_s, 10, exception: false)
-      return limit if limit&.between?(1, 100)
-
-      raise api_error(400, "invalid_request_error", "parameter_invalid", "limit must be between 1 and 100", param: "limit")
     end
   end
 end

@@ -167,6 +167,7 @@ GEM
     grpc (1.86.0-x86_64-linux-musl)
       google-protobuf (>= 3.25, < 5.0)
       googleapis-common-protos-types (~> 1.0)
+    hana (1.3.7)
     i18n (1.15.2)
       concurrent-ruby (~> 1.0)
     io-console (0.9.5)
@@ -176,6 +177,11 @@ GEM
       rdoc (>= 4.0.0)
       reline (>= 0.4.2)
     json (2.21.2)
+    json_schemer (2.5.0)
+      bigdecimal
+      hana (~> 1.3)
+      regexp_parser (~> 2.0)
+      simpleidn (~> 0.2)
     logger (1.7.0)
     loofah (2.25.3)
       crass (~> 1.0.2)
@@ -320,6 +326,7 @@ GEM
       redis-client (>= 0.22.0)
     redis-client (0.31.0)
       connection_pool
+    regexp_parser (2.14.0)
     reline (0.7.0)
       io-console (~> 0.5)
     rspec-core (3.13.7)
@@ -342,6 +349,7 @@ GEM
     securerandom (0.4.1)
     sequel (5.111.0)
       bigdecimal
+    simpleidn (0.3.0)
     temporalio (1.12.0)
       google-protobuf (>= 3.25.0)
       json (< 3)
@@ -398,6 +406,7 @@ DEPENDENCIES
   debug (~> 1.11)
   graphql (~> 2.5)
   grpc (~> 1.86)
+  json_schemer (~> 2.4)
   jwallet-ops!
   jwallet-proto!
   jwallet-telemetry!
@@ -451,10 +460,12 @@ CHECKSUMS
   grpc (1.86.0-x86_64-darwin) sha256=6491bb7918c8719f13e5c807666a4a7a4f8a8d320130f5ebd0566a76585044ef
   grpc (1.86.0-x86_64-linux-gnu) sha256=b6089aa9c38370f36ace6350fb80ca71659ad730badbdd9d1b09d34d20a2aaba
   grpc (1.86.0-x86_64-linux-musl) sha256=d8db1c9b485ca5e9fe93b75a46e7f133c309c1fc93c4ed9885f9a89438eb5d14
+  hana (1.3.7) sha256=5425db42d651fea08859811c29d20446f16af196308162894db208cac5ce9b0d
   i18n (1.15.2) sha256=00f9eb62412fe593b2a65a97daa75300d37abb8f7202ec748e94b6d46a9dd1b5
   io-console (0.9.5) sha256=83dd9bbf4c4680416629245b39cd4212eb5f4d9a4ea91804870c1f6b846414d5
   irb (1.19.0) sha256=55ee56acbdd6c9fe06a2e6909f46a24e5c41f45f16906bab04e8049cf46f1d27
   json (2.21.2) sha256=1f1d3b7cf2b3ba1a69beca0bb6db13d5438b80bff3cd54cdaaa620b9b07c1c6a
+  json_schemer (2.5.0) sha256=2f01fb4cce721a4e08dd068fc2030cffd0702a7f333f1ea2be6e8991f00ae396
   jwallet-ops (0.1.0)
   jwallet-proto (0.1.0)
   jwallet-telemetry (0.1.0)
@@ -518,6 +529,7 @@ CHECKSUMS
   rdoc (8.1.0) sha256=befc37880a5cfd36dcb176c748b5fd5ee39dd3536a75e81824e4972ce230f60a
   redis (5.4.1) sha256=b5e675b57ad22b15c9bcc765d5ac26f60b675408af916d31527af9bd5a81faae
   redis-client (0.31.0) sha256=6820cb2a21e6795a823141f50fd25e655de2b8dc8ff833b43509a27b0263fd75
+  regexp_parser (2.14.0) sha256=60e5a6d8b164c8d679f4526682ebcba51d6c8e2cd0f372d2999885d46704c476
   reline (0.7.0) sha256=5b012d8e55dbf9d450f12bde2cf7d15ff546ae80b3f8f3b30e570d431815583d
   rspec-core (3.13.7) sha256=c64ff16d9788119805cbc6a3f4b6d87cc22417c2d25976a3330de136896b5469
   rspec-expectations (3.13.6) sha256=bf538ca6d367ff5b0d85a87fdb5c0c6038f2cd1308a0eeba07476caa02d22f35
@@ -526,6 +538,7 @@ CHECKSUMS
   rspec-support (3.13.8) sha256=e4160030309b7e3e9d9863dfe720a35dfcc577162f5402cd68fc8c5258a0ffd6
   securerandom (0.4.1) sha256=cc5193d414a4341b6e225f0cb4446aceca8e50d5e1888743fac16987638ea0b1
   sequel (5.111.0) sha256=ecb5490d8d79f630bf95ee8ce6d1bb0b5a276adcbd7b23e038ac53ce4235890e
+  simpleidn (0.3.0) sha256=12ca730bed2f3db04d11e9bfd1bca3e11fb37f55b21eb2e9793fb5814bf54d03
   temporalio (1.12.0) sha256=041e210b44cdd2326e726c530826a1ba3ddacf21db2e708386995bdbdcdab831
   temporalio (1.12.0-aarch64-linux) sha256=9ec9b8be1310b755ba62146ddee2a8e6415310fecf582faba700c6f7b8184d08
   temporalio (1.12.0-aarch64-linux-musl) sha256=409de69f41ab7fd84fbc25d5b26634aede18b92d45092df3ac1ce6a0f9d22329

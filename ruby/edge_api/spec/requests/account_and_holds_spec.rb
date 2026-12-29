@@ -79,7 +79,8 @@ RSpec.describe "Account and holds API", type: :request do
   end
 
   it "lists active holds and reserves" do
-    hold = PB::Hold.new(id: "h1", merchant_id:, kind: :HOLD_KIND_RESERVE,
+    hold_id = "66666666-6666-4666-8666-666666666666"
+    hold = PB::Hold.new(id: hold_id, merchant_id:, kind: :HOLD_KIND_RESERVE,
                         amount: PB::Money.new(amount_minor: 290, currency: "USD"), reason: "rolling reserve",
                         status: :HOLD_STATUS_ACTIVE, reference_type: "funds.release", reference_id: "r1",
                         release_after: "2026-12-13T00:00:00Z")
@@ -87,7 +88,7 @@ RSpec.describe "Account and holds API", type: :request do
 
     get "/v1/holds?status=active&currency=usd", headers: auth_headers
 
-    expect(json["data"]).to eq([{ "id" => "h1", "object" => "hold", "kind" => "reserve", "amount" => 290,
+    expect(json["data"]).to eq([{ "id" => hold_id, "object" => "hold", "kind" => "reserve", "amount" => 290,
                                   "currency" => "usd", "reason" => "rolling reserve", "status" => "active",
                                   "source_type" => "funds.release", "source" => "r1",
                                   "release_after" => Time.utc(2026, 12, 13).to_i }])

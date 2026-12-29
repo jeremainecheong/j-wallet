@@ -12,8 +12,10 @@ module Types
     field :status, OrderStatusEnum, null: false
     field :intent, OrderIntentEnum, null: false
     field :merchant_name, String, description: "Who the buyer is paying"
+    field :return_url, String, description: "The merchant's page to go back to after paying"
 
     def merchant_reference = object.merchant_reference.presence
     def merchant_name = object.merchant_name.presence
+    def return_url = object.return_url.presence
   end
 end

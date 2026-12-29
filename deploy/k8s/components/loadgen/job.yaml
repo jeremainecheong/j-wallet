@@ -32,6 +32,12 @@ spec:
           env:
             - name: CORE_GRPC_TARGET
               value: core:50051
+            # Exists only after LOADGEN=1 scripts/secrets.sh; restart core once after that.
+            - name: CORE_TOKEN_LOADGEN
+              valueFrom:
+                secretKeyRef:
+                  name: jwallet-loadgen
+                  key: CORE_TOKEN_LOADGEN
             # Read-only session (loadgen sets default_transaction_read_only).
             # Root only because the insecure dev cluster has no reader role
             # that can see wallet and idempotency tables.

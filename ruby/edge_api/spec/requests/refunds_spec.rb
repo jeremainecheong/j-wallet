@@ -50,8 +50,9 @@ RSpec.describe "Refunds API", type: :request do
     end
 
     it "returns both refunds when a split order's refund spans its card and wallet legs" do
+      wallet_refund_id = "66666666-6666-4666-8666-666666666666"
       card = refund(amount: 2_600)
-      wallet = refund(type: "WALLET", status: :REFUND_STATUS_SUCCEEDED, amount: 400).tap { it.id = "wallet-refund" }
+      wallet = refund(type: "WALLET", status: :REFUND_STATUS_SUCCEEDED, amount: 400).tap { it.id = wallet_refund_id }
       created = PB::CreateRefundResponse.new(refund: card, refunds: [card, wallet])
       allow(refunds_stub).to receive(:create_refund).and_return(created)
 
@@ -59,7 +60,7 @@ RSpec.describe "Refunds API", type: :request do
 
       expect(json).to include("id" => refund_id, "amount" => 2_600, "status" => "pending")
       expect(json["related_refunds"])
-        .to contain_exactly(include("id" => "wallet-refund", "amount" => 400, "status" => "succeeded"))
+        .to contain_exactly(include("id" => wallet_refund_id, "amount" => 400, "status" => "succeeded"))
       expect(RefundWorkflows).to have_received(:start).once.with(card)
     end
 
@@ -75,6 +76,7 @@ RSpec.describe "Refunds API", type: :request do
         .and_raise(GRPC::InvalidArgument.new("amount exceeds what remains", { "error-code" => "parameter_invalid" }))
       post "/v1/orders/#{paid_order.id}/refunds", params: { amount: 99_999 }, headers: auth_headers
       expect(response).to have_http_status(:bad_request)
+      expect(json["error"]).to include("code" => "parameter_invalid", "param" => "amount")
       expect(RefundWorkflows).not_to have_received(:start)
     end
   end

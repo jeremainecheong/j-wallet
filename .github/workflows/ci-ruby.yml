@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths: ["ruby/**", "db/**", ".ruby-version", ".github/workflows/ci-ruby.yml"]
+    paths: ["ruby/**", "sdks/**", "db/**", ".ruby-version", ".github/workflows/ci-ruby.yml"]
 
 jobs:
   rubocop:
@@ -22,7 +22,7 @@ jobs:
           ruby-version: ${{ steps.ruby.outputs.version }}
           bundler-cache: true
           working-directory: ruby
-      - run: bundle exec rubocop --format github
+      - run: bundle exec rubocop --format github . ../sdks
 
   rspec:
     runs-on: ubuntu-latest

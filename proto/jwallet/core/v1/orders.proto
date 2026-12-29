@@ -45,6 +45,8 @@ message Order {
   string payment_id = 8;
   // The merchant's display name. Set by GetOrder only.
   string merchant_name = 9;
+  // Where checkout sends the buyer after paying. Empty when not set.
+  string return_url = 10;
 }
 
 message CreateOrderRequest {
@@ -53,6 +55,8 @@ message CreateOrderRequest {
   OrderIntent intent = 3;
   Money amount = 4;
   string merchant_reference = 5;
+  // Optional. https, or http for localhost.
+  string return_url = 6;
 }
 
 message CreateOrderResponse {

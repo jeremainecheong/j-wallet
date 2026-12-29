@@ -12,8 +12,7 @@ module V1
       holds = CoreClient.funds.list_holds(
         V1::ListHoldsRequest.new(merchant_id:, currency: currency_param, status: status_param), deadline: CoreClient.deadline
       ).holds
-      render json: { object: "list", url: v1_holds_path, has_more: false,
-                     data: holds.map { |hold| versioned(present(hold)) } }
+      render_list(v1_holds_path, holds.map { |hold| present(hold) })
     end
 
     private

@@ -42,9 +42,8 @@ ${cmd}
           envFrom:
             - configMapRef:
                 name: jwallet-config
-            - secretRef:
-                name: jwallet-stripe
-                optional: true
+            # Secrets: add a secretRef to a Secret of its own in secrets.sh, never
+            # another role's.
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

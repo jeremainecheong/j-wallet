@@ -20,6 +20,7 @@ require_relative "emails_service"
 require_relative "accounts_service"
 require_relative "operators_service"
 require_relative "database_errors"
+require_relative "caller_auth"
 
 module Jwallet
   module Core
@@ -27,12 +28,18 @@ module Jwallet
     # service per domain as each phase lands.
     class Server
       SERVICE_NAME = "jwallet.core.v1"
+      SERVICES = [WalletService, OrdersService, MerchantsService, FundsService, PayoutsService, CardPaymentsService,
+                  RefundsService, WebhooksService, DisputesService, FundingService, OnboardingService, IdentityService,
+                  BuyersService, AccountsService, OperatorsService, EmailsService].freeze
 
-      def initialize(port: Integer(ENV.fetch("CORE_GRPC_PORT", "50051")), services: nil)
+      # auth runs before any code of ours that acts on the request, so an
+      # unknown caller is refused and only counted.
+      def initialize(port: Integer(ENV.fetch("CORE_GRPC_PORT", "50051")), services: nil, auth: CallerAuth.from_env)
         @port = port
         @services = services
-        # Outermost first: telemetry sees the status DatabaseErrors settles on.
-        interceptors = [Telemetry::Grpc::ServerInterceptor.new, DatabaseErrors.new]
+        # Outermost first: telemetry counts refused callers and sees the status
+        # DatabaseErrors settles on. It never records call metadata (tokens).
+        interceptors = [Telemetry::Grpc::ServerInterceptor.new, auth, DatabaseErrors.new]
         @server = GRPC::RpcServer.new(pool_size: Core.threads, interceptors:)
         @health = Grpc::Health::Checker.new
       end
@@ -42,12 +49,7 @@ module Jwallet
       def start
         @server.add_http2_port("0.0.0.0:#{@port}", :this_port_is_insecure)
         @server.handle(@health)
-        services = @services ||
-                   [WalletService.new, OrdersService.new, MerchantsService.new, FundsService.new, PayoutsService.new,
-                    CardPaymentsService.new, RefundsService.new, WebhooksService.new, DisputesService.new, FundingService.new,
-                    OnboardingService.new, IdentityService.new, BuyersService.new, AccountsService.new,
-                    OperatorsService.new, EmailsService.new]
-        services.each { |service| @server.handle(service) }
+        (@services || SERVICES.map(&:new)).each { |service| @server.handle(service) }
         @health.set_status_for_services(Grpc::Health::V1::HealthCheckResponse::ServingStatus::SERVING, "", SERVICE_NAME)
         mark_not_serving_on_exit
         Telemetry.logger.info(event: "core.listening", port: @port)
