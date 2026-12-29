@@ -48,8 +48,8 @@ module Generate
       end
       generic = name == "Event"
       if generic
-        fields.map! do
-          it.sub("  data: Record<string, unknown>;", "  data: Data;").sub("  type: string;", "  type: Type;")
+        fields.map! do |field|
+          field.sub("  data: Record<string, unknown>;", "  data: Data;").sub("  type: string;", "  type: Type;")
         end
       end
       head = generic ? "Event<Type extends string = string, Data = Record<string, unknown>>" : name
@@ -150,9 +150,7 @@ module Generate
       if lines.one?
         [%(    """#{lines.first}"""), ""]
       else
-        [%(    """#{lines.first}), *lines.drop(1).map do
-          "    #{it}"
-        end, '    """', ""]
+        ["    \"\"\"#{lines.first}", *lines.drop(1).map { "    #{it}" }, '    """', ""]
       end
     end
 

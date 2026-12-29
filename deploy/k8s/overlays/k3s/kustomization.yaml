@@ -8,3 +8,9 @@ kind: Kustomization
 resources:
   - ../../base
   - ingress.yaml
+
+configMapGenerator:
+  - name: jwallet-config
+    behavior: merge
+    literals:
+      - CHECKOUT_BASE_URL=http://web.jwallet.localhost/checkout
