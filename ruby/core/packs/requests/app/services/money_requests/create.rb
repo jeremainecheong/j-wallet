@@ -14,10 +14,13 @@ module MoneyRequests
     # More than anyone could pay at once (Identity::Limits).
     MAX_SHARE = Identity::Limits::TABLE.fetch("VERIFIED").fetch(:max_send)
 
-    # The asker's paid order, with what was refunded and what is already asked for.
+    # The asker's paid order: the money they paid (a shop's reward may have
+    # covered the rest), what came back and what is already asked for.
     ORDER_SQL = <<~SQL
-      SELECT o.amount, o.currency, m.name AS merchant_name,
-             (SELECT COALESCE(sum(r.amount), 0) FROM payments.refunds AS r
+      SELECT o.currency, m.name AS merchant_name,
+             (SELECT COALESCE(sum(p.amount - p.reward_amount), 0) FROM payments.payments AS p
+               WHERE p.order_id = o.id AND p.status = 'SUCCEEDED')::INT8 AS paid,
+             (SELECT COALESCE(sum(r.amount - r.reward_amount), 0) FROM payments.refunds AS r
                WHERE r.order_id = o.id AND r.status IN ('PENDING', 'SUCCEEDED'))::INT8 AS refunded,
              (SELECT COALESCE(sum(q.amount), 0) FROM wallet.asks AS k JOIN wallet.money_requests AS q ON q.ask_id = k.id
                WHERE k.order_id = o.id AND k.requester_id = :requester_id
@@ -137,7 +140,7 @@ module MoneyRequests
       order = @db.fetch(ORDER_SQL, order_id: ask[:order_id], requester_id: ask[:requester_id]).first or
         raise InvalidRequest, "Only a payment you made can be split"
       asking = ask[:total] - ask[:own_share]
-      if order[:currency] != ask[:currency] || asking > order[:amount] - order[:refunded] - order[:asked]
+      if order[:currency] != ask[:currency] || asking > order[:paid] - order[:refunded] - order[:asked]
         raise InvalidRequest, "That is more than is left to split of this payment"
       end
 

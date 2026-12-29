@@ -10,4 +10,5 @@ export const PAGES = {
 export const OPENED_FROM: { role: keyof typeof PAGES; list: string; link: string }[] = [
   { role: "merchant", list: "/dashboard", link: "/dashboard/orders/" },
   { role: "merchant", list: "/dashboard/payouts", link: "/dashboard/payouts/" },
+  { role: "merchant", list: "/dashboard/webhooks", link: "/dashboard/webhooks/" },
 ];

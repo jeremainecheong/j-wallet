@@ -9,14 +9,17 @@ module Accounts
   # so developers may manage payments too: pretending otherwise would be a
   # rule that one extra click gets around. Paying the shop's balance out
   # (payouts.manage) is not in the API, so that one is for owners and admins.
+  #
+  # customers.manage is seeing who the customers are, notes about them and
+  # thanking one of them. Developers have no need of people's addresses.
   module Roles
     PERMISSIONS = {
       "OWNER" => %w[business.view till.sell payments.manage payouts.manage developers.manage
-                    account.manage team.manage billing.manage],
+                    customers.manage account.manage team.manage billing.manage],
       "ADMIN" => %w[business.view till.sell payments.manage payouts.manage developers.manage
-                    account.manage team.manage billing.manage],
+                    customers.manage account.manage team.manage billing.manage],
       "DEVELOPER" => %w[business.view till.sell payments.manage developers.manage],
-      "SUPPORT" => %w[business.view till.sell payments.manage],
+      "SUPPORT" => %w[business.view till.sell payments.manage customers.manage],
       "VIEWER" => %w[business.view],
       "CASHIER" => %w[till.sell]
     }.freeze

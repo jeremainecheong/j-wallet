@@ -49,6 +49,22 @@ reconnect by themselves and must not be restarted. Afterwards trigger `ledger-in
 
 **Do.** A few under load are harmless. Constant ones mean one hot account: open a trace with "serialization conflict" events to see whose.
 
+## TurningPeopleAway
+
+**Means.** Requests arrive faster than edge-api answers them. Pages people only look at are told to come back in a few seconds, which our
+web server does for them, so that payments still go through. Nothing is lost.
+
+**Confirm.** **Infrastructure**, "CPU used": the database at its limit is the usual cause. Highest load held per machine: [scorecard](../scorecard.md).
+
+**Do.** Database busy: give it more processors or nodes; more edge-api copies would only make it worse. Database idle: add edge-api and core
+copies. One merchant or address behind it all: its rate limit is `RATE_LIMIT_PER_SECOND`.
+
+## PaymentsTurnedAway
+
+**Means.** The same, but so much that looking has been stopped entirely and paying is refused too. Refused payments have not moved any money.
+
+**Do.** As above, now. If one kind of page causes it, take that page down first.
+
 ## CallerRefused
 
 **Means.** Core refuses a service without a valid token. Either a deploy left a token out, or something that is not ours is calling core.

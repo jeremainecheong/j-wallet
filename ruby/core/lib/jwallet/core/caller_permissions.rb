@@ -43,6 +43,12 @@ module Jwallet
           %w[request_capture] => NOBODY,
           %w[void_card_authorization] => %w[edge_api]
         },
+        "CustomersService" => {
+          %w[list_customers get_customer set_lapsed_days add_customer_note remove_customer_note list_campaigns
+             send_customer_message set_automatic_message stop_automatic_message get_shop_consent list_shop_consents
+             set_shop_consent answer_by_stop_code] => %w[edge_api],
+          %w[run_customer_messages] => %w[orchestrator]
+        },
         "DisputesService" => {
           %w[apply_stripe_dispute record_dispute_submission record_dispute_acceptance add_dispute_note] => %w[orchestrator],
           %w[get_dispute] => %w[edge_api orchestrator],
@@ -135,7 +141,8 @@ module Jwallet
         "WebhookEndpointsService" => {
           %w[create_webhook_endpoint] => %w[edge_api loadgen],
           %w[get_webhook_endpoint list_webhook_endpoints disable_webhook_endpoint list_webhook_deliveries
-             resend_webhook_event] => %w[edge_api]
+             resend_webhook_event resend_failed_webhook_events send_test_webhook_event
+             get_webhook_delivery] => %w[edge_api]
         }
       }.freeze
 

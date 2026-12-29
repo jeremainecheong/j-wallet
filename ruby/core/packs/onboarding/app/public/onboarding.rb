@@ -124,6 +124,7 @@ module Onboarding
     snapshot = account && account[:observed_at] && snapshot_of(account)
     {
       "merchant_id" => merchant_id,
+      "livemode" => merchant[:mode] == "LIVE",
       "submitted" => !account.nil?,
       "stripe_account_id" => account&.dig(:stripe_account_id),
       "verification_status" => account ? account[:verification_status] : "NOT_SUBMITTED",

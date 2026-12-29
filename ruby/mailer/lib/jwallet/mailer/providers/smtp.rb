@@ -48,6 +48,7 @@ module Jwallet
             mail.to = message.to
             mail.reply_to = message.reply_to if message.reply_to
             mail.subject = message.subject
+            message.headers.each { |name, value| mail[name] = value }
             mail.message_id = "<#{message.id}@#{mail.from_addrs.first.split('@').last}>"
             mail.text_part = ::Mail::Part.new { body(message.text) }.tap { it.content_type = "text/plain; charset=UTF-8" }
             mail.html_part = ::Mail::Part.new { body(message.html) }.tap { it.content_type = "text/html; charset=UTF-8" }

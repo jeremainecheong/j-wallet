@@ -43,10 +43,11 @@ module Jwallet
       def self.uuid?(value) = value.to_s.match?(/\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/)
 
       # The JSON body a merchant receives, Stripe-like: the event id is the
-      # deduplication key, data is the event's payload.
-      def to_body
+      # deduplication key, data is the event's payload. Only an event the
+      # merchant asked for as a test carries test_event.
+      def to_body(livemode: false, test: false)
         JSON.generate(
-          id: event_id, object: "event", type: event_type, schema_version:,
+          id: event_id, object: "event", type: event_type, schema_version:, livemode:, **(test ? { test_event: true } : {}),
           created: Jwallet::WebhookDispatcher::Event.unix_seconds(created_at), data: payload
         )
       end

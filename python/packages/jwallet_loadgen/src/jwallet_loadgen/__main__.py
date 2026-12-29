@@ -7,6 +7,7 @@
     jwallet-loadgen check --targets test/load/targets.json
     jwallet-loadgen fuzz --seeds 1,2,3 --duration 45
     jwallet-loadgen steady --rate 30 --duration 60 --burst 20:15:150
+    jwallet-loadgen ramp --rates 75,150,300,600
     jwallet-loadgen compare report-3.14.json report-3.14t.json
 
 Core address: --target or CORE_GRPC_TARGET (default localhost:50051).
@@ -24,9 +25,11 @@ from pathlib import Path
 
 from jwallet_common import runtime
 
-from . import edge, fuzz, probe, report, runner, steady, targets, webhook_lag
+from . import edge, fuzz, probe, ramp, report, runner, shops, steady, targets, webhook_lag
 from .core import Core
 from .scenarios import SCENARIOS
+
+JOURNEYS = edge.JOURNEYS | shops.JOURNEYS
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -50,7 +53,7 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--no-probe", action="store_true")
 
     p_api = sub.add_parser("api", help="time what buyers and merchants wait for, through edge_api")
-    p_api.add_argument("--journeys", default=",".join(edge.JOURNEYS), help=f"comma list of {', '.join(edge.JOURNEYS)}")
+    p_api.add_argument("--journeys", default=",".join(JOURNEYS), help=f"comma list of {', '.join(JOURNEYS)}")
 
     p_check = sub.add_parser("check", help="measure every journey that has a target and fail on a miss")
     p_check.add_argument("--targets", type=Path, required=True, help="JSON of limits, such as test/load/targets.json")
@@ -100,6 +103,17 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_steady.add_argument("--json", type=Path)
 
+    p_ramp = sub.add_parser("ramp", help="more and more traffic: the highest load, what runs out, and what then")
+    p_ramp.add_argument("--rates", default="75,150,200,250,300,450,600", help="requests per second, one pace at a time")
+    p_ramp.add_argument("--seconds", type=float, default=8.0, help="how long each pace lasts")
+    p_ramp.add_argument("--threads", type=int, default=3000, help="how many requests may be waiting at once")
+    p_ramp.add_argument("--buyers", type=int, default=100)
+    p_ramp.add_argument("--merchants", type=int, default=20)
+    p_ramp.add_argument("--edge", default=os.environ.get("LOADGEN_EDGE_URL", "http://127.0.0.1:3001"))
+    p_ramp.add_argument("--target", default=os.environ.get("CORE_GRPC_TARGET", "localhost:50051"))
+    p_ramp.add_argument("--db", default=os.environ.get("LOADGEN_DATABASE_URL") or os.environ.get("ADMIN_DATABASE_URL"))
+    p_ramp.add_argument("--json", type=Path)
+
     p_cmp = sub.add_parser("compare", help="compare report JSONs side by side")
     p_cmp.add_argument("reports", type=Path, nargs="+")
 
@@ -119,6 +133,10 @@ def main(argv: list[str] | None = None) -> int:
         if not args.db:
             parser.error("steady needs --db or LOADGEN_DATABASE_URL")
         return steady_command(args)
+    if args.command == "ramp":
+        if not args.db:
+            parser.error("ramp needs --db or LOADGEN_DATABASE_URL")
+        return ramp_command(args)
     if args.command in ("api", "check", "webhooks"):
         if args.command != "webhooks" and not args.db:
             parser.error(f"{args.command} needs --db or LOADGEN_DATABASE_URL: runs that move money are reconciled")
@@ -165,9 +183,19 @@ def steady_command(args: argparse.Namespace) -> int:
     return 1 if row["problems"] else 0
 
 
+def ramp_command(args: argparse.Namespace) -> int:
+    rates = [float(r) for r in args.rates.split(",")]
+    api = edge.Edge(args.edge)
+    result = ramp.run(Core(args.target), api, args.db, rates, args.seconds, args.threads, args.buyers, args.merchants)
+    print(ramp.markdown(result))
+    if args.json:
+        args.json.write_text(json.dumps(result, indent=2))
+    return 1 if result["problems"] else 0
+
+
 def edge_command(args: argparse.Namespace) -> int:
     core = Core(args.target)
-    limits = targets.load(args.targets, {*edge.JOURNEYS, "webhooks"}) if args.command == "check" else {}
+    limits = targets.load(args.targets, {*JOURNEYS, "webhooks"}) if args.command == "check" else {}
     if args.command == "webhooks":
         rows = [webhook_lag.run(core, args.threads, args.duration, sink_delay_s=args.sink_delay_ms / 1000)]
     else:
@@ -190,6 +218,7 @@ def journeys(core: Core, args: argparse.Namespace, names: list[str]) -> list[dic
         return []
     api = edge.Edge(args.edge)
     world = edge.World.build(core, api, args.buyers, args.merchants, orders_each=100, threads=16)
+    world.journeys = JOURNEYS
     return [edge.run(core, api, world, name, args.db, args.threads, args.duration) for name in names]
 
 

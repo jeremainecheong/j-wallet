@@ -19,6 +19,11 @@ export interface OrderListParams extends ListParams {
   payment_link?: string;
 }
 
+export interface DeliveryListParams extends ListParams {
+  /** Only deliveries in this state. */
+  status?: T.WebhookDelivery["status"];
+}
+
 type PageSize = Pick<ListParams, "limit">;
 
 /**
@@ -211,18 +216,30 @@ export class WebhookEndpoints extends Resource {
   disable(id: string, options?: RequestOptions): Promise<T.WebhookEndpoint> {
     return this.http.post(`/v1/webhook_endpoints/${segment(id)}/disable`, {}, options);
   }
-  listDeliveries(id: string, params: ListParams = {}, options?: RequestOptions): Promise<T.WebhookDeliveryList> {
+  listDeliveries(id: string, params: DeliveryListParams = {}, options?: RequestOptions): Promise<T.WebhookDeliveryList> {
     return this.http.get(`/v1/webhook_endpoints/${segment(id)}/deliveries`, params, options);
   }
-  listAllDeliveries(id: string, params: PageSize = {}, options?: RequestOptions): AsyncGenerator<T.WebhookDelivery, void, undefined> {
+  listAllDeliveries(id: string, params: Omit<DeliveryListParams, "starting_after"> = {}, options?: RequestOptions): AsyncGenerator<T.WebhookDelivery, void, undefined> {
     return pages(
       (starting_after) => this.listDeliveries(id, { limit: 100, ...params, starting_after }, options),
       (delivery) => delivery.event,
     );
   }
+  /** One delivery with the body that was sent and what your server answered each time. */
+  retrieveDelivery(id: string, eventId: string, options?: RequestOptions): Promise<T.WebhookDeliveryDetail> {
+    return this.http.get(`/v1/webhook_endpoints/${segment(id)}/deliveries/${segment(eventId)}`, {}, options);
+  }
   /** Queues one more delivery of an event. */
   resend(id: string, params: T.WebhookResendParams, options?: RequestOptions): Promise<T.WebhookDelivery> {
     return this.http.post(`/v1/webhook_endpoints/${segment(id)}/resend`, params, options);
+  }
+  /** Queues everything that ran out of attempts, up to 1,000 at a time. */
+  resendFailed(id: string, options?: RequestOptions): Promise<T.WebhookResendSummary> {
+    return this.http.post(`/v1/webhook_endpoints/${segment(id)}/resend_failed`, {}, options);
+  }
+  /** Sends an invented event, signed like a real one. order.completed unless you name another. */
+  sendTest(id: string, params: T.WebhookTestParams = {}, options?: RequestOptions): Promise<T.WebhookDelivery> {
+    return this.http.post(`/v1/webhook_endpoints/${segment(id)}/test`, params, options);
   }
 }
 

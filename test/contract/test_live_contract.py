@@ -257,6 +257,18 @@ def test_webhooks_match_their_description(jwallet, inbox):
     delivery = jwallet.webhook_endpoints.list_deliveries(endpoint["id"], limit=1)["data"][0]
     jwallet.webhook_endpoints.resend(endpoint["id"], event_id=delivery["event"])
 
+    test = jwallet.webhook_endpoints.send_test(endpoint["id"], event_type="refund.failed")
+    assert test["test_event"]
+
+    def answered():
+        found = jwallet.webhook_endpoints.retrieve_delivery(endpoint["id"], test["event"])
+        return found if found["status"] == "succeeded" else None
+
+    detail = wait_for(answered, 20)
+    assert json.loads(detail["body"])["test_event"] is True
+    assert detail["attempt_log"][0]["response_status"] == 200
+    assert jwallet.webhook_endpoints.resend_failed(endpoint["id"])["count"] == 0
+
 
 def test_every_operation_was_answered(seen):
     """Two of them need a payout, which the daily schedule makes."""

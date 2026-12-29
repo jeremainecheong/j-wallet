@@ -20,10 +20,14 @@ module Payouts
     DEFAULT_LIMIT = 100
     MAX_LIMIT = 1000
 
-    # The payout's own postings on the balance: what it took, and what it gave back.
-    OWN_JOIN = <<~SQL
-      INNER JOIN ledger.postings AS p ON p.journal_id IN (po.journal_id, po.remainder_journal_id, po.waive_journal_id)
-             AND (p.amount < 0) = (p.journal_id = po.journal_id)
+    # The payout's own postings on the balance: what it took, and what it gave
+    # back. One lookup per journal; joining on IN (three columns) would read
+    # every posting there is.
+    OWN_FROM = <<~SQL
+      (SELECT *, unnest(ARRAY[journal_id, remainder_journal_id, waive_journal_id]) AS own_journal_id
+         FROM funds.payouts WHERE id = :payout_id) AS po
+      INNER LOOKUP JOIN ledger.postings@postings_by_journal AS p
+             ON p.journal_id = po.own_journal_id AND (p.amount < 0) = (p.journal_id = po.journal_id)
     SQL
 
     # The reserve a release kept is no posting of its own on available, so it
@@ -51,8 +55,8 @@ module Payouts
         UNION ALL
         SELECT p.id, IF(p.journal_id = po.journal_id, -po.fee, -p.amount), p.created_at,
                IF(p.journal_id = po.journal_id, 'payout_fee', 'payout_kept'), 'funds.payout', po.id
-          FROM funds.payouts AS po #{OWN_JOIN}
-         WHERE po.id = :payout_id AND (p.journal_id <> po.journal_id OR po.fee > 0))
+          FROM #{OWN_FROM}
+         WHERE p.journal_id <> po.journal_id OR po.fee > 0)
     SQL
 
     TYPE_SQL = <<~SQL
@@ -122,7 +126,7 @@ module Payouts
                       INNER LOOKUP JOIN funds.releases AS r ON r.id = ri.release_id
                       INNER JOIN funds.payout_items AS i ON i.journal_id = r.journal_id AND i.payout_id = :payout_id
                      WHERE ri.posting_id = p.id)
-         OR p.id IN (SELECT p.id FROM funds.payouts AS po #{OWN_JOIN} WHERE po.id = :payout_id))
+         OR p.id IN (SELECT p.id FROM #{OWN_FROM}))
     SQL
 
     OLDEST = ["0001-01-01T00:00:00Z", "00000000-0000-0000-0000-000000000000"].freeze

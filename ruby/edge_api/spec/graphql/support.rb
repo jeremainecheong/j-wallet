@@ -17,6 +17,7 @@ module BuyerGraphqlHelpers
   def buyers_stub = @buyers_stub ||= instance_double(V1::BuyersService::Stub)
   def emails_stub = @emails_stub ||= instance_double(V1::EmailsService::Stub)
   def rewards_stub = @rewards_stub ||= instance_double(V1::RewardsService::Stub, get_order_reward: V1::GetOrderRewardResponse.new)
+  def customers_stub = @customers_stub ||= instance_double(V1::CustomersService::Stub)
   def bank_topups_stub = @bank_topups_stub ||= instance_double(V1::BankTopupsService::Stub)
   def money_requests_stub = @money_requests_stub ||= instance_double(V1::MoneyRequestsService::Stub)
   def passkeys_stub = @passkeys_stub ||= instance_double(V1::PasskeysService::Stub)
@@ -32,10 +33,10 @@ module BuyerGraphqlHelpers
   def run_graphql(query, variables: {}, buyer_id: BUYER_ID, demo_sign_in: false, show_sign_in_codes: false,
                   demo_inbox: false, cookie_session: false)
     core = Struct.new(:orders, :wallet, :card_payments, :funding, :buyers, :identity, :emails, :payment_links,
-                      :money_requests, :bank_topups, :till, :passkeys, :rewards)
+                      :money_requests, :bank_topups, :till, :passkeys, :rewards, :customers)
                  .new(orders_stub, wallet_stub, card_payments_stub, funding_stub, buyers_stub,
                       identity_stub, emails_stub, payment_links_stub, money_requests_stub,
-                      bank_topups_stub, till_stub, passkeys_stub, rewards_stub)
+                      bank_topups_stub, till_stub, passkeys_stub, rewards_stub, customers_stub)
     context = { core:, workflows:, identity_checks:, saved_cards:, buyer_id:, buyer_tokens: tokens, guest_tokens:,
                 cookie_session:, address: "203.0.113.1", user_agent: "Safari",
                 demo_sign_in:, show_sign_in_codes:, demo_inbox: }

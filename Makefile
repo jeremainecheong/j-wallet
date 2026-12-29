@@ -14,7 +14,7 @@ DEMO    := DEMO_UTC_OFFSET=$${DEMO_UTC_OFFSET:-$$(date +%z)} docker compose -f d
 LOADGEN := ADMIN_DATABASE_URL=$${ADMIN_DATABASE_URL:-postgresql://root@localhost:26257/jwallet?sslmode=disable} \
            CORE_TOKEN_LOADGEN=$${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}
 
-.PHONY: up down reset demo stack stack-down observe kind kind-down migrate seed changefeeds sql proto test test-ruby test-python test-web test-browser test-sdks test-observability perf fuzz soak kill-drill restore-drill lint security
+.PHONY: up down reset demo stack stack-down observe kind kind-down migrate seed changefeeds sql proto test test-ruby test-python test-web test-browser test-sdks test-observability perf ramp fuzz soak kill-drill restore-drill lint security
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -95,6 +95,9 @@ test-observability: ## alert rules, their tests, dashboards and runbook links
 
 perf:          ## time every journey against test/load/targets.json (needs the stack, with RATE_LIMIT_PER_SECOND raised)
 	cd python && $(LOADGEN) uv run jwallet-loadgen check --targets ../test/load/targets.json
+
+ramp:          ## more and more traffic: the highest load, what runs out first, and what happens past it (needs the stack, as perf)
+	cd python && $(LOADGEN) uv run jwallet-loadgen ramp
 
 fuzz:          ## try to make the ledger wrong by a cent, for 45 seconds (SEED=n repeats a run)
 	cd python && $(LOADGEN) uv run jwallet-loadgen fuzz --seeds "$(SEED)"

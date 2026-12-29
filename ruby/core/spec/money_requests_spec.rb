@@ -111,6 +111,24 @@ RSpec.describe MoneyRequests, :db do
       ask({ maya => 5_000 }, order_id:)
     end
 
+    it "leaves out what a reward at the shop covered, and gives it no weight in a refund" do
+      shop = new_merchant
+      Rewards.set_program(db, merchant_id: shop, actor: "spec",
+                              terms: { kind: "CASHBACK", currency: "USD", percent_bps: 1_000, min_purchase: 0, expiry_months: 6 })
+      pay = lambda do |amount, reward|
+        new_order(shop, amount).tap do |id|
+          Payments.pay_with_wallet(db, actor: "spec", key: SecureRandom.uuid, order_id: id, wallet_id: ines.wallet, reward:)
+        end
+      end
+      pay.call(10_000, 0)
+      lunch = pay.call(3_000, 1_000)
+
+      expect { ask({ maya => 2_001 }, order_id: lunch) }.to raise_error(described_class::InvalidRequest, /left to split/)
+      Refunds.create_for_order(db, actor: "spec", key: SecureRandom.uuid, order_id: lunch, amount: usd(500))
+      expect { ask({ maya => 1_501 }, order_id: lunch) }.to raise_error(described_class::InvalidRequest, /left to split/)
+      ask({ maya => 1_500 }, order_id: lunch)
+    end
+
     it "refuses a payment someone else made, or one not made yet" do
       expect { ask({ maya => 100 }, by: theo, order_id:) }.to raise_error(described_class::InvalidRequest, /you made/)
       expect { ask({ maya => 100 }, order_id: new_order(new_merchant, 500)) }.to raise_error(described_class::InvalidRequest)

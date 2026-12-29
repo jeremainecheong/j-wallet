@@ -102,8 +102,9 @@ module Refunds
                                     reference_id: refund_id, currency: payment[:currency],
                                     entries: entries(payment, value, reward, wallet))
       @db[TABLE].insert(id: refund_id, payment_id: payment[:id], order_id: payment[:order_id],
-                        merchant_id: payment[:merchant_id], amount: value, reward_amount: reward,
-                        currency: payment[:currency], status: card ? "PENDING" : "SUCCEEDED", reason:, journal_id:,
+                        merchant_id: payment[:merchant_id], amount: value,
+                        reward_amount: reward, currency: payment[:currency], status: card ? "PENDING" : "SUCCEEDED",
+                        reason:, journal_id:,
                         completed_at: card ? nil : Sequel::CURRENT_TIMESTAMP)
       rewards&.settle!(refund_id:, money: value - reward, reward:)
       announce(payment, refund_id, value, reward)

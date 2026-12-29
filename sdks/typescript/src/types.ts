@@ -555,6 +555,8 @@ export interface Account {
   /** Unique id. */
   id: string;
   object: "account";
+  /** Whether your key moves real money. */
+  livemode: boolean;
   /** How far your verification has come. */
   onboarding_status: "not_submitted" | "pending" | "action_required" | "verification_pending" | "verified" | "restricted" | "rejected";
   /** Whether you can take orders. */
@@ -587,6 +589,8 @@ export interface WebhookEndpoint {
   enabled_events: string[];
   /** A disabled endpoint receives nothing. */
   status: "enabled" | "disabled";
+  /** Whether its events are about real money. */
+  livemode: boolean;
   /** Unix time in seconds. */
   created: number;
   /** Signs every event sent here. Only in the answer to create. */
@@ -623,6 +627,72 @@ export interface WebhookDelivery {
   delivered: number | null;
   /** Unix time in seconds. */
   created: number;
+  /** Whether it is an invented event you asked for. */
+  test_event: boolean;
+}
+
+/** One request to your server. */
+export interface WebhookAttempt {
+  /** 1 for the first. */
+  number: number;
+  /** Whether you asked for this one. */
+  trigger: "automatic" | "resend";
+  /** Whether your server answered with a 2xx. */
+  succeeded: boolean;
+  /** The HTTP status your server answered with. */
+  response_status: number | null;
+  /** The first kilobyte of the answer. */
+  response_body: string | null;
+  /** Why there was no answer, such as a timeout. */
+  error: string | null;
+  /** Unix time in seconds. */
+  started: number;
+  /** How long your server took. */
+  duration_ms: number;
+}
+
+/** A delivery with everything that was sent and answered. */
+export interface WebhookDeliveryDetail {
+  object: "webhook_delivery";
+  /** The event's id. */
+  event: string;
+  /** The endpoint's id. */
+  webhook_endpoint: string;
+  /** Such as order.completed. */
+  event_type: string;
+  /** pending is still being tried. failed ran out of attempts. cancelled belonged to an endpoint you disabled. */
+  status: "pending" | "succeeded" | "failed" | "cancelled";
+  /** How many times it was sent. */
+  attempts: number;
+  /** The HTTP status your server answered with. */
+  last_response_status: number | null;
+  /** What went wrong the last time. */
+  last_error: string | null;
+  /** While pending, in Unix seconds. */
+  next_attempt: number | null;
+  /** Unix time in seconds. */
+  delivered: number | null;
+  /** Unix time in seconds. */
+  created: number;
+  /** Whether it is an invented event you asked for. */
+  test_event: boolean;
+  /** The exact JSON sent on every attempt, before signing. */
+  body: string;
+  /** Newest first, at most 50. */
+  attempt_log: WebhookAttempt[];
+}
+
+export interface WebhookTestParams {
+  /** Any event type, such as order.completed. */
+  event_type?: string;
+}
+
+export interface WebhookResendSummary {
+  object: "webhook_resend";
+  /** How many were queued. */
+  count: number;
+  /** Whether more failed deliveries are left. */
+  has_more: boolean;
 }
 
 export interface WebhookDeliveryList {
@@ -660,6 +730,10 @@ export interface Event<Type extends string = string, Data = Record<string, unkno
   type: Type;
   /** The version of the data. */
   schema_version: number;
+  /** Whether it is about real money. */
+  livemode: boolean;
+  /** Present and true on an invented event you asked for. Never ship on one. */
+  test_event?: boolean;
   /** Unix time in seconds. */
   created: number | null;
   /** What happened. Its fields depend on type. */

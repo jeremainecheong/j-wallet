@@ -41,7 +41,8 @@ module Jwallet
           request["Idempotency-Key"] = message.id
           request["User-Agent"] = "jwallet-mailer/1.0"
           request.body = JSON.generate({ from: message.from, to: [message.to], subject: message.subject, html: message.html,
-                                         text: message.text, reply_to: message.reply_to }.compact)
+                                         text: message.text, reply_to: message.reply_to,
+                                         headers: message.headers.empty? ? nil : message.headers }.compact)
           Net::HTTP.start(@uri.host, @uri.port, use_ssl: @uri.scheme == "https", open_timeout: 5, read_timeout: 15) do |http|
             http.request(request)
           end

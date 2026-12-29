@@ -76,6 +76,13 @@ module Identity
     Limits.policy(buyer_id:, tier:, restricted:)
   end
 
+  # Buyer id => first name, for the buyers who gave one.
+  def first_names(db, buyer_ids)
+    return {} if buyer_ids.empty?
+
+    db[PROFILES].where(buyer_id: buyer_ids).to_h { |row| [row[:buyer_id], Profile.view(row).fetch("first_name")] }
+  end
+
   # Records or corrects what the buyer says about themselves, once per key.
   # Changing a verified fact (name or country) bumps the profile version, so
   # earlier checks stop counting and the buyer drops back to BASIC.

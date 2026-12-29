@@ -14,7 +14,7 @@ module App
     NUMBERS = { every: :every, reward_amount: :reward_amount_minor, percent_bps: :percent_bps,
                 min_purchase: :min_purchase_minor, expiry_months: :expiry_months }.freeze
 
-    before_action { @organisation = request.get? ? require_membership! : require_permission!("account.manage") }
+    before_action { @organisation = require_permission!(request.get? ? "business.view" : "account.manage") }
 
     def show
       found = CoreClient.rewards.get_rewards(V1::GetRewardsRequest.new(merchant_id:), deadline:)

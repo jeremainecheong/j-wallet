@@ -39,8 +39,7 @@ WITH credit AS (
 ), held AS (
   SELECT a.owner_id AS merchant_id, a.currency, sum(b.amount)::INT8 AS amount
     FROM ledger.ledger_accounts a
-    JOIN (SELECT ledger_account_id, amount FROM ledger.balances
-          UNION ALL SELECT ledger_account_id, amount FROM ledger.balance_shards) b ON b.ledger_account_id = a.id
+    JOIN ledger.account_totals b ON b.ledger_account_id = a.id
    WHERE a.owner_type = 'merchant' AND a.purpose = 'rewards'
    GROUP BY 1, 2
 )

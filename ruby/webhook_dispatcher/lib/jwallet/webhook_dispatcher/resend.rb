@@ -10,25 +10,45 @@ module Jwallet
     module Resend
       class NotAllowed < StandardError; end
 
+      QUEUED = { status: "PENDING", pending_trigger: "RESEND", next_attempt_at: Sequel::CURRENT_TIMESTAMP }.freeze
+
       module_function
 
       def call(db, event_id:, endpoint_id:)
         raise Endpoints::NotFound, "event #{event_id} not found" unless Event.uuid?(event_id)
 
         Jwallet::Shared::Db.transaction(db) do
-          endpoint = Endpoints.find!(db, endpoint_id)
-          raise NotAllowed, "endpoint #{endpoint_id} is disabled" unless endpoint[:status] == "ENABLED"
-
+          endpoint = enabled!(db, endpoint_id)
           delivery = db[Tables::DELIVERIES].where(event_id:, endpoint_id:).for_update.first
           if delivery
-            db[Tables::DELIVERIES].where(event_id:, endpoint_id:)
-                                  .update(status: "PENDING", pending_trigger: "RESEND",
-                                          next_attempt_at: Sequel::CURRENT_TIMESTAMP)
+            db[Tables::DELIVERIES].where(event_id:, endpoint_id:).update(QUEUED)
           else
             Fanout.enqueue(db, outbox_event!(db, event_id, endpoint), endpoint, trigger: "RESEND")
           end
           { "event_id" => event_id, "endpoint_id" => endpoint_id, "status" => "PENDING" }
         end
+      end
+
+      BATCH = 1000
+
+      # Queues the endpoint's failed deliveries, oldest first, after its server
+      # was away for days. Tests stay as they are. Returns [count, has_more].
+      def all_failed(db, endpoint_id:, limit: BATCH)
+        Jwallet::Shared::Db.transaction(db) do
+          enabled!(db, endpoint_id)
+          failed = db[Tables::DELIVERIES].where(endpoint_id:, status: "FAILED", test: false)
+          ids = failed.order(:created_at).limit(limit + 1).for_update.select_map(:event_id)
+          queued = ids.first(limit)
+          failed.where(event_id: queued).update(QUEUED) if queued.any?
+          [queued.size, ids.size > limit]
+        end
+      end
+
+      def enabled!(db, endpoint_id)
+        endpoint = Endpoints.find!(db, endpoint_id)
+        raise NotAllowed, "endpoint #{endpoint_id} is disabled" unless endpoint[:status] == "ENABLED"
+
+        endpoint
       end
 
       def outbox_event!(db, event_id, endpoint)

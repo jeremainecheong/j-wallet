@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 from jwallet_common import runtime
-from jwallet_loadgen import edge, fuzz, grpc_h2, metrics, probe, proto, steady, targets
+from jwallet_loadgen import edge, fuzz, grpc_h2, metrics, probe, proto, ramp, shops, steady, targets
 from jwallet_loadgen.core import Attempted, Outcome, classify
 from jwallet_loadgen.grpc_h2 import Reply
 from jwallet_loadgen.scenarios import Expected, Op, Spread
@@ -100,7 +100,7 @@ def test_a_journey_misses_each_limit_it_breaks():
 
 
 def test_the_committed_targets_name_real_journeys():
-    known = {*edge.JOURNEYS, "webhooks"}
+    known = {*edge.JOURNEYS, *shops.JOURNEYS, "webhooks"}
     path = Path(__file__).parents[2] / "test/load/targets.json"
     assert targets.load(path, known).keys() == known
 
@@ -163,3 +163,20 @@ def test_a_leak_shows_as_growth_after_warming_up():
     settled = steady.growth(sizes(lambda t: min(100 + 20 * t, 300)))
     assert leaking["core"]["mb_per_hour"] == pytest.approx(360, rel=0.03)
     assert settled["core"]["mb_per_hour"] == 0
+
+
+def test_ramp_counts_a_wait_as_not_held_and_finds_the_last_pace_that_was():
+    def done(kind: str, first_ok: bool, latency: float, status: int, final_s: float) -> steady.Done:
+        return steady.Done(1.0, kind, first_ok, latency, final_s, True, status)
+
+    calm = [done("pay", True, 0.1, 200, 0.1), done("balance", True, 0.2, 200, 0.2)]
+    busy = [
+        done("pay", True, 0.1, 200, 0.1),
+        done("balance", False, 0.01, 503, 9.0),
+        done("balance", True, 1.5, 200, 1.5),
+    ]
+    rows = [{"offered_per_s": rate} | ramp.summary(some, 8.0) for rate, some in ((100, calm), (200, busy), (300, calm))]
+    assert [(r["held"], r["paid"], r["told_to_wait"]) for r in rows[:2]] == [(1.0, 1.0, 0.0), (0.3333, 1.0, 0.3333)]
+    assert rows[1]["failed"] == {}
+    assert rows[1]["done_per_s"] == round(2 / 8, 1)
+    assert ramp.highest(rows) == 100

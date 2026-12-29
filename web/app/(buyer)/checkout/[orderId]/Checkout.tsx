@@ -359,7 +359,7 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
             reward={fromBalance && using ? usable : null}
             offer={guest && payable(state.order) ? offer?.shop.program : null}
           >
-            {sale && (
+            {sale ? (
               <SaleHeader
                 sale={sale}
                 amount={due}
@@ -371,8 +371,7 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
                   dispatch({ type: "repriced", amount: saleOrder(sale, next).amount, reward: offer?.usable });
                 }}
               />
-            )}
-            {choosing && (
+            ) : choosing ? (
               <AmountField
                 link={choosing}
                 value={typed}
@@ -384,7 +383,7 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink } | { 
                   dispatch({ type: "repriced", amount, reward: offer && atMost(offer.usable, amount) });
                 }}
               />
-            )}
+            ) : null}
           </PayHeader>
           <CardContent className="space-y-6">
             {payable(state.order) ? (

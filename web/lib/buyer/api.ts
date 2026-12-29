@@ -4,13 +4,14 @@
 import "server-only";
 import { headers } from "next/headers";
 import { clientIp } from "@/lib/clientIp";
+import { fetchPatiently } from "@/lib/patience";
 
 export class BuyerApiNotConfigured extends Error {}
 
 export async function buyerApi(body: string, { session, headers }: { session: string | null; headers: Headers }): Promise<Response> {
   const token = process.env.OPS_API_TOKEN;
   if (!token) throw new BuyerApiNotConfigured("OPS_API_TOKEN is not set for the web server.");
-  return fetch(new URL("/graphql", process.env.EDGE_API_URL ?? "http://localhost:3001"), {
+  const init: RequestInit = {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -24,7 +25,19 @@ export async function buyerApi(body: string, { session, headers }: { session: st
     body,
     cache: "no-store",
     signal: AbortSignal.timeout(30_000),
-  });
+  };
+  return fetchPatiently(new URL("/graphql", process.env.EDGE_API_URL ?? "http://localhost:3001"), init, { repeatable: harmlessTwice(body) });
+}
+
+// A query, or a mutation that carries an idempotency key. Not a sign-in code, which would go out twice.
+export function harmlessTwice(body: string): boolean {
+  try {
+    const { query, variables } = JSON.parse(body) as { query?: unknown; variables?: { input?: { idempotencyKey?: unknown } } };
+    if (typeof query !== "string") return false;
+    return /^\s*(query\b|\{)/.test(query) || typeof variables?.input?.idempotencyKey === "string";
+  } catch {
+    return false;
+  }
 }
 
 // Something anyone with the address may see, read while the page is made. No session is sent.

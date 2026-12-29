@@ -41,6 +41,7 @@ module CoreClient
   def accounts = @accounts ||= build(V1::AccountsService)
   def billing = @billing ||= build(V1::BillingService)
   def rewards = @rewards ||= build(V1::RewardsService)
+  def customers = @customers ||= build(V1::CustomersService)
   def support = @support ||= build(V1::SupportService)
   def operators = @operators ||= build(V1::OperatorsService)
 
