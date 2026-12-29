@@ -20,15 +20,24 @@ from typing import Any
 
 # How each source shows up on Stripe's side relative to our positive amount.
 # A capture adds to the platform balance; a refund and a transfer take from it;
-# a payout object on the connected account carries a positive amount.
-SIGN = {"capture": 1, "refund": -1, "transfer": -1, "payout": 1}
+# a payout object on the connected account carries a positive amount. Stripe takes
+# a disputed amount when the dispute opens and gives it back when it is won.
+SIGN = {
+    "capture": 1,
+    "refund": -1,
+    "transfer": -1,
+    "transfer_reversal": 1,
+    "payout": 1,
+    "dispute": -1,
+    "dispute_reversal": 1,
+}
 
 SUCCEEDED, PENDING, FAILED = "succeeded", "pending", "failed"
 
 
 @dataclass(frozen=True, slots=True)
 class InternalItem:
-    source: str  # capture | refund | transfer | payout
+    source: str  # a key of SIGN
     internal_id: str
     stripe_id: str | None  # pi_ for captures, re_, tr_, po_
     amount: int  # positive minor units
@@ -45,7 +54,7 @@ class InternalItem:
 
 @dataclass(frozen=True, slots=True)
 class ExternalItem:
-    source: str  # capture | refund | transfer | payout | other
+    source: str  # a key of SIGN, or other
     stripe_id: str  # the reference we match on (pi_, re_, tr_, po_); the txn id for "other"
     object_id: str  # txn_ or po_: where the evidence lives
     amount: int  # signed, as Stripe reports it
