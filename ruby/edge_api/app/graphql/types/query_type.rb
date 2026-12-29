@@ -79,6 +79,7 @@ module Types
     end
 
     def viewer
+      open_wallet!
       context[:buyer_id] && { id: context[:buyer_id] }
     end
 
@@ -109,6 +110,7 @@ module Types
     end
 
     def money_request(id:)
+      open_wallet!
       MoneyRequests.find(core, id, viewer_id: context[:buyer_id], deadline: core_deadline)
     end
 

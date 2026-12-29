@@ -4,6 +4,7 @@ import { ArrowDownLeft, ChevronRight, CreditCard, Plus, QrCode, RefreshCw, Send 
 import { InstallCard } from "@/components/app/InstallCard";
 import { ActivityRow, EmptyActivity } from "@/components/buyer/ActivityList";
 import { PocketPreview } from "@/components/buyer/Pocket";
+import { QuickUnlockCard } from "@/components/buyer/QuickUnlock";
 import { ShopRewards } from "@/components/rewards/ShopRewards";
 import { SpendWeek } from "@/components/buyer/SpendWeek";
 import type { WalletView } from "@/components/buyer/WalletNav";
@@ -123,6 +124,7 @@ export function HomeView({
         {recent.length > 0 && (
           <div className="order-2 empty:hidden">
             <InstallCard title="Keep jwallet on your phone">Opens in a tap, with your balance and the scanner ready.</InstallCard>
+            {email && <QuickUnlockCard />}
           </div>
         )}
         {!(history.failed && !history.entries) && (

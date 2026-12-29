@@ -10,7 +10,7 @@ export async function DELETE(request: Request): Promise<Response> {
   if (session) {
     try {
       const body = JSON.stringify({ query: "mutation { signOut(input: {}) { signedOut } }" });
-      await buyerApi(body, { session, forwardedFor: request.headers.get("x-forwarded-for") });
+      await buyerApi(body, { session, headers: request.headers });
     } catch (error) {
       console.error("sign-out did not reach the buyer API:", error);
     }

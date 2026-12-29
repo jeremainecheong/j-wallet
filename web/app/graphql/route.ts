@@ -17,13 +17,13 @@ export async function POST(request: Request): Promise<Response> {
 
   let answer: Response;
   try {
-    answer = await buyerApi(body, { session: await buyerSession(), forwardedFor: request.headers.get("x-forwarded-for") });
+    answer = await buyerApi(body, { session: await buyerSession(), headers: request.headers });
   } catch (error) {
     console.error(errorLine("buyer_api_unreachable", error));
     return refuse(503, "RETRY", "jwallet is busy, please try again.");
   }
   const session = answer.headers.get("x-buyer-session");
-  if (session) await setBuyerSession(session);
+  if (session) await setBuyerSession(session, Number(answer.headers.get("x-buyer-session-seconds")) || undefined);
   return new Response(answer.body, {
     status: answer.status,
     headers: { "content-type": answer.headers.get("content-type") ?? "application/json", "cache-control": "no-store" },

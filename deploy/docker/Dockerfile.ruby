@@ -1,6 +1,6 @@
 # One image per Ruby service: docker build --build-arg SERVICE=core -f deploy/docker/Dockerfile.ruby .
 FROM ruby:4.0.10-slim AS build
-RUN apt-get update && apt-get install -y --no-install-recommends build-essential libpq-dev git && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential libpq-dev libssl-dev git && rm -rf /var/lib/apt/lists/*
 ARG SERVICE
 WORKDIR /app
 # Every Ruby app and gem, because apps use each other as path gems (core

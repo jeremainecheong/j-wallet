@@ -63,6 +63,9 @@ be added there.
   moves money: they tell "nothing was sent" from "it may have gone through".
 - `lib/scan.ts` lists the codes the scanner opens: our own `/t/<till>`, `/pay/<code>`, `/checkout/<id>` and `/requests/<id>` links on
   this site, nothing else. A new kind of QR code belongs in that list. Scanning opens a page and never pays.
+- With a passkey (`lib/passkeys.ts`) the wallet locks after five minutes without a request. edge_api refuses with `LOCKED`, `graphql()`
+  holds the request, `components/app/LockScreen` asks, and the same request goes out again. Passkeys belong to the address in
+  `WEB_BASE_URL` (core), so open the app there: `http://localhost:3000`, not `127.0.0.1`.
 - Shops install their dashboard as a separate app (`public/shop.webmanifest`).
 
 Buyers sign in with their email and a six-digit code (`startSignIn` / `verifySignIn`). The email with it

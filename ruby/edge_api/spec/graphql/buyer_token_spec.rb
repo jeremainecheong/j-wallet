@@ -16,14 +16,14 @@ RSpec.describe BuyerToken do
   it "records when the token was issued" do
     now = Time.at(1_800_000_000.1234)
 
-    expect(tokens.session(tokens.issue("abc", now:))).to eq(BuyerToken::Session.new("abc", 1_800_000_000_123))
+    expect(tokens.session(tokens.issue("abc", now:))).to eq(BuyerToken::Session.new("abc", 1_800_000_000_123, false))
   end
 
   it "reads tokens issued before issue times were recorded as issued at 0" do
     verifier = ActiveSupport::MessageVerifier.new("s" * 32, digest: "SHA256", serializer: JSON)
     legacy = verifier.generate("abc", purpose: BuyerToken::PURPOSE, expires_in: 60)
 
-    expect(tokens.session(legacy)).to eq(BuyerToken::Session.new("abc", 0))
+    expect(tokens.session(legacy)).to eq(BuyerToken::Session.new("abc", 0, false))
   end
 
   it "rejects a missing token" do

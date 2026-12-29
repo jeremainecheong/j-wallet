@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { InstallRow } from "@/components/app/InstallCard";
 import { BlockedPeople } from "@/components/buyer/BlockedPeople";
 import { EmailPreferences } from "@/components/buyer/EmailPreferences";
+import { QuickUnlock } from "@/components/buyer/QuickUnlock";
 import { Coin } from "@/components/brand/Coin";
 import { ThemeToggle } from "@/components/shell/ThemeToggle";
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,11 @@ export function AccountView({ buyerId, email, onSignOut }: { buyerId: string; em
       <Section title="Account level">
         <LevelRow always />
       </Section>
+      {email && (
+        <Section title="Quick unlock">
+          <QuickUnlock />
+        </Section>
+      )}
       <InstallRow />
       <Section title="Your buyer id">
         <div className="surface space-y-3 p-4">

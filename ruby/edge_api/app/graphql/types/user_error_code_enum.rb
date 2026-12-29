@@ -5,6 +5,9 @@ module Types
   class UserErrorCodeEnum < BaseEnum
     graphql_name "UserErrorCode"
 
+    value "PASSKEY_EXPIRED", "The passkey answer came too late or was used before: start again"
+    value "PASSKEY_REFUSED", "The passkey is not known here or did not check out: use an emailed code"
+    value "TOO_MANY", "The account holds as many of these as it can"
     value "INSUFFICIENT_FUNDS", "The wallet balance does not cover the amount"
     value "NOT_PAYABLE", "The order or request is already paid, cancelled or not payable this way"
     value "SOLD_OUT", "The payment link has nothing left to sell"
