@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { acceptInvite, setUp } from "@/app/(account)/actions";
+import { Form } from "@/components/Form";
 import { Coin } from "@/components/brand/Coin";
 import { Loader2 } from "@/components/icons";
 import { FormError, useRequestKey } from "@/components/merchant/formState";
@@ -15,7 +16,7 @@ export function SetUpForm({ askName, askBusiness }: { askName: boolean; askBusin
   const [state, submit, pending] = useActionState(setUp, null);
   const action = useRequestKey(state, submit);
   return (
-    <form action={action} className="space-y-4">
+    <Form action={action} className="space-y-4">
       {askName && (
         <div className="grid gap-2">
           <Label htmlFor="your-name">Your name</Label>
@@ -34,7 +35,7 @@ export function SetUpForm({ askName, askBusiness }: { askName: boolean; askBusin
         {pending && <Loader2 className="animate-spin" />}
         {askBusiness ? "Open my business" : "Continue"}
       </Button>
-    </form>
+    </Form>
   );
 }
 
@@ -42,7 +43,7 @@ export function JoinRow({ invite }: { invite: Invite }) {
   const [state, action, pending] = useActionState(acceptInvite, null);
   const business = invite.organisation_name ?? "a team";
   return (
-    <form action={action} className="space-y-3">
+    <Form action={action} className="space-y-3">
       <input type="hidden" name="inviteId" value={invite.id} />
       <div className="flex items-center gap-3">
         <Coin name={business} />
@@ -59,20 +60,20 @@ export function JoinRow({ invite }: { invite: Invite }) {
         </Button>
       </div>
       <FormError state={state} />
-    </form>
+    </Form>
   );
 }
 
 export function JoinButton({ inviteId, business }: { inviteId: string; business: string }) {
   const [state, action, pending] = useActionState(acceptInvite, null);
   return (
-    <form action={action} className="space-y-4">
+    <Form action={action} className="space-y-4">
       <input type="hidden" name="inviteId" value={inviteId} />
       <FormError state={state} />
       <Button type="submit" size="lg" className="w-full" disabled={pending}>
         {pending && <Loader2 className="animate-spin" />}
         Join {business}
       </Button>
-    </form>
+    </Form>
   );
 }

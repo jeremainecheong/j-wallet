@@ -20,10 +20,10 @@ export async function AccountBanner() {
   const submitted = account.onboarding_status !== "not_submitted";
   const needed = neededInWords(account.requirements.currently_due);
   return (
-    <Alert variant="warning">
+    <Alert variant={account.charges_enabled ? "default" : "warning"}>
       <ShieldAlert />
       <AlertTitle>
-        {account.charges_enabled ? "Payouts are paused until your account is verified" : "Finish onboarding to take payments"}
+        {account.charges_enabled ? "One step left before payouts reach your bank" : "Payments are paused on your account"}
       </AlertTitle>
       <AlertDescription className="gap-3">
         <span>
@@ -33,11 +33,11 @@ export async function AccountBanner() {
               ? `Still needed: ${needed}.`
               : submitted
                 ? "We are checking your details. This usually takes a moment."
-                : "Tell us about your business and where to send your money."}
+                : "You can take test payments now. Tell us where to send your money when you are ready."}
         </span>
         {!can(team, "account.manage") && <span>An owner or admin can finish this.</span>}
         {account.onboarding_status !== "rejected" && can(team, "account.manage") && (
-          <OnboardingButton submitted={submitted} label={submitted ? "Continue onboarding" : "Start onboarding"} />
+          <OnboardingButton submitted={submitted} label={submitted ? "Carry on" : "Set up payouts"} />
         )}
         {submitted && account.onboarding_status !== "rejected" && <RefreshWhileChecking />}
       </AlertDescription>

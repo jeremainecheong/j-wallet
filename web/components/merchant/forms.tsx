@@ -1,5 +1,6 @@
 "use client";
 
+import { Form } from "@/components/Form";
 import { Check, Copy, ExternalLink, Loader2, Plus, RotateCcw, Send, Undo2, X } from "@/components/icons";
 import Link from "next/link";
 import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
@@ -15,6 +16,7 @@ import {
   resendWebhook,
 } from "@/app/(merchant)/dashboard/actions";
 import { FormError, useDialogState, useRequestKey } from "@/components/merchant/formState";
+import { cardStatus } from "@/lib/merchant/words";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -96,7 +98,7 @@ export function NewOrderDialog() {
           <div className="grid grid-cols-1 gap-4">
             <DialogHeader>
               <DialogTitle>Order created</DialogTitle>
-              <DialogDescription>Send the buyer this checkout link. They can pay with their jwallet balance or a card.</DialogDescription>
+              <DialogDescription>Send the buyer this link. They can pay with their jwallet balance or a card.</DialogDescription>
             </DialogHeader>
             <CheckoutLink orderId={created.id} />
             <DialogFooter>
@@ -107,24 +109,27 @@ export function NewOrderDialog() {
             </DialogFooter>
           </div>
         ) : (
-          <form action={action} className="grid gap-4">
+          <Form action={action} className="grid gap-4">
             <DialogHeader>
               <DialogTitle>New order</DialogTitle>
-              <DialogDescription>Creates an order the buyer pays through jwallet checkout.</DialogDescription>
+              <DialogDescription>You get a link to send. The buyer opens it and pays.</DialogDescription>
             </DialogHeader>
-            <div className="grid grid-cols-[1fr_6rem] gap-3">
-              <div className="grid gap-2">
-                <Label htmlFor="order-amount">Amount</Label>
-                <Input id="order-amount" name="amount" inputMode="decimal" placeholder="25.00" className="tabular" required />
+            <div className="grid gap-2">
+              <Label htmlFor="order-amount">Amount in US dollars</Label>
+              <div className="relative">
+                <span className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 -translate-y-1/2" aria-hidden>
+                  $
+                </span>
+                <Input id="order-amount" name="amount" inputMode="decimal" autoComplete="off" placeholder="25.00" className="tabular pl-7" autoFocus required />
               </div>
-              <div className="grid gap-2">
-                <Label htmlFor="order-currency">Currency</Label>
-                <Input id="order-currency" name="currency" defaultValue="USD" maxLength={3} className="uppercase" />
-              </div>
+              <input type="hidden" name="currency" value="USD" />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="order-reference">Your reference (optional)</Label>
-              <Input id="order-reference" name="reference" placeholder="INV-1001" maxLength={200} />
+              <Label htmlFor="order-reference">What is it for? (optional)</Label>
+              <Input id="order-reference" name="reference" autoComplete="off" placeholder="Birthday cake, or INV-1001" maxLength={200} aria-describedby="order-reference-hint" />
+              <p id="order-reference-hint" className="text-muted-foreground text-xs">
+                The buyer sees this too.
+              </p>
             </div>
             <div className="grid gap-2">
               <Label htmlFor="order-intent">When to take the money</Label>
@@ -134,8 +139,8 @@ export function NewOrderDialog() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="capture">At payment (capture)</SelectItem>
-                  <SelectItem value="authorize">Later, when I capture (card only)</SelectItem>
+                  <SelectItem value="capture">As soon as they pay</SelectItem>
+                  <SelectItem value="authorize">Later, when I say so (cards only)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -146,7 +151,7 @@ export function NewOrderDialog() {
                 Create order
               </Button>
             </DialogFooter>
-          </form>
+          </Form>
         )}
       </DialogContent>
     </Dialog>
@@ -157,26 +162,26 @@ export function OrderActions({ orderId, canCapture, canVoid }: { orderId: string
   const [state, submit, pending] = useActionState(changeOrder, null);
   const action = useRequestKey(state, submit);
   useEffect(() => {
-    if (state?.ok) toast.success(`Card payment is now ${state.payment.status.replace(/_/g, " ")}`);
+    if (state?.ok) toast.success(cardStatus(state.payment.status));
   }, [state]);
   if (!canCapture && !canVoid) return null;
   return (
-    <form action={action} className="space-y-3">
+    <Form action={action} className="space-y-3">
       <input type="hidden" name="orderId" value={orderId} />
       <div className="flex flex-wrap gap-2">
         {canCapture && (
           <Button type="submit" name="action" value="capture" disabled={pending}>
-            {pending ? <Loader2 className="animate-spin" /> : <Check />} Capture
+            {pending ? <Loader2 className="animate-spin" /> : <Check />} Take the money
           </Button>
         )}
         {canVoid && (
           <Button type="submit" name="action" value="void" variant="outline" disabled={pending}>
-            <X /> Void authorization
+            <X /> Release the card
           </Button>
         )}
       </div>
       <FormError state={state} />
-    </form>
+    </Form>
   );
 }
 
@@ -190,7 +195,7 @@ export function RefundDialog({ orderId, currency, remaining }: { orderId: string
     if (state?.ok) dialog.close();
   }
   useEffect(() => {
-    if (state?.ok) toast.success(state.refund.status === "pending" ? "Refund started; the card network confirms it shortly" : "Refunded");
+    if (state?.ok) toast.success(state.refund.status === "pending" ? "Refund sent. The bank confirms it shortly." : "Refunded");
   }, [state]);
   return (
     <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
@@ -200,20 +205,20 @@ export function RefundDialog({ orderId, currency, remaining }: { orderId: string
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-sm">
-        <form action={action} className="grid gap-4">
+        <Form action={action} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Refund this order</DialogTitle>
             <DialogDescription>Up to {remaining} can still be refunded. Leave the amount blank to refund all of it.</DialogDescription>
           </DialogHeader>
-              <input type="hidden" name="orderId" value={orderId} />
+          <input type="hidden" name="orderId" value={orderId} />
           <input type="hidden" name="currency" value={currency} />
           <div className="grid gap-2">
             <Label htmlFor="refund-amount">Amount ({currency.toUpperCase()})</Label>
             <Input id="refund-amount" name="amount" inputMode="decimal" placeholder="All" className="tabular" />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="refund-reason">Reason</Label>
-            <Input id="refund-reason" name="reason" defaultValue="requested_by_customer" />
+            <Label htmlFor="refund-reason">Reason (optional)</Label>
+            <Input id="refund-reason" name="reason" autoComplete="off" placeholder="Arrived damaged" maxLength={200} />
           </div>
           <FormError state={dialog.shown} />
           <DialogFooter>
@@ -222,7 +227,7 @@ export function RefundDialog({ orderId, currency, remaining }: { orderId: string
               Refund
             </Button>
           </DialogFooter>
-        </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );
@@ -258,10 +263,10 @@ export function NewWebhookDialog() {
             </DialogFooter>
           </div>
         ) : (
-          <form action={action} className="grid gap-4">
+          <Form action={action} className="grid gap-4">
             <DialogHeader>
               <DialogTitle>Add a webhook endpoint</DialogTitle>
-              <DialogDescription>jwallet signs every delivery and retries failures with backoff.</DialogDescription>
+              <DialogDescription>jwallet tells this address about each event you pick, and tries again if it does not answer.</DialogDescription>
             </DialogHeader>
             <div className="grid gap-2">
               <Label htmlFor="webhook-url">Endpoint URL</Label>
@@ -283,7 +288,7 @@ export function NewWebhookDialog() {
                 Add endpoint
               </Button>
             </DialogFooter>
-          </form>
+          </Form>
         )}
       </DialogContent>
     </Dialog>
@@ -293,27 +298,27 @@ export function NewWebhookDialog() {
 export function DisableWebhookButton({ endpointId }: { endpointId: string }) {
   const [state, action, pending] = useActionState(disableWebhook, null);
   return (
-    <form action={action} className="flex items-center gap-2">
+    <Form action={action} className="flex items-center gap-2">
       <input type="hidden" name="endpointId" value={endpointId} />
       <Button type="submit" size="sm" variant="outline" disabled={pending}>
         {pending ? <Loader2 className="animate-spin" /> : <X />} Disable
       </Button>
       {state && !state.ok && <span className="text-destructive text-xs">{state.error}</span>}
-    </form>
+    </Form>
   );
 }
 
 export function ResendButton({ endpointId, eventId }: { endpointId: string; eventId: string }) {
   const [state, action, pending] = useActionState(resendWebhook, null);
   return (
-    <form action={action} className="inline-flex items-center gap-2">
+    <Form action={action} className="inline-flex items-center gap-2">
       <input type="hidden" name="endpointId" value={endpointId} />
       <input type="hidden" name="eventId" value={eventId} />
       <Button type="submit" size="sm" variant="ghost" disabled={pending} aria-label="Resend">
         {pending ? <Loader2 className="animate-spin" /> : state?.ok ? <Check /> : <Send />}
       </Button>
       {state && !state.ok && <span className="text-destructive text-xs">{state.error}</span>}
-    </form>
+    </Form>
   );
 }
 

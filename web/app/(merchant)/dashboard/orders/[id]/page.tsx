@@ -2,15 +2,18 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ChevronLeft } from "@/components/icons";
 import { CheckoutLink, OrderActions, RefundDialog } from "@/components/merchant/forms";
+import { KeepFresh } from "@/components/merchant/KeepFresh";
 import { WithMerchant } from "@/components/merchant/guard";
+import { Time } from "@/components/Time";
 import { Can } from "@/components/team/Can";
-import { StatusBadge } from "@/components/StatusBadge";
+import { StatusBadge, statusLabel } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { MerchantApiError, merchantApi, type CardPayment, type List, type Order, type Refund } from "@/lib/merchant/api";
-import { restMoney, unixTime } from "@/lib/merchant/format";
+import { restMoney, shortId } from "@/lib/merchant/format";
+import { inTab } from "@/lib/merchant/orders";
+import { cardStatus, orderStatus, refundReason } from "@/lib/merchant/words";
 
 type Params = Promise<{ id: string }>;
 
@@ -46,8 +49,10 @@ async function OrderDetail({ params }: { params: Params }) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Order not found</CardTitle>
-          <CardDescription>No order with id {id} belongs to this merchant.</CardDescription>
+          <CardTitle>
+            <h1>Order not found</h1>
+          </CardTitle>
+          <CardDescription>This business has no such order. Check the link, or look for it in your orders.</CardDescription>
         </CardHeader>
       </Card>
     );
@@ -62,14 +67,20 @@ async function OrderDetail({ params }: { params: Params }) {
   const remaining = BigInt(order.amount) - refunded;
   const authorized = card?.status === "authorized";
 
+  const { status, label } = orderStatus(order, refunded);
+  const name = order.merchant_reference || `Order ${shortId(order.id)}`;
+
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      {inTab(order, "waiting") && <KeepFresh />}
       <div className="min-w-0 space-y-6">
         <Card>
           <CardHeader>
-            <CardDescription>{order.merchant_reference || "Order"}</CardDescription>
-            <CardTitle className="tabular flex items-center gap-3 text-3xl font-semibold">
-              {restMoney(order.amount, order.currency)} <StatusBadge status={order.status} />
+            <CardTitle className="space-y-2">
+              <h1 className="text-muted-foreground text-sm font-normal break-words">{name}</h1>
+              <p className="tabular flex flex-wrap items-center gap-3 text-3xl font-semibold">
+                {restMoney(order.amount, order.currency)} <StatusBadge status={status} label={label} />
+              </p>
             </CardTitle>
             <CardAction className="flex gap-2">
               {order.status === "completed" && remaining > BigInt(0) && (
@@ -80,94 +91,89 @@ async function OrderDetail({ params }: { params: Params }) {
             </CardAction>
           </CardHeader>
           <CardContent className="space-y-6">
-            {order.status === "created" && (
+            {order.status === "created" && !authorized && (
               <div className="space-y-2">
-                <p className="text-sm font-medium">Checkout link</p>
+                <p className="text-sm font-medium">Send the buyer this link to pay</p>
                 <CheckoutLink orderId={order.id} />
               </div>
             )}
             {authorized && order.intent === "authorize" && (
               <div className="space-y-2">
-                <p className="text-sm font-medium">The card is authorized. Capture to take the money, or void to release it.</p>
+                <p className="text-sm font-medium">The buyer&apos;s bank said yes. Take the money when you are ready, or release the card to cancel.</p>
                 <Can permission="payments.manage">
                   <OrderActions orderId={order.id} canCapture canVoid />
                 </Can>
               </div>
             )}
             <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-              <Field label="Order id" mono>
-                {order.id}
+              <Field label="Created">
+                <Time at={order.created} />
               </Field>
-              <Field label="Intent">{order.intent === "authorize" ? "Authorize, capture later" : "Capture at payment"}</Field>
-              <Field label="Created">{unixTime(order.created)}</Field>
-              <Field label="Payment" mono>
-                {order.payment ?? "—"}
-              </Field>
+              <Field label="You take the money">{order.intent === "authorize" ? "Later, when you say so" : "As soon as they pay"}</Field>
+              <Field label="Paid with">{order.payment ? (card ? "Card" : "jwallet balance") : card ? "Card, not gone through yet" : "Not paid yet"}</Field>
+              {card && (
+                <Field label="Card">
+                  <StatusBadge status={card.status} label={cardStatus(card.status)} />
+                </Field>
+              )}
+              {card?.failure_message && <Field label="Why the card was refused">{card.failure_message}</Field>}
             </dl>
           </CardContent>
         </Card>
 
-        {refunds && (
-          <Card className="pb-0">
+        {refunds && refunds.data.length > 0 && (
+          <Card>
             <CardHeader>
-              <CardTitle>Refunds</CardTitle>
+              <CardTitle>
+                <h2>Refunds</h2>
+              </CardTitle>
               <CardDescription>
-                {restMoney(refunded.toString(), order.currency)} refunded, {restMoney(remaining.toString(), order.currency)} left.
+                {restMoney(refunded.toString(), order.currency)} went back to the buyer. {restMoney(remaining.toString(), order.currency)} is left.
               </CardDescription>
             </CardHeader>
-            {refunds.data.length === 0 ? (
-              <CardContent className="text-muted-foreground pb-6 text-sm">No refunds.</CardContent>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="pl-6">Refund</TableHead>
-                    <TableHead>Amount</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Reason</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {refunds.data.map((refund) => (
-                    <TableRow key={refund.id}>
-                      <TableCell className="pl-6 font-mono text-xs">{refund.id}</TableCell>
-                      <TableCell className="tabular">{restMoney(refund.amount, refund.currency)}</TableCell>
-                      <TableCell>
-                        <StatusBadge status={refund.status} />
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">{refund.failure_reason ?? refund.reason ?? "—"}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
+            <CardContent>
+              <ul className="divide-y text-sm">
+                {refunds.data.map((refund) => (
+                  <li key={refund.id} className="flex items-center justify-between gap-4 py-3">
+                    <span className="min-w-0 break-words">
+                      {refund.failure_reason ? statusLabel(refund.failure_reason) : refund.reason ? refundReason(refund.reason) : "No reason given"}
+                    </span>
+                    <span className="flex shrink-0 items-center gap-3">
+                      <StatusBadge status={refund.status} label={refund.status === "succeeded" ? "Refunded" : refund.status === "pending" ? "On its way" : undefined} />
+                      <span className="tabular font-medium">{restMoney(refund.amount, refund.currency)}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
           </Card>
         )}
       </div>
 
-      <Card>
+      <Card className="h-fit">
         <CardHeader>
-          <CardTitle>Card payment</CardTitle>
-          <CardDescription>{card ? "The latest card attempt for this order." : "No card attempt. The buyer paid by wallet or has not paid."}</CardDescription>
+          <CardTitle>
+            <h2>For your records</h2>
+          </CardTitle>
+          <CardDescription>Quote these if you ask us about this order.</CardDescription>
         </CardHeader>
-        {card && (
-          <CardContent>
-            <dl className="grid gap-3 text-sm">
-              <Field label="Status">
-                <StatusBadge status={card.status} />
+        <CardContent>
+          <dl className="grid gap-3 text-sm">
+            <Field label="Order number" mono>
+              {order.id}
+            </Field>
+            {order.payment && (
+              <Field label="Payment number" mono>
+                {order.payment}
               </Field>
-              <Field label="Amount">{restMoney(card.amount, card.currency)}</Field>
-              <Field label="Capture">{card.capture_method}</Field>
-              <Field label="Attempt" mono>
-                {card.id}
+            )}
+            {card?.payment_intent && (
+              <Field label="Card payment number" mono>
+                {card.payment_intent}
               </Field>
-              <Field label="PaymentIntent" mono>
-                {card.payment_intent ?? "—"}
-              </Field>
-              {card.failure_message && <Field label="Failure">{card.failure_message}</Field>}
-            </dl>
-          </CardContent>
-        )}
+            )}
+          </dl>
+        </CardContent>
       </Card>
     </div>
   );
@@ -177,7 +183,7 @@ function Field({ label, mono, children }: { label: string; mono?: boolean; child
   return (
     <div className="min-w-0 space-y-1">
       <dt className="text-muted-foreground text-xs">{label}</dt>
-      <dd className={mono ? "truncate font-mono text-xs" : undefined}>{children}</dd>
+      <dd className={mono ? "font-mono text-xs break-all" : undefined}>{children}</dd>
     </div>
   );
 }

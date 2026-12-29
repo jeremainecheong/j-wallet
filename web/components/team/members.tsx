@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState, useSyncExternalStore } from "react";
 import { changeRole, inviteMember, leaveTeam, removeMember, withdrawInvite } from "@/app/(merchant)/dashboard/teamActions";
+import { Form } from "@/components/Form";
 import { Loader2, Mail, Plus } from "@/components/icons";
 import { CopyButton } from "@/components/merchant/forms";
 import { FormError, useDialogState } from "@/components/merchant/formState";
@@ -60,7 +61,7 @@ export function InviteDialog({ actorRole }: { actorRole: Role }) {
             </DialogFooter>
           </div>
         ) : (
-          <form action={action} className="grid gap-5">
+          <Form action={action} className="grid gap-5">
             <DialogHeader>
               <DialogTitle>Invite someone</DialogTitle>
               <DialogDescription>They join by signing in with this email address.</DialogDescription>
@@ -77,7 +78,7 @@ export function InviteDialog({ actorRole }: { actorRole: Role }) {
                 Send invite
               </Button>
             </DialogFooter>
-          </form>
+          </Form>
         )}
       </DialogContent>
     </Dialog>
@@ -108,19 +109,19 @@ export function PendingInviteActions({ invite }: { invite: Invite }) {
   return (
     <div className="grid gap-2">
       <div className="flex flex-wrap gap-2 sm:justify-end">
-        <form action={resend}>
+        <Form action={resend}>
           <input type="hidden" name="email" value={invite.email} />
           <input type="hidden" name="role" value={invite.role} />
           <Button type="submit" size="sm" variant="outline" disabled={busy}>
             {sending ? <Loader2 className="animate-spin" /> : <Mail />} Send again
           </Button>
-        </form>
-        <form action={withdraw}>
+        </Form>
+        <Form action={withdraw}>
           <input type="hidden" name="inviteId" value={invite.id} />
           <Button type="submit" size="sm" variant="ghost" disabled={busy} aria-label={`Withdraw the invite for ${invite.email}`}>
             {withdrawing && <Loader2 className="animate-spin" />} Withdraw
           </Button>
-        </form>
+        </Form>
       </div>
       <FormError state={sent} />
       <FormError state={withdrawn} />
@@ -156,7 +157,7 @@ export function MemberDialog({ member, actorRole }: { member: Member; actorRole:
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         {confirming ? (
-          <form action={remove} className="grid gap-5">
+          <Form action={remove} className="grid gap-5">
             <DialogHeader>
               <DialogTitle>Remove {name}?</DialogTitle>
               <DialogDescription>
@@ -174,9 +175,9 @@ export function MemberDialog({ member, actorRole }: { member: Member; actorRole:
                 Remove from team
               </Button>
             </DialogFooter>
-          </form>
+          </Form>
         ) : (
-          <form action={action} className="grid gap-5">
+          <Form action={action} className="grid gap-5">
             <DialogHeader>
               <DialogTitle>{name}</DialogTitle>
               <DialogDescription>Changes apply within seconds, wherever they are signed in.</DialogDescription>
@@ -193,7 +194,7 @@ export function MemberDialog({ member, actorRole }: { member: Member; actorRole:
                 Save
               </Button>
             </DialogFooter>
-          </form>
+          </Form>
         )}
       </DialogContent>
     </Dialog>
@@ -211,7 +212,7 @@ export function LeaveDialog({ business }: { business: string }) {
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-sm">
-        <form action={action} className="grid gap-5">
+        <Form action={action} className="grid gap-5">
           <DialogHeader>
             <DialogTitle>Leave {business}?</DialogTitle>
             <DialogDescription>You lose access within seconds. Someone on the team has to invite you to come back.</DialogDescription>
@@ -223,7 +224,7 @@ export function LeaveDialog({ business }: { business: string }) {
               Leave the team
             </Button>
           </DialogFooter>
-        </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );

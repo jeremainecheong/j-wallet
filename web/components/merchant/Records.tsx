@@ -1,0 +1,61 @@
+import Link from "next/link";
+import { ArrowRight } from "@/components/icons";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
+export type RecordRow = {
+  id: string;
+  href: string;
+  name: React.ReactNode;
+  // Second line under the name. A phone has room for it only in place of the time.
+  note?: string;
+  phoneNote?: string;
+  status: React.ReactNode;
+  when: React.ReactNode;
+  amount: string;
+};
+
+// A list of orders, payouts or disputes. Wide screens get a column for each
+// fact; a phone gets two lines a row, so the amount is never off the edge.
+export function Records({ what, rows, whenLabel = "Created" }: { what: string; rows: RecordRow[]; whenLabel?: string }) {
+  return (
+    <Table>
+      <TableHeader className="max-md:sr-only">
+        <TableRow>
+          <TableHead className="pl-6">{what}</TableHead>
+          <TableHead className="max-md:hidden">Status</TableHead>
+          <TableHead className="max-md:hidden">{whenLabel}</TableHead>
+          <TableHead className="text-right">Amount</TableHead>
+          <TableHead className="w-10 max-md:hidden">
+            <span className="sr-only">Open</span>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((row) => (
+          // The link covers the whole row, so the row is one big target with one name.
+          <TableRow key={row.id} className="group relative">
+            <TableCell className="py-3.5 pl-5 max-md:w-full max-md:max-w-0 md:pl-6">
+              <Link
+                href={row.href}
+                className="focus-visible:after:ring-ring/60 block truncate font-medium outline-none after:absolute after:inset-0 focus-visible:after:rounded-lg focus-visible:after:ring-[3px] focus-visible:after:ring-inset md:max-w-72"
+              >
+                {row.name}
+              </Link>
+              <span className="text-muted-foreground mt-1 block truncate text-xs md:hidden">{row.phoneNote ?? row.when}</span>
+              {row.note && <span className="text-muted-foreground hidden text-xs md:block">{row.note}</span>}
+            </TableCell>
+            <TableCell className="max-md:hidden">{row.status}</TableCell>
+            <TableCell className="text-muted-foreground max-md:hidden">{row.when}</TableCell>
+            <TableCell className="py-3.5 pr-5 text-right md:pr-2">
+              <span className="tabular font-semibold">{row.amount}</span>
+              <span className="mt-1 flex justify-end md:hidden">{row.status}</span>
+            </TableCell>
+            <TableCell className="pr-5 max-md:hidden">
+              <ArrowRight className="text-muted-foreground size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden />
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}

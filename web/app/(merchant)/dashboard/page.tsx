@@ -2,12 +2,14 @@ import { Suspense } from "react";
 import { AccountBanner } from "@/components/merchant/AccountBanner";
 import { CollectedPanel } from "@/components/merchant/CollectedPanel";
 import { NewOrderDialog } from "@/components/merchant/forms";
+import { KeepFresh } from "@/components/merchant/KeepFresh";
 import { WithMerchant } from "@/components/merchant/guard";
 import { Can } from "@/components/team/Can";
 import { OrderList } from "@/components/merchant/OrderList";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { merchantApi, type List, type Order } from "@/lib/merchant/api";
+import { inTab } from "@/lib/merchant/orders";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -32,8 +34,9 @@ async function Orders(searchParams: SearchParams) {
   const now = Math.floor(new Date().getTime() / 1000);
   return (
     <>
+      {page.data.some((order) => inTab(order, "waiting")) && <KeepFresh />}
       {page.data.length > 0 && <CollectedPanel orders={page.data} more={page.has_more} now={now} />}
-      <OrderList key={search} orders={page.data} more={page.has_more} now={now} initialSearch={search} />
+      <OrderList key={search} orders={page.data} more={page.has_more} now={now} initialSearch={search} first={<Can permission="payments.manage"><NewOrderDialog /></Can>} />
     </>
   );
 }

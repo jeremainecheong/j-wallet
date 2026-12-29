@@ -13,9 +13,9 @@ export type BucketView = {
 
 const BUCKETS: { key: BucketKey; label: string; hint: string }[] = [
   { key: "available", label: "Available", hint: "Goes out in the next payout" },
-  { key: "pending", label: "Pending", hint: "Captured, not yet released" },
-  { key: "held", label: "Held", hint: "Disputes and manual holds" },
-  { key: "reserved", label: "Reserved", hint: "Rolling reserve, released on schedule" },
+  { key: "pending", label: "Pending", hint: "Paid by buyers, clearing now" },
+  { key: "held", label: "Held", hint: "Set aside until a dispute is settled" },
+  { key: "reserved", label: "Reserved", hint: "Kept a while in case of refunds" },
 ];
 
 const OWED_HINT = "Fees or dispute losses bigger than your pending money. New payments pay this down before anything becomes available.";

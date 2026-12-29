@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { createKey, replaceKey, revokeKey } from "@/app/(merchant)/dashboard/teamActions";
+import { Form } from "@/components/Form";
 import { Loader2, Plus, RefreshCw } from "@/components/icons";
 import { CopyButton } from "@/components/merchant/forms";
 import { FormError, useDialogState } from "@/components/merchant/formState";
@@ -36,7 +37,7 @@ export function NewKeyDialog({ merchantId }: { merchantId: string }) {
         {secret ? (
           <SecretOnce secret={secret} onDone={dialog.close} />
         ) : (
-          <form action={action} className="grid gap-5">
+          <Form action={action} className="grid gap-5">
             <DialogHeader>
               <DialogTitle>New API key</DialogTitle>
               <DialogDescription>Use one key for each place that needs it, so you can replace one without touching the rest.</DialogDescription>
@@ -53,7 +54,7 @@ export function NewKeyDialog({ merchantId }: { merchantId: string }) {
                 Create key
               </Button>
             </DialogFooter>
-          </form>
+          </Form>
         )}
       </DialogContent>
     </Dialog>
@@ -96,7 +97,7 @@ function ReplaceKeyDialog({ apiKey, merchantId }: { apiKey: ApiKey; merchantId: 
         {secret ? (
           <SecretOnce secret={secret} onDone={dialog.close} />
         ) : (
-          <form action={action} className="grid gap-5">
+          <Form action={action} className="grid gap-5">
             <DialogHeader>
               <DialogTitle>Replace {apiKey.name}</DialogTitle>
               <DialogDescription>You get a new key now. The old one keeps working for as long as you need to switch over.</DialogDescription>
@@ -127,7 +128,7 @@ function ReplaceKeyDialog({ apiKey, merchantId }: { apiKey: ApiKey; merchantId: 
                 Replace key
               </Button>
             </DialogFooter>
-          </form>
+          </Form>
         )}
       </DialogContent>
     </Dialog>
@@ -145,7 +146,7 @@ function RevokeKeyDialog({ apiKey, merchantId }: { apiKey: ApiKey; merchantId: s
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-sm">
-        <form action={action} className="grid gap-5">
+        <Form action={action} className="grid gap-5">
           <DialogHeader>
             <DialogTitle>Revoke {apiKey.name}?</DialogTitle>
             <DialogDescription>Anything using this key stops working at once. This cannot be undone.</DialogDescription>
@@ -159,7 +160,7 @@ function RevokeKeyDialog({ apiKey, merchantId }: { apiKey: ApiKey; merchantId: s
               Revoke key
             </Button>
           </DialogFooter>
-        </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );
