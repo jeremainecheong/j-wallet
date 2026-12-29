@@ -52,6 +52,13 @@ RSpec.describe Jwallet::Mailer::Templates do
     expect(render("refund", **refund, amount_minor: 0, reward_minor: 450).subject).to end_with("is back")
   end
 
+  it "says which shop is writing and how to stop it" do
+    message = render("shop_message", body: "One\n\n<b>Two</b>")
+    expect(message.text).to include("Hi Ines,", "/pay/sample2345", "Stop messages from", "/stop/sample")
+    expect(message.html).to include("&lt;b&gt;Two&lt;/b&gt;")
+    expect(render("shop_message", link_code: nil, name: nil).text).not_to match(%r{/pay/|Hi })
+  end
+
   it "formats money by currency" do
     format = Jwallet::Mailer::Format
     expect(format.money(1_234_567, "USD")).to eq("$12,345.67")

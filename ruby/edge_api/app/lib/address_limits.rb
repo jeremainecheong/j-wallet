@@ -21,6 +21,8 @@ module AddressLimits
     payment_link_order: [40, 15.minutes],
     # Everyone in a shop shares its Wi-Fi's one address.
     till_order: [600, 15.minutes],
+    # The way out of a shop's messages, open to anyone with the link from one.
+    stop_code: [120, 15.minutes],
     team_start_sign_in: [10, 15.minutes],
     team_verify_sign_in: [30, 15.minutes],
     api_key_refusals: [60, 5.minutes],

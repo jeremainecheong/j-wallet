@@ -1,0 +1,277 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "google/protobuf/timestamp.proto";
+import "jwallet/core/v1/common.proto";
+
+// A shop's customers, the messages it writes them, and what they agreed to.
+service CustomersService {
+  // A page of customers, with the counts per group.
+  rpc ListCustomers(ListCustomersRequest) returns (ListCustomersResponse);
+  rpc GetCustomer(GetCustomerRequest) returns (GetCustomerResponse);
+  // After how many days without a visit a customer has lapsed.
+  rpc SetLapsedDays(SetLapsedDaysRequest) returns (SetLapsedDaysResponse);
+  rpc AddCustomerNote(AddCustomerNoteRequest) returns (CustomerNote);
+  // Deletes it for good.
+  rpc RemoveCustomerNote(RemoveCustomerNoteRequest) returns (RemoveCustomerNoteResponse);
+  // What was sent and what followed, newest first, with who can be reached now.
+  rpc ListCampaigns(ListCampaignsRequest) returns (ListCampaignsResponse);
+  // Writes to a group or one customer: only to those who agreed, at most once a week each.
+  rpc SendCustomerMessage(SendCustomerMessageRequest) returns (SendCustomerMessageResponse);
+  // Starts or rewrites a message that goes out by itself.
+  rpc SetAutomaticMessage(SetAutomaticMessageRequest) returns (SetAutomaticMessageResponse);
+  rpc StopAutomaticMessage(StopAutomaticMessageRequest) returns (StopAutomaticMessageResponse);
+  // Sends what is due at the next shop. Call again with next_merchant_id until it is empty.
+  rpc RunCustomerMessages(RunCustomerMessagesRequest) returns (RunCustomerMessagesResponse);
+
+  // Where a buyer stands with the shop behind an order they paid.
+  rpc GetShopConsent(GetShopConsentRequest) returns (ShopConsent);
+  // The shops a buyer shares with.
+  rpc ListShopConsents(ListShopConsentsRequest) returns (ListShopConsentsResponse);
+  rpc SetShopConsent(SetShopConsentRequest) returns (ShopConsent);
+  // The link in a message: stops that shop's messages, or starts them again.
+  rpc AnswerByStopCode(AnswerByStopCodeRequest) returns (ShopConsent);
+}
+
+message Customer {
+  string id = 1;
+  // What the shop calls someone who has not shared who they are.
+  string code = 2;
+  // Set only when the customer shares them and the caller asked for contacts.
+  string name = 3;
+  string email = 4;
+  // REGULAR, NEW, OCCASIONAL or LAPSED.
+  string group = 5;
+  int64 visits = 6;
+  Money spent = 7;
+  google.protobuf.Timestamp first_visit_at = 8;
+  google.protobuf.Timestamp last_visit_at = 9;
+  bool shared = 10;
+  bool messages = 11;
+  // Agreed to messages and not written to in the last week.
+  bool reachable = 12;
+}
+
+message CustomerGroup {
+  string name = 1;
+  int64 count = 2;
+  int64 agreed = 3;
+  int64 reachable = 4;
+}
+
+message CustomerWeek {
+  // The week's Monday, YYYY-MM-DD.
+  string starts_on = 1;
+  int64 customers = 2;
+  // Those who had been in before.
+  int64 returning = 3;
+}
+
+message ListCustomersRequest {
+  string merchant_id = 1;
+  // Empty for everybody.
+  string group = 2;
+  // A code, or part of a shared name or email.
+  string query = 3;
+  // RECENT (default), SPENT or VISITS.
+  string sort = 4;
+  int32 limit = 5;
+  int32 offset = 6;
+  // Fill in shared names and emails, and search them.
+  bool with_contacts = 7;
+}
+
+message ListCustomersResponse {
+  repeated Customer customers = 1;
+  bool has_more = 2;
+  int64 total = 3;
+  repeated CustomerGroup groups = 4;
+  int32 lapsed_days = 5;
+  // Customers in the last 30 days.
+  int64 month = 6;
+  // The last 12, oldest first.
+  repeated CustomerWeek weeks = 7;
+  // False while a shop's older orders are still being counted.
+  bool complete = 8;
+}
+
+message GetCustomerRequest {
+  string merchant_id = 1;
+  string id = 2;
+  bool with_contacts = 3;
+}
+
+message CustomerVisit {
+  string order_id = 1;
+  google.protobuf.Timestamp at = 2;
+  Money paid = 3;
+  int64 returned_minor = 4;
+}
+
+message CustomerNote {
+  string id = 1;
+  string body = 2;
+  // The team member's user id.
+  string written_by = 3;
+  google.protobuf.Timestamp created_at = 4;
+}
+
+message CustomerMessage {
+  string id = 1;
+  string title = 2;
+  string body = 3;
+  bool automatic = 4;
+  google.protobuf.Timestamp sent_at = 5;
+  // The customer paid within 14 days of it.
+  bool followed = 6;
+}
+
+message GetCustomerResponse {
+  Customer customer = 1;
+  int32 lapsed_days = 2;
+  repeated CustomerVisit visits = 3;
+  repeated CustomerNote notes = 4;
+  repeated CustomerMessage messages = 5;
+}
+
+message SetLapsedDaysRequest {
+  string merchant_id = 1;
+  int32 days = 2;
+}
+
+message SetLapsedDaysResponse {}
+
+message AddCustomerNoteRequest {
+  string merchant_id = 1;
+  string customer_id = 2;
+  string user_id = 3;
+  string body = 4;
+}
+
+message RemoveCustomerNoteRequest {
+  string merchant_id = 1;
+  string note_id = 2;
+}
+
+message RemoveCustomerNoteResponse {}
+
+message Campaign {
+  string id = 1;
+  bool automatic = 2;
+  // ALL, REGULAR, NEW, OCCASIONAL, LAPSED, ONE or VISITS.
+  string audience = 3;
+  // VISITS: after how many.
+  int32 after_visits = 4;
+  // ONE: whom.
+  string customer_id = 5;
+  string title = 6;
+  string body = 7;
+  string payment_link_id = 8;
+  // SENDING, ON or DONE.
+  string status = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp last_sent_at = 11;
+  int64 sent = 12;
+  // Customers who paid within 14 days of getting it, and what the shop kept.
+  int64 came_back = 13;
+  Money sales = 14;
+}
+
+message ListCampaignsRequest {
+  string merchant_id = 1;
+}
+
+message ListCampaignsResponse {
+  repeated Campaign campaigns = 1;
+  repeated CustomerGroup groups = 2;
+  int32 lapsed_days = 3;
+}
+
+message SendCustomerMessageRequest {
+  IdempotencyContext idempotency = 1;
+  string merchant_id = 2;
+  string audience = 3;
+  // For audience ONE.
+  string customer_id = 4;
+  string title = 5;
+  string body = 6;
+  // What the button opens; empty for no button.
+  string payment_link_id = 7;
+}
+
+message SendCustomerMessageResponse {
+  string campaign_id = 1;
+}
+
+message SetAutomaticMessageRequest {
+  string merchant_id = 1;
+  string actor = 2;
+  // LAPSED or VISITS.
+  string audience = 3;
+  int32 after_visits = 4;
+  string title = 5;
+  string body = 6;
+  string payment_link_id = 7;
+}
+
+message SetAutomaticMessageResponse {
+  string campaign_id = 1;
+}
+
+message StopAutomaticMessageRequest {
+  string merchant_id = 1;
+  string audience = 2;
+}
+
+message StopAutomaticMessageResponse {}
+
+message RunCustomerMessagesRequest {
+  string after_merchant_id = 1;
+}
+
+message RunCustomerMessagesResponse {
+  int64 sent = 1;
+  string next_merchant_id = 2;
+}
+
+message ShopConsent {
+  string merchant_id = 1;
+  string merchant_name = 2;
+  // They answered the question before, either way.
+  bool asked = 3;
+  bool shared = 4;
+  bool messages = 5;
+  // False for sandbox guests, who have no address to share.
+  bool can_agree = 6;
+  google.protobuf.Timestamp last_message_at = 7;
+}
+
+message GetShopConsentRequest {
+  string buyer_id = 1;
+  string order_id = 2;
+}
+
+message ListShopConsentsRequest {
+  string buyer_id = 1;
+}
+
+message ListShopConsentsResponse {
+  repeated ShopConsent shops = 1;
+}
+
+message SetShopConsentRequest {
+  string buyer_id = 1;
+  // One of the two.
+  string merchant_id = 2;
+  string order_id = 3;
+  bool shared = 4;
+  bool messages = 5;
+  // PAID or WALLET.
+  string source = 6;
+}
+
+message AnswerByStopCodeRequest {
+  string code = 1;
+  bool messages = 2;
+}

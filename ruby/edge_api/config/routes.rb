@@ -80,6 +80,13 @@ Rails.application.routes.draw do
       end
       resource :rewards, only: %i[show update destroy]
       resources :locations, only: %i[index create update destroy]
+      put "customers/lapsed_days", to: "customers#lapsed_days"
+      resources :customers, only: %i[index show] do
+        resources :notes, only: %i[create destroy], controller: :customer_notes
+      end
+      put "customer_messages/automatic/:moment", to: "customer_messages#automatic"
+      delete "customer_messages/automatic/:moment", to: "customer_messages#stop_automatic"
+      resources :customer_messages, only: %i[index create]
       resources :api_keys, only: %i[index create destroy] do
         post :roll, on: :member
       end

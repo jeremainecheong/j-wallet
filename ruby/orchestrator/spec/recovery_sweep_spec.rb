@@ -215,6 +215,19 @@ RSpec.describe Jwallet::Orchestrator::Recovery do
     end
   end
 
+  describe described_class::ShopMessages do
+    it "goes on from shop to shop until there are none left" do
+      stub = instance_double(Jwallet::Core::V1::CustomersService::Stub)
+      rounds = [[2, "a"], [0, "b"], [0, ""]].map do |sent, next_merchant_id|
+        Jwallet::Core::V1::RunCustomerMessagesResponse.new(sent:, next_merchant_id:)
+      end
+      asked = []
+      allow(stub).to receive(:run_customer_messages) { asked << it.after_merchant_id and rounds.shift }
+      expect(described_class.new(stub:).execute).to eq("found" => 2, "resumed" => 2)
+      expect(asked).to eq(["", "a", "b"])
+    end
+  end
+
   describe described_class::SweepWorkflow do
     # Runs the workflow with every sweep faked; the named one is refused.
     def run_sweeps(broken: nil)
