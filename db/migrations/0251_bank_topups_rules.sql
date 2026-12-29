@@ -3,10 +3,10 @@ USE jwallet;
 
 ALTER TABLE wallet.topups DROP CONSTRAINT IF EXISTS check_status;
 -- RETURNED: the money was on its way, or had arrived, and went back.
-ALTER TABLE wallet.topups ADD CONSTRAINT topups_status CHECK (status IN ('PENDING', 'SUCCEEDED', 'FAILED', 'RETURNED'));
-ALTER TABLE wallet.topups ADD CONSTRAINT topups_method CHECK (
+ALTER TABLE wallet.topups ADD CONSTRAINT IF NOT EXISTS topups_status CHECK (status IN ('PENDING', 'SUCCEEDED', 'FAILED', 'RETURNED'));
+ALTER TABLE wallet.topups ADD CONSTRAINT IF NOT EXISTS topups_method CHECK (
   (method = 'CARD' AND bank_account_id IS NULL AND advanced = 0 AND NOT auto) OR (method = 'BANK' AND bank_account_id IS NOT NULL));
-ALTER TABLE wallet.topups ADD CONSTRAINT topups_advanced CHECK (advanced BETWEEN 0 AND amount AND shortfall BETWEEN 0 AND amount);
+ALTER TABLE wallet.topups ADD CONSTRAINT IF NOT EXISTS topups_advanced CHECK (advanced BETWEEN 0 AND amount AND shortfall BETWEEN 0 AND amount);
 
 CREATE INDEX IF NOT EXISTS topups_in_flight ON wallet.topups (wallet_id) STORING (amount, advanced) WHERE status = 'PENDING';
 CREATE INDEX IF NOT EXISTS topups_returned ON wallet.topups (wallet_id, returned_at) WHERE status = 'RETURNED';
