@@ -7,10 +7,12 @@ FROM integration\.(outbox|emails) WHERE
 ^SELECT _ AS one FROM customers\.messages WHERE \(buyer_id = _\) LIMIT _$
 ^SELECT response FROM integration\.idempotency_requests WHERE \(idem_key = _\) LIMIT _$
 ^SELECT stripe_event_id FROM integration\.stripe_events WHERE \(type = _\) LIMIT _$
+^SELECT username FROM system\.users$
 ^UPDATE customers\.consents SET last_message_at = _$
 
-# Tables that stay small: our own staff, and the rules they write.
+# Tables that stay small: our own staff, the rules they write, and the parts of jwallet on the status page.
 FROM ops\.operators ORDER BY email$
+status\.component(s|_days)\b
 ^SELECT \* FROM risk\.rules WHERE \(removed_at IS NULL\) ORDER BY created_at$
 
 # An index over only what is still open, read whole on purpose: people who owe money.
@@ -27,3 +29,9 @@ FROM ops\.operators ORDER BY email$
 # customers).
 name_tokens @> string_to_array\(_, _\)
 ^SELECT id FROM onboarding\.merchants WHERE \(name ILIKE _\) ORDER BY name, id LIMIT _$
+
+# Everybody whose balance is topped up by itself, once a minute.
+^SELECT r\.wallet_id FROM wallet\.auto_topups AS r
+
+# After changing the key that seals secrets, by hand: rewrites the stored answers that hold one.
+^SELECT actor, idem_key, response->>_ AS id
