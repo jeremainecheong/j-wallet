@@ -10,7 +10,7 @@ module Jwallet
     class ShopFront
       TEAMS = {
         "fern-and-field" => [["Iris Vantongeren", "ADMIN"], ["Samir Holt", "DEVELOPER"], ["Beatrix Lowe", "SUPPORT"],
-                             ["Anselm Pryor", "VIEWER"]],
+                             ["Anselm Pryor", "VIEWER"], ["Wren Abbott", "CASHIER"]],
         "northside-books" => [["Gideon Ames", "SUPPORT"], ["Wilhelmina Tate", "ADMIN"]],
         "kestrel-cycles" => [["Rhea Donnelly", "SUPPORT"]]
       }.freeze

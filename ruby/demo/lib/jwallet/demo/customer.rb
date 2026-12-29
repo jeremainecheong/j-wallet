@@ -34,6 +34,17 @@ module Jwallet
         @actions.pay(shop, buyer, item, order_id, amount, from_wallet:)
       end
 
+      # Pays at the counter with their phone. Most have an account; the rest pay by card.
+      def buy_at_counter(sale)
+        shop, buyer, basket, tip = sale.to_h.values_at(:shop, :buyer, :basket, :tip)
+        item = sale.item
+        amount = sale.amount
+        order_id = Counter.new(@actions).order(basket, tip)
+        return @actions.pay_as_guest(shop, item, order_id, amount, Catalog::CARDS.sample(random: @rng)) if buyer.guest?
+
+        @actions.pay(shop, buyer, item, order_id, amount, from_wallet: wallet_share(buyer, amount))
+      end
+
       # Adds money the way people do, in round amounts, within their limits.
       def top_up(buyer, at_least: 0)
         amount = TOP_UPS.sample(random: @rng)

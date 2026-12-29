@@ -25,7 +25,7 @@ module Jwallet
         case event.twist
         when "refunded" then refund(sale, day + @rng.rand(1..6))
         when "disputed" then dispute(sale, day + @rng.rand(6..20))
-        else @builder.sales[sale.shop.slug] << [day, sale] if sale.paid_by == "card"
+        else remember(sale, event, day)
         end
       end
 
@@ -44,6 +44,13 @@ module Jwallet
       end
 
       private
+
+      # A later dispute picks from these. Its evidence speaks of a parcel, so nothing sold over the counter.
+      def remember(sale, event, day)
+        return if sale.paid_by != "card" || event.is_a?(Script::CounterSale)
+
+        @builder.sales[sale.shop.slug] << [day, sale]
+      end
 
       def finish_work(sale, day)
         done = day + @rng.rand(1..4)
