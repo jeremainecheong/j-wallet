@@ -113,7 +113,9 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
 27. **Subscriptions.** A plan is a black pass with the shop's coin (`components/subscriptions/Pass`), the same card when joining, in the
     wallet and on its own page, and its last line always says what happens next and when. Before the button stands everything agreed
     to: what is taken today, what comes after, and that it ends in one step. Ending is one dialog, says what is kept and until when, and
-    offers no discount and asks no reason. An overdue payment is said in plain words with one button to put it right. The shop sees what
+    offers no discount and asks no reason. What a plan includes ("1 coffee a day") is used at the counter: the button asks once whether you
+    are there, then the phone turns into one dark screen with a running clock and four digits, and the till shows the same digits by
+    itself. A picture has no running clock and its number is already crossed off. An overdue payment is said in plain words with one button to put it right. The shop sees what
     comes in each month first, then who needs a word.
 28. **First screens.** A new shop's dashboard is not an empty table but its own stamp and three steps (`components/merchant/FirstSteps`), ticked as
     they are done. A wallet that has never paid a shop shows the empty card and the scanner (`FirstVisit`).

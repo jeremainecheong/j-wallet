@@ -123,7 +123,7 @@ RSpec.describe Jwallet::Core::SubscriptionsService, :db do
       expect(used.use).to have_attributes(plan_name: "Coffee pass", includes: "coffee", used_by: "BUYER", number: /\A\d{4}\z/)
       expect(code_of(:use_subscription, idempotency: idem, id:, merchant_id:)).to eq("subscription_used_up")
 
-      expect(ask(:list_subscription_uses, merchant_id:).uses).to eq([used.use])
+      expect(ask(:list_subscription_uses, merchant_id:)).to have_attributes(uses: [used.use], offered: true)
       expect(ask(:get_subscription, id:, buyer_id:).uses).to eq([used.use])
       expect(ask(:get_subscription_results, merchant_id:).used).to eq(1)
 
@@ -137,7 +137,7 @@ RSpec.describe Jwallet::Core::SubscriptionsService, :db do
       id = start.subscription.id
       expect(code_of(:use_subscription, idempotency: idem, id:, buyer_id: new_buyer)).to eq("resource_missing")
       expect(code_of(:use_subscription, idempotency: idem, id:, merchant_id: new_merchant)).to eq("resource_missing")
-      expect(ask(:list_subscription_uses, merchant_id: new_merchant).uses).to be_empty
+      expect(ask(:list_subscription_uses, merchant_id: new_merchant)).to have_attributes(uses: [], offered: false)
     end
   end
 end

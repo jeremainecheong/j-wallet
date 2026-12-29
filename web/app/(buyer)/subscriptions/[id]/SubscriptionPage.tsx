@@ -8,6 +8,7 @@ import { ChevronLeft, Loader2, RefreshCw } from "@/components/icons";
 import { Notice } from "@/components/subscriptions/Notice";
 import { Pass } from "@/components/subscriptions/Pass";
 import { useCardPayment } from "@/components/subscriptions/useCardPayment";
+import { UsePass } from "@/components/subscriptions/UsePass";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { PaymentAttempt } from "@/graphql/checkout";
@@ -22,6 +23,7 @@ import {
   type SubscriptionData,
   type SubscriptionDetails,
   type SubscriptionPayment,
+  type SubscriptionUse,
 } from "@/graphql/subscriptions";
 import { useFreshOnReturn } from "@/lib/app/fresh";
 import { GraphQLRequestError, graphql } from "@/lib/graphql";
@@ -122,7 +124,7 @@ function Details({
   onChange: (subscription: Subscription) => void;
   onReload: () => void;
 }) {
-  const { subscription: sub, payments, paymentAttempt } = details;
+  const { subscription: sub, payments, uses, paymentAttempt } = details;
   // The payment started here, or the one jwallet says is under way, until it has ended.
   const [started, setStarted] = useState<PaymentAttempt | null>(null);
   const [ended, setEnded] = useState<string | null>(null);
@@ -142,6 +144,7 @@ function Details({
       <Pass shop={sub.merchantName} plan={sub.plan} badge={mark(sub)}>
         <span data-testid="subscription-standing">{standing(sub, new Date())}</span>
       </Pass>
+      <UsePass sub={sub} uses={uses} onUsed={onChange} />
       {error && <MoveError message={error} />}
       {attempt ? (
         <UnderWay
@@ -180,6 +183,7 @@ function Details({
           {!sub.ends && sub.status !== "JOINING" && <CancelDialog sub={sub} onChange={onChange} />}
         </div>
       )}
+      {uses.length > 0 && <Uses uses={uses} />}
       {payments.length > 0 && <Payments payments={payments} />}
     </div>
   );
@@ -273,6 +277,25 @@ function UnderWay({ sub, attempt, onEnded }: { sub: Subscription; attempt: Payme
         </Button>
       )}
     </div>
+  );
+}
+
+function Uses({ uses }: { uses: SubscriptionUse[] }) {
+  const now = new Date();
+  const time = (at: string) => new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  return (
+    <Section title="Used">
+      <ul className="surface divide-y px-4" data-testid="subscription-uses">
+        {uses.slice(0, 7).map((use) => (
+          <li key={use.id} className="flex min-h-12 items-center justify-between gap-4 py-3 text-sm">
+            <span className={use.undone ? "text-muted-foreground" : "font-medium"}>
+              {dayText(use.usedAt, now)}, {time(use.usedAt)}
+            </span>
+            <span className="text-muted-foreground tabular">{use.undone ? "Given back" : use.number}</span>
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }
 

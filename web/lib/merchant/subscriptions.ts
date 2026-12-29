@@ -1,6 +1,7 @@
 // A shop's subscriptions as the API returns them. Amounts are integer minor units.
 import type { Amount } from "@/lib/billing/types";
-import { everyText, type Mark } from "@/lib/subscriptions";
+import { includesText, leftText, type Includes } from "@/lib/includes";
+import { everyText, type Mark, type Period } from "@/lib/subscriptions";
 import { restMoney } from "./format";
 
 type Terms = { amount: number; currency: string; period_unit: "week" | "month" | "year"; period_count: number };
@@ -14,6 +15,8 @@ export type Plan = Terms & {
   name: string;
   description: string;
   trial_days: number;
+  /** What people get to use at the counter; null for nothing. */
+  includes: Includes | null;
   subscribers: HeadCount;
   created: number;
 };
@@ -37,8 +40,26 @@ export type Subscriber = Terms & {
   cancel_reason: string | null;
   failure_code: string | null;
   next_try_at: number | null;
+  includes: (Includes & { left: number; more_at: number | null }) | null;
   created: number;
 };
+
+/** One of what a plan includes, handed over. */
+export type PassUse = {
+  id: string;
+  subscription: string;
+  plan_name: string;
+  name: string;
+  /** The customer's phone shows it too. */
+  number: string;
+  customer_email: string | null;
+  used_by: "customer" | "shop";
+  used_at: number;
+  undone_at: number | null;
+};
+
+/** offered: whether any plan includes something. */
+export type PassesToday = { offered: boolean; uses: PassUse[] };
 
 export type SubscriberPayment = {
   id: string;
@@ -57,13 +78,15 @@ export type Results = {
   /** What everybody who pays now brings in, spread over months. */
   monthly: Amount;
   people: HeadCount;
-  last_30_days: { joined: number; left: number; taken: Amount; recovered: Amount };
+  last_30_days: { joined: number; left: number; taken: Amount; recovered: Amount; used: number };
   /** The last 12, oldest first. */
   weeks: { starts_on: string; taken_minor: number; payments: number }[];
 };
 
-export const termsText = (terms: Terms) =>
-  `${restMoney(terms.amount, terms.currency)} ${everyText({ unit: terms.period_unit.toUpperCase() as "MONTH", count: terms.period_count })}`;
+const periodOf = (terms: Terms): Period => ({ unit: terms.period_unit.toUpperCase() as Period["unit"], count: terms.period_count });
+export const termsText = (terms: Terms) => `${restMoney(terms.amount, terms.currency)} ${everyText(periodOf(terms))}`;
+export const planIncludes = (plan: Plan) => plan.includes && includesText(plan.includes, periodOf(plan));
+export const stillLeft = (sub: Subscriber) => sub.includes && leftText(sub.includes.left, sub.includes, periodOf(sub));
 
 // What renews next year says so.
 export const dayStyle = ({ period_unit }: Terms) => (period_unit === "year" ? "with year" : true);

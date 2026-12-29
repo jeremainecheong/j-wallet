@@ -12,6 +12,10 @@ export type Plan = {
   periodUnit: "WEEK" | "MONTH" | "YEAR";
   periodCount: number;
   trialDays: number;
+  // What people get to use at the counter, such as "coffee"; null for nothing.
+  includes: string | null;
+  includesCount: number;
+  includesEvery: "DAY" | "PERIOD" | null;
 };
 
 // What joining now would mean for whoever asks. Each buyer gets a shop's free days once.
@@ -52,16 +56,23 @@ export type Subscription = {
   canceledAt: string | null;
   nextTryAt: string | null;
   retryUntil: string | null;
+  // Of what the plan includes, for now.
+  usesLeft: number;
+  moreAt: string | null;
 };
+
+// One of them, handed over. The shop's till shows the same number.
+export type SubscriptionUse = { id: string; number: string; usedAt: string; undone: boolean };
 
 export type SubscriptionPayment = { id: string; orderId: string; amount: Money; paid: boolean; at: string; periodStart: string; periodEnd: string };
 
 const MONEY = "{ amountMinor currency }";
-const PLAN_FIELDS = `id code name description periodUnit periodCount trialDays price ${MONEY}`;
+const PLAN_FIELDS = `id code name description periodUnit periodCount trialDays includes includesCount includesEvery price ${MONEY}`;
 const SUBSCRIPTION_FIELDS = `
   id merchantName status payWith cardId ends pauses stoppedBy cancelReason failureCode paymentUnderWay
-  periodEnd createdAt resumesAt canceledAt nextTryAt retryUntil plan { ${PLAN_FIELDS} }
+  periodEnd createdAt resumesAt canceledAt nextTryAt retryUntil usesLeft moreAt plan { ${PLAN_FIELDS} }
 `;
+const USE_FIELDS = "id number usedAt undone";
 const BUYER_FIELDS = `viewer { id email wallet(currency: $currency) { available ${MONEY} } }`;
 
 export type SubscriptionBuyer = { id: string; email: string | null; wallet: { available: Money } };
@@ -86,13 +97,14 @@ export const SUBSCRIPTION_QUERY = `
   query Subscription($id: ID!, $currency: String!) {
     subscription(id: $id) {
       subscription { ${SUBSCRIPTION_FIELDS} }
+      uses { ${USE_FIELDS} }
       payments { id orderId paid at periodStart periodEnd amount ${MONEY} }
       paymentAttempt { ${ATTEMPT_FIELDS} }
     }
     ${BUYER_FIELDS}
   }
 `;
-export type SubscriptionDetails = { subscription: Subscription; payments: SubscriptionPayment[]; paymentAttempt: PaymentAttempt | null };
+export type SubscriptionDetails = { subscription: Subscription; payments: SubscriptionPayment[]; uses: SubscriptionUse[]; paymentAttempt: PaymentAttempt | null };
 export type SubscriptionData = { subscription: SubscriptionDetails | null; viewer: SubscriptionBuyer | null };
 
 const paying = (name: string, input: string) => `
@@ -121,6 +133,14 @@ export type ChangeSubscriptionInput = { id: string; change: "CANCEL" | "PAUSE" |
 
 export const SET_SUBSCRIPTION_PAYMENT_MUTATION = changing("setSubscriptionPayment", "SetSubscriptionPaymentInput");
 export type SetSubscriptionPaymentInput = HowToPay & { id: string };
+
+export const USE_SUBSCRIPTION_MUTATION = `
+  mutation UseSubscription($input: UseSubscriptionInput!) {
+    useSubscription(input: $input) { subscription { ${SUBSCRIPTION_FIELDS} } use { ${USE_FIELDS} } errors { code message } }
+  }
+`;
+export type UseSubscriptionInput = { id: string; idempotencyKey: string };
+export type UseSubscriptionAnswer = { subscription: Subscription | null; use: SubscriptionUse | null; errors: UserError[] };
 
 // Gives up on a payment the bank is asking about.
 export const STOP_SUBSCRIPTION_PAYMENT_MUTATION = changing("stopSubscriptionPayment", "StopSubscriptionPaymentInput");

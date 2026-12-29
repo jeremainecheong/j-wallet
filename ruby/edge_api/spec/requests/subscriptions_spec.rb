@@ -158,7 +158,7 @@ RSpec.describe "Subscriptions API", type: :request do
         allow(service).to receive_messages(
           use_subscription: PB::UseSubscriptionResponse.new(subscription:, use:),
           get_subscription: PB::GetSubscriptionResponse.new(subscription:, uses: [use]),
-          list_subscription_uses: PB::ListSubscriptionUsesResponse.new(uses: [use]),
+          list_subscription_uses: PB::ListSubscriptionUsesResponse.new(uses: [use], offered: true),
           undo_subscription_use: PB::UndoSubscriptionUseResponse.new(use:)
         )
       end
@@ -177,7 +177,7 @@ RSpec.describe "Subscriptions API", type: :request do
       it "shows the till what was used today, without the address for a cashier, and gives one back" do
         sign_in_as(:cashier)
         get "/till/passes", headers: session_headers
-        expect(json["data"]).to match([include(shown.merge("customer_email" => nil))])
+        expect(json).to include("offered" => true, "uses" => [include(shown.merge("customer_email" => nil))])
         post "/till/passes/#{use.id}/undo", headers: session_headers
         expect(json).to include("id" => use.id)
         expect(service).to have_received(:undo_subscription_use).with(having_attributes(merchant_id:, id: use.id), anything)
