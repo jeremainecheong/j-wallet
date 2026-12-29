@@ -64,15 +64,37 @@ module Risk
     end
 
     # The most seen from any one angle: a thief changes accounts, or
-    # browsers, or addresses, but rarely all three at once. Many honest people
-    # share an address (a market, a phone network), so from there only
-    # declined cards count, and only for somebody we do not know yet.
+    # browsers, or addresses, but rarely all three at once.
     def cards
-      views = [buyer, rows(:device), (stranger? ? rows(:address).select(&:declined?) : [])]
+      views = [buyer, *(@attempt.at_counter? ? counter : [rows(:device), network])]
       {
         "cards_tried" => views.map { different_cards(within(it, 10 * MINUTE)) }.max,
         "declines" => views.map { |seen| within(seen, HOUR).count(&:declined?) }.max
       }
+    end
+
+    # At the till the sale takes the place of the network, which the customer
+    # shares with the whole queue. A phone or tablet passed around pays with
+    # many cards, so of the browser only declined ones count.
+    def counter = [rows(:device).select(&:declined?), rows(:sale)]
+
+    # Declined cards on the same network, for somebody we do not know yet. A
+    # cafe's guests share one, so somebody else's trouble must not become
+    # theirs: a browser counts once however often it was declined, not at all
+    # once a card of its went through, and none do unless they are the most
+    # of the browsers here. A thief who starts afresh for every card is that.
+    def network
+      return [] unless stranger?
+
+      browsers = by_browser(rows(:address).select { it.card? && !it.stopped? })
+      failed = browsers.select { |tries| tries.all?(&:declined?) }.map(&:first)
+      failed.size * 2 > browsers.size ? failed.sort_by { -it.seconds } : []
+    end
+
+    # A try without a browser's id stands alone.
+    def by_browser(rows)
+      known, unknown = rows.partition(&:device_key)
+      known.group_by(&:device_key).values + unknown.zip
     end
 
     def different_cards(rows) = (rows.filter_map(&:card_key) | [@attempt.card_key]).size
@@ -80,10 +102,14 @@ module Risk
 
     # Only what reached the bank. Were blocked tries counted, blocking would
     # give the reason to go on blocking, and a busy shop might never reopen.
+    # The counter and the shop's pages are counted apart, so that an attack on
+    # one does not close the other. At the counter a sale counts once.
     def card_payment
       tries = within(rows(:shop), 10 * MINUTE).select { it.card? && !it.stopped? }
+      sales, online = tries.partition(&:sale_id)
+      tries = @attempt.at_counter? ? sales.group_by(&:sale_id).values : online.zip
       { "guest" => @attempt.guest?, "shop_tries_10m" => tries.size,
-        "shop_declined_share" => percent(tries.count(&:declined?), tries.size) }
+        "shop_declined_share" => percent(tries.count { it.all?(&:declined?) }, tries.size) }
     end
 
     def transfer

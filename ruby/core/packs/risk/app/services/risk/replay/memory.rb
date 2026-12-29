@@ -11,7 +11,7 @@ module Risk
       # disputed it, and since.
       Kept = Data.define(:attempt, :before, :since, :disputed_at) do
         def self.of(attempt, verdict, outcome:, disputed_at:, **)
-          about = attempt.to_h.slice(:operation, :amount, :buyer_id, :counterparty_id, :card_key)
+          about = attempt.to_h.slice(:operation, :amount, :buyer_id, :counterparty_id, :card_key, :device_key, :sale_id)
           past = Past.new(**about, action: verdict.action, outcome:, seconds: attempt.at.to_f, **)
           new(attempt:, before: past, since: past.with(outcome: "DISPUTED"), disputed_at:)
         end

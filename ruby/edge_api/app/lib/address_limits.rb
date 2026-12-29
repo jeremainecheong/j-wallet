@@ -16,9 +16,10 @@ module AddressLimits
     verify_sign_in: [30, 15.minutes],
     passkey: [60, 15.minutes],
     demo_sign_in: [30, 15.minutes],
-    # Paying without an account. Low enough to be useless for trying out stolen cards.
-    guest_payment: [20, 15.minutes],
-    payment_link_order: [40, 15.minutes],
+    # Paying without an account. A whole cafe may do so from its Wi-Fi's one address, so this only
+    # stops floods; core's fraud checks tell somebody trying out stolen cards from the queue.
+    guest_payment: [120, 15.minutes],
+    payment_link_order: [120, 15.minutes],
     # Trying out codes. Everyone in a shop shares its Wi-Fi's one address.
     checkout_code: [120, 15.minutes],
     invoice: [60, 15.minutes],

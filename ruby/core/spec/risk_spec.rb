@@ -253,6 +253,47 @@ RSpec.describe Risk, :db do
       end
     end
 
+    describe "at a cafe's counter, with everybody on its Wi-Fi" do
+      let(:wifi) { SecureRandom.uuid }
+
+      def ring_up
+        lines = [{ name: "Flat white", price: 5_00, quantity: 1 }]
+        id = Till::Sales.create(db, actor: "spec", key:, merchant_id: shop, lines:, subtotal: 5_00)
+        Till::Sales.find!(db, merchant_id: shop, id:)
+      end
+
+      def on_wifi(device: key, &) = described_class.with_origin(Risk::Origin.new(address: wifi, device:), &)
+      def at_counter(sale) = Till::Sales.open_order(db, code: sale[:code], tip: 0, total: 5_00)[:id]
+
+      def thief(tries, order: -> { new_order(shop, 1_00) })
+        tries.times { |n| on_wifi { decline(start_card(order.call, card: "pm_#{n}")) } && described_class.flush }
+      end
+
+      it "takes the next customer's card after a thief used up the network" do
+        thief(4)
+        on_wifi { expect { start_card(new_order(shop, 5_00), card: "pm_new") }.to raise_error(Risk::Refused) }
+        sale = ring_up
+        on_wifi { expect(start_card(at_counter(sale), card: "pm_new")).to include("status" => "PENDING") }
+        expect(assessments(sale_id: sale[:id])).to contain_exactly(include(action: "ALLOW", score: 0))
+      end
+
+      it "stops the one sale on which the cards are tried, and serves the next" do
+        sale = ring_up
+        thief(4, order: -> { at_counter(sale) })
+        on_wifi { expect { start_card(at_counter(sale), card: "pm_5") }.to raise_error(Risk::Refused) }
+        on_wifi { expect(start_card(at_counter(ring_up), card: "pm_new")).to include("status" => "PENDING") }
+      end
+
+      it "goes on selling after one phone's cards are declined" do
+        phone = key
+        4.times do |n|
+          on_wifi(device: phone) { decline(start_card(new_order(shop, 1_00), card: "pm_#{n}")) }
+          described_class.flush
+        end
+        on_wifi { expect(start_card(new_order(shop, 5_00), card: "pm_new")).to include("status" => "PENDING") }
+      end
+    end
+
     it "pauses a large transfer to a stranger from a browser never signed in from" do
       buyer = owner_of(sender)
       home = SecureRandom.uuid
