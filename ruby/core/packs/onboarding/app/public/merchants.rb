@@ -8,12 +8,18 @@ require "securerandom"
 module Merchants
   TABLE = Sequel[:onboarding][:merchants]
   API_KEYS = Sequel[:onboarding][:api_keys]
-  SECRET_PREFIX = "sk_test_"
+  MODES = %w[TEST LIVE].freeze
+  SECRET_PREFIXES = { "TEST" => "sk_test_", "LIVE" => "sk_live_" }.freeze
+  MAX_ACTIVE_KEYS = 25
+  USE_RECORDED_EVERY = 5 * 60 # seconds
+  NOT_EXPIRED = Sequel.lit("(expires_at IS NULL OR expires_at > now())")
 
   class NotFound < StandardError; end
   class InvalidRequest < StandardError; end
   # The secret is unknown or revoked, or its merchant is not ACTIVE.
   class Unauthenticated < StandardError; end
+  class LiveModeClosed < StandardError; end
+  class TooManyKeys < StandardError; end
 
   module_function
 
@@ -48,43 +54,104 @@ module Merchants
     merchant
   end
 
+  # Adds an organisation's merchant, in the caller's transaction. Returns its id.
+  def add!(db, organisation_id:, mode:, name:, fee_bps:)
+    Jwallet::Shared::Db.require_transaction!(db)
+    id = SecureRandom.uuid
+    db[TABLE].insert(id:, organisation_id:, mode:, name:, fee_bps:)
+    id
+  end
+
+  # Live keys work only on a deployment that has opened live payments.
+  def live_mode? = ENV["JWALLET_LIVE_MODE"] == "1"
+
   # Issues a secret API key. Returns {"api_key_id", "secret"}; the secret is
   # not stored and cannot be shown again.
-  def create_api_key(db, merchant_id:)
-    secret = "#{SECRET_PREFIX}#{SecureRandom.alphanumeric(43)}" # 43 base62 chars ~ 256 bits
-    api_key_id = SecureRandom.uuid
-    Jwallet::Shared::Db.transaction(db) do
-      merchant = find!(db, merchant_id)
-      db[API_KEYS].insert(id: api_key_id, merchant_id: merchant[:id], prefix: secret[0, SECRET_PREFIX.length + 4],
-                          secret_hash: Sequel.blob(secret_hash(secret)))
-      announce_api_key(db, merchant, api_key_id, secret[0, SECRET_PREFIX.length + 4])
+  def create_api_key(db, merchant_id:, name: "")
+    Jwallet::Shared::Db.transaction(db) { add_api_key!(db, merchant_id:, name:) }
+  end
+
+  # create_api_key for a caller that is already in a transaction. A key that
+  # replaces another does not count against the limit.
+  def add_api_key!(db, merchant_id:, name:, created_by: nil, replacing: false)
+    Jwallet::Shared::Db.require_transaction!(db)
+    merchant = find!(db, merchant_id)
+    raise LiveModeClosed, "live payments are not open yet" if merchant[:mode] == "LIVE" && !live_mode?
+    if !replacing && active_keys(db, merchant_id).count >= MAX_ACTIVE_KEYS
+      raise TooManyKeys, "you have #{MAX_ACTIVE_KEYS} keys, the most allowed; revoke one first"
     end
+
+    prefix = SECRET_PREFIXES.fetch(merchant[:mode])
+    secret = "#{prefix}#{SecureRandom.alphanumeric(43)}" # 43 base62 chars ~ 256 bits
+    api_key_id = SecureRandom.uuid
+    db[API_KEYS].insert(id: api_key_id, merchant_id:, name:, created_by:, prefix: secret[0, prefix.length + 4],
+                        secret_hash: Sequel.blob(secret_hash(secret)))
+    announce_api_key(db, merchant, api_key_id, secret[0, prefix.length + 4])
     { "api_key_id" => api_key_id, "secret" => secret }
   end
 
-  # Returns {"merchant_id", "api_key_id"} for a live key of an ACTIVE merchant.
+  # Keys that work now, newest first. Never includes a secret or its hash.
+  def list_api_keys(db, merchant_id:)
+    active_keys(db, merchant_id).reverse(:created_at, :id)
+                                .select(:id, :name, :prefix, :created_at, :last_used_at, :expires_at).all
+                                .map { it.transform_keys(&:to_s) }
+  end
+
+  # Issues a replacement with the same name and lets the old key work for
+  # grace_seconds more. Returns [old key row, {"api_key_id", "secret"}].
+  def roll_api_key!(db, merchant_id:, api_key_id:, grace_seconds:, created_by: nil)
+    old = locked_key!(db, merchant_id, api_key_id)
+    raise InvalidRequest, "this key was already rolled or revoked" if old[:revoked_at] || old[:expires_at]
+
+    expire = grace_seconds.zero? ? { revoked_at: Sequel::CURRENT_TIMESTAMP } : { expires_at: Time.now + grace_seconds }
+    db[API_KEYS].where(id: old[:id]).update(expire)
+    [old, add_api_key!(db, merchant_id:, name: old[:name], created_by:, replacing: true)]
+  end
+
+  # Returns {"merchant_id", "api_key_id", "mode", "expires_at"} for a live
+  # key of an ACTIVE merchant.
   def authenticate(db, secret:)
-    raise Unauthenticated, "invalid API key" unless secret.is_a?(String) && secret.start_with?(SECRET_PREFIX)
+    raise Unauthenticated, "invalid API key" unless secret.is_a?(String) && secret.start_with?(*SECRET_PREFIXES.values)
 
     row = db[API_KEYS].join(TABLE, id: :merchant_id)
                       .where(secret_hash: Sequel.blob(secret_hash(secret)), revoked_at: nil, status: "ACTIVE")
-                      .select(Sequel[:api_keys][:id], :merchant_id).first
-    raise Unauthenticated, "invalid API key" unless row
+                      .where(NOT_EXPIRED)
+                      .select(Sequel[:api_keys][:id], :merchant_id, :mode, :expires_at, :last_used_at).first
+    raise Unauthenticated, "invalid API key" if row.nil? || (row[:mode] == "LIVE" && !live_mode?)
 
-    { "merchant_id" => row[:merchant_id], "api_key_id" => row[:id] }
+    record_use(db, row)
+    { "merchant_id" => row[:merchant_id], "api_key_id" => row[:id], "mode" => row[:mode], "expires_at" => row[:expires_at] }
   end
 
   # Revoking twice is a no-op.
   def revoke_api_key(db, merchant_id:, api_key_id:)
-    unless Jwallet::Shared::Ids.uuid?(api_key_id) && Jwallet::Shared::Ids.uuid?(merchant_id)
-      raise NotFound, "api key #{api_key_id} not found"
-    end
-
-    Jwallet::Shared::Db.transaction(db) do
-      key = db[API_KEYS].where(id: api_key_id, merchant_id:).first or raise NotFound, "api key #{api_key_id} not found"
-      db[API_KEYS].where(id: key[:id], revoked_at: nil).update(revoked_at: Sequel::CURRENT_TIMESTAMP)
-    end
+    Jwallet::Shared::Db.transaction(db) { revoke_api_key!(db, merchant_id:, api_key_id:) }
     nil
+  end
+
+  # revoke_api_key for a caller that is already in a transaction. Returns the
+  # key's row.
+  def revoke_api_key!(db, merchant_id:, api_key_id:)
+    key = locked_key!(db, merchant_id, api_key_id)
+    db[API_KEYS].where(id: key[:id], revoked_at: nil).update(revoked_at: Sequel::CURRENT_TIMESTAMP)
+    key
+  end
+
+  def active_keys(db, merchant_id) = db[API_KEYS].where(merchant_id:, revoked_at: nil).where(NOT_EXPIRED)
+
+  def locked_key!(db, merchant_id, api_key_id)
+    Jwallet::Shared::Db.require_transaction!(db)
+    missing = NotFound.new("api key #{api_key_id} not found")
+    raise missing unless [api_key_id, merchant_id].all? { Jwallet::Shared::Ids.uuid?(it) }
+
+    db[API_KEYS].where(id: api_key_id, merchant_id:).for_update.first or raise missing
+  end
+
+  # Good to a few minutes, so a busy key does not write on every lookup.
+  def record_use(db, key)
+    return if key[:last_used_at] && key[:last_used_at] > Time.now - USE_RECORDED_EVERY
+
+    db[API_KEYS].where(id: key[:id]).update(last_used_at: Sequel::CURRENT_TIMESTAMP)
   end
 
   # Tells the people behind the shop, so a key they did not create stands out.
@@ -96,7 +163,7 @@ module Merchants
   end
 
   def secret_hash(secret) = Digest::SHA256.digest(secret)
-  private_class_method :secret_hash, :announce_api_key
+  private_class_method :secret_hash, :active_keys, :locked_key!, :record_use, :announce_api_key
 
   # lock_active! plus the platform's accept_payments decision: the merchant
   # must have finished Stripe onboarding, with no restriction on payments.

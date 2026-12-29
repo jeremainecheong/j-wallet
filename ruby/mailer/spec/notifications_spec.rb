@@ -88,6 +88,17 @@ RSpec.describe Jwallet::Mailer::Notifications, :db do
     expect(queued.map { it[:recipient] }.uniq).to eq(["mei@kinfolk.example"])
   end
 
+  it "writes to a shop's owners and admins once it has a team" do
+    organisation_id = SecureRandom.uuid
+    people = %w[OWNER ADMIN VIEWER].to_h { [it, SecureRandom.uuid] }
+    people.each { |role, id| insert(:accounts, :users, id:, email: "#{role.downcase}-#{id}@example.com") }
+    insert(:accounts, :organisations, id: organisation_id, name: "Kinfolk", created_by: people["OWNER"])
+    people.each { |role, user_id| insert(:accounts, :memberships, organisation_id:, user_id:, role:) }
+    admin_db[Sequel[:onboarding][:merchants]].where(id: merchant_id).update(organisation_id:)
+    notify(event("payout.paid", payout_id: SecureRandom.uuid, merchant_id:, amount_minor: 9_900, currency: "USD"))
+    expect(queued.map { it[:recipient][/\A[a-z]+/] }).to contain_exactly("owner", "admin")
+  end
+
   it "stays quiet about old events and ones nobody needs an email for" do
     order_id, = paid_order(wallet(buyer_id))
     expect(notify(event("order.completed", created_at: Time.now - 90_000, order: { id: order_id }))).to eq(0)

@@ -32,6 +32,8 @@ module Jwallet
   module Mailer
     class ConfigurationError < StandardError; end
 
+    @connecting = Mutex.new
+
     class << self
       # Queues one email. Returns its id, or nil when there is nothing to
       # send: the key was already queued, or the owner turned this category
@@ -46,7 +48,8 @@ module Jwallet
                     preview: content.preview, html: layout.html, text: layout.text)
       end
 
-      def db = @db ||= Jwallet::Shared::Db.connect
+      # One pool, however many consumer threads ask for it first.
+      def db = @db || @connecting.synchronize { @db ||= Jwallet::Shared::Db.connect }
 
       attr_writer :db, :config, :logger
 

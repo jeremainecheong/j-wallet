@@ -38,3 +38,7 @@ configMapGenerator:
       - JWALLET_SHOW_SIGN_IN_CODES=1
       - JWALLET_ALLOW_TEST_ONBOARDING=1
       - JWALLET_ALLOW_TEST_VERIFICATION=1
+      # Emails land in the demo inbox at /inbox and reach nobody (ruby/mailer/README.md).
+      - MAIL_PROVIDER=inbox
+      - JWALLET_DEMO_INBOX=1
+      - WEB_BASE_URL=http://localhost:3000
