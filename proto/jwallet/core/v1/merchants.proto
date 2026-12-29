@@ -45,6 +45,10 @@ message AuthenticateApiKeyRequest {
 message AuthenticateApiKeyResponse {
   string merchant_id = 1;
   string api_key_id = 2;
+  // "TEST" or "LIVE".
+  string mode = 3;
+  // When the key stops working, after a roll; 0 when it does not expire.
+  int64 expires_at_unix = 4;
 }
 
 message RevokeApiKeyRequest {
