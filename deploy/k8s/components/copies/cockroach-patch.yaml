@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: cockroach
+  namespace: jwallet
+spec:
+  serviceName: cockroach-nodes
+  replicas: 3
+  podManagementPolicy: Parallel
+  template:
+    spec:
+      # A server hands its work over before it stops; this is how long it may take.
+      terminationGracePeriodSeconds: 90
+      # Two of the three must never share a machine that could take both.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: cockroach
+      containers:
+        - name: cockroach
+          args:
+            - start
+            - --insecure
+            - --join=cockroach-0.cockroach-nodes,cockroach-1.cockroach-nodes,cockroach-2.cockroach-nodes
+            - --advertise-addr=$(POD_NAME).cockroach-nodes
+            - --http-addr=0.0.0.0:8080
+            - --cache=256MiB
+            - --max-sql-memory=256MiB
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            # How long the others wait for a server that has gone silent. The usual 6
+            # seconds suit servers a continent apart.
+            - name: COCKROACH_RPC_HEARTBEAT_TIMEOUT
+              value: 2s

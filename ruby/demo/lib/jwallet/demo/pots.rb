@@ -20,10 +20,13 @@ module Jwallet
         @actions = actions
         @script = script
         @pots = {}
+        @planned = Set.new
         @customer = Customer.new(actions, rng: Random.new(29))
       end
 
       def plan(day)
+        return unless @actions.world.buyers.key?(INES.slug)
+
         left = @script.days - day
         PLANS.each { |pot| follow(pot, day, left) }
         rainy = @pots["Rainy day"] or return
@@ -37,9 +40,12 @@ module Jwallet
 
       def follow(pot, day, left)
         since = pot[:opens] - left
-        ines(day, 8) { start(pot) } if since.zero?
+        return if since.negative?
+
+        # In a shorter history she joins after a pot was due to open, and opens it on her first day.
+        ines(day, 8) { start(pot) } if @planned.add?(pot[:name])
         nth, off = since.divmod(pot[:every])
-        ines(day, 9) { deposit(pot, day) } if since >= 0 && off.zero? && nth < pot[:times]
+        ines(day, 9) { deposit(pot, day) } if off.zero? && nth < pot[:times]
       end
 
       def start(pot)

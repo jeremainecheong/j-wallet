@@ -78,6 +78,29 @@ A failed request is one that needed sending again; all of them then succeeded. `
 | Redis | not noticed | 2 requests took just over a second | 0 | 0 |
 | CockroachDB, its only server | under 10 seconds | 4.5 s, one request took 12 s with its repeats | 35 | 0 |
 
+### With several copies
+
+The table above is one of everything. With three database servers and two copies of each service, at the same 30
+requests a second (`make copies-drill`; the last column is a small Kubernetes cluster with `components/copies`):
+
+| what was lost | noticed for | first tries that failed | payments lost | on Kubernetes |
+|---|---|---|---|---|
+| One copy of core, killed | not noticed | 0 | 0 | not noticed |
+| One copy of edge_api, killed | not noticed | 0 | 0 | 4 requests it was working on had to be sent again |
+| A database server, stopped politely, as in an upgrade | not noticed | 0 or 1 in 5,000 | 0 | not noticed |
+| A database server, killed | a wait of 3 to 5 s | 0 to 15, told to try again | 0 | the same |
+| A database server, cut off from the network | a wait of 6 s | 18, told to try again | 0 | not tried |
+| A release of core and edge_api | | | | not noticed: 0 of 4,133 failed |
+
+The wait is CockroachDB making sure that a server is really gone before another takes over its share of the data. We
+tried its settings for doing so sooner: no reliable gain, and a risk of handing over when nothing is wrong. So a killed
+database server is not unnoticed, but nobody loses anything and nobody sees an error on the website, which waits and
+asks again by itself.
+
+What had to change: core runs a request again by itself when its database server goes away; callers share their
+requests between the copies of core; and the "are you alive" checks no longer wait in line behind requests, because a pause
+in the database made them fail and took healthy copies away. That fault alone turned a 5-second wait into 158 failures.
+
 | deploy or rollback on Kubernetes, one pod per service | failed before | failed now |
 |---|---|---|
 | Restart core and edge_api under load | 51 of 1,622 | 0 |
@@ -123,7 +146,7 @@ journal, posting and balance with what the lost server held at the last backup.
 | target | what it needs |
 |---|---|
 | 99.9% of requests succeed over a month ([service targets](runbooks/service-targets.md)) | A month of real traffic on a real deployment. The alerts for it are in place |
-| Losing a database server goes unnoticed, and losing its disk loses nothing | Three CockroachDB nodes on separate machines. With one, a crash costs about 5 seconds |
-| Losing an edge_api process goes unnoticed | A second copy. With one, a crash costs a second or two, a deploy nothing |
+| All of "With several copies", on separate machines | Three machines, and a free CockroachDB licence key. Everything above ran on one machine, so losing a whole machine, with a copy of everything on it, is not measured |
+| Kafka, Redis and Temporal survive the loss of a machine | There is one of each. While one restarts, payments go on, and notifications and payouts wait |
 | These speeds from a phone in another country | Measuring from there. These numbers leave out the internet |
 | Hundreds of requests a second | More than one machine. This one does about 150 a second, and CockroachDB uses most of it |

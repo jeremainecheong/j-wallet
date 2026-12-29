@@ -83,17 +83,38 @@ The scripts use plain kubectl, so they honour `KUBECONFIG`; set `KUBE_CONTEXT` t
 - **Sizing.** Requests total about 1.5 CPU and 4 GiB, so the whole stack fits one `t4g.xlarge` with room for
   load tests.
 
+## Several copies
+
+`components/copies` runs three database servers and at least two copies of every service that customers would
+miss, more when they are busy, spread over the machines. Add it to an overlay's `components`, as
+`overlays/kind-copies` does. What losing a copy then costs is measured in [docs/scorecard.md](../../docs/scorecard.md).
+
+Before you use it for real:
+
+- **Three machines.** On fewer it runs, but a machine takes several copies with it.
+- **A licence key.** Three database servers need a free CockroachDB key within seven days
+  ([ADR 0002](../../docs/architecture/0002-outbox-via-changefeeds.md)).
+- **Moving an existing single server.** Kubernetes cannot change its StatefulSet in place. Take a backup, then
+  `kubectl -n jwallet delete statefulset cockroach` (its volume stays) and deploy: the first server
+  starts on the old volume and the other two copy its data. This stops the database for about a minute, once, and has
+  not been rehearsed. Restoring the backup into a new cluster (`scripts/backup.sh restore`) is the tested way.
+
+Kafka, Redis and Temporal stay at one copy.
+
+**Checks.** Readiness only asks whether the port is open, and liveness whether the process is stuck. Neither asks
+something that waits for the database, because a pause there would take away every copy at once.
+
 ## Service roles
 
 | Role | Image and command | Listens | Probe |
 | --- | --- | --- | --- |
-| core | jwallet/core `bin/core` | 50051 gRPC | gRPC health |
+| core | jwallet/core `bin/core` | 50051 gRPC | port 50051, `/healthz` on 9394 |
 | core-settlements | jwallet/core `bin/stripe-settlements` | none | `/healthz`, `/readyz` on 9394 |
 | orchestrator | jwallet/orchestrator `bin/worker` | none | `/healthz`, `/readyz` on 9394 |
 | stripe-bridge | jwallet/stripe-bridge `puma config.ru` | 4010 HTTP | `/healthz` |
 | stripe-bridge-worker | jwallet/stripe-bridge `bin/worker` | none | `/healthz`, `/readyz` on 9394 |
 | stripe-bridge-sweeper | jwallet/stripe-bridge `bin/sweeper` | none | `/healthz`, `/readyz` on 9394 |
-| edge-api | jwallet/edge-api `bin/rails server` (production) | 3001 HTTP | `/up` |
+| edge-api | jwallet/edge-api `bin/rails server` (production) | 3001 HTTP | port 3001, `/healthz` on 9394 |
 | webhook-dispatcher | jwallet/webhook-dispatcher `karafka server` | none | `/healthz`, `/readyz` on 9394 |
 | webhook-delivery | jwallet/webhook-dispatcher `bundle exec bin/deliver` | none | `/healthz`, `/readyz` on 9394 |
 | mail-consumer | jwallet/mailer `karafka server` | none | `/healthz`, `/readyz` on 9394 |

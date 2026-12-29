@@ -1,7 +1,7 @@
 // A small GraphQL client for edge_api. The browser calls /graphql on this
 // origin; app/graphql/route.ts adds the session cookie and passes it on.
 import { untilUnlocked } from "./app/lock";
-import { signedInMark } from "./buyerSession";
+import { isGuestOnly, signedInMark } from "./buyerSession";
 import { requestBody, takeEarly } from "./earlyFetch";
 
 export type GraphQLErrorBody = { message: string; extensions?: { code?: string } };
@@ -41,6 +41,7 @@ export async function graphql<TData, TVariables extends Record<string, unknown> 
         Accept: "application/graphql-response+json, application/json",
       },
       body: requested,
+      credentials: isGuestOnly() ? "omit" : "same-origin",
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(PATIENCE_MS)]) : AbortSignal.timeout(PATIENCE_MS),
     }));
   } catch (error) {

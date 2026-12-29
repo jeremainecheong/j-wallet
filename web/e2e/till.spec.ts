@@ -183,7 +183,8 @@ test("a regular pays from their balance and the till knows within a second", asy
   await buyer.goto(await customersPage(page));
   await expect(page.getByText("The customer has it open")).toBeVisible();
   const start = Date.now();
-  await buyer.getByRole("button", { name: "Pay $9.25" }).click();
+  // Other tests shop here as the same regular, so a reward may cover some or all of it.
+  await buyer.getByRole("button", { name: /^(Pay \$[\d.]+|Use your reward)$/ }).click();
   await page.getByRole("heading", { name: "Paid", exact: true }).waitFor();
   const took = Date.now() - start;
   info.annotations.push({ type: "tap to till", description: `${took} ms` });
