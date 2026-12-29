@@ -18,11 +18,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { EmailPreferences } from "@/components/buyer/EmailPreferences";
 import { CardBrand, brandName } from "@/components/buyer/CardBrand";
 import { SavedCardsPanel } from "@/components/buyer/SavedCardsPanel";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import { WalletNav, useWalletView, type WalletView } from "@/components/buyer/WalletNav";
-import { useCountUp } from "@/components/motion/useCountUp";
+import { RollingMoney } from "@/components/motion/RollingMoney";
+import { Tilt } from "@/components/motion/Tilt";
 import { IdentityBadge } from "@/components/identity/IdentityBadge";
 import { useBuyerIdentity } from "@/components/identity/useBuyerIdentity";
 import { ThemeToggle } from "@/components/shell/ThemeToggle";
@@ -53,7 +55,6 @@ import { ActivityRow, EmptyActivity, groupByDay } from "@/components/buyer/Activ
 import { LogoMark } from "@/components/shell/Logo";
 import { clearBuyerToken } from "@/lib/buyerSession";
 import { GraphQLRequestError, graphql } from "@/lib/graphql";
-import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { AddFundsDialog, SendMoneyDialog } from "./WalletDialogs";
 import { TopUpDialog } from "./TopUpDialog";
@@ -230,7 +231,7 @@ function HomeView({
   );
 }
 
-// The hero: balance on the brand gradient, counted up when it changes.
+// The hero: the balance on engraved graphite. It leans toward the pointer and its digits roll when it changes.
 function BalanceCard({
   wallet,
   email,
@@ -242,9 +243,8 @@ function BalanceCard({
   refreshing: boolean;
   onRefresh: () => void;
 }) {
-  const shown = useCountUp(Number(wallet.available.amountMinor), { fromZero: true });
   return (
-    <div className="bg-brand ring-foil sheen relative isolate overflow-hidden rounded-[2rem] px-6 pt-5 pb-6 text-white">
+    <Tilt className="bg-brand ring-foil sheen relative isolate overflow-hidden rounded-[2rem] px-6 pt-5 pb-6 text-white">
       <div className="flex items-center justify-between">
         <p className="flex items-center gap-2 text-sm font-medium text-white/80">
           <LogoMark className="size-6 shadow-md" /> Available balance
@@ -260,15 +260,17 @@ function BalanceCard({
           <RefreshCw className={refreshing ? "animate-spin" : undefined} />
         </Button>
       </div>
-      <p className="tabular mt-6 text-[3.1rem] leading-none font-semibold tracking-[-0.035em] drop-shadow-[0_2px_12px_oklch(0.2_0_0/0.5)]" data-testid="wallet-balance">
-        {formatMoney({ amountMinor: String(shown), currency: wallet.currency })}
-      </p>
+      <RollingMoney
+        amount={wallet.available}
+        testId="wallet-balance"
+        className="mt-6 text-[3.1rem] leading-none font-semibold tracking-[-0.035em]"
+      />
       <div className="mt-7 flex items-center gap-2 text-sm text-white/80">
         <span className="bg-gold/90 text-gold-foreground rounded-full px-2.5 py-0.5 font-semibold whitespace-nowrap">{wallet.currency}</span>
         <span className="rounded-full bg-white/12 px-2.5 py-0.5 whitespace-nowrap backdrop-blur">Test money</span>
         <span className="ml-auto truncate font-mono text-xs tracking-wide text-white/70">{email ?? "Guest"}</span>
       </div>
-    </div>
+    </Tilt>
   );
 }
 
@@ -393,6 +395,11 @@ function AccountView({ state, onSignOut }: { state: Ready; onSignOut: () => void
           <CopyField value={buyerId} />
         </div>
       </Section>
+      {email && (
+        <Section title="Emails">
+          <EmailPreferences />
+        </Section>
+      )}
       <div className="surface divide-y">
         <div className="flex items-center justify-between px-4 py-2">
           <span className="text-sm font-medium">Appearance</span>

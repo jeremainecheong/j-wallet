@@ -213,10 +213,11 @@ def test_ops_api_refuses_without_its_token(edge, token):
     assert r.status == 401, r
 
 
-def test_ops_api_is_read_only(edge):
+def test_ops_api_refuses_the_web_server_token_without_an_operator(edge):
     if not OPS_TOKEN:
         pytest.skip("OPS_API_TOKEN not set")
-    r = graphql('mutation { createRefund(orderId: "x") { id } }', token=OPS_TOKEN, path="/ops/graphql")
-    assert r.status in (200, 400) and r.json.get("errors"), r
+    for query in ("{ reconSummary { openCount } }", 'mutation { createRefund(orderId: "x") { id } }'):
+        r = graphql(query, token=OPS_TOKEN, path="/ops/graphql")
+        assert r.status == 401 and r.json["errors"][0]["extensions"]["code"] == "OPERATOR_SESSION", r
     r = http("GET", "/ops/graphql", headers={"Authorization": f"Bearer {OPS_TOKEN}"})
     assert r.status == 405, r

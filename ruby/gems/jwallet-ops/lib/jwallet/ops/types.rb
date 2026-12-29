@@ -149,6 +149,25 @@ module Jwallet
         field :postings, [Posting], null: false
       end
 
+      class Operator < BaseObject
+        description "The signed-in member of staff"
+        field :id, ID, null: false, method: :operator_id
+        field :email, String, null: false
+        field :name, String, null: false
+        field :role, String, null: false, description: "VIEWER, OPERATOR or ADMIN"
+      end
+
+      class AuditEvent < BaseObject
+        field :id, ID, null: false
+        field :occurred_at, Time, null: false
+        field :actor_type, String, null: false, description: "operator, buyer, merchant, service or anonymous"
+        field :actor_id, String
+        field :action, String, null: false
+        field :target, String
+        field :ip, String
+        field :details, Json
+      end
+
       class LedgerLookup < BaseObject
         field :query, String, null: false
         field :reference_type, String

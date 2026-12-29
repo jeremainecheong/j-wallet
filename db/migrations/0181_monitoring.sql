@@ -38,6 +38,9 @@ CREATE VIEW IF NOT EXISTS monitoring.stripe_events AS
 CREATE VIEW IF NOT EXISTS monitoring.webhook_deliveries AS
   SELECT status, attempts, created_at, next_attempt_at, last_attempt_at FROM integration.merchant_webhook_deliveries;
 
+CREATE VIEW IF NOT EXISTS monitoring.emails AS
+  SELECT template, status, attempts, created_at, next_attempt_at FROM integration.emails;
+
 -- Unapplied events are few, but finding them must not scan every event ever
 -- received. The bridge's sweeper runs the same query each minute.
 CREATE INDEX IF NOT EXISTS stripe_events_unapplied ON integration.stripe_events (received_at) WHERE applied_at IS NULL;

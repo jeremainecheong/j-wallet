@@ -8,6 +8,8 @@ module V1
   # core scopes every call to the authenticated merchant; another merchant's
   # endpoint is reported as missing.
   class WebhookEndpointsController < BaseController
+    self.write_permission = "developers.manage"
+
     def index
       endpoints = webhooks.list_webhook_endpoints(V1::ListWebhookEndpointsRequest.new(merchant_id:), deadline:).endpoints
       render json: { object: "list", url: v1_webhook_endpoints_path, has_more: false,

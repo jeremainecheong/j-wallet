@@ -28,7 +28,8 @@ class GraphqlController < ApplicationController
       identity_checks: IdentityVerifications,
       saved_cards: SavedCardWorkflows,
       demo_sign_in: ENV["JWALLET_ALLOW_DEMO_SIGNIN"] == "1",
-      show_sign_in_codes: ENV["JWALLET_SHOW_SIGN_IN_CODES"] == "1"
+      show_sign_in_codes: ENV["JWALLET_SHOW_SIGN_IN_CODES"] == "1",
+      demo_inbox: ENV["JWALLET_DEMO_INBOX"] == "1"
     }
   end
 

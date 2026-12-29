@@ -5,6 +5,7 @@ source "https://rubygems.org"
 ruby "~> 4.0"
 
 gem "grpc", "~> 1.86"
+gem "jwallet-mailer", path: "../mailer"
 gem "jwallet-proto", path: "../gems/jwallet-proto"
 gem "jwallet-shared", path: "../gems/jwallet-shared"
 gem "jwallet-telemetry", path: "../gems/jwallet-telemetry"

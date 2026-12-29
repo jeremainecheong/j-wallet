@@ -16,12 +16,13 @@ declare -A IMAGES=(
   [stripe-bridge]="Dockerfile.ruby|SERVICE=stripe_bridge|ruby/stripe_bridge/Gemfile"
   [edge-api]="Dockerfile.ruby|SERVICE=edge_api|ruby/edge_api/Gemfile"
   [webhook-dispatcher]="Dockerfile.ruby|SERVICE=webhook_dispatcher|ruby/webhook_dispatcher/Gemfile"
+  [mailer]="Dockerfile.ruby|SERVICE=mailer|ruby/mailer/Gemfile"
   [python]="Dockerfile.python||python/pyproject.toml"
   [web]="Dockerfile.web|EDGE_API_URL=${EDGE_API_URL:-http://edge-api:3001}|web/package.json"
 )
 
 wanted=("$@")
-[[ ${#wanted[@]} -eq 0 ]] && wanted=(core orchestrator stripe-bridge edge-api webhook-dispatcher python web)
+[[ ${#wanted[@]} -eq 0 ]] && wanted=(core orchestrator stripe-bridge edge-api webhook-dispatcher mailer python web)
 
 for name in "${wanted[@]}"; do
   name="${name#jwallet/}"; name="${name%%:*}"

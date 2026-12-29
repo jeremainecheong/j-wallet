@@ -33,11 +33,34 @@ Rails.application.routes.draw do
     end
   end
 
+  # Team accounts, for the dashboard: sign-in, organisations, members and the
+  # keys they manage (App::BaseController). Session tokens only.
+  scope "/app", module: :app, as: :app do
+    post "sign_in", to: "sign_ins#create"
+    post "sign_in/verify", to: "sign_ins#verify"
+    resource :session, only: %i[destroy]
+    resources :sessions, only: %i[index destroy]
+    resource :profile, only: %i[show update], controller: :profile
+    post "invites/preview", to: "invites#preview"
+    post "invites/:id/accept", to: "invites#accept"
+    resources :organisations, only: %i[create update] do
+      resource :team, only: %i[show], controller: :team
+      resources :members, only: %i[update destroy]
+      resources :invites, only: %i[create destroy]
+      resources :audit_events, only: %i[index]
+      resources :api_keys, only: %i[index create destroy] do
+        post :roll, on: :member
+      end
+    end
+  end
+
   # Buyer checkout GraphQL (the checkout thread's GraphqlController).
   post "/graphql", to: "graphql#execute"
 
-  # Ops console, read-only (ruby/gems/jwallet-ops). Its own bearer token
-  # (OPS_API_TOKEN) and SELECT-only database role (OPS_DATABASE_URL); it
-  # connects on the first authorised request.
-  mount Jwallet::Ops::GraphqlApp.new => "/ops/graphql"
+  # Ops console, read-only (ruby/gems/jwallet-ops), for the web server only:
+  # it needs the web server's token (OPS_API_TOKEN) and an operator's session.
+  # Its SELECT-only database role (OPS_DATABASE_URL) connects on first use.
+  post "/ops/session", to: "operator_sessions#create"
+  delete "/ops/session", to: "operator_sessions#destroy"
+  mount Jwallet::Ops::GraphqlApp.new(authenticate: OperatorSessions.method(:authenticate)) => "/ops/graphql"
 end

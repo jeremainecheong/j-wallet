@@ -155,3 +155,30 @@ export const LEDGER_LOOKUP = /* GraphQL */ `
     }
   }
 `;
+
+export type Operator = { id: string; email: string; name: string; role: "VIEWER" | "OPERATOR" | "ADMIN" };
+
+export const CURRENT_OPERATOR = /* GraphQL */ `
+  query CurrentOperator {
+    operator { id email name role }
+  }
+`;
+
+export type AuditEvent = {
+  id: string;
+  occurredAt: string;
+  actorType: string;
+  actorId: string | null;
+  action: string;
+  target: string | null;
+  ip: string | null;
+  details: Record<string, unknown> | null;
+};
+
+export const AUDIT_PAGE = /* GraphQL */ `
+  query AuditPage($action: String, $actorId: String) {
+    auditEvents(action: $action, actorId: $actorId, limit: 200) {
+      id occurredAt actorType actorId action target ip details
+    }
+  }
+`;

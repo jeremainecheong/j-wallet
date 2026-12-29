@@ -61,6 +61,9 @@ HELP = {
     "jwallet_merchant_webhooks_oldest_due_seconds": "How overdue the most overdue one is",
     "jwallet_merchant_webhooks_retrying": "Merchant webhooks that failed at least once and will be retried",
     "jwallet_merchant_webhooks_gave_up": "Merchant webhooks given up on in the last day",
+    "jwallet_emails_due": "Emails waiting to be sent now",
+    "jwallet_emails_oldest_due_seconds": "How overdue the most overdue email is",
+    "jwallet_emails_failed": "Emails given up on in the last day",
     "jwallet_monitor_check_success": "1 when this check last ran without an error",
     "jwallet_monitor_check_last_success_timestamp_seconds": "When this check last worked",
     "jwallet_monitor_check_duration_seconds": "How long the check took",
@@ -238,6 +241,21 @@ def merchant_webhooks(conn: Connection) -> list[Sample]:
     ]
 
 
+def emails(conn: Connection) -> list[Sample]:
+    due, overdue, failed = conn.execute(
+        """SELECT count(*) FILTER (WHERE status = 'PENDING' AND next_attempt_at <= now()),
+                  COALESCE(extract(epoch FROM now() - min(next_attempt_at)
+                             FILTER (WHERE status = 'PENDING' AND next_attempt_at <= now())), 0)::FLOAT8,
+                  count(*) FILTER (WHERE status = 'FAILED' AND created_at > now() - INTERVAL '1 day')
+             FROM monitoring.emails WHERE status IN ('PENDING', 'FAILED')"""
+    ).fetchone()
+    return [
+        Sample("jwallet_emails_due", due),
+        Sample("jwallet_emails_oldest_due_seconds", max(overdue, 0.0)),
+        Sample("jwallet_emails_failed", failed),
+    ]
+
+
 CHECKS = (
     # Reads every balance row, so it runs least often.
     Check("ledger", 60, ledger),
@@ -248,4 +266,5 @@ CHECKS = (
     Check("disputes", 60, disputes),
     Check("stripe_events", 15, stripe_events),
     Check("merchant_webhooks", 15, merchant_webhooks),
+    Check("emails", 30, emails),
 )

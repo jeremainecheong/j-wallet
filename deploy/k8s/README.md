@@ -53,7 +53,7 @@ The scripts use plain kubectl, so they honour `KUBECONFIG`; set `KUBE_CONTEXT` t
   and finally creates the Temporal schedules (`orchestrator bin/schedules`).
 - **Config.** `base/kustomization.yaml` generates the `jwallet-config` ConfigMap with the same variable
   names as `.env.example`, pointing at in-cluster service names. Every role loads it with `envFrom`.
-- **Secrets.** Stripe sandbox keys (plus edge-api's `SECRET_KEY_BASE` and the ops console's `OPS_API_TOKEN`,
+- **Secrets.** Stripe sandbox keys (plus edge-api's `SECRET_KEY_BASE`, the ops console's `OPS_API_TOKEN` and core's `JWALLET_FIELD_KEYS`,
   generated when not given) live in the `jwallet-stripe` Secret,
   created by `scripts/secrets.sh` from an env file and never committed. It refuses live keys.
 - **Images.** Manifests use `jwallet/<image>:dev` with `imagePullPolicy: IfNotPresent`, so nothing is pulled
@@ -77,6 +77,8 @@ The scripts use plain kubectl, so they honour `KUBECONFIG`; set `KUBE_CONTEXT` t
 | edge-api | jwallet/edge-api `bin/rails server` (production) | 3001 HTTP | `/up` |
 | webhook-dispatcher | jwallet/webhook-dispatcher `karafka server` | none | none |
 | webhook-delivery | jwallet/webhook-dispatcher `bundle exec bin/deliver` | none | none |
+| mail-consumer | jwallet/mailer `karafka server` | none | none |
+| mail-sender | jwallet/mailer `bundle exec bin/sender` | none | none |
 | recon | jwallet/python `jwallet-recon` | none | none |
 | projector | jwallet/python `jwallet-projector` | none | none, 0 replicas until it lands |
 | web | jwallet/web `npm start` | 3000 HTTP | `/` |
