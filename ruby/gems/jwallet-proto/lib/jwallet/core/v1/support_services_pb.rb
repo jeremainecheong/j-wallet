@@ -27,11 +27,11 @@ module Jwallet
           # number, or any number of ours or Stripe's.
           rpc :FindCustomers, ::Jwallet::Core::V1::FindCustomersRequest, ::Jwallet::Core::V1::FindCustomersResponse
           # NOT_FOUND (resource_missing) when there is no such customer.
-          rpc :GetCustomer, ::Jwallet::Core::V1::GetCustomerRequest, ::Jwallet::Core::V1::Customer
+          rpc :GetCustomer, ::Jwallet::Core::V1::GetSupportCustomerRequest, ::Jwallet::Core::V1::SupportCustomer
           # OPERATOR and ADMIN only. Takes effect on the customer's next request.
-          rpc :StopProduct, ::Jwallet::Core::V1::StopProductRequest, ::Jwallet::Core::V1::Customer
+          rpc :StopProduct, ::Jwallet::Core::V1::StopProductRequest, ::Jwallet::Core::V1::SupportCustomer
           # OPERATOR and ADMIN only. Undoes one stop; a no-op when already undone.
-          rpc :AllowProduct, ::Jwallet::Core::V1::AllowProductRequest, ::Jwallet::Core::V1::Customer
+          rpc :AllowProduct, ::Jwallet::Core::V1::AllowProductRequest, ::Jwallet::Core::V1::SupportCustomer
         end
 
         Stub = Service.rpc_stub_class

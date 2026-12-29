@@ -16,11 +16,11 @@ service SupportService {
   // number, or any number of ours or Stripe's.
   rpc FindCustomers(FindCustomersRequest) returns (FindCustomersResponse);
   // NOT_FOUND (resource_missing) when there is no such customer.
-  rpc GetCustomer(GetCustomerRequest) returns (Customer);
+  rpc GetCustomer(GetSupportCustomerRequest) returns (SupportCustomer);
   // OPERATOR and ADMIN only. Takes effect on the customer's next request.
-  rpc StopProduct(StopProductRequest) returns (Customer);
+  rpc StopProduct(StopProductRequest) returns (SupportCustomer);
   // OPERATOR and ADMIN only. Undoes one stop; a no-op when already undone.
-  rpc AllowProduct(AllowProductRequest) returns (Customer);
+  rpc AllowProduct(AllowProductRequest) returns (SupportCustomer);
 }
 
 message StaffContext {
@@ -69,7 +69,7 @@ message MatchedRecord {
   Money amount = 3;
 }
 
-message GetCustomerRequest {
+message GetSupportCustomerRequest {
   StaffContext staff = 1;
   CustomerRef customer = 2;
 }
@@ -95,7 +95,7 @@ message AllowProductRequest {
   string stop_id = 3;
 }
 
-message Customer {
+message SupportCustomer {
   CustomerRef customer = 1;
   // Empty when a buyer has not given one.
   string name = 2;
@@ -120,7 +120,7 @@ message Customer {
 }
 
 message CustomerBalance {
-  // wallet, and owed when they owe us, for a buyer; available, pending, held or reserved for a shop.
+  // wallet, and owed when they owe us, for a buyer; available, pending, held, reserved and rewards for a shop.
   string bucket = 1;
   Money amount = 2;
 }

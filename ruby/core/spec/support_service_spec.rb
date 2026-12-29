@@ -26,7 +26,7 @@ RSpec.describe Jwallet::Core::SupportService, :db do
   def found(text, **) = find(text, **).matches.map { [it.customer.kind, it.customer.id] }
 
   def get(kind, id, who: operator)
-    service.get_customer(v1::GetCustomerRequest.new(staff: context(who), customer: ref(kind, id)), nil)
+    service.get_customer(v1::GetSupportCustomerRequest.new(staff: context(who), customer: ref(kind, id)), nil)
   end
 
   def stop(kind, id, product, who: operator, **)

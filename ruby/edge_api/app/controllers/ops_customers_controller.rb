@@ -25,7 +25,7 @@ class OpsCustomersController < ApplicationController
     render json: { matches: found.matches.map { match(it) }, more: found.more }
   end
 
-  def show = render(json: customer(call(:get_customer, V1::GetCustomerRequest.new(staff:, customer: ref))))
+  def show = render(json: customer(call(:get_customer, V1::GetSupportCustomerRequest.new(staff:, customer: ref))))
 
   def stop
     request = V1::StopProductRequest.new(staff:, customer: ref, key: text(:key), product: text(:product), reason: text(:reason),

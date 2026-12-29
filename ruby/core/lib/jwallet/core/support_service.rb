@@ -66,7 +66,7 @@ module Jwallet
       end
 
       def customer(found)
-        V1::Customer.new(
+        V1::SupportCustomer.new(
           customer: ref(found.ref), joined_at_unix: found.joined_at.to_i, last_seen_at_unix: found.last_seen_at.to_i,
           balances: found.balances.map { |bucket, money| V1::CustomerBalance.new(bucket:, amount: to_proto(money)) },
           products: found.products.map { product(it) }, people: found.people.map { V1::CustomerPerson.new(**it.to_h) },

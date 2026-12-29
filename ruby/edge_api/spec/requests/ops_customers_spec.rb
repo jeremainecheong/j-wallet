@@ -22,7 +22,7 @@ RSpec.describe "Ops customers", type: :request do
   let(:customer) do
     stop = PB::ProductStop.new(id: "s1", reason: "account_review", note: "Called us", stopped_by: "Nadia",
                                stopped_at_unix: 1_800_000_000)
-    PB::Customer.new(customer: ref, name: "Ines Calder", email: "ines@example.com", may_act: true, joined_at_unix: 1_700_000_000,
+    PB::SupportCustomer.new(customer: ref, name: "Ines Calder", email: "ines@example.com", may_act: true, joined_at_unix: 1_700_000_000,
                      verification: "BASIC", balances: [PB::CustomerBalance.new(bucket: "wallet", amount: usd)],
                      products: [PB::CustomerProduct.new(product: "send_money", allowed: false, stops: [stop])])
   end
@@ -59,7 +59,7 @@ RSpec.describe "Ops customers", type: :request do
   end
 
   it "answers every field for a customer we know little about" do
-    allow(support).to receive(:get_customer).and_return(PB::Customer.new(customer: ref))
+    allow(support).to receive(:get_customer).and_return(PB::SupportCustomer.new(customer: ref))
     get "/ops/customers/buyer/#{id}", headers: web
     expect(json).to include("name" => "", "email" => "", "may_act" => false, "people" => [], "products" => [], "joined_at" => nil)
   end
