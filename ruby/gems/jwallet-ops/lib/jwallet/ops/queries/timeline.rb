@@ -40,28 +40,33 @@ module Jwallet
         MONEY = ->(row) { { amount: "#{row}.amount", currency: "#{row}.currency" } }
 
         STOPS = lambda do |table, owner|
-          [["stopped", "created_at", "created_by"], ["allowed", "lifted_at", "lifted_by"]].map do |type, at, by|
-            Source.of(type, "account", "#{table} AS s WHERE s.#{owner} = :id AND s.#{at} IS NOT NULL", at: "s.#{at}", id: "s.id",
-                                                                                                       status: "s.product", reason: "s.reason", note: "s.note", actor_id: "s.#{by}")
+          [%w[stopped created_at created_by], %w[allowed lifted_at lifted_by]].map do |type, at, by|
+            from = "#{table} AS s WHERE s.#{owner} = :id AND s.#{at} IS NOT NULL"
+            Source.of(type, "account", from, at: "s.#{at}", id: "s.id", status: "s.product", reason: "s.reason", note: "s.note",
+                                             actor_id: "s.#{by}")
           end
         end
 
-        REFUND = { at: "r.created_at", id: "r.id", status: "r.status", order_id: "r.order_id", reason: "r.reason", **MONEY["r"] }.freeze
-        DISPUTE = { at: "d.opened_at", id: "d.id", status: "COALESCE(d.disposition, d.status)", reason: "d.reason", **MONEY["d"] }.freeze
+        REFUND = { at: "r.created_at", id: "r.id", status: "r.status", order_id: "r.order_id", reason: "r.reason",
+                   **MONEY["r"] }.freeze
+        DISPUTE = { at: "d.opened_at", id: "d.id", status: "COALESCE(d.disposition, d.status)", reason: "d.reason",
+                    **MONEY["d"] }.freeze
 
         # Read only for a buyer who has a wallet; :wallets is never empty.
         WALLET = [
           Source.of("wallet_payment", "payments", "payments.payments AS p WHERE p.wallet_id IN :wallets AND p.method = 'WALLET'",
                     at: "p.created_at", id: "p.id", status: "p.status", order_id: "p.order_id", **MONEY["p"]),
-          Source.of("topup", "payments", <<~SQL, at: "t.created_at", id: "t.id", status: "t.status", reason: "a.failure_code", **MONEY["t"]),
-            wallet.topups AS t LEFT JOIN payments.payment_attempts AS a ON a.id = t.payment_attempt_id WHERE t.wallet_id IN :wallets
-          SQL
+          Source.of("topup", "payments",
+                    <<~SQL, at: "t.created_at", id: "t.id", status: "t.status", reason: "a.failure_code", **MONEY["t"]),
+                      wallet.topups AS t LEFT JOIN payments.payment_attempts AS a ON a.id = t.payment_attempt_id WHERE t.wallet_id IN :wallets
+                    SQL
           Source.of("transfer_sent", "payments", <<~SQL, at: "t.created_at", id: "t.id", person_id: "w.owner_id", **MONEY["t"]),
             wallet.transfers AS t JOIN wallet.wallets AS w ON w.id = t.to_wallet_id WHERE t.from_wallet_id IN :wallets
           SQL
-          Source.of("transfer_received", "payments", <<~SQL, at: "t.created_at", id: "t.id", person_id: "w.owner_id", **MONEY["t"]),
-            wallet.transfers AS t JOIN wallet.wallets AS w ON w.id = t.from_wallet_id WHERE t.to_wallet_id IN :wallets
-          SQL
+          Source.of("transfer_received", "payments",
+                    <<~SQL, at: "t.created_at", id: "t.id", person_id: "w.owner_id", **MONEY["t"]),
+                      wallet.transfers AS t JOIN wallet.wallets AS w ON w.id = t.from_wallet_id WHERE t.to_wallet_id IN :wallets
+                    SQL
           Source.of("refund", "refunds", <<~SQL, **REFUND)
             payments.payments AS p JOIN payments.refunds AS r ON r.payment_id = p.id
              WHERE p.wallet_id IN :wallets AND p.method = 'WALLET'
@@ -74,9 +79,12 @@ module Jwallet
 
         BUYER = [
           Source.of("card_payment", "payments", "payments.payment_attempts AS a WHERE a.buyer_id = :id AND a.kind = 'ORDER'",
-                    at: "a.created_at", id: "a.id", status: "a.status", order_id: "a.order_id", reason: "a.failure_code", **MONEY["a"]),
-          Source.of("refund", "refunds", "#{PAID_BY_CARD} JOIN payments.refunds AS r ON r.payment_id = p.id WHERE a.buyer_id = :id", **REFUND),
-          Source.of("dispute", "disputes", "#{PAID_BY_CARD} JOIN cases.disputes AS d ON d.payment_id = p.id WHERE a.buyer_id = :id",
+                    at: "a.created_at", id: "a.id", status: "a.status", order_id: "a.order_id", reason: "a.failure_code",
+                    **MONEY["a"]),
+          Source.of("refund", "refunds",
+                    "#{PAID_BY_CARD} JOIN payments.refunds AS r ON r.payment_id = p.id WHERE a.buyer_id = :id", **REFUND),
+          Source.of("dispute", "disputes",
+                    "#{PAID_BY_CARD} JOIN cases.disputes AS d ON d.payment_id = p.id WHERE a.buyer_id = :id",
                     **DISPUTE, order_id: "p.order_id"),
           Source.of("identity_check", "account", "identity.verification_checks AS c WHERE c.buyer_id = :id",
                     at: "c.created_at", id: "c.id", status: "c.status", reason: "c.last_error_code"),
@@ -87,8 +95,9 @@ module Jwallet
           Source.of("order", "payments", "orders.orders AS o WHERE o.merchant_id = :id",
                     at: "o.created_at", id: "o.id", status: "o.status", order_id: "o.id", **MONEY["o"]),
           Source.of("refund", "refunds", "payments.refunds AS r WHERE r.merchant_id = :id", **REFUND),
-          Source.of("dispute", "disputes", "cases.disputes AS d LEFT JOIN payments.payments AS p ON p.id = d.payment_id WHERE d.merchant_id = :id",
-                    **DISPUTE, order_id: "p.order_id"),
+          Source.of("dispute", "disputes", <<~SQL, **DISPUTE, order_id: "p.order_id"),
+            cases.disputes AS d LEFT JOIN payments.payments AS p ON p.id = d.payment_id WHERE d.merchant_id = :id
+          SQL
           Source.of("payout", "payouts", "funds.payouts AS o WHERE o.merchant_id = :id",
                     at: "o.created_at", id: "o.id", status: "o.status", reason: "o.failure_code", **MONEY["o"]),
           *STOPS["onboarding.restrictions", "merchant_id"]
@@ -138,9 +147,10 @@ module Jwallet
           staff = rows.any? { it[:actor_id] } ? @db[Sequel[:audit][:staff_names]].select_hash(:id, :name) : {}
           rows.map do |row|
             order = orders.fetch(row[:order_id], {})
+            shop = kind == "buyer" ? { merchant_id: order[:merchant_id], merchant_name: order[:name] } : {}
             row.merge(order_reference: order[:merchant_reference], actor_name: staff[row[:actor_id]],
                       person_id: row[:person_id] || buyers[row[:order_id]],
-                      merchant_id: kind == "buyer" ? order[:merchant_id] : nil, merchant_name: kind == "buyer" ? order[:name] : nil)
+                      **shop)
           end
         end
 

@@ -179,8 +179,9 @@ module Jwallet
       end
 
       class TimelineEvent < BaseObject
-        field :type, String, null: false, description: "order, wallet_payment, card_payment, topup, transfer_sent, " \
-                                                       "transfer_received, refund, dispute, payout, identity_check, stopped or allowed"
+        field :type, String, null: false, description: "order, wallet_payment, card_payment, topup, " \
+                                                       "transfer_sent, transfer_received, refund, dispute, payout, " \
+                                                       "identity_check, stopped or allowed"
         field :id, ID, null: false, description: "The record's own id. A stop and its undoing share one"
         field :at, Time, null: false
         field :amount_minor, Money, hash_key: :amount
