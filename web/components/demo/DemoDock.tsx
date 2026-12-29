@@ -78,7 +78,7 @@ export function DemoDock() {
     <div
       ref={box}
       className={cn(
-        "pointer-events-none fixed inset-x-3 z-40 flex flex-col items-center gap-2 md:bottom-5",
+        "print:hidden pointer-events-none fixed inset-x-3 z-40 flex flex-col items-center gap-2 md:bottom-5",
         pathname === "/wallet"
           ? "bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+4.75rem)]"
           : checkout

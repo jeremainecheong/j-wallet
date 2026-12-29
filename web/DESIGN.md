@@ -140,3 +140,5 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
 34. **Reports.** Sales stand on top of the same stretch before: a full line now, a thin broken one then, never a second colour. The
     costs hang under the sales like steps down to "You keep", so the sum can be checked by eye. Busy hours are one ink, darker for more.
     Filters live in the address. Every chart has its figures as text on the same page, and every file adds up to what the page says.
+    A statement is one sum from what was held to what is held, ready to print, with no panel above it. The books say first whether the
+    file is ready and what is missing, then what will land in which account, before anyone brings it into Xero or QuickBooks.
