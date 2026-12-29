@@ -1,6 +1,7 @@
 "use client";
 
 // The buyer's saved cards in their pocket: pull one out, choose which pays first, remove one, add one.
+import { ArtIcon } from "@/components/art-icons";
 import { Loader2, Plus } from "@/components/icons";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -72,9 +73,10 @@ export function CardsView({ hasAccount, saved }: { hasAccount: boolean; saved: S
 }
 
 const Empty = ({ children }: { children: React.ReactNode }) => (
-  <p className="border-foreground/20 text-muted-foreground grid h-52 place-items-center rounded-[1.5rem] border-2 border-dashed px-10 text-center text-sm text-balance">
-    {children}
-  </p>
+  <div className="surface flex flex-col items-center px-10 py-9 text-center">
+    <ArtIcon name="cards" className="mb-3 size-28" />
+    <p className="text-muted-foreground text-sm text-balance">{children}</p>
+  </div>
 );
 
 function RemoveCard({ card, busy, onRemove }: { card: SavedCard; busy: boolean; onRemove: () => Promise<void> }) {

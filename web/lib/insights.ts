@@ -36,13 +36,20 @@ export function spendWeek(entries: ActivityEntry[], hasOlder: boolean, now: Date
   };
 }
 
-// People money went to or came from, most recent first.
+// People this buyer chose to pay, most recent first. Someone who only sent money in is left out: a stranger could send a
+// cent from an address that looks like a friend's and wait to be tapped.
 export function recentPeople(entries: ActivityEntry[], limit = 8): string[] {
   const people = new Set<string>();
   for (const { kind, counterpartyEmail } of entries) {
-    if ((kind === "TRANSFER_SENT" || kind === "TRANSFER_RECEIVED") && counterpartyEmail) people.add(counterpartyEmail);
+    if (kind === "TRANSFER_SENT" && counterpartyEmail) people.add(counterpartyEmail);
   }
   return [...people].slice(0, limit);
+}
+
+// The short name under a person's coin. Two people with the same one get their whole address.
+export function personLabel(email: string, everyone: string[]): string {
+  const name = email.split("@")[0];
+  return everyone.some((other) => other !== email && other.split("@")[0].toLowerCase() === name.toLowerCase()) ? email : name;
 }
 
 export const ACTIVITY_FILTERS = [

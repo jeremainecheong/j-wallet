@@ -26,6 +26,7 @@ import {
   type WalletMove,
 } from "@/graphql/wallet";
 import { graphql } from "@/lib/graphql";
+import { personLabel } from "@/lib/insights";
 import { formatMoney, parseMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { CopyField } from "./parts";
@@ -197,7 +198,7 @@ export function SendMoneyDialog({
                     )}
                   >
                     <Coin name={person} className="size-7 text-xs" />
-                    <span className="capitalize">{person.split("@")[0]}</span>
+                    {personLabel(person, people)}
                   </button>
                 ))}
               </div>

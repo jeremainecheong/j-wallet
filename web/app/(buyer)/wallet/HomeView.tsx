@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { SavedCard } from "@/graphql/cards";
 import type { ActivityEntry, Wallet } from "@/graphql/wallet";
-import { recentPeople } from "@/lib/insights";
+import { personLabel, recentPeople } from "@/lib/insights";
 import { cn } from "@/lib/utils";
 import { LevelRow, Section, TextButton } from "./parts";
 import type { SheetName } from "./WalletHome";
@@ -122,7 +122,9 @@ function People({ history, onSend, onNew }: { history: History; onSend: (email: 
       {people.map((email) => (
         <button key={email} type="button" onClick={() => onSend(email)} aria-label={`Send to ${email}`} className={face}>
           <Coin name={email} className="size-12 text-lg" />
-          <span className="w-full truncate text-center capitalize">{email.split("@")[0]}</span>
+          <span className="w-full truncate text-center" title={email}>
+            {personLabel(email, people)}
+          </span>
         </button>
       ))}
       {people.length === 0 && <p className="text-muted-foreground self-center pb-5 pl-2 text-sm">People you send money to wait here for next time.</p>}

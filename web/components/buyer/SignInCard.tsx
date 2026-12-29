@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowLeft, Loader2, Mail, Sparkles } from "@/components/icons";
+import { ArtIcon } from "@/components/art-icons";
+import { ArrowLeft, Loader2, Sparkles } from "@/components/icons";
 import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -161,7 +162,8 @@ export function SignInCard({
           >
             <ArrowLeft /> Use another email
           </Button>
-          <CardTitle className="text-xl">Check your email</CardTitle>
+          <ArtIcon name="mail" className="mx-auto mb-1 size-28" />
+          <CardTitle className="font-display text-3xl font-normal">Check your email</CardTitle>
           <CardDescription>
             Enter the code we sent to{" "}
             <span className="text-foreground font-medium">{step.email}</span>.
@@ -234,10 +236,7 @@ export function SignInCard({
   return (
     <Card className="rounded-2xl border-0">
       <CardHeader>
-        <div className="bg-primary/10 text-primary mb-2 grid size-10 place-items-center rounded-full">
-          <Mail className="size-5" aria-hidden />
-        </div>
-        <CardTitle className="text-xl">{title}</CardTitle>
+        <CardTitle className="font-display text-3xl font-normal">{title}</CardTitle>
         <CardDescription>
           Use your email. We&apos;ll send a one-time code, so there&apos;s no
           password to remember.

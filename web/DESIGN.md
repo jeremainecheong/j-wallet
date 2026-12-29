@@ -42,3 +42,8 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
    by finger, mouse or arrow keys (`TrendChart`), and dialogs are bottom sheets on a phone.
 10. **Speed.** The first screen's reads start in the HTML (`EarlyFetch`), dialogs load when first needed, and only the two
     faces every page opens with are preloaded.
+11. **Objects.** Saved cards live in a stitched pocket, the logo made real (`components/buyer/Pocket`): closed on the home view, and a
+    card is pulled out to act on it. Money that moved has a paper receipt (`ReceiptPaper`), white in both themes. Paying drops the
+    shop's coin in the pocket and prints the receipt. Card brands are named in type on our own metals, never in network colours.
+12. **Quick send** lists only people the buyer has paid, never people who only sent money in, and shows the whole address when two
+    share a name, so a lookalike address cannot put itself one tap away.

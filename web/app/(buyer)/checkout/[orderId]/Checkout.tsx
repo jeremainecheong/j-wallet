@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { AlertCircle, ArrowRight, CreditCard, Layers, Loader2, RotateCcw, SearchX, ShieldCheck, Wallet } from "@/components/icons";
+import { ArtIcon, type ArtIconName } from "@/components/art-icons";
+import { AlertCircle, ArrowRight, CreditCard, Layers, Loader2, RotateCcw, ShieldCheck, Wallet } from "@/components/icons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -244,14 +245,14 @@ export function Checkout({ orderId }: { orderId: string }) {
       );
     case "notFound":
       return (
-        <StatusCard icon={<SearchX className="text-muted-foreground size-6" />} title="Order not found">
+        <StatusCard art="lost" title="Order not found">
           Check the link from the merchant, or ask them for a new one.
         </StatusCard>
       );
     case "loadFailed":
       return (
         <StatusCard
-          icon={<AlertCircle className="text-destructive size-6" />}
+          art="cracked"
           title="Could not load this order"
           role="alert"
           action={
@@ -434,13 +435,13 @@ function CheckoutSkeleton() {
 }
 
 function StatusCard({
-  icon,
+  art,
   title,
   children,
   action,
   role,
 }: {
-  icon: React.ReactNode;
+  art: ArtIconName;
   title: string;
   children: React.ReactNode;
   action?: React.ReactNode;
@@ -449,8 +450,8 @@ function StatusCard({
   return (
     <Card role={role} className={SURFACE}>
       <CardHeader className="items-center text-center">
-        <div className="bg-muted mx-auto grid size-12 place-items-center rounded-full">{icon}</div>
-        <CardTitle className="text-xl">{title}</CardTitle>
+        <ArtIcon name={art} className="mx-auto mb-2 size-32" />
+        <CardTitle className="font-display text-3xl font-normal">{title}</CardTitle>
         <CardDescription>{children}</CardDescription>
       </CardHeader>
       {action && <CardFooter className="justify-center">{action}</CardFooter>}

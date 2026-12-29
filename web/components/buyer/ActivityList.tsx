@@ -2,6 +2,7 @@
 
 // The wallet statement as a list: one row per ledger movement, with who or
 // what it was for, when, and a signed amount.
+import { ArtIcon } from "@/components/art-icons";
 import { ArrowDownLeft, ArrowUpRight, CircleDashed, CreditCard, Plus, RotateCcw, Undo2, type Icon } from "@/components/icons";
 import type { ActivityEntry } from "@/graphql/wallet";
 import { formatMoney } from "@/lib/money";
@@ -176,19 +177,11 @@ export function ActivityRow({
   );
 }
 
-// Shown when there is nothing yet: a small stack of cards and a coin.
+// Shown when there is nothing to list.
 export function EmptyActivity({ title = "No activity yet", children }: { title?: string; children?: React.ReactNode }) {
   return (
     <div className="surface flex flex-col items-center px-6 py-8 text-center">
-      <svg viewBox="0 0 120 72" className="mb-4 h-16 w-auto" aria-hidden>
-        <rect x="18" y="18" width="70" height="44" rx="8" className="fill-foreground/10" />
-        <rect x="28" y="10" width="70" height="44" rx="8" className="fill-foreground/25" />
-        <rect x="38" y="2" width="70" height="44" rx="8" className="fill-primary" />
-        <rect x="46" y="12" width="14" height="10" rx="2" className="fill-muted-foreground/40" />
-        <rect x="46" y="32" width="40" height="4" rx="2" className="fill-white/60" />
-        <circle cx="100" cy="56" r="12" className="fill-muted-foreground/40" />
-        <circle cx="100" cy="56" r="6.5" className="fill-none stroke-background" strokeWidth="2" />
-      </svg>
+      <ArtIcon name="receipt" className="mb-3 size-28" />
       <p className="font-medium">{title}</p>
       <p className="text-muted-foreground mt-1 max-w-xs text-sm">
         {children ?? "Add test funds or pay an order, and it shows up here."}

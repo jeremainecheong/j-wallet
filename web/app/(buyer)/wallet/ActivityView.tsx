@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2 } from "@/components/icons";
+import { Loader2, Search } from "@/components/icons";
 import { useMemo, useState } from "react";
 import { ActivityRow, EmptyActivity, groupByDay } from "@/components/buyer/ActivityList";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -35,14 +35,17 @@ export function ActivityView({ history, onOpen }: { history: History; onOpen: (e
       ) : (
         <>
           <div className="space-y-3">
-            <Input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search a shop, a person or an amount"
-              aria-label="Search your activity"
-              className="bg-card h-12 rounded-full px-5"
-            />
+            <div className="relative">
+              <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-4.5 size-5 -translate-y-1/2" aria-hidden />
+              <Input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search a shop, a person or an amount"
+                aria-label="Search your activity"
+                className="bg-card h-12 rounded-full pr-5 pl-12"
+              />
+            </div>
             <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none]" role="group" aria-label="Show">
               {ACTIVITY_FILTERS.map(({ id, label }) => (
                 <button

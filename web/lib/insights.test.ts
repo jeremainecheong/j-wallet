@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ActivityEntry } from "@/graphql/wallet";
-import { filterActivity, recentPeople, spendWeek } from "./insights";
+import { filterActivity, personLabel, recentPeople, spendWeek } from "./insights";
 
 const NOW = new Date(2026, 11, 29, 15);
 let id = 0;
@@ -47,15 +47,24 @@ describe("spendWeek", () => {
 });
 
 describe("recentPeople", () => {
-  it("lists each person once, newest first, and skips guests", () => {
+  it("lists people this buyer paid, once each and newest first", () => {
     const list = [
       entry("TRANSFER_SENT", "-1", 0, { counterpartyEmail: "maya@example.com" }),
-      entry("TRANSFER_RECEIVED", "1", 1, { counterpartyId: "guest" }),
-      entry("TRANSFER_RECEIVED", "1", 1, { counterpartyEmail: "theo@example.com" }),
+      entry("TRANSFER_SENT", "-1", 1, { counterpartyId: "guest" }),
+      entry("TRANSFER_SENT", "-1", 1, { counterpartyEmail: "theo@example.com" }),
       entry("TRANSFER_SENT", "-1", 2, { counterpartyEmail: "maya@example.com" }),
     ];
     expect(recentPeople(list)).toEqual(["maya@example.com", "theo@example.com"]);
     expect(recentPeople(list, 1)).toEqual(["maya@example.com"]);
+  });
+
+  it("never offers someone who only sent money in", () => {
+    expect(recentPeople([entry("TRANSFER_RECEIVED", "1", 0, { counterpartyEmail: "maya@examp1e.com" })])).toEqual([]);
+  });
+
+  it("shows the whole address when two people share a name", () => {
+    const people = ["maya@example.com", "Maya@other.example", "theo@example.com"];
+    expect(people.map((p) => personLabel(p, people))).toEqual(["maya@example.com", "Maya@other.example", "theo"]);
   });
 });
 
