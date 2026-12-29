@@ -27,7 +27,7 @@ RSpec.describe "The till", type: :request do
       "id" => sale_id, "object" => "till_sale", "url" => "http://localhost:3000/t/k7m2xq9rtb", "status" => "waiting",
       "lines" => [{ "name" => "Bun", "price" => 350, "quantity" => 2 }], "subtotal" => 700, "tip" => nil, "total" => 700,
       "currency" => "usd", "confirmation" => "0427", "order" => nil, "created" => 1_796_000_000, "expires" => 1_796_000_900,
-      "paid" => nil, "paid_with" => nil, "refunded" => 0, "taken_by" => "Ana", "reward" => nil
+      "paid" => nil, "paid_with" => nil, "refunded" => 0, "taken_by" => "Ana", "discount" => 0, "reward" => nil
     )
     expect(till).to have_received(:create_till_sale) do |request, **|
       expect(request.idempotency.key).to eq("s1")
@@ -112,13 +112,13 @@ RSpec.describe "The till", type: :request do
 
   it "adds up a day" do
     sign_in_as(:viewer)
-    totals = { taken: 800, tips: 100, rewards: 300, refunded: 0, fees: 20, from_balance: 800, from_card: 0 }
-             .transform_values { usd(it) }
+    totals = { discounts: 0, taken: 800, tips: 100, rewards: 300, refunded: 0, fees: 20, from_balance: 800, from_card: 0 }
     day = PB::TillDay.new(sales: 1, hours: [0, 800], items: [PB::TillDay::Item.new(name: "Bun", quantity: 2, amount: usd(700))],
-                          people: [PB::TillDay::Person.new(sales: 1, amount: usd(800), tips: usd(100))], **totals)
+                          people: [PB::TillDay::Person.new(sales: 1, amount: usd(800), tips: usd(100))],
+                          **totals.transform_values { usd(it) })
     allow(till).to receive(:get_till_day).and_return(day)
     get "/till/day?from=1796000000&to=1796086400", headers: session_headers
-    expect(json).to eq("object" => "till_day", "sales" => 1, "currency" => "usd", "taken" => 800, "tips" => 100,
+    expect(json).to eq("object" => "till_day", "sales" => 1, "currency" => "usd", "taken" => 800, "discounts" => 0, "tips" => 100,
                        "rewards" => 300, "refunded" => 0, "fees" => 20, "from_balance" => 800, "from_card" => 0,
                        "hours" => [0, 800],
                        "items" => [{ "name" => "Bun", "quantity" => 2, "amount" => 700 }],
