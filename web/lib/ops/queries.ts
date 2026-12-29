@@ -66,6 +66,7 @@ export type DisputeSummary = {
   stripeDisputeId: string;
   paymentId: string | null;
   merchantId: string | null;
+  merchantName: string | null;
   amountMinor: string;
   currency: string;
   reason: string | null;
@@ -80,7 +81,7 @@ export type DisputeSummary = {
 export const DISPUTES_PAGE = /* GraphQL */ `
   query DisputesPage($statuses: [String!], $openOnly: Boolean) {
     disputes(statuses: $statuses, openOnly: $openOnly, limit: 200) {
-      id stripeDisputeId paymentId merchantId amountMinor currency reason status disposition open
+      id stripeDisputeId paymentId merchantId merchantName amountMinor currency reason status disposition open
       evidenceDueBy openedAt closedAt
     }
   }
@@ -116,7 +117,7 @@ export type DisputeDetail = DisputeSummary & {
 export const DISPUTE_DETAIL = /* GraphQL */ `
   query DisputeDetail($id: ID!) {
     dispute(id: $id) {
-      id stripeDisputeId stripeChargeId stripePaymentIntentId paymentId merchantId amountMinor currency
+      id stripeDisputeId stripeChargeId stripePaymentIntentId paymentId merchantId merchantName amountMinor currency
       reason status disposition open evidence evidenceSubmittedAt evidenceDueBy openedAt closedAt updatedAt
       events { id kind fromStatus toStatus actor stripeEventId detail createdAt }
       movements { id kind amountMinor currency journalId holdId createdAt }
@@ -176,8 +177,8 @@ export type AuditEvent = {
 };
 
 export const AUDIT_PAGE = /* GraphQL */ `
-  query AuditPage($action: String, $actorId: String) {
-    auditEvents(action: $action, actorId: $actorId, limit: 200) {
+  query AuditPage($action: String, $actorId: String, $pageViews: Boolean!) {
+    auditEvents(action: $action, actorId: $actorId, pageViews: $pageViews, limit: 200) {
       id occurredAt actorType actorId action target ip details
     }
   }

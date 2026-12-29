@@ -29,7 +29,7 @@ export default function AuditPage({ searchParams }: { searchParams: SearchParams
 async function AuditContent({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const one = (key: string) => (typeof params[key] === "string" ? params[key] || undefined : undefined);
-  const filters = { action: one("action"), actorId: one("actor") };
+  const filters = { action: one("action"), actorId: one("actor"), pageViews: one("views") === "1" };
 
   let events: AuditEvent[];
   try {
@@ -40,52 +40,58 @@ async function AuditContent({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      {(filters.action || filters.actorId) && (
-        <Link href="/audit" className={styles.buttonGhost}>
-          Show everything
-        </Link>
-      )}
+      <div className="flex flex-wrap gap-2">
+        {(filters.action || filters.actorId) && (
+          <Link href="/audit" className={styles.buttonGhost}>
+            Show everyone and everything
+          </Link>
+        )}
+        {!filters.action && (
+          <Link href={pagesLink(filters)} className={styles.buttonGhost}>
+            {filters.pageViews ? "Hide pages opened" : "Also show pages opened"}
+          </Link>
+        )}
+      </div>
       {events.length === 0 ? <Empty>Nothing recorded yet.</Empty> : <AuditTable events={events} />}
     </>
   );
 }
 
+function pagesLink({ actorId, pageViews }: { actorId?: string; pageViews: boolean }): string {
+  const query = new URLSearchParams({ ...(actorId && { actor: actorId }), ...(!pageViews && { views: "1" }) }).toString();
+  return query ? `/audit?${query}` : "/audit";
+}
+
+function who(event: AuditEvent): string {
+  return typeof event.details?.actor_name === "string" ? event.details.actor_name : humanize(event.actorType);
+}
+
+// One entry a row: what happened and to what, then who, when and from where.
 function AuditTable({ events }: { events: AuditEvent[] }) {
   return (
-    <div className={styles.tableWrap}>
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            <th>When</th>
-            <th>What</th>
-            <th>Who</th>
-            <th>Target</th>
-            <th>From</th>
-            <th>Details</th>
-          </tr>
-        </thead>
-        <tbody>
-          {events.map((event) => (
-            <tr key={event.id}>
-              <td className="whitespace-nowrap">{formatTime(event.occurredAt)}</td>
-              <td className="whitespace-nowrap">
-                <Link href={`/audit?action=${encodeURIComponent(event.action)}`}>{humanize(event.action.replaceAll(".", " "))}</Link>
-              </td>
-              <td>
-                {typeof event.details?.actor_name === "string" ? event.details.actor_name : humanize(event.actorType)}
-                {event.actorId && (
-                  <div className={styles.mono}>
-                    <Link href={`/audit?actor=${encodeURIComponent(event.actorId)}`}>{event.actorId}</Link>
-                  </div>
-                )}
-              </td>
-              <td className={styles.mono}>{event.target}</td>
-              <td className={styles.mono}>{event.ip}</td>
-              <td className="whitespace-nowrap">{event.details && Object.keys(event.details).length > 0 && <JsonDetails value={event.details} />}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <ul className="bg-card border-border/70 divide-y rounded-3xl border">
+      {events.map((event) => (
+        <li key={event.id} className="grid gap-x-6 gap-y-1 px-5 py-4 text-sm md:grid-cols-[minmax(0,1fr)_auto] md:px-6">
+          <p className="min-w-0 break-words">
+            <Link href={`/audit?action=${encodeURIComponent(event.action)}`} className="font-medium underline-offset-4 hover:underline">
+              {humanize(event.action.replaceAll(".", " "))}
+            </Link>
+            {event.target && <span className="text-muted-foreground font-mono text-xs break-all"> {event.target}</span>}
+          </p>
+          <p className="text-muted-foreground text-xs md:text-right">
+            {event.actorId ? (
+              <Link href={`/audit?actor=${encodeURIComponent(event.actorId)}`} className="text-foreground underline underline-offset-4">
+                {who(event)}
+              </Link>
+            ) : (
+              who(event)
+            )}
+            , {formatTime(event.occurredAt)}
+            {event.ip && `, from ${event.ip}`}
+          </p>
+          {event.details && Object.keys(event.details).length > 0 && <JsonDetails value={event.details} />}
+        </li>
+      ))}
+    </ul>
   );
 }

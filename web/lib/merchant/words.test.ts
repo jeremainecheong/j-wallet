@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { cardStatus, disputeReason, holdReason, orderStatus, payoutLine } from "./words";
+import { cardStatus, disputeReason, disputeStatus, holdReason, orderStatus, payoutLine } from "./words";
 
 test("an order says what became of its money", () => {
   const paid = { status: "completed" as const, amount: 1000 };
@@ -7,6 +7,12 @@ test("an order says what became of its money", () => {
   expect(orderStatus(paid).label).toBe("Paid");
   expect(orderStatus(paid, BigInt(400)).label).toBe("Partly refunded");
   expect(orderStatus(paid, BigInt(1000)).label).toBe("Refunded");
+});
+
+test("staff read about the shop, not about themselves", () => {
+  expect(disputeStatus("WON")).toBe("You won");
+  expect(disputeStatus("WON", "staff")).toBe("Shop won");
+  expect(disputeStatus("UNDER_REVIEW", "staff")).toBe("The bank is deciding");
 });
 
 test("codes without words of their own still read as a sentence", () => {

@@ -27,7 +27,7 @@ RSpec.describe Jwallet::Ops::Queries::Disputes, :db do
   end
 
   it "finds one dispute with evidence, its timeline and its money movements" do
-    d = dispute(evidence: Sequel.pg_jsonb({ "customer_communication" => "emails.pdf" }))
+    d = dispute(merchant_id: uuid, evidence: Sequel.pg_jsonb({ "customer_communication" => "emails.pdf" }))
     admin[Sequel[:cases][:dispute_events]].insert(dispute_id: d[:id], kind: "opened", to_status: "NEEDS_RESPONSE",
                                                   actor: "stripe", created_at: Time.now - 60)
     admin[Sequel[:cases][:dispute_events]].insert(dispute_id: d[:id], kind: "evidence_submitted", from_status: "NEEDS_RESPONSE",
@@ -37,7 +37,8 @@ RSpec.describe Jwallet::Ops::Queries::Disputes, :db do
     admin[Sequel[:cases][:dispute_movements]].insert(dispute_id: d[:id], kind: "WITHDRAWAL", amount: 5_000, currency: "USD",
                                                      journal_id:)
 
-    expect(disputes.find(d[:id])).to include(id: d[:id], evidence: { "customer_communication" => "emails.pdf" })
+    expect(disputes.find(d[:id])).to include(id: d[:id], merchant_name: "Ops spec merchant",
+                                             evidence: { "customer_communication" => "emails.pdf" })
     expect(disputes.events(d[:id]).map { |e| e[:kind] }).to eq(%w[opened evidence_submitted])
     expect(disputes.movements(d[:id])).to contain_exactly(include(kind: "WITHDRAWAL", amount: 5_000, journal_id:))
   end
