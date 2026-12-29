@@ -27,9 +27,9 @@ export async function saveStore(_previous: Saved, form: FormData): Promise<Saved
   const week = readWeek(text(form, "hours"));
   if ("error" in week) return refuse(week.error);
   const prep = whole(text(form, "prep_minutes"));
-  if (prep === null) return refuse("Enter how many minutes an order takes, like 10.");
+  if (prep === null || prep > 240) return refuse("Enter how many minutes an order takes, like 10. The most is 240.");
   const limit = text(form, "slot_limit");
-  if (limit && !whole(limit)) return refuse("Enter how many orders you can make at once, like 6, or leave it empty.");
+  if (limit && !(whole(limit)! >= 1 && whole(limit)! <= 1000)) return refuse("Enter how many orders you can make at once, like 6, or leave it empty.");
   return send({
     slug: text(form, "slug"),
     about: text(form, "about"),

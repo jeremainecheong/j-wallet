@@ -142,6 +142,15 @@ RSpec.describe Catalog, :db do
       end
     end
 
+    it "keeps a store's own photo when it forgets unused ones" do
+      kept, dropped = Array.new(2) { described_class.add(db, merchant_id: merchant, bytes: webp) }
+      Store.save(db, merchant_id: merchant, photo_id: kept)
+      db[described_class::TABLE].where(id: [kept, dropped]).update(created_at: Sequel.lit("now() - INTERVAL '2 days'"))
+      described_class.add(db, merchant_id: merchant, bytes: webp)
+      expect(described_class.find!(db, kept)[:bytes]).to eq(webp)
+      expect { described_class.find!(db, dropped) }.to raise_error(Catalog::NotFound)
+    end
+
     it "gives nobody another shop's photo" do
       foreign = described_class.add(db, merchant_id: new_merchant, bytes: webp)
       expect { save("Bun", 350, photo_id: foreign) }.to invalid

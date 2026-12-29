@@ -6,6 +6,8 @@ module Catalog
   # Pictures of products, made small by the browser before they are sent.
   module Photos
     TABLE = Sequel[:orders][:product_photos]
+    # Everything that shows a photo.
+    USERS = [PRODUCTS, Sequel[:orders][:stores]].freeze
     MAX_BYTES = 400_000
     # What the first bytes of each kind look like. The sender's word for it is not taken.
     KINDS = { "image/webp" => /\ARIFF....WEBP/mn, "image/jpeg" => /\A\xFF\xD8\xFF/n,
@@ -39,7 +41,7 @@ module Catalog
 
     # Replaced ones, and those uploaded for a product that was then not saved.
     def forget_unused(db, merchant_id)
-      used = db[PRODUCTS].where(merchant_id:).exclude(photo_id: nil).select(:photo_id)
+      used = USERS.map { db[it].where(merchant_id:).exclude(photo_id: nil).select(:photo_id) }.reduce(:union)
       db[TABLE].where(merchant_id:).where { created_at < Sequel.lit("now() - INTERVAL '1 day'") }.exclude(id: used).delete
     end
     private_class_method :forget_unused
