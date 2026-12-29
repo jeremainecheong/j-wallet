@@ -8,7 +8,7 @@ module Types
     included do
       field :order_reward, OrderRewardType,
             description: "What the order's shop gives back for paying, readable before sign-in; null if nothing" do
-        argument :order_id, ID, required: true
+        argument :order_id, GraphQL::Types::ID, required: true
       end
 
       field :payment_link_reward, OrderRewardType,
@@ -23,7 +23,7 @@ module Types
 
       field :order_prepaid, MoneyType,
             description: "What the buyer paid the order's shop ahead, with gift cards and deals, and can spend on it, or null" do
-        argument :order_id, ID, required: true
+        argument :order_id, GraphQL::Types::ID, required: true
       end
 
       field :payment_link_prepaid, MoneyType, description: "The same for a payment link, before there is an order" do
