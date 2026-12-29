@@ -77,6 +77,7 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     called "Last known balance" and carries its time; it is never shown as the balance. Offline, one black bar says nothing can be paid,
     and an error after Pay or Send says "nothing was sent" only when that is certain, else that it may have gone through
     (`lib/app/unsent.ts`). We offer the home screen once, below something that already went well, and "Not now" holds for 60 days.
+    The lock screen covers everything and never says whose wallet it is; an emailed code is always one tap away.
 20. **Till.** One slim ink bar, then all the room for ringing up: white tiles with a name and a price, the sale beside them on a tablet
     and under a thumb on a phone, one black Charge button. A sale fills the screen with its code, because the customer is a step away.
     Paid turns the whole screen dark with the tick, readable from across a counter, and nothing else in the till looks like that.

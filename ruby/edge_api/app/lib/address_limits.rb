@@ -14,6 +14,7 @@ module AddressLimits
     buyer_api: [1_200, 1.minute],
     start_sign_in: [10, 15.minutes],
     verify_sign_in: [30, 15.minutes],
+    passkey: [60, 15.minutes],
     demo_sign_in: [30, 15.minutes],
     # Paying without an account. Low enough to be useless for trying out stolen cards.
     guest_payment: [20, 15.minutes],

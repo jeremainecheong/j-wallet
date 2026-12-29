@@ -12,6 +12,11 @@ module Types
     field :demo_sign_in, mutation: Mutations::DemoSignIn
     field :start_sign_in, mutation: Mutations::StartSignIn
     field :verify_sign_in, mutation: Mutations::VerifySignIn
+    field :start_passkey_sign_in, mutation: Mutations::StartPasskeySignIn
+    field :sign_in_with_passkey, mutation: Mutations::SignInWithPasskey
+    field :start_passkey_setup, mutation: Mutations::StartPasskeySetup
+    field :add_passkey, mutation: Mutations::AddPasskey
+    field :remove_passkey, mutation: Mutations::RemovePasskey
     field :sign_out, mutation: Mutations::SignOut
     field :sign_out_everywhere, mutation: Mutations::SignOutEverywhere
     field :set_email_preference, mutation: Mutations::SetEmailPreference
