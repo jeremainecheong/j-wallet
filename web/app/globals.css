@@ -3,8 +3,8 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* J-Wallet theme: shadcn/ui new-york tokens on a neutral base with a deep green
-   and gold brand. Money states get their own tokens so every screen colours them alike. */
+/* J-Wallet theme: "ink and silver" (DESIGN.md). Every token is neutral except the money states, which get their own
+   tokens so every screen colours them alike. */
 :root {
   --radius: 0.75rem;
   /* Near-white canvas, white surfaces, black ink. */
@@ -28,13 +28,13 @@
   --ring: oklch(0.45 0 0);
   --success: oklch(0.54 0.14 155);
   --success-foreground: oklch(0.985 0 0);
-  /* Gold: the brand accent (dots, active marks, hero calls to action). */
+  /* Gold (platinum white, the name is historical): the brand accent (dots, active marks, hero calls to action). */
   --gold: oklch(0.97 0 0);
   --gold-foreground: oklch(0.14 0 0);
   --gold-ink: oklch(0.3 0 0);
   --warning: oklch(0.72 0.15 75);
   --warning-foreground: oklch(0.32 0.07 70);
-  /* Vault: the always-dark deep green of hero bands and the console sidebar. */
+  /* Vault: the always-dark near-black of hero bands and the console sidebar. */
   --vault: oklch(0.145 0 0);
   --vault-foreground: oklch(0.97 0 0);
   --vault-muted: oklch(0.72 0 0);
@@ -183,6 +183,7 @@
 
 /* Silver foil on text: italic serif accents inside headlines. */
 @utility text-foil {
+  font-family: var(--font-instrument-serif-italic), var(--font-display);
   background: linear-gradient(100deg, oklch(0.98 0 0), oklch(0.72 0 0) 45%, oklch(0.95 0 0) 70%, oklch(0.62 0 0));
   -webkit-background-clip: text;
   background-clip: text;
@@ -195,7 +196,7 @@
   background-image:
     radial-gradient(60rem 30rem at 100% -10%, oklch(1 0 0 / 0.1), transparent 60%),
     linear-gradient(oklch(0.12 0 0 / 0.82), oklch(0.1 0 0 / 0.9)),
-    url("/art/guilloche.webp");
+    url("/art/guilloche.avif");
   background-size: auto, auto, 42rem auto;
   background-position: center, center, 70% 30%;
   color: var(--vault-foreground);
@@ -207,7 +208,7 @@
     radial-gradient(70% 80% at 100% 0%, oklch(0.84 0 0 / 0.4), transparent 60%),
     radial-gradient(80% 90% at 0% 100%, oklch(0.5 0 0 / 0.45), transparent 65%),
     linear-gradient(160deg, oklch(0.3 0 0 / 0.1), oklch(0.18 0 0 / 0.6)),
-    url("/art/guilloche.webp") 70% 40% / cover,
+    url("/art/guilloche.avif") 70% 40% / cover,
     oklch(0.24 0 0);
 }
 
@@ -423,3 +424,108 @@
   }
 }
 
+
+/* The chart's shaded area waits for its line. */
+@utility fade-in-late {
+  animation: fade 0.6s 0.7s ease-out both;
+  @media (prefers-reduced-motion: reduce) {
+    animation-delay: 0s;
+  }
+}
+
+/* Struck metal for coins: a conic sweep reads as light turning on a flat face. */
+@utility coin-silver {
+  background: conic-gradient(from 210deg, oklch(0.93 0 0), oklch(0.74 0 0) 14%, oklch(0.95 0 0) 30%, oklch(0.8 0 0) 52%, oklch(0.97 0 0) 68%, oklch(0.72 0 0) 86%, oklch(0.93 0 0));
+}
+@utility coin-graphite {
+  background: conic-gradient(from 200deg, oklch(0.44 0 0), oklch(0.27 0 0) 16%, oklch(0.5 0 0) 32%, oklch(0.3 0 0) 55%, oklch(0.48 0 0) 70%, oklch(0.26 0 0) 86%, oklch(0.44 0 0));
+}
+@utility coin-pearl {
+  background: conic-gradient(from 230deg, oklch(0.99 0 0), oklch(0.88 0 0) 18%, oklch(1 0 0) 34%, oklch(0.9 0 0) 58%, oklch(1 0 0) 72%, oklch(0.87 0 0) 88%, oklch(0.99 0 0));
+  box-shadow: inset 0 0 0 1px oklch(0 0 0 / 0.08);
+}
+@utility coin-ink {
+  background: conic-gradient(from 190deg, oklch(0.26 0 0), oklch(0.13 0 0) 16%, oklch(0.32 0 0) 32%, oklch(0.15 0 0) 56%, oklch(0.29 0 0) 72%, oklch(0.12 0 0) 88%, oklch(0.26 0 0));
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.12);
+}
+/* The raised middle of a large coin. */
+@utility coin-boss {
+  background: inherit;
+  box-shadow:
+    inset 0 1px 1px oklch(1 0 0 / 0.5),
+    inset 0 -1px 2px oklch(0 0 0 / 0.35),
+    0 2px 6px oklch(0 0 0 / 0.3);
+}
+
+/* Rolling digits: each is a strip of 0 to 9 behind a one-line window. */
+@utility roll {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+  line-height: 1;
+}
+@keyframes roll-up {
+  from {
+    transform: translateY(0);
+  }
+}
+@utility roll-strip {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(var(--n) * -1em));
+  transition: transform 0.8s var(--ease-out-expo);
+  animation: roll-up 1s calc(var(--place) * 30ms) var(--ease-out-expo) backwards;
+  & > span {
+    height: 1em;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* A card that leans toward the pointer; ::after is the light sliding over it. */
+@utility tilt {
+  perspective: 1100px;
+  & > * {
+    transform: rotateX(calc((0.5 - var(--ty, 0.5)) * 11deg)) rotateY(calc((var(--tx, 0.5) - 0.5) * 14deg));
+    transition: transform 0.7s var(--ease-out-expo);
+  }
+  & > *::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(26rem 18rem at calc(var(--tx, 0.8) * 100%) calc(var(--ty, 0) * 100%), oklch(1 0 0 / 0.26), transparent 62%);
+    opacity: 0;
+    transition: opacity 0.4s ease-out;
+  }
+  &[data-lit] > * {
+    transition-duration: 0.14s;
+    transition-timing-function: ease-out;
+  }
+  &[data-lit] > *::after {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    & > * {
+      transform: none;
+      transition: none;
+    }
+  }
+}
+
+/* The coin on message pages rolls in and settles. */
+@keyframes roll-to-rest {
+  from {
+    opacity: 0;
+    transform: translateX(-60vw) rotate(-540deg);
+  }
+}
+@utility roll-to-rest {
+  animation: roll-to-rest 1.4s var(--ease-out-expo) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: fade 0.16s ease-out both;
+  }
+}

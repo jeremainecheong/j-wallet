@@ -15,6 +15,7 @@ x-ruby-env: &ruby-env
   STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-sk_test_jwallet_fake}
   STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-pk_test_jwallet_fake}
   STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_jwallet_fake}
+  JWALLET_FIELD_KEYS: ${JWALLET_FIELD_KEYS:-local:6c6f63616c2d6f6e6c792d6e6f742d612d7365637265742d6b65792d30303031}
   # Test money and local merchant endpoints only.
   JWALLET_ALLOW_TEST_FUNDING: "1"
   JWALLET_ALLOW_DEMO_SIGNIN: "1"
@@ -192,6 +193,8 @@ services:
     environment:
       OPS_API_URL: http://edge-api:3001/ops/graphql
       OPS_API_TOKEN: ${OPS_API_TOKEN:-local-only-ops-token}
+      # Plain http on localhost; without this browsers drop the session cookies.
+      COOKIES_INSECURE: "1"
     ports:
       - "3000:3000"
     healthcheck:

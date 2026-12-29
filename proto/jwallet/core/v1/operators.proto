@@ -1,0 +1,58 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+// Staff sessions for the ops console. Operators are created with
+// ruby/core/bin/operator, never through this service.
+service OperatorsService {
+  // UNAUTHENTICATED (error-code sign_in_refused) for a wrong email, password
+  // or authenticator code, and for a locked or disabled account alike.
+  rpc SignInOperator(SignInOperatorRequest) returns (SignInOperatorResponse);
+  // Who a session belongs to. With operation set, also records in the audit
+  // log that the operator viewed it. UNAUTHENTICATED (error-code
+  // session_ended) once the session has expired, idled out or been ended.
+  rpc AuthenticateOperator(AuthenticateOperatorRequest) returns (AuthenticateOperatorResponse);
+  // Ends a session. A no-op when it has already ended.
+  rpc SignOutOperator(SignOutOperatorRequest) returns (SignOutOperatorResponse);
+}
+
+message Operator {
+  string operator_id = 1;
+  string email = 2;
+  string name = 3;
+  // VIEWER, OPERATOR or ADMIN.
+  string role = 4;
+}
+
+message SignInOperatorRequest {
+  string email = 1;
+  string password = 2;
+  string code = 3;
+  string ip = 4;
+}
+
+message SignInOperatorResponse {
+  string token = 1;
+  int64 expires_at_unix = 2;
+  Operator operator = 3;
+}
+
+message AuthenticateOperatorRequest {
+  string token = 1;
+  // The console query being run; empty to only check the session.
+  string operation = 2;
+  // What it looks at, for example a dispute id.
+  string target = 3;
+  string ip = 4;
+}
+
+message AuthenticateOperatorResponse {
+  Operator operator = 1;
+}
+
+message SignOutOperatorRequest {
+  string token = 1;
+  string ip = 2;
+}
+
+message SignOutOperatorResponse {}

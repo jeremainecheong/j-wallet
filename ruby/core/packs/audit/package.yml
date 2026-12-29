@@ -1,0 +1,4 @@
+# The audit log. Any pack may record to it; it uses none.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies: []

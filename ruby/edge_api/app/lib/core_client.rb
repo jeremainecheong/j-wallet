@@ -32,6 +32,7 @@ module CoreClient
   def onboarding = @onboarding ||= V1::OnboardingService::Stub.new(address, :this_channel_is_insecure)
   def identity = @identity ||= V1::IdentityService::Stub.new(address, :this_channel_is_insecure)
   def emails = @emails ||= V1::EmailsService::Stub.new(address, :this_channel_is_insecure)
+  def operators = @operators ||= V1::OperatorsService::Stub.new(address, :this_channel_is_insecure)
 
   # Specs swap in doubles, by stub name: CoreClient.stub!(orders: double).
   def stub!(**stubs)

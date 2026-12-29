@@ -11,6 +11,7 @@ logs="${E2E_LOG_DIR:-/tmp/e2e}"
 mkdir -p "$logs"
 
 export DATABASE_URL="${DATABASE_URL:-postgresql://ruby_core@localhost:26257/jwallet?sslmode=disable}"
+export JWALLET_FIELD_KEYS="${JWALLET_FIELD_KEYS:-local:6c6f63616c2d6f6e6c792d6e6f742d612d7365637265742d6b65792d30303031}"
 export TEMPORAL_ADDRESS="${TEMPORAL_ADDRESS:-localhost:7233}"
 export STRIPE_SECRET_KEY=sk_test_e2e
 export STRIPE_WEBHOOK_SECRET=whsec_e2e
