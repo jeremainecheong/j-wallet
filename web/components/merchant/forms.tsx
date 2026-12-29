@@ -84,8 +84,7 @@ export function MerchantSignIn() {
       <CardHeader>
         <CardTitle className="text-xl">Sign in to the dashboard</CardTitle>
         <CardDescription>
-          Paste your secret API key. It stays in an httpOnly cookie on this server and is never sent to your browser&apos;s
-          JavaScript. Create one with <code className="font-mono text-xs">rails jwallet:merchant</code>.
+          Paste your shop&apos;s secret key. We keep it where nothing running in this page can read it.
         </CardDescription>
       </CardHeader>
       <form action={action}>
