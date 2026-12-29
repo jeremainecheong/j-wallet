@@ -25,11 +25,11 @@ from pathlib import Path
 
 from jwallet_common import runtime
 
-from . import edge, fuzz, probe, ramp, report, runner, shops, steady, targets, webhook_lag
+from . import edge, fuzz, probe, ramp, report, runner, shops, steady, subscriptions, targets, webhook_lag
 from .core import Core
 from .scenarios import SCENARIOS
 
-JOURNEYS = edge.JOURNEYS | shops.JOURNEYS
+JOURNEYS = edge.JOURNEYS | shops.JOURNEYS | subscriptions.JOURNEYS
 
 
 def main(argv: list[str] | None = None) -> int:
