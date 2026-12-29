@@ -1,0 +1,119 @@
+# Is any money wrong, lost or late? Everything here is read from the ledger and
+# payment tables by jwallet-monitor, not inferred from traffic, so it fires
+# even when every service looks healthy.
+# severity: page = wake someone, warn = same working day.
+groups:
+  - name: money
+    rules:
+      - alert: LedgerOutOfBalance
+        expr: jwallet_ledger_imbalance_minor != 0
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "The books do not add up: {{ $value }} minor units of {{ $labels.currency }} have appeared or vanished"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/ledger.md#ledgeroutofbalance
+      - alert: NegativeBalance
+        expr: jwallet_ledger_negative_accounts > 0
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "{{ $value }} accounts that must never be overdrawn are below zero"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/ledger.md#negativebalance
+      - alert: LedgerDrift
+        expr: sum(jwallet_recon_open_exceptions{kind="drift"}) > 0
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "{{ $value }} balances differ from the journal entries behind them"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/ledger.md#ledgerdrift
+      - alert: ReconciliationException
+        expr: sum by (kind, source) (jwallet_recon_open_exceptions{kind!="drift"}) > 0
+        for: 30m
+        labels: { severity: warn }
+        annotations:
+          summary: "{{ $value }} {{ $labels.source }} records differ from Stripe ({{ $labels.kind }})"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/reconciliation.md#reconciliationexception
+      - alert: ReconciliationNotRunning
+        expr: |
+          time() - jwallet_recon_last_success_timestamp_seconds > 3 * 3600
+          or absent(jwallet_recon_last_success_timestamp_seconds{run_type="ledger_integrity"})
+          or absent(jwallet_recon_last_success_timestamp_seconds{run_type="stripe_match"})
+        for: 15m
+        labels: { severity: warn }
+        annotations:
+          summary: "No finished {{ $labels.run_type }} run in the last three hours, so nobody is checking the money"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/reconciliation.md#reconciliationnotrunning
+      - alert: PaymentOutcomeUnknown
+        expr: jwallet_card_attempts_oldest_seconds{status="UNKNOWN"} > 600
+        for: 1m
+        labels: { severity: warn }
+        annotations:
+          summary: "A card payment has had an unknown outcome for {{ $value | humanizeDuration }}"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/card-payments.md#paymentoutcomeunknown
+      - alert: PaymentOutcomeUnknown
+        expr: jwallet_card_attempts_oldest_seconds{status="UNKNOWN"} > 3600
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "A card payment has had an unknown outcome for {{ $value | humanizeDuration }}; the buyer may have been charged"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/card-payments.md#paymentoutcomeunknown
+      - alert: PaymentStuck
+        expr: jwallet_card_attempts_oldest_seconds{status=~"PENDING|CAPTURE_REQUESTED|CANCEL_REQUESTED"} > 900
+        for: 1m
+        labels: { severity: warn }
+        annotations:
+          summary: "A card payment has been {{ $labels.status }} for {{ $value | humanizeDuration }}"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/card-payments.md#paymentstuck
+      - alert: CardDeclineSpike
+        expr: |
+          jwallet_card_attempts_recent{status="DECLINED"} > on () group_left () (0.5 * sum(jwallet_card_attempts_recent))
+          and on () sum(jwallet_card_attempts_recent) >= 20
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "More than half of recent card payments were declined"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/card-payments.md#carddeclinespike
+      - alert: RefundStuck
+        expr: jwallet_refunds_oldest_pending_seconds > 86400
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "A refund has been waiting for Stripe for {{ $value | humanizeDuration }}"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/refunds-payouts-disputes.md#refundstuck
+      - alert: PayoutStuck
+        expr: |
+          jwallet_payouts_oldest_seconds{status="PENDING"} > 2 * 3600
+          or jwallet_payouts_oldest_seconds{status="TRANSFERRED"} > 5 * 86400
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "A payout has been {{ $labels.status }} for {{ $value | humanizeDuration }}"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/refunds-payouts-disputes.md#payoutstuck
+      - alert: PayoutFailed
+        expr: jwallet_payouts_oldest_seconds{status="FAILED"} > 3600
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "A failed payout has not been returned to the merchant's balance"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/refunds-payouts-disputes.md#payoutfailed
+      - alert: DisputeDeadline
+        expr: jwallet_disputes_due_soon > 0
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "{{ $value }} disputes will be lost by default within three days"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/refunds-payouts-disputes.md#disputedeadline
+      - alert: StripeEventsNotApplied
+        expr: jwallet_stripe_events_oldest_unapplied_seconds > 300
+        for: 1m
+        labels: { severity: warn }
+        annotations:
+          summary: "A Stripe event has not been applied for {{ $value | humanizeDuration }}"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/stripe-events.md#stripeeventsnotapplied
+      - alert: StripeEventsNotApplied
+        expr: jwallet_stripe_events_oldest_unapplied_seconds > 1800
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "A Stripe event has not been applied for {{ $value | humanizeDuration }}; balances may be out of date"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/stripe-events.md#stripeeventsnotapplied

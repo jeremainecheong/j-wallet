@@ -1,0 +1,142 @@
+# Service targets over 30 days, and how fast each one's error budget burns.
+#
+#   api        99.9% of API requests do not fail on our side
+#   payments   99%   of payments a buyer approves are answered within 1 s
+#   stripe     99.5% of the time, every Stripe event is applied within a minute
+#   webhooks   99%   of the time, no merchant webhook is over a minute late
+#
+# jwallet:slo_errors:ratio<window>{slo} is the share that missed; the alerts
+# compare it with the budget (1 - target) in a long and a short window, so that
+# they fire for real trouble and stop soon after it ends (Google SRE workbook,
+# multiwindow multi-burn-rate). Refusals (no money, bad input) are not failures.
+groups:
+  - name: service-targets
+    rules:
+      - { record: 'jwallet:slo_budget:ratio', labels: { slo: api }, expr: vector(0.001) }
+      - { record: 'jwallet:slo_budget:ratio', labels: { slo: payments }, expr: vector(0.01) }
+      - { record: 'jwallet:slo_budget:ratio', labels: { slo: stripe }, expr: vector(0.005) }
+      - { record: 'jwallet:slo_budget:ratio', labels: { slo: webhooks }, expr: vector(0.01) }
+
+      - record: jwallet:slo_errors:ratio5m
+        labels: { slo: api }
+        expr: |
+          (sum(rate(jwallet_http_request_duration_seconds_count{service="edge-api", outcome="error"}[5m])) or vector(0))
+            / (sum(rate(jwallet_http_request_duration_seconds_count{service="edge-api"}[5m])) > 0)
+      - record: jwallet:slo_errors:ratio5m
+        labels: { slo: payments }
+        expr: |
+          1 - sum(rate(jwallet_http_request_duration_seconds_bucket{route="/graphql approveOrder", le=~"1|1.0"}[5m]))
+            / (sum(rate(jwallet_http_request_duration_seconds_count{route="/graphql approveOrder"}[5m])) > 0)
+      - record: jwallet:slo_errors:ratio5m
+        labels: { slo: stripe }
+        expr: avg_over_time((max(jwallet_stripe_events_oldest_unapplied_seconds) > bool 60)[5m:1m])
+      - record: jwallet:slo_errors:ratio5m
+        labels: { slo: webhooks }
+        expr: avg_over_time((max(jwallet_merchant_webhooks_oldest_due_seconds) > bool 60)[5m:1m])
+
+      - record: jwallet:slo_errors:ratio30m
+        labels: { slo: api }
+        expr: |
+          (sum(rate(jwallet_http_request_duration_seconds_count{service="edge-api", outcome="error"}[30m])) or vector(0))
+            / (sum(rate(jwallet_http_request_duration_seconds_count{service="edge-api"}[30m])) > 0)
+      - record: jwallet:slo_errors:ratio30m
+        labels: { slo: payments }
+        expr: |
+          1 - sum(rate(jwallet_http_request_duration_seconds_bucket{route="/graphql approveOrder", le=~"1|1.0"}[30m]))
+            / (sum(rate(jwallet_http_request_duration_seconds_count{route="/graphql approveOrder"}[30m])) > 0)
+      - record: jwallet:slo_errors:ratio30m
+        labels: { slo: stripe }
+        expr: avg_over_time((max(jwallet_stripe_events_oldest_unapplied_seconds) > bool 60)[30m:1m])
+      - record: jwallet:slo_errors:ratio30m
+        labels: { slo: webhooks }
+        expr: avg_over_time((max(jwallet_merchant_webhooks_oldest_due_seconds) > bool 60)[30m:1m])
+
+      - record: jwallet:slo_errors:ratio1h
+        labels: { slo: api }
+        expr: |
+          (sum(rate(jwallet_http_request_duration_seconds_count{service="edge-api", outcome="error"}[1h])) or vector(0))
+            / (sum(rate(jwallet_http_request_duration_seconds_count{service="edge-api"}[1h])) > 0)
+      - record: jwallet:slo_errors:ratio1h
+        labels: { slo: payments }
+        expr: |
+          1 - sum(rate(jwallet_http_request_duration_seconds_bucket{route="/graphql approveOrder", le=~"1|1.0"}[1h]))
+            / (sum(rate(jwallet_http_request_duration_seconds_count{route="/graphql approveOrder"}[1h])) > 0)
+      - record: jwallet:slo_errors:ratio1h
+        labels: { slo: stripe }
+        expr: avg_over_time((max(jwallet_stripe_events_oldest_unapplied_seconds) > bool 60)[1h:1m])
+      - record: jwallet:slo_errors:ratio1h
+        labels: { slo: webhooks }
+        expr: avg_over_time((max(jwallet_merchant_webhooks_oldest_due_seconds) > bool 60)[1h:1m])
+
+      - record: jwallet:slo_errors:ratio6h
+        labels: { slo: api }
+        expr: |
+          (sum(rate(jwallet_http_request_duration_seconds_count{service="edge-api", outcome="error"}[6h])) or vector(0))
+            / (sum(rate(jwallet_http_request_duration_seconds_count{service="edge-api"}[6h])) > 0)
+      - record: jwallet:slo_errors:ratio6h
+        labels: { slo: payments }
+        expr: |
+          1 - sum(rate(jwallet_http_request_duration_seconds_bucket{route="/graphql approveOrder", le=~"1|1.0"}[6h]))
+            / (sum(rate(jwallet_http_request_duration_seconds_count{route="/graphql approveOrder"}[6h])) > 0)
+      - record: jwallet:slo_errors:ratio6h
+        labels: { slo: stripe }
+        expr: avg_over_time((max(jwallet_stripe_events_oldest_unapplied_seconds) > bool 60)[6h:1m])
+      - record: jwallet:slo_errors:ratio6h
+        labels: { slo: webhooks }
+        expr: avg_over_time((max(jwallet_merchant_webhooks_oldest_due_seconds) > bool 60)[6h:1m])
+
+      - record: jwallet:slo_errors:ratio3d
+        labels: { slo: api }
+        expr: |
+          (sum(rate(jwallet_http_request_duration_seconds_count{service="edge-api", outcome="error"}[3d])) or vector(0))
+            / (sum(rate(jwallet_http_request_duration_seconds_count{service="edge-api"}[3d])) > 0)
+      - record: jwallet:slo_errors:ratio3d
+        labels: { slo: payments }
+        expr: |
+          1 - sum(rate(jwallet_http_request_duration_seconds_bucket{route="/graphql approveOrder", le=~"1|1.0"}[3d]))
+            / (sum(rate(jwallet_http_request_duration_seconds_count{route="/graphql approveOrder"}[3d])) > 0)
+      - record: jwallet:slo_errors:ratio3d
+        labels: { slo: stripe }
+        expr: avg_over_time((max(jwallet_stripe_events_oldest_unapplied_seconds) > bool 60)[3d:1m])
+      - record: jwallet:slo_errors:ratio3d
+        labels: { slo: webhooks }
+        expr: avg_over_time((max(jwallet_merchant_webhooks_oldest_due_seconds) > bool 60)[3d:1m])
+
+      # Two failures in a quiet hour are not an outage: the request-based
+      # targets need some traffic before they may alert.
+      - record: jwallet:slo_enough_traffic:bool
+        labels: { slo: api }
+        expr: sum(increase(jwallet_http_request_duration_seconds_count{service="edge-api"}[1h])) > bool 100
+      - record: jwallet:slo_enough_traffic:bool
+        labels: { slo: payments }
+        expr: sum(increase(jwallet_http_request_duration_seconds_count{route="/graphql approveOrder"}[1h])) > bool 20
+      - { record: 'jwallet:slo_enough_traffic:bool', labels: { slo: stripe }, expr: vector(1) }
+      - { record: 'jwallet:slo_enough_traffic:bool', labels: { slo: webhooks }, expr: vector(1) }
+
+      # At this pace a month's budget is gone in about two days.
+      - alert: BudgetBurningFast
+        expr: |
+          (
+            jwallet:slo_errors:ratio1h > on (slo) 14.4 * jwallet:slo_budget:ratio
+            and on (slo) jwallet:slo_errors:ratio5m > on (slo) 14.4 * jwallet:slo_budget:ratio
+          or
+            jwallet:slo_errors:ratio6h > on (slo) 6 * jwallet:slo_budget:ratio
+            and on (slo) jwallet:slo_errors:ratio30m > on (slo) 6 * jwallet:slo_budget:ratio
+          )
+          and on (slo) jwallet:slo_enough_traffic:bool == 1
+        for: 2m
+        labels: { severity: page }
+        annotations:
+          summary: "The {{ $labels.slo }} target is failing: {{ $value | humanizePercentage }} missed it recently"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/service-targets.md#budgetburningfast
+      # Slowly, but the month will end over budget.
+      - alert: BudgetBurningSlowly
+        expr: |
+          jwallet:slo_errors:ratio3d > on (slo) jwallet:slo_budget:ratio
+          and on (slo) jwallet:slo_errors:ratio6h > on (slo) jwallet:slo_budget:ratio
+          and on (slo) jwallet:slo_enough_traffic:bool == 1
+        for: 1h
+        labels: { severity: warn }
+        annotations:
+          summary: "The {{ $labels.slo }} target will be missed this month at the current pace"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/service-targets.md#budgetburningslowly

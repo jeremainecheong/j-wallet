@@ -2,25 +2,25 @@ global:
   scrape_interval: 15s
   evaluation_interval: 15s
 
-rule_files: [/etc/prometheus/rules/*.yml]
+rule_files: [/etc/prometheus-rules/*.yml]
 alerting:
   alertmanagers:
     - static_configs: [{ targets: ["alertmanager:9093"] }]
 
 scrape_configs:
-  # Every container port named "metrics" of an app pod in this namespace, so a
+  # Every container port named "metrics" of a pod in this namespace, so a
   # new role is watched as soon as it names its port.
   - job_name: jwallet
     kubernetes_sd_configs: &pods [{ role: pod, namespaces: { own_namespace: true } }]
     relabel_configs:
-      - { source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_part_of, __meta_kubernetes_pod_container_port_name], regex: "jwallet;metrics", action: keep }
+      - { source_labels: [__meta_kubernetes_pod_container_port_name], regex: metrics, action: keep }
       - { source_labels: [__meta_kubernetes_pod_phase], regex: Succeeded|Failed, action: drop }
       - { source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name], target_label: service }
 
   - job_name: temporal-worker
     kubernetes_sd_configs: *pods
     relabel_configs:
-      - { source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_part_of, __meta_kubernetes_pod_container_port_name], regex: "jwallet;temporal-sdk", action: keep }
+      - { source_labels: [__meta_kubernetes_pod_container_port_name], regex: temporal-sdk, action: keep }
       - { source_labels: [__meta_kubernetes_pod_phase], regex: Succeeded|Failed, action: drop }
       - { source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name], target_label: service }
 
@@ -28,6 +28,10 @@ scrape_configs:
     static_configs: [{ targets: ["temporal:9090"] }]
     relabel_configs: &service_from_host
       - { source_labels: [__address__], regex: "([^:]+):.*", target_label: service }
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: service_(requests|errors.*|latency_bucket)|workflow_(success|failed|timeout|terminate|cancel)|persistence_(requests|errors.*)|approximate_backlog_.*
+        action: keep
 
   - job_name: cockroach
     metrics_path: /_status/vars

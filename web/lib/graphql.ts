@@ -2,7 +2,6 @@
 // origin; next.config.ts rewrites it to edge_api so no CORS is involved.
 import { readBuyerToken } from "./buyerSession";
 import { requestBody, takeEarly } from "./earlyFetch";
-import { newTraceparent } from "./trace";
 
 export type GraphQLErrorBody = { message: string; extensions?: { code?: string } };
 
@@ -33,7 +32,6 @@ export async function graphql<TData, TVariables extends Record<string, unknown> 
       headers: {
         "Content-Type": "application/json",
         Accept: "application/graphql-response+json, application/json",
-        traceparent: newTraceparent(),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: requested,

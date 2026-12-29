@@ -8,6 +8,9 @@ distributor:
     otlp:
       protocols:
         http: { endpoint: 0.0.0.0:4318 }
+# Find a payment seconds after it happened, not a minute.
+query_frontend:
+  query_end_cutoff: 3s
 storage:
   trace:
     backend: local

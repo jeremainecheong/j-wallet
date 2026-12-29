@@ -1,0 +1,786 @@
+#!/usr/bin/env python3
+"""Writes grafana/dashboards/*.json. Run it after changing a dashboard here:
+
+    python3 observability/grafana/build.py          # write
+    python3 observability/grafana/build.py --check  # fail if the files are stale
+
+The JSON is generated because Grafana's format repeats a hundred lines per
+panel; this file holds only what each panel asks and how it is drawn.
+"""
+
+import json
+import pathlib
+import sys
+
+OUT = pathlib.Path(__file__).parent / "dashboards"
+PROMETHEUS, LOKI, TEMPO = ({"type": t, "uid": t} for t in ("prometheus", "loki", "tempo"))
+
+# Validated for colour blindness on Grafana's dark panel. Series take them in
+# this order; status colours are only ever used for state.
+SERIES = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]
+GOOD, WARNING, CRITICAL, NEUTRAL = "#0aac23", "#fbb315", "#dc3c3d", "#d8d9da"
+
+
+EMPTY = [{"type": "special", "options": {"match": "null", "result": {"text": "No data yet", "color": NEUTRAL}}}]
+
+
+class Board:
+    """Lays panels out left to right on Grafana's 24 columns."""
+
+    def __init__(self, uid, title, description, variables=(), refresh="30s", since="now-3h"):
+        self.panels, self.x, self.y, self.row_height = [], 0, 0, 0
+        self.meta = {
+            "uid": uid,
+            "title": title,
+            "description": description,
+            "refresh": refresh,
+            "schemaVersion": 41,
+            "time": {"from": since, "to": "now"},
+            "timezone": "browser",
+            "editable": False,
+            "graphTooltip": 1,
+            "tags": ["jwallet"],
+            "templating": {"list": list(variables)},
+            "links": [
+                {
+                    "type": "dashboards",
+                    "tags": ["jwallet"],
+                    "title": "Dashboards",
+                    "asDropdown": False,
+                    "includeVars": False,
+                    "keepTime": True,
+                }
+            ],
+        }
+
+    def heading(self, title):
+        self.y, self.x, self.row_height = self.y + self.row_height, 0, 0
+        self._place({"type": "row", "title": title, "collapsed": False, "panels": []}, 24, 1)
+
+    def add(self, panel, width, height):
+        self._place(panel, width, height)
+
+    def _place(self, panel, width, height):
+        if self.x + width > 24:
+            self.x, self.y, self.row_height = 0, self.y + self.row_height, 0
+        panel["id"] = len(self.panels) + 1
+        panel["gridPos"] = {"x": self.x, "y": self.y, "w": width, "h": height}
+        self.x, self.row_height = self.x + width, max(self.row_height, height)
+        self.panels.append(panel)
+
+    def json(self):
+        return json.dumps({**self.meta, "panels": self.panels}, indent=1) + "\n"
+
+
+def targets(queries, instant=False, table=False):
+    """queries: an expression, or {legend: expression}."""
+    if isinstance(queries, str):
+        queries = {"": queries}
+    return [
+        {
+            "refId": chr(65 + i),
+            "datasource": PROMETHEUS,
+            "expr": expr,
+            "legendFormat": legend or "__auto",
+            "instant": instant,
+            "range": not instant,
+            **({"format": "table"} if table else {}),
+        }
+        for i, (legend, expr) in enumerate(queries.items())
+    ]
+
+
+def steps(*pairs):
+    return {"mode": "absolute", "steps": [{"color": color, "value": value} for value, color in pairs]}
+
+
+def stat(title, expr, description, unit="short", warn=None, bad=None, words=None, bad_below=None, decimals=None):
+    """One number. White while all is well; coloured only when it needs a look."""
+    if bad_below is not None:
+        thresholds = steps((None, CRITICAL), (bad_below, NEUTRAL))
+    else:
+        thresholds = steps(
+            (None, NEUTRAL),
+            *([(warn, WARNING)] if warn is not None else []),
+            *([(bad, CRITICAL)] if bad is not None else []),
+        )
+    mappings = [
+        {
+            "type": "value",
+            "options": {str(k): {"text": v, "index": i} for i, (k, v) in enumerate((words or {}).items())},
+        }
+    ]
+    return {
+        "type": "stat",
+        "title": title,
+        "description": description,
+        "datasource": PROMETHEUS,
+        "targets": targets(expr, instant=True),
+        "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "textMode": "value",
+            "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
+        },
+        "fieldConfig": {
+            "defaults": {
+                "unit": unit,
+                "thresholds": thresholds,
+                "mappings": mappings if words else EMPTY,
+                "noValue": "No data",
+                **({"decimals": decimals} if decimals is not None else {}),
+            },
+            "overrides": [],
+        },
+    }
+
+
+def fixed(name, color):
+    return {
+        "matcher": {"id": "byName", "options": name},
+        "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": color}}],
+    }
+
+
+def lines(title, queries, description, unit="short", limit=None, colors=None, stacked=False, bars=False, maximum=None):
+    """Change over time. Known series get fixed colours; limit draws the alert line."""
+    names = list(queries) if isinstance(queries, dict) else []
+    plain = bool(names) and not any("{{" in name for name in names)
+    overrides = [fixed(name, color) for name, color in (colors or (zip(names, SERIES) if plain else ()))]
+    custom = {
+        "lineWidth": 0 if bars else 2,
+        "fillOpacity": 80 if bars else 12 if stacked else 0,
+        "showPoints": "never",
+        "drawStyle": "bars" if bars else "line",
+        "spanNulls": 120_000,
+        "stacking": {"mode": "normal" if stacked or bars else "none"},
+        "thresholdsStyle": {"mode": "dashed" if limit is not None else "off"},
+    }
+    return {
+        "type": "timeseries",
+        "title": title,
+        "description": description,
+        "datasource": PROMETHEUS,
+        "targets": targets(queries),
+        "options": {
+            "legend": {"displayMode": "list", "placement": "bottom", "showLegend": True},
+            "tooltip": {"mode": "multi", "sort": "desc"},
+        },
+        "fieldConfig": {
+            "defaults": {
+                "unit": unit,
+                "min": 0,
+                "color": {"mode": "palette-classic"},
+                "custom": custom,
+                **({"max": maximum} if maximum is not None else {}),
+                **({"thresholds": steps((None, "transparent"), (limit, CRITICAL))} if limit is not None else {}),
+            },
+            "overrides": overrides,
+        },
+    }
+
+
+def table(title, queries, description, columns, units=None, links=None, sort=None, empty="-"):
+    """Instant values joined on their labels. columns: {field: heading}; others are hidden."""
+    many = isinstance(queries, dict)
+    overrides = [
+        {"matcher": {"id": "byName", "options": columns.get(f, f)}, "properties": [{"id": "unit", "value": unit}]}
+        for f, unit in (units or {}).items()
+    ]
+    overrides += [
+        {"matcher": {"id": "byName", "options": columns.get(f, f)}, "properties": [{"id": "links", "value": [link]}]}
+        for f, link in (links or {}).items()
+    ]
+    organize = {
+        "id": "organize",
+        "options": {"renameByName": columns, "indexByName": {f: i for i, f in enumerate(columns)}},
+    }
+    return {
+        "type": "table",
+        "title": title,
+        "description": description,
+        "datasource": PROMETHEUS,
+        "targets": targets(queries, instant=True, table=True),
+        "transformations": [
+            *([{"id": "merge", "options": {}}] if many else []),
+            {"id": "filterFieldsByName", "options": {"include": {"names": list(columns)}}},
+            organize,
+        ],
+        "options": {
+            "cellHeight": "sm",
+            "showHeader": True,
+            **({"sortBy": [{"displayName": columns[sort], "desc": sort != "severity"}]} if sort else {}),
+        },
+        "fieldConfig": {"defaults": {"noValue": empty, "custom": {"align": "auto", "minWidth": 80}}, "overrides": overrides},
+    }
+
+
+def logs(title, expr, description):
+    return {
+        "type": "logs",
+        "title": title,
+        "description": description,
+        "datasource": LOKI,
+        "targets": [{"refId": "A", "datasource": LOKI, "expr": expr, "maxLines": 200}],
+        "options": {
+            "showTime": True,
+            "wrapLogMessage": True,
+            "prettifyLogMessage": False,
+            "enableLogDetails": True,
+            "sortOrder": "Descending",
+            "dedupStrategy": "none",
+        },
+    }
+
+
+def note(text):
+    return {"type": "text", "title": "", "transparent": True, "options": {"mode": "markdown", "content": text}}
+
+
+def money():
+    currency = {
+        "name": "currency",
+        "label": "Currency",
+        "type": "query",
+        "datasource": PROMETHEUS,
+        "refresh": 1,
+        "query": {"query": "label_values(jwallet_ledger_balance_minor, currency)", "refId": "currency"},
+        "current": {"text": "USD", "value": "USD"},
+        "includeAll": False,
+        "multi": False,
+    }
+    board = Board("jwallet-money", "Money", "Is any money wrong, lost or late?", [currency])
+
+    def open_money(metric, status=None):
+        extra = f', status="{status}"' if status else ""
+        return f'sum({metric}{{currency="$currency"{extra}}}) / 100 or vector(0)'
+
+    board.heading("Is any money wrong?")
+    board.add(
+        stat(
+            "Books",
+            "max(abs(jwallet_ledger_imbalance_minor))",
+            "Every debit has a credit, so all balances sum to exactly zero.",
+            bad=1,
+            words={0: "Balanced"},
+        ),
+        4,
+        4,
+    )
+    board.add(
+        stat(
+            "Overdrawn accounts",
+            "jwallet_ledger_negative_accounts",
+            "Accounts below zero that must never be.",
+            bad=1,
+            words={0: "None"},
+        ),
+        4,
+        4,
+    )
+    board.add(
+        stat(
+            "Differences",
+            "sum(jwallet_recon_open_exceptions)",
+            "Open reconciliation exceptions, ours against Stripe's.",
+            warn=1,
+            words={0: "None"},
+        ),
+        4,
+        4,
+    )
+    board.add(
+        stat(
+            "Oldest unknown payment",
+            'jwallet_card_attempts_oldest_seconds{status="UNKNOWN"}',
+            "We asked Stripe to charge and do not know if it did.",
+            unit="s",
+            warn=600,
+            bad=3600,
+            words={0: "None"},
+        ),
+        4,
+        4,
+    )
+    board.add(
+        stat(
+            "Oldest Stripe event",
+            "jwallet_stripe_events_oldest_unapplied_seconds",
+            "Stripe told us something and our books do not show it yet.",
+            unit="s",
+            warn=300,
+            bad=1800,
+            words={0: "None"},
+        ),
+        4,
+        4,
+    )
+    board.add(
+        stat(
+            "Most overdue webhook",
+            "jwallet_merchant_webhooks_oldest_due_seconds",
+            "How late we are telling merchants.",
+            unit="s",
+            warn=300,
+            words={0: "None"},
+        ),
+        4,
+        4,
+    )
+    alerts = table(
+        "Firing alerts",
+        'max by (alertname, severity) (ALERTS{alertstate="firing", severity!="none"})',
+        "What is wrong right now. The name opens its runbook.",
+        {"severity": "Severity", "alertname": "Alert"},
+        links={"alertname": {"title": "Open the alert", "url": "/alerting/list?search=${__value.raw}"}},
+        sort="severity",
+    )
+    board.add(alerts, 8, 9)
+    board.add(
+        lines(
+            "Unfinished card payments ($currency)",
+            {
+                status.capitalize().replace("_", " "): open_money("jwallet_card_attempts_open_minor", status)
+                for status in ("PENDING", "UNKNOWN", "REQUIRES_ACTION", "AUTHORIZED", "CAPTURE_REQUESTED")
+            },
+            "Money between a buyer saying yes and a final answer.",
+            unit="locale",
+        ),
+        16,
+        9,
+    )
+    board.heading("Where the money is")
+    board.add(
+        lines(
+            "Balances ($currency)",
+            {
+                name: f'abs(sum(jwallet_ledger_balance_minor{{currency="$currency", {selector}}})) / 100'
+                for name, selector in (
+                    ("Buyers' wallets", 'owner="wallet"'),
+                    ("Merchants, available", 'owner="merchant", purpose="available"'),
+                    ("Merchants, pending", 'owner="merchant", purpose="pending"'),
+                    ("Merchants, held back", 'owner="merchant", purpose=~"held|reserve"'),
+                    ("In Stripe, available", 'owner="platform", purpose="stripe_available"'),
+                    ("In Stripe, pending", 'owner="platform", purpose="stripe_pending"'),
+                    ("Our fees", 'owner="platform", purpose="fee_revenue"'),
+                )
+            },
+            "Whose money the ledger holds.",
+            unit="locale",
+        ),
+        12,
+        9,
+    )
+    board.add(
+        lines(
+            "On its way ($currency)",
+            {
+                "Refunds waiting for Stripe": open_money("jwallet_refunds_pending_minor"),
+                "Payouts not started": open_money("jwallet_payouts_open_minor", "PENDING"),
+                "Payouts in transit": open_money("jwallet_payouts_open_minor", "TRANSFERRED"),
+                "Payouts failed": open_money("jwallet_payouts_open_minor", "FAILED"),
+            },
+            "Money that has left one side and not reached the other.",
+            unit="locale",
+        ),
+        12,
+        9,
+    )
+    board.heading("Is anyone checking?")
+    board.add(
+        lines(
+            "Card payments finished in the last 15 minutes",
+            {
+                "Captured": 'jwallet_card_attempts_recent{status="CAPTURED"}',
+                "Declined": 'jwallet_card_attempts_recent{status="DECLINED"}',
+                "Canceled": 'jwallet_card_attempts_recent{status="CANCELED"}',
+                "Failed": 'jwallet_card_attempts_recent{status="FAILED"}',
+            },
+            "Declines are normal; a sudden change in their share is not.",
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "Time since the last finished check",
+            {
+                "Our own books": 'time() - jwallet_recon_last_success_timestamp_seconds{run_type="ledger_integrity"}',
+                "Us against Stripe": 'time() - jwallet_recon_last_success_timestamp_seconds{run_type="stripe_match"}',
+            },
+            "Reconciliation runs every hour. The dashed line is when the alert fires.",
+            unit="s",
+            limit=10_800,
+        ),
+        8,
+        8,
+    )
+    board.add(
+        table(
+            "Unexplained differences",
+            {
+                "": "sum by (kind, source) (jwallet_recon_open_exceptions) > 0",
+                "m": "sum by (kind, source) (jwallet_recon_open_exceptions_minor) / 100",
+            },
+            "Rows a person needs to explain in the ops console.",
+            {"kind": "Kind", "source": "Source", "Value #A": "Rows", "Value #B": "Amount"},
+            sort="Value #A",
+        ),
+        8,
+        8,
+    )
+    return board
+
+
+API = 'service="edge-api"'
+HTTP = "jwallet_http_request_duration_seconds"
+
+
+def quantiles(metric, selector):
+    return {
+        f"p{q}": f"histogram_quantile(0.{q}, sum by (le) (rate({metric}_bucket{{{selector}}}[5m])))"
+        for q in (50, 95, 99)
+    }
+
+
+def services():
+    board = Board("jwallet-services", "Services", "Are buyers and merchants being served well?")
+    board.heading("Share of this month's error budget left")
+    for slo, title, text in (
+        ("api", "API answers", "Target: 99.9% of API requests do not fail on our side."),
+        ("payments", "Payments under a second", "Target: 99% of approved payments are answered within a second."),
+        (
+            "stripe",
+            "Stripe events within a minute",
+            "Target: 99.5% of the time no Stripe event waits longer than a minute.",
+        ),
+        ("webhooks", "Webhooks on time", "Target: 99% of the time no merchant webhook is over a minute late."),
+    ):
+        board.add(
+            stat(
+                title,
+                f'clamp_min(1 - avg_over_time(jwallet:slo_errors:ratio5m{{slo="{slo}"}}[30d]) / on (slo) jwallet:slo_budget:ratio, 0)',
+                text + " At zero, stop shipping features and fix it.",
+                unit="percentunit",
+                bad_below=0.25,
+                decimals=0,
+            ),
+            6,
+            4,
+        )
+    board.heading("API")
+    board.add(
+        lines(
+            "Requests",
+            {
+                o.capitalize(): f'sum(rate({HTTP}_count{{{API}, outcome="{o}"}}[5m])) or vector(0)'
+                for o in ("ok", "rejected", "error")
+            },
+            "Rejected is our no (bad input, no money). Error is our failure.",
+            unit="reqps",
+            colors=(("Ok", SERIES[0]), ("Rejected", SERIES[3]), ("Error", CRITICAL)),
+        ),
+        8,
+        8,
+    )
+    board.add(lines("Response time", quantiles(HTTP, API), "All API requests.", unit="s"), 8, 8)
+    board.add(
+        lines(
+            "Approving a payment",
+            quantiles(HTTP, 'route="/graphql approveOrder"'),
+            "The moment a buyer waits for. The target is one second.",
+            unit="s",
+            limit=1,
+        ),
+        8,
+        8,
+    )
+    board.add(
+        table(
+            "Routes",
+            {
+                "": f"sum by (route) (rate({HTTP}_count{{{API}}}[$__range])) * 60",
+                "e": f'sum by (route) (increase({HTTP}_count{{{API}, outcome="error"}}[$__range]))',
+                "p": f"histogram_quantile(0.95, sum by (le, route) (rate({HTTP}_bucket{{{API}}}[$__range])))",
+            },
+            "Over the time range shown above.",
+            {"route": "Route", "Value #A": "Per minute", "Value #B": "Errors", "Value #C": "p95"},
+            units={"Value #C": "s", "Value #B": "short", "Value #A": "short"},
+            sort="Value #C",
+        ),
+        24,
+        9,
+    )
+    board.heading("Behind the API")
+    board.add(
+        lines(
+            "Slowest core calls (p95)",
+            {
+                "{{rpc}}": "topk(8, histogram_quantile(0.95, sum by (le, rpc) (rate(jwallet_grpc_server_duration_seconds_bucket[5m]))) > 0)"
+            },
+            "Core decides and records every movement of money.",
+            unit="s",
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "Calls to Stripe",
+            {
+                o.capitalize(): f'sum(rate(jwallet_stripe_request_duration_seconds_count{{outcome="{o}"}}[5m])) or vector(0)'
+                for o in ("ok", "declined", "transient", "refused")
+            },
+            "Transient calls are retried; refused ones are our bug.",
+            unit="reqps",
+            colors=(("Ok", SERIES[0]), ("Declined", SERIES[3]), ("Transient", SERIES[1]), ("Refused", CRITICAL)),
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "Webhooks to merchants",
+            {
+                "Delivered": 'sum(rate(jwallet_merchant_webhook_attempt_duration_seconds_count{outcome="delivered"}[5m])) or vector(0)',
+                "Failed": 'sum(rate(jwallet_merchant_webhook_attempt_duration_seconds_count{outcome="failed"}[5m])) or vector(0)',
+            },
+            "Failures here are usually the merchant's server; they are retried.",
+            unit="reqps",
+        ),
+        8,
+        8,
+    )
+    board.add(
+        logs(
+            "Errors",
+            '{level="error", service!~"temporal.*|cockroach|kafka.*|loki|tempo|alloy|grafana|prometheus|alertmanager"}'
+            ' | json | line_format "{{.service}}  {{.event}}  {{.message}}"',
+            "Newest first. Open a line, then its trace.",
+        ),
+        24,
+        10,
+    )
+    return board
+
+
+def payment():
+    box = {
+        "name": "id",
+        "label": "Order, payment attempt, refund, payout or Stripe id",
+        "type": "textbox",
+        "query": "paste-an-id",
+        "current": {"text": "paste-an-id", "value": "paste-an-id"},
+    }
+    board = Board(
+        "jwallet-payment",
+        "Find a payment",
+        "Everything every service did for one payment",
+        [box],
+        refresh="",
+        since="now-24h",
+    )
+    board.add(
+        note(
+            "Paste an id above. Each row is one request or background job that touched it; open one to see every step in every "
+            "service, and how long it took. Traces are kept for three days and logs for seven."
+        ),
+        24,
+        2,
+    )
+    fields = (
+        "order_id",
+        "attempt_id",
+        "payment_id",
+        "payment_intent_id",
+        "refund_id",
+        "payout_id",
+        "dispute_id",
+        "stripe_event_id",
+        "event_id",
+    )
+    query = "{ " + " || ".join(f'span.jwallet.{field} = "$id"' for field in fields) + " }"
+    board.add(
+        {
+            "type": "table",
+            "title": "What happened",
+            "description": "Traces that mention the id.",
+            "datasource": TEMPO,
+            "targets": [
+                {
+                    "refId": "A",
+                    "datasource": TEMPO,
+                    "queryType": "traceql",
+                    "query": query,
+                    "limit": 50,
+                    "tableType": "traces",
+                }
+            ],
+            "options": {"cellHeight": "sm", "sortBy": [{"displayName": "Start time", "desc": False}]},
+            "fieldConfig": {"defaults": {"noValue": "Nothing found"}, "overrides": []},
+        },
+        24,
+        10,
+    )
+    board.add(
+        logs("What the services said", '{service=~".+"} |= "$id"', "Every log line that mentions the id."), 24, 14
+    )
+    return board
+
+
+def infrastructure():
+    board = Board("jwallet-infrastructure", "Infrastructure", "The machinery under the services")
+    board.heading("Services")
+    up = lines(
+        "Up",
+        {"{{service}}": 'max by (service) (up{job="jwallet"})'},
+        "A gap means the service did not answer its metrics port.",
+    )
+    up.update(
+        type="state-timeline",
+        options={"mergeValues": True, "showValue": "never", "rowHeight": 0.8, "legend": {"showLegend": False}},
+    )
+    up["fieldConfig"] = {
+        "defaults": {
+            "custom": {"fillOpacity": 90, "lineWidth": 0},
+            "color": {"mode": "thresholds"},
+            "thresholds": steps((None, CRITICAL), (1, "#5a5f66")),
+            "mappings": [
+                {"type": "value", "options": {"0": {"text": "Down", "index": 0}, "1": {"text": "Up", "index": 1}}}
+            ],
+        },
+        "overrides": [],
+    }
+    board.add(up, 16, 11)
+    board.add(
+        lines(
+            "Error log lines",
+            {"{{service}}": "sum by (service) (increase(jwallet_log_events_total[5m])) > 0"},
+            "Per five minutes.",
+            limit=20,
+        ),
+        8,
+        11,
+    )
+    board.heading("Database")
+    board.add(
+        lines(
+            "Statement time",
+            quantiles("sql_service_latency", 'job="cockroach"'),
+            "As CockroachDB measures it.",
+            unit="ns",
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "CPU used",
+            {"CockroachDB": "max(sys_cpu_combined_percent_normalized)"},
+            "Of the whole machine. This is what limits payments per second.",
+            unit="percentunit",
+            maximum=1,
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "Waiting for a connection",
+            {"{{service}}": "sum by (service) (jwallet_db_pool_waiting) > 0"},
+            "Threads queueing for the pool.",
+        ),
+        8,
+        8,
+    )
+    board.heading("Events and background work")
+    board.add(
+        lines(
+            "Events leaving the database",
+            {"Behind": "max(changefeed_max_behind_nanos) / 1e9"},
+            "How far the changefeeds are behind.",
+            unit="s",
+            limit=300,
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "Messages waiting", {"{{service}}": "sum by (service) (jwallet_kafka_consumer_lag)"}, "Kafka consumer lag."
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "Workflows",
+            {
+                "Finished": "sum(rate(temporal_workflow_completed_total[5m])) or vector(0)",
+                "Failed": "sum(rate(temporal_workflow_failed_total[5m])) or vector(0)",
+            },
+            "Payments, refunds, payouts and Stripe events run as workflows.",
+            unit="ops",
+            colors=(("Finished", SERIES[0]), ("Failed", CRITICAL)),
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "Loops",
+            {"{{loop}}": "time() - jwallet_loop_last_success_timestamp_seconds"},
+            "Time since each background loop finished a pass.",
+            unit="s",
+            limit=900,
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "Conflicts retried",
+            {"{{service}}": "sum by (service) (rate(jwallet_db_transaction_retries_total[5m])) > 0"},
+            "Two payments touched the same balance and one tried again.",
+            unit="ops",
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "Traces sent",
+            {
+                "Sent": "sum(rate(otelcol_exporter_sent_spans_total[5m]))",
+                "Lost": "sum(rate(otelcol_exporter_send_failed_spans_total[5m])) or vector(0)",
+            },
+            "Monitoring watching itself.",
+            unit="ops",
+            colors=(("Sent", SERIES[0]), ("Lost", CRITICAL)),
+        ),
+        8,
+        8,
+    )
+    return board
+
+
+def main():
+    stale = []
+    for name, board in (
+        ("money", money()),
+        ("services", services()),
+        ("payment", payment()),
+        ("infrastructure", infrastructure()),
+    ):
+        path, text = OUT / f"{name}.json", board.json()
+        if "--check" not in sys.argv:
+            path.write_text(text)
+        elif not path.exists() or path.read_text() != text:
+            stale.append(path.name)
+    if stale:
+        sys.exit(f"stale dashboards: {', '.join(stale)}; run python3 observability/grafana/build.py")
+
+
+if __name__ == "__main__":
+    main()
