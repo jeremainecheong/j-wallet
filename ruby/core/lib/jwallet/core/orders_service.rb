@@ -30,6 +30,7 @@ module Jwallet
         handle do
           order = Orders.to_h(Orders.find!(@db, request.id))
           proto = order_proto(order, payment_ids: payment_ids([order]))
+          proto.reward = reward_paid(order)
           proto.merchant_name = Merchants.find!(@db, order["merchant_id"])[:name].to_s
           V1::GetOrderResponse.new(order: proto)
         end
@@ -59,10 +60,12 @@ module Jwallet
 
       def pay_with_wallet(request, _call)
         handle do
-          result = Payments.pay_with_wallet(@db, **idempotency(request), order_id: request.order_id, wallet_id: request.wallet_id)
+          result = Payments.pay_with_wallet(@db, **idempotency(request), order_id: request.order_id, wallet_id: request.wallet_id,
+                                                                         reward: request.reward_minor)
           order = Orders.to_h(Orders.find!(@db, result.fetch("order_id")))
           V1::PayWithWalletResponse.new(payment_id: result.fetch("payment_id"), journal_id: result.fetch("journal_id"),
                                         fee: V1::Money.new(amount_minor: result.fetch("fee_minor"), currency: order["currency"]),
+                                        reward: reward_outcome(result["reward"]),
                                         order: order_proto(order, payment_ids: { order["id"] => result.fetch("payment_id") }))
         end
       end
@@ -76,6 +79,19 @@ module Jwallet
 
         time = Time.iso8601(iso8601)
         Google::Protobuf::Timestamp.new(seconds: time.to_i, nanos: time.nsec)
+      end
+
+      def reward_outcome(reward)
+        reward && V1::RewardOutcome.new(used_minor: reward["used"], earned_minor: reward["earned"], stamps: reward["stamps"],
+                                        stamps_earned: reward["stamps_earned"], credit_minor: reward["credit"])
+      end
+
+      # What a reward covered of a paid order.
+      def reward_paid(order)
+        return unless order["status"] == "COMPLETED"
+
+        amount_minor = Payments.succeeded_for_order(@db, order["id"]).sum { it[:reward_amount] }
+        V1::Money.new(amount_minor:, currency: order["currency"]) if amount_minor.positive?
       end
 
       # Captured payment ids of the COMPLETED orders among them.

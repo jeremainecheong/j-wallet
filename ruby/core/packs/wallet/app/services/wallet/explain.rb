@@ -27,6 +27,7 @@ module Wallet
 
     def call(rows)
       rows = rows.map(&:dup)
+      add_rewards(rows)
       add_orders(rows)
       add_counterparties(rows)
       add_cards(rows)
@@ -34,6 +35,13 @@ module Wallet
     end
 
     private
+
+    # What a reward covered of each payment.
+    def add_rewards(rows)
+      paid = rows.select { |row| row[:reference_type] == "payments.payment" }
+      rewards = lookup(ORDER_SOURCES["payments.payment"], paid.map { |row| row[:reference_id] }, :id, :reward_amount)
+      paid.each { |row| row[:reward_amount] = rewards[row[:reference_id]] }
+    end
 
     def add_orders(rows)
       ORDER_SOURCES.each do |type, table|

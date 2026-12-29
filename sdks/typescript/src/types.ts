@@ -94,6 +94,11 @@ export interface Order {
   checkout_url: string;
   /** Where checkout sends the buyer after paying. */
   return_url: string | null;
+  /**
+   * How much of the amount was covered by a reward from your shop, when one was used. The buyer paid the rest.
+   * Only when you fetch one order.
+   */
+  reward?: number;
 }
 
 export interface OrderList {
@@ -531,6 +536,8 @@ export interface PaymentEventData {
   method?: "WALLET" | "CARD";
   /** In the smallest currency unit. */
   amount_minor?: number | null;
+  /** How much of the amount a reward from your shop covered, when one was used. */
+  reward_minor?: number;
   /** The J-Wallet fee taken from the amount. */
   fee_minor?: number;
   /** Upper case here, such as USD. */
@@ -556,6 +563,8 @@ export interface RefundEventData {
   method: "WALLET" | "CARD";
   /** In the smallest currency unit. */
   amount_minor: number;
+  /** How much of the amount went back to the buyer's reward, not their balance. */
+  reward_minor?: number;
   /** Upper case here, such as USD. */
   currency: string;
   /** On refund.requested. */

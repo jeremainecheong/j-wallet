@@ -102,6 +102,9 @@ class Order(TypedDict):
     checkout_url: str
     # Where checkout sends the buyer after paying.
     return_url: str | None
+    # How much of the amount was covered by a reward from your shop, when one was used. The buyer paid the rest.
+    # Only when you fetch one order.
+    reward: NotRequired[int]
 
 
 class OrderList(TypedDict):
@@ -576,6 +579,8 @@ class PaymentEventData(TypedDict):
     method: NotRequired[Literal["WALLET", "CARD"]]
     # In the smallest currency unit.
     amount_minor: NotRequired[int | None]
+    # How much of the amount a reward from your shop covered, when one was used.
+    reward_minor: NotRequired[int]
     # The J-Wallet fee taken from the amount.
     fee_minor: NotRequired[int]
     # Upper case here, such as USD.
@@ -601,6 +606,8 @@ class RefundEventData(TypedDict):
     method: Literal["WALLET", "CARD"]
     # In the smallest currency unit.
     amount_minor: int
+    # How much of the amount went back to the buyer's reward, not their balance.
+    reward_minor: NotRequired[int]
     # Upper case here, such as USD.
     currency: str
     # On refund.requested.

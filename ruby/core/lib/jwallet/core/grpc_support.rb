@@ -13,7 +13,10 @@ module Jwallet
       V1 = Jwallet::Core::V1
       # Refusals whose code precondition_code decides.
       PRECONDITION_ERRORS = [Orders::NotPayable, Onboarding::NotEligible, Identity::LimitExceeded, Refunds::Disputed,
-                             Merchants::LiveModeClosed, Merchants::TooManyKeys, ::Billing::LimitReached].freeze
+                             Merchants::LiveModeClosed, Merchants::TooManyKeys, ::Billing::LimitReached, ::Rewards::Changed].freeze
+      REQUEST_ERRORS = [Wallet::InvalidRequest, Merchants::InvalidRequest, Orders::InvalidRequest, Payments::InvalidRequest,
+                        Funds::InvalidRequest, Refunds::InvalidRequest, ::Rewards::InvalidRequest,
+                        WebhookDispatcher::Endpoints::InvalidRequest, ArgumentError].freeze
 
       private
 
@@ -27,8 +30,7 @@ module Jwallet
         fail_with GRPC::NotFound, e.message, "resource_missing"
       rescue Idempotency::KeyReused => e
         fail_with GRPC::InvalidArgument, e.message, "idempotency_key_reused"
-      rescue Wallet::InvalidRequest, Merchants::InvalidRequest, Orders::InvalidRequest, Payments::InvalidRequest,
-             Funds::InvalidRequest, Refunds::InvalidRequest, WebhookDispatcher::Endpoints::InvalidRequest, ArgumentError => e
+      rescue *REQUEST_ERRORS => e
         fail_with GRPC::InvalidArgument, e.message, "parameter_invalid"
       rescue Merchants::Unauthenticated => e
         fail_with GRPC::Unauthenticated, e.message, "api_key_invalid"
@@ -56,6 +58,7 @@ module Jwallet
         when Refunds::Disputed then "payment_disputed"
         when Merchants::LiveModeClosed then "live_mode_unavailable"
         when ::Billing::LimitReached then "plan_limit_reached"
+        when ::Rewards::Changed then "reward_changed"
         when Merchants::TooManyKeys then "too_many_api_keys"
         else "order_not_payable"
         end

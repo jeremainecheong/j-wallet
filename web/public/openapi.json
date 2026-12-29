@@ -1986,6 +1986,10 @@
               "null"
             ],
             "description": "Where checkout sends the buyer after paying."
+          },
+          "reward": {
+            "type": "integer",
+            "description": "How much of the amount was covered by a reward from your shop, when one was used. The buyer paid the rest. Only when you fetch one order."
           }
         },
         "example": {
@@ -3455,6 +3459,10 @@
             ],
             "description": "In the smallest currency unit."
           },
+          "reward_minor": {
+            "type": "integer",
+            "description": "How much of the amount a reward from your shop covered, when one was used."
+          },
           "fee_minor": {
             "type": "integer",
             "description": "The J-Wallet fee taken from the amount."
@@ -3526,6 +3534,10 @@
           "amount_minor": {
             "type": "integer",
             "description": "In the smallest currency unit."
+          },
+          "reward_minor": {
+            "type": "integer",
+            "description": "How much of the amount went back to the buyer's reward, not their balance."
           },
           "currency": {
             "type": "string",

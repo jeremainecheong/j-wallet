@@ -1,0 +1,51 @@
+# frozen_string_literal: true
+
+module Rewards
+  # Where a buyer stands: their stamps and credit at a shop, with its terms.
+  # {"merchant_id", "merchant_name", "program", "stamps", "credit", "currency", "visits", "expires_at"}
+  module Standings
+    LIMIT = 50
+
+    module_function
+
+    # Shops with something to spend, or a program still running.
+    def of_buyer(db, buyer_id)
+      raise InvalidRequest, "buyer_id must be a UUID" unless Jwallet::Shared::Ids.uuid?(buyer_id)
+
+      rows = db[MEMBERS].join(Merchants::TABLE, { id: :merchant_id }, table_alias: :m)
+                        .where(buyer_id:).exclude(visits: 0)
+                        .where(Sequel.lit("members.credit > 0 OR m.rewards_program_id IS NOT NULL"))
+                        .reverse(:last_visit_at).limit(LIMIT)
+                        .select_all(:members).select_append(Sequel[:m][:name], Sequel[:m][:rewards_program_id]).all
+      rows.map { |row| to_h(db, row, row) }
+    end
+
+    # nil unless the shop's rewards apply to the order's currency or the buyer
+    # has credit left.
+    def for_order(db, order, buyer_id)
+      merchant = Merchants.find!(db, order[:merchant_id])
+      program = Programs.active(db, merchant)
+      running = !program.nil? && program[:currency] == order[:currency]
+      member = member_of(db, order, buyer_id)
+      return unless running || member[:credit].positive?
+
+      shop = merchant.merge(rewards_program_id: running ? program[:id] : nil)
+      payable = order[:intent] == "CAPTURE" && order[:status] == "CREATED"
+      { **to_h(db, member, shop), "usable" => payable ? [member[:credit], order[:amount]].min.clamp(0..) : 0 }
+    end
+
+    def member_of(db, order, buyer_id)
+      found = db[MEMBERS].where(merchant_id: order[:merchant_id], buyer_id:, currency: order[:currency]).first if
+        Jwallet::Shared::Ids.uuid?(buyer_id.to_s)
+      found || { merchant_id: order[:merchant_id], currency: order[:currency], stamps: 0, credit: 0, visits: 0 }
+    end
+
+    def to_h(db, member, merchant)
+      program = Programs.active(db, merchant)
+      { "merchant_id" => member[:merchant_id], "merchant_name" => merchant[:name], "program" => program,
+        "stamps" => member[:stamps], "credit" => Members.backing(member[:credit]), "currency" => member[:currency],
+        "visits" => member[:visits], "expires_at" => member[:expires_at] }
+    end
+    private_class_method :member_of, :to_h
+  end
+end

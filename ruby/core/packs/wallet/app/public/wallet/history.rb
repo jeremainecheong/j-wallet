@@ -27,7 +27,8 @@ module Wallet
     }.freeze
 
     Entry = Data.define(:id, :kind, :amount, :created_at, :order_id, :order_reference, :merchant_name,
-                        :counterparty_owner_id, :counterparty_email, :journal_id, :card_brand, :card_last4, :pending)
+                        :counterparty_owner_id, :counterparty_email, :journal_id, :card_brand, :card_last4, :pending,
+                        :reward_minor)
     Page = Data.define(:entries, :next_cursor)
 
     # What moved, newest first, without explaining it: ledger postings on the
@@ -69,6 +70,17 @@ module Wallet
         ORDER BY r.created_at DESC, r.id DESC LIMIT :limit)
     SQL
 
+    # Purchases a reward paid for in full: nothing left the wallet, but the
+    # buyer still bought something.
+    REWARDS_SQL = <<~SQL
+      SELECT id, 0::INT8 AS amount, currency, created_at, journal_id, 'wallet_payment' AS kind,
+             'payments.payment' AS reference_type, id AS reference_id
+        FROM payments.payments@payments_all_reward
+       WHERE wallet_id = :wallet_id AND reward_amount = amount
+         AND (created_at, id) < (:before_at::TIMESTAMPTZ, :before_id::UUID)
+       ORDER BY created_at DESC, id DESC LIMIT :limit
+    SQL
+
     # Sorts after every real posting, so the first page starts at the newest.
     NEWEST = ["9999-12-31T00:00:00Z", "ffffffff-ffff-ffff-ffff-ffffffffffff"].freeze
 
@@ -90,7 +102,8 @@ module Wallet
     def movements(db, wallet, **page)
       postings = db.fetch(POSTINGS_SQL, ledger_account_id: wallet[:ledger_account_id], **page).all
       cards = paid_by_card?(db, wallet) ? card_movements(db, wallet, **page) : []
-      (postings + cards).sort_by { |row| [row[:created_at], row[:id]] }.reverse.first(page.fetch(:limit))
+      free = db.fetch(REWARDS_SQL, wallet_id: wallet[:id], **page).all
+      (postings + cards + free).sort_by { |row| [row[:created_at], row[:id]] }.reverse.first(page.fetch(:limit))
     end
 
     # Most wallets have never paid by card. This check costs a sixth of what
@@ -108,7 +121,8 @@ module Wallet
                 amount: Jwallet::Shared::Money.new(amount_minor: row[:amount], currency: row[:currency]),
                 order_id: row[:order_id], order_reference: row[:merchant_reference], merchant_name: row[:merchant_name],
                 counterparty_owner_id: row[:counterparty_owner_id], counterparty_email: row[:counterparty_email],
-                card_brand: row[:card_brand], card_last4: row[:card_last4], pending: row[:pending] == true)
+                card_brand: row[:card_brand], card_last4: row[:card_last4], pending: row[:pending] == true,
+                reward_minor: row[:reward_amount].to_i)
     end
 
     def kind(row)

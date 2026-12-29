@@ -13,9 +13,11 @@ module Payments
   module_function
 
   # Pays a CREATED order in full from a wallet, once per idempotency key.
-  # Returns {"payment_id", "journal_id", "order_id", "fee_minor"}.
-  def pay_with_wallet(db, actor:, key:, order_id:, wallet_id:)
-    WalletPayment.new(db).call(actor:, key:, order_id:, wallet_id:)
+  # reward is how much of the buyer's credit at this shop to use (minor units).
+  # Returns {"payment_id", "journal_id", "order_id", "fee_minor"}, and "reward"
+  # at a shop with rewards (Rewards::Visit#record!).
+  def pay_with_wallet(db, actor:, key:, order_id:, wallet_id:, reward: 0)
+    WalletPayment.new(db).call(actor:, key:, order_id:, wallet_id:, reward:)
   end
 
   # The payment with its order's merchant_id, for reading.

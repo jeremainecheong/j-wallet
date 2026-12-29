@@ -196,6 +196,16 @@ RSpec.describe Jwallet::Orchestrator::Recovery do
     end
   end
 
+  describe described_class::Rewards do
+    it "keeps asking core until a page comes back short" do
+      stub = instance_double(Jwallet::Core::V1::RewardsService::Stub)
+      pages = [200, 200, 7].map { Jwallet::Core::V1::ExpireRewardsResponse.new(expired: it) }
+      allow(stub).to receive(:expire_rewards).and_return(*pages)
+      expect(described_class.new(stub:).execute).to eq("found" => 407, "resumed" => 407)
+      expect(stub).to have_received(:expire_rewards).exactly(3).times
+    end
+  end
+
   describe described_class::SweepWorkflow do
     # Runs the workflow with every sweep faked; the named one is refused.
     def run_sweeps(broken: nil)

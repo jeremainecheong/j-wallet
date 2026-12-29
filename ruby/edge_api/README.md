@@ -108,6 +108,7 @@ call does not check roles calls `require_permission!("billing.manage")` first.
 | `POST .../invites`, `DELETE .../invites/:id` | Invite or invite again; withdraw |
 | `POST /app/invites/preview`, `POST /app/invites/:id/accept` | What a link is for; join |
 | `.../api_keys` (`GET`, `POST`, `DELETE /:id`, `POST /:id/roll`) | Keys of the merchant in `merchant_id` |
+| `.../rewards` (`GET`, `PUT`, `DELETE`) | The shop's rewards and how they do; start or change; stop (`account.manage`) |
 | `GET .../audit_events` | Who did what |
 
 `...` is `/app/organisations/:organisation_id`. With `JWALLET_SHOW_SIGN_IN_CODES=1` (sandbox) responses include the
@@ -146,6 +147,8 @@ web client is written against; a spec fails when it drifts.
   with the order, merchant or other buyer behind each, merged with the owner's card purchases (`CARD_PAYMENT`, with
   the saved card's brand and last four; `approveOrder` passes `buyer_id` so core records who paid). `nextCursor`
   is opaque.
+- Rewards: `orderReward(orderId)` (no sign-in needed) says what the shop gives back and what this buyer can use now;
+  `approveOrder(rewardMinor)` uses exactly that much or answers `REWARD_CHANGED`; `Buyer.rewards` lists where they stand.
 - `orderPreview(orderId)` needs no sign-in: the checkout link shows the amount, status and merchant name
   (`Order.merchantName`, filled by `GetOrder`) before the buyer signs in. Nothing about any buyer is exposed.
 - `approveOrder` with `WALLET` calls core's `PayWithWallet` with idempotency actor `buyer:<id>` and the
