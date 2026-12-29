@@ -49,6 +49,8 @@ async function Details(team: Team, params: Params) {
   });
   if (!sale || sale.status !== "paid") notFound();
   const money = (minor: number) => restMoney(minor, sale.currency);
+  // A receipt for what they paid now, or for the gift card or deal that covered it all.
+  const ahead = sale.paid_with === "prepaid" ? 0 : sale.prepaid;
   const left = sale.total - sale.refunded;
   const name = team.organisation.name;
   return (
@@ -56,7 +58,7 @@ async function Details(team: Team, params: Params) {
       <ReceiptPaper
         name={name}
         coin={<ReceiptCoin name={name} />}
-        amount={money(sale.total - (sale.reward?.used ?? 0))}
+        amount={money(sale.total - ahead - (sale.reward?.used ?? 0))}
         rows={[
           ...sale.lines.map((line): [string, React.ReactNode] => [`${line.quantity > 1 ? `${line.quantity} × ` : ""}${line.name}${line.detail ? `, ${line.detail}` : ""}`, money(line.price * line.quantity)]),
           ...(sale.discount && sale.tax_added ? [[taxName(sale.taxes ?? []), money(taxOnTop(sale))] as [string, React.ReactNode]] : []),
@@ -65,6 +67,7 @@ async function Details(team: Team, params: Params) {
             .filter((tax) => tax.amount)
             .map((tax): [string, React.ReactNode] => [`${sale.tax_added && !sale.discount ? "" : "Includes "}${tax.name} ${percent(tax.percent_ppm)}`, money(tax.amount)]),
           ...(sale.tip ? [["Tip", money(sale.tip)] as [string, React.ReactNode]] : []),
+          ...(ahead ? [["Paid ahead", `−${money(ahead)}`] as [string, React.ReactNode]] : []),
           ...(sale.reward?.used ? [["Their reward", `−${money(sale.reward.used)}`] as [string, React.ReactNode]] : []),
           ["Paid", <Time key="paid" at={sale.paid} />],
           ...(sale.paid_with && sale.reward?.used !== sale.total ? [["With", PAID_WITH[sale.paid_with]] as [string, React.ReactNode]] : []),
@@ -88,7 +91,7 @@ async function Details(team: Team, params: Params) {
             <p className="text-muted-foreground text-sm">All of it has gone back to the customer.</p>
           ) : (can(team, "payments.manage") || can(team, "location.run")) && sale.order ? (
             <>
-              <p className="text-muted-foreground text-sm text-pretty">The money goes back to where it came from: the customer&apos;s balance or their card.{sale.reward?.used ? " The part their reward covered goes back to their reward, last." : ""}</p>
+              <p className="text-muted-foreground text-sm text-pretty">The money goes back to where it came from: the customer&apos;s balance or their card.{sale.reward?.used ? " The part their reward covered goes back to their reward, last." : ""}{sale.prepaid ? " What they had paid ahead goes back to spend here." : ""}</p>
               <RefundDialog orderId={sale.order} saleId={sale.id} currency={sale.currency} remaining={money(left)} />
             </>
           ) : (

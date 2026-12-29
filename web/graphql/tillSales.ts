@@ -21,12 +21,14 @@ export type TillSale = {
   // The code on it, already taken off total.
   discount: OrderDiscount | null;
   total: Money;
+  // The part of total that a gift card or a deal covered.
+  prepaid: Money | null;
   // The number to show at the counter. Null until it is paid.
   confirmation: string | null;
   orderId: string | null;
   expiresAt: string;
   paidAt: string | null;
-  paidWith: "BALANCE" | "CARD" | "SPLIT" | null;
+  paidWith: "BALANCE" | "CARD" | "SPLIT" | "PREPAID" | null;
   // "Harbour, 14 Quay Street". Null when the shop has no locations.
   soldAt: string | null;
   // What the shop's rewards did, once paid. used is part of total.
@@ -38,10 +40,11 @@ export const TILL_BUYER_QUERY = `
   query TillBuyer($currency: String!, $code: String!) {
     viewer { id wallet(currency: $currency) { available ${MONEY} } }
     tillSaleReward(code: $code) { ${ORDER_REWARD_FIELDS} }
+    tillSalePrepaid(code: $code) ${MONEY}
   }
 `;
 
-export type TillBuyerData = { viewer: { id: string; wallet: { available: Money } } | null; tillSaleReward: OrderReward | null };
+export type TillBuyerData = { viewer: { id: string; wallet: { available: Money } } | null; tillSaleReward: OrderReward | null; tillSalePrepaid: Money | null };
 
 export const TILL_REWARD_QUERY = `
   query TillReward($code: String!) { tillSaleReward(code: $code) { ${ORDER_REWARD_FIELDS} } }
@@ -55,7 +58,7 @@ export const TILL_SALE_QUERY = `
       code merchantName status tips confirmation orderId expiresAt paidAt paidWith soldAt
       lines { name detail quantity price ${MONEY} }
       taxAdded ${TAX_FIELDS}
-      subtotal ${MONEY} tip ${MONEY} total ${MONEY}
+      subtotal ${MONEY} tip ${MONEY} total ${MONEY} prepaid ${MONEY}
       discount { code amount ${MONEY} }
       reward { used ${MONEY} earned ${MONEY} stampsEarned }
     }

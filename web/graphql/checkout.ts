@@ -24,6 +24,8 @@ export type Order = {
   // Set when it pays an invoice, which is owed as written: no codes.
   invoiceId?: string | null;
   discount?: OrderDiscount | null;
+  // The part of the amount that a gift card or a deal covers. The rest is left to pay.
+  prepaid?: Money | null;
   // The tax inside the amount, by rate. Only when the order is read by itself.
   taxes?: TaxLine[];
   taxNumber?: string | null;
@@ -112,6 +114,7 @@ export const ORDER_FIELDS = `
   invoiceId
   amount { amountMinor currency }
   discount { code amount { amountMinor currency } }
+  prepaid { amountMinor currency }
 `;
 
 // Readable before sign-in: the checkout link shows what and whom you pay.
@@ -140,6 +143,7 @@ export const CHECKOUT_QUERY = `
       }
     }
     orderReward(orderId: $orderId) { ${ORDER_REWARD_FIELDS} }
+    orderPrepaid(orderId: $orderId) { amountMinor currency }
   }
 `;
 
@@ -147,6 +151,8 @@ export type CheckoutData = {
   viewer: { id: string } | null;
   checkout: { order: Order; fundingOptions: FundingOption[] } | null;
   orderReward: OrderReward | null;
+  // What the buyer paid the shop ahead and can spend on this order.
+  orderPrepaid: Money | null;
 };
 
 export const APPROVE_ORDER_MUTATION = `
@@ -183,7 +189,9 @@ export type ApproveOrderVariables = {
     walletAmountMinor?: string;
     // WALLET: the reward the buyer was shown, all of it or none.
     rewardMinor?: string;
-    // The order's price the buyer was shown. Another price is refused.
+    // Spend first what the buyer paid the shop ahead.
+    usePrepaid?: boolean;
+    // What the buyer was shown is left to pay. Another price is refused.
     expectedMinor: string;
   };
 };
@@ -206,6 +214,16 @@ export type PayAsGuestData = {
 export type PayAsGuestVariables = {
   input: { orderId: string; stripePaymentMethodId: string; receiptEmail?: string; expectedMinor: string; idempotencyKey: string };
 };
+
+// For an order that gift cards and deals cover completely.
+export const PAY_WITH_PREPAID_MUTATION = `
+  mutation PayWithPrepaid($input: PayWithPrepaidInput!) {
+    payWithPrepaid(input: $input) { order { ${ORDER_FIELDS} } paymentId errors { code message } }
+  }
+`;
+
+export type PayWithPrepaidData = { payWithPrepaid: { order: Order | null; paymentId: string | null; errors: UserError[] } };
+export type PayWithPrepaidVariables = { input: { orderId: string; expectedMinor: string; receiptEmail?: string; idempotencyKey: string } };
 
 export const APPLY_CODE_MUTATION = `
   mutation ApplyCode($input: ApplyCodeInput!) {
