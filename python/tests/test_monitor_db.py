@@ -1,0 +1,137 @@
+"""The money monitor against real tables. Each case writes a problem inside a
+transaction, asks the check about it, and rolls back, so the shared database
+never holds broken books."""
+
+import os
+import uuid
+
+import psycopg
+import pytest
+from jwallet_common import db
+from jwallet_monitor import checks
+from jwallet_monitor.monitor import Monitor
+
+ADMIN_URL = os.environ.get("ADMIN_DATABASE_URL")
+MONITOR_URL = os.environ.get("MONITOR_DATABASE_URL")
+pytestmark = pytest.mark.skipif(not (ADMIN_URL and MONITOR_URL), reason="needs CockroachDB with migrations applied")
+
+
+@pytest.fixture
+def conn():
+    with psycopg.connect(ADMIN_URL) as connection:
+        yield connection
+        connection.rollback()
+
+
+def values(samples, name, **labels):
+    return [s.value for s in samples if s.name == name and labels.items() <= s.labels.items()]
+
+
+def value(samples, name, **labels):
+    found = values(samples, name, **labels)
+    assert len(found) == 1, (name, labels, found)
+    return found[0]
+
+
+def add_account(conn, amount, non_negative=True):
+    (account,) = conn.execute(
+        "INSERT INTO ledger.ledger_accounts (owner_type, owner_id, purpose, currency, non_negative) "
+        "VALUES ('wallet', %s, 'available', 'XTS', %s) RETURNING id",
+        (uuid.uuid4(), non_negative),
+    ).fetchone()
+    conn.execute("INSERT INTO ledger.balances (ledger_account_id, amount) VALUES (%s, %s)", (account, amount))
+    return account
+
+
+def test_books_that_do_not_sum_to_zero_are_reported_to_the_cent(conn):
+    add_account(conn, 1_000)
+    add_account(conn, -999, non_negative=False)
+    assert value(checks.ledger(conn), "jwallet_ledger_imbalance_minor", currency="XTS") == 1
+
+
+def test_a_balance_spread_over_shards_counts_in_full(conn):
+    add_account(conn, 1_000)
+    account = add_account(conn, -400, non_negative=False)
+    conn.execute("INSERT INTO ledger.balance_shards VALUES (%s, 0, -350), (%s, 1, -250)", (account, account))
+    assert value(checks.ledger(conn), "jwallet_ledger_imbalance_minor", currency="XTS") == 0
+
+
+def test_an_overdrawn_wallet_is_counted(conn):
+    before = value(checks.ledger(conn), "jwallet_ledger_negative_accounts")
+    add_account(conn, -5)
+    add_account(conn, 5, non_negative=False)
+    samples = checks.ledger(conn)
+    assert value(samples, "jwallet_ledger_negative_accounts") == before + 1
+    assert value(samples, "jwallet_ledger_imbalance_minor", currency="XTS") == 0
+
+
+def test_a_card_payment_with_an_unknown_outcome_ages(conn):
+    conn.execute(
+        "INSERT INTO payments.payment_attempts (id, kind, capture_method, amount, currency, stripe_payment_method_id, "
+        "status, updated_at) "
+        "VALUES (%s, 'TOPUP', 'automatic', 700, 'XTS', 'pm_x', 'UNKNOWN', now() - INTERVAL '400 days')",
+        (uuid.uuid4(),),
+    )
+    samples = checks.card_payments(conn)
+    assert value(samples, "jwallet_card_attempts_oldest_seconds", status="UNKNOWN") > 399 * 86400
+    assert value(samples, "jwallet_card_attempts_open_minor", status="UNKNOWN", currency="XTS") == 700
+
+
+def test_an_unapplied_stripe_event_is_a_backlog_until_applied(conn):
+    event = f"evt_{uuid.uuid4().hex}"
+    conn.execute(
+        "INSERT INTO integration.stripe_events (stripe_event_id, type, object_id, payload, received_at) "
+        "VALUES (%s, 'charge.refunded', 'ch_x', '{}', now() - INTERVAL '400 days')",
+        (event,),
+    )
+    assert value(checks.stripe_events(conn), "jwallet_stripe_events_oldest_unapplied_seconds") > 399 * 86400
+    conn.execute("UPDATE integration.stripe_events SET applied_at = now() WHERE stripe_event_id = %s", (event,))
+    assert value(checks.stripe_events(conn), "jwallet_stripe_events_oldest_unapplied_seconds") < 399 * 86400
+
+
+def test_drift_found_by_the_integrity_job_is_reported(conn):
+    before = sum(values(checks.recon(conn), "jwallet_recon_open_exceptions", kind="drift"))
+    (run,) = conn.execute(
+        "INSERT INTO recon.runs (run_type, idempotency_key) VALUES ('ledger_integrity', %s) RETURNING id",
+        (uuid.uuid4().hex,),
+    ).fetchone()
+    conn.execute("INSERT INTO recon.exceptions (run_id, kind, reference) VALUES (%s, 'drift', 'journal:x')", (run,))
+    assert sum(values(checks.recon(conn), "jwallet_recon_open_exceptions", kind="drift")) == before + 1
+
+
+@pytest.fixture
+def pool():
+    with db.pool(MONITOR_URL, max_size=4) as connections:
+        yield connections
+
+
+def test_every_check_works_as_the_monitor_role(pool):
+    monitor = Monitor(pool)
+    for check in checks.CHECKS:
+        monitor.run_check(check)
+    text = monitor.render()
+    assert text.count("jwallet_monitor_check_success{") == len(checks.CHECKS)
+    assert 'jwallet_monitor_check_success{check="ledger"} 1' in text
+    assert "} 0\n" not in "".join(
+        line + "\n" for line in text.splitlines() if line.startswith("jwallet_monitor_check_success")
+    )
+    assert monitor.ready()
+
+
+def test_a_failing_check_drops_its_old_numbers(pool):
+    good = checks.Check("stripe_events", 15, checks.stripe_events)
+    monitor = Monitor(pool, checks=(good,))
+    monitor.run_check(good)
+    assert "jwallet_stripe_events_unapplied" in monitor.render()
+    monitor.run_check(checks.Check("stripe_events", 15, lambda conn: conn.execute("SELECT nonsense")))
+    text = monitor.render()
+    assert "jwallet_stripe_events_unapplied" not in text
+    assert 'jwallet_monitor_check_success{check="stripe_events"} 0' in text
+
+
+@pytest.mark.parametrize(
+    "table", ["integration.stripe_events", "payments.payment_attempts", "cases.disputes", "identity.buyer_profiles"]
+)
+def test_the_monitor_role_cannot_read_the_tables_behind_the_views(table):
+    with psycopg.connect(MONITOR_URL) as connection, pytest.raises(psycopg.errors.InsufficientPrivilege):
+        connection.execute(f"SELECT * FROM {table} LIMIT 1")

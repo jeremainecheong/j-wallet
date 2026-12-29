@@ -1,0 +1,26 @@
+# One process, local disk, three days of traces.
+stream_over_http_enabled: true
+server:
+  http_listen_port: 3200
+  log_level: warn
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        http: { endpoint: 0.0.0.0:4318 }
+# Find a payment seconds after it happened, not a minute.
+query_frontend:
+  query_end_cutoff: 3s
+storage:
+  trace:
+    backend: local
+    wal: { path: /var/tempo/wal }
+    local: { path: /var/tempo/blocks }
+backend_scheduler:
+  provider:
+    compaction:
+      compaction: { block_retention: 72h }
+backend_worker:
+  compaction: { block_retention: 72h }
+usage_report:
+  reporting_enabled: false

@@ -1,0 +1,22 @@
+# Alerts are grouped by name, money first. This file notifies nobody: alerts
+# show in Grafana and at :9093. To be told, copy one of the examples beside it
+# (alertmanager.slack.yml, alertmanager.discord.yml), which read the webhook
+# address from a file so that it never enters git.
+route:
+  receiver: dashboard-only
+  group_by: [alertname, service]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 12h
+
+receivers:
+  - name: dashboard-only
+
+inhibit_rules:
+  # The page covers the warning about the same thing.
+  - source_matchers: [severity="page"]
+    target_matchers: [severity="warn"]
+    equal: [alertname]
+  # When the monitor cannot see the books, stale money numbers say nothing new.
+  - source_matchers: [alertname="CockroachDown"]
+    target_matchers: [alertname=~"MoneyMonitorBlind|ServiceDown"]

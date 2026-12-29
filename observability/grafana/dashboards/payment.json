@@ -1,0 +1,140 @@
+{
+ "uid": "jwallet-payment",
+ "title": "Find a payment",
+ "description": "Everything every service did for one payment",
+ "refresh": "",
+ "schemaVersion": 41,
+ "time": {
+  "from": "now-24h",
+  "to": "now"
+ },
+ "timezone": "browser",
+ "editable": false,
+ "graphTooltip": 1,
+ "tags": [
+  "jwallet"
+ ],
+ "templating": {
+  "list": [
+   {
+    "name": "id",
+    "label": "Order, payment attempt, refund, payout or Stripe id",
+    "type": "textbox",
+    "query": "paste-an-id",
+    "current": {
+     "text": "paste-an-id",
+     "value": "paste-an-id"
+    }
+   }
+  ]
+ },
+ "links": [
+  {
+   "type": "dashboards",
+   "tags": [
+    "jwallet"
+   ],
+   "title": "Dashboards",
+   "asDropdown": false,
+   "includeVars": false,
+   "keepTime": true
+  }
+ ],
+ "panels": [
+  {
+   "type": "text",
+   "title": "",
+   "transparent": true,
+   "options": {
+    "mode": "markdown",
+    "content": "Paste an id above. Each row is one request or background job that touched it; open one to see every step in every service, and how long it took. Traces are kept for three days and logs for seven."
+   },
+   "id": 1,
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 2
+   }
+  },
+  {
+   "type": "table",
+   "title": "What happened",
+   "description": "Traces that mention the id.",
+   "datasource": {
+    "type": "tempo",
+    "uid": "tempo"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "tempo",
+      "uid": "tempo"
+     },
+     "queryType": "traceql",
+     "query": "{ span.jwallet.order_id = \"$id\" || span.jwallet.attempt_id = \"$id\" || span.jwallet.payment_id = \"$id\" || span.jwallet.payment_intent_id = \"$id\" || span.jwallet.refund_id = \"$id\" || span.jwallet.payout_id = \"$id\" || span.jwallet.dispute_id = \"$id\" || span.jwallet.stripe_event_id = \"$id\" || span.jwallet.event_id = \"$id\" }",
+     "limit": 50,
+     "tableType": "traces"
+    }
+   ],
+   "options": {
+    "cellHeight": "sm",
+    "sortBy": [
+     {
+      "displayName": "Start time",
+      "desc": false
+     }
+    ]
+   },
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "Nothing found"
+    },
+    "overrides": []
+   },
+   "id": 2,
+   "gridPos": {
+    "x": 0,
+    "y": 2,
+    "w": 24,
+    "h": 10
+   }
+  },
+  {
+   "type": "logs",
+   "title": "What the services said",
+   "description": "Every log line that mentions the id.",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "{service=~\".+\", service!~\"grafana|loki\"} |= \"$id\"",
+     "maxLines": 200
+    }
+   ],
+   "options": {
+    "showTime": true,
+    "wrapLogMessage": true,
+    "prettifyLogMessage": false,
+    "enableLogDetails": true,
+    "sortOrder": "Descending",
+    "dedupStrategy": "none"
+   },
+   "id": 3,
+   "gridPos": {
+    "x": 0,
+    "y": 12,
+    "w": 24,
+    "h": 14
+   }
+  }
+ ]
+}

@@ -17,6 +17,7 @@ class GraphqlController < ApplicationController
     context = graphql_context
     result = JwalletSchema.execute(query, variables: variables, operation_name: params[:operationName], context:)
     response.headers["X-Buyer-Session"] = context[:new_session] if context[:new_session]
+    GraphqlTelemetry.describe(request.env, result)
     render json: result
   rescue JSON::ParserError
     bad_request("variables must be a JSON object")

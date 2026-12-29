@@ -2,6 +2,7 @@
 
 require "grpc"
 require "sequel"
+require "jwallet/telemetry"
 
 module Jwallet
   module Core
@@ -18,7 +19,8 @@ module Jwallet
       def request_response(method: nil, **)
         yield
       rescue *ERRORS => e
-        warn "database unavailable in #{method&.name}: #{e.class}: #{e.message.lines.first&.strip}"
+        Telemetry.logger.warn(event: "database.unavailable", rpc: method&.name, error: e.class.name,
+                              message: e.message.lines.first&.strip)
         raise GRPC::Unavailable.new("database unavailable, retry with the same idempotency key",
                                     { "error-code" => "database_unavailable" })
       end

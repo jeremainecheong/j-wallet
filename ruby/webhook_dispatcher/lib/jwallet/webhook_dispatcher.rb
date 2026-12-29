@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "jwallet/shared"
+require "jwallet/telemetry"
 
 require_relative "webhook_dispatcher/config"
 require_relative "webhook_dispatcher/tables"
@@ -53,7 +54,7 @@ module Jwallet
       end
 
       def logger
-        @logger ||= Logger.new($stdout.tap { it.sync = true }, progname: "webhook_dispatcher")
+        @logger ||= Jwallet::Telemetry.logger
       end
     end
   end

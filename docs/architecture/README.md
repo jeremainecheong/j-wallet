@@ -22,7 +22,7 @@ Mermaid sources in [`diagrams/`](diagrams/) render on GitHub:
 | Books always balance | Append-only postings (UPDATE and DELETE revoked from `ruby_core`), zero-sum check per journal at commit and in the integrity job |
 | Committed changes reach consumers | Transactional outbox published by CockroachDB changefeeds |
 | One Stripe object per logical operation | Durable id committed before calling Stripe; Stripe idempotency key derived from it; lookup by metadata after key expiry |
-| Work never stays stuck | Every money workflow can be started again at any time and resumes from what core and Stripe say; `recovery-sweep` starts one for any unfinished row that has none ([0009](0009-resumable-workflows-and-one-recovery-sweep.md)) |
+| Work never stays stuck | Every money workflow can be started again at any time and resumes from what core and Stripe say; `recovery-sweep` starts one for any unfinished row that has none ([0010](0010-resumable-workflows-and-one-recovery-sweep.md)) |
 | An email is sent once | `integration.emails`, one row per key, written with the change it is about; retried after an unknown outcome only while the provider still recognises its key |
 | Unknown outcomes are never guessed | `UNKNOWN` attempt state resolved by reading Stripe, waiting for the webhook, or reconciliation |
 | Webhooks applied once | Stored once by Stripe event id; effects keyed by resource and allowed state transitions |
@@ -40,7 +40,8 @@ Mermaid sources in [`diagrams/`](diagrams/) render on GitHub:
 | [0006](0006-stripe-connect-funds-flow.md) | Stripe Connect separate charges and transfers, manual payouts |
 | [0007](0007-sequel-for-ruby-data-access.md) | Sequel for Ruby data access, with whole-transaction retries |
 | [0008](0008-stripe-billing-for-plans.md) | Stripe Billing charges for plans, J-Wallet decides what a plan means |
-| [0009](0009-resumable-workflows-and-one-recovery-sweep.md) | Every money workflow resumes, and one sweep restarts the lost ones |
+| [0009](0009-self-hosted-observability.md) | Self-hosted observability, and money is watched from the database |
+| [0010](0010-resumable-workflows-and-one-recovery-sweep.md) | Every money workflow resumes, and one sweep restarts the lost ones |
 
 [Security](security.md): who may do what, where that is decided, and the known limits.
 

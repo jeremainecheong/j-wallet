@@ -9,6 +9,9 @@ resources:
   - ../../base
   - ingress.yaml
 
+components:
+  - ../../components/observability
+
 configMapGenerator:
   - name: jwallet-config
     behavior: merge

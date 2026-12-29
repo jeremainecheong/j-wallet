@@ -7,25 +7,36 @@
 # A backfill costs at least one Stripe read, so 15 minutes is about 3,000 a month.
 require "bundler/setup"
 require "jwallet/shared"
-require "temporalio/client"
+require "jwallet/telemetry/database"
+require "jwallet/telemetry/temporal"
 require_relative "../lib/jwallet/stripe_bridge"
 require_relative "../lib/jwallet/stripe_bridge/webhook_app"
 require_relative "../lib/jwallet/stripe_bridge/event_backfill"
 
 include Jwallet::StripeBridge # rubocop:disable Style/MixinUsage
 
-db = Jwallet::Shared::Db.connect
+Telemetry = Jwallet::Telemetry
+Telemetry.setup("stripe-bridge-sweeper")
+Telemetry::Database.install!
+db = Telemetry::Database.watch(Jwallet::Shared::Db.connect)
+temporal = Telemetry::Temporal.watch(Telemetry::Temporal.connect)
+Telemetry::Health.watch_loop("stripe-event-sweep", max_age: 600)
+
 store = EventStore.new(db)
-dispatcher = Dispatcher.new(Temporalio::Client.connect(ENV.fetch("TEMPORAL_ADDRESS", "localhost:7233"), "default"))
-backfill = EventBackfill.new(db:, store:, dispatcher:,
+dispatcher = Dispatcher.new(temporal)
+backfill = EventBackfill.new(db:, store:, dispatcher:, logger: Telemetry.logger,
                              grace: Integer(ENV.fetch("STRIPE_EVENT_BACKFILL_GRACE_SECONDS", "300")))
 sweeper = Sweeper.new(store:, dispatcher:)
 
-# {what it does => [every so many seconds, how]}. A failure (Stripe or the
-# database is away) is logged and the duty comes round again.
+redispatch = lambda do
+  sweeper.sweep_once.tap { Telemetry::Metrics.beat("stripe-event-sweep") }
+end
+
+# {event it logs => [every so many seconds, what it does]}. A failure (Stripe
+# or the database is away) is logged and the duty comes round again.
 duties = {
-  "re-dispatched" => [60, -> { sweeper.sweep_once }],
-  "fetched undelivered" => [Integer(ENV.fetch("STRIPE_EVENT_BACKFILL_EVERY_SECONDS", "900")), -> { backfill.run_once }]
+  "stripe_events.redispatched" => [60, redispatch],
+  "stripe_events.backfilled" => [Integer(ENV.fetch("STRIPE_EVENT_BACKFILL_EVERY_SECONDS", "900")), -> { backfill.run_once }]
 }
 due = duties.transform_values { 0 }
 clock = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
@@ -33,14 +44,14 @@ clock = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
 stop = false
 %w[INT TERM].each { |sig| trap(sig) { stop = true } }
 until stop
-  duties.each do |name, (every, work)|
-    next if stop || clock.call < due[name]
+  duties.each do |event, (every, work)|
+    next if stop || clock.call < due[event]
 
-    due[name] = clock.call + every
+    due[event] = clock.call + every
     count = work.call
-    warn "#{name} #{count} stripe events" if count.positive?
+    Telemetry.logger.info(event:, count:) if count.positive?
   rescue StandardError => e
-    warn "stripe events not #{name}: #{e.class}: #{e.message}"
+    Telemetry.logger.error(event: "#{event}.failed", error: e.class.name, message: e.message)
   end
   sleep 1
 end

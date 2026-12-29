@@ -3,9 +3,16 @@
 
 # Sends due webhook deliveries until SIGINT or SIGTERM.
 $LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+require "jwallet/telemetry/database"
 require "jwallet/webhook_dispatcher"
+
+telemetry = Jwallet::Telemetry.setup("webhook-delivery")
+telemetry::Database.install!
+telemetry::Database.watch(Jwallet::WebhookDispatcher.db)
+# Longer than a full batch to endpoints that all time out.
+telemetry::Health.watch_loop("webhook-delivery", max_age: 600)
 
 worker = Jwallet::WebhookDispatcher::DeliveryWorker.new
 %w[INT TERM].each { |sig| Signal.trap(sig) { worker.stop } }
-Jwallet::WebhookDispatcher.logger.info("delivering with #{Jwallet::WebhookDispatcher.config.concurrency} threads")
+Jwallet::WebhookDispatcher.logger.info(event: "delivery.started", threads: Jwallet::WebhookDispatcher.config.concurrency)
 worker.run

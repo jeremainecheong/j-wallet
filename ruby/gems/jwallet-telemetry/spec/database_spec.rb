@@ -1,0 +1,45 @@
+# frozen_string_literal: true
+
+RSpec.describe Jwallet::Telemetry::Database do
+  before { described_class.install! }
+
+  after do
+    Jwallet::Shared::Db.observer = nil
+    Jwallet::Shared::Outbox.trace_context = nil
+  end
+
+  # Fails with a serialization conflict the first `conflicts` times.
+  def database(conflicts:)
+    Class.new do
+      define_method(:in_transaction?) { false }
+      define_method(:transaction) do |&block|
+        raise Sequel::SerializationFailure, "restart transaction" if (conflicts -= 1) >= 0
+
+        block.call
+      end
+    end.new
+  end
+
+  def transact(db) = Jwallet::Shared::Db.transaction(db, sleeper: ->(_) {}) { :done }
+
+  it "records retries on one span per transaction" do
+    before = Jwallet::Telemetry::Metrics::DB_RETRIES.get
+    result = Jwallet::Telemetry::Tracing.in_span("request") { transact(database(conflicts: 2)) }
+    span = SPANS.finished_spans.find { |s| s.name == "db transaction" }
+    expect(result).to eq(:done)
+    expect(span.events.size).to eq(2)
+    expect(Jwallet::Telemetry::Metrics::DB_RETRIES.get).to eq(before + 2)
+  end
+
+  it "counts a transaction that was given up on" do
+    before = Jwallet::Telemetry::Metrics::DB_EXHAUSTED.get
+    expect { transact(database(conflicts: 99)) }.to raise_error(Jwallet::Shared::Db::RetriesExhausted)
+    expect(Jwallet::Telemetry::Metrics::DB_EXHAUSTED.get).to eq(before + 1)
+  end
+
+  it "gives outbox events the current trace, and none outside one" do
+    header, context = Jwallet::Telemetry::Tracing.in_span("request") { |span| [Jwallet::Shared::Outbox.traceparent, span.context] }
+    expect(header).to eq("00-#{context.hex_trace_id}-#{context.hex_span_id}-01")
+    expect(Jwallet::Shared::Outbox.traceparent).to be_nil
+  end
+end

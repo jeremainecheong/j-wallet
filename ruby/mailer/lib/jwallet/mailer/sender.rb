@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "jwallet/telemetry"
 require_relative "providers"
 require_relative "rate_limiter"
 
@@ -91,6 +92,7 @@ module Jwallet
           begin
             sent = work_once
             errors = 0
+            Jwallet::Telemetry::Metrics.beat("mail-sender")
           rescue StandardError => e
             errors += 1
             pause = [@config.poll_interval * (2**errors), MAX_ERROR_PAUSE].min

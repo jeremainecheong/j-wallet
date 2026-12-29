@@ -4,5 +4,10 @@
 require "bundler/setup"
 $LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
 require "jwallet/core/server"
+require "jwallet/telemetry/database"
+
+Jwallet::Telemetry.setup("core")
+Jwallet::Telemetry::Database.install!
+Jwallet::Telemetry::Database.watch(Jwallet::Core.db)
 
 Jwallet::Core::Server.new.start

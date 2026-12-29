@@ -19,6 +19,8 @@ const displayItalic = Instrument_Serif({
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", preload: false });
 
 export const metadata: Metadata = {
+  // Where the sharing image is served from; set WEB_BASE_URL when building for a public address.
+  metadataBase: new URL(process.env.WEB_BASE_URL ?? "http://localhost:3000"),
   title: { template: "%s · jwallet", default: "jwallet" },
   description: "One wallet for your balance and your cards. Pay in one tap, send money in seconds, see every cent.",
   appleWebApp: { capable: true, title: "jwallet", statusBarStyle: "default" },

@@ -1,0 +1,31 @@
+# ConfigMaps for deploy/k8s/components/observability. They are made here
+# because kustomize only reads files below its own directory.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: jwallet
+
+configMapGenerator:
+  - name: prometheus-config
+    files: [prometheus.yml=prometheus/prometheus.kubernetes.yml]
+  - name: prometheus-rules
+    files: [prometheus/rules/money.yml, prometheus/rules/platform.yml, prometheus/rules/service-targets.yml]
+  - name: alertmanager-config
+    # To be notified, use alertmanager.slack.yml or alertmanager.discord.yml
+    # here and create Secret alertmanager-webhook with the key webhook-url.
+    files: [alertmanager.yml=alertmanager/alertmanager.yml]
+  - name: loki-config
+    files: [loki/loki.yml]
+  - name: tempo-config
+    files: [tempo/tempo.yml]
+  - name: alloy-config
+    files: [alloy/traces.alloy, alloy/logs.alloy, alloy/kubernetes/source.alloy]
+  - name: grafana-datasources
+    files: [grafana/provisioning/datasources/datasources.yml]
+  - name: grafana-dashboard-providers
+    files: [grafana/provisioning/dashboards/dashboards.yml]
+  - name: grafana-dashboards
+    files:
+      - grafana/dashboards/money.json
+      - grafana/dashboards/services.json
+      - grafana/dashboards/payment.json
+      - grafana/dashboards/infrastructure.json

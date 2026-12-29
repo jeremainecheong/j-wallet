@@ -8,7 +8,7 @@ activities use Sequel through `jwallet-shared`.
 | `Ping` | Smoke test that the worker and Temporal are wired |
 | `LedgerIntegrity` | Queues a `ledger_integrity` run in `recon.runs` (once per workflow id), waits for the Python recon worker to finish it, and returns how many `recon.exceptions` it raised. Fails if the run fails or is not finished in 30 minutes. |
 | `StripeMatch` | Same handoff for a `stripe_match` run (Stripe reconciliation over the last 7 days); returns the open exceptions that run raised or still sees. |
-| `RecoverySweepWorkflow` | Walks every unfinished card payment, refund, payout and dispute in core and starts its workflow if none is running; ends checkouts that were approved but never paid. One class per kind in `lib/jwallet/orchestrator/recovery/`. See [ADR 0009](../../docs/architecture/0009-resumable-workflows-and-one-recovery-sweep.md). |
+| `RecoverySweepWorkflow` | Walks every unfinished card payment, refund, payout and dispute in core and starts its workflow if none is running; ends checkouts that were approved but never paid. One class per kind in `lib/jwallet/orchestrator/recovery/`. See [ADR 0010](../../docs/architecture/0010-resumable-workflows-and-one-recovery-sweep.md). |
 
 Schedules live in `lib/jwallet/orchestrator/schedules.rb`. `bin/schedules` creates or updates them and is
 safe to re-run. The ledger integrity check runs every `LEDGER_INTEGRITY_EVERY_SECONDS` (default 3600), Stripe reconciliation

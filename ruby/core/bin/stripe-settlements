@@ -8,17 +8,24 @@
 require "bundler/setup"
 $LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
 require "jwallet/core"
+require "jwallet/telemetry/database"
 
+Telemetry = Jwallet::Telemetry
+Telemetry.setup("core-settlements")
+Telemetry::Database.install!
+Telemetry::Database.watch(Jwallet::Core.db)
 interval = Float(ARGV.fetch(0, ENV.fetch("STRIPE_SETTLEMENT_INTERVAL", "60")))
+Telemetry::Health.watch_loop("stripe-settlements", max_age: (interval * 5) + 60)
 stop = false
 %w[INT TERM].each { |signal| trap(signal) { stop = true } }
 
 until stop
   begin
     posted = Payments::StripeSettlements.post_available(Jwallet::Core.db)
-    warn "posted #{posted} stripe settlements" if posted.positive?
+    Telemetry.logger.info(event: "settlements.posted", count: posted) if posted.positive?
+    Telemetry::Metrics.beat("stripe-settlements")
   rescue Sequel::DatabaseError => e
-    warn "settlement pass failed, trying again in #{interval}s: #{e.class}: #{e.message}"
+    Telemetry.logger.error(event: "settlements.failed", error: e.class.name, message: e.message, retry_in: interval)
   end
   sleep(interval) unless stop
 end

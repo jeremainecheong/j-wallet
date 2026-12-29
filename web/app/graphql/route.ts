@@ -1,6 +1,7 @@
 import { buyerApi } from "@/lib/buyer/api";
 import { buyerSession, setBuyerSession } from "@/lib/buyer/session";
 import { isSameOrigin } from "@/lib/sameOrigin";
+import { errorLine } from "@/lib/serverLog";
 
 const MAX_BODY = 100_000;
 
@@ -18,7 +19,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     answer = await buyerApi(body, { session: await buyerSession(), forwardedFor: request.headers.get("x-forwarded-for") });
   } catch (error) {
-    console.error("buyer API call failed:", error);
+    console.error(errorLine("buyer_api_unreachable", error));
     return refuse(503, "RETRY", "jwallet is busy, please try again.");
   }
   const session = answer.headers.get("x-buyer-session");

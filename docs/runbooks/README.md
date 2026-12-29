@@ -1,8 +1,46 @@
 # Runbooks
 
-Added as each failure mode becomes real:
+Every alert links to its entry here. An entry says what the alert means for buyers and merchants, how to
+confirm it, what to do and what never to do. `observability/check.sh` fails if an alert has no entry.
 
-- A payment, refund, payout or dispute that does not move on: [stuck-money-work.md](stuck-money-work.md)
-- A reconciliation exception against Stripe: [stripe-reconciliation-exception.md](stripe-reconciliation-exception.md) (drift from the ledger integrity check is separate)
-- A failed payout
-- A Python service reporting the GIL on
+| Page | Alerts about |
+| --- | --- |
+| [stuck-money-work](stuck-money-work.md) | No alert: how anything unfinished recovers by itself, and what to do when it does not |
+| [ledger](ledger.md) | The books: balance, overdrafts, drift |
+| [reconciliation](reconciliation.md) | Checking ourselves against Stripe |
+| [card-payments](card-payments.md) | Payments that are unknown, stuck or declined |
+| [refunds-payouts-disputes](refunds-payouts-disputes.md) | Money going out |
+| [stripe-events](stripe-events.md) | Stripe's webhooks and Stripe being down |
+| [webhooks-and-emails](webhooks-and-emails.md) | What we tell merchants and buyers |
+| [service-targets](service-targets.md) | Error budgets |
+| [platform](platform.md) | Services, database, monitoring itself |
+
+## First five minutes
+
+1. Open Grafana's **Money** dashboard. If the books are not balanced, or any `page` alert names money,
+   that comes first, whatever else is broken.
+2. Open **Services**: is one route or one service failing, or all of them? All of them means the
+   database, Temporal or Kafka; see **Infrastructure**.
+3. Did it start with a deploy? Roll back first and look for the cause after:
+   `kubectl -n jwallet rollout undo deployment/<service>`.
+4. For one customer's payment, paste the order or attempt id into **Find a payment**.
+
+## Rules that hold for every incident
+
+- Never write to `ledger.*`, `payments.*` or `funds.*` by hand. Corrections are new journals posted by core.
+- Never re-send a charge, refund, transfer or payout "to be safe". The workflows retry with the same
+  idempotency key; a new one can move the money twice.
+- Restarting a service is safe at any time. Every step is recorded before it is attempted.
+
+## Commands
+
+```sh
+# SQL (Compose, then Kubernetes)
+make sql
+kubectl -n jwallet exec -it cockroach-0 -- ./cockroach sql --insecure -d jwallet
+# Run a Temporal schedule now: ledger-integrity, stripe-match, recovery-sweep, billing ...
+docker exec jwallet-temporal-1 sh -c 'temporal schedule trigger --address $(hostname -i):7233 -s ledger-integrity'
+kubectl -n jwallet exec deployment/temporal -- sh -c 'temporal schedule trigger --address temporal:7233 -s ledger-integrity'
+```
+
+Workflows are visible at http://localhost:8233 (Compose) and http://temporal.jwallet.localhost (k3s).

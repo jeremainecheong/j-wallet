@@ -11,6 +11,15 @@ module Jwallet
     module Outbox
       TABLE = Sequel[:integration][:outbox]
 
+      class << self
+        # Returns the current trace as a W3C traceparent, or nil. Stored beside
+        # the event so its consumers continue the same trace; it is never part
+        # of the payload merchants see. jwallet-telemetry sets it.
+        attr_writer :trace_context
+
+        def traceparent = @trace_context&.call
+      end
+
       module_function
 
       def append(db, topic:, partition_key:, event_type:, payload:, schema_version: 1)
@@ -27,7 +36,7 @@ module Jwallet
 
       def row(topic:, partition_key:, event_type:, payload:, schema_version:)
         { topic:, partition_key: partition_key.to_s, event_type:, schema_version:,
-          payload: Sequel.cast(JSON.generate(payload), :jsonb) }
+          payload: Sequel.cast(JSON.generate(payload), :jsonb), traceparent: Outbox.traceparent }
       end
       private_class_method :row
     end

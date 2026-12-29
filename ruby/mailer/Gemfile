@@ -5,6 +5,7 @@ source "https://rubygems.org"
 ruby "~> 4.0"
 
 gem "jwallet-shared", path: "../gems/jwallet-shared"
+gem "jwallet-telemetry", path: "../gems/jwallet-telemetry"
 gem "karafka", "~> 2.6"
 gem "mail", "~> 2.9"
 gem "pg", "~> 1.7"

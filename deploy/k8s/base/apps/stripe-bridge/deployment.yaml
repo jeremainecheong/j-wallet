@@ -38,6 +38,8 @@ spec:
           ports:
             - name: http
               containerPort: 4010
+            - name: metrics
+              containerPort: 9394
           readinessProbe:
             httpGet:
               path: /healthz

@@ -1,0 +1,98 @@
+# frozen_string_literal: true
+
+require "fileutils"
+require "prometheus/client"
+require "prometheus/client/data_stores/direct_file_store"
+require "prometheus/client/formats/text"
+
+module Jwallet
+  module Telemetry
+    # Every metric the Ruby services export, in one place. Label values must
+    # come from code (routes, RPC names, status codes), never from callers or
+    # ids: each new value is a new time series.
+    module Metrics
+      # Forked servers (Puma with WEB_CONCURRENCY > 1) each count their own
+      # requests; files in METRICS_DIR let any one of them report the total.
+      if (dir = ENV.fetch("METRICS_DIR", nil)) && !dir.empty?
+        FileUtils.mkdir_p(dir)
+        Prometheus::Client.config.data_store = Prometheus::Client::DataStores::DirectFileStore.new(dir:)
+        SHARED = true
+      else
+        SHARED = false
+      end
+
+      REGISTRY = Prometheus::Client::Registry.new
+      LATENCY = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10].freeze
+
+      HTTP = REGISTRY.histogram(
+        :jwallet_http_request_duration_seconds, buckets: LATENCY, labels: %i[method route outcome],
+                                                docstring: "HTTP requests. outcome: ok, rejected (by us) or error (our fault)"
+      )
+      GRPC_SERVER = REGISTRY.histogram(
+        :jwallet_grpc_server_duration_seconds, buckets: LATENCY, labels: %i[rpc code],
+                                               docstring: "gRPC calls handled, by method and status code"
+      )
+      GRPC_CLIENT = REGISTRY.histogram(
+        :jwallet_grpc_client_duration_seconds, buckets: LATENCY, labels: %i[rpc code],
+                                               docstring: "gRPC calls made, by method and status code"
+      )
+      DB_RETRIES = REGISTRY.counter(
+        :jwallet_db_transaction_retries_total, docstring: "Transactions run again after a serialization conflict"
+      )
+      DB_EXHAUSTED = REGISTRY.counter(
+        :jwallet_db_transaction_retries_exhausted_total, docstring: "Transactions given up on after repeated conflicts"
+      )
+      STRIPE = REGISTRY.histogram(
+        :jwallet_stripe_request_duration_seconds, buckets: LATENCY + [30], labels: %i[operation outcome],
+                                                  docstring: "Calls to Stripe. outcome: ok, declined, transient or refused"
+      )
+      STRIPE_WEBHOOKS = REGISTRY.counter(
+        :jwallet_stripe_webhooks_total, labels: %i[outcome],
+                                        docstring: "Stripe events received: accepted, duplicate, rejected or not_dispatched"
+      )
+      WEBHOOK_ATTEMPTS = REGISTRY.histogram(
+        :jwallet_merchant_webhook_attempt_duration_seconds, buckets: LATENCY, labels: %i[outcome],
+                                                            docstring: "Webhook requests to merchants, by outcome"
+      )
+      CONSUMER_LAG = REGISTRY.gauge(
+        :jwallet_kafka_consumer_lag, labels: %i[topic partition], docstring: "Messages this consumer has not processed yet",
+                                     store_settings: SHARED ? { aggregation: :max } : {}
+      )
+      LOOP_LAST_SUCCESS = REGISTRY.gauge(
+        :jwallet_loop_last_success_timestamp_seconds, labels: %i[loop], docstring: "When a background loop last finished a pass",
+                                                      store_settings: SHARED ? { aggregation: :max } : {}
+      )
+      LOG_EVENTS = REGISTRY.counter(:jwallet_log_events_total, labels: %i[level], docstring: "Error and fatal log lines")
+
+      # A loss that never happened yet must still be visible as zero, so that
+      # increase() sees the very first one.
+      [DB_RETRIES, DB_EXHAUSTED].each { |counter| counter.increment(by: 0) }
+      %w[error fatal].each { |level| LOG_EVENTS.increment(by: 0, labels: { level: }) }
+
+      @collectors = []
+
+      class << self
+        # Registers a block that refreshes gauges just before each scrape.
+        def on_scrape(&block) = @collectors << block
+
+        def render
+          @collectors.each do |collector|
+            collector.call
+          rescue StandardError => e
+            Telemetry.logger.warn(event: "metrics.collector_failed", error: e.class.name)
+          end
+          Prometheus::Client::Formats::Text.marshal(REGISTRY)
+        end
+
+        def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+        # Records that a background loop finished a pass. Health.loop_alive
+        # and the LoopStalled alert read it.
+        def beat(name)
+          LOOP_LAST_SUCCESS.set(Time.now.to_i, labels: { loop: name })
+          Health.beat(name)
+        end
+      end
+    end
+  end
+end
