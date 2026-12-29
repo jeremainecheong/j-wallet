@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { List } from "@/lib/merchant/api";
 import { restMoney } from "@/lib/merchant/format";
 import { tillApi } from "@/lib/till/api";
-import { linesText, refundState } from "@/lib/till/sale";
+import { linesText, refundState, takenText } from "@/lib/till/sale";
 import type { Sale } from "@/lib/till/types";
 
 export const metadata: Metadata = { title: "Sales" };
@@ -52,7 +52,7 @@ async function Sales(merchantId: string, searchParams: SearchParams) {
             id: sale.id,
             href: `/till/sales/${sale.id}`,
             name: linesText(sale),
-            note: sale.taken_by ? `Taken by ${sale.taken_by}` : undefined,
+            note: takenText(sale),
             status: <StatusBadge status={refundState(sale) ?? "paid"} label={refundState(sale) === "part_refunded" ? "Part refunded" : undefined} />,
             when: <Time at={sale.paid} />,
             amount: restMoney(sale.total, sale.currency),

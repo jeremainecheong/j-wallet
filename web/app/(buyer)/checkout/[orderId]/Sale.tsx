@@ -228,6 +228,7 @@ export function SalePaid({
           coin={<ReceiptCoin name={sale.merchantName} />}
           amount={formatMoney(paid)}
           rows={[
+            ...(sale.soldAt ? [["At", sale.soldAt] as [string, string]] : []),
             ...sale.lines.map((line): [string, string] => [lineName(line), formatMoney(lineTotal(line))]),
             ...(sale.tip && sale.tip.amountMinor !== "0" ? [["Tip", formatMoney(sale.tip)] as [string, string]] : []),
             ...(used ? [["Your reward", `−${formatMoney(used)}`] as [string, string]] : []),

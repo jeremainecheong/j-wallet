@@ -61,6 +61,7 @@ async function Details(team: Team, params: Params) {
           ...(sale.reward?.used ? [["Their reward", `−${money(sale.reward.used)}`] as [string, React.ReactNode]] : []),
           ["Paid", <Time key="paid" at={sale.paid} />],
           ...(sale.paid_with && sale.reward?.used !== sale.total ? [["With", PAID_WITH[sale.paid_with]] as [string, React.ReactNode]] : []),
+          ...(sale.location ? [["At", sale.location.name] as [string, React.ReactNode]] : []),
           ...(sale.taken_by ? [["Taken by", sale.taken_by] as [string, React.ReactNode]] : []),
           ...(sale.refunded > 0 ? [["Refunded", money(sale.refunded)] as [string, React.ReactNode]] : []),
         ]}

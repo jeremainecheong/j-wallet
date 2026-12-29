@@ -9,6 +9,6 @@ Rails.application.config.filter_parameters += %i[
   passw email secret token _key crypt salt certificate otp ssn cvv cvc
   first_name last_name legal_name evidence
 ]
-# Whole names only: sign-in codes, and GraphQL variables, which carry whatever
+# Whole names only: sign-in codes, staff PINs, and GraphQL variables, which carry whatever
 # the operation needs (addresses, codes, names).
-Rails.application.config.filter_parameters += [/\Acode\z/, /\Avariables\z/]
+Rails.application.config.filter_parameters += [/\Acode\z/, /\Apin\z/, /\Avariables\z/]

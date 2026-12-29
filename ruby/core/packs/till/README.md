@@ -17,6 +17,11 @@ Sales at the counter: what was rung up, and one day's totals. The items are the 
 - **Rewards** come from the rewards pack: `Till::Sales.reward` is what a customer may use before there is an order, and it covers what
   was sold, never the tip. A paid sale says what a reward covered and what it earned. The day counts what customers paid as taken and what
   rewards covered on its own line, because no money came in for it.
+- **Several tills** (`Till::Registers`, table `orders.till_registers`), each at one location. A device says which one it is; a shop with only
+  one means that one. A sale keeps its till, and its order the location. A closed location closes its tills.
+- **Who sells** (`Till::Place`): once a shop has staff (staff pack), a sale needs the token someone got for their PIN and is refused without
+  it (`till_staff_needed`). `taken_by` stays the account the device is signed in with. A retry with the same key returns the sale even if
+  that person has left the till since.
 - Refunds are ordinary ones on the order (`Payments`).
 
 Who may do what is in the accounts pack: a CASHIER has `till.sell` alone. Items, tips and refunds need `payments.manage`, the day's totals

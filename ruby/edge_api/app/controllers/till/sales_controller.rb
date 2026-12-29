@@ -20,7 +20,7 @@ module Till
     def show = render_sale(till.get_till_sale(V1::GetTillSaleRequest.new(merchant_id:, id: params[:id].to_s), deadline:))
 
     def create
-      request = V1::CreateTillSaleRequest.new(idempotency:, merchant_id:, user_id: @team_session.user_id, lines:,
+      request = V1::CreateTillSaleRequest.new(idempotency:, merchant_id:, user_id: @team_session.user_id, lines:, place:,
                                               subtotal_minor: integer_param(:amount))
       render_sale(till.create_till_sale(request, deadline:))
     end

@@ -1,7 +1,21 @@
 import type { Product } from "@/lib/products/types";
 
 // The till's own endpoints as edge_api answers them. Amounts are in minor units, times in unix seconds.
-export type Till = { merchant_name: string; currency: string; tips: boolean; items: Product[] };
+// One device the shop sells on. location is null for a shop without locations.
+export type Register = { id: string; name: string; location: string | null; location_name: string | null };
+export type Person = { id: string; name: string };
+export type Till = {
+  merchant_name: string;
+  currency: string;
+  tips: boolean;
+  items: Product[];
+  registers: Register[];
+  // Which one this device is. Null while it has to be chosen, and for a shop without any.
+  register: string | null;
+  // Who can stand here. When there is anybody, selling takes a PIN.
+  staff: Person[];
+  person: Person | null;
+};
 
 export type SaleStatus = "waiting" | "opened" | "paying" | "paid" | "cancelled" | "expired";
 // detail is what the customer chose: "Large, Oat milk".
@@ -25,6 +39,8 @@ export type Sale = {
   paid_with: "balance" | "card" | "split" | null;
   refunded: number;
   taken_by: string | null;
+  register: string | null;
+  location: { name: string; address: string } | null;
   // What the shop's rewards did, once paid. used is part of total.
   reward: { used: number; earned: number; stamps: number } | null;
 };
