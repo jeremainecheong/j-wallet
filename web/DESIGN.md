@@ -163,4 +163,5 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     say what is still missing before the store can open, and opening it is its own button, never a side effect of saving.
 37. **Prepaid deals.** A deal is always one sentence with both numbers, "Pay $50, get $55", never a percentage. The word is "deal" where one is
     sold and "Prepaid" where the money waits. Money for one shop never adds to the balance: it stands beside the shop's coin as "to spend
-    here". Next to every offer stands that it never runs out, and the shop's setup says it is paid as customers spend.
+    here". Next to every offer stands that it never runs out, and the shop's setup says it is paid as customers spend. While
+    paying, one deal at most: the cheapest that covers what is left to pay, below the ways to pay and never above them.

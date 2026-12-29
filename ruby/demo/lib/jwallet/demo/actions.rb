@@ -120,8 +120,8 @@ module Jwallet
 
         from_wallet = from_wallet == amount ? due : [from_wallet, due - Customer::SMALLEST_CARD_PAYMENT].min
         by_card = due - from_wallet
-        return pay_from_balance(**facts) if by_card.zero?
-        return pay_by_card(card, **facts) if from_wallet.zero?
+        return pay_from_balance(due, **facts) if by_card.zero?
+        return pay_by_card(card, due, **facts) if from_wallet.zero?
 
         FundingPlans.approve(db, actor: ACTOR, key: key, order_id:, buyer_id: id_of(buyer), wallet_id: wallet_of(buyer),
                                  wallet_amount: from_wallet, stripe_payment_method_id: card, card_amount: by_card)
@@ -202,19 +202,19 @@ module Jwallet
       def key = SecureRandom.uuid
 
       # One tap, using whatever reward the buyer has at this shop.
-      def pay_from_balance(order_id:, buyer:, **facts)
-        reward = Rewards.for_order(db, order_id:, buyer_id: id_of(buyer))&.fetch("usable").to_i
+      def pay_from_balance(due, order_id:, buyer:, **facts)
+        reward = [Rewards.for_order(db, order_id:, buyer_id: id_of(buyer))&.fetch("usable").to_i, due].min
         Payments.pay_with_wallet(db, actor: ACTOR, key: key, order_id:, wallet_id: wallet_of(buyer), reward:)
         sale({ order_id:, buyer:, **facts }, 0, nil)
       end
 
       # The same with a card, which still has to be charged something.
-      def pay_by_card(card, order_id:, buyer:, amount:, **facts)
+      def pay_by_card(card, due, order_id:, buyer:, **facts)
         usable = Rewards.for_order(db, order_id:, buyer_id: id_of(buyer))&.fetch("usable").to_i
-        reward = [usable, amount - Payments::CardPayments::MINIMUM].min.clamp(0..)
+        reward = [usable, due - Payments::CardPayments::MINIMUM].min.clamp(0..)
         attempt = Payments::CardPayments.start(db, actor: ACTOR, key: key, order_id:, payment_method_id: card, reward:,
                                                    customer_id: world.buyer(buyer)["customer_id"], buyer_id: id_of(buyer))
-        sale({ order_id:, buyer:, amount:, **facts }, amount, charge(attempt))
+        sale({ order_id:, buyer:, **facts }, due, charge(attempt))
       end
 
       def identify(buyer, buyer_id)
