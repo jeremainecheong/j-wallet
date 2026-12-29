@@ -13,6 +13,8 @@ module Refunds
   class Create
     OPERATION = "payments.refund"
     ORDER_OPERATION = "payments.refund_order"
+    # Final for the key: a merchant told no may refund another way.
+    REFUSALS = { NotRefundable => %i[message], Disputed => %i[message] }.freeze
 
     def initialize(db, dispute_check: nil)
       @db = db
@@ -22,21 +24,18 @@ module Refunds
     def call(actor:, key:, payment_id:, amount:, reason:)
       validate!(amount, reason)
       params = { payment_id:, amount_minor: amount&.amount_minor, currency: amount&.currency, reason: }
-      Jwallet::Shared::Db.transaction(@db) do
-        Idempotency.run(@db, actor:, operation: OPERATION, key:, params:) do
-          refund(Payments.lock_for_refund!(@db, payment_id), amount, reason)
-        end
+      Idempotency.settle(@db, actor:, operation: OPERATION, key:, params:, refusals: REFUSALS) do
+        refund(Payments.lock_for_refund!(@db, payment_id), amount, reason)
       end
     end
 
     def for_order(actor:, key:, order_id:, amount:, reason:)
       validate!(amount, reason)
       params = { order_id:, amount_minor: amount&.amount_minor, currency: amount&.currency, reason: }
-      Jwallet::Shared::Db.transaction(@db) do
-        Idempotency.run(@db, actor:, operation: ORDER_OPERATION, key:, params:) do
-          { "refunds" => refund_order(Payments.lock_order_for_refund!(@db, order_id), order_id, amount, reason) }
-        end
-      end.fetch("refunds")
+      settled = Idempotency.settle(@db, actor:, operation: ORDER_OPERATION, key:, params:, refusals: REFUSALS) do
+        { "refunds" => refund_order(Payments.lock_order_for_refund!(@db, order_id), order_id, amount, reason) }
+      end
+      settled.fetch("refunds")
     end
 
     private

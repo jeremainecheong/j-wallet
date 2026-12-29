@@ -48,6 +48,11 @@ module EdgeApi
     # Outermost, so it also times and records requests that fail in Rails.
     config.middleware.insert_before 0, Jwallet::Telemetry::Rack
 
+    # Next, so that turning a request away costs next to nothing.
+    require_relative "../app/lib/overload"
+    config.middleware.insert_after Jwallet::Telemetry::Rack, Overload,
+                                   max_waiting: Integer(ENV.fetch("MAX_WAITING_REQUESTS", 100))
+
     # Innermost, so /v1 requests that fail before their controller runs still
     # answer with the API's error envelope.
     require_relative "../app/lib/error_envelope"

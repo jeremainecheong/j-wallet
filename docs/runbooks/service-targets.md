@@ -10,6 +10,8 @@
 Being refused (no money, wrong input, not signed in) is a correct answer and does not count. When a budget is used
 up, reliability work goes before features until it recovers.
 
+What we have measured so far, and what is still only a promise: [scorecard](../scorecard.md).
+
 ## BudgetBurningFast
 
 **Means.** At this pace the month's budget is gone within days. Customers notice now.
