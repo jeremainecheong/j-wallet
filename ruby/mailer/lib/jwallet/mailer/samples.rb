@@ -33,6 +33,8 @@ module Jwallet
                                                  "expires_at" => "2027-01-12T08:30:00Z" },
         "request_declined" => { **MONEY, "counterparty" => "ben@example.com", "note" => "Dinner on Friday" },
         "money_sent" => { **MONEY, "counterparty" => "ben@example.com" },
+        "shop_message" => { **SHOP, "title" => "We saved your seat", "body" => "The autumn beans are in.\n\nCome by.",
+                                    "stop_code" => "sample", "name" => "Ines", "link_code" => "sample2345" },
         "card_added" => CARD, "card_removed" => CARD, "signed_out_everywhere" => {},
         "passkey_added" => { "device" => "iPhone" }, "passkey_removed" => { "device" => "iPhone" },
         "api_key_created" => { **SHOP, "prefix" => "sk_test_Ab3x" },

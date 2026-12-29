@@ -45,7 +45,7 @@ module Jwallet
         content = Templates.content(template, data, web_base_url: config.web_base_url)
         layout = Layout.new(content, web_base_url: config.web_base_url)
         Message.new(id:, to:, from: config.from, reply_to: config.reply_to, subject: content.subject.gsub(/\s+/, " "),
-                    preview: content.preview, html: layout.html, text: layout.text)
+                    preview: content.preview, html: layout.html, text: layout.text, stop_url: content.stop_url)
       end
 
       # One pool, however many consumer threads ask for it first.
