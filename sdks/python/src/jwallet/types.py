@@ -1348,8 +1348,8 @@ class RefundEventData(TypedDict):
     payment_id: str
     # The order's id.
     order_id: str
-    # Where the money went back to.
-    method: Literal["WALLET", "CARD"]
+    # Where the money went back to. REWARD: the credit your shop had given, used with a card.
+    method: Literal["WALLET", "CARD", "REWARD"]
     # In the smallest currency unit.
     amount_minor: int
     # How much of the amount went back to the buyer's reward, not their balance.

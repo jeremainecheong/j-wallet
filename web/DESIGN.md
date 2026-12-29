@@ -92,7 +92,10 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
 22. **Rewards** are the shop's coin again. A stamp card (`components/rewards/StampCard`) is a row of empty rings that fill with that
     coin; the next one is dashed until the purchase is made, then struck in place, and the last ring is the reward. Cash back is one
     big amount. The offer is one plain sentence (`offerText`), the same in the wallet, at checkout and in the shop's setup, where
-    the preview is the real card. Next to it stands what a round costs the shop against the card fees it saves, also when it is a loss.
+    the preview is the real card. Next to it stands what a round costs the shop, by card and from a balance.
+    The wallet opens with a row of them, one card per shop, ready ones first, as money to spend there. Someone who paid without an account
+    keeps what they earned on the paid screen: one field, one button (`PaidReward`). When a reward covers everything the button says
+    "Get it free" and the receipt is stamped "On us".
 23. **Several people, several tills.** The till locks to a wall of names (their coins), then four digits: two taps and a PIN between one
     person and the next, and the sale in progress is still there. It locks itself after five minutes untouched, never while a customer is
     paying. A shop without staff or locations sees none of it.
