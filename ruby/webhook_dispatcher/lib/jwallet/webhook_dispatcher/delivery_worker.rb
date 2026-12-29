@@ -2,10 +2,10 @@
 
 module Jwallet
   module WebhookDispatcher
-    # Sends due deliveries. Several workers (threads or processes) can run at
-    # once: each claims a batch with FOR UPDATE SKIP LOCKED, bumps the attempt
-    # number and pushes next_attempt_at forward by a lease, then commits before
-    # any HTTP request, so no transaction stays open across the network.
+    # Sends due deliveries. Several workers (processes) can run at once: each
+    # claims a batch with FOR UPDATE SKIP LOCKED, bumps the attempt number and
+    # pushes next_attempt_at forward by a lease, all in one statement, so no
+    # transaction stays open across the network.
     #
     # If a worker dies mid-request, the lease runs out and another worker sends
     # the delivery again: merchants can get the same event twice, which is why
@@ -26,22 +26,25 @@ module Jwallet
         @stopping = false
       end
 
-      # Runs config.concurrency threads until #stop is called. A failed batch
+      # Claims deliveries for a pool of config.concurrency threads until #stop
+      # is called, then waits for the requests in flight. A failed claim
       # (CockroachDB restarting, a dropped connection) is logged and retried
       # after a pause that grows to MAX_ERROR_PAUSE: an error must not end the
-      # thread, or deliveries silently stop until someone restarts the process.
+      # loop, or deliveries silently stop until someone restarts the process.
       def run
-        threads = Array.new(@config.concurrency) { Thread.new { loop_until_stopped } }
-        threads.each(&:join)
+        pool = DeliveryPool.new(size: @config.concurrency) { |claim| deliver_or_log(claim) }
+        loop_until_stopped(pool)
+      ensure
+        pool&.shutdown
       end
 
       MAX_ERROR_PAUSE = 30
 
-      def loop_until_stopped
+      def loop_until_stopped(pool)
         errors = 0
         until @stopping
           begin
-            sent = work_once
+            claimed = feed(pool)
             errors = 0
           rescue StandardError => e
             errors += 1
@@ -50,7 +53,7 @@ module Jwallet
             sleep(pause) unless @stopping
             next
           end
-          sleep(@config.poll_interval) if sent.zero? && !@stopping
+          sleep(@config.poll_interval) if claimed.zero? && !@stopping
         end
       end
 
@@ -58,29 +61,43 @@ module Jwallet
         @stopping = true
       end
 
-      # Claims and sends one batch. Returns how many were attempted.
+      # Claims no more than the pool can start at once, so a claimed delivery
+      # never waits behind a slow one while its lease runs out. Endpoints that
+      # already hold half of the pool are passed over: one merchant's hanging
+      # server must not delay everyone else's webhooks. Returns how many were
+      # claimed.
+      def feed(pool)
+        idle = pool.wait_until_idle(@config.poll_interval)
+        return 0 if idle.zero?
+
+        claims = claim([idle, @config.batch_size].min, except: pool.busy_endpoints)
+        claims.each { |c| pool.push(c) }
+        claims.size
+      end
+
+      # Claims and sends one batch, one at a time. Returns how many were attempted.
       def work_once
         claims = claim(@config.batch_size)
         claims.each { |c| deliver(c) }
         claims.size
       end
 
-      def claim(limit)
-        Jwallet::Shared::Db.transaction(@db) do
-          rows = @db[Tables::DELIVERIES]
-                 .where(status: "PENDING")
-                 .where(Sequel.lit("next_attempt_at <= now()"))
-                 .order(:next_attempt_at).limit(limit)
-                 .for_update.skip_locked
-                 .select(:event_id, :endpoint_id, :attempts, :pending_trigger, :body, :event_type)
-                 .all
-          rows.map do |row|
-            attempt = row[:attempts] + 1
-            @db[Tables::DELIVERIES].where(event_id: row[:event_id], endpoint_id: row[:endpoint_id])
-                                   .update(attempts: attempt, next_attempt_at: in_seconds(@config.lease_seconds))
-            Claim.new(event_id: row[:event_id], endpoint_id: row[:endpoint_id], attempt:,
-                      trigger: row[:pending_trigger], body: row[:body], event_type: row[:event_type])
-          end
+      CLAIMED = %i[event_id endpoint_id attempts pending_trigger body event_type].freeze
+
+      # Takes up to limit due deliveries, oldest first, skipping endpoints in
+      # except and rows other workers are claiming.
+      def claim(limit, except: [])
+        rows = Jwallet::Shared::Db.retrying(@db) do
+          @db[Tables::DELIVERIES].from(Sequel.as(Tables::DELIVERIES, :d), due(limit, except).as(:due))
+                                 .where(Sequel[:d][:event_id] => Sequel[:due][:event_id],
+                                        Sequel[:d][:endpoint_id] => Sequel[:due][:endpoint_id])
+                                 .returning(*CLAIMED.map { |column| Sequel[:d][column] })
+                                 .update(attempts: Sequel[:d][:attempts] + 1,
+                                         next_attempt_at: in_seconds(@config.lease_seconds))
+        end
+        rows.map do |row|
+          Claim.new(event_id: row[:event_id], endpoint_id: row[:endpoint_id], attempt: row[:attempts],
+                    trigger: row[:pending_trigger], body: row[:body], event_type: row[:event_type])
         end
       end
 
@@ -97,6 +114,21 @@ module Jwallet
 
       private
 
+      # Failing to record an outcome is not fatal: the lease runs out and the
+      # delivery is sent again.
+      def deliver_or_log(claim)
+        deliver(claim)
+      rescue StandardError => e
+        @logger.error("event=#{claim.event_id} endpoint=#{claim.endpoint_id} attempt=#{claim.attempt} " \
+                      "not recorded (#{e.class}: #{e.message}); it is sent again when its lease ends")
+      end
+
+      def due(limit, except)
+        due = @db[Tables::DELIVERIES].where(status: "PENDING").where(Sequel.lit("next_attempt_at <= now()"))
+        due = due.exclude(endpoint_id: except) if except.any?
+        due.select(:event_id, :endpoint_id).order(:next_attempt_at).limit(limit).for_update.skip_locked
+      end
+
       def headers(claim, secret)
         {
           Signature::HEADER => Signature.header(claim.body, secret, timestamp: @clock.call.to_i),
@@ -106,15 +138,16 @@ module Jwallet
         }
       end
 
+      # The attempt row and the delivery's new state, in one statement. The
+      # attempt is kept even when a newer one owns the delivery by now.
       def record(claim, result, started_at)
-        Jwallet::Shared::Db.transaction(@db) do
-          @db[Tables::ATTEMPTS].insert(
-            event_id: claim.event_id, endpoint_id: claim.endpoint_id, attempt: claim.attempt, trigger: claim.trigger,
-            outcome: result.success? ? "SUCCEEDED" : "FAILED", response_status: result.status,
-            response_body: result.body, error: result.error, started_at:, duration_ms: result.duration_ms
-          )
-          fenced(claim).update(outcome_columns(claim, result))
-        end
+        attempt = @db[Tables::ATTEMPTS].returning(:attempt).with_sql(
+          :insert_sql,
+          event_id: claim.event_id, endpoint_id: claim.endpoint_id, attempt: claim.attempt, trigger: claim.trigger,
+          outcome: result.success? ? "SUCCEEDED" : "FAILED", response_status: result.status,
+          response_body: result.body, error: result.error, started_at:, duration_ms: result.duration_ms
+        )
+        Jwallet::Shared::Db.retrying(@db) { fenced(claim).with(:attempt, attempt).update(outcome_columns(claim, result)) }
       end
 
       def outcome_columns(claim, result)
@@ -132,7 +165,7 @@ module Jwallet
       end
 
       def cancel(claim, reason)
-        Jwallet::Shared::Db.transaction(@db) { fenced(claim).update(status: "CANCELLED", last_error: reason) }
+        Jwallet::Shared::Db.retrying(@db) { fenced(claim).update(status: "CANCELLED", last_error: reason) }
         nil
       end
 

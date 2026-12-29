@@ -88,12 +88,9 @@ module Jwallet
         to_h(find!(db, endpoint_id))
       end
 
-      # Active endpoints of a merchant that want this event type.
-      def subscribed(db, merchant_id:, event_type:)
-        db[Tables::ENDPOINTS]
-          .where(merchant_id:, status: "ENABLED")
-          .where(Sequel.lit("enabled_events && ARRAY['*', ?]::STRING[]", event_type))
-          .all
+      # Active endpoints of these merchants, whatever events they want.
+      def enabled(db, merchant_ids)
+        db[Tables::ENDPOINTS].where(merchant_id: merchant_ids, status: "ENABLED").all
       end
 
       def wants?(endpoint, event_type)
