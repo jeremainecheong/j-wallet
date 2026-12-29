@@ -40,6 +40,7 @@ import {
 import { GraphQLRequestError, graphql } from "@/lib/graphql";
 import { covers, formatMoney } from "@/lib/money";
 import { SignInCard } from "@/components/buyer/SignInCard";
+import { PocketFront } from "@/components/buyer/Pocket";
 import { MerchantAvatar } from "@/components/buyer/MerchantAvatar";
 import type { PaymentMethodPickerHandle } from "@/components/buyer/PaymentMethodPicker";
 import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
@@ -500,9 +501,7 @@ function Paid({
         <span className="coin-drop absolute inset-x-0 top-3 mx-auto block w-fit">
           <Coin name={name} className="size-26 text-[2.6rem]" />
         </span>
-        <span className="pocket-flap absolute inset-x-0 bottom-0 h-24 rounded-t-lg rounded-b-[1.75rem]">
-          <span className="absolute inset-2 rounded-t rounded-b-[1.3rem] border-[1.5px] border-dashed border-white/35" />
-        </span>
+        <PocketFront className="h-24 [--sag:0.95rem]" />
       </div>
       <h1 ref={heading} tabIndex={-1} className="font-display rise-in mt-6 text-5xl leading-none text-balance outline-none" style={{ "--i": 6 } as React.CSSProperties}>
         {authorized ? "Payment authorized" : "Paid. That was it."}

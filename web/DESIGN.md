@@ -46,7 +46,7 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     faces every page opens with are preloaded. Fonts are split by alphabet, and code few visits need (the theme menu, dialogs, the quick menu) waits for a click.
 11. **Email.** Same ink and silver, in `ruby/mailer`: a vault header with the engraving, serif title and big amount, then white rows
     and one pill button. System fonts carry the body because mail apps drop web fonts. `/inbox` shows every email the demo sent.
-12. **Objects.** Saved cards live in a stitched pocket (`components/buyer/Pocket`): closed on the home view, and a
+12. **Objects.** Saved cards live in a pocket whose front edge is the Flap's single curve, plain and never stitched (`components/buyer/Pocket`): closed on the home view, and a
     card is pulled out to act on it. Money that moved has a paper receipt (`ReceiptPaper`), white in both themes. Paying drops the
     shop's coin in the pocket and prints the receipt. Card brands are named in type on our own metals, never in network colours.
 13. **Quick send** lists only people the buyer has paid, never people who only sent money in, and shows the whole address when two

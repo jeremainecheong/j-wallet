@@ -533,12 +533,21 @@
   }
 }
 
-/* The front of the card pocket: soft dark leather, lit from above. */
-@utility pocket-flap {
-  background: linear-gradient(175deg, oklch(0.31 0 0), oklch(0.19 0 0) 55%, oklch(0.15 0 0));
-  box-shadow:
-    0 -10px 24px -10px oklch(0 0 0 / 0.55),
-    inset 0 1px 0 oklch(1 0 0 / 0.18);
+/* The front of the card pocket: one flat dark shape with the logo's curve along its top. The shadow sits on the outside,
+   so it follows the curve; the face is cut to it. */
+@utility pocket-front {
+  --sag: 1.6rem;
+  filter: drop-shadow(0 -5px 9px oklch(0 0 0 / 0.38));
+}
+@utility pocket-face {
+  background: linear-gradient(180deg, oklch(0.27 0 0), oklch(0.17 0 0));
+  .dark & {
+    background: linear-gradient(180deg, oklch(0.32 0 0), oklch(0.235 0 0));
+  }
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0C18 62 39 100 61 100C76 100 88 87 100 62V101H0Z'/%3E%3C/svg%3E")
+      top / 100% var(--sag) no-repeat,
+    linear-gradient(#000 0 0) bottom / 100% calc(100% - var(--sag) + 1px) no-repeat;
 }
 
 /* A spending bar slides up inside its track to --fill. */
