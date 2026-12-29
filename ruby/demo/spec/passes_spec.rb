@@ -5,7 +5,7 @@ require_relative "spec_helper"
 RSpec.describe Jwallet::Demo::Passes do
   let(:actions) do
     instance_double(Jwallet::Demo::Actions, balance: 1_000_00, send_money: nil, leave: nil, take_a_break: nil,
-                                            ready_to_use: %w[a b c d], use_pass: nil)
+                                            ready_to_use: %w[a b c d], use_pass: nil, switch_plan: nil)
   end
   let(:script) { Jwallet::Demo::Script.new(ends_at: Time.utc(2026, 12, 29, 4, 30)) }
   let(:agenda) { Hash.new { |hash, day| hash[day] = [] } }
@@ -19,6 +19,8 @@ RSpec.describe Jwallet::Demo::Passes do
     allow(builder).to receive(:later) { |day, hour, *, &work| agenda[day] << [hour, work] }
     allow(actions).to receive(:offer_plan) { |_, name:, **| name }
     allow(actions).to receive(:subscribe) { |buyer, plan, by:, **| (joined << [buyer, plan, by]).size }
+    quote = Struct.new(:due_today).new(28_00)
+    allow(actions).to receive(:ways_to_switch).and_return([{ plan: { id: "Coffee pass" }, now: quote }])
     allow(actions).to receive(:renew_subscriptions) { renewals << today.last }
     passes = described_class.new(builder, actions, script)
     (0..script.days).each do |day|
@@ -41,6 +43,13 @@ RSpec.describe Jwallet::Demo::Passes do
 
   it "leaves two members without the money for their next payment" do
     expect(actions).to have_received(:send_money).with(anything, Jwallet::Demo::Catalog::MAYA, 1_000_00 - 400).twice
+  end
+
+  it "has members of the small pass move to the large one, and nobody has both" do
+    expect(actions).to have_received(:switch_plan)
+      .with(anything, anything, "Coffee pass", at: "NOW", due_today: 28_00).at_least(2).times
+    both = joined.select { |_, plan, _| ["Coffee pass", "Filter pass"].include?(plan) }.map(&:first)
+    expect(both).to eq(both.uniq)
   end
 
   it "brings members in for their coffee, and leaves today's to the visitor" do

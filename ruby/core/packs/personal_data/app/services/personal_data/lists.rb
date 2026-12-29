@@ -83,6 +83,12 @@ module PersonalData
           JOIN onboarding.merchants AS m ON m.id = s.merchant_id
          WHERE s.buyer_id = :id ORDER BY s.created_at DESC LIMIT :limit
       SQL
+      "uses_of_your_passes" => <<~SQL,
+        SELECT u.used_at AS at, m.name AS shop, p.name AS plan, u.undone_at AS taken_back_at
+          FROM subscriptions.uses AS u JOIN subscriptions.subscriptions AS s ON s.id = u.subscription_id
+          JOIN subscriptions.plans AS p ON p.id = s.plan_id JOIN onboarding.merchants AS m ON m.id = u.merchant_id
+         WHERE s.buyer_id = :id ORDER BY u.used_at DESC LIMIT :limit
+      SQL
       "savings_pots" => <<~SQL,
         SELECT p.created_at AS opened_at, p.name, b.amount, p.currency, p.goal, p.target_on::STRING AS wanted_by, p.closed_at
           FROM wallet.pots AS p JOIN wallet.wallets AS w ON w.id = p.wallet_id

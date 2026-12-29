@@ -10,6 +10,7 @@ module Jwallet
     class Actions
       include Banking
       include PayingOut
+      include Prepaying
       include Saving
       include Subscribing
 
@@ -20,13 +21,14 @@ module Jwallet
       # What a purchase left behind: enough to refund or dispute it later.
       Sale = Data.define(:shop, :buyer, :item, :order_id, :amount, :status, :paid_by, :charge_id)
 
-      attr_reader :db, :admin, :stripe, :world
+      attr_reader :db, :admin, :stripe, :world, :counter
 
       def initialize(db:, admin:, stripe:, world:)
         @db = db
         @admin = admin
         @stripe = stripe
         @world = world
+        @counter = Counter.new(self)
       end
 
       # ---- people ----------------------------------------------------------
@@ -110,10 +112,14 @@ module Jwallet
         amount
       end
 
-      # Pays an order from the wallet, a card or both, and says how it went.
-      def pay(shop, buyer, item, order_id, amount, from_wallet:, card: default_card(buyer))
-        by_card = amount - from_wallet
+      # Pays an order from the wallet, a card or both, after what the buyer paid the shop ahead, and says how it went.
+      def pay(shop, buyer, item, order_id, amount, from_wallet:, card: default_card(buyer), prepaid: true)
         facts = { shop:, buyer:, item:, order_id:, amount: }
+        due = prepaid ? use_prepaid(shop, buyer, order_id, amount) : amount
+        return pay_from_prepaid(**facts) if due.zero?
+
+        from_wallet = from_wallet == amount ? due : [from_wallet, due - Customer::SMALLEST_CARD_PAYMENT].min
+        by_card = due - from_wallet
         return pay_from_balance(**facts) if by_card.zero?
         return pay_by_card(card, **facts) if from_wallet.zero?
 

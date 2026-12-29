@@ -75,6 +75,18 @@ module Prepaid
                .order(:created_at, :id).all
   end
 
+  # What a buyer has left at each shop: [{merchant_id:, currency:, held:, frozen:}].
+  # frozen is the part that cannot be spent while its payment is looked into.
+  def held_by(db, owner_id)
+    return [] unless Jwallet::Shared::Ids.uuid?(owner_id)
+
+    frozen = Sequel.function(:sum, :balance).filter(status: "FROZEN")
+    db[CREDITS].where(owner_id:, status: %w[ACTIVE FROZEN]).group(:merchant_id, :currency)
+               .having { sum(:balance) > 0 } # rubocop:disable Style/NumericPredicate
+               .select(:merchant_id, :currency, Sequel.function(:sum, :balance).cast(:int8).as(:held),
+                       Sequel.function(:coalesce, frozen, 0).cast(:int8).as(:frozen)).all
+  end
+
   # The most a refund of its sale can return: the unspent share of what was
   # paid, rounded down. $44 left of a $55 deal sold for $50 returns $40.
   def refundable(credit) = credit[:balance] * credit[:paid] / credit[:value]

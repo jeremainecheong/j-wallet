@@ -4,6 +4,7 @@ export const RETENTION: { what: string; keep: string }[] = [
   { what: "Sign-in codes", keep: "2 days" },
   { what: "Unfinished passkey sign-ins", keep: "1 day" },
   { what: "Records that stop a payment from being made twice when a request is repeated", keep: "30 days" },
+  { what: "Email addresses given to keep a reward for later", keep: "30 days" },
   { what: "Emails we sent you", keep: "90 days" },
   { what: "Ended dashboard sessions, with their device and network address", keep: "90 days" },
   { what: "Team invites that were used, withdrawn or ran out", keep: "90 days" },

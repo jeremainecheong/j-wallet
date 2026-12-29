@@ -47,15 +47,18 @@ class Shop:
     id: str
     organisation: str
     token: str
+    staff: str = ""  # what the person at the till got for their PIN
 
     def headers(self, key: str = "") -> dict[str, str]:
         named = {"Authorization": f"Bearer {self.token}", "JWallet-Merchant": self.id}
+        if self.staff:
+            named["JWallet-Staff"] = self.staff
         return named | ({"Idempotency-Key": key} if key else {})
 
 
 @dataclass(slots=True)
 class Shops:
-    counters: list[Shop]  # with a till and cash back for regulars
+    counters: list[Shop]  # with cash back for regulars, and somebody clocked in at a till
     busy: Shop  # has sold BUSY_DAY times today
     payout: tuple[Merchant, str] = field(default_factory=lambda: (Merchant("", ""), ""))
     ready: deque[tuple[Shop, int]] = field(default_factory=deque)  # may pay out instantly, once each
@@ -72,6 +75,7 @@ class Shops:
             for shop in counters:
                 terms = {"kind": "cashback", "currency": "usd", "percent_bps": 500, "expiry_months": 6}
                 _good(edge.request("PUT", f"/app/organisations/{shop.organisation}/rewards", shop.headers(), terms))
+            list(ex.map(lambda shop: _staff_up(edge, shop), counters))
 
             big = world.merchants[0]
             settled = [big.id] * PAYOUT_SALES + [busy.id] * BUSY_DAY + [shop.id for shop in paying]
@@ -110,6 +114,16 @@ def open_shops(core: Core, edge: Edge, actor: str) -> list[Shop]:
         core._ok(ONBOARDING + "VerifyForTest", proto.verify_merchant_for_test(actor, str(uuid.uuid4()), shop))
         shops.append(Shop(shop, made["id"], token))
     return shops
+
+
+def _staff_up(edge: Edge, shop: Shop) -> None:
+    """A location, which comes with a till, and somebody at work there, so the till is timed as a busy shop uses it."""
+    home, headers = f"/app/organisations/{shop.organisation}", shop.headers()
+    place = _good(edge.request("POST", f"{home}/locations", headers, {"name": "High Street"}))["id"]
+    person = _good(edge.request("POST", f"{home}/staff", headers, {"name": "Sam", "pin": "2468", "locations": [place]}))
+    _good(edge.request("PATCH", f"{home}/staff_settings", headers, {"clock": True, "share_tips": True}))
+    shop.staff = _good(edge.request("POST", "/till/person", headers, {"id": person["id"], "pin": "2468"}))["token"]
+    _good(edge.request("POST", "/till/clock", shop.headers(), {"working": True}))
 
 
 def _sell(core: Core, world: World, i: int, merchant_id: str) -> None:
@@ -228,6 +242,17 @@ def _till_pay(world: World, core: Core, edge: Edge, rng: random.Random) -> Call:
     return call
 
 
+def _till_totals(world: World, core: Core, edge: Edge, rng: random.Random) -> Call:
+    shop = rng.choice(_shops(world, core, edge).counters)
+    return lambda: (edge.request("GET", "/till/closings/now", shop.headers())[0] == 200, "")
+
+
+def _staff_hours(world: World, core: Core, edge: Edge, rng: random.Random) -> Call:
+    shop, now = rng.choice(_shops(world, core, edge).counters), int(time.time())
+    path = f"/app/organisations/{shop.organisation}/staff_report?from={now - 30 * 86_400}&to={now + 60}"
+    return lambda: (edge.request("GET", path, shop.headers())[0] == 200, "")
+
+
 def _reward_pay(world: World, core: Core, edge: Edge, rng: random.Random) -> Call:
     shop, buyer = rng.choice(_shops(world, core, edge).counters), rng.choice(world.buyers)
     order = world.order(core, Merchant(shop.id, ""), 1200)
@@ -270,6 +295,8 @@ JOURNEYS: dict[str, Journey] = {
     "till-watch": Journey("the till asking whether a sale is paid", _till_watch),
     "till-open": Journey("a customer opening the code at the till", _till_open),
     "till-pay": Journey("a customer paying at the till, both of its calls", _till_pay, "payments.payments"),
+    "till-totals": Journey("what a till took since it was last closed", _till_totals),
+    "staff-hours": Journey("a month of hours, sales and shared tips per person", _staff_hours),
     "reward-pay": Journey("paying a shop that gives cash back", _reward_pay, "payments.payments"),
     "rewards-page": Journey("a buyer's rewards", _rewards_page),
     "rewards-desk": Journey("a shop's own rewards page", _rewards_desk),

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { anotherPhone, expectUsable, newEmail, newShop, payByCard, signInAsBuyer } from "./support";
+import { anotherPhone, expectUsable, newEmail, newLink, newShop, payByCard, signInAsBuyer } from "./support";
 
 async function newCode(page: Page, code: string, fill: (dialog: ReturnType<Page["getByRole"]>) => Promise<void>) {
   await page.goto("/dashboard/discounts");
@@ -14,16 +14,6 @@ async function newCode(page: Page, code: string, fill: (dialog: ReturnType<Page[
 async function type(buyer: Page, code: string) {
   await buyer.getByLabel("Code from the shop").fill(code);
   await buyer.getByRole("button", { name: "Apply" }).click();
-}
-
-async function newLink(page: Page, title: string, amount: string): Promise<string> {
-  await page.goto("/dashboard/links");
-  await page.getByRole("button", { name: "New link" }).first().click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("What are you selling?").fill(title);
-  await dialog.getByLabel("Amount (USD)").fill(amount);
-  await dialog.getByRole("button", { name: "Create link" }).click();
-  return (await dialog.getByRole("link", { name: "Preview" }).getAttribute("href"))!;
 }
 
 test("a shop makes a code, a stranger uses it on a payment link, and the shop sees what it did", async ({ page, browser }, info) => {

@@ -20,6 +20,8 @@
 # - A disputed payment ends the subscription.
 # - A plan can include something, such as one coffee a day. What is not used is
 #   not saved up, and nothing can be used while a payment is overdue.
+# - A buyer can move to another plan the shop offers its members: at once, with
+#   what they have not used taken off the price, or when the paid period is over.
 #
 # Time comes in as now:, so the demo and specs can tell the story of a year.
 #
@@ -118,6 +120,10 @@ module Subscriptions
   # The buyer pays now: what is overdue, or the first period after a pause.
   # Once per idempotency key. Returns the same as join.
   def pay(db, now: Time.now, **) = PayNow.new(db, now:).call(**)
+
+  # Moving to another of the shop's plans. See Switch. at is "NOW" or "PERIOD_END".
+  def switches(db, row, now: Time.now) = Switch.new(db, now:).options(row)
+  def switch(db, now: Time.now, **) = Switch.new(db, now:).call(**)
 
   # What a plan includes. See Uses. by is "BUYER" or "SHOP"; uses are rows, newest first.
   def use(db, id:, by:, actor:, key:, now: Time.now) = Uses.new(db, now:).use(id, by:, actor:, key:)

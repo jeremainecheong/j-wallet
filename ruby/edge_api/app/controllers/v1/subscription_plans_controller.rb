@@ -2,7 +2,7 @@
 
 module V1
   # POST, GET /v1/subscription_plans, GET /v1/subscription_plans/:id,
-  # POST /v1/subscription_plans/:id (name, description, status).
+  # POST /v1/subscription_plans/:id (name, description, status, switchable).
   #
   # core scopes every call to the authenticated merchant; another merchant's
   # plan is reported as missing.
@@ -28,7 +28,7 @@ module V1
         idempotency:, merchant_id:, name: params[:name].to_s, description: params[:description].to_s,
         price: V1::Money.new(amount_minor: integer_param(:amount), currency: currency_param),
         period_unit: one_of(:period_unit, UNITS, default: "month"),
-        period_count: small(:period_count, 1), trial_days: small(:trial_days, 0), **included
+        period_count: small(:period_count, 1), trial_days: small(:trial_days, 0), **included, **switchable
       )
       render_plan(service.create_subscription_plan(request, deadline:))
     end
@@ -37,7 +37,7 @@ module V1
     def update
       changes = %i[name description].select { params.key?(it) }.to_h { [it, params[it].to_s] }
       changes[:status] = one_of(:status, STATUSES) if params.key?(:status)
-      request = V1::UpdateSubscriptionPlanRequest.new(merchant_id:, id: params[:id].to_s, **changes)
+      request = V1::UpdateSubscriptionPlanRequest.new(merchant_id:, id: params[:id].to_s, **changes, **switchable)
       render_plan(service.update_subscription_plan(request, deadline:))
     end
 
@@ -60,6 +60,16 @@ module V1
       raise invalid("includes[name] is required", "includes[name]") if given[:name].to_s.blank?
 
       { includes: given[:name].to_s, includes_count: count, includes_every: every.upcase }
+    end
+
+    # Whether members of the shop's other plans are offered it.
+    def switchable
+      return {} unless params.key?(:switchable)
+
+      value = { "true" => true, "false" => false }.fetch(params[:switchable].to_s) do
+        raise invalid("switchable must be true or false", :switchable)
+      end
+      { switchable: value }
     end
 
     def invalid(message, param) = api_error(400, "invalid_request_error", "parameter_invalid", message, param: param.to_s)

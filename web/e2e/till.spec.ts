@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { anotherPhone, enterDemo, expectUsable, fillInCode, newEmail, newShop, payByCard, signInAsBuyer } from "./support";
+import { anotherPhone, enterDemo, expectUsable, fillInCode, newEmail, newShop, payByCard, signInAsBuyer, standAtTheTill } from "./support";
 
 const charge = (page: Page) => page.getByRole("button", { name: /^Charge/ }).filter({ visible: true });
 const customersPage = async (page: Page) => (await page.getByRole("link", { name: "Open the customer's page" }).getAttribute("href"))!;
@@ -175,7 +175,7 @@ test("a cancelled sale cannot be paid", async ({ page, browser }, info) => {
 
 test("a regular pays from their balance and the till knows within a second", async ({ page, browser }, info) => {
   await enterDemo(page, "merchant");
-  await page.goto("/till");
+  await standAtTheTill(page);
   await page.getByRole("button", { name: /^Cheese toastie/ }).click();
   await charge(page).click();
   const buyer = await anotherPhone(browser, info);
@@ -257,7 +257,7 @@ test("a cashier has the till and nothing else", async ({ page }) => {
   await page.keyboard.press("Enter");
   await fillInCode(page);
   await page.waitForURL("**/till");
-  await expect(page.getByRole("button", { name: /^Oat flat white/ })).toBeVisible();
+  await standAtTheTill(page);
   await expect(page.getByRole("link", { name: "Today" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Back to the dashboard" })).toHaveCount(0);
   await expectUsable(page);
@@ -275,6 +275,25 @@ test("a cashier has the till and nothing else", async ({ page }) => {
     await page.goto(closed);
     await page.waitForURL("**/till");
   }
+});
+
+test("the demo shop's second location has a manager of its own", async ({ page }) => {
+  await page.goto("/sign-in");
+  await page.locator("#team-email").fill("hollis@fern-and-field.example");
+  await page.keyboard.press("Enter");
+  await fillInCode(page);
+  await page.waitForURL("**/till");
+  // Their location has one till, so there is nothing to choose.
+  await expect(page.getByRole("heading", { name: "Who is selling?" })).toBeVisible();
+  await expectUsable(page);
+  await page.goto("/till/day/closings");
+  await page.locator('main a[href^="/till/day/closings/"]').first().click();
+  await expect(page.locator("main")).toContainText("Canal Row");
+  await expectUsable(page);
+  await page.goto("/till/staff/hours");
+  await expect(page.getByText("Pax Ellery").first()).toBeVisible();
+  await expect(page.getByText("Jun Okabe")).toHaveCount(0);
+  await expectUsable(page);
 });
 
 test("a shop with two places knows which till sold, and who stood at it", async ({ page, browser }, info) => {

@@ -12,6 +12,7 @@ module Types
     field :open_till_order, mutation: Mutations::OpenTillOrder
     field :place_store_order, mutation: Mutations::PlaceStoreOrder
     field :cancel_store_order, mutation: Mutations::CancelStoreOrder
+    field :buy_deal, mutation: Mutations::BuyDeal
     field :apply_code, mutation: Mutations::ApplyCode
     field :remove_code, mutation: Mutations::RemoveCode
     field :open_invoice_order, mutation: Mutations::OpenInvoiceOrder
@@ -51,6 +52,7 @@ module Types
     field :start_subscription, mutation: Mutations::StartSubscription
     field :pay_subscription, mutation: Mutations::PaySubscription
     field :change_subscription, mutation: Mutations::ChangeSubscription
+    field :switch_subscription, mutation: Mutations::SwitchSubscription
     field :use_subscription, mutation: Mutations::UseSubscription
     field :set_subscription_payment, mutation: Mutations::SetSubscriptionPayment
     field :stop_subscription_payment, mutation: Mutations::StopSubscriptionPayment

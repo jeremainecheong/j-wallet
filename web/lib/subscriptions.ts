@@ -1,5 +1,5 @@
 // What a subscription says about itself. One wording, shared by the join page, the wallet and the shop's pages.
-import type { Offer, Plan, Subscription } from "@/graphql/subscriptions";
+import type { Offer, Plan, Subscription, SubscriptionSwitch } from "@/graphql/subscriptions";
 import { leftText, type Includes } from "./includes";
 import { formatMoney } from "./money";
 
@@ -42,6 +42,21 @@ export function offerText(offer: Offer, now: Date): string {
   return `${formatMoney(offer.dueToday)} today. Then ${then} from ${dayText(offer.nextChargeAt, now)}, until you end it.`;
 }
 
+export type When = "NOW" | "PERIOD_END";
+
+// Everything a switch means, before the button.
+export function switchText(sub: Subscription, { plan, now: today, laterAt }: SubscriptionSwitch, when: When, now: Date): string {
+  const price = planPrice(plan);
+  if (when === "NOW" && today) {
+    const next = dayText(today.nextChargeAt, now);
+    if (today.dueToday.amountMinor === "0") return `Nothing to pay today. ${plan.name} is free until ${next}. Then ${price}, until you end it.`;
+    return `Starts today and is paid until ${next}. Then ${price}, until you end it.`;
+  }
+  const later = dayText(laterAt, now);
+  const kept = `You keep ${sub.plan.name} until ${later}${sub.status === "ACTIVE" ? ", which is paid for" : ""}`;
+  return `Nothing to pay today. ${kept}. Then ${plan.name} begins, at ${price}. You can change your mind until then.`;
+}
+
 const WHY: Record<string, string> = {
   insufficient_funds: "There was not enough money.",
   expired_card: "The card has expired.",
@@ -66,6 +81,7 @@ export function standing(sub: Subscription, now: Date): string {
     case "ACTIVE": {
       const free = sub.status === "TRIALING";
       if (sub.ends) return `Yours until ${until}. Nothing more is charged.`;
+      if (sub.nextPlan && !sub.pauses) return `${sub.plan.name} until ${until}. Then ${sub.nextPlan.name} begins, at ${planPrice(sub.nextPlan)}.`;
       if (sub.pauses) return `${free ? "Free" : "Paid"} until ${until}, then it pauses.${again}`;
       return free ? `Free until ${until}. Then ${price}.` : `Renews on ${until} for ${formatMoney(sub.plan.price)}.`;
     }
@@ -91,10 +107,11 @@ export function standing(sub: Subscription, now: Date): string {
 export type Mark = { status: string; label: string };
 
 // The badge. Its colour comes from StatusBadge.
-export function mark(sub: Pick<Subscription, "status" | "ends" | "pauses">): Mark {
+export function mark(sub: Pick<Subscription, "status" | "ends" | "pauses" | "nextPlan">): Mark {
   if (sub.status === "ACTIVE" || sub.status === "TRIALING") {
     if (sub.ends) return { status: "canceled", label: "Ending" };
     if (sub.pauses) return { status: "accepted", label: "Pausing" };
+    if (sub.nextPlan) return { status: "accepted", label: "Switching" };
     return sub.status === "TRIALING" ? { status: "approved", label: "Free trial" } : { status: "succeeded", label: "Active" };
   }
   return {
@@ -116,5 +133,6 @@ export function nextText(sub: Subscription, now: Date): string {
   const includes = includesOf(sub.plan);
   if (includes && sub.usesLeft > 0) return leftText(sub.usesLeft, includes, periodOf(sub.plan));
   if (sub.pauses) return `Pauses ${until}`;
+  if (sub.nextPlan) return `Switches ${until}`;
   return `${sub.status === "TRIALING" ? "Free until" : "Renews"} ${until}`;
 }

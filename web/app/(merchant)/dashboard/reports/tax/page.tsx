@@ -49,7 +49,7 @@ async function TaxSummary(asked: Asked) {
       <Filters period={period} query={{ ...query, compare: undefined }} today={report.today} currencies={report.currencies} currency={report.currency} path={PATH} usual="quarter" />
       <section aria-label="Tax to pay" className="bg-vault ring-foil rise-in relative isolate overflow-hidden rounded-[2rem] p-6 md:p-8">
         <h2 className="text-vault-muted text-sm">Tax to pay for {days}</h2>
-        <p data-testid="tax-due" className="tabular mt-2 text-[2.6rem] leading-none font-semibold tracking-tight md:text-[3.4rem]">
+        <p data-testid="tax-due" className="tabular mt-2 big-text:text-[1.7rem] text-[2.6rem] leading-none font-semibold tracking-tight md:text-[3.4rem]">
           {money(due.tax)}
         </p>
         <p className="text-vault-muted mt-3 text-sm">

@@ -143,6 +143,8 @@ export interface SubscriptionPlanCreateParams {
   trial_days?: number;
   /** What people on the plan get to use at the counter. Leave it out for nothing. */
   includes?: SubscriptionPlanIncludesParams;
+  /** Whether customers on your other plans are offered this one to switch to. */
+  switchable?: boolean;
 }
 
 /** What people on the plan get to use at the counter. Leave it out for nothing. */
@@ -162,6 +164,8 @@ export interface SubscriptionPlanUpdateParams {
   description?: string;
   /** closed takes nobody new. ended also ends it for everyone on it, for good. */
   status?: "active" | "closed" | "ended";
+  /** Whether customers on your other plans are offered this one to switch to. */
+  switchable?: boolean;
 }
 
 export interface SubscriptionCancelParams {
@@ -388,6 +392,8 @@ export interface SubscriptionPlan {
   trial_days: number;
   /** What people on the plan get to use, such as one coffee a day. null for nothing. */
   includes: SubscriptionPlanIncludes | null;
+  /** Whether customers on your other plans are offered this one to switch to. */
+  switchable: boolean;
   /** How many customers are on the plan now. */
   subscribers: Record<string, unknown>;
   /** Unix time in seconds. */
@@ -421,6 +427,10 @@ export interface Subscription {
   plan: string;
   /** The plan's name. */
   plan_name: string;
+  /** The plan that begins at current_period_end, when the customer is switching to one. */
+  next_plan: string | null;
+  /** The name of the plan they are switching to. */
+  next_plan_name: string | null;
   /** The customer's id. The same person has the same id on all your plans. */
   customer: string;
   /** The customer agreed to share it when joining. null if you may not see it. */
@@ -498,8 +508,12 @@ export interface SubscriptionPayment {
   object: "subscription_payment";
   /** The order it was paid with. Refund it there. */
   order: string;
+  /** What it was for. null on payments from before plans could be switched. */
+  plan_name: string | null;
   /** In the smallest currency unit. */
   amount: number;
+  /** Taken off the price for what the customer had not used of the plan before. Already out of amount. */
+  credit: number;
   /** Three-letter code in lower case, such as usd. */
   currency: string;
   /** open is still being tried, failed was given up. */
@@ -1417,6 +1431,8 @@ export interface SubscriptionSnapshot {
   plan: string;
   /** The plan's name. */
   plan_name: string;
+  /** The plan that begins at current_period_end, when the customer is switching to one. */
+  next_plan: string | null;
   /** The customer's id. */
   customer: string;
   /** As on the subscription. */
@@ -1565,7 +1581,10 @@ export interface EventDataByType {
   "subscription.renewed": SubscriptionEventData;
   /** A renewal could not be charged. J-Wallet tries again at next_try_at and has told the customer. */
   "subscription.payment_failed": SubscriptionEventData;
-  /** The customer or your shop paused it, resumed it, chose to end it, or changed what pays. */
+  /**
+   * The customer or your shop paused it, resumed it, chose to end it, changed what pays, or the customer switched
+   * to another of your plans.
+   */
   "subscription.updated": SubscriptionEventData;
   /** It is over. Stop giving the customer what they paid for. */
   "subscription.canceled": SubscriptionEventData;

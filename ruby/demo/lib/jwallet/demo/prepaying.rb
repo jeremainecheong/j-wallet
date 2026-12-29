@@ -1,0 +1,47 @@
+# frozen_string_literal: true
+
+module Jwallet
+  module Demo
+    # Paying a shop ahead with one of its deals, and spending that first.
+    module Prepaying
+      # Prepaid deals: the day a shop starts them, and what each costs and is worth.
+      DEALS = {
+        "fern-and-field" => [60, [[50_00, 55_00], [100_00, 115_00]]],
+        "marrow-street-bakery" => [90, [[25_00, 28_00]]]
+      }.freeze
+      # How often someone with nothing left at such a shop buys one.
+      DEAL_CHANCE = 0.2
+
+      # What the shop sells ahead, for someone with nothing left there.
+      def deals_for(shop, buyer)
+        return [] unless DEALS.key?(shop.slug) && prepaid(shop, buyer).empty?
+
+        Deals.on_offer(db, merchant_id: world.shop(shop).fetch("merchant_id"), currency: Actions::CURRENCY)
+      end
+
+      def buy_deal(shop, buyer, offer, from_wallet:)
+        order_id = Deals.buy(db, actor: Actions::ACTOR, key: key, offer_id: offer[:id], buyer_id: id_of(buyer))
+        pay(shop, buyer, Deals.name(offer), order_id, offer[:price], from_wallet:, prepaid: false)
+      end
+
+      private
+
+      def prepaid(shop, buyer)
+        Prepaid.usable(db, merchant_id: world.shop(shop).fetch("merchant_id"), owner_id: id_of(buyer), currency: Actions::CURRENCY)
+      end
+
+      # Puts what the buyer has at this shop on the order. Returns what is left to pay.
+      def use_prepaid(shop, buyer, order_id, amount)
+        credit_ids = prepaid(shop, buyer).map { it[:id] }
+        return amount if credit_ids.empty?
+
+        Orders.due(Jwallet::Shared::Db.transaction(db) { Prepaid.put_own!(db, order_id:, credit_ids:, buyer_id: id_of(buyer)) })
+      end
+
+      def pay_from_prepaid(order_id:, buyer:, **facts)
+        Payments.pay_with_prepaid(db, actor: Actions::ACTOR, key: key, order_id:, buyer_id: id_of(buyer))
+        sale({ order_id:, buyer:, **facts }, 0, nil)
+      end
+    end
+  end
+end

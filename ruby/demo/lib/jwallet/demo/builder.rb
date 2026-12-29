@@ -35,6 +35,7 @@ module Jwallet
         @paydays = Paydays.new(self, actions, script)
         @pots = Pots.new(self, actions, script)
         @passes = Passes.new(self, actions, script)
+        @counters = CounterDays.new(actions, script)
         @mishaps = 0
         @takeaway = Takeaway.new(actions)
         @bank_money = BankMoney.new(self, actions, script)
@@ -54,7 +55,8 @@ module Jwallet
           @passes.plan(day)
           @bills.plan(day)
           ask_for_payouts(day)
-          run(@script.events(day).map { |event| [event.at, lane(event), -> { act(event, day) }] } + @agenda.delete(day).to_a)
+          run(events(day) + @counters.shifts(day) + @agenda.delete(day).to_a)
+          run(@counters.closings(day))
           @progress.call(day, @script.days)
         end
         Finale.new(@actions, @script.ends_at).play
@@ -62,7 +64,7 @@ module Jwallet
       end
 
       def fill_shelves
-        Counter.new(@actions).restock if @script.till_open?
+        @actions.counter.restock if @script.till_open?
         @takeaway.settle if @script.store_open?
       end
 
@@ -79,18 +81,15 @@ module Jwallet
 
       private
 
+      def events(day) = @script.events(day).map { |event| [event.at, lane(event), -> { act(event, day) }] }
+
       def newcomers(day)
         front = ShopFront.new(@actions)
         run(@script.shops_opening(day).map { |s| [@script.time(day, 7, @rng.rand(50)), s.slug, -> { welcome(front, s, day) }] })
         run(@script.links_opening(day).map { |l| [@script.time(day, 7, 55), l.shop, -> { @actions.open_link(l) }] })
-        open_counter(day)
+        run(@counters.openings(day))
+        run([[@script.time(day, 7, 59), "store", -> { @takeaway.open(@script.utc_offset) }]]) if @script.store_opens?(day)
         run(@script.buyers_joining(day).map { |b| [@script.time(day, 8, @rng.rand(59)), b.slug, -> { @actions.join(b) }] })
-      end
-
-      def open_counter(day)
-        shop = Catalog::TILL.shop
-        run([[@script.time(day, 7, 56), shop, -> { Counter.new(@actions).open }]]) if @script.till_opens?(day)
-        run([[@script.time(day, 7, 58), shop, -> { @takeaway.open(@script.utc_offset) }]]) if @script.store_opens?(day)
       end
 
       def welcome(front, shop, day)
@@ -106,6 +105,7 @@ module Jwallet
         subscribe(front, shop, day) if shop.trait?("subscribes")
         reward_regulars(front, shop, day)
         hand_out_codes(front, shop, day)
+        sell_deals(front, shop, day)
         return unless shop.trait?("risk_hold")
 
         later(@script.days - 9, 11, shop.slug) do
@@ -125,6 +125,11 @@ module Jwallet
           later(scaled.call(starts), 7, shop.slug) { front.start_code(shop, terms) }
           later(scaled.call(stops) + 1, 7, shop.slug) { front.stop_code(shop, terms.fetch(:code)) } if stops
         end
+      end
+
+      def sell_deals(front, shop, day)
+        starts, deals = Prepaying::DEALS[shop.slug]
+        later([starts * @script.days / 180, day + 1].max, 7, shop.slug) { deals.each { front.sell_deal(shop, *it) } } if deals
       end
 
       # Outgrows the free plan within the week. Stripe collects each month from then on.
@@ -166,7 +171,7 @@ module Jwallet
           recent = @sales[slug].select { |sold, sale| day - sold <= 30 && sale.amount >= 1500 }
           chosen = recent.sample(random: @rng) or next
           @sales[slug].delete(chosen)
-          AfterSale.new(self, @actions, @rng).dispute(chosen.last, day + 1, reason:, ending:)
+          AfterSale.new(self, @actions, @rng, last_day: @script.days).dispute(chosen.last, day + 1, reason:, ending:)
         end
       end
 
@@ -187,7 +192,7 @@ module Jwallet
         end
       end
 
-      def follow(sale, event, day) = AfterSale.new(self, @actions, @rng).follow(sale, event, day)
+      def follow(sale, event, day) = AfterSale.new(self, @actions, @rng, last_day: @script.days).follow(sale, event, day)
 
       def serve(event, day)
         sale, id = shopper.order_ahead(event, @takeaway)

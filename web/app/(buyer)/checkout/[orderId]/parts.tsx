@@ -2,12 +2,13 @@
 
 // What the checkout shows. The steps between them are in Checkout.tsx.
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArtIcon, type ArtIconName } from "@/components/art-icons";
 import { Coin } from "@/components/brand/Coin";
 import { MerchantAvatar } from "@/components/buyer/MerchantAvatar";
 import { PocketFront } from "@/components/buyer/Pocket";
 import { RollingMoney } from "@/components/motion/RollingMoney";
+import { PrepaidHere } from "@/components/deals/PrepaidHere";
 import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
 import { ArrowRight, Award, CreditCard, Layers, Wallet } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { FundingOption, FundingPlan, Order, PaymentAttempt } from "@/graphql/checkout";
+import { backTo } from "@/lib/deals";
 import { covers, formatMoney, type Money } from "@/lib/money";
 import { returnLink } from "@/lib/returnUrl";
 import { scannedPath } from "@/lib/scan";
@@ -147,10 +149,12 @@ export function Paid({
   const paid = used ? afterReward(total, used) : total;
   const free = isZero(paid);
   const amount = formatMoney(paid);
+  // Took a deal on the way to paying for something: back to that first.
+  const [onward] = useState(() => backTo(window.location.search));
   // An order from a shop's jwallet store goes on: the same button leads to how far it is.
   const own = order.returnUrl ? scannedPath(order.returnUrl, window.location.origin) : null;
   const follow = own?.startsWith("/o/") ? own : null;
-  const back = follow ? null : returnLink(order.returnUrl, order.id);
+  const back = onward ?? (follow ? null : returnLink(order.returnUrl, order.id));
   const finish = onDone ?? (isPaymentWindow() ? () => window.close() : null);
   const heading = useRef<HTMLHeadingElement>(null);
   // The form that had focus is gone, so say the outcome and start from here.
@@ -203,6 +207,7 @@ export function Paid({
           </div>
         </div>
       </div>
+      {!guest && !onDone && <PrepaidHere orderId={order.id} name={name} />}
       {!finish && follow && (
         <Button asChild size="xl" className="mb-2 w-full">
           <Link href={follow}>
@@ -218,7 +223,7 @@ export function Paid({
       ) : back ? (
         <Button asChild size="xl" className="mb-2 w-full">
           <a href={back}>
-            Back to {name} <ArrowRight />
+            {onward ? "Back to what you were paying for" : `Back to ${name}`} <ArrowRight />
           </a>
         </Button>
       ) : null}

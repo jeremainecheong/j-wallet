@@ -41,7 +41,7 @@ export function InvoicePaper({ invoice, heading = true, className }: { invoice: 
         </div>
       </dl>
       <table className="mt-7 w-full border-collapse">
-        <thead className="max-sm:sr-only">
+        <thead className="max-sm:sr-only big-text:sr-only">
           <tr className="border-b border-neutral-300 text-xs text-neutral-600">
             <th scope="col" className="pb-2 text-left font-normal">Description</th>
             <th scope="col" className="pb-2 pl-3 text-right font-normal">Quantity</th>

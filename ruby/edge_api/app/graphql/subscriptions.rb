@@ -17,7 +17,7 @@ module Subscriptions
     "subscription_not_now" => [:NOT_PAYABLE, "That is not possible any more. Reload the page to see where it stands."],
     "subscription_not_theirs" => [:NOT_ALLOWED, "The shop paused this, so only the shop can start it again."],
     "subscription_card_unusable" => [:CARD_DECLINED, "That card cannot be used. Choose another one."],
-    "subscription_payment_due" => [:NOT_PAYABLE, "A payment is overdue. Pay it, and you can use this again."],
+    "subscription_payment_due" => [:NOT_PAYABLE, "A payment is overdue. Pay it first."],
     "subscription_used_up" => [:USED_UP, "That was the last one for now."],
     "subscription_nothing_included" => [:INVALID, "There is nothing to use here. Reload the page."],
     "payment_blocked" => [:STOPPED, "We could not take this payment. Try another way to pay."],
@@ -47,6 +47,13 @@ module Subscriptions
     core.subscriptions.get_subscription(V1::GetSubscriptionRequest.new(id:, buyer_id:), deadline:)
   rescue GRPC::NotFound, GRPC::InvalidArgument
     nil
+  end
+
+  # The plans of the same shop the buyer can move to. The page is worth showing without them.
+  def switches(core, id:, buyer_id:, deadline:)
+    core.subscriptions.list_subscription_switches(V1::ListSubscriptionSwitchesRequest.new(id:, buyer_id:), deadline:).switches
+  rescue GRPC::BadStatus
+    []
   end
 
   # The card payment that is under way for it, or nil.

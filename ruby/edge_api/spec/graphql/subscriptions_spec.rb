@@ -138,6 +138,52 @@ RSpec.describe Subscriptions do
     end
   end
 
+  describe "moving to another plan" do
+    let(:large) { v1::SubscriptionPlan.new(**plan.to_h, id: "plan-2", name: "Large pass", price: usd(5_000)) }
+
+    it "shows what each would cost, and what is coming" do
+      now = v1::SwitchNow.new(due_today: usd(3_250), credit: usd(1_750), next_charge_at: at(1_801_209_600))
+      switches = [v1::SubscriptionSwitch.new(plan: large, now:, later_at: at(1_801_209_600)),
+                  v1::SubscriptionSwitch.new(plan:, later_at: at(1_801_209_600))]
+      paid = charge("PAID").tap { it.credit = usd(500) and it.plan_name = "Coffee pass" }
+      allow(subscriptions_stub).to receive_messages(
+        get_subscription: v1::GetSubscriptionResponse.new(subscription: subscription(next_plan: large), charges: [paid]),
+        list_subscription_switches: v1::ListSubscriptionSwitchesResponse.new(switches:)
+      )
+      query = "{ subscription(id: \"#{id}\") { subscription { nextPlan { name } } payments { planName credit { amountMinor } }
+               switches { plan { name } laterAt now { dueToday { amountMinor } credit { amountMinor } nextChargeAt } } } }"
+      later = "2027-01-29T08:00:00Z"
+      expect(run_graphql(query).dig("data", "subscription")).to eq(
+        "subscription" => { "nextPlan" => { "name" => "Large pass" } },
+        "payments" => [{ "planName" => "Coffee pass", "credit" => { "amountMinor" => "500" } }],
+        "switches" => [{ "plan" => { "name" => "Large pass" }, "laterAt" => later,
+                         "now" => { "dueToday" => { "amountMinor" => "3250" }, "credit" => { "amountMinor" => "1750" },
+                                    "nextChargeAt" => later } },
+                       { "plan" => { "name" => "Coffee pass" }, "laterAt" => later, "now" => nil }]
+      )
+      expect(subscriptions_stub).to have_received(:list_subscription_switches)
+        .with(having_attributes(id:, buyer_id: BuyerGraphqlHelpers::BUYER_ID), anything)
+    end
+
+    it "moves as the buyer, with the amount they were shown, and starts the card payment" do
+      attempt = attempt_proto
+      allow(subscriptions_stub).to receive(:switch_subscription)
+        .and_return(v1::SwitchSubscriptionResponse.new(subscription:, attempt:))
+      input = %(id: "#{id}", planId: "plan-2", when: NOW, dueTodayMinor: "3250", idempotencyKey: "k3")
+      fields = "paymentAttempt { id } errors { code }"
+      expect(change("switchSubscription", input, fields:)).to eq("paymentAttempt" => { "id" => BuyerGraphqlHelpers::ATTEMPT_ID },
+                                                                 "errors" => [])
+      expect(workflows).to have_received(:start).with(attempt)
+      expect(subscriptions_stub).to have_received(:switch_subscription)
+        .with(having_attributes(id:, buyer_id: BuyerGraphqlHelpers::BUYER_ID, plan_id: "plan-2", when: "NOW",
+                                due_today_minor: 3_250), anything)
+
+      allow(subscriptions_stub).to receive(:switch_subscription)
+        .and_raise(refused("subscription_offer_changed", "subscription_offer_changed"))
+      expect(change("switchSubscription", input, fields:)["errors"]).to eq([{ "code" => "OFFER_CHANGED" }])
+    end
+  end
+
   it "changes what pays, and pays what is overdue" do
     allow(subscriptions_stub).to receive_messages(
       set_subscription_payment: v1::SetSubscriptionPaymentResponse.new(subscription:),

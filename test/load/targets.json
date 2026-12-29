@@ -14,6 +14,8 @@
   "till-watch": {"p50_ms": 28, "p99_ms": 70, "per_s": 65},
   "till-open": {"p50_ms": 45, "p99_ms": 120, "per_s": 50},
   "till-pay": {"p50_ms": 240, "p99_ms": 500, "per_s": 22},
+  "till-totals": {"p50_ms": 200, "p99_ms": 400, "per_s": 35},
+  "staff-hours": {"p50_ms": 180, "p99_ms": 380, "per_s": 40},
   "reward-pay": {"p50_ms": 180, "p99_ms": 380, "per_s": 32},
   "rewards-page": {"p50_ms": 40, "p99_ms": 110, "per_s": 180},
   "rewards-desk": {"p50_ms": 120, "p99_ms": 250, "per_s": 60},

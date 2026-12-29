@@ -46,6 +46,14 @@ export default function SubscriptionsGuide() {
         Everyone on the old plan stays at their price.
       </P>
 
+      <H2>Switching between plans</H2>
+      <P>
+        Set <Ic>switchable=true</Ic> on a plan and members of your other plans can move to it from their wallet. They choose today, and
+        pay the new price less what they have not used, or the day their paid time is over. You are told with{" "}
+        <Ic>subscription.updated</Ic>: <Ic>plan</Ic> is what they have now and <Ic>next_plan</Ic> what begins at the end of the period.
+        The difference taken off is <Ic>credit</Ic> on the payment, and never money you owe.
+      </P>
+
       <H2>Something to use at the counter</H2>
       <P>
         A plan can include something, such as one coffee a day or eight classes a month. The customer presses Use on their phone, and your
@@ -66,6 +74,7 @@ export default function SubscriptionsGuide() {
           [<Ic key="e">subscription.created</Ic>, "Someone joined, or began their free days. Let them in"],
           [<Ic key="e">subscription.renewed</Ic>, "The next period is paid. Keep them in"],
           [<Ic key="e">subscription.payment_failed</Ic>, "Nothing yet. We try again and tell the customer"],
+          [<Ic key="e">subscription.updated</Ic>, "They switched, paused or chose to leave. Look at the plan and the dates"],
           [<Ic key="e">subscription.canceled</Ic>, "It is over. Let them out"],
         ]}
       />
