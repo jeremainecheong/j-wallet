@@ -8,6 +8,10 @@ module Subscriptions
     # Final for the key: a buyer told no must not be charged later.
     REFUSALS = { Refused => %i[code], Ledger::InsufficientFunds => %i[ledger_account_id], Orders::NotPayable => %i[message],
                  Wallet::InvalidRequest => %i[message], **Risk::REFUSALS }.freeze
+    # Names the index: while there are few subscriptions, the database would
+    # rather read the one on the plan from end to end, and then two people who
+    # join at the same moment wait for each other.
+    BY_BUYER = Sequel.lit("subscriptions.subscriptions@subscriptions_by_buyer").freeze
 
     def initialize(db, now:)
       @db = db
@@ -102,6 +106,6 @@ module Subscriptions
                        .where(Sequel.lit("cancel_reason IS DISTINCT FROM 'first_payment_failed'")).empty?
     end
 
-    def theirs(buyer_id) = Jwallet::Shared::Ids.uuid?(buyer_id) ? @db[TABLE].where(buyer_id:) : @db[TABLE].where(false)
+    def theirs(buyer_id) = @db.from(BY_BUYER).where(Jwallet::Shared::Ids.uuid?(buyer_id) ? { buyer_id: } : false)
   end
 end

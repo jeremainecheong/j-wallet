@@ -11,6 +11,9 @@ One command per question. Results against our targets are in [docs/scorecard.md]
 | How long do people notice a dead service, and is anything lost? | `make kill-drill` | 2 min |
 | The same with two copies of everything and three database servers | `make copies`, then `make copies-drill` | 4 min, then 4 |
 | A release and its database changes, and then back, on Kubernetes | `test/recovery/release_drill.sh OVERLAY TAG` | 5 min |
+| Is it still fast with years of business in the books? | `jwallet-loadgen history`, then `make perf`, below | 45 min for 20 million payments, then 3 |
+| Do the books match, to the cent? | `jwallet-loadgen books` | under a minute, or a few with 90 million ledger lines |
+| Does any query read a whole table that keeps growing? | `make check-queries` | 5 min |
 | Can we get the database back? | `make restore-drill` | 1 min |
 | What does a burst, a busy shop or a deploy do? | `jwallet-loadgen steady`, below | you choose |
 | How does core behave when many writers want the same rows? | `jwallet-loadgen run` | 1 min |
@@ -98,6 +101,25 @@ holds the stock and makes the order to pay in one step.
 **Comparing two versions.** Run both cores at once on different ports (`CORE_GRPC_PORT`) against the same database and
 alternate `jwallet-loadgen run --target`. Numbers from different days, or before and after the database grew, do
 not compare.
+
+## With years of business in the books
+
+A page can be fast in a new database and slow in a full one. `history` fills an empty, migrated database with customers,
+shops, payments, refunds, transfers, releases and payouts spread over two years, one shop having a tenth of all sales:
+
+```sh
+uv run jwallet-loadgen history --buyers 2000000 --shops 20000 --sales 20000000 --transfers 3000000 --books /tmp/books.json
+LOADGEN_BOOKS=/tmp/books.json uv run jwallet-loadgen api       # every page and payment, on the people and shops in it
+uv run jwallet-loadgen books                                   # every balance and journal, added up again
+```
+
+20 million payments take about 45 minutes and 30 GB. The rows are written directly to the database, all of them in
+balance, so `books` has to find nothing. It needs core and edge running, and the sign-ins it writes last 12 hours.
+With little room on the disk it cannot finish: CockroachDB stops building indexes when
+less than 5% of it is free.
+
+`make check-queries` finds most of these faults without any of that data. It cannot tell how slow something is, or that a
+query reads all of one busy shop, which is what this is for.
 
 ## The highest load: `make ramp`
 

@@ -11,13 +11,15 @@ FROM integration\.(outbox|emails) WHERE
 ^SELECT username FROM system\.users$
 ^UPDATE customers\.consents SET last_message_at = _$
 ^UPDATE help_desk\.requests SET state = _$
+^SELECT \* FROM risk\.reviews WHERE \(\(buyer_id = _\) AND \(operation = _\)\)
+^SELECT count\(\*\) AS count FROM orders\.order_stock WHERE
 
 # Tables that stay small: our own staff, the rules they write, and the parts of jwallet on the status page.
 FROM ops\.operators ORDER BY email$
 status\.component(s|_days)\b
 ^SELECT \S+ FROM personal_data\.cleanups\b
 ^SELECT status, count\(\*\) AS count FROM personal_data\.deletions GROUP BY status$
-^SELECT \* FROM risk\.rules WHERE \(removed_at IS NULL\) ORDER BY created_at$
+^SELECT (\*|count\(\*\) AS count) FROM risk\.rules WHERE \(removed_at IS NULL\) (ORDER BY created_at$|LIMIT)
 
 # An index over only what is still open, read whole on purpose: people who owe money.
 ^SELECT wallets\.id FROM wallet\.debts INNER JOIN wallet\.wallets .*debts\.amount != _
@@ -43,3 +45,6 @@ name_tokens @> string_to_array\(_, _\)
 # The daily clean-up of old data. It reads each table once a day, as it was some seconds ago, so nobody waits for it.
 # An index on the time in each of these tables would make every payment slower instead.
 AS t AS OF SYSTEM TIME _ WHERE
+
+# Which shops have finished days that are not in their reports yet: one row for each shop, every quarter of an hour.
+^SELECT m\.id FROM onboarding\.merchants AS m LEFT JOIN reports\.shops AS s ON

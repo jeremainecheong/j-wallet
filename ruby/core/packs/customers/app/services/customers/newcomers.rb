@@ -11,10 +11,10 @@ module Customers
     MONTHS = 6
 
     # One row per month of the first visit and age: "recent" and "before" are the two windows of the figure.
+    # Each newcomer's own visits are looked up. Left to choose, the database reads every visit the shop ever had.
     SQL = <<~SQL.freeze
       WITH firsts AS (
-        SELECT c.buyer_id, c.first_visit_at AS first_at, c.first_visit_at + INTERVAL '#{BACK_DAYS} days' AS until,
-               (c.first_visit_at AT TIME ZONE :zone)::DATE AS first_day,
+        SELECT c.buyer_id, (c.first_visit_at AT TIME ZONE :zone)::DATE AS first_day,
                CASE WHEN c.first_visit_at >= now() - INTERVAL '#{BACK_DAYS} days' THEN 'new'
                     WHEN c.first_visit_at >= now() - INTERVAL '#{BACK_DAYS + WINDOW} days' THEN 'recent'
                     WHEN c.first_visit_at >= now() - INTERVAL '#{BACK_DAYS + (2 * WINDOW)} days' THEN 'before'
@@ -22,9 +22,13 @@ module Customers
           FROM customers.customers c
          WHERE c.merchant_id = :merchant_id AND c.visits > 0 AND c.first_visit_at >= :since
       ), later AS (
-        SELECT DISTINCT f.buyer_id
-          FROM firsts f JOIN customers.visits v ON v.merchant_id = :merchant_id AND v.buyer_id = f.buyer_id
-         WHERE v.kept AND v.at > f.first_at AND v.at <= f.until AND (v.at AT TIME ZONE :zone)::DATE > f.first_day
+        SELECT DISTINCT c.buyer_id
+          FROM customers.customers c
+          INNER LOOKUP JOIN customers.visits@visits_by_customer v
+                 ON v.merchant_id = c.merchant_id AND v.buyer_id = c.buyer_id
+                AND v.at >= (date_trunc('day', c.first_visit_at AT TIME ZONE :zone) + INTERVAL '1 day') AT TIME ZONE :zone
+                AND v.at <= c.first_visit_at + INTERVAL '#{BACK_DAYS} days'
+         WHERE c.merchant_id = :merchant_id AND c.visits > 0 AND c.first_visit_at >= :since AND v.kept
       )
       SELECT date_trunc('month', f.first_day)::DATE AS starts_on, f.age, count(*) AS people, count(later.buyer_id) AS back
         FROM firsts f LEFT JOIN later ON later.buyer_id = f.buyer_id

@@ -36,7 +36,27 @@ module Jwallet
       class Build < Ask
         activity_name "BuildReports"
 
-        def execute(_input = nil) = { "shops" => stub.build_reports(V1::BuildReportsRequest.new, deadline:).shops }
+        # Core works for up to twenty seconds at a time. This goes on until core
+        # had nothing left to fill them with, or ten minutes have passed: after
+        # midnight every shop has a day to add up.
+        FULL = 15
+        LONGEST = 600
+
+        def execute(_input = nil)
+          began = clock
+          shops = 0
+          loop do
+            asked = clock
+            shops += stub.build_reports(V1::BuildReportsRequest.new, deadline:).shops
+            return { "shops" => shops } if clock - asked < FULL || clock - began > LONGEST
+
+            Temporalio::Activity::Context.current.heartbeat(shops)
+          end
+        end
+
+        private
+
+        def clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       end
 
       class Send < Ask
@@ -47,22 +67,21 @@ module Jwallet
 
       ACTIVITIES = [Build, Send].freeze
 
-      # Run by the reports schedule. Core does up to twenty seconds of work at
-      # a time; the next run goes on with the rest.
+      # Run by the reports schedule. The next run goes on with what is left.
       class Sweep < Temporalio::Workflow::Definition
         workflow_name "ReportsSweep"
 
         def execute(_input = nil)
-          built = ask("BuildReports")
+          built = ask("BuildReports", seconds: Build::LONGEST + 90, heartbeat_timeout: 90)
           # Workflows started by the version before go on without it.
           Temporalio::Workflow.patched("report-emails") ? built.merge(ask("SendReportEmails")) : built
         end
 
         private
 
-        def ask(activity)
-          Temporalio::Workflow.execute_activity(activity, {}, start_to_close_timeout: 90,
-                                                              retry_policy: Temporalio::RetryPolicy.new(max_attempts: 3))
+        def ask(activity, seconds: 90, **)
+          Temporalio::Workflow.execute_activity(activity, {}, start_to_close_timeout: seconds,
+                                                              retry_policy: Temporalio::RetryPolicy.new(max_attempts: 3), **)
         end
       end
 

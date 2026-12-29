@@ -33,13 +33,14 @@ module Till
       name = Catalog.name!(name)
       raise InvalidRequest, "name is required" if name.empty?
 
-      Jwallet::Shared::Db.transaction(db) do
+      # id keeps its value in here: the database may ask for all of this again, and no till was added then.
+      saved = Jwallet::Shared::Db.transaction(db) do
         open = list(db, merchant_id:)
         place!(db, merchant_id, location_id)
         check_name!(open, name, location_id, id)
-        id ? change(db, merchant_id, id, { name:, location_id: }) : id = add(db, open, { merchant_id:, name:, location_id: })
+        id ? change(db, merchant_id, id, { name:, location_id: }) : add(db, open, { merchant_id:, name:, location_id: })
       end
-      find!(db, merchant_id:, id:)
+      find!(db, merchant_id:, id: saved)
     end
 
     # Takes a till away. Its past sales keep pointing at it.
@@ -86,6 +87,7 @@ module Till
     def change(db, merchant_id, id, values)
       find!(db, merchant_id:, id:)
       db[TABLE].where(id:).update(values)
+      id
     end
     private_class_method :standing, :place!, :check_name!, :add, :change
   end
