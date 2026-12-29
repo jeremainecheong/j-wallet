@@ -67,8 +67,9 @@ module Refunds
     Resolve.new(db).succeed(refund_id:, stripe_refund_id:)
   end
 
-  # Records that Stripe rejected a PENDING card refund and returns the money
-  # to the merchant. Repeating it returns the refund unchanged.
+  # Records that Stripe rejected a PENDING card refund, or that a SUCCEEDED
+  # one came back from the buyer's bank, and returns the money to the
+  # merchant. Repeating it returns the refund unchanged.
   def fail_card_refund(db, refund_id:, failure_reason:)
     Resolve.new(db).fail(refund_id:, failure_reason:)
   end

@@ -2,42 +2,50 @@
 
 // Card entry for checkout. With NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY set, card
 // details go from the browser straight to Stripe through Stripe Elements and
-// only a PaymentMethod id (pm_...) reaches J-Wallet. Without a key (local
-// runs against the Stripe fake) the buyer picks one of Stripe's test
-// PaymentMethods, which the fake and Stripe's sandbox both accept.
+// only a PaymentMethod id (pm_...) reaches J-Wallet. Without a key the form
+// takes Stripe's test card numbers only and turns them into the matching test
+// PaymentMethod in the browser, so no digits are sent anywhere.
 import { CardElement, Elements, useElements, useStripe } from "@stripe/react-stripe-js";
 // The pure entry point loads Stripe.js only when loadStripe is called, so
 // pages without a publishable key make no request to js.stripe.com.
 import type { Stripe } from "@stripe/stripe-js";
 import { loadStripe } from "@stripe/stripe-js/pure";
-import { useImperativeHandle, useState, type Ref } from "react";
+import { useId, useImperativeHandle, useState, type Ref } from "react";
+import { ChevronDownIcon, CreditCard } from "@/components/icons";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  TEST_CARDS,
+  cardBrand,
+  formatCardNumber,
+  formatExpiry,
+  testPaymentMethod,
+  type CardFields,
+} from "@/lib/testCards";
+import { askBank, type BankDetails } from "./BankStep";
+import { CardBrand, brandName } from "./CardBrand";
 
 export type CardEntryHandle = {
   // A PaymentMethod id, or an error message for the buyer.
   paymentMethod(): Promise<{ id: string } | { error: string }>;
-  // Shows Stripe's 3-D Secure challenge. False when this page cannot.
-  handleNextAction(clientSecret: string): Promise<boolean>;
 };
 
 const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
 let stripePromise: Promise<Stripe | null> | null = null;
 const getStripe = () => (stripePromise ??= loadStripe(publishableKey));
 
-export const TEST_CARDS = [
-  { id: "pm_card_visa", label: "Visa ending 4242 (succeeds)" },
-  { id: "pm_card_mastercard", label: "Mastercard ending 4444 (succeeds)" },
-  { id: "pm_card_chargeDeclined", label: "Declined card" },
-  { id: "pm_card_chargeDeclinedInsufficientFunds", label: "Declined: insufficient funds" },
-  { id: "pm_card_createDispute", label: "Visa that the buyer later disputes" },
-] as const;
-
-// Shows Stripe's 3-D Secure challenge for a PaymentIntent. Needs only
-// Stripe.js, not the card form, so it works for saved and new cards alike.
-// False when this page cannot show it (no publishable key).
-export async function handleCardAction(clientSecret: string): Promise<boolean> {
-  if (!publishableKey) return false;
+// Shows the bank's 3-D Secure step for a PaymentIntent: Stripe's own when a
+// publishable key is set, ours otherwise. Needs no card form, so it works for
+// saved and new cards alike. False when this page cannot show it. The outcome
+// is read back from J-Wallet, never trusted from here.
+export async function handleCardAction(clientSecret: string, details: BankDetails): Promise<boolean> {
+  if (!publishableKey) return askBank(clientSecret, details);
   const stripe = await getStripe();
   if (!stripe) return false;
   await stripe.handleNextAction({ clientSecret });
@@ -52,7 +60,7 @@ export function CardEntry({ ref, disabled }: { ref: Ref<CardEntryHandle>; disabl
       </Elements>
     );
   }
-  return <TestCardPicker ref={ref} disabled={disabled} />;
+  return <TestCardForm ref={ref} disabled={disabled} />;
 }
 
 function StripeCardFields({ ref, disabled }: { ref: Ref<CardEntryHandle>; disabled: boolean }) {
@@ -68,12 +76,6 @@ function StripeCardFields({ ref, disabled }: { ref: Ref<CardEntryHandle>; disabl
         const { paymentMethod, error } = await stripe.createPaymentMethod({ type: "card", card });
         return paymentMethod ? { id: paymentMethod.id } : { error: error?.message ?? "Check your card details." };
       },
-      async handleNextAction(clientSecret) {
-        if (!stripe) return false;
-        // The outcome is read back from J-Wallet, never trusted from here.
-        await stripe.handleNextAction({ clientSecret });
-        return true;
-      },
     }),
     [stripe, elements],
   );
@@ -85,38 +87,104 @@ function StripeCardFields({ ref, disabled }: { ref: Ref<CardEntryHandle>; disabl
   );
 }
 
-function TestCardPicker({ ref, disabled }: { ref: Ref<CardEntryHandle>; disabled: boolean }) {
-  const [card, setCard] = useState<string>(TEST_CARDS[0].id);
+function TestCardForm({ ref, disabled }: { ref: Ref<CardEntryHandle>; disabled: boolean }) {
+  const id = useId();
+  const [card, setCard] = useState<CardFields>({ number: "", expiry: "", cvc: "" });
+  // The field to correct; the caller shows the message.
+  const [invalid, setInvalid] = useState<keyof CardFields | null>(null);
+  const brand = cardBrand(card.number);
 
   useImperativeHandle(
     ref,
     () => ({
       async paymentMethod() {
-        return { id: card };
-      },
-      async handleNextAction() {
-        return false;
+        const result = testPaymentMethod(card);
+        if ("id" in result) return result;
+        setInvalid(result.field);
+        document.getElementById(`${id}-${result.field}`)?.focus();
+        return { error: result.message };
       },
     }),
-    [card],
+    [card, id],
   );
 
+  const change = (field: keyof CardFields, value: string) => {
+    setCard((c) => ({ ...c, [field]: value }));
+    setInvalid((f) => (f === field ? null : f));
+  };
+  const field = (name: keyof CardFields) => ({
+    id: `${id}-${name}`,
+    value: card[name],
+    disabled,
+    inputMode: "numeric" as const,
+    // Only test cards work here, so keep the browser from offering a real one.
+    autoComplete: "off",
+    "aria-invalid": invalid === name || undefined,
+  });
+
   return (
-    <div className="space-y-2">
-      <Label htmlFor="test-card">Test card</Label>
-      <Select value={card} onValueChange={setCard} disabled={disabled}>
-        <SelectTrigger id="test-card" className="w-full">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {TEST_CARDS.map((c) => (
-            <SelectItem key={c.id} value={c.id}>
-              {c.label}
-            </SelectItem>
+    <div className="space-y-3">
+      <div className="space-y-2">
+        <Label htmlFor={`${id}-number`}>Card number</Label>
+        <div className="relative">
+          <Input
+            {...field("number")}
+            onChange={(e) => change("number", formatCardNumber(e.target.value))}
+            placeholder="1234 1234 1234 1234"
+            className="tabular h-11 pr-16"
+          />
+          <span className="pointer-events-none absolute inset-y-0 right-2.5 grid place-items-center">
+            {brand ? <CardBrand brand={brand} /> : <CreditCard className="text-muted-foreground size-5" aria-hidden />}
+          </span>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-2">
+          <Label htmlFor={`${id}-expiry`}>Expiry</Label>
+          <Input
+            {...field("expiry")}
+            onChange={(e) => change("expiry", formatExpiry(e.target.value))}
+            placeholder="MM / YY"
+            className="tabular h-11"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor={`${id}-cvc`}>Security code</Label>
+          <Input
+            {...field("cvc")}
+            onChange={(e) => change("cvc", e.target.value.replace(/\D/g, "").slice(0, brand === "amex" ? 4 : 3))}
+            placeholder={brand === "amex" ? "1234" : "123"}
+            className="tabular h-11"
+          />
+        </div>
+      </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          disabled={disabled}
+          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex items-center gap-1 rounded-md text-sm underline-offset-4 outline-none hover:underline focus-visible:ring-[3px]"
+        >
+          Fill in a test card <ChevronDownIcon className="size-4" aria-hidden />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-72">
+          {TEST_CARDS.filter((c) => c.label).map((c) => (
+            <DropdownMenuItem
+              key={c.number}
+              onSelect={() => {
+                setCard({ number: formatCardNumber(c.number), expiry: "12 / 34", cvc: "123" });
+                setInvalid(null);
+              }}
+            >
+              <CardBrand brand={c.brand} />
+              <span className="flex flex-col">
+                <span>{c.label}</span>
+                <span className="text-muted-foreground text-xs">
+                  {brandName(c.brand)} ending {c.number.slice(-4)}
+                </span>
+              </span>
+            </DropdownMenuItem>
           ))}
-        </SelectContent>
-      </Select>
-      <p className="text-muted-foreground text-xs">Sandbox: no publishable key is set, so pick one of Stripe&apos;s test cards.</p>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }

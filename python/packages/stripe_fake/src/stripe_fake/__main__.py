@@ -20,6 +20,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--connect-webhook-url", default=env("STRIPE_FAKE_CONNECT_WEBHOOK_URL"))
     p.add_argument("--settlement-days", type=int, default=int(env("STRIPE_FAKE_SETTLEMENT_DAYS", "2")))
     p.add_argument("--payout-days", type=int, default=int(env("STRIPE_FAKE_PAYOUT_DAYS", "2")))
+    platform_funds = int(env("STRIPE_FAKE_PLATFORM_FUNDS", "10000000"))
+    p.add_argument("--platform-funds", type=int, default=platform_funds, help="the platform's own USD cents at Stripe")
     p.add_argument("--rate-limit", type=int, default=None, help="max /v1 requests per second (the sandbox allows 25)")
     p.add_argument("--lenient", action="store_true", help="ignore unknown parameters instead of rejecting them")
     p.add_argument("--verbose", action="store_true")
@@ -44,6 +46,9 @@ def main(argv: list[str] | None = None) -> None:
         webhook_secret=args.webhook_secret,
         connect_webhook_url=args.connect_webhook_url,
     )
+    if args.platform_funds:
+        with fake.api.lock:
+            fake.api.add_balance_transaction({"type": "topup", "amount": args.platform_funds})
     facts = runtime_facts()
     log = logging.getLogger("stripe_fake")
     log.info("listening on %s, webhooks to %s, runtime %s", fake.url, args.webhook_url or "nowhere", facts)
