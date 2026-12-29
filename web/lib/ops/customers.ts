@@ -203,7 +203,7 @@ export function describeEvent(event: TimelineEvent, kind: CustomerKind): EventWo
   switch (event.type) {
     case "order": {
       // Its refunds are entries of their own.
-      const order = orderStatus({ status: (event.status ?? "").toLowerCase(), amount_refunded: 0, refunded: false });
+      const order = orderStatus({ status: (event.status ?? "").toLowerCase() as Parameters<typeof orderStatus>[0]["status"], amount_refunded: 0, refunded: false });
       return { title: event.orderReference || "Order", status: moved(event.status) ? undefined : { code: order.status, label: order.label }, sign: moved(event.status) ? "+" : "" };
     }
     case "wallet_payment":
