@@ -126,6 +126,20 @@ groups:
         annotations:
           summary: "{{ $value }} disputes will be lost by default within three days"
           runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/refunds-payouts-disputes.md#disputedeadline
+      - alert: SubscriptionsLate
+        expr: jwallet_subscriptions_oldest_due_seconds > 900
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "Subscriptions are {{ $value | humanizeDuration }} behind on renewals"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/subscriptions.md#subscriptionslate
+      - alert: SubscriptionsSetAside
+        expr: jwallet_subscriptions_set_aside > 0
+        for: 3h
+        labels: { severity: warn }
+        annotations:
+          summary: "{{ $value }} subscriptions keep failing for a reason of our own"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/subscriptions.md#subscriptionssetaside
       - alert: StripeEventsNotApplied
         expr: jwallet_stripe_events_oldest_unapplied_seconds > 300
         for: 1m

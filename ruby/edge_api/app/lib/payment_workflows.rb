@@ -54,8 +54,9 @@ module PaymentWorkflows
     }.compact
     # Cards need no saying, so runs already recorded keep the input they had.
     input["payment_type"] = attempt.payment_type unless ["", "card"].include?(attempt.payment_type)
+    input["recurring"] = attempt.recurring.presence if attempt.is_a?(Jwallet::Core::V1::CardPaymentAttempt)
     input["kind"] = attempt.kind if attempt.is_a?(Jwallet::Core::V1::CardAttemptToRun) && attempt.kind.present?
-    input
+    input.compact
   end
 
   def client

@@ -59,18 +59,27 @@ module Payments
 
       params = { order_id:, payment_method_id:, customer_id: }
       Idempotency.settle(db, actor:, operation: "payments.card.start", key:, params:, refusals: START_REFUSALS) do
-        order = Orders.lock_for_payment!(db, order_id, expected:) { buyer_id }
-        raise Orders::NotPayable, "a card payment must be at least #{MINIMUM} minor units" if order[:amount] < MINIMUM
-
-        Merchants.lock_payable!(db, order[:merchant_id])
-        attempt_id = insert_attempt!(db, kind: "ORDER", order_id: order[:id], amount: order[:amount],
-                                         currency: order[:currency],
-                                         capture_method: order[:intent] == "AUTHORIZE" ? "manual" : "automatic",
-                                         stripe_payment_method_id: payment_method_id, stripe_customer_id: customer_id,
-                                         buyer_id:, receipt_email:)
-        Orders.approve!(db, order[:id])
-        to_h(find_row!(db, attempt_id))
+        start_within(db, order_id:, payment_method_id:, customer_id:, buyer_id:, receipt_email:, expected:)
       end
+    end
+
+    # The same in the caller's transaction and under its key, for packs that
+    # take payments of their own. recurring is "SETUP" when the buyer is here
+    # and agrees to later payments, "RENEWAL" for one of those.
+    def start_within(db, order_id:, payment_method_id:, customer_id: nil, buyer_id: nil, receipt_email: nil, recurring: nil,
+                     expected: nil)
+      Jwallet::Shared::Db.require_transaction!(db)
+      order = Orders.lock_for_payment!(db, order_id, expected:) { buyer_id }
+      raise Orders::NotPayable, "a card payment must be at least #{MINIMUM} minor units" if order[:amount] < MINIMUM
+
+      Merchants.lock_payable!(db, order[:merchant_id])
+      attempt_id = insert_attempt!(db, kind: "ORDER", order_id: order[:id], amount: order[:amount],
+                                       currency: order[:currency],
+                                       capture_method: order[:intent] == "AUTHORIZE" ? "manual" : "automatic",
+                                       stripe_payment_method_id: payment_method_id, stripe_customer_id: customer_id,
+                                       buyer_id:, receipt_email:, recurring:)
+      Orders.approve!(db, order[:id])
+      to_h(find_row!(db, attempt_id))
     end
 
     # Applies a PaymentIntent (Stripe's JSON as a Hash or String) reported by
@@ -166,11 +175,11 @@ module Payments
     # which also register a settlement for them.
     def insert_attempt!(db, kind:, amount:, currency:, capture_method:, stripe_payment_method_id:, order_id: nil,
                         wallet_id: nil, funding_plan_id: nil, stripe_customer_id: nil, buyer_id: nil, receipt_email: nil,
-                        method: "CARD")
+                        method: "CARD", recurring: nil)
       Jwallet::Shared::Db.require_transaction!(db)
       attempt_id = SecureRandom.uuid
       db[ATTEMPTS].insert(id: attempt_id, kind:, method:, order_id:, wallet_id:, funding_plan_id:, capture_method:, amount:,
-                          currency:, stripe_payment_method_id:, stripe_customer_id:, buyer_id:, receipt_email:)
+                          currency:, stripe_payment_method_id:, stripe_customer_id:, buyer_id:, receipt_email:, recurring:)
       attempt_id
     rescue Sequel::UniqueConstraintViolation
       raise Orders::NotPayable, "order #{order_id} already has a card payment in progress"
@@ -205,7 +214,7 @@ module Payments
         "stripe_customer_id" => row[:stripe_customer_id], "failure_code" => row[:failure_code],
         "failure_message" => row[:failure_message], "buyer_id" => row[:buyer_id],
         "created_at" => row[:created_at]&.utc&.iso8601,
-        "payment_type" => row[:method] == "BANK" ? "us_bank_account" : "card"
+        "payment_type" => row[:method] == "BANK" ? "us_bank_account" : "card", "recurring" => row[:recurring]
       }
     end
 

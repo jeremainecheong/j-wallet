@@ -136,6 +136,9 @@ module Discounts
 
   # trusted: the customer was checked when they typed it, and is again when they pay.
   def put!(db, order, discount, buyer_id, trusted: false)
+    # Subscriptions have prices of their own, and count on being paid in full.
+    raise Refused.new("a subscription's payment", code: "discount_unknown") if order[:subscription_charge_id]
+
     check_open!(db, discount, buyer_id, customer: !trusted)
     raise Refused.new("used up", code: "discount_used_up") if discount[:max_uses] && discount[:uses] >= discount[:max_uses]
     raise Refused.new("another currency", code: "discount_unknown") unless discount[:currency] == order[:currency]

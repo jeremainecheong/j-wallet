@@ -21,6 +21,13 @@ module Payments
     WalletPayment.new(db).call(actor:, key:, order_id:, wallet_id:, reward:, expected:)
   end
 
+  # The same in the caller's transaction and under its key, for packs that
+  # take payments of their own (Subscriptions). Uses no reward.
+  def pay_with_wallet_within(db, order_id:, wallet_id:)
+    Jwallet::Shared::Db.require_transaction!(db)
+    WalletPayment.new(db).within(order_id:, wallet_id:)
+  end
+
   # The payment with its order's merchant_id, for reading.
   def find!(db, payment_id)
     with_merchant(db, db[TABLE].where(id: payment_id), payment_id)

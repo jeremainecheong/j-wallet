@@ -20,7 +20,15 @@ module Orders
   # The order no longer costs what the buyer agreed to pay.
   class PriceChanged < NotPayable; end
 
+  @subscriptions = nil
+
   module_function
+
+  # The handler for orders that pay for a period of a subscription. It gets
+  # paid(db, order) and refused(db, order), in the payment's own transaction.
+  def register_subscriptions(handler)
+    @subscriptions = handler
+  end
 
   # Creates an order once per idempotency key. Returns the order as a Hash
   # with string keys. PaymentLinks passes payment_link_id.
@@ -49,13 +57,13 @@ module Orders
   # way. No payment can start after pay_before. location_id is where it was sold,
   # already checked to be the merchant's (Locations.find!). Returns the row.
   def create_within(db, merchant_id:, intent:, amount:, merchant_reference: "", return_url: "", payment_link_id: nil,
-                    pay_before: nil, location_id: nil, tip: 0)
+                    pay_before: nil, location_id: nil, tip: 0, subscription_charge_id: nil)
     Jwallet::Shared::Db.require_transaction!(db)
     merchant = Merchants.lock_payable!(db, merchant_id)
     order = db[TABLE].returning.insert(id: SecureRandom.uuid, merchant_id: merchant[:id], intent:,
                                        amount: amount.amount_minor, currency: amount.currency, merchant_reference:,
                                        return_url:, payment_link_id:, pay_before:, location_id:,
-                                       tip_amount: tip).first
+                                       tip_amount: tip, subscription_charge_id:).first
     publish(db, "order.created", order)
     order
   end
@@ -132,6 +140,7 @@ module Orders
                    .update(status: "COMPLETED", completed_at: Sequel::CURRENT_TIMESTAMP).first or
       raise NotPayable, "order #{order_id} changed while being paid"
     publish(db, "order.completed", row, payment_id:)
+    @subscriptions.paid(db, row) if row[:subscription_charge_id]
   end
 
   # One merchant's orders, newest first. starting_after is the last order id
@@ -172,7 +181,10 @@ module Orders
   def reopen!(db, order_id)
     Jwallet::Shared::Db.require_transaction!(db)
     order = db[TABLE].where(id: order_id, status: "APPROVED").returning.update(status: "CREATED").first
-    give_back!(db, order) if order
+    return unless order
+
+    give_back!(db, order)
+    @subscriptions.refused(db, order) if order[:subscription_charge_id]
   end
 
   # Voids an order whose authorization was released. A no-op if already voided.

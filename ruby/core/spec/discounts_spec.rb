@@ -52,6 +52,12 @@ RSpec.describe Discounts, :db do
       expect(described_class.remove(db, order_id: id)).to include(amount: 1_000, discount_amount: 0, discount_id: nil)
     end
 
+    it "stays off a subscription's payment" do
+      code
+      db[Orders::TABLE].where(id: id = order).update(subscription_charge_id: SecureRandom.uuid)
+      expect { apply(id) }.to refused("discount_unknown")
+    end
+
     it "rounds down, and always leaves enough for a card" do
       code(percent_bps: 1_500)
       code("TENNER", kind: "AMOUNT", percent_bps: nil, amount: 1_000)
