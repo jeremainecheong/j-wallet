@@ -4,6 +4,7 @@ module Identity
   # The buyer's own statements about themselves. Only what a check verifies
   # and what limits depend on: no date of birth, address or document numbers.
   module Profile
+    NAMES = %i[first_name last_name].freeze
     NAME = /\A[[:alpha:]][[:alpha:] .'-]{0,99}\z/
 
     module_function
@@ -27,18 +28,32 @@ module Identity
       facts = { first_name:, last_name:, country: }
       current = db[PROFILES].where(buyer_id:).for_update.first
       if current.nil?
-        db[PROFILES].insert(buyer_id:, **facts)
+        db[PROFILES].insert(buyer_id:, **sealed(buyer_id, facts))
         Identity.emit(db, buyer_id, "buyer.profile_submitted", country:)
-      elsif facts.any? { |name, value| current[name] != value }
-        db[PROFILES].where(buyer_id:).update(**facts, version: Sequel[:version] + 1, updated_at: Sequel::CURRENT_TIMESTAMP)
+      elsif facts != opened(current)
+        db[PROFILES].where(buyer_id:).update(**sealed(buyer_id, facts), version: Sequel[:version] + 1, updated_at: Sequel::CURRENT_TIMESTAMP)
         Identity.emit(db, buyer_id, "buyer.profile_changed", country:, version: current[:version] + 1)
       end
       Decision.decide!(db, buyer_id)
     end
 
     def view(row)
-      { "first_name" => row[:first_name], "last_name" => row[:last_name], "country" => row[:country],
-        "version" => row[:version] }
+      opened(row).transform_keys(&:to_s).merge("version" => row[:version])
     end
+
+    # Names are encrypted in the database; the country, which limits depend
+    # on, is not.
+    def sealed(buyer_id, facts)
+      facts.to_h { |name, value| [name, NAMES.include?(name) ? cipher.encrypt(value, context: context(name, buyer_id)) : value] }
+    end
+
+    def opened(row)
+      names = NAMES.to_h { |name| [name, cipher.read(row[name], context: context(name, row[:buyer_id]))] }
+      { **names, country: row[:country] }
+    end
+
+    def context(name, buyer_id) = "buyer_profiles.#{name}:#{buyer_id.downcase}"
+    def cipher = Jwallet::Shared::FieldCipher.default
+    private_class_method :sealed, :opened, :context, :cipher
   end
 end

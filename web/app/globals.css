@@ -657,3 +657,8 @@
     transform: scaleX(0);
   }
 }
+
+/* The display serif has one weight. Where a component asks for bold, show the real letters, not a smeared copy. */
+.font-display {
+  font-synthesis-weight: none;
+}

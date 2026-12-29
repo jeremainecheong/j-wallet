@@ -1,0 +1,14 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Encrypts personal details and signing secrets stored before their columns
+# were encrypted, and moves everything to the newest key after one is put in
+# front of JWALLET_FIELD_KEYS or WEBHOOK_SECRET_KEYS. Safe to run again, and
+# while the app runs. Once it reports 0 rewritten and 0 unreadable
+# everywhere, the old key can go.
+require "bundler/setup"
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+require "jwallet/core"
+require "jwallet/core/sealed_fields"
+
+Jwallet::Core::SealedFields.new(Jwallet::Core.db).refresh.each { |field, count| puts "#{field}\t#{count}" }

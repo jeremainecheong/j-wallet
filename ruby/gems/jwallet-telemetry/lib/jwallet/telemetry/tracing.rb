@@ -44,8 +44,8 @@ module Jwallet
         # its class and a redacted message, and is raised on. refusal says
         # which exceptions are an ordinary "no" (not found, declined): those
         # must not turn a healthy trace red.
-        def in_span(name, kind: :internal, attributes: nil, parent: nil, links: nil, refusal: nil)
-          span = Telemetry.tracer.start_span(name, kind:, attributes:, with_parent: parent, links:)
+        def in_span(name, kind: :internal, attributes: nil, parent: nil, links: nil, refusal: nil, started_at: nil)
+          span = Telemetry.tracer.start_span(name, kind:, attributes:, with_parent: parent, links:, start_timestamp: started_at)
           OpenTelemetry::Trace.with_span(span) { yield span }
         rescue StandardError => e
           fail_span(span, e) if span && !refusal&.call(e)

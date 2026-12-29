@@ -32,7 +32,10 @@ RSpec.describe Jwallet::Core::WebhooksService, :db do
     again = create_endpoint(merchant_id, key:, events: ["payment.succeeded"])
 
     expect(first.secret).to start_with("whsec_")
-    expect(again.endpoint.id).to eq(first.endpoint.id)
+    expect(again).to eq(first)
+    stored = [db[Sequel[:integration][:merchant_webhook_endpoints]].where(id: first.endpoint.id).get(:secret),
+              db[Sequel[:integration][:idempotency_requests]].where(idem_key: key).get(:response)]
+    expect(stored.join).not_to include(first.secret)
     expect(first.endpoint).to have_attributes(status: "enabled", enabled_events: ["payment.succeeded"])
     listed = service.list_webhook_endpoints(v1::ListWebhookEndpointsRequest.new(merchant_id:), nil).endpoints
     expect(listed.map(&:id)).to eq([first.endpoint.id])

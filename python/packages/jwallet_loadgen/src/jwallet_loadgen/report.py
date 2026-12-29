@@ -91,3 +91,20 @@ def compare(paths: list[Path]) -> str:
                 f"| {m.get('client_parallelism', '')} |"
             )
     return "\n".join(lines) + "\n"
+
+
+def journeys_markdown(rows: list[dict], threads: int) -> str:
+    lines = [
+        f"### Through edge_api, {threads} threads",
+        "",
+        "| journey | status | per s | p50 ms | p95 ms | p99 ms | requests | failed |",
+        "|---|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for r in rows:
+        lat = r["latency_ms"]
+        lines.append(
+            f"| {r['journey']} | **{r['status']}** | {r['per_s']} | {lat['p50']} | {lat['p95']} | {lat['p99']} "
+            f"| {r['requests']} | {r['failed']} |"
+        )
+    lines += [f"- **{r['journey']} is VOID**: {p}" for r in rows for p in r["problems"]]
+    return "\n".join(lines) + "\n"

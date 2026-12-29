@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+ENV["WEBHOOK_SECRET_KEYS"] ||= "local:6c6f63616c2d776562686f6f6b2d6b6579732d6e6f742d612d73656372657431"
 $LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
 require "securerandom"
 require "webmock/rspec"

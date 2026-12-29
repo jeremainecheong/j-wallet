@@ -63,11 +63,18 @@ module Jwallet
       # jittered exponential backoff, when CockroachDB reports a conflict. It
       # must be the outermost transaction: a retry inside an enclosing
       # transaction cannot work, because the enclosing one is already aborted.
-      def transaction(db, max_attempts: 5, base_delay: 0.01, sleeper: ->(s) { sleep(s) })
+      def transaction(db, **)
+        retrying(db, **) { db.transaction { yield db } }
+      end
+
+      # The same retries for a block that is a single statement. CockroachDB
+      # runs a lone statement as its own transaction, so it is just as atomic
+      # as Db.transaction and saves the round trips for BEGIN and COMMIT.
+      def retrying(db, max_attempts: 5, base_delay: 0.01, sleeper: ->(s) { sleep(s) })
         raise ArgumentError, "Db.transaction must be the outermost transaction" if db.in_transaction?
 
         Db.observer.transaction do
-          with_retries(max_attempts, base_delay, sleeper) { db.transaction { yield db } }
+          with_retries(max_attempts, base_delay, sleeper) { yield db }
         end
       end
 

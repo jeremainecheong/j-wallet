@@ -130,14 +130,14 @@ module Onboarding
 
   # For code that is about to let the merchant use a product, inside its own
   # transaction. Raises NotEligible with the reasons.
-  # merchant: the merchant row when the caller has already read (and locked)
-  # it, which saves reading it again.
-  def require_eligible!(db, merchant_id, product, merchant: nil)
+  # facts: what Eligibility.decide needs (merchant:, account:, restrictions:)
+  # when the caller has already read them, which saves reading them again.
+  def require_eligible!(db, merchant_id, product, facts: nil)
     raise InvalidRequest, "unknown product #{product}" unless Eligibility::PRODUCTS.include?(product)
 
-    merchant ||= Merchants.find!(db, merchant_id)
-    account = db[ACCOUNTS].where(merchant_id:).first
-    decision = Eligibility.decide(merchant:, account:, restrictions: active_restrictions(db, merchant_id)).fetch(product)
+    facts ||= { merchant: Merchants.find!(db, merchant_id), account: db[ACCOUNTS].where(merchant_id:).first,
+                restrictions: active_restrictions(db, merchant_id) }
+    decision = Eligibility.decide(**facts).fetch(product)
     raise NotEligible.new(product, decision["reasons"]) unless decision["eligible"]
 
     true

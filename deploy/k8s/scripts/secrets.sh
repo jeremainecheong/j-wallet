@@ -2,7 +2,8 @@
 # Creates or updates one Secret per service, each holding only what that
 # service needs:
 #   jwallet-stripe        STRIPE_* and RECON_STRIPE_KEY (stripe-bridge roles, recon)
-#   jwallet-core          JWALLET_FIELD_KEYS, MAIL_SECRETS_KEY and every CORE_TOKEN_* it accepts
+#   jwallet-core          JWALLET_FIELD_KEYS, WEBHOOK_SECRET_KEYS, MAIL_SECRETS_KEY and every CORE_TOKEN_* it accepts
+#   jwallet-webhooks      WEBHOOK_SECRET_KEYS (webhook-delivery)
 #   jwallet-mail          MAIL_SECRETS_KEY, RESEND_API_KEY, SMTP_URL (mail roles)
 #   jwallet-edge-api      SECRET_KEY_BASE, OPS_API_TOKEN, CORE_TOKEN_EDGE_API
 #   jwallet-orchestrator  CORE_TOKEN_ORCHESTRATOR
@@ -53,6 +54,9 @@ orchestrator_token="$(value CORE_TOKEN_ORCHESTRATOR jwallet-core "$(random)")"
 put jwallet-core JWALLET_FIELD_KEYS "$(value JWALLET_FIELD_KEYS jwallet-core "k1:$(random)")"
 put jwallet-core CORE_TOKEN_EDGE_API "${edge_token}"
 put jwallet-core CORE_TOKEN_ORCHESTRATOR "${orchestrator_token}"
+webhook_keys="$(value WEBHOOK_SECRET_KEYS jwallet-core "k1:$(random)")"
+put jwallet-core WEBHOOK_SECRET_KEYS "${webhook_keys}"
+put jwallet-webhooks WEBHOOK_SECRET_KEYS "${webhook_keys}"
 mail_key="$(value MAIL_SECRETS_KEY jwallet-core "$(random)")"
 put jwallet-core MAIL_SECRETS_KEY "${mail_key}"
 put jwallet-mail MAIL_SECRETS_KEY "${mail_key}"
@@ -72,7 +76,7 @@ fi
 
 # jwallet-stripe goes last: until then it may still hold the only copy of the
 # keys being moved out of it.
-for name in jwallet-core jwallet-mail jwallet-edge-api jwallet-orchestrator jwallet-web grafana-admin jwallet-loadgen jwallet-stripe; do
+for name in jwallet-core jwallet-webhooks jwallet-mail jwallet-edge-api jwallet-orchestrator jwallet-web grafana-admin jwallet-loadgen jwallet-stripe; do
   [[ -f "${tmp}/${name}" ]] || continue
   kc create secret generic "${name}" --from-env-file="${tmp}/${name}" --dry-run=client -o yaml | kc apply -f -
 done

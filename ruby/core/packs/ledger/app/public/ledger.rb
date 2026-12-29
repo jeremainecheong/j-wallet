@@ -5,10 +5,13 @@
 # Every movement is a journal whose postings sum to zero. Postings are never
 # changed after commit (UPDATE and DELETE are revoked in the database), and a
 # correction is a new journal. Each ledger account has a materialised balance,
-# updated in the same transaction as its postings.
+# updated in the same transaction as its postings: one row for an account
+# that may not go below zero, several (balance_shards) for one that may, so
+# payments do not queue on the platform's and merchants' busy accounts.
 module Ledger
   ACCOUNTS = Sequel[:ledger][:ledger_accounts]
   BALANCES = Sequel[:ledger][:balances]
+  BALANCE_SHARDS = Sequel[:ledger][:balance_shards]
   JOURNALS = Sequel[:ledger][:journals]
   POSTINGS = Sequel[:ledger][:postings]
 
@@ -49,6 +52,35 @@ module Ledger
 
     def store(key, id) = @lock.synchronize { @ids[key] = id }
     def clear = @lock.synchronize { @ids.clear }
+  end
+
+  # What a posting needs to know about an account and that never changes: its
+  # currency and whether it has a floor (may not go below zero). Remembered
+  # like AccountIds, and forgotten all at once when it grows past MAX, since
+  # every wallet that moves money passes through here.
+  module AccountRules
+    Rule = Data.define(:currency, :floor)
+    MAX = 100_000
+    @rules = {}
+    @lock = Mutex.new
+
+    module_function
+
+    # {id => Rule} for the ids that exist.
+    def fetch(db, ids)
+      known = @lock.synchronize { @rules.slice(*ids) }
+      return known if known.size == ids.size
+
+      read = db[ACCOUNTS].where(id: ids - known.keys).select_map(%i[id currency non_negative])
+                         .to_h { |id, currency, non_negative| [id, Rule.new(currency:, floor: non_negative)] }
+      @lock.synchronize do
+        @rules.clear if @rules.size + read.size > MAX
+        @rules.update(read)
+      end
+      known.merge(read)
+    end
+
+    def clear = @lock.synchronize { @rules.clear }
   end
 
   module_function
@@ -105,10 +137,26 @@ module Ledger
 
   # A currency the platform can settle: it has platform accounts to post to.
   def supported_currency?(db, currency)
-    !db[ACCOUNTS].where(owner_type: "platform", owner_id: nil, purpose: "fee_revenue", currency:).empty?
+    !platform_account(db, "fee_revenue", currency).nil?
+  rescue UnknownAccount
+    false
   end
 
+  # What the account holds, in minor units.
   def balance(db, ledger_account_id)
-    db[BALANCES].where(ledger_account_id:).get(:amount) or raise UnknownAccount, ledger_account_id
+    balances(db, [ledger_account_id])[ledger_account_id] or raise UnknownAccount, ledger_account_id
+  end
+
+  # What several accounts hold, from one snapshot: {id => minor units}. The
+  # balance row plus any shards, each read by primary key.
+  def balances(db, ledger_account_ids)
+    return {} if ledger_account_ids.empty?
+
+    parts = [BALANCES, BALANCE_SHARDS].map do |table|
+      db[table].where(ledger_account_id: ledger_account_ids).select(:ledger_account_id, :amount)
+    end
+    parts.reduce { |all, part| all.union(part, all: true, from_self: false) }
+         .from_self.group(:ledger_account_id)
+         .select_hash(:ledger_account_id, Sequel.cast(Sequel.function(:sum, :amount), :int8).as(:amount))
   end
 end

@@ -7,7 +7,7 @@ STACK   := docker compose $(if $(wildcard .env),--env-file .env) -f deploy/compo
            $(if $(filter sandbox,$(STRIPE)),-f deploy/compose/docker-compose.sandbox.yml) \
            $(if $(OBSERVE),-f deploy/compose/docker-compose.observability.yml)
 
-.PHONY: up down reset stack stack-down observe kind kind-down migrate seed changefeeds sql proto test test-ruby test-python test-web test-sdks lint
+.PHONY: up down reset stack stack-down observe kind kind-down migrate seed changefeeds sql proto test test-ruby test-python test-web test-sdks test-observability perf lint security
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -76,7 +76,15 @@ test-sdks:     ## generated types up to date, then each client library's and the
 test-observability: ## alert rules, their tests, dashboards and runbook links
 	observability/check.sh
 
+perf:          ## time every journey against test/load/targets.json (needs the stack, with RATE_LIMIT_PER_SECOND raised)
+	cd python && ADMIN_DATABASE_URL=$${ADMIN_DATABASE_URL:-postgresql://root@localhost:26257/jwallet?sslmode=disable} \
+		CORE_TOKEN_LOADGEN=$${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token} \
+		uv run jwallet-loadgen check --targets ../test/load/targets.json
+
 lint:
 	cd ruby && bundle exec rubocop . ../sdks
 	cd python && uv run ruff check . && uv run ruff format --check .
 	cd web && npm run lint
+
+security:      ## known holes in dependencies, and secrets in git history
+	test/security/scan.sh

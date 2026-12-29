@@ -1,5 +1,8 @@
 # Load tests
 
+Two questions, two commands: `make perf` asks whether what people wait for is still fast, and
+`jwallet-loadgen run` asks how core behaves when many writers want the same rows.
+
 `jwallet-loadgen` (python/packages/jwallet_loadgen) drives core over gRPC from many threads, then proves the
 ledger still counts. A run is only reported as VALID when, afterwards:
 
@@ -15,6 +18,7 @@ faster (MaplePay guide, chapter 05).
 ```sh
 make up migrate seed                            # CockroachDB
 export CORE_TOKEN_LOADGEN=local-only-loadgen-caller-token   # both terminals: core accepts loadgen by this
+export $(grep -E "^(JWALLET_FIELD_KEYS|WEBHOOK_SECRET_KEYS)" .env.example)
 (cd ruby/core && JWALLET_ALLOW_TEST_FUNDING=1 JWALLET_ALLOW_TEST_ONBOARDING=1 JWALLET_ALLOW_TEST_VERIFICATION=1 \
   MAIL_SECRETS_KEY=local-only-not-a-secret-0123456789abcdef \
   DATABASE_URL=postgresql://ruby_core@localhost:26257/jwallet?sslmode=disable bundle exec bin/core)
@@ -28,12 +32,49 @@ uv run --python 3.14t jwallet-loadgen probe     # do threads run in parallel her
 
 On Kubernetes (`make kind` sets the token; elsewhere run `LOADGEN=1 deploy/k8s/scripts/secrets.sh` first): `kubectl apply -k deploy/k8s/components/loadgen`, then `kubectl -n jwallet logs -f job/loadgen`.
 
+## Is it still fast? `make perf`
+
+Needs the whole stack with changefeeds and a raised per-merchant rate limit, or the limiter is what gets measured:
+`RATE_LIMIT_PER_SECOND=100000 test/stress/stack.sh core edge dispatcher delivery`.
+
+It drives edge_api over HTTP on 8 threads, 5 seconds per journey, then compares each with
+`test/load/targets.json` and exits 1 on a miss, a failed request or a ledger that does not add up. It takes about
+a minute. Run single journeys with `jwallet-loadgen api --journeys pay,balance` and only webhooks with
+`jwallet-loadgen webhooks`.
+
+| journey | before: per s, p50, p99 | after: per s, p50, p99 | after, second run | target p50 / p99 |
+|---|---|---|---|---|
+| wallet-page: the wallet home screen | 85, 95 ms, 134 ms | 176, 41 ms, 116 ms | 149, 49 ms, 164 ms | 90 / 250 ms |
+| checkout-page: opening a checkout link | 210, 35 ms, 69 ms | 344, 22 ms, 48 ms | 195, 39 ms, 81 ms | 50 / 120 ms |
+| pay: paying an order from the wallet | 44, 139 ms, 294 ms | 66, 86 ms, 155 ms | 54, 108 ms, 201 ms | 160 / 350 ms |
+| send-money: to another buyer | 76, 104 ms, 142 ms | 129, 60 ms, 98 ms | 113, 69 ms, 114 ms | 120 / 300 ms |
+| create-order: `POST /v1/orders` | 130, 57 ms, 111 ms | 252, 29 ms, 82 ms | 211, 36 ms, 81 ms | 65 / 160 ms |
+| orders-page: 100 orders | 137, 56 ms, 88 ms | 155, 49 ms, 89 ms | 129, 59 ms, 111 ms | 85 / 180 ms |
+| balance: `GET /v1/balance` | 281, 27 ms, 51 ms | 519, 15 ms, 30 ms | 428, 18 ms, 37 ms | 32 / 90 ms |
+| payouts-page | 538, 14 ms, 26 ms | 682, 11 ms, 25 ms | 525, 14 ms, 31 ms | 25 / 60 ms |
+| webhooks: order committed to merchant notified | 33, 16,552 ms, 30,389 ms | 126, 192 ms, 327 ms | 120, 181 ms, 312 ms | 500 / 2,000 ms |
+
+The second run also has the billing and per-address limit work that landed the same day, and more services
+running beside it. The checkout page gained in one run and not in the other, and the orders
+and payouts pages did not change beyond noise: the orders query takes 3 ms of its 50, the rest is outside the
+database.
+
+Measured 2026-12-29 on a 4 vCPU, 16 GB cloud VM running the load, every service and a single CockroachDB node, so
+the parts compete for CPU and absolute numbers on real hardware will differ. A merchant's server takes 100 ms to
+answer in the webhooks row, which is part of the lag. Targets are roughly twice the measured median: the same build
+varies by up to a third between runs here, and a check that fails at random gets ignored. They catch a journey
+that got twice as slow, not one that got 10% slower.
+
+**Comparing two versions.** Run both cores at once on different ports (`CORE_GRPC_PORT`) against the same database and
+alternate `jwallet-loadgen run --target`. Numbers from different days, or before and after the database grew, do
+not compare.
+
 ## Scenarios
 
 | name | shape | what it shows |
 |---|---|---|
 | `spread` | P2P transfers between random pairs of many wallets | the throughput ceiling with little contention |
-| `hot-wallet` | every transfer pays one wallet | all writers queue on one balance row: throughput falls, p99 climbs |
+| `hot-wallet` | every transfer pays one wallet | all writers queue on one balance row, which has a floor to check: throughput falls, p99 climbs |
 | `hot-merchant` | many buyers pay orders of one merchant (OrdersService) | the hot merchant from chapter 05: every payment locks the merchant |
 
 Add one by subclassing `Scenario` in `scenarios.py` (setup, `next_op`, and how a committed request changes
@@ -70,3 +111,22 @@ hot-merchant (3.14t, after PR 3 landed): 37 payments/s, p99 2.2 s, VALID. All ru
 because loadgen used about 0.1 of a core: the bottleneck is core (Ruby threads under its own lock) and
 CockroachDB, not the client. The hot wallet cuts throughput by three quarters and multiplies p99, which is
 the chapter 05 lesson: contention on one row, not CPU, sets the ceiling.
+
+## Hot accounts and what was tried (2026-12-29, 32 threads, same machine)
+
+Old and new core side by side on one database, alternating, two 6 second runs each, all VALID:
+
+| scenario | before: committed/s, p50, p99 | after: committed/s, p50, p99 |
+|---|---|---|
+| spread | 194, 150 ms, 371 ms | 223, 129 ms, 335 ms |
+| hot-merchant | 60, 283 ms, 1,593 ms | 94, 183 ms, 503 ms |
+
+What helped: balances without a floor in 16 shards (`db/migrations/0160_balance_shards.sql`), fewer statements per
+request, short wallet activity queries instead of one that joined everything, 8 edge_api threads instead of 3, and a
+webhook sender that claims work for 32 threads rather than sending in batches from 4.
+
+What did not help, so it is not here: prepared statements (CockroachDB already caches these plans), YJIT for core (it
+waits on the database; edge_api has it on), a SQL view adding up the shards (it scanned whole tables), and forcing
+generic plans for wallet activity (slower). The limit now is CockroachDB's CPU: about 2 of the 4 cores under load.
+A wallet that everyone pays (`hot-wallet`) still queues on one row by design, because that row is what stops it
+going below zero.

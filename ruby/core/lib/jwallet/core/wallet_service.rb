@@ -16,7 +16,10 @@ module Jwallet
       end
 
       def open_wallet(request, _call)
-        handle { V1::OpenWalletResponse.new(wallet_id: Wallet.open(@db, owner_id: request.owner_id, currency: request.currency)) }
+        handle do
+          wallet = Wallet.open_with_balance(@db, owner_id: request.owner_id, currency: request.currency)
+          V1::OpenWalletResponse.new(wallet_id: wallet.fetch(:id), available: to_proto(wallet.fetch(:available)))
+        end
       end
 
       def get_balance(request, _call)

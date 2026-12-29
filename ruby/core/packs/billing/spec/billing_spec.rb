@@ -34,6 +34,7 @@ RSpec.describe Billing, :db do
     end
 
     it "refuses to change a published version in place" do
+      described_class.plans(db) # publish the real ones first, or an empty database would keep the edited price
       plans = described_class::Catalog.load_file
       plans[1] = plans[1].merge(monthly_price: 1)
       expect { described_class::Catalog.sync(db, plans) }.to raise_error(described_class::InvalidRequest, /raise its version/)

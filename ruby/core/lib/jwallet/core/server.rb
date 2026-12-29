@@ -48,6 +48,9 @@ module Jwallet
       attr_reader :health
 
       def start
+        # A missing key stops core here, not the first request that needs it.
+        Jwallet::Shared::FieldCipher.default
+        WebhookDispatcher.secrets
         @server.add_http2_port("0.0.0.0:#{@port}", :this_port_is_insecure)
         @server.handle(@health)
         (@services || SERVICES.map(&:new)).each { |service| @server.handle(service) }

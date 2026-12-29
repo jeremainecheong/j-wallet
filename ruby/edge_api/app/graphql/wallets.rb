@@ -15,9 +15,7 @@ module Wallets
   def find(core, buyer_id:, currency:, deadline:)
     raise GraphQL::ExecutionError, "currency must be an ISO 4217 code such as USD" unless CURRENCY.match?(currency)
 
-    wallet_id = Checkout.wallet_id(core, buyer_id:, currency:, deadline:)
-    available = core.wallet.get_balance(V1::GetBalanceRequest.new(wallet_id:), deadline:).available
-    { id: wallet_id, currency:, available: }
+    { currency:, **Checkout.wallet(core, buyer_id:, currency:, deadline:) }
   end
 
   # A page of the wallet's statement: { entries:, next_cursor: }.

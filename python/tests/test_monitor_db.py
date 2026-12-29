@@ -40,12 +40,20 @@ def add_account(conn, amount, non_negative=True):
         (uuid.uuid4(), non_negative),
     ).fetchone()
     conn.execute("INSERT INTO ledger.balances (ledger_account_id, amount) VALUES (%s, %s)", (account, amount))
+    return account
 
 
 def test_books_that_do_not_sum_to_zero_are_reported_to_the_cent(conn):
     add_account(conn, 1_000)
     add_account(conn, -999, non_negative=False)
     assert value(checks.ledger(conn), "jwallet_ledger_imbalance_minor", currency="XTS") == 1
+
+
+def test_a_balance_spread_over_shards_counts_in_full(conn):
+    add_account(conn, 1_000)
+    account = add_account(conn, -400, non_negative=False)
+    conn.execute("INSERT INTO ledger.balance_shards VALUES (%s, 0, -350), (%s, 1, -250)", (account, account))
+    assert value(checks.ledger(conn), "jwallet_ledger_imbalance_minor", currency="XTS") == 0
 
 
 def test_an_overdrawn_wallet_is_counted(conn):

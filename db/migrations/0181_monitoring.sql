@@ -9,9 +9,13 @@ USE jwallet;
 
 CREATE SCHEMA IF NOT EXISTS monitoring;
 
+-- A balance is its row plus its shards (0160).
 CREATE VIEW IF NOT EXISTS monitoring.balances AS
-  SELECT a.owner_type, a.purpose, a.currency, a.non_negative, b.amount
-    FROM ledger.balances AS b JOIN ledger.ledger_accounts AS a ON a.id = b.ledger_account_id;
+  SELECT a.owner_type, a.purpose, a.currency, a.non_negative, (b.amount + COALESCE(s.amount, 0))::INT8 AS amount
+    FROM ledger.balances AS b
+    JOIN ledger.ledger_accounts AS a ON a.id = b.ledger_account_id
+    LEFT JOIN (SELECT ledger_account_id, sum(amount) AS amount FROM ledger.balance_shards GROUP BY ledger_account_id) AS s
+           ON s.ledger_account_id = b.ledger_account_id;
 
 CREATE VIEW IF NOT EXISTS monitoring.recon_runs AS
   SELECT id, run_type, status, created_at, claimed_at, finished_at FROM recon.runs;

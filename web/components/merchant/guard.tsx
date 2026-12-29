@@ -1,16 +1,20 @@
+import { redirect, unstable_rethrow } from "next/navigation";
 import { AlertCircle } from "@/components/icons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { MerchantApiError, merchantKey } from "@/lib/merchant/api";
-import { MerchantSignIn, RetryLink } from "./forms";
+import { MerchantApiError } from "@/lib/merchant/api";
+import { currentTeam } from "@/lib/team/api";
+import { RetryLink } from "./forms";
 
-// Renders the sign-in card when there is no key, and the page otherwise. A
-// 401 from the API (revoked key) also lands on sign-in.
+// Renders a dashboard page for someone who is signed in with a business open,
+// and sends everyone else to sign in or set one up. A session that ends
+// between two calls lands on sign-in as well.
 export async function WithMerchant({ children }: { children: () => Promise<React.ReactNode> }) {
-  if (!(await merchantKey())) return <MerchantSignIn />;
   try {
+    await currentTeam();
     return await children();
   } catch (error) {
-    if (error instanceof MerchantApiError && error.status === 401) return <MerchantSignIn />;
+    unstable_rethrow(error);
+    if (error instanceof MerchantApiError && error.status === 401) redirect("/sign-in?ended=1");
     return <LoadError error={error} />;
   }
 }

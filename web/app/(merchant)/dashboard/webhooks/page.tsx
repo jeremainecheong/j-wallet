@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { DisableWebhookButton, NewWebhookDialog, ResendButton } from "@/components/merchant/forms";
 import { WithMerchant } from "@/components/merchant/guard";
+import { Can } from "@/components/team/Can";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Badge } from "@/components/ui/badge";
@@ -20,7 +21,11 @@ export default function WebhooksPage() {
       <PageHeader
         title="Webhooks"
         description="jwallet tells your server about orders, payments and refunds as they happen. Deliveries are signed and retried."
-        actions={<NewWebhookDialog />}
+        actions={
+          <Can permission="developers.manage">
+            <NewWebhookDialog />
+          </Can>
+        }
       />
       <Suspense fallback={<Skeleton className="h-72 rounded-xl" />}>
         <WithMerchant>{() => Endpoints()}</WithMerchant>
@@ -64,7 +69,9 @@ async function Endpoints() {
             </CardDescription>
             {endpoint.status === "enabled" && (
               <CardAction>
-                <DisableWebhookButton endpointId={endpoint.id} />
+                <Can permission="developers.manage">
+                  <DisableWebhookButton endpointId={endpoint.id} />
+                </Can>
               </CardAction>
             )}
           </CardHeader>
@@ -98,7 +105,9 @@ async function Endpoints() {
                     </TableCell>
                     <TableCell className="text-muted-foreground hidden lg:table-cell">{unixTime(delivery.created)}</TableCell>
                     <TableCell>
-                      <ResendButton endpointId={endpoint.id} eventId={delivery.event} />
+                      <Can permission="developers.manage">
+                        <ResendButton endpointId={endpoint.id} eventId={delivery.event} />
+                      </Can>
                     </TableCell>
                   </TableRow>
                 ))}

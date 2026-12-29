@@ -17,6 +17,8 @@ class KarafkaApp < Karafka::App
                      "statistics.interval.ms": Jwallet::Telemetry::Kafka::STATISTICS_EVERY_MS }
     config.client_id = "jwallet-webhook-dispatcher"
     config.group_id = ENV.fetch("WEBHOOK_CONSUMER_GROUP", "webhook-dispatcher")
+    # How long a poll waits to fill a batch: the most this adds to a webhook.
+    config.max_wait_time = 50
     config.logger = Jwallet::WebhookDispatcher.logger
   end
 
