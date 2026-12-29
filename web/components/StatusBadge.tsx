@@ -13,6 +13,7 @@ const TONES: Record<string, Tone> = {
   enabled: "success",
   done: "success",
   won: "success",
+  selling: "success",
   warning_closed: "success",
   authorized: "info",
   approved: "info",
@@ -40,6 +41,8 @@ const TONES: Record<string, Tone> = {
   transferred: "info",
   canceled: "outline",
   disabled: "outline",
+  off: "outline",
+  sold_out: "secondary",
 };
 
 export function statusLabel(status: string): string {

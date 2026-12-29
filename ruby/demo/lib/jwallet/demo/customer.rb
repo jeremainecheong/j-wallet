@@ -17,6 +17,7 @@ module Jwallet
       # Returns the Sale, or nil when they walked away.
       def buy(purchase)
         shop, buyer, item, amount = purchase.to_h.values_at(:shop, :buyer, :item, :amount)
+        return buy_from_link(purchase) if purchase.link
         return book(shop, buyer, item, amount) if shop.trait?("captures_later")
 
         order_id = @actions.order(shop, item, amount)
@@ -45,6 +46,14 @@ module Jwallet
       end
 
       private
+
+      def buy_from_link(purchase)
+        shop, buyer, item, amount = purchase.to_h.values_at(:shop, :buyer, :item, :amount)
+        order_id = @actions.order_from(purchase.link, amount) or return
+        return @actions.pay_as_guest(shop, item, order_id, amount, Catalog::CARDS.sample(random: @rng)) if buyer.guest?
+
+        @actions.pay(shop, buyer, item, order_id, amount, from_wallet: wallet_share(buyer, amount))
+      end
 
       def book(shop, buyer, item, amount)
         order_id = @actions.order(shop, item, amount, intent: "AUTHORIZE")

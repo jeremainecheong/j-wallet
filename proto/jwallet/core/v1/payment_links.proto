@@ -1,0 +1,151 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "google/protobuf/timestamp.proto";
+import "jwallet/core/v1/common.proto";
+import "jwallet/core/v1/orders.proto";
+
+// Payment links: a merchant sells one thing at a public address. Every buyer
+// who pays gets an order of their own that carries the link's id.
+service PaymentLinksService {
+  rpc CreatePaymentLink(CreatePaymentLinkRequest) returns (CreatePaymentLinkResponse);
+  // A merchant's own link, with its sales.
+  rpc GetPaymentLink(GetPaymentLinkRequest) returns (GetPaymentLinkResponse);
+  // Newest first, paged with a cursor.
+  rpc ListPaymentLinks(ListPaymentLinksRequest) returns (ListPaymentLinksResponse);
+  // Changes the fields that are set. The price never changes: buyers may be
+  // looking at it.
+  rpc UpdatePaymentLink(UpdatePaymentLinkRequest) returns (UpdatePaymentLinkResponse);
+  // What a buyer who opened the address may see. Leaves the sales out.
+  rpc ResolvePaymentLink(ResolvePaymentLinkRequest) returns (ResolvePaymentLinkResponse);
+  // Creates the buyer's order, when they decide to pay.
+  rpc OpenPaymentLinkOrder(OpenPaymentLinkOrderRequest) returns (OpenPaymentLinkOrderResponse);
+}
+
+enum PaymentLinkPricing {
+  PAYMENT_LINK_PRICING_UNSPECIFIED = 0;
+  // Everyone pays the same amount.
+  PAYMENT_LINK_PRICING_FIXED = 1;
+  // The buyer chooses the amount, from minimum up.
+  PAYMENT_LINK_PRICING_OPEN = 2;
+}
+
+enum PaymentLinkAvailability {
+  PAYMENT_LINK_AVAILABILITY_UNSPECIFIED = 0;
+  PAYMENT_LINK_AVAILABILITY_OPEN = 1;
+  // Every unit is sold or being paid for.
+  PAYMENT_LINK_AVAILABILITY_SOLD_OUT = 2;
+  // The merchant switched it off.
+  PAYMENT_LINK_AVAILABILITY_CLOSED = 3;
+  // The merchant cannot take payments at the moment.
+  PAYMENT_LINK_AVAILABILITY_PAUSED = 4;
+}
+
+message PaymentLink {
+  string id = 1;
+  // The public part of the address.
+  string code = 2;
+  string merchant_id = 3;
+  string title = 4;
+  string description = 5;
+  PaymentLinkPricing pricing = 6;
+  // FIXED only.
+  Money amount = 7;
+  // OPEN only.
+  Money minimum = 8;
+  // OPEN only, optional: what the amount field starts with.
+  Money suggested = 9;
+  // How many can be sold. Unset for no limit.
+  optional int64 quantity = 10;
+  // Units not sold and not being paid for. Unset for no limit.
+  optional int64 remaining = 11;
+  bool active = 12;
+  google.protobuf.Timestamp created_at = 13;
+  string return_url = 14;
+  // Paid orders and what they add up to, before fees and refunds.
+  int64 sales = 15;
+  Money collected = 16;
+  // Set by ResolvePaymentLink only.
+  string merchant_name = 17;
+  PaymentLinkAvailability availability = 18;
+  // OPEN only: the most a buyer may choose.
+  Money maximum = 19;
+}
+
+message CreatePaymentLinkRequest {
+  IdempotencyContext idempotency = 1;
+  string merchant_id = 2;
+  string title = 3;
+  string description = 4;
+  PaymentLinkPricing pricing = 5;
+  string currency = 6;
+  // FIXED only.
+  int64 amount_minor = 7;
+  // OPEN only; 0 for the lowest allowed.
+  int64 minimum_minor = 8;
+  // OPEN only; 0 for none.
+  int64 suggested_minor = 9;
+  optional int64 quantity = 10;
+  // Where checkout sends the buyer after paying. https, or http for localhost.
+  string return_url = 11;
+}
+
+message CreatePaymentLinkResponse {
+  PaymentLink payment_link = 1;
+}
+
+message GetPaymentLinkRequest {
+  string merchant_id = 1;
+  string id = 2;
+}
+
+message GetPaymentLinkResponse {
+  PaymentLink payment_link = 1;
+}
+
+message ListPaymentLinksRequest {
+  string merchant_id = 1;
+  // 1 to 100; 0 means 10.
+  int32 limit = 2;
+  // The last id of the previous page.
+  string starting_after = 3;
+}
+
+message ListPaymentLinksResponse {
+  repeated PaymentLink payment_links = 1;
+  bool has_more = 2;
+}
+
+message UpdatePaymentLinkRequest {
+  string merchant_id = 1;
+  string id = 2;
+  optional string title = 3;
+  optional string description = 4;
+  optional bool active = 5;
+  // Not below what is already taken. 0 removes the limit.
+  optional int64 quantity = 6;
+}
+
+message UpdatePaymentLinkResponse {
+  PaymentLink payment_link = 1;
+}
+
+message ResolvePaymentLinkRequest {
+  string code = 1;
+}
+
+message ResolvePaymentLinkResponse {
+  PaymentLink payment_link = 1;
+}
+
+message OpenPaymentLinkOrderRequest {
+  IdempotencyContext idempotency = 1;
+  string code = 2;
+  // What the buyer was shown (FIXED) or chose (OPEN).
+  int64 amount_minor = 3;
+}
+
+message OpenPaymentLinkOrderResponse {
+  Order order = 1;
+}
