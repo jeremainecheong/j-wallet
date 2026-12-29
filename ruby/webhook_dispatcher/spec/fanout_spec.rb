@@ -6,6 +6,9 @@ RSpec.describe Jwallet::WebhookDispatcher::Fanout, :db do
   it "returns the secret once on create and never in listings" do
     endpoint = new_endpoint(merchant_id:)
     expect(endpoint["secret"]).to match(/\Awhsec_\h{64}\z/)
+    stored = wd::Endpoints.find!(db, endpoint["id"])[:secret]
+    expect(stored).to start_with("enc1.")
+    expect(wd::Endpoints.reveal(endpoint["id"], stored)).to eq(endpoint["secret"])
     expect(wd::Endpoints.list(db, merchant_id:)).to contain_exactly(hash_excluding("secret"))
   end
 
