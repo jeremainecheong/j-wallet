@@ -6,6 +6,7 @@ import { ReceiptPaper } from "@/components/buyer/ReceiptPaper";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { ActivityEntry } from "@/graphql/wallet";
+import { formatMoney } from "@/lib/money";
 
 // STAMP covers money that is finished; a pending refund gets no seal.
 const STAMP: Partial<Record<ActivityEntry["kind"], string>> = {
@@ -35,7 +36,8 @@ export function ReceiptDialog({
     entry.orderReference && ["Order", entry.orderReference.replace(/^order\s+/i, "")],
     person && [sent ? "To" : "From", person],
     card && [entry.kind === "CARD_REFUND" ? "Back to" : "Paid with", card],
-    entry.kind === "ORDER_PAYMENT" && ["Paid with", "jwallet balance"],
+    entry.reward && [entry.kind === "REFUND" ? "Back to your reward" : "Your reward", `${entry.kind === "REFUND" ? "" : "−"}${formatMoney(entry.reward)}`],
+    entry.kind === "ORDER_PAYMENT" && entry.amount.amountMinor !== "0" && ["Paid with", "jwallet balance"],
     ["Status", entry.pending ? "On its way" : "Complete"],
   ].filter(Boolean) as [string, string][];
 

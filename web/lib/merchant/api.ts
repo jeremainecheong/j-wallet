@@ -20,6 +20,8 @@ export type Order = {
   payment: string | null;
   checkout_url?: string;
   return_url?: string | null;
+  /** The part a reward from the shop covered. Only on one order read by itself. */
+  reward?: number;
 };
 
 export type CardPayment = {

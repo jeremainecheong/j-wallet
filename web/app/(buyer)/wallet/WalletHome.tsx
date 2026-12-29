@@ -18,6 +18,7 @@ import { recentPeople } from "@/lib/insights";
 import { cn } from "@/lib/utils";
 import { ActivityView } from "./ActivityView";
 import { HomeView } from "./HomeView";
+import { useRewards } from "./useRewards";
 import { useHistory } from "./useHistory";
 import { useSavedCards } from "./useSavedCards";
 
@@ -170,6 +171,7 @@ function SignedIn({
 }) {
   const { buyerId, email, wallet, recent } = state;
   const history = useHistory(wallet.currency, version);
+  const rewards = useRewards(version);
   const saved = useSavedCards(email !== null);
   const [sheet, setSheet] = useState<SheetName | null>(null);
   // Once opened a sheet stays mounted, so a retry after a lost connection still knows which payment it was making.
@@ -207,6 +209,7 @@ function SignedIn({
             recent={recent}
             history={history}
             cards={saved.failed ? [] : saved.cards}
+            rewards={rewards}
             refreshing={refreshing}
             onRefresh={onRefresh}
             onSheet={show}

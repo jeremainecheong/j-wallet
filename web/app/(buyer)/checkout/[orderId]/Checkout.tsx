@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArtIcon, type ArtIconName } from "@/components/art-icons";
-import { AlertCircle, ArrowRight, CreditCard, Layers, Loader2, RotateCcw, ShieldCheck, Wallet } from "@/components/icons";
+import { AlertCircle, ArrowRight, Award, CreditCard, Layers, Loader2, RotateCcw, ShieldCheck, Wallet } from "@/components/icons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,6 +39,9 @@ import {
 } from "@/lib/buyerSession";
 import { GraphQLRequestError, graphql } from "@/lib/graphql";
 import { covers, formatMoney } from "@/lib/money";
+import { afterReward, isZero, offerText } from "@/lib/rewards";
+import { CheckoutReward, RewardOutcomePanel } from "@/components/rewards/CheckoutReward";
+import type { OrderReward, RewardOutcome } from "@/graphql/rewards";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import { PocketFront } from "@/components/buyer/Pocket";
 import { MerchantAvatar } from "@/components/buyer/MerchantAvatar";
@@ -87,6 +90,10 @@ export function Checkout({ orderId }: { orderId: string }) {
   const lastCard = useRef<{ id: string; fresh: boolean } | null>(null);
   // Mutation results may leave the merchant out; keep the name from the first read.
   const [payee, setPayee] = useState<string | null>(null);
+  // What the shop gives back, whether to use it now, and what the payment earned.
+  const [offer, setOffer] = useState<OrderReward | null>(null);
+  const [useIt, setUseIt] = useState(true);
+  const [outcome, setOutcome] = useState<RewardOutcome | null>(null);
   const payeeName = useRef<string | null>(null);
   useEffect(() => {
     payeeName.current = payee;
@@ -112,6 +119,7 @@ export function Checkout({ orderId }: { orderId: string }) {
       if (!data.checkout) return dispatch({ type: "notFound" });
       const { order, fundingOptions } = data.checkout;
       setPayee(order.merchantName ?? null);
+      setOffer(data.orderReward);
       // A reload while a card payment is in flight picks it back up.
       const remembered = order.status !== "CREATED" ? rememberedAttempt(orderId) : null;
       const attempt = remembered ? await loadAttempt(remembered, controller.signal) : null;
@@ -173,9 +181,11 @@ export function Checkout({ orderId }: { orderId: string }) {
     };
   }, [processingId, orderId, cardFailed]);
 
+  const usable = offer && !isZero(offer.usable) ? offer.usable : null;
   const pay = useCallback(async () => {
     if (state.kind !== "ready" || !state.selected) return;
     const fundingKind = state.selected;
+    const reward = fundingKind === "WALLET" && useIt ? usable : null;
     let cardChoice: { stripePaymentMethodId?: string; savedPaymentMethodId?: string } = {};
     const option = state.options.find((o) => o.kind === fundingKind);
     dispatch({ type: "submit" });
@@ -206,6 +216,7 @@ export function Checkout({ orderId }: { orderId: string }) {
           // Pin the wallet leg shown to the buyer, so a balance change in between
           // cannot silently move more onto the card.
           walletAmountMinor: fundingKind === "SPLIT" ? option?.walletAmount?.amountMinor : undefined,
+          rewardMinor: reward?.amountMinor,
         },
       });
       const [error] = approveOrder.errors;
@@ -214,6 +225,14 @@ export function Checkout({ orderId }: { orderId: string }) {
         if (error?.code !== "RETRY") clearAttemptKey(orderId);
         if (error?.code !== "RETRY") cardFailed();
         dispatch({ type: "rejected", error: error ?? { code: "INTERNAL", message: "Payment was not completed." }, order: approveOrder.order });
+        // Show what the reward is now, so the next try is for a price the buyer has seen.
+        if (error?.code === "REWARD_CHANGED") {
+          const fresh = await graphql<CheckoutData, { orderId: string }>(CHECKOUT_QUERY, { orderId }).catch(() => null);
+          if (fresh?.checkout) {
+            setOffer(fresh.orderReward);
+            dispatch({ type: "refreshed", order: fresh.checkout.order, options: fresh.checkout.fundingOptions });
+          }
+        }
         return;
       }
       clearAttemptKey(orderId);
@@ -226,6 +245,7 @@ export function Checkout({ orderId }: { orderId: string }) {
           plan: approveOrder.fundingPlan,
         });
       } else if (approveOrder.payment) {
+        setOutcome(approveOrder.reward ?? null);
         dispatch({ type: "approved", order: approveOrder.order, payment: approveOrder.payment });
       }
     } catch (error) {
@@ -234,7 +254,7 @@ export function Checkout({ orderId }: { orderId: string }) {
       const message = error instanceof Error ? error.message : "Something went wrong.";
       dispatch({ type: "rejected", error: { code: "RETRY", message: `${message} You can safely try again.` } });
     }
-  }, [state, orderId, cardFailed]);
+  }, [state, orderId, cardFailed, usable, useIt]);
 
   // The sign-in form is gone once it worked: carry on from the name of the shop being paid.
   const arrived = useRef(false);
@@ -319,12 +339,21 @@ export function Checkout({ orderId }: { orderId: string }) {
           payment={state.payment}
           attempt={state.attempt}
           plan={state.plan ?? null}
+          offer={offer}
+          outcome={outcome}
         />
       );
     case "ready":
     case "paying": {
       const busy = state.kind === "paying";
       const canPay = payable(state.order) && state.selected !== null;
+      const wallet = state.options.find((option) => option.kind === "WALLET");
+      const fromBalance = state.selected === "WALLET";
+      // Without the reward the balance may not be enough, and then there is nothing to choose.
+      const optional = Boolean(wallet?.available && covers(wallet.available, state.order.amount));
+      const using = usable !== null && (useIt || !optional);
+      const balancePays = using ? afterReward(state.order.amount, usable) : state.order.amount;
+      const due = fromBalance ? balancePays : state.order.amount;
       return (
         <Card className={cn(SURFACE, "overflow-hidden pt-0", payable(state.order) && "pb-0")}>
           <CardHeader className="bg-brand sheen gap-6 px-6 pt-6 pb-7 text-white">
@@ -332,8 +361,13 @@ export function Checkout({ orderId }: { orderId: string }) {
             <div className="space-y-2">
               <CardDescription className="text-xs font-semibold tracking-[0.12em] text-white/70 uppercase">Amount due</CardDescription>
               <CardTitle className="text-[3.4rem] leading-none font-semibold tracking-[-0.035em]">
-                <RollingMoney amount={state.order.amount} />
+                <RollingMoney amount={due} testId="amount-due" />
               </CardTitle>
+              {fromBalance && using && (
+                <p className="text-sm text-white/75">
+                  {formatMoney(state.order.amount)} less your {formatMoney(usable)} reward
+                </p>
+              )}
             </div>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -354,10 +388,28 @@ export function Checkout({ orderId }: { orderId: string }) {
                     className="gap-3"
                   >
                     {offered(state.options).map((option) => (
-                      <FundingOptionRow key={option.kind} option={option} amount={state.order.amount} checked={state.selected === option.kind} />
+                      <FundingOptionRow key={option.kind} option={option} amount={balancePays} checked={state.selected === option.kind} />
                     ))}
                   </RadioGroup>
                 </fieldset>
+                {offer && (
+                  <CheckoutReward
+                    offer={offer}
+                    due={due}
+                    fromBalance={fromBalance}
+                    using={using}
+                    onUse={
+                      optional
+                        ? (use) => {
+                            // A different price is a different request. Paying twice is still impossible: the order takes one payment.
+                            clearAttemptKey(orderId);
+                            setUseIt(use);
+                          }
+                        : undefined
+                    }
+                    disabled={busy}
+                  />
+                )}
                 {(state.selected === "CARD" || state.selected === "SPLIT") && (
                   <PaymentMethodPicker ref={card} disabled={busy} prefer={cardPrefs.prefer} hide={cardPrefs.hide} />
                 )}
@@ -384,7 +436,7 @@ export function Checkout({ orderId }: { orderId: string }) {
             <CardFooter className="bg-card sticky bottom-0 z-10 flex-col gap-2 rounded-b-3xl pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:static sm:pb-6">
               <Button form="checkout-form" type="submit" size="xl" className="w-full" disabled={busy || !canPay} aria-busy={busy}>
                 {busy ? <Loader2 className="animate-spin" /> : <ShieldCheck />}
-                {busy ? "Paying…" : `Pay ${formatMoney(state.order.amount)}`}
+                {busy ? "Paying…" : isZero(due) ? "Use your reward" : `Pay ${formatMoney(due)}`}
               </Button>
               <p className="text-muted-foreground text-center text-xs">Sandbox payment. No real money moves.</p>
             </CardFooter>
@@ -410,12 +462,17 @@ function Payee({ name, order }: { name: string | null; order: Order }) {
 // Before sign-in: what is being paid and to whom, from the checkout link alone.
 function OrderPreview({ orderId, onMissing }: { orderId: string; onMissing: () => void }) {
   const [order, setOrder] = useState<Order | null | undefined>(undefined);
+  const [offer, setOffer] = useState<OrderReward | null>(null);
   const missing = useRef(onMissing);
   useEffect(() => {
     const controller = new AbortController();
     graphql<OrderPreviewData, { orderId: string }>(ORDER_PREVIEW_QUERY, { orderId }, { signal: controller.signal })
       // Nobody should sign in only to learn that the link leads nowhere.
-      .then(({ orderPreview }) => (orderPreview ? setOrder(orderPreview) : missing.current()))
+      .then(({ orderPreview, orderReward }) => {
+        if (!orderPreview) return missing.current();
+        setOrder(orderPreview);
+        setOffer(orderReward);
+      })
       .catch(() => {
         if (!controller.signal.aborted) setOrder(null);
       });
@@ -437,6 +494,11 @@ function OrderPreview({ orderId, onMissing }: { orderId: string; onMissing: () =
       <p className="mt-2 text-sm text-white/75">
         {payable(order) ? "Sign in below and pay in one tap." : `This order is ${STATUS_LABEL[order.status].toLowerCase()}.`}
       </p>
+      {payable(order) && offer?.shop.program && (
+        <p className="mt-4 flex items-center gap-2 border-t border-white/15 pt-4 text-sm font-medium" data-testid="preview-reward">
+          <Award className="size-5 shrink-0" aria-hidden /> {offerText(offer.shop.program)}
+        </p>
+      )}
     </div>
   );
 }
@@ -495,15 +557,23 @@ function Paid({
   payment,
   attempt,
   plan,
+  offer,
+  outcome,
 }: {
   name: string;
   order: Order;
   payment: { id: string; amount: Order["amount"] } | null;
   attempt: PaymentAttempt | null;
   plan: FundingPlan | null;
+  offer: OrderReward | null;
+  outcome: RewardOutcome | null;
 }) {
   const authorized = attempt?.status === "AUTHORIZED";
-  const amount = formatMoney(payment?.amount ?? order.amount);
+  const used = outcome && !isZero(outcome.used) ? outcome.used : null;
+  const total = payment?.amount ?? order.amount;
+  const paid = used ? afterReward(total, used) : total;
+  const free = isZero(paid);
+  const amount = formatMoney(paid);
   const back = returnLink(order.returnUrl, order.id);
   const heading = useRef<HTMLHeadingElement>(null);
   // The form that had focus is gone, so say the outcome and start from here.
@@ -514,7 +584,10 @@ function Paid({
           ["From your balance", formatMoney(plan.walletAmount)],
           ["On your card", formatMoney(plan.cardAmount)],
         ]
-      : [["Paid with", payment ? "jwallet balance" : "Card"]];
+      : [
+          ...(used ? ([["Price", formatMoney(total)], ["Your reward", `−${formatMoney(used)}`]] as [string, string][]) : []),
+          ...(free ? [] : ([["Paid with", payment ? "jwallet balance" : "Card"]] as [string, string][])),
+        ];
   return (
     <div className="text-center">
       <div className="relative mx-auto h-44 w-40" aria-hidden>
@@ -524,10 +597,10 @@ function Paid({
         <PocketFront className="h-24 [--sag:0.95rem]" />
       </div>
       <h1 ref={heading} tabIndex={-1} className="font-display rise-in mt-6 text-[2.5rem] leading-[1.1] text-balance outline-none" style={{ "--i": 6 } as React.CSSProperties}>
-        {authorized ? "Payment authorized" : "Paid. That was it."}
+        {authorized ? "Payment authorized" : free ? "This one was on them." : "Paid. That was it."}
       </h1>
       <p className="text-muted-foreground rise-in mx-auto mt-3 max-w-xs text-pretty" style={{ "--i": 7 } as React.CSSProperties}>
-        {authorized ? `${name} takes the ${amount} when your order ships.` : `${amount} is with ${name}.`}
+        {authorized ? `${name} takes the ${amount} when your order ships.` : free ? `Your reward covered it at ${name}.` : `${amount} is with ${name}.`}
       </p>
       <div className="relative mt-7">
         <div aria-hidden className="relative z-10 mx-2 h-3 rounded-full bg-gradient-to-b from-neutral-950 to-neutral-700 ring-1 ring-black/10 dark:ring-white/15" />
@@ -545,6 +618,7 @@ function Paid({
           </div>
         </div>
       </div>
+      {outcome && <RewardOutcomePanel offer={offer} outcome={outcome} />}
       {back && (
         <Button asChild size="xl" className="mb-2 w-full">
           <a href={back}>

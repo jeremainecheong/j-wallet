@@ -108,6 +108,7 @@ export const Settings = /* @__PURE__ */ icon("navigation/settings", paths.Settin
 export const Users = /* @__PURE__ */ icon("navigation/team", paths.Users);
 export const Bell = /* @__PURE__ */ icon("status/alerts", paths.Bell);
 export const Receipt = /* @__PURE__ */ icon("money/receipt", paths.Receipt);
+export const Award = /* @__PURE__ */ icon("money/reward", paths.Award);
 export const Store = /* @__PURE__ */ icon("money/shop", paths.Store);
 export const Key = /* @__PURE__ */ icon("objects/key", paths.Key);
 export const Calendar = /* @__PURE__ */ icon("objects/calendar", paths.Calendar);

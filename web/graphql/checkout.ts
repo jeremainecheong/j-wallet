@@ -1,6 +1,7 @@
 // Buyer checkout operations against edge_api's schema
 // (ruby/edge_api/app/graphql, dumped to ruby/edge_api/schema.graphql).
 import type { Money } from "@/lib/money";
+import { ORDER_REWARD_FIELDS, REWARD_OUTCOME_FIELDS, type OrderReward, type RewardOutcome } from "./rewards";
 
 export type OrderStatus = "CREATED" | "APPROVED" | "COMPLETED" | "VOIDED";
 export type FundingKind = "WALLET" | "CARD" | "SPLIT";
@@ -90,10 +91,11 @@ const ORDER_FIELDS = `
 export const ORDER_PREVIEW_QUERY = `
   query OrderPreview($orderId: ID!) {
     orderPreview(orderId: $orderId) { ${ORDER_FIELDS} }
+    orderReward(orderId: $orderId) { ${ORDER_REWARD_FIELDS} }
   }
 `;
 
-export type OrderPreviewData = { orderPreview: Order | null };
+export type OrderPreviewData = { orderPreview: Order | null; orderReward: OrderReward | null };
 
 export const CHECKOUT_QUERY = `
   query Checkout($orderId: ID!) {
@@ -110,12 +112,14 @@ export const CHECKOUT_QUERY = `
         cardAmount { amountMinor currency }
       }
     }
+    orderReward(orderId: $orderId) { ${ORDER_REWARD_FIELDS} }
   }
 `;
 
 export type CheckoutData = {
   viewer: { id: string } | null;
   checkout: { order: Order; fundingOptions: FundingOption[] } | null;
+  orderReward: OrderReward | null;
 };
 
 export const APPROVE_ORDER_MUTATION = `
@@ -125,6 +129,7 @@ export const APPROVE_ORDER_MUTATION = `
       payment { id fundingKind amount { amountMinor currency } }
       paymentAttempt { ${ATTEMPT_FIELDS} }
       fundingPlan { id status failureCode walletAmount { amountMinor currency } cardAmount { amountMinor currency } }
+      reward { ${REWARD_OUTCOME_FIELDS} }
       errors { code message }
     }
   }
@@ -136,6 +141,7 @@ export type ApproveOrderData = {
     payment: Payment | null;
     paymentAttempt: PaymentAttempt | null;
     fundingPlan?: FundingPlan | null;
+    reward?: RewardOutcome | null;
     errors: UserError[];
   };
 };
@@ -148,6 +154,8 @@ export type ApproveOrderVariables = {
     stripePaymentMethodId?: string;
     savedPaymentMethodId?: string;
     walletAmountMinor?: string;
+    // WALLET: the reward the buyer was shown, all of it or none.
+    rewardMinor?: string;
   };
 };
 

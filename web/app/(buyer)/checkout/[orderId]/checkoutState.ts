@@ -34,6 +34,8 @@ export type CheckoutEvent =
   | { type: "attemptStarted"; order: Order; attempt: PaymentAttempt; plan?: FundingPlan | null }
   | { type: "attemptUpdated"; attempt: PaymentAttempt }
   | { type: "slow" }
+  // The order was read again behind a refusal, which stays on screen.
+  | { type: "refreshed"; order: Order; options: FundingOption[] }
   | { type: "rejected"; error: UserError; order?: Order | null };
 
 // The buyer's part is done once the card is captured, or authorized for an
@@ -140,6 +142,13 @@ export function checkoutReducer(state: CheckoutState, event: CheckoutEvent): Che
       return settle(state.order, state.options, event.attempt, state.via, state.plan) ?? { ...state, attempt: event.attempt };
     case "slow":
       return state.kind === "processing" ? { ...state, slow: true } : state;
+    case "refreshed": {
+      if (state.kind !== "ready") return state;
+      const { order, options } = event;
+      if (order.status === "COMPLETED") return { kind: "paid", order, payment: null, attempt: null };
+      const stands = options.some((option) => option.kind === state.selected && option.enabled);
+      return { ...state, order, options, selected: stands ? state.selected : firstEnabled(options) };
+    }
     case "rejected":
       if (state.kind !== "paying") return state;
       if (event.order?.status === "COMPLETED") return { kind: "paid", order: event.order, payment: null, attempt: null };
