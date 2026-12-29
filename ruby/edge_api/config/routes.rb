@@ -133,6 +133,7 @@ Rails.application.routes.draw do
       resources :deals, only: %i[index create] do
         post :stop, on: :member
       end
+      resource :gift_cards, only: %i[show update]
       resources :discounts, only: %i[index create] do
         post :stop, on: :member
       end

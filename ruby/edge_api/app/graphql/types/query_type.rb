@@ -4,6 +4,7 @@ module Types
   # Buyer queries.
   class QueryType < BaseObject
     include Offers
+    include Gifts
 
     graphql_name "Query"
 

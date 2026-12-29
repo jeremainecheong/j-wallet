@@ -39,6 +39,7 @@ class GraphqlController < ApplicationController
       core: CoreClient,
       buyer_tokens: tokens,
       guest_tokens: GuestPaymentToken.default,
+      gift_tokens: GiftToken.default,
       buyer_id: (buyer_id unless locked),
       # Signed in, but the wallet is locked: whose it is, for the passkey that opens it.
       locked_buyer_id: (buyer_id if locked),

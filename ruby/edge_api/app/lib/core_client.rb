@@ -39,6 +39,7 @@ module CoreClient
   def funding = @funding ||= build(V1::FundingService)
   def prepaid = @prepaid ||= build(V1::PrepaidService)
   def deals = @deals ||= build(V1::DealsService)
+  def gift_cards = @gift_cards ||= build(V1::GiftCardsService)
   def discounts = @discounts ||= build(V1::DiscountsService)
   def disputes = @disputes ||= build(V1::DisputesService)
   def bank_topups = @bank_topups ||= build(V1::BankTopupsService)

@@ -27,6 +27,8 @@ module AddressLimits
     claim_reward: [120, 15.minutes],
     # Trying out codes. Everyone in a shop shares its Wi-Fi's one address.
     checkout_code: [120, 15.minutes],
+    # Each one with an address may send an email.
+    gift_card: [30, 15.minutes],
     invoice: [60, 15.minutes],
     till_order: [600, 15.minutes],
     store_order: [600, 15.minutes],
