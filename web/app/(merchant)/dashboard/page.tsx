@@ -3,6 +3,7 @@ import { AccountBanner } from "@/components/merchant/AccountBanner";
 import { CollectedPanel } from "@/components/merchant/CollectedPanel";
 import { NewOrderDialog } from "@/components/merchant/forms";
 import { WithMerchant } from "@/components/merchant/guard";
+import { Can } from "@/components/team/Can";
 import { OrderList } from "@/components/merchant/OrderList";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,7 +14,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 export default function OrdersPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
-      <PageHeader title="Orders" description="Everything buyers owe you or have paid. Create an order to get a checkout link." actions={<NewOrderDialog />} />
+      <PageHeader title="Orders" description="Everything buyers owe you or have paid. Create an order to get a checkout link." actions={<Can permission="payments.manage"><NewOrderDialog /></Can>} />
       <Suspense fallback={null}>
         <AccountBanner />
       </Suspense>

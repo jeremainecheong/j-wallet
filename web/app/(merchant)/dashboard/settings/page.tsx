@@ -1,0 +1,100 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { Coin } from "@/components/brand/Coin";
+import { Monitor } from "@/components/icons";
+import { WithMerchant } from "@/components/merchant/guard";
+import { PageHeader } from "@/components/shell/ConsoleShell";
+import { NameForm, SignOutDeviceButton, SignOutEverywhereButton } from "@/components/team/settings";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { List } from "@/lib/merchant/api";
+import { currentTeam, teamApi } from "@/lib/team/api";
+import { ago, deviceName, nowUnix } from "@/lib/team/format";
+import { roleLabel } from "@/lib/team/roles";
+import { can } from "@/lib/team/team";
+import type { Device } from "@/lib/team/types";
+
+export const metadata: Metadata = { title: "Settings" };
+
+export default function SettingsPage() {
+  return (
+    <>
+      <PageHeader title="Settings" description="Your business, your name and where you are signed in." />
+      <Suspense fallback={<Skeleton className="h-96 rounded-2xl" />}>
+        <WithMerchant>{() => Settings()}</WithMerchant>
+      </Suspense>
+    </>
+  );
+}
+
+async function Settings() {
+  const team = await currentTeam();
+  const { organisation, user } = team;
+  const { data: devices } = await teamApi<List<Device>>("/app/sessions");
+  const now = nowUnix();
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <Card>
+        <CardHeader>
+          <CardTitle>Business</CardTitle>
+          <CardDescription>What buyers see at checkout.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {can(team, "account.manage") ? (
+            <NameForm kind="business" name={organisation.name} />
+          ) : (
+            <div className="flex items-center gap-3">
+              <Coin name={organisation.name} />
+              <div className="min-w-0">
+                <p className="truncate font-medium">{organisation.name}</p>
+                <p className="text-muted-foreground text-sm">Owners and admins can rename it.</p>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>You</CardTitle>
+          <CardDescription className="break-all">
+            {user.email}, {roleLabel(organisation.role).toLowerCase()}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <NameForm kind="you" name={user.name} />
+        </CardContent>
+      </Card>
+      <Card className="gap-2 lg:col-span-2">
+        <CardHeader>
+          <CardTitle>Where you are signed in</CardTitle>
+          <CardDescription>Sign out anything you do not recognise. It takes effect within seconds.</CardDescription>
+        </CardHeader>
+        <ul className="divide-y">
+          {devices.map((device) => (
+            <li key={device.id} className="flex items-center gap-4 px-6 py-4">
+              <Monitor className="text-muted-foreground hidden size-5 shrink-0 sm:block" />
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-center gap-2 font-medium">
+                  {deviceName(device.user_agent)}
+                  {device.current && <Badge variant="secondary">This device</Badge>}
+                </p>
+                <p className="text-muted-foreground truncate text-sm">
+                  {device.ip && `${device.ip}, `}
+                  {device.current ? "active now" : `last active ${ago(device.last_seen, now).toLowerCase()}`}
+                </p>
+              </div>
+              {!device.current && <SignOutDeviceButton deviceId={device.id} device={deviceName(device.user_agent)} />}
+            </li>
+          ))}
+        </ul>
+        {devices.length > 1 && (
+          <CardFooter className="border-t pt-5">
+            <SignOutEverywhereButton />
+          </CardFooter>
+        )}
+      </Card>
+    </div>
+  );
+}
