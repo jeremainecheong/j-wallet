@@ -1,8 +1,8 @@
 "use client";
 
+import { lazily, PartMissing, SheetMissing } from "@/components/app/lazily";
 import { ArtIcon } from "@/components/art-icons";
 import { RefreshCw } from "@/components/icons";
-import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
@@ -32,6 +32,7 @@ import { useHistory } from "./useHistory";
 import type { RequestDraft } from "./RequestDialog";
 import { useRequests } from "./useRequests";
 import { useSavedCards } from "./useSavedCards";
+import { useSavings } from "./useSavings";
 
 type State =
   | { kind: "loading" }
@@ -48,16 +49,18 @@ export type SheetName = "funds" | "topup" | "send" | "receive" | "receipt" | "re
 const sheets = () => import("./WalletDialogs");
 const topUp = () => import("./TopUpDialog");
 const request = () => import("./RequestDialog");
-const RequestDialog = dynamic(() => request().then((m) => m.RequestDialog), { ssr: false });
-const RequestsView = dynamic(() => import("./RequestsView").then((m) => m.RequestsView), { loading: () => <Skeleton className="h-96 rounded-3xl" /> });
-const AddFundsDialog = dynamic(() => sheets().then((m) => m.AddFundsDialog), { ssr: false });
-const SendMoneyDialog = dynamic(() => sheets().then((m) => m.SendMoneyDialog), { ssr: false });
-const ReceiveDialog = dynamic(() => sheets().then((m) => m.ReceiveDialog), { ssr: false });
-const TopUpDialog = dynamic(() => topUp().then((m) => m.TopUpDialog), { ssr: false });
-const Scanner = dynamic(() => import("@/components/app/Scanner").then((m) => m.Scanner), { ssr: false });
-const ReceiptDialog = dynamic(() => import("./ReceiptDialog").then((m) => m.ReceiptDialog), { ssr: false });
-const CardsView = dynamic(() => import("./CardsView").then((m) => m.CardsView), { loading: () => <Skeleton className="h-96 rounded-3xl" /> });
-const AccountView = dynamic(() => import("./AccountView").then((m) => m.AccountView), { loading: () => <Skeleton className="h-96 rounded-3xl" /> });
+const viewPart = { loading: <Skeleton className="h-96 rounded-3xl" />, missing: PartMissing };
+const RequestDialog = lazily(() => request().then((m) => m.RequestDialog), { missing: SheetMissing });
+const RequestsView = lazily(() => import("./RequestsView").then((m) => m.RequestsView), viewPart);
+const AddFundsDialog = lazily(() => sheets().then((m) => m.AddFundsDialog), { missing: SheetMissing });
+const SendMoneyDialog = lazily(() => sheets().then((m) => m.SendMoneyDialog), { missing: SheetMissing });
+const ReceiveDialog = lazily(() => sheets().then((m) => m.ReceiveDialog), { missing: SheetMissing });
+const TopUpDialog = lazily(() => topUp().then((m) => m.TopUpDialog), { missing: SheetMissing });
+const Scanner = lazily(() => import("@/components/app/Scanner").then((m) => m.Scanner), { missing: SheetMissing });
+const ReceiptDialog = lazily(() => import("./ReceiptDialog").then((m) => m.ReceiptDialog), { missing: SheetMissing });
+const CardsView = lazily(() => import("./CardsView").then((m) => m.CardsView), viewPart);
+const PotsView = lazily(() => import("./PotsView").then((m) => m.PotsView), viewPart);
+const AccountView = lazily(() => import("./AccountView").then((m) => m.AccountView), viewPart);
 const warm = () => {
   // A failed early load is not an error: opening the sheet asks again.
   sheets().catch(() => {});
@@ -221,6 +224,7 @@ function SignedIn({
   const rewards = useRewards(version);
   const requests = useRequests(version);
   const saved = useSavedCards(email !== null);
+  const savings = useSavings(wallet.currency, version);
   const bank = useBank(email !== null, wallet.currency, version);
   const [topUpStart, setTopUpStart] = useState<TopUpStart | null>(null);
   const [sheet, setSheet] = useState<SheetName | null>(null);
@@ -276,6 +280,15 @@ function SignedIn({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     show(wanted);
   }, []);
+  // Once a day jwallet hears that notifications are still wanted here. Nothing on the page waits for it.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      Promise.all([import("@/lib/app/push"), import("@/lib/buyer/push")])
+        .then(([{ keepPushFresh }, { buyerPush }]) => keepPushFresh(buyerPush, buyerId))
+        .catch(() => {});
+    }, 3_000);
+    return () => clearTimeout(timer);
+  }, [buyerId]);
   const sheetProps = (name: SheetName) => ({
     open: sheet === name,
     onOpenChange: (open: boolean) => setSheet((now) => (open ? name : now === name ? null : now)),
@@ -289,6 +302,7 @@ function SignedIn({
       <div key={view} className="view-in">
         {view === "home" && (
           <HomeView
+            buyerId={buyerId}
             wallet={wallet}
             payable={payable}
             staleSince={state.stale ? state.at : null}
@@ -298,6 +312,7 @@ function SignedIn({
             requests={requests}
             cards={saved.failed ? [] : saved.cards}
             rewards={rewards}
+            savings={savings.savings}
             refreshing={refreshing}
             onRefresh={onRefresh}
             bank={bank.bank}
@@ -312,8 +327,9 @@ function SignedIn({
           />
         )}
         {view === "requests" && (
-          <RequestsView requests={requests} wallet={payable} onRequest={ask} onPaid={paid} onShort={topUpFor} onRetry={onRefresh} />
+          <RequestsView buyerId={email && buyerId} requests={requests} wallet={payable} onRequest={ask} onPaid={paid} onShort={topUpFor} onRetry={onRefresh} />
         )}
+        {view === "pots" && <PotsView savings={savings} wallet={payable} onMoved={onMoved} onRetry={onRefresh} />}
         {view === "activity" && <ActivityView history={history} onOpen={openReceipt} />}
         {view === "cards" && <CardsView hasAccount={email !== null} saved={saved} bank={bank} onBankChanged={onRefresh} />}
         {view === "account" && <AccountView buyerId={buyerId} email={email} onSignOut={onSignOut} />}

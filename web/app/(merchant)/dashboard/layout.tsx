@@ -19,11 +19,13 @@ const items: NavItem[] = [
   { href: "/till", label: "Till", icon: "till" },
   { href: "/dashboard/payouts", label: "Balance & payouts", short: "Payouts", icon: "payouts" },
   { href: "/dashboard/rewards", label: "Rewards", icon: "rewards" },
+  { href: "/dashboard/discounts", label: "Discounts", icon: "discounts" },
   { href: "/dashboard/disputes", label: "Disputes", icon: "disputes" },
   { href: "/dashboard/webhooks", label: "Webhooks", icon: "webhooks" },
   { href: "/dashboard/api-keys", label: "API keys", short: "Keys", icon: "keys" },
   { href: "/dashboard/team", label: "Team", icon: "team" },
   { href: "/dashboard/locations", label: "Locations", icon: "locations" },
+  { href: "/dashboard/staff", label: "Till staff", short: "Staff", icon: "staff" },
   { href: "/dashboard/billing", label: "Billing", icon: "billing" },
   { href: "/dashboard/settings", label: "Settings", icon: "settings" },
 ];

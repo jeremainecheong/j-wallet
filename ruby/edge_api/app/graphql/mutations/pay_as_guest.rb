@@ -15,6 +15,8 @@ module Mutations
     argument :stripe_payment_method_id, String,
              required: true, description: "A PaymentMethod from Stripe.js, or a Stripe test id such as pm_card_visa"
     argument :receipt_email, String, required: false, description: "Where to send the receipt"
+    argument :expected_minor, GraphQL::Types::BigInt,
+             required: false, description: "The order's amount as shown; refused with PRICE_CHANGED if it is another by now"
     argument :idempotency_key, String,
              required: true,
              description: "One per checkout attempt; reuse it when retrying an attempt whose outcome is unknown"
@@ -24,7 +26,7 @@ module Mutations
     field :guest_token, String, description: "Pass to Query.guestPayment to follow the payment"
     field :errors, [Types::UserErrorType], null: false
 
-    def resolve(order_id:, stripe_payment_method_id:, idempotency_key:, receipt_email: nil)
+    def resolve(order_id:, stripe_payment_method_id:, idempotency_key:, receipt_email: nil, expected_minor: 0)
       return failure(:INVALID, "idempotency_key must be 1 to 255 characters") unless idempotency_key.length.between?(1, 255)
       return failure(:INVALID, "stripePaymentMethodId is required") if stripe_payment_method_id.empty?
       return failure(:RATE_LIMITED, "Too many payments. Wait a few minutes and try again.") unless within_limit?(:guest_payment)
@@ -38,7 +40,7 @@ module Mutations
 
       idempotency = V1::IdempotencyContext.new(actor: "guest:#{order.id}", key: idempotency_key)
       pay(order, V1::StartCardPaymentRequest.new(idempotency:, order_id: order.id, stripe_payment_method_id:,
-                                                 receipt_email: receipt_email.to_s.strip))
+                                                 receipt_email: receipt_email.to_s.strip, expected_minor:))
     end
 
     private

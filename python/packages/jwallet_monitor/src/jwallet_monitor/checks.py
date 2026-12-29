@@ -35,6 +35,10 @@ BANK_CURRENCY = {"currency": "USD"}  # US bank accounts only
 RUN_TYPES = ("ledger_integrity", "stripe_match")
 
 HELP = {
+    "jwallet_subscriptions": "Subscriptions that have not ended, by status.",
+    "jwallet_subscriptions_due": "Subscriptions waiting for a renewal or a reminder.",
+    "jwallet_subscriptions_oldest_due_seconds": "How long the most overdue subscription has waited.",
+    "jwallet_subscriptions_set_aside": "Subscriptions whose renewal failed unexpectedly and is tried again hourly.",
     "jwallet_ledger_imbalance_minor": "Sum of every ledger balance. Double entry means exactly zero",
     "jwallet_ledger_negative_accounts": "Accounts below zero that must never be",
     "jwallet_ledger_accounts": "Ledger accounts",
@@ -249,6 +253,25 @@ def disputes(conn: Connection) -> list[Sample]:
     return samples
 
 
+def subscriptions(conn: Connection) -> list[Sample]:
+    rows = conn.execute(
+        "SELECT status, count(*) FROM monitoring.subscriptions WHERE status != 'CANCELED' GROUP BY status"
+    ).fetchall()
+    due, overdue = conn.execute(
+        """SELECT count(*), COALESCE(extract(epoch FROM now() - min(due_at)), 0)::FLOAT8
+             FROM monitoring.subscriptions WHERE due_at <= now()"""
+    ).fetchone()
+    (set_aside,) = conn.execute(
+        "SELECT count(*) FROM monitoring.subscriptions WHERE set_aside_at IS NOT NULL AND status != 'CANCELED'"
+    ).fetchone()
+    return [
+        *(Sample("jwallet_subscriptions", count, {"status": status}) for status, count in rows),
+        Sample("jwallet_subscriptions_due", due),
+        Sample("jwallet_subscriptions_oldest_due_seconds", max(overdue, 0.0)),
+        Sample("jwallet_subscriptions_set_aside", set_aside),
+    ]
+
+
 def stripe_events(conn: Connection) -> list[Sample]:
     count, age = conn.execute(
         """SELECT count(*), COALESCE(extract(epoch FROM now() - min(received_at)), 0)::FLOAT8
@@ -306,6 +329,7 @@ CHECKS = (
     Check("refunds", 30, refunds),
     Check("payouts", 30, payouts),
     Check("disputes", 60, disputes),
+    Check("subscriptions", 30, subscriptions),
     Check("stripe_events", 15, stripe_events),
     Check("merchant_webhooks", 15, merchant_webhooks),
     Check("emails", 30, emails),

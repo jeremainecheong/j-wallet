@@ -40,14 +40,5 @@ module App
     private
 
     def merchant_id = merchant_of(@organisation)
-
-    # A whole number, 0 when left out. Core says which numbers make sense.
-    def number(name)
-      value = params[name].presence or return 0
-      number = Integer(value.to_s, 10, exception: false)
-      return number if number&.between?(0, 1_000_000_000)
-
-      raise api_error(400, "invalid_request_error", "parameter_invalid", "#{name} must be a whole number", param: name.to_s)
-    end
   end
 end

@@ -17,6 +17,22 @@ module JWallet
     "payment.failed",
     # An authorization was released.
     "payment.voided",
+    # An invoice was sent, or a quote was accepted and became one.
+    "invoice.sent",
+    # Some of an invoice was paid.
+    "invoice.part_paid",
+    # An invoice is paid in full, online or as you recorded it.
+    "invoice.paid",
+    # You cancelled an invoice.
+    "invoice.cancelled",
+    # A quote was sent.
+    "quote.sent",
+    # The customer accepted a quote. An invoice.sent for the invoice follows.
+    "quote.accepted",
+    # The customer declined a quote.
+    "quote.declined",
+    # You cancelled a quote.
+    "quote.cancelled",
     # A card refund was sent and is pending.
     "refund.requested",
     # The buyer has the money back.
@@ -45,6 +61,16 @@ module JWallet
     "hold.released",
     # Held money was taken, for example after a lost dispute.
     "hold.consumed",
+    # A customer joined one of your plans. Either their trial began or the first period is paid.
+    "subscription.created",
+    # The next period is paid. Keep giving the customer what they pay for.
+    "subscription.renewed",
+    # A renewal could not be charged. J-Wallet tries again at next_try_at and has told the customer.
+    "subscription.payment_failed",
+    # The customer or your shop paused it, resumed it, chose to end it, or changed what pays.
+    "subscription.updated",
+    # It is over. Stop giving the customer what they paid for.
+    "subscription.canceled",
     # Your application was received.
     "merchant.onboarding_submitted",
     # Your account with the card processor is ready to verify.

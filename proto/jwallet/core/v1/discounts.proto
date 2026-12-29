@@ -1,0 +1,88 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "google/protobuf/timestamp.proto";
+import "jwallet/core/v1/common.proto";
+import "jwallet/core/v1/orders.proto";
+
+// Discount codes: a shop makes them, a customer types one at checkout and the
+// order costs less. Using a code is refused with FAILED_PRECONDITION and the
+// reason as error code: discount_unknown, discount_expired, discount_used_up,
+// discount_min_spend, discount_too_small, discount_sign_in or
+// discount_already_used.
+service DiscountsService {
+  rpc CreateDiscount(CreateDiscountRequest) returns (Discount);
+  // Codes that work first, then newest first.
+  rpc ListDiscounts(ListDiscountsRequest) returns (ListDiscountsResponse);
+  // Nobody can use it from then on. Repeating it changes nothing.
+  rpc StopDiscount(StopDiscountRequest) returns (Discount);
+  // Puts a code on an order nobody has started to pay, in place of any other.
+  rpc ApplyDiscount(ApplyDiscountRequest) returns (ApplyDiscountResponse);
+  rpc RemoveDiscount(RemoveDiscountRequest) returns (RemoveDiscountResponse);
+}
+
+message Discount {
+  string id = 1;
+  string code = 2;
+  // PERCENT or AMOUNT.
+  string kind = 3;
+  string currency = 4;
+  // PERCENT only, in hundredths of a percent.
+  int32 percent_bps = 5;
+  // AMOUNT only.
+  int64 amount_minor = 6;
+  // The least an order must come to, without its tip. 0 for no minimum.
+  int64 min_spend_minor = 7;
+  // How many orders may use it. 0 for no limit.
+  int64 max_uses = 8;
+  // Only for customers who sign in.
+  bool once_per_customer = 9;
+  // Unset when it does not run out.
+  google.protobuf.Timestamp expires_at = 10;
+  bool active = 11;
+  google.protobuf.Timestamp created_at = 12;
+  // Paid orders that used it, what customers paid for them, and what it took off.
+  int64 uses = 13;
+  Money sales = 14;
+  Money given = 15;
+}
+
+message CreateDiscountRequest {
+  IdempotencyContext idempotency = 1;
+  string merchant_id = 2;
+  // code, kind, currency and the terms. The rest is ignored.
+  Discount discount = 3;
+}
+
+message ListDiscountsRequest {
+  string merchant_id = 1;
+}
+
+message ListDiscountsResponse {
+  repeated Discount discounts = 1;
+}
+
+message StopDiscountRequest {
+  string merchant_id = 1;
+  string id = 2;
+}
+
+message ApplyDiscountRequest {
+  string order_id = 1;
+  string code = 2;
+  // Empty before sign-in.
+  string buyer_id = 3;
+}
+
+message ApplyDiscountResponse {
+  Order order = 1;
+}
+
+message RemoveDiscountRequest {
+  string order_id = 1;
+}
+
+message RemoveDiscountResponse {
+  Order order = 1;
+}

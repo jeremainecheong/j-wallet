@@ -11,22 +11,27 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { restMoney } from "@/lib/merchant/format";
 import { TillError, tillFetch } from "@/lib/till/browser";
-import { addAmount, addItem, changeQuantity, count, quantityOf, MIN_TOTAL, reprice, saleRequest, total, type Cart } from "@/lib/till/cart";
+import type { TaxSettings } from "@/lib/tax";
+import { addAmount, addItem, changeQuantity, count, priced, quantityOf, MIN_TOTAL, reprice, saleRequest, type Cart } from "@/lib/till/cart";
 import { readySound } from "@/lib/till/chime";
 import { useOnline, useSaved } from "@/lib/till/store";
-import type { Sale, TillItem } from "@/lib/till/types";
+import { useItems } from "@/lib/till/useItems";
+import { fewLeft, soldOut } from "@/lib/products/choices";
+import type { Product } from "@/lib/products/types";
+import type { Sale } from "@/lib/till/types";
 import { AmountPad } from "./AmountPad";
+import { ChooseDialog } from "./ChooseDialog";
 import { SaleScreen } from "./SaleScreen";
 
 const TRIES = 4;
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Asks for the sale until the till knows whether it exists. The key is the same each time, so there is only ever one.
-async function openSale(shop: string, cart: Cart): Promise<Sale> {
+async function openSale(shop: string, cart: Cart, tax: TaxSettings): Promise<Sale> {
   const key = crypto.randomUUID();
   for (let attempt = 1; ; attempt++) {
     try {
-      return await tillFetch<Sale>(shop, "/sales", { method: "POST", body: saleRequest(cart), key });
+      return await tillFetch<Sale>(shop, "/sales", { method: "POST", body: saleRequest(cart, tax), key });
     } catch (error) {
       if (!(error instanceof TillError) || !error.unreachable || attempt === TRIES) throw error;
       await pause(attempt * 400);
@@ -38,20 +43,23 @@ export function Register({
   shop,
   name,
   currency,
-  items,
+  items: sold,
+  tax,
   test,
   mayEdit,
 }: {
   shop: string;
   name: string;
   currency: string;
-  items: TillItem[];
+  items: Product[];
+  tax: TaxSettings;
   test: boolean;
   mayEdit: boolean;
 }) {
   const router = useRouter();
   const online = useOnline();
   const [saved, save] = useSaved(shop);
+  const [items, refreshItems] = useItems(shop, sold);
   const cart = reprice(saved.cart, items);
   // Digits typed on the amount pad and not added yet. Charging takes them along.
   const [typed, setTyped] = useState(0);
@@ -59,6 +67,7 @@ export function Register({
   const [charging, setCharging] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [showCart, setShowCart] = useState(false);
+  const [choosing, setChoosing] = useState<Product | null>(null);
 
   const money = (minor: number) => restMoney(minor, currency);
   const setCart = (next: Cart) => {
@@ -72,6 +81,8 @@ export function Register({
     setNote("");
   };
 
+  const tap = (item: Product) => (item.options.length > 0 ? setChoosing(item) : setCart(addItem(cart, item)));
+
   const charge = async () => {
     readySound();
     const ringing = withTyped(crypto.randomUUID());
@@ -80,15 +91,19 @@ export function Register({
     setNote("");
     setCharging(true);
     try {
-      const sale = await openSale(shop, ringing);
+      const sale = await openSale(shop, ringing, tax);
       setShowCart(false);
       save(() => ({ sale }));
+      refreshItems();
     } catch (error) {
       const { code, message, unreachable } = error instanceof TillError ? error : new TillError("Something went wrong.", "unknown");
       if (code === "session_missing" || code === "unauthorized") router.push("/sign-in?next=/till");
       if (code === "till_price_changed" || code === "till_item_gone") {
-        router.refresh();
+        refreshItems();
         setProblem("The shop's items just changed. Check the new total, then charge again.");
+      } else if (code === "till_sold_out") {
+        refreshItems();
+        setProblem(message);
       } else {
         setProblem(unreachable ? "No connection, so nobody was charged. Your items are still here. Try again in a moment." : message);
       }
@@ -112,7 +127,8 @@ export function Register({
     );
   }
 
-  const due = total(cart) + typed;
+  const { total: due, taxes } = priced(withTyped("typed"), tax);
+  const added = tax.inclusive ? [] : taxes.filter(({ amount }) => amount > 0);
   const chargeButton = (
     <Button size="xl" className="h-14 w-full text-lg" disabled={due < MIN_TOTAL || charging} aria-busy={charging} onClick={charge}>
       {charging && <Loader2 className="animate-spin" />}
@@ -121,6 +137,16 @@ export function Register({
   );
   const notices = (
     <>
+      {added.length > 0 && (
+        <ul className="text-muted-foreground space-y-1 text-sm" data-testid="tax-added">
+          {added.map(({ name: label, percent_ppm, amount }) => (
+            <li key={`${label} ${percent_ppm}`} className="flex justify-between gap-4">
+              <span>{label}</span>
+              <span className="tabular">{money(amount)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       {!online && !problem && (
         <Alert>
           <AlertCircle />
@@ -151,7 +177,7 @@ export function Register({
             <ul className="big-text:grid-cols-1 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
               {items.map((item, i) => (
                 <li key={item.id} className="stagger-in" style={{ "--i": i } as React.CSSProperties}>
-                  <ItemTile item={item} quantity={quantityOf(cart, item.id)} price={money(item.price)} onAdd={() => setCart(addItem(cart, item))} />
+                  <ItemTile item={item} quantity={quantityOf(cart, item.id)} price={money(item.price)} onAdd={() => tap(item)} />
                 </li>
               ))}
             </ul>
@@ -163,6 +189,8 @@ export function Register({
           <AmountPad value={typed} onValue={setTyped} note={note} onNote={setNote} onAdd={addTyped} text={money(typed)} />
         </TabsContent>
       </Tabs>
+
+      <ChooseDialog item={choosing} money={money} onClose={() => setChoosing(null)} onAdd={(item, choices) => setCart(addItem(cart, item, choices))} />
 
       <aside aria-label="This sale" className="bg-card hidden w-[22rem] shrink-0 flex-col border-l lg:sticky lg:top-0 lg:flex lg:h-[calc(100dvh-3.75rem)] xl:w-[26rem]">
         <div className="flex h-16 items-center justify-between px-6">
@@ -211,15 +239,20 @@ const ClearButton = ({ onClear }: { onClear: () => void }) => (
   </Button>
 );
 
-function ItemTile({ item, quantity, price, onAdd }: { item: TillItem; quantity: number; price: string; onAdd: () => void }) {
+function ItemTile({ item, quantity, price, onAdd }: { item: Product; quantity: number; price: string; onAdd: () => void }) {
+  const gone = soldOut(item);
   return (
     <button
       type="button"
       onClick={onAdd}
-      className="surface pressable focus-visible:ring-ring/60 relative flex min-h-28 w-full touch-manipulation flex-col justify-between gap-3 p-4 text-left outline-none select-none focus-visible:ring-[3px]"
+      disabled={gone}
+      className="disabled:text-muted-foreground disabled:bg-muted disabled:shadow-none surface pressable focus-visible:ring-ring/60 relative flex min-h-28 w-full touch-manipulation flex-col justify-between gap-3 p-4 text-left outline-none select-none focus-visible:ring-[3px]"
     >
       <span className="pr-9 leading-snug font-medium text-balance break-words">{item.name}</span>
-      <span className="tabular text-muted-foreground text-sm">{price}</span>
+      <span className="tabular text-muted-foreground flex w-full justify-between gap-2 text-sm">
+        {price}
+        {(gone || fewLeft(item)) && <span className="text-foreground font-medium">{gone ? "Sold out" : `${item.stock} left`}</span>}
+      </span>
       {quantity > 0 && (
         <span
           key={quantity}
@@ -233,6 +266,8 @@ function ItemTile({ item, quantity, price, onAdd }: { item: TillItem; quantity: 
   );
 }
 
+const named = ({ name, detail }: Cart[number]) => (detail ? `${name}, ${detail},` : name);
+
 function Lines({ cart, money, onChange }: { cart: Cart; money: (minor: number) => string; onChange: (key: string, by: number) => void }) {
   if (cart.length === 0) return <p className="text-muted-foreground py-10 text-center text-sm text-pretty">Tap an item, or type an amount.</p>;
   return (
@@ -241,14 +276,15 @@ function Lines({ cart, money, onChange }: { cart: Cart; money: (minor: number) =
         <li key={line.key} className="flex items-center gap-3 py-3">
           <div className="min-w-0 flex-1">
             <p className="font-medium break-words">{line.name}</p>
+            {line.detail && <p className="text-muted-foreground text-sm break-words">{line.detail}</p>}
             <p className="tabular text-muted-foreground text-sm">{money(line.price * line.quantity)}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            <Button variant="outline" size="icon" className="size-10" aria-label={`One ${line.name} less`} onClick={() => onChange(line.key, -1)}>
+            <Button variant="outline" size="icon" className="size-10" aria-label={`One ${named(line)} less`} onClick={() => onChange(line.key, -1)}>
               {line.quantity === 1 ? <Trash /> : <Minus />}
             </Button>
             <span className="tabular w-8 text-center font-semibold">{line.quantity}</span>
-            <Button variant="outline" size="icon" className="size-10" aria-label={`One ${line.name} more`} onClick={() => onChange(line.key, 1)}>
+            <Button variant="outline" size="icon" className="size-10" aria-label={`One ${named(line)} more`} onClick={() => onChange(line.key, 1)}>
               <Plus />
             </Button>
           </div>

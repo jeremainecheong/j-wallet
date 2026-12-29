@@ -17,6 +17,27 @@ Rails.application.routes.draw do
     end
     resources :payment_links, only: %i[index show create]
     post "payment_links/:id", to: "payment_links#update", as: nil
+    resources :subscription_plans, only: %i[index show create]
+    post "subscription_plans/:id", to: "subscription_plans#update", as: nil
+    resources :subscriptions, only: %i[index show] do
+      member do
+        get :payments
+        post :cancel
+        post :pause
+        post :resume
+      end
+    end
+    resources :invoices, only: %i[index show create] do
+      member do
+        post :send, action: :deliver
+        post :cancel
+        post :remind
+        post :payments, action: :record_payment
+        post "payments/:payment_id/remove", action: :remove_payment
+        post :discard
+      end
+    end
+    post "invoices/:id", to: "invoices#update", as: nil
     resource :account, only: %i[show] do
       post :onboarding_link
     end
@@ -46,16 +67,36 @@ Rails.application.routes.draw do
     get "/", to: "registers#show"
     post "settings", to: "registers#update"
     get "day", to: "registers#day"
+    post "clock", to: "people#clock"
+    post "person", to: "people#create"
+    delete "person", to: "people#destroy"
     resources :items, only: %i[create]
     post "items/:id", to: "items#update", as: nil
     post "items/:id/archive", to: "items#archive", as: nil
+    post "items/:id/stock", to: "stock#update", as: nil
+    resources :photos, only: %i[create]
     resources :sales, only: %i[index show create] do
       post :cancel, on: :member
     end
+    resources :orders, only: %i[index] do
+      get :closed, on: :collection
+      post :stage, on: :member
+      post :cancel, on: :member
+    end
+    get "store", to: "stores#show"
+    post "store", to: "stores#update", as: nil
+    post "store/pause", to: "stores#pause", as: :store_pause
+    post "store/prep", to: "stores#prep", as: :store_prep
   end
 
   # Team accounts, for the dashboard: sign-in, organisations, members and the
   # keys they manage (App::BaseController). Session tokens only.
+  scope "/invoicing", module: :invoicing, as: :invoicing do
+    get "summary", to: "overviews#summary"
+    get "settings", to: "overviews#settings"
+    post "settings", to: "overviews#update"
+  end
+
   scope "/app", module: :app, as: :app do
     post "sign_in", to: "sign_ins#create"
     post "sign_in/verify", to: "sign_ins#verify"
@@ -65,6 +106,10 @@ Rails.application.routes.draw do
     post "payouts/schedule", to: "payouts#schedule"
     post "payouts", to: "payouts#create"
     resource :profile, only: %i[show update], controller: :profile
+    # Notifications on this device. The browser's address for them is sent in the body, never in a URL.
+    resource :push, only: %i[create update destroy] do
+      post :status
+    end
     post "invites/preview", to: "invites#preview"
     post "invites/:id/accept", to: "invites#accept"
     resources :organisations, only: %i[create update] do
@@ -78,8 +123,15 @@ Rails.application.routes.draw do
         post :portal
         post :sync
       end
+      resources :discounts, only: %i[index create] do
+        post :stop, on: :member
+      end
       resource :rewards, only: %i[show update destroy]
-      resources :locations, only: %i[index create update destroy]
+      resource :subscriptions, only: %i[show]
+      resource :staff_settings, only: %i[show update], controller: :staff_settings
+      get "staff_report", to: "staff_settings#report"
+      resources :shifts, only: %i[index create update destroy]
+      resources :locations, :tills, :staff, only: %i[index create update destroy]
       put "customers/lapsed_days", to: "customers#lapsed_days"
       resources :customers, only: %i[index show] do
         resources :notes, only: %i[create destroy], controller: :customer_notes
@@ -87,11 +139,19 @@ Rails.application.routes.draw do
       put "customer_messages/automatic/:moment", to: "customer_messages#automatic"
       delete "customer_messages/automatic/:moment", to: "customer_messages#stop_automatic"
       resources :customer_messages, only: %i[index create]
+      resource :tax, only: %i[show update], controller: :tax do
+        post :rates, action: :save_rate
+        post "rates/:id", action: :save_rate, as: :rate
+        delete "rates/:id", action: :archive_rate, as: nil
+      end
       resources :api_keys, only: %i[index create destroy] do
         post :roll, on: :member
       end
     end
   end
+
+  # Pictures of products, for anyone.
+  get "photos/:id", to: "photos#show"
 
   # Buyer checkout GraphQL (the checkout thread's GraphqlController).
   post "/graphql", to: "graphql#execute"

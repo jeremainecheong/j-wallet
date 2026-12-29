@@ -17,6 +17,8 @@ gem "puma", "~> 8.1"
 gem "rack", "~> 3.2"
 gem "sequel", "~> 5.111"
 gem "temporalio", "~> 1.12"
+gem "tzinfo", "~> 2.0"
+gem "tzinfo-data", "~> 1.2026"
 gem "zeitwerk", "~> 2.7"
 
 group :test do

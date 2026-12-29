@@ -1,0 +1,6 @@
+# A shop's sales tax: its rates and how much of a price is tax. Orders keeps
+# the result with each order.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/onboarding

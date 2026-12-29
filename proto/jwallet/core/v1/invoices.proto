@@ -1,0 +1,339 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "google/protobuf/timestamp.proto";
+import "jwallet/core/v1/common.proto";
+import "jwallet/core/v1/orders.proto";
+import "jwallet/core/v1/tax.proto";
+
+// Invoices and quotes a shop sends its customers. Every payment of an invoice
+// is an order that carries the invoice's id. Not to be confused with
+// BillingService, which charges shops for jwallet itself.
+service InvoicesService {
+  // Starts a draft.
+  rpc CreateInvoice(CreateInvoiceRequest) returns (InvoiceResponse);
+  // A shop's own invoice with its payments.
+  rpc GetInvoice(GetInvoiceRequest) returns (InvoiceResponse);
+  // Newest first, paged with a cursor. Leaves the payments out.
+  rpc ListInvoices(ListInvoicesRequest) returns (ListInvoicesResponse);
+  // What a shop is owed, and what it was paid lately.
+  rpc GetInvoiceSummary(GetInvoiceSummaryRequest) returns (InvoiceSummary);
+  // Replaces everything a draft says.
+  rpc UpdateInvoice(UpdateInvoiceRequest) returns (InvoiceResponse);
+  // Drops a draft.
+  rpc DiscardInvoice(DiscardInvoiceRequest) returns (DiscardInvoiceResponse);
+  // Numbers a draft and mails it. Sending twice sends once.
+  rpc SendInvoice(SendInvoiceRequest) returns (InvoiceResponse);
+  // Stops it from being paid or accepted. What was paid stays paid.
+  rpc CancelInvoice(CancelInvoiceRequest) returns (InvoiceResponse);
+  // Changes the due date or the reminders of a sent one.
+  rpc RescheduleInvoice(RescheduleInvoiceRequest) returns (InvoiceResponse);
+  // Asks the customer again now, at most once a day.
+  rpc RemindInvoice(RemindInvoiceRequest) returns (InvoiceResponse);
+  // The shop was paid in cash or by bank transfer.
+  rpc RecordInvoicePayment(RecordInvoicePaymentRequest) returns (InvoiceResponse);
+  // Such a record was a mistake.
+  rpc RemoveInvoicePayment(RemoveInvoicePaymentRequest) returns (InvoiceResponse);
+  rpc GetInvoiceSettings(GetInvoiceSettingsRequest) returns (InvoiceSettings);
+  rpc SetInvoiceSettings(SetInvoiceSettingsRequest) returns (InvoiceSettings);
+
+  // What the customer who opened the address may see. The first look marks it
+  // as seen.
+  rpc ResolveInvoice(ResolveInvoiceRequest) returns (InvoiceResponse);
+  // The order to pay for this much of it. The same one until the amount changes.
+  rpc OpenInvoiceOrder(OpenInvoiceOrderRequest) returns (OpenInvoiceOrderResponse);
+  // Answers with the invoice it turned into.
+  rpc AcceptQuote(AcceptQuoteRequest) returns (InvoiceResponse);
+  rpc DeclineQuote(DeclineQuoteRequest) returns (InvoiceResponse);
+
+  // Sends the automatic reminders that are due. Safe to repeat.
+  rpc RunInvoiceReminders(RunInvoiceRemindersRequest) returns (RunInvoiceRemindersResponse);
+}
+
+enum InvoiceKind {
+  INVOICE_KIND_UNSPECIFIED = 0;
+  INVOICE_KIND_INVOICE = 1;
+  INVOICE_KIND_QUOTE = 2;
+}
+
+enum InvoiceStatus {
+  INVOICE_STATUS_UNSPECIFIED = 0;
+  INVOICE_STATUS_DRAFT = 1;
+  INVOICE_STATUS_SENT = 2;
+  // The customer opened it.
+  INVOICE_STATUS_VIEWED = 3;
+  INVOICE_STATUS_PART_PAID = 4;
+  // A payment is under way.
+  INVOICE_STATUS_PAYING = 5;
+  INVOICE_STATUS_OVERDUE = 6;
+  INVOICE_STATUS_PAID = 7;
+  INVOICE_STATUS_CANCELLED = 8;
+  // Quotes only.
+  INVOICE_STATUS_ACCEPTED = 9;
+  INVOICE_STATUS_DECLINED = 10;
+  INVOICE_STATUS_EXPIRED = 11;
+}
+
+message InvoiceLine {
+  string name = 1;
+  // "3" or "1.5".
+  string quantity = 2;
+  // For one, as the shop's prices are: with or without tax.
+  int64 price_minor = 3;
+  // A tax rate's id, "none", or empty for the shop's usual rate.
+  string tax_rate_id = 4;
+  // Set by core: price times quantity, then what the customer pays for it and
+  // the tax in that.
+  int64 listed_minor = 5;
+  int64 amount_minor = 6;
+  int64 tax_minor = 7;
+}
+
+// What a shop writes on a draft.
+message InvoiceDraft {
+  string customer_name = 1;
+  // Empty when the shop hands over the address itself.
+  string customer_email = 2;
+  string customer_address = 3;
+  repeated InvoiceLine lines = 4;
+  // 0 for none.
+  int64 deposit_minor = 5;
+  bool part_payments = 6;
+  string note = 7;
+  // "2027-01-31". For a quote, the last day to accept it.
+  string due_on = 8;
+  // A quote only: days to pay once accepted.
+  int32 due_days = 9;
+  bool remind = 10;
+}
+
+message InvoicePayment {
+  // The order's id, or the record's id when recorded by hand.
+  string id = 1;
+  int64 amount_minor = 2;
+  // BALANCE, CARD, SPLIT; by hand CASH, BANK_TRANSFER, CHEQUE, OTHER.
+  string method = 3;
+  // "2027-01-31T10:00:00Z", or just the day when recorded by hand.
+  string paid_at = 4;
+  int64 refunded_minor = 5;
+  bool by_hand = 6;
+}
+
+message Invoice {
+  string id = 1;
+  string merchant_id = 2;
+  InvoiceKind kind = 3;
+  InvoiceStatus status = 4;
+  // Empty for a draft.
+  string number = 5;
+  // The public part of the address. Nothing is there until it is sent.
+  string code = 6;
+  string customer_name = 7;
+  string customer_email = 8;
+  string customer_address = 9;
+  repeated InvoiceLine lines = 10;
+  repeated TaxAmount taxes = 11;
+  string currency = 12;
+  int64 subtotal_minor = 13;
+  int64 tax_minor = 14;
+  // Whether prices on the lines include tax.
+  bool tax_inclusive = 15;
+  int64 total_minor = 16;
+  int64 deposit_minor = 17;
+  bool part_payments = 18;
+  string note = 19;
+  string issued_on = 20;
+  string due_on = 21;
+  int32 due_days = 22;
+  bool remind = 23;
+  // Paid so far, however it came in. Refunds are not taken off.
+  int64 paid_minor = 24;
+  int64 remaining_minor = 25;
+  // What the customer is asked for first: the deposit, or what is left.
+  int64 due_now_minor = 26;
+  int64 refunded_minor = 27;
+  repeated InvoicePayment payments = 28;
+  google.protobuf.Timestamp created_at = 29;
+  google.protobuf.Timestamp sent_at = 30;
+  google.protobuf.Timestamp viewed_at = 31;
+  google.protobuf.Timestamp paid_at = 32;
+  google.protobuf.Timestamp cancelled_at = 33;
+  google.protobuf.Timestamp answered_at = 34;
+  string answered_by = 35;
+  google.protobuf.Timestamp next_reminder_at = 36;
+  google.protobuf.Timestamp reminded_at = 37;
+  int32 reminders = 38;
+  // For a quote that was accepted, its invoice; for an invoice, its quote.
+  string quote_id = 39;
+  string invoice_id = 40;
+  // Set for the customer: who it is from.
+  string merchant_name = 41;
+  string merchant_address = 42;
+  string merchant_tax_number = 43;
+  // Set for the customer: an order being paid right now.
+  string paying_order_id = 44;
+  // Set for the customer: the least that may be paid as a part of it.
+  int64 minimum_minor = 45;
+  // Set for the customer: false while the shop cannot take payments.
+  bool payable = 46;
+  // For a quote that was accepted: the address of its invoice.
+  string invoice_code = 47;
+}
+
+message InvoiceResponse {
+  Invoice invoice = 1;
+}
+
+message CreateInvoiceRequest {
+  IdempotencyContext idempotency = 1;
+  string merchant_id = 2;
+  InvoiceKind kind = 3;
+  InvoiceDraft draft = 4;
+  // The team member writing it. Empty with an API key.
+  string created_by = 5;
+}
+
+message GetInvoiceRequest {
+  string merchant_id = 1;
+  string id = 2;
+}
+
+message ListInvoicesRequest {
+  string merchant_id = 1;
+  // Unset means invoices.
+  InvoiceKind kind = 2;
+  // all, draft, unpaid, overdue, paid, cancelled. Empty means all. For quotes
+  // unpaid means unanswered, overdue expired and paid accepted.
+  string filter = 3;
+  // Part of the customer's name or email, or of the number.
+  string search = 4;
+  // 1 to 100; 0 means 20.
+  int32 limit = 5;
+  // The last id of the previous page.
+  string starting_after = 6;
+}
+
+message ListInvoicesResponse {
+  repeated Invoice invoices = 1;
+  bool has_more = 2;
+}
+
+message GetInvoiceSummaryRequest {
+  string merchant_id = 1;
+}
+
+message InvoiceSummary {
+  int64 unpaid_count = 1;
+  Money unpaid = 2;
+  int64 overdue_count = 3;
+  Money overdue = 4;
+  // Payments of the last 30 days.
+  int64 collected_count = 5;
+  Money collected = 6;
+}
+
+message UpdateInvoiceRequest {
+  string merchant_id = 1;
+  string id = 2;
+  InvoiceDraft draft = 3;
+}
+
+message DiscardInvoiceRequest {
+  string merchant_id = 1;
+  string id = 2;
+}
+
+message DiscardInvoiceResponse {}
+
+message SendInvoiceRequest {
+  string merchant_id = 1;
+  string id = 2;
+  // The shop hands over the address itself.
+  bool without_email = 3;
+}
+
+message CancelInvoiceRequest {
+  string merchant_id = 1;
+  string id = 2;
+}
+
+message RescheduleInvoiceRequest {
+  string merchant_id = 1;
+  string id = 2;
+  optional string due_on = 3;
+  optional bool remind = 4;
+}
+
+message RemindInvoiceRequest {
+  string merchant_id = 1;
+  string id = 2;
+}
+
+message RecordInvoicePaymentRequest {
+  IdempotencyContext idempotency = 1;
+  string merchant_id = 2;
+  string id = 3;
+  int64 amount_minor = 4;
+  // CASH, BANK_TRANSFER, CHEQUE or OTHER.
+  string method = 5;
+  // "2027-01-31"; empty for today.
+  string paid_on = 6;
+  string recorded_by = 7;
+}
+
+message RemoveInvoicePaymentRequest {
+  string merchant_id = 1;
+  string id = 2;
+  string payment_id = 3;
+}
+
+message GetInvoiceSettingsRequest {
+  string merchant_id = 1;
+}
+
+message SetInvoiceSettingsRequest {
+  string merchant_id = 1;
+  InvoiceSettings settings = 2;
+}
+
+// What a shop's new invoices start with.
+message InvoiceSettings {
+  // The shop's own, printed on every invoice.
+  string address = 1;
+  string note = 2;
+  int32 due_days = 3;
+  bool remind = 4;
+  // The date where the shop is. Read only.
+  string today = 5;
+}
+
+message ResolveInvoiceRequest {
+  string code = 1;
+}
+
+message OpenInvoiceOrderRequest {
+  string code = 1;
+  int64 amount_minor = 2;
+}
+
+message OpenInvoiceOrderResponse {
+  Order order = 1;
+}
+
+message AcceptQuoteRequest {
+  string code = 1;
+  // Typed by whoever accepts it.
+  string name = 2;
+}
+
+message DeclineQuoteRequest {
+  string code = 1;
+}
+
+message RunInvoiceRemindersRequest {}
+
+message RunInvoiceRemindersResponse {
+  // How many were looked at. Zero means nothing is left.
+  int32 count = 1;
+}

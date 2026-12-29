@@ -5,12 +5,14 @@ import { LayoutDashboard } from "@/components/icons";
 import { SandboxBadge } from "@/components/shell/SandboxBadge";
 import { ThemeToggle } from "@/components/shell/ThemeToggle";
 import { BusinessMenu } from "@/components/team/BusinessMenu";
+import { AtTheTill } from "@/components/till/AtTheTill";
 import { SoundToggle } from "@/components/till/SoundToggle";
 import { TillNav, type TillTab } from "@/components/till/TillNav";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { currentTeamOrNull } from "@/lib/team/api";
 import { can } from "@/lib/team/team";
+import { openTill } from "@/lib/till/api";
 
 // Its own manifest, so a tablet at the counter opens straight to the till from its home screen.
 export const metadata: Metadata = { title: { template: "%s · jwallet till", default: "Till · jwallet" }, robots: { index: false }, manifest: "/till.webmanifest" };
@@ -32,6 +34,9 @@ export default function TillLayout({ children }: { children: React.ReactNode }) 
           <Shop />
         </Suspense>
         <div className="[&_button:hover]:bg-white/10 [&_a:hover]:bg-white/10 [&_button:hover]:text-vault-foreground [&_a:hover]:text-vault-foreground ml-auto flex items-center gap-1">
+          <Suspense fallback={null}>
+            <Seller />
+          </Suspense>
           <SandboxBadge className="max-sm:hidden" />
           <SoundToggle />
           <ThemeToggle />
@@ -42,6 +47,16 @@ export default function TillLayout({ children }: { children: React.ReactNode }) 
   );
 }
 
+// Who is selling, and at which till. Nothing for a shop that keeps track of neither, or when it cannot be read: the page says why.
+async function Seller() {
+  const team = await currentTeamOrNull();
+  if (!team || !can(team, "till.sell")) return null;
+  const till = await openTill(team.merchantId).catch(() => null);
+  const register = till?.registers.find((one) => one.id === till.register);
+  if (!till || (!till.person && !register)) return null;
+  return <AtTheTill shop={team.merchantId} person={till.person} register={register ?? null} several={till.registers.length > 1} clock={till.clock} />;
+}
+
 async function Shop() {
   const team = await currentTeamOrNull();
   if (!team) return <span className="font-medium">Till</span>;
@@ -50,7 +65,7 @@ async function Shop() {
     ...(can(team, "till.sell") ? [{ href: "/till", label: "Sell" }] : []),
     { href: "/till/sales", label: "Sales" },
     ...(sees ? [{ href: "/till/day", label: "Today" }] : []),
-    ...(can(team, "payments.manage") ? [{ href: "/till/items", label: "Items" }] : []),
+    { href: "/till/items", label: "Items" },
   ];
   return (
     <>

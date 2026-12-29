@@ -18,8 +18,8 @@ module Jwallet
       end
 
       define("receipt", "receipts", needs: %w[merchant amount_minor currency paid_at order_id payments]) do |d, links|
-        rows = [["Date", Format.time(d["paid_at"])]]
-        rows << ["Shop reference", d["merchant_reference"]] unless d["merchant_reference"].to_s.empty?
+        rows = [["Date", Format.time(d["paid_at"])], ["Pickup number", d["pickup_number"]],
+                ["Shop reference", d["merchant_reference"]]].reject { it.last.to_s.empty? }
         reward = d["reward_minor"].to_i
         paid = d["payments"].reject { it["amount_minor"].zero? }
         if reward.positive?
@@ -30,16 +30,28 @@ module Jwallet
           source = leg["method"] == "WALLET" ? "Wallet balance" : Format.card(leg["brand"], leg["last4"])
           paid.one? ? ["Paid with", source] : [source, Format.money(leg["amount_minor"], d["currency"])]
         end
+        rows += d["taxes"].to_a.map do |tax|
+          ["Includes #{tax['name']} #{Format.percent(tax['percent_ppm'])}", Format.money(tax["amount_minor"], d["currency"])]
+        end
+        rows << ["Tax number", d["tax_number"]] unless d["tax_number"].to_s.empty?
         rows << ["Receipt number", Format.reference(d["order_id"])]
         Content.new(
           subject: "Your receipt from #{d['merchant']}",
           preview: paid.empty? ? "Your reward covered it." : "You paid #{money(d)}.",
           eyebrow: "Receipt", title: "Paid to #{d['merchant']}", amount: money(d),
-          blocks: [[:rows, rows], (d["guest"] ? nil : [:button, "See it in your wallet", links.activity]),
+          blocks: [[:rows, rows], follow_or_see(d, links),
                    [:note, "Something wrong with the order? Ask #{d['merchant']} first. They can refund you directly."]].compact,
           reason: d["guest"] ? GUEST_REASON : "Choose which receipts you get in your wallet, under Account."
         )
       end
+
+      # Somebody waiting for their order wants that page, not their wallet.
+      def self.follow_or_see(data, links)
+        return [:button, "Follow your order", links.store_order(data["pickup_code"])] if data["pickup_code"]
+
+        [:button, "See it in your wallet", links.activity] unless data["guest"]
+      end
+      private_class_method :follow_or_see
 
       define("refund", "refunds", needs: %w[merchant amount_minor currency refunded_at order_id method]) do |d, links|
         next reward_returned(d, links) if d["amount_minor"].zero?
@@ -149,6 +161,17 @@ module Jwallet
                             (["For", d["note"]] unless d["note"].to_s.empty?)].compact],
                    [:button, "See your activity", links.activity],
                    [:note, "Not you? Open Account in your wallet and sign out of all devices."]],
+          reason: CHOOSE_REASON
+        )
+      end
+
+      define("pot_goal_reached", "savings", needs: %w[amount_minor currency pot pot_id since]) do |d, links|
+        Content.new(
+          subject: "You reached your goal for #{d['pot']}", preview: "#{money(d)} is saved.",
+          eyebrow: "Savings", title: "You did it", amount: money(d),
+          blocks: [[:text, "#{d['pot']} is full. Move the money back to your balance when you need it, or keep going."],
+                   [:rows, [["Pot", d["pot"]], ["Started", Format.date(d["since"])]]],
+                   [:button, "See the pot", links.pot(d["pot_id"])]],
           reason: CHOOSE_REASON
         )
       end

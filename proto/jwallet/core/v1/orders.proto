@@ -4,6 +4,7 @@ package jwallet.core.v1;
 
 import "google/protobuf/timestamp.proto";
 import "jwallet/core/v1/common.proto";
+import "jwallet/core/v1/tax.proto";
 
 // Orders are created by merchants through edge_api and executed by core.
 service OrdersService {
@@ -56,6 +57,32 @@ message Order {
   Money reward = 13;
   // Where it was sold. Empty for anything not sold at a location.
   string location_id = 14;
+  // What it was for; they add up to amount. Empty for an order made with an
+  // amount alone at a shop that charges no tax. GetOrder only.
+  repeated OrderLine lines = 15;
+  // The tax inside amount, by rate. GetOrder only.
+  repeated TaxAmount taxes = 16;
+  // The shop's tax registration number. GetOrder only.
+  string tax_number = 17;
+  // The discount code on it, and what that took off: amount is what is left
+  // to pay. Empty and 0 without one.
+  string discount_code = 18;
+  int64 discount_minor = 19;
+  // The invoice it pays, or a part of it. Empty for other orders.
+  string invoice_id = 20;
+}
+
+message OrderLine {
+  // SALE, TIP, SHIPPING, GIFT_CARD, or AMOUNT for an order that is one amount.
+  string kind = 1;
+  string name = 2;
+  // What was chosen, such as "Large, oat milk".
+  string detail = 3;
+  int32 quantity = 4;
+  // What the customer pays for the whole line, tax included.
+  int64 amount_minor = 5;
+  // The part of amount_minor that is tax.
+  int64 tax_minor = 6;
 }
 
 message CreateOrderRequest {
@@ -114,6 +141,9 @@ message PayWithWalletRequest {
   // How much of the buyer's reward at this shop to use, in minor units, as
   // shown to them. Refused with reward_changed if they no longer have it.
   int64 reward_minor = 4;
+  // The order's price as shown to the buyer, before the reward. Refused with
+  // price_changed if it is not that any more; 0 to skip the check.
+  int64 expected_minor = 5;
 }
 
 message PayWithWalletResponse {

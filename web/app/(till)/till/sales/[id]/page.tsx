@@ -14,9 +14,11 @@ import { ApiError } from "@/lib/edge";
 import { restMoney } from "@/lib/merchant/format";
 import { siteOrigin } from "@/lib/origin";
 import { qrFor } from "@/lib/qr";
+import { percent } from "@/lib/tax";
+import { taxName } from "@/lib/taxText";
 import { can, type Team } from "@/lib/team/team";
 import { tillApi } from "@/lib/till/api";
-import { PAID_WITH, type Sale } from "@/lib/till/types";
+import { PAID_WITH, taxOnTop, type Sale } from "@/lib/till/types";
 
 export const metadata: Metadata = { title: "Sale" };
 
@@ -56,11 +58,17 @@ async function Details(team: Team, params: Params) {
         coin={<ReceiptCoin name={name} />}
         amount={money(sale.total - (sale.reward?.used ?? 0))}
         rows={[
-          ...sale.lines.map((line): [string, React.ReactNode] => [line.quantity > 1 ? `${line.quantity} × ${line.name}` : line.name, money(line.price * line.quantity)]),
+          ...sale.lines.map((line): [string, React.ReactNode] => [`${line.quantity > 1 ? `${line.quantity} × ` : ""}${line.name}${line.detail ? `, ${line.detail}` : ""}`, money(line.price * line.quantity)]),
+          ...(sale.discount && sale.tax_added ? [[taxName(sale.taxes ?? []), money(taxOnTop(sale))] as [string, React.ReactNode]] : []),
+          ...(sale.discount ? [["Code", `−${money(sale.discount)}`] as [string, React.ReactNode]] : []),
+          ...(sale.taxes ?? [])
+            .filter((tax) => tax.amount)
+            .map((tax): [string, React.ReactNode] => [`${sale.tax_added && !sale.discount ? "" : "Includes "}${tax.name} ${percent(tax.percent_ppm)}`, money(tax.amount)]),
           ...(sale.tip ? [["Tip", money(sale.tip)] as [string, React.ReactNode]] : []),
           ...(sale.reward?.used ? [["Their reward", `−${money(sale.reward.used)}`] as [string, React.ReactNode]] : []),
           ["Paid", <Time key="paid" at={sale.paid} />],
           ...(sale.paid_with && sale.reward?.used !== sale.total ? [["With", PAID_WITH[sale.paid_with]] as [string, React.ReactNode]] : []),
+          ...(sale.location ? [["At", sale.location.name] as [string, React.ReactNode]] : []),
           ...(sale.taken_by ? [["Taken by", sale.taken_by] as [string, React.ReactNode]] : []),
           ...(sale.refunded > 0 ? [["Refunded", money(sale.refunded)] as [string, React.ReactNode]] : []),
         ]}

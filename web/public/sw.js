@@ -1,5 +1,7 @@
 // The wallet's service worker. It makes the app open at once and stay honest without a connection.
 //
+// It shows notifications too, in the words jwallet sent, and keeps nothing of them.
+//
 // It keeps two things, neither of them private: the wallet page as it looks before anyone's money is on it, and the
 // code and fonts that page needs. It never keeps an answer about money, and never holds a payment to send later.
 const PAGE = "jw-page-1";
@@ -104,3 +106,43 @@ async function keep(response) {
     }
   }
 }
+
+// The words are ours (ruby/mailer, Push::Notifications): no amounts or names unless the owner of this device asked for
+// them. A browser takes the permission away from a page that receives something and shows nothing, so there is always
+// something to show. Newer Safari can read the same message without this file.
+self.addEventListener("push", (event) => {
+  let told = {};
+  try {
+    told = event.data?.json().notification ?? {};
+  } catch {
+    // Not from us, or cut short.
+  }
+  event.waitUntil(notify(told));
+});
+
+async function notify({ title = "jwallet", body = "Open jwallet to see what is new.", tag, navigate = "/" }) {
+  await self.registration.showNotification(title, {
+    body,
+    // The same tag takes the older one's place, and still makes itself heard.
+    ...(tag ? { tag, renotify: true } : {}),
+    icon: "/brand/icon-192.png",
+    badge: "/brand/badge-96.png",
+    data: { url: navigate },
+  });
+  const shown = await self.registration.getNotifications();
+  await self.navigator.setAppBadge?.(shown.length);
+}
+
+// Opens what it is about. A window that shows something else is left alone: someone may be paying in it.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const wanted = new URL(event.notification.data?.url ?? "/", self.location.origin);
+  const url = wanted.origin === self.location.origin ? wanted.href : self.location.origin;
+  event.waitUntil(
+    (async () => {
+      const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const there = open.find((client) => client.url === url);
+      return there ? there.focus() : self.clients.openWindow(url);
+    })(),
+  );
+});

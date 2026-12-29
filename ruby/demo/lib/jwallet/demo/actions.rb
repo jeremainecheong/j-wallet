@@ -10,6 +10,7 @@ module Jwallet
     class Actions
       include Banking
       include PayingOut
+      include Saving
 
       CURRENCY = "USD"
       ACTOR = "demo"
@@ -96,6 +97,16 @@ module Jwallet
         PaymentLinks.open_order(db, actor: ACTOR, key: key, code: world.link(link).fetch("code"), amount:).fetch("id")
       rescue Orders::SoldOut
         nil
+      end
+
+      # Puts one of the shop's codes on the order if any works for this buyer (nil: a guest). Returns what is left to pay.
+      def use_code(shop, order_id, buyer, amount)
+        Catalog::CODES.fetch(shop.slug, []).each do |_, terms, _|
+          return Discounts.apply(db, order_id:, code: terms.fetch(:code), buyer_id: buyer && id_of(buyer))[:amount]
+        rescue Discounts::Refused
+          next
+        end
+        amount
       end
 
       # Pays an order from the wallet, a card or both, and says how it went.

@@ -34,7 +34,8 @@ module Jwallet
       #
       # Input: attempt_id, order_id, kind, amount_minor, currency,
       # capture_method, stripe_payment_method_id, stripe_customer_id,
-      # payment_type (Stripe's, card if absent), created_at (when core committed the attempt, RFC 3339), and
+      # payment_type (Stripe's, card if absent), recurring (SETUP or RENEWAL,
+      # for a subscription's payments), created_at (when core committed the attempt, RFC 3339), and
       # payment_intent_id if core knows it.
       # Signals: stripe_event {stripe_event_id, type}, capture {amount_minor (optional, partial)},
       # cancel {reason}.
@@ -328,7 +329,7 @@ module Jwallet
 
         def create_input
           @input.slice("attempt_id", "order_id", "kind", "amount_minor", "currency", "capture_method",
-                       "stripe_payment_method_id", "stripe_customer_id", "payment_type")
+                       "stripe_payment_method_id", "stripe_customer_id", "payment_type", "recurring")
         end
 
         def core(activity, input)

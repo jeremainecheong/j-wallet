@@ -79,6 +79,9 @@ def export(web):
     png(tile(full), 192).save(brand / "icon-192.png", optimize=True)
     png(tile(full), 512).save(brand / "icon-512.png", optimize=True)
     png(tile(full, 0, 0.92), 512).convert("RGB").save(brand / "icon-maskable-512.png", optimize=True)
+    # Android paints this one a single colour, beside the clock: the symbol alone, edge to edge.
+    badge = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="12 12 40 40"><path d="{out(mark, 3)}" fill="#fff"/></svg>'
+    png(badge, 96).save(brand / "badge-96.png", optimize=True)
     _, _, w, h = word.bounds
 
     def lockup(symbol, y, x=0.0):  # symbol width in px; returns the drawing and its width

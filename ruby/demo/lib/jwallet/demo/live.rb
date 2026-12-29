@@ -186,6 +186,7 @@ module Jwallet
         @housekept = Time.now
         @backdate.date_deliveries
         refill if Demo.shared?
+        Counter.new(@actions).restock
         sent = @actions.db[Payouts::PAYOUTS].where(status: "TRANSFERRED").exclude(stripe_payout_id: nil).limit(50).all
         sent.each do |row|
           at_bank = @actions.stripe.get("payouts/#{row[:stripe_payout_id]}", {}, account: row[:stripe_account_id])

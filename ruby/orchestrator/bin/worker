@@ -28,6 +28,9 @@ require_relative "../lib/jwallet/orchestrator/workflows/buyer_verification"
 require_relative "../lib/jwallet/orchestrator/activities/core_identity"
 require_relative "../lib/jwallet/orchestrator/saved_cards"
 require_relative "../lib/jwallet/orchestrator/bank_accounts"
+require_relative "../lib/jwallet/orchestrator/subscriptions"
+require_relative "../lib/jwallet/orchestrator/habits"
+require_relative "../lib/jwallet/orchestrator/invoices"
 require_relative "../lib/jwallet/orchestrator/billing"
 
 include Jwallet::Orchestrator # rubocop:disable Style/MixinUsage
@@ -47,7 +50,7 @@ worker = Temporalio::Worker.new(
   workflows: [Workflows::Ping, Workflows::Payment, Workflows::Refund, Workflows::StripeEvent, Workflows::LedgerIntegrity,
               Workflows::Dispute, Workflows::StripeMatch, Workflows::MerchantOnboarding, Workflows::BuyerVerification,
               *Recovery::WORKFLOWS, *Payouts::WORKFLOWS, *Funds::WORKFLOWS, *SavedCards::WORKFLOWS, *Banks::WORKFLOWS,
-              *Billing::WORKFLOWS],
+              *Billing::WORKFLOWS, *Subscriptions::WORKFLOWS, *Habits::WORKFLOWS, *Invoices::WORKFLOWS],
   activities: [
     Activities::Ping,
     Activities::CoreApplyPaymentIntent.new(core:),
@@ -71,6 +74,9 @@ worker = Temporalio::Worker.new(
     *Funds::ACTIVITIES,
     *SavedCards::ACTIVITIES,
     *Banks::ACTIVITIES,
+    *Subscriptions::ACTIVITIES,
+    *Habits::ACTIVITIES,
+    *Invoices::ACTIVITIES,
     *Billing::ACTIVITIES
   ]
 )

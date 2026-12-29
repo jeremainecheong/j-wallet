@@ -15,6 +15,7 @@ from . import grpc_h2, proto
 from .grpc_h2 import Reply
 
 WALLET = "/jwallet.core.v1.WalletService/"
+SAVINGS = "/jwallet.core.v1.SavingsService/"
 ORDERS = "/jwallet.core.v1.OrdersService/"
 MERCHANTS = "/jwallet.core.v1.MerchantsService/"
 CARDS = "/jwallet.core.v1.CardPaymentsService/"

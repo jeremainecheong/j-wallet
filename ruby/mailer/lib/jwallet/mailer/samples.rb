@@ -13,19 +13,33 @@ module Jwallet
 
       BANK = { "bank_name" => "Maple Bank", "last4" => "6789" }.freeze
 
+      PASS = { **SHOP, "subscription_id" => ID, "plan" => "Coffee pass", "amount_minor" => 2_500, "currency" => "USD",
+                       "period_unit" => "MONTH", "period_count" => 1 }.freeze
+      SOON = "2027-01-28T08:30:00Z"
+
+      INVOICE = { **SHOP, "number" => "INV-0042", "code" => "k7m2p9xq4rt8w3hn5cbz", "customer" => "Ada Lowe", "currency" => "USD",
+                          "amount_minor" => 44_000, "due_now_minor" => 10_000, "due_on" => "2027-01-31" }.freeze
+      INVOICE_NEWS = { **SHOP, "customer" => "Ada Lowe", "currency" => "USD", "invoice_id" => ID }.freeze
+
       DATA = {
         "sign_in_code" => { "code" => "481920" },
         "team_sign_in_code" => { "code" => "730164" },
         "team_invite" => { "organisation" => "Kinfolk Coffee", "inviter" => "Mei Tan", "role" => "ADMIN", "token" => "sample" },
         "welcome" => {},
         "receipt" => { **MONEY, **SHOP, "merchant_reference" => "INV-2041", "order_id" => ID, "paid_at" => AT,
+                                        "tax_number" => "M9-0012345-6",
+                                        "taxes" => [{ "name" => "GST", "percent_ppm" => 90_000, "amount_minor" => 1_061 }],
                                         "payments" => [{ "method" => "WALLET", "amount_minor" => 5_000 },
                                                        { "method" => "CARD", "amount_minor" => 7_850, **CARD }] },
+        "order_ready" => { **SHOP, "number" => "K47", "code" => "sample2345", "address" => "12 Elm Street",
+                                   "pickup_note" => "Ring the bell at the side door." },
+        "order_cancelled" => { **SHOP, "number" => "K47", "code" => "sample2345" },
         "refund" => { **MONEY, **SHOP, **CARD, "order_id" => ID, "refunded_at" => AT, "method" => "CARD" },
         "top_up" => { **MONEY, **CARD },
         "auto_top_up" => { **MONEY, **BANK },
         "top_up_returned" => { **MONEY, **BANK, "return_code" => "insufficient_funds", "owed_minor" => 4_200 },
         "bank_account_added" => BANK, "bank_account_removed" => BANK,
+        "pot_goal_reached" => { **MONEY, "pot" => "Lisbon in May", "pot_id" => ID, "since" => "2026-09-02T08:30:00Z" },
         "money_received" => { **MONEY, "counterparty" => "ana@example.com" },
         "money_requested" => { **MONEY, "requester" => "ines@example.com", "note" => "Dinner on Friday", "request_id" => ID,
                                         "expires_at" => "2027-01-12T08:30:00Z", "new_here" => true },
@@ -47,6 +61,18 @@ module Jwallet
         "dispute_closed" => { **MONEY, **SHOP, "dispute_id" => ID, "disposition" => "WON" },
         "invoice_paid" => { **MONEY, **SHOP, "number" => "JW-0001", "description" => "1 x J-Wallet Growth (at $49.00 / month)",
                                              "at" => "2027-01-01T09:00:00Z" },
+        "subscription_started" => { **PASS, "trial_until" => SOON },
+        "subscription_reminder" => { **PASS, "at" => SOON, "after" => "TRIALING" },
+        "subscription_balance_low" => { **PASS, "at" => SOON, "balance_minor" => 640 },
+        "subscription_payment_failed" => { **PASS, "failure_code" => "expired_card", "next_try_at" => nil, "ends_at" => SOON },
+        "subscription_pausing" => { **PASS, "pauses_at" => SOON, "resumes_at" => "2027-02-28T08:30:00Z", "by" => "BUYER" },
+        "subscription_ending" => { **PASS, "ends_at" => SOON, "by" => "BUYER" },
+        "subscription_ended" => { **PASS, "reason" => "payment_failed" },
+        "invoice_sent" => INVOICE, "invoice_reminder" => { **INVOICE, "days_left" => -3 },
+        "quote_sent" => { **INVOICE, "number" => "QUO-0007" }, "quote_reminder" => { **INVOICE, "number" => "QUO-0007" },
+        "customer_paid_invoice" => { **INVOICE_NEWS, "number" => "INV-0042", "amount_minor" => 10_000,
+                                                     "remaining_minor" => 34_000 },
+        "quote_answered" => { **INVOICE_NEWS, "number" => "QUO-0007", "amount_minor" => 44_000, "accepted" => true },
         "billing_failed" => { "plan" => "Growth" }
       }.freeze
 

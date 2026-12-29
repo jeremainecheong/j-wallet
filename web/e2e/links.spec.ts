@@ -1,16 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { expectUsable, fillInCode, newEmail } from "./support";
+import { expectUsable, newShop, payByCard } from "./support";
 
 test("a shop sells its last seat from a payment link, to someone without an account", async ({ page, browser }, info) => {
-  await page.goto("/sign-up");
-  await page.locator("#team-email").fill(newEmail("shop"));
-  await page.keyboard.press("Enter");
-  await fillInCode(page);
-  await page.waitForURL("**/welcome");
-  await page.getByLabel("Your name").fill("Sam Reed");
-  await page.getByLabel("Business name").fill("Reed Bakes");
-  await page.getByRole("button", { name: "Open my business" }).click();
-  await page.waitForURL("**/dashboard");
+  await newShop(page);
 
   await page.goto("/dashboard/links");
   await page.getByRole("button", { name: "New link" }).first().click();
@@ -34,11 +26,9 @@ test("a shop sells its last seat from a payment link, to someone without an acco
   const buyer = await other.newPage();
   await buyer.goto(address!);
   await expect(buyer.getByText("Only one left")).toBeVisible();
-  await expect(buyer.getByTestId("amount-due")).toContainText("40.00");
+  await expect(buyer.getByTestId("amount-due")).toHaveText("$40.00");
   await expectUsable(buyer);
-  await buyer.getByText("Fill in a test card").click();
-  await buyer.getByRole("menuitem").first().click();
-  await buyer.getByRole("button", { name: "Pay $40.00" }).click();
+  await payByCard(buyer, "$40.00");
   await expect(buyer.getByText("Paid. That was it.")).toBeVisible();
   await expectUsable(buyer);
 

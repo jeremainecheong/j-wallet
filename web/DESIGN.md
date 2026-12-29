@@ -78,6 +78,8 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     and an error after Pay or Send says "nothing was sent" only when that is certain, else that it may have gone through
     (`lib/app/unsent.ts`). We offer the home screen once, below something that already went well, and "Not now" holds for 60 days.
     The lock screen covers everything and never says whose wallet it is; an emailed code is always one tap away.
+    We ask about notifications only while someone is waiting for money, or when a shop has made a sale, never on arrival; "Not now" holds
+    for 60 days. A notification says what happened, not how much or who, until its reader chooses otherwise.
 20. **Till.** One slim ink bar, then all the room for ringing up: white tiles with a name and a price, the sale beside them on a tablet
     and under a thumb on a phone, one black Charge button. A sale fills the screen with its code, because the customer is a step away.
     Paid turns the whole screen dark with the tick, readable from across a counter, and nothing else in the till looks like that.
@@ -91,3 +93,13 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     coin; the next one is dashed until the purchase is made, then struck in place, and the last ring is the reward. Cash back is one
     big amount. The offer is one plain sentence (`offerText`), the same in the wallet, at checkout and in the shop's setup, where
     the preview is the real card. Next to it stands what a round costs the shop against the card fees it saves, also when it is a loss.
+23. **Several people, several tills.** The till locks to a wall of names (their coins), then four digits: two taps and a PIN between one
+    person and the next, and the sale in progress is still there. It locks itself after five minutes untouched, never while a customer is
+    paying. A shop without staff or locations sees none of it.
+24. **Savings.** A pot is a pearl coin that fills with ink as it nears its goal (`components/savings/PotCoin`), full only when the goal is
+    reached; without a goal it stays pearl. The figure is always what the pot holds, and the line under it says what is left and by when.
+    Being behind is a number ("$42 a week from now"), never red. Taking money out is as easy as putting it in, and nothing asks why.
+    Nothing here mentions interest or growth.
+25. **Products.** One list for the till and the store (`components/products`). An item needs a name and a price; photo, heading, options and a
+    count wait below. Options are rows of pills with the usual one already chosen, so a flat white is still two taps. "3 left" shows from
+    five down, sold out is a flat grey tile that stays in its place, and anyone who sells may say how many are left, because they stand at the shelf.

@@ -49,6 +49,9 @@ module Jwallet
              set_shop_consent answer_by_stop_code] => %w[edge_api],
           %w[run_customer_messages] => %w[orchestrator]
         },
+        "DiscountsService" => {
+          %w[create_discount list_discounts stop_discount apply_discount remove_discount] => %w[edge_api]
+        },
         "DisputesService" => {
           %w[apply_stripe_dispute record_dispute_submission record_dispute_acceptance add_dispute_note] => %w[orchestrator],
           %w[get_dispute] => %w[edge_api orchestrator],
@@ -78,6 +81,13 @@ module Jwallet
         },
         "LocationsService" => {
           %w[list_locations save_location close_location] => %w[edge_api]
+        },
+        "InvoicesService" => {
+          %w[create_invoice get_invoice list_invoices get_invoice_summary update_invoice discard_invoice send_invoice
+             cancel_invoice reschedule_invoice remind_invoice record_invoice_payment remove_invoice_payment
+             get_invoice_settings set_invoice_settings resolve_invoice open_invoice_order accept_quote
+             decline_quote] => %w[edge_api],
+          %w[run_invoice_reminders] => %w[orchestrator]
         },
         "MerchantsService" => {
           %w[create_merchant create_api_key] => %w[edge_api loadgen],
@@ -117,6 +127,9 @@ module Jwallet
              mark_payout_failed downgrade_payout release_payout get_payout] => %w[orchestrator],
           %w[list_payouts explain_payout list_payout_transactions get_payout_options set_payout_schedule] => %w[edge_api]
         },
+        "PushService" => {
+          %w[get_push_settings save_push_device remove_push_device set_push_preference] => %w[edge_api]
+        },
         "RefundsService" => {
           %w[create_refund] => %w[edge_api loadgen],
           %w[get_refund list_refunds] => %w[edge_api],
@@ -126,9 +139,35 @@ module Jwallet
           %w[get_rewards set_reward_program end_reward_program list_buyer_rewards get_order_reward] => %w[edge_api],
           %w[expire_rewards] => %w[orchestrator]
         },
+        "StaffService" => {
+          %w[list_staff save_staff remove_staff get_staff_settings set_staff_settings list_shifts save_shift
+             delete_shift] => %w[edge_api]
+        },
+        "SubscriptionsService" => {
+          %w[create_subscription_plan get_subscription_plan list_subscription_plans update_subscription_plan list_subscriptions
+             get_subscription_results get_subscription change_subscription get_subscription_offer start_subscription
+             list_buyer_subscriptions set_subscription_payment pay_subscription] => %w[edge_api],
+          %w[run_subscriptions] => %w[orchestrator]
+        },
+        "SavingsService" => {
+          %w[list_pots update_pot close_pot set_round_ups turn_off_round_ups move_round_ups] => %w[edge_api],
+          %w[create_pot get_pot move_pot_money] => %w[edge_api loadgen],
+          %w[run_round_ups] => %w[orchestrator]
+        },
+        "TaxService" => {
+          %w[get_tax_settings update_tax_settings save_tax_rate archive_tax_rate] => %w[edge_api]
+        },
+        "StoreService" => {
+          %w[resolve_store place_store_order resolve_store_order] => %w[edge_api loadgen],
+          %w[get_store save_store pause_store set_store_prep list_store_queue list_closed_store_orders move_store_order
+             cancel_store_order] => %w[edge_api]
+        },
         "TillService" => {
-          %w[get_till set_till_tips save_till_item archive_till_item create_till_sale get_till_sale list_till_sales
-             cancel_till_sale get_till_day resolve_till_sale open_till_order] => %w[edge_api]
+          %w[get_till set_till_tips save_till_item archive_till_item set_till_item_stock add_product_photo
+             get_product_photo create_till_sale get_till_sale list_till_sales
+             cancel_till_sale get_till_day resolve_till_sale open_till_order
+             list_till_registers save_till_register close_till_register
+             sign_in_till sign_out_till clock_till get_till_people] => %w[edge_api]
         },
         "WalletService" => {
           %w[open_wallet get_balance transfer fund_for_test] => %w[edge_api loadgen],

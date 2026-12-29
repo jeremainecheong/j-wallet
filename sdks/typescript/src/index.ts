@@ -24,6 +24,13 @@ export interface DeliveryListParams extends ListParams {
   status?: T.WebhookDelivery["status"];
 }
 
+export interface SubscriptionListParams extends ListParams {
+  /** Only subscriptions in this state. */
+  status?: T.Subscription["status"];
+  /** Only subscriptions to this plan. */
+  plan?: string;
+}
+
 type PageSize = Pick<ListParams, "limit">;
 
 /**
@@ -37,6 +44,9 @@ type PageSize = Pick<ListParams, "limit">;
 export class JWallet {
   readonly orders: Orders;
   readonly paymentLinks: PaymentLinks;
+  readonly subscriptionPlans: SubscriptionPlans;
+  readonly subscriptions: Subscriptions;
+  readonly invoices: Invoices;
   readonly refunds: Refunds;
   readonly balance: Balance;
   readonly holds: Holds;
@@ -51,6 +61,9 @@ export class JWallet {
     const http = new HttpClient(options);
     this.orders = new Orders(http);
     this.paymentLinks = new PaymentLinks(http);
+    this.subscriptionPlans = new SubscriptionPlans(http);
+    this.subscriptions = new Subscriptions(http);
+    this.invoices = new Invoices(http);
     this.refunds = new Refunds(http);
     this.balance = new Balance(http);
     this.holds = new Holds(http);
@@ -123,6 +136,116 @@ export class PaymentLinks extends Resource {
   /** Changes only what you pass. The price cannot be changed. */
   update(id: string, params: T.PaymentLinkUpdateParams, options?: RequestOptions): Promise<T.PaymentLink> {
     return this.http.post(`/v1/payment_links/${segment(id)}`, params, options);
+  }
+}
+
+export class SubscriptionPlans extends Resource {
+  create(params: T.SubscriptionPlanCreateParams, options?: RequestOptions): Promise<T.SubscriptionPlan> {
+    return this.http.post("/v1/subscription_plans", params, options);
+  }
+  retrieve(id: string, options?: RequestOptions): Promise<T.SubscriptionPlan> {
+    return this.http.get(`/v1/subscription_plans/${segment(id)}`, {}, options);
+  }
+  /** One page, newest first. */
+  list(params: ListParams = {}, options?: RequestOptions): Promise<T.SubscriptionPlanList> {
+    return this.http.get("/v1/subscription_plans", params, options);
+  }
+  listAll(params: PageSize = {}, options?: RequestOptions): AsyncGenerator<T.SubscriptionPlan, void, undefined> {
+    return pages((starting_after) => this.list({ limit: 100, ...params, starting_after }, options), (plan) => plan.id);
+  }
+  /** Changes only what you pass. The price, period and trial cannot be changed. */
+  update(id: string, params: T.SubscriptionPlanUpdateParams, options?: RequestOptions): Promise<T.SubscriptionPlan> {
+    return this.http.post(`/v1/subscription_plans/${segment(id)}`, params, options);
+  }
+}
+
+/** Customers begin a subscription on the plan's page, so there is no create. */
+export class Subscriptions extends Resource {
+  retrieve(id: string, options?: RequestOptions): Promise<T.Subscription> {
+    return this.http.get(`/v1/subscriptions/${segment(id)}`, {}, options);
+  }
+  /** One page, newest first. */
+  list(params: SubscriptionListParams = {}, options?: RequestOptions): Promise<T.SubscriptionList> {
+    return this.http.get("/v1/subscriptions", params, options);
+  }
+  listAll(
+    params: Omit<SubscriptionListParams, "starting_after"> = {},
+    options?: RequestOptions,
+  ): AsyncGenerator<T.Subscription, void, undefined> {
+    return pages((starting_after) => this.list({ limit: 100, ...params, starting_after }, options), (one) => one.id);
+  }
+  /** The last 24 payments. Refund one through its order. */
+  listPayments(id: string, options?: RequestOptions): Promise<T.SubscriptionPaymentList> {
+    return this.http.get(`/v1/subscriptions/${segment(id)}/payments`, {}, options);
+  }
+  /** Ends it when the period that was paid for is over, or at once. */
+  cancel(id: string, params: T.SubscriptionCancelParams = {}, options?: RequestOptions): Promise<T.Subscription> {
+    return this.http.post(`/v1/subscriptions/${segment(id)}/cancel`, params, options);
+  }
+  /** From the end of the period, for so many months, or until you resume it. */
+  pause(id: string, params: T.SubscriptionPauseParams = {}, options?: RequestOptions): Promise<T.Subscription> {
+    return this.http.post(`/v1/subscriptions/${segment(id)}/pause`, params, options);
+  }
+  resume(id: string, options?: RequestOptions): Promise<T.Subscription> {
+    return this.http.post(`/v1/subscriptions/${segment(id)}/resume`, {}, options);
+  }
+}
+
+/** Narrows a list of invoices. */
+export interface InvoiceFilter {
+  /** invoice, unless you say quote. */
+  kind?: "invoice" | "quote";
+  status?: "all" | "draft" | "unpaid" | "overdue" | "paid" | "cancelled";
+  /** Part of the customer's name or email, or of the number. */
+  search?: string;
+}
+
+/** Invoices and quotes; kind tells them apart. */
+export class Invoices extends Resource {
+  /** Starts a draft. Nobody sees it until you send it. */
+  create(params: T.InvoiceCreateParams, options?: RequestOptions): Promise<T.Invoice> {
+    return this.http.post("/v1/invoices", params, options);
+  }
+  retrieve(id: string, options?: RequestOptions): Promise<T.Invoice> {
+    return this.http.get(`/v1/invoices/${segment(id)}`, {}, options);
+  }
+  /** One page, newest first. */
+  list(params: ListParams & InvoiceFilter = {}, options?: RequestOptions): Promise<T.InvoiceList> {
+    return this.http.get("/v1/invoices", params, options);
+  }
+  listAll(params: PageSize & InvoiceFilter = {}, options?: RequestOptions): AsyncGenerator<T.Invoice, void, undefined> {
+    return pages((starting_after) => this.list({ limit: 100, ...params, starting_after }, options), (each) => each.id);
+  }
+  /** Changes only what you pass. Once sent, only due_on and remind. */
+  update(id: string, params: T.InvoiceUpdateParams, options?: RequestOptions): Promise<T.Invoice> {
+    return this.act(id, "", params, options);
+  }
+  /** Numbers a draft and emails it, or with email false leaves its url to you. */
+  send(id: string, params: T.InvoiceSendParams = {}, options?: RequestOptions): Promise<T.Invoice> {
+    return this.act(id, "/send", params, options);
+  }
+  /** Nobody can pay or accept it any more. */
+  cancel(id: string, options?: RequestOptions): Promise<T.Invoice> {
+    return this.act(id, "/cancel", {}, options);
+  }
+  /** Deletes a draft for good. */
+  discard(id: string, options?: RequestOptions): Promise<T.Invoice> {
+    return this.act(id, "/discard", {}, options);
+  }
+  /** Emails the customer again, at most once in 24 hours. */
+  remind(id: string, options?: RequestOptions): Promise<T.Invoice> {
+    return this.act(id, "/remind", {}, options);
+  }
+  /** Counts money you were paid directly. */
+  recordPayment(id: string, params: T.InvoicePaymentParams, options?: RequestOptions): Promise<T.Invoice> {
+    return this.act(id, "/payments", params, options);
+  }
+  /** Takes back a payment recorded by mistake. */
+  removePayment(id: string, paymentId: string, options?: RequestOptions): Promise<T.Invoice> {
+    return this.act(id, `/payments/${segment(paymentId)}/remove`, {}, options);
+  }
+  private act(id: string, action: string, params: object, options?: RequestOptions): Promise<T.Invoice> {
+    return this.http.post(`/v1/invoices/${segment(id)}${action}`, params, options);
   }
 }
 

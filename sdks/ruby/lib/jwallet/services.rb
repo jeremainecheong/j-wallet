@@ -84,6 +84,101 @@ module JWallet
     end
   end
 
+  class SubscriptionPlans < Service
+    # name, amount and currency are required.
+    def create(name:, amount:, currency:, idempotency_key: nil, **params)
+      @http.post("/v1/subscription_plans", { name:, amount:, currency:, **params }, idempotency_key:)
+    end
+
+    def retrieve(id) = @http.get("/v1/subscription_plans/#{segment(id)}")
+
+    # One page, newest first.
+    def list(limit: nil, starting_after: nil) = @http.get("/v1/subscription_plans", { limit:, starting_after: })
+
+    def list_all(limit: 100) = every { |after| list(limit:, starting_after: after) }
+
+    # Changes name, description and status, only the ones given. The price,
+    # period and trial cannot be changed.
+    def update(id, idempotency_key: nil, **params)
+      @http.post("/v1/subscription_plans/#{segment(id)}", params, idempotency_key:)
+    end
+  end
+
+  # Customers begin a subscription on the plan's page, so there is no create.
+  class Subscriptions < Service
+    def retrieve(id) = @http.get("/v1/subscriptions/#{segment(id)}")
+
+    # One page, newest first. status and plan keep only those that match.
+    def list(limit: nil, starting_after: nil, status: nil, plan: nil)
+      @http.get("/v1/subscriptions", { limit:, starting_after:, status:, plan: })
+    end
+
+    def list_all(limit: 100, **filter) = every { |after| list(limit:, starting_after: after, **filter) }
+
+    # The last 24 payments. Refund one through its order.
+    def list_payments(id) = @http.get("/v1/subscriptions/#{segment(id)}/payments")
+
+    # Ends it when the period that was paid for is over, or at once.
+    def cancel(id, immediately: nil, idempotency_key: nil)
+      @http.post("/v1/subscriptions/#{segment(id)}/cancel", { immediately: }, idempotency_key:)
+    end
+
+    # From the end of the period, for so many months, or until you resume it.
+    def pause(id, months: nil, idempotency_key: nil)
+      @http.post("/v1/subscriptions/#{segment(id)}/pause", { months: }, idempotency_key:)
+    end
+
+    def resume(id, idempotency_key: nil) = @http.post("/v1/subscriptions/#{segment(id)}/resume", idempotency_key:)
+  end
+
+  # Invoices and quotes; kind tells them apart.
+  class Invoices < Service
+    # Starts a draft. Nobody sees it until you send it.
+    def create(customer_name:, lines:, idempotency_key: nil, **params)
+      @http.post("/v1/invoices", { customer_name:, lines:, **params }, idempotency_key:)
+    end
+
+    def retrieve(id) = @http.get("/v1/invoices/#{segment(id)}")
+
+    # One page, newest first. kind is "invoice" unless you say "quote".
+    def list(kind: nil, status: nil, search: nil, limit: nil, starting_after: nil)
+      @http.get("/v1/invoices", { kind:, status:, search:, limit:, starting_after: })
+    end
+
+    def list_all(limit: 100, **filter) = every { |after| list(limit:, starting_after: after, **filter) }
+
+    # Changes only what you pass. Once sent, only due_on and remind.
+    def update(id, idempotency_key: nil, **params) = act(id, "", params, idempotency_key)
+
+    # Numbers a draft and emails it, or with email: false leaves its url to you.
+    def send(id, email: nil, idempotency_key: nil) = act(id, "/send", { email: }, idempotency_key)
+
+    # Nobody can pay or accept it any more.
+    def cancel(id, idempotency_key: nil) = act(id, "/cancel", {}, idempotency_key)
+
+    # Deletes a draft for good.
+    def discard(id, idempotency_key: nil) = act(id, "/discard", {}, idempotency_key)
+
+    # Emails the customer again, at most once in 24 hours.
+    def remind(id, idempotency_key: nil) = act(id, "/remind", {}, idempotency_key)
+
+    # Counts money you were paid directly.
+    def record_payment(id, amount:, method:, paid_on: nil, idempotency_key: nil)
+      act(id, "/payments", { amount:, method:, paid_on: }, idempotency_key)
+    end
+
+    # Takes back a payment recorded by mistake.
+    def remove_payment(id, payment_id, idempotency_key: nil)
+      act(id, "/payments/#{segment(payment_id)}/remove", {}, idempotency_key)
+    end
+
+    private
+
+    def act(id, action, params, idempotency_key)
+      @http.post("/v1/invoices/#{segment(id)}#{action}", params, idempotency_key:)
+    end
+  end
+
   class Refunds < Service
     # Leave amount out to refund everything that is left.
     def create(order_id, amount: nil, reason: nil, idempotency_key: nil)

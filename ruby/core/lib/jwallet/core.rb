@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "tzinfo"
 require "zeitwerk"
 require "jwallet/mailer"
 require "jwallet/shared"
@@ -50,3 +51,4 @@ end
 
 Jwallet::Core.loader
 Funding.register_settlements!
+Subscriptions.register!

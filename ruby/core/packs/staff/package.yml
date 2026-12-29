@@ -1,0 +1,7 @@
+# The people who stand at a shop's tills. Not the dashboard's accounts, which
+# belong to the accounts pack.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/onboarding
+  - packs/locations

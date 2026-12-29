@@ -43,6 +43,9 @@ const TONES: Record<string, Tone> = {
   disabled: "outline",
   off: "outline",
   sold_out: "secondary",
+  active: "success",
+  used_up: "secondary",
+  ended: "outline",
 };
 
 export function statusLabel(status: string): string {

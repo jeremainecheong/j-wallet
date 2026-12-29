@@ -3,9 +3,13 @@
 enforce_dependencies: true
 enforce_privacy: true
 dependencies:
+  - packs/catalog
   - packs/orders
   - packs/payments
   - packs/rewards
   - packs/onboarding
   - packs/integration
   - packs/ledger
+  - packs/locations
+  - packs/staff
+  - packs/tax

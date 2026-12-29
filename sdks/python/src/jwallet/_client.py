@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
-from typing import Literal, cast
+from typing import Any, Literal, cast
 
 from . import types as t
 from ._http import HttpClient, pages, segment
@@ -29,6 +29,9 @@ class JWallet:
         http = HttpClient(api_key, base_url, api_version, max_retries, timeout)
         self.orders = Orders(http)
         self.payment_links = PaymentLinks(http)
+        self.subscription_plans = SubscriptionPlans(http)
+        self.subscriptions = Subscriptions(http)
+        self.invoices = Invoices(http)
         self.refunds = Refunds(http)
         self.balance = Balance(http)
         self.holds = Holds(http)
@@ -151,6 +154,166 @@ class PaymentLinks(_Resource):
 
     def list_all(self, *, limit: int = 100) -> Iterator[t.PaymentLink]:
         return pages(lambda after: self.list(limit=limit, starting_after=after))
+
+
+class SubscriptionPlans(_Resource):
+    def create(
+        self,
+        *,
+        name: str,
+        amount: int,
+        currency: str,
+        description: str | None = None,
+        period_unit: Literal["week", "month", "year"] | None = None,
+        period_count: int | None = None,
+        trial_days: int | None = None,
+        idempotency_key: str | None = None,
+    ) -> t.SubscriptionPlan:
+        body = {
+            "name": name,
+            "amount": amount,
+            "currency": currency,
+            "description": description,
+            "period_unit": period_unit,
+            "period_count": period_count,
+            "trial_days": trial_days,
+        }
+        return cast(t.SubscriptionPlan, self._http.post("/v1/subscription_plans", body, idempotency_key))
+
+    def retrieve(self, id: str) -> t.SubscriptionPlan:
+        return cast(t.SubscriptionPlan, self._http.get(f"/v1/subscription_plans/{segment(id)}"))
+
+    def update(
+        self,
+        id: str,
+        *,
+        name: str | None = None,
+        description: str | None = None,
+        status: Literal["active", "closed", "ended"] | None = None,
+        idempotency_key: str | None = None,
+    ) -> t.SubscriptionPlan:
+        """Changes only what you pass. The price, period and trial cannot be changed."""
+        body = {"name": name, "description": description, "status": status}
+        path = f"/v1/subscription_plans/{segment(id)}"
+        return cast(t.SubscriptionPlan, self._http.post(path, body, idempotency_key))
+
+    def list(self, *, limit: int | None = None, starting_after: str | None = None) -> t.SubscriptionPlanList:
+        """One page, newest first."""
+        query = {"limit": limit, "starting_after": starting_after}
+        return cast(t.SubscriptionPlanList, self._http.get("/v1/subscription_plans", query))
+
+    def list_all(self, *, limit: int = 100) -> Iterator[t.SubscriptionPlan]:
+        return pages(lambda after: self.list(limit=limit, starting_after=after))
+
+
+class Subscriptions(_Resource):
+    """Customers begin a subscription on the plan's page, so there is no create."""
+
+    def retrieve(self, id: str) -> t.Subscription:
+        return cast(t.Subscription, self._http.get(f"/v1/subscriptions/{segment(id)}"))
+
+    def list(
+        self,
+        *,
+        limit: int | None = None,
+        starting_after: str | None = None,
+        status: str | None = None,
+        plan: str | None = None,
+    ) -> t.SubscriptionList:
+        """One page, newest first. status and plan keep only those that match."""
+        query = {"limit": limit, "starting_after": starting_after, "status": status, "plan": plan}
+        return cast(t.SubscriptionList, self._http.get("/v1/subscriptions", query))
+
+    def list_all(
+        self, *, limit: int = 100, status: str | None = None, plan: str | None = None
+    ) -> Iterator[t.Subscription]:
+        return pages(lambda after: self.list(limit=limit, starting_after=after, status=status, plan=plan))
+
+    def list_payments(self, id: str) -> t.SubscriptionPaymentList:
+        """The last 24 payments. Refund one through its order."""
+        return cast(t.SubscriptionPaymentList, self._http.get(f"/v1/subscriptions/{segment(id)}/payments"))
+
+    def cancel(self, id: str, *, immediately: bool | None = None, idempotency_key: str | None = None) -> t.Subscription:
+        """Ends it when the period that was paid for is over, or at once."""
+        path = f"/v1/subscriptions/{segment(id)}/cancel"
+        return cast(t.Subscription, self._http.post(path, {"immediately": immediately}, idempotency_key))
+
+    def pause(self, id: str, *, months: int | None = None, idempotency_key: str | None = None) -> t.Subscription:
+        """From the end of the period, for so many months, or until you resume it."""
+        path = f"/v1/subscriptions/{segment(id)}/pause"
+        return cast(t.Subscription, self._http.post(path, {"months": months}, idempotency_key))
+
+    def resume(self, id: str, *, idempotency_key: str | None = None) -> t.Subscription:
+        path = f"/v1/subscriptions/{segment(id)}/resume"
+        return cast(t.Subscription, self._http.post(path, {}, idempotency_key))
+
+
+class Invoices(_Resource):
+    """Invoices and quotes; kind tells them apart."""
+
+    def create(self, params: t.InvoiceCreateParams, *, idempotency_key: str | None = None) -> t.Invoice:
+        """Starts a draft. Nobody sees it until you send it."""
+        return cast(t.Invoice, self._http.post("/v1/invoices", dict(params), idempotency_key))
+
+    def retrieve(self, id: str) -> t.Invoice:
+        return cast(t.Invoice, self._http.get(f"/v1/invoices/{segment(id)}"))
+
+    def update(self, id: str, params: t.InvoiceUpdateParams, *, idempotency_key: str | None = None) -> t.Invoice:
+        """Changes only what you pass. Once sent, only due_on and remind."""
+        return self._act(id, "", dict(params), idempotency_key)
+
+    def send(self, id: str, *, email: bool | None = None, idempotency_key: str | None = None) -> t.Invoice:
+        """Numbers a draft and emails it, or with email=False leaves its url to you."""
+        return self._act(id, "/send", {"email": email}, idempotency_key)
+
+    def cancel(self, id: str, *, idempotency_key: str | None = None) -> t.Invoice:
+        """Nobody can pay or accept it any more."""
+        return self._act(id, "/cancel", {}, idempotency_key)
+
+    def discard(self, id: str, *, idempotency_key: str | None = None) -> t.Invoice:
+        """Deletes a draft for good."""
+        return self._act(id, "/discard", {}, idempotency_key)
+
+    def remind(self, id: str, *, idempotency_key: str | None = None) -> t.Invoice:
+        """Emails the customer again, at most once in 24 hours."""
+        return self._act(id, "/remind", {}, idempotency_key)
+
+    def record_payment(
+        self,
+        id: str,
+        *,
+        amount: int,
+        method: Literal["cash", "bank_transfer", "cheque", "other"],
+        paid_on: str | None = None,
+        idempotency_key: str | None = None,
+    ) -> t.Invoice:
+        """Counts money you were paid directly."""
+        body = {"amount": amount, "method": method, "paid_on": paid_on}
+        return self._act(id, "/payments", body, idempotency_key)
+
+    def remove_payment(self, id: str, payment_id: str, *, idempotency_key: str | None = None) -> t.Invoice:
+        """Takes back a payment recorded by mistake."""
+        return self._act(id, f"/payments/{segment(payment_id)}/remove", {}, idempotency_key)
+
+    def list(
+        self,
+        *,
+        kind: Literal["invoice", "quote"] | None = None,
+        status: Literal["all", "draft", "unpaid", "overdue", "paid", "cancelled"] | None = None,
+        search: str | None = None,
+        limit: int | None = None,
+        starting_after: str | None = None,
+    ) -> t.InvoiceList:
+        """One page, newest first."""
+        query = {"kind": kind, "status": status, "search": search, "limit": limit, "starting_after": starting_after}
+        return cast(t.InvoiceList, self._http.get("/v1/invoices", query))
+
+    def list_all(self, *, kind: Literal["invoice", "quote"] | None = None, limit: int = 100) -> Iterator[t.Invoice]:
+        """Every invoice, or every quote, newest first."""
+        return pages(lambda after: self.list(kind=kind, limit=limit, starting_after=after))
+
+    def _act(self, id: str, action: str, body: dict[str, Any], idempotency_key: str | None) -> t.Invoice:
+        return cast(t.Invoice, self._http.post(f"/v1/invoices/{segment(id)}{action}", body, idempotency_key))
 
 
 class Refunds(_Resource):

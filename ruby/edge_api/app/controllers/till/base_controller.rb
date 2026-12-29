@@ -4,17 +4,19 @@ module Till
   # The till screen's own endpoints, for a team member's session. Not part of
   # the public API: an API key is refused.
   class BaseController < ::V1::BaseController
+    include SessionOnly
+
     self.read_permissions = %w[till.sell business.view]
 
-    before_action :session_only!
-    after_action { response.headers["Cache-Control"] = "no-store" }
+    # Which till the device is, and what it got for its user's PIN.
+    REGISTER_HEADER = "JWallet-Till"
+    STAFF_HEADER = "JWallet-Staff"
 
     private
 
-    def session_only!
-      return if @team_session
-
-      raise api_error(401, "authentication_error", "session_missing", "Sign in to continue.")
+    def place
+      @place ||= V1::TillPlace.new(register_id: request.headers[REGISTER_HEADER].to_s,
+                                   staff_token: request.headers[STAFF_HEADER].to_s)
     end
 
     def till = CoreClient.till

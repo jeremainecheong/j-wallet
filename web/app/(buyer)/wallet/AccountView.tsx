@@ -4,6 +4,7 @@ import { Loader2, LogOut } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { InstallRow } from "@/components/app/InstallCard";
+import { PhoneNotifications } from "@/components/app/PhoneNotifications";
 import { BlockedPeople } from "@/components/buyer/BlockedPeople";
 import { EmailPreferences } from "@/components/buyer/EmailPreferences";
 import { QuickUnlock } from "@/components/buyer/QuickUnlock";
@@ -20,6 +21,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { SIGN_OUT_EVERYWHERE_MUTATION, type SignOutEverywhereData } from "@/graphql/auth";
+import { buyerPush } from "@/lib/buyer/push";
 import { graphql } from "@/lib/graphql";
 import { CopyField, LevelRow, Section, ViewHeader } from "./parts";
 
@@ -53,6 +55,11 @@ export function AccountView({ buyerId, email, onSignOut }: { buyerId: string; em
           <CopyField value={buyerId} />
         </div>
       </Section>
+      {email && (
+        <Section title="Notifications">
+          <PhoneNotifications api={buyerPush} who={buyerId} />
+        </Section>
+      )}
       {email && (
         <Section title="Emails">
           <EmailPreferences />

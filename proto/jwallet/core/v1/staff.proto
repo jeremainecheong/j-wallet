@@ -1,0 +1,113 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// The people who stand at a shop's tills. They have a name and a PIN and need
+// no email address; the dashboard's accounts are in accounts.proto.
+service StaffService {
+  // By name.
+  rpc ListStaff(ListStaffRequest) returns (ListStaffResponse);
+  // Adds someone, or changes the person named by id.
+  rpc SaveStaff(SaveStaffRequest) returns (StaffMember);
+  // Their past sales keep their name.
+  rpc RemoveStaff(RemoveStaffRequest) returns (StaffMember);
+  rpc GetStaffSettings(GetStaffSettingsRequest) returns (StaffSettings);
+  rpc SetStaffSettings(SetStaffSettingsRequest) returns (StaffSettings);
+  // Shifts that touch the time asked for, latest first, over at most 35 days.
+  rpc ListShifts(ListShiftsRequest) returns (ListShiftsResponse);
+  // Adds a shift, or corrects the one named by id.
+  rpc SaveShift(SaveShiftRequest) returns (Shift);
+  rpc DeleteShift(DeleteShiftRequest) returns (Shift);
+}
+
+message StaffMember {
+  string id = 1;
+  string name = 2;
+  // Where they work. Empty for everywhere.
+  repeated string location_ids = 3;
+  // Too many wrong PINs: they need a new one.
+  bool locked = 4;
+}
+
+message ListStaffRequest {
+  string merchant_id = 1;
+}
+
+message ListStaffResponse {
+  repeated StaffMember staff = 1;
+}
+
+message SaveStaffRequest {
+  string merchant_id = 1;
+  // Empty to add someone.
+  string id = 2;
+  string name = 3;
+  // Four digits. Empty keeps the one they have.
+  string pin = 4;
+  repeated string location_ids = 5;
+}
+
+message RemoveStaffRequest {
+  string merchant_id = 1;
+  string id = 2;
+}
+
+message StaffSettings {
+  // Whether staff clock in and out at the till.
+  bool clock = 1;
+  // Whether a tip is shared by everyone clocked in. Needs clock. A change is
+  // for sales from then on.
+  bool share_tips = 2;
+}
+
+message GetStaffSettingsRequest {
+  string merchant_id = 1;
+}
+
+message SetStaffSettingsRequest {
+  string merchant_id = 1;
+  StaffSettings settings = 2;
+}
+
+message Shift {
+  string id = 1;
+  string staff_id = 2;
+  string name = 3;
+  string location_id = 4;
+  google.protobuf.Timestamp started_at = 5;
+  // Unset while they are working.
+  google.protobuf.Timestamp ended_at = 6;
+  // Someone on the team set the times by hand.
+  bool changed = 7;
+}
+
+message ListShiftsRequest {
+  string merchant_id = 1;
+  google.protobuf.Timestamp from = 2;
+  google.protobuf.Timestamp to = 3;
+  // Empty for all of them.
+  string location_id = 4;
+}
+
+message ListShiftsResponse {
+  repeated Shift shifts = 1;
+}
+
+message SaveShiftRequest {
+  string merchant_id = 1;
+  // Empty to add one.
+  string id = 2;
+  string staff_id = 3;
+  string location_id = 4;
+  google.protobuf.Timestamp started_at = 5;
+  google.protobuf.Timestamp ended_at = 6;
+  // The team member who sets it.
+  string user_id = 7;
+}
+
+message DeleteShiftRequest {
+  string merchant_id = 1;
+  string id = 2;
+}

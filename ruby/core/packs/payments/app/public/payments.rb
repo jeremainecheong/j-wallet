@@ -14,10 +14,18 @@ module Payments
 
   # Pays a CREATED order in full from a wallet, once per idempotency key.
   # reward is how much of the buyer's credit at this shop to use (minor units).
+  # expected is the price the buyer agreed to, the reward still in it.
   # Returns {"payment_id", "journal_id", "order_id", "fee_minor"}, and "reward"
   # at a shop with rewards (Rewards::Visit#record!).
-  def pay_with_wallet(db, actor:, key:, order_id:, wallet_id:, reward: 0)
-    WalletPayment.new(db).call(actor:, key:, order_id:, wallet_id:, reward:)
+  def pay_with_wallet(db, actor:, key:, order_id:, wallet_id:, reward: 0, expected: nil)
+    WalletPayment.new(db).call(actor:, key:, order_id:, wallet_id:, reward:, expected:)
+  end
+
+  # The same in the caller's transaction and under its key, for packs that
+  # take payments of their own (Subscriptions). Uses no reward.
+  def pay_with_wallet_within(db, order_id:, wallet_id:)
+    Jwallet::Shared::Db.require_transaction!(db)
+    WalletPayment.new(db).within(order_id:, wallet_id:)
   end
 
   # The payment with its order's merchant_id, for reading.

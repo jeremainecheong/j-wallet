@@ -10,7 +10,13 @@ module DashboardActions
     "disputes#close" => "dispute.accepted", "webhook_endpoints#create" => "webhook.created",
     "webhook_endpoints#disable" => "webhook.disabled", "webhook_endpoints#resend" => "webhook.resent",
     "payment_links#create" => "payment_link.created", "payment_links#update" => "payment_link.changed",
+    "invoices#create" => "invoice.created", "invoices#update" => "invoice.changed", "invoices#discard" => "invoice.discarded",
+    "invoices#deliver" => "invoice.sent", "invoices#cancel" => "invoice.cancelled", "invoices#remind" => "invoice.reminded",
+    "invoices#record_payment" => "invoice.payment_recorded", "invoices#remove_payment" => "invoice.payment_removed",
+    "overviews#update" => "invoice.settings_changed",
     "items#create" => "till_item.created", "items#update" => "till_item.changed", "items#archive" => "till_item.removed",
+    "stock#update" => "till_item.counted",
+    "stores#update" => "store.changed", "orders#cancel" => "store_order.cancelled",
     "registers#update" => "till.changed",
     "payouts#create" => "payout.requested", "payouts#schedule" => "payout.schedule_changed",
     "accounts#onboarding_link" => "business.verification_opened"

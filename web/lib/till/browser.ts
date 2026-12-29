@@ -15,6 +15,10 @@ export class TillError extends Error {
 // A till that waits is worse than one that asks again.
 const TIMEOUT_MS = 5000;
 
+// The till no longer knows who or where it is, so the page has to ask.
+export const PLACE_CHANGED = "till:place";
+const ASK_AGAIN = ["till_not_chosen", "till_staff_needed"];
+
 export async function tillFetch<T>(shop: string, path: string, init: { method?: "POST"; body?: unknown; key?: string; signal?: AbortSignal } = {}): Promise<T> {
   let response: Response;
   let payload: { data?: T; error?: { code: string; message: string } };
@@ -32,6 +36,7 @@ export async function tillFetch<T>(shop: string, path: string, init: { method?: 
     throw new TillError("The till cannot reach jwallet.", "unreachable", true);
   }
   if (response.ok && payload.data !== undefined) return payload.data;
+  if (payload.error && ASK_AGAIN.includes(payload.error.code)) window.dispatchEvent(new Event(PLACE_CHANGED));
   throw new TillError(payload.error?.message ?? "Something went wrong.", payload.error?.code ?? "unknown", response.status >= 500);
 }
 

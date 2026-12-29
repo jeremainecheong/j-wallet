@@ -17,10 +17,17 @@ module Types
 
     field :rewards, [ShopRewardType], null: false, description: "Where the buyer stands at shops with rewards, latest visit first"
 
+    field :subscriptions, [SubscriptionType], null: false,
+                                              description: "What the buyer pays for regularly; ended ones for a while"
+
     field :shops, [ShopConsentType], null: false, description: "Shops the buyer shares their name and email with"
 
     field :email_preferences, [EmailPreferenceType], null: false,
                                                      description: "Emails the buyer can turn off; empty for sandbox guests"
+
+    field :push, PushSettingsType, description: "Notifications on the device asking; null where there are none to turn on" do
+      argument :endpoint, String, required: false, description: "The browser's address for them, if it has one"
+    end
 
     field :money_requests, [MoneyRequestType], null: false,
                                                description: "Requests waiting for the buyer to pay, newest first"
@@ -36,6 +43,10 @@ module Types
 
     def passkeys = Passkeys.list(context.fetch(:core), buyer_id: object.fetch(:id), deadline: CoreClient.deadline)
     def session_locks = context[:buyer_session]&.locks || false
+
+    def push(endpoint: nil)
+      PushDevice.settings(context.fetch(:core), owner: "buyer:#{object.fetch(:id)}", endpoint:, deadline: CoreClient.deadline)
+    end
 
     def money_requests
       MoneyRequests.incoming(context.fetch(:core), buyer_id: object.fetch(:id), deadline: CoreClient.deadline)
@@ -61,6 +72,10 @@ module Types
       ).account.email
     rescue GRPC::NotFound
       nil
+    end
+
+    def subscriptions
+      Subscriptions.list(context.fetch(:core), buyer_id: object.fetch(:id), deadline: CoreClient.deadline)
     end
 
     def rewards

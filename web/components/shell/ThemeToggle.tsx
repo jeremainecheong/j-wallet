@@ -1,12 +1,12 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useState } from "react";
+import { lazily } from "@/components/app/lazily";
 import { Moon, Sun } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 
 const loadMenu = () => import("./ThemeMenu");
-const ThemeMenu = dynamic(() => loadMenu().then((m) => m.ThemeMenu), { loading: () => <ThemeButton /> });
+const ThemeMenu = lazily(() => loadMenu().then((m) => m.ThemeMenu), { loading: <ThemeButton />, missing: ThemeAgain });
 
 export function ThemeButton(props: React.ComponentProps<typeof Button>) {
   return (
@@ -15,6 +15,11 @@ export function ThemeButton(props: React.ComponentProps<typeof Button>) {
       <Moon className="absolute size-4 scale-0 rotate-90 transition-[scale,rotate] duration-300 ease-out-expo motion-reduce:transition-none dark:scale-100 dark:rotate-0" />
     </Button>
   );
+}
+
+// Its code did not arrive: the same button, which asks for it again.
+function ThemeAgain({ onRetry }: { onRetry: () => void }) {
+  return <ThemeButton onClick={onRetry} />;
 }
 
 // Every page has this button and few visits open it, so the menu's code (about 30 KB) waits for a pointer or focus.

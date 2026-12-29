@@ -38,10 +38,13 @@ RSpec.describe OpenapiContract do
 
   # Everything core sends to the topic webhooks are made from reaches merchants.
   it "describes every event core sends to merchants" do
-    sources = Rails.root.glob("../core/packs/{orders,payments,funding,funds,cases,onboarding}/app/**/*.rb").map(&:read)
+    sources = %w[orders payments funding funds cases onboarding subscriptions invoices]
+              .flat_map { Rails.root.glob("../core/packs/#{it}/app/**/*.rb") }.map(&:read)
     sources.each { it.gsub!(/^\s*audit\(.*$/, "") } # kept for staff, never sent
-    names = /"((?:order|payment|refund|dispute|payout|hold|merchant)\.[a-z_]+)"/
+    names = /"((?:order|payment|refund|dispute|payout|hold|merchant|invoice|quote)\.[a-z_]+)"/
     sent = sources.flat_map { |code| code.scan(names) }.flatten.uniq
+    sent |= sources.flat_map { |code| code.scan(/News\.event\(@?db, (.+?), (?:record|self)\b/) }.flatten
+                   .flat_map { it.scan(/"(\w+)"/) }.flatten.uniq.map { "subscription.#{it}" }
     sent |= ["refund.failed"] # built from the refund's status
     expect(document["x-events"].keys).to match_array(sent)
   end

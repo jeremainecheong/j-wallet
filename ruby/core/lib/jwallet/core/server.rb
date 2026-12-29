@@ -10,11 +10,14 @@ require_relative "merchants_service"
 require_relative "onboarding_service"
 require_relative "card_payments_service"
 require_relative "funds_service"
+require_relative "discounts_service"
 require_relative "disputes_service"
 require_relative "payouts_service"
 require_relative "refunds_service"
 require_relative "rewards_service"
 require_relative "customers_service"
+require_relative "subscriptions_service"
+require_relative "savings_service"
 require_relative "webhooks_service"
 require_relative "funding_service"
 require_relative "bank_topups_service"
@@ -25,9 +28,14 @@ require_relative "emails_service"
 require_relative "accounts_service"
 require_relative "operators_service"
 require_relative "money_requests_service"
+require_relative "tax_service"
 require_relative "till_service"
+require_relative "store_service"
 require_relative "locations_service"
+require_relative "staff_service"
 require_relative "passkeys_service"
+require_relative "push_service"
+require_relative "invoices_service"
 require_relative "database_errors"
 require_relative "caller_auth"
 
@@ -37,11 +45,12 @@ module Jwallet
     # service per domain as each phase lands.
     class Server
       SERVICE_NAME = "jwallet.core.v1"
-      SERVICES = [WalletService, OrdersService, PaymentLinksService, MerchantsService, FundsService, PayoutsService,
+      SERVICES = [PushService, WalletService, OrdersService, PaymentLinksService, MerchantsService, FundsService, PayoutsService,
                   CardPaymentsService, RefundsService, WebhooksService, DisputesService, FundingService, OnboardingService,
                   IdentityService, BuyersService, AccountsService, OperatorsService, EmailsService, BillingService,
                   MoneyRequestsService, BankTopupsService, TillService, PasskeysService, RewardsService,
-                  LocationsService, CustomersService].freeze
+                  LocationsService, CustomersService, DiscountsService, SubscriptionsService,
+                  StaffService, SavingsService, TaxService, StoreService, InvoicesService].freeze
 
       # How long requests already running may take to finish once core is told
       # to stop. gRPC's default of one second cuts off payments under load.

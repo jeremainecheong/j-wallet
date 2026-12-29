@@ -122,6 +122,13 @@ def test_three_d_secure_waits_for_the_buyer(client, pay, receiver):
     assert failed["last_payment_error"]["code"] == "payment_intent_authentication_failure"
 
 
+def test_three_d_secure_is_declined_when_the_buyer_is_not_there(client):
+    params = {"amount": 1000, "currency": "usd", "payment_method": "pm_card_threeDSecure2Required", "confirm": "true"}
+    status, body = client.stripe("POST", "/v1/payment_intents", params | {"off_session": "true"})
+    assert (status, body["error"]["decline_code"]) == (402, "authentication_required")
+    assert body["error"]["payment_intent"]["status"] == "requires_payment_method"
+
+
 @pytest.mark.parametrize("amount", [None, 400])
 def test_refunds(client, pay, amount):
     _, pi = pay(1000)
