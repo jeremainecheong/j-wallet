@@ -36,6 +36,22 @@ module JWallet
     # Your bank or the payment network refused the payout.
     "payout.failed",
     # A failed payout's money is back in your available balance.
-    "payout.released"
+    "payout.released",
+    # Money in your balance was set aside for a dispute or as a reserve.
+    "hold.placed",
+    # Held money is back in your balance.
+    "hold.released",
+    # Held money was taken, for example after a lost dispute.
+    "hold.consumed",
+    # Your application was received.
+    "merchant.onboarding_submitted",
+    # Your account with the card processor is ready to verify.
+    "merchant.connected_account_created",
+    # Your verification moved on. Read next_actions for anything you still need to send.
+    "merchant.verification_updated",
+    # Taking orders or receiving payouts was paused.
+    "merchant.restriction_added",
+    # A pause was lifted.
+    "merchant.restriction_lifted"
   ].freeze
 end
