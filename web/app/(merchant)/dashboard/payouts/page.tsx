@@ -26,7 +26,7 @@ export default function PayoutsPage() {
     <>
       <PageHeader
         title="Balance & payouts"
-        description="Where your money is, and every payout to your bank with what it was made of."
+        description="Where your money is, and every payout to your bank. Open one to see the orders in it."
       />
       <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
         <WithMerchant>{() => Content()}</WithMerchant>
@@ -129,7 +129,7 @@ async function Content() {
           <Records
             what="Payout"
             rows={payouts.data.map((payout) => ({
-              ...about(payout),
+              ...(payout.method === "instant" && { note: "Instant", phoneNote: "Instant" }),
               id: payout.id,
               href: `/dashboard/payouts/${payout.id}`,
               name: <Time at={payout.created} day />,
@@ -142,11 +142,6 @@ async function Content() {
       </Card>
     </>
   );
-}
-
-function about({ component_count: count, method }: Payout) {
-  const words = `${method === "instant" ? "Instant, made" : "Made"} of ${count} ${count === 1 ? "item" : "items"}`;
-  return { note: words, phoneNote: words };
 }
 
 // Where the money goes and when, with the way to change it.

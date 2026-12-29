@@ -154,9 +154,17 @@ export class Payouts extends Resource {
   listAll(params: PageSize = {}, options?: RequestOptions): AsyncGenerator<T.Payout, void, undefined> {
     return pages((starting_after) => this.list({ limit: 100, ...params, starting_after }, options), (payout) => payout.id);
   }
-  /** One payout with the lines it is made of. */
+  /** One payout with a summary of what it is made of. */
   retrieve(id: string, options?: RequestOptions): Promise<T.Payout> {
     return this.http.get(`/v1/payouts/${segment(id)}`, {}, options);
+  }
+  /** The payments, refunds and disputes behind a payout, oldest first. limit goes up to 1000. */
+  listTransactions(id: string, params: ListParams = {}, options?: RequestOptions): Promise<T.PayoutTransactionList> {
+    return this.http.get(`/v1/payouts/${segment(id)}/transactions`, params, options);
+  }
+  /** Every one of them, fetching pages as you go. Their net adds up to the payout. */
+  listAllTransactions(id: string, params: PageSize = {}, options?: RequestOptions): AsyncGenerator<T.PayoutTransaction, void, undefined> {
+    return pages((starting_after) => this.listTransactions(id, { limit: 1000, ...params, starting_after }, options), (line) => line.id);
   }
 }
 

@@ -61,13 +61,11 @@ async function OrderDetail({ params }: { params: Params }) {
     optional(merchantApi<CardPayment>(`${path}/card_payment`)),
     order.payment ? optional(merchantApi<List<Refund>>(`${path}/refunds`)) : Promise.resolve(null),
   ]);
-  const refunded = (refunds?.data ?? [])
-    .filter((r) => r.status !== "failed")
-    .reduce((total, r) => total + BigInt(r.amount), BigInt(0));
+  const refunded = BigInt(order.amount_refunded);
   const remaining = BigInt(order.amount) - refunded;
   const authorized = card?.status === "authorized";
 
-  const { status, label } = orderStatus(order, refunded);
+  const { status, label } = orderStatus(order);
   const name = order.merchant_reference || `Order ${shortId(order.id)}`;
 
   return (

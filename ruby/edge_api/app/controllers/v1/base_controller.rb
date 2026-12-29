@@ -163,12 +163,13 @@ module V1
                       "currency must be a three-letter ISO code", param: "currency")
     end
 
-    # limit (1 to 100) and starting_after (the last id of the previous page),
-    # the same on every paged list. limit 0 tells core to use its default.
-    def page_params
+    # limit (1 to 100, unless a list allows more) and starting_after (the last
+    # id of the previous page), the same on every paged list. limit 0 tells
+    # core to use its default.
+    def page_params(max: 100)
       limit = integer_param(:limit, required: false)
-      unless limit.nil? || limit.between?(1, 100)
-        raise api_error(400, "invalid_request_error", "parameter_invalid", "limit must be between 1 and 100", param: "limit")
+      unless limit.nil? || limit.between?(1, max)
+        raise api_error(400, "invalid_request_error", "parameter_invalid", "limit must be between 1 and #{max}", param: "limit")
       end
 
       { limit: limit || 0, starting_after: params[:starting_after].to_s }
@@ -177,8 +178,8 @@ module V1
     # Runs a paged core call. A cursor that is not in the merchant's own list
     # is a bad parameter, whichever way core reports it, so ids of other
     # merchants cannot be probed through it.
-    def paged(cursor_errors: [GRPC::NotFound, GRPC::InvalidArgument])
-      yield page_params
+    def paged(cursor_errors: [GRPC::NotFound, GRPC::InvalidArgument], max: 100)
+      yield page_params(max:)
     rescue *cursor_errors
       raise if params[:starting_after].blank?
 

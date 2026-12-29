@@ -47,6 +47,12 @@ RSpec.describe Jwallet::Core::PayoutsService, :db do
     explained = service.explain_payout(v1::ExplainPayoutRequest.new(payout_id: payout.id), nil)
     expect(explained.complete).to be(true)
     expect(explained.components.map(&:amount_minor)).to eq([1_200])
+    expect(explained.summary).to have_attributes(other_minor: 1_200, transaction_count: 1)
+    expect(explained.payout.paid_at).not_to be_empty
+
+    page = service.list_payout_transactions(v1::ListPayoutTransactionsRequest.new(payout_id: payout.id), nil)
+    expect(page.payout.merchant_id).to eq(merchant)
+    expect(page.transactions.map { [it.type, it.net_minor] }).to eq([["adjustment", 1_200]])
   end
 
   it "reports a skip with a reason, and maps errors to status codes" do

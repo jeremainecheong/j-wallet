@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { PAGES } from "./pages";
-import { enterDemo, expectUsable } from "./support";
+import { enterDemo, expectUsable, pagesOf } from "./support";
 
 for (const role of ["buyer", "merchant", "operator"] as const) {
   for (const theme of ["light", "dark"] as const) {
@@ -9,7 +8,7 @@ for (const role of ["buyer", "merchant", "operator"] as const) {
       // The narrowest phone still sold, which is also a desktop zoomed to 400%.
       if (isMobile && theme === "dark") await page.setViewportSize({ width: 320, height: 640 });
       await enterDemo(page, role);
-      for (const path of PAGES[role]) {
+      for await (const path of pagesOf(page, role)) {
         await page.goto(path);
         await expectUsable(page);
       }

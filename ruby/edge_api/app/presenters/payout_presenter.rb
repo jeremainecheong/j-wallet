@@ -3,9 +3,10 @@
 # The merchant-facing payout: one transfer from the merchant's available
 # balance to their Stripe account and on to their bank. status is pending
 # (recorded, not yet sent), in_transit (sent to Stripe), paid, failed (the
-# money comes back to available as "released"). components lists the
-# captures, fees, refunds and releases it is made of, so a bank deposit can
-# be matched to the payout and explained (MaplePay guide, chapter 03).
+# money comes back to available as "released"). components are the ledger
+# movements it claimed; summary and transactions say the same in sales, fees,
+# refunds and disputes, so a bank deposit can be matched to the payout and
+# explained (MaplePay guide, chapter 03).
 module PayoutPresenter
   STATUSES = {
     PAYOUT_STATUS_PENDING: "pending", PAYOUT_STATUS_TRANSFERRED: "in_transit", PAYOUT_STATUS_PAID: "paid",
@@ -28,6 +29,22 @@ module PayoutPresenter
       "failure_code" => payout.failure_code.presence,
       "created" => unix(payout.created_at),
       **speed(payout), **steps(payout)
+    }
+  end
+
+  def transaction(line, currency)
+    {
+      "id" => line.id,
+      "object" => "payout_transaction",
+      "type" => line.type,
+      "amount" => line.amount_minor,
+      "fee" => line.fee_minor,
+      "net" => line.net_minor,
+      "currency" => currency.downcase,
+      "order" => line.order_id.presence,
+      "merchant_reference" => line.merchant_reference,
+      "source" => line.source_id.presence,
+      "created" => unix(line.created_at)
     }
   end
 
@@ -56,7 +73,22 @@ module PayoutPresenter
       "components" => explained.components.map do |c|
         { "kind" => c.kind, "amount" => c.amount_minor, "source_type" => c.reference_type, "source" => c.reference_id }
       end,
-      "reconciled" => explained.complete
+      "reconciled" => explained.complete && adds_up?(explained),
+      "summary" => summary(explained.summary)
     )
+  end
+
+  def summary(summary)
+    {
+      "payments" => summary.payments_minor, "fees" => summary.fees_minor, "refunds" => summary.refunds_minor,
+      "disputes" => summary.disputes_minor, "held" => summary.held_minor,
+      "carried_over" => summary.carried_over_minor, "kept" => summary.kept_minor, "other" => summary.other_minor,
+      "payment_count" => summary.payment_count, "transaction_count" => summary.transaction_count
+    }
+  end
+
+  def adds_up?(explained)
+    parts = summary(explained.summary).except("payment_count", "transaction_count")
+    parts.values.sum == explained.payout.amount.amount_minor
   end
 end

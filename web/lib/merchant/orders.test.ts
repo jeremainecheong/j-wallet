@@ -14,6 +14,8 @@ const order = (daysAgo: number, amount: number, over: Partial<Order> = {}): Orde
   merchant_reference: "HM-2041",
   created: NOW - daysAgo * DAY,
   payment: null,
+  amount_refunded: 0,
+  refunded: false,
   ...over,
 });
 
@@ -37,6 +39,13 @@ describe("matchesOrder", () => {
   it.each([["hm-20", true], ["9f2c", true], ["48.5", true], ["$48.50", true], ["8.50", false], ["", true], ["nope", false]])("%s", (query, found) => {
     expect(matchesOrder(order(0, 4850), query)).toBe(found);
   });
+});
+
+it("keeps an order refunded in part under Paid, and one refunded in full out of it", () => {
+  const partly = order(0, 1000, { amount_refunded: 400 });
+  const whole = order(0, 1000, { amount_refunded: 1000, refunded: true });
+  expect([partly, whole, order(0, 1000)].map((o) => [inTab(o, "paid"), inTab(o, "refunded")])).toEqual([[true, true], [false, true], [true, false]]);
+  expect(collectedByDay([partly, whole], "usd", 3, NOW, false)).toMatchObject({ minor: 2000, refunded: 1400 });
 });
 
 it("counts an approved order as still waiting", () => {
