@@ -229,6 +229,22 @@ RSpec.describe Reports, :db do
     expect(whole[:totals]).to include(sales: 120_00, refunds: 20_00, rewards: 0)
   end
 
+  it "counts a reward used with a card beside what the card paid" do
+    Rewards.set_program(db, merchant_id: shop, actor: "spec",
+                            terms: { kind: "CASHBACK", currency: "USD", percent_bps: 1_000, min_purchase: 0, expiry_months: 6 })
+    at(4) { sell(100_00) }
+    spent = order(30_00)
+    at(3) do
+      started = Payments::CardPayments.start(db, actor: "spec", key:, order_id: spent, payment_method_id: "pm_card_visa",
+                                                 buyer_id: Wallet.find!(db, buyer)[:owner_id], reward: 10_00)
+      card(started["attempt_id"], "succeeded", 20_00)
+    end
+    expect(whole[:totals]).to include(orders: 2, sales: 130_00, rewards: 10_00)
+    expect(whole[:methods]).to include(include(key: "CARD", sales: 20_00), include(key: "REWARD", sales: 10_00, fees: 0))
+    at(2) { refund(spent) }
+    expect(whole[:totals]).to include(refunds: 30_00, rewards: 0)
+  end
+
   it "shows a lost dispute with its fee, and what was paid out" do
     Payouts.destination_lookup = ->(_db, _id) { { stripe_account_id: "acct_spec", eligible: true, reasons: [] } }
     payment = at(20) { Payments.pay_with_wallet(db, actor: "spec", key:, order_id: order(40_00), wallet_id: buyer) }
