@@ -124,16 +124,17 @@ RSpec.describe Jwallet::Ops::GraphqlApp do
       run = recon_run
       owner = "ops-spec-#{uuid[0, 8]}"
       recon_exception(run_id: run[:id], amount_minor: 2_500_000_000, opened_at: Time.now - 7200, owner:)
-      d = dispute
+      shop = uuid
+      d = dispute(merchant_id: shop)
       cash = ledger_account
       merchant = ledger_account(owner_type: "merchant", purpose: "available")
       journal(reference_type: "dispute", reference_id: d[:id], entries: [[cash, 5_000], [merchant, -5_000]])
 
-      body = gql(<<~GQL, { ref: "dispute:#{d[:id]}", id: d[:id], owner: })
-        query($ref: String!, $id: ID!, $owner: String) {
+      body = gql(<<~GQL, { ref: "dispute:#{d[:id]}", id: d[:id], owner:, shop: })
+        query($ref: String!, $id: ID!, $owner: String, $shop: ID) {
           reconExceptions(owner: $owner) { amountMinor ageSeconds owner }
           reconSummary { byKind { kind count valueMinor } }
-          disputes(openOnly: true) { id open status amountMinor }
+          disputes(openOnly: true, merchantId: $shop) { id open status amountMinor }
           dispute(id: $id) { stripeDisputeId events { kind } movements { kind } }
           ledgerLookup(query: $ref) { journals { balanced postings { amountMinor account { ownerType purpose } } } }
         }
@@ -143,7 +144,7 @@ RSpec.describe Jwallet::Ops::GraphqlApp do
       data = body["data"]
       expect(data["reconExceptions"]).to contain_exactly(include("amountMinor" => "2500000000", "owner" => owner))
       expect(data["reconExceptions"].first["ageSeconds"]).to be_between(7_100, 7_400)
-      expect(data["disputes"]).to include(include("id" => d[:id], "open" => true, "amountMinor" => "5000"))
+      expect(data["disputes"]).to contain_exactly(include("id" => d[:id], "open" => true, "amountMinor" => "5000"))
       expect(data["dispute"]).to include("stripeDisputeId" => d[:stripe_dispute_id], "events" => [], "movements" => [])
       expect(data["ledgerLookup"]["journals"].first).to include("balanced" => true)
     end

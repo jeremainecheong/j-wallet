@@ -85,6 +85,10 @@ export function Checkout({ orderId }: { orderId: string }) {
   const lastCard = useRef<{ id: string; fresh: boolean } | null>(null);
   // Mutation results may leave the merchant out; keep the name from the first read.
   const [payee, setPayee] = useState<string | null>(null);
+  const payeeName = useRef<string | null>(null);
+  useEffect(() => {
+    payeeName.current = payee;
+  }, [payee]);
   const [cardPrefs, setCardPrefs] = useState<{ prefer?: string; hide: string[] }>({ hide: [] });
   const cardFailed = useCallback(() => {
     const used = lastCard.current;
@@ -147,8 +151,11 @@ export function Checkout({ orderId }: { orderId: string }) {
         if (attempt.status === "REQUIRES_ACTION" && attempt.clientSecret && !actedOn.has(attempt.clientSecret)) {
           const { handleCardAction } = await import("@/components/buyer/CardEntry");
           actedOn.add(attempt.clientSecret);
-          const shown = await handleCardAction(attempt.clientSecret);
-          setActionNote(shown ? null : "Your bank needs to confirm this payment, which this sandbox page cannot show.");
+          const shown = await handleCardAction(attempt.clientSecret, {
+            amount: attempt.amount,
+            payee: payeeName.current ?? "the merchant",
+          });
+          setActionNote(shown ? null : "Your bank needs to confirm this payment. Reload this page to try again.");
         }
       } catch {
         // Keep polling: a failed read says nothing about the payment.

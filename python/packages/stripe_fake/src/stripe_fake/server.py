@@ -18,7 +18,7 @@ import uuid
 from dataclasses import fields
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import forms
+from . import forms, hosted
 from .api import Config, Request, Response, StripeApi
 from .errors import StripeError
 from .faults import Faults
@@ -84,7 +84,19 @@ class FakeStripe:
         return self
 
     def serve_forever(self) -> None:
+        threading.Thread(target=self._keep_time, name="stripe-fake-clock", daemon=True).start()
         self.httpd.serve_forever()
+
+    def _keep_time(self) -> None:
+        """Let due work (a refund the bank returns, funds that settle) happen while nobody calls."""
+        while True:
+            time.sleep(1)
+            try:
+                with self.api.lock:
+                    self.api._current = None
+                    self.api._tick()
+            except Exception:
+                log.exception("clock tick failed")
 
     def stop(self) -> None:
         self.httpd.shutdown()
@@ -292,6 +304,8 @@ class _Handler(BaseHTTPRequestHandler):
             if url.path.startswith("/_fake/"):
                 body = json.loads(raw) if raw.strip() else {}
                 query = dict(urllib.parse.parse_qsl(url.query))
+                if (page := self._hosted_page(method, url.path.split("/")[2:], query)) is not None:
+                    return self._send_page(page)
                 status, out, headers = fake.control(method, url.path.split("/")[2:], body, query)
                 return self._send(status, out, headers)
             if url.path.startswith("/v1/"):
@@ -309,6 +323,29 @@ class _Handler(BaseHTTPRequestHandler):
             return self._send(e.status, e.body(), e.headers)
         except (ValueError, KeyError, TypeError) as e:
             return self._send(400, {"error": {"type": "invalid_request_error", "message": f"{type(e).__name__}: {e}"}})
+
+    def _hosted_page(self, method: str, parts: list[str], query: dict) -> str | None:
+        """The page a person sees on a hosted link. Scripts, which do not ask for HTML, and the page's
+        own buttons, which carry ?outcome=, go straight to the control instead."""
+        if method != "GET" or "outcome" in query or "text/html" not in self.headers.get("Accept", ""):
+            return None
+        store = self.server.fake.api.store
+        with self.server.fake.api.lock:
+            match parts:
+                case ["onboard", acct_id] if account := store.get(acct_id, "account"):
+                    return hosted.onboarding(account, query.get("return_url") or "")
+                case ["identity", vs_id] if session := store.get(vs_id, "identity.verification_session"):
+                    return hosted.identity(session)
+        return None
+
+    def _send_page(self, page: str) -> None:
+        data = page.encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
 
     def _api(self, method: str, url, raw: str) -> None:
         fake = self.server.fake

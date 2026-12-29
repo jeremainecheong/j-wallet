@@ -12,8 +12,9 @@ npm test        # vitest
 ```
 
 Set `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (a `pk_test_` key) to take card details with Stripe Elements.
-Without it, checkout offers Stripe's test PaymentMethods (`pm_card_visa`, declines), which the Stripe fake
-accepts, and Stripe.js is never loaded.
+Without it, the card form takes Stripe's test card numbers only and matches them to test PaymentMethods in the
+browser, the bank's approval step is ours (`components/buyer/BankStep.tsx`, answered through the Stripe fake at
+`STRIPE_API_BASE`, default `http://localhost:12111`), and Stripe.js is never loaded.
 
 | Route | Who | Talks to |
 | --- | --- | --- |
