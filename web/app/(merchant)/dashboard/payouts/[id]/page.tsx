@@ -69,7 +69,7 @@ async function Detail({ params }: { params: Params }) {
         <CardContent className="space-y-5 text-sm">
           {slowed && (
             <p className="bg-muted rounded-2xl px-4 py-3 text-pretty">
-              Your bank could not take it instantly, so it is going the usual way. No fee{payout.waived_fee > 0 && `: ${restMoney(payout.waived_fee, payout.currency)} is back in your balance`}.
+              Your bank could not take it instantly, so it {payout.paid_at ? "went" : "is going"} the usual way. No fee{payout.waived_fee > 0 && `: ${restMoney(payout.waived_fee, payout.currency)} is back in your balance`}.
             </p>
           )}
           <PayoutProgress payout={payout} />

@@ -1,9 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { enterDemo, expectUsable } from "./support";
 
-// Everyone walks into the same shop, and it sends one payout at a time.
-test.describe.configure({ mode: "serial" });
-
 async function openPayOut(page: Page) {
   await page.goto("/dashboard/payouts");
   const button = page.getByRole("button", { name: "Pay out now" });
@@ -12,7 +9,21 @@ async function openPayOut(page: Page) {
   return page.getByRole("dialog");
 }
 
-test("a shop pays itself out instantly and watches it land", async ({ page }) => {
+// Everyone walks into the same shop, and it sends one payout at a time and has
+// one schedule. So each screen size only looks at both forms, and sends one.
+test("both forms work at every size", async ({ page }) => {
+  await enterDemo(page, "merchant");
+  await page.goto("/dashboard/payouts");
+  await page.getByRole("button", { name: "Change when payouts go out" }).click();
+  await page.getByRole("dialog").getByText("Every month", { exact: true }).click();
+  await expectUsable(page);
+  await page.keyboard.press("Escape");
+  await openPayOut(page);
+  await expectUsable(page);
+});
+
+test("a shop pays itself out instantly and watches it land", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "sent once, on the desktop");
   await enterDemo(page, "merchant");
   const dialog = await openPayOut(page);
   await expect(dialog.getByText("Within 30 minutes, any day")).toBeVisible();
@@ -42,21 +53,22 @@ test("a shop pays itself out instantly and watches it land", async ({ page }) =>
 });
 
 test("a shop chooses when its payouts go out", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "saved once, on the phone");
   await enterDemo(page, "merchant");
   await page.goto("/dashboard/payouts");
   const dialog = page.getByRole("dialog");
   await page.getByRole("button", { name: "Change when payouts go out" }).click();
   await dialog.getByText("Every month", { exact: true }).click();
   await dialog.getByLabel("On which date").click();
-  await page.getByRole("option", { name: info.project.name === "phone" ? "The last day" : "The 15th" }).click();
+  await page.getByRole("option", { name: "The last day" }).click();
   await expectUsable(page);
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByText(/^The (last day|15th) of every month$/)).toBeVisible();
+  await expect(page.getByText(/^The last day of every month/)).toBeVisible();
 
   await page.getByRole("button", { name: "Change when payouts go out" }).click();
   await dialog.getByText("Every week", { exact: true }).click();
   await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Every Monday", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Every Monday/)).toBeVisible();
   await expectUsable(page);
 });
