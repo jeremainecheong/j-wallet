@@ -44,6 +44,8 @@ enum CardPaymentStatus {
   CARD_PAYMENT_STATUS_UNKNOWN = 9;
   // Stripe rejected the request before creating a PaymentIntent.
   CARD_PAYMENT_STATUS_FAILED = 10;
+  // A bank payment on its way: days until CAPTURED or DECLINED.
+  CARD_PAYMENT_STATUS_PROCESSING = 11;
 }
 
 message CardPaymentAttempt {
@@ -69,6 +71,8 @@ message CardPaymentAttempt {
   // RFC 3339. PaymentWorkflow measures Stripe's idempotency-key lifetime from
   // it, so an old attempt is looked up at Stripe and never charged afresh.
   string created_at = 15;
+  // Stripe's payment method type, card or us_bank_account.
+  string payment_type = 16;
 }
 
 message StartCardPaymentRequest {

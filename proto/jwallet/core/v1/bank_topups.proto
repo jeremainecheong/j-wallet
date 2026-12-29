@@ -1,0 +1,127 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "jwallet/core/v1/common.proto";
+import "jwallet/core/v1/funding.proto";
+
+// Linked bank accounts and the top-ups made from them. Bank money takes days
+// and can come back; what a wallet may use before it arrives, and what it
+// owes when it does not, is decided here.
+service BankTopupsService {
+  // Records an account Stripe confirmed for the buyer (the LinkBank workflow).
+  // FAILED_PRECONDITION (error-code bank_account_refused) when it may not be
+  // used; the message is meant for the buyer.
+  rpc RecordBankAccount(RecordBankAccountRequest) returns (BankAccountResponse);
+  // Unlinks the account and ends automatic top-ups from it. The caller then
+  // detaches it in Stripe.
+  rpc RemoveBankAccount(BankAccountRef) returns (BankAccountResponse);
+  // Everything a wallet's screens show about bank money.
+  rpc GetBankFunding(GetBankFundingRequest) returns (GetBankFundingResponse);
+  // Starts a top-up; the caller starts PaymentWorkflow for the attempt.
+  rpc StartBankTopup(StartBankTopupRequest) returns (StartTopupResponse);
+  // Turns automatic top-ups on or changes them. Calling it is the buyer's
+  // agreement to the debits.
+  rpc SetAutoTopup(SetAutoTopupRequest) returns (AutoTopupResponse);
+  rpc TurnOffAutoTopup(TurnOffAutoTopupRequest) returns (AutoTopupResponse);
+  // Starts the automatic top-ups that are due and collects what wallets owe
+  // from money that has arrived. The caller runs PaymentWorkflow for each
+  // attempt returned. Safe to run at any time, also twice at once.
+  rpc RunBankTopupSweep(RunBankTopupSweepRequest) returns (RunBankTopupSweepResponse);
+}
+
+message BankAccount {
+  string id = 1;
+  string stripe_payment_method_id = 2;
+  string bank_name = 3;
+  string last4 = 4;
+  // checking or savings.
+  string account_type = 5;
+  // The bank no longer accepts payments from it.
+  bool blocked = 6;
+  // How much of a top-up from this account would be usable at once now, and
+  // the most that can be ahead of the bank at one time.
+  Money instant_left = 7;
+  Money instant_limit = 8;
+}
+
+message RecordBankAccountRequest {
+  string buyer_id = 1;
+  string stripe_payment_method_id = 2;
+  string bank_name = 3;
+  string last4 = 4;
+  string account_type = 5;
+  // Stripe's id for the account itself.
+  string fingerprint = 6;
+}
+
+message BankAccountRef {
+  string buyer_id = 1;
+  string bank_account_id = 2;
+}
+
+message BankAccountResponse {
+  BankAccount bank_account = 1;
+}
+
+message GetBankFundingRequest {
+  string wallet_id = 1;
+}
+
+message GetBankFundingResponse {
+  repeated BankAccount accounts = 1;
+  // ISO date a top-up started now should arrive.
+  string arrives_on = 2;
+  // Bank top-ups on their way, oldest first.
+  repeated Topup incoming = 3;
+  // The part of the balance that is ahead of the bank: for shops, not people.
+  Money held = 4;
+  // What the wallet owes for a top-up that came back.
+  Money owed = 5;
+  AutoTopup auto_topup = 6;
+}
+
+message StartBankTopupRequest {
+  IdempotencyContext idempotency = 1;
+  string wallet_id = 2;
+  string bank_account_id = 3;
+  Money amount = 4;
+}
+
+message AutoTopup {
+  string bank_account_id = 1;
+  // Below this balance, add this amount.
+  Money threshold = 2;
+  Money amount = 3;
+  // The most to add in any 30 days.
+  Money monthly_cap = 4;
+  // Paused by J-Wallet, for example because a payment came back.
+  bool paused = 5;
+  // Why the last run added nothing: monthly_limit or a limit's error code.
+  string skipped_reason = 6;
+}
+
+message SetAutoTopupRequest {
+  string wallet_id = 1;
+  string bank_account_id = 2;
+  int64 threshold_minor = 3;
+  int64 amount_minor = 4;
+  int64 monthly_cap_minor = 5;
+}
+
+message TurnOffAutoTopupRequest {
+  string wallet_id = 1;
+}
+
+message AutoTopupResponse {
+  // Unset when automatic top-ups are off.
+  AutoTopup auto_topup = 1;
+}
+
+message RunBankTopupSweepRequest {}
+
+message RunBankTopupSweepResponse {
+  repeated CardAttemptToRun attempts = 1;
+  // Wallets that paid back some of what they owe.
+  int32 collected = 2;
+}
