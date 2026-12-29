@@ -6,19 +6,21 @@ import { ArrowLeft, ChevronRight, CircleDollarSign, Loader2, MoreHorizontal, Plu
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { dayLabel } from "@/components/buyer/ActivityList";
-import { useOpenPot } from "@/components/buyer/WalletNav";
+import { useOpenPot, useWalletView } from "@/components/buyer/WalletNav";
 import { RollingMoney } from "@/components/motion/RollingMoney";
 import { PotCoin } from "@/components/savings/PotCoin";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MOVE_ROUND_UPS_MUTATION, POT_MOVES_QUERY, type AnswerData, type Pot, type PotMove, type PotMovesData, type PotMovesVariables, type Savings } from "@/graphql/savings";
+import type { Schedule } from "@/graphql/schedules";
 import type { Wallet } from "@/graphql/wallet";
 import { graphql } from "@/lib/graphql";
 import { formatMoney } from "@/lib/money";
 import { filled, moveTitle, standing } from "@/lib/savings";
 import { cn } from "@/lib/utils";
 import { ClosePotDialog, MovePotDialog, PotDialog, RoundUpsDialog } from "./PotDialogs";
+import { PlannedRow } from "./PlannedView";
 import { Section, ViewHeader } from "./parts";
 import type { SavingsState } from "./useSavings";
 import { useWalletMove } from "./useWalletMove";
@@ -31,7 +33,7 @@ type Props = {
   onRetry: () => void;
 };
 
-export function PotsView({ savings: { savings, failed }, wallet, onMoved, onRetry }: Props) {
+export function PotsView({ savings: { savings, schedules, failed }, wallet, onMoved, onRetry }: Props) {
   const [openId, open] = useOpenPot();
   if (!savings) {
     if (!failed) return <Skeleton className="h-96 rounded-3xl" />;
@@ -45,7 +47,7 @@ export function PotsView({ savings: { savings, failed }, wallet, onMoved, onRetr
     );
   }
   const pot = savings.pots.find(({ id }) => id === openId);
-  if (pot) return <OnePot key={pot.id} pot={pot} savings={savings} wallet={wallet} onMoved={onMoved} onBack={() => open(null)} />;
+  if (pot) return <OnePot key={pot.id} pot={pot} schedules={(schedules ?? []).filter(({ potId }) => potId === pot.id)} savings={savings} wallet={wallet} onMoved={onMoved} onBack={() => open(null)} />;
   return <AllPots savings={savings} wallet={wallet} onMoved={onMoved} onOpen={open} />;
 }
 
@@ -82,7 +84,7 @@ function AllPots({ savings, wallet, onMoved, onOpen }: { savings: Savings; walle
               {pots.length === 1 ? "In 1 pot" : `In ${pots.length} pots`}, on top of {formatMoney(wallet.available)} ready to use
             </p>
           </div>
-          <ul className="grid gap-3" data-testid="pots">
+          <ul className="grid grid-cols-1 gap-3" data-testid="pots">
             {pots.map((pot, i) => (
               <li key={pot.id} className="stagger-in" style={{ "--i": i } as React.CSSProperties}>
                 <PotRow pot={pot} now={now} onOpen={() => onOpen(pot.id)} />
@@ -186,10 +188,11 @@ function RoundUpsRow({ savings, onMoved }: { savings: Savings; onMoved: Props["o
   );
 }
 
-function OnePot({ pot, savings, wallet, onMoved, onBack }: { pot: Pot; savings: Savings; wallet: Wallet; onMoved: Props["onMoved"]; onBack: () => void }) {
+function OnePot({ pot, schedules, savings, wallet, onMoved, onBack }: { pot: Pot; schedules: Schedule[]; savings: Savings; wallet: Wallet; onMoved: Props["onMoved"]; onBack: () => void }) {
   const [sheet, setSheet] = useState<"in" | "out" | "edit" | "close" | null>(null);
   const [now] = useState(() => new Date());
   const share = filled(pot);
+  const [, go] = useWalletView();
   const close = () => setSheet(null);
   return (
     <div className="space-y-7">
@@ -226,6 +229,17 @@ function OnePot({ pot, savings, wallet, onMoved, onBack }: { pot: Pot; savings: 
           </Button>
         </div>
       </section>
+      {schedules.length > 0 && (
+        <Section title="Planned">
+          <ul className="grid grid-cols-1 gap-3">
+            {schedules.map((schedule) => (
+              <li key={schedule.id}>
+                <PlannedRow schedule={schedule} onOpen={() => go("planned")} />
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
       <Moves pot={pot} roundUps={savings.roundUps?.potId === pot.id} />
       {(sheet === "in" || sheet === "out") && <MovePotDialog pot={pot} wallet={wallet} out={sheet === "out"} onClose={close} onDone={onMoved} />}
       {sheet === "edit" && <PotDialog pot={pot} wallet={wallet} onClose={close} onDone={onMoved} />}
