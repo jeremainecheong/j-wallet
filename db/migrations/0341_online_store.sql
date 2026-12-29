@@ -2,6 +2,17 @@
 -- up. What it sells is orders.till_items where online is true.
 USE jwallet;
 
+-- The same table as in 0390, which was merged before this file but runs after it on a new database.
+CREATE TABLE IF NOT EXISTS onboarding.locations (
+  id          UUID PRIMARY KEY,
+  merchant_id UUID NOT NULL REFERENCES onboarding.merchants (id),
+  name        STRING NOT NULL,
+  address     STRING NOT NULL DEFAULT '',
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  archived_at TIMESTAMPTZ,
+  INDEX locations_by_merchant (merchant_id, created_at)
+);
+
 CREATE TABLE IF NOT EXISTS orders.stores (
   merchant_id  UUID PRIMARY KEY REFERENCES onboarding.merchants (id),
   -- The public part of its address, /s/<slug>.

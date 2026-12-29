@@ -25,9 +25,9 @@ CREATE TABLE IF NOT EXISTS identity.bank_accounts (
 
 ALTER TABLE payments.payment_attempts DROP CONSTRAINT IF EXISTS check_method;
 ALTER TABLE payments.payment_attempts DROP CONSTRAINT IF EXISTS check_status;
-ALTER TABLE payments.payment_attempts ADD CONSTRAINT payment_attempts_method CHECK (method IN ('CARD', 'BANK'));
+ALTER TABLE payments.payment_attempts ADD CONSTRAINT IF NOT EXISTS payment_attempts_method CHECK (method IN ('CARD', 'BANK'));
 -- PROCESSING: the bank payment is on its way and may still come back.
-ALTER TABLE payments.payment_attempts ADD CONSTRAINT payment_attempts_status CHECK (status IN (
+ALTER TABLE payments.payment_attempts ADD CONSTRAINT IF NOT EXISTS payment_attempts_status CHECK (status IN (
   'PENDING', 'REQUIRES_ACTION', 'PROCESSING', 'AUTHORIZED', 'CAPTURE_REQUESTED', 'CANCEL_REQUESTED', 'CAPTURED',
   'DECLINED', 'FAILED', 'CANCELED', 'UNKNOWN'));
 
