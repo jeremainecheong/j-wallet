@@ -41,6 +41,8 @@ module Prepaid
       return 0 unless @credit
 
       cut = amount == refundable ? @credit[:balance] : (amount * @credit[:value]).ceildiv(@credit[:paid])
+      # Two refunds of one sale, balance and card, each round their share up.
+      cut = [cut, @credit[:balance]].min
       Sale.cancel!(@db, @credit, cut, reference_type: "payments.refund", reference_id: refund_id)
       cut
     end
