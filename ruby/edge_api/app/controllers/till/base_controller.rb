@@ -16,9 +16,12 @@ module Till
 
     def place
       @place ||= V1::TillPlace.new(register_id: request.headers[REGISTER_HEADER].to_s,
-                                   staff_token: request.headers[STAFF_HEADER].to_s)
+                                   staff_token: request.headers[STAFF_HEADER].to_s, within:)
     end
 
+    # Where the team member may be. On every call that reads or changes what
+    # belongs to a location.
+    def within = @team_session.within
     def till = CoreClient.till
     def deadline = CoreClient.deadline
   end

@@ -106,6 +106,38 @@ RSpec.describe Subscriptions do
                   %(id: "#{id}", change: PAUSE, months: 9))["errors"]).to match([include("code" => "INVALID")])
   end
 
+  describe "using what the plan includes" do
+    let(:fields) do
+      "subscription { usesLeft moreAt plan { includes includesCount includesEvery } } use { number undone } errors { code }"
+    end
+    let(:coffee) { v1::SubscriptionPlan.new(**plan.to_h, includes: "coffee", includes_count: 1, includes_every: "DAY") }
+
+    it "says how many are left, and the number the shop sees" do
+      use = v1::SubscriptionUse.new(id: "u-1", number: "0412", used_at: at(1_798_531_200))
+      allow(subscriptions_stub).to receive(:use_subscription).and_return(
+        v1::UseSubscriptionResponse.new(subscription: subscription(plan: coffee, more_at: at(1_798_606_800)), use:)
+      )
+      expect(change("useSubscription", %(id: "#{id}", idempotencyKey: "tap"), fields:)).to eq(
+        "subscription" => { "usesLeft" => 0, "moreAt" => "2026-12-30T05:00:00Z",
+                            "plan" => { "includes" => "coffee", "includesCount" => 1, "includesEvery" => "DAY" } },
+        "use" => { "number" => "0412", "undone" => false }, "errors" => []
+      )
+      expect(subscriptions_stub).to have_received(:use_subscription) do |request, **|
+        expect(request).to have_attributes(id:, buyer_id: BuyerGraphqlHelpers::BUYER_ID, merchant_id: "")
+        expect(request.idempotency.key).to eq("tap")
+      end
+    end
+
+    it "says why not" do
+      { "subscription_used_up" => "USED_UP", "subscription_payment_due" => "NOT_PAYABLE" }.each do |code, answer|
+        allow(subscriptions_stub).to receive(:use_subscription).and_raise(grpc_error(GRPC::FailedPrecondition, "no", code))
+        refused = change("useSubscription", %(id: "#{id}", idempotencyKey: "tap"), fields:)
+        expect(refused["errors"]).to eq([{ "code" => answer }])
+      end
+      expect(change("useSubscription", %(id: "#{id}", idempotencyKey: ""), fields:)["errors"]).to eq([{ "code" => "INVALID" }])
+    end
+  end
+
   it "changes what pays, and pays what is overdue" do
     allow(subscriptions_stub).to receive_messages(
       set_subscription_payment: v1::SetSubscriptionPaymentResponse.new(subscription:),

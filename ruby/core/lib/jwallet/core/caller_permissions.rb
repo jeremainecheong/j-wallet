@@ -156,13 +156,22 @@ module Jwallet
         "SubscriptionsService" => {
           %w[create_subscription_plan get_subscription_plan list_subscription_plans update_subscription_plan list_subscriptions
              get_subscription_results get_subscription change_subscription get_subscription_offer start_subscription
-             list_buyer_subscriptions set_subscription_payment pay_subscription] => %w[edge_api],
+             list_buyer_subscriptions set_subscription_payment pay_subscription use_subscription
+             list_subscription_uses undo_subscription_use] => %w[edge_api],
           %w[run_subscriptions] => %w[orchestrator]
         },
         "SavingsService" => {
           %w[list_pots update_pot close_pot set_round_ups turn_off_round_ups move_round_ups] => %w[edge_api],
           %w[create_pot get_pot move_pot_money] => %w[edge_api loadgen],
           %w[run_round_ups] => %w[orchestrator]
+        },
+        "SpendingService" => {
+          %w[get_spending set_budget] => %w[edge_api],
+          %w[check_budgets] => %w[orchestrator]
+        },
+        "SchedulesService" => {
+          %w[list_schedules create_schedule update_schedule change_schedule] => %w[edge_api],
+          %w[run_schedules warn_schedules] => %w[orchestrator]
         },
         "TaxService" => {
           %w[get_tax_settings update_tax_settings save_tax_rate archive_tax_rate] => %w[edge_api]
@@ -182,7 +191,7 @@ module Jwallet
         },
         "WalletService" => {
           %w[open_wallet get_balance transfer fund_for_test] => %w[edge_api loadgen],
-          %w[list_activity] => %w[edge_api]
+          %w[list_activity list_statements] => %w[edge_api]
         },
         "WebhookEndpointsService" => {
           %w[create_webhook_endpoint] => %w[edge_api loadgen],

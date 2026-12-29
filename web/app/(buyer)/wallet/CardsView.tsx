@@ -80,7 +80,7 @@ export function CardsView({
           </AddCardDialog>
         </>
       )}
-      {hasAccount && <BankSection bank={bank} onChanged={onBankChanged} />}
+      {hasAccount && <BankSection bank={bank} cards={cards ?? []} onChanged={onBankChanged} />}
     </div>
   );
 }

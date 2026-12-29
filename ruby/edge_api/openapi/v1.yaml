@@ -356,7 +356,7 @@ paths:
       tags: [Subscriptions]
       summary: Create a plan
       description: >-
-        Share the plan's url with customers, who join there. The price, period and trial cannot be changed afterwards, because people
+        Share the plan's url with customers, who join there. The price, period, trial and what it includes cannot be changed afterwards, because people
         agreed to them; make a new plan and close the old one instead.
       x-sdk: { resource: subscription_plans, method: create }
       parameters:
@@ -367,7 +367,7 @@ paths:
         content:
           application/json:
             schema: { $ref: "#/components/schemas/SubscriptionPlanCreateParams" }
-            example: { name: Coffee pass, amount: 2500, currency: usd, period_unit: month, trial_days: 7 }
+            example: { name: Coffee pass, amount: 2500, currency: usd, period_unit: month, trial_days: 7, includes: { name: coffee, count: 1, every: day } }
           application/x-www-form-urlencoded:
             schema: { $ref: "#/components/schemas/SubscriptionPlanCreateParams" }
       responses:
@@ -503,6 +503,49 @@ paths:
               schema: { $ref: "#/components/schemas/SubscriptionPaymentList" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/subscriptions/{id}/uses:
+    get:
+      operationId: listSubscriptionUses
+      tags: [Subscriptions]
+      summary: List what a customer used
+      description: >-
+        The last 30 times the customer used something the plan includes, newest first.
+      x-sdk: { resource: subscriptions, method: list_uses }
+      parameters:
+        - $ref: "#/components/parameters/SubscriptionId"
+        - $ref: "#/components/parameters/Version"
+      responses:
+        "200":
+          description: The uses
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SubscriptionUseList" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/subscriptions/{id}/use:
+    post:
+      operationId: useSubscription
+      tags: [Subscriptions]
+      summary: Use one of what the plan includes
+      description: >-
+        For your own till, or a customer without their phone. Customers usually do it themselves on their phone, and you see it at
+        /till/passes. Answers 409 with subscription_used_up when none is left for now, and subscription_payment_due while a payment
+        is overdue.
+      x-sdk: { resource: subscriptions, method: use }
+      parameters:
+        - $ref: "#/components/parameters/SubscriptionId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/Version"
+      responses:
+        "200": { $ref: "#/components/responses/SubscriptionUse" }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /v1/subscriptions/{id}/cancel:
@@ -1839,6 +1882,9 @@ components:
     Subscription:
       description: The subscription
       content: { application/json: { schema: { $ref: "#/components/schemas/Subscription" } } }
+    SubscriptionUse:
+      description: What was used
+      content: { application/json: { schema: { $ref: "#/components/schemas/SubscriptionUse" } } }
     Invoice:
       description: The invoice
       content: { application/json: { schema: { $ref: "#/components/schemas/Invoice" } } }
@@ -1992,6 +2038,17 @@ components:
         period_unit: { type: string, enum: [week, month, year], default: month, description: What a period is counted in. }
         period_count: { type: integer, minimum: 1, maximum: 12, default: 1, description: "How many units one period is. 3 with month charges every quarter. At most 1 with year." }
         trial_days: { type: integer, minimum: 0, maximum: 90, default: 0, description: Free days before the first payment. Each customer gets one trial in your shop. }
+        includes:
+          description: What people on the plan get to use at the counter. Leave it out for nothing.
+          $ref: "#/components/schemas/SubscriptionPlanIncludesParams"
+    SubscriptionPlanIncludesParams:
+      type: object
+      description: What people on the plan get to use at the counter. Leave it out for nothing.
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 40, description: "In the singular, such as coffee." }
+        count: { type: integer, minimum: 1, maximum: 100, default: 1, description: How many. }
+        every: { type: string, enum: [day, period], default: day, description: "How often there is more. What is not used is not saved up." }
     SubscriptionPlanUpdateParams:
       type: object
       properties:
@@ -2202,7 +2259,7 @@ components:
     SubscriptionPlan:
       type: object
       description: Something you sell that renews by itself.
-      required: [id, object, url, status, name, description, amount, currency, period_unit, period_count, trial_days, subscribers, created]
+      required: [id, object, url, status, name, description, amount, currency, period_unit, period_count, trial_days, includes, subscribers, created]
       properties:
         id: { type: string, format: uuid, description: Unique id. }
         object: { const: subscription_plan }
@@ -2218,6 +2275,9 @@ components:
         period_unit: { type: string, enum: [week, month, year], description: What a period is counted in. }
         period_count: { type: integer, description: How many units one period is. }
         trial_days: { type: integer, description: Free days before the first payment. 0 for none. }
+        includes:
+          description: "What people on the plan get to use, such as one coffee a day. null for nothing."
+          oneOf: [{ $ref: "#/components/schemas/SubscriptionPlanIncludes" }, { type: "null" }]
         subscribers:
           type: object
           description: How many customers are on the plan now.
@@ -2240,8 +2300,17 @@ components:
         period_unit: month
         period_count: 1
         trial_days: 7
+        includes: { name: coffee, count: 1, every: day }
         subscribers: { active: 41, trialing: 6, past_due: 2, paused: 3 }
         created: 1798531200
+    SubscriptionPlanIncludes:
+      type: object
+      description: "What people on the plan get to use, such as one coffee a day. null for nothing."
+      required: [name, count, every]
+      properties:
+        name: { type: string, description: "In the singular, such as coffee." }
+        count: { type: integer, description: How many. }
+        every: { type: string, enum: [day, period], description: "How often there is more. A day begins at midnight in your time zone." }
     SubscriptionPlanList:
       type: object
       required: [object, url, has_more, data]
@@ -2255,7 +2324,7 @@ components:
       description: One customer on one of your plans.
       required: [id, object, plan, plan_name, customer, customer_email, status, amount, currency, period_unit, period_count, pay_with,
                  current_period_start, current_period_end, cancel_at_period_end, pause_at_period_end, resumes_at, stopped_by,
-                 canceled_at, cancel_reason, failure_code, next_try_at, created]
+                 canceled_at, cancel_reason, failure_code, next_try_at, includes, created]
       properties:
         id: { type: string, format: uuid, description: Unique id. }
         object: { const: subscription }
@@ -2284,6 +2353,9 @@ components:
         cancel_reason: { type: [string, "null"], description: "Why it ended: requested, payment_failed, first_payment_failed, disputed or shop_unavailable. null while it runs." }
         failure_code: { type: [string, "null"], description: Why the overdue payment did not go through. }
         next_try_at: { type: [integer, "null"], description: "When the overdue payment is tried again. null when it waits for the customer." }
+        includes:
+          description: "What the customer gets to use, and what is left of it. null for nothing."
+          oneOf: [{ $ref: "#/components/schemas/SubscriptionIncludes" }, { type: "null" }]
         created: { type: integer, description: Unix time in seconds. }
       example:
         id: 3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b
@@ -2308,7 +2380,18 @@ components:
         cancel_reason: null
         failure_code: null
         next_try_at: null
+        includes: { name: coffee, count: 1, every: day, left: 0, more_at: 1798606800 }
         created: 1798531200
+    SubscriptionIncludes:
+      type: object
+      description: "What the customer gets to use, and what is left of it. null for nothing."
+      required: [name, count, every, left, more_at]
+      properties:
+        name: { type: string, description: "In the singular, such as coffee." }
+        count: { type: integer, description: How many. }
+        every: { type: string, enum: [day, period], description: "How often there is more. A day begins at midnight in your time zone." }
+        left: { type: integer, description: "How many are left for now. 0 while it is overdue, paused or over." }
+        more_at: { type: [integer, "null"], description: "When there is more. null when it is over by then." }
     SubscriptionList:
       type: object
       required: [object, url, has_more, data]
@@ -2353,6 +2436,40 @@ components:
         url: { type: string }
         has_more: { type: boolean, description: Whether there is another page. }
         data: { type: array, items: { $ref: "#/components/schemas/SubscriptionPayment" } }
+    SubscriptionUse:
+      type: object
+      description: One of what a plan includes, handed over.
+      required: [id, object, subscription, plan_name, name, number, customer_email, used_by, used_at, undone_at]
+      properties:
+        id: { type: string, format: uuid, description: Unique id. }
+        object: { const: subscription_use }
+        subscription: { type: string, format: uuid, description: The subscription's id. }
+        plan_name: { type: string, description: The plan's name. }
+        name: { type: string, description: "What it was, such as coffee." }
+        number: { type: string, description: Four digits that the customer's phone shows too. }
+        customer_email: { type: [string, "null"], description: "null if you may not see it." }
+        used_by: { type: string, enum: [customer, shop], description: Who said so. }
+        used_at: { type: integer, description: Unix time in seconds. }
+        undone_at: { type: [integer, "null"], description: "When you gave it back at the till, so it does not count." }
+      example:
+        id: 2f1e0d9c-8b7a-4695-8877-665544332211
+        object: subscription_use
+        subscription: 3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b
+        plan_name: Coffee pass
+        name: coffee
+        number: "8081"
+        customer_email: ana@example.com
+        used_by: customer
+        used_at: 1798531200
+        undone_at: null
+    SubscriptionUseList:
+      type: object
+      required: [object, url, has_more, data]
+      properties:
+        object: { const: list }
+        url: { type: string }
+        has_more: { type: boolean, description: Whether there is another page. }
+        data: { type: array, items: { $ref: "#/components/schemas/SubscriptionUse" } }
     InvoiceLine:
       type: object
       description: One thing on an invoice.

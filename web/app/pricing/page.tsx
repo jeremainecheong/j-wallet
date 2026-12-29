@@ -7,21 +7,35 @@ import { cents, INSTANT_PAYOUT } from "@/lib/pricing";
 
 export const metadata: Metadata = {
   title: "Pricing",
-  description: "Free to start. 1.5% when a customer pays from their jwallet balance, 3.3% + 30¢ by card, and lower on the paid plans.",
+  description: "Stamps and cash back in every plan, the free one too. 1.5% when a regular pays from their jwallet balance, 3.3% + 30¢ by card.",
 };
 
 const EVERY_PLAN = [
+  "Stamp cards and cash back for your regulars",
+  "A till for your counter, with tips and staff PINs",
   "Payment by card, by balance, or a bit of both",
   "Payment links and printable QR codes, with no website needed",
   "Full and partial refunds",
   "Dispute replies from the dashboard",
   "Free payouts to your bank, daily or when you choose",
   "Receipts by email",
+  "Discount codes",
   "A test mode to practise in",
-  "Client libraries and full docs",
 ];
 
 const QUESTIONS = [
+  [
+    "Do my customers have to load money first?",
+    "Not to pay. Anyone can scan your code and pay by card without an account. Stamps and cash back come when they pay from their jwallet balance, which they fill from a card or their bank.",
+  ],
+  [
+    "Who pays for the rewards?",
+    "You do, and you decide how much. We set the money aside from your sales as customers earn it. What nobody uses in time comes back to you.",
+  ],
+  [
+    "Whose customers are they?",
+    "Yours. Your rewards can only be spent at your shop, and we never send your regulars offers from the shop next door.",
+  ],
   [
     "Why is a balance payment so much cheaper?",
     "A card sale has a card fee inside it every time. When a customer adds money once and spends it over many visits, those visits have no card fee, so we charge you less for them.",
@@ -57,9 +71,9 @@ export default function PricingPage() {
       <PublicHeader />
       <main className="flex-1">
         <div className="mx-auto max-w-6xl px-5 pt-12 pb-12 md:pt-20 md:pb-16">
-          <h1 className="font-display rise-in max-w-3xl text-[2.6rem] leading-[1.04] text-balance md:text-[4.25rem]">Free to start. Cheaper with every regular.</h1>
+          <h1 className="font-display rise-in max-w-3xl text-[2.6rem] leading-[1.04] text-balance md:text-[4.25rem]">Free to start. Loyalty included.</h1>
           <p className="text-muted-foreground rise-in mt-5 max-w-xl text-lg text-pretty" style={{ "--i": 1 } as React.CSSProperties}>
-            Pay for the sales you make. When a customer pays from their jwallet balance, you pay about half the rate and nothing extra per sale.
+            Stamps and cash back come with every plan. You pay for the sales you make, and about half as much when a regular pays from their balance.
           </p>
         </div>
         <div className="rise-in mx-auto max-w-6xl px-5" style={{ "--i": 2 } as React.CSSProperties}>

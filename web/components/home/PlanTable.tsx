@@ -77,6 +77,7 @@ function PlanCard({ plan, best, cost }: { plan: Plan; best: boolean; cost: numbe
       </dl>
 
       <ul className="mt-5 mb-7 grid gap-2.5 text-[0.95rem]">
+        <Feature>Stamps and cash back for your regulars</Feature>
         <Feature>
           {plan.included_payments === null
             ? "Any number of payments"

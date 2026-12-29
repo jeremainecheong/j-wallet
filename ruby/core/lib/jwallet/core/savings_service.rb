@@ -60,6 +60,7 @@ module Jwallet
       def close_pot(request, _call)
         savings_errors do
           Savings.close(@db, **idempotency(request), wallet_id: request.wallet_id, pot_id: request.pot_id)
+          Schedules.stop_for_pot(@db, pot_id: request.pot_id)
           answer_with(request.wallet_id, request.pot_id)
         end
       end

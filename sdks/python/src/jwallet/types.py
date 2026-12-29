@@ -151,6 +151,19 @@ class SubscriptionPlanCreateParams(TypedDict):
     period_count: NotRequired[int]
     # Free days before the first payment. Each customer gets one trial in your shop.
     trial_days: NotRequired[int]
+    # What people on the plan get to use at the counter. Leave it out for nothing.
+    includes: NotRequired[SubscriptionPlanIncludesParams]
+
+
+class SubscriptionPlanIncludesParams(TypedDict):
+    """What people on the plan get to use at the counter. Leave it out for nothing."""
+
+    # In the singular, such as coffee.
+    name: str
+    # How many.
+    count: NotRequired[int]
+    # How often there is more. What is not used is not saved up.
+    every: NotRequired[Literal["day", "period"]]
 
 
 class SubscriptionPlanUpdateParams(TypedDict):
@@ -378,10 +391,23 @@ class SubscriptionPlan(TypedDict):
     period_count: int
     # Free days before the first payment. 0 for none.
     trial_days: int
+    # What people on the plan get to use, such as one coffee a day. null for nothing.
+    includes: SubscriptionPlanIncludes | None
     # How many customers are on the plan now.
     subscribers: dict[str, Any]
     # Unix time in seconds.
     created: int
+
+
+class SubscriptionPlanIncludes(TypedDict):
+    """What people on the plan get to use, such as one coffee a day. null for nothing."""
+
+    # In the singular, such as coffee.
+    name: str
+    # How many.
+    count: int
+    # How often there is more. A day begins at midnight in your time zone.
+    every: Literal["day", "period"]
 
 
 class SubscriptionPlanList(TypedDict):
@@ -440,8 +466,25 @@ class Subscription(TypedDict):
     failure_code: str | None
     # When the overdue payment is tried again. null when it waits for the customer.
     next_try_at: int | None
+    # What the customer gets to use, and what is left of it. null for nothing.
+    includes: SubscriptionIncludes | None
     # Unix time in seconds.
     created: int
+
+
+class SubscriptionIncludes(TypedDict):
+    """What the customer gets to use, and what is left of it. null for nothing."""
+
+    # In the singular, such as coffee.
+    name: str
+    # How many.
+    count: int
+    # How often there is more. A day begins at midnight in your time zone.
+    every: Literal["day", "period"]
+    # How many are left for now. 0 while it is overdue, paused or over.
+    left: int
+    # When there is more. null when it is over by then.
+    more_at: int | None
 
 
 class SubscriptionList(TypedDict):
@@ -484,6 +527,38 @@ class SubscriptionPaymentList(TypedDict):
     # Whether there is another page.
     has_more: bool
     data: list[SubscriptionPayment]
+
+
+class SubscriptionUse(TypedDict):
+    """One of what a plan includes, handed over."""
+
+    # Unique id.
+    id: str
+    object: Literal["subscription_use"]
+    # The subscription's id.
+    subscription: str
+    # The plan's name.
+    plan_name: str
+    # What it was, such as coffee.
+    name: str
+    # Four digits that the customer's phone shows too.
+    number: str
+    # null if you may not see it.
+    customer_email: str | None
+    # Who said so.
+    used_by: Literal["customer", "shop"]
+    # Unix time in seconds.
+    used_at: int
+    # When you gave it back at the till, so it does not count.
+    undone_at: int | None
+
+
+class SubscriptionUseList(TypedDict):
+    object: Literal["list"]
+    url: str
+    # Whether there is another page.
+    has_more: bool
+    data: list[SubscriptionUse]
 
 
 class InvoiceLine(TypedDict):

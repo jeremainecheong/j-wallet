@@ -13,9 +13,9 @@ type Options = {
 };
 
 export async function fetchPatiently(url: string | URL, init: RequestInit, { repeatable, sleep = wait }: Options): Promise<Response> {
-  const started = Date.now();
+  const started = performance.now();
   for (let attempt = 1; ; attempt += 1) {
-    const last = attempt === TRIES || Date.now() - started > KEEP_TRYING_MS;
+    const last = attempt === TRIES || performance.now() - started > KEEP_TRYING_MS;
     let pause: number;
     try {
       const response = await fetch(url, init);

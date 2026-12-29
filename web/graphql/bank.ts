@@ -31,11 +31,14 @@ export type BankTopup = {
 };
 
 export type AutoTopUp = {
-  bankAccountId: string;
+  // One of the two.
+  bankAccountId: string | null;
+  cardId: string | null;
   threshold: Money;
   amount: Money;
   monthlyCap: Money;
   paused: boolean;
+  pausedReason: "returned" | "card_declined" | "card_removed" | null;
   reachedMonthlyCap: boolean;
 };
 
@@ -51,7 +54,7 @@ export type BankFunding = {
 };
 
 const TOPUP = `id status amount ${MONEY} createdAt bankName bankLast4 usableNow ${MONEY} arrivesOn automatic paymentAttempt { id failureMessage }`;
-const AUTO = `bankAccountId threshold ${MONEY} amount ${MONEY} monthlyCap ${MONEY} paused reachedMonthlyCap`;
+const AUTO = `bankAccountId cardId pausedReason threshold ${MONEY} amount ${MONEY} monthlyCap ${MONEY} paused reachedMonthlyCap`;
 
 export const BANK_QUERY = `
   query Bank($currency: String) {
@@ -101,7 +104,7 @@ export const SET_AUTO_TOP_UP_MUTATION = `
 `;
 export type SetAutoTopUpData = { setAutoTopUp: { autoTopUp: AutoTopUp | null; errors: UserError[] } };
 export type SetAutoTopUpVariables = {
-  input: { bankAccountId: string; thresholdMinor: string; amountMinor: string; monthlyCapMinor: string };
+  input: { bankAccountId?: string; cardId?: string; thresholdMinor: string; amountMinor: string; monthlyCapMinor: string };
 };
 
 export const TURN_OFF_AUTO_TOP_UP_MUTATION = `

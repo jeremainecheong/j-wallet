@@ -15,8 +15,9 @@ module Accounts
     module_function
 
     # Inviting an address again replaces its open invite, so the newest link
-    # and role are the ones that count. Returns the invite with its "token".
-    def create(db, user_id:, organisation_id:, email:, role:)
+    # and role are the ones that count. location_ids as in Reach. Returns the
+    # invite with its "token".
+    def create(db, user_id:, organisation_id:, email:, role:, location_ids: nil)
       email = Accounts.normalize_email(email)
       Roles.validate!(role)
       Jwallet::Shared::Db.transaction(db) do
@@ -24,10 +25,12 @@ module Accounts
         raise NotAllowed, "only an owner can invite an owner" unless Roles.may_assign?(actor_role, role)
 
         check!(db, organisation_id, email)
+        location_ids = Reach.check!(db, organisation_id, role, location_ids)
         open_scope(db).where(organisation_id:, email:).update(revoked_at: Sequel.function(:now))
         Billing.require_within_limit!(db, organisation_id, "team_members", Members.places_taken(db, organisation_id:))
-        invite = insert(db, user_id:, organisation_id:, email:, role:)
-        Audit.record!(db, organisation_id:, user_id:, action: "member.invited", target: email, detail: { role: })
+        invite = insert(db, user_id:, organisation_id:, email:, role:, location_ids: Reach.dump(location_ids))
+        Audit.record!(db, organisation_id:, user_id:, action: "member.invited", target: email,
+                          detail: { role:, locations: Reach.names(db, organisation_id, invite["location_ids"]).values })
         invite
       end
     end
@@ -78,7 +81,8 @@ module Accounts
         invite = locked!(db, invite_id, email: user["email"])
         raise NotFound.new("this invite has expired", code: "invite_invalid") if invite[:expired]
 
-        Members.add!(db, organisation_id: invite[:organisation_id], user_id:, role: invite[:role])
+        Members.add!(db, organisation_id: invite[:organisation_id], user_id:, role: invite[:role],
+                         location_ids: Reach.load(invite[:location_ids]))
         db[INVITES].where(id: invite_id).update(accepted_at: Sequel.function(:now))
         Audit.record!(db, organisation_id: invite[:organisation_id], user_id:, action: "member.joined",
                           target: user["email"], detail: { role: invite[:role] })
@@ -96,10 +100,11 @@ module Accounts
       raise RateLimited, "too many invites today; try again tomorrow" if sent >= MAX_PER_DAY
     end
 
-    def insert(db, user_id:, organisation_id:, email:, role:)
+    def insert(db, user_id:, organisation_id:, email:, role:, location_ids:)
       token = "inv_#{SecureRandom.alphanumeric(43)}"
-      row = db[INVITES].returning.insert(id: SecureRandom.uuid, organisation_id:, email:, role:, invited_by: user_id,
-                                         token_hash: Sequel.blob(hash(token)), expires_at: Time.now + TTL).first
+      row = db[INVITES].returning.insert(id: SecureRandom.uuid, organisation_id:, email:, role:, location_ids:,
+                                         invited_by: user_id, token_hash: Sequel.blob(hash(token)),
+                                         expires_at: Time.now + TTL).first
       name, address = db[USERS].where(id: user_id).get(%i[name email])
       Mailer.invite(db, invite_id: row[:id], email:, role:, token:, inviter: name.empty? ? address : name,
                         organisation: db[ORGANISATIONS].where(id: organisation_id).get(:name))
@@ -121,8 +126,8 @@ module Accounts
     def view(row)
       inviter = row[:inviter].to_s.empty? ? row[:inviter_email].to_s : row[:inviter]
       { "id" => row[:id], "organisation_id" => row[:organisation_id], "organisation" => row[:organisation].to_s,
-        "email" => row[:email], "role" => row[:role], "inviter" => inviter, "created_at" => row[:created_at],
-        "expires_at" => row[:expires_at] }
+        "email" => row[:email], "role" => row[:role], "location_ids" => Reach.load(row[:location_ids]), "inviter" => inviter,
+        "created_at" => row[:created_at], "expires_at" => row[:expires_at] }
     end
 
     def hash(token) = Digest::SHA256.digest(token)

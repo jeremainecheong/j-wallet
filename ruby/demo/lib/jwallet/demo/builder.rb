@@ -37,6 +37,7 @@ module Jwallet
         @passes = Passes.new(self, actions, script)
         @mishaps = 0
         @bank_money = BankMoney.new(self, actions, script)
+        @bills = Bills::Clerk.new(self, actions, script)
       end
 
       def play
@@ -50,6 +51,7 @@ module Jwallet
           @splits.plan(day)
           @pots.plan(day)
           @passes.plan(day)
+          @bills.plan(day)
           ask_for_payouts(day)
           run(@script.events(day).map { |event| [event.at, lane(event), -> { act(event, day) }] } + @agenda.delete(day).to_a)
           @progress.call(day, @script.days)

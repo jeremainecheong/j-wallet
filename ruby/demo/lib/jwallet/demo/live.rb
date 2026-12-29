@@ -111,13 +111,13 @@ module Jwallet
       def counter_sale(shop)
         return if shop.slug != Catalog::TILL.shop || @rng.rand > 0.33
 
-        @customer.buy_at_counter(Script.counter_sale(shop, crowd, Time.now, @rng))
+        @customer.buy_at_counter(Script.counter_sale(shop, crowd(shop), Time.now, @rng))
       end
 
       def shelf_purchase(shop)
         item, amount = shop.products.sample(random: @rng)
         twist = @rng.rand < 0.05 ? "declined" : nil
-        Script::Purchase.new(at: nil, buyer: crowd.sample(random: @rng), shop:, item:, amount:, twist:)
+        Script::Purchase.new(at: nil, buyer: crowd(shop).sample(random: @rng), shop:, item:, amount:, twist:)
       end
 
       # One in three sales at a shop with payment links comes from one of them.
@@ -126,7 +126,7 @@ module Jwallet
         link = links.sample(random: @rng)
         return if link.nil? || @rng.rand > 0.33
 
-        buyer = @rng.rand < 0.6 ? Catalog::GUEST : crowd.sample(random: @rng)
+        buyer = @rng.rand < 0.6 ? Catalog::GUEST : crowd(shop).sample(random: @rng)
         Script::Purchase.new(at: nil, buyer:, shop:, item: link.title, amount: Catalog.price(link, @rng), twist: nil, link:)
       end
 
@@ -164,7 +164,8 @@ module Jwallet
         open.max_by { |s| @rng.rand**(1 / s.rate) } # weighted by how busy each shop is
       end
 
-      def crowd = Catalog.crowd
+      # Somebody who stopped coming to a shop stays away.
+      def crowd(shop = nil) = shop ? Habits.around(Catalog.crowd, shop, 180) : Catalog.crowd
 
       def note(kind, **facts)
         @lock.synchronize do

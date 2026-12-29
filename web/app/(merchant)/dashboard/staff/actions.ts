@@ -10,6 +10,7 @@ export async function setRules(clock: boolean, shareTips: boolean): Promise<Acti
     const { organisation, merchantId } = await currentTeam();
     await teamApi(`/app/organisations/${organisation.id}/staff_settings?merchant_id=${merchantId}`, { method: "PATCH", body: { clock, share_tips: shareTips } });
     revalidatePath("/dashboard/staff");
+    revalidatePath("/till/staff");
     return { ok: true };
   } catch (error) {
     return failure(error);
@@ -24,6 +25,7 @@ async function change(id: string, init: { method: "POST" | "PATCH" | "DELETE"; b
     const one = id && `/${encodeURIComponent(id)}`;
     const person = await teamApi<StaffMember>(`/app/organisations/${organisation.id}/staff${one}?merchant_id=${merchantId}`, init);
     revalidatePath("/dashboard/staff");
+    revalidatePath("/till/staff");
     return { ok: true, person };
   } catch (error) {
     return failure(error);

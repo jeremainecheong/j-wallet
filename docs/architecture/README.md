@@ -48,6 +48,7 @@ Mermaid sources in [`diagrams/`](diagrams/) render on GitHub:
 | [0014](0014-subscriptions-are-ordinary-orders.md) | A subscription is a calendar that makes ordinary orders |
 | [0015](0015-savings-pots.md) | A savings pot is an account of its own, not a note on the balance |
 | [0016](0016-fraud-checks.md) | Every payment is checked for fraud before money moves, and people decide the doubtful ones |
+| [0017](0017-planned-payments.md) | A planned payment pays each date once, and is never late |
 | [0017](0017-prepaid-money-is-owed.md) | Prepaid money is owed until it is spent |
 | [0018](0018-prepaid-deals.md) | A deal is an order that sells money to spend at one shop |
 

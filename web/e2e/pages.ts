@@ -5,6 +5,9 @@ export const PAGES = {
     "/wallet?view=activity",
     "/wallet?view=requests",
     "/wallet?view=pots",
+    "/wallet?view=planned",
+    "/wallet?view=spending",
+    "/wallet?view=statements",
     "/wallet?view=cards",
     "/wallet?view=account",
     "/wallet/verify",
@@ -14,7 +17,13 @@ export const PAGES = {
     "/dashboard/links",
     "/dashboard/subscriptions",
     "/dashboard/website",
+    "/dashboard/invoices",
+    "/dashboard/invoices?kind=quote",
+    "/dashboard/invoices/new",
     "/dashboard/payouts",
+    "/dashboard/customers",
+    "/dashboard/customers/messages",
+    "/dashboard/customers/messages/new",
     "/dashboard/rewards",
     "/dashboard/deals",
     "/dashboard/discounts",
@@ -38,9 +47,11 @@ export const PAGES = {
 } as const;
 
 // Pages with an id in their address: the first link that starts like this on
-// the list they are opened from.
-export const OPENED_FROM: { role: keyof typeof PAGES; list: string; link: string }[] = [
+// the list they are opened from (and does not contain `not`).
+export const OPENED_FROM: { role: keyof typeof PAGES; list: string; link: string; not?: string }[] = [
   { role: "merchant", list: "/dashboard", link: "/dashboard/orders/" },
+  { role: "merchant", list: "/dashboard/invoices?status=paid", link: "/dashboard/invoices/" },
+  { role: "merchant", list: "/dashboard/customers", link: "/dashboard/customers/", not: "/messages" },
   { role: "merchant", list: "/dashboard/payouts", link: "/dashboard/payouts/" },
   { role: "buyer", list: "/wallet", link: "/subscriptions/" },
   { role: "merchant", list: "/dashboard/subscriptions", link: "/dashboard/subscriptions/plans/" },

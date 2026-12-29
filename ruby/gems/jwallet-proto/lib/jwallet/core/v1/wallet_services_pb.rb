@@ -29,6 +29,10 @@ module Jwallet
           # from the ledger, plus the owner's card purchases in its currency, newest
           # first. Paged with an opaque cursor.
           rpc :ListActivity, ::Jwallet::Core::V1::ListActivityRequest, ::Jwallet::Core::V1::ListActivityResponse
+          # The wallet month by month, newest first: what it held at the start and the
+          # end, and what went in and out. ListActivity between the same two moments
+          # gives the lines, and they add up.
+          rpc :ListStatements, ::Jwallet::Core::V1::ListStatementsRequest, ::Jwallet::Core::V1::ListStatementsResponse
         end
 
         Stub = Service.rpc_stub_class

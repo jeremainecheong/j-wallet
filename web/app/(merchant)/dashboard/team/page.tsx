@@ -12,9 +12,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { currentTeam, currentTeamOrNull, teamApi } from "@/lib/team/api";
+import type { Location } from "@/lib/merchant/locations";
 import { ago, plural, nowUnix, until } from "@/lib/team/format";
-import { mayManage, roleLabel } from "@/lib/team/roles";
-import { can } from "@/lib/team/team";
+import { mayManage, placesText, roleLabel } from "@/lib/team/roles";
+import { can, type Team } from "@/lib/team/team";
 import type { Invite, Member } from "@/lib/team/types";
 
 export const metadata: Metadata = { title: "Team" };
@@ -45,13 +46,23 @@ export default function TeamPage() {
 
 async function InviteButton() {
   const team = await currentTeamOrNull();
-  return team && <InviteDialog actorRole={team.organisation.role} />;
+  return team && <InviteDialog actorRole={team.organisation.role} locations={await shopLocations(team)} />;
 }
+
+// Without them the team still shows; only where somebody works is missing.
+const shopLocations = async (team: Team): Promise<Location[]> =>
+  teamApi<{ data: Location[] }>(`/app/organisations/${team.organisation.id}/locations?merchant_id=${team.merchantId}`).then(
+    ({ data }) => data,
+    () => [],
+  );
 
 async function Members() {
   const team = await currentTeam();
   const { organisation, user } = team;
-  const { members, invites } = await teamApi<{ members: Member[]; invites: Invite[] }>(`/app/organisations/${organisation.id}/team`);
+  const [{ members, invites }, locations] = await Promise.all([
+    teamApi<{ members: Member[]; invites: Invite[] }>(`/app/organisations/${organisation.id}/team`),
+    shopLocations(team),
+  ]);
   const manage = can(team, "team.manage");
   const now = nowUnix();
 
@@ -64,6 +75,7 @@ async function Members() {
         <ul className="divide-y">
           {members.map((member) => {
             const self = member.id === user.id;
+            const places = placesText(member, locations);
             return (
               <li key={member.id} className="flex items-center gap-4 px-6 py-4 big-text:flex-wrap">
                 <Coin name={member.name || member.email} />
@@ -73,19 +85,20 @@ async function Members() {
                     {self && <Badge variant="secondary">You</Badge>}
                   </p>
                   <p className="text-muted-foreground truncate text-sm">
-                    <span className="sm:hidden">{roleLabel(member.role)}, </span>
+                    <span className="sm:hidden">{[roleLabel(member.role), places].filter(Boolean).join(", ")}, </span>
                     {member.name ? member.email : "no name yet"}
                   </p>
                 </div>
                 <div className="hidden w-40 text-sm sm:block">
                   <p>{roleLabel(member.role)}</p>
+                  {places && <p className="text-muted-foreground text-xs break-words">{places}</p>}
                   <p className="text-muted-foreground text-xs">Signed in {ago(member.last_sign_in, now).toLowerCase()}</p>
                 </div>
                 <div className="flex justify-end sm:w-24">
                   {self ? (
                     members.length > 1 && <LeaveDialog business={organisation.name} />
                   ) : (
-                    manage && mayManage(organisation.role, member.role) && <MemberDialog member={member} actorRole={organisation.role} />
+                    manage && mayManage(organisation.role, member.role) && <MemberDialog member={member} actorRole={organisation.role} locations={locations} />
                   )}
                 </div>
               </li>
@@ -105,7 +118,7 @@ async function Members() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{invite.email}</p>
                   <p className="text-muted-foreground text-sm">
-                    {roleLabel(invite.role)}. Expires {until(invite.expires_at, now)}.
+                    {[roleLabel(invite.role), placesText(invite, locations)].filter(Boolean).join(", ")}. Expires {until(invite.expires_at, now)}.
                   </p>
                 </div>
                 {manage && mayManage(organisation.role, invite.role) && <PendingInviteActions invite={invite} />}

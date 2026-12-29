@@ -41,7 +41,19 @@ module Topups
       return BankTopups::Settlement.bounced(db, topup, attempt) if topup[:accepted_at]
 
       db[TABLE].where(id: topup[:id]).update(status: "FAILED", completed_at: Sequel::CURRENT_TIMESTAMP)
+      stop_automatic(db, topup, attempt) if topup[:auto] && topup[:method] == "CARD"
     end
+
+    # The card said no and its owner was not here to see it. Trying it again
+    # every day would only get it blocked, so the rule waits for them.
+    def stop_automatic(db, topup, attempt)
+      return if AutoTopups.pause(db, topup[:wallet_id], "card_declined").zero?
+
+      owner = BuyerAccounts.find_row!(db, attempt[:buyer_id])
+      BuyerAccounts.notify(db, owner, "auto_top_up_stopped", topup[:id], amount_minor: topup[:amount], currency: topup[:currency],
+                                                                         at: Time.now.utc.iso8601)
+    end
+    private_class_method :stop_automatic
 
     # Stripe took a finished top-up back (a chargeback, or a bank payment that
     # bounced late). An unfinished one is not ready to be undone: raising makes

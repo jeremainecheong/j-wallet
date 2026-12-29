@@ -141,6 +141,18 @@ export interface SubscriptionPlanCreateParams {
   period_count?: number;
   /** Free days before the first payment. Each customer gets one trial in your shop. */
   trial_days?: number;
+  /** What people on the plan get to use at the counter. Leave it out for nothing. */
+  includes?: SubscriptionPlanIncludesParams;
+}
+
+/** What people on the plan get to use at the counter. Leave it out for nothing. */
+export interface SubscriptionPlanIncludesParams {
+  /** In the singular, such as coffee. */
+  name: string;
+  /** How many. */
+  count?: number;
+  /** How often there is more. What is not used is not saved up. */
+  every?: "day" | "period";
 }
 
 export interface SubscriptionPlanUpdateParams {
@@ -374,10 +386,22 @@ export interface SubscriptionPlan {
   period_count: number;
   /** Free days before the first payment. 0 for none. */
   trial_days: number;
+  /** What people on the plan get to use, such as one coffee a day. null for nothing. */
+  includes: SubscriptionPlanIncludes | null;
   /** How many customers are on the plan now. */
   subscribers: Record<string, unknown>;
   /** Unix time in seconds. */
   created: number;
+}
+
+/** What people on the plan get to use, such as one coffee a day. null for nothing. */
+export interface SubscriptionPlanIncludes {
+  /** In the singular, such as coffee. */
+  name: string;
+  /** How many. */
+  count: number;
+  /** How often there is more. A day begins at midnight in your time zone. */
+  every: "day" | "period";
 }
 
 export interface SubscriptionPlanList {
@@ -439,8 +463,24 @@ export interface Subscription {
   failure_code: string | null;
   /** When the overdue payment is tried again. null when it waits for the customer. */
   next_try_at: number | null;
+  /** What the customer gets to use, and what is left of it. null for nothing. */
+  includes: SubscriptionIncludes | null;
   /** Unix time in seconds. */
   created: number;
+}
+
+/** What the customer gets to use, and what is left of it. null for nothing. */
+export interface SubscriptionIncludes {
+  /** In the singular, such as coffee. */
+  name: string;
+  /** How many. */
+  count: number;
+  /** How often there is more. A day begins at midnight in your time zone. */
+  every: "day" | "period";
+  /** How many are left for now. 0 while it is overdue, paused or over. */
+  left: number;
+  /** When there is more. null when it is over by then. */
+  more_at: number | null;
 }
 
 export interface SubscriptionList {
@@ -482,6 +522,37 @@ export interface SubscriptionPaymentList {
   /** Whether there is another page. */
   has_more: boolean;
   data: SubscriptionPayment[];
+}
+
+/** One of what a plan includes, handed over. */
+export interface SubscriptionUse {
+  /** Unique id. */
+  id: string;
+  object: "subscription_use";
+  /** The subscription's id. */
+  subscription: string;
+  /** The plan's name. */
+  plan_name: string;
+  /** What it was, such as coffee. */
+  name: string;
+  /** Four digits that the customer's phone shows too. */
+  number: string;
+  /** null if you may not see it. */
+  customer_email: string | null;
+  /** Who said so. */
+  used_by: "customer" | "shop";
+  /** Unix time in seconds. */
+  used_at: number;
+  /** When you gave it back at the till, so it does not count. */
+  undone_at: number | null;
+}
+
+export interface SubscriptionUseList {
+  object: "list";
+  url: string;
+  /** Whether there is another page. */
+  has_more: boolean;
+  data: SubscriptionUse[];
 }
 
 /** One thing on an invoice. */

@@ -160,5 +160,23 @@ RSpec.describe "Invoices API", type: :request do
       expect(response).to have_http_status(:ok)
       expect(invoices).to have_received(:send_invoice).with(having_attributes(without_email: true), anything)
     end
+
+    it "saves a visitor's own draft in our words, and leaves other drafts alone" do
+      sign_in_as(:owner)
+      allow(invoices).to receive_messages(get_invoice: answer(status: :INVOICE_STATUS_DRAFT), update_invoice: answer,
+                                          discard_invoice: answer)
+      ["", "/discard"].each do |path|
+        post "/v1/invoices/#{id}#{path}", params: { note: "Rude" }, headers: session_headers, as: :json
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      own = answer(status: :INVOICE_STATUS_DRAFT, customer_name: SharedDemo::Invoices::CUSTOMER)
+      allow(invoices).to receive(:get_invoice).and_return(own)
+      post "/v1/invoices/#{id}", params: { customer_name: "Rude", note: "Rude" }, headers: session_headers, as: :json
+      expect(response).to have_http_status(:ok)
+      expect(invoices).to have_received(:update_invoice).once do |request, **|
+        expect(request.draft).to have_attributes(customer_name: SharedDemo::Invoices::CUSTOMER, note: "")
+      end
+    end
   end
 end

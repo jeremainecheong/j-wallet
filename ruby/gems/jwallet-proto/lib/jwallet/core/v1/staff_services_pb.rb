@@ -9,7 +9,9 @@ module Jwallet
     module V1
       module StaffService
         # The people who stand at a shop's tills. They have a name and a PIN and need
-        # no email address; the dashboard's accounts are in accounts.proto.
+        # no email address; the dashboard's accounts are in accounts.proto. within
+        # is where the team member who asks may be: they see who works at their locations, and
+        # change only people who work nowhere else (staff_elsewhere).
         class Service
 
           include ::GRPC::GenericService

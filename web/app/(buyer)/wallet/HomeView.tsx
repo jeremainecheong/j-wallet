@@ -23,14 +23,17 @@ import type { BuyerShop } from "@/graphql/deals";
 import type { ShopReward } from "@/graphql/rewards";
 import type { Savings } from "@/graphql/savings";
 import type { Subscription } from "@/graphql/subscriptions";
+import type { Schedule } from "@/graphql/schedules";
 import type { ActivityEntry, Wallet } from "@/graphql/wallet";
 import { asOf } from "@/lib/app/lastBalance";
 import { personLabel, recentPeople } from "@/lib/insights";
 import { formatMoney } from "@/lib/money";
 import { askProgress, sum } from "@/lib/split";
 import { cn } from "@/lib/utils";
+import { FirstVisit } from "./FirstVisit";
 import { BankNews, type TopUpStart } from "./BankNews";
 import { IncomingRequests } from "./IncomingRequests";
+import { PlannedPreview } from "./PlannedPreview";
 import { PotsPreview } from "./PotsPreview";
 import { LevelRow, Section, TextButton } from "./parts";
 import type { SheetName } from "./WalletHome";
@@ -56,6 +59,7 @@ export function HomeView({
   prepaid,
   savings,
   subscriptions,
+  schedules,
   bank,
   refreshing,
   onRefresh,
@@ -83,6 +87,7 @@ export function HomeView({
   prepaid: BuyerShop[] | null;
   savings: Savings | null;
   subscriptions: Subscription[] | null;
+  schedules: Schedule[] | null;
   bank: BankFunding | null;
   refreshing: boolean;
   onRefresh: () => void;
@@ -131,9 +136,19 @@ export function HomeView({
             <YourSubscriptions subscriptions={subscriptions} />
           </div>
         )}
+        {rewards?.length === 0 && recent.every((entry) => !entry.merchantName) && (
+          <div {...place(2, "order-3")}>
+            <FirstVisit onScan={() => onSheet("scan")} />
+          </div>
+        )}
         {rewards && rewards.length > 0 && (
           <div {...place(2, "order-4")}>
             <ShopRewards rewards={rewards} />
+          </div>
+        )}
+        {schedules && schedules.length > 0 && (
+          <div {...place(3, "order-5")}>
+            <PlannedPreview schedules={schedules} onAll={() => go("planned")} />
           </div>
         )}
         {savings && (
@@ -160,7 +175,7 @@ export function HomeView({
         )}
         {!(history.failed && !history.entries) && (
           <div {...place(2, "order-4")}>
-            <SpendWeek entries={history.entries} hasOlder={history.hasOlder} currency={wallet.currency} />
+            <SpendWeek entries={history.entries} hasOlder={history.hasOlder} currency={wallet.currency} onMonths={() => go("spending")} />
           </div>
         )}
         <div {...place(3, "order-5")}>

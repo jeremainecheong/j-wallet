@@ -28,11 +28,11 @@ module CoreDoubles
     { "Authorization" => "Bearer #{session_token}", "JWallet-Merchant" => merchant_id }.merge(extra)
   end
 
-  def sign_in_as(role, user_id: "44444444-4444-4444-8444-444444444444")
+  def sign_in_as(role, user_id: "44444444-4444-4444-8444-444444444444", locations: nil)
     staff = %w[business.view till.sell payments.manage]
     permissions = { owner: staff + %w[developers.manage account.manage team.manage billing.manage payouts.manage],
                     developer: staff + %w[developers.manage], support: staff, viewer: %w[business.view],
-                    cashier: %w[till.sell] }.fetch(role)
+                    manager: %w[till.sell location.run], cashier: %w[till.sell] }.fetch(role)
     allow(accounts_stub).to receive(:record_audit_event).and_return(PB::AccountsEmpty.new)
     allow(accounts_stub).to receive(:authenticate_session) do |request, **|
       raise grpc_error(GRPC::Unauthenticated, "sign in again", "session_invalid") unless request.token == session_token
@@ -40,16 +40,18 @@ module CoreDoubles
       known = ["", merchant_id].include?(request.merchant_id)
       raise grpc_error(GRPC::NotFound, "merchant not found", "resource_missing") unless known
 
-      access = PB::MerchantAccess.new(organisation_id:, merchant_id:, mode: "TEST", role: role.to_s.upcase, permissions:)
+      access = PB::MerchantAccess.new(organisation_id:, merchant_id:, mode: "TEST", role: role.to_s.upcase, permissions:,
+                                      within: locations && PB::LocationLimit.new(location_ids: locations))
       PB::AuthenticateSessionResponse.new(session_id: "session-1", user: PB::TeamUser.new(id: user_id, email: "ana@example.com"),
                                           access: request.merchant_id.empty? ? nil : access)
     end
   end
 
   # What the member's profile says, for endpoints that check it.
-  def member_of_organisation(role, permissions: %w[business.view])
+  def member_of_organisation(role, permissions: %w[business.view], locations: nil)
     organisation = PB::Organisation.new(id: organisation_id, name: "Kinfolk", role: role.to_s.upcase, permissions:,
-                                        test_merchant_id: merchant_id, live_merchant_id:)
+                                        test_merchant_id: merchant_id, live_merchant_id:,
+                                        within: locations && PB::LocationLimit.new(location_ids: locations))
     allow(accounts_stub).to receive(:get_profile).and_return(PB::Profile.new(organisations: [organisation]))
   end
 

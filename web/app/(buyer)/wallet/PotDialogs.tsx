@@ -21,18 +21,20 @@ import {
   type PotTerms,
   type Savings,
 } from "@/graphql/savings";
+import { CREATE_SCHEDULE_MUTATION, type ScheduleAnswer, type SchedulePlan } from "@/graphql/schedules";
 import type { Wallet } from "@/graphql/wallet";
 import { graphql } from "@/lib/graphql";
 import { covers, formatMoney, parseMoney, type Money } from "@/lib/money";
 import { toGo, weekly } from "@/lib/savings";
+import { isoDay } from "@/lib/schedules";
 import { cn } from "@/lib/utils";
 import { AmountField, MoveError } from "./parts";
 import { useWalletMove } from "./useWalletMove";
+import { NOW, WhenField, badDate, timeZone, type When } from "./WhenField";
 
 type Done = (wallet: Wallet) => void;
 
 const plain = (money: Money) => formatMoney(money).replace(/[^\d.]/g, "").replace(/\.00$/, "");
-const day = (at: Date) => `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
 const BAD_AMOUNT = "Enter an amount more than zero, like 25 or 25.50.";
 
 // Without a pot it opens a new one, otherwise it changes that one.
@@ -94,7 +96,7 @@ export function PotDialog({ pot, wallet, onClose, onDone }: { pot?: Pot; wallet:
             {amount("pot-goal", "Goal (optional)", goal, setGoal)}
             <div className="grid gap-2">
               <Label htmlFor="pot-by">By (optional)</Label>
-              <Input id="pot-by" type="date" value={by} min={day(today)} disabled={!target} onChange={(e) => setBy(e.target.value)} />
+              <Input id="pot-by" type="date" value={by} min={isoDay(today)} disabled={!target} onChange={(e) => setBy(e.target.value)} />
             </div>
           </div>
           {!pot && amount("pot-first", "Put in now (optional)", first, setFirst)}
@@ -115,6 +117,7 @@ export function PotDialog({ pot, wallet, onClose, onDone }: { pot?: Pot; wallet:
 export function MovePotDialog({ pot, wallet, out, onClose, onDone }: { pot: Pot; wallet: Wallet; out: boolean; onClose: () => void; onDone: Done }) {
   const [amount, setAmount] = useState("");
   const [today] = useState(() => new Date());
+  const [when, setWhen] = useState<When>(NOW);
   const move = useWalletMove();
   const parsed = parseMoney(amount, wallet.currency);
   const source = out ? pot.balance : wallet.available;
@@ -129,6 +132,7 @@ export function MovePotDialog({ pot, wallet, out, onClose, onDone }: { pot: Pot;
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (!parsed) return move.setError(BAD_AMOUNT);
+    if (when.every !== "NOW") return plan(parsed.amountMinor);
     if (!covers(source, parsed)) return move.setError(out ? `${pot.name} holds ${formatMoney(source)}.` : `You have ${formatMoney(source)} to set aside.`);
     const result = await move.run(`${out}:${pot.id}:${parsed.amountMinor}`, async (idempotencyKey) => {
       const input = { id: pot.id, amountMinor: parsed.amountMinor, out, idempotencyKey };
@@ -138,6 +142,20 @@ export function MovePotDialog({ pot, wallet, out, onClose, onDone }: { pot: Pot;
     toast.success(out ? `${formatMoney(parsed)} is back in your balance` : `${formatMoney(parsed)} set aside for ${pot.name}`);
     onClose();
     onDone(result.wallet);
+  }
+
+  async function plan(amountMinor: string) {
+    const wrong = badDate(when);
+    if (wrong || when.every === "NOW") return move.setError(wrong);
+    const terms: SchedulePlan = { amountMinor, every: when.every, firstOn: when.on, timeZone: timeZone(), potId: pot.id };
+    const result = await move.run(`plan:${JSON.stringify(terms)}`, async (idempotencyKey) => {
+      const input = { ...terms, idempotencyKey };
+      return (await graphql<ScheduleAnswer, { input: typeof input }>(CREATE_SCHEDULE_MUTATION, { input })).answer;
+    });
+    if (!result) return;
+    toast.success("Planned");
+    onClose();
+    onDone(wallet);
   }
 
   return (
@@ -158,11 +176,12 @@ export function MovePotDialog({ pot, wallet, out, onClose, onDone }: { pot: Pot;
               ))}
             </div>
           )}
+          {!out && <WhenField id="pot-when" value={when} onChange={setWhen} />}
           <MoveError message={move.error} />
           <DialogFooter>
             <Button type="submit" size="lg" className="w-full" disabled={move.busy}>
               {move.busy && <Loader2 className="animate-spin" />}
-              {out ? "Take out" : "Put in"} {parsed && formatMoney(parsed)}
+              {out ? "Take out" : when.every === "NOW" ? "Put in" : "Plan"} {parsed && formatMoney(parsed)}
             </Button>
           </DialogFooter>
         </form>

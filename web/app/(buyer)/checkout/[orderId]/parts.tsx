@@ -24,6 +24,7 @@ import { returnLink } from "@/lib/returnUrl";
 import { afterReward, isZero, offerText } from "@/lib/rewards";
 import { taxRows, taxText } from "@/lib/taxText";
 import { cn } from "@/lib/utils";
+import { HearFromShop } from "@/components/buyer/HearFromShop";
 import { RewardOutcomePanel } from "@/components/rewards/CheckoutReward";
 import type { OrderReward, RewardOutcome, RewardProgram } from "@/graphql/rewards";
 
@@ -44,7 +45,7 @@ function orderRef(order: Order) {
 function orderLine(order: Order) {
   if (order.paymentLinkId) return orderRef(order);
   const ref = orderRef(order);
-  return /^order\b/i.test(ref) ? ref : `Order ${ref}`;
+  return /^(order|invoice)\b/i.test(ref) ? ref : `Order ${ref}`;
 }
 
 export const STATUS_LABEL = { CREATED: "Awaiting payment", APPROVED: "Processing", COMPLETED: "Paid", VOIDED: "Cancelled" } as const;
@@ -201,6 +202,7 @@ export function Paid({
       </div>
       {outcome && <RewardOutcomePanel offer={offer} outcome={outcome} />}
       {!guest && !onDone && <PrepaidHere orderId={order.id} name={name} />}
+      {!guest && <HearFromShop orderId={order.id} />}
       {finish ? (
         <Button size="xl" className={cn("mb-2 w-full", onDone && "sticky bottom-3 z-20")} onClick={finish}>
           {onDone ? "Done" : `Back to ${name}`}

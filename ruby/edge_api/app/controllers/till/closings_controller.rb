@@ -11,7 +11,8 @@ module Till
   # A cashier may close the till and sees how many sales there were, not the amounts.
   class ClosingsController < BaseController
     self.write_permission = "till.sell"
-    before_action(only: %i[index show]) { allowed!(%w[business.view]) }
+    SEES_MONEY = %w[business.view location.run].freeze
+    before_action(only: %i[index show]) { allowed!(SEES_MONEY) }
 
     def now = show_one(till.get_open_till_day(V1::GetTillRequest.new(merchant_id:, place:), deadline:))
 
@@ -20,11 +21,14 @@ module Till
       show_one(till.close_till_day(request, deadline:))
     end
 
-    def show = show_one(till.get_till_closing(V1::GetTillClosingRequest.new(merchant_id:, id: params[:id].to_s), deadline:))
+    def show
+      show_one(till.get_till_closing(V1::GetTillClosingRequest.new(merchant_id:, within:, id: params[:id].to_s), deadline:))
+    end
 
     def index
-      request = V1::ListTillClosingsRequest.new(merchant_id:, register_id: params[:register].to_s, limit: params[:limit].to_i,
-                                                location_id: params[:location].to_s, starting_after: params[:starting_after].to_s)
+      request = V1::ListTillClosingsRequest.new(merchant_id:, within:, limit: params[:limit].to_i,
+                                                register_id: params[:register].to_s, location_id: params[:location].to_s,
+                                                starting_after: params[:starting_after].to_s)
       page = till.list_till_closings(request, deadline:)
       render json: { "object" => "list", "data" => page.closings.map { TillPresenter.closing(it, money: true) },
                      "has_more" => page.has_more }
@@ -35,6 +39,8 @@ module Till
     # Closings have their own list.
     def record_dashboard_action = nil
 
-    def show_one(closing) = render(json: TillPresenter.closing(closing, money: @team_session.allows?("business.view")))
+    def show_one(closing)
+      render json: TillPresenter.closing(closing, money: SEES_MONEY.any? { @team_session.allows?(it) })
+    end
   end
 end

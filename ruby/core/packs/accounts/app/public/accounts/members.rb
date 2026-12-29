@@ -11,8 +11,9 @@ module Accounts
         Access.require!(db, "business.view", user_id:, organisation_id:)
         db[MEMBERSHIPS].join(USERS, id: :user_id).where(organisation_id:)
                        .order(Sequel[:memberships][:created_at], :user_id)
-                       .select(:user_id, :email, :name, :role, Sequel[:memberships][:created_at], :last_sign_in_at).all
-                       .map { it.transform_keys(&:to_s) }
+                       .select(:user_id, :email, :name, :role, :location_ids, Sequel[:memberships][:created_at],
+                               :last_sign_in_at).all
+                       .map { it.merge(location_ids: Reach.load(it[:location_ids])).transform_keys(&:to_s) }
       end
     end
 
@@ -23,22 +24,29 @@ module Accounts
     end
 
     # Adds a member without an invite: for accepting one, and for seeding.
-    # An existing member keeps their role. Runs in the caller's transaction.
-    def add!(db, organisation_id:, user_id:, role:)
+    # An existing member keeps their role. location_ids as in Reach. Runs in the caller's transaction.
+    def add!(db, organisation_id:, user_id:, role:, location_ids: nil)
       Jwallet::Shared::Db.require_transaction!(db)
-      db[MEMBERSHIPS].insert_conflict.insert(organisation_id:, user_id:, role: Roles.validate!(role))
+      db[MEMBERSHIPS].insert_conflict.insert(organisation_id:, user_id:, role: Roles.validate!(role),
+                                             location_ids: Reach.dump(location_ids))
     end
 
-    def change_role(db, user_id:, organisation_id:, member_id:, role:)
+    # location_ids: where a manager or cashier may be, nil for everywhere.
+    def change_role(db, user_id:, organisation_id:, member_id:, role:, location_ids: nil)
       Roles.validate!(role)
       change(db, user_id:, organisation_id:, member_id:) do |actor_role, member|
         raise NotAllowed, "only an owner can make someone an owner" unless Roles.may_assign?(actor_role, role)
-        next if member[:role] == role
+
+        location_ids = Reach.check!(db, organisation_id, role, location_ids)
+        same = member[:role] == role
+        next if same && location_ids == Reach.load(member[:location_ids])
 
         keep_an_owner!(db, organisation_id, member) unless role == "OWNER"
-        db[MEMBERSHIPS].where(organisation_id:, user_id: member_id).update(role:)
-        Audit.record!(db, organisation_id:, user_id:, action: "member.role_changed", target: member[:email],
-                          detail: { from: member[:role], to: role })
+        db[MEMBERSHIPS].where(organisation_id:, user_id: member_id).update(role:, location_ids: Reach.dump(location_ids))
+        Audit.record!(db, organisation_id:, user_id:, action: same ? "member.locations_changed" : "member.role_changed",
+                          target: member[:email],
+                          detail: { from: member[:role], to: role,
+                                    locations: location_ids && Reach.names(db, organisation_id, location_ids).values })
       end
     end
 
@@ -63,7 +71,7 @@ module Accounts
                  Access.require!(db, "team.manage", user_id:, organisation_id:)
                end
         member = db[MEMBERSHIPS].join(USERS, id: :user_id).where(organisation_id:, user_id: member_id)
-                                .select(:role, :email).first or raise NotFound, "member not found"
+                                .select(:role, :location_ids, :email).first or raise NotFound, "member not found"
         raise NotAllowed, "only an owner can change another owner" unless Roles.may_assign?(role, member[:role])
 
         yield role, member

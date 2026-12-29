@@ -29,6 +29,10 @@ for what shops pay us (ADR 0008), and it stays separate.
 - **The shop sees who subscribed.** Joining is an agreement with that shop, and the page says so before the button, so ADR 0013
   holds: name and email show on that subscription, and nowhere else.
 
+A plan may include something to use, such as one coffee a day (`subscriptions.uses`, migration 0321). A use is counted
+from the start of the day or period it falls in, under a lock on the subscription, so two phones cannot use the same one.
+It moves no money, so it is not in the ledger.
+
 ## Consequences
 
 - A renewal is spending but not a visit, so somebody whose pass renews while they stay away still counts as lapsed.

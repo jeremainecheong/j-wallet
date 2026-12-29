@@ -28,11 +28,17 @@ module Jwallet
           # A shop's subscribers, newest first, paged with a cursor.
           rpc :ListSubscriptions, ::Jwallet::Core::V1::ListSubscriptionsRequest, ::Jwallet::Core::V1::ListSubscriptionsResponse
           rpc :GetSubscriptionResults, ::Jwallet::Core::V1::GetSubscriptionResultsRequest, ::Jwallet::Core::V1::GetSubscriptionResultsResponse
+          # What was handed over at the shop today, newest first, at most 100.
+          rpc :ListSubscriptionUses, ::Jwallet::Core::V1::ListSubscriptionUsesRequest, ::Jwallet::Core::V1::ListSubscriptionUsesResponse
+          # Takes one back, so the buyer can use it again. Repeating it does nothing more.
+          rpc :UndoSubscriptionUse, ::Jwallet::Core::V1::UndoSubscriptionUseRequest, ::Jwallet::Core::V1::UndoSubscriptionUseResponse
           # --- Either side, named in the request ---
           # With what it was charged for.
           rpc :GetSubscription, ::Jwallet::Core::V1::GetSubscriptionRequest, ::Jwallet::Core::V1::GetSubscriptionResponse
           # Repeating a change does nothing more.
           rpc :ChangeSubscription, ::Jwallet::Core::V1::ChangeSubscriptionRequest, ::Jwallet::Core::V1::ChangeSubscriptionResponse
+          # Uses one of what the plan includes, such as today's coffee.
+          rpc :UseSubscription, ::Jwallet::Core::V1::UseSubscriptionRequest, ::Jwallet::Core::V1::UseSubscriptionResponse
           # --- The buyer ---
           # What the plan's public page shows.
           rpc :GetSubscriptionOffer, ::Jwallet::Core::V1::GetSubscriptionOfferRequest, ::Jwallet::Core::V1::GetSubscriptionOfferResponse

@@ -37,6 +37,8 @@ module Jwallet
            WHERE r.transfer_id = ? GROUP BY a.id, a.note, a.merchant_name, r.resolved_at
         SQL
 
+        SCHEDULE_RUNS = Sequel[:wallet][:schedule_runs]
+
         private
 
         def top_up(payload, at)
@@ -67,9 +69,11 @@ module Jwallet
           from_email, to_email = [from, to].map { Contacts.buyer_email(@db, it) || "A sandbox guest" }
           id = payload.fetch("transfer_id")
           request = @db.fetch(PAID_REQUEST, id).first.to_h
-          note = { note: request[:note] }.compact
+          # Or what the sender wrote when they planned it.
+          note = { note: request[:note] || @db[SCHEDULE_RUNS].where(transfer_id: id).get(:note) }.compact
           [to_buyer(from, "money_sent", "money_sent/#{id}", at:, counterparty: to_email, **note, **amount(payload)),
-           to_buyer(to, "money_received", "money_received/#{id}", at:, counterparty: from_email, **request, **amount(payload))]
+           to_buyer(to, "money_received", "money_received/#{id}", at:, counterparty: from_email, **request, **note,
+                                                                  **amount(payload))]
         end
 
         def money_requested(payload, _at)

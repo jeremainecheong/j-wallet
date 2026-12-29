@@ -48,14 +48,41 @@ module Jwallet
         end
       end
 
-      ACTIVITIES = [RunRoundUps].freeze
+      # Moves the planned payments that are due.
+      class RunSchedules < Pages
+        activity_name "RunSchedules"
+
+        def execute(_input = nil)
+          { "moved" => pages { stub(V1::SchedulesService).run_schedules(V1::RunSchedulesRequest.new(limit: PAGE)) }.sum(&:moved) }
+        end
+      end
+
+      # Tells people a day ahead when they are short of what is due.
+      class WarnSchedules < Pages
+        activity_name "WarnSchedules"
+
+        def execute(_input = nil)
+          { "warned" => pages { stub(V1::SchedulesService).warn_schedules(V1::WarnSchedulesRequest.new(limit: PAGE)) }.sum(&:warned) }
+        end
+      end
+
+      # Tells people whose budgets are nearly or fully used.
+      class CheckBudgets < Pages
+        activity_name "CheckBudgets"
+
+        def execute(_input = nil)
+          { "told" => pages { stub(V1::SpendingService).check_budgets(V1::CheckBudgetsRequest.new(limit: PAGE)) }.sum(&:told) }
+        end
+      end
+
+      ACTIVITIES = [RunSchedules, WarnSchedules, RunRoundUps, CheckBudgets].freeze
 
       # Run by the wallet-habits schedule. One habit failing does not hold up
       # the others, but the run ends as failed so it shows.
       class Sweep < Temporalio::Workflow::Definition
         workflow_name "WalletHabitsSweep"
 
-        HABITS = %w[RunRoundUps].freeze
+        HABITS = %w[RunSchedules WarnSchedules RunRoundUps CheckBudgets].freeze
 
         def execute(_input = nil)
           failed = []
