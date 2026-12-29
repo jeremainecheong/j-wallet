@@ -40,6 +40,17 @@ RSpec.describe Types::DealType do
     end
   end
 
+  describe Types::BuyerShopType do
+    it "tells a buyer what they have to spend where" do
+      shops = [v1::BuyerShop.new(merchant_id: "m-1", merchant_name: "Fern", held: usd(4_400), deals: [deal])]
+      allow(deals_stub).to receive(:list_buyer_shops).and_return(v1::ListBuyerShopsResponse.new(shops:))
+      found = run_graphql("{ viewer { prepaid { merchantName held { amountMinor } deals { id } } } }")
+      expect(found.dig("data", "viewer", "prepaid")).to eq(
+        [{ "merchantName" => "Fern", "held" => { "amountMinor" => "4400" }, "deals" => [{ "id" => "d-1" }] }]
+      )
+    end
+  end
+
   describe Mutations::BuyDeal do
     def buy(**)
       query = "mutation($i: BuyDealInput!) { buyDeal(input: $i) { order { id } errors { code message } } }"

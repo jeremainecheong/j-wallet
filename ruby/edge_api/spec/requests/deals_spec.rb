@@ -13,7 +13,7 @@ RSpec.describe "Dashboard deals", type: :request do
   before do
     CoreClient.stub!(deals: deals_stub)
     allow(deals_stub).to receive_messages(create_deal: deal, stop_deal: deal,
-                                                  list_deals: PB::ListDealsResponse.new(deals: [deal]))
+                                          list_deals: PB::ListDealsResponse.new(deals: [deal]))
     sign_in_as(:owner)
     member_of_organisation(:owner, permissions: %w[account.manage business.view])
   end

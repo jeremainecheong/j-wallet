@@ -27,6 +27,7 @@ import { LastKnown } from "./LastKnown";
 import { ActivityView } from "./ActivityView";
 import { HomeView } from "./HomeView";
 import { useRewards } from "./useRewards";
+import { usePrepaid } from "./usePrepaid";
 import { useBank } from "./useBank";
 import { useHistory } from "./useHistory";
 import type { RequestDraft } from "./RequestDialog";
@@ -222,6 +223,7 @@ function SignedIn({
   const { buyerId, email, wallet, recent } = state;
   const history = useHistory(wallet.currency, version);
   const rewards = useRewards(version);
+  const prepaid = usePrepaid(version);
   const requests = useRequests(version);
   const saved = useSavedCards(email !== null);
   const savings = useSavings(wallet.currency, version);
@@ -312,6 +314,7 @@ function SignedIn({
             requests={requests}
             cards={saved.failed ? [] : saved.cards}
             rewards={rewards}
+            prepaid={prepaid}
             savings={savings.savings}
             refreshing={refreshing}
             onRefresh={onRefresh}
