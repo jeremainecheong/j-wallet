@@ -46,6 +46,21 @@ RSpec.describe Payments::StripeSettlements, :db do
     expect([future, payout, connected].map { |id| settled?(id) }).to eq([false, false, false])
   end
 
+  it "skips a transaction it cannot post, reports it, and posts the ones behind it" do
+    bad = mirror(available_on: Time.now - 7_200)
+    db[described_class::BALANCE_TXNS].where(stripe_txn_id: bad).update(currency: "xxx")
+    good = Array.new(3) { mirror(available_on: Time.now - 60) }
+    failed = []
+
+    described_class.post_available(db, limit: 1, on_error: ->(txn, _error) { failed << txn[:stripe_txn_id] })
+
+    expect(good).to all(satisfy { settled?(it) })
+    expect(failed).to include(bad)
+    expect(settled?(bad)).to be(false)
+  ensure
+    db[described_class::BALANCE_TXNS].where(stripe_txn_id: bad).delete
+  end
+
   it "posts each transaction once when several workers run together" do
     txn = mirror(available_on: Time.now - 60)
     rows = db[described_class::BALANCE_TXNS].where(stripe_txn_id: txn).all
