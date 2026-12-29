@@ -20,6 +20,7 @@ browser, the bank's approval step is ours (`components/buyer/BankStep.tsx`, answ
 | --- | --- | --- |
 | `/checkout/[orderId]` | Buyer | GraphQL (`approveOrder` with WALLET, CARD or SPLIT, `paymentAttempt`) |
 | `/wallet` | Buyer | GraphQL (`viewer.wallet`, `addTestFunds`, `topUpWallet` + `topup`, `sendMoney`) |
+| `/`, `/pricing` | Anyone | nothing: prices in `lib/pricing.ts`, held to core's `plans.yml` by a test |
 | `/docs`, `/docs/api/[resource]` | Developers | nothing: built from `public/openapi.json` and `lib/docs` |
 | `/inbox` | Anyone, sandbox only | GraphQL (`demoInbox`, `demoEmail`; needs `JWALLET_DEMO_INBOX=1` on edge_api and core) |
 | `/sign-up`, `/sign-in`, `/welcome`, `/invite/[token]` | Business teams | `/app` endpoints from the server |
