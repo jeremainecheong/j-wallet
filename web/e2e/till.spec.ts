@@ -221,3 +221,62 @@ test("a cashier has the till and nothing else", async ({ page }) => {
     await page.waitForURL("**/till");
   }
 });
+
+test("a shop with two places knows which till sold, and who stood at it", async ({ page, browser }, info) => {
+  await newShop(page);
+  const dialog = page.getByRole("dialog");
+  await page.goto("/dashboard/locations");
+  for (const place of ["Harbour", "Mill Lane"]) {
+    await page.getByRole("button", { name: "Add location" }).first().click();
+    await dialog.getByLabel("Name").fill(place);
+    await dialog.getByRole("button", { name: "Add location" }).click();
+    await expect(page.getByText(`${place} is open`)).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+  }
+  await page.goto("/dashboard/staff");
+  for (const [name, pin] of [["Wren Abbott", "4821"], ["Iris Lowe", "1207"]]) {
+    await page.getByRole("button", { name: "Add someone" }).click();
+    await dialog.getByLabel("Name").fill(name);
+    await dialog.getByLabel(/^PIN/).fill(pin);
+    if (name.startsWith("Wren")) await dialog.getByLabel("Harbour").click();
+    await dialog.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByText(`${name} can sell with the PIN ${pin}`)).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+  }
+  await expectUsable(page);
+
+  await page.goto("/till");
+  await expect(page.getByRole("heading", { name: "Which till is this?" })).toBeVisible();
+  await expectUsable(page);
+  await page.getByRole("button", { name: "Till 1" }).first().click();
+  await page.getByRole("button", { name: "Wren Abbott" }).click();
+  for (const key of "0000") await page.getByRole("button", { name: key, exact: true }).click();
+  await expect(page.getByText("That PIN is not right. 4 tries left.")).toBeVisible();
+  await expectUsable(page);
+  for (const key of "4821") await page.getByRole("button", { name: key, exact: true }).click();
+
+  await page.getByRole("tab", { name: "Amount" }).click();
+  for (const key of ["7", "00"]) await page.getByRole("button", { name: key, exact: true }).click();
+  await page.getByRole("button", { name: "Add to the sale" }).click();
+  await test.step("the next person finds the same sale", async () => {
+    await page.getByRole("button", { name: /change who or where/ }).click();
+    await page.getByRole("menuitem", { name: "Somebody else" }).click();
+    await page.getByRole("tab", { name: "Amount" }).waitFor({ state: "hidden" });
+    await page.getByRole("button", { name: "Iris Lowe" }).click();
+    await page.keyboard.type("1207");
+  });
+  await expect(charge(page)).toHaveText("Charge $7.00");
+  await charge(page).click();
+  const buyer = await anotherPhone(browser, info);
+  await buyer.goto(await customersPage(page));
+  await payByCard(buyer, "$7.00");
+  await expect(buyer.getByText("Harbour", { exact: true })).toBeVisible();
+  await buyer.context().close();
+  await page.getByRole("button", { name: "Next customer" }).click();
+  await page.goto("/till/sales");
+  await page.getByRole("link", { name: "Counter sale" }).click();
+  await expect(page.getByRole("main").getByText("Iris Lowe", { exact: true })).toBeVisible();
+  await expect(page.getByRole("main").getByText("Harbour", { exact: true })).toBeVisible();
+  await page.goto("/till/day");
+  await expect(page.getByRole("main").getByText("Iris Lowe", { exact: true })).toBeVisible();
+});

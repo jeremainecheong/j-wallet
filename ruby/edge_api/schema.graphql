@@ -2493,6 +2493,11 @@ type TillSale {
   What the shop's rewards did; null unless they had a part in it
   """
   reward: TillSaleReward
+
+  """
+  The shop's location, as a receipt shows it; null when it has none
+  """
+  soldAt: String
   status: TillSaleStatus!
   subtotal: Money!
 

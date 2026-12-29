@@ -21,6 +21,7 @@ module CoreClient
   def orders = @orders ||= build(V1::OrdersService)
   def payment_links = @payment_links ||= build(V1::PaymentLinksService)
   def till = @till ||= build(V1::TillService)
+  def staff = @staff ||= build(V1::StaffService)
   def locations = @locations ||= build(V1::LocationsService)
   def wallet = @wallet ||= build(V1::WalletService)
   def merchants = @merchants ||= build(V1::MerchantsService)

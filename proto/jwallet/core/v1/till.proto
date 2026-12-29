@@ -10,8 +10,18 @@ import "jwallet/core/v1/orders.proto";
 // the customer scans its code and pays from their phone, and the till asks
 // GetTillSale until it is paid. Only the order's own status makes it PAID.
 service TillService {
+  // The tills a shop sells on, in the order places and tills were added.
+  rpc ListTillRegisters(ListTillRegistersRequest) returns (ListTillRegistersResponse);
+  // Adds a till, or changes the one named by id.
+  rpc SaveTillRegister(SaveTillRegisterRequest) returns (TillRegister);
+  // Its past sales keep pointing at it.
+  rpc CloseTillRegister(CloseTillRegisterRequest) returns (TillRegister);
   // Everything the till screen needs to start.
   rpc GetTill(GetTillRequest) returns (Till);
+  // Someone types their PIN. FAILED_PRECONDITION with till_not_chosen,
+  // staff_pin_wrong, staff_pin_wait, staff_pin_locked or staff_elsewhere.
+  rpc SignInTill(SignInTillRequest) returns (SignInTillResponse);
+  rpc SignOutTill(SignOutTillRequest) returns (SignOutTillResponse);
   rpc SetTillTips(SetTillTipsRequest) returns (Till);
   // Creates an item, or changes the one named by id.
   rpc SaveTillItem(SaveTillItemRequest) returns (TillItem);
@@ -30,6 +40,29 @@ service TillService {
   rpc OpenTillOrder(OpenTillOrderRequest) returns (OpenTillOrderResponse);
 }
 
+// One device a shop sells on.
+message TillRegister {
+  string id = 1;
+  string name = 2;
+  // Empty for a shop without locations.
+  string location_id = 3;
+  string location_name = 4;
+}
+
+// Which till a device is, and who stands at it.
+message TillPlace {
+  // Empty when the shop has several tills and this one was not chosen yet, or
+  // when it has none.
+  string register_id = 1;
+  // From SignInTill. Empty when nobody typed a PIN.
+  string staff_token = 2;
+}
+
+message TillPerson {
+  string id = 1;
+  string name = 2;
+}
+
 message TillItem {
   string id = 1;
   string name = 2;
@@ -43,6 +76,14 @@ message Till {
   bool tips = 3;
   // In the order they were added.
   repeated TillItem items = 4;
+  // Every till of the shop.
+  repeated TillRegister registers = 5;
+  // The one this is. Empty while it has to be chosen.
+  string register_id = 6;
+  // Who can stand at it. When there is anybody, selling takes a PIN.
+  repeated TillPerson staff = 7;
+  // Who stands at it now.
+  TillPerson person = 8;
 }
 
 message TillLine {
@@ -91,21 +132,70 @@ message TillSale {
   string paid_with = 16;
   // Refunded so far, for the merchant only.
   Money refunded = 17;
-  // Who rang it up, for the merchant only.
+  // Who rang it up, for the merchant only: who stood at the till, else the
+  // team member it was signed in as.
   string taken_by = 18;
   // What the shop's rewards did, once PAID from a balance: the part of the
   // total a reward covered, and what the sale earned.
   Money reward_used = 19;
   Money reward_earned = 20;
   int32 stamps_earned = 21;
+  // Where it was sold. Empty for a shop without locations.
+  string location_name = 22;
+  string location_address = 23;
+  // The till, for the merchant only.
+  string register_name = 24;
   // The discount code on its order, and what it took off. Unset without one.
-  string discount_code = 22;
-  Money discount = 23;
+  string discount_code = 25;
+  Money discount = 26;
+}
+
+message ListTillRegistersRequest {
+  string merchant_id = 1;
+}
+
+message ListTillRegistersResponse {
+  repeated TillRegister registers = 1;
+}
+
+message SaveTillRegisterRequest {
+  string merchant_id = 1;
+  // Empty to add one.
+  string id = 2;
+  string name = 3;
+  // Required when the shop has locations.
+  string location_id = 4;
+}
+
+message CloseTillRegisterRequest {
+  string merchant_id = 1;
+  string id = 2;
 }
 
 message GetTillRequest {
   string merchant_id = 1;
+  TillPlace place = 2;
 }
+
+message SignInTillRequest {
+  string merchant_id = 1;
+  string register_id = 2;
+  string person_id = 3;
+  string pin = 4;
+}
+
+message SignInTillResponse {
+  TillPerson person = 1;
+  // For the till to send with every sale. Only its hash is stored.
+  string token = 2;
+}
+
+message SignOutTillRequest {
+  string merchant_id = 1;
+  string staff_token = 2;
+}
+
+message SignOutTillResponse {}
 
 message SetTillTipsRequest {
   string merchant_id = 1;
@@ -142,6 +232,9 @@ message CreateTillSaleRequest {
   // What the till showed. A price changed since then is refused rather than
   // charged.
   int64 subtotal_minor = 5;
+  // FAILED_PRECONDITION when the shop has several tills and none is named
+  // (till_not_chosen), or has staff and nobody typed a PIN (till_staff_needed).
+  TillPlace place = 6;
 }
 
 message GetTillSaleRequest {

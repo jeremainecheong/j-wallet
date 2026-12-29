@@ -6,8 +6,17 @@ module TillPresenter
 
   def till(till)
     { "object" => "till", "merchant_name" => till.merchant_name, "currency" => till.currency.downcase, "tips" => till.tips,
-      "items" => till.items.map { item(it) } }
+      "items" => till.items.map { item(it) }, "registers" => till.registers.map { register(it) },
+      "register" => till.register_id.presence, "staff" => till.staff.map { person(it) },
+      "person" => till.person && person(till.person) }
   end
+
+  def register(register)
+    { "id" => register.id, "object" => "till_register", "name" => register.name, "location" => register.location_id.presence,
+      "location_name" => register.location_name.presence }
+  end
+
+  def person(person) = { "id" => person.id, "name" => person.name }
 
   def item(item)
     { "id" => item.id, "object" => "till_item", "name" => item.name, "price" => item.price.amount_minor,
@@ -17,6 +26,7 @@ module TillPresenter
   def sale(sale)
     {
       **amounts(sale),
+      **place(sale),
       "id" => sale.id,
       "object" => "till_sale",
       "url" => url(sale.code),
@@ -31,6 +41,11 @@ module TillPresenter
       "taken_by" => sale.taken_by.presence,
       "reward" => sale.reward_used && reward(sale)
     }
+  end
+
+  def place(sale)
+    { "register" => sale.register_name.presence,
+      "location" => sale.location_name.presence && { "name" => sale.location_name, "address" => sale.location_address } }
   end
 
   def reward(sale)

@@ -19,8 +19,18 @@ module Jwallet
           self.unmarshal_class_method = :decode
           self.service_name = 'jwallet.core.v1.TillService'
 
+          # The tills a shop sells on, in the order places and tills were added.
+          rpc :ListTillRegisters, ::Jwallet::Core::V1::ListTillRegistersRequest, ::Jwallet::Core::V1::ListTillRegistersResponse
+          # Adds a till, or changes the one named by id.
+          rpc :SaveTillRegister, ::Jwallet::Core::V1::SaveTillRegisterRequest, ::Jwallet::Core::V1::TillRegister
+          # Its past sales keep pointing at it.
+          rpc :CloseTillRegister, ::Jwallet::Core::V1::CloseTillRegisterRequest, ::Jwallet::Core::V1::TillRegister
           # Everything the till screen needs to start.
           rpc :GetTill, ::Jwallet::Core::V1::GetTillRequest, ::Jwallet::Core::V1::Till
+          # Someone types their PIN. FAILED_PRECONDITION with till_not_chosen,
+          # staff_pin_wrong, staff_pin_wait, staff_pin_locked or staff_elsewhere.
+          rpc :SignInTill, ::Jwallet::Core::V1::SignInTillRequest, ::Jwallet::Core::V1::SignInTillResponse
+          rpc :SignOutTill, ::Jwallet::Core::V1::SignOutTillRequest, ::Jwallet::Core::V1::SignOutTillResponse
           rpc :SetTillTips, ::Jwallet::Core::V1::SetTillTipsRequest, ::Jwallet::Core::V1::Till
           # Creates an item, or changes the one named by id.
           rpc :SaveTillItem, ::Jwallet::Core::V1::SaveTillItemRequest, ::Jwallet::Core::V1::TillItem

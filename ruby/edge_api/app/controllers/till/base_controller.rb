@@ -6,6 +6,10 @@ module Till
   class BaseController < ::V1::BaseController
     self.read_permissions = %w[till.sell business.view]
 
+    # Which till the device is, and what it got for its user's PIN.
+    REGISTER_HEADER = "JWallet-Till"
+    STAFF_HEADER = "JWallet-Staff"
+
     before_action :session_only!
     after_action { response.headers["Cache-Control"] = "no-store" }
 
@@ -15,6 +19,11 @@ module Till
       return if @team_session
 
       raise api_error(401, "authentication_error", "session_missing", "Sign in to continue.")
+    end
+
+    def place
+      @place ||= V1::TillPlace.new(register_id: request.headers[REGISTER_HEADER].to_s,
+                                   staff_token: request.headers[STAFF_HEADER].to_s)
     end
 
     def till = CoreClient.till

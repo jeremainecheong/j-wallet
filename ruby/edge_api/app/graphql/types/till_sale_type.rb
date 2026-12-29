@@ -20,9 +20,11 @@ module Types
     field :expires_at, GraphQL::Types::ISO8601DateTime, null: false
     field :paid_at, GraphQL::Types::ISO8601DateTime
     field :paid_with, String, description: "BALANCE, CARD or SPLIT; null until it is paid"
+    field :sold_at, String, description: "The shop's location, as a receipt shows it; null when it has none"
     field :reward, TillSaleRewardType, description: "What the shop's rewards did; null unless they had a part in it"
 
     def reward = object.reward_used && object
+    def sold_at = [object.location_name, object.location_address].compact_blank.join(", ").presence
     def confirmation = object.confirmation.presence
     def discount = object.discount && { code: object.discount_code, amount: object.discount }
     def order_id = object.order_id.presence

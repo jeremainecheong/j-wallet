@@ -129,6 +129,9 @@ module Jwallet
           %w[get_rewards set_reward_program end_reward_program list_buyer_rewards get_order_reward] => %w[edge_api],
           %w[expire_rewards] => %w[orchestrator]
         },
+        "StaffService" => {
+          %w[list_staff save_staff remove_staff] => %w[edge_api]
+        },
         "SubscriptionsService" => {
           %w[create_subscription_plan get_subscription_plan list_subscription_plans update_subscription_plan list_subscriptions
              get_subscription_results get_subscription change_subscription get_subscription_offer start_subscription
@@ -137,7 +140,9 @@ module Jwallet
         },
         "TillService" => {
           %w[get_till set_till_tips save_till_item archive_till_item create_till_sale get_till_sale list_till_sales
-             cancel_till_sale get_till_day resolve_till_sale open_till_order] => %w[edge_api]
+             cancel_till_sale get_till_day resolve_till_sale open_till_order
+             list_till_registers save_till_register close_till_register
+             sign_in_till sign_out_till] => %w[edge_api]
         },
         "WalletService" => {
           %w[open_wallet get_balance transfer fund_for_test] => %w[edge_api loadgen],
