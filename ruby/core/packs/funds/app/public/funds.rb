@@ -83,12 +83,14 @@ module Funds
 
   # Makes amount_minor unavailable: takes it from available first and the rest
   # from pending, so it never fails for lack of funds (pending may go
-  # negative). Idempotent per (reference_type, reference_id, kind): a second
+  # negative). uncleared: the money is that of a payment made just now, so it
+  # comes from pending, and what the merchant earned earlier stays theirs to
+  # pay out. Idempotent per (reference_type, reference_id, kind): a second
   # call returns the existing hold. Returns {"hold_id", "journal_id"}.
   def hold!(db, merchant_id:, currency:, amount_minor:, reason:, kind: "HOLD", reference_type: nil, reference_id: nil,
-            release_after: nil)
+            release_after: nil, uncleared: false)
     Holds.new(db).place(merchant_id:, currency:, amount_minor:, reason:, kind:, reference_type:, reference_id:,
-                        release_after:)
+                        release_after:, uncleared:)
   end
 
   # Gives a hold's money back to where it came from. Returns the journal id;
