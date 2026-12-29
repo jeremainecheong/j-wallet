@@ -12,9 +12,10 @@ module Till
     module_function
 
     # Open tills with the :location_name and :location_address they stand at, in the order places and tills were
-    # added. A closed place closes its tills.
-    def list(db, merchant_id:)
-      standing(db).where(Sequel[:r][:merchant_id] => Merchants.find!(db, merchant_id)[:id]).all
+    # added. A closed place closes its tills. within: only those at these locations.
+    def list(db, merchant_id:, within: nil)
+      place = { Sequel[:r][:merchant_id] => Merchants.find!(db, merchant_id)[:id], Sequel[:r][:location_id] => within }
+      standing(db).where(place.compact).all
     end
 
     # Which of these a device means by id. A shop with only one means that one.

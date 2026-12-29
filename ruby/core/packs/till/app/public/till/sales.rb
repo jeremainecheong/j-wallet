@@ -28,7 +28,8 @@ module Till
     JOINED = {
       %i[o status] => :order_status, %i[o amount] => :order_amount, %i[o discount_amount] => :order_discount,
       %i[o discount_code] => :discount_code, %i[o completed_at] => :paid_at, %i[r name] => :register_name,
-      %i[l name] => :location_name, %i[l address] => :location_address
+      %i[l name] => :location_name, %i[l address] => :location_address,
+      %i[r location_id] => :till_location_id, %i[o location_id] => :location_id
     }.freeze
 
     module_function
@@ -52,21 +53,24 @@ module Till
     end
 
     # One merchant's own sale, with what is known of its payment. Another
-    # merchant's is reported as missing.
-    def find!(db, merchant_id:, id:)
+    # merchant's is reported as missing, and so is one made outside the
+    # locations within.
+    def find!(db, merchant_id:, id:, within: nil)
       row = with_orders(db).where(Sequel[:s][:id] => id, Sequel[:s][:merchant_id] => merchant_id).first if uuids?(id, merchant_id)
+      row = nil if within && row && !within.include?(row[:location_id] || row[:till_location_id])
       raise NotFound, "sale #{id} not found" unless row
 
       with_payments(db, [row]).first
     end
 
     # Paid sales, newest first. Returns [rows, has_more].
-    def list(db, merchant_id:, limit: 20, starting_after: nil)
+    def list(db, merchant_id:, limit: 20, starting_after: nil, within: nil)
       limit = 20 if limit.to_i.zero?
       raise InvalidRequest, "limit must be between 1 and 100" unless limit.between?(1, 100)
 
       scope = with_orders(db).where(Sequel[:s][:merchant_id] => Merchants.find!(db, merchant_id)[:id],
                                     Sequel[:o][:status] => "COMPLETED")
+      scope = scope.where(Sequel[:o][:location_id] => within) if within
       unless starting_after.to_s.empty?
         cursor = find!(db, merchant_id:, id: starting_after)
         scope = scope.where(Sequel.lit("(s.created_at, s.id) < (?, ?)", cursor[:created_at], cursor[:id]))
@@ -114,9 +118,8 @@ module Till
 
     # Makes sure nobody can pay it any more. Refused once it is paid, or while
     # a card is being charged: that payment has to finish either way first.
-    def cancel(db, merchant_id:, id:)
-      raise NotFound, "sale #{id} not found" unless uuids?(id, merchant_id)
-
+    def cancel(db, merchant_id:, id:, within: nil)
+      find!(db, merchant_id:, id:, within:)
       Jwallet::Shared::Db.transaction(db) do
         sale = lock!(db, id:, merchant_id:)
         closed!(sale) if %w[PAID PAYING].include?(status(sale))

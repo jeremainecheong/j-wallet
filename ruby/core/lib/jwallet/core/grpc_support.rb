@@ -79,6 +79,9 @@ module Jwallet
 
       def time!(stamp, name) = time(stamp) || raise(ArgumentError, "#{name} is required")
 
+      # The ids of a LocationLimit; nil when there is none.
+      def within(limit) = limit&.location_ids&.to_a
+
       def fail_with(status_class, message, code)
         raise status_class.new(message, { "error-code" => code })
       end

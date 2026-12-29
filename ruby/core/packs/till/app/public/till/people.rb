@@ -15,11 +15,11 @@ module Till
     # customers paid (amount, tips included), what was refunded of it since,
     # tips left on their sales, tips_due to them once shared, and the seconds
     # they worked.
-    def summary(db, merchant_id:, from:, to:, location_id: nil)
+    def summary(db, merchant_id:, from:, to:, location_id: nil, within: nil)
       Merchants.find!(db, merchant_id)
-      shifts = Staff::Shifts.list(db, merchant_id:, from:, to:, location_id:)
+      shifts = Staff::Shifts.list(db, merchant_id:, from:, to:, location_id:, within:)
       people = Hash.new { |all, who| all[who] = { **who, **NOBODY } }
-      sales(db, merchant_id, location_id, from, to).each { add_sale(people, it, shifts) }
+      sales(db, merchant_id, [location_id, within].compact, from, to).each { add_sale(people, it, shifts) }
       shifts.each { add_shift(people[{ staff_id: it[:staff_id] }], it, from, to) }
       people.values.sort_by { [-it[:amount], -it[:seconds]] }
     end
@@ -68,10 +68,9 @@ module Till
 
     def seller(sale) = sale[:staff_id] ? { staff_id: sale[:staff_id] } : { taken_by: sale[:taken_by] }
 
-    # Paid sales with :location_id, :reward and :refunded.
-    def sales(db, merchant_id, location_id, from, to)
-      rows = Day.paid_between(db, merchant_id, from, to)
-      rows = rows.where(Sequel[:o][:location_id] => location_id) if location_id
+    # Paid sales with :location_id, :reward and :refunded. places: each a location or a list of them, all of which have to fit.
+    def sales(db, merchant_id, places, from, to)
+      rows = Day.paid_between(db, merchant_id, from, to).where(places.map { [Sequel[:o][:location_id], it] })
       rows.select(Sequel[:s][:id], :subtotal, :taken_by, :staff_id, :share_tips, :order_id, Sequel[:o][:amount], :discount_amount,
                   :completed_at, Sequel[:o][:location_id]).all.each_slice(BATCH).flat_map { with_refunds(db, it) }
     end

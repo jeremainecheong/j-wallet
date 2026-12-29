@@ -14,15 +14,15 @@ module Till
     module_function
 
     # The same facts as a closing, for what is not closed yet.
-    def so_far(db, merchant_id:, register_id: nil, staff_token: nil)
-      register, = Place.staffed!(db, merchant_id:, register_id:, staff_token:)
+    def so_far(db, merchant_id:, **at)
+      register, = Place.staffed!(db, merchant_id:, **at)
       add_up(db, merchant_id, register)
     end
 
     # Ends the day at a till, once per id (a UUID the caller makes up).
     def create(db, id:, merchant_id:, closed_by: nil, at: {})
       raise InvalidRequest, "id must be a UUID" unless uuids?(id)
-      return find!(db, merchant_id:, id:) if db[TABLE].where(id:, merchant_id:).any?
+      return find!(db, merchant_id:, id:, within: at[:within]) if db[TABLE].where(id:, merchant_id:).any?
 
       register, person = Place.staffed!(db, merchant_id:, **at)
       now = add_up(db, merchant_id, register)
@@ -36,12 +36,12 @@ module Till
     end
 
     # Newest first, without :taxes and :people. Returns [rows, has_more].
-    def list(db, merchant_id:, limit: 20, starting_after: nil, **place)
+    def list(db, merchant_id:, limit: 20, starting_after: nil, within: nil, **place)
       limit = 20 if limit.to_i.zero?
       raise InvalidRequest, "limit must be between 1 and 100" unless limit.between?(1, 100)
 
       scope = named(db).where(Sequel[:c][:merchant_id] => Merchants.find!(db, merchant_id)[:id])
-      scope = scope.where(place.compact.transform_keys { Sequel[:c][it] })
+      scope = scope.where([*place, [:location_id, within]].select(&:last).map { |name, value| [Sequel[:c][name], value] })
       unless starting_after.to_s.empty?
         cursor = row!(db, merchant_id, starting_after)
         scope = scope.where(Sequel.lit("(c.closed_at, c.id) < (?, ?)", cursor[:closed_at], cursor[:id]))
@@ -50,8 +50,10 @@ module Till
       [rows.first(limit), rows.length > limit]
     end
 
-    def find!(db, merchant_id:, id:)
+    def find!(db, merchant_id:, id:, within: nil)
       row = row!(db, merchant_id, id)
+      raise NotFound, "closing not found" if within && !within.include?(row[:location_id])
+
       row.merge(details(Totals.read(db, sold(db, merchant_id).where(Sequel[:s][:closing_id] => row[:id]))))
     end
 

@@ -14,18 +14,18 @@ module Jwallet
       end
 
       def list_staff(request, _call)
-        handle { V1::ListStaffResponse.new(staff: Staff.list(@db, merchant_id: request.merchant_id).map { person(it) }) }
+        handle { V1::ListStaffResponse.new(staff: Staff.list(@db, **asked(request)).map { person(it) }) }
       end
 
       def save_staff(request, _call)
         handle do
-          person(Staff.save(@db, merchant_id: request.merchant_id, id: given(request.id), name: request.name, pin: request.pin,
-                                 location_ids: request.location_ids.to_a))
+          person(Staff.save(@db, **asked(request), id: given(request.id), name: request.name, pin: request.pin,
+                                                   location_ids: request.location_ids.to_a))
         end
       end
 
       def remove_staff(request, _call)
-        handle { person(Staff.remove(@db, merchant_id: request.merchant_id, id: request.id)) }
+        handle { person(Staff.remove(@db, **asked(request), id: request.id)) }
       end
 
       def get_staff_settings(request, _call)
@@ -42,26 +42,29 @@ module Jwallet
 
       def list_shifts(request, _call)
         handle do
-          rows = Staff::Shifts.list(@db, merchant_id: request.merchant_id, from: time!(request.from, "from"),
-                                         to: time!(request.to, "to"), location_id: given(request.location_id))
+          from = time!(request.from, "from")
+          to = time!(request.to, "to")
+          rows = Staff::Shifts.list(@db, **asked(request), from:, to:, location_id: given(request.location_id))
           V1::ListShiftsResponse.new(shifts: rows.map { shift(it) })
         end
       end
 
       def save_shift(request, _call)
         handle do
-          named(Staff::Shifts.save(@db, merchant_id: request.merchant_id, id: given(request.id), staff_id: request.staff_id,
-                                        location_id: given(request.location_id), changed_by: given(request.user_id),
-                                        started_at: time!(request.started_at, "started_at"), ended_at: time(request.ended_at)))
+          times = { started_at: time!(request.started_at, "started_at"), ended_at: time(request.ended_at) }
+          named(Staff::Shifts.save(@db, **asked(request), **times, id: given(request.id), staff_id: request.staff_id,
+                                                                   location_id: given(request.location_id),
+                                                                   changed_by: given(request.user_id)))
         end
       end
 
       def delete_shift(request, _call)
-        handle { named(Staff::Shifts.delete(@db, merchant_id: request.merchant_id, id: request.id)) }
+        handle { named(Staff::Shifts.delete(@db, **asked(request), id: request.id)) }
       end
 
       private
 
+      def asked(request) = { merchant_id: request.merchant_id, within: within(request.within) }
       def settings(row) = V1::StaffSettings.new(**row)
       def named(row) = shift(row.merge(name: Staff.names(@db, [row[:staff_id]])[row[:staff_id]]))
 
