@@ -8,6 +8,9 @@ module Jwallet
   # The demo world: invented shops and people with six months of history and
   # activity while someone watches. Never part of a real deployment (see Guard).
   module Demo
+    # On the public internet, where visitors share one world: edge_api refuses
+    # what would spoil it (SharedDemo there), and it starts over by itself.
+    def self.shared? = ENV["JWALLET_SHARED_DEMO"] == "1"
   end
 end
 
