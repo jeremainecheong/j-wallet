@@ -97,6 +97,18 @@ module Payouts
     Explanation.new(db).call(find!(db, payout_id))
   end
 
+  # The payout in a few signed figures (sales, fees, refunds, disputes, held,
+  # other) that add up to it. See Statement.
+  def summary(db, payout_id) = Statement.new(db).summary(find!(db, payout_id))
+
+  # The sales, refunds, disputes and reserves a payout is made of, oldest
+  # first. starting_after is the last line id of the previous page. Returns
+  # [payout as a Hash, lines as Hashes, has_more].
+  def transactions(db, payout_id, limit: Statement::DEFAULT_LIMIT, starting_after: nil)
+    payout = find!(db, payout_id)
+    [to_h(payout), *Statement.new(db).page(payout, limit:, starting_after:)]
+  end
+
   # Merchants with at least `minimum` available in a currency, for the
   # scheduler. Eligibility for payouts is checked again at create.
   def due(db, currency:, minimum: 1)
@@ -120,6 +132,9 @@ module Payouts
     @destination_lookup = lookup
   end
 
+  # Nil once the bank sent a paid payout back.
+  def paid_at(row) = row[:status] == "PAID" ? row[:paid_at]&.utc&.iso8601 : nil
+
   def to_h(row)
     {
       "payout_id" => row[:id], "merchant_id" => row[:merchant_id], "stripe_account_id" => row[:stripe_account_id],
@@ -127,7 +142,7 @@ module Payouts
       "component_count" => row[:component_count], "journal_id" => row[:journal_id],
       "stripe_transfer_id" => row[:stripe_transfer_id], "stripe_payout_id" => row[:stripe_payout_id],
       "stripe_reversal_id" => row[:stripe_reversal_id], "failure_code" => row[:failure_code],
-      "created_at" => row[:created_at]&.utc&.iso8601
+      "created_at" => row[:created_at]&.utc&.iso8601, "paid_at" => paid_at(row)
     }
   end
 end

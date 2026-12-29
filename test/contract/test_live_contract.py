@@ -153,6 +153,13 @@ def test_orders_and_refunds(jwallet, inbox):
     assert [r["id"] for r in jwallet.refunds.list(done["id"])["data"]] == [refund["id"]]
 
 
+def test_payment_links(jwallet, inbox):
+    link = jwallet.payment_links.create(title="Contract mug", currency="usd", amount=1800, quantity=3)
+    assert jwallet.payment_links.retrieve(link["id"])["title"] == "Contract mug"
+    assert jwallet.payment_links.update(link["id"], active=False)["active"] is False
+    assert link["id"] in [each["id"] for each in jwallet.payment_links.list(limit=10)["data"]]
+
+
 def test_authorize_then_capture_or_void(jwallet, inbox):
     kept, released = (paid(jwallet, intent="authorize", until=("authorized",)) for _ in range(2))
     jwallet.orders.capture(kept["id"])
@@ -187,7 +194,10 @@ def test_money_reads(jwallet):
     jwallet.balance.retrieve(currency="usd")
     jwallet.holds.list()
     for payout in jwallet.payouts.list(limit=3)["data"]:
-        jwallet.payouts.retrieve(payout["id"])
+        whole = jwallet.payouts.retrieve(payout["id"])
+        lines = list(jwallet.payouts.list_all_transactions(payout["id"], limit=2))
+        assert whole["reconciled"]
+        assert sum(line["net"] for line in lines) == payout["amount"]
 
 
 def test_paging(jwallet):
@@ -249,5 +259,5 @@ def test_webhooks_match_their_description(jwallet, inbox):
 
 
 def test_every_operation_was_answered(seen):
-    """retrievePayout needs a payout, which the daily schedule makes."""
-    assert OPERATIONS - seen - {"retrievePayout"} == {"disableWebhookEndpoint"}
+    """Two of them need a payout, which the daily schedule makes."""
+    assert OPERATIONS - seen - {"retrievePayout", "listPayoutTransactions"} == {"disableWebhookEndpoint"}

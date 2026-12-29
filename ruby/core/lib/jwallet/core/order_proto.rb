@@ -20,12 +20,14 @@ module Jwallet
         Google::Protobuf::Timestamp.new(seconds: time.to_i, nanos: time.nsec)
       end
 
-      def order_proto(order, payment_ids: {})
+      def order_proto(order, money: {})
+        payment_id, refunded_minor = money[order["id"]]&.values_at(:payment_id, :refunded_minor)
         V1::Order.new(id: order["id"], merchant_id: order["merchant_id"], intent: :"ORDER_INTENT_#{order['intent']}",
                       amount: V1::Money.new(amount_minor: order["amount_minor"], currency: order["currency"]),
                       status: :"ORDER_STATUS_#{order['status']}", merchant_reference: order["merchant_reference"],
-                      created_at: timestamp(order["created_at"]), payment_id: payment_ids[order["id"]].to_s,
-                      return_url: order["return_url"].to_s, payment_link_id: order["payment_link_id"].to_s)
+                      created_at: timestamp(order["created_at"]), payment_id: payment_id.to_s,
+                      return_url: order["return_url"].to_s, payment_link_id: order["payment_link_id"].to_s,
+                      refunded_minor: refunded_minor.to_i)
       end
     end
   end

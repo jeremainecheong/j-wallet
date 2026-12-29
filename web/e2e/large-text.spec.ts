@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PAGES } from "./pages";
-import { enterDemo, expectUsable } from "./support";
+import { enterDemo, expectUsable, pagesOf } from "./support";
 
 // Text past the edge of the screen, or past the edge of a box that cuts it off.
 // Lists that scroll sideways and names that end in an ellipsis on purpose do not count.
@@ -32,7 +31,7 @@ async function expectNothingCutOff(page: Page) {
 for (const role of ["buyer", "merchant", "operator"] as const) {
   test(`every ${role} page still fits with text at double size`, async ({ page }) => {
     await enterDemo(page, role);
-    for (const path of PAGES[role]) {
+    for await (const path of pagesOf(page, role)) {
       await page.goto(path);
       expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe("32px");
       await expectUsable(page);

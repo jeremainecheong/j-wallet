@@ -2,11 +2,11 @@ import { expect, test } from "vitest";
 import { cardStatus, disputeReason, disputeStatus, holdReason, orderStatus, payoutLine } from "./words";
 
 test("an order says what became of its money", () => {
-  const paid = { status: "completed" as const, amount: 1000 };
-  expect(orderStatus({ status: "created", amount: 1000 }).label).toBe("Not paid yet");
+  const paid = { status: "completed" as const, amount_refunded: 0, refunded: false };
+  expect(orderStatus({ ...paid, status: "created" }).label).toBe("Not paid yet");
   expect(orderStatus(paid).label).toBe("Paid");
-  expect(orderStatus(paid, BigInt(400)).label).toBe("Partly refunded");
-  expect(orderStatus(paid, BigInt(1000)).label).toBe("Refunded");
+  expect(orderStatus({ ...paid, amount_refunded: 400 }).label).toBe("Partly refunded");
+  expect(orderStatus({ ...paid, amount_refunded: 1000, refunded: true }).label).toBe("Refunded");
 });
 
 test("staff read about the shop, not about themselves", () => {

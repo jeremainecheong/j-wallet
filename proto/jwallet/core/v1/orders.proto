@@ -49,8 +49,11 @@ message Order {
   string return_url = 10;
   // The payment link it came from. Empty for orders made any other way.
   string payment_link_id = 11;
+  // What has gone back to the buyer, in minor units, counting card refunds
+  // that are still on their way. The status stays COMPLETED.
+  int64 refunded_minor = 12;
   // The part of a paid order that the buyer's reward covered. GetOrder only.
-  Money reward = 12;
+  Money reward = 13;
 }
 
 message CreateOrderRequest {

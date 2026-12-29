@@ -433,7 +433,8 @@ paths:
       operationId: retrievePayout
       tags: [Payouts]
       summary: Retrieve a payout
-      description: The payout with every payment, fee and refund it is made of, so you can match a bank deposit line by line.
+      description: >-
+        The payout with what it is made of in a few figures. List its transactions for every order, fee, refund and dispute behind it.
       x-sdk: { resource: payouts, method: retrieve }
       parameters:
         - $ref: "#/components/parameters/PayoutId"
@@ -444,6 +445,34 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Payout" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/payouts/{id}/transactions:
+    get:
+      operationId: listPayoutTransactions
+      tags: [Payouts]
+      summary: List a payout's transactions
+      description: >-
+        Every payment, refund and dispute behind a payout, oldest first. The nets add up to the payout's amount, so you can match a
+        bank deposit to your orders.
+      x-sdk: { resource: payouts, method: list_transactions }
+      parameters:
+        - $ref: "#/components/parameters/PayoutId"
+        - name: limit
+          in: query
+          description: How many to return, 1 to 1000.
+          schema: { type: integer, minimum: 1, maximum: 1000, default: 100 }
+        - $ref: "#/components/parameters/StartingAfter"
+        - $ref: "#/components/parameters/Version"
+      responses:
+        "200":
+          description: A page of transactions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PayoutTransactionList" }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { $ref: "#/components/responses/NotFound" }
         "429": { $ref: "#/components/responses/RateLimited" }
@@ -934,8 +963,8 @@ components:
     Order:
       type: object
       description: What you asked a buyer to pay.
-      required: [id, object, amount, currency, intent, status, merchant_reference, created, payment, checkout_url, return_url,
-                 payment_link]
+      required: [id, object, amount, currency, intent, status, merchant_reference, created, payment, amount_refunded, refunded,
+                 checkout_url, return_url, payment_link]
       properties:
         id: { type: string, format: uuid, description: Unique id. }
         object: { const: order }
@@ -950,10 +979,16 @@ components:
           enum: [created, approved, completed, voided]
           description: >-
             created is waiting for the buyer, approved has a payment under way or authorized, completed is paid, voided was
-            cancelled.
+            cancelled. A refund does not change it; see amount_refunded.
         merchant_reference: { type: string, description: Your own order number. Empty when you gave none. }
         created: { type: integer, description: Unix time in seconds. }
         payment: { type: [string, "null"], format: uuid, description: The payment, once completed. }
+        amount_refunded:
+          type: integer
+          description: >-
+            How much went back to the buyer. More than 0 and less than amount is a partial refund. Counts card refunds that are
+            still on their way.
+        refunded: { type: boolean, description: Whether all of it went back. }
         checkout_url: { type: string, description: Send the buyer here to pay. }
         return_url: { type: [string, "null"], description: Where checkout sends the buyer after paying. }
         payment_link: { type: [string, "null"], format: uuid, description: The payment link it was made from. }
@@ -972,6 +1007,8 @@ components:
         merchant_reference: order-1001
         created: 1798531200
         payment: null
+        amount_refunded: 0
+        refunded: false
         checkout_url: http://localhost:3000/checkout/7f1c0c1e-55a0-4d0e-8f6e-2b8b3a1f9c10
         return_url: https://shop.example/thanks
         payment_link: null
@@ -1167,7 +1204,7 @@ components:
         data: { type: array, items: { $ref: "#/components/schemas/Hold" } }
     PayoutComponent:
       type: object
-      description: One line of a payout. Fees and refunds are negative.
+      description: One movement of your balance that a payout took, often a whole day of sales. Transactions show each order.
       required: [kind, amount, source_type, source]
       properties:
         kind: { type: string, description: What this line is. }
@@ -1177,7 +1214,7 @@ components:
     Payout:
       type: object
       description: One transfer of your available balance to your bank.
-      required: [id, object, amount, currency, status, component_count, destination, failure_code, created]
+      required: [id, object, amount, currency, status, component_count, destination, failure_code, created, paid_at]
       properties:
         id: { type: string, format: uuid, description: Unique id. }
         object: { const: payout }
@@ -1187,15 +1224,21 @@ components:
           type: string
           enum: [pending, in_transit, paid, failed, released]
           description: released means a failed payout's money is back in your available balance.
-        component_count: { type: integer, description: How many lines the payout is made of. }
+        component_count: { type: integer, description: How many components the payout is made of. }
         destination: { type: [string, "null"], description: The connected account that receives it. }
         failure_code: { type: [string, "null"], description: Why the payout failed. }
         created: { type: [integer, "null"], description: Unix time in seconds. }
+        paid_at: { type: [integer, "null"], description: When it reached your bank. Unix time in seconds. }
+        summary:
+          $ref: "#/components/schemas/PayoutSummary"
+          description: What the payout is made of. Only when you retrieve one payout.
         components:
           type: array
           items: { $ref: "#/components/schemas/PayoutComponent" }
           description: Only when you retrieve one payout.
-        reconciled: { type: boolean, description: Whether the lines add up to the amount. Only when you retrieve one payout. }
+        reconciled:
+          type: boolean
+          description: Whether the components and the summary add up to the amount. Only when you retrieve one payout.
       example:
         id: e4c0a4f5-0f0b-4c39-8f1d-9f6b9b6f7a44
         object: payout
@@ -1206,9 +1249,69 @@ components:
         destination: acct_1Q2w3E4r5T6y
         failure_code: null
         created: 1798531200
+        paid_at: 1798617600
+        summary:
+          { payments: 43600, fees: -1100, refunds: -2250, rewards: 0, disputes: 0, held: 0, other: 0, payment_count: 12, transaction_count: 13 }
         components:
           - { kind: funds_release, amount: 40250, source_type: funds.release, source: 3c9d5b7e-2a4f-4d1c-9e8b-7f6a5b4c3d55 }
         reconciled: true
+    PayoutSummary:
+      type: object
+      description: A payout in a few figures. Money you paid out is negative, so the seven amounts add up to the payout.
+      required: [payments, fees, refunds, rewards, disputes, held, other, payment_count, transaction_count]
+      properties:
+        payments: { type: integer, description: What buyers paid, before fees. }
+        fees: { type: integer, description: J-Wallet's fees on those payments. }
+        refunds: { type: integer, description: Money sent back to buyers. }
+        rewards: { type: integer, description: "Set aside for rewards your buyers earned, less what came back unused." }
+        disputes: { type: integer, description: "Disputed payments and dispute fees, less what came back from disputes you won." }
+        held: { type: integer, description: Other money set aside or given back to you. }
+        other: { type: integer, description: Earlier payouts your bank returned. }
+        payment_count: { type: integer, description: How many payments. }
+        transaction_count: { type: integer, description: How many transactions in all. }
+    PayoutTransaction:
+      type: object
+      description: One payment, refund, dispute or other movement behind a payout.
+      required: [id, object, type, amount, fee, net, currency, order, merchant_reference, source, created]
+      properties:
+        id: { type: string, format: uuid, description: Unique id. }
+        object: { const: payout_transaction }
+        type:
+          type: string
+          enum: [payment, refund, refund_failed, reward, reward_returned, dispute, dispute_fee, dispute_released, hold,
+                 hold_released, reserve, reserve_released, payout_returned, adjustment]
+          description: >-
+            refund_failed gives back a refund that did not go through, reward is money set aside for a reward a buyer earned,
+            reward_returned is one that ran out or was taken back, dispute_released gives back the money of a dispute you won, and
+            payout_returned is an earlier payout your bank sent back.
+        amount: { type: integer, description: Before the fee. Negative when it lowers the payout. }
+        fee: { type: integer, description: The J-Wallet fee taken from a payment. }
+        net: { type: integer, description: What it adds to the payout. amount less fee. }
+        currency: { type: string, description: "Three-letter code in lower case, such as usd." }
+        order: { type: [string, "null"], format: uuid, description: "The order's id, when there is one." }
+        merchant_reference: { type: string, description: Your own order number. Empty when there is none. }
+        source: { type: [string, "null"], description: "The id of the payment, refund, dispute, hold or payout." }
+        created: { type: integer, description: Unix time in seconds. }
+      example:
+        id: 5b8c2f0a-6d1e-4c3b-9a7f-1e2d3c4b5a66
+        object: payout_transaction
+        type: payment
+        amount: 4200
+        fee: 105
+        net: 4095
+        currency: usd
+        order: 7f1c0c1e-55a0-4d0e-8f6e-2b8b3a1f9c10
+        merchant_reference: order-1001
+        source: 9a1b2c3d-4e5f-4a6b-8c7d-0e1f2a3b4c55
+        created: 1798444800
+    PayoutTransactionList:
+      type: object
+      required: [object, url, has_more, data]
+      properties:
+        object: { const: list }
+        url: { type: string }
+        has_more: { type: boolean, description: Whether there is another page. }
+        data: { type: array, items: { $ref: "#/components/schemas/PayoutTransaction" } }
     PayoutList:
       type: object
       required: [object, url, has_more, data]

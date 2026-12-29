@@ -122,7 +122,7 @@ class Order(TypedDict):
     # capture takes the money at once. authorize waits for you to capture.
     intent: Literal["capture", "authorize"]
     # created is waiting for the buyer, approved has a payment under way or authorized, completed is paid, voided
-    # was cancelled.
+    # was cancelled. A refund does not change it; see amount_refunded.
     status: Literal["created", "approved", "completed", "voided"]
     # Your own order number. Empty when you gave none.
     merchant_reference: str
@@ -130,6 +130,11 @@ class Order(TypedDict):
     created: int
     # The payment
     payment: str | None
+    # How much went back to the buyer. More than 0 and less than amount is a partial refund. Counts card refunds
+    # that are still on their way.
+    amount_refunded: int
+    # Whether all of it went back.
+    refunded: bool
     # Send the buyer here to pay.
     checkout_url: str
     # Where checkout sends the buyer after paying.
@@ -316,7 +321,7 @@ class HoldList(TypedDict):
 
 
 class PayoutComponent(TypedDict):
-    """One line of a payout. Fees and refunds are negative."""
+    """One movement of your balance that a payout took, often a whole day of sales. Transactions show each order."""
 
     # What this line is.
     kind: str
@@ -340,7 +345,7 @@ class Payout(TypedDict):
     currency: str
     # released means a failed payout's money is back in your available balance.
     status: Literal["pending", "in_transit", "paid", "failed", "released"]
-    # How many lines the payout is made of.
+    # How many components the payout is made of.
     component_count: int
     # The connected account that receives it.
     destination: str | None
@@ -348,10 +353,88 @@ class Payout(TypedDict):
     failure_code: str | None
     # Unix time in seconds.
     created: int | None
+    # When it reached your bank. Unix time in seconds.
+    paid_at: int | None
+    # What the payout is made of. Only when you retrieve one payout.
+    summary: NotRequired[PayoutSummary]
     # Only when you retrieve one payout.
     components: NotRequired[list[PayoutComponent]]
-    # Whether the lines add up to the amount. Only when you retrieve one payout.
+    # Whether the components and the summary add up to the amount. Only when you retrieve one payout.
     reconciled: NotRequired[bool]
+
+
+class PayoutSummary(TypedDict):
+    """A payout in a few figures. Money you paid out is negative, so the seven amounts add up to the payout."""
+
+    # What buyers paid
+    payments: int
+    # J-Wallet's fees on those payments.
+    fees: int
+    # Money sent back to buyers.
+    refunds: int
+    # Set aside for rewards your buyers earned, less what came back unused.
+    rewards: int
+    # Disputed payments and dispute fees, less what came back from disputes you won.
+    disputes: int
+    # Other money set aside or given back to you.
+    held: int
+    # Earlier payouts your bank returned.
+    other: int
+    # How many payments.
+    payment_count: int
+    # How many transactions in all.
+    transaction_count: int
+
+
+class PayoutTransaction(TypedDict):
+    """One payment, refund, dispute or other movement behind a payout."""
+
+    # Unique id.
+    id: str
+    object: Literal["payout_transaction"]
+    # refund_failed gives back a refund that did not go through, reward is money set aside for a reward a buyer
+    # earned, reward_returned is one that ran out or was taken back, dispute_released gives back the money of a
+    # dispute you won, and payout_returned is an earlier payout your bank sent back.
+    type: Literal[
+        "payment",
+        "refund",
+        "refund_failed",
+        "reward",
+        "reward_returned",
+        "dispute",
+        "dispute_fee",
+        "dispute_released",
+        "hold",
+        "hold_released",
+        "reserve",
+        "reserve_released",
+        "payout_returned",
+        "adjustment",
+    ]
+    # Before the fee. Negative when it lowers the payout.
+    amount: int
+    # The J-Wallet fee taken from a payment.
+    fee: int
+    # What it adds to the payout. amount less fee.
+    net: int
+    # Three-letter code in lower case, such as usd.
+    currency: str
+    # The order's id, when there is one.
+    order: str | None
+    # Your own order number. Empty when there is none.
+    merchant_reference: str
+    # The id of the payment, refund, dispute, hold or payout.
+    source: str | None
+    # Unix time in seconds.
+    created: int
+
+
+class PayoutTransactionList(TypedDict):
+    object: Literal["list"]
+    url: str
+    # Whether there is another page.
+    has_more: bool
+    data: list[PayoutTransaction]
 
 
 class PayoutList(TypedDict):

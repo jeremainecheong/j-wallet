@@ -105,7 +105,7 @@ module Jwallet
           %w[create_payout] => %w[orchestrator loadgen],
           %w[list_due_payouts record_payout_transfer record_payout_sent mark_payout_paid
              mark_payout_failed release_payout get_payout] => %w[orchestrator],
-          %w[list_payouts explain_payout] => %w[edge_api]
+          %w[list_payouts explain_payout list_payout_transactions] => %w[edge_api]
         },
         "RefundsService" => {
           %w[create_refund] => %w[edge_api loadgen],

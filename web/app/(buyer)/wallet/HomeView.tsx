@@ -280,7 +280,7 @@ function QuickAction({
     >
       <span
         className={cn(
-          "grid size-14 place-items-center sm:size-15 rounded-full transition-transform duration-200 group-hover:-translate-y-0.5",
+          "grid aspect-square w-full max-w-14 place-items-center sm:max-w-15 rounded-full transition-transform duration-200 group-hover:-translate-y-0.5",
           primary
             ? "bg-gold text-gold-foreground shadow-[inset_0_1px_0_oklch(1_0_0/0.5),0_10px_24px_-12px_oklch(0_0_0/0.35)]"
             : "bg-vault text-gold shadow-[0_10px_24px_-12px_oklch(0.2_0_0/0.7)] ring-1 ring-white/10",
