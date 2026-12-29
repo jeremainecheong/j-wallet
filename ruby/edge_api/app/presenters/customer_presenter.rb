@@ -46,8 +46,8 @@ module CustomerPresenter
 
   def campaign(row)
     { "id" => row.id, "automatic" => row.automatic, "audience" => row.audience.downcase,
-      "after_visits" => row.after_visits.nonzero?, "customer_id" => row.customer_id.presence, "title" => row.title, "body" => row.body,
-      "payment_link_id" => row.payment_link_id.presence, "status" => row.status.downcase, "sent" => row.sent,
+      "after_visits" => row.after_visits.nonzero?, "customer_id" => row.customer_id.presence, "title" => row.title,
+      "body" => row.body, "payment_link_id" => row.payment_link_id.presence, "status" => row.status.downcase, "sent" => row.sent,
       "came_back" => row.came_back, "sales" => BillingPresenter.money(row.sales),
       "created_at" => BillingPresenter.time(row.created_at), "last_sent_at" => BillingPresenter.time(row.last_sent_at) }
   end

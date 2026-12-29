@@ -1602,7 +1602,7 @@ type Query {
   paymentLinkReward(code: String!): OrderReward
 
   """
-  Whether the buyer shares who they are with the shop of an order they paid; null if they paid no such order
+  What the buyer agreed to with the shop of an order they paid; null if they paid no such order
   """
   shopConsent(orderId: ID!): ShopConsent
 
