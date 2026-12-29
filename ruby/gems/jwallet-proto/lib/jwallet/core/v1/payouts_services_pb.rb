@@ -35,6 +35,9 @@ module Jwallet
           rpc :ReleasePayout, ::Jwallet::Core::V1::ReleasePayoutRequest, ::Jwallet::Core::V1::ReleasePayoutResponse
           # The captures, fees, holds and refunds behind a payout.
           rpc :ExplainPayout, ::Jwallet::Core::V1::ExplainPayoutRequest, ::Jwallet::Core::V1::ExplainPayoutResponse
+          # The same, sale by sale: each payment, refund, dispute and reserve a
+          # payout is made of, oldest first. Their nets add up to the payout.
+          rpc :ListPayoutTransactions, ::Jwallet::Core::V1::ListPayoutTransactionsRequest, ::Jwallet::Core::V1::ListPayoutTransactionsResponse
         end
 
         Stub = Service.rpc_stub_class
