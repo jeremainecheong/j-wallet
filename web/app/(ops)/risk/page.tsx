@@ -104,7 +104,7 @@ function Reviews({ rows, open }: { rows: RiskReviewRow[]; open: boolean }) {
         whenLabel={open ? "Waiting for" : "Settled"}
         rows={rows.map((row) => ({
           id: row.id,
-          href: `/risk/${row.id}`,
+          href: `/risk/reviews/${row.id}`,
           name: `${OPERATIONS[row.operation]}${row.merchantName ? `, ${row.merchantName}` : ""}`,
           note: row.reasons[0]?.text,
           phoneNote: row.reasons[0]?.text,

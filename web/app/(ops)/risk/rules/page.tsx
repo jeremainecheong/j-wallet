@@ -99,7 +99,7 @@ function Entries({ entries, mayChange }: { entries: RiskEntry[]; mayChange: bool
                   <span className={`${styles.mono} min-w-0 break-all`}>{entry.value}</span>
                 </p>
                 <p className={`${styles.muted} mt-1`}>
-                  {entry.note && `${entry.note}. `}
+                  {entry.note && `${entry.note.replace(/[.]$/, "")}. `}
                   {entry.createdBy}, {formatTime(entry.createdAt)}
                 </p>
               </div>

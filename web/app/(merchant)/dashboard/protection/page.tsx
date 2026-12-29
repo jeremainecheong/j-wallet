@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Protection" };
 export default function ProtectionPage() {
   return (
     <>
-      <PageHeader title="Protection" description="We check every payment to you before it goes through, so stolen cards become our problem, not yours." />
+      <PageHeader title="Protection" description="We check every payment to you for stolen cards and taken-over accounts before it goes through." />
       <Suspense fallback={<Skeleton className="h-96 rounded-[2rem]" />}>
         <WithMerchant>{() => Content()}</WithMerchant>
       </Suspense>
@@ -40,11 +40,11 @@ async function Content() {
 function Results({ seen }: { seen: Protection }) {
   return (
     <section aria-label="Stopped for you" className="bg-vault ring-foil rise-in relative isolate overflow-hidden rounded-[2rem] p-6 md:p-8">
-      <h2 className="text-vault-muted text-sm">Stopped for you</h2>
+      <h2 className="text-vault-muted text-sm">Stopped for you in 30 days</h2>
       <p className="tabular mt-2 text-[2.6rem] big-text:text-[12vw] leading-none font-semibold tracking-tight md:text-[3.4rem]">
-        {restMoney(seen.stopped_amount, seen.currency)}
+        {seen.stopped.toLocaleString("en-US")} {seen.stopped === 1 ? "payment" : "payments"}
       </p>
-      <p className="text-vault-muted mt-3 text-sm">{protectionLine(seen)}</p>
+      <p className="text-vault-muted mt-3 text-sm">{protectionLine(seen, restMoney(seen.stopped_amount, seen.currency))}</p>
       {seen.checking > 0 && (
         <p className="mt-5 border-t border-white/10 pt-5 text-sm text-pretty">
           <strong className="font-semibold">{restMoney(seen.checking_amount, seen.currency)} is being checked.</strong>{" "}

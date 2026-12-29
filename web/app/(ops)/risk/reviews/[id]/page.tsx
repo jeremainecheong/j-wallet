@@ -56,7 +56,7 @@ async function ReviewContent({ params }: { params: Params }) {
       </p>
 
       <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>Why it was stopped</h2>
+        <h2 className={styles.sectionTitle}>Why somebody should look</h2>
         <ul className="divide-y text-sm">
           {review.reasons.map((reason) => (
             <li key={reason.rule} className="flex items-baseline justify-between gap-4 py-3">
@@ -142,8 +142,15 @@ function Facts({ review }: { review: RiskReview }) {
   );
 }
 
+const OUTCOMES: Record<string, string> = { DECLINED: "The bank declined the card", DISPUTED: "Later said it was not theirs" };
+
+// Nothing for what simply went through.
+function whatHappened({ action, enforced, reasons }: RiskCheck): string | null {
+  if (action === "ALLOW") return null;
+  return `${enforced ? ACTIONS[action] : "Looked wrong, let through"}: ${reasons[0]?.text}`;
+}
+
 function Earlier({ checks }: { checks: RiskCheck[] }) {
-  const told = { DECLINED: "Card declined", DISPUTED: "Later disputed" } as Record<string, string>;
   return (
     <ul className="divide-y text-sm">
       {checks.map((check) => (
@@ -151,9 +158,7 @@ function Earlier({ checks }: { checks: RiskCheck[] }) {
           <span className="min-w-0">
             {OPERATIONS[check.operation]}
             <span className="text-muted-foreground mt-1 block text-xs text-pretty">
-              {formatTime(check.createdAt)}. {check.enforced ? ACTIONS[check.action] : "Only watched"}
-              {check.outcome && `, ${told[check.outcome]?.toLowerCase()}`}
-              {check.action !== "ALLOW" && check.reasons[0] && `: ${check.reasons[0].text}`}
+              {[formatTime(check.createdAt), whatHappened(check), check.outcome && OUTCOMES[check.outcome]].filter(Boolean).join(". ")}
             </span>
           </span>
           <span className="tabular shrink-0 font-medium">{formatMoney(check.amountMinor, check.currency)}</span>

@@ -219,7 +219,7 @@ function ConditionRow({ condition, names, onChange, onRemove }: { condition: Con
   const [label, unit] = SIGNALS[condition.signal];
   const yesNo = unit === "yes_no";
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[minmax(0,1fr)_7rem_7rem_auto] sm:items-center">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[minmax(0,1fr)_8.5rem_7rem_auto] sm:items-center">
       <Choice
         label="Fact"
         name="signal"
@@ -268,8 +268,8 @@ function TrialResult({ trial }: { trial: Trial }) {
       </p>
       {trial.matched > 0 && (
         <p className="text-muted-foreground text-pretty">
-          {trial.fraud === 0 ? "None of them turned out to be fraud" : `${count(trial.fraud)} turned out to be fraud`}. The rule would have changed what
-          happened to {count(fresh)}.
+          {trial.fraud === 0 ? "None of them turned out to be fraud" : `${count(trial.fraud)} turned out to be fraud`}.{" "}
+          {fresh === 0 ? "The checks did the same with all of them already." : `The rule would have changed what happened to ${count(fresh)}.`}
         </p>
       )}
     </div>

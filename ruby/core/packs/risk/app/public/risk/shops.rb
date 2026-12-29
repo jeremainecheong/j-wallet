@@ -20,7 +20,7 @@ module Risk
       "racing" => "Many payments within minutes",
       "stopped_already" => "This customer had been stopped before that day",
       "new_account_large" => "A large amount from a new account",
-      "large_guest" => "A large amount from somebody without an account",
+      "large_guest" => "A large amount without an account",
       "disputed" => "The customer had told their bank earlier payments were not theirs",
       "shop_guest_limit" => "Over your limit for paying without an account",
       "blocked_list" => "Known to us from earlier fraud",

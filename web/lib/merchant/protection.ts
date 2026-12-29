@@ -37,9 +37,8 @@ export const PAYMENT_STATUS: Record<ProtectedPayment["status"], { label: string;
 };
 
 // The one line under the figure.
-export function protectionLine({ checked, stopped }: Pick<Protection, "checked" | "stopped">): string {
+export function protectionLine({ checked, stopped }: Pick<Protection, "checked" | "stopped">, worth: string): string {
   if (checked === 0) return "No payments to check yet. This starts with your first one.";
-  const payments = `${checked.toLocaleString("en-US")} ${checked === 1 ? "payment" : "payments"} checked in 30 days`;
-  if (stopped === 0) return `${payments}, and nothing had to be stopped.`;
-  return `${payments}, ${stopped.toLocaleString("en-US")} of them stopped.`;
+  const payments = `${checked.toLocaleString("en-US")} ${checked === 1 ? "payment" : "payments"}`;
+  return stopped === 0 ? `We checked ${payments}, and none had to be stopped.` : `Worth ${worth}, out of ${payments} we checked.`;
 }

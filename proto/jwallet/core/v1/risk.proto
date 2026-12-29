@@ -137,7 +137,8 @@ message UpdateShopProtectionRequest {
 message ProtectedPayment {
   string order_id = 1;
   Money amount = 2;
-  // STOPPED, CHECKING, PAID_OUT (looked at and fine) or REFUNDED.
+  // STOPPED, CHECKING, PAID_OUT (looked at and fine), REFUNDED or CLOSED (settled by
+  // a refund or a dispute before anybody decided).
   string status = 3;
   // For the shop to read.
   repeated string reasons = 4;
