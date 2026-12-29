@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { MerchantApiError, merchantApi, type CardPayment, type List, type Order, type Refund } from "@/lib/merchant/api";
 import { restMoney, shortId } from "@/lib/merchant/format";
 import { inTab } from "@/lib/merchant/orders";
+import { percent } from "@/lib/tax";
 import { cardStatus, orderStatus, refundReason } from "@/lib/merchant/words";
 
 type Params = Promise<{ id: string }>;
@@ -131,6 +132,8 @@ async function OrderDetail({ params }: { params: Params }) {
           </CardContent>
         </Card>
 
+        <Sold order={order} />
+
         {refunds && refunds.data.length > 0 && (
           <Card>
             <CardHeader>
@@ -186,6 +189,47 @@ async function OrderDetail({ params }: { params: Params }) {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+// Left out for an order that is one amount without tax: the page already says it.
+function Sold({ order }: { order: Order }) {
+  if (!order.lines?.length) return null;
+  const money = (minor: number) => restMoney(minor, order.currency);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2>What was sold</h2>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4 text-sm">
+        <ul className="divide-y">
+          {order.lines.map((line, i) => (
+            <li key={i} className="flex justify-between gap-4 py-3">
+              <span className="min-w-0 break-words">
+                {line.quantity > 1 && `${line.quantity} × `}
+                {line.kind === "amount" ? line.name || "One amount" : line.kind === "tip" ? "Tip" : line.name}
+                {line.detail && <span className="text-muted-foreground block">{line.detail}</span>}
+              </span>
+              <span className="tabular font-medium">{money(line.amount)}</span>
+            </li>
+          ))}
+        </ul>
+        {order.taxes && order.taxes.length > 0 && (
+          <dl className="text-muted-foreground space-y-1 border-t pt-4">
+            {order.taxes.map((tax) => (
+              <div key={`${tax.name} ${tax.percent_ppm}`} className="flex justify-between gap-4">
+                <dt>
+                  Includes {tax.name} {percent(tax.percent_ppm)}
+                </dt>
+                <dd className="tabular">{money(tax.amount)}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

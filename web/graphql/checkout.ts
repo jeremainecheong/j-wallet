@@ -18,7 +18,13 @@ export type Order = {
   returnUrl?: string | null;
   // Set when it was made from a payment link; merchantReference is then what the link sells.
   paymentLinkId?: string | null;
+  // The tax inside the amount, by rate. Only when the order is read by itself.
+  taxes?: TaxLine[];
+  taxNumber?: string | null;
 };
+
+export type TaxLine = { name: string; percentPpm: number; amount: Money };
+export const TAX_FIELDS = `taxes { name percentPpm amount { amountMinor currency } } taxNumber`;
 
 export type FundingOption = {
   kind: FundingKind;
@@ -103,7 +109,7 @@ export const ORDER_FIELDS = `
 // Readable before sign-in: the checkout link shows what and whom you pay.
 export const ORDER_PREVIEW_QUERY = `
   query OrderPreview($orderId: ID!) {
-    orderPreview(orderId: $orderId) { ${ORDER_FIELDS} }
+    orderPreview(orderId: $orderId) { ${ORDER_FIELDS} ${TAX_FIELDS} }
     orderReward(orderId: $orderId) { ${ORDER_REWARD_FIELDS} }
   }
 `;
@@ -114,7 +120,7 @@ export const CHECKOUT_QUERY = `
   query Checkout($orderId: ID!) {
     viewer { id }
     checkout(orderId: $orderId) {
-      order { ${ORDER_FIELDS} }
+      order { ${ORDER_FIELDS} ${TAX_FIELDS} }
       fundingOptions {
         kind
         walletId

@@ -11,12 +11,14 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { minorToDecimal } from "@/lib/ops/format";
+import { percent, UNTAXED, type TaxSettings } from "@/lib/tax";
 import type { TillItem } from "@/lib/till/types";
 
 // Adds an item, or changes the one given.
-export function ItemDialog({ currency, item }: { currency: string; item?: TillItem }) {
+export function ItemDialog({ currency, item, tax }: { currency: string; item?: TillItem; tax: TaxSettings }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -36,13 +38,13 @@ export function ItemDialog({ currency, item }: { currency: string; item?: TillIt
           <DialogTitle>{item ? "Change item" : "Add an item"}</DialogTitle>
           <DialogDescription>{item ? "A new price counts from the next sale. Past sales keep theirs." : "It shows on every till of this shop."}</DialogDescription>
         </DialogHeader>
-        <ItemForm currency={currency} item={item} onDone={() => setOpen(false)} />
+        <ItemForm currency={currency} item={item} tax={tax} onDone={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );
 }
 
-function ItemForm({ currency, item, onDone }: { currency: string; item?: TillItem; onDone: () => void }) {
+function ItemForm({ currency, item, tax, onDone }: { currency: string; item?: TillItem; tax: TaxSettings; onDone: () => void }) {
   const [saved, save, saving] = useToastAction(saveItem, ({ item: { name } }) => {
     onDone();
     return item ? "Saved" : `${name} is on the till`;
@@ -74,6 +76,7 @@ function ItemForm({ currency, item, onDone }: { currency: string; item?: TillIte
             required
           />
         </div>
+        {tax.rates.length > 0 && <TaxChoice chosen={item?.tax_rate} tax={tax} />}
         <FormError state={saved ?? removed} />
         <Button type="submit" size="lg" disabled={busy}>
           {saving && <Loader2 className="animate-spin" />}
@@ -90,6 +93,35 @@ function ItemForm({ currency, item, onDone }: { currency: string; item?: TillIte
         </Form>
       )}
     </>
+  );
+}
+
+const USUAL = "usual";
+
+// An item keeps to the shop's usual rate unless it is told otherwise. A rate the shop stopped using counts as the usual one.
+function TaxChoice({ chosen, tax }: { chosen?: string | null; tax: TaxSettings }) {
+  const usual = tax.rates.find((rate) => rate.id === tax.default_rate);
+  const known = chosen === UNTAXED || tax.rates.some((rate) => rate.id === chosen);
+  return (
+    <div className="grid gap-2">
+      <Label htmlFor="item-tax">Sales tax</Label>
+      <Select name="taxRate" defaultValue={known ? chosen! : USUAL}>
+        <SelectTrigger id="item-tax" className="h-11 w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={USUAL}>{usual ? `Your usual rate, ${usual.name} ${percent(usual.percent_ppm)}` : "Your usual rate, no tax"}</SelectItem>
+          {tax.rates
+            .filter((rate) => rate !== usual)
+            .map((rate) => (
+              <SelectItem key={rate.id} value={rate.id}>
+                {rate.name} {percent(rate.percent_ppm)}
+              </SelectItem>
+            ))}
+          <SelectItem value={UNTAXED}>No tax</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
   );
 }
 
