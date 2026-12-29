@@ -128,7 +128,7 @@ export function DemoInbox() {
           )}
         </Notice>
       ) : (
-        <div className="grid items-start gap-6 md:grid-cols-[21rem_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[21rem_minmax(0,1fr)]">
           <div className={cn(url.id && "max-md:hidden")}>
             {emails ? <EmailList emails={emails} shown={shown} showTo={!to} onOpen={(id) => go({ to, id })} /> : <ListSkeleton />}
           </div>

@@ -93,7 +93,7 @@ export function NewOrderDialog() {
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         {created ? (
-          <div className="grid gap-4">
+          <div className="grid grid-cols-1 gap-4">
             <DialogHeader>
               <DialogTitle>Order created</DialogTitle>
               <DialogDescription>Send the buyer this checkout link. They can pay with their jwallet balance or a card.</DialogDescription>

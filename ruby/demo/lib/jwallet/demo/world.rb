@@ -1,0 +1,60 @@
+# frozen_string_literal: true
+
+require "json"
+
+module Jwallet
+  module Demo
+    # What the demo remembers about the world it built, in its own schema: the
+    # ids behind the cast, and which Stripe fake holds the other half of the
+    # books. The row's presence also marks the database as the demo's own.
+    class World
+      TABLE = Sequel[:demo][:world]
+
+      def self.prepare!(admin)
+        admin.run("CREATE SCHEMA IF NOT EXISTS demo")
+        admin.run(<<~SQL)
+          CREATE TABLE IF NOT EXISTS demo.world (
+            id INT8 PRIMARY KEY CHECK (id = 1), status STRING NOT NULL, facts JSONB NOT NULL DEFAULT '{}',
+            started_at TIMESTAMPTZ NOT NULL DEFAULT now(), built_at TIMESTAMPTZ
+          )
+        SQL
+        admin.run("CREATE TABLE IF NOT EXISTS demo.moments (wall TIMESTAMPTZ PRIMARY KEY, story TIMESTAMPTZ NOT NULL)")
+      end
+
+      def self.load(admin)
+        row = admin[TABLE].first or return nil
+        facts = row[:facts].is_a?(String) ? JSON.parse(row[:facts]) : row[:facts].to_h
+        new(facts, status: row[:status])
+      end
+
+      attr_reader :shops, :buyers, :status
+      attr_accessor :stripe_seed
+
+      def initialize(facts = {}, status: "BUILDING")
+        @shops = facts.fetch("shops", {})
+        @buyers = facts.fetch("buyers", {})
+        @stripe_seed = facts["stripe_seed"]
+        @status = status
+        @lock = Mutex.new
+      end
+
+      def ready? = status == "READY"
+      def shop(who) = shops.fetch(slug(who))
+      def buyer(who) = buyers.fetch(slug(who))
+      def remember_shop(who, facts) = @lock.synchronize { (shops[slug(who)] ||= {}).merge!(facts) }
+      def remember_buyer(who, facts) = @lock.synchronize { (buyers[slug(who)] ||= {}).merge!(facts) }
+
+      def save(admin, status:)
+        @status = status
+        facts = Sequel.cast(JSON.generate(shops:, buyers:, stripe_seed:), :jsonb)
+        built_at = ready? ? Sequel::CURRENT_TIMESTAMP : nil
+        admin[TABLE].insert_conflict(target: :id, update: { status:, facts:, built_at: })
+                    .insert(id: 1, status:, facts:, built_at:)
+      end
+
+      private
+
+      def slug(who) = who.respond_to?(:slug) ? who.slug : who.to_s
+    end
+  end
+end

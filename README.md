@@ -28,6 +28,7 @@ no keys are needed:
 
 ```sh
 make stack                  # build and start everything (STRIPE=sandbox to use the Stripe sandbox)
+make demo                   # the same, filled with fictional shops and people: open http://localhost:3000/demo
 make observe                # the same, plus dashboards, alerts, logs and traces (observability/)
 make stack-down
 make kind                   # the same stack on a local kind cluster (deploy/k8s), make kind-down

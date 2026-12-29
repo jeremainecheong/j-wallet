@@ -1,0 +1,65 @@
+# The demo world on top of the full local stack: invented shops and people with
+# six months of history, one-click sign-in as any side, and live activity while
+# someone watches. Only for local use, never beside real data: it wipes and
+# rewrites the whole database (ruby/demo/README.md).
+# Usage from the repo root: make demo
+name: jwallet
+
+services:
+  demo:
+    image: jwallet/demo:dev
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.ruby
+      args: { SERVICE: demo }
+    # Started by `make demo` once the rest of the stack and its schedules are up.
+    profiles: [demo]
+    restart: unless-stopped
+    command: ["bundle", "exec", "puma", "-t", "1:8", "-p", "4020", "config.ru"]
+    # No published port: only the web server and the webhook sender talk to it.
+    environment:
+      JWALLET_DEMO: "1"
+      DATABASE_URL: postgresql://ruby_core@cockroach:26257/jwallet?sslmode=disable
+      ADMIN_DATABASE_URL: postgresql://root@cockroach:26257/jwallet?sslmode=disable
+      TEMPORAL_ADDRESS: temporal:7233
+      STRIPE_API_BASE: http://stripe-fake:12111
+      STRIPE_SECRET_KEY: sk_test_jwallet_fake
+      JWALLET_FIELD_KEYS: ${JWALLET_FIELD_KEYS:-local:6c6f63616c2d6f6e6c792d6e6f742d612d7365637265742d6b65792d30303031}
+      WEBHOOK_SECRET_KEYS: ${WEBHOOK_SECRET_KEYS:-local:6c6f63616c2d776562686f6f6b2d6b6579732d6e6f742d612d73656372657431}
+      MAIL_SECRETS_KEY: ${MAIL_SECRETS_KEY:-local-only-not-a-secret-0123456789abcdef0123456789abcdef}
+      WEB_BASE_URL: ${WEB_BASE_URL:-http://localhost:3000}
+      DEMO_HOOKS_URL: http://demo:4020
+      DEMO_STRIPE_WEBHOOK_URL: http://stripe-bridge:4010/stripe/webhooks
+      DEMO_UTC_OFFSET: ${DEMO_UTC_OFFSET:-+0000}
+      DEMO_DAYS: ${DEMO_DAYS:-180}
+      DEMO_SCALE: ${DEMO_SCALE:-0.6}
+    healthcheck:
+      test: ["CMD", "ruby", "-rnet/http", "-e", "exit Net::HTTP.get_response(URI('http://127.0.0.1:4020/healthz')).is_a?(Net::HTTPSuccess)"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
+    depends_on:
+      cockroach: { condition: service_healthy }
+      stripe-fake: { condition: service_healthy }
+
+  orchestrator:
+    environment:
+      # Card money takes two days to settle, so shops have a pending balance.
+      FUNDS_SETTLE_DELAY_SECONDS: "172800"
+
+  edge-api:
+    environment:
+      # One person tries every door from one address.
+      ADDRESS_LIMIT_MULTIPLIER: "20"
+
+  recon:
+    environment:
+      # Thousands of transactions to check, and only our own fake to ask.
+      RECON_STRIPE_RPS: "200"
+
+  web:
+    image: jwallet/web-demo:dev
+    build:
+      args: { JWALLET_DEMO: "1" }
+    environment:
+      DEMO_API_URL: http://demo:4020
