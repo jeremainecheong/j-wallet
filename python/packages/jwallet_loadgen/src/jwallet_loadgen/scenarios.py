@@ -148,19 +148,40 @@ class HotMerchant(Scenario):
         self.merchant = core.create_merchant(self.actor, self.key(), f"loadgen-{self.actor[:8]}", self.fee_bps)
 
     def next_op(self, core: Core, rng: random.Random) -> Op:
+        return self.payment(core, rng, self.merchant)
+
+    def payment(self, core: Core, rng: random.Random, merchant: str) -> Op:
         amount = rng.randint(100, 2_500)
-        order_id = core.create_order(self.actor, self.key(), self.merchant, self.money(amount))
+        order_id = core.create_order(self.actor, self.key(), merchant, self.money(amount))
         key = self.key()
         wallet = rng.choice(self.wallets)
         payload = proto.pay_with_wallet(self.actor, key, order_id, wallet)
-        meta = {"wallet": wallet, "order": order_id, "amount": amount}
+        meta = {"wallet": wallet, "order": order_id, "amount": amount, "merchant": merchant}
         return Op("payment", ORDERS + "PayWithWallet", payload, key, meta)
 
     def apply(self, exp: Expected, op: Op, reply: Reply) -> None:
         fee = proto.Money.parse(proto.decode(reply.body).get(3, b"")).amount_minor
         exp.payments += 1
         exp.wallet_balances[op.meta["wallet"]] -= op.meta["amount"]
-        exp.merchant_net[self.merchant] = exp.merchant_net.get(self.merchant, 0) + op.meta["amount"] - fee
+        merchant = op.meta["merchant"]
+        exp.merchant_net[merchant] = exp.merchant_net.get(merchant, 0) + op.meta["amount"] - fee
 
 
-SCENARIOS: dict[str, type[Scenario]] = {s.name: s for s in (Spread, HotWallet, HotMerchant)}
+class ManyShops(HotMerchant):
+    name = "many-shops"
+    description = "Buyers pay orders at 200 shops from their wallets: an ordinary day, for as long as you like."
+    shops = 200
+
+    def setup(self, core: Core, threads: int) -> None:
+        self.funding_minor = 100_000_000  # nobody runs dry, however long it goes on
+        Scenario.setup(self, core, threads)
+        names = [f"loadgen-{self.actor[:8]}-{n}" for n in range(self.shops)]
+        with ThreadPoolExecutor(max_workers=threads, thread_name_prefix="setup") as ex:
+            made = ex.map(lambda name: core.create_merchant(self.actor, self.key(), name, self.fee_bps), names)
+            self.merchants = list(made)
+
+    def next_op(self, core: Core, rng: random.Random) -> Op:
+        return self.payment(core, rng, rng.choice(self.merchants))
+
+
+SCENARIOS: dict[str, type[Scenario]] = {s.name: s for s in (Spread, HotWallet, HotMerchant, ManyShops)}

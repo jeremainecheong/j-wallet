@@ -165,6 +165,7 @@ fee rounded down at exactly half a cent, and an idempotency check skipped 2% of 
 | `spread` | P2P transfers between random pairs of many wallets | the throughput ceiling with little contention |
 | `hot-wallet` | every transfer pays one wallet | all writers queue on one balance row, which has a floor to check: throughput falls, p99 climbs |
 | `hot-merchant` | many buyers pay orders of one merchant (OrdersService) | the hot merchant from chapter 05: every payment locks the merchant |
+| `many-shops` | buyers pay orders at 200 shops | an ordinary day, to leave running for hours and count to the cent afterwards |
 
 Add one by subclassing `Scenario` in `scenarios.py` (setup, `next_op`, and how a committed request changes
 balances) and registering it in `SCENARIOS`.
