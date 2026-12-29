@@ -1,10 +1,12 @@
 // The checkout page as a state machine, kept free of React so it can be
 // tested on its own.
 import type { FundingKind, FundingOption, FundingPlan, Order, Payment, PaymentAttempt, UserError } from "@/graphql/checkout";
+import type { Money } from "@/lib/money";
 
 export type CheckoutState =
   | { kind: "loading" }
-  | { kind: "signedOut" }
+  // Someone paying by card without an account chose to sign in instead.
+  | { kind: "signIn"; order: Order }
   | { kind: "notFound" }
   | { kind: "loadFailed"; message: string }
   | { kind: "ready"; order: Order; options: FundingOption[]; selected: FundingKind | null; error: UserError | null }
@@ -24,7 +26,9 @@ export type CheckoutState =
 
 export type CheckoutEvent =
   | { type: "loaded"; order: Order; options: FundingOption[]; attempt?: PaymentAttempt | null }
-  | { type: "signedOut" }
+  | { type: "signIn" }
+  // A payment link where the buyer chooses the amount: they typed another one.
+  | { type: "repriced"; amount: Money }
   | { type: "notFound" }
   | { type: "loadFailed"; message: string }
   | { type: "reload" }
@@ -56,6 +60,31 @@ const PREFERENCE: FundingKind[] = ["WALLET", "SPLIT", "CARD"];
 export function firstEnabled(options: FundingOption[]): FundingKind | null {
   for (const kind of PREFERENCE) if (options.some((option) => option.kind === kind && option.enabled)) return kind;
   return options.find((option) => option.enabled)?.kind ?? null;
+}
+
+export const CARD_ONLY: FundingOption[] = [{ kind: "CARD", walletId: null, available: null, enabled: true, disabledReason: null }];
+
+// The ways to pay an amount that has no order yet, from the buyer's balance (null: not signed in). The same rules as
+// Checkout.funding_options in edge_api, which decides once the order exists.
+export function draftOptions(available: Money | null, amount: Money): FundingOption[] {
+  if (!available) return CARD_ONLY;
+  const balance = BigInt(available.amountMinor);
+  const price = BigInt(amount.amountMinor);
+  const enough = balance >= price;
+  const wallet: FundingOption = {
+    kind: "WALLET",
+    walletId: null,
+    available,
+    enabled: enough,
+    disabledReason: enough ? null : "Your balance does not cover this",
+  };
+  if (enough || balance <= BigInt(0)) return [wallet, ...CARD_ONLY];
+  const cardAmount = { ...amount, amountMinor: String(price - balance) };
+  return [
+    wallet,
+    ...CARD_ONLY,
+    { kind: "SPLIT", walletId: null, available, walletAmount: available, cardAmount, enabled: true, disabledReason: null },
+  ];
 }
 
 export function payable(order: Order): boolean {
@@ -97,8 +126,15 @@ export function checkoutReducer(state: CheckoutState, event: CheckoutEvent): Che
       }
       return { kind: "ready", order, options, selected: firstEnabled(options), error: null };
     }
-    case "signedOut":
-      return { kind: "signedOut" };
+    case "signIn":
+      return state.kind === "ready" ? { kind: "signIn", order: state.order } : state;
+    case "repriced": {
+      if (state.kind !== "ready") return state;
+      const options = draftOptions(state.options.find((option) => option.kind === "WALLET")?.available ?? null, event.amount);
+      const keep = options.some((option) => option.kind === state.selected && option.enabled);
+      const selected = keep ? state.selected : firstEnabled(options);
+      return { ...state, order: { ...state.order, amount: event.amount }, options, selected, error: null };
+    }
     case "notFound":
       return { kind: "notFound" };
     case "loadFailed":

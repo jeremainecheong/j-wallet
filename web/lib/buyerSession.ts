@@ -55,18 +55,23 @@ export function clearAttemptKey(orderId: string): void {
 }
 
 // The card payment attempt in flight for an order, so a reload can resume
-// following it instead of showing a stuck order.
-export function rememberAttempt(orderId: string, attemptId: string): void {
-  window.sessionStorage.setItem(
-    `jwallet.checkout.${orderId}.attempt`,
-    attemptId,
-  );
+// following it instead of showing a stuck order. guestToken is what lets
+// someone without an account follow theirs.
+export type RememberedAttempt = { id: string; guestToken?: string };
+
+const attemptName = (orderId: string) => `jwallet.checkout.${orderId}.attempt`;
+
+export function rememberAttempt(orderId: string, attempt: RememberedAttempt): void {
+  window.sessionStorage.setItem(attemptName(orderId), JSON.stringify(attempt));
 }
 
-export function rememberedAttempt(orderId: string): string | null {
-  return window.sessionStorage.getItem(`jwallet.checkout.${orderId}.attempt`);
+export function rememberedAttempt(orderId: string): RememberedAttempt | null {
+  const saved = window.sessionStorage.getItem(attemptName(orderId));
+  if (!saved) return null;
+  // Tabs opened before guests could pay kept the bare id.
+  return saved.startsWith("{") ? (JSON.parse(saved) as RememberedAttempt) : { id: saved };
 }
 
 export function forgetAttempt(orderId: string): void {
-  window.sessionStorage.removeItem(`jwallet.checkout.${orderId}.attempt`);
+  window.sessionStorage.removeItem(attemptName(orderId));
 }

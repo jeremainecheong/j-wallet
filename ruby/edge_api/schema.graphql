@@ -651,6 +651,11 @@ type Order {
   merchantReference: String
 
   """
+  The payment link it was made from; its merchantReference is then the link's title
+  """
+  paymentLinkId: ID
+
+  """
   The merchant's page to go back to after paying
   """
   returnUrl: String
