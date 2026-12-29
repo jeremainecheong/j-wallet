@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "time"
+require_relative "notifications/gift_cards"
 require_relative "notifications/invoice_news"
 require_relative "notifications/merchants"
 require_relative "notifications/pickups"
@@ -17,7 +18,7 @@ module Jwallet
     # Each subject has a module here with its own HANDLERS (event type to the
     # method that writes the emails). A new email goes into one of those.
     class Notifications
-      SUBJECTS = [Purchases, Pickups, Wallets, Savings, Merchants, InvoiceNews].freeze
+      SUBJECTS = [Purchases, GiftCards, Pickups, Wallets, Savings, Merchants, InvoiceNews].freeze
       SUBJECTS.each { include it }
       HANDLERS = SUBJECTS.map { it::HANDLERS }.reduce(:merge).freeze
 
@@ -46,9 +47,9 @@ module Jwallet
 
       private
 
-      def to_buyer(buyer_id, template, dedupe_key, **data)
+      def to_buyer(buyer_id, template, dedupe_key, secrets: {}, **data)
         email = Contacts.buyer_email(@db, buyer_id) or return
-        Queue.enqueue(@db, template:, to: email, dedupe_key:, owner: "buyer:#{buyer_id}", data:)
+        Queue.enqueue(@db, template:, to: email, dedupe_key:, owner: "buyer:#{buyer_id}", data:, secrets:)
       end
 
       def amount(payload) = { amount_minor: payload.fetch("amount_minor"), currency: payload.fetch("currency") }
