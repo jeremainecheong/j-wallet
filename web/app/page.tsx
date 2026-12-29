@@ -30,6 +30,7 @@ const footerLinks = [
       ["Dashboard", "/dashboard"],
       ["Payouts", "/dashboard/payouts"],
       ["Disputes", "/dashboard/disputes"],
+      ["Developer docs", "/docs"],
     ],
   },
 ] as const;

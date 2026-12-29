@@ -13,6 +13,8 @@ export type Order = {
   amount: Money;
   status: OrderStatus;
   intent: "CAPTURE" | "AUTHORIZE";
+  // The shop's page to go back to after paying, when it gave one.
+  returnUrl?: string | null;
 };
 
 export type FundingOption = {
@@ -80,6 +82,7 @@ const ORDER_FIELDS = `
   merchantName
   status
   intent
+  returnUrl
   amount { amountMinor currency }
 `;
 

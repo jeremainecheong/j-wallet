@@ -19,6 +19,7 @@ export default function MerchantLayout({ children }: { children: React.ReactNode
     <ConsoleShell
       area="Merchant"
       items={items}
+      search={{ label: "Find an order", href: "/dashboard?q=" }}
       footer={
         <form action={signOut}>
           <Button type="submit" variant="ghost" size="icon" aria-label="Sign out" title="Sign out">

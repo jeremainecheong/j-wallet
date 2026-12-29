@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ArtIcon } from "@/components/art-icons";
+import { ChevronRight } from "@/components/icons";
 import { DataError, Empty, JsonDetails, Loading, Pill, StatusPill } from "@/components/ops/parts";
 import { opsQuery } from "@/lib/ops/client";
 import { AGE_BUCKET_LABELS, formatAge, formatMoney, formatTime, humanize, isUuid, secondsBetween } from "@/lib/ops/format";
@@ -58,7 +60,7 @@ async function ReconContent({ searchParams }: { searchParams: SearchParams }) {
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Exceptions</h2>
         <Filters {...filters} />
-        <ExceptionsTable rows={data.reconExceptions} />
+        <Exceptions rows={data.reconExceptions} />
       </section>
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Recent runs</h2>
@@ -68,81 +70,70 @@ async function ReconContent({ searchParams }: { searchParams: SearchParams }) {
   );
 }
 
+const BUCKETS = Object.keys(AGE_BUCKET_LABELS);
+// The older the exception, the brighter its part of the bar.
+const BUCKET_TONE: Record<string, string> = { lt_1d: "bg-white/20", d1_3: "bg-white/40", d3_7: "bg-white/70", gt_7d: "bg-white" };
+
 function Summary({ data }: { data: ReconPageData }) {
   const { byKind, byAge, oldestOpenedAt } = data.reconSummary;
-  const openCount = byKind.reduce((sum, row) => sum + row.count, 0);
-  const valueByCurrency = new Map<string, bigint>();
+  const open = byKind.reduce((sum, row) => sum + row.count, 0);
+  const value = new Map<string, bigint>();
   for (const row of byKind) {
     const currency = row.currency ?? "???";
-    valueByCurrency.set(currency, (valueByCurrency.get(currency) ?? BigInt(0)) + BigInt(row.valueMinor));
+    value.set(currency, (value.get(currency) ?? BigInt(0)) + BigInt(row.valueMinor));
   }
-  const buckets = Object.keys(AGE_BUCKET_LABELS);
-  const currencies = [...new Set(byAge.map((row) => row.currency ?? "???"))].sort();
-  const cell = (bucket: string, currency: string) =>
-    byAge.find((row) => row.bucket === bucket && (row.currency ?? "???") === currency);
 
+  if (open === 0) {
+    return (
+      <section aria-label="Open exceptions summary" className="bg-vault ring-foil flex flex-col items-center rounded-[2rem] px-6 py-12 text-center">
+        <ArtIcon name="scale" className="mb-3 size-28" />
+        <h2 className="font-display text-3xl">Everything adds up</h2>
+        <p className="text-vault-muted mt-2">No open exceptions.</p>
+      </section>
+    );
+  }
+
+  const buckets = BUCKETS.map((bucket) => {
+    const rows = byAge.filter((row) => row.bucket === bucket);
+    return { bucket, rows, count: rows.reduce((sum, row) => sum + row.count, 0) };
+  });
   return (
-    <section className="space-y-6" aria-label="Open exceptions summary">
-      <div className={styles.tiles}>
-        <div className={styles.tile}>
-          <div className={styles.tileLabel}>Open exceptions</div>
-          <div className={styles.tileValue}>{openCount}</div>
+    <section aria-label="Open exceptions summary" className="bg-vault ring-foil rounded-[2rem] p-6 md:p-8">
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+        <div>
+          <h2 className="text-vault-muted text-sm">Unexplained</h2>
+          {[...value].map(([currency, minor]) => (
+            <p key={currency} className="tabular mt-1 text-[2.2rem] leading-tight font-semibold tracking-tight md:text-[3rem]">
+              {formatMoney(minor, currency)}
+            </p>
+          ))}
         </div>
-        {[...valueByCurrency].map(([currency, value]) => (
-          <div className={styles.tile} key={currency}>
-            <div className={styles.tileLabel}>Unexplained value, {currency}</div>
-            <div className={styles.tileValue}>{formatMoney(value, currency)}</div>
+        <p className="text-vault-muted text-sm">
+          <span className="text-vault-foreground font-medium">{open} open</span>
+          {oldestOpenedAt && <>, the oldest for {formatAge(secondsBetween(oldestOpenedAt, new Date()))}</>}
+        </p>
+      </div>
+      <div aria-hidden className="mt-7 flex h-3 gap-1">
+        {buckets.map(({ bucket, count }) => count > 0 && <span key={bucket} className={`bar-grow rounded-full ${BUCKET_TONE[bucket]}`} style={{ flexGrow: count }} />)}
+      </div>
+      <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4">
+        {buckets.map(({ bucket, rows, count }) => (
+          <div key={bucket}>
+            <dt className="text-vault-muted flex items-center gap-2 text-sm">
+              <span aria-hidden className={`size-2 rounded-full ${BUCKET_TONE[bucket]}`} />
+              {AGE_BUCKET_LABELS[bucket]}
+            </dt>
+            <dd className="mt-1">
+              <span className="font-semibold">{count === 0 ? "None" : `${count} open`}</span>
+              {rows.map((row) => (
+                <span key={row.currency} className="text-vault-muted tabular block text-sm">
+                  {formatMoney(row.valueMinor, row.currency)}
+                </span>
+              ))}
+            </dd>
           </div>
         ))}
-        <div className={styles.tile}>
-          <div className={styles.tileLabel}>Oldest open</div>
-          <div className={styles.tileValue}>
-            {oldestOpenedAt ? formatAge(secondsBetween(oldestOpenedAt, new Date())) : "—"}
-          </div>
-        </div>
-      </div>
-
-      {openCount > 0 && (
-        <div className={styles.section}>
-          <h2 className={styles.sectionTitle}>Open by age</h2>
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Currency</th>
-                  {buckets.map((bucket) => (
-                    <th key={bucket} className={styles.num}>
-                      {AGE_BUCKET_LABELS[bucket]}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {currencies.map((currency) => (
-                  <tr key={currency}>
-                    <td>{currency}</td>
-                    {buckets.map((bucket) => {
-                      const row = cell(bucket, currency);
-                      return (
-                        <td key={bucket} className={styles.num}>
-                          {row ? (
-                            <>
-                              {formatMoney(row.valueMinor, currency)}
-                              <div className={styles.muted}>{row.count} open</div>
-                            </>
-                          ) : (
-                            <span className={styles.muted}>—</span>
-                          )}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      </dl>
     </section>
   );
 }
@@ -189,68 +180,86 @@ function Filters({ status, kind, owner, currency }: { status: ReconStatus; kind?
   );
 }
 
-function ExceptionsTable({ rows }: { rows: ReconException[] }) {
+// What each kind means, for whoever is on duty.
+const KIND_MEANING: Record<string, string> = {
+  missing_internal: "Stripe has it, our ledger does not",
+  missing_external: "Our ledger has it, Stripe does not",
+  mismatch: "Both have it, with different amounts",
+  drift: "A balance is not the sum of its entries",
+};
+
+// Oldest first, one line each. Everything else about an exception opens in place.
+function Exceptions({ rows }: { rows: ReconException[] }) {
   if (rows.length === 0) return <Empty>No exceptions match these filters.</Empty>;
+  const oldestFirst = [...rows].sort((a, b) => Number(!!a.resolvedAt) - Number(!!b.resolvedAt) || a.openedAt.localeCompare(b.openedAt));
   return (
-    <div className={styles.tableWrap}>
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            <th>Reference</th>
-            <th>Kind</th>
-            <th>Source</th>
-            <th className={styles.num}>Value</th>
-            <th className={styles.num}>Age</th>
-            <th>Owner</th>
-            <th>Last seen</th>
-            <th>Resolution</th>
-            <th>Evidence</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.id}>
-              <td>
-                <div className={styles.mono}>{row.reference}</div>
-                {isUuid(row.internalId) && (
-                  <Link href={`/ledger?q=${row.internalId}`} className={styles.mono}>
-                    ledger
-                  </Link>
-                )}
-                {row.stripeId && <div className={`${styles.mono} ${styles.muted}`}>{row.stripeId}</div>}
-              </td>
-              <td>
-                <Pill tone={row.kind === "mismatch" || row.kind === "drift" ? "bad" : "warn"}>{humanize(row.kind)}</Pill>
-              </td>
-              <td>{humanize(row.source)}</td>
-              <td className={styles.num}>{formatMoney(row.amountMinor, row.currency)}</td>
-              <td className={styles.num} title={`Opened ${formatTime(row.openedAt)}`}>
-                {formatAge(row.ageSeconds)}
-              </td>
-              <td>{row.owner === "unassigned" ? <Pill tone="warn">Unassigned</Pill> : row.owner}</td>
-              <td className={styles.muted}>{formatTime(row.lastSeenAt)}</td>
-              <td>
-                {row.resolvedAt ? (
-                  <>
-                    <Pill tone="ok">{humanize(row.resolution)}</Pill>
-                    <div className={styles.muted}>
-                      {row.resolvedBy ? `${row.resolvedBy}, ` : ""}
-                      {formatTime(row.resolvedAt)}
-                    </div>
-                  </>
-                ) : (
-                  <span className={styles.muted}>Open</span>
-                )}
-                {row.note && <div>{row.note}</div>}
-              </td>
-              <td>
-                <JsonDetails value={row.detail} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <ul className="border-border/60 -mx-6 -mb-6 divide-y border-t">
+      {oldestFirst.map((row) => (
+        <li key={row.id}>
+          <details className="group">
+            <summary className="hover:bg-accent/40 focus-visible:ring-ring/60 grid cursor-pointer list-none grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-6 py-4 outline-none focus-visible:ring-[3px] focus-visible:ring-inset md:grid-cols-[1fr_9rem_8rem_7rem_1.25rem] [&::-webkit-details-marker]:hidden">
+              <span className="min-w-0">
+                <span className="block font-medium">{KIND_MEANING[row.kind] ?? humanize(row.kind)}</span>
+                <span className="text-muted-foreground block truncate font-mono text-xs">{row.reference}</span>
+              </span>
+              <span className="tabular text-right font-semibold">{formatMoney(row.amountMinor, row.currency)}</span>
+              <span className="max-md:order-last max-md:text-right">
+                {row.owner === "unassigned" ? <Pill tone="warn">Unassigned</Pill> : <Pill>{humanize(row.owner)}</Pill>}
+              </span>
+              <span className="text-muted-foreground tabular text-sm md:text-right" title={`Opened ${formatTime(row.openedAt)}`}>
+                {row.resolvedAt ? "Resolved" : formatAge(row.ageSeconds)}
+              </span>
+              <ChevronRight className="text-muted-foreground size-4 transition-transform group-open:rotate-90 motion-reduce:transition-none max-md:hidden" aria-hidden />
+            </summary>
+            <dl className={`${styles.dl} bg-foreground/3 px-6 py-5`}>
+              <dt>Kind</dt>
+              <dd>{humanize(row.kind)}</dd>
+              <dt>Source</dt>
+              <dd>{humanize(row.source)}</dd>
+              {row.stripeId && (
+                <>
+                  <dt>Stripe</dt>
+                  <dd className={styles.mono}>{row.stripeId}</dd>
+                </>
+              )}
+              {isUuid(row.internalId) && (
+                <>
+                  <dt>Ledger</dt>
+                  <dd>
+                    <Link href={`/ledger?q=${row.internalId}`} className={styles.mono}>
+                      {row.internalId}
+                    </Link>
+                  </dd>
+                </>
+              )}
+              <dt>Opened</dt>
+              <dd>{formatTime(row.openedAt)}</dd>
+              <dt>Last seen</dt>
+              <dd>{formatTime(row.lastSeenAt)}</dd>
+              {row.resolvedAt && (
+                <>
+                  <dt>Resolution</dt>
+                  <dd>
+                    {humanize(row.resolution)}
+                    {row.resolvedBy ? ` by ${row.resolvedBy}` : ""}, {formatTime(row.resolvedAt)}
+                  </dd>
+                </>
+              )}
+              {row.note && (
+                <>
+                  <dt>Note</dt>
+                  <dd>{row.note}</dd>
+                </>
+              )}
+              <dt>Evidence</dt>
+              <dd>
+                <JsonDetails value={row.detail} label="Show" />
+              </dd>
+            </dl>
+          </details>
+        </li>
+      ))}
+    </ul>
   );
 }
 

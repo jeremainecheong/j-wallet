@@ -66,7 +66,7 @@ export function TrendChart({
         onBlur={() => setAt(null)}
         className={cn("focus-visible:ring-ring/60 relative touch-pan-y rounded-lg outline-none focus-visible:ring-[3px]", className)}
       >
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="size-full overflow-visible" aria-hidden>
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="draw-line size-full overflow-visible" aria-hidden>
           <defs>
             <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stopColor="currentColor" stopOpacity="0.26" />
@@ -74,7 +74,7 @@ export function TrendChart({
             </linearGradient>
           </defs>
           <path d={`${line}L${W} ${H}L0 ${H}Z`} fill={`url(#${id})`} className="fade-in-late" />
-          <path d={line} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinecap="round" pathLength={1} className="draw-line" />
+          <path d={line} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
         </svg>
         <span
           aria-hidden

@@ -1,0 +1,113 @@
+import Link from "next/link";
+import { slugify } from "@/lib/docs/slug";
+import { cn } from "@/lib/utils";
+
+// The docs' text styles. Lines stay under about 70 characters; code and tables may be wider.
+
+export function DocTitle({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <header className="mb-12 max-w-2xl space-y-4">
+      <h1 className="font-display text-5xl leading-none text-balance md:text-6xl">{title}</h1>
+      <p className="text-muted-foreground text-lg text-pretty">{children}</p>
+    </header>
+  );
+}
+
+export function H2({ children, id }: { children: string; id?: string }) {
+  const anchor = id ?? slugify(children);
+  return (
+    <h2 id={anchor} className="group mt-16 mb-4 scroll-mt-24 text-2xl font-semibold tracking-tight first:mt-0">
+      <a href={`#${anchor}`} className="decoration-foreground/30 underline-offset-4 hover:underline">
+        {children}
+      </a>
+    </h2>
+  );
+}
+
+export function P({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <p className={cn("my-4 max-w-2xl leading-7 text-pretty", className)}>{children}</p>;
+}
+
+export function Ic({ children }: { children: React.ReactNode }) {
+  return <code className="bg-muted rounded-md px-1.5 py-0.5 font-mono text-[0.85em] wrap-anywhere">{children}</code>;
+}
+
+export function A({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className="decoration-foreground/40 hover:decoration-foreground font-medium underline underline-offset-4">
+      {children}
+    </Link>
+  );
+}
+
+export function List({ children }: { children: React.ReactNode }) {
+  return <ul className="marker:text-muted-foreground my-4 max-w-2xl list-disc space-y-2 pl-5 leading-7">{children}</ul>;
+}
+
+/** Numbered steps, joined by a line. */
+export function Steps({ children }: { children: React.ReactNode }) {
+  return <ol className="space-y-14 [counter-reset:step]">{children}</ol>;
+}
+
+export function Step({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <li className="relative pl-12 [counter-increment:step] md:pl-16">
+      <span
+        aria-hidden
+        className="bg-primary text-primary-foreground tabular absolute top-0 left-0 grid size-8 place-items-center rounded-full text-sm font-semibold before:content-[counter(step)]"
+      />
+      <h2 id={slugify(title)} className="scroll-mt-24 text-xl leading-8 font-semibold tracking-tight">
+        {title}
+      </h2>
+      <div className="mt-2 [&>figure]:my-5 [&>div]:my-5">{children}</div>
+    </li>
+  );
+}
+
+export function Table({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) {
+  return (
+    <div className="my-6 overflow-x-auto">
+      <table className="w-full min-w-[34rem] text-left text-sm">
+        <thead>
+          <tr className="text-muted-foreground border-b">
+            {head.map((cell) => (
+              <th key={cell} scope="col" className="py-3 pr-6 font-medium">
+                {cell}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, i) => (
+            <tr key={i} className="border-b align-top last:border-0">
+              {row.map((cell, j) => (
+                <td key={j} className="py-3 pr-6 leading-6">
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Something that costs money or time when missed. Use it rarely. */
+export function Note({ children }: { children: React.ReactNode }) {
+  return <p className="border-foreground my-6 max-w-2xl border-l-2 py-1 pl-5 leading-7 font-medium text-pretty">{children}</p>;
+}
+
+/** Where to go from here. */
+export function Next({ links }: { links: { href: string; title: string; text: string }[] }) {
+  return (
+    <nav aria-label="Next" className="mt-20 grid gap-3 border-t pt-8 sm:grid-cols-2">
+      {links.map((link) => (
+        <Link key={link.href} href={link.href} className="surface pressable hover:bg-accent block p-5">
+          <span className="font-semibold">{link.title}</span>
+          <span className="text-muted-foreground mt-1 block text-sm text-pretty">{link.text}</span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
