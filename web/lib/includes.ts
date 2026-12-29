@@ -1,4 +1,4 @@
-// What a plan gives people to use at the counter, in words: "1 coffee a day", "3 classes left this month".
+// What a plan gives people to use at the counter, in words: "1 class a day", "3 classes left this month".
 import type { Period } from "./subscriptions";
 
 export type Includes = { name: string; count: number; every: "day" | "period" };
@@ -14,7 +14,7 @@ export function plural(name: string): string {
 
 export const counted = (count: number, name: string) => `${count} ${count === 1 ? name : plural(name)}`;
 
-// "1 coffee a day", "8 classes a month", "2 boxes every 3 months".
+// "1 class a day", "8 classes a month", "2 boxes every 3 months".
 export function includesText({ name, count, every }: Includes, { unit, count: periods }: Period): string {
   const often = every === "day" ? "a day" : periods === 1 ? `a ${unit.toLowerCase()}` : `every ${periods} ${unit.toLowerCase()}s`;
   return `${counted(count, name)} ${often}`;
@@ -27,7 +27,7 @@ export function leftText(left: number, includes: Includes, period: Period): stri
   return `${left === 0 ? `No ${plural(includes.name)}` : counted(left, includes.name)} left ${now(includes, period)}`;
 }
 
-// What the button and its card call the next one: "today's coffee", or "a class".
+// What the button and its card call the next one: "today's visit", or "a class".
 export function nextOne({ name, count, every }: Includes): string {
   if (every === "day" && count === 1) return `today's ${name}`;
   return `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;

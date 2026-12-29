@@ -28,8 +28,8 @@ const PERIODS = [
 ];
 
 const IDEAS: Record<string, string>[] = [
-  { name: "Coffee pass", description: "Any size, every day we are open.", amount: "39.00", period: "month:1", trial_days: "7", includes: "coffee", includes_count: "1", includes_every: "day" },
-  { name: "Bean box", description: "A fresh bag of this week's roast, ready to collect.", amount: "16.00", period: "week:2", trial_days: "" },
+  { name: "Day pass", description: "Come in once a day, every day we are open.", amount: "39.00", period: "month:1", trial_days: "7", includes: "visit", includes_count: "1", includes_every: "day" },
+  { name: "Box of the month", description: "Our pick of what is new, ready to collect.", amount: "16.00", period: "month:1", trial_days: "" },
   { name: "Friends of the shop", description: "10% off everything and first pick of new things.", amount: "60.00", period: "year:1", trial_days: "" },
 ];
 
@@ -92,7 +92,7 @@ export function NewPlanDialog() {
             </div>
             <div className="grid gap-2">
               <Label htmlFor="plan-name">Name</Label>
-              <Input {...field("name")} placeholder="Coffee pass" maxLength={60} autoComplete="off" required />
+              <Input {...field("name")} placeholder="Day pass" maxLength={60} autoComplete="off" required />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="plan-description">What do people get? (optional)</Label>
@@ -166,7 +166,7 @@ function Included({ typed, field, onEvery }: { typed: Fields; field: (name: stri
       <legend className="mb-2 text-sm font-medium">To use at the counter (optional)</legend>
       <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-2">
         <Input {...field("includes_count")} aria-label="How many" inputMode="numeric" className="tabular" placeholder="1" autoComplete="off" />
-        <Input {...field("includes")} aria-label="Of what" placeholder="coffee" maxLength={40} autoComplete="off" autoCapitalize="none" />
+        <Input {...field("includes")} aria-label="Of what" placeholder="visit" maxLength={40} autoComplete="off" autoCapitalize="none" />
       </div>
       <div className="grid grid-cols-2 gap-2">
         {[

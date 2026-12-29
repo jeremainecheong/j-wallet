@@ -26,11 +26,14 @@ import { StampCard } from "./StampCard";
 // for here, in the tab that paid; without an account it can be kept in one step.
 export function PaidReward({
   orderId,
+  ask = false,
   offer,
   outcome,
   email,
 }: {
   orderId: string | null;
+  // Paid by a signed-in buyer without a card, and without an answer that says.
+  ask?: boolean;
   offer: OrderReward | null;
   outcome: RewardOutcome | null;
   // Where the receipt of someone without an account went, or empty.
@@ -40,9 +43,9 @@ export function PaidReward({
   const [token, setToken] = useState<string | undefined>();
   useEffect(() => {
     const attempt = orderId && !outcome ? rememberedAttempt(orderId) : null;
-    if (!orderId || !attempt) return;
+    if (!orderId || outcome || !(attempt || ask)) return;
     let stopped = false;
-    const { guestToken } = attempt;
+    const guestToken = attempt?.guestToken;
     // The payment stands without it, so a failed read shows nothing.
     graphql<EarnedRewardData, EarnedRewardVariables>(EARNED_REWARD_QUERY, guestToken ? { guestToken } : { orderId })
       .then(({ earnedReward }) => {
@@ -54,7 +57,7 @@ export function PaidReward({
     return () => {
       stopped = true;
     };
-  }, [orderId, outcome]);
+  }, [orderId, outcome, ask]);
 
   if (earned?.claimUntil && token) return <KeepReward earned={earned} token={token} email={email} />;
   const known = outcome ?? earned;

@@ -122,6 +122,25 @@ RSpec.describe Till, :db do
       end.to raise_error(described_class::InvalidRequest)
     end
 
+    it "takes what the customer paid ahead, keeps it when the tip changes, and counts it apart" do
+      described_class.set_tips(db, merchant_id: merchant, tips: true)
+      wallet_id = new_wallet(balance: 100_00)
+      buyer = owner_of(wallet_id)
+      deal, = Jwallet::Shared::Db.transaction(db) do
+        Prepaid.sell!(db, merchant_id: merchant, kind: "DEAL", paid: usd(1_000), value: 1_100, name: "Deal", owner_id: buyer)
+      end
+      pay(deal, wallet_id:)
+      sale = ring_up
+      order_id = open_order(sale)[:id]
+      Jwallet::Shared::Db.transaction(db) { Prepaid.use!(db, order_id:, buyer_id: buyer) }
+      order = open_order(sale, tip: 100)
+      expect(order).to include(amount: 1_500, prepaid_amount: 1_100)
+      pay(order, wallet_id:)
+      expect(reload(sale[:id])).to include(paid_with: "BALANCE", prepaid: 1_100)
+      expect(Till::Day.summary(db, merchant_id: merchant, from: Time.now - 60, to: Time.now + 60))
+        .to include(taken: 1_500, from_balance: 400, from_card: 0, from_prepaid: 1_100)
+    end
+
     it "keeps one payable order when the tip changes" do
       described_class.set_tips(db, merchant_id: merchant, tips: true)
       sale = ring_up

@@ -10,15 +10,15 @@ import { StampCard } from "./StampCard";
 // At checkout: the reward to use now, and what paying earns.
 export function CheckoutReward({
   offer,
-  due,
+  paying,
   usable,
   using,
   onUse,
   disabled,
 }: {
   offer: OrderReward;
-  // What is left to pay after the reward.
-  due: Money;
+  // What earns: what is left to pay after the reward, and the part paid ahead.
+  paying: Money;
   // What the way of paying that is picked can use. Null with a split.
   usable: Money | null;
   using: boolean;
@@ -50,15 +50,15 @@ export function CheckoutReward({
             ))}
         </div>
       )}
-      {program && !(using && isZero(due)) && (
+      {program && !(using && isZero(paying)) && (
         <div className="space-y-3">
           {!ready && (
             <p className="flex items-center gap-2 text-sm font-medium">
               <Award className="size-5 shrink-0" aria-hidden /> {offerText(program)}
             </p>
           )}
-          {card && !ready && <StampCard name={shop.merchantName} every={card} stamps={shop.stamps} next={earning(program, shop.stamps, due) !== null} />}
-          <p className="text-muted-foreground text-sm">{earningText(program, shop.stamps, due)}</p>
+          {card && !ready && <StampCard name={shop.merchantName} every={card} stamps={shop.stamps} next={earning(program, shop.stamps, paying) !== null} />}
+          <p className="text-muted-foreground text-sm">{earningText(program, shop.stamps, paying)}</p>
         </div>
       )}
     </section>

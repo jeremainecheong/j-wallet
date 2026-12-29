@@ -17,6 +17,8 @@ export type ActivityKind =
   | "REFUND"
   | "CARD_PAYMENT"
   | "CARD_REFUND"
+  | "PREPAID_PAYMENT"
+  | "PREPAID_REFUND"
   | "BANK_TOP_UP"
   | "TOP_UP_RETURNED"
   | "OWED_REPAID"

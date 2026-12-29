@@ -2,7 +2,7 @@
 // tested on its own.
 import type { FundingKind, FundingOption, FundingPlan, Order, Payment, PaymentAttempt, UserError } from "@/graphql/checkout";
 import type { Money } from "@/lib/money";
-import { CARD_MINIMUM as CARD_MINIMUM_MINOR } from "@/lib/rewards";
+import { afterReward, atMost, CARD_MINIMUM as CARD_MINIMUM_MINOR } from "@/lib/rewards";
 
 export type CheckoutState =
   | { kind: "loading" }
@@ -28,8 +28,8 @@ export type CheckoutState =
 export type CheckoutEvent =
   | { type: "loaded"; order: Order; options: FundingOption[]; attempt?: PaymentAttempt | null }
   | { type: "signIn" }
-  // A payment link where the buyer chooses the amount: they typed another one.
-  | { type: "repriced"; amount: Money; reward?: Money | null }
+  // The amount changed (typed on a payment link, a tip), or how much of it was paid ahead.
+  | { type: "repriced"; amount: Money; prepaid?: Money | null; reward?: Money | null }
   | { type: "notFound" }
   | { type: "loadFailed"; message: string }
   | { type: "reload" }
@@ -108,6 +108,28 @@ export function draftOptions(available: Money | null, amount: Money, reward: Mon
   ];
 }
 
+// What prepaid money takes off an amount: all of it, or what still leaves enough to charge a card. The same sum as
+// Prepaid::Plan in core, which decides.
+export function prepaidPart(amount: Money, credit: Money | null): Money | null {
+  if (!credit || BigInt(credit.amountMinor) <= BigInt(0) || amount.amountMinor === "0") return null;
+  const price = BigInt(amount.amountMinor);
+  const worth = BigInt(credit.amountMinor);
+  const most = price - CARD_MINIMUM;
+  const part = worth >= price ? price : worth < most ? worth : most;
+  return part > BigInt(0) ? { ...amount, amountMinor: String(part) } : null;
+}
+
+export const afterPrepaid = (amount: Money, part: Money | null): Money => (part ? afterReward(amount, part) : amount);
+
+// The ways to pay an order read from the API, when the buyer uses or keeps what they paid ahead. order.prepaid is only
+// what an earlier try put on it.
+export function waysToPay(found: { order: Order; options: FundingOption[]; credit: Money | null; offer: { usable: Money } | null }, use: boolean): FundingOption[] {
+  const { order, options, credit, offer } = found;
+  if (!payable(order) || !(credit || order.prepaid)) return options;
+  const left = afterPrepaid(order.amount, use ? prepaidPart(order.amount, credit) : null);
+  return draftOptions(options.find((option) => option.kind === "WALLET")?.available ?? null, left, offer && atMost(offer.usable, left));
+}
+
 export function payable(order: Order): boolean {
   return order.status === "CREATED";
 }
@@ -151,7 +173,7 @@ export function checkoutReducer(state: CheckoutState, event: CheckoutEvent): Che
       return state.kind === "ready" && payable(state.order) ? { kind: "signIn", order: state.order } : state;
     case "repriced": {
       if (state.kind !== "ready") return state;
-      const options = draftOptions(state.options.find((option) => option.kind === "WALLET")?.available ?? null, event.amount, event.reward);
+      const options = draftOptions(state.options.find((option) => option.kind === "WALLET")?.available ?? null, afterPrepaid(event.amount, event.prepaid ?? null), event.reward);
       const keep = options.some((option) => option.kind === state.selected && option.enabled);
       const selected = keep ? state.selected : firstEnabled(options);
       return { ...state, order: { ...state.order, amount: event.amount }, options, selected, error: null };

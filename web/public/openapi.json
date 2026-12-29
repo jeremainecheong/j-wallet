@@ -30,7 +30,7 @@
     },
     {
       "name": "Subscriptions",
-      "description": "Sell what renews by itself, such as a monthly coffee pass. A plan has a page of its own where customers join, pay from their balance or a card, and leave again. Every payment arrives as an order."
+      "description": "Sell what renews by itself, such as a monthly class pass. A plan has a page of its own where customers join, pay from their balance or a card, and leave again. Every payment arrives as an order."
     },
     {
       "name": "Invoices",
@@ -565,7 +565,7 @@
                 "$ref": "#/components/schemas/PaymentLinkCreateParams"
               },
               "example": {
-                "title": "Latte art class",
+                "title": "Pottery class",
                 "amount": 6500,
                 "currency": "usd",
                 "quantity": 12
@@ -771,13 +771,13 @@
                 "$ref": "#/components/schemas/SubscriptionPlanCreateParams"
               },
               "example": {
-                "name": "Coffee pass",
+                "name": "Class pass",
                 "amount": 2500,
                 "currency": "usd",
                 "period_unit": "month",
                 "trial_days": 7,
                 "includes": {
-                  "name": "coffee",
+                  "name": "class",
                   "count": 1,
                   "every": "day"
                 }
@@ -3570,7 +3570,7 @@
           "id": "3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b",
           "object": "subscription",
           "plan": "9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
-          "plan_name": "Coffee pass",
+          "plan_name": "Class pass",
           "next_plan": null,
           "customer": "1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6",
           "status": "active",
@@ -3597,7 +3597,7 @@
           "id": "3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b",
           "object": "subscription",
           "plan": "9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
-          "plan_name": "Coffee pass",
+          "plan_name": "Class pass",
           "next_plan": null,
           "customer": "1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6",
           "status": "active",
@@ -3626,7 +3626,7 @@
           "id": "3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b",
           "object": "subscription",
           "plan": "9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
-          "plan_name": "Coffee pass",
+          "plan_name": "Class pass",
           "next_plan": null,
           "customer": "1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6",
           "status": "past_due",
@@ -3652,7 +3652,7 @@
           "id": "3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b",
           "object": "subscription",
           "plan": "9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
-          "plan_name": "Coffee pass",
+          "plan_name": "Class pass",
           "next_plan": null,
           "customer": "1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6",
           "status": "active",
@@ -3678,7 +3678,7 @@
           "id": "3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b",
           "object": "subscription",
           "plan": "9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
-          "plan_name": "Coffee pass",
+          "plan_name": "Class pass",
           "next_plan": null,
           "customer": "1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6",
           "status": "canceled",
@@ -4468,7 +4468,7 @@
           "name": {
             "type": "string",
             "maxLength": 40,
-            "description": "In the singular, such as coffee."
+            "description": "In the singular, such as class."
           },
           "count": {
             "type": "integer",
@@ -5031,7 +5031,7 @@
           "object": "payment_link",
           "url": "http://localhost:3000/pay/k7m2xq9rtb",
           "active": true,
-          "title": "Latte art class",
+          "title": "Pottery class",
           "description": "Two hours, all beans included.",
           "pricing": "fixed",
           "amount": 6500,
@@ -5149,7 +5149,7 @@
             "description": "Free days before the first payment. 0 for none."
           },
           "includes": {
-            "description": "What people on the plan get to use, such as one coffee a day. null for nothing.",
+            "description": "What people on the plan get to use, such as one class a day. null for nothing.",
             "oneOf": [
               {
                 "$ref": "#/components/schemas/SubscriptionPlanIncludes"
@@ -5201,15 +5201,15 @@
           "object": "subscription_plan",
           "url": "http://localhost:3000/join/k7m2xq9rtb",
           "status": "active",
-          "name": "Coffee pass",
-          "description": "One coffee a day, any size.",
+          "name": "Class pass",
+          "description": "One class a day, any teacher.",
           "amount": 2500,
           "currency": "usd",
           "period_unit": "month",
           "period_count": 1,
           "trial_days": 7,
           "includes": {
-            "name": "coffee",
+            "name": "class",
             "count": 1,
             "every": "day"
           },
@@ -5225,7 +5225,7 @@
       },
       "SubscriptionPlanIncludes": {
         "type": "object",
-        "description": "What people on the plan get to use, such as one coffee a day. null for nothing.",
+        "description": "What people on the plan get to use, such as one class a day. null for nothing.",
         "required": [
           "name",
           "count",
@@ -5234,7 +5234,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "description": "In the singular, such as coffee."
+            "description": "In the singular, such as class."
           },
           "count": {
             "type": "integer",
@@ -5478,7 +5478,7 @@
           "id": "3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b",
           "object": "subscription",
           "plan": "9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
-          "plan_name": "Coffee pass",
+          "plan_name": "Class pass",
           "next_plan": null,
           "next_plan_name": null,
           "customer": "1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6",
@@ -5500,7 +5500,7 @@
           "failure_code": null,
           "next_try_at": null,
           "includes": {
-            "name": "coffee",
+            "name": "class",
             "count": 1,
             "every": "day",
             "left": 0,
@@ -5522,7 +5522,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "description": "In the singular, such as coffee."
+            "description": "In the singular, such as class."
           },
           "count": {
             "type": "integer",
@@ -5667,7 +5667,7 @@
           "id": "6d5c4b3a-2918-4706-95f4-e3d2c1b0a998",
           "object": "subscription_payment",
           "order": "5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10",
-          "plan_name": "Coffee pass",
+          "plan_name": "Class pass",
           "amount": 2500,
           "credit": 0,
           "currency": "usd",
@@ -5741,7 +5741,7 @@
           },
           "name": {
             "type": "string",
-            "description": "What it was, such as coffee."
+            "description": "What it was, such as class."
           },
           "number": {
             "type": "string",
@@ -5778,8 +5778,8 @@
           "id": "2f1e0d9c-8b7a-4695-8877-665544332211",
           "object": "subscription_use",
           "subscription": "3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b",
-          "plan_name": "Coffee pass",
-          "name": "coffee",
+          "plan_name": "Class pass",
+          "name": "class",
           "number": "8081",
           "customer_email": "ana@example.com",
           "used_by": "customer",

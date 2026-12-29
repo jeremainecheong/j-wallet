@@ -19,6 +19,7 @@ export function closingRows({ money, currency, ...closing }: Closing): Row[] {
           ...money.taxes.filter((tax) => tax.amount).map((tax): Row => [`Includes ${tax.name} ${percent(tax.percent_ppm)}`, text(tax.amount)]),
           ["From balances", text(money.from_balance)] as Row,
           ["From cards", text(money.from_card)] as Row,
+          ...some("Paid ahead, spent now", money.from_prepaid),
           ...some("Rewards you gave", money.rewards),
           ...some("Taken off with codes", money.discounts),
           ...some("Refunded", money.refunded, less(money.refunded)),

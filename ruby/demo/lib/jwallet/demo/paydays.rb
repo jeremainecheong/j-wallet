@@ -8,13 +8,13 @@ module Jwallet
       SETTLE_DAYS = 2
       LANE = "payouts" # one at a time: each payout reads the shop's whole balance history
       BANKS = ["Larkfield Bank", "Tidewater Credit Union", "Granite Mutual"].freeze
-      NO_INSTANT = %w[quillfeather].freeze # its bank does not take instant payouts
+      NO_INSTANT = %w[ash-and-comb].freeze # its bank does not take instant payouts
 
       # Everyone else is paid weekly, on a day that falls in the middle of the
       # visit's week, so there is something in the balance to pay out.
       SCHEDULES = {
         "marrow-street-bakery" => { frequency: "DAILY" },
-        "quillfeather" => { frequency: "MONTHLY", day_of_month: 31 },
+        "ash-and-comb" => { frequency: "MONTHLY", day_of_month: 31 },
         "plum-harbor" => { frequency: "MONTHLY", day_of_month: 1 },
         "velvet-anchor" => { frequency: "MANUAL" }
       }.freeze

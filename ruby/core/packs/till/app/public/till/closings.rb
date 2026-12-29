@@ -8,7 +8,7 @@ module Till
     TABLE = Sequel[:orders][:till_closings]
     REFUNDS = Sequel[:orders][:till_closing_refunds]
     LOOK_BACK = 35 * 86_400
-    COLUMNS = %i[register_id location_id opened_at sales taken discounts tips rewards fees from_balance from_card
+    COLUMNS = %i[register_id location_id opened_at sales taken discounts tips rewards fees from_balance from_card from_prepaid
                  refunds refunded].freeze
 
     module_function

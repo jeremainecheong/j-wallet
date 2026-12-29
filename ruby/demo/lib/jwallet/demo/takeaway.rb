@@ -12,7 +12,7 @@ module Jwallet
       RATE = 6.0
       ALL_DAY = ::Store::Calendar::DAYS.to_h { [it, [[0, 1440]]] }.freeze
       HOURS = ::Store::Calendar::DAYS.to_h { [it, [[7 * 60, 22 * 60]]] }.freeze
-      ABOUT = "Coffee, bakes and a few good things to take home. Order ahead and it is waiting by the window when you walk in."
+      ABOUT = "Good things for the home, the garden and the table. Order ahead and it is waiting by the window when you walk in."
       PICKUP_NOTE = "Skip the queue: your order is on the shelf by the window, with your number on it."
       # People without an account.
       PASSERS_BY = %w[Ama Bruno Cleo Dara Ewan Freya Gus Hana Ivo June Kofi Lena].freeze

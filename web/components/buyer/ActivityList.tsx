@@ -73,6 +73,10 @@ export function describe(entry: ActivityEntry): Look {
         card: true,
       };
     }
+    case "PREPAID_PAYMENT":
+      return { title: entry.merchantName ?? "Purchase", detail: "From what you paid ahead", coin: entry.merchantName ?? "?" };
+    case "PREPAID_REFUND":
+      return { title: `Refund from ${merchant}`, detail: "Back to spend there", coin: entry.merchantName ?? "?" };
     case "PAYMENT_RELEASED":
       return { title: `Returned by ${merchant}`, detail: "Card part did not go through", icon: Undo2, tint: TINTS.slate };
     case "REFUND":

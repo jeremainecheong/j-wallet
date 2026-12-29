@@ -21,9 +21,10 @@ module Jwallet
           # What a buyer holds, newest first, or with a merchant only what they can
           # spend there now, oldest first.
           rpc :ListCredits, ::Jwallet::Core::V1::ListCreditsRequest, ::Jwallet::Core::V1::ListCreditsResponse
-          # Chooses which of the buyer's credits an order uses, in place of any it had,
-          # while nobody has started to pay it. None takes them off.
-          rpc :PutPrepaid, ::Jwallet::Core::V1::PutPrepaidRequest, ::Jwallet::Core::V1::PutPrepaidResponse
+          # Works out afresh what an order nobody has started to pay takes from prepaid
+          # money: what was put on it by its code and, with use, everything the buyer
+          # can spend at the shop. Repeating it changes nothing.
+          rpc :UsePrepaid, ::Jwallet::Core::V1::UsePrepaidRequest, ::Jwallet::Core::V1::UsePrepaidResponse
           # Pays an order that its credits cover completely. FAILED_PRECONDITION with
           # prepaid_gone when one was spent elsewhere meanwhile.
           rpc :PayWithPrepaid, ::Jwallet::Core::V1::PayWithPrepaidRequest, ::Jwallet::Core::V1::PayWithPrepaidResponse

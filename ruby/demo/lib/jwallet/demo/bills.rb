@@ -20,49 +20,49 @@ module Jwallet
                due: 14 }.freeze
       LARKFIELD = { to: "Larkfield School", email: "office@larkfield.example", address: "2 Larkfield Road", due: 30 }.freeze
       TILBURY = { to: "Tilbury Studio", email: "studio@tilbury.example", address: "The Old Laundry, Mill Lane", due: 14 }.freeze
-      BEANS = [["Office box, 3 kg", 2, 94_50], ["Grinder service", 1, 45_00]].freeze
+      PLANTS = [["Office plants, set of three", 2, 94_50], ["Plant care visit", 1, 45_00]].freeze
       INES = Catalog::INES
 
       PLANS = [
-        *[158, 128, 98, 68, 38].map { |days_left| { **PIKE, days_left:, lines: BEANS, steps: [[0, :look], [4, :pay]] } },
-        { **PIKE, days_left: 8, lines: BEANS, steps: [[0, :look]] },
+        *[158, 128, 98, 68, 38].map { |days_left| { **PIKE, days_left:, lines: PLANTS, steps: [[0, :look], [4, :pay]] } },
+        { **PIKE, days_left: 8, lines: PLANTS, steps: [[0, :look]] },
         *[150, 90].map do |days_left|
-          { **LARKFIELD, days_left:, lines: [["Staff room beans, 1 kg", 6, 34_00]], steps: [[1, :look], [21, :bank, "CHEQUE"]] }
+          { **LARKFIELD, days_left:, lines: [["Garden club kits", 6, 34_00]], steps: [[1, :look], [21, :bank, "CHEQUE"]] }
         end,
-        { **LARKFIELD, days_left: 27, lines: [["Staff room beans, 1 kg", 6, 34_00]], steps: [[1, :look]] },
+        { **LARKFIELD, days_left: 27, lines: [["Garden club kits", 6, 34_00]], steps: [[1, :look]] },
         { to: "Orla Penrose", email: "orla@penrose.example", days_left: 74, due: 30, deposit: 400_00,
-          lines: [["Coffee cart, half day", 1, 850_00], ["Barista", 5.5, 38_00], ["Pastries for sixty", 60, 3_25]],
+          lines: [["Wedding flowers", 1, 850_00], ["Setting up, hours", 5.5, 38_00], ["Table candles", 60, 3_25]],
           steps: [[0, :look], [1, :pay, 400_00], [26, :bank, "BANK_TRANSFER"]] },
         { to: "Ashdene Community Hall", email: "hall@ashdene.example", days_left: 56, due: 14,
-          lines: [["Urn hire, weekend", 1, 60_00], ["Batch brew, litre", 20, 6_50]],
+          lines: [["Vase hire, weekend", 1, 60_00], ["Table posies", 20, 6_50]],
           steps: [[1, :look], [2, :pay], [5, :refund, 60_00]] },
         { to: "Quayside Runners", email: "club@quayside.example", days_left: 47, due: 14,
-          lines: [["Cold brew, case of 24", 3, 72_00]], steps: [[2, :cancel]] },
-        { **TILBURY, days_left: 43, lines: [["Beans for the studio, monthly", 1, 128_00], ["Oat milk, case", 2, 21_00]],
+          lines: [["Race day ribbons, box", 3, 72_00]], steps: [[2, :cancel]] },
+        { **TILBURY, days_left: 43, lines: [["Studio flowers, monthly", 1, 128_00], ["Beeswax candles, box", 2, 21_00]],
                      steps: [[1, :look], [16, :pay]] },
         { **TILBURY, days_left: 36,
-                     lines: [["Espresso machine rental, month", 1, 240_00], ["Beans for the studio, monthly", 1, 128_00]],
+                     lines: [["Plant wall rental, month", 1, 240_00], ["Studio flowers, monthly", 1, 128_00]],
                      steps: [[1, :look]] },
         { to: "Juno Hartley", email: "juno@hartley.example", days_left: 23, due: 14, parts: true,
-          lines: [["Barista course, four evenings", 1, 380_00]], steps: [[0, :look], [1, :pay, 120_00], [12, :pay, 100_00]] },
+          lines: [["Flower course, four evenings", 1, 380_00]], steps: [[0, :look], [1, :pay, 120_00], [12, :pay, 100_00]] },
         { to: INES.name, email: INES.email, days_left: 11, due: 14, deposit: 120_00,
-          lines: [["Coffee cart for a garden party", 1, 320_00], ["Cardamom buns", 30, 3_50]],
+          lines: [["Flowers for a garden party", 1, 320_00], ["Place cards", 30, 3_50]],
           steps: [[0, :look], [1, :pay, 120_00]] },
         { to: "Marlow & Finch Solicitors", email: "reception@marlow-finch.example", days_left: 1, due: 14,
-          lines: [["Meeting room coffee, weekly", 4, 58_00]], steps: [] },
+          lines: [["Reception flowers, weekly", 4, 58_00]], steps: [] },
         { to: "Foxglove Weddings", email: "hello@foxglove.example", days_left: 0, due: 30, draft: true, deposit: 300_00,
-          lines: [["Coffee cart, full day", 1, 145_000], ["Barista", 9, 38_00]], steps: [] },
+          lines: [["Wedding flowers, full day", 1, 145_000], ["Setting up, hours", 9, 38_00]], steps: [] },
 
         { kind: "QUOTE", to: "Greyfriars Theatre", email: "house@greyfriars.example", days_left: 62, due: 14, due_days: 14,
-          lines: [["Interval coffee, per night", 12, 95_00]], steps: [[1, :look], [3, :accept, "Tobin Marsh"], [9, :pay]] },
+          lines: [["Foyer flowers, per night", 12, 95_00]], steps: [[1, :look], [3, :accept, "Tobin Marsh"], [9, :pay]] },
         { kind: "QUOTE", to: "Pemberton Labs", email: "ops@pemberton.example", days_left: 40, due: 14, due_days: 30,
-          lines: [["Espresso machine rental, month", 12, 240_00]], steps: [[2, :look], [6, :decline]] },
+          lines: [["Plant wall rental, month", 12, 240_00]], steps: [[2, :look], [6, :decline]] },
         { kind: "QUOTE", to: "Wrenfield Farm Shop", email: "shop@wrenfield.example", days_left: 33, due: 14, due_days: 14,
-          lines: [["Ember espresso, 500 g, trade", 40, 13_50]], steps: [[4, :look]] },
+          lines: [["Olive oil, 750 ml, trade", 40, 13_50]], steps: [[4, :look]] },
         { kind: "QUOTE", to: "Halden Rowing Club", email: "club@halden.example", days_left: 5, due: 21, due_days: 14,
-          deposit: 250_00, lines: [["Regatta coffee stand, two days", 1, 980_00], ["Barista", 14, 38_00]], steps: [[1, :look]] },
+          deposit: 250_00, lines: [["Regatta garlands", 1, 980_00], ["Setting up, hours", 14, 38_00]], steps: [[1, :look]] },
         { kind: "QUOTE", to: "Bluebell Nursery", email: "hello@bluebell.example", days_left: 3, due: 14, due_days: 14,
-          lines: [["Parents' morning, coffee for forty", 1, 210_00]], steps: [[0, :look], [1, :accept, "Cass Ellery"]] }
+          lines: [["Planting morning for forty", 1, 210_00]], steps: [[0, :look], [1, :accept, "Cass Ellery"]] }
       ].freeze
 
       # Works out each reminder still to come, now that every date is where it belongs.

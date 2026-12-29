@@ -182,7 +182,7 @@ export class Subscriptions extends Resource {
   listUses(id: string, options?: RequestOptions): Promise<T.SubscriptionUseList> {
     return this.http.get(`/v1/subscriptions/${segment(id)}/uses`, {}, options);
   }
-  /** Uses one of what the plan includes, such as today's coffee. */
+  /** Uses one of what the plan includes, such as today's class. */
   use(id: string, options?: RequestOptions): Promise<T.SubscriptionUse> {
     return this.http.post(`/v1/subscriptions/${segment(id)}/use`, {}, options);
   }

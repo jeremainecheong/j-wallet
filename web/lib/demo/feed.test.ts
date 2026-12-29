@@ -27,7 +27,7 @@ describe("headline", () => {
 describe("concerns", () => {
   it("is about the visitor's own shop or wallet", () => {
     expect(concerns(event(1), "merchant")).toBe(false);
-    expect(concerns(event(1, { shop: "Fern & Field Coffee" }), "merchant")).toBe(true);
+    expect(concerns(event(1, { shop: "Fern & Field" }), "merchant")).toBe(true);
     expect(concerns(event(1), "buyer")).toBe(false);
     expect(concerns(event(1, { kind: "transfer", to: "Ines Calder" }), "buyer")).toBe(true);
     expect(concerns(event(1), "operator")).toBe(true);

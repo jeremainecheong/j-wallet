@@ -12,7 +12,7 @@ export type Plan = {
   periodUnit: "WEEK" | "MONTH" | "YEAR";
   periodCount: number;
   trialDays: number;
-  // What people get to use at the counter, such as "coffee"; null for nothing.
+  // What people get to use at the counter, such as "class"; null for nothing.
   includes: string | null;
   includesCount: number;
   includesEvery: "DAY" | "PERIOD" | null;

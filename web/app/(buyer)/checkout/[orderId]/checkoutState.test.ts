@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FundingOption, Order, PaymentAttempt } from "@/graphql/checkout";
-import { CARD_ONLY, checkoutReducer, draftOptions, offered, type CheckoutState } from "./checkoutState";
+import { CARD_ONLY, checkoutReducer, draftOptions, offered, prepaidPart, waysToPay, type CheckoutState } from "./checkoutState";
 
 const order: Order = {
   id: "ord_1",
@@ -239,5 +239,39 @@ describe("a link where the buyer chooses the amount", () => {
   it("leaves a payment under way alone", () => {
     const paying = checkoutReducer(start, { type: "submit" });
     expect(checkoutReducer(paying, { type: "repriced", amount: usd("600") })).toBe(paying);
+  });
+});
+
+describe("money paid ahead", () => {
+  const usd = (amountMinor: string) => ({ amountMinor, currency: "USD" });
+  const part = (amount: string, worth: string) => prepaidPart(usd(amount), usd(worth))?.amountMinor ?? null;
+
+  it("covers all of an order, or leaves enough to charge a card", () => {
+    expect([part("2500", "3000"), part("2500", "2500"), part("2500", "1000"), part("2500", "2480"), part("40", "30"), part("2500", "0")]).toEqual([
+      "2500",
+      "2500",
+      "1000",
+      "2450",
+      null,
+      null,
+    ]);
+    expect(prepaidPart(usd("2500"), null)).toBeNull();
+  });
+
+  const found = { order, options: draftOptions(usd("800"), order.amount), credit: usd("2000"), offer: null };
+
+  it("lets the balance pay what is left, or the whole order when the buyer keeps it", () => {
+    expect(waysToPay(found, true).find((option) => option.kind === "WALLET")).toMatchObject({ enabled: true });
+    expect(waysToPay(found, false).find((option) => option.kind === "WALLET")).toMatchObject({ enabled: false });
+  });
+
+  it("forgets what an earlier try put on the order", () => {
+    const tried = { ...found, order: { ...order, prepaid: usd("2000") }, options: draftOptions(usd("800"), usd("500")), credit: null };
+    expect(waysToPay(tried, true).find((option) => option.kind === "WALLET")).toMatchObject({ enabled: false });
+  });
+
+  it("changes the ways to pay when the buyer keeps it for later", () => {
+    const start = checkoutReducer({ kind: "loading" }, { type: "loaded", order, options: waysToPay(found, true) });
+    expect(checkoutReducer(start, { type: "repriced", amount: order.amount })).toMatchObject({ selected: "SPLIT", order: { amount: order.amount } });
   });
 });

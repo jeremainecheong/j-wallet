@@ -16,8 +16,8 @@ RSpec.describe Jwallet::Demo::App do
   end
 
   it "tells the example website what the shop sells" do
-    allow(engine).to receive(:for_sale).with("fern-and-field").and_return("tips" => "abc")
-    expect(JSON.parse(client.get("/website").body)).to eq("tips" => "abc")
+    allow(engine).to receive(:for_sale).with("fern-and-field").and_return("tree-fund" => "abc")
+    expect(JSON.parse(client.get("/website").body)).to eq("tree-fund" => "abc")
   end
 
   it "says how the world is doing along with what happened" do

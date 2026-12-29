@@ -16,11 +16,7 @@ module Prepaid
     end
 
     # The order's price changed, or a credit on it did.
-    def replan!(db, order)
-      ids = db[USES].where(order_id: order[:id]).order(:position).select_map(:credit_id)
-      found = db[CREDITS].where(id: ids, status: "ACTIVE").as_hash(:id)
-      write!(db, order, found.values_at(*ids).compact)
-    end
+    def replan!(db, order) = write!(db, order, Prepaid.planned(db, order))
 
     # [[credit, amount], ...]: each gives what it can until the order is
     # covered, or a card can still be charged for the rest.

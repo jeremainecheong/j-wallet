@@ -55,7 +55,7 @@ test("support finds a shop and follows an order number from it", async ({ page }
   await page.goto("/customers");
   await find(page, "fern");
   // The live shop beside it has the same name.
-  await page.getByRole("listitem").filter({ hasText: "Shop, test" }).getByRole("link", { name: "Fern & Field Coffee" }).click();
+  await page.getByRole("listitem").filter({ hasText: "Shop, test" }).getByRole("link", { name: "Fern & Field" }).click();
   await page.getByRole("link", { name: "Refunds", exact: true }).click();
   await expect(page.getByText("Refunded a buyer").first()).toBeVisible();
   await expect(page.getByText("Payout to their bank")).toHaveCount(0);

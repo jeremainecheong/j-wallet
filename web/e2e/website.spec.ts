@@ -28,7 +28,7 @@ async function linkFor(page: Page, what: string): Promise<string> {
 }
 
 test("a shop sells from its own website", async ({ page, browser, baseURL }, info) => {
-  const code = await linkFor(page, "Market stall: cold brew");
+  const code = await linkFor(page, "Market stall: flowers");
   await expectUsable(page);
 
   await test.step("the button in the dashboard is the real one", async () => {
@@ -104,6 +104,6 @@ test("only the checkout made for it can be put inside another page", async ({ re
 test("the example website sells", async ({ page }) => {
   await page.goto("/demo/website");
   await expectUsable(page);
-  await page.getByRole("button", { name: "Tip the baristas" }).click();
+  await page.getByRole("button", { name: "Give to the fund" }).click();
   await expect(checkout(page).getByRole("button", { name: /Pay/ }).first()).toBeVisible();
 });

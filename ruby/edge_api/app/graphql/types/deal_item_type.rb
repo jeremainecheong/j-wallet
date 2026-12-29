@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Types
-  # What a deal comes to in things: 10 flat whites for the price of 9. Backed by a Jwallet::Core::V1::DealItem message.
+  # What a deal comes to in things: 10 haircuts for the price of 9. Backed by a Jwallet::Core::V1::DealItem message.
   class DealItemType < BaseObject
     graphql_name "DealItem"
 

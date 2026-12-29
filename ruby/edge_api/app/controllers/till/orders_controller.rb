@@ -46,7 +46,7 @@ module Till
 
     def queue = store.list_store_queue(V1::ListStoreQueueRequest.new(merchant_id:), deadline:).orders
 
-    # The team's history is for changes to the business, not for every coffee. A refund is one.
+    # The team's history is for changes to the business, not for every sale. A refund is one.
     def record_dashboard_action = action_name == "cancel" ? super : nil
   end
 end

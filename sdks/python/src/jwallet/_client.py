@@ -240,7 +240,7 @@ class Subscriptions(_Resource):
         return cast(t.SubscriptionUseList, self._http.get(f"/v1/subscriptions/{segment(id)}/uses"))
 
     def use(self, id: str, *, idempotency_key: str | None = None) -> t.SubscriptionUse:
-        """Uses one of what the plan includes, such as today's coffee."""
+        """Uses one of what the plan includes, such as today's class."""
         path = f"/v1/subscriptions/{segment(id)}/use"
         return cast(t.SubscriptionUse, self._http.post(path, {}, idempotency_key))
 

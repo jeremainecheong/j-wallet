@@ -21,7 +21,7 @@ export default function DemoPage() {
       <main className="mx-auto max-w-6xl px-5 pt-8 pb-12 md:pt-14">
         <div className="text-center">
           <h1 className="font-display rise-in text-[2.4rem] leading-[1.06] text-balance md:text-[3.75rem]">
-            One coffee, <em className="text-foil">three sides.</em>
+            One sale, <em className="text-foil">three sides.</em>
           </h1>
           <p className="text-vault-muted rise-in mx-auto mt-5 max-w-lg text-lg text-pretty" style={{ "--i": 1 } as React.CSSProperties}>
             Fourteen shops and fifty-three customers, six months in. Pick someone and look around.

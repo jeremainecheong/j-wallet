@@ -38,9 +38,12 @@ module Mutations
       order = Checkout.find_order(core, order_id, deadline: core_deadline)
       return failure(:NOT_FOUND, "Order not found") unless order
 
+      order = Checkout.use_prepaid(core, order, buyer_id: nil, use: false, deadline: core_deadline)
       idempotency = V1::IdempotencyContext.new(actor: "guest:#{order.id}", key: idempotency_key)
       pay(order, V1::StartCardPaymentRequest.new(idempotency:, order_id: order.id, stripe_payment_method_id:,
                                                  receipt_email: receipt_email.to_s.strip, expected_minor:))
+    rescue GRPC::BadStatus => e
+      core_refusal(e, order)
     end
 
     private

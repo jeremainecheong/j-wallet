@@ -14,8 +14,9 @@ const EVERY_PLAN = [
   "Stamp cards and cash back for your regulars",
   "A till for your counter, with tips and staff PINs",
   "Payment by card, by balance, or a bit of both",
+  "Prepaid deals, such as pay $50, get $55",
   "An online store for ordering ahead",
-  "Coffee passes and other subscriptions",
+  "Passes, memberships and other subscriptions",
   "Payment links and printable QR codes, with no website needed",
   "Full and partial refunds",
   "Dispute replies from the dashboard",
@@ -28,7 +29,7 @@ const EVERY_PLAN = [
 const QUESTIONS = [
   [
     "Do my customers have to load money first?",
-    "No. Anyone can scan your code, pay by card without an account, and earn your stamp or cash back. They type an email to keep it, and it waits 30 days for them to sign in with that address. A balance is only there for regulars who want one.",
+    "No. Anyone can scan your code, pay by card without an account, and earn your stamp or cash back. They type an email to keep it, and it waits 30 days for them to sign in with that address. A balance is only there for regulars who want one, and you can give them a reason: pay $50, get $55 to spend with you.",
   ],
   [
     "Who pays for the rewards?",

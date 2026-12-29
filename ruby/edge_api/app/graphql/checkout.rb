@@ -41,11 +41,10 @@ module Checkout
 
   # What the shop behind an order (order_id:), a payment link
   # (payment_link_code:) or a till sale (till_sale_code:) offers this buyer, or anyone before sign-in, as core's
-  # answer, or nil. Rewards are an extra: when core cannot say, checkout goes
-  # on without them.
-  def reward(core, buyer_id:, deadline:, **subject)
-    found = core.rewards.get_order_reward(V1::GetOrderRewardRequest.new(**subject, buyer_id: buyer_id.to_s), deadline:)
-    found if found.reward
+  # answer, or nil: its reward, and what this buyer paid it ahead. Both are
+  # extras: when core cannot say, checkout goes on without them.
+  def offer(core, buyer_id:, deadline:, **subject)
+    core.rewards.get_order_reward(V1::GetOrderRewardRequest.new(**subject, buyer_id: buyer_id.to_s), deadline:)
   rescue GRPC::BadStatus => e
     Rails.logger.warn("rewards left out of checkout: #{e.class}") unless e.is_a?(GRPC::NotFound) || e.is_a?(GRPC::InvalidArgument)
     nil
@@ -65,6 +64,20 @@ module Checkout
     attempt.wallet_id == wallet_id(core, buyer_id:, currency: attempt.amount.currency, deadline:)
   end
 
+  # What a balance or a card still has to pay, once gift cards and deals have covered their part.
+  def due(order) = money(order.amount.amount_minor - order.prepaid_minor, order.amount.currency)
+
+  # The order with everything the buyer paid the shop ahead put on it, or taken
+  # off, so nobody pays with what somebody else put there. One that cannot change
+  # any more stays as it is, so that repeating a payment finds the first one.
+  def use_prepaid(core, order, buyer_id:, use:, deadline:)
+    return order unless order.status == :ORDER_STATUS_CREATED && (use || order.prepaid_minor.positive?)
+
+    core.prepaid.use_prepaid(V1::UsePrepaidRequest.new(order_id: order.id, buyer_id: buyer_id.to_s, use:), deadline:).order
+  rescue GRPC::FailedPrecondition
+    order
+  end
+
   # Wallet payments take the money at once, so they suit CAPTURE orders only.
   def payable?(order)
     order.status == :ORDER_STATUS_CREATED && order.intent == :ORDER_INTENT_CAPTURE
@@ -75,7 +88,7 @@ module Checkout
 
   def wallet_option(core, buyer_id:, order:, deadline:, reward:)
     wallet_id, available = wallet(core, buyer_id:, currency: order.amount.currency, deadline:).values_at(:id, :available)
-    enabled = payable?(order) && available.amount_minor >= order.amount.amount_minor - reward
+    enabled = payable?(order) && available.amount_minor >= due(order).amount_minor - reward
     reason = if !card_payable?(order) then "This order cannot be paid"
              elsif !payable?(order) then "This order needs a card"
              elsif !enabled then "Your balance does not cover this order"
@@ -88,7 +101,7 @@ module Checkout
   # choose a smaller wallet leg (ApproveOrder walletAmountMinor). A reward goes
   # with one way of paying, so a split earns but uses none.
   def split_option(order, available, reward:)
-    amount = order.amount.amount_minor
+    amount = due(order).amount_minor
     balance = available.amount_minor
     from_wallet = wallet_leg(order, balance)
     covered = balance >= amount - reward
@@ -106,13 +119,13 @@ module Checkout
 
   # The most of an order the wallet can pay in a split: the balance, less
   # whatever the card needs to be charged at all.
-  def wallet_leg(order, balance) = [balance, order.amount.amount_minor - CARD_MINIMUM].min
+  def wallet_leg(order, balance) = [balance, due(order).amount_minor - CARD_MINIMUM].min
 
   def money(amount_minor, currency) = V1::Money.new(amount_minor:, currency:)
 
   def card_option(order)
     reason = if !card_payable?(order) then "This order cannot be paid"
-             elsif order.amount.amount_minor < CARD_MINIMUM then TOO_SMALL
+             elsif due(order).amount_minor < CARD_MINIMUM then TOO_SMALL
              end
     { kind: "CARD", wallet_id: nil, available: nil, enabled: reason.nil?, disabled_reason: reason }
   end
