@@ -9,6 +9,7 @@ module Jwallet
     class BillingService < Jwallet::Core::V1::BillingService::Service
       include GrpcSupport
 
+      RATE_FIELDS = %w[card_fee_bps card_fee_fixed wallet_fee_bps wallet_fee_fixed].freeze
       ENDPOINTS = Jwallet::WebhookDispatcher::Endpoints
 
       def initialize(db: Core.db)
@@ -22,8 +23,7 @@ module Jwallet
 
       def get_billing(request, _call)
         handle do
-          used = { "webhook_endpoints" => ENDPOINTS.active_count(@db, merchant_id: request.merchant_id) }
-          billing(::Billing.overview(@db, request.merchant_id, used:))
+          billing(::Billing.overview(@db, request.merchant_id, used: used(request.merchant_id)))
         end
       end
 
@@ -42,7 +42,7 @@ module Jwallet
 
           args = { actor: request.actor, merchant_id: request.merchant_id, reason: request.reason }
           result = if request.rates
-                     ::Billing.set_custom_rates(@db, **args, rates: request.rates.to_h)
+                     ::Billing.set_custom_rates(@db, **args, rates: RATE_FIELDS.to_h { [it, request.rates[it]] })
                    else
                      ::Billing.clear_custom_rates(@db, **args)
                    end
@@ -53,6 +53,7 @@ module Jwallet
       def get_plan_change(request, _call)
         handle do
           change = ::Billing.plan_change(@db, account_id: request.account_id, plan_code: request.plan_code)
+          change["email"] ||= owner_email(request.account_id)
           plans = change.slice("plan", "current_plan").transform_values { V1::StripePlan.new(**it) }
           V1::PlanChange.new(**change.compact, **plans)
         end
@@ -115,12 +116,25 @@ module Jwallet
 
       def apply(method, request)
         handle do
-          state = ::Billing.public_send(method, @db, snapshot: JSON.parse(request.snapshot_json), observed_at: request.observed_at)
+          state = ::Billing.public_send(method, @db, snapshot: JSON.parse(request.snapshot_json),
+                                                     observed_at: request.observed_at)
           state = (state || {}).slice("account_id", "plan", "subscription_status", "has_usage_to_bill").compact
           V1::BillingState.new(**state)
         rescue JSON::ParserError
           raise ArgumentError, "snapshot_json is not valid JSON"
         end
+      end
+
+      # Places taken in the limits that other modules count.
+      def used(merchant_id)
+        organisation_id = Merchants.find!(@db, merchant_id)[:organisation_id]
+        { "webhook_endpoints" => ENDPOINTS.active_count(@db, merchant_id:),
+          "team_members" => (Accounts::Members.places_taken(@db, organisation_id:) if organisation_id) }
+      end
+
+      # Until a business gives a support address, invoices go to its owner.
+      def owner_email(account_id)
+        Accounts.notification_emails(@db, merchant_id: ::Billing.merchant_ids(@db, account_id).first).first
       end
 
       def refs(refs) = V1::BillingRefs.new(**refs.compact)
@@ -140,7 +154,8 @@ module Jwallet
       def plan(plan)
         currency = plan["currency"]
         V1::Plan.new(**plan.slice("code", "version", "name", "description", "limits"),
-                     **plan.slice("included_payments").compact, monthly_price: amount(plan["monthly_price"], currency),
+                     **plan.slice("included_payments").compact,
+                     monthly_price: amount(plan["monthly_price"], currency),
                      overage_price: amount(plan["overage_price"], currency), rates: rates(plan))
       end
 

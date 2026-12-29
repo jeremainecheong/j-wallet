@@ -49,6 +49,7 @@ module Billing
       if live && account[:stripe_subscription_id]
         raise Conflict, "account #{account[:id]} has #{account[:stripe_subscription_id]} and #{snapshot['id']}, both live"
       end
+
       live # an ended subscription the account no longer has changes nothing
     end
 
@@ -74,8 +75,8 @@ module Billing
       @db[PERIODS].where(account_id: account[:id], status: "OPEN").where { (starts_at < observed_at) & (ends_at > observed_at) }
                   .update(ends_at: observed_at)
       close_periods(account[:id])
-      update(account, Catalog.free(@db), observed_at, pending_plan_id: nil, stripe_subscription_id: nil,
-                                                      subscription_status: nil, current_period_start: nil, current_period_end: nil)
+      cleared = %i[pending_plan_id stripe_subscription_id subscription_status current_period_start current_period_end]
+      update(account, Catalog.free(@db), observed_at, **cleared.to_h { [it, nil] })
     end
 
     def update(account, plan, observed_at, **fields)

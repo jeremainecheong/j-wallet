@@ -44,11 +44,10 @@ CREATE TABLE IF NOT EXISTS billing.plans (
   UNIQUE (code, version)
 );
 
--- Who is billed. One account may cover several merchants (an organisation's
--- live and test merchants); organisation_id is set when there is one.
+-- Who is billed. The id is the organisation's, covering its test and live
+-- merchants, or the merchant's own when it has no organisation.
 CREATE TABLE IF NOT EXISTS billing.accounts (
   id                     UUID PRIMARY KEY,
-  organisation_id        UUID UNIQUE,
   plan_id                UUID NOT NULL REFERENCES billing.plans (id),
   -- A downgrade or cancellation that takes effect when the period ends.
   pending_plan_id        UUID REFERENCES billing.plans (id),
@@ -71,14 +70,6 @@ CREATE TABLE IF NOT EXISTS billing.accounts (
   updated_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
   CHECK ((subscription_status IS NULL) = (stripe_subscription_id IS NULL)),
   INDEX accounts_period_end (current_period_end) WHERE stripe_subscription_id IS NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS billing.account_merchants (
-  merchant_id UUID PRIMARY KEY REFERENCES onboarding.merchants (id),
-  account_id  UUID NOT NULL REFERENCES billing.accounts (id),
-  -- Whether this merchant's payments count as usage.
-  billable    BOOL NOT NULL DEFAULT true,
-  INDEX account_merchants_by_account (account_id)
 );
 
 -- One subscription period and the plan in force when it ended. CLOSED waits

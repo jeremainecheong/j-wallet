@@ -11,6 +11,9 @@ module Jwallet
     # converts common messages.
     module GrpcSupport
       V1 = Jwallet::Core::V1
+      # Refusals whose code precondition_code decides.
+      PRECONDITION_ERRORS = [Orders::NotPayable, Onboarding::NotEligible, Identity::LimitExceeded, Refunds::Disputed,
+                             Merchants::LiveModeClosed, Merchants::TooManyKeys].freeze
 
       private
 
@@ -31,7 +34,7 @@ module Jwallet
         fail_with GRPC::Unauthenticated, e.message, "api_key_invalid"
       rescue WebhookDispatcher::Resend::NotAllowed => e
         fail_with GRPC::FailedPrecondition, e.message, "resend_not_allowed"
-      rescue Orders::NotPayable, Onboarding::NotEligible, Identity::LimitExceeded, Refunds::Disputed => e
+      rescue *PRECONDITION_ERRORS => e
         fail_with GRPC::FailedPrecondition, e.message, precondition_code(e)
       rescue ::Billing::LimitReached => e
         fail_with GRPC::FailedPrecondition, e.message, "plan_limit_reached"
@@ -53,6 +56,8 @@ module Jwallet
         when Identity::LimitExceeded then error.code
         when Onboarding::NotEligible then "merchant_not_eligible"
         when Refunds::Disputed then "payment_disputed"
+        when Merchants::LiveModeClosed then "live_mode_unavailable"
+        when Merchants::TooManyKeys then "too_many_api_keys"
         else "order_not_payable"
         end
       end

@@ -28,7 +28,7 @@ plans:
     wallet: { bps: 100, fixed: 0 }
     included_payments: 5000
     overage_price: 2
-    limits: { webhook_endpoints: 10, api_keys: 20, team_members: 10 }
+    limits: { webhook_endpoints: 10, api_keys: 15, team_members: 10 }
 
   - code: scale
     version: 1
@@ -39,4 +39,4 @@ plans:
     wallet: { bps: 60, fixed: 0 }
     included_payments: 50000
     overage_price: 1
-    limits: { webhook_endpoints: 20, api_keys: 50 }
+    limits: { webhook_endpoints: 20, api_keys: 25 }

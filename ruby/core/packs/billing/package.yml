@@ -4,5 +4,4 @@ dependencies:
   - packs/onboarding
   - packs/payments
   - packs/ledger
-  - packs/funds
   - packs/integration

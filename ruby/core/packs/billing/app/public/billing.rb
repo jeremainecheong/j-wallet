@@ -6,15 +6,14 @@ require "time"
 
 # How J-Wallet charges its merchants.
 #
-# A billing account is the customer: it has a plan, and one or more merchants
-# whose payments count as its usage. Stripe Billing collects the monthly price
+# A billing account is the customer: an organisation, or a merchant without
+# one. It has a plan, and its merchants' payments count as its usage. Stripe Billing collects the monthly price
 # and the overage; this module decides what the account is entitled to from
 # what Stripe reports (apply_subscription), so core never waits on Stripe.
 # Falling behind on a bill costs a merchant its plan, never its payments.
 module Billing
   PLANS = Sequel[:billing][:plans]
   ACCOUNTS = Sequel[:billing][:accounts]
-  ACCOUNT_MERCHANTS = Sequel[:billing][:account_merchants]
   PERIODS = Sequel[:billing][:periods]
   USAGE_DAILY = Sequel[:billing][:usage_daily]
   USAGE_ROLLUPS = Sequel[:billing][:usage_rollups]
@@ -45,10 +44,20 @@ module Billing
   # how many of a limit are taken for things other modules own, for example
   # {"webhook_endpoints" => 2}.
   def overview(db, merchant_id, used: {})
-    Overview.new(db).call(Accounts.for_merchant(db, merchant_id), used:)
+    Overview.new(db).call(Accounts.for_merchant(db, merchant_id), merchant_id, used:)
+  end
+
+  # Opens a new organisation's account on the free plan and puts the plan's
+  # rates on its merchants. Runs in the transaction that creates them.
+  def enrol!(db, organisation_id:)
+    Jwallet::Shared::Db.require_transaction!(db)
+    Accounts.start(db, organisation_id)
+    Rates.new(db).apply_plan(Accounts.lock!(db, organisation_id), Catalog.free(db), reason: "signed up")
   end
 
   def account_id_for(db, merchant_id) = Accounts.for_merchant(db, merchant_id)[:id]
+
+  def merchant_ids(db, account_id) = Accounts.merchant_ids(db, account_id)
 
   # Newest first.
   def invoices(db, merchant_id, limit: 12)
@@ -114,7 +123,7 @@ module Billing
   # have overage waiting. Read only.
   def accounts_to_sync(db, limit: 500)
     stale = db[ACCOUNTS].exclude(stripe_subscription_id: nil)
-                        .where { (current_period_end < Sequel.lit("now()")) | (observed_at < Sequel.lit("now() - INTERVAL '1 day'")) }
+                        .where { (current_period_end < now.function) | (observed_at < Sequel.lit("now() - INTERVAL '1 day'")) }
                         .limit(limit).select_map(:id)
     (stale | db[PERIODS].where(status: "CLOSED").limit(limit).distinct.select_map(:account_id)).first(limit)
   end
@@ -125,12 +134,12 @@ module Billing
 
   # Call before adding one more of something the plan limits, with how many
   # there are now. Inside a transaction it also makes concurrent callers
-  # queue, so two of them cannot both take the last place.
-  def require_within_limit!(db, merchant_id, limit, current)
+  # queue, so two of them cannot both take the last place. account_id is an
+  # organisation's id, or account_id_for a merchant.
+  def require_within_limit!(db, account_id, limit, current)
     raise InvalidRequest, "unknown limit #{limit}" unless LIMITS.include?(limit)
 
-    account = Accounts.for_merchant(db, merchant_id)
-    account = Accounts.lock!(db, account[:id]) if db.in_transaction?
+    account = db.in_transaction? ? Accounts.lock!(db, account_id) : Accounts.find!(db, account_id)
     plan = Catalog.find!(db, account[:plan_id])
     maximum = plan["limits"][limit]
     raise LimitReached.new(plan["name"], limit, maximum) if maximum && current >= maximum

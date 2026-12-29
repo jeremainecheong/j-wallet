@@ -59,7 +59,8 @@ RSpec.describe Billing, :db do
   describe ".apply_subscription" do
     it "moves the account to the plan and charges its rates from the next payment" do
       expect(sync).to include("plan" => "growth", "subscription_status" => "ACTIVE")
-      expect(overview).to include("plan" => include("code" => "growth"), "status" => "active", "card" => include("last4" => "4242"),
+      expect(overview).to include("plan" => include("code" => "growth"), "status" => "active",
+                                  "card" => include("last4" => "4242"),
                                   "rates" => { "card_fee_bps" => 310, "card_fee_fixed" => 30, "wallet_fee_bps" => 100,
                                                "wallet_fee_fixed" => 0 })
       expect(pay(10_000)["fee_minor"]).to eq(100)
@@ -138,7 +139,9 @@ RSpec.describe Billing, :db do
       expect(counted["days"].sum { it["payments"] }).to eq(3)
 
       # Tomorrow's roll-up stores today, and the answer does not change.
-      described_class::USAGE_ROLLUPS.then { |t| db[t].insert(merchant_id: merchant, rolled_through: (Time.now - (2 * 86_400)).utc.to_date) }
+      described_class::USAGE_ROLLUPS.then do |t|
+        db[t].insert(merchant_id: merchant, rolled_through: (Time.now - (2 * 86_400)).utc.to_date)
+      end
       tomorrow = Time.now.utc.to_date + 1
       described_class::Usage.send(:roll_merchant, db, merchant, (Time.now - (2 * 86_400)).utc.to_date, tomorrow)
       expect(db[described_class::USAGE_DAILY].where(merchant_id: merchant).sum(:payments)).to eq(3)
@@ -163,7 +166,9 @@ RSpec.describe Billing, :db do
       expect(described_class.usage_charges(db, account_id).first["amount"]).to eq(50)
       expect(described_class.accounts_to_sync(db)).to include(account_id)
 
-      2.times { described_class.record_usage_charge(db, period_id: charge["period_id"], stripe_invoice_item_id: "ii_#{account_id}") }
+      2.times do
+        described_class.record_usage_charge(db, period_id: charge["period_id"], stripe_invoice_item_id: "ii_#{account_id}")
+      end
       expect(described_class.usage_charges(db, account_id)).to eq([])
       expect(period.get(:status)).to eq("BILLED")
     end
@@ -179,8 +184,8 @@ RSpec.describe Billing, :db do
 
   describe ".apply_invoice" do
     def invoice(**extra)
-      { "id" => "in_#{account_id}", "customer" => "cus_#{account_id}", "status" => "open", "number" => "JW-1", "amount_due" => 4_900,
-        "amount_paid" => 0, "amount_charged" => 0, "currency" => "usd", "created" => Time.now.to_i }
+      { "id" => "in_#{account_id}", "customer" => "cus_#{account_id}", "status" => "open", "number" => "JW-1",
+        "amount_due" => 4_900, "amount_paid" => 0, "amount_charged" => 0, "currency" => "usd", "created" => Time.now.to_i }
         .merge(extra.transform_keys(&:to_s))
     end
 
@@ -197,7 +202,8 @@ RSpec.describe Billing, :db do
       expect(platform_balance("subscription_revenue") - revenue).to eq(4_900)
       row = db[described_class::INVOICES].where(account_id:).first
       expect(journal_sums([row[:journal_id]])).to eq([0])
-      expect(described_class.invoices(db, merchant).first).to include("status" => "paid", "amount_paid" => 4_900, "number" => "JW-1")
+      expect(described_class.invoices(db,
+                                      merchant).first).to include("status" => "paid", "amount_paid" => 4_900, "number" => "JW-1")
 
       apply(at: Time.now - 60) # a late "open" does not reopen it
       expect(described_class.invoices(db, merchant).first["status"]).to eq("paid")
@@ -213,23 +219,26 @@ RSpec.describe Billing, :db do
 
   describe "limits and agreed rates" do
     it "refuses one more than the plan allows, and allows it after an upgrade" do
-      expect { described_class.require_within_limit!(db, merchant, "webhook_endpoints", 5) }
-        .to raise_error(described_class::LimitReached, "The Starter plan includes up to 5 webhook endpoints. Upgrade your plan to add more.")
+      expect { described_class.require_within_limit!(db, account_id, "webhook_endpoints", 5) }
+        .to raise_error(described_class::LimitReached,
+                        "The Starter plan includes up to 5 webhook endpoints. Upgrade your plan to add more.")
       sync
-      described_class.require_within_limit!(db, merchant, "webhook_endpoints", 5)
+      described_class.require_within_limit!(db, account_id, "webhook_endpoints", 5)
       sync(plan: "scale")
-      described_class.require_within_limit!(db, merchant, "team_members", 10_000)
+      described_class.require_within_limit!(db, account_id, "team_members", 10_000)
     end
 
     it "keeps agreed rates through plan changes until they are cleared" do
       rates = { "card_fee_bps" => 250, "card_fee_fixed" => 10, "wallet_fee_bps" => 50, "wallet_fee_fixed" => 5 }
-      expect(described_class.set_custom_rates(db, actor: "ops:ana", merchant_id: merchant, rates:, reason: "volume deal")).to eq(rates)
+      expect(described_class.set_custom_rates(db, actor: "ops:ana", merchant_id: merchant, rates:,
+                                                  reason: "volume deal")).to eq(rates)
       sync
       expect(overview).to include("custom_rates" => true, "rates" => rates)
       expect(pay(10_000)["fee_minor"]).to eq(55)
       described_class.clear_custom_rates(db, actor: "ops:ana", merchant_id: merchant, reason: "deal over")
       expect(overview["rates"]).to include("card_fee_bps" => 310)
-      expect(db[described_class::RATE_CHANGES].where(merchant_id: merchant).order(:created_at).select_map(:source)).to eq(%w[CUSTOM PLAN])
+      sources = db[described_class::RATE_CHANGES].where(merchant_id: merchant).order(:created_at).select_map(:source)
+      expect(sources).to eq(%w[CUSTOM PLAN])
     end
   end
 end

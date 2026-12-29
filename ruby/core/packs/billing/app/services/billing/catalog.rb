@@ -43,15 +43,18 @@ module Billing
     def sync(db, plans)
       raise InvalidRequest, "exactly one plan must be free" unless plans.one? { it[:monthly_price].zero? }
 
-      plans.map do |plan|
-        db[PLANS].insert_conflict(target: %i[code version]).insert(**plan, limits: Sequel.cast(JSON.generate(plan[:limits]), :jsonb))
-        stored = to_h(db[PLANS].where(code: plan[:code], version: plan[:version]).first)
-        changed = plan.keys.map(&:to_s).reject { stored[it] == plan[it.to_sym] }
-        next stored if changed.empty?
+      plans.map { publish(db, it) }.sort_by { it["position"] }
+    end
 
-        raise InvalidRequest, "plan #{plan[:code]} version #{plan[:version]} was already published with different " \
-                              "#{changed.join(', ')}; raise its version in plans.yml"
-      end.sort_by { it["position"] }
+    def publish(db, plan)
+      limits = Sequel.cast(JSON.generate(plan[:limits]), :jsonb)
+      db[PLANS].insert_conflict(target: %i[code version]).insert(**plan, limits:)
+      stored = to_h(db[PLANS].where(code: plan[:code], version: plan[:version]).first)
+      changed = plan.keys.map(&:to_s).reject { stored[it] == plan[it.to_sym] }
+      return stored if changed.empty?
+
+      raise InvalidRequest, "plan #{plan[:code]} version #{plan[:version]} was already published with different " \
+                            "#{changed.join(', ')}; raise its version in plans.yml"
     end
 
     def load_file(path = FILE)

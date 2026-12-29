@@ -22,8 +22,8 @@ module Jwallet
 
       def create_api_key(request, _call)
         handle do
-          ::Billing.require_within_limit!(@db, request.merchant_id, "api_keys",
-                                          Merchants.live_api_key_count(@db, [request.merchant_id]))
+          ::Billing.require_within_limit!(@db, ::Billing.account_id_for(@db, request.merchant_id), "api_keys",
+                                          Merchants.api_key_count(@db, request.merchant_id))
           result = Merchants.create_api_key(@db, merchant_id: request.merchant_id)
           V1::CreateApiKeyResponse.new(api_key_id: result.fetch("api_key_id"), secret: result.fetch("secret"))
         end
@@ -32,7 +32,8 @@ module Jwallet
       def authenticate_api_key(request, _call)
         handle do
           result = Merchants.authenticate(@db, secret: request.secret)
-          V1::AuthenticateApiKeyResponse.new(merchant_id: result.fetch("merchant_id"), api_key_id: result.fetch("api_key_id"))
+          V1::AuthenticateApiKeyResponse.new(merchant_id: result.fetch("merchant_id"), api_key_id: result.fetch("api_key_id"),
+                                             mode: result.fetch("mode"), expires_at_unix: result["expires_at"].to_i)
         end
       end
 

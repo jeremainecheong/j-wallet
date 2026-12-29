@@ -7,6 +7,9 @@ RSpec.describe Payments do
   it "charges a share rounded half up plus the fixed part, by method" do
     expect(described_class.fee_for(4_000, flat, method: "CARD")).to eq(116)
     expect(described_class.fee_for(4_000, flat, method: "WALLET")).to eq(116)
+    expect(described_class.fee_for(1_250, flat, method: "CARD")).to eq(36) # 36.25
+    expect(described_class.fee_for(50, flat, method: "CARD")).to eq(1) # 1.45
+    expect(described_class.fee_for(1_000, flat.merge(fee_bps: 0), method: "CARD")).to eq(0)
     expect(described_class.fee_for(10_000, plan, method: "CARD")).to eq(340)
     expect(described_class.fee_for(10_000, plan, method: "WALLET")).to eq(100)
   end

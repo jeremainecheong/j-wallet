@@ -66,7 +66,8 @@ module Billing
     # A merchant is tracked from the day it was created.
     def start_tracking(db, limit)
       merchants = Sequel[:merchants]
-      fresh = db[Merchants::TABLE].left_join(USAGE_ROLLUPS, { merchant_id: :id }).where(Sequel[:usage_rollups][:merchant_id] => nil)
+      fresh = db[Merchants::TABLE].left_join(USAGE_ROLLUPS, { merchant_id: :id })
+                                  .where(Sequel[:usage_rollups][:merchant_id] => nil)
                                   .limit(limit)
                                   .select(merchants[:id], Sequel.lit("(merchants.created_at AT TIME ZONE 'UTC')::DATE"))
       db[USAGE_ROLLUPS].insert_conflict.insert(%i[merchant_id rolled_through], fresh)

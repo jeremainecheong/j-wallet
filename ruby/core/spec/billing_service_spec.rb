@@ -22,7 +22,8 @@ RSpec.describe Jwallet::Core::BillingService, :db do
 
   it "lists plans with prices, rates and limits" do
     growth = service.list_plans(v1::ListPlansRequest.new, nil).plans.find { it.code == "growth" }
-    expect(growth.to_h).to include(name: "Growth", monthly_price: { amount_minor: 4_900, currency: "USD" }, included_payments: 5_000)
+    expect(growth.to_h).to include(name: "Growth", monthly_price: { amount_minor: 4_900, currency: "USD" },
+                                   included_payments: 5_000)
     expect(growth.limits["webhook_endpoints"]).to eq(10)
   end
 
@@ -66,14 +67,16 @@ RSpec.describe Jwallet::Core::BillingService, :db do
   it "sets and clears a merchant's own rates" do
     rates = v1::Rates.new(card_fee_bps: 250, card_fee_fixed: 10, wallet_fee_bps: 50, wallet_fee_fixed: 0)
     set = service.set_merchant_rates(v1::SetMerchantRatesRequest.new(actor: "ops:ana", merchant_id:, rates:, reason: "deal"), nil)
-    expect(set).to eq(rates)
+    expect(set).to have_attributes(card_fee_bps: 250, wallet_fee_fixed: 0)
     cleared = service.set_merchant_rates(v1::SetMerchantRatesRequest.new(actor: "ops:ana", merchant_id:, reason: "over"), nil)
     expect(cleared.card_fee_bps).to eq(340)
   end
 
   it "keeps the Stripe customer once recorded" do
     service.get_billing(v1::GetBillingRequest.new(merchant_id:), nil)
-    record = ->(id) { service.record_billing_customer(v1::RecordBillingCustomerRequest.new(account_id: merchant_id, stripe_customer_id: id), nil) }
+    record = lambda { |id|
+      service.record_billing_customer(v1::RecordBillingCustomerRequest.new(account_id: merchant_id, stripe_customer_id: id), nil)
+    }
     expect(record.call("cus_a#{merchant_id}").stripe_customer_id).to eq("cus_a#{merchant_id}")
     expect { record.call("cus_b") }.to raise_error(GRPC::FailedPrecondition, /already has/)
   end

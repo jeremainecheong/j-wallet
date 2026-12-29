@@ -21,8 +21,8 @@ RSpec.describe Merchants, :db do
 
       expect(key["secret"]).to start_with("sk_test_")
       expect(described_class.authenticate(db,
-                                          secret: key["secret"])).to eq("merchant_id" => merchant_id,
-                                                                        "api_key_id" => key["api_key_id"])
+                                          secret: key["secret"])).to include("merchant_id" => merchant_id, "mode" => "TEST",
+                                                                             "api_key_id" => key["api_key_id"])
       row = db[Merchants::API_KEYS].where(id: key["api_key_id"]).first
       expect(row.values.map(&:to_s)).not_to include(key["secret"])
       expect(key["secret"]).to start_with(row[:prefix])

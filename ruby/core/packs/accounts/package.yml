@@ -1,0 +1,8 @@
+# People who use the dashboard: sign-in, organisations, roles, invites and
+# the API keys they manage. Knows about merchants; no money pack knows it.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/onboarding
+  - packs/billing
+  - packs/integration

@@ -67,7 +67,10 @@ module Billing
       rates = rates.transform_keys(&:to_s).slice(*FIELDS)
       FIELDS.each do |field|
         range = field.end_with?("bps") ? (0..10_000) : (0..100_000)
-        raise InvalidRequest, "#{field} must be between 0 and #{range.max}" unless rates[field].is_a?(Integer) && range.cover?(rates[field])
+        unless rates[field].is_a?(Integer) && range.cover?(rates[field])
+          raise InvalidRequest,
+                "#{field} must be between 0 and #{range.max}"
+        end
       end
       rates
     end

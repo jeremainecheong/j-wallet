@@ -33,7 +33,10 @@ module Billing
       Jwallet::Shared::Db.transaction(@db) do
         period = @db[PERIODS].where(id: period_id).for_update.first or raise NotFound, "period #{period_id} not found"
         next if period[:stripe_invoice_item_id] == stripe_invoice_item_id
-        raise Conflict, "period #{period_id} is already billed as #{period[:stripe_invoice_item_id]}" if period[:status] == "BILLED"
+        if period[:status] == "BILLED"
+          raise Conflict,
+                "period #{period_id} is already billed as #{period[:stripe_invoice_item_id]}"
+        end
 
         @db[PERIODS].where(id: period_id).update(status: "BILLED", stripe_invoice_item_id:)
       end
