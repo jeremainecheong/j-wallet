@@ -112,3 +112,8 @@ export const Award = /* @__PURE__ */ icon("money/reward", paths.Award);
 export const Store = /* @__PURE__ */ icon("money/shop", paths.Store);
 export const Key = /* @__PURE__ */ icon("objects/key", paths.Key);
 export const Calendar = /* @__PURE__ */ icon("objects/calendar", paths.Calendar);
+
+// the app on a phone
+export const Scan = /* @__PURE__ */ icon("action/scan", paths.Scan);
+export const Phone = /* @__PURE__ */ icon("objects/phone", paths.Phone);
+export const Share = /* @__PURE__ */ icon("action/share", paths.Share);

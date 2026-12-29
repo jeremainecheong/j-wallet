@@ -72,7 +72,11 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     code is always drawn dark on white with its quiet margin (`components/links/QrImage`), and never with a logo over it.
 18. **Billing** answers "what would this cost me?" before it asks for a choice: the sales slider prices every plan with its fees, and the
     lowest one is outlined even when it is not the one on sale or in use. The plan in force sits on `bg-brand`, like a balance.
-18. **Rewards** are the shop's coin again. A stamp card (`components/rewards/StampCard`) is a row of empty rings that fill with that
+19. **On a phone.** Scan sits in the middle of the bar, because paying a shop is what the phone is for. A figure that may be old is grey,
+    called "Last known balance" and carries its time; it is never shown as the balance. Offline, one black bar says nothing can be paid,
+    and an error after Pay or Send says "nothing was sent" only when that is certain, else that it may have gone through
+    (`lib/app/unsent.ts`). We offer the home screen once, below something that already went well, and "Not now" holds for 60 days.
+20. **Rewards** are the shop's coin again. A stamp card (`components/rewards/StampCard`) is a row of empty rings that fill with that
     coin; the next one is dashed until the purchase is made, then struck in place, and the last ring is the reward. Cash back is one
     big amount. The offer is one plain sentence (`offerText`), the same in the wallet, at checkout and in the shop's setup, where
     the preview is the real card. Next to it stands what a round costs the shop against the card fees it saves, also when it is a loss.

@@ -4,7 +4,7 @@ import { ArtIcon } from "@/components/art-icons";
 import { RefreshCw } from "@/components/icons";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import { WalletNav, useWalletView, type WalletView } from "@/components/buyer/WalletNav";
@@ -21,6 +21,9 @@ import { formatMoney } from "@/lib/money";
 import { shortfall } from "@/lib/split";
 import { cn } from "@/lib/utils";
 import type { TopUpStart } from "./BankNews";
+import { lastBalance, rememberBalance, type LastBalance } from "@/lib/app/lastBalance";
+import { useFreshOnReturn } from "@/lib/app/fresh";
+import { LastKnown } from "./LastKnown";
 import { ActivityView } from "./ActivityView";
 import { HomeView } from "./HomeView";
 import { useRewards } from "./useRewards";
@@ -34,11 +37,12 @@ type State =
   | { kind: "loading" }
   | { kind: "signedOut" }
   | { kind: "failed"; message: string }
-  | { kind: "ready"; buyerId: string; email: string | null; wallet: Wallet; recent: ActivityEntry[] };
+  // at: when the balance was true. stale: a later look got no answer, so it may not be any more.
+  | { kind: "ready"; buyerId: string; email: string | null; wallet: Wallet; recent: ActivityEntry[]; at: number; stale: boolean };
 
 type Ready = Extract<State, { kind: "ready" }>;
 
-export type SheetName = "funds" | "topup" | "send" | "receive" | "receipt" | "request";
+export type SheetName = "funds" | "topup" | "send" | "receive" | "receipt" | "request" | "scan";
 
 // The sheets are not part of the first screen, so their code arrives on its own.
 const sheets = () => import("./WalletDialogs");
@@ -50,6 +54,7 @@ const AddFundsDialog = dynamic(() => sheets().then((m) => m.AddFundsDialog), { s
 const SendMoneyDialog = dynamic(() => sheets().then((m) => m.SendMoneyDialog), { ssr: false });
 const ReceiveDialog = dynamic(() => sheets().then((m) => m.ReceiveDialog), { ssr: false });
 const TopUpDialog = dynamic(() => topUp().then((m) => m.TopUpDialog), { ssr: false });
+const Scanner = dynamic(() => import("@/components/app/Scanner").then((m) => m.Scanner), { ssr: false });
 const ReceiptDialog = dynamic(() => import("./ReceiptDialog").then((m) => m.ReceiptDialog), { ssr: false });
 const CardsView = dynamic(() => import("./CardsView").then((m) => m.CardsView), { loading: () => <Skeleton className="h-96 rounded-3xl" /> });
 const AccountView = dynamic(() => import("./AccountView").then((m) => m.AccountView), { loading: () => <Skeleton className="h-96 rounded-3xl" /> });
@@ -58,6 +63,15 @@ const warm = () => {
   sheets().catch(() => {});
   topUp().catch(() => {});
   request().catch(() => {});
+};
+
+// The same object while nothing changed, so the opening screen settles; never one from another sign-in.
+const noChanges = () => () => {};
+let opened: LastBalance | null = null;
+const kept = () => {
+  const now = lastBalance(signedInMark());
+  if (now?.at !== opened?.at || now?.available.amountMinor !== opened?.available.amountMinor) opened = now;
+  return opened;
 };
 
 export function WalletHome() {
@@ -74,6 +88,8 @@ export function WalletHome() {
     return () => window.removeEventListener("jwallet:changed", reload);
   }, [reload]);
 
+  useFreshOnReturn(reload);
+
   useEffect(() => {
     const controller = new AbortController();
     graphql<WalletData, { currency: string }>(WALLET_QUERY, { currency: "USD" }, { signal: controller.signal })
@@ -81,7 +97,8 @@ export function WalletHome() {
         if (!viewer) return setState({ kind: "signedOut" });
         if (!signedInMark()) markSignedIn();
         const { activity, ...wallet } = viewer.wallet;
-        setState({ kind: "ready", buyerId: viewer.id, email: viewer.email, wallet, recent: activity.entries });
+        rememberBalance(wallet.available, signedInMark());
+        setState({ kind: "ready", buyerId: viewer.id, email: viewer.email, wallet, recent: activity.entries, at: Date.now(), stale: false });
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -89,13 +106,15 @@ export function WalletHome() {
           markSignedOut();
           return setState({ kind: "signedOut" });
         }
-        setState({ kind: "failed", message: error instanceof Error ? error.message : "Something went wrong." });
+        const message = error instanceof Error ? error.message : "Something went wrong.";
+        // What is on the screen stays, marked with its time: an old balance that says so beats none.
+        setState((now) => (now.kind === "ready" ? { ...now, stale: true } : { kind: "failed", message }));
       })
       .finally(() => setRefreshing(false));
     return () => controller.abort();
   }, [version]);
 
-  if (state.kind === "loading") return <WalletSkeleton />;
+  if (state.kind === "loading") return <Opening />;
   if (state.kind === "signedOut") {
     return (
       <div className="mx-auto max-w-md space-y-4">
@@ -119,6 +138,21 @@ export function WalletHome() {
     );
   }
   if (state.kind === "failed") {
+    const kept = lastBalance(signedInMark());
+    if (kept) {
+      return (
+        <div className="mx-auto max-w-lg space-y-5">
+          <h1 className="sr-only">Wallet</h1>
+          <LastKnown balance={kept} waiting={false} />
+          <p role="alert" className="text-muted-foreground px-4 text-center text-pretty">
+            {state.message} You can pay, send and see your activity once you are connected.
+          </p>
+          <Button size="lg" variant="outline" className="w-full" onClick={reload}>
+            <RefreshCw /> Try again
+          </Button>
+        </div>
+      );
+    }
     return (
       <div role="alert" className="surface mx-auto flex max-w-md flex-col items-center px-6 py-12 text-center">
         <ArtIcon name="cracked" className="mb-4 size-32" />
@@ -143,7 +177,8 @@ export function WalletHome() {
       }}
       onMoved={(wallet) => {
         // A move returns the new balance at once; the statement catches up on reload.
-        setState({ ...state, wallet });
+        rememberBalance(wallet.available, signedInMark());
+        setState({ ...state, wallet, at: Date.now(), stale: false });
         reload();
       }}
       onSignOut={async () => {
@@ -231,6 +266,16 @@ function SignedIn({
     requests.drop(id);
     onMoved(after);
   };
+  // The app icon's shortcuts open a sheet: /wallet?open=scan. Once, so a reload does not open it again.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const wanted = url.searchParams.get("open");
+    if (wanted !== "scan" && wanted !== "send" && wanted !== "request") return;
+    url.searchParams.delete("open");
+    window.history.replaceState(null, "", url);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    show(wanted);
+  }, []);
   const sheetProps = (name: SheetName) => ({
     open: sheet === name,
     onOpenChange: (open: boolean) => setSheet((now) => (open ? name : now === name ? null : now)),
@@ -240,12 +285,13 @@ function SignedIn({
   return (
     <div className={cn("mx-auto max-w-lg pb-24 md:pb-0", view === "home" && "lg:max-w-5xl")}>
       {view === "home" && <h1 className="sr-only">Wallet</h1>}
-      <WalletNav view={view} onChange={go} />
+      <WalletNav view={view} onChange={go} onScan={() => show("scan")} />
       <div key={view} className="view-in">
         {view === "home" && (
           <HomeView
             wallet={wallet}
             payable={payable}
+            staleSince={state.stale ? state.at : null}
             email={email}
             recent={recent}
             history={history}
@@ -305,19 +351,26 @@ function SignedIn({
         />
       )}
       {seen.includes("receive") && <ReceiveDialog buyerId={buyerId} email={email} {...sheetProps("receive")} />}
+      {seen.includes("scan") && <Scanner {...sheetProps("scan")} />}
       {receipt && <ReceiptDialog key={receipt.id} entry={receipt} onSendAgain={send} onSplit={split} {...sheetProps("receipt")} />}
     </div>
   );
 }
 
+// The app opening. A phone that has been here before shows its last balance while the real one is on its way.
+function Opening() {
+  const balance = useSyncExternalStore(noChanges, kept, () => null);
+  return <WalletSkeleton top={balance && <LastKnown balance={balance} />} />;
+}
+
 // The same blocks the home view fills, so nothing jumps when the money arrives.
-function WalletSkeleton() {
+function WalletSkeleton({ top }: { top: React.ReactNode }) {
   return (
     <div className="mx-auto max-w-lg lg:max-w-5xl" aria-busy="true" aria-label="Loading wallet">
       <Skeleton className="mx-auto mb-8 hidden h-13 max-w-lg rounded-full md:block" />
       <div className="flex flex-col gap-7 lg:grid lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:gap-10">
         <div className="space-y-5">
-          <Skeleton className="h-[12.9rem] w-full rounded-[2rem]" />
+          {top || <Skeleton className="h-[12.9rem] w-full rounded-[2rem]" />}
           <div className="grid grid-cols-5 gap-1">
             {[0, 1, 2, 3, 4].map((i) => (
               <Skeleton key={i} className="mx-auto my-1 mb-7 size-14 sm:size-15 rounded-full" />

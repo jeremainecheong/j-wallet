@@ -28,7 +28,8 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(self \"https://js.stripe.com\")" },
+  // The camera reads codes to pay (components/app/Scanner), on our pages only.
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=(self \"https://js.stripe.com\")" },
   // Popups stay allowed: a bank's card check may open one.
   { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
 ];

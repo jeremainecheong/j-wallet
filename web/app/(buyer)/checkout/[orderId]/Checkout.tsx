@@ -14,6 +14,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { FundingOption } from "@/graphql/checkout";
 import type { PaymentLink } from "@/graphql/paymentLinks";
 import { clearAttemptKey, forgetAttempt, markSignedOut, rememberAttempt, rememberedEmail } from "@/lib/buyerSession";
+import { noAnswer } from "@/lib/app/unsent";
 import { GraphQLRequestError } from "@/lib/graphql";
 import { covers, formatMoney, parseMoney } from "@/lib/money";
 import { afterReward, atMost, isZero } from "@/lib/rewards";
@@ -52,6 +53,8 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink }) {
   const [typed, setTyped] = useState(() => (link?.suggested ? minorToDecimal(link.suggested.amountMinor, link.suggested.currency) : ""));
   const choosing = !orderId && link?.pricing === "OPEN" ? link : null;
   const card = useRef<PaymentMethodPickerHandle>(null);
+  // A payment went out and no answer came back.
+  const unsure = useRef(false);
   const [actionNote, setActionNote] = useState<string | null>(null);
   // The card used by the attempt in flight, so a failure can reselect it, or
   // drop it again when this attempt is what saved it.
@@ -182,6 +185,7 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink }) {
           ? await payAsGuest(order.id, choice.stripePaymentMethodId, email)
           : await approve(order.id, fundingKind, choice, option?.walletAmount ?? null, reward);
       const [error] = paid.errors;
+      unsure.current = error?.code === "RETRY";
       if (error || !paid.order) {
         // A definite refusal: nothing was charged, so the next attempt gets a new key.
         if (error?.code !== "RETRY") {
@@ -213,12 +217,22 @@ export function Checkout(props: { orderId: string } | { link: PaymentLink }) {
       }
     } catch (error) {
       if (error instanceof GraphQLRequestError && error.code === "UNAUTHENTICATED") markSignedOut();
-      // The outcome is unknown (network or server error). Keep the key so a
-      // retry replays the same attempt instead of paying twice.
-      const message = error instanceof Error ? error.message : "Something went wrong.";
-      dispatch({ type: "rejected", error: { code: "RETRY", message: `${message} You can safely try again.` }, order });
+      // Unless it never left this phone, the outcome is unknown. Keep the key
+      // so a retry replays the same attempt instead of paying twice.
+      const told = noAnswer(error, unsure.current);
+      unsure.current = told.unsure;
+      dispatch({ type: "rejected", error: { code: told.unsure ? "RETRY" : "OFFLINE", message: told.message }, order });
     }
   }, [state, orderId, link, guest, email, cardFailed, usable, useIt]);
+
+  // Back online after a payment without an answer: look the order up instead of leaving the buyer to guess.
+  const waiting = state.kind === "ready" && state.error?.code === "RETRY" && orderId !== null;
+  useEffect(() => {
+    if (!waiting) return;
+    const look = () => dispatch({ type: "reload" });
+    window.addEventListener("online", look);
+    return () => window.removeEventListener("online", look);
+  }, [waiting]);
 
   // The sign-in form is gone once it worked: carry on from the name of the shop being paid.
   const arrived = useRef(false);

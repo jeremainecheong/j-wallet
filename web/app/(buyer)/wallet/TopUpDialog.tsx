@@ -224,11 +224,11 @@ function CardTopUp({
       const input = { ...parsed, ...paidWith, idempotencyKey: keys.keyFor(`topup:${parsed.amountMinor}:${Object.values(paidWith)[0]}`) };
       const { topUpWallet } = await graphql<TopUpWalletData, TopUpWalletVariables>(TOP_UP_WALLET_MUTATION, { input });
       const [refusal] = topUpWallet.errors;
-      if (refusal?.code !== "RETRY") keys.settle();
+      keys.answered(refusal?.code);
       if (refusal || !topUpWallet.topup) return setError(refusal?.message ?? "The top-up did not start.");
       setFollowing(topUpWallet.topup);
     } catch (err) {
-      setError(`${err instanceof Error ? err.message : "Something went wrong."} You can safely try again.`);
+      setError(keys.unanswered(err));
     } finally {
       setBusy(false);
       onBusy(false);
