@@ -17,6 +17,11 @@ module Types
 
     field :payment_link_id, ID, description: "The payment link it was made from; its merchantReference is then the link's title"
 
+    field :taxes, [TaxAmountType], null: false, description: "The tax inside the amount, by rate"
+    field :tax_number, String, description: "The shop's tax registration number"
+
+    def taxes = TaxAmountType.of(object.taxes, object.amount.currency)
+    def tax_number = object.tax_number.presence
     def merchant_reference = object.merchant_reference.presence
     def merchant_name = object.merchant_name.presence
     def payment_link_id = object.payment_link_id.presence

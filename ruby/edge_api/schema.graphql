@@ -1634,6 +1634,16 @@ type Order {
   """
   reward: Money
   status: OrderStatus!
+
+  """
+  The shop's tax registration number
+  """
+  taxNumber: String
+
+  """
+  The tax inside the amount, by rate
+  """
+  taxes: [TaxAmount!]!
 }
 
 enum OrderIntent {
@@ -3187,6 +3197,20 @@ enum SubscriptionStoppedBy {
   SHOP
 }
 
+type TaxAmount {
+  amount: Money!
+
+  """
+  What the shop calls it, such as GST
+  """
+  name: String!
+
+  """
+  The rate in parts per million: 88750 is 8.875%
+  """
+  percentPpm: Int!
+}
+
 type TillLine {
   name: String!
 
@@ -3205,6 +3229,10 @@ type TillSale {
   """
   confirmation: String
   expiresAt: ISO8601DateTime!
+
+  """
+  At the shop's own prices
+  """
   lines: [TillLine!]!
   merchantName: String!
 
@@ -3229,7 +3257,26 @@ type TillSale {
   """
   soldAt: String
   status: TillSaleStatus!
+
+  """
+  What to pay before a tip, tax included
+  """
   subtotal: Money!
+
+  """
+  Whether the tax came on top of the prices of the lines
+  """
+  taxAdded: Boolean!
+
+  """
+  The shop's tax registration number
+  """
+  taxNumber: String
+
+  """
+  The tax inside the subtotal, by rate
+  """
+  taxes: [TaxAmount!]!
 
   """
   Set once the customer pressed Pay
