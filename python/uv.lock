@@ -6,6 +6,7 @@ requires-python = ">=3.14"
 members = [
     "jwallet-common",
     "jwallet-loadgen",
+    "jwallet-monitor",
     "jwallet-python",
     "jwallet-recon",
     "stripe-fake",
@@ -93,12 +94,24 @@ requires-dist = [
 ]
 
 [[package]]
+name = "jwallet-monitor"
+version = "0.1.0"
+source = { editable = "packages/jwallet_monitor" }
+dependencies = [
+    { name = "jwallet-common" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "jwallet-common", editable = "packages/jwallet_common" }]
+
+[[package]]
 name = "jwallet-python"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "jwallet-common" },
     { name = "jwallet-loadgen" },
+    { name = "jwallet-monitor" },
     { name = "jwallet-recon" },
     { name = "stripe-fake" },
 ]
@@ -113,6 +126,7 @@ dev = [
 requires-dist = [
     { name = "jwallet-common", editable = "packages/jwallet_common" },
     { name = "jwallet-loadgen", editable = "packages/jwallet_loadgen" },
+    { name = "jwallet-monitor", editable = "packages/jwallet_monitor" },
     { name = "jwallet-recon", editable = "packages/jwallet_recon" },
     { name = "stripe-fake", editable = "packages/stripe_fake" },
 ]
