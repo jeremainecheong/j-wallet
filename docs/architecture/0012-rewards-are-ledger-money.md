@@ -18,7 +18,8 @@ reward that needs a loaded balance never reaches the people it is for.
   integrity check compares it with the members' credit, held or not.
 - **The shop pays, never jwallet.** Using a reward moves the money back to the shop as part of the sale. The customer pays the rest, and the
   fee and the next reward are worked out on that rest only.
-- **Every way of paying earns, once per order**, at the till, checkout and payment links: balance, card, or both. An
+- **Every way of paying earns, once per order**, at the till, checkout and payment links: balance, card,
+  [prepaid money](0017-prepaid-money-is-owed.md), or a mix. Buying a gift card is not a visit; spending it is. An
   authorised card earns when it is captured. The shop's rewards page shows what a round costs with the card fee on top.
 - **A reward can be used from a balance or with a card.** With a card it is held first, on the membership, so two checkouts cannot
   spend it. If the card is declined or the attempt ends, it is free again. If the card pays, the reward becomes a payment row of its

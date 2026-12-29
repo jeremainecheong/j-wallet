@@ -330,6 +330,61 @@ RSpec.describe Rewards, :db do
     end
   end
 
+  describe "with prepaid money" do
+    before { cashback }
+
+    # A gift card for 1,000 bought by card. Returns the credit's row.
+    def gift_card
+      order, credit = Jwallet::Shared::Db.transaction(db) do
+        Prepaid.sell!(db, merchant_id: merchant, kind: "GIFT_CARD", paid: usd(1_000), value: 1_000,
+                          owner_id: buyer, name: "Gift card")
+      end
+      answer(start(order[:id]), "succeeded")
+      credit
+    end
+
+    def order_with(credit, amount)
+      new_order(merchant, amount).tap do |order_id|
+        Jwallet::Shared::Db.transaction(db) { Prepaid.put!(db, order_id:, credit_ids: [credit[:id]]) }
+      end
+    end
+
+    def spend(order_id) = Payments.pay_with_prepaid(db, actor: "spec", key: SecureRandom.uuid, order_id:, buyer_id: buyer)
+
+    it "earns when it is spent, not when it is bought" do
+      credit = gift_card
+      expect(member).to be_nil
+      order_id = order_with(credit, 800)
+      spend(order_id)
+      expect(member[:credit]).to eq(80)
+      refund(order_id, 300)
+      expect(member[:credit]).to eq(50)
+      refund(order_id)
+      expect(member[:credit]).to eq(0)
+    end
+
+    it "goes with a card and a reward on one order, and all three come back" do
+      pay(5_000)
+      order_id = order_with(gift_card, 3_000)
+      answer(start(order_id, reward: 500), "succeeded")
+      expect(payments(order_id).map { it.values_at(:method, :amount) })
+        .to eq([["CARD", 1_500], ["PREPAID", 1_000], ["REWARD", 500]])
+      expect(member[:credit]).to eq(250)
+      expect(refund(order_id).map { it.values_at("status", "amount_minor") })
+        .to eq([["PENDING", 1_500], ["SUCCEEDED", 1_000], ["SUCCEEDED", 500]])
+      expect(member[:credit]).to eq(500)
+    end
+
+    it "cannot be bought with a reward" do
+      pay(5_000)
+      order, = Jwallet::Shared::Db.transaction(db) do
+        Prepaid.sell!(db, merchant_id: merchant, kind: "DEAL", paid: usd(1_000), value: 1_100, owner_id: buyer, name: "Deal")
+      end
+      expect { start(order[:id], reward: 100) }.to raise_error(described_class::InvalidRequest)
+      expect(member).to include(credit: 500, held: 0)
+    end
+  end
+
   # Whatever happens in whatever order, the checks after each example hold. SEED=n repeats a run.
   describe "a random mix of paying, declining, refunding, bouncing, disputing and claiming" do
     let(:random) { Random.new(Integer(ENV.fetch("SEED", Random.new_seed % 100_000))) }

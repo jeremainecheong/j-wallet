@@ -13,11 +13,11 @@ ALTER TABLE payments.payment_attempts ADD COLUMN IF NOT EXISTS reward_amount INT
 -- payment is always exactly what Stripe charged. A payment from a balance
 -- keeps its reward inside.
 ALTER TABLE payments.payments DROP CONSTRAINT IF EXISTS check_method;
+ALTER TABLE payments.payments ADD CONSTRAINT check_method CHECK (method IN ('WALLET', 'CARD', 'PREPAID', 'REWARD'));
 ALTER TABLE payments.payments DROP CONSTRAINT IF EXISTS payment_method_source;
-ALTER TABLE payments.payments ADD CONSTRAINT IF NOT EXISTS payments_method CHECK (
-  (method = 'WALLET' AND wallet_id IS NOT NULL)
-  OR (method = 'CARD' AND payment_attempt_id IS NOT NULL)
-  OR (method = 'REWARD' AND reward_amount = amount AND fee = 0)
+ALTER TABLE payments.payments ADD CONSTRAINT payment_method_source CHECK (
+  (method = 'WALLET' AND wallet_id IS NOT NULL) OR (method = 'CARD' AND payment_attempt_id IS NOT NULL)
+  OR (method = 'PREPAID' AND fee = 0) OR (method = 'REWARD' AND reward_amount = amount AND fee = 0)
 );
 
 -- A visit nobody has claimed yet has no member. It earned nothing so far:

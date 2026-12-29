@@ -107,7 +107,7 @@ test("a shop's owner turns notifications on in Settings", async ({ page }) => {
   await page.goto("/dashboard/settings");
   await phone(page).getByRole("button", { name: "Turn on" }).click();
   await expect(phone(page)).toContainText("On for this device");
-  await expect(phone(page).getByRole("switch")).toHaveCount(4);
+  await expect(phone(page).getByRole("switch")).toHaveCount(5);
   await expectUsable(page);
   await phone(page).getByRole("button", { name: "Turn off" }).click();
   await expect(phone(page).getByRole("button", { name: "Turn on" })).toBeVisible();

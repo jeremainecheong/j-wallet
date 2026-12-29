@@ -13,7 +13,8 @@
 #
 # The rules, in one place:
 # - A visit earns once per order, on the money paid for it: balance, card,
-#   prepaid money. Buying prepaid money is not a visit; spending it is. What a reward paid for earns nothing, so rewards never earn rewards.
+#   prepaid money. Buying prepaid money is not a visit; spending it is. What a
+#   reward paid for earns nothing, so rewards never earn rewards.
 # - Someone who pays without an account has CLAIM_DAYS to claim what they
 #   earned. Until then the shop sets nothing aside.
 # - Shares are rounded down, so splitting an order never earns more.

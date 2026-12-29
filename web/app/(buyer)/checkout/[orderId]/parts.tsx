@@ -180,6 +180,9 @@ export function Paid({
         {authorized ? `${name} takes the ${amount} when your order ships.` : free ? `Your reward covered it at ${name}.` : `${amount} is with ${name}.`}
         {guest?.email && ` Your receipt is on its way to ${guest.email}.`}
       </p>
+      <div className="mt-7 -mb-7 empty:hidden">
+        <PaidReward orderId={order.id} offer={offer} outcome={outcome} email={guest?.email} />
+      </div>
       <div className="relative mt-7">
         <div aria-hidden className="relative z-10 mx-2 h-3 rounded-full bg-gradient-to-b from-neutral-950 to-neutral-700 ring-1 ring-black/10 dark:ring-white/15" />
         <div className="-mt-1.5 overflow-hidden px-6 pb-8">
@@ -196,7 +199,6 @@ export function Paid({
           </div>
         </div>
       </div>
-      <PaidReward orderId={order.id} offer={offer} outcome={outcome} email={guest?.email} />
       {!guest && <HearFromShop orderId={order.id} />}
       {finish ? (
         <Button size="xl" className={cn("mb-2 w-full", onDone && "sticky bottom-3 z-20")} onClick={finish}>
