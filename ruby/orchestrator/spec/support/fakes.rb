@@ -83,7 +83,7 @@ module Fakes
   # Core's side: maps PaymentIntents to attempt statuses, forward-only.
   class Core
     STATUS = { "requires_action" => "REQUIRES_ACTION", "requires_capture" => "AUTHORIZED",
-               "succeeded" => "CAPTURED", "canceled" => "CANCELED" }.freeze
+               "processing" => "PROCESSING", "succeeded" => "CAPTURED", "canceled" => "CANCELED" }.freeze
 
     attr_reader :log, :attempts
 

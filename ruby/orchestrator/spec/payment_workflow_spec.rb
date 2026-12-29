@@ -134,6 +134,18 @@ RSpec.describe Jwallet::Orchestrator::Workflows::Payment do
     expect(core.log.last).to eq([:apply, "lookup", "succeeded"])
   end
 
+  it "waits days for a bank, reading Stripe now and then in case a webhook is lost" do
+    stripe.create_outcome = "processing"
+    result = with_workflow(input.merge("payment_type" => "us_bank_account")) do |handle|
+      wait_for_status(handle, "PROCESSING")
+      stripe.set_status("pi_#{attempt_id}", "succeeded")
+      handle.result
+    end
+    expect(result["status"]).to eq("CAPTURED")
+    expect(stripe.names).to eq(%i[create retrieve])
+    expect(stripe.calls.first.last).to include("payment_type" => "us_bank_account")
+  end
+
   it "cancels 3D Secure the buyer never completes" do
     stripe.create_outcome = "requires_action"
     expect(run_workflow["status"]).to eq("CANCELED")
