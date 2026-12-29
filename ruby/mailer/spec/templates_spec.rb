@@ -40,6 +40,14 @@ RSpec.describe Jwallet::Mailer::Templates do
     expect(text).to include("Paid with: Visa ending 4242")
   end
 
+  it "shows the tax inside by rate, and the shop's number only with it" do
+    taxes = [{ "name" => "GST", "percent_ppm" => 90_000, "amount_minor" => 100 },
+             { "name" => "Food", "percent_ppm" => 88_750, "amount_minor" => 5 }]
+    text = render("receipt", taxes:, tax_number: "M-1").text
+    expect(text).to include("Includes GST 9%: $1.00", "Includes Food 8.875%: $0.05", "Tax number: M-1")
+    expect(render("receipt", taxes: nil, tax_number: nil).text).not_to include("Tax number")
+  end
+
   it "shows what a reward covered, and what came back to it" do
     wallet = { "method" => "WALLET", "amount_minor" => 350 }
     text = render("receipt", amount_minor: 350, reward_minor: 450, payments: [wallet]).text

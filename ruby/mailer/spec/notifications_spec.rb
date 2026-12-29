@@ -73,6 +73,18 @@ RSpec.describe Jwallet::Mailer::Notifications, :db do
                                            "payments" => [include("method" => "WALLET")])
   end
 
+  it "adds up the tax on a receipt by rate" do
+    order_id, = paid_order(wallet(buyer_id))
+    admin_db[Sequel[:onboarding][:merchants]].where(id: merchant_id).update(tax_number: "M-1")
+    [["Bun", 1_000, 80], ["Bun again", 1_000, 81], ["Beans", 500, 0]].each_with_index do |(name, amount, tax), position|
+      insert(:orders, :order_lines, order_id:, position:, merchant_id:, kind: "SALE", name:, quantity: 1, amount:, tax:,
+                                    **(tax.zero? ? {} : { tax_rate_id: SecureRandom.uuid, tax_name: "GST", tax_ppm: 90_000 }))
+    end
+    notify(event("order.completed", merchant_id:, order: { id: order_id }))
+    expect(queued.first[:data]).to include("tax_number" => "M-1",
+                                           "taxes" => [{ "name" => "GST", "percent_ppm" => 90_000, "amount_minor" => 161 }])
+  end
+
   it "leaves what a reward covered out of what was paid" do
     order_id, payment_id = paid_order(wallet(buyer_id))
     admin_db[Sequel[:payments][:payments]].where(id: payment_id).update(reward_amount: 450)
