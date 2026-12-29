@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: { template: "%s · jwallet for busine
 // Signing in, signing up and joining a team: one card on the vault.
 export default function AccountLayout({ children }: { children: React.ReactNode }) {
   return (
-    <main className="bg-vault text-vault-foreground relative isolate flex min-h-dvh flex-col items-center px-4 py-8">
+    <main className="bg-vault text-vault-foreground relative isolate flex min-h-dvh [background-size:auto,auto,cover] flex-col items-center px-4 py-8">
       <div className="flex w-full max-w-5xl items-center justify-between">
         <Logo suffix="Business" />
         <SandboxBadge />
