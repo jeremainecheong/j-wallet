@@ -6,7 +6,8 @@ import { Search } from "@/components/icons";
 import type { NavItem } from "./ConsoleNav";
 
 // Where typed words can be looked up, such as "Find an order" at /dashboard?q=.
-export type CommandSearch = { label: string; href: string };
+// "customers" is the console's search for people, whose words never go in an address.
+export type CommandSearch = { label: string; href: string } | "customers";
 
 const CommandDialog = dynamic(() => import("./CommandDialog").then((m) => m.CommandDialog));
 

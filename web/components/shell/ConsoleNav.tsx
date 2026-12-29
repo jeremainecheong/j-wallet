@@ -6,7 +6,7 @@ import { BookOpen, Gavel, Key, Landmark, LayoutDashboard, QrCode, Receipt, Scale
 import { cn } from "@/lib/utils";
 
 // Icons by name so server layouts can pass plain data.
-const ICONS = { dashboard: LayoutDashboard, links: QrCode, payouts: Landmark, webhooks: Webhook, recon: Scale, disputes: Gavel, ledger: BookOpen, audit: ShieldCheck, keys: Key, team: Users, billing: Receipt, settings: Settings } satisfies Record<
+const ICONS = { dashboard: LayoutDashboard, links: QrCode, payouts: Landmark, webhooks: Webhook, recon: Scale, disputes: Gavel, ledger: BookOpen, audit: ShieldCheck, keys: Key, team: Users, customers: Users, billing: Receipt, settings: Settings } satisfies Record<
   string,
   Icon
 >;

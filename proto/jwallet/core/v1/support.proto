@@ -52,10 +52,12 @@ message CustomerMatch {
   string email = 3;
   // Something is stopped for them now.
   bool stopped = 4;
-  // email, name, shop_name, order_reference or number.
+  // email, receipt_email, name, shop_name, order_reference or number.
   string matched_on = 5;
   // What the number or order reference belongs to.
   MatchedRecord record = 6;
+  // TEST or LIVE for a shop: one business has one of each, with the same name.
+  string mode = 7;
 }
 
 message MatchedRecord {

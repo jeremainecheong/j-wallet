@@ -39,3 +39,8 @@ GRANT SELECT ON onboarding.restrictions TO ops_reader;
 GRANT USAGE ON SCHEMA ops TO ops_reader;
 CREATE VIEW IF NOT EXISTS audit.staff_names AS SELECT id, name FROM ops.operators;
 GRANT SELECT ON audit.staff_names TO ops_reader;
+
+-- Someone who paid by card without an account is known only by the address
+-- they gave for the receipt.
+CREATE INDEX IF NOT EXISTS payment_attempts_by_receipt_email ON payments.payment_attempts (lower(receipt_email), created_at DESC)
+  WHERE receipt_email IS NOT NULL;

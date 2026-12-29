@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { DataError, Empty, JsonDetails, Loading } from "@/components/ops/parts";
 import { ui as styles } from "@/components/ops/ui";
 import { opsQuery } from "@/lib/ops/client";
+import { pathOfTarget } from "@/lib/ops/customers";
 import { formatTime, humanize } from "@/lib/ops/format";
 import { AUDIT_PAGE, type AuditEvent } from "@/lib/ops/queries";
 
@@ -16,7 +17,7 @@ export default function AuditPage({ searchParams }: { searchParams: SearchParams
     <>
       <h1 className={styles.pageTitle}>Audit log</h1>
       <p className={styles.lead}>
-        Who signed in, who was refused, and what each member of staff opened. Entries can be added but never changed or
+        Who signed in, who was refused, which customers each member of staff opened, and what they stopped or allowed. Entries can be added but never changed or
         removed. Only administrators can read this page.
       </p>
       <Suspense fallback={<Loading />}>
@@ -48,7 +49,7 @@ async function AuditContent({ searchParams }: { searchParams: SearchParams }) {
         )}
         {!filters.action && (
           <Link href={pagesLink(filters)} className={styles.buttonGhost}>
-            {filters.pageViews ? "Hide pages opened" : "Also show pages opened"}
+            {filters.pageViews ? "Hide what staff looked at" : "Also show what staff looked at"}
           </Link>
         )}
       </div>
@@ -62,7 +63,14 @@ function pagesLink({ actorId, pageViews }: { actorId?: string; pageViews: boolea
   return query ? `/audit?${query}` : "/audit";
 }
 
+function Target({ target }: { target: string }) {
+  const path = pathOfTarget(target);
+  const className = "text-muted-foreground font-mono text-xs break-all";
+  return <> {path ? <Link href={path} className={`${className} underline underline-offset-4`}>{target}</Link> : <span className={className}>{target}</span>}</>;
+}
+
 function who(event: AuditEvent): string {
+  if (event.actorName) return event.actorName;
   return typeof event.details?.actor_name === "string" ? event.details.actor_name : humanize(event.actorType);
 }
 
@@ -76,7 +84,7 @@ function AuditTable({ events }: { events: AuditEvent[] }) {
             <Link href={`/audit?action=${encodeURIComponent(event.action)}`} className="font-medium underline-offset-4 hover:underline">
               {humanize(event.action.replaceAll(".", " "))}
             </Link>
-            {event.target && <span className="text-muted-foreground font-mono text-xs break-all"> {event.target}</span>}
+            {event.target && <Target target={event.target} />}
           </p>
           <p className="text-muted-foreground text-xs md:text-right">
             {event.actorId ? (

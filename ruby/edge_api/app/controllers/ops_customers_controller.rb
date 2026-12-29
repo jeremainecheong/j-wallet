@@ -62,23 +62,27 @@ class OpsCustomersController < ApplicationController
   end
 
   def match(found)
-    record = found.record && { type: found.record.type, id: found.record.id, amount: found.record.amount && money(found.record.amount) }
-    { kind: found.customer.kind, id: found.customer.id, name: found.name, email: found.email, stopped: found.stopped,
-      matched_on: found.matched_on, record: }
+    record = found.record && { type: found.record.type, id: found.record.id,
+                               amount: found.record.amount && money(found.record.amount) }
+    { kind: found.customer.kind, id: found.customer.id, **fields(found, :name, :email, :mode, :stopped, :matched_on), record: }
   end
 
   def customer(found)
     { kind: found.customer.kind, id: found.customer.id, joined_at: time(found.joined_at_unix),
       last_seen_at: time(found.last_seen_at_unix),
-      **found.to_h.slice(:name, :email, :details_hidden, :may_act, :verification, :country, :mode, :people),
+      **fields(found, :name, :email, :details_hidden, :may_act, :verification, :country, :mode),
+      people: found.people.map { fields(it, :name, :email, :role) },
       balances: found.balances.map { { bucket: it.bucket, **money(it.amount) } },
       products: found.products.map { product(it) } }
   end
 
   def product(found)
-    stops = found.stops.map { { **it.to_h.slice(:id, :reason, :note, :stopped_by), stopped_at: time(it.stopped_at_unix) } }
+    stops = found.stops.map { { **fields(it, :id, :reason, :note, :stopped_by), stopped_at: time(it.stopped_at_unix) } }
     { product: found.product, allowed: found.allowed, reasons: found.reasons.to_a, stops: }
   end
+
+  # to_h leaves out what is empty or false; the console expects every field.
+  def fields(message, *names) = names.to_h { [it, message[it.to_s]] }
 
   # A string, like every amount the console reads, so no digit is lost in JavaScript.
   def money(amount) = { amount_minor: amount.amount_minor.to_s, currency: amount.currency }
