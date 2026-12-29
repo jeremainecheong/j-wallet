@@ -1,0 +1,12 @@
+# What staff see and do about one customer. Knows about buyers, shops and
+# their balances; no other pack knows it.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/audit
+  - packs/funds
+  - packs/identity
+  - packs/ledger
+  - packs/onboarding
+  - packs/operators
+  - packs/wallet

@@ -49,7 +49,9 @@ module Onboarding
       names = %w[first_name last_name].to_h do |name|
         [name.to_sym, Jwallet::Shared::FieldCipher.default.encrypt(person[name], context: "people.#{name}:#{id}")]
       end
-      @db[PEOPLE].insert(id:, merchant_id:, relationship:, email: person["email"], **names)
+      # So that support can find them by a name nobody can read here.
+      name_tokens = Jwallet::Shared::NameIndex.default.column(*person.values_at("first_name", "last_name"))
+      @db[PEOPLE].insert(id:, merchant_id:, relationship:, email: person["email"], name_tokens:, **names)
     end
 
     def normalize(input)
