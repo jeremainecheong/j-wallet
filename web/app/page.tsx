@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { CollectedWidget } from "@/components/home/CollectedWidget";
+import { Film } from "@/components/home/Film";
 import { FreeOne } from "@/components/home/FreeOne";
 import { PayTabs } from "@/components/home/PayTabs";
 import { StampPhone } from "@/components/home/StampPhone";
@@ -9,15 +10,16 @@ import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
 import { Actions } from "@/components/site/Actions";
 import { PublicFooter } from "@/components/site/PublicFooter";
 import { PublicHeader } from "@/components/site/PublicHeader";
+import { shared } from "@/lib/share";
 
-// Written for one reader: the owner of a shop, whatever it sells. One idea, clear in the first screen: customers pay, the
-// shop's stamp lands by itself, and they come back. Everything claimed here is something the app does today.
+// Written for one reader: the owner of a shop, whatever it sells. One idea, the same as the film's: big chains have an app
+// that keeps people coming back, and now every shop can. Everything claimed here is something the app does today.
 // The photographs in public/art/money-* are clean plates; every word and control is real HTML. The hero and the closing
 // band have fixed light and dark tones, so they keep their own text colours in either theme.
 
 export const metadata: Metadata = {
-  title: { absolute: "jwallet: turn first-time customers into regulars" },
-  description: "Stamps and cash back, built into paying. For any shop, whatever it sells. No paper cards, no phone numbers, no app to build.",
+  title: { absolute: "jwallet: big chain loyalty, for every shop" },
+  ...shared("jwallet: big chain loyalty, for every shop", "Customers pay, earn and order ahead, all in one. Turn first-time customers into regulars, with no paper cards and no app to build."),
 };
 
 const STEPS = [
@@ -42,41 +44,45 @@ export default function Home() {
       <main className="flex-1">
         <section className="relative isolate overflow-clip bg-[#e2e1df] text-neutral-950">
           <Image src="/art/money-hero.webp" alt="" fill priority sizes="100vw" className="-z-10 object-cover object-[center_62%]" />
-          <div className="relative z-10 mx-auto flex max-w-6xl flex-col items-center px-5 pt-28 text-center md:pt-32">
-            <p className="rise-in text-[0.95rem] font-medium text-neutral-700">For any shop, whatever you sell</p>
-            <h1 className="font-display rise-in mt-4 max-w-4xl text-[2.6rem] leading-[1.03] text-balance max-[22rem]:text-[2.2rem] sm:text-6xl md:text-[4.75rem]">
-              Turn first-time customers into regulars.
+          <div className="relative z-10 mx-auto flex max-w-6xl flex-col items-center px-5 pt-28 text-center">
+            <h1 className="font-display rise-in max-w-4xl text-[2.6rem] leading-[1.03] text-balance max-[22rem]:text-[2.2rem] sm:text-6xl md:text-[4.75rem]">
+              Big chain loyalty, for every shop.
             </h1>
             <p className="rise-in mt-6 max-w-xl text-lg text-balance text-neutral-800 md:text-xl" style={{ "--i": 1 } as React.CSSProperties}>
-              Your stamp card, built into paying. Customers pay with jwallet, the stamp lands by itself, and the free one brings them back.
+              Big chains have an app that keeps people coming back. Now your shop has one too. Customers pay, earn and order ahead, all in one.
             </p>
             <div className="rise-in mt-8" style={{ "--i": 2 } as React.CSSProperties}>
               <Actions className="justify-center" />
             </div>
 
-            <div className="rise-in mt-12 mb-14 md:mt-14 md:mb-16" style={{ "--i": 3 } as React.CSSProperties}>
-              <StampPhone />
+            <div className="rise-in mt-12 mb-16 w-full max-w-4xl md:mt-10 md:mb-24" style={{ "--i": 3 } as React.CSSProperties}>
+              <Film />
             </div>
           </div>
 
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#141414] to-transparent" />
         </section>
 
-        <section aria-labelledby="how" className="reveal mx-auto max-w-6xl px-5 pt-24 md:pt-32">
-          <h2 id="how" className="font-display max-w-3xl text-[2.15rem] leading-[1.1] text-balance md:text-[2.7rem]">
-            A loyalty programme like the big chains have, without building an app.
-          </h2>
-          <ol className="mt-10 grid gap-x-10 gap-y-9 md:grid-cols-3">
-            {STEPS.map(([title, body], i) => (
-              <li key={title} className="border-foreground border-t pt-4">
-                <span aria-hidden className="tabular text-muted-foreground text-sm">
-                  {i + 1}
-                </span>
-                <h3 className="mt-2 text-lg font-semibold tracking-tight">{title}</h3>
-                <p className="text-muted-foreground mt-1.5 max-w-sm text-pretty">{body}</p>
-              </li>
-            ))}
-          </ol>
+        <section aria-labelledby="how" className="reveal mx-auto grid max-w-6xl items-center gap-14 px-5 pt-24 md:pt-32 lg:grid-cols-[1fr_38.5rem] lg:gap-10">
+          <div>
+            <h2 id="how" className="font-display text-[2.15rem] leading-[1.1] text-balance md:text-[2.7rem]">
+              Turn first-time customers into regulars.
+            </h2>
+            <ol className="mt-9 grid gap-7">
+              {STEPS.map(([title, body], i) => (
+                <li key={title} className="flex gap-5 border-t pt-4">
+                  <span aria-hidden className="tabular text-muted-foreground text-sm leading-7">
+                    {i + 1}
+                  </span>
+                  <div>
+                    <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
+                    <p className="text-muted-foreground mt-1 max-w-md text-pretty">{body}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <StampPhone />
         </section>
 
         <section className="reveal mx-auto max-w-6xl px-5 pt-24 md:pt-32">

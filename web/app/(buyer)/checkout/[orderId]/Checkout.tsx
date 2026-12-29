@@ -10,6 +10,7 @@ import { RadioGroup } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useOnce } from "@/components/buyer/useOnce";
 import type { FundingOption, Order, OrderDiscount } from "@/graphql/checkout";
 import type { PaymentLink } from "@/graphql/paymentLinks";
 import type { TillSale } from "@/graphql/tillSales";
@@ -79,6 +80,8 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
   const [typed, setTyped] = useState(() => (link?.suggested ? minorToDecimal(link.suggested.amountMinor, link.suggested.currency) : ""));
   const choosing = !orderId && link?.pricing === "OPEN" ? link : null;
   const card = useRef<PaymentMethodPickerHandle>(null);
+  const [cardReady, setCardReady] = useState(false);
+  const once = useOnce();
   // A payment went out and no answer came back.
   const unsure = useRef(false);
   const [actionNote, setActionNote] = useState<string | null>(null);
@@ -113,7 +116,8 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
   }, []);
 
   // Whoever came here to pay from their balance starts with signing in.
-  const askToSignIn = useRef(isPaymentWindow());
+  const [small] = useState(isPaymentWindow);
+  const askToSignIn = useRef(small);
   useEffect(() => {
     if (state.kind !== "loading") return;
     const controller = new AbortController();
@@ -494,9 +498,10 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
     case "paying": {
       const busy = state.kind === "paying" || opening;
       const problem = choosing && amountProblem(choosing, typed);
-      const canPay = payable(state.order) && state.selected !== null && !problem && !coding;
       const rest = afterPrepaid(state.order.amount, prepaid);
       const covered = prepaid !== null && isZero(rest);
+      const chosen = covered || state.selected === "WALLET" || (state.selected !== null && cardReady);
+      const canPay = payable(state.order) && state.selected !== null && chosen && !problem && !coding;
       const ahead = credit && prepaidPart(state.order.amount, credit);
       const due = reward ? afterReward(rest, reward) : rest;
       // Its row says what the balance would hold afterwards, also while another way is picked.
@@ -567,7 +572,7 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
                 className="space-y-4"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  void pay();
+                  once(pay);
                 }}
               >
                 {credit && ahead && !problem && (
@@ -627,7 +632,7 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
                   />
                 )}
                 {!covered && (state.selected === "CARD" || state.selected === "SPLIT") && (
-                  <PaymentMethodPicker ref={card} disabled={busy} guest={guest} prefer={cardPrefs.prefer} hide={cardPrefs.hide} />
+                  <PaymentMethodPicker ref={card} disabled={busy} guest={guest} prefer={cardPrefs.prefer} hide={cardPrefs.hide} onReady={setCardReady} />
                 )}
                 {guest && (
                   <div className="space-y-2">
@@ -670,7 +675,7 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
                 </Alert>
               </>
             )}
-            {payable(state.order) && !guest && !around && !problem && !covered && !isZero(due) && (useCredit || !ahead) && (
+            {payable(state.order) && !guest && !around && !small && !problem && !covered && !isZero(due) && (useCredit || !ahead) && (
               <DealOffer
                 shop={dealShop(state.order.id, link, sale)}
                 name={state.order.merchantName ?? payee ?? "this shop"}

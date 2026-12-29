@@ -34,7 +34,9 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
    (`app/`, `public/brand/`) and sharing image come from `design/icons/appicon.py` through the same `build.py`.
 6. **Voice.** The public pages (`/`, `/pricing`) talk to one reader: the owner of a shop, whatever it sells. No trade is singled out: examples come
    from different kinds of shops, never all from one. One idea comes first and
-   has to be clear in five seconds: turn first-time customers into regulars, with a stamp card built into paying. Lower fees come second, as
+   has to be clear in five seconds, in the launch film's words: big chain loyalty, for every shop. Under it, how: turn
+   first-time customers into regulars, with a stamp card built into paying. The film (`public/film`, `components/home/Film`) loads nothing until someone
+   presses play, and always plays with sound. Lower fees come second, as
    what pays for part of the reward. Nobody is ever told to load money first: every way of paying earns, someone new keeps theirs with an email, and a balance is a choice
    regulars make. Say what the app does
    and nothing more: no invented customers, ratings or certificates, and say it when a card service would be cheaper. Never how it is built (no
