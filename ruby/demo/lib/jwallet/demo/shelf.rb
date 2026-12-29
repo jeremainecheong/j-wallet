@@ -10,7 +10,8 @@ module Jwallet
       choice = ->(name, price = 0, **more) { { name:, price:, **more } }
       size = { name: "Size", kind: "ONE", choices: [choice.call("Small"), choice.call("Large", 80)] }
       milk = { name: "Milk", kind: "ONE",
-               choices: [choice.call("Whole"), choice.call("Oat", 60), choice.call("Almond", 60), choice.call("Soy", 50, available: false)] }
+               choices: [choice.call("Whole"), choice.call("Oat", 60), choice.call("Almond", 60),
+                         choice.call("Soy", 50, available: false)] }
       extras = { name: "Extras", kind: "ANY",
                  choices: [choice.call("Extra shot", 90), choice.call("Vanilla", 50), choice.call("Decaf")] }
       oat = { **milk, choices: [choice.call("Oat"), choice.call("Whole"), choice.call("Almond")] }
