@@ -13,9 +13,9 @@ const plan = (id: string, price: number, bps: number, included: number | null, o
   rates: { card: { bps, fixed: 30 }, wallet: { bps: 100, fixed: 0 } },
   limits: {},
 });
-const starter = plan("starter", 0, 340, null);
-const growth = plan("growth", 4_900, 310, 5_000, 2);
-const scale = plan("scale", 24_900, 290, 50_000, 1);
+const starter = plan("starter", 0, 330, null);
+const growth = plan("growth", 4_900, 290, 5_000, 2);
+const scale = plan("scale", 14_900, 290, 50_000, 1);
 
 describe("plans", () => {
   it("writes rates and prices the way people say them", () => {
@@ -27,8 +27,8 @@ describe("plans", () => {
   });
 
   it("adds up the plan, its fees and the payments over what it includes", () => {
-    expect(monthlyCost(starter, 100_000, 25)).toBe(3_400 + 750);
-    expect(monthlyCost(growth, 1_000_000, 5_010)).toBe(4_900 + 31_000 + 150_300 + 20);
+    expect(monthlyCost(starter, 100_000, 25)).toBe(3_300 + 750);
+    expect(monthlyCost(growth, 1_000_000, 5_010)).toBe(4_900 + 29_000 + 150_300 + 20);
   });
 
   it("finds the cheapest plan as a shop grows", () => {
@@ -66,7 +66,7 @@ describe("plans", () => {
     expect(SALES_STEPS[salesStep(4_800_000)]).toBe(50_000);
     expect(SALES_STEPS[salesStep(10 ** 12)]).toBe(1_000_000);
     const start = (current: Plan) => SALES_STEPS[stepFor(current, [starter, growth, scale], 4_000)];
-    expect([start(starter), start(growth), start(scale)]).toEqual([10_000, 20_000, 150_000]);
+    expect([start(starter), start(growth), start(scale)]).toEqual([10_000, 15_000, 500_000]);
   });
 
   it("names invoices in the shop's words", () => {
