@@ -5,6 +5,7 @@ import { Monitor } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { SalesTax } from "@/components/tax/SalesTax";
+import { TeamNotifications } from "@/components/team/TeamPush";
 import { NameForm, SignOutDeviceButton, SignOutEverywhereButton } from "@/components/team/settings";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,7 +15,7 @@ import type { TaxSettings } from "@/lib/tax";
 import { currentTeam, teamApi } from "@/lib/team/api";
 import { ago, deviceName, nowUnix } from "@/lib/team/format";
 import { roleLabel } from "@/lib/team/roles";
-import { can } from "@/lib/team/team";
+import { can, type Team } from "@/lib/team/team";
 import type { Device } from "@/lib/team/types";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -29,6 +30,9 @@ export default function SettingsPage() {
     </>
   );
 }
+
+// The kinds their role never gets (Push::Notifications::ROLES in the mailer decides).
+const unheard = (team: Team) => [...(can(team, "account.manage") ? [] : ["payouts"]), ...(can(team, "payments.manage") ? [] : ["disputes"])];
 
 async function Settings() {
   const team = await currentTeam();
@@ -77,6 +81,15 @@ async function Settings() {
           <CardDescription>Worked out on every sale and shown on receipts.</CardDescription>
         </CardHeader>
         <SalesTax tax={tax} mayEdit={can(team, "account.manage")} />
+      </Card>
+      <Card className="gap-2 lg:col-span-2">
+        <CardHeader>
+          <CardTitle>Notifications</CardTitle>
+          <CardDescription>On your phone or computer, for you alone. Colleagues choose their own.</CardDescription>
+        </CardHeader>
+        <CardContent className="px-2">
+          <TeamNotifications userId={user.id} hidden={unheard(team)} />
+        </CardContent>
       </Card>
       <Card className="gap-2 lg:col-span-2">
         <CardHeader>

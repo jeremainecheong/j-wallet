@@ -2,6 +2,7 @@
 
 import { ArtIcon } from "@/components/art-icons";
 import { Bell, Check, Loader2, MoreHorizontal, Plus, RefreshCw } from "@/components/icons";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Coin } from "@/components/brand/Coin";
@@ -19,10 +20,13 @@ import type { RequestDraft } from "./RequestDialog";
 import { Section, ViewHeader } from "./parts";
 import type { Requests } from "./useRequests";
 
+const RequestSuggestion = dynamic(() => import("./Suggestion").then((m) => m.RequestSuggestion), { ssr: false });
+
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
 // Everything still open between the buyer and other people, and what came of the rest.
 export function RequestsView({
+  buyerId,
   requests,
   wallet,
   onRequest,
@@ -30,6 +34,8 @@ export function RequestsView({
   onShort,
   onRetry,
 }: {
+  // Null for sandbox guests, whose wallet lasts as long as the browser remembers it.
+  buyerId: string | null;
   requests: Requests;
   wallet: Wallet;
   onRequest: (draft?: RequestDraft) => void;
@@ -62,6 +68,7 @@ export function RequestsView({
               <IncomingRequests requests={incoming} wallet={wallet} onPaid={onPaid} onShort={onShort} />
             </Section>
           )}
+          {buyerId && asks.some((ask) => askProgress(ask).waiting > 0) && <RequestSuggestion buyerId={buyerId} />}
           <Section title="You asked for">
             {asks.length === 0 ? (
               <div className="surface flex flex-col items-center px-6 py-8 text-center">

@@ -279,6 +279,15 @@ function SignedIn({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     show(wanted);
   }, []);
+  // Once a day jwallet hears that notifications are still wanted here. Nothing on the page waits for it.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      Promise.all([import("@/lib/app/push"), import("@/lib/buyer/push")])
+        .then(([{ keepPushFresh }, { buyerPush }]) => keepPushFresh(buyerPush, buyerId))
+        .catch(() => {});
+    }, 3_000);
+    return () => clearTimeout(timer);
+  }, [buyerId]);
   const sheetProps = (name: SheetName) => ({
     open: sheet === name,
     onOpenChange: (open: boolean) => setSheet((now) => (open ? name : now === name ? null : now)),
@@ -292,6 +301,7 @@ function SignedIn({
       <div key={view} className="view-in">
         {view === "home" && (
           <HomeView
+            buyerId={buyerId}
             wallet={wallet}
             payable={payable}
             staleSince={state.stale ? state.at : null}
@@ -316,7 +326,7 @@ function SignedIn({
           />
         )}
         {view === "requests" && (
-          <RequestsView requests={requests} wallet={payable} onRequest={ask} onPaid={paid} onShort={topUpFor} onRetry={onRefresh} />
+          <RequestsView buyerId={email && buyerId} requests={requests} wallet={payable} onRequest={ask} onPaid={paid} onShort={topUpFor} onRetry={onRefresh} />
         )}
         {view === "pots" && <PotsView savings={savings} wallet={payable} onMoved={onMoved} onRetry={onRefresh} />}
         {view === "activity" && <ActivityView history={history} onOpen={openReceipt} />}
