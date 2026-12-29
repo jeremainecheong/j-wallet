@@ -30,7 +30,9 @@ module Idempotency
   #
   # refusals: the errors that are answers rather than failures, each with the
   # names of the attributes its constructor takes, so a replay can raise it
-  # again: { Ledger::InsufficientFunds => %i[ledger_account_id] }.
+  # again: { Ledger::InsufficientFunds => %i[ledger_account_id] }. An error's
+  # own subclasses count too (Orders::SoldOut is an Orders::NotPayable) and
+  # must take the same arguments.
   def settle(db, actor:, operation:, key:, params:, refusals:, &effect)
     request = { actor:, operation:, key:, params: }
     Jwallet::Shared::Db.transaction(db) { run(db, **request, refusals:, &effect) }
@@ -74,14 +76,15 @@ module Idempotency
     response = JSON.parse(row[:response])
     return response unless row[:status] == "REFUSED"
 
-    error = refusals.keys.find { it.name == response["error"] } or raise KeyReused, "idempotency key was refused before"
+    known = refusals.keys.flat_map { [it, *it.subclasses] }
+    error = known.find { it.name == response["error"] } or raise KeyReused, "idempotency key was refused before"
     raise error.new(*response["arguments"])
   end
 
   # Records the refusal under the key. False when the key is already settled,
   # by this very refusal being replayed or by another copy of the request.
   def refuse(db, error, refusals:, actor:, operation:, key:, params:)
-    attributes = refusals.fetch(error.class) { return true }
+    attributes = refusals.fetch(error.class) { refusals.find { |listed, _| error.is_a?(listed) }.last }
     response = { "error" => error.class.name, "arguments" => attributes.map { error.public_send(it) } }
     row = { actor:, operation:, idem_key: key, fingerprint: Sequel.blob(fingerprint(params)), status: "REFUSED",
             response: Sequel.cast(JSON.generate(response), :jsonb) }
