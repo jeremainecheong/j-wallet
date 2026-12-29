@@ -1557,6 +1557,11 @@ type Query {
   tillSale(code: String!): TillSale
 
   """
+  The same for a sale at the counter; usable covers what was sold, never the tip
+  """
+  tillSaleReward(code: String!): OrderReward
+
+  """
   One of the signed-in buyer's top-ups; null if not theirs or no such top-up
   """
   topup(id: ID!): Topup
@@ -2270,6 +2275,11 @@ type TillSale {
   BALANCE, CARD or SPLIT; null until it is paid
   """
   paidWith: String
+
+  """
+  What the shop's rewards did; null unless they had a part in it
+  """
+  reward: TillSaleReward
   status: TillSaleStatus!
   subtotal: Money!
 
@@ -2283,6 +2293,16 @@ type TillSale {
   """
   tips: Boolean!
   total: Money!
+}
+
+type TillSaleReward {
+  earned: Money!
+  stampsEarned: Int!
+
+  """
+  The part of the total a reward covered
+  """
+  used: Money!
 }
 
 enum TillSaleStatus {

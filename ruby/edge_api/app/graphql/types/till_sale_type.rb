@@ -19,7 +19,9 @@ module Types
     field :expires_at, GraphQL::Types::ISO8601DateTime, null: false
     field :paid_at, GraphQL::Types::ISO8601DateTime
     field :paid_with, String, description: "BALANCE, CARD or SPLIT; null until it is paid"
+    field :reward, TillSaleRewardType, description: "What the shop's rewards did; null unless they had a part in it"
 
+    def reward = object.reward_used && object
     def confirmation = object.confirmation.presence
     def order_id = object.order_id.presence
     def paid_with = object.paid_with.presence
