@@ -24,6 +24,7 @@ module Types
     value "CODE_REFUSED", "The code cannot be used on this order; message says why"
     value "CODE_GONE", "The order's discount code stopped working and was taken off: order has the new price"
     value "PRICE_CHANGED", "It no longer costs what the buyer was shown. On an order, order has the new price"
+    value "PREPAID_CHANGED", "A gift card or deal on the order was spent elsewhere meanwhile: order says what is left to pay"
     value "ALREADY_JOINED", "The buyer has this subscription already"
     value "USED_UP", "Everything the plan includes has been used; read moreAt"
     value "OFFER_CHANGED", "The amount the buyer was shown is not right any more; read subscriptionOffer again"

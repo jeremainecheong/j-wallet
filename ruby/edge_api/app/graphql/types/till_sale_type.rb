@@ -15,11 +15,12 @@ module Types
     field :tip, MoneyType, description: "Set once the customer pressed Pay"
     field :discount, OrderDiscountType, description: "The code on its order, already taken off total"
     field :total, MoneyType, null: false
+    field :prepaid, MoneyType, description: "The part of total that a gift card or a deal covers; null without one"
     field :confirmation, String, description: "The number to show at the counter; null until it is paid"
     field :order_id, ID, description: "Set once the customer pressed Pay"
     field :expires_at, GraphQL::Types::ISO8601DateTime, null: false
     field :paid_at, GraphQL::Types::ISO8601DateTime
-    field :paid_with, String, description: "BALANCE, CARD or SPLIT; null until it is paid"
+    field :paid_with, String, description: "BALANCE, CARD or SPLIT, or PREPAID when that covered all of it; null until it is paid"
     field :sold_at, String, description: "The shop's location, as a receipt shows it; null when it has none"
     field :reward, TillSaleRewardType, description: "What the shop's rewards did; null unless they had a part in it"
 

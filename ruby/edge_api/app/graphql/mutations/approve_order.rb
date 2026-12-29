@@ -39,7 +39,12 @@ module Mutations
              description: "For SPLIT: how much comes from the wallet (default: all it can); the card pays the rest"
 
     argument :expected_minor, GraphQL::Types::BigInt,
-             required: false, description: "The order's amount as shown; refused with PRICE_CHANGED if it is another by now"
+             required: false,
+             description: "What was left to pay as shown (Order.due); refused with PRICE_CHANGED if it is another by now"
+    argument :use_prepaid, Boolean,
+             required: false,
+             description: "Whether to spend first what the buyer paid the shop ahead, with gift cards and deals. " \
+                          "An order it covers completely is for payWithPrepaid."
     argument :reward_minor, GraphQL::Types::BigInt,
              required: false,
              description: "For WALLET: how much of the shop's reward to use, as shown in orderReward.usable (default: none)"
@@ -52,7 +57,7 @@ module Mutations
     field :errors, [Types::UserErrorType], null: false
 
     def resolve(order_id:, funding_kind:, idempotency_key:, stripe_payment_method_id: nil, saved_payment_method_id: nil,
-                wallet_amount_minor: nil, reward_minor: 0, expected_minor: 0)
+                wallet_amount_minor: nil, reward_minor: 0, expected_minor: 0, use_prepaid: false)
       buyer_id = buyer_id!
       return failure(:INVALID, "idempotency_key must be 1 to 255 characters") unless idempotency_key.length.between?(1, 255)
 
@@ -67,6 +72,7 @@ module Mutations
         @stripe_customer_id = card[:stripe_customer_id]
       end
 
+      order = Checkout.use_prepaid(core, order, buyer_id:, use: use_prepaid, deadline: core_deadline)
       @actor = "buyer:#{buyer_id}"
       @key = idempotency_key
       @expected_minor = expected_minor
@@ -75,6 +81,8 @@ module Mutations
       when "SPLIT" then pay_split(buyer_id, order, stripe_payment_method_id.to_s, wallet_amount_minor)
       else pay_with_wallet(buyer_id, order, reward_minor)
       end
+    rescue GRPC::BadStatus => e
+      core_refusal(e, order)
     end
 
     LIVE_ATTEMPT = %i[CARD_PAYMENT_STATUS_PENDING CARD_PAYMENT_STATUS_REQUIRES_ACTION CARD_PAYMENT_STATUS_UNKNOWN
@@ -89,7 +97,7 @@ module Mutations
       request = Jwallet::Core::V1::PayWithWalletRequest.new(idempotency:, order_id: order.id, wallet_id:, reward_minor:,
                                                             expected_minor: @expected_minor)
       response = core.orders.pay_with_wallet(request, deadline: core_deadline)
-      payment = { id: response.payment_id, funding_kind: "WALLET", amount: response.order.amount }
+      payment = { id: response.payment_id, funding_kind: "WALLET", amount: Checkout.due(response.order) }
       { order: response.order, payment:, payment_attempt: nil, errors: [],
         reward: response.reward && { outcome: response.reward, currency: order.amount.currency } }
     rescue GRPC::BadStatus => e
@@ -144,13 +152,14 @@ module Mutations
       end
 
       # Core checks that the two parts add up to the price, so the price is settled here.
-      unless [0, order.amount.amount_minor].include?(@expected_minor)
+      price = Checkout.due(order).amount_minor
+      unless [0, price].include?(@expected_minor)
         return failure(:PRICE_CHANGED, "The price has changed since you opened this page. Nothing was charged.", order)
       end
 
       wallet_id = Checkout.wallet_id(core, buyer_id:, currency: order.amount.currency, deadline: core_deadline)
       wallet_amount ||= suggested_wallet_leg(order, wallet_id)
-      unless wallet_amount.positive? && wallet_amount < order.amount.amount_minor
+      unless wallet_amount.positive? && wallet_amount < price
         return failure(:INVALID, "walletAmountMinor must be more than 0 and less than the order amount", order)
       end
 
@@ -172,7 +181,7 @@ module Mutations
       core.funding.approve_funding_plan(
         V1::ApproveFundingPlanRequest.new(idempotency:, order_id: order.id, buyer_id:, wallet_id:,
                                           wallet_amount_minor: wallet_amount, stripe_payment_method_id: payment_method_id,
-                                          card_amount_minor: order.amount.amount_minor - wallet_amount),
+                                          card_amount_minor: Checkout.due(order).amount_minor - wallet_amount),
         deadline: core_deadline
       )
       core.funding.execute_funding_plan(V1::ExecuteFundingPlanRequest.new(idempotency:, order_id: order.id),

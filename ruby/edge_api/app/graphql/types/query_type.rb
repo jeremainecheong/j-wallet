@@ -65,6 +65,19 @@ module Types
       argument :code, String, required: true
     end
 
+    field :order_prepaid, MoneyType,
+          description: "What the buyer paid the order's shop ahead, with gift cards and deals, and can spend on it, or null" do
+      argument :order_id, ID, required: true
+    end
+
+    field :payment_link_prepaid, MoneyType, description: "The same for a payment link, before there is an order" do
+      argument :code, String, required: true
+    end
+
+    field :till_sale_prepaid, MoneyType, description: "The same for a sale at the counter" do
+      argument :code, String, required: true
+    end
+
     field :shop_consent, ShopConsentType,
           description: "What the buyer agreed to with the shop of an order they paid; null if they paid no such order" do
       argument :order_id, ID, required: true
@@ -124,7 +137,7 @@ module Types
       order = Checkout.find_order(core, order_id, deadline: core_deadline)
       return unless order
 
-      reward = reward_for(order_id)&.usable_minor.to_i
+      reward = [offered(order_id:)&.usable_minor.to_i, Checkout.due(order).amount_minor].min
       { order:, funding_options: Checkout.funding_options(core, buyer_id:, order:, reward:, deadline: core_deadline) }
     end
 
@@ -135,10 +148,13 @@ module Types
       nil
     end
 
-    def order_reward(order_id:) = offer(reward_for(order_id))
+    def order_reward(order_id:) = reward_in(offered(order_id:))
+    def payment_link_reward(code:) = reward_in(offered(payment_link_code: code))
+    def till_sale_reward(code:) = reward_in(offered(till_sale_code: code))
 
-    def payment_link_reward(code:) = offer_before_order(payment_link_code: code)
-    def till_sale_reward(code:) = offer_before_order(till_sale_code: code)
+    def order_prepaid(order_id:) = offered(order_id:)&.prepaid
+    def payment_link_prepaid(code:) = offered(payment_link_code: code)&.prepaid
+    def till_sale_prepaid(code:) = offered(till_sale_code: code)&.prepaid
 
     # The checkout link itself is the capability: the same order id that
     # opens checkout shows the amount and merchant, nothing about any buyer.
@@ -217,25 +233,20 @@ module Types
 
     private
 
-    def offer(found)
-      return unless found
+    def reward_in(found)
+      return unless found&.reward
 
-      currency = found.reward.credit.currency
-      { shop: found.reward, usable: Jwallet::Core::V1::Money.new(amount_minor: found.usable_minor, currency:) }
+      { shop: found.reward, usable: Checkout.money(found.usable_minor, found.reward.credit.currency) }
     end
 
-    def offer_before_order(**subject)
+    # The page reads several of these together, so core is asked once.
+    def offered(**subject)
       return if subject.values.any?(&:blank?)
 
-      offer(Checkout.reward(core, **subject, buyer_id: context[:buyer_id], deadline: core_deadline))
-    end
-
-    # checkout and orderReward are read together, so core is asked once.
-    def reward_for(order_id)
-      found = context[:order_rewards] ||= {}
-      return found[order_id] if found.key?(order_id)
-
-      found[order_id] = Checkout.reward(core, order_id:, buyer_id: context[:buyer_id], deadline: core_deadline)
+      found = context[:offers] ||= {}
+      found.fetch(subject) do
+        found[subject] = Checkout.offer(core, **subject, buyer_id: context[:buyer_id], deadline: core_deadline)
+      end
     end
   end
 end

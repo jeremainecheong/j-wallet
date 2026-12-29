@@ -7,6 +7,7 @@ module Types
 
     field :approve_order, mutation: Mutations::ApproveOrder
     field :pay_as_guest, mutation: Mutations::PayAsGuest
+    field :pay_with_prepaid, mutation: Mutations::PayWithPrepaid
     field :open_payment_link_order, mutation: Mutations::OpenPaymentLinkOrder
     field :open_till_order, mutation: Mutations::OpenTillOrder
     field :place_store_order, mutation: Mutations::PlaceStoreOrder

@@ -36,6 +36,7 @@ module SharedDemo
                 "PayMoneyRequest" => :demo_moves, "DeclineMoneyRequest" => :demo_moves, "RemindMoneyRequest" => :demo_moves,
                 "CloseMoneyRequests" => :demo_moves,
                 "OpenPaymentLinkOrder" => :demo_moves, "OpenTillOrder" => :demo_moves, "PayAsGuest" => :demo_moves,
+                "PayWithPrepaid" => :demo_moves,
                 "PlaceStoreOrder" => :demo_moves, "CancelStoreOrder" => :demo_refunds,
                 "OpenInvoiceOrder" => :demo_moves, "AcceptQuote" => :demo_moves, "DeclineQuote" => :demo_moves,
                 "TopUpFromBank" => :demo_moves, "ApplyCode" => :demo_moves, "RemoveCode" => :demo_moves,

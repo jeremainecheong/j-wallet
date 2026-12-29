@@ -70,17 +70,20 @@ module TillPresenter
 
   def amounts(sale)
     { "subtotal" => sale.subtotal.amount_minor, "tip" => sale.tip&.amount_minor, "discount" => sale.discount&.amount_minor.to_i,
-      "total" => sale.total.amount_minor, "refunded" => sale.refunded&.amount_minor.to_i,
-      "currency" => sale.subtotal.currency.downcase }
+      "total" => sale.total.amount_minor, "prepaid" => sale.prepaid&.amount_minor.to_i,
+      "refunded" => sale.refunded&.amount_minor.to_i, "currency" => sale.subtotal.currency.downcase }
   end
 
   def day(day)
-    amounts = %w[taken discounts tips rewards refunded fees from_balance from_card].to_h { [it, day[it].amount_minor] }
-    { "object" => "till_day", "sales" => day.sales, "currency" => day.taken.currency.downcase, **amounts,
+    { "object" => "till_day", "sales" => day.sales, "currency" => day.taken.currency.downcase, **totals(day),
       "hours" => day.hours.to_a,
       "items" => day.items.map { { "name" => it.name, "quantity" => it.quantity, "amount" => it.amount.amount_minor } },
       "people" => people(day.people) }
   end
+
+  TOTALS = %w[taken discounts tips rewards refunded fees from_balance from_card from_prepaid].freeze
+
+  def totals(added_up) = TOTALS.to_h { [it, added_up[it].amount_minor] }
 
   def people(people)
     people.map do |person|
@@ -100,8 +103,7 @@ module TillPresenter
   end
 
   def closing_money(closing)
-    amounts = %w[taken discounts tips rewards refunded fees from_balance from_card].to_h { [it, closing[it].amount_minor] }
-    { **amounts, "taxes" => TaxPresenter.amounts(closing.taxes), "people" => people(closing.people) }
+    { **totals(closing), "taxes" => TaxPresenter.amounts(closing.taxes), "people" => people(closing.people) }
   end
 
   # The customer's page, on the same site as payment links.
