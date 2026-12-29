@@ -17,14 +17,20 @@ module Jwallet
       define("receipt", "receipts", needs: %w[merchant amount_minor currency paid_at order_id payments]) do |d, links|
         rows = [["Date", Format.time(d["paid_at"])]]
         rows << ["Shop reference", d["merchant_reference"]] unless d["merchant_reference"].to_s.empty?
-        rows += d["payments"].map do |leg|
+        reward = d["reward_minor"].to_i
+        paid = d["payments"].reject { it["amount_minor"].zero? }
+        if reward.positive?
+          rows << ["Price", Format.money(d["amount_minor"] + reward, d["currency"])]
+          rows << ["Your reward", "-#{Format.money(reward, d['currency'])}"]
+        end
+        rows += paid.map do |leg|
           source = leg["method"] == "WALLET" ? "Wallet balance" : Format.card(leg["brand"], leg["last4"])
-          [d["payments"].one? ? "Paid with" : source,
-           d["payments"].one? ? source : Format.money(leg["amount_minor"], d["currency"])]
+          paid.one? ? ["Paid with", source] : [source, Format.money(leg["amount_minor"], d["currency"])]
         end
         rows << ["Receipt number", Format.reference(d["order_id"])]
         Content.new(
-          subject: "Your receipt from #{d['merchant']}", preview: "You paid #{money(d)}.",
+          subject: "Your receipt from #{d['merchant']}",
+          preview: paid.empty? ? "Your reward covered it." : "You paid #{money(d)}.",
           eyebrow: "Receipt", title: "Paid to #{d['merchant']}", amount: money(d),
           blocks: [[:rows, rows], [:button, "See it in your wallet", links.activity],
                    [:note, "Something wrong with the order? Ask #{d['merchant']} first. They can refund you directly."]],
@@ -33,20 +39,35 @@ module Jwallet
       end
 
       define("refund", "refunds", needs: %w[merchant amount_minor currency refunded_at order_id method]) do |d, links|
+        next reward_returned(d, links) if d["amount_minor"].zero?
+
         wallet = d["method"] == "WALLET"
-        place = wallet ? "Wallet balance" : Format.card(d["brand"], d["last4"])
         body = if wallet
                  "It is in your wallet now, ready to spend."
                else
                  "Banks usually take 5 to 10 days to show it on your statement."
                end
+        rows = [["Refunded to", wallet ? "Wallet balance" : Format.card(d["brand"], d["last4"])]]
+        rows << ["Back to your reward", Format.money(d["reward_minor"], d["currency"])] if d["reward_minor"].to_i.positive?
         Content.new(
           subject: "#{d['merchant']} refunded you #{money(d)}", preview: body,
           eyebrow: "Refund", title: "Money back from #{d['merchant']}", amount: money(d),
           blocks: [[:text, body],
-                   [:rows, [["Refunded to", place], ["Date", Format.time(d["refunded_at"])],
-                            ["Receipt number", Format.reference(d["order_id"])]]],
+                   [:rows, [*rows, ["Date", Format.time(d["refunded_at"])], ["Receipt number", Format.reference(d["order_id"])]]],
                    [:button, "See it in your wallet", links.activity]],
+          reason: "Choose which emails you get in your wallet, under Account."
+        )
+      end
+
+      # A refund of something a reward had paid for: no money moves.
+      def self.reward_returned(data, links)
+        body = "Your reward had paid for this, so it is yours to use there again."
+        Content.new(
+          subject: "Your reward at #{data['merchant']} is back", preview: body, eyebrow: "Refund", title: "Your reward is back",
+          amount: Format.money(data["reward_minor"], data["currency"]),
+          blocks: [[:text, body],
+                   [:rows, [["Date", Format.time(data["refunded_at"])], ["Receipt number", Format.reference(data["order_id"])]]],
+                   [:button, "Open your wallet", links.wallet]],
           reason: "Choose which emails you get in your wallet, under Account."
         )
       end

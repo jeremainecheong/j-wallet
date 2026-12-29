@@ -28,7 +28,7 @@ module Jwallet
       # How an order was paid: one row, or two for a wallet and card split.
       # The buyer is whoever owns the wallet, or started the card payment.
       PAYMENT_LEGS = <<~SQL
-        SELECT p.id, p.method, p.amount, c.brand, c.last4, COALESCE(w.owner_id, a.buyer_id) AS buyer_id
+        SELECT p.id, p.method, p.amount - p.reward_amount AS amount, p.reward_amount, c.brand, c.last4, COALESCE(w.owner_id, a.buyer_id) AS buyer_id
           FROM payments.payments p
           LEFT JOIN payments.payment_attempts a ON a.id = p.payment_attempt_id
           LEFT JOIN wallet.wallets w ON w.id = p.wallet_id
@@ -61,9 +61,11 @@ module Jwallet
       def receipt(payload, _at)
         order = order(payload.fetch("order").fetch("id"))
         legs = payment_legs(order[:id])
+        reward = legs.sum { it[:reward_amount] }
         to_buyer(legs.filter_map { it[:buyer_id] }.first, "receipt", "receipt/#{order[:id]}",
                  merchant: order[:merchant], merchant_reference: order[:merchant_reference], order_id: order[:id],
-                 amount_minor: order[:amount], currency: order[:currency], paid_at: order[:completed_at].utc.iso8601,
+                 amount_minor: order[:amount] - reward, reward_minor: reward, currency: order[:currency],
+                 paid_at: order[:completed_at].utc.iso8601,
                  payments: legs.map { { method: it[:method], amount_minor: it[:amount], brand: it[:brand], last4: it[:last4] } })
       end
 
@@ -74,7 +76,9 @@ module Jwallet
 
         to_buyer(leg[:buyer_id], "refund", "refund/#{payload.fetch('refund_id')}",
                  merchant: order[:merchant], order_id: order[:id], method: leg[:method], brand: leg[:brand],
-                 last4: leg[:last4], refunded_at: at, **amount(payload))
+                 last4: leg[:last4], refunded_at: at, currency: payload.fetch("currency"),
+                 amount_minor: payload.fetch("amount_minor") - payload["reward_minor"].to_i,
+                 reward_minor: payload["reward_minor"].to_i)
       end
 
       def top_up(payload, at)
