@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { BuyerShell } from "@/components/shell/BuyerShell";
 import { EarlyFetch } from "@/components/shell/EarlyFetch";
+import { BANK_QUERY } from "@/graphql/bank";
 import { SAVED_CARDS_QUERY } from "@/graphql/cards";
 import { IDENTITY_QUERY } from "@/graphql/identity";
 import { ACTIVITY_QUERY, WALLET_QUERY, historyVariables } from "@/graphql/wallet";
@@ -17,6 +18,7 @@ export default function WalletPage() {
           { query: SAVED_CARDS_QUERY },
           { query: ACTIVITY_QUERY, variables: historyVariables("USD") },
           { query: IDENTITY_QUERY },
+          { query: BANK_QUERY, variables: { currency: "USD" } },
         ]}
       />
       <WalletHome />

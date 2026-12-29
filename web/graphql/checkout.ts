@@ -43,6 +43,7 @@ export type Payment = { id: string; fundingKind: FundingKind; amount: Money };
 export type CardPaymentStatus =
   | "PENDING"
   | "REQUIRES_ACTION"
+  | "PROCESSING"
   | "AUTHORIZED"
   | "CAPTURE_REQUESTED"
   | "CANCEL_REQUESTED"

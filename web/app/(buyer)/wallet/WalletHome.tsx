@@ -16,8 +16,10 @@ import { markSignedIn, markSignedOut, signedInMark, signOut } from "@/lib/buyerS
 import { GraphQLRequestError, graphql } from "@/lib/graphql";
 import { recentPeople } from "@/lib/insights";
 import { cn } from "@/lib/utils";
+import type { TopUpStart } from "./BankNews";
 import { ActivityView } from "./ActivityView";
 import { HomeView } from "./HomeView";
+import { useBank } from "./useBank";
 import { useHistory } from "./useHistory";
 import { useSavedCards } from "./useSavedCards";
 
@@ -171,6 +173,8 @@ function SignedIn({
   const { buyerId, email, wallet, recent } = state;
   const history = useHistory(wallet.currency, version);
   const saved = useSavedCards(email !== null);
+  const bank = useBank(email !== null, wallet.currency, version);
+  const [topUpStart, setTopUpStart] = useState<TopUpStart | null>(null);
   const [sheet, setSheet] = useState<SheetName | null>(null);
   // Once opened a sheet stays mounted, so a retry after a lost connection still knows which payment it was making.
   const [seen, setSeen] = useState<readonly SheetName[]>([]);
@@ -180,6 +184,10 @@ function SignedIn({
   const show = (name: SheetName) => {
     setSeen((names) => (names.includes(name) ? names : [...names, name]));
     setSheet(name);
+  };
+  const topUpFrom = (start: TopUpStart | null) => {
+    setTopUpStart(start);
+    show("topup");
   };
   const send = (to: string) => {
     setSendTo(to);
@@ -209,7 +217,9 @@ function SignedIn({
             cards={saved.failed ? [] : saved.cards}
             refreshing={refreshing}
             onRefresh={onRefresh}
-            onSheet={show}
+            bank={bank.bank}
+            onSheet={(name) => (name === "topup" ? topUpFrom(null) : show(name))}
+            onTopUp={topUpFrom}
             onWarm={warm}
             onSend={send}
             onReceipt={openReceipt}
@@ -217,16 +227,19 @@ function SignedIn({
           />
         )}
         {view === "activity" && <ActivityView history={history} onOpen={openReceipt} />}
-        {view === "cards" && <CardsView hasAccount={email !== null} saved={saved} />}
+        {view === "cards" && <CardsView hasAccount={email !== null} saved={saved} bank={bank} onBankChanged={onRefresh} />}
         {view === "account" && <AccountView buyerId={buyerId} email={email} onSignOut={onSignOut} />}
       </div>
       {seen.includes("funds") && <AddFundsDialog wallet={wallet} onDone={onMoved} {...sheetProps("funds")} />}
-      {seen.includes("topup") && <TopUpDialog buyerId={buyerId} wallet={wallet} onDone={onMoved} {...sheetProps("topup")} />}
+      {seen.includes("topup") && (
+        <TopUpDialog buyerId={buyerId} wallet={wallet} bank={bank.bank} start={topUpStart} onDone={onMoved} onChanged={onRefresh} {...sheetProps("topup")} />
+      )}
       {seen.includes("send") && (
         <SendMoneyDialog
           buyerId={buyerId}
           email={email}
           wallet={wallet}
+          bank={bank.bank}
           onDone={onMoved}
           to={sendTo}
           onTo={setSendTo}

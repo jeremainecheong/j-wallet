@@ -11,10 +11,12 @@ import { Tilt } from "@/components/motion/Tilt";
 import { LogoMark } from "@/components/shell/Logo";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { BankFunding } from "@/graphql/bank";
 import type { SavedCard } from "@/graphql/cards";
 import type { ActivityEntry, Wallet } from "@/graphql/wallet";
 import { personLabel, recentPeople } from "@/lib/insights";
 import { cn } from "@/lib/utils";
+import { BankNews, type TopUpStart } from "./BankNews";
 import { LevelRow, Section, TextButton } from "./parts";
 import type { SheetName } from "./WalletHome";
 import type { History } from "./useHistory";
@@ -28,9 +30,11 @@ export function HomeView({
   recent,
   history,
   cards,
+  bank,
   refreshing,
   onRefresh,
   onSheet,
+  onTopUp,
   onWarm,
   onSend,
   onReceipt,
@@ -41,9 +45,11 @@ export function HomeView({
   recent: ActivityEntry[];
   history: History;
   cards: SavedCard[] | null;
+  bank: BankFunding | null;
   refreshing: boolean;
   onRefresh: () => void;
   onSheet: (sheet: SheetName) => void;
+  onTopUp: (start: TopUpStart) => void;
   onWarm: () => void;
   onSend: (email: string) => void;
   onReceipt: (entry: ActivityEntry) => void;
@@ -51,7 +57,7 @@ export function HomeView({
 }) {
   const actions = [
     { sheet: "funds", icon: Plus, label: "Test funds" },
-    { sheet: "topup", icon: CreditCard, label: "Card top-up" },
+    { sheet: "topup", icon: CreditCard, label: "Top up" },
     { sheet: "send", icon: Send, label: "Send" },
     { sheet: "receive", icon: QrCode, label: "Receive" },
   ] as const;
@@ -67,6 +73,9 @@ export function HomeView({
             ))}
           </div>
         </section>
+        <div {...place(1, "order-2 empty:hidden")}>
+          <BankNews bank={bank} entries={history.entries} onTopUp={onTopUp} />
+        </div>
         <div {...place(1, "order-2")}>
           <People history={history} onSend={onSend} onNew={() => onSheet("send")} />
         </div>

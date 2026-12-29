@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { BankFunding } from "@/graphql/bank";
 import type { UserError } from "@/graphql/checkout";
 import {
   ADD_TEST_FUNDS_MUTATION,
@@ -27,6 +28,7 @@ import {
   type Wallet,
   type WalletMove,
 } from "@/graphql/wallet";
+import { sendable } from "@/lib/bank";
 import { graphql } from "@/lib/graphql";
 import { personLabel } from "@/lib/insights";
 import { formatMoney, parseMoney } from "@/lib/money";
@@ -122,6 +124,7 @@ export function SendMoneyDialog({
   buyerId,
   email,
   wallet,
+  bank,
   onDone,
   to,
   onTo,
@@ -132,6 +135,7 @@ export function SendMoneyDialog({
   buyerId: string;
   // The signed-in buyer's email, so Send can refuse their own address.
   email: string | null;
+  bank: BankFunding | null;
   to: string;
   onTo: (to: string) => void;
   people: string[];
@@ -139,6 +143,9 @@ export function SendMoneyDialog({
   const [amount, setAmount] = useState("");
   const move = useWalletMove();
   const parsed = parseMoney(amount, wallet.currency);
+  // Money the bank has yet to pay is for shops, not people.
+  const can = sendable(wallet.available, bank);
+  const waiting = can.amountMinor !== wallet.available.amountMinor;
   const recipient = to.trim().toLowerCase();
   const { state: identity, replace } = useBuyerIdentity();
   // Sending needs a name on file. Ask for it here, before anything is typed, instead of refusing at the end.
@@ -154,9 +161,7 @@ export function SendMoneyDialog({
       return move.setError("That is your own wallet.");
     }
     if (!parsed) return move.setError("Enter an amount more than zero, like 25 or 25.50.");
-    if (BigInt(parsed.amountMinor) > BigInt(wallet.available.amountMinor)) {
-      return move.setError(`You have ${formatMoney(wallet.available)} available.`);
-    }
+    if (BigInt(parsed.amountMinor) > BigInt(can.amountMinor)) return move.setError(`You can send up to ${formatMoney(can)}.`);
     const result = await move.run(`send:${recipient}:${parsed.amountMinor}`, async (idempotencyKey) => {
       const input = { ...parsed, idempotencyKey, ...(byEmail ? { toEmail: recipient } : { toBuyerId: recipient }) };
       return (await graphql<SendMoneyData, { input: typeof input }>(SEND_MONEY_MUTATION, { input })).sendMoney;
@@ -183,7 +188,11 @@ export function SendMoneyDialog({
           <form onSubmit={submit} noValidate className="grid gap-4">
             <DialogHeader>
               <DialogTitle>Send money</DialogTitle>
-              <DialogDescription>Moves money between jwallet balances instantly. You have {formatMoney(wallet.available)}.</DialogDescription>
+              <DialogDescription>
+                {waiting
+                  ? `You can send ${formatMoney(can)} now. The rest of your balance is waiting for your bank.`
+                  : `Moves money between jwallet balances instantly. You have ${formatMoney(wallet.available)}.`}
+              </DialogDescription>
             </DialogHeader>
             <div className="grid gap-2">
               <Label htmlFor="send-to">To</Label>
@@ -236,7 +245,19 @@ export function SendMoneyDialog({
 }
 
 // The amount is the point of the sheet, so it is set like one.
-function AmountField({ id, value, onChange, currency }: { id: string; value: string; onChange: (v: string) => void; currency: string }) {
+export function AmountField({
+  id,
+  value,
+  onChange,
+  currency,
+  disabled,
+}: {
+  id: string;
+  value: string;
+  onChange: (v: string) => void;
+  currency: string;
+  disabled?: boolean;
+}) {
   return (
     <div className="bg-foreground/4 focus-within:ring-ring/50 rounded-3xl px-5 pt-4 pb-3 transition-shadow focus-within:ring-[3px]">
       <Label htmlFor={id} className="text-muted-foreground justify-center font-normal">
@@ -249,6 +270,7 @@ function AmountField({ id, value, onChange, currency }: { id: string; value: str
         onChange={(event) => onChange(event.target.value)}
         placeholder="0.00"
         autoComplete="off"
+        disabled={disabled}
         className="tabular placeholder:text-foreground/25 w-full bg-transparent text-center text-[2.9rem] leading-tight font-semibold tracking-tight outline-none"
       />
     </div>
