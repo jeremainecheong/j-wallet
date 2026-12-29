@@ -20,10 +20,15 @@ RSpec.describe "Ops customers", type: :request do
   let(:ref) { PB::CustomerRef.new(kind: "buyer", id:) }
   let(:usd) { PB::Money.new(amount_minor: 9_007_199_254_740_993, currency: "USD") }
   let(:customer) do
-    stop = PB::ProductStop.new(id: "s1", reason: "account_review", note: "Called us", stopped_by: "Nadia", stopped_at_unix: 1_800_000_000)
+    stop = PB::ProductStop.new(id: "s1", reason: "account_review", note: "Called us", stopped_by: "Nadia",
+                               stopped_at_unix: 1_800_000_000)
     PB::Customer.new(customer: ref, name: "Ines Calder", email: "ines@example.com", may_act: true, joined_at_unix: 1_700_000_000,
                      verification: "BASIC", balances: [PB::CustomerBalance.new(bucket: "wallet", amount: usd)],
                      products: [PB::CustomerProduct.new(product: "send_money", allowed: false, stops: [stop])])
+  end
+  let(:opened) do
+    { "name" => "Ines Calder", "may_act" => true, "last_seen_at" => nil, "joined_at" => "2023-11-14T22:13:20Z",
+      "balances" => [{ "bucket" => "wallet", "amount_minor" => "9007199254740993", "currency" => "USD" }] }
   end
 
   before { CoreClient.stub!(support:) }
@@ -36,9 +41,11 @@ RSpec.describe "Ops customers", type: :request do
     allow(support).to receive(:find_customers).and_return(PB::FindCustomersResponse.new(matches: [match], more: true))
     search
     expect(json).to eq("more" => true, "matches" => [{
-                         "kind" => "buyer", "id" => id, "name" => "Ines Calder", "email" => "ines@example.com", "stopped" => false,
-                         "matched_on" => "number",
-                         "record" => { "type" => "order", "id" => "o1", "amount" => { "amount_minor" => "9007199254740993", "currency" => "USD" } }
+                         "kind" => "buyer", "id" => id, "name" => "Ines Calder", "email" => "ines@example.com",
+                         "mode" => "", "stopped" => false, "matched_on" => "number", "record" => {
+                           "type" => "order", "id" => "o1",
+                           "amount" => { "amount_minor" => "9007199254740993", "currency" => "USD" }
+                         }
                        }])
     expect(support).to have_received(:find_customers)
       .with(have_attributes(text: "ines", staff: PB::StaffContext.new(session_token: "ops_live", ip: "203.0.113.9")), any_args)
@@ -47,18 +54,25 @@ RSpec.describe "Ops customers", type: :request do
   it "opens a customer" do
     allow(support).to receive(:get_customer).and_return(customer)
     get "/ops/customers/buyer/#{id}", headers: web
-    expect(json).to include("name" => "Ines Calder", "may_act" => true, "last_seen_at" => nil, "joined_at" => "2023-11-14T22:13:20Z",
-                            "balances" => [{ "bucket" => "wallet", "amount_minor" => "9007199254740993", "currency" => "USD" }])
+    expect(json).to include(opened)
     expect(json.dig("products", 0, "stops", 0)).to include("note" => "Called us", "stopped_at" => "2027-01-15T08:00:00Z")
+  end
+
+  it "answers every field for a customer we know little about" do
+    allow(support).to receive(:get_customer).and_return(PB::Customer.new(customer: ref))
+    get "/ops/customers/buyer/#{id}", headers: web
+    expect(json).to include("name" => "", "email" => "", "may_act" => false, "people" => [], "products" => [], "joined_at" => nil)
   end
 
   it "stops a product and undoes it" do
     allow(support).to receive_messages(stop_product: customer, allow_product: customer)
-    post "/ops/customers/buyer/#{id}/stops", headers: web, as: :json,
-                                             params: { product: "send_money", reason: "account_review", note: "Called us", key: "k1" }
+    post "/ops/customers/buyer/#{id}/stops", headers: web, as: :json, params: {
+      product: "send_money", reason: "account_review", note: "Called us", key: "k1"
+    }
     expect(response).to have_http_status(:ok)
     expect(support).to have_received(:stop_product)
-      .with(have_attributes(customer: ref, product: "send_money", reason: "account_review", note: "Called us", key: "k1"), any_args)
+      .with(have_attributes(customer: ref, product: "send_money", reason: "account_review", note: "Called us",
+                            key: "k1"), any_args)
     post "/ops/customers/buyer/#{id}/stops/s1/undo", headers: web
     expect(support).to have_received(:allow_product).with(have_attributes(customer: ref, stop_id: "s1"), any_args)
   end
