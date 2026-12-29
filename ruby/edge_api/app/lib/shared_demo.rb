@@ -44,6 +44,7 @@ module SharedDemo
   ACTIONS = { "v1/orders#create" => :demo_moves, "v1/orders#confirm" => :demo_moves, "v1/orders#capture" => :demo_moves,
               "v1/orders#void" => :demo_refunds, "v1/refunds#create" => :demo_refunds,
               "v1/payment_links#create" => :demo_moves, "v1/invoices#create" => :demo_moves,
+              "v1/invoices#update" => nil, "v1/invoices#discard" => nil, # a draft saves itself while it is written
               "v1/invoices#deliver" => :demo_moves, "v1/invoices#cancel" => :demo_moves,
               "v1/webhook_endpoints#resend" => :demo_moves,
               "v1/webhook_endpoints#test" => :demo_moves,

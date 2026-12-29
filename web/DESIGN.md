@@ -117,3 +117,7 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     comes in each month first, then who needs a word.
 28. **First screens.** A new shop's dashboard is not an empty table but its own stamp and three steps (`components/merchant/FirstSteps`), ticked as
     they are done. A wallet that has never paid a shop shows the empty card and the scanner (`FirstVisit`).
+29. **Invoices** are paper: white in both themes, ink, hairlines, the total as the heaviest line, and the same sheet in the editor, on the
+    customer's page, in print and in the PDF (`InvoicePaper`, `lib/invoices/pdf.ts`). The shop writes on the left and sees the sheet
+    on the right, saved as they type; sending is the one step that asks. The customer sees what to pay now first and the sheet below it,
+    and the deposit is never shown as the whole. Late is said once, in words and the status dot, without red across the page.

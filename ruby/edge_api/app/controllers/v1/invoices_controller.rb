@@ -42,15 +42,18 @@ module V1
 
     # Only what is sent changes. lines replaces all lines.
     def update
+      visitors_own! if SharedDemo.on?
       invoice = find
       return render_invoice(reschedule(invoice)) if invoice.status != :INVOICE_STATUS_DRAFT && only_schedule?
 
       draft = written(V1::InvoiceDraft.new(**InvoicePresenter.draft(invoice)))
+      SharedDemo::Invoices.anonymous!(draft) if SharedDemo.on?
       render_invoice(invoices.update_invoice(V1::UpdateInvoiceRequest.new(**which, draft:), deadline:).invoice)
     end
 
     # Answers with the draft as it was.
     def discard
+      visitors_own! if SharedDemo.on?
       draft = find
       invoices.discard_invoice(V1::DiscardInvoiceRequest.new(**which), deadline:)
       render_invoice(draft)
@@ -134,7 +137,7 @@ module V1
       invoices.reschedule_invoice(V1::RescheduleInvoiceRequest.new(**which, **changes), deadline:).invoice
     end
 
-    # In the shared demo a visitor sends and cancels only what a visitor wrote. Always true.
+    # In the shared demo a visitor changes, sends and cancels only what a visitor wrote. Always true.
     def visitors_own!
       return true if SharedDemo::Invoices.own?(find)
 
