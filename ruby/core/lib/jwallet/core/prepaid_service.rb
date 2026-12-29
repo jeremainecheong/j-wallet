@@ -29,12 +29,12 @@ module Jwallet
         end
       end
 
-      def put_prepaid(request, _call)
+      def use_prepaid(request, _call)
         handle do
           order = Jwallet::Shared::Db.transaction(@db) do
-            ::Prepaid.put_own!(@db, order_id: request.order_id, credit_ids: request.credit_ids.to_a, buyer_id: request.buyer_id)
+            ::Prepaid.use!(@db, order_id: request.order_id, buyer_id: given(request.buyer_id), use: request.use)
           end
-          V1::PutPrepaidResponse.new(order: itemize(order_proto(Orders.to_h(order))))
+          V1::UsePrepaidResponse.new(order: itemize(order_proto(Orders.to_h(order))))
         end
       end
 

@@ -88,6 +88,36 @@ module Prepaid
     put!(db, order_id:, credit_ids:)
   end
 
+  # Works out afresh what an unpaid order takes from prepaid money: first the
+  # credits put on it by their code, then with use whatever else this buyer can
+  # spend at the shop, oldest first. An order that prepaid money cannot pay for
+  # stays as it is. Returns the order's row.
+  def use!(db, order_id:, buyer_id: nil, use: true)
+    order = Orders.lock_unpaid!(db, order_id)
+    return order unless accepted?(order)
+
+    by_code = planned(db, order).select { it[:owner_id].nil? }
+    own = use ? usable(db, owner_id: buyer_id, **order.slice(:merchant_id, :currency)) : []
+    Plan.write!(db, order, by_code + own)
+  end
+
+  # The same credits on the order that replaces an unpaid one. Returns the new order's row.
+  def carry_over!(db, from:, to:)
+    return to unless from && from[:prepaid_amount].positive?
+
+    Plan.write!(db, to, planned(db, from))
+  end
+
+  # The credits on an unpaid order that still work, in the order they are used.
+  def planned(db, order)
+    ids = db[USES].where(order_id: order[:id]).order(:position).select_map(:credit_id)
+    db[CREDITS].where(id: ids, status: "ACTIVE").as_hash(:id).values_at(*ids).compact
+  end
+
+  # Whether prepaid money can pay for an order at all. A capture later may be
+  # for less, so those are left to cards.
+  def accepted?(order) = order[:intent] == "CAPTURE" && order.values_at(:prepaid_kind, :subscription_charge_id).none?
+
   # Plans what these credits cover of an unpaid order, in this order, in place
   # of what it had. The caller has checked that the buyer may use them. None
   # takes them off. Returns the order's row.
@@ -118,7 +148,7 @@ module Prepaid
   def replan!(db, order) = Plan.replan!(db, order)
   def hold!(db, order) = Spending.new(db, order[:id]).hold!
   def release!(db, order) = Spending.new(db, order[:id]).release!
-  # The held money is the shop's now. The caller posts it.
+  # The held money is the shop's now. The caller posts it. Returns whose it was, or nil.
   def spend!(db, order) = Spending.new(db, order[:id]).spend!
   # A refund put amount back in the shop's account; this gives it to the credits.
   def give_back!(db, order_id, amount) = Spending.new(db, order_id).give_back!(amount)
@@ -128,7 +158,7 @@ module Prepaid
   def sale(db, order_id) = Sale.new(db, order_id)
 
   def check_fit!(order, credits)
-    raise InvalidRequest, "prepaid money cannot pay for this" if order[:prepaid_kind] || order[:subscription_charge_id]
+    raise InvalidRequest, "prepaid money cannot pay for this" unless accepted?(order)
 
     needed = [*order.values_at(:merchant_id, :currency), "ACTIVE"]
     fits = credits.all? { it.values_at(:merchant_id, :currency, :status) == needed }

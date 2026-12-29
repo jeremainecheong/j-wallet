@@ -27,8 +27,8 @@ module Till
     # What with_orders adds to a sale from its order, till and location.
     JOINED = {
       %i[o status] => :order_status, %i[o amount] => :order_amount, %i[o discount_amount] => :order_discount,
-      %i[o discount_code] => :discount_code, %i[o completed_at] => :paid_at, %i[r name] => :register_name,
-      %i[l name] => :location_name, %i[l address] => :location_address,
+      %i[o discount_code] => :discount_code, %i[o prepaid_amount] => :prepaid, %i[o completed_at] => :paid_at,
+      %i[r name] => :register_name, %i[l name] => :location_name, %i[l address] => :location_address,
       %i[r location_id] => :till_location_id, %i[o location_id] => :location_id
     }.freeze
 
@@ -98,6 +98,11 @@ module Till
       Rewards.for_purchase(db, buyer_id:, amount: sold, **sale.slice(:merchant_id, :currency))
     end
 
+    # Whose sale it is, and its currency.
+    def shop(db, code:)
+      db[SALES].where(code: code.to_s.downcase).select(:merchant_id, :currency).first or raise NotFound, "sale #{code} not found"
+    end
+
     # The customer decided to pay total, tip included: the order to pay.
     # Asking again gives the same order, so it needs no key. total is the price
     # before a discount code; a code on the order stays when the tip changes.
@@ -111,6 +116,7 @@ module Till
         before = sale[:order_id] && Orders.find!(db, sale[:order_id])
         Orders.void!(db, sale[:order_id], reason: "amount_changed") if before
         order = Discounts.carry_over!(db, from: before, to: new_order(db, sale, tip, total))
+        order = Prepaid.carry_over!(db, from: before, to: order)
         db[SALES].where(id: sale[:id]).update(order_id: order[:id])
         order
       end
@@ -219,9 +225,11 @@ module Till
       end
     end
 
+    # How what prepaid money did not cover was paid, or PREPAID when that was all of it.
     def paid_with(methods)
       return if methods.nil?
 
+      methods -= ["PREPAID"] if methods.size > 1
       methods.size > 1 ? "SPLIT" : { "WALLET" => "BALANCE" }.fetch(methods.first, methods.first)
     end
 
