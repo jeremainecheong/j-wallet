@@ -1,6 +1,7 @@
 // A small GraphQL client for edge_api. The browser calls /graphql on this
 // origin; next.config.ts rewrites it to edge_api so no CORS is involved.
 import { readBuyerToken } from "./buyerSession";
+import { requestBody, takeEarly } from "./earlyFetch";
 
 export type GraphQLErrorBody = { message: string; extensions?: { code?: string } };
 
@@ -20,18 +21,22 @@ export async function graphql<TData, TVariables extends Record<string, unknown> 
   { signal }: { signal?: AbortSignal } = {},
 ): Promise<TData> {
   const token = readBuyerToken();
+  const requested = requestBody({ query, variables });
   let response: Response;
   try {
-    response = await fetch("/graphql", {
+    // An early answer that failed on the way is simply asked for again.
+    const early = await takeEarly(requested, token)?.catch(() => null);
+    if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+    response = early ?? (await fetch("/graphql", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Accept: "application/graphql-response+json, application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify({ query, variables: variables ?? {} }),
+      body: requested,
       signal,
-    });
+    }));
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
     throw new GraphQLRequestError("Could not reach jwallet. Check your connection and try again.", "NETWORK");
