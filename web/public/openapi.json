@@ -1,0 +1,3509 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "J-Wallet API",
+    "version": "2026-12-06",
+    "description": "Take payments, refund them, answer disputes and follow your money to your bank. Amounts are integers in the smallest currency unit (cents). Sandbox only: no real money moves."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3001",
+      "description": "Local sandbox"
+    }
+  ],
+  "security": [
+    {
+      "bearerKey": []
+    },
+    {
+      "basicKey": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Orders",
+      "description": "An order is what you ask a buyer to pay. Create one, send the buyer to its checkout_url, and ship when it is completed."
+    },
+    {
+      "name": "Card payments",
+      "description": "The card payment behind an order. Most integrations use hosted checkout and only need these calls to capture or void an authorization, or to see why a card was declined."
+    },
+    {
+      "name": "Refunds",
+      "description": "Return part or all of a completed order's money to the buyer."
+    },
+    {
+      "name": "Balance",
+      "description": "Where your money is now, and what is set aside from it."
+    },
+    {
+      "name": "Payouts",
+      "description": "Transfers of your available balance to your bank. J-Wallet creates them daily."
+    },
+    {
+      "name": "Disputes",
+      "description": "Chargebacks raised by a buyer's bank. Answer with evidence before the deadline, or accept."
+    },
+    {
+      "name": "Account",
+      "description": "Whether your account can take payments and receive payouts, and what is still needed."
+    },
+    {
+      "name": "Webhook endpoints",
+      "description": "URLs of yours that receive signed events."
+    }
+  ],
+  "paths": {
+    "/v1/orders": {
+      "post": {
+        "operationId": "createOrder",
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Create an order",
+        "description": "Creates an order for a buyer to pay. Send the buyer to checkout_url. With intent authorize the card is only authorized at checkout, and you capture or void it later.",
+        "x-sdk": {
+          "resource": "orders",
+          "method": "create"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderCreateParams"
+              },
+              "example": {
+                "amount": 4200,
+                "currency": "usd",
+                "merchant_reference": "order-1001",
+                "return_url": "https://shop.example/thanks"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderCreateParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Order"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "get": {
+        "operationId": "listOrders",
+        "tags": [
+          "Orders"
+        ],
+        "summary": "List orders",
+        "description": "Your orders, newest first.",
+        "x-sdk": {
+          "resource": "orders",
+          "method": "list"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/StartingAfter"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of orders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/orders/{id}": {
+      "get": {
+        "operationId": "retrieveOrder",
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Retrieve an order",
+        "x-sdk": {
+          "resource": "orders",
+          "method": "retrieve"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrderId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Order"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/orders/{id}/confirm": {
+      "post": {
+        "operationId": "confirmOrder",
+        "tags": [
+          "Card payments"
+        ],
+        "summary": "Pay an order by card",
+        "description": "Pays the order from your server with a card, instead of sending the buyer to checkout. The outcome is not in the response: listen for order.completed and payment.failed, or retrieve the card payment until it settles.",
+        "x-sdk": {
+          "resource": "orders",
+          "method": "confirm"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrderId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderConfirmParams"
+              },
+              "example": {
+                "payment_method": "pm_card_visa"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderConfirmParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CardPayment"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/orders/{id}/capture": {
+      "post": {
+        "operationId": "captureOrder",
+        "tags": [
+          "Card payments"
+        ],
+        "summary": "Capture an authorized order",
+        "description": "Takes the full amount of an order created with intent authorize, usually when you ship.",
+        "x-sdk": {
+          "resource": "orders",
+          "method": "capture"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrderId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CardPayment"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/orders/{id}/void": {
+      "post": {
+        "operationId": "voidOrder",
+        "tags": [
+          "Card payments"
+        ],
+        "summary": "Void an authorized order",
+        "description": "Releases the buyer's authorized funds without charging them, and voids the order.",
+        "x-sdk": {
+          "resource": "orders",
+          "method": "void"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrderId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CardPayment"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/orders/{id}/card_payment": {
+      "get": {
+        "operationId": "retrieveCardPayment",
+        "tags": [
+          "Card payments"
+        ],
+        "summary": "Retrieve an order's card payment",
+        "description": "The latest card payment for the order. Answers 404 while nobody has tried a card, and for orders paid from a wallet balance.",
+        "x-sdk": {
+          "resource": "orders",
+          "method": "retrieve_card_payment"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrderId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CardPayment"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/orders/{id}/refunds": {
+      "post": {
+        "operationId": "createRefund",
+        "tags": [
+          "Refunds"
+        ],
+        "summary": "Refund an order",
+        "description": "Refunds part or all of a completed order. Money paid from a wallet balance is returned at once; a card refund stays pending until the card network accepts it. When an order was paid with a balance and a card together, the card part is refunded first, and a refund that covers both returns the second one in related_refunds.",
+        "x-sdk": {
+          "resource": "refunds",
+          "method": "create"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrderId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundCreateParams"
+              },
+              "example": {
+                "amount": 1000,
+                "reason": "Item arrived damaged"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundCreateParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Refund"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "get": {
+        "operationId": "listRefunds",
+        "tags": [
+          "Refunds"
+        ],
+        "summary": "List an order's refunds",
+        "description": "Every refund of the order, and how much of it can still be refunded. Not paged.",
+        "x-sdk": {
+          "resource": "refunds",
+          "method": "list"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrderId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The order's refunds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/refunds/{id}": {
+      "get": {
+        "operationId": "retrieveRefund",
+        "tags": [
+          "Refunds"
+        ],
+        "summary": "Retrieve a refund",
+        "x-sdk": {
+          "resource": "refunds",
+          "method": "retrieve"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RefundId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Refund"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/balance": {
+      "get": {
+        "operationId": "retrieveBalance",
+        "tags": [
+          "Balance"
+        ],
+        "summary": "Retrieve your balance",
+        "description": "One currency at a time. An amount can be negative, for example after a dispute fee.",
+        "x-sdk": {
+          "resource": "balance",
+          "method": "retrieve"
+        },
+        "parameters": [
+          {
+            "name": "currency",
+            "in": "query",
+            "description": "Three-letter currency code.",
+            "schema": {
+              "type": "string",
+              "default": "usd"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The balance",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Balance"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/holds": {
+      "get": {
+        "operationId": "listHolds",
+        "tags": [
+          "Balance"
+        ],
+        "summary": "List holds",
+        "description": "Money set aside from your balance, such as a disputed amount or a rolling reserve. Not paged.",
+        "x-sdk": {
+          "resource": "holds",
+          "method": "list"
+        },
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "released",
+                "consumed"
+              ]
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "description": "Three-letter currency code. All currencies when left out.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The holds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/payouts": {
+      "get": {
+        "operationId": "listPayouts",
+        "tags": [
+          "Payouts"
+        ],
+        "summary": "List payouts",
+        "description": "Your payouts, newest first.",
+        "x-sdk": {
+          "resource": "payouts",
+          "method": "list"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/StartingAfter"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of payouts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/payouts/{id}": {
+      "get": {
+        "operationId": "retrievePayout",
+        "tags": [
+          "Payouts"
+        ],
+        "summary": "Retrieve a payout",
+        "description": "The payout with every payment, fee and refund it is made of, so you can match a bank deposit line by line.",
+        "x-sdk": {
+          "resource": "payouts",
+          "method": "retrieve"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PayoutId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The payout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payout"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/disputes": {
+      "get": {
+        "operationId": "listDisputes",
+        "tags": [
+          "Disputes"
+        ],
+        "summary": "List disputes",
+        "description": "Your disputes, newest first.",
+        "x-sdk": {
+          "resource": "disputes",
+          "method": "list"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/StartingAfter"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of disputes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/disputes/{id}": {
+      "get": {
+        "operationId": "retrieveDispute",
+        "tags": [
+          "Disputes"
+        ],
+        "summary": "Retrieve a dispute",
+        "x-sdk": {
+          "resource": "disputes",
+          "method": "retrieve"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DisputeId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Dispute"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "updateDispute",
+        "tags": [
+          "Disputes"
+        ],
+        "summary": "Answer a dispute",
+        "description": "Saves evidence as a draft, replacing the previous draft. Set submit to true to send the draft to the buyer's bank; that can be done once. A saved draft is sent for you shortly before the deadline.",
+        "x-sdk": {
+          "resource": "disputes",
+          "method": "update"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DisputeId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeUpdateParams"
+              },
+              "example": {
+                "evidence": {
+                  "shipping_carrier": "SingPost",
+                  "shipping_tracking_number": "RR123456789SG"
+                },
+                "submit": true
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeUpdateParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Dispute"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/disputes/{id}/close": {
+      "post": {
+        "operationId": "closeDispute",
+        "tags": [
+          "Disputes"
+        ],
+        "summary": "Accept a dispute",
+        "description": "Concedes the dispute. The buyer keeps the money and it cannot be undone. Listen for dispute.closed.",
+        "x-sdk": {
+          "resource": "disputes",
+          "method": "close"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DisputeId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeCloseParams"
+              },
+              "example": {
+                "reason": "The parcel was never sent"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeCloseParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Dispute"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/account": {
+      "get": {
+        "operationId": "retrieveAccount",
+        "tags": [
+          "Account"
+        ],
+        "summary": "Retrieve your account",
+        "x-sdk": {
+          "resource": "account",
+          "method": "retrieve"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/account/onboarding_link": {
+      "post": {
+        "operationId": "createOnboardingLink",
+        "tags": [
+          "Account"
+        ],
+        "summary": "Create an onboarding link",
+        "description": "A single-use link to the page where you verify your business. The first call also submits your application, so it needs legal_name and support_email; later calls do not. You can take orders once charges_enabled is true.",
+        "x-sdk": {
+          "resource": "account",
+          "method": "create_onboarding_link"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingLinkParams"
+              },
+              "example": {
+                "legal_name": "Fern and Field Pte Ltd",
+                "support_email": "help@shop.example",
+                "return_url": "https://shop.example/settings"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingLinkParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountLink"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/webhook_endpoints": {
+      "post": {
+        "operationId": "createWebhookEndpoint",
+        "tags": [
+          "Webhook endpoints"
+        ],
+        "summary": "Create a webhook endpoint",
+        "description": "The response is the only one that carries the signing secret. Store it before you do anything else.",
+        "x-sdk": {
+          "resource": "webhook_endpoints",
+          "method": "create"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookEndpointCreateParams"
+              },
+              "example": {
+                "url": "https://shop.example/webhooks",
+                "enabled_events": [
+                  "order.completed",
+                  "refund.succeeded"
+                ]
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookEndpointCreateParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/WebhookEndpoint"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "get": {
+        "operationId": "listWebhookEndpoints",
+        "tags": [
+          "Webhook endpoints"
+        ],
+        "summary": "List webhook endpoints",
+        "description": "All of your endpoints, oldest first. Not paged.",
+        "x-sdk": {
+          "resource": "webhook_endpoints",
+          "method": "list"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The endpoints",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookEndpointList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/webhook_endpoints/{id}": {
+      "get": {
+        "operationId": "retrieveWebhookEndpoint",
+        "tags": [
+          "Webhook endpoints"
+        ],
+        "summary": "Retrieve a webhook endpoint",
+        "x-sdk": {
+          "resource": "webhook_endpoints",
+          "method": "retrieve"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WebhookEndpointId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/WebhookEndpoint"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/webhook_endpoints/{id}/disable": {
+      "post": {
+        "operationId": "disableWebhookEndpoint",
+        "tags": [
+          "Webhook endpoints"
+        ],
+        "summary": "Disable a webhook endpoint",
+        "description": "Stops new deliveries and cancels the ones still waiting. An endpoint cannot be enabled again; create a new one.",
+        "x-sdk": {
+          "resource": "webhook_endpoints",
+          "method": "disable"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WebhookEndpointId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/WebhookEndpoint"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/webhook_endpoints/{id}/deliveries": {
+      "get": {
+        "operationId": "listWebhookDeliveries",
+        "tags": [
+          "Webhook endpoints"
+        ],
+        "summary": "List deliveries",
+        "description": "Deliveries to one endpoint, newest first, with what your server answered. Page with the event of the last delivery as starting_after.",
+        "x-sdk": {
+          "resource": "webhook_endpoints",
+          "method": "list_deliveries"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WebhookEndpointId"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many to return, 1 to 100.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "$ref": "#/components/parameters/StartingAfter"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of deliveries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookDeliveryList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/webhook_endpoints/{id}/resend": {
+      "post": {
+        "operationId": "resendWebhookEvent",
+        "tags": [
+          "Webhook endpoints"
+        ],
+        "summary": "Resend an event",
+        "description": "Queues one more delivery of an event, whether or not earlier ones succeeded.",
+        "x-sdk": {
+          "resource": "webhook_endpoints",
+          "method": "resend"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WebhookEndpointId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookResendParams"
+              },
+              "example": {
+                "event_id": "0d4c1f5e-7a52-4a0e-9b0b-3f1f0a4f6c11"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookResendParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The queued delivery",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookDelivery"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    }
+  },
+  "x-events": {
+    "order.created": {
+      "description": "You created an order.",
+      "data": "OrderEventData"
+    },
+    "order.completed": {
+      "description": "The order is paid in full. Ship on this one.",
+      "data": "OrderEventData"
+    },
+    "order.voided": {
+      "description": "An authorized order was voided; the buyer was not charged.",
+      "data": "OrderEventData"
+    },
+    "payment.authorized": {
+      "description": "A card was authorized. Capture or void the order.",
+      "data": "PaymentEventData"
+    },
+    "payment.succeeded": {
+      "description": "One payment for an order went through. An order paid with a balance and a card together sends two.",
+      "data": "PaymentEventData"
+    },
+    "payment.failed": {
+      "description": "A payment attempt failed. The buyer can try again.",
+      "data": "PaymentEventData"
+    },
+    "payment.voided": {
+      "description": "An authorization was released.",
+      "data": "PaymentEventData"
+    },
+    "refund.requested": {
+      "description": "A card refund was sent and is pending.",
+      "data": "RefundEventData"
+    },
+    "refund.succeeded": {
+      "description": "The buyer has the money back.",
+      "data": "RefundEventData"
+    },
+    "refund.failed": {
+      "description": "A card refund was refused. The amount can be refunded again.",
+      "data": "RefundEventData"
+    },
+    "dispute.created": {
+      "description": "A buyer's bank opened a dispute. Note evidence_due_by.",
+      "data": "DisputeEventData"
+    },
+    "dispute.updated": {
+      "description": "The dispute's status changed.",
+      "data": "DisputeEventData"
+    },
+    "dispute.closed": {
+      "description": "The dispute ended; disposition says how.",
+      "data": "DisputeEventData"
+    },
+    "payout.created": {
+      "description": "A payout was created from your available balance.",
+      "data": "PayoutEventData"
+    },
+    "payout.paid": {
+      "description": "The payout was sent to your bank.",
+      "data": "PayoutEventData"
+    },
+    "payout.failed": {
+      "description": "Your bank or the payment network refused the payout.",
+      "data": "PayoutEventData"
+    },
+    "payout.released": {
+      "description": "A failed payout's money is back in your available balance.",
+      "data": "PayoutEventData"
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Your secret key, sk_test_..."
+      },
+      "basicKey": {
+        "type": "http",
+        "scheme": "basic",
+        "description": "Your secret key as the username and an empty password"
+      }
+    },
+    "parameters": {
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "description": "Any string up to 255 characters that is unique to this operation. Reuse it when you retry.",
+        "schema": {
+          "type": "string",
+          "maxLength": 255
+        }
+      },
+      "Version": {
+        "name": "JWallet-Version",
+        "in": "header",
+        "description": "The API version to answer in. The latest when left out.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "2026-12-06"
+          ]
+        }
+      },
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "description": "How many to return, 1 to 100.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 10
+        }
+      },
+      "StartingAfter": {
+        "name": "starting_after",
+        "in": "query",
+        "description": "The last id of the previous page.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "OrderId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "The order's id.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "RefundId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "The refund's id.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "PayoutId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "The payout's id.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "DisputeId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "The dispute's id.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "WebhookEndpointId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "The endpoint's id.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "headers": {
+      "RequestId": {
+        "description": "Quote this when you ask for help with a request.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "Version": {
+        "description": "The API version of the response.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "RetryAfter": {
+        "description": "Seconds to wait before retrying.",
+        "schema": {
+          "type": "integer"
+        }
+      }
+    },
+    "responses": {
+      "Order": {
+        "description": "The order",
+        "headers": {
+          "JWallet-Version": {
+            "$ref": "#/components/headers/Version"
+          },
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Order"
+            }
+          }
+        }
+      },
+      "CardPayment": {
+        "description": "The card payment",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CardPayment"
+            }
+          }
+        }
+      },
+      "Refund": {
+        "description": "The refund",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Refund"
+            }
+          }
+        }
+      },
+      "Dispute": {
+        "description": "The dispute",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Dispute"
+            }
+          }
+        }
+      },
+      "WebhookEndpoint": {
+        "description": "The endpoint",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/WebhookEndpoint"
+            }
+          }
+        }
+      },
+      "InvalidRequest": {
+        "description": "A parameter is missing or invalid, or the Idempotency-Key was used with different parameters.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Unauthenticated": {
+        "description": "The API key is missing or invalid.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "There is no such object, or it is not yours.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "The object is not in a state that allows this.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "Too many requests. Wait for Retry-After seconds.",
+        "headers": {
+          "Retry-After": {
+            "$ref": "#/components/headers/RetryAfter"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Unavailable": {
+        "description": "The outcome is not known. Retry with the same Idempotency-Key.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "OrderCreateParams": {
+        "type": "object",
+        "required": [
+          "amount",
+          "currency"
+        ],
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "What the buyer pays, in the smallest currency unit. 4200 is $42.00."
+          },
+          "currency": {
+            "type": "string",
+            "description": "Three-letter currency code, such as usd."
+          },
+          "intent": {
+            "type": "string",
+            "enum": [
+              "capture",
+              "authorize"
+            ],
+            "default": "capture",
+            "description": "capture takes the money when the buyer pays. authorize reserves it on their card until you capture or void."
+          },
+          "merchant_reference": {
+            "type": "string",
+            "description": "Your own order number. The buyer sees it at checkout."
+          },
+          "return_url": {
+            "type": "string",
+            "maxLength": 2048,
+            "description": "Where checkout sends the buyer after paying, with order_id added to the query. https, or http for localhost."
+          }
+        }
+      },
+      "OrderConfirmParams": {
+        "type": "object",
+        "required": [
+          "payment_method"
+        ],
+        "properties": {
+          "payment_method": {
+            "type": "string",
+            "description": "A card. In the sandbox use a test card such as pm_card_visa."
+          }
+        }
+      },
+      "RefundCreateParams": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "How much to refund. Everything not yet refunded when left out."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Your note on why."
+          }
+        }
+      },
+      "DisputeUpdateParams": {
+        "type": "object",
+        "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/DisputeEvidence"
+          },
+          "submit": {
+            "type": "boolean",
+            "default": false,
+            "description": "Send the saved evidence now."
+          }
+        }
+      },
+      "DisputeCloseParams": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Your note on why."
+          }
+        }
+      },
+      "OnboardingLinkParams": {
+        "type": "object",
+        "properties": {
+          "legal_name": {
+            "type": "string",
+            "description": "Your registered business name. Required on the first call."
+          },
+          "support_email": {
+            "type": "string",
+            "description": "Where customers can reach you. Required on the first call."
+          },
+          "business_type": {
+            "type": "string",
+            "description": "Such as company or individual."
+          },
+          "country": {
+            "type": "string",
+            "description": "Two-letter country code."
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "return_url": {
+            "type": "string",
+            "description": "Where to go after finishing."
+          },
+          "refresh_url": {
+            "type": "string",
+            "description": "Where to go when the link has expired. return_url when left out."
+          }
+        }
+      },
+      "WebhookEndpointCreateParams": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "An https address the public internet can reach."
+          },
+          "enabled_events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [
+              "*"
+            ],
+            "description": "The event types to send. Every type when left out."
+          }
+        }
+      },
+      "WebhookResendParams": {
+        "type": "object",
+        "required": [
+          "event_id"
+        ],
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "description": "The event's id."
+          }
+        }
+      },
+      "Order": {
+        "type": "object",
+        "description": "What you asked a buyer to pay.",
+        "required": [
+          "id",
+          "object",
+          "amount",
+          "currency",
+          "intent",
+          "status",
+          "merchant_reference",
+          "created",
+          "payment",
+          "checkout_url",
+          "return_url"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "object": {
+            "const": "order"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "In the smallest currency unit."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "intent": {
+            "type": "string",
+            "enum": [
+              "capture",
+              "authorize"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "created",
+              "approved",
+              "completed",
+              "voided"
+            ],
+            "description": "created is waiting for the buyer, approved has a payment under way or authorized, completed is paid, voided was cancelled."
+          },
+          "merchant_reference": {
+            "type": "string",
+            "description": "Your own order number. Empty when you gave none."
+          },
+          "created": {
+            "type": "integer",
+            "description": "Unix time in seconds."
+          },
+          "payment": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The payment",
+            "once completed.": null
+          },
+          "checkout_url": {
+            "type": "string",
+            "description": "Send the buyer here to pay."
+          },
+          "return_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where checkout sends the buyer after paying."
+          }
+        },
+        "example": {
+          "id": "7f1c0c1e-55a0-4d0e-8f6e-2b8b3a1f9c10",
+          "object": "order",
+          "amount": 4200,
+          "currency": "usd",
+          "intent": "capture",
+          "status": "created",
+          "merchant_reference": "order-1001",
+          "created": 1798531200,
+          "payment": null,
+          "checkout_url": "http://localhost:3000/checkout/7f1c0c1e-55a0-4d0e-8f6e-2b8b3a1f9c10",
+          "return_url": "https://shop.example/thanks"
+        }
+      },
+      "OrderList": {
+        "type": "object",
+        "required": [
+          "object",
+          "url",
+          "has_more",
+          "data"
+        ],
+        "properties": {
+          "object": {
+            "const": "list"
+          },
+          "url": {
+            "type": "string"
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": "Whether there is another page."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Order"
+            }
+          }
+        }
+      },
+      "CardPayment": {
+        "type": "object",
+        "description": "One attempt to pay an order by card.",
+        "required": [
+          "id",
+          "object",
+          "order",
+          "amount",
+          "currency",
+          "status",
+          "capture_method",
+          "payment_intent",
+          "client_secret",
+          "failure_code",
+          "failure_message"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "object": {
+            "const": "card_payment"
+          },
+          "order": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "requires_action",
+              "authorized",
+              "capture_requested",
+              "cancel_requested",
+              "captured",
+              "declined",
+              "canceled",
+              "unknown",
+              "failed"
+            ],
+            "description": "captured, declined, canceled and failed are final. unknown means the outcome is still being found out; it is not a failure, so do not start another payment."
+          },
+          "capture_method": {
+            "type": "string",
+            "enum": [
+              "automatic",
+              "manual"
+            ]
+          },
+          "payment_intent": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The card processor's id for this payment."
+          },
+          "client_secret": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Set only while requires_action, for finishing the bank's check in the buyer's browser."
+          },
+          "failure_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the card was refused, such as card_declined."
+          },
+          "failure_message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "example": {
+          "id": "2a0d3e6b-9a0c-4c57-9a4f-0d5f2f8f1e77",
+          "object": "card_payment",
+          "order": "7f1c0c1e-55a0-4d0e-8f6e-2b8b3a1f9c10",
+          "amount": 4200,
+          "currency": "usd",
+          "status": "pending",
+          "capture_method": "automatic",
+          "payment_intent": null,
+          "client_secret": null,
+          "failure_code": null,
+          "failure_message": null
+        }
+      },
+      "Refund": {
+        "type": "object",
+        "description": "Money returned to a buyer.",
+        "required": [
+          "id",
+          "object",
+          "order",
+          "payment",
+          "amount",
+          "currency",
+          "status",
+          "reason",
+          "failure_reason"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "object": {
+            "const": "refund"
+          },
+          "order": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "payment": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "succeeded",
+              "failed"
+            ],
+            "description": "A failed refund returned nothing, and the amount can be refunded again."
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "failure_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "related_refunds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Refund"
+            },
+            "description": "Only when one refund covered both the balance and the card part of an order."
+          }
+        },
+        "example": {
+          "id": "c5b8f0de-1f3c-4b64-8a55-7a7de7ad2f01",
+          "object": "refund",
+          "order": "7f1c0c1e-55a0-4d0e-8f6e-2b8b3a1f9c10",
+          "payment": "5e0a6a1c-0f7e-4e0a-b7a1-6c3c2b1f4d22",
+          "amount": 1000,
+          "currency": "usd",
+          "status": "pending",
+          "reason": "Item arrived damaged",
+          "failure_reason": null
+        }
+      },
+      "RefundList": {
+        "type": "object",
+        "required": [
+          "object",
+          "url",
+          "has_more",
+          "data",
+          "remaining"
+        ],
+        "properties": {
+          "object": {
+            "const": "list"
+          },
+          "url": {
+            "type": "string"
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Refund"
+            }
+          },
+          "remaining": {
+            "type": "integer",
+            "description": "How much of the order can still be refunded."
+          }
+        }
+      },
+      "Balance": {
+        "type": "object",
+        "description": "Your money in one currency. total is the sum of the others.",
+        "required": [
+          "object",
+          "currency",
+          "pending",
+          "available",
+          "held",
+          "reserved",
+          "total"
+        ],
+        "properties": {
+          "object": {
+            "const": "balance"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "pending": {
+            "type": "integer",
+            "description": "Taken from buyers but not yet ready to pay out."
+          },
+          "available": {
+            "type": "integer",
+            "description": "Goes out with the next payout."
+          },
+          "held": {
+            "type": "integer",
+            "description": "Set aside, usually for a dispute."
+          },
+          "reserved": {
+            "type": "integer",
+            "description": "Kept back for a while as a rolling reserve."
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "example": {
+          "object": "balance",
+          "currency": "usd",
+          "pending": 12800,
+          "available": 40250,
+          "held": 0,
+          "reserved": 0,
+          "total": 53050
+        }
+      },
+      "Hold": {
+        "type": "object",
+        "description": "Money set aside from your balance.",
+        "required": [
+          "id",
+          "object",
+          "kind",
+          "amount",
+          "currency",
+          "reason",
+          "status",
+          "source_type",
+          "source",
+          "release_after"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "object": {
+            "const": "hold"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "hold",
+              "reserve"
+            ]
+          },
+          "amount": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "released",
+              "consumed"
+            ],
+            "description": "released went back to your balance; consumed did not, for example after a lost dispute."
+          },
+          "source_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What caused it, such as cases.dispute."
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The id of what caused it."
+          },
+          "release_after": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When it comes back, in Unix seconds, if that is known."
+          }
+        },
+        "example": {
+          "id": "1d7e2f1a-6c0b-4b1f-8b55-0f7a2f1b9d33",
+          "object": "hold",
+          "kind": "hold",
+          "amount": 4200,
+          "currency": "usd",
+          "reason": "dispute",
+          "status": "active",
+          "source_type": "cases.dispute",
+          "source": "9b2f7c4d-3e1a-4f8b-a6d5-1c0e9f8a7b66",
+          "release_after": null
+        }
+      },
+      "HoldList": {
+        "type": "object",
+        "required": [
+          "object",
+          "url",
+          "has_more",
+          "data"
+        ],
+        "properties": {
+          "object": {
+            "const": "list"
+          },
+          "url": {
+            "type": "string"
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Hold"
+            }
+          }
+        }
+      },
+      "PayoutComponent": {
+        "type": "object",
+        "description": "One line of a payout. Fees and refunds are negative.",
+        "required": [
+          "kind",
+          "amount",
+          "source_type",
+          "source"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer"
+          },
+          "source_type": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      },
+      "Payout": {
+        "type": "object",
+        "description": "One transfer of your available balance to your bank.",
+        "required": [
+          "id",
+          "object",
+          "amount",
+          "currency",
+          "status",
+          "component_count",
+          "destination",
+          "failure_code",
+          "created"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "object": {
+            "const": "payout"
+          },
+          "amount": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "in_transit",
+              "paid",
+              "failed",
+              "released"
+            ],
+            "description": "released means a failed payout's money is back in your available balance."
+          },
+          "component_count": {
+            "type": "integer",
+            "description": "How many lines the payout is made of."
+          },
+          "destination": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The connected account that receives it."
+          },
+          "failure_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Unix time in seconds."
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayoutComponent"
+            },
+            "description": "Only when you retrieve one payout."
+          },
+          "reconciled": {
+            "type": "boolean",
+            "description": "Whether the lines add up to the amount. Only when you retrieve one payout."
+          }
+        },
+        "example": {
+          "id": "e4c0a4f5-0f0b-4c39-8f1d-9f6b9b6f7a44",
+          "object": "payout",
+          "amount": 40250,
+          "currency": "usd",
+          "status": "paid",
+          "component_count": 1,
+          "destination": "acct_1Q2w3E4r5T6y",
+          "failure_code": null,
+          "created": 1798531200,
+          "components": [
+            {
+              "kind": "funds_release",
+              "amount": 40250,
+              "source_type": "funds.release",
+              "source": "3c9d5b7e-2a4f-4d1c-9e8b-7f6a5b4c3d55"
+            }
+          ],
+          "reconciled": true
+        }
+      },
+      "PayoutList": {
+        "type": "object",
+        "required": [
+          "object",
+          "url",
+          "has_more",
+          "data"
+        ],
+        "properties": {
+          "object": {
+            "const": "list"
+          },
+          "url": {
+            "type": "string"
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": "Whether there is another page."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Payout"
+            }
+          }
+        }
+      },
+      "DisputeEvidence": {
+        "type": "object",
+        "description": "Your side of the story. Every field is text of up to 20,000 characters.",
+        "properties": {
+          "access_activity_log": {
+            "type": "string"
+          },
+          "billing_address": {
+            "type": "string"
+          },
+          "cancellation_policy_disclosure": {
+            "type": "string"
+          },
+          "cancellation_rebuttal": {
+            "type": "string"
+          },
+          "customer_email_address": {
+            "type": "string"
+          },
+          "customer_name": {
+            "type": "string"
+          },
+          "customer_purchase_ip": {
+            "type": "string"
+          },
+          "duplicate_charge_explanation": {
+            "type": "string"
+          },
+          "duplicate_charge_id": {
+            "type": "string"
+          },
+          "product_description": {
+            "type": "string"
+          },
+          "refund_policy_disclosure": {
+            "type": "string"
+          },
+          "refund_refusal_explanation": {
+            "type": "string"
+          },
+          "service_date": {
+            "type": "string"
+          },
+          "shipping_address": {
+            "type": "string"
+          },
+          "shipping_carrier": {
+            "type": "string"
+          },
+          "shipping_date": {
+            "type": "string"
+          },
+          "shipping_tracking_number": {
+            "type": "string"
+          },
+          "uncategorized_text": {
+            "type": "string"
+          }
+        }
+      },
+      "DisputeEvidenceDetails": {
+        "type": "object",
+        "required": [
+          "due_by",
+          "submitted_at",
+          "has_evidence"
+        ],
+        "properties": {
+          "due_by": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The deadline, in Unix seconds."
+          },
+          "submitted_at": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "has_evidence": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DisputeFundsMovement": {
+        "type": "object",
+        "required": [
+          "kind",
+          "amount"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "hold",
+              "withdrawal",
+              "fee",
+              "reinstatement",
+              "hold_release",
+              "loss"
+            ]
+          },
+          "amount": {
+            "type": "integer"
+          }
+        }
+      },
+      "Dispute": {
+        "type": "object",
+        "description": "A buyer's bank challenging a payment.",
+        "required": [
+          "id",
+          "object",
+          "payment",
+          "amount",
+          "currency",
+          "reason",
+          "status",
+          "disposition",
+          "evidence",
+          "evidence_details",
+          "funds_movements",
+          "created",
+          "closed_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "object": {
+            "const": "dispute"
+          },
+          "payment": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "description": "The bank's reason, such as fraudulent or product_not_received."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "warning_needs_response",
+              "warning_under_review",
+              "needs_response",
+              "under_review",
+              "warning_closed",
+              "won",
+              "lost"
+            ]
+          },
+          "disposition": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "won",
+              "lost",
+              "accepted",
+              "warning_closed",
+              null
+            ],
+            "description": "How it ended."
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/DisputeEvidence"
+          },
+          "evidence_details": {
+            "$ref": "#/components/schemas/DisputeEvidenceDetails"
+          },
+          "funds_movements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DisputeFundsMovement"
+            }
+          },
+          "created": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Unix time in seconds."
+          },
+          "closed_at": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "example": {
+          "id": "9b2f7c4d-3e1a-4f8b-a6d5-1c0e9f8a7b66",
+          "object": "dispute",
+          "payment": "5e0a6a1c-0f7e-4e0a-b7a1-6c3c2b1f4d22",
+          "amount": 4200,
+          "currency": "usd",
+          "reason": "product_not_received",
+          "status": "needs_response",
+          "disposition": null,
+          "evidence": {
+            "shipping_carrier": "SingPost",
+            "shipping_tracking_number": "RR123456789SG"
+          },
+          "evidence_details": {
+            "due_by": 1799136000,
+            "submitted_at": null,
+            "has_evidence": true
+          },
+          "funds_movements": [
+            {
+              "kind": "hold",
+              "amount": 4200
+            },
+            {
+              "kind": "withdrawal",
+              "amount": 4200
+            },
+            {
+              "kind": "fee",
+              "amount": 1500
+            }
+          ],
+          "created": 1798531200,
+          "closed_at": null
+        }
+      },
+      "DisputeList": {
+        "type": "object",
+        "required": [
+          "object",
+          "url",
+          "has_more",
+          "data"
+        ],
+        "properties": {
+          "object": {
+            "const": "list"
+          },
+          "url": {
+            "type": "string"
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": "Whether there is another page."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Dispute"
+            }
+          }
+        }
+      },
+      "AccountRequirements": {
+        "type": "object",
+        "required": [
+          "currently_due",
+          "current_deadline",
+          "disabled_reasons"
+        ],
+        "properties": {
+          "currently_due": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "current_deadline": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "disabled_reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "AccountRestriction": {
+        "type": "object",
+        "required": [
+          "product",
+          "reason"
+        ],
+        "properties": {
+          "product": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "Account": {
+        "type": "object",
+        "description": "Your J-Wallet account.",
+        "required": [
+          "id",
+          "object",
+          "onboarding_status",
+          "charges_enabled",
+          "payouts_enabled",
+          "requirements",
+          "restrictions"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "object": {
+            "const": "account"
+          },
+          "onboarding_status": {
+            "type": "string",
+            "enum": [
+              "not_submitted",
+              "pending",
+              "action_required",
+              "verification_pending",
+              "verified",
+              "restricted",
+              "rejected"
+            ]
+          },
+          "charges_enabled": {
+            "type": "boolean",
+            "description": "Whether you can take orders."
+          },
+          "payouts_enabled": {
+            "type": "boolean"
+          },
+          "requirements": {
+            "$ref": "#/components/schemas/AccountRequirements"
+          },
+          "restrictions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountRestriction"
+            }
+          }
+        },
+        "example": {
+          "id": "c0bae089-faf3-48b8-bb10-d58f36610a5c",
+          "object": "account",
+          "onboarding_status": "verified",
+          "charges_enabled": true,
+          "payouts_enabled": true,
+          "requirements": {
+            "currently_due": [],
+            "current_deadline": null,
+            "disabled_reasons": []
+          },
+          "restrictions": []
+        }
+      },
+      "AccountLink": {
+        "type": "object",
+        "description": "A single-use onboarding link.",
+        "required": [
+          "object",
+          "url",
+          "expires_at"
+        ],
+        "properties": {
+          "object": {
+            "const": "account_link"
+          },
+          "url": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "integer",
+            "description": "Unix time in seconds."
+          }
+        },
+        "example": {
+          "object": "account_link",
+          "url": "https://connect.stripe.com/setup/s/acct_1Q2w3E4r5T6y/abc",
+          "expires_at": 1798531500
+        }
+      },
+      "WebhookEndpoint": {
+        "type": "object",
+        "description": "A URL of yours that receives events.",
+        "required": [
+          "id",
+          "object",
+          "url",
+          "enabled_events",
+          "status",
+          "created"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "object": {
+            "const": "webhook_endpoint"
+          },
+          "url": {
+            "type": "string"
+          },
+          "enabled_events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "enabled",
+              "disabled"
+            ]
+          },
+          "created": {
+            "type": "integer",
+            "description": "Unix time in seconds."
+          },
+          "secret": {
+            "type": "string",
+            "description": "Signs every event sent here. Only in the answer to create."
+          }
+        },
+        "example": {
+          "id": "4b8e1d2c-7f6a-4c3b-9d0e-5a4b3c2d1e88",
+          "object": "webhook_endpoint",
+          "url": "https://shop.example/webhooks",
+          "enabled_events": [
+            "order.completed",
+            "refund.succeeded"
+          ],
+          "status": "enabled",
+          "created": 1798531200
+        }
+      },
+      "WebhookEndpointList": {
+        "type": "object",
+        "required": [
+          "object",
+          "url",
+          "has_more",
+          "data"
+        ],
+        "properties": {
+          "object": {
+            "const": "list"
+          },
+          "url": {
+            "type": "string"
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebhookEndpoint"
+            }
+          }
+        }
+      },
+      "WebhookDelivery": {
+        "type": "object",
+        "description": "One event on its way to one endpoint.",
+        "required": [
+          "object",
+          "event",
+          "webhook_endpoint",
+          "event_type",
+          "status",
+          "attempts",
+          "last_response_status",
+          "last_error",
+          "next_attempt",
+          "delivered",
+          "created"
+        ],
+        "properties": {
+          "object": {
+            "const": "webhook_delivery"
+          },
+          "event": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "webhook_endpoint": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "event_type": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "succeeded",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "last_response_status": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The HTTP status your server answered with."
+          },
+          "last_error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "next_attempt": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "While pending, in Unix seconds."
+          },
+          "delivered": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Unix time in seconds."
+          },
+          "created": {
+            "type": "integer",
+            "description": "Unix time in seconds."
+          }
+        },
+        "example": {
+          "object": "webhook_delivery",
+          "event": "0d4c1f5e-7a52-4a0e-9b0b-3f1f0a4f6c11",
+          "webhook_endpoint": "4b8e1d2c-7f6a-4c3b-9d0e-5a4b3c2d1e88",
+          "event_type": "order.completed",
+          "status": "succeeded",
+          "attempts": 1,
+          "last_response_status": 200,
+          "last_error": null,
+          "next_attempt": null,
+          "delivered": 1798531203,
+          "created": 1798531202
+        }
+      },
+      "WebhookDeliveryList": {
+        "type": "object",
+        "required": [
+          "object",
+          "url",
+          "has_more",
+          "data"
+        ],
+        "properties": {
+          "object": {
+            "const": "list"
+          },
+          "url": {
+            "type": "string"
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": "Whether there is another page."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebhookDelivery"
+            }
+          }
+        }
+      },
+      "ApiError": {
+        "type": "object",
+        "required": [
+          "type",
+          "code",
+          "message"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "invalid_request_error",
+              "idempotency_error",
+              "authentication_error",
+              "rate_limit_error",
+              "api_error"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "description": "A stable reason to branch on."
+          },
+          "message": {
+            "type": "string",
+            "description": "For you to read. The wording can change."
+          },
+          "param": {
+            "type": "string",
+            "description": "The parameter at fault, when there is one."
+          },
+          "request_id": {
+            "type": "string",
+            "description": "Quote this when you ask for help."
+          }
+        },
+        "example": {
+          "type": "invalid_request_error",
+          "code": "parameter_missing",
+          "message": "currency must be a three-letter ISO code",
+          "param": "currency",
+          "request_id": "87abc162-2b30-40e7-b1fc-83b3cb7fdc9a"
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ApiError"
+          }
+        }
+      },
+      "Event": {
+        "type": "object",
+        "description": "What a webhook endpoint receives.",
+        "required": [
+          "id",
+          "object",
+          "type",
+          "schema_version",
+          "created",
+          "data"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The same on every delivery of this event."
+          },
+          "object": {
+            "const": "event"
+          },
+          "type": {
+            "type": "string"
+          },
+          "schema_version": {
+            "type": "integer"
+          },
+          "created": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Unix time in seconds."
+          },
+          "data": {
+            "type": "object",
+            "description": "What happened. Its fields depend on type."
+          }
+        }
+      },
+      "OrderSnapshot": {
+        "type": "object",
+        "description": "The order as it was when the event happened.",
+        "required": [
+          "id",
+          "object",
+          "amount",
+          "currency",
+          "intent",
+          "status",
+          "merchant_reference",
+          "created"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "object": {
+            "const": "order"
+          },
+          "amount": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "intent": {
+            "type": "string",
+            "enum": [
+              "capture",
+              "authorize"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "created",
+              "approved",
+              "completed",
+              "voided"
+            ]
+          },
+          "merchant_reference": {
+            "type": "string"
+          },
+          "created": {
+            "type": "integer"
+          }
+        }
+      },
+      "OrderEventData": {
+        "type": "object",
+        "required": [
+          "merchant_id",
+          "order"
+        ],
+        "properties": {
+          "merchant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "order": {
+            "$ref": "#/components/schemas/OrderSnapshot"
+          },
+          "payment_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "On order.completed."
+          },
+          "reason": {
+            "type": "string",
+            "description": "On order.voided."
+          }
+        }
+      },
+      "PaymentEventData": {
+        "type": "object",
+        "required": [
+          "merchant_id",
+          "order_id"
+        ],
+        "properties": {
+          "merchant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "payment_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "On payment.succeeded."
+          },
+          "payment_attempt_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The card payment's id."
+          },
+          "payment_intent_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The card processor's id."
+          },
+          "funding_plan_id": {
+            "type": "string",
+            "description": "When the order was paid with a balance and a card together."
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "WALLET",
+              "CARD"
+            ]
+          },
+          "amount_minor": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "In the smallest currency unit."
+          },
+          "fee_minor": {
+            "type": "integer",
+            "description": "The J-Wallet fee taken from the amount."
+          },
+          "currency": {
+            "type": "string",
+            "description": "Upper case here, such as USD."
+          },
+          "status": {
+            "type": "string",
+            "description": "On payment.failed and payment.voided, the card payment's status."
+          },
+          "failure_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RefundEventData": {
+        "type": "object",
+        "required": [
+          "merchant_id",
+          "refund_id",
+          "payment_id",
+          "order_id",
+          "method",
+          "amount_minor",
+          "currency"
+        ],
+        "properties": {
+          "merchant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "refund_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "payment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "WALLET",
+              "CARD"
+            ]
+          },
+          "amount_minor": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string",
+            "description": "Upper case here, such as USD."
+          },
+          "stripe_payment_intent_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "On refund.requested."
+          }
+        }
+      },
+      "DisputeEventData": {
+        "type": "object",
+        "required": [
+          "merchant_id",
+          "dispute_id",
+          "payment_id",
+          "amount_minor",
+          "currency",
+          "reason",
+          "status",
+          "disposition",
+          "evidence_due_by"
+        ],
+        "properties": {
+          "merchant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dispute_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "payment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "amount_minor": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string",
+            "description": "Upper case here, such as USD."
+          },
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "Upper case here, such as NEEDS_RESPONSE."
+          },
+          "disposition": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidence_due_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO 8601 time."
+          }
+        }
+      },
+      "PayoutEventData": {
+        "type": "object",
+        "required": [
+          "merchant_id",
+          "payout_id",
+          "amount_minor",
+          "currency"
+        ],
+        "properties": {
+          "merchant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "payout_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount_minor": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string",
+            "description": "Upper case here, such as USD."
+          },
+          "component_count": {
+            "type": "integer",
+            "description": "On payout.created."
+          },
+          "journal_id": {
+            "type": "string",
+            "description": "On payout.created."
+          },
+          "stripe_payout_id": {
+            "type": "string",
+            "description": "On payout.paid."
+          },
+          "failure_code": {
+            "type": "string",
+            "description": "On payout.failed."
+          },
+          "stripe_reversal_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "On payout.released."
+          }
+        }
+      }
+    }
+  }
+}
