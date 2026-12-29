@@ -1,0 +1,86 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "google/protobuf/timestamp.proto";
+import "jwallet/core/v1/common.proto";
+import "jwallet/core/v1/orders.proto";
+
+// Prepaid deals: a shop sells its regulars more than they pay for, such as $55
+// to spend for $50. Refusals are FAILED_PRECONDITION with the reason as error
+// code: deal_gone, deal_too_much_held or deal_too_many.
+service DealsService {
+  rpc CreateDeal(CreateDealRequest) returns (Deal);
+  // On offer first, cheapest first, with how each is doing.
+  rpc ListDeals(ListDealsRequest) returns (ListDealsResponse);
+  // Nobody can buy it from then on. Repeating it changes nothing.
+  rpc StopDeal(StopDealRequest) returns (Deal);
+  // What a customer of a shop can buy now, cheapest first.
+  rpc ListShopDeals(ListShopDealsRequest) returns (ListShopDealsResponse);
+  // Makes the order that sells a deal. It is paid like any other order; the
+  // buyer holds the value once it is.
+  rpc BuyDeal(BuyDealRequest) returns (BuyDealResponse);
+}
+
+message Deal {
+  string id = 1;
+  string merchant_id = 2;
+  // What the customer pays.
+  Money price = 3;
+  // What they can then buy with it.
+  Money value = 4;
+  bool active = 5;
+  google.protobuf.Timestamp created_at = 6;
+  // Only in answers to the shop: how many were sold and not taken back, what
+  // customers paid for them, and what is still to be spent.
+  int64 sold = 7;
+  Money taken = 8;
+  Money unspent = 9;
+}
+
+message CreateDealRequest {
+  IdempotencyContext idempotency = 1;
+  string merchant_id = 2;
+  Money price = 3;
+  Money value = 4;
+}
+
+message ListDealsRequest {
+  string merchant_id = 1;
+}
+
+message ListDealsResponse {
+  repeated Deal deals = 1;
+}
+
+message StopDealRequest {
+  string merchant_id = 1;
+  string id = 2;
+}
+
+message ListShopDealsRequest {
+  // One of these says which shop.
+  oneof shop {
+    string merchant_id = 1;
+    string order_id = 2;
+    string payment_link_code = 3;
+    string till_sale_code = 4;
+  }
+  string currency = 5;
+}
+
+message ListShopDealsResponse {
+  repeated Deal deals = 1;
+  string merchant_id = 2;
+  string merchant_name = 3;
+}
+
+message BuyDealRequest {
+  IdempotencyContext idempotency = 1;
+  string deal_id = 2;
+  string buyer_id = 3;
+}
+
+message BuyDealResponse {
+  Order order = 1;
+}
