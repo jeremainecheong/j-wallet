@@ -45,6 +45,8 @@ GEM
       google-protobuf (~> 4.26)
     hashdiff (1.3.0)
     json (3.3.2)
+    jwt (3.6.0)
+      base64
     karafka (2.6.1)
       karafka-core (>= 2.6.2, < 2.7.0)
       karafka-rdkafka (>= 0.28.0)
@@ -93,6 +95,7 @@ GEM
       timeout
     net-smtp (0.5.2)
       net-protocol
+    openssl (4.1.0)
     opentelemetry-api (1.12.0)
       logger
     opentelemetry-common (0.25.2)
@@ -150,6 +153,9 @@ GEM
       karafka-core (>= 2.6.8, < 3.0.0)
       karafka-rdkafka (>= 0.32.3)
       zeitwerk (~> 2.3)
+    web-push (3.1.0)
+      jwt (~> 3.0)
+      openssl (>= 3.0)
     webmock (4.4.1)
       addressable (>= 2.8.0)
       crack (>= 0.4.6)
@@ -174,6 +180,7 @@ DEPENDENCIES
   pg (~> 1.7)
   rspec (~> 3.13)
   sequel (~> 5.111)
+  web-push (~> 3.1)
   webmock (~> 4.3)
 
 CHECKSUMS
@@ -198,6 +205,7 @@ CHECKSUMS
   json (3.3.2) sha256=c0bb984ea82012f44b89384d10769b0898030c1068acc5f1cd1b4f2d7ff17759
   jwallet-shared (0.1.0)
   jwallet-telemetry (0.1.0)
+  jwt (3.6.0) sha256=db99c60a03785c1c35aab66a89bb76fdef5d5b9f5273c7ae75af36548eb05cd7
   karafka (2.6.1) sha256=a442ae87e5c3db5d38583151a51c8afcff27ce2d0bcb72b150ef15cdb0df91cb
   karafka-core (2.6.10) sha256=77489f5c7a7d19d30850dfe05d43495b91891ea6d2df30a6639b40fb83a9e724
   karafka-rdkafka (0.32.4-aarch64-linux-gnu) sha256=7bebb4f01fdf0c3ecef50d6192b97587da092755bc137fa7b516aa795ac3ae91
@@ -213,6 +221,7 @@ CHECKSUMS
   net-pop (0.1.2) sha256=848b4e982013c15b2f0382792268763b748cce91c9e91e36b0f27ed26420dff3
   net-protocol (0.4.0) sha256=f9f90c8c6f64794a45160bf422177a336db12809de3beeeaa26b88fcd2e8c853
   net-smtp (0.5.2) sha256=35103cc04d6b2d94632f9928ede07483c24b70b9c0db1f231fea43909b678f3c
+  openssl (4.1.0) sha256=b5e2d34361ff57a5d8d66ca998da106c07810af57c95b840a470edd65bf2f207
   opentelemetry-api (1.12.0) sha256=44f8cffd8a1020105c1bcccd58ad2cbb02c88a9c233b8a52df158d7ae612a071
   opentelemetry-common (0.25.2) sha256=c035d44987789356fe8feeeb870708b44fe7564ffc032dec7200c39da92a911d
   opentelemetry-exporter-otlp (0.37.1) sha256=30c54552d062afff9b5a2819cacf02ee574dfa7b3a6533268ea695b81379153c
@@ -237,6 +246,7 @@ CHECKSUMS
   sequel (5.111.1) sha256=0dfe8b7e2d517e195604e62a8e531b29c451ce749aabc02178828c33a95d8b06
   timeout (0.6.1) sha256=78f57368a7e7bbadec56971f78a3f5ecbcfb59b7fcbb0a3ed6ddc08a5094accb
   waterdrop (2.10.13) sha256=677d8592c1dafc6c0e90329e2faa1499b593676b28f77ecb5bbb6eb1c439ee9c
+  web-push (3.1.0) sha256=501ab00340c58fb70dabda59f28a86b3cccb0930c6f1f30721b2a5b24de7187d
   webmock (4.4.1) sha256=60a19261666872a3d0e73243c9af19fd0905a56d92ee628aab07e68045e280f6
   zeitwerk (2.8.4) sha256=f400b6ff8361e23f594b17853d8a122a18a48666c8e7f68213db426b3b2681d2
 

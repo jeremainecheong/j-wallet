@@ -22,6 +22,9 @@ Who may do what, where that is decided, and what is left open on purpose.
 - **Passkeys.** Only the public half is stored (`ruby/core/packs/identity/app/public/passkeys.rb`). Each must check the person, each
   challenge works once, and adding or removing one is mailed. A session made with one lasts 30 days but locks after five minutes
   without a request; edge_api enforces that (`buyer_sessions.rb`), and such sessions stay locked when Redis is down.
+- **Notifications.** They carry no amount, name or email unless that device's owner asks for it, and are encrypted for the device, so the
+  push service cannot read them. Signing out, on the device or everywhere, ends them (`ruby/mailer/lib/jwallet/mailer/push`). We send
+  only to the browsers' own push services, so an address someone makes up cannot reach our network.
 - **Scanned codes.** The scanner opens only known links on our own address (`web/lib/scan.ts`).
 - **Outgoing webhooks.** Only public https addresses, checked after the name is resolved
   (`ruby/webhook_dispatcher/lib/jwallet/webhook_dispatcher/url_guard.rb`).

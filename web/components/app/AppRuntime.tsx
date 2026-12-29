@@ -19,6 +19,22 @@ export function AppRuntime({ className = "top-16" }: { className?: string }) {
     return () => window.removeEventListener("load", idle);
   }, []);
 
+  // Whoever is looking at the app has seen the news: the count on its icon goes, and so do the notifications.
+  useEffect(() => {
+    const seen = () => {
+      if (document.visibilityState !== "visible" || !("serviceWorker" in navigator)) return;
+      void navigator.clearAppBadge?.().catch(() => {});
+      navigator.serviceWorker
+        .getRegistration()
+        .then((registration) => registration?.getNotifications?.())
+        .then((shown) => shown?.forEach((it) => it.close()))
+        .catch(() => {});
+    };
+    seen();
+    document.addEventListener("visibilitychange", seen);
+    return () => document.removeEventListener("visibilitychange", seen);
+  }, []);
+
   return (
     <div role="status" className={online ? "sr-only" : cn("bg-foreground text-background sticky z-30 px-4 py-2.5 text-center text-sm font-medium", className)}>
       {online ? null : "You are offline. Nothing can be paid or sent."}

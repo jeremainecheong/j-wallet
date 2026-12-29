@@ -66,6 +66,9 @@ be added there.
 - With a passkey (`lib/passkeys.ts`) the wallet locks after five minutes without a request. edge_api refuses with `LOCKED`, `graphql()`
   holds the request, `components/app/LockScreen` asks, and the same request goes out again. Passkeys belong to the address in
   `WEB_BASE_URL` (core), so open the app there: `http://localhost:3000`, not `127.0.0.1`.
+- Notifications (`lib/app/push.ts`) are turned on per device, under Account or the shop's Settings. `public/sw.js` shows them; it must
+  show something for every push, or the browser takes the permission away. Signing out ends them before the session goes, and
+  opening the app as someone else ends the last person's. An iPhone offers them only from the home screen (iOS 16.4 and later).
 - Shops install their dashboard as a separate app (`public/shop.webmanifest`).
 
 Buyers sign in with their email and a six-digit code (`startSignIn` / `verifySignIn`). The email with it

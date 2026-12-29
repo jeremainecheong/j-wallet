@@ -39,7 +39,10 @@ test("the app opens without a connection and never pretends a payment went throu
   await page.goto("/checkout/0b6f3a8c-1d2e-4f50-9a1b-2c3d4e5f6a7b");
   await expect(page.getByRole("heading", { name: "You are offline" })).toBeVisible();
 
+  // Back online the page loads itself again; let it, before going elsewhere.
+  const again = page.waitForEvent("load");
   await context.setOffline(false);
+  await again;
   await page.goto("/wallet");
   await expect(page.getByTestId("wallet-balance")).toContainText("$50.00");
 });
