@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { changePlan, changeSubscriber, createPlan } from "@/app/(merchant)/dashboard/subscriptions/actions";
+import { changePlan, changeSubscriber, createPlan, handOver } from "@/app/(merchant)/dashboard/subscriptions/actions";
 import { Loader2, Plus } from "@/components/icons";
 import { ShareLink } from "@/components/links/ShareLink";
 import { FormError, useDialogState, useRequestKey } from "@/components/merchant/formState";
@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { ActionResult } from "@/lib/actionResult";
+import { counted, includesText } from "@/lib/includes";
 import { headCount, people, termsText, who, type Plan, type Subscriber } from "@/lib/merchant/subscriptions";
 import { cn } from "@/lib/utils";
 
@@ -25,14 +26,14 @@ const PERIODS = [
   { value: "year:1", label: "Every year" },
 ];
 
-const IDEAS = [
-  { name: "Coffee pass", description: "One coffee a day, every day we are open.", amount: "39.00", period: "month:1", trial_days: "7" },
+const IDEAS: Record<string, string>[] = [
+  { name: "Coffee pass", description: "Any size, every day we are open.", amount: "39.00", period: "month:1", trial_days: "7", includes: "coffee", includes_count: "1", includes_every: "day" },
   { name: "Bean box", description: "A fresh bag of this week's roast, ready to collect.", amount: "16.00", period: "week:2", trial_days: "" },
   { name: "Friends of the shop", description: "10% off everything and first pick of new things.", amount: "60.00", period: "year:1", trial_days: "" },
 ];
 
 type Fields = Record<string, string>;
-const EMPTY: Fields = { period: "month:1" };
+const EMPTY: Fields = { period: "month:1", includes_every: "day" };
 
 export function NewPlanDialog() {
   const [state, submit, pending] = useActionState(createPlan, null);
@@ -83,7 +84,7 @@ export function NewPlanDialog() {
             </DialogHeader>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Start from an idea">
               {IDEAS.map((idea) => (
-                <Button key={idea.name} type="button" size="sm" variant="secondary" onClick={() => setTyped(idea)}>
+                <Button key={idea.name} type="button" size="sm" variant="secondary" onClick={() => setTyped({ ...EMPTY, ...idea })}>
                   {idea.name}
                 </Button>
               ))}
@@ -94,8 +95,9 @@ export function NewPlanDialog() {
             </div>
             <div className="grid gap-2">
               <Label htmlFor="plan-description">What do people get? (optional)</Label>
-              <Textarea {...field("description")} placeholder="One coffee a day, every day we are open." maxLength={280} />
+              <Textarea {...field("description")} placeholder="Any size, every day we are open." maxLength={280} />
             </div>
+            <Included typed={typed} field={field} onEvery={(every) => setTyped((all) => ({ ...all, includes_every: every }))} />
             <fieldset>
               <legend className="mb-2 text-sm font-medium">They pay</legend>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -134,6 +136,44 @@ export function NewPlanDialog() {
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+// Something to use at the counter. The sentence under it is what customers will read.
+function Included({ typed, field, onEvery }: { typed: Fields; field: (name: string) => React.ComponentProps<"input">; onEvery: (every: string) => void }) {
+  const [unit, periods] = typed.period.split(":");
+  const period = { unit: unit.toUpperCase() as "MONTH", count: Number(periods) };
+  const every = typed.includes_every === "period" ? "period" : "day";
+  const name = typed.includes?.trim();
+  const count = Number(typed.includes_count || 1) || 1;
+  return (
+    <fieldset className="grid gap-2">
+      <legend className="mb-2 text-sm font-medium">To use at the counter (optional)</legend>
+      <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-2">
+        <Input {...field("includes_count")} aria-label="How many" inputMode="numeric" className="tabular" placeholder="1" autoComplete="off" />
+        <Input {...field("includes")} aria-label="Of what" placeholder="coffee" maxLength={40} autoComplete="off" autoCapitalize="none" />
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        {[
+          { value: "day", label: "Every day" },
+          { value: "period", label: "Each time they pay" },
+        ].map(({ value, label }) => (
+          <label
+            key={value}
+            className={cn(
+              "has-focus-visible:ring-ring/50 flex min-h-11 cursor-pointer items-center justify-center rounded-2xl border px-2 text-center text-sm font-medium has-focus-visible:ring-[3px]",
+              every === value ? "border-primary bg-primary/5" : "hover:bg-muted/60",
+            )}
+          >
+            <input type="radio" name="includes_every" value={value} checked={every === value} onChange={() => onEvery(value)} className="sr-only" />
+            {label}
+          </label>
+        ))}
+      </div>
+      <p className="text-muted-foreground text-sm text-pretty" aria-live="polite">
+        {name ? `${includesText({ name, count, every }, period)}. Members press a button on their phone, and your till shows it.` : "Leave it empty if there is nothing to hand over."}
+      </p>
+    </fieldset>
   );
 }
 
@@ -249,6 +289,23 @@ export function SubscriberActions({ subscriber: sub }: { subscriber: Subscriber 
       {running && !stopping && <PauseSubscriber sub={sub} />}
       <CancelSubscriber sub={sub} />
     </div>
+  );
+}
+
+// For a member whose phone is empty or at home.
+export function HandOver({ subscriber: sub }: { subscriber: Subscriber }) {
+  const [state, submit, pending] = useToastAction(handOver, ({ use }) => `Counted as used, number ${use.number}`);
+  const action = useRequestKey(state, submit);
+  if (!sub.includes || sub.includes.left === 0) return null;
+  return (
+    <form action={action} className="flex flex-wrap items-center gap-2">
+      <input type="hidden" name="id" value={sub.id} />
+      {state && !state.ok && <span className="text-destructive text-xs">{state.error}</span>}
+      <Button type="submit" variant="outline" disabled={pending}>
+        {pending && <Loader2 className="animate-spin" />}
+        Hand over {counted(1, sub.includes.name)}
+      </Button>
+    </form>
   );
 }
 

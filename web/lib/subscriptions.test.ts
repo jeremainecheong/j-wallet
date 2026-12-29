@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { Offer, Plan, Subscription } from "@/graphql/subscriptions";
-import { dayText, everyText, mark, nextText, offerText, planPrice, standing } from "./subscriptions";
+import { dayText, everyText, mark, moreText, nextText, offerText, planPrice, standing } from "./subscriptions";
 
 const now = new Date("2026-12-29T12:00:00Z");
 const usd = (amountMinor: string) => ({ amountMinor, currency: "USD" });
-const plan: Plan = { id: "p", code: "abcdefgh23", name: "Coffee pass", description: null, price: usd("2400"), periodUnit: "MONTH", periodCount: 1, trialDays: 7 };
+const plan: Plan = { id: "p", code: "abcdefgh23", name: "Coffee pass", description: null, price: usd("2400"), periodUnit: "MONTH", periodCount: 1, trialDays: 7, includes: null, includesCount: 0, includesEvery: null };
 const sub = (over: Partial<Subscription> = {}): Subscription => ({
   id: "s", plan, merchantName: "Fern & Field", status: "ACTIVE", payWith: "WALLET", cardId: null, ends: false, pauses: false, stoppedBy: null,
   cancelReason: null, failureCode: null, paymentUnderWay: false, periodEnd: "2027-01-12T12:00:00Z", createdAt: "2026-12-12T12:00:00Z",
-  resumesAt: null, canceledAt: null, nextTryAt: null, retryUntil: null, ...over,
+  resumesAt: null, canceledAt: null, nextTryAt: null, retryUntil: null, usesLeft: 0, moreAt: null, ...over,
 });
 
 describe("prices and periods", () => {
@@ -21,6 +21,22 @@ describe("prices and periods", () => {
   it("names the year only when it is another one", () => {
     expect(dayText("2026-12-31T12:00:00Z", now, "UTC")).toBe("December 31");
     expect(dayText("2027-01-12T12:00:00Z", now, "UTC")).toBe("January 12, 2027");
+  });
+});
+
+describe("what it includes", () => {
+  const daily = { ...plan, includes: "coffee", includesCount: 1, includesEvery: "DAY" as const };
+
+  it("says in the wallet what is waiting, until it is used", () => {
+    expect(nextText(sub({ plan: daily, usesLeft: 1 }), now)).toBe("1 coffee left today");
+    expect(nextText(sub({ plan: daily, usesLeft: 0 }), now)).toMatch(/^Renews/);
+    expect(nextText(sub({ plan: daily, status: "PAST_DUE" }), now)).toBe("The payment did not go through");
+  });
+
+  it("says when there is more", () => {
+    expect(moreText(sub({ plan: daily, moreAt: "2026-12-30T05:00:00Z" }), now)).toBe("There is more tomorrow.");
+    expect(moreText(sub({ plan: { ...daily, includesEvery: "PERIOD" }, moreAt: "2027-01-12T12:00:00Z" }), now)).toBe("There is more from January 12, 2027.");
+    expect(moreText(sub({ plan: daily, moreAt: null }), now)).toBe("That was the last one.");
   });
 });
 

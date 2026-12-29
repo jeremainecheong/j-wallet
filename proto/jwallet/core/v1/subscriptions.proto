@@ -296,6 +296,8 @@ message ListSubscriptionUsesRequest {
 
 message ListSubscriptionUsesResponse {
   repeated SubscriptionUse uses = 1;
+  // Whether a plan of the shop that has not ended includes something to use.
+  bool offered = 2;
 }
 
 message UndoSubscriptionUseRequest {

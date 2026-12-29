@@ -45,6 +45,7 @@ export const PAGES = {
     "/till",
     "/till/orders",
     "/till/sales",
+    "/till/passes",
     "/till/day",
     "/till/day/closings",
     "/till/close",

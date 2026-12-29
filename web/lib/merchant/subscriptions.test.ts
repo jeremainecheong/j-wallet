@@ -4,7 +4,7 @@ import { countsText, nextStep, subscriberMark, termsText, whyLeft, type Subscrib
 const sub = (over: Partial<Subscriber> = {}): Subscriber => ({
   id: "s", plan: "p", plan_name: "Coffee pass", customer: "b", customer_email: null, status: "active", amount: 2400, currency: "usd", period_unit: "month",
   period_count: 1, pay_with: "balance", current_period_start: 1, current_period_end: 2, cancel_at_period_end: false, pause_at_period_end: false,
-  resumes_at: null, stopped_by: null, canceled_at: null, cancel_reason: null, failure_code: null, next_try_at: null, created: 1, ...over,
+  resumes_at: null, stopped_by: null, canceled_at: null, cancel_reason: null, failure_code: null, next_try_at: null, includes: null, created: 1, ...over,
 });
 
 describe("a shop's subscribers", () => {

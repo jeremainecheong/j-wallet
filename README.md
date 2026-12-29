@@ -63,5 +63,6 @@ ruby/      core, orchestrator, stripe_bridge,   python/    free-threaded recon, 
 web/       Next.js                              deploy/    compose, docker, k8s, aws
 test/      e2e, chaos, load, contract           docs/      ADRs, diagrams, runbooks, scorecard
 sdks/      TypeScript, Python, Ruby clients     examples/  a sample shop that takes payments
+integrations/  the WooCommerce plugin
 observability/  dashboards, alerts, service targets, log and trace collection
 ```

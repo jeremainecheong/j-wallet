@@ -1,5 +1,6 @@
 // What a subscription says about itself. One wording, shared by the join page, the wallet and the shop's pages.
 import type { Offer, Plan, Subscription } from "@/graphql/subscriptions";
+import { leftText, type Includes } from "./includes";
 import { formatMoney } from "./money";
 
 export type Period = { unit: "WEEK" | "MONTH" | "YEAR"; count: number };
@@ -11,6 +12,19 @@ export function everyText({ unit, count }: Period): string {
 
 export const planPrice = (plan: Pick<Plan, "price" | "periodUnit" | "periodCount">) =>
   `${formatMoney(plan.price)} ${everyText({ unit: plan.periodUnit, count: plan.periodCount })}`;
+
+export const periodOf = (plan: Pick<Plan, "periodUnit" | "periodCount">): Period => ({ unit: plan.periodUnit, count: plan.periodCount });
+
+export function includesOf({ includes, includesCount, includesEvery }: Plan): Includes | null {
+  return includes ? { name: includes, count: includesCount, every: includesEvery === "DAY" ? "day" : "period" } : null;
+}
+
+// When there is more of what the plan includes.
+export function moreText(sub: Subscription, now: Date): string {
+  if (!sub.moreAt) return "That was the last one.";
+  if (sub.plan.includesEvery === "DAY") return "There is more tomorrow.";
+  return `There is more from ${dayText(sub.moreAt, now)}.`;
+}
 
 export const freeDays = (days: number) => (days === 1 ? "1 day free" : `${days} days free`);
 
@@ -99,6 +113,8 @@ export function nextText(sub: Subscription, now: Date): string {
   if (sub.status === "JOINING") return "Starting";
   if (sub.status === "CANCELED") return `Ended ${dayText(sub.canceledAt ?? sub.periodEnd, now)}`;
   if (sub.ends) return `Ends ${until}`;
+  const includes = includesOf(sub.plan);
+  if (includes && sub.usesLeft > 0) return leftText(sub.usesLeft, includes, periodOf(sub.plan));
   if (sub.pauses) return `Pauses ${until}`;
   return `${sub.status === "TRIALING" ? "Free until" : "Renews"} ${until}`;
 }

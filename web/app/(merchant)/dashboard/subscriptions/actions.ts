@@ -3,12 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { failure, text, type ActionResult } from "@/lib/actionResult";
 import { merchantApi } from "@/lib/merchant/api";
-import type { Plan, Subscriber } from "@/lib/merchant/subscriptions";
+import type { PassUse, Plan, Subscriber } from "@/lib/merchant/subscriptions";
 import { parseMoney } from "@/lib/money";
 import { siteOrigin } from "@/lib/origin";
 
 type NewPlan = ActionResult<{ plan: Plan; url: string }>;
 type ChangedPlan = ActionResult<{ plan: Plan }>;
+type UsedPass = ActionResult<{ use: PassUse }>;
 type ChangedSubscriber = ActionResult<{ subscriber: Subscriber }>;
 
 const refresh = () => revalidatePath("/dashboard/subscriptions", "layout");
@@ -23,11 +24,17 @@ export async function createPlan(_previous: NewPlan, form: FormData): Promise<Ne
   const [unit, count] = text(form, "period").split(":");
   const trial = whole(text(form, "trial_days") || "0");
   if (trial === null) return { ok: false, error: "Enter the free days as a whole number, or leave it blank." };
+  const includes = text(form, "includes");
+  const uses = whole(text(form, "includes_count") || "1");
+  if (includes && (!uses || uses > 100)) return { ok: false, error: "Enter how many are included as a number from 1 to 100." };
   try {
     const plan = await merchantApi<Plan>("/v1/subscription_plans", {
       method: "POST",
       idempotencyKey: text(form, "idempotencyKey"),
-      body: { name, description: text(form, "description"), amount: amount.amountMinor, currency: "USD", period_unit: unit, period_count: Number(count) || 1, trial_days: trial },
+      body: {
+        name, description: text(form, "description"), amount: amount.amountMinor, currency: "USD", period_unit: unit, period_count: Number(count) || 1, trial_days: trial,
+        ...(includes ? { includes: { name: includes, count: uses, every: text(form, "includes_every") || "day" } } : {}),
+      },
     });
     refresh();
     return { ok: true, plan, url: `${await siteOrigin()}${new URL(plan.url).pathname}` };
@@ -44,6 +51,17 @@ export async function changePlan(_previous: ChangedPlan, form: FormData): Promis
     const plan = await merchantApi<Plan>(`/v1/subscription_plans/${encodeURIComponent(text(form, "id"))}`, { method: "POST", body });
     refresh();
     return { ok: true, plan };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+// For a member without their phone.
+export async function handOver(_previous: UsedPass, form: FormData): Promise<UsedPass> {
+  try {
+    const use = await merchantApi<PassUse>(`/v1/subscriptions/${encodeURIComponent(text(form, "id"))}/use`, { method: "POST", idempotencyKey: text(form, "idempotencyKey") });
+    refresh();
+    return { ok: true, use };
   } catch (error) {
     return failure(error);
   }

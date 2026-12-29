@@ -2,7 +2,7 @@
 
 module Risk
   # Everything a check knows. rows: { buyer:, recipient:, address:, device:,
-  # shop: } => [Past], newest first.
+  # sale:, shop: } => [Past], newest first.
   Picture = Data.define(:rows, :account_opened_at, :recipient_opened_at, :shop_opened_at, :device_seen_at, :first_device_at,
                         :sent_before, :declined_before, :entries, :strictness, :guest_limit) do
     def self.empty

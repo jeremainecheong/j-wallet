@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MerchantApiError, merchantApi, type List } from "@/lib/merchant/api";
-import { countsText, headCount, people, PLAN_STATE, termsText, type Plan, type Subscriber } from "@/lib/merchant/subscriptions";
+import { countsText, headCount, people, PLAN_STATE, planIncludes, termsText, type Plan, type Subscriber } from "@/lib/merchant/subscriptions";
 import { siteOrigin } from "@/lib/origin";
 import { freeDays } from "@/lib/subscriptions";
 
@@ -68,6 +68,7 @@ async function PlanDetail({ params, searchParams }: { params: Params; searchPara
           <h1 className="font-display text-3xl leading-[1.1] break-words md:text-[2.25rem]">{plan.name}</h1>
           <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.95rem]">
             <span className="text-foreground font-medium">{termsText(plan)}</span>
+            {plan.includes && <span className="text-foreground font-medium">{planIncludes(plan)}</span>}
             {plan.trial_days > 0 && <span>First {freeDays(plan.trial_days)}</span>}
             <StatusBadge status={status} label={label} />
           </p>

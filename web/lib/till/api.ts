@@ -2,6 +2,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import type { PassesToday } from "@/lib/merchant/subscriptions";
 import { ApiError, edgeRequest, type EdgeRequest } from "@/lib/edge";
 import { isSameOrigin } from "@/lib/sameOrigin";
 import { currentTeam, visitorHeaders } from "@/lib/team/api";
@@ -23,6 +24,9 @@ export async function tillApi<T>(path: string, merchantId: string, options: Edge
 
 // What this till has and who is at it. The bar and the page under it ask once between them.
 export const openTill = cache((merchantId: string) => tillApi<Till>("", merchantId));
+
+// What customers used of their passes today, asked once for the bar and the page.
+export const passesToday = cache((merchantId: string) => tillApi<PassesToday>("/passes", merchantId));
 
 // The team of someone who may open the till.
 export async function tillTeam(): Promise<Team> {

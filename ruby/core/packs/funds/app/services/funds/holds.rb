@@ -14,7 +14,8 @@ module Funds
       @db = db
     end
 
-    def place(merchant_id:, currency:, amount_minor:, reason:, kind:, reference_type:, reference_id:, release_after:)
+    def place(merchant_id:, currency:, amount_minor:, reason:, kind:, reference_type:, reference_id:, release_after:,
+              uncleared: false)
       Jwallet::Shared::Db.require_transaction!(@db)
       validate!(amount_minor:, reason:, kind:, reference_type:, reference_id:)
       existing = reference_id && @db[HOLDS].where(reference_type:, reference_id:, kind:).first
@@ -22,7 +23,7 @@ module Funds
 
       merchant_id = Funds.find_merchant!(@db, merchant_id)
       hold_id = SecureRandom.uuid
-      from_available = Ledger.balance(@db, account(merchant_id, :available, currency)).clamp(0, amount_minor)
+      from_available = uncleared ? 0 : Ledger.balance(@db, account(merchant_id, :available, currency)).clamp(0, amount_minor)
       journal_id = post(kind: "funds_hold", hold_id:, currency:, entries: [
                           [account(merchant_id, :available, currency), -from_available],
                           [account(merchant_id, :pending, currency), -(amount_minor - from_available)],
