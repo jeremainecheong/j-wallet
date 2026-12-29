@@ -13,3 +13,9 @@ labels:
   - pairs:
       jwallet.dev/environment: aws-demo
     includeSelectors: false
+
+configMapGenerator:
+  - name: jwallet-config
+    behavior: merge
+    literals:
+      - CHECKOUT_BASE_URL=http://web.jwallet.localhost:8080/checkout

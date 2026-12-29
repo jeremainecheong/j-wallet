@@ -57,12 +57,9 @@ module Billing
                                       [Ledger.platform_account(@db, "subscription_revenue", row[:currency]), row[:amount_charged]]
                                     ])
       @db[INVOICES].where(id: row[:id]).update(journal_id:)
-      Accounts.merchant_ids(@db, row[:account_id]).each do |merchant_id|
-        Jwallet::Shared::Outbox.append(@db, topic: EVENTS_TOPIC, partition_key: merchant_id, event_type: "billing.invoice_paid",
-                                            payload: { merchant_id:, invoice_id: row[:stripe_invoice_id], number: row[:number],
-                                                       amount_minor: row[:amount_paid], currency: row[:currency],
-                                                       invoice_url: row[:hosted_url] })
-      end
+      Accounts.emit(@db, row[:account_id], "billing.invoice_paid", invoice_id: row[:stripe_invoice_id], number: row[:number],
+                                                                   description: row[:description], invoice_url: row[:hosted_url],
+                                                                   amount_minor: row[:amount_paid], currency: row[:currency])
     end
 
     def time(unix) = unix && Time.at(unix).utc

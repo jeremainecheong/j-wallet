@@ -1,0 +1,14 @@
+# The monorepo's rules, but the gem also runs on the older Rubies merchants use.
+inherit_from: ../.rubocop.yml
+
+AllCops:
+  TargetRubyVersion: 3.2
+
+Metrics/BlockLength:
+  Exclude:
+    - spec/**/*
+    - "*.gemspec"
+
+# The shared signature cases are loaded once and make one example each.
+RSpec/LeakyLocalVariable:
+  Enabled: false

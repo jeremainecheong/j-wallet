@@ -34,6 +34,10 @@ module Jwallet
         end
       end
 
+      def get_webhook_endpoint(request, _call)
+        handle { V1::GetWebhookEndpointResponse.new(endpoint: endpoint_proto(WD::Endpoints.to_h(owned!(request)))) }
+      end
+
       def list_webhook_endpoints(request, _call)
         handle do
           endpoints = WD::Endpoints.list(@db, merchant_id: merchant_id!(request))
@@ -52,9 +56,8 @@ module Jwallet
         handle do
           endpoint = owned!(request)
           limit = request.limit.zero? ? 20 : request.limit
-          V1::ListWebhookDeliveriesResponse.new(
-            deliveries: WD::Endpoints.deliveries(@db, endpoint[:id], limit:).map { delivery_proto(it) }
-          )
+          rows, has_more = WD::Endpoints.deliveries(@db, endpoint[:id], limit:, starting_after: request.starting_after)
+          V1::ListWebhookDeliveriesResponse.new(deliveries: rows.map { delivery_proto(it) }, has_more:)
         end
       end
 

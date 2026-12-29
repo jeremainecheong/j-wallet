@@ -24,6 +24,15 @@ x-ruby-env: &ruby-env
   JWALLET_ALLOW_TEST_VERIFICATION: "1"
   WEBHOOK_ALLOW_HTTP: "1"
   WEBHOOK_ALLOW_PRIVATE_HOSTS: "1"
+  # Emails land in the demo inbox at /inbox and reach nobody. See ruby/mailer/README.md for a real provider.
+  MAIL_PROVIDER: ${MAIL_PROVIDER:-inbox}
+  MAIL_FROM: ${MAIL_FROM:-jwallet <hello@jwallet.example>}
+  MAIL_ALLOWED_RECIPIENTS: ${MAIL_ALLOWED_RECIPIENTS:-}
+  MAIL_SECRETS_KEY: ${MAIL_SECRETS_KEY:-local-only-not-a-secret-0123456789abcdef0123456789abcdef}
+  RESEND_API_KEY: ${RESEND_API_KEY:-}
+  SMTP_URL: ${SMTP_URL:-}
+  WEB_BASE_URL: ${WEB_BASE_URL:-http://localhost:3000}
+  JWALLET_DEMO_INBOX: "1"
 
 x-ruby-app: &ruby-app
   restart: unless-stopped
@@ -122,6 +131,7 @@ services:
       RAILS_FORCE_SSL: "false"
       RAILS_ASSUME_SSL: "false"
       SECRET_KEY_BASE: ${SECRET_KEY_BASE:-local-only-not-a-secret-0123456789abcdef0123456789abcdef0123456789abcdef}
+      CHECKOUT_BASE_URL: ${CHECKOUT_BASE_URL:-http://localhost:3000/checkout}
       OPS_DATABASE_URL: postgresql://ops_reader@cockroach:26257/jwallet?sslmode=disable
       OPS_API_TOKEN: ${OPS_API_TOKEN:-local-only-ops-token}
     ports:
@@ -145,6 +155,22 @@ services:
     <<: *ruby-app
     image: jwallet/webhook-dispatcher:dev
     command: ["bundle", "exec", "bin/deliver"]
+
+  mail-consumer: &mailer
+    <<: *ruby-app
+    image: jwallet/mailer:dev
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.ruby
+      args: { SERVICE: mailer }
+    command: ["bundle", "exec", "karafka", "server"]
+    environment:
+      <<: *ruby-env
+      DATABASE_URL: postgresql://mailer@cockroach:26257/jwallet?sslmode=disable
+
+  mail-sender:
+    <<: *mailer
+    command: ["bundle", "exec", "bin/sender"]
 
   recon:
     image: jwallet/python:dev

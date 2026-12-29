@@ -18,26 +18,20 @@ Rails.application.routes.draw do
     resource :account, only: %i[show] do
       post :onboarding_link
     end
-    resources :plans, only: %i[index]
-    resource :billing, only: %i[show], controller: :billing do
-      get :invoices
-      post :plan
-      post :portal
-      post :sync
-    end
     resource :balance, only: %i[show], controller: :balance
     resources :holds, only: %i[index]
     resources :payouts, only: %i[index show]
     resources :disputes, only: %i[index show]
     post "disputes/:id", to: "disputes#update", as: nil
     post "disputes/:id/close", to: "disputes#close", as: :close_dispute
-    resources :webhook_endpoints, only: %i[index create] do
+    resources :webhook_endpoints, only: %i[index show create] do
       member do
         post :disable
         post :resend
         get :deliveries
       end
     end
+    match "*path", to: "unknown_routes#show", via: :all, as: nil
   end
 
   # Team accounts, for the dashboard: sign-in, organisations, members and the
@@ -55,6 +49,12 @@ Rails.application.routes.draw do
       resources :members, only: %i[update destroy]
       resources :invites, only: %i[create destroy]
       resources :audit_events, only: %i[index]
+      resource :billing, only: %i[show], controller: :billing do
+        get :invoices
+        post :plan
+        post :portal
+        post :sync
+      end
       resources :api_keys, only: %i[index create destroy] do
         post :roll, on: :member
       end

@@ -35,32 +35,29 @@ class OtherTenantCore
   def respond_to_missing?(...) = true
 end
 
-RSpec.describe "Tenant isolation", type: :request do
+RSpec.describe "Tenant isolation", :off_contract, type: :request do # its core refuses calls that never fail for real
   credentials = { "an API key" => :auth_headers, "a dashboard session" => :session_headers }
 
   let(:core) { OtherTenantCore.new(merchant_id) }
   # Enough to get every write past its own validation.
   let(:params) do
     { amount: 100, currency: "usd", payment_method: "pm_card_visa", reason: "x", url: "https://example.com/hook",
-      event_id: "e", legal_name: "A", support_email: "a@example.com", submit: true, evidence: { product_description: "x" },
-      plan: "growth", return_url: "https://example.com/billing" }
+      event_id: "e", legal_name: "A", support_email: "a@example.com", submit: true, evidence: { product_description: "x" } }
   end
 
   before do
     sign_in_as(:owner)
-    stubs = %i[orders card_payments webhooks refunds funds payouts funding disputes onboarding wallet buyers identity billing]
+    stubs = %i[orders card_payments webhooks refunds funds payouts funding disputes onboarding wallet buyers identity]
     CoreClient.stub!(**stubs.to_h { [it, core] })
-    [PaymentWorkflows, RefundWorkflows, DisputeWorkflows, BillingWorkflows].each do |workflows|
+    [PaymentWorkflows, RefundWorkflows, DisputeWorkflows].each do |workflows|
       workflows.singleton_methods(false).each do |name|
         allow(workflows).to receive(name).and_raise("#{workflows}.#{name} ran for another merchant")
       end
     end
   end
 
-  # Every route, so a new endpoint is covered the day it is added. The plans
-  # on sale are the same for everyone.
-  routes = Rails.application.routes.routes.select { it.path.spec.to_s.start_with?("/v1/") }
-  routes.reject { it.path.spec.to_s.start_with?("/v1/plans") }.each do |route|
+  # Every route but the catch-all 404, so a new endpoint is covered the day it is added.
+  Rails.application.routes.routes.select { it.path.spec.to_s.start_with?("/v1/") && it.verb.present? }.each do |route|
     describe "#{route.verb} #{route.path.spec}" do
       let(:path) { route.path.spec.to_s.delete_suffix("(.:format)").gsub(/:\w+/, "77777777-7777-4777-8777-777777777777") }
 

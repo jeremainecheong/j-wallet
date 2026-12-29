@@ -48,7 +48,7 @@ module SavedPaymentMethods
   def record(db, buyer_id:, stripe_payment_method_id:, brand:, last4:, exp_month:, exp_year:)
     validate_card!(stripe_payment_method_id, last4, exp_month, exp_year)
     Jwallet::Shared::Db.transaction(db) do
-      BuyerAccounts.lock!(db, buyer_id)
+      account = BuyerAccounts.lock!(db, buyer_id)
       existing = db[TABLE].where(stripe_payment_method_id:).first
       if existing
         raise NotFound, "payment method #{stripe_payment_method_id} not found" unless existing[:buyer_id] == buyer_id
@@ -61,6 +61,7 @@ module SavedPaymentMethods
       id = SecureRandom.uuid
       db[TABLE].insert(id:, buyer_id:, stripe_payment_method_id:, brand: brand.to_s.downcase, last4:, exp_month:, exp_year:,
                        is_default: live.empty?)
+      BuyerAccounts.notify(db, account, "card_added", id, brand: brand.to_s.downcase, last4:)
       to_hash(db[TABLE].where(id:).first)
     end
   end
@@ -93,13 +94,14 @@ module SavedPaymentMethods
   # is NotFound.
   def remove(db, buyer_id:, id:)
     Jwallet::Shared::Db.transaction(db) do
-      BuyerAccounts.lock!(db, buyer_id)
+      account = BuyerAccounts.lock!(db, buyer_id)
       row = find_row(db, buyer_id, id) or raise NotFound, "payment method #{id} not found"
       db[TABLE].where(id:).update(removed_at: Sequel::CURRENT_TIMESTAMP, is_default: false)
       if row[:is_default]
         successor = active(db, buyer_id).order(Sequel.desc(:created_at)).get(:id)
         db[TABLE].where(id: successor).update(is_default: true) if successor
       end
+      BuyerAccounts.notify(db, account, "card_removed", id, brand: row[:brand], last4: row[:last4])
       to_hash(row.merge(is_default: false))
     end
   end

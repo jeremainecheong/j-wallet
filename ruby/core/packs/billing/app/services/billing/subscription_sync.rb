@@ -84,11 +84,12 @@ module Billing
                    .update(plan_id: plan["id"], observed_at:, updated_at: Sequel::CURRENT_TIMESTAMP, **fields)
       if plan["id"] != account[:plan_id]
         Rates.new(@db).apply_plan(account, plan, reason: "moved to #{plan['name']}")
-        emit(account[:id], "billing.plan_changed", plan: plan["code"])
+        Accounts.emit(@db, account[:id], "billing.plan_changed", plan: plan["code"], plan_name: plan["name"])
       end
       return unless fields[:subscription_status] == "PAST_DUE" && account[:subscription_status] != "PAST_DUE"
 
-      emit(account[:id], "billing.payment_failed", plan: plan["code"])
+      Accounts.emit(@db, account[:id], "billing.payment_failed", plan: plan["code"], plan_name: plan["name"],
+                                                                 period_start: fields[:current_period_start].iso8601)
     end
 
     # An upgrade changes the plan of the period it happens in, so its usage is
@@ -117,13 +118,6 @@ module Billing
     def card(card)
       card ||= {}
       { card_brand: card["brand"], card_last4: card["last4"], card_exp_month: card["exp_month"], card_exp_year: card["exp_year"] }
-    end
-
-    def emit(account_id, event_type, **payload)
-      Accounts.merchant_ids(@db, account_id).each do |merchant_id|
-        Jwallet::Shared::Outbox.append(@db, topic: EVENTS_TOPIC, partition_key: merchant_id, event_type:,
-                                            payload: { merchant_id:, **payload })
-      end
     end
 
     def state(account_id)

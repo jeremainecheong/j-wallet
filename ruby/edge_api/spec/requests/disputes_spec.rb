@@ -3,10 +3,11 @@
 RSpec.describe "Disputes API", type: :request do
   let(:disputes_stub) { instance_double(PB::DisputesService::Stub) }
   let(:dispute_id) { "88888888-8888-4888-8888-888888888888" }
+  let(:payment_id) { "55555555-5555-4555-8555-555555555555" }
 
   def dispute(merchant: merchant_id, status: "NEEDS_RESPONSE", evidence: {}, submitted_at: "", disposition: "")
     PB::Dispute.new(
-      id: dispute_id, stripe_dispute_id: "dp_1", payment_id: "pay-1", merchant_id: merchant, reason: "fraudulent",
+      id: dispute_id, stripe_dispute_id: "dp_1", payment_id:, merchant_id: merchant, reason: "fraudulent",
       amount: PB::Money.new(amount_minor: 5_000, currency: "USD"), status:, disposition:, evidence:,
       evidence_due_by: "2026-12-13T14:00:00Z", evidence_submitted_at: submitted_at, opened_at: "2026-12-06T14:00:00Z",
       movements: [PB::DisputeMovement.new(kind: "HOLD", amount: PB::Money.new(amount_minor: 5_000, currency: "USD"))]
@@ -26,7 +27,7 @@ RSpec.describe "Disputes API", type: :request do
 
     expect(json).to include("object" => "list", "has_more" => true)
     expect(json["data"].first).to include(
-      "id" => dispute_id, "object" => "dispute", "payment" => "pay-1", "amount" => 5_000, "currency" => "usd",
+      "id" => dispute_id, "object" => "dispute", "payment" => payment_id, "amount" => 5_000, "currency" => "usd",
       "status" => "needs_response", "disposition" => nil, "created" => Time.utc(2026, 12, 6, 14).to_i,
       "funds_movements" => [{ "kind" => "hold", "amount" => 5_000 }]
     )

@@ -10,12 +10,21 @@ and change goes to `core` over gRPC (`app/lib/core_client.rb`).
 | `POST /graphql` buyer checkout (`app/graphql/`) | buyer checkout | buyer token |
 | `POST /ops/graphql` ops console (`app/graphql/ops/`) | ops console | ops |
 
+## Billing
+
+`/app/organisations/:id/billing` is what a business pays J-Wallet: its plan, usage and invoices. It is not part of the
+merchant API. Everyone on the team can look; changes need `billing.manage`. The prices are in
+`ruby/core/packs/billing/config/plans.yml`; give one merchant its own rates with `bin/rails jwallet:rates`.
+
 ## Merchant REST API
 
-Documented in [`openapi/orders.v1.yaml`](openapi/orders.v1.yaml) and, for webhook endpoints
-(`/v1/webhook_endpoints`: create, list, disable, deliveries, resend), [`openapi/webhooks.v1.yaml`](openapi/webhooks.v1.yaml). What the merchant pays J-Wallet
-(`/v1/plans`, `/v1/billing`) is in [`openapi/billing.v1.yaml`](openapi/billing.v1.yaml); give one merchant its own
-rates with `bin/rails jwallet:rates`.
+Described in one file, [`openapi/v1.yaml`](openapi/v1.yaml). The docs site (`web/app/(docs)`), the
+[client libraries](../../sdks) and the specs all read it:
+
+- Every `/v1` response in a request spec is validated against it, and unknown fields fail. Tag an example
+  `:off_contract` only when it cannot match by design.
+- `spec/openapi_spec.rb` fails when a route is missing from the file, or the file names a route that is gone.
+- After changing it, run `ruby sdks/generate.rb` from the repository root and commit what it writes.
 
 ```sh
 # Terminal 1: core (needs make up migrate seed)
@@ -64,10 +73,15 @@ Conventions (`V1::BaseController`):
 - **Versioning.** `JWallet-Version: 2026-12-06` (date-named, latest by default, echoed in the
   response). A breaking change is added to `ApiVersion::CHANGES` with a `downgrade` from the new shape
   to the old one; controllers only build the latest shape.
-- **Errors.** `{"error": {"type", "code", "message", "param"}}`. core sends a stable `error-code`
-  trailer with each gRPC error, which becomes `code`.
+- **Errors.** `{"error": {"type", "code", "message", "param", "request_id"}}` for every failure, including
+  unknown routes and unreadable bodies (`ErrorEnvelope`). core sends a stable `error-code` trailer with each
+  gRPC error, which becomes `code`.
+- **Lists.** `limit` (1 to 100) and `starting_after`, answered with `data` and `has_more`. A bad or
+  foreign cursor is a 400 on `starting_after` (`page_params` and `render_list`).
+- **Checkout.** An order carries `checkout_url` (`CHECKOUT_BASE_URL` plus its id) and the `return_url` the
+  merchant gave, which core checks.
 - **Rate limits.** `RATE_LIMIT_PER_SECOND` (default 25) per merchant, counted in Redis when
-  `REDIS_URL` is set so all processes share it; `429 rate_limit_error` beyond it.
+  `REDIS_URL` is set so all processes share it; `429 rate_limit_error` with `Retry-After` beyond it.
 
 Order events (`order.created`, `order.completed`, `payment.succeeded`) are written by core to the
 outbox and delivered to merchants by `webhook_dispatcher`; the order inside them has the same shape
@@ -112,9 +126,11 @@ web client is written against; a spec fails when it drifts.
 - Buyers send `Authorization: Bearer <token>`. Tokens are signed and expire after 12 hours (`BuyerToken`).
   Buyers sign in with email and a one-time code: `startSignIn(email)` then `verifySignIn(signInId, code)`
   returns the token (the first sign-in creates the account; core's `BuyersService` keeps codes hashed, 10
-  minutes, 5 guesses, one use, 5 codes per address per 15 minutes). No email is sent yet: with
-  `JWALLET_SHOW_SIGN_IN_CODES=1` (sandbox) `startSignIn` returns the code in `devCode`.
+  minutes, 5 guesses, one use, 5 codes per address per 15 minutes). Core queues the email that carries the code (`ruby/mailer`); with
+  `JWALLET_SHOW_SIGN_IN_CODES=1` (sandbox) `startSignIn` also returns it in `devCode`.
   Sandbox only: `demoSignIn` issues one without a password when `JWALLET_ALLOW_DEMO_SIGNIN=1`.
+- Emails: `Buyer.emailPreferences` and `setEmailPreference(category, enabled)` for the optional ones. With
+  `JWALLET_DEMO_INBOX=1` (sandbox), `demoInbox(to)` and `demoEmail(id)` show every email sent, codes included.
 - Saved cards: `Buyer.paymentMethods` (default first), `savePaymentMethod(stripePaymentMethodId, idempotencyKey)`,
   `setDefaultPaymentMethod(id)`, `removePaymentMethod(id)`. Saving starts the orchestrator's `SaveCard` workflow
   (`save-card-<buyer>-<key>`: Stripe Customer created once per buyer, card attached, recorded in core's

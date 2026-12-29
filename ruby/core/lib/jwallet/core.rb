@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "zeitwerk"
+require "jwallet/mailer"
 require "jwallet/shared"
 
 module Jwallet

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Errors as {"error": {"type", "code", "message", "param"}}, for the merchant
+# Errors as {"error": {"type", "code", "message", "param", "request_id"}}, for the merchant
 # API and the dashboard's endpoints. core's refusals become HTTP statuses.
 module ApiErrors
   extend ActiveSupport::Concern
@@ -60,10 +60,21 @@ module ApiErrors
 
     code = (error.metadata["error-code"] if error.metadata.is_a?(Hash)) || default_code
     type = "idempotency_error" if code == "idempotency_key_reused"
-    render_error(status, type, code, error.details)
+    render_error(status, type, code, error.details, param: (param_at_fault(error.details) if code == "parameter_invalid"))
+  end
+
+  # core's messages open with the parameter they are about: "return_url must be ...".
+  def param_at_fault(message)
+    name = message[/\A[a-z_]+/]
+    name if name && request.request_parameters.key?(name)
+  end
+
+  def render_rate_limited
+    response.headers["Retry-After"] = "1"
+    render_error(429, "rate_limit_error", "rate_limit", "too many requests; slow down and retry")
   end
 
   def render_error(status, type, code, message, param: nil)
-    render json: { error: { type:, code:, message:, param: }.compact }, status:
+    render json: ErrorEnvelope.body(type:, code:, message:, param:, request_id: request.request_id), status:
   end
 end

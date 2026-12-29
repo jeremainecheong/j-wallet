@@ -96,7 +96,7 @@ RSpec.describe Billing, :db do
       sync
       2.times { sync(status: "past_due") }
       expect(overview).to include("plan" => include("code" => "growth"), "status" => "past_due")
-      events = db[Sequel[:integration][:outbox]].where(partition_key: merchant, event_type: "billing.payment_failed")
+      events = db[Sequel[:integration][:outbox]].where(partition_key: account_id, event_type: "billing.payment_failed")
       expect(events.count).to eq(1)
     end
 

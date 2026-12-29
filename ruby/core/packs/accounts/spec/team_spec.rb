@@ -94,6 +94,11 @@ RSpec.describe Accounts, :db do
       expect { described_class.accept(db, user_id: new_user, invite_id: invite["id"]) }.to raise_error(Accounts::NotFound)
     end
 
+    it "emails the invite" do
+      mail = db[Jwallet::Mailer::Queue::TABLE].where(dedupe_key: "team_invite/#{invite['id']}").first
+      expect(mail).to include(recipient: email, template: "team_invite")
+    end
+
     it "replaces the earlier invite when sent again" do
       first = invite
       second = invite(role: "VIEWER")

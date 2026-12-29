@@ -1,0 +1,227 @@
+"""The client and its resources, one method per API operation."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator, Sequence
+from typing import Literal, cast
+
+from . import types as t
+from ._http import HttpClient, pages, segment
+
+
+class JWallet:
+    """Use it on your server only: the API key must never reach a browser.
+
+    ``api_key`` defaults to JWALLET_API_KEY and ``base_url`` to JWALLET_BASE_URL, then the local sandbox. A lost
+    connection, a 429 or a 5xx is retried ``max_retries`` times. ``timeout`` is seconds per attempt. Safe to share
+    between threads.
+    """
+
+    def __init__(
+        self,
+        api_key: str | None = None,
+        *,
+        base_url: str | None = None,
+        api_version: str | None = None,
+        max_retries: int = 2,
+        timeout: float = 30.0,
+    ) -> None:
+        http = HttpClient(api_key, base_url, api_version, max_retries, timeout)
+        self.orders = Orders(http)
+        self.refunds = Refunds(http)
+        self.balance = Balance(http)
+        self.holds = Holds(http)
+        self.payouts = Payouts(http)
+        self.disputes = Disputes(http)
+        self.account = Account(http)
+        self.webhook_endpoints = WebhookEndpoints(http)
+
+
+class _Resource:
+    def __init__(self, http: HttpClient) -> None:
+        self._http = http
+
+
+# Every method that changes something takes idempotency_key. One is made for you
+# and reused across automatic retries; pass your own, such as your order number,
+# so that a retry after your process restarts is safe as well.
+
+
+class Orders(_Resource):
+    def create(
+        self,
+        *,
+        amount: int,
+        currency: str,
+        intent: Literal["capture", "authorize"] | None = None,
+        merchant_reference: str | None = None,
+        return_url: str | None = None,
+        idempotency_key: str | None = None,
+    ) -> t.Order:
+        body = {
+            "amount": amount,
+            "currency": currency,
+            "intent": intent,
+            "merchant_reference": merchant_reference,
+            "return_url": return_url,
+        }
+        return cast(t.Order, self._http.post("/v1/orders", body, idempotency_key))
+
+    def retrieve(self, id: str) -> t.Order:
+        return cast(t.Order, self._http.get(f"/v1/orders/{segment(id)}"))
+
+    def list(self, *, limit: int | None = None, starting_after: str | None = None) -> t.OrderList:
+        """One page, newest first."""
+        return cast(t.OrderList, self._http.get("/v1/orders", {"limit": limit, "starting_after": starting_after}))
+
+    def list_all(self, *, limit: int = 100) -> Iterator[t.Order]:
+        """Every order, fetching pages of ``limit`` as you go."""
+        return pages(lambda after: self.list(limit=limit, starting_after=after))
+
+    def confirm(self, id: str, *, payment_method: str, idempotency_key: str | None = None) -> t.CardPayment:
+        """Pays the order by card from your server, instead of hosted checkout."""
+        body = {"payment_method": payment_method}
+        return cast(t.CardPayment, self._http.post(f"/v1/orders/{segment(id)}/confirm", body, idempotency_key))
+
+    def capture(self, id: str, *, idempotency_key: str | None = None) -> t.CardPayment:
+        """Takes the money of an authorized order."""
+        return cast(t.CardPayment, self._http.post(f"/v1/orders/{segment(id)}/capture", None, idempotency_key))
+
+    def void(self, id: str, *, idempotency_key: str | None = None) -> t.CardPayment:
+        """Releases an authorized order without charging the buyer."""
+        return cast(t.CardPayment, self._http.post(f"/v1/orders/{segment(id)}/void", None, idempotency_key))
+
+    def retrieve_card_payment(self, id: str) -> t.CardPayment:
+        return cast(t.CardPayment, self._http.get(f"/v1/orders/{segment(id)}/card_payment"))
+
+
+class Refunds(_Resource):
+    def create(
+        self, order_id: str, *, amount: int | None = None, reason: str | None = None, idempotency_key: str | None = None
+    ) -> t.Refund:
+        """Refunds an order. Leave amount out to refund everything that is left."""
+        body = {"amount": amount, "reason": reason}
+        return cast(t.Refund, self._http.post(f"/v1/orders/{segment(order_id)}/refunds", body, idempotency_key))
+
+    def list(self, order_id: str) -> t.RefundList:
+        """Every refund of one order."""
+        return cast(t.RefundList, self._http.get(f"/v1/orders/{segment(order_id)}/refunds"))
+
+    def retrieve(self, id: str) -> t.Refund:
+        return cast(t.Refund, self._http.get(f"/v1/refunds/{segment(id)}"))
+
+
+class Balance(_Resource):
+    def retrieve(self, *, currency: str | None = None) -> t.Balance:
+        return cast(t.Balance, self._http.get("/v1/balance", {"currency": currency}))
+
+
+class Holds(_Resource):
+    def list(
+        self, *, status: Literal["active", "released", "consumed"] | None = None, currency: str | None = None
+    ) -> t.HoldList:
+        return cast(t.HoldList, self._http.get("/v1/holds", {"status": status, "currency": currency}))
+
+
+class Payouts(_Resource):
+    def list(self, *, limit: int | None = None, starting_after: str | None = None) -> t.PayoutList:
+        return cast(t.PayoutList, self._http.get("/v1/payouts", {"limit": limit, "starting_after": starting_after}))
+
+    def list_all(self, *, limit: int = 100) -> Iterator[t.Payout]:
+        return pages(lambda after: self.list(limit=limit, starting_after=after))
+
+    def retrieve(self, id: str) -> t.Payout:
+        """One payout with the lines it is made of."""
+        return cast(t.Payout, self._http.get(f"/v1/payouts/{segment(id)}"))
+
+
+class Disputes(_Resource):
+    def list(self, *, limit: int | None = None, starting_after: str | None = None) -> t.DisputeList:
+        return cast(t.DisputeList, self._http.get("/v1/disputes", {"limit": limit, "starting_after": starting_after}))
+
+    def list_all(self, *, limit: int = 100) -> Iterator[t.Dispute]:
+        return pages(lambda after: self.list(limit=limit, starting_after=after))
+
+    def retrieve(self, id: str) -> t.Dispute:
+        return cast(t.Dispute, self._http.get(f"/v1/disputes/{segment(id)}"))
+
+    def update(
+        self,
+        id: str,
+        *,
+        evidence: t.DisputeEvidence | None = None,
+        submit: bool | None = None,
+        idempotency_key: str | None = None,
+    ) -> t.Dispute:
+        """Saves evidence, and sends it when submit is true."""
+        body = {"evidence": evidence, "submit": submit}
+        return cast(t.Dispute, self._http.post(f"/v1/disputes/{segment(id)}", body, idempotency_key))
+
+    def close(self, id: str, *, reason: str | None = None, idempotency_key: str | None = None) -> t.Dispute:
+        """Concedes the dispute. This cannot be undone."""
+        return cast(
+            t.Dispute, self._http.post(f"/v1/disputes/{segment(id)}/close", {"reason": reason}, idempotency_key)
+        )
+
+
+class Account(_Resource):
+    def retrieve(self) -> t.Account:
+        return cast(t.Account, self._http.get("/v1/account"))
+
+    def create_onboarding_link(
+        self,
+        *,
+        legal_name: str | None = None,
+        support_email: str | None = None,
+        business_type: str | None = None,
+        country: str | None = None,
+        first_name: str | None = None,
+        last_name: str | None = None,
+        return_url: str | None = None,
+        refresh_url: str | None = None,
+        idempotency_key: str | None = None,
+    ) -> t.AccountLink:
+        body = {
+            "legal_name": legal_name,
+            "support_email": support_email,
+            "business_type": business_type,
+            "country": country,
+            "first_name": first_name,
+            "last_name": last_name,
+            "return_url": return_url,
+            "refresh_url": refresh_url,
+        }
+        return cast(t.AccountLink, self._http.post("/v1/account/onboarding_link", body, idempotency_key))
+
+
+class WebhookEndpoints(_Resource):
+    def create(
+        self, *, url: str, enabled_events: Sequence[str] | None = None, idempotency_key: str | None = None
+    ) -> t.WebhookEndpoint:
+        """Store the secret in the answer: no other call returns it."""
+        body = {"url": url, "enabled_events": None if enabled_events is None else [*enabled_events]}
+        return cast(t.WebhookEndpoint, self._http.post("/v1/webhook_endpoints", body, idempotency_key))
+
+    def list(self) -> t.WebhookEndpointList:
+        return cast(t.WebhookEndpointList, self._http.get("/v1/webhook_endpoints"))
+
+    def retrieve(self, id: str) -> t.WebhookEndpoint:
+        return cast(t.WebhookEndpoint, self._http.get(f"/v1/webhook_endpoints/{segment(id)}"))
+
+    def disable(self, id: str) -> t.WebhookEndpoint:
+        return cast(t.WebhookEndpoint, self._http.post(f"/v1/webhook_endpoints/{segment(id)}/disable"))
+
+    def list_deliveries(
+        self, id: str, *, limit: int | None = None, starting_after: str | None = None
+    ) -> t.WebhookDeliveryList:
+        query = {"limit": limit, "starting_after": starting_after}
+        return cast(t.WebhookDeliveryList, self._http.get(f"/v1/webhook_endpoints/{segment(id)}/deliveries", query))
+
+    def list_all_deliveries(self, id: str, *, limit: int = 100) -> Iterator[t.WebhookDelivery]:
+        return pages(lambda after: self.list_deliveries(id, limit=limit, starting_after=after), cursor="event")
+
+    def resend(self, id: str, *, event_id: str) -> t.WebhookDelivery:
+        """Queues one more delivery of an event."""
+        return cast(
+            t.WebhookDelivery, self._http.post(f"/v1/webhook_endpoints/{segment(id)}/resend", {"event_id": event_id})
+        )

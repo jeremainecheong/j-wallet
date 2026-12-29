@@ -39,6 +39,15 @@ module Billing
 
     def merchant_ids(db, account_id) = merchants(db, account_id).map { it[:id] }
 
+    # Tells the rest of J-Wallet about the account. There is no merchant_id,
+    # which would send it to the merchant's own webhooks: this is between the
+    # customer and us.
+    def emit(db, account_id, event_type, **payload)
+      billing_merchant_id = merchant_ids(db, account_id).first
+      Jwallet::Shared::Outbox.append(db, topic: EVENTS_TOPIC, partition_key: account_id, event_type:,
+                                         payload: { account_id:, billing_merchant_id:, **payload })
+    end
+
     # Only live payments are billed. A deployment that has not opened live
     # payments bills test ones instead, so billing can be tried end to end.
     def billable_merchant_ids(db, account_id)

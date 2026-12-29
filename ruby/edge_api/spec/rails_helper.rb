@@ -3,6 +3,7 @@
 ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rspec/rails"
+require_relative "support/openapi_contract"
 
 # Core's protobuf messages. (V1 alone is the controllers' namespace.)
 PB = Jwallet::Core::V1
@@ -31,6 +32,9 @@ module CoreDoubles
     permissions = { owner: %w[payments.manage developers.manage account.manage team.manage billing.manage],
                     developer: %w[payments.manage developers.manage], support: %w[payments.manage], viewer: [] }.fetch(role)
     allow(accounts_stub).to receive(:record_audit_event).and_return(PB::AccountsEmpty.new)
+    organisation = PB::Organisation.new(id: organisation_id, name: "Kinfolk", role: role.to_s.upcase, permissions:,
+                                        test_merchant_id: merchant_id, live_merchant_id:)
+    allow(accounts_stub).to receive(:get_profile).and_return(PB::TeamProfile.new(organisations: [organisation]))
     allow(accounts_stub).to receive(:authenticate_session) do |request, **|
       raise grpc_error(GRPC::Unauthenticated, "sign in again", "session_invalid") unless request.token == session_token
 
@@ -44,6 +48,7 @@ module CoreDoubles
   end
 
   def organisation_id = "55555555-5555-4555-8555-555555555555"
+  def live_merchant_id = "66666666-6666-4666-8666-666666666666"
   def grpc_error(type, message, code) = type.new(message, { "error-code" => code })
 
   def grpc_order(id: "22222222-2222-4222-8222-222222222222", merchant: merchant_id, status: :ORDER_STATUS_CREATED, amount: 2_000)

@@ -1,19 +1,19 @@
 # frozen_string_literal: true
 
-# Plans, a merchant's billing account and its invoices as REST resources.
+# Plans, a merchant's billing account and its invoices as the dashboard sees them.
 # Rates are in basis points plus a fixed amount in minor units.
 module BillingPresenter
   module_function
 
   def plan(plan)
-    { "object" => "plan", "id" => plan.code, "name" => plan.name, "description" => plan.description,
+    { "id" => plan.code, "name" => plan.name, "description" => plan.description,
       "price" => money(plan.monthly_price), "included_payments" => optional(plan, :included_payments),
       "overage_price" => money(plan.overage_price), "rates" => rates(plan.rates),
       "limits" => plan.limits.to_h.transform_keys(&:to_s) }
   end
 
   def call(billing)
-    { "object" => "billing", "id" => billing.account_id, "plan" => plan(billing.plan),
+    { "id" => billing.account_id, "plan" => plan(billing.plan),
       "pending_plan" => billing.pending_plan && plan(billing.pending_plan), "status" => billing.status.presence || "free",
       "current_period_start" => time(billing.current_period_start), "current_period_end" => time(billing.current_period_end),
       "rates" => rates(billing.rates), "custom_rates" => billing.custom_rates, "card" => card(billing.card),
@@ -21,7 +21,7 @@ module BillingPresenter
   end
 
   def invoice(invoice)
-    { "object" => "invoice", "id" => invoice.id, "number" => invoice.number.presence, "status" => invoice.status,
+    { "id" => invoice.id, "number" => invoice.number.presence, "status" => invoice.status,
       "description" => invoice.description, "amount_due" => money(invoice.amount_due),
       "amount_paid" => money(invoice.amount_paid), "url" => invoice.hosted_url.presence, "pdf_url" => invoice.pdf_url.presence,
       "issued_at" => time(invoice.issued_at), "paid_at" => time(invoice.paid_at),

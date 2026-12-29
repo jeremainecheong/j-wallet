@@ -13,7 +13,10 @@ module V1
   #   transaction as the effect, so a retry with the same key and the same
   #   parameters returns the first result, and with different parameters is
   #   refused. Without a header each POST gets a fresh key (no protection).
-  # - Errors as {"error": {"type", "code", "message"}}.
+  # - Errors as {"error": {"type", "code", "message", "param", "request_id"}}
+  #   (ErrorEnvelope covers requests that never reach a controller).
+  # - Lists as {"object": "list", "data", "has_more", "url"}, paged with limit
+  #   and starting_after (page_params, render_list).
   # - Per-merchant rate limits shared through Rails.cache (Redis in production).
   class BaseController < ActionController::API
     include ActionController::HttpAuthentication::Basic::ControllerMethods
@@ -44,7 +47,7 @@ module V1
     after_action :record_dashboard_action, if: -> { @team_session && writing? && response.successful? }
     rate_limit to: Integer(ENV.fetch("RATE_LIMIT_PER_SECOND", "25")), within: 1.second,
                by: -> { @team_session&.id || @merchant_id }, # a busy integration must not lock out the dashboard
-               with: -> { render_error(429, "rate_limit_error", "rate_limit", "too many requests") }, name: "merchant"
+               with: -> { render_rate_limited }, name: "merchant"
 
     INT64_MAX = (2**63) - 1
     INT64_MIN = -(2**63)
@@ -121,6 +124,33 @@ module V1
 
       raise api_error(400, "invalid_request_error", value.blank? ? "parameter_missing" : "parameter_invalid",
                       "#{name} must be an integer", param: name.to_s)
+    end
+
+    # limit (1 to 100) and starting_after (the last id of the previous page),
+    # the same on every paged list. limit 0 tells core to use its default.
+    def page_params
+      limit = integer_param(:limit, required: false)
+      unless limit.nil? || limit.between?(1, 100)
+        raise api_error(400, "invalid_request_error", "parameter_invalid", "limit must be between 1 and 100", param: "limit")
+      end
+
+      { limit: limit || 0, starting_after: params[:starting_after].to_s }
+    end
+
+    # Runs a paged core call. A cursor that is not in the merchant's own list
+    # is a bad parameter, whichever way core reports it, so ids of other
+    # merchants cannot be probed through it.
+    def paged(cursor_errors: [GRPC::NotFound, GRPC::InvalidArgument])
+      yield page_params
+    rescue *cursor_errors
+      raise if params[:starting_after].blank?
+
+      raise api_error(400, "invalid_request_error", "parameter_invalid",
+                      "starting_after must be the id of an object in this list", param: "starting_after")
+    end
+
+    def render_list(url, data, has_more: false, **extra)
+      render json: { object: "list", url:, has_more:, data: data.map { versioned(it) }, **extra }
     end
 
     # Renders a resource in the requested version.

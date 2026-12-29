@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths: ["ruby/**", "db/**", ".ruby-version", ".github/workflows/ci-ruby.yml"]
+    paths: ["ruby/**", "sdks/**", "db/**", ".ruby-version", ".github/workflows/ci-ruby.yml"]
 
 jobs:
   rubocop:
@@ -22,14 +22,14 @@ jobs:
           ruby-version: ${{ steps.ruby.outputs.version }}
           bundler-cache: true
           working-directory: ruby
-      - run: bundle exec rubocop --format github
+      - run: bundle exec rubocop --format github . ../sdks
 
   rspec:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        app: [gems/jwallet-shared, gems/jwallet-ops, core, orchestrator, stripe_bridge, edge_api, webhook_dispatcher]
+        app: [gems/jwallet-shared, gems/jwallet-ops, core, orchestrator, stripe_bridge, edge_api, webhook_dispatcher, mailer]
     defaults:
       run:
         working-directory: ruby/${{ matrix.app }}
@@ -51,14 +51,14 @@ jobs:
           docker compose -f deploy/compose/docker-compose.yml up -d --wait cockroach
           make migrate seed
           echo "DATABASE_URL=postgresql://ruby_core@localhost:26257/jwallet?sslmode=disable" >> "$GITHUB_ENV"
-      # webhook_dispatcher's specs run as its own role; root clears its tables.
+      # These apps' specs run as their own roles; root clears their tables.
       - name: Start CockroachDB and apply migrations
-        if: matrix.app == 'webhook_dispatcher'
+        if: matrix.app == 'webhook_dispatcher' || matrix.app == 'mailer'
         working-directory: .
         run: |
           docker compose -f deploy/compose/docker-compose.yml up -d --wait cockroach
           make migrate
-          echo "DATABASE_URL=postgresql://webhook_dispatcher@localhost:26257/jwallet?sslmode=disable" >> "$GITHUB_ENV"
+          echo "DATABASE_URL=postgresql://${{ matrix.app }}@localhost:26257/jwallet?sslmode=disable" >> "$GITHUB_ENV"
           echo "ADMIN_DATABASE_URL=postgresql://root@localhost:26257/jwallet?sslmode=disable" >> "$GITHUB_ENV"
       # The ops console's specs write fixtures as root and query as ops_reader.
       - name: Start CockroachDB and apply migrations
