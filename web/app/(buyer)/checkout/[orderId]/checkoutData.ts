@@ -31,9 +31,11 @@ import {
   type OpenPaymentLinkOrderVariables,
   type PaymentLink,
 } from "@/graphql/paymentLinks";
+import { OPEN_TILL_ORDER_MUTATION, type OpenTillOrderData, type OpenTillOrderVariables, type TillSale } from "@/graphql/tillSales";
 import { attemptKey, clearAttemptKey, markSignedOut, rememberedAttempt, signedInMark } from "@/lib/buyerSession";
 import { GraphQLRequestError, graphql } from "@/lib/graphql";
 import type { Money } from "@/lib/money";
+import { linesText } from "@/lib/till/sale";
 import { CARD_ONLY, draftOptions } from "./checkoutState";
 
 export type CardChoice = { stripePaymentMethodId: string } | { savedPaymentMethodId: string };
@@ -105,6 +107,43 @@ export async function openOrder(link: PaymentLink, amount: Money): Promise<{ ord
   if (!order && errors[0]?.code === "RETRY") return { error: errors[0] };
   clearAttemptKey(purchase);
   return order ? { order } : { error: errors[0] ?? { code: "INTERNAL", message: "Payment was not completed." } };
+}
+
+// A sale at the counter, as the order it becomes when the customer presses Pay.
+export function saleOrder(sale: TillSale, tip: number, order?: Order): Order {
+  return {
+    id: sale.orderId ?? "",
+    amount: withTip(sale, tip),
+    status: sale.status === "PAYING" ? "APPROVED" : "CREATED",
+    intent: "CAPTURE",
+    ...order,
+    // Named after what was bought, like an order from a payment link.
+    merchantReference: linesText(sale),
+    merchantName: sale.merchantName,
+    paymentLinkId: sale.code,
+  };
+}
+
+const withTip = ({ subtotal }: TillSale, tip: number): Money => ({ ...subtotal, amountMinor: String(BigInt(subtotal.amountMinor) + BigInt(tip)) });
+
+export async function loadSale(sale: TillSale, tip: number, signal: AbortSignal): Promise<Found> {
+  const { currency } = sale.subtotal;
+  const remembered = sale.orderId ? rememberedAttempt(sale.orderId) : null;
+  const [mine, attempt] = await Promise.all([
+    asBuyer(() => graphql<LinkBuyerData, { currency: string }>(LINK_BUYER_QUERY, { currency }, { signal })),
+    remembered ? loadAttempt(sale.orderId!, remembered.id, signal) : null,
+  ]);
+  const order = saleOrder(sale, tip);
+  return { guest: !mine, order, options: draftOptions(mine?.viewer?.wallet.available ?? null, order.amount), attempt };
+}
+
+// Asking again with the same tip finds the same order; another tip replaces it, as long as nothing was paid.
+export async function openSaleOrder(sale: TillSale, tip: number): Promise<{ order: Order } | { error: UserError }> {
+  const { openTillOrder } = await graphql<OpenTillOrderData, OpenTillOrderVariables>(OPEN_TILL_ORDER_MUTATION, {
+    input: { code: sale.code, tipMinor: String(tip), totalMinor: withTip(sale, tip).amountMinor },
+  });
+  const { order, errors } = openTillOrder;
+  return order ? { order: saleOrder(sale, tip, order) } : { error: errors[0] ?? { code: "INTERNAL", message: "Payment was not completed." } };
 }
 
 export type Outcome = {

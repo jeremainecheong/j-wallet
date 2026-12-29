@@ -48,8 +48,8 @@ export const PERSONAS: Record<DemoRole, { name: string; title: string; home: str
 // Whose view a page belongs to, or null for pages that are nobody's.
 export function roleAt(pathname: string): DemoRole | null {
   const first = pathname.split("/")[1];
-  if (first === "dashboard") return "merchant";
+  if (["dashboard", "till"].includes(first)) return "merchant";
   if (["recon", "disputes", "ledger", "audit", "ops"].includes(first)) return "operator";
-  if (["wallet", "checkout", "inbox"].includes(first)) return "buyer";
+  if (["wallet", "checkout", "t", "inbox"].includes(first)) return "buyer";
   return null;
 }

@@ -16,6 +16,7 @@ export const metadata: Metadata = {
 const items: NavItem[] = [
   { href: "/dashboard", label: "Orders", icon: "dashboard", exact: true },
   { href: "/dashboard/links", label: "Payment links", short: "Links", icon: "links" },
+  { href: "/till", label: "Till", icon: "till" },
   { href: "/dashboard/payouts", label: "Balance & payouts", short: "Payouts", icon: "payouts" },
   { href: "/dashboard/disputes", label: "Disputes", icon: "disputes" },
   { href: "/dashboard/webhooks", label: "Webhooks", icon: "webhooks" },

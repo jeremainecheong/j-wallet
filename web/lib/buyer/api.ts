@@ -2,6 +2,7 @@
 // with OPS_API_TOKEN, so edge_api believes the browser address it passes on
 // and hands new sessions back in a header instead of the answer.
 import "server-only";
+import { headers } from "next/headers";
 import { clientIp } from "@/lib/clientIp";
 
 export class BuyerApiNotConfigured extends Error {}
@@ -22,4 +23,12 @@ export async function buyerApi(body: string, { session, forwardedFor }: { sessio
     cache: "no-store",
     signal: AbortSignal.timeout(30_000),
   });
+}
+
+// Something anyone with the address may see, read while the page is made. No session is sent.
+export async function publicRead<T>(query: string, variables: Record<string, unknown>): Promise<T> {
+  const answer = await buyerApi(JSON.stringify({ query, variables }), { session: null, forwardedFor: (await headers()).get("x-forwarded-for") });
+  const { data, errors } = (await answer.json()) as { data?: T; errors?: { message: string }[] };
+  if (!data || errors?.length) throw new Error(errors?.[0]?.message ?? `jwallet answered ${answer.status}.`);
+  return data;
 }

@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import { addAmount, addItem, changeQuantity, count, pressKey, readSaved, reprice, saleRequest, total, type Cart } from "./cart";
+
+const latte = { id: "latte", name: "Latte", price: 450, archived: false };
+const bun = { id: "bun", name: "Bun", price: 350, archived: false };
+const cart = () => addItem(addItem(addItem([], latte), bun), latte);
+
+describe("ringing up", () => {
+  it("counts a second tap instead of adding a line", () => {
+    expect(cart().map(({ name, quantity }) => [name, quantity])).toEqual([
+      ["Latte", 2],
+      ["Bun", 1],
+    ]);
+    expect([total(cart()), count(cart())]).toEqual([1250, 3]);
+  });
+
+  it("keeps typed amounts apart, and names them when nobody did", () => {
+    const typed = addAmount(addAmount([], 900, " Mug ", "a"), 100, "", "b");
+    expect(typed.map((line) => line.name)).toEqual(["Mug", "Counter sale"]);
+    expect(addAmount(typed, 0, "x", "c")).toBe(typed);
+  });
+
+  it("drops a line at zero and stops at the limits", () => {
+    expect(changeQuantity(cart(), "bun", -1).map((line) => line.key)).toEqual(["latte"]);
+    const many: Cart = [{ key: "bun", item: "bun", name: "Bun", price: 350, quantity: 99 }];
+    expect(addItem(many, bun)).toBe(many);
+    expect(addAmount(many, 1_000_000, "", "x")).toBe(many);
+  });
+
+  it("takes on new prices and leaves out what is gone", () => {
+    const now = reprice(addAmount(cart(), 900, "Mug", "m"), [{ ...latte, price: 500 }]);
+    expect(now.map(({ name, price }) => [name, price])).toEqual([
+      ["Latte", 500],
+      ["Mug", 900],
+    ]);
+  });
+
+  it("asks the server for items by id, and says what the customer was told", () => {
+    expect(saleRequest(addAmount(addItem([], latte), 900, "Mug", "m"))).toEqual({
+      amount: 1350,
+      lines: [
+        { item: "latte", quantity: 1 },
+        { name: "Mug", price: 900, quantity: 1 },
+      ],
+    });
+  });
+});
+
+it("types amounts from the right", () => {
+  expect(["4", "5", "00", "back"].reduce(pressKey, 0)).toBe(450);
+  expect(pressKey(999_999, "9")).toBe(999_999);
+});
+
+describe("what a reload finds", () => {
+  it("is the cart and the open sale", () => {
+    const saved = { cart: cart(), sale: null };
+    expect(readSaved(JSON.stringify(saved))).toEqual(saved);
+  });
+
+  it.each([null, "", "{", "[]", '{"cart":1}'])("starts empty from %s", (text) => expect(readSaved(text)).toEqual({ cart: [], sale: null }));
+});

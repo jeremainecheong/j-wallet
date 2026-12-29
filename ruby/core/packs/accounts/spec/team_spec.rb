@@ -30,13 +30,19 @@ RSpec.describe Accounts, :db do
 
     it "lets owners and admins manage the team, and nobody else" do
       target = join(organisation, "VIEWER")
-      %w[DEVELOPER SUPPORT VIEWER].each do |role|
+      %w[DEVELOPER SUPPORT VIEWER CASHIER].each do |role|
         who = actor(organisation, join(organisation, role))
         expect { change(who, target, "ADMIN") }.to raise_error(Accounts::NotAllowed)
         expect { remove(who, target) }.to raise_error(Accounts::NotAllowed)
       end
       change(actor(organisation, join(organisation, "ADMIN")), target, "SUPPORT")
       expect(roles_in(organisation)[target]).to eq("SUPPORT")
+    end
+
+    it "shows cashiers neither the team nor its invites" do
+      who = actor(organisation, join(organisation, "CASHIER"))
+      expect { described_class.list(db, **who) }.to raise_error(Accounts::NotAllowed)
+      expect { Accounts::Invites.list(db, **who) }.to raise_error(Accounts::NotAllowed)
     end
 
     it "keeps admins from making, changing or removing owners" do

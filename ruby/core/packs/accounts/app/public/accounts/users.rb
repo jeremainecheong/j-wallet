@@ -28,6 +28,9 @@ module Accounts
       row ? view(row) : raise(NotFound, "user not found")
     end
 
+    # User id => name, for showing who did something.
+    def names(db, ids) = ids.empty? ? {} : db[USERS].where(id: ids).select_hash(:id, :name)
+
     # Everything the dashboard needs around a page, in one call: the user,
     # their organisations with role and merchants, and invites to answer.
     def profile(db, user_id:)

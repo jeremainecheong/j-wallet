@@ -69,6 +69,7 @@ module Jwallet
         front = ShopFront.new(@actions)
         run(@script.shops_opening(day).map { |s| [@script.time(day, 7, @rng.rand(50)), s.slug, -> { welcome(front, s, day) }] })
         run(@script.links_opening(day).map { |l| [@script.time(day, 7, 55), l.shop, -> { @actions.open_link(l) }] })
+        run([[@script.time(day, 7, 56), Catalog::TILL.shop, -> { Counter.new(@actions).open }]]) if @script.till_opens?(day)
         run(@script.buyers_joining(day).map { |b| [@script.time(day, 8, @rng.rand(59)), b.slug, -> { @actions.join(b) }] })
       end
 
@@ -151,12 +152,17 @@ module Jwallet
       def act(event, day)
         case event
         when Script::Transfer then give(event)
+        when Script::CounterSale then AfterSale.new(self, @actions, @rng).follow(shopper.buy_at_counter(event), event, day)
         when Script::Purchase then AfterSale.new(self, @actions, @rng).follow(shopper.buy(event), event, day)
         end
       end
 
       # Everyone does one thing at a time. Guests are different people, and only queue for the same link.
-      def lane(event) = event.is_a?(Script::Purchase) && event.link ? event.link.slug : event.buyer.slug
+      def lane(event)
+        return "till" if event.is_a?(Script::CounterSale) && event.buyer.guest?
+
+        event.is_a?(Script::Purchase) && event.link ? event.link.slug : event.buyer.slug
+      end
 
       # Each lane's thread keeps its own dice.
       def shopper

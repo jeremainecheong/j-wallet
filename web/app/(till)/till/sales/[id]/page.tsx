@@ -1,0 +1,94 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
+import { ArrowLeft } from "@/components/icons";
+import { QrImage } from "@/components/links/QrImage";
+import { RefundDialog } from "@/components/merchant/forms";
+import { Time } from "@/components/Time";
+import { WithTill } from "@/components/till/guard";
+import { TillPage } from "@/components/till/TillPage";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ApiError } from "@/lib/edge";
+import { restMoney } from "@/lib/merchant/format";
+import { siteOrigin } from "@/lib/origin";
+import { qrFor } from "@/lib/qr";
+import { can, type Team } from "@/lib/team/team";
+import { tillApi } from "@/lib/till/api";
+import { PAID_WITH, type Sale } from "@/lib/till/types";
+
+export const metadata: Metadata = { title: "Sale" };
+
+type Params = Promise<{ id: string }>;
+
+export default function SalePage({ params }: { params: Params }) {
+  return (
+    <TillPage
+      title="Sale"
+      action={
+        <Link href="/till/sales" className="text-muted-foreground hover:text-foreground inline-flex items-center gap-2 text-sm">
+          <ArrowLeft className="size-4" aria-hidden /> All sales
+        </Link>
+      }
+    >
+      <Suspense fallback={<Skeleton className="mx-auto h-[36rem] w-full max-w-sm rounded-3xl" />}>
+        <WithTill>{(team) => Details(team, params)}</WithTill>
+      </Suspense>
+    </TillPage>
+  );
+}
+
+async function Details(team: Team, params: Params) {
+  const { id } = await params;
+  const sale = await tillApi<Sale>(`/sales/${encodeURIComponent(id)}`, team.merchantId).catch((error: unknown) => {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  });
+  if (!sale || sale.status !== "paid") notFound();
+  const money = (minor: number) => restMoney(minor, sale.currency);
+  const left = sale.total - sale.refunded;
+  const name = team.organisation.name;
+  return (
+    <div className="grid items-start gap-8 md:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
+      <ReceiptPaper
+        name={name}
+        coin={<ReceiptCoin name={name} />}
+        amount={money(sale.total)}
+        rows={[
+          ...sale.lines.map((line): [string, React.ReactNode] => [line.quantity > 1 ? `${line.quantity} × ${line.name}` : line.name, money(line.price * line.quantity)]),
+          ...(sale.tip ? [["Tip", money(sale.tip)] as [string, React.ReactNode]] : []),
+          ["Paid", <Time key="paid" at={sale.paid} />],
+          ...(sale.paid_with ? [["With", PAID_WITH[sale.paid_with]] as [string, React.ReactNode]] : []),
+          ...(sale.taken_by ? [["Taken by", sale.taken_by] as [string, React.ReactNode]] : []),
+          ...(sale.refunded > 0 ? [["Refunded", money(sale.refunded)] as [string, React.ReactNode]] : []),
+        ]}
+        reference={sale.confirmation}
+      />
+      <div className="space-y-6">
+        <section className="surface space-y-4 p-6">
+          <h2 className="font-display text-xl">Receipt</h2>
+          <div className="flex flex-wrap items-center gap-5">
+            <QrImage qr={qrFor(`${await siteOrigin()}${new URL(sale.url).pathname}`)} label="Code for the customer's receipt" className="w-36 rounded-xl" />
+            <p className="text-muted-foreground max-w-56 flex-1 text-sm text-pretty">The customer scans this to see the receipt again. It is the same address they paid at.</p>
+          </div>
+        </section>
+        <section className="surface space-y-4 p-6">
+          <h2 className="font-display text-xl">Refund</h2>
+          {left <= 0 ? (
+            <p className="text-muted-foreground text-sm">All of it has gone back to the customer.</p>
+          ) : can(team, "payments.manage") && sale.order ? (
+            <>
+              <p className="text-muted-foreground text-sm text-pretty">The money goes back to where it came from: the customer&apos;s balance or their card.</p>
+              <RefundDialog orderId={sale.order} currency={sale.currency} remaining={money(left)} />
+            </>
+          ) : (
+            <p className="text-muted-foreground text-sm text-pretty">
+              Ask a manager. They can sign in on any phone, open the till and refund this sale.
+            </p>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
