@@ -66,6 +66,9 @@ message CardPaymentAttempt {
   string buyer_id = 13;
   // The wallet a TOPUP credits; empty for ORDER attempts.
   string wallet_id = 14;
+  // RFC 3339. PaymentWorkflow measures Stripe's idempotency-key lifetime from
+  // it, so an old attempt is looked up at Stripe and never charged afresh.
+  string created_at = 15;
 }
 
 message StartCardPaymentRequest {
