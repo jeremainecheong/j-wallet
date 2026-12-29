@@ -8,7 +8,8 @@ module Payouts
   # Reporting may call a payout complete only when the completion marker
   # (the initiation journal) is present, the number of components matches
   # the manifest, and components minus the payout offset sum to zero. A zero
-  # sum alone is not enough: an empty set also sums to zero.
+  # sum alone is not enough: an empty set also sums to zero. The offset is
+  # what reached the bank, the fee, and what went back to the balance.
   class Explanation
     def initialize(db)
       @db = db
@@ -22,11 +23,15 @@ module Payouts
         "payout" => Payouts.to_h(payout),
         "components" => components.map { |c| component(c) },
         "components_total_minor" => total,
-        "complete" => marker && components.size == payout[:component_count] && (total - payout[:amount]).zero?
+        "complete" => marker && components.size == payout[:component_count] && total == claimed(payout)
       }
     end
 
     private
+
+    # What the claimed postings add up to: the payout, its fee, and what went
+    # straight back to the balance.
+    def claimed(payout) = payout.values_at(:amount, :fee, :waived_fee, :remainder).sum
 
     def components_of(payout)
       @db.from(ITEMS.as(:i))

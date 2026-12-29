@@ -270,6 +270,15 @@ class FakeStripe:
                     disabled_reason=body.get("disabled_reason"), past_due=body.get("past_due"),
                 )  # fmt: skip
                 return 200, result, {}
+            case "POST", ["accounts", acct_id, "bank"]:
+                bank = {
+                    "name": str(body.get("bank_name", "STRIPE TEST BANK")),
+                    "last4": str(body.get("last4", "4321")),
+                    "instant": bool(body.get("instant", True)),
+                }
+                return 200, locked(api.set_bank, acct_id, **bank), {}
+            case "POST", ["accounts", acct_id, "instant_payouts"]:
+                return 200, locked(api.fail_instant_payouts, acct_id, body.get("failure_code")), {}
             case "POST", ["payment_intents", pi_id, "authenticate"]:
                 succeed = body.get("outcome", "succeed") in ("succeed", "success", "succeeded")
                 try:

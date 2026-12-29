@@ -88,6 +88,78 @@ def test_payout_failure_returns_funds(client, connected):
     assert bal["available"][0]["amount"] == 5000
 
 
+def fund(client, account, amount=100_000):
+    client.control("POST", "balance_transactions", {"account": account, "amount": amount})
+
+
+def instant(client, account, amount, **params):
+    body = {"amount": amount, "currency": "usd", "method": "instant", **params}
+    return client.stripe("POST", "/v1/payouts", body, account=account)
+
+
+def test_verified_account_has_a_bank_account(client, connected):
+    _, acct = client.stripe("GET", f"/v1/accounts/{connected}")
+    bank = acct["external_accounts"]["data"][0]
+    assert (bank["last4"], bank["default_for_currency"]) == ("6789", True)
+    assert bank["available_payout_methods"] == ["standard", "instant"]
+    client.control("POST", f"accounts/{connected}/verify")  # reviewing again changes nothing
+    _, listed = client.stripe("GET", f"/v1/accounts/{connected}/external_accounts", {"object": "bank_account"})
+    assert [b["id"] for b in listed["data"]] == [bank["id"]]
+
+
+def test_replacing_the_bank_account(client, connected, receiver):
+    _, before = client.stripe("GET", f"/v1/accounts/{connected}")
+    old = before["external_accounts"]["data"][0]
+    new = client.control(
+        "POST", f"accounts/{connected}/bank", {"bank_name": "Other Bank", "last4": "1111", "instant": False}
+    )
+    assert new["id"] != old["id"] and new["fingerprint"] != old["fingerprint"]
+    receiver.wait_for(4)
+    assert receiver.types()[-2:] == ["account.external_account.created", "account.updated"]
+    fund(client, connected)
+    _, body = instant(client, connected, 1000)
+    assert body["error"]["code"] == "instant_payouts_unsupported"
+    _, body = client.stripe(
+        "POST", "/v1/payouts", {"amount": 1000, "currency": "usd", "destination": old["id"]}, account=connected
+    )
+    assert body["error"]["code"] == "resource_missing"
+
+
+def test_instant_payout_lands_within_minutes(client, connected, receiver):
+    fund(client, connected)
+    _, bal = client.stripe("GET", "/v1/balance", account=connected)
+    assert bal["instant_available"][0]["amount"] == 100_000
+    _, po = instant(client, connected, 5000)
+    assert (po["status"], po["method"], po["arrival_date"] - po["created"]) == ("pending", "instant", 20)
+    client.control("POST", "clock/advance", {"seconds": 30})
+    _, po = client.stripe("GET", f"/v1/payouts/{po['id']}", account=connected)
+    assert po["status"] == "paid"
+
+
+def test_instant_payout_limits(client, connected):
+    fund(client, connected, 5_000_000)
+    assert instant(client, connected, 49)[1]["error"]["code"] == "amount_too_small"
+    assert instant(client, connected, 999_901)[1]["error"]["code"] == "amount_too_large"
+    for _ in range(10):
+        assert instant(client, connected, 50)[1]["object"] == "payout"
+    assert instant(client, connected, 50)[1]["error"]["code"] == "instant_payouts_limit_exceeded"
+    client.control("POST", "clock/advance", {"days": 1})
+    assert instant(client, connected, 50)[1]["object"] == "payout"
+
+
+def test_bank_that_turns_down_instant_payouts_takes_standard_ones(client, connected):
+    fund(client, connected)
+    client.control("POST", f"accounts/{connected}/instant_payouts", {"failure_code": "could_not_process"})
+    _, fast = instant(client, connected, 5000)
+    client.control("POST", "clock/advance", {"seconds": 30})
+    _, fast = client.stripe("GET", f"/v1/payouts/{fast['id']}", account=connected)
+    assert (fast["status"], fast["failure_code"]) == ("failed", "could_not_process")
+    _, slow = client.stripe("POST", "/v1/payouts", {"amount": 100_000, "currency": "usd"}, account=connected)
+    client.control("POST", "clock/advance", {"days": 2})
+    _, slow = client.stripe("GET", f"/v1/payouts/{slow['id']}", account=connected)
+    assert slow["status"] == "paid"
+
+
 def test_transfer_reversal_claws_back(client, connected):
     client.control("POST", "balance_transactions", {"amount": 5000})
     _, tr = client.stripe("POST", "/v1/transfers", {"amount": 3000, "currency": "usd", "destination": connected})

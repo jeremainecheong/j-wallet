@@ -83,6 +83,10 @@ const PAYOUT_LINE: Record<string, string> = {
   reserve: "Safety reserve for refunds",
   reserve_released: "Safety reserve, given back",
   payout_returned: "Returned from an earlier payout",
+  payout_fee: "Instant payout fee",
+  payout_fee_returned: "Instant fee returned",
+  kept: "Kept in your balance",
+  carried_over: "Left over from an earlier payout",
 };
 export const payoutLine = (type: string) => say(PAYOUT_LINE, type);
 

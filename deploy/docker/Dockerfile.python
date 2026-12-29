@@ -10,8 +10,8 @@ RUN uv sync --frozen --no-dev --python ${PY}
 
 FROM debian:trixie-slim
 # psycopg has no binary wheel for free-threaded CPython, so it loads the
-# system libpq at runtime.
-RUN apt-get update && apt-get install -y --no-install-recommends libpq5 && rm -rf /var/lib/apt/lists/* \
+# system libpq at runtime. stripe-fake counts days in US Central time (tzdata).
+RUN apt-get update && apt-get install -y --no-install-recommends libpq5 tzdata && rm -rf /var/lib/apt/lists/* \
 # /data is where stripe-fake keeps its state; a volume mounted there takes this owner.
  && useradd --create-home --uid 10001 app \
  && install -d -o app /data

@@ -14,6 +14,8 @@ export function summaryLines(summary: PayoutSummary): SummaryLine[] {
     { key: "rewards", label: Number(summary.rewards) < 0 ? "Set aside for rewards" : "Rewards not used", amount: summary.rewards },
     { key: "disputes", label: "Disputes", amount: summary.disputes },
     { key: "held", label: Number(summary.held) < 0 ? "Set aside" : "No longer set aside", amount: summary.held },
+    { key: "carried_over", label: "Left over from earlier", amount: summary.carried_over },
+    { key: "kept", label: "Kept in your balance", amount: summary.kept },
     { key: "other", label: "Returned from an earlier payout", amount: summary.other },
   ];
   return lines.filter(({ key, amount }) => key === "payments" || key === "fees" || Number(amount) !== 0);
@@ -26,7 +28,7 @@ export function lineName(line: PayoutTransaction): string {
 
 export function lineHref(line: PayoutTransaction): string | null {
   if (line.type.startsWith("dispute") && line.source) return `/dashboard/disputes/${line.source}`;
-  if (line.type === "payout_returned" && line.source) return `/dashboard/payouts/${line.source}`;
+  if (["payout_returned", "carried_over", "payout_fee_returned"].includes(line.type) && line.source) return `/dashboard/payouts/${line.source}`;
   return line.order ? `/dashboard/orders/${line.order}` : null;
 }
 

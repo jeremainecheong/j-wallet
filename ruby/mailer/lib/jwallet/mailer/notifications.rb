@@ -23,6 +23,8 @@ module Jwallet
         "wallet.request.declined" => :request_declined,
         "payout.paid" => :payout_paid,
         "payout.failed" => :payout_failed,
+        "payout.updated" => :payout_slower,
+        "merchant.payout_account_updated" => :payout_account_changed,
         "dispute.created" => :dispute_opened,
         "dispute.closed" => :dispute_closed,
         "billing.invoice_paid" => :invoice_paid,
@@ -177,6 +179,17 @@ module Jwallet
         to_merchant(payload, "payout_failed", payload.fetch("payout_id"), payout_id: payload["payout_id"])
       end
 
+      # An instant payout that goes the standard way after all.
+      def payout_slower(payload, _at)
+        to_merchant(payload, "payout_slower", payload.fetch("payout_id"), payout_id: payload["payout_id"],
+                                                                          waived_fee_minor: payload["waived_fee_minor"])
+      end
+
+      def payout_account_changed(payload, _at)
+        write_to_merchant(payload, "payout_account_changed", "#{payload.fetch('merchant_id')}/#{payload.fetch('changed_at')}",
+                          **payload.slice("bank_name", "last4", "changed_at").transform_keys(&:to_sym))
+      end
+
       def dispute_opened(payload, _at)
         to_merchant(payload, "dispute_opened", payload.fetch("dispute_id"), dispute_id: payload["dispute_id"],
                                                                             reason: payload["reason"],
@@ -217,13 +230,17 @@ module Jwallet
         Queue.enqueue(@db, template:, to: email, dedupe_key:, owner: "buyer:#{buyer_id}", data:)
       end
 
+      def to_merchant(payload, template, record_id, **)
+        write_to_merchant(payload, template, record_id, **amount(payload), **)
+      end
+
       # One email per contact, each with its own key.
-      def to_merchant(payload, template, record_id, **data)
+      def write_to_merchant(payload, template, record_id, **data)
         merchant_id = payload.fetch("merchant_id")
         merchant = @db[Sequel[:onboarding][:merchants]].where(id: merchant_id).get(:name)
         Contacts.merchant_emails(@db, merchant_id).map do |email|
           Queue.enqueue(@db, template:, to: email, dedupe_key: "#{template}/#{record_id}/#{email}",
-                             owner: "merchant:#{merchant_id}", data: { merchant:, **amount(payload), **data })
+                             owner: "merchant:#{merchant_id}", data: { merchant:, **data })
         end
       end
 

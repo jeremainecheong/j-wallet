@@ -175,6 +175,19 @@ RSpec.describe Jwallet::Mailer::Notifications, :db do
     expect(queued.map { it[:recipient] }.uniq).to eq(["mei@kinfolk.example"])
   end
 
+  it "tells the shop when an instant payout slows down, and always when its bank account changes" do
+    insert(:onboarding, :people, id: SecureRandom.uuid, merchant_id:, relationship: "representative", first_name: "Mei",
+                                 last_name: "Tan", email: "mei@kinfolk.example")
+    notify(event("payout.updated", payout_id: SecureRandom.uuid, merchant_id:, amount_minor: 9_850, currency: "USD",
+                                   method: "standard", fee_minor: 0, waived_fee_minor: 150, failure_code: "declined"))
+    change = { merchant_id:, bank_name: "First Bank", last4: "1111" }
+    2.times { notify(event("merchant.payout_account_updated", changed_at: "2026-12-29T08:30:00Z", **change)) }
+    notify(event("merchant.payout_account_updated", changed_at: "2026-12-29T09:30:00Z", **change))
+    expect(queued.map { it[:template] }).to eq(%w[payout_slower payout_account_changed payout_account_changed])
+    expect(queued.first[:data]).to include("waived_fee_minor" => 150)
+    expect(queued.last[:data]).to include("last4" => "1111", "merchant" => "Kinfolk Coffee")
+  end
+
   it "writes to a shop's owners and admins once it has a team" do
     organisation_id = SecureRandom.uuid
     people = %w[OWNER ADMIN VIEWER].to_h { [it, SecureRandom.uuid] }

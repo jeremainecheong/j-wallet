@@ -85,6 +85,8 @@ const SENTENCES: Record<string, string> = {
   "billing.portal_opened": "opened the card and invoice page",
   "rewards.changed": "set the shop's rewards",
   "rewards.stopped": "stopped the shop's rewards",
+  "payout.requested": "asked for payout {id}",
+  "payout.schedule_changed": "changed when payouts go out",
   "business.verification_opened": "opened business verification",
 };
 

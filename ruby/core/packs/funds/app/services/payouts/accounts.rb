@@ -20,6 +20,8 @@ module Payouts
 
     def stripe_available(db, currency) = Ledger.platform_account(db, "stripe_available", currency)
 
+    def fee_revenue(db, currency) = Ledger.platform_account(db, "fee_revenue", currency)
+
     def connect_balances(db, currency) = Ledger.platform_account(db, "connect_balances", currency)
   end
 end

@@ -22,6 +22,7 @@ erDiagram
     CAPTURES ||--|| JOURNALS : "recorded in"
     REFUNDS ||--|{ JOURNALS : "recorded in"
     MERCHANTS ||--o{ PAYOUTS : receives
+    MERCHANTS ||--o| PAYOUT_SCHEDULES : "is paid on"
     PAYOUTS ||--|{ JOURNALS : "recorded in"
     MERCHANTS ||--o{ HOLDS : "subject to"
     MERCHANTS {
@@ -155,10 +156,19 @@ erDiagram
     PAYOUTS {
         uuid id PK
         uuid merchant_id FK
-        int8 amount
+        int8 amount "what reaches the bank"
+        int8 fee "instant only, earned when paid"
+        string method "standard, instant"
+        string origin "schedule, request"
         string status
         string stripe_transfer_id UK
         string stripe_payout_id UK
+    }
+    PAYOUT_SCHEDULES {
+        uuid merchant_id PK
+        string frequency "daily, weekly, monthly, manual"
+        int4 weekday
+        int4 day_of_month
     }
     HOLDS {
         uuid id PK

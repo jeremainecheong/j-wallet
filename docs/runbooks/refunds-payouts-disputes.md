@@ -21,6 +21,15 @@ left us and has not reached their bank.
 arrive at Stripe. Otherwise its last error says why (usually the merchant's Stripe account needs information). A lost workflow
 is started again by `recovery-sweep`. `TRANSFERRED`: look the payout up on the connected account in Stripe. Tell the merchant when you know.
 
+## A shop asks why it cannot be paid now
+
+The payouts page shows the shop the reason, and `Payouts::Options` (`ruby/core/packs/funds`) decides it: bank details changed less
+than a day ago, a payout still being sent, or, for instant only, a bank account no regular payout has reached yet, more than two open
+disputes, or the day's limit. The waits are there to stop whoever takes over a shop's account, so never lift one by hand.
+
+An instant payout the bank turns down goes on as a standard one by itself and its fee returns to the balance: `requested_method` stays
+`INSTANT`, `method` becomes `STANDARD`, and `instant_failure_code` says why.
+
 ## PayoutFailed
 
 **Means.** The bank refused the payout and the amount has not gone back to the merchant's balance, so they can neither

@@ -65,26 +65,49 @@ module Jwallet
         end
       end
 
-      # input: payout_id, workflow_id, amount_minor, currency, stripe_account_id
+      # input: payout_id, workflow_id, amount_minor, currency, stripe_account_id,
+      # method (optional: standard or instant), bank_account_id (optional: the
+      # external account to pay; Stripe's default for the currency otherwise).
       # Returns the Payout created on the connected account.
+      #
+      # An instant payout and the standard one that takes over from it are two
+      # payouts at Stripe, each with its own key.
       class CreatePayout < Base
         include PayoutSupport
 
         activity_name "StripeCreatePayout"
 
         def execute(input)
-          payout_id = fetch(input, :payout_id)
           account = fetch(input, :stripe_account_id)
-          existing = stripe_call(stripe_account: account) do |client, opts|
-            ours(client.v1.payouts.list({ limit: 100 }, opts).data, payout_id)
-          end
+          existing = find(input, account)
           return Base.plain(check!(existing, input)) if existing
 
-          params = { amount: Integer(fetch(input, :amount_minor)), currency: fetch(input, :currency).downcase,
-                     metadata: metadata(input), statement_descriptor: "J-WALLET PAYOUT" }
-          stripe_call(idempotency_key: "payout:#{payout_id}:payout", stripe_account: account) do |client, opts|
-            Base.plain(client.v1.payouts.create(params, opts))
+          stripe_call(idempotency_key: key(input), stripe_account: account) do |client, opts|
+            Base.plain(client.v1.payouts.create(params(input), opts))
           end
+        end
+
+        private
+
+        def speed(input) = optional(input, :method) || "standard"
+
+        def instant(input) = ("instant" if speed(input) == "instant")
+
+        def key(input) = ["payout:#{fetch(input, :payout_id)}:payout", instant(input)].compact.join(":")
+
+        def find(input, account)
+          stripe_call(stripe_account: account) do |client, opts|
+            made = client.v1.payouts.list({ limit: 100 }, opts).data.select { (it[:method] || "standard") == speed(input) }
+            ours(made, fetch(input, :payout_id))
+          end
+        end
+
+        def bank_account(input) = optional(input, :bank_account_id).then { it unless it.to_s.empty? }
+
+        def params(input)
+          { amount: Integer(fetch(input, :amount_minor)), currency: fetch(input, :currency).downcase,
+            method: instant(input), destination: bank_account(input),
+            metadata: metadata(input), statement_descriptor: "J-WALLET PAYOUT" }.compact
         end
       end
 

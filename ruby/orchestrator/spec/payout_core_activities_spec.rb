@@ -44,6 +44,15 @@ RSpec.describe Jwallet::Orchestrator::Payouts::CoreActivities do
     expect(result).to include("payout_id" => "p-1", "status" => "PENDING", "failure_code" => "account_closed")
   end
 
+  it "turns an instant payout into a standard one" do
+    payout["method"] = :PAYOUT_METHOD_STANDARD
+    request = v1::DowngradePayoutRequest.new(payout_id: "p-1", failure_code: "declined", stripe_payout_id: "po_1")
+    allow(stub).to receive(:downgrade_payout).with(request).and_return(v1::DowngradePayoutResponse.new(payout:))
+    result = env.run(described_class::Downgrade.new,
+                     { "payout_id" => "p-1", "failure_code" => "declined", "stripe_payout_id" => "po_1" })
+    expect(result).to include("method" => "STANDARD")
+  end
+
   it "makes core's refusals non-retryable and leaves other errors to Temporal's retries" do
     allow(stub).to receive(:mark_payout_paid).and_raise(GRPC::FailedPrecondition.new("payout p-1 is PENDING"))
     expect { env.run(described_class::MarkPaid.new, { "payout_id" => "p-1", "stripe_payout_id" => "po_1" }) }

@@ -7,7 +7,6 @@ module Jwallet
     # get on with their day, several at a time, each in their own order.
     class Builder
       LANES = 8
-      PAYDAYS = [1, 4].freeze # Monday and Thursday
       SETTLE_DAYS = 2
       REFUND_REASONS = ["Arrived damaged", "Changed their mind", "Wrong size", "Item out of stock", "Ordered twice"].freeze
       DISPUTE_REASONS = %w[product_not_received fraudulent product_unacceptable duplicate].freeze
@@ -32,6 +31,7 @@ module Jwallet
         @sales = Hash.new { |hash, slug| hash[slug] = [] }
         @lock = Mutex.new
         @splits = Splits.new(self, actions, script)
+        @paydays = Paydays.new(self, actions, script)
         @mishaps = 0
         @bank_money = BankMoney.new(self, actions, script)
       end
@@ -44,6 +44,7 @@ module Jwallet
           open_cases(day)
           @bank_money.plan(day)
           @splits.plan(day)
+          ask_for_payouts(day)
           run(@script.events(day).map { |event| [event.at, lane(event), -> { act(event, day) }] } + @agenda.delete(day).to_a)
           @progress.call(day, @script.days)
         end
@@ -74,6 +75,7 @@ module Jwallet
       def welcome(front, shop, day)
         front.open(shop)
         merchant_id = @actions.world.shop(shop).fetch("merchant_id")
+        @paydays.open(shop)
         if shop.trait?("reserve")
           Funds.set_reserve_policy(@db, actor: Actions::ACTOR, key: SecureRandom.uuid, merchant_id:,
                                         reserve_bps: 1000, reserve_days: 30)
@@ -118,8 +120,12 @@ module Jwallet
         Timeline.at(at) { @settlement.settle }
         shops = Catalog::SHOPS.select { |s| s.rate.positive? && @actions.world.shops.key?(s.slug) }
         run(shops.map { |shop| [at + 600, shop.slug, -> { release(shop, day) }] })
-        # One at a time: each payout reads the shop's whole balance history, and side by side they would only collide.
-        run(shops.map { |shop| [at + 3600, "payouts", -> { pay_out(shop, day) }] }) if payday?(day)
+        due = shops.select { |shop| @paydays.due?(shop, day) }
+        run(due.map { |shop| [at + 3600, Paydays::LANE, -> { @paydays.pay(shop, day) }] })
+      end
+
+      def ask_for_payouts(day)
+        @paydays.asks(day).each { |shop, ask| later(day, 11, Paydays::LANE) { @paydays.ask(shop, ask, day) } }
       end
 
       # The day before each one opens, choose which recent sale it is about.
@@ -134,23 +140,12 @@ module Jwallet
         end
       end
 
-      def payday?(day) = PAYDAYS.include?(@script.time(day, 12).utc.wday) || day == @script.days - 1
-
       def release(shop, day)
         as_of = @day_started[day - SETTLE_DAYS] or return # sales whose card money has reached us
         released = Funds.release_pending(@db, merchant_id: @actions.world.shop(shop).fetch("merchant_id"),
                                               currency: Actions::CURRENCY, as_of:)
         hold_id = released && released["hold_id"] or return
         later(day + 30, 5, shop.slug) { Funds.release_hold(@db, actor: Actions::ACTOR, key: SecureRandom.uuid, hold_id:) }
-      end
-
-      def pay_out(shop, day)
-        payout = @actions.pay_out(shop) or return
-        if shop.trait?("payout_fails") && !@bounced && day > @script.days * 0.85
-          @bounced = true
-          return later(day + 1, 10, shop.slug) { @actions.bounce(payout, "account_closed") }
-        end
-        later(day + SETTLE_DAYS, 9, shop.slug) { @actions.land(payout) }
       end
 
       def act(event, day)

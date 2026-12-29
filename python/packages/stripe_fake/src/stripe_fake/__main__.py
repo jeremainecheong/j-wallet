@@ -22,6 +22,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--connect-webhook-url", default=env("STRIPE_FAKE_CONNECT_WEBHOOK_URL"))
     p.add_argument("--settlement-days", type=int, default=int(env("STRIPE_FAKE_SETTLEMENT_DAYS", "2")))
     p.add_argument("--payout-days", type=int, default=int(env("STRIPE_FAKE_PAYOUT_DAYS", "2")))
+    p.add_argument("--instant-payout-seconds", type=int, default=int(env("STRIPE_FAKE_INSTANT_PAYOUT_SECONDS", "20")))
     platform_funds = int(env("STRIPE_FAKE_PLATFORM_FUNDS", "10000000"))
     p.add_argument("--platform-funds", type=int, default=platform_funds, help="the platform's own USD cents at Stripe")
     p.add_argument("--state-file", default=env("STRIPE_FAKE_STATE_FILE"), help="keep everything here across restarts")
@@ -38,6 +39,7 @@ def main(argv: list[str] | None = None) -> None:
         base_url=args.public_url or f"http://localhost:{args.port}",
         settlement_days=args.settlement_days,
         payout_days=args.payout_days,
+        instant_payout_seconds=args.instant_payout_seconds,
         rate_limit_per_second=args.rate_limit,
         strict_params=not args.lenient,
     )

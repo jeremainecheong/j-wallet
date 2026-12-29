@@ -80,6 +80,27 @@ RSpec.describe "Stripe payout activities" do # rubocop:disable RSpec/DescribeCla
       )
     end
 
+    it "sends an instant payout to the bank account it was promised to, under a key of its own" do
+      allow(payouts).to receive_messages(list: list, create: obj(Stripe::Payout, id: "po_1", object: "payout", status: "pending"))
+
+      activity.execute(input.merge("method" => "instant", "bank_account_id" => "ba_1"))
+      expect(payouts).to have_received(:create).with(
+        hash_including(method: "instant", destination: "ba_1"),
+        { idempotency_key: "payout:#{payout_id}:payout:instant", stripe_account: "acct_1" }
+      )
+    end
+
+    it "does not take the instant payout that failed for the standard one that takes over" do
+      failed = obj(Stripe::Payout, id: "po_fast", object: "payout", status: "failed", method: "instant",
+                                   metadata: { jwallet_payout_id: payout_id })
+      allow(payouts).to receive_messages(list: list(failed), create: obj(Stripe::Payout, id: "po_2", object: "payout"))
+
+      expect(activity.execute(input.merge("method" => "standard", "bank_account_id" => ""))).to include("id" => "po_2")
+      expect(payouts).to have_received(:create).with(hash_excluding(:method, :destination),
+                                                     { idempotency_key: "payout:#{payout_id}:payout", stripe_account: "acct_1" })
+      expect(activity.execute(input.merge("method" => "instant"))).to include("id" => "po_fast")
+    end
+
     it "returns the payout already made for this payout" do
       found = obj(Stripe::Payout, id: "po_old", object: "payout", status: "paid", metadata: { jwallet_payout_id: payout_id })
       other = obj(Stripe::Payout, id: "po_x", object: "payout", metadata: { jwallet_payout_id: "someone-else" })

@@ -10,10 +10,17 @@ import "jwallet/core/v1/common.proto";
 service PayoutsService {
   // Merchants with at least `minimum` available, for the payout scheduler.
   rpc ListDuePayouts(ListDuePayoutsRequest) returns (ListDuePayoutsResponse);
-  // Moves the merchant's whole available balance into a new payout. Returns
+  // Moves everything the merchant may be paid into a new payout. Returns
   // no payout (and a reason) when there is too little or the merchant cannot
   // receive payouts.
   rpc CreatePayout(CreatePayoutRequest) returns (CreatePayoutResponse);
+  // What a shop could pay itself now, what it costs and what is in the way.
+  rpc GetPayoutOptions(GetPayoutOptionsRequest) returns (GetPayoutOptionsResponse);
+  // A payout the shop asks for. The caller then starts its workflow.
+  // FAILED_PRECONDITION with an error-code when it may not go.
+  rpc RequestPayout(RequestPayoutRequest) returns (RequestPayoutResponse);
+  // When the merchant's regular payouts run.
+  rpc SetPayoutSchedule(SetPayoutScheduleRequest) returns (SetPayoutScheduleResponse);
   rpc GetPayout(GetPayoutRequest) returns (GetPayoutResponse);
   // One merchant's payouts, newest first.
   rpc ListPayouts(ListPayoutsRequest) returns (ListPayoutsResponse);
@@ -21,6 +28,9 @@ service PayoutsService {
   rpc RecordPayoutSent(RecordPayoutSentRequest) returns (RecordPayoutSentResponse);
   rpc MarkPayoutPaid(MarkPayoutPaidRequest) returns (MarkPayoutPaidResponse);
   rpc MarkPayoutFailed(MarkPayoutFailedRequest) returns (MarkPayoutFailedResponse);
+  // An instant payout that cannot go instantly carries on as a standard one,
+  // and its fee goes back to the merchant's balance.
+  rpc DowngradePayout(DowngradePayoutRequest) returns (DowngradePayoutResponse);
   rpc ReleasePayout(ReleasePayoutRequest) returns (ReleasePayoutResponse);
   // The captures, fees, holds and refunds behind a payout.
   rpc ExplainPayout(ExplainPayoutRequest) returns (ExplainPayoutResponse);
@@ -36,6 +46,12 @@ enum PayoutStatus {
   PAYOUT_STATUS_PAID = 3;
   PAYOUT_STATUS_FAILED = 4;
   PAYOUT_STATUS_RELEASED = 5;
+}
+
+enum PayoutMethod {
+  PAYOUT_METHOD_UNSPECIFIED = 0;
+  PAYOUT_METHOD_STANDARD = 1;
+  PAYOUT_METHOD_INSTANT = 2;
 }
 
 message Payout {
@@ -55,11 +71,36 @@ message Payout {
   string created_at = 12;
   // RFC 3339. Empty until the bank has it.
   string paid_at = 13;
+  // How it travels now, and how it was asked for. They differ when an
+  // instant payout could not go instantly.
+  PayoutMethod method = 14;
+  PayoutMethod requested_method = 15;
+  // Whether a team member asked for it rather than the schedule.
+  bool requested = 16;
+  // Charged on top of amount; earned when the money lands.
+  int64 fee_minor = 17;
+  // An instant fee that went back to the balance.
+  int64 waived_fee_minor = 18;
+  // The part of the last component that stayed in the balance.
+  int64 remainder_minor = 19;
+  string instant_failure_code = 20;
+  // Where it goes: Stripe's external account and what to call it.
+  string bank_account_id = 21;
+  string bank_name = 22;
+  string bank_last4 = 23;
+  string workflow_id = 24;
+  // RFC 3339, empty until they happen. estimated_arrival is Stripe's guess.
+  string sent_at = 25;
+  string estimated_arrival = 26;
+  string failed_at = 27;
+  string released_at = 28;
 }
 
 message ListDuePayoutsRequest {
   string currency = 1;
   int64 minimum_minor = 2;
+  // The day of the run, YYYY-MM-DD. Empty means today (UTC).
+  string date = 3;
 }
 
 message ListDuePayoutsResponse {
@@ -77,6 +118,87 @@ message CreatePayoutResponse {
   // Unset when nothing was paid out; see skipped_reason.
   Payout payout = 1;
   string skipped_reason = 2;
+}
+
+message PayoutSchedule {
+  // daily, weekly, monthly or manual.
+  string frequency = 1;
+  // 1 (Monday) to 7 (Sunday), for weekly.
+  int32 weekday = 2;
+  // 1 to 28, or 31 for the last day, for monthly.
+  int32 day_of_month = 3;
+  // RFC 3339; empty for manual. Output only.
+  string next_run = 4;
+}
+
+message PayoutBank {
+  string name = 1;
+  string last4 = 2;
+  // bank_account or card.
+  string kind = 3;
+  bool instant = 4;
+}
+
+message GetPayoutOptionsRequest {
+  string merchant_id = 1;
+  string currency = 2;
+}
+
+message GetPayoutOptionsResponse {
+  string currency = 1;
+  int64 available_minor = 2;
+  // available less what the merchant owes the platform.
+  int64 payable_minor = 3;
+  int64 owed_minor = 4;
+  int64 minimum_minor = 5;
+  // Why no payout may go now, or only no instant one. Empty when it may.
+  string blocked = 6;
+  string blocked_until = 7;
+  string instant_blocked = 8;
+  int64 instant_maximum_minor = 9;
+  int32 instant_left_today = 10;
+  int32 fee_bps = 11;
+  int64 fee_minimum_minor = 12;
+  // Unset until Stripe has named the merchant's bank account.
+  PayoutBank bank = 13;
+  PayoutSchedule schedule = 14;
+}
+
+message RequestPayoutRequest {
+  IdempotencyContext idempotency = 1;
+  string merchant_id = 2;
+  // What leaves the balance, fee included.
+  Money amount = 3;
+  PayoutMethod method = 4;
+  // The fee the person was shown; refused if it is no longer right.
+  int64 fee_minor = 5;
+  // The team member asking.
+  string requested_by = 6;
+}
+
+message RequestPayoutResponse {
+  Payout payout = 1;
+}
+
+message SetPayoutScheduleRequest {
+  string merchant_id = 1;
+  PayoutSchedule schedule = 2;
+  string updated_by = 3;
+}
+
+message SetPayoutScheduleResponse {
+  PayoutSchedule schedule = 1;
+}
+
+message DowngradePayoutRequest {
+  string payout_id = 1;
+  string failure_code = 2;
+  // The instant payout Stripe had accepted before it failed, if any.
+  string stripe_payout_id = 3;
+}
+
+message DowngradePayoutResponse {
+  Payout payout = 1;
 }
 
 message GetPayoutRequest {
@@ -99,6 +221,8 @@ message RecordPayoutTransferResponse {
 message RecordPayoutSentRequest {
   string payout_id = 1;
   string stripe_payout_id = 2;
+  // Unix seconds, from Stripe's arrival_date; 0 when unknown.
+  int64 arrival_date = 3;
 }
 
 message RecordPayoutSentResponse {
@@ -174,6 +298,7 @@ message ExplainPayoutResponse {
 message PayoutSummary {
   // Sales before fees.
   int64 payments_minor = 1;
+  // On those sales, and for an instant payout.
   int64 fees_minor = 2;
   int64 refunds_minor = 3;
   // Money held for disputes, dispute fees, and money returned by won ones.
@@ -184,8 +309,12 @@ message PayoutSummary {
   int64 other_minor = 6;
   int64 payment_count = 7;
   int64 transaction_count = 8;
+  // What earlier payouts left in the balance, and what this one leaves there
+  // (negative): a shop may ask for part of its balance.
+  int64 carried_over_minor = 9;
+  int64 kept_minor = 10;
   // Set aside for rewards buyers earned, less what came back unused.
-  int64 rewards_minor = 9;
+  int64 rewards_minor = 11;
 }
 
 message ListPayoutTransactionsRequest {
