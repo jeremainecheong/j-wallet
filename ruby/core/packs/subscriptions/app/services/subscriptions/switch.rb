@@ -121,8 +121,10 @@ module Subscriptions
     # The shop's plans this buyer has, or is moving to, with another subscription.
     def elsewhere(row)
       others = @db[TABLE].where(row.slice(:buyer_id, :merchant_id)).exclude(id: row[:id]).exclude(status: "CANCELED")
-      others.select_map(%i[plan_id next_plan_id]).flatten.compact +
-        @db[CHARGES].where(subscription_id: others.select(:id), status: "OPEN").exclude(plan_id: nil).select_map(:plan_id)
+      # One at a time, for the reason Join gives.
+      others.select_map(%i[id plan_id next_plan_id]).flat_map do |id, *plans|
+        plans << @db[CHARGES].where(subscription_id: id, status: "OPEN").get(:plan_id)
+      end.compact
     end
 
     def quote(record, plan, value)

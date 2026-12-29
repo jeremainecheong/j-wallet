@@ -116,6 +116,10 @@ message RunReleasesRequest {
   string currency = 1;
   // Pending postings younger than this stay pending (settlement delay).
   int64 settle_delay_seconds = 2;
+  // Go on after this merchant, in the order of their ids. Empty starts at the first.
+  string after_merchant_id = 3;
+  // Stop after about this long and say in more where to go on. 0 does everything at once.
+  int32 max_seconds = 4;
 }
 
 message RunReleasesResponse {
@@ -123,4 +127,7 @@ message RunReleasesResponse {
   Money released = 2;
   Money reserved = 3;
   int32 holds_released = 4;
+  // Time ran out. Ask again with last_merchant_id as after_merchant_id.
+  bool more = 5;
+  string last_merchant_id = 6;
 }

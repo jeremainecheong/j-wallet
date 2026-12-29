@@ -29,7 +29,8 @@ module Support
       SQL
       "transfer" => <<~SQL,
         SELECT t.id, #{ORDERLESS}, w.owner_id, #{ORDERLESS}, t.amount, t.currency
-          FROM wallet.transfers AS t JOIN wallet.wallets AS w ON w.id IN (t.from_wallet_id, t.to_wallet_id) WHERE t.id = :id
+          FROM (SELECT id, amount, currency, unnest(ARRAY[from_wallet_id, to_wallet_id]) AS wallet_id
+                  FROM wallet.transfers WHERE id = :id) AS t JOIN wallet.wallets AS w ON w.id = t.wallet_id
       SQL
       "topup" => <<~SQL,
         SELECT t.id, #{ORDERLESS}, w.owner_id, #{ORDERLESS}, t.amount, t.currency

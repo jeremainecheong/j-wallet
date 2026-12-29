@@ -15,7 +15,17 @@ module Billing
 
     module_function
 
-    def current(db) = @lock.synchronize { @current ||= sync(db, load_file) }
+    # Remembered once the transaction that may have published them commits: after
+    # a rollback a new database would not have the plans this process believes in.
+    def current(db)
+      known = @lock.synchronize { @current } and return known
+
+      plans = sync(db, load_file)
+      db.in_transaction? ? db.after_commit(savepoint: true) { remember(plans) } : remember(plans)
+      plans
+    end
+
+    def remember(plans) = @lock.synchronize { @current = plans }
 
     def free(db) = current(db).find { free?(it) }
 

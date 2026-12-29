@@ -20,10 +20,12 @@ module Support
              EXISTS (SELECT 1 FROM onboarding.restrictions AS r WHERE r.merchant_id = m.id AND r.lifted_at IS NULL) AS stopped
         FROM onboarding.merchants AS m
         LEFT JOIN onboarding.legal_entities AS e ON e.merchant_id = m.id
-        LEFT JOIN LATERAL (
-          SELECT u.email FROM accounts.memberships AS s JOIN accounts.users AS u ON u.id = s.user_id
-           WHERE s.organisation_id = m.organisation_id AND s.role = 'OWNER' ORDER BY s.created_at LIMIT 1
-        ) AS owners ON true
+        LEFT JOIN (
+          SELECT DISTINCT ON (o.id) o.id, u.email FROM onboarding.merchants AS o
+           INNER LOOKUP JOIN accounts.memberships AS s ON s.organisation_id = o.organisation_id AND s.role = 'OWNER'
+           INNER LOOKUP JOIN accounts.users AS u ON u.id = s.user_id
+           WHERE o.id IN :ids ORDER BY o.id, s.created_at
+        ) AS owners ON owners.id = m.id
        WHERE m.id IN :ids
     SQL
 

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from .core import Core
 from .edge import SELLERS, Buyer, Call, Edge, Journey, World
-from .shops import Shop, _good, _open_shops, pay
+from .shops import Shop, _good, open_shops, pay
 
 ITEMS = 24
 QUEUE = 40  # paid orders waiting at each shop
@@ -81,7 +81,7 @@ class Store:
 def _stores(world: World, core: Core, edge: Edge) -> list[Store]:
     with world.lock:
         if world.stores is None:
-            shops = _open_shops(core, edge, world)[:SELLERS]
+            shops = open_shops(core, edge, world.actor)[:SELLERS]
             with ThreadPoolExecutor(max_workers=SELLERS) as ex:
                 world.stores = list(ex.map(lambda shop: Store.open(edge, world, shop), shops))
     return world.stores

@@ -10,6 +10,7 @@ fixing the books is a human decision followed by a new correcting journal.
 
 import json
 from concurrent.futures import ThreadPoolExecutor
+from uuid import UUID
 
 from psycopg_pool import ConnectionPool
 
@@ -17,22 +18,31 @@ SHARDS = 16
 
 # account_totals is a view that the migrations keep in step with how balances are stored (0241),
 # so this process need not be replaced together with core when that changes.
+# Accounts and postings are both read in the order of the account's id, a stretch of ids at a time, so nothing is
+# read twice and nothing is kept in memory, however many years of postings there are.
 BALANCE_DRIFT_SQL = """
-SELECT a.id::STRING AS account_id, b.amount AS balance, COALESCE(sum(p.amount), 0)::INT8 AS posted
+SELECT a.id::STRING AS account_id, b.amount AS balance, COALESCE(p.amount, 0)::INT8 AS posted
   FROM ledger.ledger_accounts a
   JOIN ledger.account_totals b ON b.ledger_account_id = a.id
-  LEFT JOIN ledger.postings p ON p.ledger_account_id = a.id
- WHERE mod(crc32ieee(a.id::STRING), %(shards)s) = %(shard)s
- GROUP BY a.id, b.amount
-HAVING b.amount <> COALESCE(sum(p.amount), 0)
+  LEFT JOIN (SELECT ledger_account_id, sum(amount) AS amount FROM ledger.postings
+              WHERE ledger_account_id BETWEEN %(first)s AND %(last)s GROUP BY ledger_account_id) p
+    ON p.ledger_account_id = a.id
+ WHERE a.id BETWEEN %(first)s AND %(last)s AND b.amount <> COALESCE(p.amount, 0)
 """
 
 UNBALANCED_JOURNALS_SQL = """
 SELECT journal_id::STRING AS journal_id, currency, sum(amount)::INT8 AS total
   FROM ledger.postings
+ WHERE journal_id BETWEEN %(first)s AND %(last)s
  GROUP BY journal_id, currency
 HAVING sum(amount) <> 0
 """
+
+
+def stretch(shard: int) -> dict[str, UUID]:
+    """The ids that begin with this hexadecimal digit, one of SHARDS."""
+    return {"first": UUID(f"{shard:x}" + "0" * 31), "last": UUID(f"{shard:x}" + "f" * 31)}
+
 
 # What a shop's account of this purpose holds, against what its customers can spend there.
 SET_ASIDE_SQL = """
@@ -92,10 +102,14 @@ INSERT INTO recon.exceptions (run_id, kind, reference, detail) VALUES (%s, 'drif
 
 def _check_shard(pool: ConnectionPool, shard: int) -> list[tuple[str, dict]]:
     with pool.connection() as conn:
-        rows = conn.execute(BALANCE_DRIFT_SQL, {"shards": SHARDS, "shard": shard}).fetchall()
+        accounts = conn.execute(BALANCE_DRIFT_SQL, stretch(shard)).fetchall()
+        journals = conn.execute(UNBALANCED_JOURNALS_SQL, stretch(shard)).fetchall()
     return [
         (f"ledger_account:{account_id}", {"check": "balance_vs_postings", "balance": bal, "posted": posted})
-        for account_id, bal, posted in rows
+        for account_id, bal, posted in accounts
+    ] + [
+        (f"journal:{journal_id}", {"check": "journal_sums_to_zero", "currency": currency, "total": total})
+        for journal_id, currency, total in journals
     ]
 
 
@@ -107,10 +121,6 @@ def run(pool: ConnectionPool, run_id: str, threads: int = 8) -> int:
         ]
 
     with pool.connection() as conn:
-        for journal_id, currency, total in conn.execute(UNBALANCED_JOURNALS_SQL).fetchall():
-            findings.append(
-                (f"journal:{journal_id}", {"check": "journal_sums_to_zero", "currency": currency, "total": total})
-            )
         for purpose, credit_sql in SET_ASIDE.items():
             for merchant_id, currency, held, credit in conn.execute(
                 SET_ASIDE_SQL.format(purpose=purpose, credit=credit_sql)

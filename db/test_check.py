@@ -26,6 +26,7 @@ class CheckTest(unittest.TestCase):
         for sql in [
             "ALTER TABLE a DROP COLUMN IF EXISTS b",
             "DROP TABLE IF EXISTS a",
+            "DROP INDEX IF EXISTS a@b",
             "ALTER TABLE a RENAME TO b",
             "ALTER TABLE a ALTER COLUMN b SET NOT NULL",
             "ALTER TABLE a ALTER COLUMN b TYPE STRING",
@@ -53,7 +54,7 @@ class CheckTest(unittest.TestCase):
             "CREATE UNIQUE INDEX a ON b (c)",
             "ALTER TABLE a ADD COLUMN b INT",
             "ALTER TABLE a ADD CONSTRAINT b CHECK (c > 0)",
-            "DROP INDEX a@b",
+            "ALTER TABLE a DROP CONSTRAINT b",
             "INSERT INTO a VALUES (1)",
         ]:
             self.assertEqual(found(f"{sql};"), ["1 rerun"], sql)

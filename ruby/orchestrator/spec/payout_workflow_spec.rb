@@ -64,7 +64,9 @@ module PayoutFakes
       PayoutFakes.payout(status: "FAILED", stripe_transfer_id: "tr_1", stripe_payout_id: "po_1")
     end,
     fake("CoreReleasePayout") { |_| PayoutFakes.payout(status: "RELEASED") },
-    fake("CoreListDuePayouts") { |_| CONFIG.fetch(:due) }
+    fake("CoreListDuePayouts") do |input|
+      CONFIG.fetch(:due).sort.select { |id| id > input["after"].to_s }.first(input.fetch("limit"))
+    end
   ].freeze
 
   STRIPE = [
@@ -305,6 +307,14 @@ RSpec.describe Jwallet::Orchestrator::Payouts::PayoutWorkflow do
       result = run_payout(workflow: described_class, args: { "currency" => "USD" }, skip: true, due:)
       expect(result).to eq("due" => 2, "started" => 2)
       expect(PayoutFakes.calls.first.last).to include("date" => /\A\d{4}-\d{2}-\d{2}\z/)
+    end
+
+    it "starts them a page at a time, each page in a run of its own" do
+      stub_const("#{described_class}::PAGE", 2)
+      due = Array.new(5) { SecureRandom.uuid }
+      result = run_payout(workflow: described_class, args: { "currency" => "USD" }, skip: true, due:)
+      expect(result).to eq("due" => 5, "started" => 5)
+      expect(called.count("CoreListDuePayouts")).to eq(3)
     end
   end
 end
