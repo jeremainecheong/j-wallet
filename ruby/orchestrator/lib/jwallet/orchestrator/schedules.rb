@@ -14,6 +14,8 @@ require_relative "subscriptions"
 require_relative "habits"
 require_relative "invoices"
 require_relative "reports"
+require_relative "status_checks"
+require_relative "personal_data"
 
 module Jwallet
   module Orchestrator
@@ -39,7 +41,9 @@ module Jwallet
                       subscriptions_every: Float(ENV.fetch("SUBSCRIPTIONS_EVERY_SECONDS", "60")),
                       habits_every: Float(ENV.fetch("WALLET_HABITS_EVERY_SECONDS", "60")),
                       invoice_reminders_every: Float(ENV.fetch("INVOICE_REMINDERS_EVERY_SECONDS", "600")),
-                      reports_every: Float(ENV.fetch("REPORTS_EVERY_SECONDS", "900")))
+                      reports_every: Float(ENV.fetch("REPORTS_EVERY_SECONDS", "900")),
+                      status_check_every: Float(ENV.fetch("STATUS_CHECK_EVERY_SECONDS", "60")),
+                      personal_data_every: Float(ENV.fetch("PERSONAL_DATA_SWEEP_EVERY_SECONDS", "3600")))
         {
           # Never run two checks at once; a slow check makes the next one skip.
           "ledger-integrity" => interval(Workflows::LedgerIntegrity, ledger_integrity_every, id: "ledger-integrity"),
@@ -78,7 +82,11 @@ module Jwallet
           "reports" => interval(Reports::Sweep, reports_every, id: "reports-sweep"),
           # Counts finished days of usage and re-reads billing accounts that may
           # have missed a webhook.
-          "billing" => interval(Billing::Sweep, billing_every, id: "billing-sweep")
+          "billing" => interval(Billing::Sweep, billing_every, id: "billing-sweep"),
+          # What the public status page shows.
+          "status-check" => interval(StatusChecks::CheckWorkflow, status_check_every, id: "status-check"),
+          # Deletes accounts whose time has come, and data that is too old.
+          "personal-data" => interval(PersonalData::SweepWorkflow, personal_data_every, id: "personal-data-sweep")
         }
       end
 
