@@ -94,7 +94,10 @@ module Jwallet
                                       })
         account_id = create_account(shop, merchant_id)
         Onboarding.record_connected_account(@db, merchant_id:, stripe_account_id: account_id)
-        @stripe.control("accounts/#{account_id}/verify", {}) unless shop.trait?("onboarding")
+        unless shop.trait?("onboarding")
+          @stripe.control("accounts/#{account_id}/verify", {})
+          @stripe.control("accounts/#{account_id}/bank", Paydays.bank(shop))
+        end
         refresh(account_id)
       end
 
@@ -115,8 +118,15 @@ module Jwallet
         requirements = lists.to_h { |k| [k, Array(account.dig("requirements", k))] }
                             .merge(account["requirements"].to_h.slice("disabled_reason", "current_deadline"))
         snapshot = account.slice("id", "charges_enabled", "payouts_enabled", "details_submitted", "capabilities")
-                          .merge("requirements" => requirements)
+                          .merge("requirements" => requirements, "payout_account" => payout_account(account))
         Onboarding.apply_account(@db, snapshot:, observed_at: (Timeline.moment || Time.now).utc.iso8601(6))
+      end
+
+      # As stripe_bridge reports it.
+      def payout_account(account)
+        bank = Array(account.dig("external_accounts", "data")).find { it["default_for_currency"] } or return nil
+        { "id" => bank["id"], "kind" => bank["object"], "name" => bank["bank_name"], "last4" => bank["last4"],
+          "fingerprint" => bank["fingerprint"], "instant" => bank["available_payout_methods"].include?("instant") }
       end
 
       def key = SecureRandom.uuid
