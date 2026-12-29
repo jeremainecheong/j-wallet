@@ -50,3 +50,4 @@ end
 
 Jwallet::Core.loader
 Funding.register_settlements!
+Subscriptions.register!

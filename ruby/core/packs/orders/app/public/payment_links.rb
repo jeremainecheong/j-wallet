@@ -181,6 +181,7 @@ module PaymentLinks
     raise InvalidRequest, e.message
   end
 
+  # An address nobody can guess, and anybody can type.
   def new_code = Array.new(CODE_LENGTH) { CODE_ALPHABET.sample(random: SecureRandom) }.join
-  private_class_method :limit_to, :check_sellable!, :check_quantity!, :check_return_url!, :new_code
+  private_class_method :limit_to, :check_sellable!, :check_quantity!, :check_return_url!
 end

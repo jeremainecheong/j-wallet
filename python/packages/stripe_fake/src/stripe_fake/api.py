@@ -90,6 +90,7 @@ CARD_BEHAVIOUR: dict[str, tuple[str, str, str | None]] = {
 DECLINE_MESSAGES = {
     "generic_decline": "Your card was declined.",
     "insufficient_funds": "Your card has insufficient funds.",
+    "authentication_required": "Your card was declined. This transaction requires authentication.",
     "fraudulent": "Your card was declined.",
     "expired_card": "Your card has expired.",
     "incorrect_cvc": "Your card's security code is incorrect.",
@@ -556,7 +557,7 @@ class StripeApi(BillingApi, BankApi):
             pi["status"] = "requires_confirmation"
         self._event("payment_intent.created", pi)
         if self._bool(p, "confirm"):
-            self._confirm(pi, pi["payment_method"])
+            self._confirm(pi, pi["payment_method"], off_session=self._bool(p, "off_session"))
         return pi
 
     def _known_payment_method(self, pm: str, customer: str | None = None) -> None:
@@ -616,7 +617,7 @@ class StripeApi(BillingApi, BankApi):
                 "payment_intent_unexpected_state",
             )
         self._known_payment_method(pm, pi["customer"])
-        self._confirm(pi, pm)
+        self._confirm(pi, pm, off_session=self._bool(p, "off_session"))
         return pi
 
     def _unexpected_state(self, pi: dict, action: str) -> StripeError:
@@ -627,7 +628,7 @@ class StripeApi(BillingApi, BankApi):
             extra={"payment_intent": render(pi)},
         )
 
-    def _confirm(self, pi: dict, pm: str) -> None:
+    def _confirm(self, pi: dict, pm: str, *, off_session: bool = False) -> None:
         pi["payment_method"] = pm
         pi["last_payment_error"] = None
         if self._bank(pm):
@@ -636,6 +637,9 @@ class StripeApi(BillingApi, BankApi):
         if "card" not in pi["payment_method_types"]:
             raise invalid("This PaymentIntent does not take cards.", "payment_method")
         behaviour = self._card(pm)[2]
+        if behaviour == "three_d_secure" and off_session:
+            # Nobody is there to confirm it, so the bank says no.
+            self._authorise(pi, "decline:authentication_required:authentication_required")
         if behaviour == "three_d_secure":
             pi["status"] = "requires_action"
             pi["next_action"] = {
@@ -649,9 +653,10 @@ class StripeApi(BillingApi, BankApi):
             return
         self._authorise(pi)
 
-    def _authorise(self, pi: dict) -> None:
+    def _authorise(self, pi: dict, verdict: str | None = None) -> None:
         pm = pi["payment_method"]
         brand, last4, behaviour = self._card(pm)
+        behaviour = verdict or behaviour
         now = self.clock.now()
         declined = behaviour.split(":") if behaviour and behaviour.startswith("decline:") else None
         charge = self.store.add(
