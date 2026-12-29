@@ -40,7 +40,7 @@ RSpec.describe Jwallet::Core::OnboardingService, :db do
     expect(onboarding.current_deadline).to eq(1_900_000_000)
     expect(onboarding.eligibility.map do |e|
       [e.product, e.eligible]
-    end).to eq([["accept_payments", false], ["receive_payouts", false]])
+    end).to eq([["accept_payments", true], ["receive_payouts", false]])
     expect(service.find_merchant_by_account(v1::FindMerchantByAccountRequest.new(stripe_account_id: account_id), nil).merchant_id)
       .to eq(merchant_id)
   end

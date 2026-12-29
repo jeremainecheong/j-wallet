@@ -1033,7 +1033,7 @@
           "Account"
         ],
         "summary": "Create an onboarding link",
-        "description": "A single-use link to the page where you verify your business. The first call also submits your application, so it needs legal_name and support_email; later calls do not. You can take orders once charges_enabled is true.",
+        "description": "A single-use link to the page where you verify your business. The first call also submits your application, so it needs legal_name and support_email; later calls do not. Test payments work before you verify; payouts and live payments need it.",
         "x-sdk": {
           "resource": "account",
           "method": "create_onboarding_link"

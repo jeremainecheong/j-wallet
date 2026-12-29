@@ -5,9 +5,15 @@ export function restMoney(amount: number | string, currency: string): string {
   return formatMoney({ amountMinor: String(amount), currency: currency.toUpperCase() });
 }
 
-export function unixTime(seconds: number | null | undefined): string {
-  if (!seconds) return "—";
-  return new Date(seconds * 1000).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }) + " UTC";
+// "Dec 29, 2026, 6:32 PM" on the clock of the zone given. UTC says so, since nobody's watch shows it.
+export function clockTime(seconds: number, timeZone: string): string {
+  const text = new Date(seconds * 1000).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone });
+  return timeZone === "UTC" ? `${text} UTC` : text;
+}
+
+// "December 29", for naming a thing by its day.
+export function dayIn(seconds: number, timeZone: string): string {
+  return new Date(seconds * 1000).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone });
 }
 
 export function shortId(id: string): string {

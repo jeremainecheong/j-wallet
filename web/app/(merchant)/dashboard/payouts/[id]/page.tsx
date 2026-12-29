@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { ChevronLeft } from "@/components/icons";
+import { Time } from "@/components/Time";
 import { WithMerchant } from "@/components/merchant/guard";
 import { StatusBadge, statusLabel } from "@/components/StatusBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { MerchantApiError, merchantApi, type PayoutDetail } from "@/lib/merchant/api";
-import { restMoney, unixTime } from "@/lib/merchant/format";
+import { restMoney } from "@/lib/merchant/format";
+import { payoutLine, payoutStatus } from "@/lib/merchant/words";
 
 type Params = Promise<{ id: string }>;
 
@@ -38,8 +39,10 @@ async function Detail({ params }: { params: Params }) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Payout not found</CardTitle>
-          <CardDescription>No payout with id {id} belongs to this merchant.</CardDescription>
+          <CardTitle>
+            <h1>Payout not found</h1>
+          </CardTitle>
+          <CardDescription>This business has no such payout. Check the link, or look for it in your payouts.</CardDescription>
         </CardHeader>
       </Card>
     );
@@ -48,60 +51,47 @@ async function Detail({ params }: { params: Params }) {
     <>
       <Card>
         <CardHeader>
-          <CardDescription className="font-mono text-xs">{payout.id}</CardDescription>
-          <CardTitle className="tabular flex flex-wrap items-center gap-3 text-3xl font-semibold">
-            {restMoney(payout.amount, payout.currency)} <StatusBadge status={payout.status} />
-            {payout.reconciled ? <Badge variant="success">Fully explained</Badge> : <Badge variant="warning">Not fully explained</Badge>}
+          <CardTitle className="space-y-2">
+            <h1 className="text-muted-foreground text-sm font-normal">
+              Payout from <Time at={payout.created} />
+            </h1>
+            <p className="tabular flex flex-wrap items-center gap-3 text-3xl font-semibold">
+              {restMoney(payout.amount, payout.currency)} <StatusBadge status={payout.status} label={payoutStatus(payout.status)} />
+              {!payout.reconciled && <Badge variant="warning">Still being checked</Badge>}
+            </p>
           </CardTitle>
         </CardHeader>
-        <CardContent>
-          <dl className="grid gap-4 text-sm sm:grid-cols-3">
-            <div>
-              <dt className="text-muted-foreground text-xs">Created</dt>
-              <dd>{unixTime(payout.created)}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground text-xs">Destination</dt>
-              <dd className="font-mono text-xs">{payout.destination ?? "—"}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground text-xs">Failure</dt>
-              <dd>{payout.failure_code ?? "—"}</dd>
-            </div>
+        <CardContent className="space-y-4 text-sm">
+          {payout.failure_code && <p>Your bank turned this payout away ({statusLabel(payout.failure_code)}). The money is back in your balance.</p>}
+          <dl>
+            <dt className="text-muted-foreground text-xs">Payout number</dt>
+            <dd className="mt-1 font-mono text-xs break-all">{payout.id}</dd>
           </dl>
         </CardContent>
       </Card>
-      <Card className="pb-0">
+      <Card>
         <CardHeader>
-          <CardTitle>What this payout is made of</CardTitle>
-          <CardDescription>Each capture, fee, refund and release, so the bank deposit can be matched line by line.</CardDescription>
+          <CardTitle>
+            <h2>What this payout is made of</h2>
+          </CardTitle>
+          <CardDescription>Every line adds up to the amount that reaches your bank.</CardDescription>
         </CardHeader>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="pl-6">Kind</TableHead>
-              <TableHead>Source</TableHead>
-              <TableHead className="pr-6 text-right">Amount</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {payout.components.map((c, i) => (
-              <TableRow key={`${c.source}-${i}`}>
-                <TableCell className="pl-6">{statusLabel(c.kind)}</TableCell>
-                <TableCell className="font-mono text-xs">
-                  {c.source_type === "order" ? (
-                    <Link href={`/dashboard/orders/${c.source}`} className="hover:underline">
-                      {c.source}
-                    </Link>
-                  ) : (
-                    `${c.source_type}:${c.source}`
-                  )}
-                </TableCell>
-                <TableCell className="tabular pr-6 text-right">{restMoney(c.amount, payout.currency)}</TableCell>
-              </TableRow>
+        <CardContent>
+          <ul className="divide-y text-sm">
+            {payout.components.map((line, i) => (
+              <li key={`${line.source}-${i}`} className="flex items-baseline justify-between gap-4 py-3">
+                {line.source_type === "order" ? (
+                  <Link href={`/dashboard/orders/${line.source}`} className="min-w-0 underline underline-offset-4">
+                    {payoutLine(line.kind)}
+                  </Link>
+                ) : (
+                  <span className="min-w-0">{payoutLine(line.kind)}</span>
+                )}
+                <span className="tabular shrink-0 font-medium">{restMoney(line.amount, payout.currency)}</span>
+              </li>
             ))}
-          </TableBody>
-        </Table>
+          </ul>
+        </CardContent>
       </Card>
     </>
   );

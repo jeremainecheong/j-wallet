@@ -1,5 +1,6 @@
 "use client";
 
+import { Form } from "@/components/Form";
 import { AlertCircle, Flag, Loader2, Save, Send } from "@/components/icons";
 import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -47,13 +48,13 @@ export function EvidenceForm({ disputeId, evidence }: { disputeId: string; evide
     if (state && (state.ok || !state.retry)) setKey(null);
   }
   useEffect(() => {
-    if (state?.ok) toast.success(state.submitted ? "Evidence sent to the card network" : "Draft saved");
+    if (state?.ok) toast.success(state.submitted ? "Sent to the bank" : "Draft saved");
   }, [state]);
   const [showAll, setShowAll] = useState(() => Object.keys(evidence).some((f) => !PRIMARY.includes(f)));
   const fields = showAll ? EVIDENCE_FIELDS : EVIDENCE_FIELDS.filter((f) => PRIMARY.includes(f));
 
   return (
-    <form
+    <Form
       action={(form) => {
         const current = key ?? crypto.randomUUID();
         if (!key) setKey(current);
@@ -81,7 +82,7 @@ export function EvidenceForm({ disputeId, evidence }: { disputeId: string; evide
       </div>
       {!showAll && (
         <Button type="button" variant="link" className="px-0" onClick={() => setShowAll(true)}>
-          Show all {EVIDENCE_FIELDS.length} evidence fields
+          Show more kinds of proof
         </Button>
       )}
       <Problem state={state} />
@@ -90,14 +91,14 @@ export function EvidenceForm({ disputeId, evidence }: { disputeId: string; evide
           {pending ? <Loader2 className="animate-spin" /> : <Save />} Save draft
         </Button>
         <Button type="submit" name="intent" value="submit" disabled={pending}>
-          <Send /> Save and submit to the bank
+          <Send /> Send to the bank
         </Button>
       </div>
       <p className="text-muted-foreground text-xs">
-        Submitting sends the saved evidence once and cannot be undone. A saved draft is submitted automatically an hour before the
+        You can send your answer once, and cannot change it afterwards. If you only save a draft, we send it for you an hour before the
         deadline.
       </p>
-    </form>
+    </Form>
   );
 }
 
@@ -120,11 +121,11 @@ export function AcceptDisputeDialog({ disputeId, amount }: { disputeId: string; 
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-sm">
-        <form action={action} className="grid gap-4">
+        <Form action={action} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Accept this dispute?</DialogTitle>
             <DialogDescription>
-              You give up {amount} and the dispute fee, and cannot respond later. Do this when the buyer is right.
+              The buyer keeps {amount} and you pay the dispute fee. You cannot answer later. Do this when the buyer is right.
             </DialogDescription>
           </DialogHeader>
           <input type="hidden" name="disputeId" value={disputeId} />
@@ -139,7 +140,7 @@ export function AcceptDisputeDialog({ disputeId, amount }: { disputeId: string; 
               Accept and give up {amount}
             </Button>
           </DialogFooter>
-        </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );
