@@ -1,0 +1,251 @@
+"""What is watched, one query per question.
+
+Every query:
+- reads only the monitoring.* views (ids, states, amounts, times; no payloads
+  or personal data);
+- reads a few seconds in the past (AS OF SYSTEM TIME), so it never waits for a
+  payment's locks and never makes a payment retry;
+- reports zero rather than nothing when all is well, so that an alert can tell
+  "no problem" from "no data".
+
+Money is in minor units, always beside its currency label.
+"""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from psycopg import Connection
+
+from .metrics import Sample
+
+# In-flight payment states and what is normal is decided in the alert rules;
+# the monitor only reports ages.
+OPEN_ATTEMPTS = (
+    "PENDING",
+    "UNKNOWN",
+    "REQUIRES_ACTION",
+    "AUTHORIZED",
+    "CAPTURE_REQUESTED",
+    "CANCEL_REQUESTED",
+)
+FINISHED_ATTEMPTS = ("CAPTURED", "DECLINED", "FAILED", "CANCELED")
+OPEN_PAYOUTS = ("PENDING", "TRANSFERRED", "FAILED")
+RUN_TYPES = ("ledger_integrity", "stripe_match")
+
+HELP = {
+    "jwallet_ledger_imbalance_minor": "Sum of every ledger balance. Double entry means exactly zero",
+    "jwallet_ledger_negative_accounts": "Accounts below zero that must never be",
+    "jwallet_ledger_accounts": "Ledger accounts",
+    "jwallet_ledger_balance_minor": "Platform-wide money by whose it is and what it is for",
+    "jwallet_recon_last_success_timestamp_seconds": "When this kind of run last finished",
+    "jwallet_recon_failed_runs": "Runs that failed in the last day",
+    "jwallet_recon_queue_age_seconds": "Age of the oldest run nobody has finished",
+    "jwallet_recon_open_exceptions": "Differences nobody has explained yet",
+    "jwallet_recon_open_exceptions_minor": "Money in unexplained differences (absolute amounts)",
+    "jwallet_recon_oldest_exception_seconds": "Age of the oldest unexplained difference",
+    "jwallet_card_attempts_open": "Card payments not finished, by state",
+    "jwallet_card_attempts_open_minor": "Money in unfinished card payments",
+    "jwallet_card_attempts_oldest_seconds": "Longest any card payment has sat in this state",
+    "jwallet_card_attempts_recent": "Card payments that finished in the last 15 minutes, by result",
+    "jwallet_refunds_pending": "Card refunds Stripe has not confirmed",
+    "jwallet_refunds_pending_minor": "Money in unconfirmed refunds",
+    "jwallet_refunds_oldest_pending_seconds": "Age of the oldest unconfirmed refund",
+    "jwallet_payouts_open": "Payouts that have not reached the merchant, by state",
+    "jwallet_payouts_open_minor": "Money in unfinished payouts",
+    "jwallet_payouts_oldest_seconds": "Longest any payout has sat in this state",
+    "jwallet_disputes_due_soon": "Disputes with no evidence submitted and under 3 days left",
+    "jwallet_disputes_due_soon_minor": "Money that will be lost if those deadlines pass",
+    "jwallet_stripe_events_unapplied": "Stripe webhooks stored but not acted on",
+    "jwallet_stripe_events_oldest_unapplied_seconds": "Age of the oldest one",
+    "jwallet_merchant_webhooks_due": "Merchant webhooks waiting to be sent now",
+    "jwallet_merchant_webhooks_oldest_due_seconds": "How overdue the most overdue one is",
+    "jwallet_merchant_webhooks_retrying": "Merchant webhooks that failed at least once and will be retried",
+    "jwallet_merchant_webhooks_gave_up": "Merchant webhooks given up on in the last day",
+    "jwallet_monitor_check_success": "1 when this check last ran without an error",
+    "jwallet_monitor_check_last_success_timestamp_seconds": "When this check last worked",
+    "jwallet_monitor_check_duration_seconds": "How long the check took",
+    "jwallet_monitor_gil_enabled": "1 when the GIL is on (this should run without it)",
+}
+
+Collector = Callable[[Connection], list[Sample]]
+
+
+@dataclass(frozen=True)
+class Check:
+    name: str
+    every_seconds: int
+    collect: Collector
+
+
+def _by_state(
+    conn: Connection, view: str, states: tuple[str, ...], prefix: str, oldest: str, since: str
+) -> list[Sample]:
+    """Count, money and age of unfinished work per state, zeros included.
+
+    view, states and since are constants from this module, never input.
+    """
+    listed = ", ".join(f"'{state}'" for state in states)
+    rows = conn.execute(
+        f"""SELECT status, currency, count(*), sum(amount)::INT8,
+                   extract(epoch FROM now() - min({since}))::FLOAT8
+              FROM monitoring.{view} WHERE status IN ({listed}) GROUP BY status, currency"""
+    ).fetchall()
+    counts = dict.fromkeys(states, 0)
+    ages = dict.fromkeys(states, 0.0)
+    samples = []
+    for status, currency, count, amount, age in rows:
+        counts[status] += count
+        ages[status] = max(ages[status], age, 0.0)
+        samples.append(Sample(f"{prefix}_minor", amount, {"status": status, "currency": currency}))
+    samples += [Sample(prefix, count, {"status": status}) for status, count in counts.items()]
+    samples += [Sample(oldest, age, {"status": status}) for status, age in ages.items()]
+    return samples
+
+
+def ledger(conn: Connection) -> list[Sample]:
+    rows = conn.execute(
+        """SELECT owner_type, purpose, currency, count(*), sum(amount)::INT8,
+                  count(*) FILTER (WHERE non_negative AND amount < 0)
+             FROM monitoring.balances GROUP BY owner_type, purpose, currency"""
+    ).fetchall()
+    totals: dict[str, int] = {}
+    samples = []
+    for owner, purpose, currency, _, amount, _ in rows:
+        totals[currency] = totals.get(currency, 0) + amount
+        samples.append(
+            Sample("jwallet_ledger_balance_minor", amount, {"owner": owner, "purpose": purpose, "currency": currency})
+        )
+    samples += [Sample("jwallet_ledger_imbalance_minor", total, {"currency": cur}) for cur, total in totals.items()]
+    samples.append(Sample("jwallet_ledger_accounts", sum(row[3] for row in rows)))
+    samples.append(Sample("jwallet_ledger_negative_accounts", sum(row[5] for row in rows)))
+    return samples
+
+
+def recon(conn: Connection) -> list[Sample]:
+    samples = []
+    for run_type in RUN_TYPES:
+        last, failed, waiting = conn.execute(
+            """SELECT extract(epoch FROM max(finished_at) FILTER (WHERE status = 'DONE'))::FLOAT8,
+                      count(*) FILTER (WHERE status = 'FAILED' AND finished_at > now() - INTERVAL '1 day'),
+                      extract(epoch FROM now() - min(created_at) FILTER (WHERE status IN ('QUEUED', 'CLAIMED')))::FLOAT8
+                 FROM monitoring.recon_runs WHERE run_type = %s""",
+            (run_type,),
+        ).fetchone()
+        labels = {"run_type": run_type}
+        if last is not None:  # never having run is absence, not a date in 1970
+            samples.append(Sample("jwallet_recon_last_success_timestamp_seconds", last, labels))
+        samples.append(Sample("jwallet_recon_failed_runs", failed, labels))
+        samples.append(Sample("jwallet_recon_queue_age_seconds", max(waiting or 0.0, 0.0), labels))
+    rows = conn.execute(
+        """SELECT kind, source, COALESCE(currency, ''), count(*), COALESCE(sum(abs(amount_minor)), 0)::INT8,
+                  extract(epoch FROM now() - min(opened_at))::FLOAT8
+             FROM monitoring.recon_exceptions WHERE resolved_at IS NULL GROUP BY 1, 2, 3"""
+    ).fetchall()
+    # The one kind that means our own books disagree with themselves.
+    if not any(kind == "drift" for kind, *_ in rows):
+        samples.append(
+            Sample("jwallet_recon_open_exceptions", 0, {"kind": "drift", "source": "ledger", "currency": ""})
+        )
+    for kind, source, currency, count, amount, _ in rows:
+        labels = {"kind": kind, "source": source, "currency": currency}
+        samples.append(Sample("jwallet_recon_open_exceptions", count, labels))
+        if currency:
+            samples.append(Sample("jwallet_recon_open_exceptions_minor", amount, labels))
+    samples.append(Sample("jwallet_recon_oldest_exception_seconds", max([0.0, *(row[5] for row in rows)])))
+    return samples
+
+
+def card_payments(conn: Connection) -> list[Sample]:
+    samples = _by_state(
+        conn,
+        "payment_attempts",
+        OPEN_ATTEMPTS,
+        "jwallet_card_attempts_open",
+        "jwallet_card_attempts_oldest_seconds",
+        "updated_at",
+    )
+    listed = ", ".join(f"'{state}'" for state in FINISHED_ATTEMPTS)
+    recent = dict(
+        conn.execute(
+            f"""SELECT status, count(*) FROM monitoring.payment_attempts
+                 WHERE status IN ({listed}) AND updated_at > now() - INTERVAL '15 minutes' GROUP BY status"""
+        ).fetchall()
+    )
+    samples += [Sample("jwallet_card_attempts_recent", recent.get(s, 0), {"status": s}) for s in FINISHED_ATTEMPTS]
+    return samples
+
+
+def refunds(conn: Connection) -> list[Sample]:
+    samples = _by_state(
+        conn,
+        "refunds",
+        ("PENDING",),
+        "jwallet_refunds_pending",
+        "jwallet_refunds_oldest_pending_seconds",
+        "created_at",
+    )
+    return [Sample(s.name, s.value, {k: v for k, v in s.labels.items() if k != "status"}) for s in samples]
+
+
+def payouts(conn: Connection) -> list[Sample]:
+    return _by_state(
+        conn, "payouts", OPEN_PAYOUTS, "jwallet_payouts_open", "jwallet_payouts_oldest_seconds", "updated_at"
+    )
+
+
+def disputes(conn: Connection) -> list[Sample]:
+    rows = conn.execute(
+        """SELECT currency, count(*), sum(amount)::INT8 FROM monitoring.disputes
+            WHERE status IN ('NEEDS_RESPONSE', 'WARNING_NEEDS_RESPONSE') AND evidence_submitted_at IS NULL
+              AND closed_at IS NULL AND evidence_due_by BETWEEN now() AND now() + INTERVAL '3 days'
+            GROUP BY currency"""
+    ).fetchall()
+    samples = [Sample("jwallet_disputes_due_soon", sum(count for _, count, _ in rows))]
+    samples += [Sample("jwallet_disputes_due_soon_minor", amount, {"currency": cur}) for cur, _, amount in rows]
+    return samples
+
+
+def stripe_events(conn: Connection) -> list[Sample]:
+    count, age = conn.execute(
+        """SELECT count(*), COALESCE(extract(epoch FROM now() - min(received_at)), 0)::FLOAT8
+             FROM monitoring.stripe_events WHERE applied_at IS NULL"""
+    ).fetchone()
+    return [
+        Sample("jwallet_stripe_events_unapplied", count),
+        Sample("jwallet_stripe_events_oldest_unapplied_seconds", max(age, 0.0)),
+    ]
+
+
+def merchant_webhooks(conn: Connection) -> list[Sample]:
+    # A delivery waiting for its next retry is the merchant's outage; one that
+    # is due and not sent is ours. Only the second is a backlog.
+    due, overdue, retrying = conn.execute(
+        """SELECT count(*) FILTER (WHERE next_attempt_at <= now()),
+                  COALESCE(extract(epoch FROM now() - min(next_attempt_at)
+                                                        FILTER (WHERE next_attempt_at <= now())), 0)::FLOAT8,
+                  count(*) FILTER (WHERE attempts > 0)
+             FROM monitoring.webhook_deliveries WHERE status = 'PENDING'"""
+    ).fetchone()
+    (gave_up,) = conn.execute(
+        """SELECT count(*) FROM monitoring.webhook_deliveries
+            WHERE status = 'FAILED' AND last_attempt_at > now() - INTERVAL '1 day'"""
+    ).fetchone()
+    return [
+        Sample("jwallet_merchant_webhooks_due", due),
+        Sample("jwallet_merchant_webhooks_oldest_due_seconds", max(overdue, 0.0)),
+        Sample("jwallet_merchant_webhooks_retrying", retrying),
+        Sample("jwallet_merchant_webhooks_gave_up", gave_up),
+    ]
+
+
+CHECKS = (
+    # Reads every balance row, so it runs least often.
+    Check("ledger", 60, ledger),
+    Check("recon", 30, recon),
+    Check("card_payments", 15, card_payments),
+    Check("refunds", 30, refunds),
+    Check("payouts", 30, payouts),
+    Check("disputes", 60, disputes),
+    Check("stripe_events", 15, stripe_events),
+    Check("merchant_webhooks", 15, merchant_webhooks),
+)
