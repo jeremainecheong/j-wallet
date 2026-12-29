@@ -12,6 +12,7 @@
 #
 # Words a visitor types would greet the next one, so orders, refunds
 # and payment links get fixed ones, and none may send its buyer to another site.
+# Amounts typed at the till go without a name, and its items stay as they are.
 # A visitor's payment link cannot be edited, and neither can the shops' own.
 # An address is words too, so money can only be asked from people the buyer
 # already deals with, and nobody can be blocked for the visitors who come after.
@@ -31,11 +32,12 @@ module SharedDemo
                 "AddTestFunds" => :demo_moves, "TopUpWallet" => :demo_moves, "RequestMoney" => :demo_moves,
                 "PayMoneyRequest" => :demo_moves, "DeclineMoneyRequest" => :demo_moves, "RemindMoneyRequest" => :demo_moves,
                 "CloseMoneyRequests" => :demo_moves,
-                "OpenPaymentLinkOrder" => :demo_moves, "PayAsGuest" => :demo_moves }.freeze
+                "OpenPaymentLinkOrder" => :demo_moves, "OpenTillOrder" => :demo_moves, "PayAsGuest" => :demo_moves }.freeze
   # controller#action of the REST and dashboard endpoints.
   ACTIONS = { "v1/orders#create" => :demo_moves, "v1/orders#confirm" => :demo_moves, "v1/orders#capture" => :demo_moves,
               "v1/orders#void" => :demo_refunds, "v1/refunds#create" => :demo_refunds,
               "v1/payment_links#create" => :demo_moves, "v1/webhook_endpoints#resend" => :demo_moves,
+              "till/sales#create" => :demo_moves, "till/sales#cancel" => :demo_moves,
               "app/billing#sync" => :demo_moves,
               "app/sessions#destroy" => nil }.freeze
 

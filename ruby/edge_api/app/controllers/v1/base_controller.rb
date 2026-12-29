@@ -32,6 +32,8 @@ module V1
     # The permission a team member needs for this controller's writes. An API
     # key may do everything. Without one, sessions can only read.
     class_attribute :write_permission, instance_accessor: false
+    # Any one of these lets a team member read.
+    class_attribute :read_permissions, instance_accessor: false, default: %w[business.view].freeze
 
     # Temporal unreachable after core committed: the retry (same key) replays
     # core's answer and starts or signals the workflow again.
@@ -90,7 +92,12 @@ module V1
         raise api_error(400, "invalid_request_error", "merchant_missing", "#{MERCHANT_HEADER} is required with a session")
       @team_session = TeamSessions.resolve(token, merchant_id: merchant, fresh: writing?)
       @merchant_id = @team_session.merchant_id
-      return if !writing? || (self.class.write_permission && @team_session.allows?(self.class.write_permission))
+      allowed!(writing? ? [self.class.write_permission].compact : self.class.read_permissions)
+    end
+
+    # Refuses a session with none of these permissions.
+    def allowed!(permissions)
+      return if permissions.any? { @team_session.allows?(it) }
 
       raise api_error(403, "permission_error", "permission_denied",
                       "Your role does not allow this. Ask an owner or admin of your team.")
