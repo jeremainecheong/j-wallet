@@ -257,6 +257,19 @@ RSpec.describe Jwallet::Mailer::Notifications, :db do
     expect(queued.map { it[:recipient][/\A[a-z]+/] }).to contain_exactly("owner", "admin")
   end
 
+  it "tells a shop when an invoice is paid through jwallet and when a quote is answered" do
+    insert(:onboarding, :people, id: SecureRandom.uuid, merchant_id:, relationship: "representative", first_name: "Mei",
+                                 last_name: "Tan", email: "mei@kinfolk.example")
+    invoice = { id: SecureRandom.uuid, number: "INV-0001", customer_name: "Ada", currency: "usd", total: 5_000,
+                amount_remaining: 2_000 }
+    notify(event("invoice.part_paid", merchant_id:, invoice:, amount: 3_000, order_id: SecureRandom.uuid))
+    notify(event("invoice.part_paid", merchant_id:, invoice:, amount: 3_000))
+    2.times { notify(event("quote.declined", merchant_id:, invoice: { **invoice, number: "QUO-0001", status: "declined" })) }
+    expect(queued.map { it[:template] }).to eq(%w[customer_paid_invoice quote_answered])
+    expect(queued.first[:data]).to include("amount_minor" => 3_000, "remaining_minor" => 2_000, "currency" => "USD")
+    expect(queued.last[:data]).to include("accepted" => false, "amount_minor" => 5_000)
+  end
+
   it "sends a shop its plan's receipts, and says once when its card is refused" do
     insert(:onboarding, :people, id: SecureRandom.uuid, merchant_id:, relationship: "representative", first_name: "Mei",
                                  last_name: "Tan", email: "mei@kinfolk.example")

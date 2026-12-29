@@ -21,6 +21,7 @@ module AddressLimits
     payment_link_order: [40, 15.minutes],
     # Trying out codes. Everyone in a shop shares its Wi-Fi's one address.
     checkout_code: [120, 15.minutes],
+    invoice: [60, 15.minutes],
     till_order: [600, 15.minutes],
     store_order: [600, 15.minutes],
     # The way out of a shop's messages, open to anyone with the link from one.

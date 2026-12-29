@@ -14,6 +14,7 @@ module Jwallet
         ["sign_in", 0, nil, "Sign-in codes", nil],
         ["security", 1, nil, "Security notices", nil],
         ["account", 1, nil, "Account notices", nil],
+        ["invoices", 1, nil, "Invoices and quotes from shops", nil],
         ["receipts", 2, "buyer", "Receipts", "When you pay a shop"],
         ["refunds", 2, "buyer", "Refunds", "When a shop sends money back"],
         ["transfers", 2, "buyer", "Wallet money", "Top-ups, and money sent or received"],
@@ -22,7 +23,8 @@ module Jwallet
         ["savings", 2, "buyer", "Savings", "When a pot reaches its goal"],
         ["shops", 3, "buyer", "Messages from shops", "When a shop you agreed to hear from writes to you"],
         ["payouts", 2, "merchant", "Payouts", "When a payout reaches your bank"],
-        ["disputes", 2, "merchant", "Dispute results", "When a dispute is won, lost or closed"]
+        ["disputes", 2, "merchant", "Dispute results", "When a dispute is won, lost or closed"],
+        ["invoice_news", 2, "merchant", "Invoices", "When a customer pays an invoice or answers a quote"]
       ].to_h do |name, priority, audience, title, description|
         [name, Category.new(name:, priority:, audience:, title:, description:)]
       end.freeze

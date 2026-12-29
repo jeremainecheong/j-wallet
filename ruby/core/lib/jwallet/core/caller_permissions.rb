@@ -82,6 +82,13 @@ module Jwallet
         "LocationsService" => {
           %w[list_locations save_location close_location] => %w[edge_api]
         },
+        "InvoicesService" => {
+          %w[create_invoice get_invoice list_invoices get_invoice_summary update_invoice discard_invoice send_invoice
+             cancel_invoice reschedule_invoice remind_invoice record_invoice_payment remove_invoice_payment
+             get_invoice_settings set_invoice_settings resolve_invoice open_invoice_order accept_quote
+             decline_quote] => %w[edge_api],
+          %w[run_invoice_reminders] => %w[orchestrator]
+        },
         "MerchantsService" => {
           %w[create_merchant create_api_key] => %w[edge_api loadgen],
           %w[authenticate_api_key] => %w[edge_api],

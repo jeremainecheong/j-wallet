@@ -138,6 +138,8 @@ module Discounts
   def put!(db, order, discount, buyer_id, trusted: false)
     # Subscriptions have prices of their own, and count on being paid in full.
     raise Refused.new("a subscription's payment", code: "discount_unknown") if order[:subscription_charge_id]
+    # So do invoices: what a customer owes is what the shop wrote down.
+    raise Refused.new("an invoice's payment", code: "discount_unknown") if order[:invoice_id]
 
     check_open!(db, discount, buyer_id, customer: !trusted)
     raise Refused.new("used up", code: "discount_used_up") if discount[:max_uses] && discount[:uses] >= discount[:max_uses]

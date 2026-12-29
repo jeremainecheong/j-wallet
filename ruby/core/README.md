@@ -16,6 +16,7 @@ dependencies in each `package.yml` and that privacy. Zeitwerk loads the packs (`
 | onboarding | `Merchants.create`, `Merchants.find!`, `Merchants.lock_active!` |
 | orders | `Orders.create`, `Orders.find!`, `Orders.lock_for_payment!`, `Orders.complete!`, `Orders.approve!`, `Orders.reopen!`, `Orders.void!`, `Orders.lock!`, `Orders.transition!` |
 | funds | `Funds.merchant_pending_account`, `Funds.merchant_pending_balance` |
+| invoices | `Invoices` (a shop's drafts, sending, settings and lists), `Invoices::Customer` (what the customer opens, pays and answers), `Invoices::Elsewhere` (money taken another way), `Invoices::Reminders`; see its README |
 | payments | `Payments.pay_with_wallet`, `Payments.fee_for`; card payments in `Payments::CardPayments` (`start`, `apply_payment_intent`, `mark_unknown`, `fail`, `request_capture`, `request_void`, `apply_stripe_event`, `insert_attempt!`, `register_settlement`, `card_payment_for_intent`); `Payments::StripeSettlements.post_available` |
 | funding | `FundingPlans.options`, `FundingPlans.approve`, `FundingPlans.execute`, `FundingPlans.find!`, `FundingPlans.latest_for_order`; `Topups.start`, `Topups.find!`; `BankAccounts`, `BankTopups` and `AutoTopups` (a buyer's bank accounts, top-ups from them, and the rule that tops up a low balance); `Funding.register_settlements!` (boot) |
 

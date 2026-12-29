@@ -46,6 +46,7 @@ export class JWallet {
   readonly paymentLinks: PaymentLinks;
   readonly subscriptionPlans: SubscriptionPlans;
   readonly subscriptions: Subscriptions;
+  readonly invoices: Invoices;
   readonly refunds: Refunds;
   readonly balance: Balance;
   readonly holds: Holds;
@@ -62,6 +63,7 @@ export class JWallet {
     this.paymentLinks = new PaymentLinks(http);
     this.subscriptionPlans = new SubscriptionPlans(http);
     this.subscriptions = new Subscriptions(http);
+    this.invoices = new Invoices(http);
     this.refunds = new Refunds(http);
     this.balance = new Balance(http);
     this.holds = new Holds(http);
@@ -186,6 +188,64 @@ export class Subscriptions extends Resource {
   }
   resume(id: string, options?: RequestOptions): Promise<T.Subscription> {
     return this.http.post(`/v1/subscriptions/${segment(id)}/resume`, {}, options);
+  }
+}
+
+/** Narrows a list of invoices. */
+export interface InvoiceFilter {
+  /** invoice, unless you say quote. */
+  kind?: "invoice" | "quote";
+  status?: "all" | "draft" | "unpaid" | "overdue" | "paid" | "cancelled";
+  /** Part of the customer's name or email, or of the number. */
+  search?: string;
+}
+
+/** Invoices and quotes; kind tells them apart. */
+export class Invoices extends Resource {
+  /** Starts a draft. Nobody sees it until you send it. */
+  create(params: T.InvoiceCreateParams, options?: RequestOptions): Promise<T.Invoice> {
+    return this.http.post("/v1/invoices", params, options);
+  }
+  retrieve(id: string, options?: RequestOptions): Promise<T.Invoice> {
+    return this.http.get(`/v1/invoices/${segment(id)}`, {}, options);
+  }
+  /** One page, newest first. */
+  list(params: ListParams & InvoiceFilter = {}, options?: RequestOptions): Promise<T.InvoiceList> {
+    return this.http.get("/v1/invoices", params, options);
+  }
+  listAll(params: PageSize & InvoiceFilter = {}, options?: RequestOptions): AsyncGenerator<T.Invoice, void, undefined> {
+    return pages((starting_after) => this.list({ limit: 100, ...params, starting_after }, options), (each) => each.id);
+  }
+  /** Changes only what you pass. Once sent, only due_on and remind. */
+  update(id: string, params: T.InvoiceUpdateParams, options?: RequestOptions): Promise<T.Invoice> {
+    return this.act(id, "", params, options);
+  }
+  /** Numbers a draft and emails it, or with email false leaves its url to you. */
+  send(id: string, params: T.InvoiceSendParams = {}, options?: RequestOptions): Promise<T.Invoice> {
+    return this.act(id, "/send", params, options);
+  }
+  /** Nobody can pay or accept it any more. */
+  cancel(id: string, options?: RequestOptions): Promise<T.Invoice> {
+    return this.act(id, "/cancel", {}, options);
+  }
+  /** Deletes a draft for good. */
+  discard(id: string, options?: RequestOptions): Promise<T.Invoice> {
+    return this.act(id, "/discard", {}, options);
+  }
+  /** Emails the customer again, at most once in 24 hours. */
+  remind(id: string, options?: RequestOptions): Promise<T.Invoice> {
+    return this.act(id, "/remind", {}, options);
+  }
+  /** Counts money you were paid directly. */
+  recordPayment(id: string, params: T.InvoicePaymentParams, options?: RequestOptions): Promise<T.Invoice> {
+    return this.act(id, "/payments", params, options);
+  }
+  /** Takes back a payment recorded by mistake. */
+  removePayment(id: string, paymentId: string, options?: RequestOptions): Promise<T.Invoice> {
+    return this.act(id, `/payments/${segment(paymentId)}/remove`, {}, options);
+  }
+  private act(id: string, action: string, params: object, options?: RequestOptions): Promise<T.Invoice> {
+    return this.http.post(`/v1/invoices/${segment(id)}${action}`, params, options);
   }
 }
 

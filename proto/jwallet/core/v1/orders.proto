@@ -68,6 +68,8 @@ message Order {
   // to pay. Empty and 0 without one.
   string discount_code = 18;
   int64 discount_minor = 19;
+  // The invoice it pays, or a part of it. Empty for other orders.
+  string invoice_id = 20;
 }
 
 message OrderLine {
