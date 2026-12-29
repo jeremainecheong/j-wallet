@@ -12,6 +12,8 @@ module V1
   # money. Both run asynchronously; listen for dispute.updated and
   # dispute.closed, or poll GET /v1/disputes/:id.
   class DisputesController < BaseController
+    self.write_permission = "payments.manage"
+
     RESPONDABLE = %w[NEEDS_RESPONSE WARNING_NEEDS_RESPONSE].freeze
 
     def index

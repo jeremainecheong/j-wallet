@@ -6,6 +6,7 @@ and change goes to `core` over gRPC (`app/lib/core_client.rb`).
 | Path | Owner | Auth |
 | --- | --- | --- |
 | `/v1/*` merchant REST API (`app/controllers/v1/`) | this README | secret API key |
+| `/app/*` team accounts for the dashboard (`app/controllers/app/`) | this README | session token |
 | `POST /graphql` buyer checkout (`app/graphql/`) | buyer checkout | buyer token |
 | `POST /ops/graphql` ops console (`app/graphql/ops/`) | ops console | ops |
 
@@ -45,8 +46,13 @@ workflow if a start was lost.
 Conventions (`V1::BaseController`):
 
 - **Authentication.** `Authorization: Bearer sk_test_...`, or the key as the basic-auth username. core
-  stores only a SHA-256 of each key. Lookups are cached for 60 seconds, so a revoked key can work for
-  up to a minute.
+  stores only a SHA-256 of each key. Lookups are cached for 60 seconds (`MerchantApiKeys`). Revoking or rolling
+  a key in the dashboard clears its entry, so it stops at once when `REDIS_URL` is set; without Redis, other
+  processes may accept it for up to a minute.
+- **Dashboard sessions.** The dashboard calls the same endpoints with a team member's session token (`ses_...`)
+  and the merchant in `JWallet-Merchant`. Reads need membership; each controller names the permission its writes
+  need (`self.write_permission`), and a controller that names none is read-only for sessions. Writes always
+  re-check the session with core, and are added to the organisation's history (`DashboardActions`).
 - **Idempotency.** Send `Idempotency-Key` (up to 255 characters) on every POST. core claims
   `(merchant, operation, key)` in the same transaction as the effect: a retry with the same key and
   parameters returns the original result, and the same key with different parameters gets
@@ -65,7 +71,32 @@ Order events (`order.created`, `order.completed`, `payment.succeeded`) are writt
 outbox and delivered to merchants by `webhook_dispatcher`; the order inside them has the same shape
 as `GET /v1/orders/:id`.
 
+## Team accounts (`/app`)
+
+What the dashboard needs beyond the merchant API: sign-in with an emailed code, organisations, members, invites,
+API keys and history. Controllers inherit `App::BaseController` and pass the signed-in user to core's
+`AccountsService`, which checks roles ([`packs/accounts`](../core/packs/accounts/README.md)). A controller whose core
+call does not check roles calls `require_permission!("billing.manage")` first.
+
+| Route | Does |
+| --- | --- |
+| `POST /app/sign_in`, `POST /app/sign_in/verify` | Send a code; trade it for a session token |
+| `GET /app/profile`, `PATCH /app/profile` | The user, their organisations and open invites; change their name |
+| `GET /app/sessions`, `DELETE /app/sessions/:id` or `/all`, `DELETE /app/session` | Signed-in devices |
+| `POST /app/organisations`, `PATCH /app/organisations/:id` | Create (with test and live merchants), rename |
+| `GET .../team`, `PATCH` and `DELETE .../members/:id` | Members and open invites; change a role; remove or leave |
+| `POST .../invites`, `DELETE .../invites/:id` | Invite or invite again; withdraw |
+| `POST /app/invites/preview`, `POST /app/invites/:id/accept` | What a link is for; join |
+| `.../api_keys` (`GET`, `POST`, `DELETE /:id`, `POST /:id/roll`) | Keys of the merchant in `merchant_id` |
+| `GET .../audit_events` | Who did what |
+
+`...` is `/app/organisations/:organisation_id`. With `JWALLET_SHOW_SIGN_IN_CODES=1` (sandbox) responses include the
+code (`dev_code`) and invite token (`dev_token`).
+
 ## Tests
+
+`spec/requests/tenant_isolation_spec.rb` calls every `/v1` route for another merchant's data. New routes are covered
+as soon as they are added.
 
 `bundle exec rspec`. Request specs replace core with doubles, so they need no database. The
 end-to-end path is covered by core's specs plus a manual run as above.

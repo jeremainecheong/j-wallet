@@ -7,6 +7,8 @@ module V1
   # support_email required); later calls only need return_url, if any.
   # Merchants can take payments only once charges_enabled is true.
   class AccountsController < BaseController
+    self.write_permission = "account.manage"
+
     APPLICATION = %w[business_type country first_name last_name].freeze
 
     def show
