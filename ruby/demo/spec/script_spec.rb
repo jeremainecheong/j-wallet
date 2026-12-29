@@ -40,6 +40,15 @@ RSpec.describe Jwallet::Demo::Script do
     expect(sales.count { |sale| sale.buyer.guest? }).to be_between(sales.size * 0.5, sales.size * 0.7)
   end
 
+  it "keeps the till busy once it opens, today included" do
+    opened = Jwallet::Demo::Catalog::TILL.opens
+    sales = (0..180).to_h { |day| [day, script.events(day).grep(described_class::CounterSale)] }
+    expect(sales.select { |_, sold| sold.any? }.keys.min).to be > opened
+    expect(sales[180].size).to be >= 4
+    expect(sales.values.flatten.map(&:amount)).to all(be_positive)
+    expect(sales.values.flatten.map(&:tip)).to include(0).and include(be_positive)
+  end
+
   it "sells out one of the visitor's limited links and leaves some of the other" do
     sold = (0..180).flat_map { |day| script.events(day) }.grep(described_class::Purchase).filter_map(&:link).map(&:slug).tally
     expect(sold["harvest-box"]).to be > 15

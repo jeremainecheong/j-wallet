@@ -1,0 +1,10 @@
+# Taking payment at the counter. A sale ends as an ordinary order, so no
+# other pack knows about the till.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/orders
+  - packs/payments
+  - packs/onboarding
+  - packs/integration
+  - packs/ledger

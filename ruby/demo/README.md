@@ -9,7 +9,7 @@ the Stripe fake, so the ledger balances and reconciliation agrees with Stripe, a
 console to find. The build stops if the books do not balance.
 
 Some shops also sell from payment links (`Catalog::LINKS`): a tip jar, a class with a few places left, a box that sold out.
-Most of the people who pay them have no account.
+Most of the people who pay them have no account. Fern & Field also has a till (`Catalog::TILL`), with tips and a cashier.
 
 ## How history is written
 
