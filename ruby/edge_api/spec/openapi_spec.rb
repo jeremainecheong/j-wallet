@@ -36,6 +36,15 @@ RSpec.describe OpenapiContract do
     expect(problems).to eq([])
   end
 
+  # Everything core sends to the topic webhooks are made from reaches merchants.
+  it "describes every event core sends to merchants" do
+    sources = Rails.root.glob("../core/packs/{orders,payments,funding,funds,cases,onboarding}/app/**/*.rb").map(&:read)
+    names = /"((?:order|payment|refund|dispute|payout|hold|merchant)\.[a-z_]+)"/
+    sent = sources.flat_map { |code| code.scan(names) }.flatten.uniq
+    sent |= ["refund.failed"] # built from the refund's status
+    expect(document["x-events"].keys).to match_array(sent)
+  end
+
   it "lists the versions the API accepts" do
     expect(document.dig("components", "parameters", "Version", "schema", "enum")).to eq(ApiVersion::VERSIONS)
     expect(document.dig("info", "version")).to eq(ApiVersion::LATEST)

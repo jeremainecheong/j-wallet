@@ -76,6 +76,7 @@ RSpec.describe "Refunds API", type: :request do
         .and_raise(GRPC::InvalidArgument.new("amount exceeds what remains", { "error-code" => "parameter_invalid" }))
       post "/v1/orders/#{paid_order.id}/refunds", params: { amount: 99_999 }, headers: auth_headers
       expect(response).to have_http_status(:bad_request)
+      expect(json["error"]).to include("code" => "parameter_invalid", "param" => "amount")
       expect(RefundWorkflows).not_to have_received(:start)
     end
   end

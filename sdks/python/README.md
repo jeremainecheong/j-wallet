@@ -27,6 +27,7 @@ Pass the raw body, before anything parses it:
 ```python
 from jwallet import SignatureVerificationError, webhooks
 
+
 @app.post("/webhooks")
 def receive():
     try:
