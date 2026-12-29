@@ -34,6 +34,8 @@ import { useIdempotencyKey } from "./useIdempotencyKey";
 
 const POLL_MS = 1500;
 const LIMIT_MINOR = BigInt(1_000_000);
+// The least a card can be charged ($0.50); jwallet's API refuses less.
+const LEAST_MINOR = BigInt(50);
 
 type Props = {
   buyerId: string;
@@ -108,6 +110,7 @@ export function TopUpDialog({ buyerId, wallet, onDone, open, onOpenChange }: Pro
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (!parsed) return setError("Enter an amount more than zero, like 25 or 25.50.");
+    if (BigInt(parsed.amountMinor) < LEAST_MINOR) return setError("Cards need at least $0.50.");
     if (BigInt(parsed.amountMinor) > LIMIT_MINOR) return setError("Top-ups are limited to $10,000.00 at a time in the sandbox.");
     setBusy(true);
     setError(null);
