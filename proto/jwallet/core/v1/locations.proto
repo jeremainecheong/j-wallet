@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+// The places a shop sells from. A shop may have none.
+service LocationsService {
+  // Oldest first.
+  rpc ListLocations(ListLocationsRequest) returns (ListLocationsResponse);
+  // Opens a location, or changes the one named by id.
+  rpc SaveLocation(SaveLocationRequest) returns (Location);
+  // Its past sales keep pointing at it.
+  rpc CloseLocation(CloseLocationRequest) returns (Location);
+}
+
+message Location {
+  string id = 1;
+  string name = 2;
+  // On one line. May be empty.
+  string address = 3;
+  bool closed = 4;
+}
+
+message ListLocationsRequest {
+  string merchant_id = 1;
+  // Closed ones as well, for naming where old sales were made.
+  bool closed = 2;
+}
+
+message ListLocationsResponse {
+  repeated Location locations = 1;
+}
+
+message SaveLocationRequest {
+  string merchant_id = 1;
+  // Empty to open one.
+  string id = 2;
+  string name = 3;
+  string address = 4;
+}
+
+message CloseLocationRequest {
+  string merchant_id = 1;
+  string id = 2;
+}
