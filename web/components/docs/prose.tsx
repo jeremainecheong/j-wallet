@@ -66,7 +66,7 @@ export function Step({ title, children }: { title: string; children: React.React
 
 export function Table({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) {
   return (
-    <div className="focus-visible:ring-ring/50 my-6 overflow-x-auto rounded-lg outline-none focus-visible:ring-[3px]" tabIndex={0} role="region" aria-label="Table">
+    <div className="focus-visible:ring-ring/50 my-6 overflow-x-auto rounded-lg outline-none focus-visible:ring-[3px]" tabIndex={0} role="region" aria-label={head.join(", ")}>
       <table className="w-full min-w-[34rem] text-left text-sm">
         <thead>
           <tr className="text-muted-foreground border-b">

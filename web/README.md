@@ -11,6 +11,9 @@ npm run dev     # http://localhost:3000; edge_api at EDGE_API_URL (default http:
 npm test        # vitest
 ```
 
+`PUBLIC_API_URL` is the merchant API's address as shops' own servers reach it (default `http://localhost:3001`). The
+Website page shows it to shops that install the WooCommerce plugin.
+
 Set `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (a `pk_test_` key) to take card details with Stripe Elements.
 Without it, the card form takes Stripe's test card numbers only and matches them to test PaymentMethods in the
 browser, the bank's approval step is ours (`components/buyer/BankStep.tsx`, answered through the Stripe fake at
