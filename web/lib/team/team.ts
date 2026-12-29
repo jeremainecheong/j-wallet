@@ -30,6 +30,9 @@ export function pickTeam(profile: Profile, merchantId: string | null): Team | nu
 
 export const can = (team: Team, permission: Permission) => team.organisation.permissions.includes(permission);
 
+// Whoever runs a location sees what its tills took. The API adds up only their own.
+export const seesTakings = (team: Team) => can(team, "business.view") || can(team, "location.run");
+
 // Where to go after signing in. Only pages of the dashboard or the till, so a
 // crafted link cannot send anyone to another site.
 export function safeNext(next: string | null | undefined): string {

@@ -7,7 +7,7 @@ import { WithTill } from "@/components/till/guard";
 import { TillPage } from "@/components/till/TillPage";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { can } from "@/lib/team/team";
+import { seesTakings } from "@/lib/team/team";
 import { openTill } from "@/lib/till/api";
 
 export const metadata: Metadata = { title: "Today" };
@@ -26,9 +26,9 @@ export default function DayPage() {
       <Suspense fallback={<Skeleton className="h-[34rem] rounded-[2rem]" />}>
         <WithTill>
           {async (team) => {
-            if (!can(team, "business.view")) redirect("/till");
+            if (!seesTakings(team)) redirect("/till");
             const { registers } = await openTill(team.merchantId);
-            return <DayView key={team.merchantId} shop={team.merchantId} registers={registers} />;
+            return <DayView key={team.merchantId} shop={team.merchantId} registers={registers} all={team.organisation.locations ? "All your tills" : "The whole shop"} />;
           }}
         </WithTill>
       </Suspense>

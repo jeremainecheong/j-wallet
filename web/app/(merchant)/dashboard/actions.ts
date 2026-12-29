@@ -133,12 +133,13 @@ export async function changeOrder(
 
 export async function refundOrder(_prev: ActionResult<{ refund: Refund }>, form: FormData): Promise<ActionResult<{ refund: Refund }>> {
   const id = text(form, "orderId");
+  const sale = text(form, "saleId");
   const currency = text(form, "currency").toUpperCase();
   const raw = text(form, "amount");
   const amount = raw ? parseMoney(raw, currency) : null;
   if (raw && !amount) return { ok: false, error: "Enter an amount more than zero, or leave it blank to refund everything left." };
   try {
-    const refund = await merchantApi<Refund>(`/v1/orders/${encodeURIComponent(id)}/refunds`, {
+    const refund = await merchantApi<Refund>(sale ? `/till/sales/${encodeURIComponent(sale)}/refunds` : `/v1/orders/${encodeURIComponent(id)}/refunds`, {
       method: "POST",
       idempotencyKey: text(form, "idempotencyKey"),
       body: { ...(amount ? { amount: amount.amountMinor } : {}), reason: text(form, "reason") || "requested_by_customer" },

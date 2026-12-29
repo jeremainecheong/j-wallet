@@ -86,10 +86,10 @@ async function Details(team: Team, params: Params) {
           <h2 className="font-display text-xl">Refund</h2>
           {left <= 0 ? (
             <p className="text-muted-foreground text-sm">All of it has gone back to the customer.</p>
-          ) : can(team, "payments.manage") && sale.order ? (
+          ) : (can(team, "payments.manage") || can(team, "location.run")) && sale.order ? (
             <>
               <p className="text-muted-foreground text-sm text-pretty">The money goes back to where it came from: the customer&apos;s balance or their card.{sale.reward?.used ? " The part their reward covered goes back to their reward, last." : ""}</p>
-              <RefundDialog orderId={sale.order} currency={sale.currency} remaining={money(left)} />
+              <RefundDialog orderId={sale.order} saleId={sale.id} currency={sale.currency} remaining={money(left)} />
             </>
           ) : (
             <p className="text-muted-foreground text-sm text-pretty">
