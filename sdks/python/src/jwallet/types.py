@@ -331,7 +331,7 @@ class Payout(TypedDict):
     # Unique id.
     id: str
     object: Literal["payout"]
-    # In the smallest currency unit.
+    # What reaches your bank, in the smallest currency unit.
     amount: int
     # Three-letter code in lower case, such as usd.
     currency: str
@@ -345,6 +345,30 @@ class Payout(TypedDict):
     failure_code: str | None
     # Unix time in seconds.
     created: int | None
+    # How it travels. Instant payouts land within minutes.
+    method: Literal["standard", "instant"]
+    # How it was asked for. An instant payout your bank could not take goes the standard way instead.
+    requested_method: Literal["standard", "instant"]
+    # True when your schedule made it
+    automatic: bool
+    # What an instant payout costs. It leaves your balance on top of the amount.
+    fee: int
+    # An instant fee that went back to your balance.
+    waived_fee: int
+    # The bank it goes to.
+    bank_name: str | None
+    # The last four digits of the bank account.
+    bank_last4: str | None
+    # When it left for your bank. Unix time in seconds.
+    sent_at: int | None
+    # When your bank should have it. Unix time in seconds.
+    arrival_date: int | None
+    # When your bank got it. Unix time in seconds.
+    paid_at: int | None
+    # When it failed. Unix time in seconds.
+    failed_at: int | None
+    # When a failed payout's money was back in your balance. Unix time in seconds.
+    released_at: int | None
     # Only when you retrieve one payout.
     components: NotRequired[list[PayoutComponent]]
     # Whether the lines add up to the amount. Only when you retrieve one payout.
@@ -725,8 +749,14 @@ class PayoutEventData(TypedDict):
     journal_id: NotRequired[str]
     # On payout.paid.
     stripe_payout_id: NotRequired[str]
-    # On payout.failed.
+    # On payout.failed and payout.updated.
     failure_code: NotRequired[str]
+    # On payout.created and payout.updated.
+    method: NotRequired[Literal["standard", "instant"]]
+    # On payout.created and payout.updated.
+    fee_minor: NotRequired[int]
+    # On payout.updated.
+    waived_fee_minor: NotRequired[int]
     # On payout.released.
     stripe_reversal_id: NotRequired[str | None]
 
@@ -767,6 +797,12 @@ class MerchantEventData(TypedDict):
     product: NotRequired[Literal["accept_payments", "receive_payouts"]]
     # On merchant.restriction_added.
     reason: NotRequired[str]
+    # On merchant.payout_account_updated.
+    bank_name: NotRequired[str]
+    # On merchant.payout_account_updated.
+    last4: NotRequired[str]
+    # ISO 8601 time, on merchant.payout_account_updated.
+    changed_at: NotRequired[str]
 
 
 EventType = Literal[
@@ -784,6 +820,7 @@ EventType = Literal[
     "dispute.updated",
     "dispute.closed",
     "payout.created",
+    "payout.updated",
     "payout.paid",
     "payout.failed",
     "payout.released",
@@ -795,4 +832,5 @@ EventType = Literal[
     "merchant.verification_updated",
     "merchant.restriction_added",
     "merchant.restriction_lifted",
+    "merchant.payout_account_updated",
 ]
