@@ -88,21 +88,37 @@ module Jwallet
     class EventStore
       def initialize(db) = @db = db
 
-      # Inserts the event; returns false when Stripe's event id is already stored.
-      def record(stored, payload:)
+      # Inserts the event; returns false when Stripe's event id is already
+      # stored. source is "webhook" (Stripe delivered it) or "backfill" (we
+      # had to fetch it).
+      def record(stored, payload:, source: "webhook")
         inserted = table.insert_conflict(target: :stripe_event_id).returning(:stripe_event_id).insert(
           stripe_event_id: stored.stripe_event_id, type: stored.type, object_id: stored.stripe_object_id,
-          payload: Sequel.cast(payload, :jsonb)
+          payload: Sequel.cast(payload, :jsonb), source:
         )
         !inserted.empty?
       end
 
+      # Those of the given event ids that are stored.
+      def known(event_ids) = table.where(stripe_event_id: event_ids).select_map(:stripe_event_id)
+
       # Events received more than `older_than` seconds ago that no workflow has
-      # marked applied, oldest first.
+      # marked applied and whose next try is due. Least tried first, so events
+      # that keep failing never hold up the others.
       def unapplied(older_than:, limit: 100)
         table.where(applied_at: nil).where { received_at < Sequel.lit("now() - ?::INTERVAL", "#{older_than} seconds") }
-             .order(:received_at).limit(limit).select(:stripe_event_id, :type, :payload)
+             .where { (next_dispatch_at =~ nil) | (next_dispatch_at <= Sequel.lit("now()")) }
+             .order(:dispatch_attempts, :received_at).limit(limit).select(:stripe_event_id, :type, :payload)
              .map { |row| StoredEvent.from_row(row) }
+      end
+
+      # Counts a re-dispatch. The next waits twice as long: 1 minute, 2, 4 ...
+      # up to 6 hours.
+      def dispatched(stripe_event_id)
+        table.where(stripe_event_id:).update(
+          dispatch_attempts: Sequel[:dispatch_attempts] + 1,
+          next_dispatch_at: Sequel.lit("now() + INTERVAL '1 minute' * LEAST(2 ^ LEAST(dispatch_attempts, 9), 360)")
+        )
       end
 
       private
@@ -134,7 +150,8 @@ module Jwallet
     end
 
     # Re-dispatches events that were stored but never applied, for example
-    # because Temporal was down when the webhook arrived.
+    # because Temporal was down when the webhook arrived. An event that keeps
+    # failing is tried less and less often, and never given up.
     class Sweeper
       def initialize(store:, dispatcher:, older_than: 300, logger: Logger.new($stdout))
         @store = store
@@ -145,6 +162,7 @@ module Jwallet
 
       def sweep_once
         @store.unapplied(older_than: @older_than).count do |stored|
+          @store.dispatched(stored.stripe_event_id)
           @dispatcher.dispatch(stored)
         rescue StandardError => e
           @logger.warn("sweep of #{stored.stripe_event_id} failed: #{e.class}: #{e.message}")

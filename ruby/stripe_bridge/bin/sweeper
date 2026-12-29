@@ -1,21 +1,46 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Every minute, re-dispatches Stripe events that were stored but not applied.
+# Makes sure every Stripe event is applied in the end:
+#   every minute                               re-dispatches stored events that no workflow has applied
+#   every STRIPE_EVENT_BACKFILL_EVERY_SECONDS  fetches events that Stripe never delivered
+# A backfill costs at least one Stripe read, so 15 minutes is about 3,000 a month.
 require "bundler/setup"
 require "jwallet/shared"
 require "temporalio/client"
+require_relative "../lib/jwallet/stripe_bridge"
 require_relative "../lib/jwallet/stripe_bridge/webhook_app"
+require_relative "../lib/jwallet/stripe_bridge/event_backfill"
 
-temporal = Temporalio::Client.connect(ENV.fetch("TEMPORAL_ADDRESS", "localhost:7233"), "default")
-sweeper = Jwallet::StripeBridge::Sweeper.new(
-  store: Jwallet::StripeBridge::EventStore.new(Jwallet::Shared::Db.connect),
-  dispatcher: Jwallet::StripeBridge::Dispatcher.new(temporal)
-)
+include Jwallet::StripeBridge # rubocop:disable Style/MixinUsage
+
+db = Jwallet::Shared::Db.connect
+store = EventStore.new(db)
+dispatcher = Dispatcher.new(Temporalio::Client.connect(ENV.fetch("TEMPORAL_ADDRESS", "localhost:7233"), "default"))
+backfill = EventBackfill.new(db:, store:, dispatcher:,
+                             grace: Integer(ENV.fetch("STRIPE_EVENT_BACKFILL_GRACE_SECONDS", "300")))
+sweeper = Sweeper.new(store:, dispatcher:)
+
+# {what it does => [every so many seconds, how]}. A failure (Stripe or the
+# database is away) is logged and the duty comes round again.
+duties = {
+  "re-dispatched" => [60, -> { sweeper.sweep_once }],
+  "fetched undelivered" => [Integer(ENV.fetch("STRIPE_EVENT_BACKFILL_EVERY_SECONDS", "900")), -> { backfill.run_once }]
+}
+due = duties.transform_values { 0 }
+clock = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
+
 stop = false
 %w[INT TERM].each { |sig| trap(sig) { stop = true } }
 until stop
-  n = sweeper.sweep_once
-  warn "re-dispatched #{n} stripe events" if n.positive?
-  60.times { sleep 1 unless stop }
+  duties.each do |name, (every, work)|
+    next if stop || clock.call < due[name]
+
+    due[name] = clock.call + every
+    count = work.call
+    warn "#{name} #{count} stripe events" if count.positive?
+  rescue StandardError => e
+    warn "stripe events not #{name}: #{e.class}: #{e.message}"
+  end
+  sleep 1
 end

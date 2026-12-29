@@ -10,7 +10,9 @@ module Jwallet
       #
       # The idempotency key is derived from core's refund id, which is
       # committed before the workflow starts, so a retry after a lost
-      # response returns the same refund instead of refunding twice.
+      # response returns the same refund instead of refunding twice. Stripe
+      # forgets keys after a day or so, and a recovered refund may be older,
+      # so the create first looks for the refund J-Wallet already made.
       class CreateRefund < Base
         activity_name "StripeCreateRefund"
 
@@ -24,8 +26,20 @@ module Jwallet
             reason: optional(input, :reason),
             metadata: { jwallet_refund_id: refund_id }
           }.compact
+          existing = find(params[:payment_intent], refund_id)
+          return Base.plain(existing) if existing
+
           stripe_call(idempotency_key: "refund-#{refund_id}") do |client, opts|
             Base.plain(client.v1.refunds.create(params, opts))
+          end
+        end
+
+        private
+
+        def find(payment_intent, refund_id)
+          stripe_call do |client, opts|
+            client.v1.refunds.list({ payment_intent:, limit: 100 }, opts).auto_paging_each
+                  .find { |refund| refund.metadata && refund.metadata["jwallet_refund_id"] == refund_id }
           end
         end
       end
