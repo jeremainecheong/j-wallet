@@ -122,11 +122,22 @@ export type Payout = {
   destination: string | null;
   failure_code: string | null;
   created: number | null;
+  method: "standard" | "instant";
+  requested_method: "standard" | "instant";
+  automatic: boolean;
+  fee: number;
+  waived_fee: number;
+  bank_name: string | null;
+  bank_last4: string | null;
+  sent_at: number | null;
+  arrival_date: number | null;
   paid_at: number | null;
+  failed_at: number | null;
+  released_at: number | null;
 };
 
-// Signed, so the six amounts add up to the payout.
-export type PayoutSummary = Record<"payments" | "fees" | "refunds" | "disputes" | "held" | "other", number | string> & {
+// Signed, so the eight amounts add up to the payout.
+export type PayoutSummary = Record<"payments" | "fees" | "refunds" | "disputes" | "held" | "carried_over" | "kept" | "other", number | string> & {
   payment_count: number;
   transaction_count: number;
 };

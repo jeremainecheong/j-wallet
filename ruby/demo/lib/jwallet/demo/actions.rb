@@ -9,6 +9,7 @@ module Jwallet
     # Timeline.at) and for live activity alike.
     class Actions
       include Banking
+      include PayingOut
 
       CURRENCY = "USD"
       ACTOR = "demo"
@@ -169,37 +170,6 @@ module Jwallet
       def decide_dispute(dispute, outcome)
         decided = stripe.control("disputes/#{dispute.fetch('stripe_dispute_id')}/resolve", { outcome: })
         Disputes.apply_stripe_dispute(db, dispute: decided)
-      end
-
-      # ---- payouts ---------------------------------------------------------
-
-      # Returns the payout on its way to the bank, or nil when there was too little to send.
-      def pay_out(shop, minimum: 25_00)
-        payout = Payouts.create(db, actor: ACTOR, key: key, merchant_id: world.shop(shop).fetch("merchant_id"),
-                                    currency: CURRENCY, minimum:)
-        id = payout["payout_id"] or return nil
-        body = { amount: payout["amount_minor"], currency: "usd", metadata: { jwallet_payout_id: id } }
-        transfer = stripe.post("transfers", { **body, destination: payout["stripe_account_id"], transfer_group: id },
-                               key: "payout:#{id}:transfer")
-        Payouts.record_transfer(db, payout_id: id, stripe_transfer_id: transfer.fetch("id"))
-        sent = stripe.post("payouts", { **body, statement_descriptor: "J-WALLET PAYOUT" }, key: "payout:#{id}:payout",
-                                                                                           account: payout["stripe_account_id"])
-        Payouts.record_payout_sent(db, payout_id: id, stripe_payout_id: sent.fetch("id"))
-      end
-
-      def land(payout)
-        Payouts.mark_paid(db, payout_id: payout.fetch("payout_id"), stripe_payout_id: payout.fetch("stripe_payout_id"))
-      end
-
-      # The bank sends the money back: undo the transfer and return it to the balance.
-      def bounce(payout, code)
-        id = payout.fetch("payout_id")
-        stripe.control("payouts/#{payout.fetch('stripe_payout_id')}/fail", { failure_code: code })
-        Payouts.mark_failed(db, payout_id: id, failure_code: code)
-        reversal = stripe.post("transfers/#{payout.fetch('stripe_transfer_id')}/reversals",
-                               { amount: payout.fetch("amount_minor"), metadata: { jwallet_payout_id: id } },
-                               key: "payout:#{id}:reversal")
-        Payouts.release(db, payout_id: id, stripe_reversal_id: reversal.fetch("id"))
       end
 
       def usd(amount_minor) = Jwallet::Shared::Money.new(amount_minor:, currency: CURRENCY)

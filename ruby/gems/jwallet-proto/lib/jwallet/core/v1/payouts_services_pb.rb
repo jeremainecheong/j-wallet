@@ -21,10 +21,17 @@ module Jwallet
 
           # Merchants with at least `minimum` available, for the payout scheduler.
           rpc :ListDuePayouts, ::Jwallet::Core::V1::ListDuePayoutsRequest, ::Jwallet::Core::V1::ListDuePayoutsResponse
-          # Moves the merchant's whole available balance into a new payout. Returns
+          # Moves everything the merchant may be paid into a new payout. Returns
           # no payout (and a reason) when there is too little or the merchant cannot
           # receive payouts.
           rpc :CreatePayout, ::Jwallet::Core::V1::CreatePayoutRequest, ::Jwallet::Core::V1::CreatePayoutResponse
+          # What a shop could pay itself now, what it costs and what is in the way.
+          rpc :GetPayoutOptions, ::Jwallet::Core::V1::GetPayoutOptionsRequest, ::Jwallet::Core::V1::GetPayoutOptionsResponse
+          # A payout the shop asks for. The caller then starts its workflow.
+          # FAILED_PRECONDITION with an error-code when it may not go.
+          rpc :RequestPayout, ::Jwallet::Core::V1::RequestPayoutRequest, ::Jwallet::Core::V1::RequestPayoutResponse
+          # When the merchant's regular payouts run.
+          rpc :SetPayoutSchedule, ::Jwallet::Core::V1::SetPayoutScheduleRequest, ::Jwallet::Core::V1::SetPayoutScheduleResponse
           rpc :GetPayout, ::Jwallet::Core::V1::GetPayoutRequest, ::Jwallet::Core::V1::GetPayoutResponse
           # One merchant's payouts, newest first.
           rpc :ListPayouts, ::Jwallet::Core::V1::ListPayoutsRequest, ::Jwallet::Core::V1::ListPayoutsResponse
@@ -32,6 +39,9 @@ module Jwallet
           rpc :RecordPayoutSent, ::Jwallet::Core::V1::RecordPayoutSentRequest, ::Jwallet::Core::V1::RecordPayoutSentResponse
           rpc :MarkPayoutPaid, ::Jwallet::Core::V1::MarkPayoutPaidRequest, ::Jwallet::Core::V1::MarkPayoutPaidResponse
           rpc :MarkPayoutFailed, ::Jwallet::Core::V1::MarkPayoutFailedRequest, ::Jwallet::Core::V1::MarkPayoutFailedResponse
+          # An instant payout that cannot go instantly carries on as a standard one,
+          # and its fee goes back to the merchant's balance.
+          rpc :DowngradePayout, ::Jwallet::Core::V1::DowngradePayoutRequest, ::Jwallet::Core::V1::DowngradePayoutResponse
           rpc :ReleasePayout, ::Jwallet::Core::V1::ReleasePayoutRequest, ::Jwallet::Core::V1::ReleasePayoutResponse
           # The captures, fees, holds and refunds behind a payout.
           rpc :ExplainPayout, ::Jwallet::Core::V1::ExplainPayoutRequest, ::Jwallet::Core::V1::ExplainPayoutResponse

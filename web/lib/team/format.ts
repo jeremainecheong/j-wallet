@@ -83,6 +83,8 @@ const SENTENCES: Record<string, string> = {
   "till_item.removed": "took an item off the till",
   "billing.plan_requested": "asked to move to the {target} plan",
   "billing.portal_opened": "opened the card and invoice page",
+  "payout.requested": "asked for payout {id}",
+  "payout.schedule_changed": "changed when payouts go out",
   "business.verification_opened": "opened business verification",
 };
 

@@ -17,8 +17,10 @@ const line = (over: Partial<PayoutTransaction>): PayoutTransaction => ({
 });
 
 test("the sum leaves out what did not happen, but never sales and fees", () => {
-  const nothing = { payments: 0, fees: 0, refunds: 0, disputes: 0, held: 0, other: 0, payment_count: 0, transaction_count: 0 };
+  const nothing = { payments: 0, fees: 0, refunds: 0, disputes: 0, held: 0, carried_over: 0, kept: 0, other: 0, payment_count: 0, transaction_count: 0 };
   expect(summaryLines(nothing).map((l) => l.key)).toEqual(["payments", "fees"]);
+  const part = summaryLines({ ...nothing, payments: 10000, fees: -350, kept: -5710 });
+  expect(part.map((l) => l.key)).toEqual(["payments", "fees", "kept"]);
   const busy = summaryLines({ ...nothing, payments: 5000, fees: -145, refunds: -500, held: 200, payment_count: 1 });
   expect(busy.map((l) => l.label)).toEqual(["Sales", "jwallet fees", "Refunds", "No longer set aside"]);
   expect(busy[0].note).toBe("1 payment");

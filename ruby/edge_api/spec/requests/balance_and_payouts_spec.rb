@@ -40,8 +40,31 @@ RSpec.describe "Balance and payouts API", type: :request do
 
     expect(json["data"]).to eq([{ "id" => payout_id, "object" => "payout", "amount" => 11_500, "currency" => "usd",
                                   "status" => "in_transit", "component_count" => 3, "destination" => "acct_1",
-                                  "failure_code" => nil, "created" => Time.utc(2026, 12, 6, 2).to_i, "paid_at" => nil }])
+                                  "failure_code" => nil, "created" => Time.utc(2026, 12, 6, 2).to_i,
+                                  "method" => "standard", "requested_method" => "standard", "automatic" => true, "fee" => 0,
+                                  "waived_fee" => 0, "bank_name" => nil, "bank_last4" => nil, "sent_at" => nil,
+                                  "arrival_date" => nil, "paid_at" => nil,
+                                  "failed_at" => nil, "released_at" => nil }])
     expect(payouts_stub).to have_received(:list_payouts).with(having_attributes(merchant_id:), anything)
+  end
+
+  it "says how an instant payout went and what it cost" do
+    fast = payout
+    fast["method"] = :PAYOUT_METHOD_STANDARD
+    fast.requested_method = :PAYOUT_METHOD_INSTANT
+    fast.requested = true
+    fast.waived_fee_minor = 173
+    fast.bank_name = "First Bank"
+    fast.bank_last4 = "6789"
+    fast.paid_at = "2026-12-08T02:00:00Z"
+    allow(payouts_stub).to receive(:list_payouts).and_return(PB::ListPayoutsResponse.new(payouts: [fast]))
+
+    get "/v1/payouts", headers: auth_headers
+
+    expect(json["data"].first).to include(
+      "method" => "standard", "requested_method" => "instant", "automatic" => false, "fee" => 0, "waived_fee" => 173,
+      "bank_name" => "First Bank", "bank_last4" => "6789", "paid_at" => Time.utc(2026, 12, 8, 2).to_i
+    )
   end
 
   describe "GET /v1/payouts/:id" do
@@ -63,7 +86,8 @@ RSpec.describe "Balance and payouts API", type: :request do
 
       expect(json).to include("id" => payout_id, "reconciled" => true, "paid_at" => Time.utc(2026, 12, 7, 2).to_i,
                               "summary" => { "payments" => 12_500, "fees" => -300, "refunds" => -700, "disputes" => 0,
-                                             "held" => 0, "other" => 0, "payment_count" => 2, "transaction_count" => 3 },
+                                             "held" => 0, "carried_over" => 0, "kept" => 0, "other" => 0,
+                                             "payment_count" => 2, "transaction_count" => 3 },
                               "components" => [{ "kind" => "funds_release", "amount" => 11_500, "source_type" => "funds.release",
                                                  "source" => "rel-1" }])
     end

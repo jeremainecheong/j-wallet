@@ -8,8 +8,11 @@ module Payouts
   # available account; most of those are releases, each one sum for a day of
   # sales. Here a release is opened into the pending postings it released
   # (funds.release_items), less what it kept in reserve. Every other claimed
-  # posting is a line itself. Since a release's amount is the sum of its
-  # items, the lines always add up to the payout.
+  # posting is a line itself. A payout claims whole postings, so two kinds of
+  # line are its own: the fee of an instant one, and what it gave back to the
+  # balance (kept), which the payout that claims it later shows as carried
+  # over. Since a release's amount is the sum of its items, the lines always
+  # add up to the payout.
   #
   # A read model only. It joins the tables that own each kind of reference by
   # SQL instead of calling their packs, because those packs depend on this one.
@@ -17,9 +20,15 @@ module Payouts
     DEFAULT_LIMIT = 100
     MAX_LIMIT = 1000
 
+    # The payout's own postings on the balance: what it took, and what it gave back.
+    OWN_JOIN = <<~SQL
+      INNER JOIN ledger.postings AS p ON p.journal_id IN (po.journal_id, po.remainder_journal_id, po.waive_journal_id)
+             AND (p.amount < 0) = (p.journal_id = po.journal_id)
+    SQL
+
     # The reserve a release kept is no posting of its own on available, so it
     # takes the id of the release's posting there, which is not a line.
-    LINES_SQL = <<~SQL
+    LINES_SQL = <<~SQL.freeze
       items AS MATERIALIZED (
         SELECT i.posting_id AS id, i.amount, p.created_at, j.kind, j.reference_type, j.reference_id
           FROM funds.payout_items AS i
@@ -38,7 +47,12 @@ module Payouts
         UNION ALL
         SELECT items.id, -r.reserved, items.created_at, 'rolling_reserve', 'funds.release', r.id
           FROM items INNER LOOKUP JOIN funds.releases AS r ON r.id = items.reference_id
-         WHERE items.kind = 'funds_release' AND r.reserved > 0)
+         WHERE items.kind = 'funds_release' AND r.reserved > 0
+        UNION ALL
+        SELECT p.id, IF(p.journal_id = po.journal_id, -po.fee, -p.amount), p.created_at,
+               IF(p.journal_id = po.journal_id, 'payout_fee', 'payout_kept'), 'funds.payout', po.id
+          FROM funds.payouts AS po #{OWN_JOIN}
+         WHERE po.id = :payout_id AND (p.journal_id <> po.journal_id OR po.fee > 0))
     SQL
 
     TYPE_SQL = <<~SQL
@@ -50,10 +64,15 @@ module Payouts
         WHEN l.kind = 'rolling_reserve' THEN 'reserve'
         WHEN h.kind = 'RESERVE' THEN IF(l.amount < 0, 'reserve', 'reserve_released')
         WHEN h.id IS NOT NULL THEN IF(l.amount < 0, 'hold', 'hold_released')
+        WHEN l.kind = 'payout_kept' THEN 'kept'
+        WHEN l.kind = 'payout_remainder' THEN 'carried_over'
+        WHEN l.kind IN ('payout_fee', 'payout_fee_returned') THEN l.kind
         WHEN l.reference_type = 'funds.payout' THEN 'payout_returned'
         ELSE 'adjustment'
       END
     SQL
+
+    FEE_SQL = "COALESCE(pay.fee, IF(l.kind = 'payout_fee', -l.amount, 0))"
 
     # l is a set of lines; pay and h say what the type and fee depend on.
     TYPED_JOINS = <<~SQL
@@ -63,7 +82,7 @@ module Payouts
 
     SUMMARY_SQL = <<~SQL.freeze
       WITH #{LINES_SQL}
-      SELECT #{TYPE_SQL} AS type, count(*) AS count, sum(l.amount)::INT8 AS net, sum(COALESCE(pay.fee, 0))::INT8 AS fee
+      SELECT #{TYPE_SQL} AS type, count(*) AS count, sum(l.amount)::INT8 AS net, sum(#{FEE_SQL})::INT8 AS fee
         FROM lines AS l #{TYPED_JOINS}
        GROUP BY 1
     SQL
@@ -75,7 +94,7 @@ module Payouts
         SELECT * FROM lines WHERE (created_at, id) > (:after_at::TIMESTAMPTZ, :after_id::UUID)
          ORDER BY created_at, id LIMIT :limit),
       typed AS (
-        SELECT l.*, #{TYPE_SQL} AS type, COALESCE(pay.fee, 0) AS fee, pay.order_id AS paid_order_id,
+        SELECT l.*, #{TYPE_SQL} AS type, #{FEE_SQL} AS fee, pay.order_id AS paid_order_id,
                IF(l.reference_type = 'payments.refund', l.reference_id, NULL) AS refund_id,
                CASE WHEN l.reference_type = 'dispute' THEN l.reference_id
                     WHEN h.reference_type = 'cases.dispute' THEN h.reference_id END AS dispute_id
@@ -93,24 +112,26 @@ module Payouts
     SQL
 
     # A line's time, only if it is a line of this payout.
-    CURSOR_SQL = <<~SQL
+    CURSOR_SQL = <<~SQL.freeze
       SELECT p.created_at FROM ledger.postings AS p
        WHERE p.id = :id AND (
          EXISTS (SELECT 1 FROM funds.payout_items AS i WHERE i.posting_id = p.id AND i.payout_id = :payout_id)
          OR EXISTS (SELECT 1 FROM funds.release_items AS ri
                       INNER LOOKUP JOIN funds.releases AS r ON r.id = ri.release_id
                       INNER JOIN funds.payout_items AS i ON i.journal_id = r.journal_id AND i.payout_id = :payout_id
-                     WHERE ri.posting_id = p.id))
+                     WHERE ri.posting_id = p.id)
+         OR p.id IN (SELECT p.id FROM funds.payouts AS po #{OWN_JOIN} WHERE po.id = :payout_id))
     SQL
 
     OLDEST = ["0001-01-01T00:00:00Z", "00000000-0000-0000-0000-000000000000"].freeze
 
     # Which figure of the summary each type belongs to. A payment's fee is
-    # taken out of its net and counted under fees.
+    # taken out of its net and counted under fees, with an instant payout's own.
     PARTS = {
       "payments" => %w[payment], "refunds" => %w[refund refund_failed],
       "disputes" => %w[dispute dispute_fee dispute_released],
-      "held" => %w[hold hold_released reserve reserve_released], "other" => %w[payout_returned adjustment]
+      "held" => %w[hold hold_released reserve reserve_released],
+      "carried_over" => %w[carried_over payout_fee_returned], "kept" => %w[kept], "other" => %w[payout_returned adjustment]
     }.freeze
 
     def initialize(db)
@@ -123,8 +144,10 @@ module Payouts
       parts = PARTS.transform_values { |types| rows.values_at(*types).compact.sum { it[:net] } }
       fees = rows.values.sum { it[:fee] }
       {
-        "payments_minor" => parts["payments"] + fees, "fees_minor" => -fees, "refunds_minor" => parts["refunds"],
-        "disputes_minor" => parts["disputes"], "held_minor" => parts["held"], "other_minor" => parts["other"],
+        "payments_minor" => parts["payments"] + rows.dig("payment", :fee).to_i, "fees_minor" => -fees,
+        "refunds_minor" => parts["refunds"],
+        "disputes_minor" => parts["disputes"], "held_minor" => parts["held"],
+        "carried_over_minor" => parts["carried_over"], "kept_minor" => parts["kept"], "other_minor" => parts["other"],
         "payment_count" => rows.dig("payment", :count).to_i, "transaction_count" => rows.values.sum { it[:count] }
       }
     end

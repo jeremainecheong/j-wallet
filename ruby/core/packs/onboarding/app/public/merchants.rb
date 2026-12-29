@@ -204,7 +204,8 @@ module Merchants
   end
 
   # Where and whether a merchant can be paid out. nil when the merchant has
-  # no Stripe connected account yet. Gate payouts on "eligible", the
+  # no Stripe connected account yet. bank is what Onboarding.payout_account
+  # says. Gate payouts on "eligible", the
   # platform's decision, not on Stripe's payouts_enabled alone.
   def payout_destination(db, merchant_id)
     status = Onboarding.status(db, merchant_id)
@@ -212,6 +213,6 @@ module Merchants
 
     decision = status["eligibility"].fetch("receive_payouts")
     { stripe_account_id: status["stripe_account_id"], payouts_enabled: status["payouts_enabled"],
-      eligible: decision["eligible"], reasons: decision["reasons"] }
+      eligible: decision["eligible"], reasons: decision["reasons"], bank: Onboarding.payout_account(db, merchant_id) }
   end
 end

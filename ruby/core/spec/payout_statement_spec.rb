@@ -62,9 +62,67 @@ RSpec.describe Payouts::Statement, :db do
                "merchant_reference" => "HM-1")]
     )
     expect(summary(paid_out)).to eq("payments_minor" => 10_333, "fees_minor" => -300, "refunds_minor" => -2_500,
-                                    "disputes_minor" => 0, "held_minor" => 0, "other_minor" => 0,
+                                    "disputes_minor" => 0, "held_minor" => 0, "carried_over_minor" => 0,
+                                    "kept_minor" => 0, "other_minor" => 0,
                                     "payment_count" => 2, "transaction_count" => 3)
     expect_to_add_up(paid_out)
+  end
+
+  describe "a payout the shop asks for" do
+    let(:bank) { { id: "ba_1", kind: "bank_account", name: "First Bank", last4: "6789", instant: true, since: Time.now - 60 } }
+
+    before do
+      Payouts.destination_lookup = ->(_db, _id) { { stripe_account_id: "acct_spec", eligible: true, reasons: [], bank: } }
+      pay(1_000)
+      release
+      proof = payout["payout_id"]
+      Payouts.record_transfer(db, payout_id: proof, stripe_transfer_id: "tr_#{SecureRandom.hex(8)}")
+      sent = Payouts.record_payout_sent(db, payout_id: proof, stripe_payout_id: "po_#{SecureRandom.hex(8)}")
+      Payouts.mark_paid(db, payout_id: proof, stripe_payout_id: sent["stripe_payout_id"])
+      pay(10_000)
+      release
+    end
+
+    def ask(gross, method, fee)
+      Payouts.request(db, actor: "spec", key: SecureRandom.uuid, merchant_id: shop, currency: "USD", gross:, method:, fee:)
+    end
+
+    it "has lines for the instant fee and for what stays in the balance, which the next payout carries over" do
+      fast = ask(4_000, "INSTANT", 60)
+
+      expect(lines(fast)).to contain_exactly(
+        include("type" => "payment", "net_minor" => 9_710),
+        include("type" => "payout_fee", "amount_minor" => 0, "fee_minor" => 60, "net_minor" => -60),
+        include("type" => "kept", "net_minor" => -5_710, "source_id" => fast["payout_id"])
+      )
+      expect(summary(fast)).to include("payments_minor" => 10_000, "fees_minor" => -350, "kept_minor" => -5_710)
+      expect_to_add_up(fast)
+
+      rest = payout
+      expect(lines(rest)).to match([include("type" => "carried_over", "net_minor" => 5_710, "source_id" => fast["payout_id"])])
+      expect(summary(rest)).to include("carried_over_minor" => 5_710, "payment_count" => 0)
+      expect_to_add_up(rest)
+    end
+
+    it "still adds up when the bank turns it down and the fee goes back" do
+      slow = ask(4_000, "INSTANT", 60)
+      Payouts.downgrade(db, payout_id: slow["payout_id"], failure_code: "could_not_process")
+
+      expect(lines(slow).map { it["type"] }).to contain_exactly("payment", "kept", "kept")
+      expect_to_add_up(slow)
+      rest = payout
+      expect(lines(rest).map { it["type"] }).to contain_exactly("carried_over", "payout_fee_returned")
+      expect_to_add_up(rest)
+    end
+
+    it "pages through its own lines too" do
+      fast = ask(4_000, "INSTANT", 60)
+      seen = []
+      while (line = lines(fast, limit: 1, starting_after: seen.last)[0])
+        seen << line["id"]
+      end
+      expect(seen).to eq(lines(fast).map { it["id"] })
+    end
   end
 
   it "shows what a rolling reserve kept, and gave back in a later payout" do

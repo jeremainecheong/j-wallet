@@ -1743,6 +1743,10 @@
       "description": "A payout was created from your available balance.",
       "data": "PayoutEventData"
     },
+    "payout.updated": {
+      "description": "An instant payout could not go instantly and carries on as a standard one for free.",
+      "data": "PayoutEventData"
+    },
     "payout.paid": {
       "description": "The payout was sent to your bank.",
       "data": "PayoutEventData"
@@ -1785,6 +1789,10 @@
     },
     "merchant.restriction_lifted": {
       "description": "A pause was lifted.",
+      "data": "MerchantEventData"
+    },
+    "merchant.payout_account_updated": {
+      "description": "Your payouts go to a different bank account. Payouts pause for a day.",
       "data": "MerchantEventData"
     }
   },
@@ -3019,7 +3027,18 @@
           "destination",
           "failure_code",
           "created",
-          "paid_at"
+          "method",
+          "requested_method",
+          "automatic",
+          "fee",
+          "waived_fee",
+          "bank_name",
+          "bank_last4",
+          "sent_at",
+          "arrival_date",
+          "paid_at",
+          "failed_at",
+          "released_at"
         ],
         "properties": {
           "id": {
@@ -3032,7 +3051,7 @@
           },
           "amount": {
             "type": "integer",
-            "description": "In the smallest currency unit."
+            "description": "What reaches your bank, in the smallest currency unit."
           },
           "currency": {
             "type": "string",
@@ -3074,12 +3093,83 @@
             ],
             "description": "Unix time in seconds."
           },
+          "method": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "instant"
+            ],
+            "description": "How it travels. Instant payouts land within minutes."
+          },
+          "requested_method": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "instant"
+            ],
+            "description": "How it was asked for. An instant payout your bank could not take goes the standard way instead."
+          },
+          "automatic": {
+            "type": "boolean",
+            "description": "True when your schedule made it",
+            "false when someone asked for it.": null
+          },
+          "fee": {
+            "type": "integer",
+            "description": "What an instant payout costs. It leaves your balance on top of the amount."
+          },
+          "waived_fee": {
+            "type": "integer",
+            "description": "An instant fee that went back to your balance."
+          },
+          "bank_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The bank it goes to."
+          },
+          "bank_last4": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The last four digits of the bank account."
+          },
+          "sent_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When it left for your bank. Unix time in seconds."
+          },
+          "arrival_date": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When your bank should have it. Unix time in seconds."
+          },
           "paid_at": {
             "type": [
               "integer",
               "null"
             ],
-            "description": "When it reached your bank. Unix time in seconds."
+            "description": "When your bank got it. Unix time in seconds."
+          },
+          "failed_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When it failed. Unix time in seconds."
+          },
+          "released_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When a failed payout's money was back in your balance. Unix time in seconds."
           },
           "summary": {
             "$ref": "#/components/schemas/PayoutSummary",
@@ -3107,13 +3197,26 @@
           "destination": "acct_1Q2w3E4r5T6y",
           "failure_code": null,
           "created": 1798531200,
-          "paid_at": 1798617600,
+          "method": "standard",
+          "requested_method": "standard",
+          "automatic": true,
+          "fee": 0,
+          "waived_fee": 0,
+          "bank_name": "First Bank",
+          "bank_last4": "6789",
+          "sent_at": 1798531260,
+          "arrival_date": 1798704000,
+          "paid_at": 1798704000,
+          "failed_at": null,
+          "released_at": null,
           "summary": {
             "payments": 43600,
             "fees": -1100,
             "refunds": -2250,
             "disputes": 0,
             "held": 0,
+            "carried_over": 0,
+            "kept": 0,
             "other": 0,
             "payment_count": 12,
             "transaction_count": 13
@@ -3131,13 +3234,15 @@
       },
       "PayoutSummary": {
         "type": "object",
-        "description": "A payout in a few figures. Money you paid out is negative, so the six amounts add up to the payout.",
+        "description": "A payout in a few figures. Money you paid out is negative, so the eight amounts add up to the payout.",
         "required": [
           "payments",
           "fees",
           "refunds",
           "disputes",
           "held",
+          "carried_over",
+          "kept",
           "other",
           "payment_count",
           "transaction_count"
@@ -3150,7 +3255,7 @@
           },
           "fees": {
             "type": "integer",
-            "description": "J-Wallet's fees on those payments."
+            "description": "J-Wallet's fees on those payments, and the fee of an instant payout."
           },
           "refunds": {
             "type": "integer",
@@ -3163,6 +3268,14 @@
           "held": {
             "type": "integer",
             "description": "Other money set aside or given back to you."
+          },
+          "carried_over": {
+            "type": "integer",
+            "description": "What earlier payouts left in your balance."
+          },
+          "kept": {
+            "type": "integer",
+            "description": "What this payout leaves in your balance, when you asked for part of it."
           },
           "other": {
             "type": "integer",
@@ -3216,10 +3329,14 @@
               "hold_released",
               "reserve",
               "reserve_released",
+              "payout_fee",
+              "payout_fee_returned",
+              "kept",
+              "carried_over",
               "payout_returned",
               "adjustment"
             ],
-            "description": "refund_failed gives back a refund that did not go through, dispute_released gives back the money of a dispute you won, and payout_returned is an earlier payout your bank sent back."
+            "description": "refund_failed gives back a refund that did not go through, dispute_released gives back the money of a dispute you won, payout_fee is what an instant payout costs, kept is the part of your balance this payout leaves for a later one, where it comes back as carried_over, and payout_returned is an earlier payout your bank sent back."
           },
           "amount": {
             "type": "integer",
@@ -3227,7 +3344,8 @@
           },
           "fee": {
             "type": "integer",
-            "description": "The J-Wallet fee taken from a payment."
+            "description": "The J-Wallet fee",
+            "for a payment or an instant payout.": null
           },
           "net": {
             "type": "integer",
@@ -4413,7 +4531,23 @@
           },
           "failure_code": {
             "type": "string",
-            "description": "On payout.failed."
+            "description": "On payout.failed and payout.updated."
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "instant"
+            ],
+            "description": "On payout.created and payout.updated."
+          },
+          "fee_minor": {
+            "type": "integer",
+            "description": "On payout.created and payout.updated."
+          },
+          "waived_fee_minor": {
+            "type": "integer",
+            "description": "On payout.updated."
           },
           "stripe_reversal_id": {
             "type": [
@@ -4523,6 +4657,18 @@
           "reason": {
             "type": "string",
             "description": "On merchant.restriction_added."
+          },
+          "bank_name": {
+            "type": "string",
+            "description": "On merchant.payout_account_updated."
+          },
+          "last4": {
+            "type": "string",
+            "description": "On merchant.payout_account_updated."
+          },
+          "changed_at": {
+            "type": "string",
+            "description": "ISO 8601 time, on merchant.payout_account_updated."
           }
         }
       }

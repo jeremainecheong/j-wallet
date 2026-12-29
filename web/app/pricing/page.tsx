@@ -3,6 +3,7 @@ import { Check } from "@/components/icons";
 import { PlanTable } from "@/components/home/PlanTable";
 import { PublicFooter } from "@/components/site/PublicFooter";
 import { PublicHeader } from "@/components/site/PublicHeader";
+import { cents, INSTANT_PAYOUT } from "@/lib/pricing";
 
 export const metadata: Metadata = {
   title: "Pricing",
@@ -14,7 +15,7 @@ const EVERY_PLAN = [
   "Payment links and printable QR codes, with no website needed",
   "Full and partial refunds",
   "Dispute replies from the dashboard",
-  "Payouts to your bank, itemised",
+  "Free payouts to your bank, daily or when you choose",
   "Receipts by email",
   "A test mode to practise in",
   "Client libraries and full docs",
@@ -33,6 +34,10 @@ const QUESTIONS = [
     "What do my customers pay?",
     "Nothing. Opening a wallet, adding money, paying and sending money to friends are all free for them.",
   ],
+  [
+    "How do I get my money sooner?",
+    `Regular payouts are free and take about two business days. When you cannot wait, an instant payout usually lands within 30 minutes, nights and weekends too. It costs ${INSTANT_PAYOUT.fee_bps / 100}%, at least ${cents(INSTANT_PAYOUT.fee_minimum)}, and you see the fee before you confirm. If your bank cannot take it instantly, it goes the regular way and you pay nothing.`,
+  ],
   ["What happens to the fee when I refund someone?", "You return what the customer paid. The fee on the original sale is not returned."],
   ["What does a dispute cost?", "If the bank charges a fee for a disputed card payment, we pass that fee on. We add nothing to it."],
   [
@@ -44,7 +49,7 @@ const QUESTIONS = [
     "In our own tests a balance payment takes about a tenth of a second once it reaches us. Card payments take as long as the bank does.",
   ],
   ["Is this real?", "jwallet is a demo. The prices are what it would charge, but no real money moves and nobody is billed."],
-] as const;
+];
 
 export default function PricingPage() {
   return (
