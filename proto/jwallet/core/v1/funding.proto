@@ -102,6 +102,8 @@ message CardAttemptToRun {
   string stripe_customer_id = 7;
   // RFC 3339; see CardPaymentAttempt.created_at.
   string created_at = 8;
+  // Stripe's payment method type; empty means card.
+  string payment_type = 9;
 }
 
 message ApproveFundingPlanResponse {
@@ -142,10 +144,22 @@ message Topup {
   string id = 1;
   string wallet_id = 2;
   Money amount = 3;
-  // PENDING, SUCCEEDED or FAILED.
+  // PENDING, SUCCEEDED, FAILED, or RETURNED (the money went back).
   string status = 4;
   string payment_attempt_id = 5;
   string journal_id = 6;
+  // CARD or BANK. The fields below are for bank top-ups.
+  string method = 7;
+  string bank_name = 8;
+  string bank_last4 = 9;
+  // How much of it the wallet has already.
+  Money advanced = 10;
+  // ISO date; empty until Stripe has accepted the payment.
+  string expected_on = 11;
+  // Started by an automatic top-up.
+  bool auto = 12;
+  // RFC 3339.
+  string created_at = 13;
 }
 
 message StartTopupResponse {

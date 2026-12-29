@@ -16,6 +16,8 @@ module Types
     field :counterparty_email, String, description: "The other buyer's email in a transfer"
     field :card_brand, String, description: "CARD_PAYMENT or CARD_REFUND with a saved card: its brand, for example visa"
     field :card_last4, String
+    field :bank_name, String, description: "The bank behind BANK_TOP_UP or TOP_UP_RETURNED"
+    field :bank_last4, String
     field :pending, Boolean, null: false, description: "CARD_REFUND still on its way to the card"
 
     field :money_request_id, ID, description: "The money request a transfer paid"
@@ -32,5 +34,7 @@ module Types
     def note = object.note.presence
     def card_brand = object.card_brand.presence
     def card_last4 = object.card_last4.presence
+    def bank_name = object.bank_name.presence
+    def bank_last4 = object.bank_last4.presence
   end
 end

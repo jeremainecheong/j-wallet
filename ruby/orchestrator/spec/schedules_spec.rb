@@ -43,6 +43,13 @@ RSpec.describe Jwallet::Orchestrator::Schedules do
     expect(schedule.policy.overlap).to eq(Temporalio::Client::Schedule::OverlapPolicy::SKIP)
   end
 
+  it "looks for automatic top-ups that are due every minute" do
+    schedule = described_class.definitions.fetch("bank-topups")
+    expect(schedule.spec.intervals.map(&:every)).to eq([60])
+    expect(schedule.action.workflow).to eq("BankTopupSweep")
+    expect(schedule.policy.overlap).to eq(Temporalio::Client::Schedule::OverlapPolicy::SKIP)
+  end
+
   it "deletes the schedules the recovery sweep replaced, if an older release made them" do
     gone = instance_double(Temporalio::Client::ScheduleHandle)
     left = instance_double(Temporalio::Client::ScheduleHandle, delete: nil)

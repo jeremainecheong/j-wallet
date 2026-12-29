@@ -387,6 +387,33 @@ def money():
         12,
         9,
     )
+    board.heading("Bank top-ups")
+    board.add(
+        lines(
+            "Money from banks ($currency)",
+            {
+                "On its way": open_money("jwallet_bank_topups_on_their_way_minor"),
+                "Usable already": open_money("jwallet_bank_advances_minor"),
+                "Owed for returned top-ups": open_money("jwallet_wallet_debts_minor"),
+            },
+            "What is usable already is our risk until the bank pays.",
+            unit="locale",
+        ),
+        12,
+        8,
+    )
+    board.add(
+        lines(
+            "Bank top-ups that ended in the last 7 days",
+            {
+                "Arrived": 'jwallet_bank_topups_recent{result="cleared"}',
+                "Came back": 'jwallet_bank_topups_recent{result="returned"}',
+            },
+            "A few come back. More than one in twenty is abuse or a broken bank.",
+        ),
+        12,
+        8,
+    )
     board.heading("Is anyone checking?")
     board.add(
         lines(

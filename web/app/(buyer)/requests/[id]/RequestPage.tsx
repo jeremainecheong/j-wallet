@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { usePayRequest } from "@/app/(buyer)/wallet/IncomingRequests";
 import { MoveError } from "@/app/(buyer)/wallet/parts";
+import { useBank } from "@/app/(buyer)/wallet/useBank";
 import { BigCoin } from "@/components/brand/Coin";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import { ProfileForm } from "@/components/identity/ProfileForm";
@@ -19,6 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DECLINE_REQUEST_MUTATION, REQUEST_QUERY, type DeclineRequestData, type MoneyRequest, type RequestData, type RequestStatus } from "@/graphql/requests";
 import { signOut } from "@/lib/buyerSession";
 import { graphql } from "@/lib/graphql";
+import { sendable } from "@/lib/bank";
 import { covers, formatMoney } from "@/lib/money";
 import { shortfall } from "@/lib/split";
 
@@ -178,7 +180,10 @@ function Pay({
   const { busy, error, pay } = usePayRequest((wallet, paid) => onChange(paid, wallet));
   const { state: identity, replace } = useBuyerIdentity();
   const [toppingUp, setToppingUp] = useState(false);
-  const short = !covers(viewer.wallet.available, request.amount);
+  const { bank } = useBank(true, request.amount.currency, 0);
+  // Money still on its way from a bank pays shops, not people.
+  const mine = sendable(viewer.wallet.available, bank);
+  const short = !covers(mine, request.amount);
 
   if (identity.kind === "ready" && identity.identity.nextAction === "SUBMIT_PROFILE") {
     return (
@@ -213,7 +218,7 @@ function Pay({
         </Button>
       )}
       <p className="text-muted-foreground text-center text-sm">
-        {short ? "You have" : "From your balance of"} {formatMoney(viewer.wallet.available)}
+        {short ? "You can send" : "From your balance of"} {formatMoney(short ? mine : viewer.wallet.available)}
       </p>
       {error && /limit|verif/i.test(error) && (
         <Button asChild variant="outline" size="lg">
@@ -225,7 +230,9 @@ function Pay({
         <TopUpDialog
           buyerId={viewer.id}
           wallet={viewer.wallet}
-          suggested={shortfall(viewer.wallet.available, request.amount)}
+          bank={null}
+          start={{ from: "card", amount: shortfall(mine, request.amount) }}
+          onChanged={onReload}
           onDone={(wallet) => {
             onChange(request, wallet);
             onReload();

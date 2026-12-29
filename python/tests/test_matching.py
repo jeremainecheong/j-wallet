@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 from jwallet_recon.matching import ExternalItem, InternalItem, Policy, match
-from jwallet_recon.stripe_match import external_from_txn, fail_returned_refunds
+from jwallet_recon.stripe_match import external_from_txn, fail_returned_refunds, settle_bank_payments
 
 NOW = datetime(2026, 12, 6, 12, tzinfo=UTC)
 START = NOW - timedelta(days=1)
@@ -159,3 +159,42 @@ def test_a_refund_the_bank_returned_has_failed_on_both_sides():
     assert [i.status for i in marked] == ["failed", "failed", "succeeded"]
     r = match([ours("refund", "re_1", 500, "failed"), ours("refund", "re_2", 700, iid="i2")], marked, POLICY)
     assert not r.findings
+
+
+def bank_payment(age_days, takes_days=5, failed_after=None):
+    """Stripe's side of a bank payment, as the mirror gives it."""
+    made = NOW - timedelta(days=age_days)
+    items = [external_from_txn("txn_1", "payment", "py_1", "pi_1", 1000, "usd", made, "platform")]
+    due = {"txn_1": made + timedelta(days=takes_days)}
+    if failed_after is not None:
+        at = made + timedelta(days=failed_after)
+        items.append(external_from_txn("txn_2", "payment_failure_refund", "py_1", "pi_1", -1000, "usd", at, "platform"))
+        due["txn_2"] = due["txn_1"]
+    return settle_bank_payments(items, due, NOW)
+
+
+def bank_result(status, external, age_days):
+    policy = Policy(NOW - timedelta(days=1), NOW, NOW)
+    return match([ours(status=status, at=NOW - timedelta(days=age_days))], external, policy)
+
+
+def test_a_bank_payment_is_in_flight_until_the_bank_answers():
+    r = bank_result("pending", bank_payment(0.5), 0.5)
+    assert not r.findings and r.counts["in_flight"] == 1 and not r.matches
+
+
+def test_a_bank_payment_matches_days_later_when_it_arrives():
+    r = bank_result("succeeded", bank_payment(5.5), 5.5)
+    assert not r.findings and r.counts["matched"] == 1
+
+
+def test_a_bank_payment_we_missed_the_answer_to_is_found():
+    assert bank_result("pending", bank_payment(5.01), 5.01).counts["in_flight"] == 1  # within the grace period
+    [f] = bank_result("pending", bank_payment(5.5), 5.5).findings
+    assert f.detail["reasons"] == ["still pending on one side after the grace period"]
+
+
+def test_a_returned_bank_payment_is_undone_on_both_sides():
+    assert bank_result("failed", bank_payment(5.5, failed_after=5), 5.5).counts["matched"] == 1
+    [f] = bank_result("succeeded", bank_payment(5.5, failed_after=5), 5.5).findings
+    assert f.detail["reasons"] == ["Stripe shows a failure that we recorded as succeeded"]

@@ -44,6 +44,8 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
    `Engraving` puts seeded guilloche on cards and receipts. Four finishes: silver, graphite, pearl, ink. No other avatars.
 9. **Touch.** Amounts that change roll (`RollingMoney`), hero cards lean toward the pointer (`Tilt`), trends can be scrubbed
    by finger, mouse or arrow keys (`TrendChart`), and dialogs are bottom sheets on a phone.
+    Money still on its way from a bank is always shown with its amount and its day, next to what is usable now; bank before card is a
+    default, never a pop-up.
 10. **Speed.** The first screen's reads start in the HTML (`EarlyFetch`), dialogs load when first needed, and only the two
     faces every page opens with are preloaded. Fonts are split by alphabet, and code few visits need (the theme menu, dialogs, the quick menu) waits for a click.
 11. **Email.** Same ink and silver, in `ruby/mailer`: a vault header with the engraving, tight title and big amount, then white rows
