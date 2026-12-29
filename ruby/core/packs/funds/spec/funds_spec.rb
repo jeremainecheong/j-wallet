@@ -178,6 +178,18 @@ RSpec.describe Funds, :db do
       expect(balances).to include(pending: 0, available: 700)
       expect(balances(other)).to include(pending: 0, available: 300)
     end
+
+    it "releases nothing for a shop whose newer refunds used up its older sales" do
+      pay(merchant, 700)
+      sleep(0.05)
+      settled = Time.now
+      sleep(0.05)
+      pay(merchant, -700)
+
+      described_class.release_all_pending(db, currency: "USD", as_of: settled)
+
+      expect(balances).to include(pending: 0, available: 0)
+    end
   end
 
   it "validates the reserve policy" do
