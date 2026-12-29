@@ -48,14 +48,14 @@ async function Welcome() {
       <Card>
         <CardHeader>
           <CardTitle className="font-display text-2xl">
-            <h1>{nameOnly ? "What should we call you?" : member ? "Add a business" : "Set up your business"}</h1>
+            <h1>{nameOnly ? "What should we call you?" : member ? "Add a business" : "Name your shop"}</h1>
           </CardTitle>
           <CardDescription className="text-pretty">
             {nameOnly
               ? "Your team sees this name next to what you do."
               : member
                 ? "It gets its own orders, balance, keys and team. You will be its owner."
-                : "You start in test mode, so you can try everything without real money."}
+                : "It goes on your stamp card and your receipts. You start in test mode, so nothing here is real money."}
           </CardDescription>
         </CardHeader>
         <CardContent>

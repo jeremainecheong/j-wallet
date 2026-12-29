@@ -27,6 +27,7 @@ import { personLabel, recentPeople } from "@/lib/insights";
 import { formatMoney } from "@/lib/money";
 import { askProgress, sum } from "@/lib/split";
 import { cn } from "@/lib/utils";
+import { FirstVisit } from "./FirstVisit";
 import { BankNews, type TopUpStart } from "./BankNews";
 import { IncomingRequests } from "./IncomingRequests";
 import { PotsPreview } from "./PotsPreview";
@@ -120,6 +121,11 @@ export function HomeView({
         {subscriptions && subscriptions.length > 0 && (
           <div {...place(2, "order-4")}>
             <YourSubscriptions subscriptions={subscriptions} />
+          </div>
+        )}
+        {rewards?.length === 0 && recent.every((entry) => !entry.merchantName) && (
+          <div {...place(2, "order-3")}>
+            <FirstVisit onScan={() => onSheet("scan")} />
           </div>
         )}
         {rewards && rewards.length > 0 && (

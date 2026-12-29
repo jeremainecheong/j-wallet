@@ -1,32 +1,38 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { CollectedWidget } from "@/components/home/CollectedWidget";
-import { HeroSale } from "@/components/home/HeroSale";
+import { FreeOne } from "@/components/home/FreeOne";
 import { PayTabs } from "@/components/home/PayTabs";
+import { StampPhone } from "@/components/home/StampPhone";
 import { StrikeCoin } from "@/components/home/StrikeCoin";
-import { YourMonth } from "@/components/home/YourMonth";
 import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
 import { Actions } from "@/components/site/Actions";
 import { PublicFooter } from "@/components/site/PublicFooter";
 import { PublicHeader } from "@/components/site/PublicHeader";
 
-// Written for one reader: the owner of a small shop with regulars. One reason to choose it, in the first screen: a sale
-// paid from a jwallet balance costs the shop far less than a card. Everything claimed here is something the app does.
+// Written for one reader: the owner of a cafe or a bubble tea shop. One idea, clear in the first screen: customers pay, the
+// shop's stamp lands by itself, and they come back. Everything claimed here is something the app does today.
 // The photographs in public/art/money-* are clean plates; every word and control is real HTML. The hero and the closing
 // band have fixed light and dark tones, so they keep their own text colours in either theme.
 
 export const metadata: Metadata = {
-  title: { absolute: "jwallet: keep more of every sale" },
-  description: "A checkout for your shop and a wallet for your regulars. A $4.50 coffee costs you 7¢ when they pay from it, not 43¢ by card.",
+  title: { absolute: "jwallet: turn first-time customers into regulars" },
+  description: "Stamps and cash back, built into paying. For cafes and bubble tea shops. No paper cards, no phone numbers, no app to build.",
 };
 
+const STEPS = [
+  ["Choose what regulars get", "Every 10th visit free, or some money back on each one. You set it, and you can change it any time."],
+  ["Put your code on the counter", "Customers scan it and pay on their phone. No card reader, and nothing for them to install."],
+  ["They come back for the rest", "The stamp lands as they pay. When the card is full, the free one is waiting on their phone."],
+] as const;
+
 const COUNTER = [
-  ["Sell with a link", "Name a price, then send the link or print its QR code. Customers pay by card without signing up."],
-  ["Refund in a click", "All of it or part of it, back to however they paid."],
-  ["Answer a dispute", "Send your side of the story before the deadline, from the same page."],
-  ["See it reach your bank", "Each payout lists the sales, refunds and fees inside it."],
-  ["Bring your team", "Invite people and choose what each of them can do."],
-  ["Receipts by email", "Customers get one for every payment and refund."],
+  ["See if it works", "Sales to people who came back, week by week, next to what the rewards cost you."],
+  ["A till on any tablet", "Ring up drinks, add a tip, and let each barista sign in with four digits."],
+  ["Sell with a link", "Name a price, then send the link or print its QR code."],
+  ["Refund in a click", "All of it or part of it. The stamp goes back too."],
+  ["Discount codes", "A slow Tuesday, a first visit, a hundred uses and then it stops."],
+  ["Paid into your bank", "Each payout lists the sales, refunds and fees inside it."],
 ] as const;
 
 export default function Home() {
@@ -36,38 +42,55 @@ export default function Home() {
       <main className="flex-1">
         <section className="relative isolate overflow-clip bg-[#e2e1df] text-neutral-950">
           <Image src="/art/money-hero.webp" alt="" fill priority sizes="100vw" className="-z-10 object-cover object-[center_62%]" />
-          <div className="relative z-10 mx-auto flex max-w-6xl flex-col items-center px-5 pt-30 text-center md:pt-34">
-            <h1 className="font-display rise-in text-[2.9rem] leading-[1.02] text-balance sm:text-6xl md:text-[5.25rem]">
-              Keep more
-              <br />
-              of every sale.
+          <div className="relative z-10 mx-auto flex max-w-6xl flex-col items-center px-5 pt-28 text-center md:pt-32">
+            <p className="rise-in text-[0.95rem] font-medium text-neutral-700">For cafes and bubble tea shops</p>
+            <h1 className="font-display rise-in mt-4 max-w-4xl text-[2.6rem] leading-[1.03] text-balance max-[22rem]:text-[2.2rem] sm:text-6xl md:text-[4.75rem]">
+              Turn first-time customers into regulars.
             </h1>
             <p className="rise-in mt-6 max-w-xl text-lg text-balance text-neutral-800 md:text-xl" style={{ "--i": 1 } as React.CSSProperties}>
-              A checkout for your shop and a wallet for your regulars. A $4.50 coffee costs you 7¢ when they pay from it, not 43¢ by card.
+              Your stamp card, built into paying. Customers pay with jwallet, the stamp lands by itself, and the free one brings them back.
             </p>
             <div className="rise-in mt-8" style={{ "--i": 2 } as React.CSSProperties}>
               <Actions className="justify-center" />
             </div>
 
             <div className="rise-in mt-12 mb-14 md:mt-14 md:mb-16" style={{ "--i": 3 } as React.CSSProperties}>
-              <HeroSale />
+              <StampPhone />
             </div>
           </div>
 
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#141414] to-transparent" />
         </section>
 
+        <section aria-labelledby="how" className="reveal mx-auto max-w-6xl px-5 pt-24 md:pt-32">
+          <h2 id="how" className="font-display max-w-3xl text-[2.15rem] leading-[1.1] text-balance md:text-[2.7rem]">
+            A loyalty programme like the big chains have, without building an app.
+          </h2>
+          <ol className="mt-10 grid gap-x-10 gap-y-9 md:grid-cols-3">
+            {STEPS.map(([title, body], i) => (
+              <li key={title} className="border-foreground border-t pt-4">
+                <span aria-hidden className="tabular text-muted-foreground text-sm">
+                  {i + 1}
+                </span>
+                <h3 className="mt-2 text-lg font-semibold tracking-tight">{title}</h3>
+                <p className="text-muted-foreground mt-1.5 max-w-sm text-pretty">{body}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
         <section className="reveal mx-auto max-w-6xl px-5 pt-24 md:pt-32">
-          <YourMonth />
+          <FreeOne />
           <p className="text-muted-foreground mt-4 px-1 text-xs text-pretty">
-            Card cost is the usual US online rate, 2.9% + 30¢ a sale, as published by Stripe, Square Plus and Shopify Basic in December 2026.
+            Card fee is the usual US online rate, 2.9% + 30¢ a sale, as published by Stripe, Square Plus and Shopify Basic in December 2026. A visit paid from a
+            jwallet balance costs you 1.5%.
           </p>
         </section>
 
-        {/* The customer's reasons, or nobody would keep a balance. */}
+        {/* The customer's reasons, or nobody would come back for the second stamp. */}
         <section className="reveal mx-auto grid max-w-6xl items-center gap-12 px-5 py-24 md:grid-cols-[46fr_54fr] md:gap-16 md:py-32">
           <div>
-            <p className="text-muted-foreground mb-8 text-[1.05rem]">Why your regulars will use it</p>
+            <p className="text-muted-foreground mb-8 text-[1.05rem]">Why your customers will like it</p>
             <PayTabs />
           </div>
           <div className="relative pb-14 md:pb-10" aria-hidden>
@@ -81,15 +104,15 @@ export default function Home() {
             />
             <ReceiptPaper
               className="absolute right-3 bottom-0 w-64 rotate-[5deg] md:-left-12 md:right-auto md:w-72 md:-rotate-6"
-              name="Osteria Lume"
-              coin={<ReceiptCoin name="Osteria Lume" />}
-              amount="$64.00"
+              name="Fern & Field Coffee"
+              coin={<ReceiptCoin name="Fern & Field Coffee" />}
+              amount="$0.00"
               rows={[
-                ["Order", "#1004"],
-                ["Paid with", "jwallet balance"],
+                ["Flat white and a bun", "$8.00"],
+                ["8th visit", "−$8.00"],
               ]}
-              reference="JW 1004 6400"
-              stamp="Paid"
+              reference="JW 1004 0800"
+              stamp="On us"
             />
           </div>
         </section>
@@ -97,7 +120,7 @@ export default function Home() {
         <section className="reveal mx-auto max-w-6xl px-5 pb-24 md:pb-32">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <h2 className="font-display text-[2.15rem] leading-[1.1] text-balance md:text-[2.7rem]">Everything behind the counter.</h2>
-            <p className="text-muted-foreground max-w-sm text-[1.05rem] text-pretty md:pb-2 md:text-right">Cards and balances, in one place, with nothing to install.</p>
+            <p className="text-muted-foreground max-w-sm text-[1.05rem] text-pretty md:pb-2 md:text-right">Payments, rewards and your till in one place, on what you already own.</p>
           </div>
           <div className="relative isolate mt-10 overflow-hidden rounded-[2rem] bg-neutral-900">
             <Image

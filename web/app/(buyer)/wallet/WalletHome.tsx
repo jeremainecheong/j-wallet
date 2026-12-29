@@ -133,11 +133,11 @@ export function WalletHome() {
           />
           <LogoMark className="size-11 shadow-lg" />
           <h1 className="font-display mt-16 max-w-[15rem] text-[2.15rem] leading-[1.08]">
-            Your wallet, <em className="text-foil">one tap</em> from paid.
+            Pay as usual. <em className="text-foil">Get one free.</em>
           </h1>
-          <p className="text-vault-muted mt-3 text-sm">A balance, saved cards and one-tap checkout. Sandbox money only.</p>
+          <p className="text-vault-muted mt-3 text-sm">Stamps and cash back from every jwallet shop, in one place on your phone. Test money only.</p>
         </div>
-        <SignInCard title="Sign in to your wallet" onSignedIn={reload} />
+        <SignInCard title="Open your wallet" onSignedIn={reload} />
       </div>
     );
   }

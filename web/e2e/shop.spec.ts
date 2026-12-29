@@ -20,7 +20,7 @@ test("a new shop signs up, sends a link and is paid by a new buyer", async ({ pa
   await page.getByLabel("Business name").fill("Reed Bakes");
   await page.getByRole("button", { name: "Open my business" }).click();
   await page.waitForURL("**/dashboard");
-  await expect(page.getByRole("heading", { name: "Your first order starts here" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Get your first regular" })).toBeVisible();
   await expectUsable(page);
 
   await page.getByRole("button", { name: "New order" }).first().click();
