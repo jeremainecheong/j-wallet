@@ -25,6 +25,11 @@ module Jwallet
           # Creates an item, or changes the one named by id.
           rpc :SaveTillItem, ::Jwallet::Core::V1::SaveTillItemRequest, ::Jwallet::Core::V1::TillItem
           rpc :ArchiveTillItem, ::Jwallet::Core::V1::ArchiveTillItemRequest, ::Jwallet::Core::V1::TillItem
+          # How many are left, from whoever just looked at the shelf.
+          rpc :SetTillItemStock, ::Jwallet::Core::V1::SetTillItemStockRequest, ::Jwallet::Core::V1::TillItem
+          rpc :AddProductPhoto, ::Jwallet::Core::V1::AddProductPhotoRequest, ::Jwallet::Core::V1::AddProductPhotoResponse
+          # Anyone may see it.
+          rpc :GetProductPhoto, ::Jwallet::Core::V1::GetProductPhotoRequest, ::Jwallet::Core::V1::GetProductPhotoResponse
           rpc :CreateTillSale, ::Jwallet::Core::V1::CreateTillSaleRequest, ::Jwallet::Core::V1::TillSale
           rpc :GetTillSale, ::Jwallet::Core::V1::GetTillSaleRequest, ::Jwallet::Core::V1::TillSale
           # Paid sales, newest first, paged with a cursor.
