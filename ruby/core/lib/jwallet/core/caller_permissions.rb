@@ -157,6 +157,10 @@ module Jwallet
              list_subscription_uses undo_subscription_use] => %w[edge_api],
           %w[run_subscriptions] => %w[orchestrator]
         },
+        "RiskService" => {
+          %w[decide_risk_review add_risk_entry remove_risk_entry try_risk_rule add_risk_rule remove_risk_rule
+             get_shop_protection update_shop_protection] => %w[edge_api]
+        },
         "SavingsService" => {
           %w[list_pots update_pot close_pot set_round_ups turn_off_round_ups move_round_ups] => %w[edge_api],
           %w[create_pot get_pot move_pot_money] => %w[edge_api loadgen],

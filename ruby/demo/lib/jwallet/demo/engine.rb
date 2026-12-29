@@ -98,12 +98,13 @@ module Jwallet
         backdate = Backdate.new(@admin, log: @log)
         backdate.call(Timeline.drain, since:)
         Bills.plan_reminders(@db)
+        show("building", 91, "Catching a thief")
+        catch_thieves(world, script, backdate)
         show("building", 92, "Delivering the post")
         ends_at = Time.at(script.ends_at)
         regulars = ComingBack.new(db: @db, admin: @admin, world:, ends_at:)
         regulars.call
         PostRoom.new(@admin).call(Timeline.drain_events, ends_at:) { |since| regulars.post(since:) }
-        Watch.new(@admin, log: @log).look_back
         show("building", 94, "Checking the books")
         check_books(script)
         world.save(@admin, status: "READY")
@@ -119,6 +120,16 @@ module Jwallet
         builder = Builder.new(actions:, script:, log: @log, progress:)
         Risk.with_mode("off") { builder.play } # Watch looks back afterwards, at the right dates
         @log.call("demo: #{builder.mishaps} mishaps") if builder.mishaps.positive?
+      end
+
+      # The events of both parts stay together for PostRoom.
+      def catch_thieves(world, script, backdate)
+        Watch.new(@admin, log: @log).look_back
+        since = @admin.get(Sequel.lit("clock_timestamp()"))
+        actions = Actions.new(db: @db, admin: @admin, stripe: @stripe, world:)
+        desk = Door.new(db: @db, admin: @admin, world:)
+        Trouble.new(actions, script.ends_at, desk: -> { desk.operator.fetch("session_token") }, log: @log).play
+        backdate.call(Timeline.drain, since:)
       end
 
       def check_books(script)

@@ -1,0 +1,162 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "jwallet/core/v1/common.proto";
+import "jwallet/core/v1/refunds.proto";
+
+// Fraud checks, for the people who decide about them: staff, and each shop
+// about payments to it. The checks themselves happen inside the payment,
+// transfer, top-up and payout RPCs. Staff read reviews from the database (the
+// ops API); everything here that changes something takes the token of the
+// operator's session, and core decides whether they may.
+service RiskService {
+  // Settles a review, once. Asking again with the same answer returns the same.
+  rpc DecideRiskReview(DecideRiskReviewRequest) returns (DecideRiskReviewResponse);
+  // Always stops, or always lets through, a customer or a shop.
+  rpc AddRiskEntry(AddRiskEntryRequest) returns (AddRiskEntryResponse);
+  rpc RemoveRiskEntry(RemoveRiskEntryRequest) returns (RemoveRiskEntryResponse);
+  // What a rule would have done in the last 30 days. Changes nothing.
+  rpc TryRiskRule(TryRiskRuleRequest) returns (TryRiskRuleResponse);
+  rpc AddRiskRule(AddRiskRuleRequest) returns (AddRiskRuleResponse);
+  rpc RemoveRiskRule(RemoveRiskRuleRequest) returns (RemoveRiskRuleResponse);
+  // What a shop sees: its settings, and what was stopped for it.
+  rpc GetShopProtection(GetShopProtectionRequest) returns (ShopProtection);
+  rpc UpdateShopProtection(UpdateShopProtectionRequest) returns (ShopProtection);
+}
+
+message DecideRiskReviewRequest {
+  string operator_token = 1;
+  string review_id = 2;
+  // true: it was fine. false: it was fraud, and a payment is refunded.
+  bool approve = 3;
+  string note = 4;
+  // What to remember from it: "buyer", "card", "device" or "merchant". Always
+  // stopped from now on after a no; after a yes, always let through (buyer and
+  // merchant only).
+  repeated string remember = 5;
+  string ip = 6;
+}
+
+message DecideRiskReviewResponse {
+  // APPROVED or DECLINED.
+  string status = 1;
+  // Card refunds among these still have to be sent.
+  repeated Refund refunds = 2;
+}
+
+message AddRiskEntryRequest {
+  string operator_token = 1;
+  // "buyer" or "merchant".
+  string kind = 2;
+  // Their id; for a buyer also their email address.
+  string value = 3;
+  // true: always let through. false: always stop.
+  bool trust = 4;
+  string note = 5;
+  string ip = 6;
+}
+
+message AddRiskEntryResponse {
+  string id = 1;
+}
+
+message RemoveRiskEntryRequest {
+  string operator_token = 1;
+  string id = 2;
+  string ip = 3;
+}
+
+message RemoveRiskEntryResponse {}
+
+message RiskCondition {
+  // A fact the checks collect, such as "amount" or "cards_tried".
+  string signal = 1;
+  // "at_least", "at_most" or "is" (yes or no, with value 1 or 0).
+  string op = 2;
+  double value = 3;
+}
+
+message RiskRule {
+  string name = 1;
+  // card_payment, wallet_payment, top_up, transfer or payout.
+  string operation = 2;
+  // All of these have to hold.
+  repeated RiskCondition conditions = 3;
+  // ALLOW, HOLD or BLOCK.
+  string action = 4;
+}
+
+message TryRiskRuleRequest {
+  string operator_token = 1;
+  RiskRule rule = 2;
+}
+
+message TryRiskRuleResponse {
+  int32 checked = 1;
+  int32 matched = 2;
+  Money matched_amount = 3;
+  // Of the matched ones, how many turned out to be fraud.
+  int32 fraud = 4;
+  // Of the matched ones, how many are treated the same way already.
+  int32 unchanged = 5;
+}
+
+message AddRiskRuleRequest {
+  string operator_token = 1;
+  RiskRule rule = 2;
+  string ip = 3;
+}
+
+message AddRiskRuleResponse {
+  string id = 1;
+}
+
+message RemoveRiskRuleRequest {
+  string operator_token = 1;
+  string id = 2;
+  string ip = 3;
+}
+
+message RemoveRiskRuleResponse {}
+
+message GetShopProtectionRequest {
+  string merchant_id = 1;
+}
+
+message UpdateShopProtectionRequest {
+  string merchant_id = 1;
+  string strictness = 2;
+  int64 guest_limit = 3;
+  // Who changed it.
+  string actor = 4;
+}
+
+// A payment to the shop that was stopped, or whose money is kept back while
+// somebody looks at it.
+message ProtectedPayment {
+  string order_id = 1;
+  Money amount = 2;
+  // STOPPED, CHECKING, PAID_OUT (looked at and fine), REFUNDED or CLOSED (settled by
+  // a refund or a dispute before anybody decided).
+  string status = 3;
+  // For the shop to read.
+  repeated string reasons = 4;
+  int64 created_at_unix = 5;
+}
+
+message ShopProtection {
+  // RELAXED, STANDARD or STRICT.
+  string strictness = 1;
+  // Most a guest pays by card without signing in; 0 for no limit.
+  int64 guest_limit = 2;
+  // The last 30 days.
+  int32 checked = 3;
+  int32 stopped = 4;
+  Money stopped_amount = 5;
+  // Kept back right now.
+  int32 checking = 6;
+  Money checking_amount = 7;
+  // Newest first.
+  repeated ProtectedPayment payments = 8;
+}

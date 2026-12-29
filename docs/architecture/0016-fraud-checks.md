@@ -33,6 +33,11 @@ every payment is one more thing that can break a payment.
   browser. Addresses many honest people share (a market, a phone network) count only with declined cards, and only for somebody we do not know.
 - **Refusals do not teach.** The customer hears what they can do, never which rule it was. A refusal is final for its
   idempotency key, like every other.
+- **Staff decide in the ops console, core decides who may.** A decision goes to core with the operator's own session, moves the money, writes to
+  the customer and to the audit log in one transaction (`RiskDesk`). Operators settle reviews and keep the lists; only
+  administrators write rules, and a rule is tried on the last 30 days before it can be switched on.
+- **A shop sees results, not suspicions.** Its Protection page has what was stopped or is being checked, with reasons in its own words, never a name
+  or a score. It chooses between three levels of care and may ask strangers to sign in above an amount.
 - **The past is a test.** `ruby/core/bin/risk-replay` puts all history through the current rules, as it was at each moment, and
   counts the honest people stopped. Run it before changing a rule.
 
