@@ -1,5 +1,5 @@
-# Everything the internet can reach. The ops console (/ops, /customers, /risk,
-# /ledger, /recon, /disputes, /audit) is for staff, so it is left out and answers 404 here.
+# Everything the internet can reach. The ops console (/ops, /risk, /ledger, /recon,
+# /disputes, /audit, /customers, /incidents, /help-desk, /personal-data) is for staff, so it is left out and answers 404 here.
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
@@ -11,7 +11,7 @@ spec:
     certResolver: letsencrypt
   routes:
     - kind: Rule
-      match: Host(`jwallet.example.com`) && !PathRegexp(`(?i)^/+(customers|ledger|risk|recon|disputes|audit|ops)([/.?]|$)`)
+      match: Host(`jwallet.example.com`) && !PathRegexp(`(?i)^/+(ledger|risk|recon|disputes|audit|ops|customers|incidents|help-desk|personal-data)([/.?]|$)`)
       priority: 1
       middlewares:
         - name: security-headers
