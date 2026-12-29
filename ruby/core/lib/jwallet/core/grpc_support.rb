@@ -31,7 +31,7 @@ module Jwallet
       PRECONDITION_ERRORS = [Orders::NotPayable, Onboarding::NotEligible, Identity::LimitExceeded, Refunds::Disputed,
                              Merchants::LiveModeClosed, Merchants::TooManyKeys, ::Billing::LimitReached, ::Till::SaleClosed,
                              ::Rewards::Changed, ::Store::Refused, ::Customers::NotSendable, ::Staff::Refused,
-                             Discounts::Refused, ::Invoices::Refused].freeze
+                             Discounts::Refused, ::Invoices::Refused, ::Risk::Refused].freeze
 
       private
 
@@ -68,7 +68,7 @@ module Jwallet
       def precondition_code(error)
         case error
         when Identity::LimitExceeded, ::Till::SaleClosed, ::Store::Refused, ::Customers::NotSendable, ::Staff::Refused,
-             Discounts::Refused, ::Invoices::Refused then error.code
+             Discounts::Refused, ::Invoices::Refused, ::Risk::Refused then error.code
         else PRECONDITION_CODES.find { |type, _| error.is_a?(type) }&.last || "order_not_payable"
         end
       end

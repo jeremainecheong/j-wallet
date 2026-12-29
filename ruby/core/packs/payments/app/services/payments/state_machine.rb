@@ -63,6 +63,7 @@ module Payments
                                                unknown_reason: nil, unknown_from: nil, updated_at: Sequel::CURRENT_TIMESTAMP)
       updated = @db[ATTEMPTS].where(id: row[:id]).first
       CardPayments.settlement_for(updated).failed(@db, updated.merge(previous_status: row[:status]))
+      KeptBack.not_paid(@db, updated)
       CardPayments.to_h(updated)
     end
 
@@ -159,8 +160,12 @@ module Payments
     def settle(attempt, target, intent, source)
       handler = CardPayments.settlement_for(attempt)
       case target
-      when "CAPTURED" then handler.captured(@db, attempt, capture_from(intent, source))
-      when "DECLINED", "FAILED", "CANCELED" then handler.failed(@db, attempt)
+      when "CAPTURED"
+        handler.captured(@db, attempt, capture_from(intent, source))
+        KeptBack.paid(@db, attempt[:order_id]) if attempt[:order_id]
+      when "DECLINED", "FAILED", "CANCELED"
+        handler.failed(@db, attempt)
+        KeptBack.not_paid(@db, attempt)
       when "AUTHORIZED" then handler.authorized(@db, attempt) if handler.respond_to?(:authorized)
       when "PROCESSING" then handler.processing(@db, attempt) if handler.respond_to?(:processing)
       end

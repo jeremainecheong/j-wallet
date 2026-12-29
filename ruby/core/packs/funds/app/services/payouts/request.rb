@@ -9,7 +9,7 @@ module Payouts
   class Request
     OPERATION = "payouts.request"
     # Final for the key: a late copy must not go out after the shop was told no.
-    REFUSALS = { Refused => %i[code message] }.freeze
+    REFUSALS = { Refused => %i[code message], **Risk::REFUSALS }.freeze
     MESSAGES = {
       "not_eligible" => "this business cannot receive payouts yet",
       "bank_changed" => "your bank details changed less than a day ago; payouts start again a day after the change",
@@ -31,9 +31,12 @@ module Payouts
     def call(actor:, key:, merchant_id:, currency:, gross:, method:, fee:, requested_by: nil)
       validate!(merchant_id, gross, method, fee, requested_by)
       params = { merchant_id:, currency:, gross:, method:, fee: }
+      amount = Jwallet::Shared::Money.new(amount_minor: gross, currency:)
+      risk = Risk.check(operation: "payout", actor:, key:, amount:, merchant_id:)
       result = Idempotency.settle(@db, actor:, operation: OPERATION, key:, params:, refusals: REFUSALS) do
-        create(**params, requested_by:)
+        create(**params, requested_by:) { risk.enforce!(@db) }
       end
+      risk.record(result.fetch("payout_id"))
       Payouts.to_h(Payouts.find!(@db, result.fetch("payout_id")))
     end
 
@@ -54,6 +57,7 @@ module Payouts
       refuse!(instant ? options.instant_blocked : options.blocked)
       check_amount!(options, gross, instant)
       check_fee!(instant ? InstantTerms.fee(gross) : 0, fee)
+      yield
       options.claim.take(gross:, fee:, method:, requested_method: method, origin: "REQUEST", requested_by:,
                          stripe_account_id: options.destination.fetch(:stripe_account_id), **Bank.columns(options.bank))
     end

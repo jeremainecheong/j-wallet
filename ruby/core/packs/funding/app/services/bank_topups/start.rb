@@ -17,6 +17,7 @@ module BankTopups
       Policy.new(@db, wallet).check_usable!(account)
       check_open!(wallet)
       Wallet::Limits.check_topup!(@db, wallet, amount)
+      yield if block_given?
       insert(wallet, account, amount, auto)
     end
 
