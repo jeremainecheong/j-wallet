@@ -24,6 +24,9 @@ module Payments
                   FAILED CANCELED UNKNOWN].freeze
     TERMINAL = %w[CAPTURED DECLINED FAILED CANCELED].freeze
     SOURCES = %w[api lookup webhook].freeze
+    # The least Stripe charges to a card, in minor units ($0.50). edge_api's
+    # Checkout::CARD_MINIMUM says the same to buyers.
+    MINIMUM = 50
 
     class NotFound < StandardError; end
     # The request does not fit the attempt's state, for example capturing an
@@ -47,6 +50,8 @@ module Payments
       Jwallet::Shared::Db.transaction(db) do
         Idempotency.run(db, actor:, operation: "payments.card.start", key:, params:) do
           order = Orders.lock_for_payment!(db, order_id)
+          raise Orders::NotPayable, "a card payment must be at least #{MINIMUM} minor units" if order[:amount] < MINIMUM
+
           Merchants.lock_payable!(db, order[:merchant_id])
           attempt_id = insert_attempt!(db, kind: "ORDER", order_id: order[:id], amount: order[:amount],
                                            currency: order[:currency],

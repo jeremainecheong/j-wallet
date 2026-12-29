@@ -1,0 +1,15 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Stops one product for one buyer or shop, or allows it again. Run it without
+# arguments for the usage.
+require "bundler/setup"
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+require "jwallet/core"
+require "jwallet/core/restrict_command"
+
+begin
+  puts Jwallet::Core::RestrictCommand.new(Jwallet::Core.db).call(*ARGV)
+rescue Jwallet::Core::RestrictCommand::Refused => e
+  abort e.message
+end

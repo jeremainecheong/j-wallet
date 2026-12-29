@@ -154,6 +154,7 @@ module Identity
         id = SecureRandom.uuid
         db[RESTRICTIONS].insert(id:, buyer_id:, product:, reason:, created_by: actor)
         emit(db, buyer_id, "buyer.restriction_added", restriction_id: id, product:, reason:)
+        audit(db, "buyer.restricted", actor, buyer_id, restriction_id: id, product:, reason:)
         restriction_view(db[RESTRICTIONS].where(id:).first)
       end
     end
@@ -169,6 +170,7 @@ module Identity
       unless row[:lifted_at]
         db[RESTRICTIONS].where(id: restriction_id).update(lifted_by: actor, lifted_at: Sequel::CURRENT_TIMESTAMP)
         emit(db, row[:buyer_id], "buyer.restriction_lifted", restriction_id:, product: row[:product])
+        audit(db, "buyer.restriction_lifted", actor, row[:buyer_id], restriction_id:, product: row[:product])
       end
       restriction_view(db[RESTRICTIONS].where(id: restriction_id).first)
     end
@@ -192,11 +194,15 @@ module Identity
   end
   private_class_method :next_action, :policy_from
 
+  def audit(db, action, actor, buyer_id, **details)
+    Audit.record(db, action:, actor_type: "operator", actor_id: actor, target: "buyer:#{buyer_id}", details:)
+  end
+
   def restriction_view(row)
     {
       "restriction_id" => row[:id], "product" => row[:product], "reason" => row[:reason],
       "created_by" => row[:created_by], "lifted" => !row[:lifted_at].nil?
     }
   end
-  private_class_method :restriction_view
+  private_class_method :audit, :restriction_view
 end

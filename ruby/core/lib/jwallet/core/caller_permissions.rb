@@ -72,7 +72,9 @@ module Jwallet
         },
         "MerchantsService" => {
           %w[create_merchant create_api_key] => %w[edge_api loadgen],
-          %w[authenticate_api_key revoke_api_key] => %w[edge_api]
+          %w[authenticate_api_key] => %w[edge_api],
+          # The dashboard uses revoke_team_api_key, which checks roles.
+          %w[revoke_api_key] => NOBODY
         },
         "OnboardingService" => {
           %w[submit_application get_onboarding] => %w[edge_api],

@@ -1,8 +1,5 @@
 # Cross-service tests
 
-- `acceptance/`: scenarios 1 to 9 from the architecture (wallet race, lost response, crash before notify,
-  concurrent refunds, balances from postings, duplicate webhooks, lost payout response, KYB failure after a
-  sale, reporting rebuild), driving only the public APIs.
 - `chaos/`: fault tests (lost responses, duplicate and reordered requests and webhooks, core killed mid-load),
   each asserting one financial effect. See chaos/README.md.
 - `e2e/`: buyer checkout by card with every process real and Stripe faked: a card payment must reach a
