@@ -29,6 +29,12 @@ module Jwallet
           rpc :ListWebhookDeliveries, ::Jwallet::Core::V1::ListWebhookDeliveriesRequest, ::Jwallet::Core::V1::ListWebhookDeliveriesResponse
           # Queues one more attempt of an event to an endpoint, whatever its state.
           rpc :ResendWebhookEvent, ::Jwallet::Core::V1::ResendWebhookEventRequest, ::Jwallet::Core::V1::ResendWebhookEventResponse
+          # Queues every delivery to the endpoint that ran out of attempts.
+          rpc :ResendFailedWebhookEvents, ::Jwallet::Core::V1::ResendFailedWebhookEventsRequest, ::Jwallet::Core::V1::ResendFailedWebhookEventsResponse
+          # Queues an invented event, sent once and signed like a real one.
+          rpc :SendTestWebhookEvent, ::Jwallet::Core::V1::SendTestWebhookEventRequest, ::Jwallet::Core::V1::SendTestWebhookEventResponse
+          # One delivery with the body that was sent and what each attempt met.
+          rpc :GetWebhookDelivery, ::Jwallet::Core::V1::GetWebhookDeliveryRequest, ::Jwallet::Core::V1::GetWebhookDeliveryResponse
         end
 
         Stub = Service.rpc_stub_class

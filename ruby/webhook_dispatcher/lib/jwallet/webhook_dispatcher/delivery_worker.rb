@@ -13,7 +13,7 @@ module Jwallet
     # token: a worker that outlived its lease cannot overwrite the outcome of a
     # newer attempt.
     class DeliveryWorker
-      Claim = Data.define(:event_id, :endpoint_id, :attempt, :trigger, :body, :event_type, :traceparent)
+      Claim = Data.define(:event_id, :endpoint_id, :attempt, :trigger, :body, :event_type, :traceparent, :test)
 
       def initialize(db: WebhookDispatcher.db, config: WebhookDispatcher.config, sender: nil,
                      logger: WebhookDispatcher.logger, clock: -> { Time.now })
@@ -83,7 +83,7 @@ module Jwallet
         claims.size
       end
 
-      CLAIMED = %i[event_id endpoint_id attempts pending_trigger body event_type traceparent].freeze
+      CLAIMED = %i[event_id endpoint_id attempts pending_trigger body event_type traceparent test].freeze
 
       # Takes up to limit due deliveries, oldest first, skipping endpoints in
       # except and rows other workers are claiming.
@@ -96,11 +96,13 @@ module Jwallet
                                  .update(attempts: Sequel[:d][:attempts] + 1,
                                          next_attempt_at: in_seconds(@config.lease_seconds))
         end
-        rows.map do |row|
-          Claim.new(event_id: row[:event_id], endpoint_id: row[:endpoint_id], attempt: row[:attempts],
-                    trigger: row[:pending_trigger], body: row[:body], event_type: row[:event_type],
-                    traceparent: row[:traceparent])
-        end
+        rows.map { |row| to_claim(row) }
+      end
+
+      def to_claim(row)
+        Claim.new(event_id: row[:event_id], endpoint_id: row[:endpoint_id], attempt: row[:attempts],
+                  trigger: row[:pending_trigger], body: row[:body], event_type: row[:event_type],
+                  traceparent: row[:traceparent], test: row[:test])
       end
 
       # Each attempt continues the trace of the payment the event is about. The
@@ -173,7 +175,7 @@ module Jwallet
         }
         if result.success?
           common.merge(status: "SUCCEEDED", delivered_at: Sequel::CURRENT_TIMESTAMP)
-        elsif @policy.exhausted?(claim.attempt)
+        elsif claim.test || @policy.exhausted?(claim.attempt)
           common.merge(status: "FAILED")
         else
           common.merge(next_attempt_at: in_seconds(@policy.delay_after(claim.attempt)))

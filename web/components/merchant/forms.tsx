@@ -1,7 +1,7 @@
 "use client";
 
 import { Form } from "@/components/Form";
-import { Check, Copy, ExternalLink, Loader2, Plus, RotateCcw, Send, Undo2, X } from "@/components/icons";
+import { Check, Copy, ExternalLink, Loader2, Plus, RotateCcw, Undo2, X } from "@/components/icons";
 import Link from "next/link";
 import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
 
@@ -10,10 +10,7 @@ import { toast } from "sonner";
 import {
   changeOrder,
   createOrder,
-  createWebhook,
-  disableWebhook,
   refundOrder,
-  resendWebhook,
 } from "@/app/(merchant)/dashboard/actions";
 import { FormError, useDialogState, useRequestKey } from "@/components/merchant/formState";
 import { cardStatus } from "@/lib/merchant/words";
@@ -230,95 +227,6 @@ export function RefundDialog({ orderId, currency, remaining }: { orderId: string
         </Form>
       </DialogContent>
     </Dialog>
-  );
-}
-
-const EVENT_CHOICES = ["*", "order.completed", "payment.succeeded", "payment.failed", "refund.succeeded", "refund.failed"];
-
-export function NewWebhookDialog() {
-  const [state, submit, pending] = useActionState(createWebhook, null);
-  const action = useRequestKey(state, submit);
-  const dialog = useDialogState(state, pending);
-  const created = dialog.shown?.ok ? dialog.shown.endpoint : null;
-  return (
-    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
-      <DialogTrigger asChild>
-        <Button>
-          <Plus /> Add endpoint
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
-        {created ? (
-          <div className="grid gap-4">
-            <DialogHeader>
-              <DialogTitle>Endpoint added</DialogTitle>
-              <DialogDescription>Copy the signing secret now. It is shown only once.</DialogDescription>
-            </DialogHeader>
-            <div className="flex items-center gap-2">
-              <code className="bg-muted flex-1 truncate rounded-md border px-3 py-2 font-mono text-xs">{created.secret}</code>
-              {created.secret && <CopyButton value={created.secret} />}
-            </div>
-            <DialogFooter>
-              <Button onClick={dialog.close}>Done</Button>
-            </DialogFooter>
-          </div>
-        ) : (
-          <Form action={action} className="grid gap-4">
-            <DialogHeader>
-              <DialogTitle>Add a webhook endpoint</DialogTitle>
-              <DialogDescription>jwallet tells this address about each event you pick, and tries again if it does not answer.</DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-2">
-              <Label htmlFor="webhook-url">Endpoint URL</Label>
-              <Input id="webhook-url" name="url" type="url" placeholder="https://example.com/webhooks" required />
-            </div>
-            <fieldset className="grid gap-2">
-              <legend className="mb-2 text-sm font-medium">Events</legend>
-              {EVENT_CHOICES.map((event) => (
-                <label key={event} className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" name="events" value={event} defaultChecked={event === "*"} className="accent-primary size-4" />
-                  <span className="font-mono text-xs">{event === "*" ? "* (every event)" : event}</span>
-                </label>
-              ))}
-            </fieldset>
-            <FormError state={dialog.shown} />
-            <DialogFooter>
-              <Button type="submit" disabled={pending}>
-                {pending && <Loader2 className="animate-spin" />}
-                Add endpoint
-              </Button>
-            </DialogFooter>
-          </Form>
-        )}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-export function DisableWebhookButton({ endpointId }: { endpointId: string }) {
-  const [state, action, pending] = useActionState(disableWebhook, null);
-  return (
-    <Form action={action} className="flex items-center gap-2">
-      <input type="hidden" name="endpointId" value={endpointId} />
-      <Button type="submit" size="sm" variant="outline" disabled={pending}>
-        {pending ? <Loader2 className="animate-spin" /> : <X />} Disable
-      </Button>
-      {state && !state.ok && <span className="text-destructive text-xs">{state.error}</span>}
-    </Form>
-  );
-}
-
-export function ResendButton({ endpointId, eventId }: { endpointId: string; eventId: string }) {
-  const [state, action, pending] = useActionState(resendWebhook, null);
-  return (
-    <Form action={action} className="inline-flex items-center gap-2">
-      <input type="hidden" name="endpointId" value={endpointId} />
-      <input type="hidden" name="eventId" value={eventId} />
-      <Button type="submit" size="sm" variant="ghost" disabled={pending} aria-label="Resend">
-        {pending ? <Loader2 className="animate-spin" /> : state?.ok ? <Check /> : <Send />}
-      </Button>
-      {state && !state.ok && <span className="text-destructive text-xs">{state.error}</span>}
-    </Form>
   );
 }
 

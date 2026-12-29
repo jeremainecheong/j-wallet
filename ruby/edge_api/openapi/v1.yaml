@@ -712,6 +712,10 @@ paths:
           in: query
           description: How many to return, 1 to 100.
           schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: status
+          in: query
+          description: Only deliveries in this state.
+          schema: { type: string, enum: [pending, succeeded, failed, cancelled] }
         - $ref: "#/components/parameters/StartingAfter"
         - $ref: "#/components/parameters/Version"
       responses:
@@ -755,40 +759,348 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/Unavailable" }
-# What each event type means and the shape of its data. Every request is a
-# POST of an Event with the JWallet-Signature header.
+  /v1/webhook_endpoints/{id}/deliveries/{event_id}:
+    get:
+      operationId: retrieveWebhookDelivery
+      tags: [Webhook endpoints]
+      summary: Retrieve a delivery
+      description: One delivery with the exact body that was sent, and what your server answered each time.
+      x-sdk: { resource: webhook_endpoints, method: retrieve_delivery }
+      parameters:
+        - $ref: "#/components/parameters/WebhookEndpointId"
+        - { name: event_id, in: path, required: true, description: The event's id., schema: { type: string } }
+        - $ref: "#/components/parameters/Version"
+      responses:
+        "200":
+          description: The delivery
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebhookDeliveryDetail" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/webhook_endpoints/{id}/test:
+    post:
+      operationId: sendTestWebhookEvent
+      tags: [Webhook endpoints]
+      summary: Send a test event
+      description: >-
+        Sends the endpoint an invented event, signed like a real one, so you can see your server answer. Its body has
+        test_event set to true and its ids belong to nothing. It is sent once, whatever events the endpoint is subscribed to.
+      x-sdk: { resource: webhook_endpoints, method: send_test }
+      parameters:
+        - $ref: "#/components/parameters/WebhookEndpointId"
+        - $ref: "#/components/parameters/Version"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WebhookTestParams" }
+            example: { event_type: order.completed }
+          application/x-www-form-urlencoded:
+            schema: { $ref: "#/components/schemas/WebhookTestParams" }
+      responses:
+        "200":
+          description: The queued delivery
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebhookDelivery" }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/webhook_endpoints/{id}/resend_failed:
+    post:
+      operationId: resendFailedWebhookEvents
+      tags: [Webhook endpoints]
+      summary: Resend everything that failed
+      description: >-
+        Queues every delivery that ran out of attempts, oldest first and up to 1,000 at a time. Use it once your server is
+        back. Call it again while has_more is true.
+      x-sdk: { resource: webhook_endpoints, method: resend_failed }
+      parameters:
+        - $ref: "#/components/parameters/WebhookEndpointId"
+        - $ref: "#/components/parameters/Version"
+      responses:
+        "200":
+          description: How many were queued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebhookResendSummary" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+# What each event type means, the shape of its data, and an example. Every
+# request is a POST of an Event with the JWallet-Signature header. Test events
+# (POST /v1/webhook_endpoints/{id}/test) carry the example.
 x-events:
-  order.created: { description: "You created an order, or a buyer opened one from a payment link.", data: OrderEventData }
-  order.completed: { description: The order is paid in full. Ship on this one., data: OrderEventData }
-  order.voided: { description: An authorized order was voided; the buyer was not charged., data: OrderEventData }
-  payment.authorized: { description: A card was authorized. Capture or void the order., data: PaymentEventData }
+  order.created:
+    description: You created an order, or a buyer opened one from a payment link.
+    data: OrderEventData
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      order: { id: 5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10, object: order, amount: 4200, currency: usd, intent: capture, status: created, merchant_reference: order-1001, created: 1798531200 }
+  order.completed:
+    description: The order is paid in full. Ship on this one.
+    data: OrderEventData
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      order: { id: 5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10, object: order, amount: 4200, currency: usd, intent: capture, status: completed, merchant_reference: order-1001, created: 1798531200 }
+      payment_id: 8e2b7c14-3f6a-4d59-8c1e-6a5b4c3d2e1f
+  order.voided:
+    description: An authorized order was voided; the buyer was not charged.
+    data: OrderEventData
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      order: { id: 5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10, object: order, amount: 4200, currency: usd, intent: authorize, status: voided, merchant_reference: order-1001, created: 1798531200 }
+      reason: requested_by_customer
+  payment.authorized:
+    description: A card was authorized. Capture or void the order.
+    data: PaymentEventData
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      order_id: 5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10
+      payment_attempt_id: 2c9f4e6b-1d3a-4b5c-8e7f-9a0b1c2d3e4f
+      payment_intent_id: pi_example
+      method: CARD
+      amount_minor: 4200
+      currency: USD
   payment.succeeded:
     description: One payment for an order went through. An order paid with a balance and a card together sends two.
     data: PaymentEventData
-  payment.failed: { description: A payment attempt failed. The buyer can try again., data: PaymentEventData }
-  payment.voided: { description: An authorization was released., data: PaymentEventData }
-  refund.requested: { description: A card refund was sent and is pending., data: RefundEventData }
-  refund.succeeded: { description: The buyer has the money back., data: RefundEventData }
-  refund.failed: { description: A card refund was refused. The amount can be refunded again., data: RefundEventData }
-  dispute.created: { description: A buyer's bank opened a dispute. Note evidence_due_by., data: DisputeEventData }
-  dispute.updated: { description: The dispute's status changed., data: DisputeEventData }
-  dispute.closed: { description: The dispute ended; disposition says how., data: DisputeEventData }
-  payout.created: { description: A payout was created from your available balance., data: PayoutEventData }
-  payout.updated: { description: An instant payout could not go instantly and carries on as a standard one for free., data: PayoutEventData }
-  payout.paid: { description: The payout was sent to your bank., data: PayoutEventData }
-  payout.failed: { description: Your bank or the payment network refused the payout., data: PayoutEventData }
-  payout.released: { description: A failed payout's money is back in your available balance., data: PayoutEventData }
-  hold.placed: { description: Money in your balance was set aside for a dispute or as a reserve., data: HoldEventData }
-  hold.released: { description: Held money is back in your balance., data: HoldEventData }
-  hold.consumed: { description: "Held money was taken, for example after a lost dispute.", data: HoldEventData }
-  merchant.onboarding_submitted: { description: Your application was received., data: MerchantEventData }
-  merchant.connected_account_created: { description: Your account with the card processor is ready to verify., data: MerchantEventData }
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      order_id: 5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10
+      payment_id: 8e2b7c14-3f6a-4d59-8c1e-6a5b4c3d2e1f
+      payment_attempt_id: 2c9f4e6b-1d3a-4b5c-8e7f-9a0b1c2d3e4f
+      payment_intent_id: pi_example
+      method: CARD
+      amount_minor: 4200
+      currency: USD
+      fee_minor: 135
+  payment.failed:
+    description: A payment attempt failed. The buyer can try again.
+    data: PaymentEventData
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      order_id: 5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10
+      payment_attempt_id: 2c9f4e6b-1d3a-4b5c-8e7f-9a0b1c2d3e4f
+      payment_intent_id: pi_example
+      method: CARD
+      amount_minor: 4200
+      currency: USD
+      failure_code: card_declined
+      status: FAILED
+  payment.voided:
+    description: An authorization was released.
+    data: PaymentEventData
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      order_id: 5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10
+      payment_attempt_id: 2c9f4e6b-1d3a-4b5c-8e7f-9a0b1c2d3e4f
+      payment_intent_id: pi_example
+      method: CARD
+      amount_minor: 4200
+      currency: USD
+      status: CANCELED
+  refund.requested:
+    description: A card refund was sent and is pending.
+    data: RefundEventData
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      refund_id: b7a6c5d4-e3f2-4a1b-9c8d-7e6f5a4b3c2d
+      payment_id: 8e2b7c14-3f6a-4d59-8c1e-6a5b4c3d2e1f
+      order_id: 5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10
+      method: CARD
+      amount_minor: 4200
+      currency: USD
+      stripe_payment_intent_id: pi_example
+  refund.succeeded:
+    description: The buyer has the money back.
+    data: RefundEventData
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      refund_id: b7a6c5d4-e3f2-4a1b-9c8d-7e6f5a4b3c2d
+      payment_id: 8e2b7c14-3f6a-4d59-8c1e-6a5b4c3d2e1f
+      order_id: 5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10
+      method: CARD
+      amount_minor: 4200
+      currency: USD
+  refund.failed:
+    description: A card refund was refused. The amount can be refunded again.
+    data: RefundEventData
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      refund_id: b7a6c5d4-e3f2-4a1b-9c8d-7e6f5a4b3c2d
+      payment_id: 8e2b7c14-3f6a-4d59-8c1e-6a5b4c3d2e1f
+      order_id: 5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10
+      method: CARD
+      amount_minor: 4200
+      currency: USD
+  dispute.created:
+    description: A buyer's bank opened a dispute. Note evidence_due_by.
+    data: DisputeEventData
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      dispute_id: d4c3b2a1-f0e9-4d8c-b7a6-958473625140
+      payment_id: 8e2b7c14-3f6a-4d59-8c1e-6a5b4c3d2e1f
+      amount_minor: 4200
+      currency: USD
+      reason: fraudulent
+      status: NEEDS_RESPONSE
+      disposition: null
+      evidence_due_by: "2027-01-08T23:59:59Z"
+  dispute.updated:
+    description: The dispute's status changed.
+    data: DisputeEventData
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      dispute_id: d4c3b2a1-f0e9-4d8c-b7a6-958473625140
+      payment_id: 8e2b7c14-3f6a-4d59-8c1e-6a5b4c3d2e1f
+      amount_minor: 4200
+      currency: USD
+      reason: fraudulent
+      status: UNDER_REVIEW
+      disposition: null
+      evidence_due_by: "2027-01-08T23:59:59Z"
+  dispute.closed:
+    description: The dispute ended; disposition says how.
+    data: DisputeEventData
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      dispute_id: d4c3b2a1-f0e9-4d8c-b7a6-958473625140
+      payment_id: 8e2b7c14-3f6a-4d59-8c1e-6a5b4c3d2e1f
+      amount_minor: 4200
+      currency: USD
+      reason: fraudulent
+      status: WON
+      disposition: WON
+      evidence_due_by: "2027-01-08T23:59:59Z"
+  payout.created:
+    description: A payout was created from your available balance.
+    data: PayoutEventData
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      payout_id: e5d4c3b2-a1f0-4e9d-8c7b-6a5948372615
+      amount_minor: 125000
+      currency: USD
+      component_count: 31
+      method: standard
+      fee_minor: 0
+  payout.updated:
+    description: An instant payout could not go instantly and carries on as a standard one for free.
+    data: PayoutEventData
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      payout_id: e5d4c3b2-a1f0-4e9d-8c7b-6a5948372615
+      amount_minor: 125000
+      currency: USD
+      failure_code: instant_payouts_unsupported
+      method: standard
+      fee_minor: 0
+      waived_fee_minor: 1250
+  payout.paid:
+    description: The payout was sent to your bank.
+    data: PayoutEventData
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      payout_id: e5d4c3b2-a1f0-4e9d-8c7b-6a5948372615
+      amount_minor: 125000
+      currency: USD
+      stripe_payout_id: po_example
+  payout.failed:
+    description: Your bank or the payment network refused the payout.
+    data: PayoutEventData
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      payout_id: e5d4c3b2-a1f0-4e9d-8c7b-6a5948372615
+      amount_minor: 125000
+      currency: USD
+      failure_code: account_closed
+  payout.released:
+    description: A failed payout's money is back in your available balance.
+    data: PayoutEventData
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      payout_id: e5d4c3b2-a1f0-4e9d-8c7b-6a5948372615
+      amount_minor: 125000
+      currency: USD
+  hold.placed:
+    description: Money in your balance was set aside for a dispute or as a reserve.
+    data: HoldEventData
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      hold_id: f6e5d4c3-b2a1-4f0e-9d8c-7b6a59483726
+      kind: HOLD
+      amount_minor: 4200
+      currency: USD
+      reason: dispute
+  hold.released:
+    description: Held money is back in your balance.
+    data: HoldEventData
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      hold_id: f6e5d4c3-b2a1-4f0e-9d8c-7b6a59483726
+      kind: HOLD
+      amount_minor: 4200
+      currency: USD
+  hold.consumed:
+    description: Held money was taken, for example after a lost dispute.
+    data: HoldEventData
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      hold_id: f6e5d4c3-b2a1-4f0e-9d8c-7b6a59483726
+      kind: HOLD
+      amount_minor: 4200
+      currency: USD
+  merchant.onboarding_submitted:
+    description: Your application was received.
+    data: MerchantEventData
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      capabilities: [card_payments, transfers]
+  merchant.connected_account_created:
+    description: Your account with the card processor is ready to verify.
+    data: MerchantEventData
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      stripe_account_id: acct_example
   merchant.verification_updated:
     description: Your verification moved on. Read next_actions for anything you still need to send.
     data: MerchantEventData
-  merchant.restriction_added: { description: Taking orders or receiving payouts was paused., data: MerchantEventData }
-  merchant.restriction_lifted: { description: A pause was lifted., data: MerchantEventData }
-  merchant.payout_account_updated: { description: Your payouts go to a different bank account. Payouts pause for a day., data: MerchantEventData }
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      verification_status: VERIFIED
+      previous_status: VERIFICATION_PENDING
+      next_actions: []
+  merchant.restriction_added:
+    description: Taking orders or receiving payouts was paused.
+    data: MerchantEventData
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      restriction_id: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
+      product: accept_payments
+      reason: under_review
+  merchant.restriction_lifted:
+    description: A pause was lifted.
+    data: MerchantEventData
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      restriction_id: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
+      product: accept_payments
+  merchant.payout_account_updated:
+    description: Your payouts go to a different bank account. Payouts pause for a day.
+    data: MerchantEventData
+    example:
+      merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
+      bank_name: Example Bank
+      last4: "6789"
+      changed_at: "2026-12-29T12:00:00Z"
 components:
   securitySchemes:
     bearerKey: { type: http, scheme: bearer, description: "Your secret key, sk_test_..." }
@@ -1451,10 +1763,11 @@ components:
     Account:
       type: object
       description: Your J-Wallet account.
-      required: [id, object, onboarding_status, charges_enabled, payouts_enabled, requirements, restrictions]
+      required: [id, object, livemode, onboarding_status, charges_enabled, payouts_enabled, requirements, restrictions]
       properties:
         id: { type: string, format: uuid, description: Unique id. }
         object: { const: account }
+        livemode: { type: boolean, description: Whether your key moves real money. }
         onboarding_status:
           type: string
           enum: [not_submitted, pending, action_required, verification_pending, verified, restricted, rejected]
@@ -1466,6 +1779,7 @@ components:
       example:
         id: c0bae089-faf3-48b8-bb10-d58f36610a5c
         object: account
+        livemode: false
         onboarding_status: verified
         charges_enabled: true
         payouts_enabled: true
@@ -1483,13 +1797,14 @@ components:
     WebhookEndpoint:
       type: object
       description: A URL of yours that receives events.
-      required: [id, object, url, enabled_events, status, created]
+      required: [id, object, url, enabled_events, status, livemode, created]
       properties:
         id: { type: string, format: uuid, description: Unique id. }
         object: { const: webhook_endpoint }
         url: { type: string, description: Where events are sent. }
         enabled_events: { type: array, items: { type: string }, description: "The event types it receives. \"*\" is every type." }
         status: { type: string, enum: [enabled, disabled], description: A disabled endpoint receives nothing. }
+        livemode: { type: boolean, description: Whether its events are about real money. }
         created: { type: integer, description: Unix time in seconds. }
         secret: { type: string, description: "Signs every event sent here. Only in the answer to create." }
       example:
@@ -1498,6 +1813,7 @@ components:
         url: https://shop.example/webhooks
         enabled_events: [order.completed, refund.succeeded]
         status: enabled
+        livemode: false
         created: 1798531200
     WebhookEndpointList:
       type: object
@@ -1511,7 +1827,7 @@ components:
       type: object
       description: One event on its way to one endpoint.
       required: [object, event, webhook_endpoint, event_type, status, attempts, last_response_status, last_error, next_attempt,
-                 delivered, created]
+                 delivered, created, test_event]
       properties:
         object: { const: webhook_delivery }
         event: { type: string, format: uuid, description: The event's id. }
@@ -1527,6 +1843,7 @@ components:
         next_attempt: { type: [integer, "null"], description: "While pending, in Unix seconds." }
         delivered: { type: [integer, "null"], description: Unix time in seconds. }
         created: { type: integer, description: Unix time in seconds. }
+        test_event: { type: boolean, description: Whether it is an invented event you asked for. }
       example:
         object: webhook_delivery
         event: 0d4c1f5e-7a52-4a0e-9b0b-3f1f0a4f6c11
@@ -1539,6 +1856,64 @@ components:
         next_attempt: null
         delivered: 1798531203
         created: 1798531202
+        test_event: false
+    WebhookAttempt:
+      type: object
+      description: One request to your server.
+      required: [number, trigger, succeeded, response_status, response_body, error, started, duration_ms]
+      properties:
+        number: { type: integer, description: 1 for the first. }
+        trigger: { type: string, enum: [automatic, resend], description: Whether you asked for this one. }
+        succeeded: { type: boolean, description: Whether your server answered with a 2xx. }
+        response_status: { type: [integer, "null"], description: The HTTP status your server answered with. }
+        response_body: { type: [string, "null"], description: The first kilobyte of the answer. }
+        error: { type: [string, "null"], description: "Why there was no answer, such as a timeout." }
+        started: { type: integer, description: Unix time in seconds. }
+        duration_ms: { type: integer, description: How long your server took. }
+      example:
+        number: 1
+        trigger: automatic
+        succeeded: true
+        response_status: 200
+        response_body: '{"received":true}'
+        error: null
+        started: 1798531203
+        duration_ms: 84
+    WebhookDeliveryDetail:
+      type: object
+      description: A delivery with everything that was sent and answered.
+      required: [object, event, webhook_endpoint, event_type, status, attempts, last_response_status, last_error, next_attempt,
+                 delivered, created, test_event, body, attempt_log]
+      properties:
+        object: { const: webhook_delivery }
+        event: { type: string, format: uuid, description: The event's id. }
+        webhook_endpoint: { type: string, format: uuid, description: The endpoint's id. }
+        event_type: { type: string, description: Such as order.completed. }
+        status:
+          type: string
+          enum: [pending, succeeded, failed, cancelled]
+          description: pending is still being tried. failed ran out of attempts. cancelled belonged to an endpoint you disabled.
+        attempts: { type: integer, description: How many times it was sent. }
+        last_response_status: { type: [integer, "null"], description: The HTTP status your server answered with. }
+        last_error: { type: [string, "null"], description: What went wrong the last time. }
+        next_attempt: { type: [integer, "null"], description: "While pending, in Unix seconds." }
+        delivered: { type: [integer, "null"], description: Unix time in seconds. }
+        created: { type: integer, description: Unix time in seconds. }
+        test_event: { type: boolean, description: Whether it is an invented event you asked for. }
+        body: { type: string, description: "The exact JSON sent on every attempt, before signing." }
+        attempt_log: { type: array, items: { $ref: "#/components/schemas/WebhookAttempt" }, description: "Newest first, at most 50." }
+    WebhookTestParams:
+      type: object
+      properties:
+        event_type: { type: string, default: order.completed, description: "Any event type, such as order.completed." }
+    WebhookResendSummary:
+      type: object
+      required: [object, count, has_more]
+      properties:
+        object: { const: webhook_resend }
+        count: { type: integer, description: How many were queued. }
+        has_more: { type: boolean, description: Whether more failed deliveries are left. }
+      example: { object: webhook_resend, count: 12, has_more: false }
     WebhookDeliveryList:
       type: object
       required: [object, url, has_more, data]
@@ -1573,12 +1948,14 @@ components:
     Event:
       type: object
       description: What a webhook endpoint receives.
-      required: [id, object, type, schema_version, created, data]
+      required: [id, object, type, schema_version, livemode, created, data]
       properties:
         id: { type: string, format: uuid, description: The same on every delivery of this event. }
         object: { const: event }
         type: { type: string, description: Such as order.completed. }
         schema_version: { type: integer, description: The version of the data. }
+        livemode: { type: boolean, description: Whether it is about real money. }
+        test_event: { type: boolean, description: Present and true on an invented event you asked for. Never ship on one. }
         created: { type: [integer, "null"], description: Unix time in seconds. }
         data: { type: object, description: "What happened. Its fields depend on type." }
     OrderSnapshot:

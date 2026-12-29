@@ -98,4 +98,35 @@ RSpec.describe Jwallet::Core::WebhooksService, :db do
     ).endpoint
     expect(disabled.status).to eq("disabled")
   end
+
+  it "sends a test event and shows the whole delivery, to its own merchant only" do
+    endpoint_id = create_endpoint(merchant_id).endpoint.id
+    test = v1::SendTestWebhookEventRequest.new(merchant_id:, endpoint_id:, event_type: "order.completed", data_json: '{"a":1}')
+    delivery = service.send_test_webhook_event(test, nil).delivery
+    expect(delivery).to have_attributes(event_type: "order.completed", status: "pending", test_event: true)
+
+    get = v1::GetWebhookDeliveryRequest.new(merchant_id:, endpoint_id:, event_id: delivery.event_id)
+    found = service.get_webhook_delivery(get, nil)
+    expect(JSON.parse(found.body)).to include("test_event" => true, "data" => { "a" => 1, "merchant_id" => merchant_id })
+    expect(found.attempts).to be_empty
+
+    other = new_merchant
+    [%i[send_test_webhook_event SendTestWebhookEventRequest], %i[get_webhook_delivery GetWebhookDeliveryRequest],
+     %i[resend_failed_webhook_events ResendFailedWebhookEventsRequest]].each do |call, request|
+      expect { service.public_send(call, v1.const_get(request).new(merchant_id: other, endpoint_id:), nil) }
+        .to raise_error(GRPC::NotFound)
+    end
+  end
+
+  it "queues what failed again" do
+    endpoint_id = create_endpoint(merchant_id).endpoint.id
+    event_id = payment_event(merchant_id)
+    service.resend_webhook_event(v1::ResendWebhookEventRequest.new(merchant_id:, endpoint_id:, event_id:), nil)
+    db[Sequel[:integration][:merchant_webhook_deliveries]].where(event_id:).update(status: "FAILED")
+
+    summary = service.resend_failed_webhook_events(v1::ResendFailedWebhookEventsRequest.new(merchant_id:, endpoint_id:), nil)
+    expect(summary).to have_attributes(count: 1, has_more: false)
+    failed = v1::ListWebhookDeliveriesRequest.new(merchant_id:, endpoint_id:, status: "failed")
+    expect(service.list_webhook_deliveries(failed, nil).deliveries).to be_empty
+  end
 end
