@@ -1,0 +1,21 @@
+# Only the services that call core can reach its port. Each must also send its
+# own token (CORE_TOKEN_*), so this is the second of two locks.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: core
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: core
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [edge-api, orchestrator, loadgen]
+      ports:
+        - port: 50051
+          protocol: TCP

@@ -27,9 +27,6 @@ spec:
           envFrom:
             - configMapRef:
                 name: jwallet-config
-            - secretRef:
-                name: jwallet-stripe
-                optional: true
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
