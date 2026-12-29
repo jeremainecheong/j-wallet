@@ -53,6 +53,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/dashboard", destination: "/sign-in", ...signedOut },
       { source: "/dashboard/:path+", destination: "/sign-in?next=/dashboard/:path*", ...signedOut },
+      { source: "/till", destination: "/sign-in?next=/till", ...signedOut },
+      { source: "/till/:path+", destination: "/sign-in?next=/till/:path*", ...signedOut },
     ];
   },
 };

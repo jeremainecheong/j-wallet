@@ -74,6 +74,22 @@ module Payments
     db[TABLE].where(order_id: ids, status: "SUCCEEDED").select_hash(:order_id, :id)
   end
 
+  # Order id => the methods it was paid with (WALLET, CARD or both). Read only.
+  def methods_by_order(db, order_ids)
+    return {} if order_ids.empty?
+
+    db[TABLE].where(order_id: order_ids, status: "SUCCEEDED").select_hash_groups(:order_id, :method)
+  end
+
+  # What these orders were paid with, as [{method:, amount:, fees:}]. Read only.
+  def totals_by_method(db, order_ids)
+    return [] if order_ids.empty?
+
+    db[TABLE].where(order_id: order_ids, status: "SUCCEEDED").group(:method)
+             .select(:method, Sequel.function(:sum, :amount).as(:amount), Sequel.function(:sum, :fee).as(:fees))
+             .map { it.merge(amount: it[:amount].to_i, fees: it[:fees].to_i) }
+  end
+
   # The platform fee for a payment, in minor units: a share rounded half up
   # plus a fixed part, never more than the payment. merchant is the merchant
   # row, which carries the rates billing gave it; wallet payments have their

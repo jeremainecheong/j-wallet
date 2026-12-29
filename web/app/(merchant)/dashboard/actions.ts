@@ -142,6 +142,7 @@ export async function refundOrder(_prev: ActionResult<{ refund: Refund }>, form:
       body: { ...(amount ? { amount: amount.amountMinor } : {}), reason: text(form, "reason") || "requested_by_customer" },
     });
     revalidatePath(`/dashboard/orders/${id}`);
+    revalidatePath("/till/sales");
     return { ok: true, refund };
   } catch (error) {
     return failure(error);

@@ -47,7 +47,11 @@ describe("safeNext", () => {
     expect(safeNext("/dashboard/orders/0b9f-1")).toBe("/dashboard/orders/0b9f-1");
   });
 
-  it.each([null, "", "//evil.test", "https://evil.test", "/dashboard//evil.test", "/dashboard/../wallet", "/dashboardx", "/dashboard?x=//e"])(
+  it("keeps the till", () => {
+    expect(safeNext("/till/sales")).toBe("/till/sales");
+  });
+
+  it.each([null, "", "//evil.test", "https://evil.test", "/dashboard//evil.test", "/dashboard/../wallet", "/dashboardx", "/tills", "/dashboard?x=//e"])(
     "refuses %s",
     (next) => expect(safeNext(next)).toBe("/dashboard"),
   );

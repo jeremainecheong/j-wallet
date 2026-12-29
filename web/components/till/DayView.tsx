@@ -1,0 +1,192 @@
+"use client";
+
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { AlertCircle, ChevronLeft, ChevronRight, RotateCcw } from "@/components/icons";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { restMoney } from "@/lib/merchant/format";
+import { TillError, tillFetch } from "@/lib/till/browser";
+import { dayRange, openHours } from "@/lib/till/day";
+import type { Day } from "@/lib/till/types";
+
+const FRESH_MS = 20_000;
+const never = () => () => {};
+
+const hourName = (hour: number) => new Date(2026, 0, 1, hour).toLocaleTimeString("en-US", { hour: "numeric" });
+
+// One day at the till, on the shop's own clock. Today keeps itself up to date.
+export function DayView({ shop }: { shop: string }) {
+  // Which day it is depends on the browser's clock, so the server draws nothing.
+  const ready = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+  const [ago, setAgo] = useState(0);
+  const [found, setFound] = useState<{ ago: number; day: Day } | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [asked, setAsked] = useState(0);
+
+  useEffect(() => {
+    const gone = new AbortController();
+    const read = async () => {
+      const { from, to } = dayRange(new Date(), ago);
+      try {
+        const day = await tillFetch<Day>(shop, `/day?from=${from}&to=${to}`, { signal: gone.signal });
+        if (gone.signal.aborted) return;
+        setFound({ ago, day });
+        setProblem(null);
+      } catch (error) {
+        if (!gone.signal.aborted) setProblem(error instanceof TillError ? error.message : "Something went wrong.");
+      }
+    };
+    void read();
+    const timer = ago === 0 ? setInterval(() => document.visibilityState === "visible" && void read(), FRESH_MS) : undefined;
+    return () => {
+      gone.abort();
+      clearInterval(timer);
+    };
+  }, [shop, ago, asked]);
+
+  if (!ready) return <Skeleton className="h-[34rem] rounded-[2rem]" />;
+  const date = new Date(dayRange(new Date(), ago).from * 1000).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  const day = found?.ago === ago ? found.day : null;
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between gap-3">
+        <Button variant="outline" size="icon" className="size-11" aria-label="The day before" onClick={() => setAgo(ago + 1)}>
+          <ChevronLeft />
+        </Button>
+        <h2 className="text-center text-lg font-medium" aria-live="polite">
+          {ago === 0 ? "Today" : ago === 1 ? "Yesterday" : date}
+          {ago < 2 && <span className="text-muted-foreground block text-sm font-normal">{date}</span>}
+        </h2>
+        <Button variant="outline" size="icon" className="size-11" aria-label="The day after" disabled={ago === 0} onClick={() => setAgo(ago - 1)}>
+          <ChevronRight />
+        </Button>
+      </div>
+      {problem && (
+        <Alert variant="destructive">
+          <AlertCircle />
+          <AlertTitle>{day ? "These figures may be out of date" : "Could not load this day"}</AlertTitle>
+          <AlertDescription className="gap-3">
+            {problem}
+            <Button variant="outline" size="sm" onClick={() => setAsked(asked + 1)}>
+              <RotateCcw /> Try again
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+      {day ? <Figures day={day} /> : !problem && <Skeleton className="h-[34rem] rounded-[2rem]" />}
+    </div>
+  );
+}
+
+function Figures({ day }: { day: Day }) {
+  const money = (minor: number) => restMoney(minor, day.currency);
+  return (
+    <>
+      <section aria-label="Taken" className="bg-vault ring-foil relative isolate overflow-hidden rounded-[2rem] p-6 md:p-8">
+        <h3 className="text-vault-muted text-sm">Taken</h3>
+        <p className="tabular big-text:text-[12vw] mt-2 text-[2.6rem] leading-none font-semibold tracking-tight md:text-[3.4rem]">{money(day.taken)}</p>
+        <p className="text-vault-muted mt-3 text-sm">
+          {day.sales === 0 ? "No sales" : `${day.sales} ${day.sales === 1 ? "sale" : "sales"}, ${money(Math.round(day.taken / day.sales))} on average`}
+        </p>
+        <Hours hours={day.hours} money={money} />
+      </section>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <section className="surface p-6">
+          <h3 className="font-display text-xl">What you keep</h3>
+          <dl className="mt-3 divide-y text-sm">
+            <Row label="Taken" value={money(day.taken)} />
+            {day.tips > 0 && <Row label="Of which tips" value={money(day.tips)} quiet />}
+            <Row label="Refunds" value={day.refunded ? `−${money(day.refunded)}` : money(0)} />
+            <Row label="Fees" value={day.fees ? `−${money(day.fees)}` : money(0)} />
+            <Row label="Kept" value={money(day.taken - day.refunded - day.fees)} strong />
+          </dl>
+          {day.taken > 0 && (
+            <p className="text-muted-foreground mt-4 text-sm text-pretty">
+              {money(day.from_balance)} came from jwallet balances and {money(day.from_card)} from cards.
+            </p>
+          )}
+        </section>
+        <section className="surface p-6">
+          <h3 className="font-display text-xl">Best sellers</h3>
+          {day.items.length === 0 ? (
+            <p className="text-muted-foreground mt-3 text-sm">Nothing sold yet.</p>
+          ) : (
+            <ol className="mt-3 divide-y text-sm">
+              {day.items.slice(0, 6).map((item) => (
+                <li key={item.name} className="flex items-baseline justify-between gap-4 py-2.5">
+                  <span className="min-w-0 break-words">
+                    <span className="tabular text-muted-foreground mr-2">{item.quantity} ×</span>
+                    {item.name}
+                  </span>
+                  <span className="tabular shrink-0 font-medium">{money(item.amount)}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      </div>
+
+      {day.people.length > 0 && (
+        <section className="surface p-6">
+          <h3 className="font-display text-xl">Who sold</h3>
+          <ul className="mt-3 divide-y text-sm">
+            {day.people.map((person, i) => (
+              <li key={i} className="flex items-baseline justify-between gap-4 py-2.5">
+                <span className="min-w-0">
+                  <span className="font-medium">{person.name ?? "Someone who left the team"}</span>
+                  <span className="text-muted-foreground block">
+                    {person.sales} {person.sales === 1 ? "sale" : "sales"}
+                    {person.tips > 0 && `, ${money(person.tips)} in tips`}
+                  </span>
+                </span>
+                <span className="tabular shrink-0 font-medium">{money(person.amount)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
+
+function Row({ label, value, quiet, strong }: { label: string; value: string; quiet?: boolean; strong?: boolean }) {
+  return (
+    <div className="flex justify-between gap-4 py-2.5">
+      <dt className={quiet ? "text-muted-foreground pl-4" : strong ? "font-semibold" : undefined}>{label}</dt>
+      <dd className={`tabular ${quiet ? "text-muted-foreground" : strong ? "font-semibold" : "font-medium"}`}>{value}</dd>
+    </div>
+  );
+}
+
+function Hours({ hours, money }: { hours: number[]; money: (minor: number) => string }) {
+  const { first, hours: drawn } = openHours(hours);
+  const most = Math.max(...drawn, 1);
+  const best = drawn.indexOf(Math.max(...drawn));
+  return (
+    <div className="mt-8">
+      <ul className="flex h-32 items-end gap-1.5" aria-label="Taken by the hour">
+        {drawn.map((amount, i) => (
+          <li key={i} className="flex h-full flex-1 items-end" title={`${hourName(first + i)}: ${money(amount)}`}>
+            <span className="sr-only">{`${hourName(first + i)}: ${money(amount)}`}</span>
+            <span
+              aria-hidden
+              className={`w-full rounded-t-md transition-[height] duration-500 motion-reduce:transition-none ${i === best && amount > 0 ? "bg-gold" : "bg-white/25"}`}
+              style={{ height: `max(2px, ${(amount / most) * 100}%)` }}
+            />
+          </li>
+        ))}
+      </ul>
+      <div className="text-vault-muted mt-2 flex justify-between text-xs" aria-hidden>
+        <span>{hourName(first)}</span>
+        {drawn[best] > 0 && <span>Busiest at {hourName(first + best)}</span>}
+        <span>{hourName(first + drawn.length - 1)}</span>
+      </div>
+    </div>
+  );
+}

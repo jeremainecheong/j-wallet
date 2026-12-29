@@ -76,7 +76,12 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     called "Last known balance" and carries its time; it is never shown as the balance. Offline, one black bar says nothing can be paid,
     and an error after Pay or Send says "nothing was sent" only when that is certain, else that it may have gone through
     (`lib/app/unsent.ts`). We offer the home screen once, below something that already went well, and "Not now" holds for 60 days.
-20. **Rewards** are the shop's coin again. A stamp card (`components/rewards/StampCard`) is a row of empty rings that fill with that
+20. **Till.** One slim ink bar, then all the room for ringing up: white tiles with a name and a price, the sale beside them on a tablet
+    and under a thumb on a phone, one black Charge button. A sale fills the screen with its code, because the customer is a step away.
+    Paid turns the whole screen dark with the tick, readable from across a counter, and nothing else in the till looks like that.
+    Only jwallet's answer, or the number from a paid customer's phone, shows it. Without a connection the till says it cannot see
+    the payment and not to hand anything over. Tips start at "No tip", the same size as the rest, and nothing is suggested by weight or colour.
+21. **Rewards** are the shop's coin again. A stamp card (`components/rewards/StampCard`) is a row of empty rings that fill with that
     coin; the next one is dashed until the purchase is made, then struck in place, and the last ring is the reward. Cash back is one
     big amount. The offer is one plain sentence (`offerText`), the same in the wallet, at checkout and in the shop's setup, where
     the preview is the real card. Next to it stands what a round costs the shop against the card fees it saves, also when it is a loss.

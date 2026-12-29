@@ -1,19 +1,21 @@
 # frozen_string_literal: true
 
 module Accounts
-  # What each role may do. Everyone in an organisation may read its payments,
-  # balances and team list; the permissions below are for changes.
+  # What each role may do. business.view is reading: payments, balances and the
+  # team list. The other permissions are for changes. Cashiers only have the
+  # till, so someone hired for a Saturday does not see what the shop earns.
   #
   # A developer can create API keys, and a key can do anything the API can,
   # so developers may manage payments too: pretending otherwise would be a
   # rule that one extra click gets around.
   module Roles
     PERMISSIONS = {
-      "OWNER" => %w[payments.manage developers.manage account.manage team.manage billing.manage],
-      "ADMIN" => %w[payments.manage developers.manage account.manage team.manage billing.manage],
-      "DEVELOPER" => %w[payments.manage developers.manage],
-      "SUPPORT" => %w[payments.manage],
-      "VIEWER" => []
+      "OWNER" => %w[business.view till.sell payments.manage developers.manage account.manage team.manage billing.manage],
+      "ADMIN" => %w[business.view till.sell payments.manage developers.manage account.manage team.manage billing.manage],
+      "DEVELOPER" => %w[business.view till.sell payments.manage developers.manage],
+      "SUPPORT" => %w[business.view till.sell payments.manage],
+      "VIEWER" => %w[business.view],
+      "CASHIER" => %w[till.sell]
     }.freeze
 
     module_function

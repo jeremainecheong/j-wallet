@@ -42,6 +42,8 @@ the list in `e2e/pages.spec.ts`.
 | `/dashboard` (orders, onboarding banner), `/dashboard/orders/[id]`, `/dashboard/payouts(/[id])`, `/dashboard/disputes(/[id])`, `/dashboard/webhooks` | Merchant | REST `/v1` from the server |
 | `/dashboard/rewards` | Merchant | `/app/organisations/:id/rewards` from the server |
 | `/dashboard/team(/history)`, `/dashboard/api-keys`, `/dashboard/settings` | Merchant | `/app` endpoints from the server |
+| `/till`, `/till/sales(/[id])`, `/till/day`, `/till/items` | Shop staff, cashiers included | `/till` endpoints from the server; the screen asks `/till/api/*` here, which adds the session |
+| `/t/[code]` | A customer at the counter, signed in or not | GraphQL (`tillSale`, `openTillOrder`, then as checkout) |
 | `/recon`, `/disputes`, `/disputes/[id]`, `/ledger` | Ops (read-only) | ops GraphQL from the server |
 
 The buyer's session is in an httpOnly, SameSite=Strict cookie. Pages call `/graphql` on this server

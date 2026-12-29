@@ -61,6 +61,9 @@ buyer presses Pay (`openPaymentLinkOrder`). Their address is `PAYMENT_LINK_BASE_
 the code. Card payments need no account: `payAsGuest` returns a signed token that lets that browser follow its own
 payment and nothing else (`app/lib/guest_payment_token.rb`).
 
+The till (`/till`, `app/controllers/till`) is for signed-in team members only and is not part of the public API. A customer's side is
+GraphQL: `tillSale` and `openTillOrder`, then checkout as usual. The rules are in `ruby/core/packs/till/README.md`.
+
 Conventions (`V1::BaseController`):
 
 - **Authentication.** `Authorization: Bearer sk_test_...`, or the key as the basic-auth username. core

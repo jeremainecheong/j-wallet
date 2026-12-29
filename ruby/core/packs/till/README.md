@@ -1,0 +1,19 @@
+# Till
+
+Sales at the counter: a shop's items, what was rung up, and one day's totals.
+
+- **A sale is paid when its order is COMPLETED, and never for another reason.** The till shows what that says, so it cannot run ahead of
+  the money. Status is worked out when read (`Till::Sales.status`), not stored.
+- **The order is made when the customer presses Pay**, tip included. Another tip voids the unpaid order and makes a new one under a lock
+  on the sale, so only one order can ever be paid. Locks go sale, then order.
+- **15 minutes.** `orders.pay_before` holds the same limit, so a late Pay is refused by the order itself. A card already being charged finishes.
+- **Cancelling** voids the order. It is refused once the sale is paid or a card is being charged.
+- **`confirmation`** is four digits the till knows from the start and the customer sees only after paying. It is how staff check a payment
+  while the till has no connection. `ResolveTillSale` never returns it for an unpaid sale.
+- **Prices** come from the shop's list at the time of sale and are kept on the sale. When the till shows an older price the sale is refused
+  (`till_price_changed`) and nothing is charged.
+- **Tips** are off until the shop turns them on, at most the sale itself or $20. A sale is $0.50 to $10,000.
+- Refunds are ordinary ones on the order (`Payments`).
+
+Who may do what is in the accounts pack: a CASHIER has `till.sell` alone. Items, tips and refunds need `payments.manage`, the day's totals
+`business.view`.

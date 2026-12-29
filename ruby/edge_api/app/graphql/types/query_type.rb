@@ -26,6 +26,11 @@ module Types
       argument :code, String, required: true
     end
 
+    field :till_sale, TillSaleType,
+          description: "A sale at a shop's counter, readable by whoever scanned its code; null if there is no such sale" do
+      argument :code, String, required: true
+    end
+
     field :guest_payment, PaymentAttemptType,
           description: "A card payment made without an account, from the token payAsGuest returned; null once it expires" do
       argument :token, String, required: true
@@ -110,6 +115,12 @@ module Types
     def payment_link(code:)
       request = Jwallet::Core::V1::ResolvePaymentLinkRequest.new(code:)
       core.payment_links.resolve_payment_link(request, deadline: core_deadline).payment_link
+    rescue GRPC::NotFound
+      nil
+    end
+
+    def till_sale(code:)
+      core.till.resolve_till_sale(Jwallet::Core::V1::ResolveTillSaleRequest.new(code:), deadline: core_deadline)
     rescue GRPC::NotFound
       nil
     end

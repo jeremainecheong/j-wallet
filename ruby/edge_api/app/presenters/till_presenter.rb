@@ -1,0 +1,53 @@
+# frozen_string_literal: true
+
+# What the till screen reads. Amounts are in minor units, times in unix seconds.
+module TillPresenter
+  module_function
+
+  def till(till)
+    { "object" => "till", "merchant_name" => till.merchant_name, "currency" => till.currency.downcase, "tips" => till.tips,
+      "items" => till.items.map { item(it) } }
+  end
+
+  def item(item)
+    { "id" => item.id, "object" => "till_item", "name" => item.name, "price" => item.price.amount_minor,
+      "archived" => item.archived }
+  end
+
+  def sale(sale)
+    {
+      **amounts(sale),
+      "id" => sale.id,
+      "object" => "till_sale",
+      "url" => url(sale.code),
+      "status" => sale.status.to_s.delete_prefix("TILL_SALE_STATUS_").downcase,
+      "lines" => sale.lines.map { { "name" => it.name, "price" => it.price.amount_minor, "quantity" => it.quantity } },
+      "confirmation" => sale.confirmation,
+      "order" => sale.order_id.presence,
+      "created" => sale.created_at.seconds,
+      "expires" => sale.expires_at.seconds,
+      "paid" => sale.paid_at&.seconds,
+      "paid_with" => sale.paid_with.presence&.downcase,
+      "taken_by" => sale.taken_by.presence
+    }
+  end
+
+  def amounts(sale)
+    { "subtotal" => sale.subtotal.amount_minor, "tip" => sale.tip&.amount_minor, "total" => sale.total.amount_minor,
+      "refunded" => sale.refunded&.amount_minor.to_i, "currency" => sale.subtotal.currency.downcase }
+  end
+
+  def day(day)
+    amounts = %w[taken tips refunded fees from_balance from_card].to_h { [it, day[it].amount_minor] }
+    { "object" => "till_day", "sales" => day.sales, "currency" => day.taken.currency.downcase, **amounts,
+      "hours" => day.hours.to_a,
+      "items" => day.items.map { { "name" => it.name, "quantity" => it.quantity, "amount" => it.amount.amount_minor } },
+      "people" => day.people.map do |person|
+        { "name" => person.name.presence, "sales" => person.sales, "amount" => person.amount.amount_minor,
+          "tips" => person.tips.amount_minor }
+      end }
+  end
+
+  # The customer's page, on the same site as payment links.
+  def url(code) = URI.join(ENV.fetch("PAYMENT_LINK_BASE_URL", "http://localhost:3000/pay"), "/t/#{code}").to_s
+end
