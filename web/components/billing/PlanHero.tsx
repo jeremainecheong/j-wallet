@@ -42,13 +42,15 @@ export function PlanHero({ billing, canManage }: { billing: Billing; canManage: 
             </div>
           )}
         </div>
-        <dl className="grid grid-cols-2 gap-x-10 gap-y-1 border-t border-white/12 pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
-          <Rate label="Card payments" value={rateText(rates.card, currency)} />
-          <Rate label="jwallet balance" value={rateText(rates.wallet, currency)} />
-          <p className="text-white/70 col-span-2 mt-2 text-xs">
+        <div className="border-t border-white/12 pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
+          <dl className="grid grid-cols-2 gap-x-10">
+            <Rate label="Card payments" value={rateText(rates.card, currency)} />
+            <Rate label="jwallet balance" value={rateText(rates.wallet, currency)} />
+          </dl>
+          <p className="mt-3 text-xs text-white/70">
             {billing.custom_rates ? "Your own rates, agreed with us." : "What we take from each payment."}
           </p>
-        </dl>
+        </div>
       </div>
     </section>
   );

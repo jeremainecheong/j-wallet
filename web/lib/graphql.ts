@@ -44,7 +44,7 @@ export async function graphql<TData, TVariables extends Record<string, unknown> 
   try {
     body = await response.json();
   } catch {
-    throw new GraphQLRequestError(`jwallet answered ${response.status}.`, "UNAVAILABLE");
+    throw new GraphQLRequestError("jwallet is having trouble right now. Try again in a moment.", "UNAVAILABLE");
   }
   const first = body.errors?.[0];
   if (first) throw new GraphQLRequestError(first.message, first.extensions?.code ?? "INTERNAL");

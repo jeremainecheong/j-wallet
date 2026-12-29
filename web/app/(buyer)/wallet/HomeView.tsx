@@ -120,9 +120,10 @@ function People({ history, onSend, onNew }: { history: History; onSend: (email: 
         New
       </button>
       {people.map((email) => (
-        <button key={email} type="button" onClick={() => onSend(email)} aria-label={`Send to ${email}`} className={face}>
+        <button key={email} type="button" onClick={() => onSend(email)} className={face}>
           <Coin name={email} className="size-12 text-lg" />
-          <span className="w-full truncate text-center" title={email}>
+          <span className="sr-only">Send to {email}</span>
+          <span className="w-full truncate text-center" title={email} aria-hidden>
             {personLabel(email, people)}
           </span>
         </button>

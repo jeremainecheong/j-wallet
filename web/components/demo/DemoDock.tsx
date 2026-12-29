@@ -59,7 +59,8 @@ export function DemoDock() {
     };
   }, [open]);
 
-  // On a phone the news shows for a moment, then the pill tucks itself away to a coin.
+  // On a phone, news about the person being played shows for a moment, then the pill tucks itself away to a coin. At
+  // checkout it stays a coin, above the pinned Pay button.
   const latest = events[0];
   const latestId = latest?.id ?? null;
   useEffect(() => {
@@ -67,7 +68,9 @@ export function DemoDock() {
     const timer = window.setTimeout(() => setTold(latestId), 4500);
     return () => window.clearTimeout(timer);
   }, [latestId]);
-  const tucked = !open && (latestId === null || told === latestId);
+  const mine = latest !== undefined && concerns(latest, role);
+  const checkout = pathname.startsWith("/checkout");
+  const tucked = !open && (!mine || checkout || told === latestId);
 
   if (pathname === "/") return <Invitation />;
   if (!role) return null;
@@ -77,7 +80,11 @@ export function DemoDock() {
       ref={box}
       className={cn(
         "pointer-events-none fixed inset-x-3 z-40 flex flex-col items-center gap-2 md:bottom-5",
-        pathname === "/wallet" ? "bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+4.75rem)]" : "bottom-[max(0.75rem,env(safe-area-inset-bottom))]",
+        pathname === "/wallet"
+          ? "bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+4.75rem)]"
+          : checkout
+            ? "bottom-[calc(max(1.25rem,env(safe-area-inset-bottom))+7rem)]"
+            : "bottom-[max(0.75rem,env(safe-area-inset-bottom))]",
       )}
     >
       {open && (

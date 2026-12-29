@@ -47,12 +47,14 @@ export function OtpInput({
         autoComplete="one-time-code"
         pattern="\d*"
         maxLength={length}
-        disabled={disabled}
+        // Read-only rather than disabled: a disabled field drops focus, and after a wrong code the next one would go nowhere.
+        readOnly={disabled}
+        aria-disabled={disabled || undefined}
         autoFocus={autoFocus}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
         spellCheck={false}
-        className="absolute inset-0 z-10 h-full w-full cursor-text opacity-0 disabled:cursor-not-allowed"
+        className="absolute inset-0 z-10 h-full w-full cursor-text opacity-0 read-only:cursor-not-allowed"
       />
       <div className="flex justify-between gap-2" aria-hidden>
         {digits.map((digit, i) => (

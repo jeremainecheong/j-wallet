@@ -197,6 +197,7 @@ function SignedIn({
 
   return (
     <div className={cn("mx-auto max-w-lg pb-24 md:pb-0", view === "home" && "lg:max-w-5xl")}>
+      {view === "home" && <h1 className="sr-only">Wallet</h1>}
       <WalletNav view={view} onChange={go} />
       <div key={view} className="view-in">
         {view === "home" && (
