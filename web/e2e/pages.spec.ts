@@ -3,7 +3,7 @@ import { enterDemo, expectUsable } from "./support";
 
 const PAGES = {
   buyer: ["/wallet", "/wallet?view=activity", "/wallet?view=cards", "/wallet?view=account", "/wallet/verify"],
-  merchant: ["/dashboard", "/dashboard/payouts", "/dashboard/disputes", "/dashboard/webhooks", "/dashboard/api-keys", "/dashboard/team", "/dashboard/billing", "/dashboard/settings"],
+  merchant: ["/dashboard", "/dashboard/payouts", "/dashboard/rewards", "/dashboard/disputes", "/dashboard/webhooks", "/dashboard/api-keys", "/dashboard/team", "/dashboard/billing", "/dashboard/settings"],
   operator: ["/recon", "/disputes", "/ledger", "/audit"],
 } as const;
 
