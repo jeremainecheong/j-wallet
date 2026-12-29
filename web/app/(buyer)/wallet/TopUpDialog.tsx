@@ -38,6 +38,8 @@ const LIMIT_MINOR = BigInt(1_000_000);
 type Props = {
   buyerId: string;
   wallet: Wallet;
+  // The amount to start from, when something is waiting to be paid.
+  suggested?: string;
   onDone: (wallet: Wallet) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -46,8 +48,8 @@ type Props = {
 // Adds money to the wallet with a card. The card is charged through Stripe
 // (PaymentWorkflow), and the wallet is credited only once J-Wallet records the
 // charge, so the dialog follows the top-up until it settles.
-export function TopUpDialog({ buyerId, wallet, onDone, open, onOpenChange }: Props) {
-  const [amount, setAmount] = useState("25");
+export function TopUpDialog({ buyerId, wallet, suggested = "25", onDone, open, onOpenChange }: Props) {
+  const [amount, setAmount] = useState(suggested);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [following, setFollowing] = useState<Topup | null>(null);
@@ -114,8 +116,12 @@ export function TopUpDialog({ buyerId, wallet, onDone, open, onOpenChange }: Pro
     try {
       const choice = await card.current?.choice();
       if (!choice || "error" in choice) return setError(choice?.error ?? "Card entry is not ready.");
-      const cardId = "savedPaymentMethodId" in choice ? choice.savedPaymentMethodId : choice.stripePaymentMethodId;
-      const input = { ...parsed, ...choice, idempotencyKey: keys.keyFor(`topup:${parsed.amountMinor}:${cardId}`) };
+      // Only the card's id is sent: the picker's other notes about the choice are not part of the request.
+      const paidWith =
+        "savedPaymentMethodId" in choice
+          ? { savedPaymentMethodId: choice.savedPaymentMethodId }
+          : { stripePaymentMethodId: choice.stripePaymentMethodId };
+      const input = { ...parsed, ...paidWith, idempotencyKey: keys.keyFor(`topup:${parsed.amountMinor}:${Object.values(paidWith)[0]}`) };
       const { topUpWallet } = await graphql<TopUpWalletData, TopUpWalletVariables>(TOP_UP_WALLET_MUTATION, { input });
       const [refusal] = topUpWallet.errors;
       if (refusal?.code !== "RETRY") keys.settle();

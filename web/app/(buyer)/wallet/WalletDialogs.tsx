@@ -1,12 +1,11 @@
 "use client";
 
-import { AlertCircle, Loader2 } from "@/components/icons";
+import { Loader2 } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Coin } from "@/components/brand/Coin";
 import { ProfileForm } from "@/components/identity/ProfileForm";
 import { useBuyerIdentity } from "@/components/identity/useBuyerIdentity";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -18,7 +17,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { UserError } from "@/graphql/checkout";
 import {
   ADD_TEST_FUNDS_MUTATION,
   SEND_MONEY_MUTATION,
@@ -31,8 +29,8 @@ import { graphql } from "@/lib/graphql";
 import { personLabel } from "@/lib/insights";
 import { formatMoney, parseMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
-import { CopyField } from "./parts";
-import { useIdempotencyKey } from "./useIdempotencyKey";
+import { AmountField, CopyField, MoveError } from "./parts";
+import { useWalletMove } from "./useWalletMove";
 
 type SheetProps = { open: boolean; onOpenChange: (open: boolean) => void };
 type MoveProps = SheetProps & { wallet: Wallet; onDone: (wallet: Wallet) => void };
@@ -40,36 +38,6 @@ type MoveProps = SheetProps & { wallet: Wallet; onDone: (wallet: Wallet) => void
 const PRESETS = ["10", "50", "100"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-// Runs a wallet mutation with the shared rules: a definite answer settles the
-// key; an unknown outcome keeps it so "Try again" cannot move money twice.
-function useWalletMove() {
-  const keys = useIdempotencyKey();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function run<T>(fingerprint: string, call: (key: string) => Promise<{ errors: UserError[]; wallet: Wallet | null } & T>) {
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await call(keys.keyFor(fingerprint));
-      const [refusal] = result.errors;
-      if (refusal?.code !== "RETRY") keys.settle();
-      if (refusal || !result.wallet) {
-        setError(refusal?.message ?? "That did not go through.");
-        return null;
-      }
-      return result;
-    } catch (err) {
-      setError(`${err instanceof Error ? err.message : "Something went wrong."} You can safely try again.`);
-      return null;
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return { busy, error, setError, run };
-}
 
 export function AddFundsDialog({ wallet, onDone, open, onOpenChange }: MoveProps) {
   const [amount, setAmount] = useState("50");
@@ -232,36 +200,6 @@ export function SendMoneyDialog({
         )}
       </DialogContent>
     </Dialog>
-  );
-}
-
-// The amount is the point of the sheet, so it is set like one.
-function AmountField({ id, value, onChange, currency }: { id: string; value: string; onChange: (v: string) => void; currency: string }) {
-  return (
-    <div className="bg-foreground/4 focus-within:ring-ring/50 rounded-3xl px-5 pt-4 pb-3 transition-shadow focus-within:ring-[3px]">
-      <Label htmlFor={id} className="text-muted-foreground justify-center font-normal">
-        Amount ({currency})
-      </Label>
-      <input
-        id={id}
-        inputMode="decimal"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder="0.00"
-        autoComplete="off"
-        className="tabular placeholder:text-foreground/25 w-full bg-transparent text-center text-[2.9rem] leading-tight font-semibold tracking-tight outline-none"
-      />
-    </div>
-  );
-}
-
-function MoveError({ message }: { message: string | null }) {
-  if (!message) return null;
-  return (
-    <Alert variant="destructive">
-      <AlertCircle />
-      <AlertDescription>{message}</AlertDescription>
-    </Alert>
   );
 }
 

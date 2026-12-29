@@ -3,16 +3,15 @@
 RSpec.describe MoneyRequests, :db do
   # A buyer who signed in with an email.
   let(:person_type) { Data.define(:id, :email, :wallet) }
+  let(:ines) { person }
+  let(:maya) { person(balance: 10_000) }
+  let(:theo) { person(balance: 10_000) }
 
   def person(balance: 0, verified: true, email: "#{SecureRandom.hex(6)}@example.com")
     id = SecureRandom.uuid
     db[BuyerAccounts::ACCOUNTS].insert(buyer_id: id, email:)
     person_type.new(id:, email:, wallet: new_wallet(balance:, verified:, owner_id: id))
   end
-
-  let(:ines) { person }
-  let(:maya) { person(balance: 10_000) }
-  let(:theo) { person(balance: 10_000) }
 
   # shares: {person or email => cents}
   def ask(shares, by: ines, own: 0, note: "Dinner", key: SecureRandom.uuid, total: own + shares.values.sum, order_id: nil)

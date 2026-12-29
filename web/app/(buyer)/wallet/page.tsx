@@ -3,6 +3,7 @@ import { BuyerShell } from "@/components/shell/BuyerShell";
 import { EarlyFetch } from "@/components/shell/EarlyFetch";
 import { SAVED_CARDS_QUERY } from "@/graphql/cards";
 import { IDENTITY_QUERY } from "@/graphql/identity";
+import { REQUESTS_QUERY } from "@/graphql/requests";
 import { ACTIVITY_QUERY, WALLET_QUERY, historyVariables } from "@/graphql/wallet";
 import { WalletHome } from "./WalletHome";
 
@@ -17,6 +18,7 @@ export default function WalletPage() {
           { query: SAVED_CARDS_QUERY },
           { query: ACTIVITY_QUERY, variables: historyVariables("USD") },
           { query: IDENTITY_QUERY },
+          { query: REQUESTS_QUERY },
         ]}
       />
       <WalletHome />

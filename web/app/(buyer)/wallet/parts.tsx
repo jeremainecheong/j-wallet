@@ -1,13 +1,15 @@
 "use client";
 
 // Small pieces shared by the wallet's views.
-import { Check, ChevronRight, Copy, ShieldAlert, ShieldCheck } from "@/components/icons";
+import { AlertCircle, Check, ChevronRight, Copy, ShieldAlert, ShieldCheck } from "@/components/icons";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { IdentityBadge } from "@/components/identity/IdentityBadge";
 import { useBuyerIdentity } from "@/components/identity/useBuyerIdentity";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
 export function ViewHeader({ title, note }: { title: string; note?: string }) {
@@ -100,3 +102,32 @@ export function CopyField({ value, what = "Buyer id", testId = "buyer-id" }: { v
   );
 }
 
+// The amount is the point of the sheet, so it is set like one.
+export function AmountField({ id, value, onChange, currency }: { id: string; value: string; onChange: (v: string) => void; currency: string }) {
+  return (
+    <div className="bg-foreground/4 focus-within:ring-ring/50 rounded-3xl px-5 pt-4 pb-3 transition-shadow focus-within:ring-[3px]">
+      <Label htmlFor={id} className="text-muted-foreground justify-center font-normal">
+        Amount ({currency})
+      </Label>
+      <input
+        id={id}
+        inputMode="decimal"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder="0.00"
+        autoComplete="off"
+        className="tabular placeholder:text-foreground/25 w-full bg-transparent text-center text-[2.9rem] leading-tight font-semibold tracking-tight outline-none"
+      />
+    </div>
+  );
+}
+
+export function MoveError({ message }: { message: string | null }) {
+  if (!message) return null;
+  return (
+    <Alert variant="destructive">
+      <AlertCircle />
+      <AlertDescription>{message}</AlertDescription>
+    </Alert>
+  );
+}

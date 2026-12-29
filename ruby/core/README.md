@@ -69,7 +69,8 @@ it sees to `CardPaymentsService` (proto `jwallet/core/v1/card_payments.proto`):
 - Every connection runs SERIALIZABLE and honours `FOR SHARE` (`Jwallet::Shared::Db::SESSION_SETTINGS`).
   CockroachDB ignores `FOR SHARE` under SERIALIZABLE unless `enable_shared_locking_for_serializable` is on.
 - Locks are always taken in this order, so no two transactions can wait on each other in a cycle:
-  order or money request (exclusive) → merchant (shared) → wallets (shared, by id) → ledger balances (exclusive, by ledger account id).
+  order or money request (exclusive) → merchant (shared) → wallets (shared, by id) →
+  ledger balances (exclusive, by ledger account id).
   Only accounts with a floor (`non_negative`) are locked. The others, such as fee revenue and a merchant's pending
   balance, take part in every payment, so each posting adds to one of 16 `ledger.balance_shards` rows instead of
   queueing for one row. Read a balance with `Ledger.balance(s)`, which adds the shards up, never from

@@ -15,8 +15,8 @@ const TABS = [
     id: "send",
     label: "Send",
     title: ["Split the bill", "before it gets awkward."],
-    body: "Send money to anyone with a jwallet by email. It lands in their balance straight away.",
-    facts: ["By email", "Lands instantly", "No fees", "Shows in both wallets"],
+    body: "Split a payment evenly or by your own amounts. Everyone gets an email and pays in one tap, and you see who has.",
+    facts: ["Even to the cent", "See who has paid", "One-tap reminders", "No account needed to ask"],
   },
   {
     id: "refunds",

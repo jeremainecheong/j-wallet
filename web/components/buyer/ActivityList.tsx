@@ -38,14 +38,14 @@ export function describe(entry: ActivityEntry): Look {
       return { title: "Card top-up", detail: "Added from a card", icon: CreditCard, tint: TINTS.sky };
     case "TRANSFER_SENT":
       return {
-        title: "Sent",
+        title: entry.note ?? "Sent",
         detail: counterparty(entry) ? `To ${counterparty(entry)}` : null,
         icon: ArrowUpRight,
         tint: TINTS.teal,
       };
     case "TRANSFER_RECEIVED":
       return {
-        title: "Received",
+        title: entry.note ?? "Received",
         detail: counterparty(entry) ? `From ${counterparty(entry)}` : null,
         icon: ArrowDownLeft,
         tint: TINTS.teal,
