@@ -38,6 +38,27 @@ RSpec.describe Jwallet::StripeBridge::EventStore, :db do
     expect(store.unapplied(older_than: 3600, limit: 1000).map(&:stripe_event_id)).not_to include(event_id)
   end
 
+  it "tries an event that keeps failing less and less often, and after the others" do
+    old = Sequel.lit("now() - INTERVAL '3 hours'")
+    store.record(stored, payload:)
+    table.where(stripe_event_id: event_id).update(received_at: old)
+    due = -> { store.unapplied(older_than: 3600, limit: 10_000).map(&:stripe_event_id) }
+
+    waits = Array.new(12) do
+      store.dispatched(event_id)
+      table.where(stripe_event_id: event_id).get(Sequel.lit("round(extract(epoch from next_dispatch_at - now()) / 60)::INT"))
+    end
+    expect(waits.first(4)).to eq([1, 2, 4, 8])
+    expect(waits.last).to eq(360)
+    expect(due.call).not_to include(event_id)
+
+    fresh_id = "evt_fresh_#{SecureRandom.hex(4)}"
+    table.insert(stripe_event_id: fresh_id, type: "payout.paid", object_id: "", payload: Sequel.cast("{}", :jsonb),
+                 received_at: Sequel.lit("now() - INTERVAL '2 hours'"))
+    table.where(stripe_event_id: event_id).update(next_dispatch_at: old)
+    expect(due.call.index(fresh_id)).to be < due.call.index(event_id)
+  end
+
   it "still lists an event whose stored payload is malformed, from its columns" do
     bad_id = "evt_bad_#{SecureRandom.hex(4)}"
     table.insert(stripe_event_id: bad_id, type: "payout.paid", object_id: "", payload: Sequel.cast("{}", :jsonb),
