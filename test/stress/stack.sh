@@ -11,7 +11,7 @@
 #   test/stress/stack.sh core core-2 edge edge-2   # second copies, never started by default (test/recovery/copies_drill.sh)
 #   test/stress/stack.sh --keys      # create two merchants, write their keys to $STRESS_LOG_DIR/env
 #
-# Services: core settlements orchestrator bridge-web bridge-worker bridge-sweeper edge dispatcher delivery mail-consumer mail-sender
+# Services: core settlements ledger-log orchestrator bridge-web bridge-worker bridge-sweeper edge dispatcher delivery mail-consumer mail-sender
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -21,6 +21,7 @@ mkdir -p "$logs"
 export DATABASE_URL="${DATABASE_URL:-postgresql://ruby_core@localhost:26257/jwallet?sslmode=disable}"
 export JWALLET_FIELD_KEYS="${JWALLET_FIELD_KEYS:-local:6c6f63616c2d6f6e6c792d6e6f742d612d7365637265742d6b65792d30303031}"
 export WEBHOOK_SECRET_KEYS="${WEBHOOK_SECRET_KEYS:-local:6c6f63616c2d776562686f6f6b2d6b6579732d6e6f742d612d73656372657431}"
+export LEDGER_LOG_KEY="${LEDGER_LOG_KEY:-6c6f63616c2d6c65646765722d6c6f672d6b65792d6e6f742d7365637265742d}"
 # Local only: how core knows which service is calling.
 export CORE_TOKEN_EDGE_API="${CORE_TOKEN_EDGE_API:-local-only-edge-api-caller-token}"
 export CORE_TOKEN_ORCHESTRATOR="${CORE_TOKEN_ORCHESTRATOR:-local-only-orchestrator-caller-token}"
@@ -55,6 +56,7 @@ dispatcher_db="${DISPATCHER_DATABASE_URL:-postgresql://webhook_dispatcher@localh
 declare -A svc=(
   [core]="ruby/core|bundle exec bin/core"
   [settlements]="ruby/core|bundle exec bin/stripe-settlements"
+  [ledger-log]="ruby/core|bundle exec bin/ledger-log"
   [orchestrator]="ruby/orchestrator|bundle exec bin/worker"
   [bridge-web]="ruby/stripe_bridge|bundle exec puma -p 4010 config.ru"
   [bridge-worker]="ruby/stripe_bridge|bundle exec bin/worker"
@@ -70,7 +72,7 @@ declare -A svc=(
   [dispatcher-2]="ruby/webhook_dispatcher|env DATABASE_URL=$dispatcher_db bundle exec karafka server"
   [delivery-2]="ruby/webhook_dispatcher|env DATABASE_URL=$dispatcher_db bundle exec bin/deliver"
 )
-order=(core settlements orchestrator bridge-worker bridge-web bridge-sweeper edge dispatcher delivery mail-consumer mail-sender)
+order=(core settlements ledger-log orchestrator bridge-worker bridge-web bridge-sweeper edge dispatcher delivery mail-consumer mail-sender)
 
 wait_port() { timeout "${2:-90}" bash -c "until (echo > /dev/tcp/127.0.0.1/$1) 2>/dev/null; do sleep 1; done"; }
 

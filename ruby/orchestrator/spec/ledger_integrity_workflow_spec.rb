@@ -22,13 +22,13 @@ RSpec.describe Jwallet::Orchestrator::Workflows::LedgerIntegrity do
     [[enqueue, status], calls]
   end
 
-  def run_workflow(activities)
+  def run_workflow(activities, *)
     env = TemporalEnv.env
     worker = Temporalio::Worker.new(client: env.client, task_queue: "test-#{SecureRandom.uuid}",
                                     workflows: [described_class], activities:)
     worker.run do
-      env.client.execute_workflow(described_class, id: "ledger-integrity-spec-#{SecureRandom.uuid}",
-                                                   task_queue: worker.task_queue)
+      env.client.execute_workflow(described_class, *, id: "ledger-integrity-spec-#{SecureRandom.uuid}",
+                                                      task_queue: worker.task_queue)
     end
   end
 
@@ -39,6 +39,12 @@ RSpec.describe Jwallet::Orchestrator::Workflows::LedgerIntegrity do
     expect(run_type).to eq("ledger_integrity")
     expect(key).to start_with("ledger_integrity:ledger-integrity-spec-")
     expect(calls).to be_empty
+  end
+
+  it "asks for the check of the sealed log when told to" do
+    activities, calls = fake_activities({ "status" => "DONE", "error" => nil, "exceptions" => 0 }, polls_before_done: 0)
+    expect(run_workflow(activities, "ledger_log")).to include("clean" => true)
+    expect(calls.pop).to match(["ledger_log", start_with("ledger_log:")])
   end
 
   it "fails the workflow when the run failed" do

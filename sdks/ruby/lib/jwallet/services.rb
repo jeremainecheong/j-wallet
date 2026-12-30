@@ -62,6 +62,9 @@ module JWallet
     def void(id, idempotency_key: nil) = @http.post("/v1/orders/#{segment(id)}/void", idempotency_key:)
 
     def retrieve_card_payment(id) = @http.get("/v1/orders/#{segment(id)}/card_payment")
+
+    # Proof that the order is in the sealed record, to check without us.
+    def retrieve_receipt(id) = @http.get("/v1/orders/#{segment(id)}/receipt")
   end
 
   class PaymentLinks < Service
