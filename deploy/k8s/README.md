@@ -112,6 +112,7 @@ something that waits for the database, because a pause there would take away eve
 | --- | --- | --- | --- |
 | core | jwallet/core `bin/core` | 50051 gRPC | port 50051, `/healthz` on 9394 |
 | core-settlements | jwallet/core `bin/stripe-settlements` | none | `/healthz`, `/readyz` on 9394 |
+| core-ledger-log | jwallet/core `bin/ledger-log` | none | `/healthz`, `/readyz` on 9394 |
 | orchestrator | jwallet/orchestrator `bin/worker` | none | `/healthz`, `/readyz` on 9394 |
 | stripe-bridge | jwallet/stripe-bridge `puma config.ru` | 4010 HTTP | `/healthz` |
 | stripe-bridge-worker | jwallet/stripe-bridge `bin/worker` | none | `/healthz`, `/readyz` on 9394 |

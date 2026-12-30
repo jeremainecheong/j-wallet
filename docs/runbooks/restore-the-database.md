@@ -39,6 +39,14 @@ only replaces what is missing, so the bucket and the address stay the same.
   The offline fake keeps its own data on the box's disk, so on a new box it knows none of the old payments
   and connected accounts, and payouts to those accounts fail.
 
+## The ledger log
+
+The log of sealed journals went back in time with everything else, while people hold receipts that are newer. It
+cannot go on as if nothing had happened, and it should not: start a new one and say why. Everybody who checks a
+receipt is shown the reason.
+
+`kubectl -n jwallet exec deployment/core-ledger-log -- bundle exec bin/ledger-log start-over "The database was restored to 08:38 on 29 December after a disk failed."`
+
 ## Getting the disk space back
 
 Once you are sure of the restored data:

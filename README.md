@@ -65,7 +65,7 @@ Four rules hold everywhere:
 4. **Three guarantees, three mechanisms.** Doing a request once, never spending the same money twice, and books that
    balance each have their own mechanism and their own tests.
 
-More in [Architecture](docs/architecture/README.md), with the reason for each of the 22 decisions.
+More in [Architecture](docs/architecture/README.md), with the reason for each of the 23 decisions.
 
 ### One payment, step by step
 
@@ -94,6 +94,12 @@ unless it adds up to zero.
 
 [How the books work](docs/architecture/the-books.md)
 
+**And nobody can quietly change it afterwards, not even us.** Every entry goes into a signed log that can only grow, built the way browsers
+keep watch on certificates. A customer or a shop can check a payment on their own device, without believing our server. The idea started with
+[Stripe's post about their Ledger](https://stripe.dev/blog/ledger-stripe-system-for-tracking-and-validating-money-movement); the proofs are ours.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/sealed-dark.svg"><img src="docs/images/sealed-light.svg" width="100%" alt="The sealed log. Core commits a payment and is done. The database's changefeed tells a separate process, core-ledger-log, which adds the journal as the next leaf of a Merkle tree and signs the new root. A proof for one payment is the hashes beside its way to the root. A customer's device, a nightly check in Python and, if wanted, a public log hold it to that."></picture>
+
 ## The interesting parts
 
 **A busy shop is not one long queue.** Balances that everybody adds to are spread over 16 rows.
@@ -111,6 +117,7 @@ unless it adds up to zero.
 | Choice | Why | More |
 | --- | --- | --- |
 | Double-entry ledger that cannot be edited | Every cent has a from and a to, and a mistake shows | [The books](docs/architecture/the-books.md) |
+| A signed log over the ledger that can only grow | Somebody with full rights on the database cannot change the past unseen: a customer's phone can prove it | [0023](docs/architecture/0023-the-books-are-sealed.md) |
 | `SERIALIZABLE`, with whole transactions run again | The same money cannot be spent twice, even at the same moment | [0007](docs/architecture/0007-sequel-for-ruby-data-access.md) |
 | A key at every hop | A repeated request, event or email has one effect | [Reliability](docs/architecture/reliability.md#nothing-happens-twice) |
 | Outbox and changefeeds | No saved change without its event. Shops hear in 0.18 s where it was 16.6 s | [0002](docs/architecture/0002-outbox-via-changefeeds.md) |

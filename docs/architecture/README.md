@@ -64,6 +64,7 @@ Each is one page: the problem, what was decided, and what it costs.
 | [0011](0011-bank-top-ups.md) | Part of a bank top-up is usable before it arrives, and a returned one is owed |
 | [0016](0016-fraud-checks.md) | Every payment is checked for fraud first, and people decide the doubtful ones |
 | [0022](0022-reports-are-sums-of-the-ledger.md) | Reports are sums of the ledger, stored by the shop's day |
+| [0023](0023-the-books-are-sealed.md) | The books are sealed, so a change to the past shows |
 
 **For shops and their customers**
 
