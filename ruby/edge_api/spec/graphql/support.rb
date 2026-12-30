@@ -13,6 +13,7 @@ module BuyerGraphqlHelpers
   CORE = %i[
     orders wallet card_payments funding buyers identity emails payment_links money_requests bank_topups till push passkeys
     rewards customers savings schedules spending discounts prepaid deals gift_cards subscriptions store invoices personal_data
+    ledger_log
   ].freeze
 
   def orders_stub = @orders_stub ||= instance_double(V1::OrdersService::Stub)
@@ -36,6 +37,7 @@ module BuyerGraphqlHelpers
   def store_stub = @store_stub ||= instance_double(V1::StoreService::Stub)
   def invoices_stub = @invoices_stub ||= instance_double(V1::InvoicesService::Stub)
   def personal_data_stub = @personal_data_stub ||= instance_double(V1::PersonalDataService::Stub)
+  def ledger_log_stub = @ledger_log_stub ||= instance_double(V1::LedgerLogService::Stub)
   def till_stub = @till_stub ||= instance_double(V1::TillService::Stub)
   def deals_stub = @deals_stub ||= instance_double(V1::DealsService::Stub)
   def gift_cards_stub = @gift_cards_stub ||= instance_double(V1::GiftCardsService::Stub)
