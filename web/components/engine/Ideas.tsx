@@ -121,7 +121,7 @@ const IDEAS: Idea[] = [
     title: "Change it while it runs",
     text: [
       "A new version goes live one service at a time, and every change to the database has to suit the version before it as well, so there is always a way back. A check refuses the ones that do not.",
-      "Stripe moves live data from one database to another while payments keep running, which is a good deal harder.",
+      "A shop can also move to a different database while its customers pay. We learned how from Stripe, and built our own small version: payments that arrive during the switch wait for a moment instead of failing.",
     ],
     credits: [
       {
@@ -130,7 +130,7 @@ const IDEAS: Idea[] = [
         href: "https://stripe.dev/blog/how-stripes-document-databases-supported-99.999-uptime-with-zero-downtime-data-migrations",
       },
     ],
-    seen: () => ({ figure: "0 of 4,133", says: "payments lost in our release test. Not from this server: see below for what it ran on." }),
+    seen: () => ({ figure: "0 of 3,938", says: "requests failed while a busy shop changed databases 8 times. Not from this server: see below for what it ran on." }),
   },
 ];
 

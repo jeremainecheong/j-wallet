@@ -36,6 +36,14 @@ export const MEASURED: Measured[] = [
     when: "30 December 2026",
   },
   {
+    figure: "0 of 3,938",
+    what: "requests failed while a busy shop moved to another database and back, four times",
+    how: "Each switch held its payments for a third to half a second, and nobody saw an error. Then we killed the program that does it at every step, both ways: 3,704 more payments, none lost or doubled, and every balance the same on both sides.",
+    command: "make move-drill move-kills",
+    on: "cloud",
+    when: "30 December 2026",
+  },
+  {
     figure: "20 million",
     what: "payments in the books, and paying still takes 133 ms",
     how: "Two years of invented business: 2 million customers, 20,000 shops and 87 million ledger lines. Then 99,245 payments and 423,674 transfers on top, every one right to the cent.",

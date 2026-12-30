@@ -15,7 +15,8 @@ module Rewards
       raise InvalidRequest, "limit must be between 1 and 1000" unless limit.between?(1, 1000)
 
       forget_unclaimed(limit)
-      @db[MEMBERS].where(DUE).order(:expires_at).limit(limit).select_map(:id).count { expire(it) }
+      due = @db[MEMBERS].where(DUE).exclude(merchant_id: Merchants.elsewhere(@db))
+      due.order(:expires_at).limit(limit).select_map(:id).count { expire(it) }
     end
 
     private

@@ -14,7 +14,7 @@ DEMO    := DEMO_UTC_OFFSET=$${DEMO_UTC_OFFSET:-$$(date +%z)} docker compose -f d
 LOADGEN := ADMIN_DATABASE_URL=$${ADMIN_DATABASE_URL:-postgresql://root@localhost:26257/jwallet?sslmode=disable} \
            CORE_TOKEN_LOADGEN=$${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}
 
-.PHONY: up down reset demo stack stack-down observe kind kind-down migrate check-migrations check-queries seed changefeeds sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill lint security tamper-drill
+.PHONY: up down reset demo stack stack-down observe kind kind-down migrate check-migrations check-queries seed changefeeds sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down lint security tamper-drill
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -144,6 +144,18 @@ copies-down:   ## stop the copies and delete their database
 
 restore-drill: ## lose the database while payments run, and restore it from its backups
 	$(LOADGEN) test/recovery/restore_drill.sh
+
+move-up:       ## two database clusters in memory, to move a shop between (test/move/README.md)
+	test/move/run.sh up
+
+move-drill:    ## move a busy shop between them, there and back, while customers pay it (needs make move-up)
+	test/move/run.sh calm
+
+move-kills:    ## the same while the mover is killed at every step, and core now and then (needs make move-up)
+	test/move/run.sh kills
+
+move-down:     ## delete the two clusters
+	test/move/run.sh down
 
 lint:
 	cd ruby && bundle exec rubocop . ../sdks

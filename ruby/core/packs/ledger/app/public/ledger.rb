@@ -41,6 +41,9 @@ module Ledger
   # transaction that began before the account was committed cannot see it, and
   # would fail on a new shop's first sales; asking the database moves such a
   # transaction forward instead.
+  #
+  # The database is part of the key: a shop that moved has accounts on two
+  # clusters, and the platform's own differ on each.
   module AccountIds
     SETTLED = 10
     @ids = {}
@@ -48,18 +51,18 @@ module Ledger
 
     module_function
 
-    def fetch(key)
-      id, since = @lock.synchronize { @ids[key] }
+    def fetch(db, key)
+      id, since = @lock.synchronize { @ids[[db, key]] }
       id if id && now - since >= SETTLED
     end
 
     def store_after_commit(db, key, id)
-      return store(key, id) unless db.in_transaction?
+      return store(db, key, id) unless db.in_transaction?
 
-      db.after_commit(savepoint: true) { store(key, id) }
+      db.after_commit(savepoint: true) { store(db, key, id) }
     end
 
-    def store(key, id, since: now) = @lock.synchronize { @ids[key] ||= [id, since] }
+    def store(db, key, id, since: now) = @lock.synchronize { @ids[[db, key]] ||= [id, since] }
     def clear = @lock.synchronize { @ids.clear }
     def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
   end
@@ -136,7 +139,7 @@ module Ledger
   def account_for(db, owner_type:, owner_id:, purpose:, currency:, non_negative: true)
     Jwallet::Shared::Db.require_transaction!(db)
     key = { owner_type:, owner_id:, purpose:, currency: }
-    cached = AccountIds.fetch(key)
+    cached = AccountIds.fetch(db, key)
     return cached if cached
 
     created = db[ACCOUNTS].insert_conflict(target: %i[owner_type owner_id purpose currency]).returning(:id)
@@ -152,7 +155,7 @@ module Ledger
   def accounts_for(db, owners, owner_type:, purpose:, non_negative: true)
     Jwallet::Shared::Db.require_transaction!(db)
     key = ->((owner_id, currency)) { { owner_type:, owner_id:, purpose:, currency: } }
-    found = owners.uniq.to_h { [it, AccountIds.fetch(key.call(it))] }.compact
+    found = owners.uniq.to_h { [it, AccountIds.fetch(db, key.call(it))] }.compact
     unknown = owners.uniq - found.keys
     return Jwallet::Shared::Bulk::Reading.of(nil) { found } if unknown.empty?
 
@@ -172,10 +175,10 @@ module Ledger
   # A platform account from the seed data, for example "test_funding".
   def platform_account(db, purpose, currency)
     key = { owner_type: "platform", owner_id: nil, purpose:, currency: }
-    AccountIds.fetch(key) || begin
+    AccountIds.fetch(db, key) || begin
       id = db[ACCOUNTS].where(key).get(:id) or raise UnknownAccount, "no platform account #{purpose} in #{currency}"
       # It came with the seed data, long before any transaction that runs now.
-      AccountIds.store(key, id, since: 0)
+      AccountIds.store(db, key, id, since: 0)
       id
     end
   end

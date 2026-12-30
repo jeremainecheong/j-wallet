@@ -13,12 +13,12 @@ module Jwallet
         V1::TaxSettings.new(rates:, default_rate_id: settings[:default_rate_id].to_s, **settings.slice(:inclusive, :number))
       end
 
-      # Fills in what one order was for, and who sold it. Needs @db. Returns proto.
-      def itemize(proto)
-        merchant = Merchants.find!(@db, proto.merchant_id)
+      # Fills in what one order was for, and who sold it. Returns proto.
+      def itemize(proto, db = @db)
+        merchant = Merchants.find!(db, proto.merchant_id)
         proto.merchant_name = merchant[:name].to_s
         proto.tax_number = merchant[:tax_number]
-        lines = Orders.lines(@db, proto.id)
+        lines = Orders.lines(db, proto.id)
         proto.lines.concat(lines.map do |line|
           V1::OrderLine.new(**line.slice(:kind, :name, :quantity), detail: line[:detail].to_s, amount_minor: line[:amount],
                                                                    tax_minor: line[:tax])

@@ -20,7 +20,8 @@ module Payments
   #
   # Only plain payments are made here. The answer for any other is ALONE: an
   # order with a discount, stock, prepaid money or the like, one that a fraud
-  # check wants to look at, and one whose key or order is in the group already.
+  # check wants to look at, one whose key or order is in the group already, and
+  # one at a shop that lives on another database cluster (Merchants::Elsewhere).
   class PaymentGroup
     ALONE = :alone
     OPERATION = WalletPayment::OPERATION
@@ -132,9 +133,12 @@ module Payments
       end
 
       # False for what needs more than this class does, and for an order made
-      # since the parties were looked up, whose merchant is not locked.
+      # since the parties were looked up, whose merchant is not locked. What a
+      # copy of an order says, when the shop lives elsewhere, is no answer to anyone.
       def ours?(request)
         order = @orders[request.order_id] or return true
+        return false if @merchants[order[:merchant_id]].is_a?(Merchants::Elsewhere)
+
         known = { order_id: order[:id], **order.slice(:amount, :currency, :merchant_id) }
         @merchants.key?(order[:merchant_id]) && Orders.plain?(order) && @checks.fetch(request).clear?(**known)
       end

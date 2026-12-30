@@ -58,7 +58,8 @@ module Orders
       rows = {}
       batch.open.each do |request|
         merchant = found[:merchants][request.merchant_id]
-        next batch.leave(request, ALONE) if merchant.is_a?(Hash) && merchant[:tax_rate_id]
+        taxed = merchant.is_a?(Hash) && merchant[:tax_rate_id]
+        next batch.leave(request, ALONE) if taxed || merchant.is_a?(Merchants::Elsewhere)
 
         batch.answer(request) do
           raise Merchants::NotFound, "merchant #{request.merchant_id} not found" unless merchant

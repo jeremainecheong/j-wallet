@@ -20,7 +20,7 @@ module Jwallet
       def get_merchant_balances(request, _call)
         handle do
           merchant_id = Funds.find_merchant!(@db, request.merchant_id)
-          amounts = Funds.balances(@db, merchant_id, request.currency)
+          amounts = Placement.read(@db, merchant_id:) { |cluster| Funds.balances(cluster.db, merchant_id, request.currency) }
           proto = ->(amount) { V1::Money.new(amount_minor: amount, currency: request.currency) }
           V1::GetMerchantBalancesResponse.new(**amounts.transform_values(&proto))
         end
@@ -70,8 +70,7 @@ module Jwallet
           stop_at = Funds.clock + request.max_seconds if request.max_seconds.positive?
           # Holds first, and only once: they are a few, and the shops may take many calls.
           holds = request.after_merchant_id.empty? ? Funds.release_due(@db, now:, stop_at:) : 0
-          result = Funds.release_all_pending(@db, currency: request.currency, as_of: now - request.settle_delay_seconds,
-                                                  after: request.after_merchant_id[/.+/], stop_at:)
+          result = release_pending(request, now - request.settle_delay_seconds, stop_at)
           money_in = ->(amount) { V1::Money.new(amount_minor: amount, currency: request.currency) }
           V1::RunReleasesResponse.new(merchants_released: result.fetch("merchants"), holds_released: holds,
                                       released: money_in.call(result.fetch("amount_minor")),
@@ -81,6 +80,19 @@ module Jwallet
       end
 
       private
+
+      # The last page also releases for the few shops on another cluster.
+      def release_pending(request, as_of, stop_at)
+        currency = request.currency
+        result = Funds.release_all_pending(@db, currency:, as_of:, after: request.after_merchant_id[/.+/], stop_at:)
+        return result if result.fetch("more")
+
+        Placement.each_other do |db|
+          there = Funds.release_all_pending(db, currency:, as_of:, stop_at:)
+          %w[merchants amount_minor reserved_minor].each { |sum| result[sum] += there.fetch(sum) }
+        end
+        result
+      end
 
       def presence(value) = value.to_s.empty? ? nil : value
 

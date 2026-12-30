@@ -33,7 +33,8 @@ module Rewards
   PROGRAMS = Sequel[:rewards][:programs]
   MEMBERS = Sequel[:rewards][:members]
   VISITS = Sequel[:rewards][:visits]
-  PAYMENTS = Sequel[:payments][:payments]
+  # An order's captured payments. The same as Payments::CAPTURED, which this pack may not name.
+  CAPTURED = Sequel.lit("payments.payments@{FORCE_INDEX=payments_one_success_per_order_method,NO_FULL_SCAN}").freeze
   ACCOUNT = "rewards"
   CLAIM_DAYS = 30
 
@@ -145,7 +146,7 @@ module Rewards
   # Locks the visit behind an order whose money is about to go back. Returns a
   # Return, or nil when the order had nothing to do with rewards.
   def return!(db, order_id)
-    payments = db[PAYMENTS].where(order_id:, status: "SUCCEEDED").select_map(:id)
+    payments = db.from(CAPTURED).where(order_id:, status: "SUCCEEDED").select_map(:id)
     # Found by payment and never by reading through the visits: others are being written.
     find = ->(**lock) { Jwallet::Shared::Bulk.find(db, VISITS, payments, key: :payment_id, **lock).values.first }
     visit = find.call or return

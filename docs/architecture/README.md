@@ -66,6 +66,7 @@ Each is one page: the problem, what was decided, and what it costs.
 | [0022](0022-reports-are-sums-of-the-ledger.md) | Reports are sums of the ledger, stored by the shop's day |
 | [0023](0023-the-books-are-sealed.md) | The books are sealed, so a change to the past shows |
 | [0024](0024-payments-that-arrive-together-share-a-transaction.md) | Payments that arrive together share a transaction |
+| [0025](0025-a-shop-can-change-databases-while-it-sells.md) | A shop can change databases while it sells |
 
 **For shops and their customers**
 

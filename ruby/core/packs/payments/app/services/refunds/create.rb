@@ -83,7 +83,7 @@ module Refunds
     # Once the buyer has everything back, nothing is left to look into.
     def overtake_review(payments)
       order_id = payments.first[:order_id]
-      paid = @db[Payments::TABLE].where(order_id:, status: "SUCCEEDED").all
+      paid = @db.from(Payments::CAPTURED).where(order_id:, status: "SUCCEEDED").all
       return unless paid.all? { Refunds.remaining(@db, it).zero? }
 
       Payments::KeptBack.overtaken(@db, order_id, "Refunded in full")

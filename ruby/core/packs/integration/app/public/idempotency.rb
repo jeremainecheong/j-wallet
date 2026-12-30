@@ -63,6 +63,13 @@ module Idempotency
     response
   end
 
+  # The answer a key already has: its response, its refusal raised again, or nil
+  # when it was never settled. Changes nothing.
+  def answer_to(db, actor:, operation:, key:, params:, refusals: {})
+    row = db[TABLE].where(actor:, operation:, idem_key: key).first
+    row && replay(row, params:, refusals:)
+  end
+
   # The answers some requests to one operation already have, for a caller that
   # carries out many in one transaction: a Bulk::Reading of {[actor, key] =>
   # row}, to give to replay. ids: [[actor, key], ...].

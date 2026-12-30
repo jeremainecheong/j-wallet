@@ -9,6 +9,7 @@ Each file describes one part of jwallet as steps that can happen in any order, a
 | `CardPayments.tla` | `PaymentWorkflow`, `Payments::CardPayments` |
 | `Payouts.tla` | `PayoutWorkflow`, `Payouts::Claim` and `::Transitions`, `ruby/stripe_bridge` |
 | `Batches.tla` | `GroupCommit`, `Payments::PaymentGroup` and `Idempotency::Batch`: many payments in one transaction |
+| `Moves.tla` | `Placement::Gate`, `::Switch`, `::Copy` and `::Caretaker`: moving a shop to another database cluster |
 
 `make prove` checks everything in about a minute and needs Java 11. It downloads TLC once and compares its checksum.
 `proofs/check.py --show payouts` prints the steps that lead to each fault.

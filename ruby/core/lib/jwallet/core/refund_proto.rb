@@ -10,8 +10,9 @@ module Jwallet
 
       private
 
-      def refund_proto(refund)
-        payment = Payments.find!(@db, refund["payment_id"])
+      # db: where the shop's payments are, when that is not here.
+      def refund_proto(refund, db = @db)
+        payment = Payments.find!(db, refund["payment_id"])
         V1::Refund.new(
           merchant_id: payment[:merchant_id], stripe_payment_intent_id: payment[:stripe_payment_intent_id].to_s,
           payment_type: payment[:method],
