@@ -210,7 +210,8 @@ def check_growth(site, seen):
         return now
     if seen["origin"] != now["origin"]:
         reason = next((one["reason"] for one in record["ended"] if one["origin"] == seen["origin"]), None)
-        raise Wrong(f"a new record was started. jwallet says why: {reason or 'nothing at all'}. Remove {SEEN} to follow the new one")
+        why = f"jwallet says why: {reason or 'nothing at all'}"
+        raise Wrong(f"a new record was started. {why}. Remove {SEEN} to follow the new one")
     if seen["public_key"] != now["public_key"]:
         raise Wrong("the record is signed with another key than before")
     _, size, old_root = read_checkpoint(seen["checkpoint"], seen["public_key"])
