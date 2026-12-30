@@ -8,13 +8,18 @@ module Jwallet
     # production does. So the builder runs core's code unchanged and notes, for
     # every transaction, which moment of the story it stands for. All rows a
     # transaction writes carry its now(), so afterwards Backdate can move each
-    # one to its place in the story exactly.
+    # one to its place in the story exactly. That takes a now() of its own for
+    # each: where two transactions begin in the same microsecond, which happens
+    # on a fast machine, the later one begins again.
     #
     # Outside Timeline.at nothing changes: live activity happens now.
     module Timeline
       KEY = :jwallet_demo_moment
       UNDER_WAY = :jwallet_demo_events
       STEP = 1.0..3.0 # seconds between the transactions of one action
+
+      # Another transaction has this now() already.
+      class SameInstant < StandardError; end
 
       # Wraps Shared::Db.transaction, the outermost transaction of every core operation.
       module Hook
@@ -26,6 +31,8 @@ module Jwallet
               yield inner
             end
           end
+        rescue SameInstant
+          retry # nothing has been written yet
         end
       end
 
@@ -42,6 +49,8 @@ module Jwallet
 
       @notes = Queue.new
       @events = Queue.new
+      @taken = Set.new
+      @lock = Mutex.new
 
       module_function
 
@@ -69,8 +78,10 @@ module Jwallet
       def note(db)
         return unless moment
 
+        wall = db.get(Sequel.lit("now()::STRING"))
+        @lock.synchronize { @taken.add?(wall) } or raise SameInstant
         pass(rand(STEP))
-        @notes << [db.get(Sequel.lit("now()::STRING")), moment]
+        @notes << [wall, moment]
       end
 
       # Yields a list for the events of a transaction, and keeps them only if it goes through.
@@ -88,7 +99,11 @@ module Jwallet
       end
 
       # Hands over everything noted since the last call: [now(), moment] pairs, and events.
-      def drain = Array.new(@notes.size) { @notes.pop }
+      def drain
+        @lock.synchronize { @taken.clear }
+        Array.new(@notes.size) { @notes.pop }
+      end
+
       def drain_events = Array.new(@events.size) { @events.pop }
     end
   end

@@ -31,6 +31,12 @@ module Jwallet
         ((hours.to_i * 3600) + (minutes.to_i * 60)) * (sign == "-" ? -1 : 1)
       end
 
+      # Where it went wrong, in our own code: the libraries' lines would fill the log before it.
+      def self.trace(error)
+        lines = error.backtrace.to_a
+        (lines.first(2) + lines.drop(2).grep_v(%r{/gems/(?!jwallet)}).first(10)).join("\n")
+      end
+
       # The next time it is DEMO_RESET_HOUR o'clock where the audience lives.
       def self.next_night(now, utc_offset, hour: Integer(ENV.fetch("DEMO_RESET_HOUR", "4")))
         local = now.getutc + utc_offset
@@ -66,7 +72,7 @@ module Jwallet
         go_live(world)
         @log.call("demo: ready in #{(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).round} s")
       rescue StandardError => e
-        @log.call("demo: build failed: #{e.class}: #{e.message}\n#{e.backtrace.first(8).join("\n")}")
+        @log.call("demo: build failed: #{e.class}: #{e.message}\n#{Engine.trace(e)}")
         show("failed", 0, "Something went wrong while setting up")
       end
 
