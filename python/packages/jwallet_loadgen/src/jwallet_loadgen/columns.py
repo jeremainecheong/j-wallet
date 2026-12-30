@@ -48,6 +48,13 @@ def ids(kind: str, numbers: np.ndarray) -> np.ndarray:
     return _HEX[raw].reshape(-1, 32)
 
 
+def line(kind: str, leg: int, numbers: np.ndarray) -> np.ndarray:
+    """The id of a journal's line: the journal's, ending in the line's number, as Ledger::Book makes them."""
+    found = ids(kind, numbers)
+    found[:, 28:] = np.frombuffer(b"%04x" % leg, np.uint8)
+    return found
+
+
 def fixed(digits: list[str]) -> np.ndarray:
     """Ids that exist already, as the same kind of matrix."""
     return np.array([list(d.replace("-", "").encode()) for d in digits], np.uint8).reshape(-1, 32)

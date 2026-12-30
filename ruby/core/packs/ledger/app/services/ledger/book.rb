@@ -33,7 +33,7 @@ module Ledger
     POOL = ShardPool.new(SHARDS)
     BULK = Jwallet::Shared::Bulk
     JOURNAL = { id: "UUID", kind: "STRING", reference_type: "STRING", reference_id: "UUID" }.freeze
-    POSTING = { journal_id: "UUID", ledger_account_id: "UUID", amount: "INT8", currency: "STRING" }.freeze
+    POSTING = { id: "UUID", journal_id: "UUID", ledger_account_id: "UUID", amount: "INT8", currency: "STRING" }.freeze
 
     def initialize(db, shard: rand(SHARDS))
       Jwallet::Shared::Db.require_transaction!(db)
@@ -85,7 +85,7 @@ module Ledger
 
       id = SecureRandom.uuid
       @journals << [id, kind, reference_type, reference_id]
-      entries.each { |account, amount| @postings << [id, account, amount, currency] }
+      entries.each_with_index { |(account, amount), line| @postings << [Book.line_id(id, line), id, account, amount, currency] }
       deltas.each { |account, delta| @changes[account] += delta }
       id
     end
@@ -98,6 +98,11 @@ module Ledger
                               BULK.insert_sql(@db, POSTINGS, POSTING, @postings),
                               *also, balances_sql(floored), shards_sql(sharded)])
     end
+
+    # A posting's id is its journal's with the number of the line at the end. It
+    # always stands beside the journal's, so on disk it takes next to nothing,
+    # where a random one is a quarter of the ledger's size.
+    def self.line_id(journal_id, line) = "#{journal_id[0, 32]}#{format('%04x', line)}"
 
     def self.normalise(entries)
       entries = entries.map { |account, amount| [account.to_s, Integer(amount)] }

@@ -74,6 +74,12 @@ RSpec.describe Ledger, :db do
     expect(journal_sums([journal_id])).to eq([0])
   end
 
+  it "names each line after its journal" do
+    journal_id = post([[source, -500], [wallet, 300], [wallet, 200]])
+    lines = db[Ledger::POSTINGS].where(journal_id:).order(:id).select_map(%i[id amount])
+    expect(lines).to eq([-500, 300, 200].each_with_index.map { |amount, i| ["#{journal_id[0, 32]}000#{i}", amount] })
+  end
+
   it "spreads an account without a floor over shards, and still adds them up" do
     12.times { |i| post([[source, -(i + 1)], [wallet, i + 1]]) }
     shards = db[Ledger::BALANCE_SHARDS].where(ledger_account_id: source).select_map(:amount)

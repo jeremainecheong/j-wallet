@@ -27,7 +27,7 @@ import numpy as np
 import psycopg
 
 from . import commerce
-from .columns import DAY, Calendar, chance, fixed, ids, mix, table, whole
+from .columns import DAY, Calendar, chance, fixed, ids, line, mix, table, whole
 from .core import Core
 from .edge import Edge, World
 from .shops import ORGS_PER_OWNER, open_shops
@@ -702,7 +702,7 @@ class Books:
                     )
                     yield table(
                         len(real),
-                        ids(f"{some.kind} {leg}", n[real]),
+                        line(some.kind, leg, n[real]),
                         journal[real],
                         who,
                         whole(amount[real]),
@@ -796,7 +796,7 @@ class Books:
         for some in self.journals:
             if some.kind == "funds_release":
                 for n in _chunks(_part(len(self.released), part)):
-                    yield table(len(n), ids("funds_release 0", n), ids("funds_release", n), ids("release", n))
+                    yield table(len(n), line("funds_release", 0, n), ids("funds_release", n), ids("release", n))
             elif some.kind in PENDING_FIRST:
                 for s in _slices(len(some.numbers), part):
                     n = some.numbers[s]
@@ -806,7 +806,7 @@ class Books:
                     release = self._release_for(self.shop[n], sale)
                     done = release >= 0
                     n = n[done]
-                    yield table(len(n), ids(f"{some.kind} 0", n), ids(some.kind, n), ids("release", release[done]))
+                    yield table(len(n), line(some.kind, 0, n), ids(some.kind, n), ids("release", release[done]))
 
     def payouts(self, part: int) -> Iterator[bytes]:
         for n in _chunks(self.paid_out[_part(len(self.paid_out), part)]):
@@ -834,7 +834,7 @@ class Books:
     def payout_items(self, part: int) -> Iterator[bytes]:
         for n in _chunks(self.paid_out[_part(len(self.paid_out), part)]):
             yield table(
-                len(n), ids("funds_release 1", n), ids("payout", n), ids("funds_release", n), whole(self.released[n])
+                len(n), line("funds_release", 1, n), ids("payout", n), ids("funds_release", n), whole(self.released[n])
             )
 
     def holds(self, part: int) -> Iterator[bytes]:
