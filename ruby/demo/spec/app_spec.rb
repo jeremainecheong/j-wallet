@@ -42,6 +42,45 @@ RSpec.describe Jwallet::Demo::App do
     expect(Jwallet::Demo::Engine.next_night(Time.utc(2026, 12, 29, 20), singapore)).to eq(Time.utc(2026, 12, 30, 20))
   end
 
+  describe "bursts" do
+    let(:bursts) { instance_double(Jwallet::Demo::Bursts) }
+    let(:refused) { Jwallet::Demo::Bursts::Refused }
+
+    before { allow(engine).to receive(:bursts).and_return(bursts) }
+
+    def fire(**asked)
+      client.post("/bursts", input: JSON.generate({ size: 100, trouble: "none", visitor: "203.0.113.9" }.merge(asked)))
+    end
+
+    it "fires only the kinds there are" do
+      expect([fire(size: 5000), fire(size: "100"), fire(trouble: "drop table")].map(&:status)).to eq([400, 400, 400])
+    end
+
+    it "says why not, and when" do
+      allow(bursts).to receive(:fire).and_return(refused.new(why: "busy", wait: 0, id: "b1"),
+                                                 refused.new(why: "visitor", wait: 40, id: nil))
+      expect(fire.then { [it.status, JSON.parse(it.body)] }).to eq([409, { "error" => "busy", "id" => "b1" }])
+      expect(fire.then { [it.status, JSON.parse(it.body)] }).to eq([429, { "error" => "visitor", "wait" => 40 }])
+    end
+
+    it "counts a whole IPv6 network as one visitor" do
+      allow(bursts).to receive(:fire).and_return(refused.new(why: "busy", wait: 0, id: nil))
+      fire(visitor: "2001:db8:1:2:3::4")
+      expect(bursts).to have_received(:fire).with(size: 100, trouble: "none", visitor: "2001:db8:1:2::")
+    end
+
+    it "tells what is new since the last look" do
+      allow(bursts).to receive(:look).and_return({ ready: true })
+      client.get("/bursts?id=b1&answers=40&samples=-3")
+      expect(bursts).to have_received(:look).with(id: "b1", answers: 40, samples: 0)
+    end
+
+    it "has none while the world is being built" do
+      allow(engine).to receive(:bursts).and_return(nil)
+      expect(client.get("/bursts").status).to eq(409)
+    end
+  end
+
   it "answers a broken body plainly" do
     expect(client.post("/watch", input: "{").status).to eq(400)
   end
