@@ -12,6 +12,14 @@ export const MACHINES = {
 
 export const MEASURED: Measured[] = [
   {
+    figure: "638 a second",
+    what: "payments on one machine that managed 129 the day before",
+    how: "Payments that arrive together now share one trip to the books. The same database, old and new taking turns, and every balance counted again after each run. We were after ten times as many and got 4.9: now the database itself has no more to give.",
+    command: "jwallet-loadgen run --scenarios ready-orders",
+    on: "cloud",
+    when: "30 December 2026",
+  },
+  {
     figure: "0 of 5,525",
     what: "confirmed payments lost, doubled or out of order while we broke 65 things in 10 minutes",
     how: "Servers killed, frozen and cut off from each other, clocks set wrong. A judge then compared what every customer was told with the books: 18,883 balances and 31,812 refusals as well. Four mistakes put in on purpose were all caught.",
