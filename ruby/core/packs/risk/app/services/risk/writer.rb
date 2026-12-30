@@ -61,7 +61,7 @@ module Risk
 
       def take
         batch = [@jobs.pop]
-        sleep(GATHER) unless batch.first.first == :flushed
+        sleep(GATHER) unless batch.first.first == :flushed || @jobs.size >= BATCH
         batch << @jobs.pop while batch.size < BATCH && !@jobs.empty?
         batch
       end

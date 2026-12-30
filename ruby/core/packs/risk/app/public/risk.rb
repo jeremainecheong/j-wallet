@@ -117,6 +117,14 @@ module Risk
     Assess.new(operation:, actor:, key:, **facts).call
   end
 
+  # The same for many wallet payments at once: requests are {actor:, key:,
+  # origin:, order_id:, from_wallet_id:}. Returns their checks in order.
+  def check_wallet_payments(requests)
+    return requests.map { Unchecked } if mode == "off"
+
+    AssessMany.new(requests).call
+  end
+
   # A card was declined. Counts towards the next attempt from the same place.
   def declined(reference_id) = Writer.outcome(reference_id, "DECLINED")
 

@@ -63,10 +63,11 @@ module Jwallet
 
       def pay_with_wallet(request, _call)
         handle do
+          row = nil
           result = Payments.pay_with_wallet(@db, **idempotency(request), order_id: request.order_id, wallet_id: request.wallet_id,
                                                                          reward: request.reward_minor,
-                                                                         expected: request.expected_minor.nonzero?)
-          order = Orders.to_h(Orders.find!(@db, result.fetch("order_id")))
+                                                                         expected: request.expected_minor.nonzero?) { row = it }
+          order = Orders.to_h(row || Orders.find!(@db, result.fetch("order_id")))
           money = { order["id"] => { payment_id: result.fetch("payment_id") } }
           V1::PayWithWalletResponse.new(payment_id: result.fetch("payment_id"), journal_id: result.fetch("journal_id"),
                                         fee: V1::Money.new(amount_minor: result.fetch("fee_minor"), currency: order["currency"]),
