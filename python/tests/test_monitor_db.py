@@ -100,6 +100,36 @@ def test_a_subscription_that_should_have_renewed_is_noticed(conn):
     assert value(samples, "jwallet_subscriptions_set_aside") == before + 1
 
 
+def test_money_on_its_way_without_a_reason_is_noticed(conn):
+    def unexplained():
+        return value(checks.clearing(conn), "jwallet_clearing_unexplained_minor", account="held", currency="USD")
+
+    conn.execute(
+        "INSERT INTO ledger.ledger_accounts (owner_type, owner_id, purpose, currency) "
+        "VALUES ('merchant', %s, 'held', 'USD')",
+        (nobody := uuid.uuid4(),),
+    )
+    before = unexplained()
+    (account,) = conn.execute("SELECT id FROM ledger.ledger_accounts WHERE owner_id = %s", (nobody,)).fetchone()
+    conn.execute("INSERT INTO ledger.balances (ledger_account_id, amount) VALUES (%s, 700)", (account,))
+    assert unexplained() == before + 700
+    # The right total in the wrong shop's name does not make up for it.
+    shop = uuid.uuid4()
+    conn.execute(
+        "INSERT INTO onboarding.merchants (id, name, status, fee_bps) VALUES (%s, 'spec', 'ACTIVE', 0)", (shop,)
+    )
+    (journal,) = conn.execute(
+        "INSERT INTO ledger.journals (id, kind, reference_type, reference_id) "
+        "VALUES (gen_random_uuid(), 'spec', 'spec', gen_random_uuid()) RETURNING id"
+    ).fetchone()
+    conn.execute(
+        "INSERT INTO funds.holds (id, merchant_id, kind, amount, currency, from_available, from_pending, reason, "
+        "place_journal_id) VALUES (gen_random_uuid(), %s, 'HOLD', 700, 'USD', 700, 0, 'spec', %s)",
+        (shop, journal),
+    )
+    assert unexplained() == before + 1_400
+
+
 def test_somebody_waiting_for_a_fraud_decision_is_noticed(conn):
     before = value(checks.fraud(conn), "jwallet_fraud_reviews_waiting")
     conn.execute(
