@@ -160,7 +160,8 @@ RSpec.describe Placement, :db do
       dies = Class.new(Placement::Crossing) { define_method(step) { |*| raise Interrupt } }
       expect { dies.start(home, cluster, actor: "buyer", key:, order_id: id, wallet_id: wallet) }.to raise_error(Interrupt)
     end
-    paid, not_paid = order(1_000), order(700)
+    paid = order(1_000)
+    not_paid = order(700)
     halfway.call("a-#{merchant}", paid, :finish)
     halfway.call("b-#{merchant}", not_paid, :decide)
     expect(balance_of(wallet)).to eq(3_300)
@@ -173,7 +174,8 @@ RSpec.describe Placement, :db do
   end
 
   it "says what keeps a shop from moving" do
-    PaymentLinks.create(home, actor:, key: "l", merchant_id: merchant, title: "Mug", pricing: "FIXED", currency: "USD", amount: 500)
+    PaymentLinks.create(home, actor:, key: "l", merchant_id: merchant, title: "Mug", pricing: "FIXED", currency: "USD",
+                              amount: 500)
     expect { described_class.move(home, merchant_id: merchant, to: "second") }
       .to raise_error(Placement::InvalidRequest, /payment links/)
   end

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # At most one cluster is open for a shop, whoever stops halfway, wakes up late
-# or steps in. test/move/Switch.tla has every order; these are the real rows.
+# or steps in. proofs/Moves.tla has every order; these are the real rows.
 RSpec.describe Placement::Gate, :db do
   subject(:gate) { described_class.new(db, merchant) }
 
@@ -59,7 +59,9 @@ RSpec.describe Placement::Gate, :db do
     gate.close(home, to: second, version: 1)
     gate.open(second, version: 1)
     row = { "id" => merchant, "status" => "ACTIVE" }
-    expect { copy.apply("sales", from: through, through: "#{through.to_i + 1}.0", changes: { "orders.orders" => { written: [row] } }) }
+    expect do
+      copy.apply("sales", from: through, through: "#{through.to_i + 1}.0", changes: { "orders.orders" => { written: [row] } })
+    end
       .to overtaken
     expect(open_on).to eq(["second"])
   end

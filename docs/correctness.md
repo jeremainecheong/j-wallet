@@ -7,7 +7,7 @@ told, as [Jepsen](https://jepsen.io) does. The questions we ask come from two St
 
 | | What it covers | Result | Repeat it |
 | --- | --- | --- | --- |
-| **Proven**, for the design | Every order of events in a small world: 2 or 3 requests, two wallets, lost and doubled messages, crashes | 7 models hold, the largest in all 2,419,427 states | `make prove` |
+| **Proven**, for the design | Every order of events in a small world: 2 or 3 requests, two wallets, lost and doubled messages, crashes | 8 models hold, the largest in all 2,419,427 states | `make prove` |
 | **Tested**, on the real system | Three databases and two copies of core, broken at random while 24 clients move money | 65 breakages in 10 minutes: 5,525 confirmed payments, transfers and refunds, none lost, doubled or out of order | `make copies torture` |
 | **Watched**, all the time | Every cent on its way belongs to an open payout, refund, hold or dispute | An alert if one does not | `monitoring.clearing` |
 
@@ -22,6 +22,7 @@ then tries every order in which those steps can happen.
 | [Card payments](../proofs/CardPayments.tla) | Stripe answers late or not at all, webhooks come in any order, the customer tries a second card or the wallet | The customer pays once |
 | [Payouts](../proofs/Payouts.tla) | Lost answers, lost workflows, a Stripe key that stops working, banks that send money back | The shop is never paid twice, and money goes back to its balance only if it is not on its way to the bank |
 | [Batches](../proofs/Batches.tla): many payments in one transaction | Several leaders at once, commits nobody hears of, the one by one path beside them | The same as Requests |
+| [Moves](../proofs/Moves.tla): a shop changes databases | The mover dies at any step, or sleeps through somebody else's switch; several payments undo one switch at once | At most one side takes money, and that side has every payment. A shop that was closed opens again |
 
 **A model that never fails proves little,** so each is also broken on purpose, 16 times in all: a key stored after the money
 moved, a refusal nobody wrote down, a balance read without a lock. TLC finds every one and prints the shortest way to it.

@@ -22,6 +22,8 @@ both sets of books balanced at every moment, not only at the end. No transaction
 
 ## Decision
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/moving-dark.svg"><img src="../images/moving-light.svg" width="100%" alt="Moving a shop between two separate CockroachDB clusters while customers pay it. The mover copies the shop as it was at one moment, follows every change through a changefeed, and compares all rows. Then it switches in four steps: close the old side, let the copy hear the last changes, compare the balances, open the new side. That takes 0.33 to 0.49 seconds, and payments that arrive meanwhile wait in core. If the mover dies, a waiting payment undoes the switch after 1.5 seconds. Afterwards the changes flow the other way, so the shop can go back."></picture>
+
 **One row decides.** `onboarding.merchants.lives_here` says whether this cluster may take money for the shop. At most one cluster says yes.
 Every payment, order and refund already locks that row in its own transaction, so at home the check costs nothing extra, and closing it
 waits for the payments under way. Finding the right cluster (`Placement`) is only a guess: a wrong one costs a try, never money.
@@ -49,7 +51,7 @@ the money goes back to the wallet. A refund comes home the same way.
 |---|---|---|
 | Requests during the switch | fail, and succeed when they are sent again | wait inside core for the few hundred milliseconds it takes, and succeed |
 | Who ends a switch whose coordinator died | not described | the payments that wait: after 1.5 seconds any of them may undo it. No clocks, leases or people |
-| Order of steps | | every order is checked by a model (`test/move/Switch.tla`), with movers that die or sleep through somebody else's switch |
+| Order of steps | | every order is checked by a model (`proofs/Moves.tla`), with movers that die or sleep through somebody else's switch |
 | Books | documents | a ledger that must balance on both clusters at every moment |
 | Keeping the change streams from going round in circles | changes are tagged | only the side that is open is ever followed, so no tags |
 | Scale | petabytes, thousands of shards | one shop at a time, on a laptop-sized setup. Theirs is proven in production, ours in a drill |

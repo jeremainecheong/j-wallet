@@ -92,4 +92,5 @@ public.
 | **Fraud desk** | Payments that wait for a decision, with the reasons | [`risk_desk`](../ruby/core/packs/risk_desk) |
 | **Status page and help desk** | What is up, and answers to questions | [`status_page`](../ruby/core/packs/status_page) |
 | **Audit log** | Who saw and changed what | [`audit`](../ruby/core/packs/audit) |
+| **Moving a shop** | To another database cluster and back, while it takes payments | [`placement`](../ruby/core/packs/placement) |
 | **Demo world** | Invented shops and people that keep going by themselves | [`packages`](../python/packages) |

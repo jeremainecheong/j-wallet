@@ -10,10 +10,8 @@ The results: [docs/scorecard.md](../../docs/scorecard.md).
 | Does anyone notice four round trips? | `make move-drill` | 2 min |
 | Is a cent lost when the mover and core are killed at every step? | `make move-kills` | 3 min |
 | Do the specs that need two clusters pass? | `test/move/run.sh specs` | 1 min |
-| Can any order of steps go wrong? | `java -jar tla2tools.jar -config Switch.cfg Switch.tla` in this folder | 15 s |
+| Can any order of steps go wrong? | `proofs/check.py moving` | 15 s |
 | Delete the clusters | `make move-down` | |
-
-`tla2tools.jar` is at [github.com/tlaplus/tlaplus](https://github.com/tlaplus/tlaplus/releases).
 
 ## What the drill does
 
