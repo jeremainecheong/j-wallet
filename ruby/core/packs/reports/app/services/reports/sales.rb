@@ -61,9 +61,10 @@ module Reports
     def before
       return {} unless @before
 
-      found = grouped(@before.fetch(:hours, sections))
+      hours, kinds = @before.fetch_both({ hours: sections, items: KINDS })
+      found = grouped(hours)
       { totals_before: Figures.of(found[:time]), times_before: series(@before, found),
-        parts_before: Figures.parts(@before.fetch(:items, KINDS)) }
+        parts_before: Figures.parts(kinds) }
     end
 
     # Every way the rows are added up, in one read of them.

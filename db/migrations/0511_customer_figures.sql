@@ -4,11 +4,11 @@ USE jwallet;
 
 CREATE TABLE IF NOT EXISTS customers.figures (
   merchant_id UUID PRIMARY KEY REFERENCES onboarding.merchants (id),
-  -- Numbers only, nothing about any one customer.
-  figures     JSONB NOT NULL,
-  made_at     TIMESTAMPTZ NOT NULL,
+  -- Numbers only, nothing about any one customer. NULL while they are made for the first time.
+  figures     JSONB,
+  made_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
   -- When somebody last began to make new ones.
-  turn_at     TIMESTAMPTZ NOT NULL
+  turn_at     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- The page's first rows: who was in last.

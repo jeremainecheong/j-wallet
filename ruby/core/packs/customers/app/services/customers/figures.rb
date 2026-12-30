@@ -14,6 +14,7 @@ module Customers
     FRESH = 60
     # Whoever makes them may fail, and then somebody else has a turn.
     TURN = 20
+    WAIT = 4
     KEPT = Sequel[:customers][:figures]
     WEEKS = 12
 
@@ -52,20 +53,45 @@ module Customers
 
     # {groups: {name => {count:, agreed:, reachable:}}, total:, month:, weeks:, newcomers:}
     def call
-      kept = @db[KEPT].where(merchant_id: @merchant_id)
-                      .select(:figures, Sequel.lit("made_at > now() - INTERVAL '#{FRESH} seconds'").as(:fresh)).first
-      return read(kept[:figures]) if kept && (kept[:fresh] || !my_turn?)
+      last = kept
+      return many? ? first_time(begin_them) : make unless last
+      return first_time(my_turn?) unless last[:figures]
 
-      made = make
-      keep(made) if kept || made[:total] >= MANY
-      made
+      last[:fresh] || !my_turn? ? read(last[:figures]) : make_and_keep
     end
 
     private
 
+    # Nobody can see the last ones when there are none, so the others wait for whoever was first.
+    def first_time(mine)
+      found = await unless mine
+      found ? read(found) : make_and_keep
+    end
+
+    def make_and_keep = make.tap { keep(it) }
+
+    def kept
+      @db[KEPT].where(merchant_id: @merchant_id)
+               .select(:figures, Sequel.lit("made_at > now() - INTERVAL '#{FRESH} seconds'").as(:fresh)).first
+    end
+
+    def many? = !@db[PEOPLE].where(merchant_id: @merchant_id).limit(1, MANY - 1).get(:id).nil?
+
+    def begin_them = @db[KEPT].insert_conflict.returning(:merchant_id).insert(merchant_id: @merchant_id).any?
+
     def my_turn?
       @db[KEPT].where(merchant_id: @merchant_id).where(Sequel.lit("turn_at < now() - INTERVAL '#{TURN} seconds'"))
                .update(turn_at: Sequel::CURRENT_TIMESTAMP) == 1
+    end
+
+    # Longer than it takes for half a million customers, and less than a reader's patience.
+    def await
+      (WAIT * 10).times do
+        sleep(0.1)
+        figures = kept&.fetch(:figures)
+        return figures if figures
+      end
+      nil
     end
 
     def make

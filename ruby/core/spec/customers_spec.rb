@@ -102,6 +102,19 @@ RSpec.describe Customers, :db do
       expect(list[:total]).to eq(2)
     end
 
+    it "is counted once when many open it for the first time at the same moment" do
+      visit(ana)
+      sync
+      times = 0
+      allow(described_class::Figures).to receive(:counts).and_wrap_original do |count, *args|
+        times += 1
+        sleep 0.3
+        count.call(*args)
+      end
+      expect(Array.new(4) { Thread.new { list[:total] } }.map(&:value)).to eq([1] * 4)
+      expect(times).to eq(1)
+    end
+
     it "counts again at once when the shop changes what lapsed means" do
       visit(ana, days_ago: 20)
       sync
