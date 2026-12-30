@@ -3,6 +3,7 @@
 </p>
 
 <p align="center">
+  <a href="https://j-wallet.duckdns.org/demo"><b>Live demo</b></a> &nbsp;·&nbsp;
   <a href="#run-it"><b>Run it</b></a> &nbsp;·&nbsp;
   <a href="docs/architecture/README.md"><b>Architecture</b></a> &nbsp;·&nbsp;
   <a href="docs/architecture/life-of-a-payment.md"><b>Life of a payment</b></a> &nbsp;·&nbsp;
@@ -86,6 +87,9 @@ These are measurements from one 4-core machine, repeatable with `make`. The [sco
 including what missed its target and what is not proven yet.
 
 ## Run it
+
+To look around without installing anything, open the [live demo](https://j-wallet.duckdns.org/demo) and walk in as a customer, a
+shop or the back office. It starts afresh every night at 4 AM Singapore time and is closed for a few minutes then.
 
 You need Docker with about 8 GB of memory. Stripe is replaced by an offline stand-in, so there are no keys to get.
 
