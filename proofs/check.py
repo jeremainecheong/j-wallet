@@ -184,10 +184,10 @@ def tools() -> Path:
 def config(run: Run) -> str:
     text = (HERE / run.config).read_text()
     for name, value in {**run.sizes, **({"Broken": f'"{run.broken}"'} if run.broken else {})}.items():
-        text, found = re.subn(rf"^(\s+{name} =).*$", rf"\1 {value}", text, flags=re.M)
+        text, found = re.subn(rf"^(\s+{name} =).*$", rf"\1 {value}", text, flags=re.MULTILINE)
         assert found == 1, f"{run.config} has no constant {name}"
     # Only invariants can show a mistake; the slower question whether things end is asked of the real design.
-    return re.sub(r"^PROPERTY.*\n", "", text, flags=re.M) if run.broken else text
+    return re.sub(r"^PROPERTY.*\n", "", text, flags=re.MULTILINE) if run.broken else text
 
 
 def check(run: Run, jar: Path) -> tuple[Run, str | None, int, int, float, str]:
@@ -209,7 +209,11 @@ def check(run: Run, jar: Path) -> tuple[Run, str | None, int, int, float, str]:
             "1",
         ]
         done = subprocess.run(
-            [*command, "-metadir", scratch, "-config", str(cfg), run.module], cwd=HERE, capture_output=True, text=True
+            [*command, "-metadir", scratch, "-config", str(cfg), run.module],
+            check=False,
+            cwd=HERE,
+            capture_output=True,
+            text=True,
         )
     out = done.stdout
     broke = re.search(r"Invariant (\w+) is violated|(Temporal properties) were violated", out)
@@ -217,7 +221,7 @@ def check(run: Run, jar: Path) -> tuple[Run, str | None, int, int, float, str]:
         sys.exit(f"TLC could not check {run.name} {run.broken}:\n{out[-3000:]}\n{done.stderr[-1000:]}")
     states = re.findall(r"([\d,]+) distinct states found", out)
     depth = re.search(r"depth of the complete state graph search is (\d+)", out)
-    steps = len(re.findall(r"^State \d+:", out, flags=re.M))
+    steps = len(re.findall(r"^State \d+:", out, flags=re.MULTILINE))
     return (
         run,
         (broke[1] or broke[2]) if broke else None,

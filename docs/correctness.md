@@ -8,7 +8,7 @@ told, as [Jepsen](https://jepsen.io) does. The questions we ask come from two St
 | | What it covers | Result | Repeat it |
 | --- | --- | --- | --- |
 | **Proven**, for the design | Every order of events in a small world: 2 or 3 requests, two wallets, lost and doubled messages, crashes | 7 models hold, the largest in all 2,419,427 states | `make prove` |
-| **Tested**, on the real system | Three databases and two copies of core, broken at random while 24 clients move money | RESULT_ROW | `make copies torture` |
+| **Tested**, on the real system | Three databases and two copies of core, broken at random while 24 clients move money | 65 breakages in 10 minutes: 5,525 confirmed payments, transfers and refunds, none lost, doubled or out of order | `make copies torture` |
 | **Watched**, all the time | Every cent on its way belongs to an open payout, refund, hold or dispute | An alert if one does not | `monitoring.clearing` |
 
 ## The design, in every state
@@ -50,7 +50,20 @@ database committed. It wants to see that:
 Together that is called strict serializability, for each account. Finding such an order is a hard problem in general. Here the
 database hands us its own, so checking it takes seconds, however long the run.
 
-RESULTS
+Five runs of two minutes on 2026-12-30, on one cloud machine (4 vCPU, 16 GB) that ran everything. `--seeds 11,12,13,14,15` picks the
+same kinds of breakage in the same order again, though never the same run to the millisecond.
+
+| | |
+| --- | ---: |
+| Things broken | 65: 21 times a server cut off from something, 14 a wrong clock, 13 killed, 17 frozen |
+| Confirmed, and in the books exactly once | 5,525 |
+| Refused, and never went through later | 31,812 |
+| Never answered; the books show which of them happened | 112, of which 13 went through |
+| Answers to copies of a request, all the same as the first | 43,284 |
+| Balances read, each true at some moment while the reader waited | 18,883 |
+| Lost, doubled, out of order or untrue | **0** |
+
+Most requests are refused on purpose: with little money around, everybody is always near zero, which is where mistakes happen.
 
 **Would it notice?** Four classic mistakes were put into the real core, one at a time (`make torture-mistakes`): the key stored after
 the money moved, a refusal not written down, balances a second old, and balances written back without a lock. All four were caught
@@ -59,7 +72,7 @@ within a 10 second run. The judge itself is tested against 14 kinds of planted w
 **What this does not prove.** A clean run means that nothing went wrong in that run. Everything ran on one machine. It covers
 wallet money; cards, payouts and Stripe are covered by the models and by [other tests](../test/README.md). CockroachDB promises
 a little less between payments that share no account: two of them may be recorded in the other order. No balance can be wrong because
-of it, and the judge counts how often it happens (REVERSED).
+of it, and the judge counts how often it happens (never, in these runs).
 
 ## What it found
 
