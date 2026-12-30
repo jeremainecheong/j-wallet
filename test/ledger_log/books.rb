@@ -20,7 +20,7 @@ admin = -> { Sequel.connect(ENV.fetch("ADMIN_DATABASE_URL")) }
 case ARGV.shift
 when "write"
   random = Random.new(1)
-  Integer(ARGV.first).times.each_slice(50) do |some|
+  Integer(ARGV.first).times.each_slice(100) do |some|
     Db.transaction(db) do
       from, to = %w[stripe_pending fee_revenue].map { Ledger.platform_account(db, it, "USD") }
       some.each do
@@ -32,7 +32,7 @@ when "write"
   end
   admin.call.run("UPDATE ledger.journals SET created_at = created_at - INTERVAL '1 day' WHERE true")
 when "look"
-  JSON.parse(ARGV.first) => { "journal" => journal, "size" => size }
+  JSON.parse(ARGV.first, symbolize_names: true) => { journal:, size: }
   head = LedgerLog.head(db)
   _, (proof, *) = LedgerLog.proofs(db, [journal]) { true }
   path = size && size < head.size ? LedgerLog.consistency(db, origin: head.origin, earlier: size, size: head.size) : []

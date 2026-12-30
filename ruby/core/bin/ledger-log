@@ -18,6 +18,10 @@ $LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
 require "jwallet/core"
 require "jwallet/telemetry/database"
 
+# People paying come first: when the database or this machine is busy, sealing waits.
+ENV["PGOPTIONS"] ||= "-c default_transaction_quality_of_service=background"
+Process.setpriority(Process::PRIO_PROCESS, 0, 10)
+
 Telemetry = Jwallet::Telemetry
 Telemetry.setup("core-ledger-log")
 db = Jwallet::Core.db

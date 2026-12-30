@@ -26,8 +26,9 @@ Every journal becomes a leaf of a Merkle tree that only grows, built as Certific
 - **It only grew.** The hashes that show the first *n* entries of today's log are exactly the log somebody saw at size *n*.
 
 **Payments do not take part.** A process of its own, `core-ledger-log` ([`packs/ledger_log`](../../ruby/core/packs/ledger_log)), hears of new
-journals from the database's changefeed. A payment writes nothing more than before and there is no new index on the ledger. When the process
-is down, payments go on and sealing catches up. Once a day it also walks through all journals, in case the feed ever lost one.
+journals from the database's changefeed. A payment writes nothing more than before, and there is no new index on the ledger. The process runs
+at the lowest priority, so when everything is busy it is sealing that waits. When it is down, payments go on and sealing catches up. Once a
+day it also walks through all journals, in case the feed ever lost one.
 
 **Three programs that share no code** work the hashes out: Ruby seals, Python checks the whole log every night, TypeScript checks receipts in
 the browser. [One file of examples](../../test/ledger_log/vectors.json) holds them to the same formats. A fourth,
@@ -51,7 +52,7 @@ name with a reason that everybody sees at `/books`. A device accepts a new log o
   the balances, and the comparison with Stripe, are for.
 - Whoever has the database and the signing key can write a new past and sign it. The nightly check then finds nothing. Every device
   that looked before does, and so does the public log if it is on. Somebody who never looked cannot know.
-- Between a payment and its seal lies about a second. In that time it can still be changed unseen, and until somebody looks or
+- Between a payment and its seal lie [one to five seconds](../scorecard.md#changing-the-past). In that time it can still be changed unseen, and until somebody looks or
   a checkpoint is published there is nobody to contradict us.
 - The check in the browser is code that we serve. `check-receipt.py` is not, once it has been read and saved.
 

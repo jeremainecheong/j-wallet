@@ -33,6 +33,9 @@ spec.loader.exec_module(phone)
 TABLES = ("ledger_log.entries", "ledger_log.nodes", "ledger_log.checkpoints", "ledger.postings", "ledger.journals")
 
 
+ITS_LINES = "WHERE journal_id = %(journal)s"
+
+
 @dataclass(frozen=True)
 class Attack:
     name: str
@@ -44,28 +47,64 @@ class Attack:
 
 ATTACKS = (
     Attack("Nothing at all", noticed_by=frozenset()),
-    Attack("Add a cent, on one side only", ("UPDATE ledger.postings SET amount = amount + 1 WHERE journal_id = %(journal)s AND amount > 0",),
-           noticed_by=frozenset({"double entry", "audit", "customer"})),
-    Attack("Double an amount, on both sides", ("UPDATE ledger.postings SET amount = amount * 2 WHERE journal_id = %(journal)s",)),
-    Attack("Move a payment back by one second", ("UPDATE ledger.journals SET created_at = created_at - INTERVAL '1 second' WHERE id = %(journal)s",)),
-    Attack("Send the money to another account", (
-        "UPDATE ledger.postings SET ledger_account_id = (SELECT id FROM ledger.ledger_accounts WHERE id NOT IN (SELECT ledger_account_id FROM ledger.postings WHERE journal_id = %(journal)s) LIMIT 1) WHERE journal_id = %(journal)s AND amount > 0",
-    )),
-    Attack("Delete a payment", ("DELETE FROM ledger.postings WHERE journal_id = %(journal)s", "DELETE FROM ledger.journals WHERE id = %(journal)s")),
-    Attack("Slip in a payment nobody made, a day ago", (
-        "INSERT INTO ledger.journals (id, kind, reference_type, reference_id, created_at) SELECT %(new)s, kind, reference_type, gen_random_uuid(), created_at FROM ledger.journals WHERE id = %(journal)s",
-        "INSERT INTO ledger.postings (id, journal_id, ledger_account_id, amount, currency) SELECT gen_random_uuid(), %(new)s, ledger_account_id, amount, currency FROM ledger.postings WHERE journal_id = %(journal)s",
-    ), noticed_by=frozenset({"audit"})),
-    Attack("Change an amount and its seal", (
-        "UPDATE ledger.postings SET amount = amount * 2 WHERE journal_id = %(journal)s",
-        "UPDATE ledger_log.entries SET leaf = %(leaf)s WHERE journal_id = %(journal)s",
-    )),
-    Attack("Cut a payment out of the record too", (
-        "DELETE FROM ledger.postings WHERE journal_id = %(journal)s",
-        "DELETE FROM ledger.journals WHERE id = %(journal)s",
-        "DELETE FROM ledger_log.entries WHERE journal_id = %(journal)s",
-    )),
-    Attack("Write a new seal without the signing key", ("UPDATE ledger_log.checkpoints SET root = %(leaf)s, note = regexp_replace(note, E'\\n[^\\n]*\\n\\n', E'\\n' || encode(%(leaf)s, 'base64') || E'\\n\\n') WHERE size = %(size)s",)),
+    Attack(
+        "Add a cent, on one side only",
+        (f"UPDATE ledger.postings SET amount = amount + 1 {ITS_LINES} AND amount > 0",),
+        noticed_by=frozenset({"double entry", "audit", "customer"}),
+    ),
+    Attack("Double an amount, on both sides", (f"UPDATE ledger.postings SET amount = amount * 2 {ITS_LINES}",)),
+    Attack(
+        "Move a payment back by one second",
+        ("UPDATE ledger.journals SET created_at = created_at - INTERVAL '1 second' WHERE id = %(journal)s",),
+    ),
+    Attack(
+        "Send the money to another account",
+        (
+            f"""UPDATE ledger.postings SET ledger_account_id =
+              (SELECT id FROM ledger.ledger_accounts
+                WHERE id NOT IN (SELECT ledger_account_id FROM ledger.postings {ITS_LINES}) LIMIT 1)
+            {ITS_LINES} AND amount > 0""",
+        ),
+    ),
+    Attack(
+        "Delete a payment",
+        (f"DELETE FROM ledger.postings {ITS_LINES}", "DELETE FROM ledger.journals WHERE id = %(journal)s"),
+    ),
+    Attack(
+        "Slip in a payment nobody made, a day ago",
+        (
+            """INSERT INTO ledger.journals (id, kind, reference_type, reference_id, created_at)
+           SELECT %(new)s, kind, reference_type, gen_random_uuid(), created_at FROM ledger.journals
+            WHERE id = %(journal)s""",
+            f"""INSERT INTO ledger.postings (id, journal_id, ledger_account_id, amount, currency)
+            SELECT gen_random_uuid(), %(new)s, ledger_account_id, amount, currency FROM ledger.postings {ITS_LINES}""",
+        ),
+        noticed_by=frozenset({"audit"}),
+    ),
+    Attack(
+        "Change an amount and its seal",
+        (
+            f"UPDATE ledger.postings SET amount = amount * 2 {ITS_LINES}",
+            "UPDATE ledger_log.entries SET leaf = %(leaf)s WHERE journal_id = %(journal)s",
+        ),
+    ),
+    Attack(
+        "Cut a payment out of the record too",
+        (
+            f"DELETE FROM ledger.postings {ITS_LINES}",
+            "DELETE FROM ledger.journals WHERE id = %(journal)s",
+            "DELETE FROM ledger_log.entries WHERE journal_id = %(journal)s",
+        ),
+    ),
+    Attack(
+        "Write a new seal without the signing key",
+        (
+            """UPDATE ledger_log.checkpoints
+              SET root = %(leaf)s,
+                  note = regexp_replace(note, E'\\n[^\\n]*\\n\\n', E'\\n' || encode(%(leaf)s, 'base64') || E'\\n\\n')
+            WHERE size = %(size)s""",
+        ),
+    ),
     Attack("Rewrite everything and sign it with the stolen key", forge=True, noticed_by=frozenset({"customer"})),
 )
 
@@ -94,7 +133,8 @@ def look(journal: str, seen: dict | None) -> tuple[dict | None, str | None]:
 
 
 def unbalanced(admin) -> int:
-    return admin.execute("SELECT count(*) FROM (SELECT 1 FROM ledger.postings GROUP BY journal_id HAVING sum(amount) <> 0)").fetchone()[0]
+    sums = "SELECT 1 FROM ledger.postings GROUP BY journal_id HAVING sum(amount) <> 0"
+    return admin.execute(f"SELECT count(*) FROM ({sums})").fetchone()[0]
 
 
 def main() -> int:
@@ -104,7 +144,8 @@ def main() -> int:
     for table in TABLES:
         admin.execute(f"CREATE TABLE drill.{table.replace('.', '_')} AS SELECT * FROM {table}")
     size = admin.execute("SELECT max(size) FROM ledger_log.checkpoints").fetchone()[0]
-    journal = admin.execute("SELECT journal_id::STRING FROM ledger_log.entries WHERE idx = %s", (size // 3,)).fetchone()[0]
+    chosen = "SELECT journal_id::STRING FROM ledger_log.entries WHERE idx = %s"
+    journal = admin.execute(chosen, (size // 3,)).fetchone()[0]
     values = {"journal": journal, "size": size, "leaf": os.urandom(32), "new": "00000000-0000-4000-8000-000000000001"}
     seen, wrong = look(journal, None)
     if wrong:
@@ -129,7 +170,8 @@ def main() -> int:
         }
         surprise = {who for who, what in noticed.items() if what} != attack.noticed_by
         surprises += surprise
-        rows.append((attack.name + (" (NOT AS EXPECTED)" if surprise else ""), *(what or "no" for what in noticed.values())))
+        name = attack.name + (" (NOT AS EXPECTED)" if surprise else "")
+        rows.append((name, *(what or "no" for what in noticed.values())))
         print(f"{'!!' if surprise else 'ok'}  {attack.name} (audit {took * 1000:.0f} ms)", file=sys.stderr)
         for table in TABLES:
             admin.execute(f"DELETE FROM {table} WHERE true")
@@ -137,7 +179,7 @@ def main() -> int:
             admin.execute(f"INSERT INTO {table} SELECT * FROM drill.{table.replace('.', '_')}")
 
     print(f"\n{size:,} sealed journals; the attacks go for number {size // 3 + 1:,}.\n")
-    print("| What somebody with full access to the database does | Double entry notices | The nightly audit | A customer who looked before |")
+    print("| With full access to the database | Double entry | The nightly audit | A customer who looked before |")
     print("| --- | --- | --- | --- |")
     for row in rows:
         print("| " + " | ".join(row) + " |")
