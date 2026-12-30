@@ -69,6 +69,48 @@ RSpec.describe Customers, :db do
     end
   end
 
+  describe "a shop with very many customers" do
+    let(:kept) { db[described_class::Figures::KEPT].where(merchant_id: merchant) }
+
+    before { stub_const("Customers::Figures::MANY", 1) }
+
+    it "keeps the figures for a minute, and shows the list as it is now" do
+      visit(ana, days_ago: 3)
+      sync
+      first = list
+      expect(list.except(:people)).to eq(first.except(:people))
+
+      visit(account("ben"))
+      sync
+      expect(list).to include(total: 1, people: [include(buyer_id: anything), include(buyer_id: ana[:id])])
+      expect(list(limit: 1)[:weeks]).to eq(first[:weeks])
+
+      kept.update(made_at: Time.now - 61, turn_at: Time.now - 61)
+      expect(list).to include(total: 2, month: 2, newcomers: include(people: 0))
+      expect(list).to include(total: 2)
+    end
+
+    it "lets one reader make them again while the others see the last ones" do
+      visit(ana)
+      sync
+      list
+      visit(account("ben"))
+      sync
+      kept.update(made_at: Time.now - 61)
+      expect(list[:total]).to eq(1)
+      kept.update(turn_at: Time.now - 61)
+      expect(list[:total]).to eq(2)
+    end
+
+    it "counts again at once when the shop changes what lapsed means" do
+      visit(ana, days_ago: 20)
+      sync
+      expect(list[:groups]["LAPSED"][:count]).to eq(0)
+      described_class.set_lapsed_days(db, merchant_id: merchant, days: 10)
+      expect(list[:groups]["LAPSED"][:count]).to eq(1)
+    end
+  end
+
   describe "counting" do
     it "counts visits, spending and the last visit, and only once" do
       visit(ana, 1_000, days_ago: 20)
@@ -338,7 +380,7 @@ RSpec.describe Customers, :db do
   end
 
   describe "first-time customers" do
-    def newcomers = described_class.newcomers(db, merchant)
+    def newcomers = list[:newcomers]
 
     it "came back when they were in on another day within 30 days" do
       again, late, same_day, before = %w[again late same before].map { account(it) }
