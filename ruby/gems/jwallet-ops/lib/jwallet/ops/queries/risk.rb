@@ -19,12 +19,14 @@ module Jwallet
           @db = db
         end
 
-        # How much waits, and what the checks did since yesterday.
+        # How much waits, and what the checks did since yesterday. What they
+        # only watched went through, whatever they thought of it.
         def summary
           open = @db[REVIEWS].where(status: "OPEN")
           day = @db[CHECKS].where { created_at > Sequel.lit("now() - INTERVAL '1 day'") }
           { waiting: open.count, oldest_waiting_at: open.min(:created_at),
-            checked: day.count, held: day.where(action: "HOLD").count, stopped: day.where(action: "BLOCK").count,
+            checked: day.count, held: day.where(action: "HOLD", enforced: true).count,
+            stopped: day.where(action: "BLOCK", enforced: true).count,
             degraded: day.where(degraded: true).count }
         end
 

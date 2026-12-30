@@ -34,6 +34,13 @@ RSpec.describe Jwallet::Demo::Script do
     expect(days.sum { |day| short.buyers_joining(day).size }).to eq(Jwallet::Demo::Catalog.buyers.size)
   end
 
+  it "has a few people at every shop who are always there, and many who came once" do
+    bought = (0..180).flat_map { |day| script.events(day) }.grep(described_class::Purchase).reject(&:link)
+    visits = bought.select { it.shop.slug == "northside-books" }.map { it.buyer.slug }.tally.values.sort
+    expect(visits.last(5).sum).to be_between(visits.sum * 0.2, visits.sum * 0.55)
+    expect(visits.count { it <= 2 }).to be > visits.size / 3
+  end
+
   it "sells from every payment link, mostly to people without an account" do
     sales = (0..180).flat_map { |day| script.events(day) }.select { |e| e.is_a?(described_class::Purchase) && e.link }
     expect(sales.map(&:link).uniq).to match_array(Jwallet::Demo::Catalog::LINKS)

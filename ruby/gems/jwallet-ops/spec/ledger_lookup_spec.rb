@@ -20,7 +20,7 @@ RSpec.describe Jwallet::Ops::Queries::LedgerLookup, :db do
     postings = result.journals.first[:postings]
     expect(postings).to contain_exactly(include(account_id: cash, owner_type: "platform", amount: 1_000),
                                         include(account_id: merchant, owner_type: "merchant", purpose: "available",
-                                                amount: -1_000))
+                                                owner_name: nil, amount: -1_000))
   end
 
   it "finds a journal by its own id and includes journals that reverse it" do

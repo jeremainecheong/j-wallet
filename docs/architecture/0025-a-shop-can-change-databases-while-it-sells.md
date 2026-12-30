@@ -78,4 +78,5 @@ the money goes back to the wallet. A refund comes home the same way.
 - A copy that nobody kept up to date for longer than the database keeps old versions (4 hours) is made again from the start.
 - The [sealed log](0023-the-books-are-sealed.md) seals home's books. Entries made elsewhere are sealed when their copy arrives at home,
   and the other cluster keeps no log of its own.
-- The live demo has one cluster, so nothing moves there.
+- The live demo has one cluster, so nothing moves there. Its page `/demo/move` replays a recorded `make move-drill` instead,
+  and says so.

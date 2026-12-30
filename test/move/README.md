@@ -26,6 +26,10 @@ where it is. Each places an order and pays from a wallet. Some tap twice, some g
 
 `BUSY_PER_SECOND`, `QUIET_PER_SECOND`, `HISTORY`, `ROUNDS` and `STAY` (seconds between moves) change the sizes.
 
+`RECORDING=file.json` writes down what customers saw during a `calm` run: every payment with its time, and each step of each
+switch. The page `/demo/move` replays `web/lib/demo/moveRecording.json`. To replace it, run with nothing else on the machine:
+`ROUNDS=1 RECORDING=$PWD/web/lib/demo/moveRecording.json make move-drill`.
+
 ## When a run passes
 
 Afterwards everything that customers were told is held against the books of both clusters:

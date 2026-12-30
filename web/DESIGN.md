@@ -180,3 +180,12 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     device, so nothing is ticked before their device has worked it out, and an answer that did not come is "nothing checked", never a warning
     about the payment. A failed check is plain and calm, says what to keep, and hands it over as a file. The public page lets people cheat on
     eight invented payments; what no longer fits turns black. Say what it cannot do next to what it can.
+41. **The front door** (`/demo`) leads with one thing to do, Follow one sale, then the three people to be, then what there is to try to
+    break. The guide card names whose eyes the page is seen through, in one title and one sentence, and has one button. It never points
+    at things or dims the page, it steps aside for the page's own buttons, and it can be left at any moment and picked up again.
+    A visitor's own payment moves it on; nothing is paid for them.
+42. **The move page** (`/demo/move`) replays a real run and says so before it starts, with the machine and the day. Time is slowed where
+    the switch happens and the clock shows the run's own time, so that nobody takes the film's speed for the real one. Every dot is a
+    payment that happened; what waited is drawn longer, never hidden.
+43. **The books in words.** The back office reads whose account it is, then what the account is for, "Settling, ready in a few days".
+    Out comes before in, and the two sums stand under every entry. Numbers and account names are one click away.
