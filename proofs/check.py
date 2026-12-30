@@ -47,6 +47,7 @@ HOLDS = [
     Run("card payments", "CardPayments", "card-payments.cfg"),
     Run("one payout", "Payouts", "payouts.cfg", sizes=ONE),
     Run("payments in batches", "Batches", "batches.cfg"),
+    Run("moving a shop", "Moves", "moves.cfg"),
     Run("two payouts", "Payouts", "payouts.cfg", sizes={"Asks": "1", "Tries": "1", "Crashes": "0"}),
 ]
 MISTAKES = [
@@ -165,6 +166,30 @@ MISTAKES = [
         "unsure_is_no",
         '"commit not confirmed" is taken for "no"',
         ("NoIsFinal",),
+    ),
+    Run(
+        "moving a shop",
+        "Moves",
+        "moves.cfg",
+        "copy_goes_on",
+        "a mover that slept through a switch may still write (our own fault, found while writing this model)",
+        ("NothingLost",),
+    ),
+    Run(
+        "moving a shop",
+        "Moves",
+        "moves.cfg",
+        "number_not_used_up",
+        "a switch is undone without using up its number on the new side",
+        ("OneOpen", "NothingLost"),
+    ),
+    Run(
+        "moving a shop",
+        "Moves",
+        "moves.cfg",
+        "not_waiting",
+        "the new side opens before the copy has the last payments",
+        ("NothingLost",),
     ),
 ]
 
