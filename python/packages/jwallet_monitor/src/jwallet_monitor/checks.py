@@ -377,7 +377,7 @@ CHECKS = (
     Check("recon", 30, recon),
     Check("card_payments", 15, card_payments),
     Check("bank_topups", 30, bank_topups),
-    Check("clearing", 60, clearing),
+    Check("clearing", 300, clearing),
     Check("refunds", 30, refunds),
     Check("payouts", 30, payouts),
     Check("disputes", 60, disputes),
