@@ -63,6 +63,8 @@ HELP = {
     "jwallet_bank_topups_recent": "Bank top-ups that ended in the last 7 days, by result",
     "jwallet_bank_advances_minor": "What wallets were given ahead of their banks: lost if none of them pays",
     "jwallet_bank_advances_difference_minor": "Those advances against the ledger account that holds them. Exactly zero",
+    "jwallet_clearing_minor": "Money between two events, such as a payout on its way, by ledger account",
+    "jwallet_clearing_unexplained_minor": "The part of it that no open payout, refund, hold or dispute explains. Zero",
     "jwallet_wallet_debts": "Wallets that owe money for a top-up that came back",
     "jwallet_wallet_debts_minor": "What they owe",
     "jwallet_refunds_pending": "Card refunds Stripe has not confirmed",
@@ -228,6 +230,20 @@ def bank_topups(conn: Connection) -> list[Sample]:
     ]
 
 
+def clearing(conn: Connection) -> list[Sample]:
+    """Money that waits somewhere without a reason. The idea is Stripe's Ledger; see 0470_clearing.sql."""
+    samples = []
+    for purpose, currency, amount, unexplained in conn.execute(
+        "SELECT purpose, currency, amount, unexplained FROM monitoring.clearing"
+    ):
+        labels = {"account": purpose, "currency": currency}
+        samples += [
+            Sample("jwallet_clearing_minor", amount, labels),
+            Sample("jwallet_clearing_unexplained_minor", unexplained, labels),
+        ]
+    return samples
+
+
 def refunds(conn: Connection) -> list[Sample]:
     samples = _by_state(
         conn,
@@ -361,6 +377,7 @@ CHECKS = (
     Check("recon", 30, recon),
     Check("card_payments", 15, card_payments),
     Check("bank_topups", 30, bank_topups),
+    Check("clearing", 60, clearing),
     Check("refunds", 30, refunds),
     Check("payouts", 30, payouts),
     Check("disputes", 60, disputes),
