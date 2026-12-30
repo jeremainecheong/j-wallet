@@ -25,7 +25,7 @@ module Jwallet
           scene(31) { two_bikes }
           scene(26) { carried_off_account }
           scene(24) { lessons }
-          scene(3) { catering }
+          scene(3) { banquet }
           scene(0.8) { doubtful_transfer }
         end
       end
@@ -62,8 +62,8 @@ module Jwallet
       end
 
       # The other one is still waiting when the visitor arrives.
-      def catering
-        from("office-manager") { guest(Catalog.shop(Door::MERCHANT), "Breakfast for eighty", 1_640_00, "pm_card_amex") }
+      def banquet
+        from("office-manager") { guest(Catalog.shop("plum-harbor"), "Dinner plates, set of eighty", 1_640_00, "pm_card_amex") }
       end
 
       def carried_off_account

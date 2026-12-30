@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "digest"
 require "json"
 
 module Jwallet
@@ -21,6 +22,9 @@ module Jwallet
         admin.run("CREATE TABLE IF NOT EXISTS demo.moments (wall TIMESTAMPTZ PRIMARY KEY, story TIMESTAMPTZ NOT NULL)")
       end
 
+      # Who is in the story. A world built with other people in it cannot go on with these.
+      def self.cast = Digest::SHA256.hexdigest([*Catalog::SHOPS, *Catalog.crowd].map(&:slug).sort.join(" "))[0, 16]
+
       def self.load(admin)
         row = admin[TABLE].first or return nil
         facts = row[:facts].is_a?(String) ? JSON.parse(row[:facts]) : row[:facts].to_h
@@ -35,11 +39,13 @@ module Jwallet
         @buyers = facts.fetch("buyers", {})
         @links = facts.fetch("links", {})
         @stripe_seed = facts["stripe_seed"]
+        @cast = facts["cast"]
         @status = status
         @lock = Mutex.new
       end
 
       def ready? = status == "READY"
+      def same_cast? = @cast == World.cast
       def shop(who) = shops.fetch(slug(who))
       def buyer(who) = buyers.fetch(slug(who))
       def remember_shop(who, facts) = @lock.synchronize { (shops[slug(who)] ||= {}).merge!(facts) }
@@ -50,7 +56,7 @@ module Jwallet
 
       def save(admin, status:)
         @status = status
-        facts = Sequel.cast(JSON.generate(shops:, buyers:, links:, stripe_seed:), :jsonb)
+        facts = Sequel.cast(JSON.generate(shops:, buyers:, links:, stripe_seed:, cast: World.cast), :jsonb)
         built_at = ready? ? Sequel::CURRENT_TIMESTAMP : nil
         admin[TABLE].insert_conflict(target: :id, update: { status:, facts:, built_at: })
                     .insert(id: 1, status:, facts:, built_at:)

@@ -189,13 +189,20 @@ module Jwallet
                        habit: "wallet", cards: %w[pm_card_visa_debit], favourites: %w[northside-books])
 
       NAMES = %w[
-        Theo/Lindqvist Priya/Ravenhill Callum/Osei Hana/Whitlock Mateo/Birch Freya/Tamblyn Idris/Coleford Lena/Marchetti
-        Oscar/Nightingale Amara/Fenwick Jonah/Sable Mei/Harrowgate Rafael/Thorne Elsie/Dunmore Kofi/Larkspur Nina/Voss
-        Silas/Redfern Tamsin/Okoro Leo/Castellane Ada/Winslow Yusuf/Merriweather Clara/Halloway Dev/Ashcombe Ingrid/Pell
-        Marcus/Loxley Zadie/Quince Felix/Arbour Rosa/Tidewell Arjun/Blackwood Maeve/Sorrel Hugo/Lanternby Selma/Kestrelton
-        Omar/Fairweather Juno/Pemberley Caleb/Stormont Anika/Rosethorn Wes/Garrick Paloma/Inkwell Ravi/Oakhurst Greta/Moss
-        Emil/Farthing Lucia/Brightwater Tobias/Crane Noemi/Alderleaf Isaac/Ferrow Thalia/Marsh Bruno/Hartsfield Simone/Ivory
-        Kai/Underhill Delphine/Rook
+        Theo/Lindqvist Priya/Raman Callum/Osei Hana/Whitlock Mateo/Reyes Freya/Holm Idris/Bakare Lena/Marchetti
+        Oscar/Nolan Amara/Fenwick Jonah/Sable Mei/Harrow Rafael/Duarte Elsie/Dunmore Kofi/Mensah-Clarke Nina/Voss
+        Silas/Redfern Tamsin/Okoro Leo/Castellan Ada/Winslow Yusuf/Demir Clara/Halloway Dev/Ashwin Ingrid/Pell
+        Marcus/Loxley Zadie/Quinn Felix/Arbour Rosa/Tidwell Arjun/Blackwood Maeve/Sorrel Hugo/Lantz Selma/Karlsen
+        Omar/Farouk Juno/Pemberton Caleb/Stroud Anika/Rosen Wes/Garrick Paloma/Ibarra Ravi/Oakes Greta/Moss
+        Emil/Farthing Lucia/Brandao Tobias/Crane Noemi/Alder Isaac/Ferrow Thalia/Marsh Bruno/Hartsfield Simone/Ivory
+        Kai/Underhill Delphine/Roux Aaron/Pike Beatriz/Nunes Cormac/Daly Dina/Haddad Ewan/Rigby Fatima/Zahran
+        Gabe/Lindell Harriet/Stone Ian/Mowbray Jia/Lam Kieran/Boyle Laila/Mansour Malik/Trent Nadine/Coster
+        Owen/Tarrant Petra/Novotny Quentin/Hale Ruth/Abelson Sanjay/Mistry Tess/Corrigan Umar/Siddall Vera/Kowal
+        Will/Prentice Xenia/Markou Yara/Benali Zack/Morrow Alma/Torres Bennett/Sharpe Chidi/Eze Daphne/Lowell
+        Elliot/Vance Farah/Imran Gus/Whitaker Holly/Tran Imran/Sadiq Jess/Kilbride Kenji/Mori Lottie/Barnes
+        Milo/Ferrante Nora/Eklund Otis/Greer Phoebe/Lang Reza/Karimi Sadie/Mullen Tariq/Osman Una/Brennan
+        Victor/Salas Willa/Frost Yuki/Tanabe Zoe/Petrakis Andre/Colbert Bridget/Shaw Cyrus/Nazari Della/Whitcomb
+        Eamon/Reilly Flora/Neville Graham/Tully Hye-jin/Seo
       ].freeze
       CARDS = %w[pm_card_visa pm_card_mastercard pm_card_visa_debit pm_card_amex].freeze
       COUNTRIES = %w[US US US GB CA SG].freeze

@@ -32,6 +32,7 @@ module Jwallet
         in ["status"] then json(200, @engine.status.to_h)
         in ["website"] then json(200, @engine.for_sale("fern-and-field"))
         in ["bursts"] then bursts { |all| look(all, request) }
+        in ["sales", id] then sale(id)
         else json(404, { error: "not found" })
         end
       end
@@ -42,6 +43,7 @@ module Jwallet
         in ["reset"] then reset(env)
         in ["watch"] then watch(request)
         in ["bursts"] then bursts { |all| fire(all, body(request)) }
+        in ["sales"] then sell(body(request))
         in ["enter", role] if ROLES.include?(role) then enter(role)
         else json(404, { error: "not found" })
         end
@@ -75,6 +77,21 @@ module Jwallet
       def bursts
         all = @engine.bursts
         all ? yield(all) : json(409, { error: "building" })
+      end
+
+      # The order a visitor pays and then follows.
+      def sell(asked)
+        follow = @engine.follow or return json(409, @engine.status.to_h)
+
+        case follow.start(visitor: Visitor.group(asked["visitor"].to_s))
+        in Integer => wait then json(429, { error: "visitor", wait: })
+        in Hash => sale then json(201, sale)
+        end
+      end
+
+      def sale(id)
+        found = @engine.follow&.look(id)
+        found ? json(200, found) : json(404, { error: "not found" })
       end
 
       def look(all, request)

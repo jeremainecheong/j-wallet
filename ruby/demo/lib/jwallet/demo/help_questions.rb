@@ -30,7 +30,7 @@ module Jwallet
         { hours: 2.2, email: "p.marsh@post.example", name: "", topic: "payment", says: [
           [0, :them, "I paid the market stall by card without an account and lost the receipt. Can you send it to me again?"]
         ] },
-        { hours: 0.7, email: "priya.ravenhill@post.example", name: "Priya Ravenhill", topic: "wallet", says: [
+        { hours: 0.7, email: "priya.raman@post.example", name: "Priya Raman", topic: "wallet", says: [
           [0, :them, "My bank top-up says it is on its way since Friday. Is that normal?"]
         ] }
       ].freeze
