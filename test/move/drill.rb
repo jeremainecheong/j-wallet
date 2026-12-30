@@ -87,7 +87,7 @@ class Drill
       died = Process.wait2(@children.delete(:mover)).last.termsig == 9 && now
       opened = wait_for("a cluster to be open") { Placement::Gate.new(@home, @busy).live }
       @killed << { step:, to:, open_again_on: opened.name, ms_after_the_kill: ((now - died) * 1000).round }
-      kill_core(PORTS[i % 2]) if i.odd?
+      kill_core(PORTS[(i / 2) % 2]) if i.odd?
       start_mover
       move(to)
     end
