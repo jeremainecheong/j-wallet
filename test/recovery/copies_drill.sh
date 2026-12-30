@@ -6,6 +6,8 @@
 #
 #   test/recovery/copies_drill.sh up               the cluster and the copies (3 min the first time)
 #   test/recovery/copies_drill.sh run [REPORT.json]
+#   test/recovery/copies_drill.sh torture          break everything at random and judge what every client saw (needs root)
+#   test/recovery/copies_drill.sh mistakes         put known mistakes into core and expect torture to notice
 #   test/recovery/copies_drill.sh down             stop them and delete the cluster
 #
 # Needs Kafka and Redis (make up). Uses the ports of test/stress/stack.sh, so that stack
@@ -59,12 +61,26 @@ run() {
     --event "150:docker stop -t 60 ${db1}; docker start ${db1}"
 }
 
+torture() {
+  cd python
+  # As root, for iptables and the servers' clocks, but with this user's uv and environment.
+  local root=(); [[ $EUID == 0 ]] || root=(sudo -E env "PATH=$PATH")
+  ADMIN_DATABASE_URL="postgresql://root@${servers}/jwallet?sslmode=disable" \
+    CORE_TOKEN_LOADGEN="${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}" \
+    "${root[@]}" uv run jwallet-loadgen torture --target 127.0.0.1:50051,127.0.0.1:50052 --stack "${stack}" \
+    --break "${BREAK:-all}" --duration "${DURATION:-120}" --seeds "${SEED:-}" "$@"
+}
+
+mistakes() {
+  CORE_TOKEN_LOADGEN="${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}" STACK="${stack}" test/correctness/sabotage.sh "$@"
+}
+
 down() {
   "${stack}" --kill "${services[@]}"
   "${compose[@]}" down -v
 }
 
 case "${1:-}" in
-  up | run | down) "$@" ;;
+  up | run | torture | mistakes | down) "$@" ;;
   *) sed -n '2,/^set/p' "$0" | sed -e '/^set/d' -e 's/^# \{0,1\}//'; exit 1 ;;
 esac

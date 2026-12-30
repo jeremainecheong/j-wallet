@@ -1,6 +1,6 @@
 # Ledger
 
-These three page at once, at any hour. They mean the record of who owns what is wrong.
+These page at once, at any hour. They mean the record of who owns what is wrong.
 
 ## LedgerOutOfBalance
 
@@ -41,3 +41,22 @@ Trigger `ledger-integrity` once more; a real drift stays.
 
 **Do.** The postings are the truth. Find the first run that saw it and what was deployed just before. Correct through
 core, never by updating `ledger.balances`. Close the exception with a note once a run finds nothing.
+
+## UnexplainedMoney
+
+**Means.** Money sits in an account that only holds it between two events, and no open payout, refund, hold, dispute or bank
+top-up says why. The books still add up; something was booked and then forgotten, or ended without its journal.
+
+**Confirm.** `SELECT * FROM monitoring.clearing WHERE unexplained != 0;` names the account. For a shop's payouts:
+
+```sql
+SELECT a.owner_id, b.amount AS booked, COALESCE(sum(p.amount + p.fee), 0) AS open_payouts
+  FROM ledger.ledger_accounts a JOIN ledger.balances b ON b.ledger_account_id = a.id
+  LEFT JOIN funds.payouts p ON p.merchant_id = a.owner_id AND p.currency = a.currency
+        AND p.status IN ('PENDING', 'TRANSFERRED', 'FAILED')
+ WHERE a.purpose = 'payout_in_transit' GROUP BY 1, 2 HAVING b.amount != COALESCE(sum(p.amount + p.fee), 0);
+```
+
+**Do.** Find the account's last journals and what they refer to (`reference_type`, `reference_id`): one of them changed the
+money without changing its row, or the other way round. Fix the code first, then correct through core with a journal.
+[`0470_clearing.sql`](../../db/migrations/0470_clearing.sql) has the reason that each account needs.

@@ -73,9 +73,11 @@ module PayoutFakes
     fake("StripeCreateTransfer") do |_|
       refused = CONFIG[:reject_transfer]
       refused = PayoutFakes.calls.count { |name, _| name == "StripeCreateTransfer" } <= refused if refused.is_a?(Integer)
-      refused ? PayoutFakes.reject("StripeInvalidRequest", CONFIG[:reject_details] || {}) : { "id" => "tr_1" }
+      PayoutFakes.reject(CONFIG.fetch(:reject_type, "StripeInvalidRequest"), CONFIG[:reject_details] || {}) if refused
+      { "id" => "tr_1" }
     end,
     fake("StripeCreatePayout") do |i|
+      PayoutFakes.reject(CONFIG[:reject_payout]) if CONFIG[:reject_payout]
       if i["method"] == "instant"
         PayoutFakes.reject("StripeInvalidRequest", { "code" => "instant_payouts_unsupported" }) if CONFIG[:reject_instant]
         next { "id" => "po_fast", "status" => "pending", "arrival_date" => 1_900_000_000 }
@@ -143,6 +145,17 @@ RSpec.describe Jwallet::Orchestrator::Payouts::PayoutWorkflow do
 
     expect(result).to include("failure_code" => "insufficient_capabilities_for_transfer")
     expect(PayoutFakes.calls.to_h["CoreMarkPayoutFailed"]).to include("failure_code" => "insufficient_capabilities_for_transfer")
+  end
+
+  # An earlier try may have gone through and only its answer been lost. Found while writing proofs/Payouts.tla.
+  %w[StripeAuthentication StripePermission].each do |locked_out|
+    it "keeps the money where it is when Stripe does not let us in (#{locked_out})" do
+      expect { run_payout(reject_transfer: true, reject_type: locked_out) }.to raise_error(Temporalio::Error::WorkflowFailedError)
+      expect(called).to eq(%w[CoreCreatePayout StripeCreateTransfer])
+
+      expect { run_payout(reject_payout: locked_out) }.to raise_error(Temporalio::Error::WorkflowFailedError)
+      expect(called).to eq(%w[CoreCreatePayout StripeCreateTransfer CoreRecordPayoutTransfer StripeCreatePayout])
+    end
   end
 
   it "waits for the platform's Stripe balance to fill instead of failing the payout" do

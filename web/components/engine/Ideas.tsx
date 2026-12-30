@@ -42,6 +42,18 @@ const IDEAS: Idea[] = [
     },
   },
   {
+    title: "Try everything that could happen",
+    text: [
+      "Tests check what somebody thought of. So we also wrote down the rules for moving money as a small model, and had a program try every order in which messages can get lost, arrive twice or come too late. Then we broke the real thing at random, servers, network and clocks, and compared what every customer was told with the books.",
+      "It paid off. If Stripe’s answer to a payout got lost and our Stripe key stopped working just then, a shop could have had its money twice. Nobody would have written a test for that.",
+    ],
+    credits: [
+      { title: "TLA+", by: "Leslie Lamport", href: "https://lamport.azurewebsites.net/tla/tla.html" },
+      { title: "Jepsen", by: "Kyle Kingsbury", href: "https://jepsen.io" },
+    ],
+    seen: () => ({ figure: "0 of 5,525", says: "confirmed payments lost or doubled while 65 things broke. Not from this server: see below for what it ran on." }),
+  },
+  {
     title: "Stand in line, in the same order",
     text: [
       "Two payments that touch the same two wallets could each hold one and wait for the other for ever. Ours always lock the wallet with the lower number first, so that cannot happen: they queue instead.",

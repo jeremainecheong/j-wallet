@@ -27,6 +27,11 @@ RSpec.describe Jwallet::Core::DatabaseErrors do
     expect { interceptor.request_response { raise Sequel::DatabaseError, "no cause" } }.to raise_error(Sequel::DatabaseError)
   end
 
+  it "does the same while the clock of a server is wrong" do
+    error = "PG::InternalError: ERROR:  remote wall time is too far ahead (3.364353317s) to be trustworthy"
+    expect { interceptor.request_response { raise Sequel::DatabaseError, error } }.to raise_error(GRPC::Unavailable)
+  end
+
   describe "running a call again" do
     let(:lost) { Sequel::DatabaseDisconnectError.new("server closed the connection unexpectedly") }
 

@@ -12,6 +12,22 @@ export const MACHINES = {
 
 export const MEASURED: Measured[] = [
   {
+    figure: "0 of 5,525",
+    what: "confirmed payments lost, doubled or out of order while we broke 65 things in 10 minutes",
+    how: "Servers killed, frozen and cut off from each other, clocks set wrong. A judge then compared what every customer was told with the books: 18,883 balances and 31,812 refusals as well. Four mistakes put in on purpose were all caught.",
+    command: "make torture",
+    on: "cloud",
+    when: "30 December 2026",
+  },
+  {
+    figure: "2,419,427",
+    what: "situations two payouts can get into, and the money is right in every one",
+    how: "A program tried every order in which answers can be lost and steps can fail, in a small model of the design. It covers the design, not the code. Writing it turned up a real fault, since fixed.",
+    command: "make prove",
+    on: "cloud",
+    when: "30 December 2026",
+  },
+  {
     figure: "20 million",
     what: "payments in the books, and paying still takes 133 ms",
     how: "Two years of invented business: 2 million customers, 20,000 shops and 87 million ledger lines. Then 99,245 payments and 423,674 transfers on top, every one right to the cent.",

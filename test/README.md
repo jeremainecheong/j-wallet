@@ -11,3 +11,5 @@
 - `load/`: how to run `jwallet-loadgen` and read its report (distinct committed payments/s, p99, expected
   declines, technical errors and retries reported separately; every balance reconciled afterwards, or the
   run is void). See load/README.md.
+- `correctness/`: known mistakes put into a real core, to show that `jwallet-loadgen torture` notices them
+  (`make torture-mistakes`). What is proven, tested and neither: docs/correctness.md.
