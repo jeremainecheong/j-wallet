@@ -120,6 +120,7 @@ keep watch on certificates. A customer or a shop can check a payment on their ow
 | A signed log over the ledger that can only grow | Somebody with full rights on the database cannot change the past unseen: a customer's phone can prove it | [0023](docs/architecture/0023-the-books-are-sealed.md) |
 | `SERIALIZABLE`, with whole transactions run again | The same money cannot be spent twice, even at the same moment | [0007](docs/architecture/0007-sequel-for-ruby-data-access.md) |
 | A key at every hop | A repeated request, event or email has one effect | [Reliability](docs/architecture/reliability.md#nothing-happens-twice) |
+| Payments that arrive together share a transaction | 638 payments a second where the same machine took 129 | [0024](docs/architecture/0024-payments-that-arrive-together-share-a-transaction.md) |
 | Outbox and changefeeds | No saved change without its event. Shops hear in 0.18 s where it was 16.6 s | [0002](docs/architecture/0002-outbox-via-changefeeds.md) |
 | Workflows that start again from the top | A crash in the middle of a payout is finished, not investigated | [0010](docs/architecture/0010-resumable-workflows-and-one-recovery-sweep.md) |
 | Releases one service at a time | 1 of 13,931 requests had to be sent again during two releases | [Reliability](docs/architecture/reliability.md#releases-nobody-notices) |
