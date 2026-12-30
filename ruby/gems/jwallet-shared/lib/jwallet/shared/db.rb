@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "sequel"
+require_relative "planned_once"
 
 module Jwallet
   module Shared
@@ -81,11 +82,16 @@ module Jwallet
                   validate_after: Integer(ENV.fetch("DB_VALIDATE_AFTER_SECONDS", "5")), **)
         url, hosts = servers(url)
         db = Sequel.connect(url, max_connections:, driver_options: LIBPQ.merge(hosts),
-                                 after_connect: ->(conn) { SESSION_SETTINGS.each { |sql| conn.exec(sql) } }, **)
+                                 after_connect: ->(conn) { get_ready(conn) }, **)
         db.extension(:connection_validator)
         db.pool.connection_validation_timeout = validate_after
         db.add_conversion_proc(TIMESTAMPTZ) { |text| time(text) || db.to_application_timestamp(text) }
         db
+      end
+
+      def get_ready(conn)
+        SESSION_SETTINGS.each { |sql| conn.exec(sql) }
+        conn.extend(PlannedOnce) if ENV["PLANNED_ONCE"] != "0"
       end
 
       TIMESTAMPTZ = 1184

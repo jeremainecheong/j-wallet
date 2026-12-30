@@ -13,6 +13,13 @@ module Jwallet
       # corrections next to what they correct.
       class LedgerLookup
         MAX_JOURNALS = 200
+        # Each part has an index of its own; asked with OR, the database reads every journal there is. The journal
+        # of a payment from a wallet is not in the index by reference, because nearly all journals are that.
+        ABOUT_SQL = <<~SQL
+          (SELECT id FROM ledger.journals WHERE id = :id
+           UNION ALL SELECT id FROM ledger.journals WHERE reference_id = :id AND kind <> 'wallet_payment'
+           UNION ALL SELECT journal_id FROM payments.payments WHERE id = :id) AS about
+        SQL
         Result = Data.define(:query, :reference_type, :reference_id, :journals)
 
         def initialize(db)
@@ -38,8 +45,9 @@ module Jwallet
         end
 
         def find_journals(reference_type, reference_id)
-          ds = journals.where(reference_id:)
-          ds = reference_type ? ds.where(reference_type:) : ds.or(id: reference_id)
+          ids = @db.from(Sequel.lit(ABOUT_SQL, id: reference_id)).select(:id)
+          ds = journals.where(id: ids)
+          ds = ds.where(reference_type:, reference_id:) if reference_type
           found = ds.order(:created_at, :id).limit(MAX_JOURNALS).all
           return found if found.empty?
 

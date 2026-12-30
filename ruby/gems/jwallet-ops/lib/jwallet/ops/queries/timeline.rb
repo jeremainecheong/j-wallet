@@ -81,7 +81,7 @@ module Jwallet
         ].freeze
 
         PAID_BY_CARD = <<~SQL
-          payments.payment_attempts AS a JOIN payments.payments AS p ON p.payment_attempt_id = a.id
+          payments.payment_attempts AS a JOIN payments.payments AS p ON p.payment_attempt_id = a.id AND p.payment_attempt_id IS NOT NULL
         SQL
 
         BUYER = [

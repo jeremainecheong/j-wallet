@@ -113,7 +113,7 @@ POSTINGS_SQL = """
 SELECT e.idx, p.id::STRING AS id, p.ledger_account_id::STRING AS ledger_account_id, a.owner_type,
        a.owner_id::STRING AS owner_id, a.purpose, p.amount, p.currency
   FROM ledger_log.entries AS e
- INNER LOOKUP JOIN ledger.postings@postings_of_journal AS p ON p.journal_id = e.journal_id
+ INNER LOOKUP JOIN ledger.postings AS p ON p.journal_id = e.journal_id
   LEFT LOOKUP JOIN ledger.ledger_accounts AS a ON a.id = p.ledger_account_id
  WHERE e.log_id = %(log)s AND e.idx >= %(first)s AND e.idx < %(end)s
  ORDER BY e.idx

@@ -2,6 +2,7 @@
 
 require "pg"
 require "sequel"
+require_relative "remembered"
 
 module Jwallet
   module Shared
@@ -10,6 +11,11 @@ module Jwallet
     # length however many rows there are, and building it costs Ruby little.
     module Bulk
       ENCODER = PG::TextEncoder::Array.new.freeze
+      # Numbers and yes or no, which most values are, are read by pg itself. Sequel would do each in Ruby.
+      READ_BY_PG = PG::TypeMapByOid.new.tap do |map|
+        { 16 => PG::TextDecoder::Boolean, 20 => PG::TextDecoder::Integer, 21 => PG::TextDecoder::Integer,
+          23 => PG::TextDecoder::Integer, 701 => PG::TextDecoder::Float }.each { |oid, reader| map.add_coder(reader.new(oid:)) }
+      end.freeze
       # What an array cannot hold, and how it travels instead.
       SENT_AS = { "JSONB" => "STRING", "BYTES" => "STRING" }.freeze
       LOCKS = { update: "FOR UPDATE", share: "FOR SHARE" }.freeze
@@ -64,45 +70,20 @@ module Jwallet
       # earlier ones locked. Inside a transaction, one that fails fails all.
       def read(db, **readings)
         asked = readings.select { |_, reading| reading.sql }
-        rows = asked.empty? ? {} : asked.keys.zip(fetch_all(db, asked.values.map(&:sql))).to_h
+        rows = asked.empty? ? {} : asked.keys.zip(Remembered.run(db, asked.values.map(&:sql)).map { rows_of(db, it) }).to_h
         readings.to_h { |name, reading| [name, reading.take.call(rows.fetch(name, []))] }
-      end
-
-      def fetch_all(db, statements)
-        results = db.synchronize do |conn|
-          # As for any query of Sequel's: its own error classes, and a dead connection leaves the pool.
-          db.send(:check_database_errors) do
-            conn.check_disconnect_errors do
-              db.log_connection_yield(statements.first, conn) do
-                conn.send_query(statements.join(";\n"))
-                collect(conn)
-              end
-            end
-          end
-        end
-        results.map { rows_of(db, it) }
-      end
-
-      # Every result has to be taken, also after one that failed.
-      def collect(conn)
-        results = []
-        while (result = conn.get_result)
-          results << result
-        end
-        results.each(&:check)
       end
 
       def rows_of(db, result)
         names = result.fields.map(&:to_sym)
-        procs = names.each_index.map { db.conversion_procs[result.ftype(it)] }
+        others = names.each_index.filter_map do |i|
+          type = result.ftype(i)
+          [i, db.conversion_procs[type]] if db.conversion_procs[type] && READ_BY_PG.coders.none? { it.oid == type }
+        end
+        result.type_map = READ_BY_PG
         result.values.map do |values|
-          row = {}
-          names.each_with_index do |name, i|
-            value = values[i]
-            convert = procs[i]
-            row[name] = value && convert ? convert.call(value) : value
-          end
-          row
+          others.each { |i, convert| values[i] &&= convert.call(values[i]) }
+          names.zip(values).to_h
         end
       ensure
         result.clear
@@ -115,9 +96,9 @@ module Jwallet
         return if statements.empty?
 
         parts = statements.each_with_index.map { |sql, i| "s#{i} AS (#{sql} RETURNING 1)" }
-        db.run("WITH #{parts.join(",\n")}\nSELECT 1")
+        Remembered.run(db, ["WITH #{parts.join(",\n")}\nSELECT 1"]).each(&:clear)
       end
-      private_class_method :fetch_all, :collect, :rows_of
+      private_class_method :rows_of
     end
   end
 end
