@@ -28,7 +28,7 @@ def draw(theme):
         d.node(960, y, None, "other_cluster", ["everybody else in one account,", "so every journal adds up to 0"], glyph="Scale", side=True)
     d.wire(core.R, (609, 150), ink="sync", label="before")
     d.wire((361, 168), (460, 168), (460, 410), (609, 410), ink="sync", dash="7 5", label="after")
-    mover = d.node(330, 410, "ruby", "mover", ["may die at", "any moment"])
+    d.node(330, 410, "ruby", "mover", ["may die at", "any moment"])
     d.wire((700, 240), (700, 300), ink="event", both=True, label="snapshot, then changefeed", at=(830, 270))
     d.wire((330, 379), (330, 270), (560, 270), (690, 270), ink="line", dash="4 4")
 

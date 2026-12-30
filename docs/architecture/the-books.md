@@ -45,7 +45,7 @@ it](0023-the-books-are-sealed.md).
 
 ## The tables
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/tables-dark.svg"><img src="../images/tables-light.svg" width="100%" alt="Entity relationship diagram of the money tables in CockroachDB. An order has funding plans and payment attempts; a payment and a refund each point at a journal; a journal has postings that add up to zero; each posting belongs to a ledger account, which has one balance row and, for accounts without a lower limit, 16 shards. Each wallet has a ledger account, each payout a journal, and the outbox and idempotency rows are saved in the same transactions."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/tables-dark.svg"><img src="../images/tables-light.svg" width="100%" alt="Entity relationship diagram of the money tables in CockroachDB. An order has funding plans and payment attempts; a payment and a refund each point at a journal; a journal has postings that add up to zero; each posting belongs to a ledger account, which has one balance row and, for accounts without a lower limit, 16 shards. Each wallet has a ledger account, each payout a journal, the outbox and idempotency rows are saved in the same transactions, and every journal is sealed as an entry of a log that only grows."></picture>
 
 - **Nothing is edited.** The database refuses to change or delete a journal or posting. A mistake is put right by a new
   journal that points at the old one.

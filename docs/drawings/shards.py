@@ -12,7 +12,7 @@ ALT = (
 def draw(theme):
     d = Diagram(1290, 684, theme, ALT)
     # Before
-    d.group(30, 34, 400, 420, "Before: one row, one queue", "bad", glyph="Clock")
+    d.group(30, 34, 400, 420, "One row, one queue", "bad", glyph="Clock")
     for i, y in enumerate((130, 230, 330)):
         node = d.node(90, y, None, "", glyph="CreditCard", size=52)
         d.wire(node.R, (190, y), (190, 230), (280, 230), ink="bad") if y != 230 else d.wire(node.R, (280, 230), ink="bad")
@@ -25,7 +25,7 @@ def draw(theme):
     w = d.text(56, 432, "60", 30, 700, "bad", tabular=True)
     d.text(66 + w, 432, "payments a second at one shop", 15.5, 400, "soft")
     # Now
-    d.group(454, 34, 806, 420, "Now: 16 rows for each account that has no lower limit", "good", glyph="Layers")
+    d.group(454, 34, 806, 420, "Spread: 16 rows for each account that has no lower limit", "good", glyph="Layers")
     db = "cockroach"
     d.group(706, 82, 300, 316, "ledger.balance_shards", "data", db)
     for i in range(16):

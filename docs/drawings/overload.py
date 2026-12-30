@@ -4,7 +4,7 @@ from tech import Diagram
 
 ALT = (
     "Overload. As requests queue at edge_api it turns away the least important first: browsing from 35 percent full, opening a checkout from 70 "
-    "percent, and payments only when it is full. Those turned away get a 503 that says when to come back. Behind it, core's 256 threads queue for "
+    "percent, and payments only when it is full. Those turned away get a 503 that says when to come back. Behind it, core's 256 threads, a fifth of them kept for paying, queue for "
     "16 database connections for at most 4 seconds, and fraud checks have 8 connections of their own. At 200 requests a second, twice as many payments "
     "are answered as before."
 )
@@ -34,7 +34,7 @@ def draw(theme):
     d.text(x, 358, "503 with Retry-After: 1 to 4 s. The website asks again by itself", 14.5, 400, "soft")
 
     d.group(700, 34, 560, 350, "core: short queues, none endless", "app", "ruby")
-    core = d.node(768, 150, "ruby", "256 threads", ["wait up to 4 s", "for a turn"], rim="app")
+    core = d.node(768, 150, "ruby", "256 threads", ["wait up to 4 s;", "1 in 5 is kept", "for paying"], rim="app")
     pool = d.node(946, 150, None, glyph="Layers", title="16 connections", sub=["for payments", "and pages"])
     risk = d.node(946, 296, None, "8 connections", "for fraud checks", glyph="ShieldCheck")
     db = d.node(1160, 150, "cockroach", "CockroachDB", ["40001: the whole", "transaction again,", "5 times, jittered"], rim="data")

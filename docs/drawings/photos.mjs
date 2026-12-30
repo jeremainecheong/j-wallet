@@ -1,7 +1,7 @@
 // The README's pictures, put together from the running app. With `make demo` running:
 //
 //   cd web && npm ci && npx playwright install chromium
-//   node ../docs/drawings/photos.mjs            # takes the screenshots, then makes docs/images/{hero,shop,phones}.webp
+//   node ../docs/drawings/photos.mjs            # takes the screenshots, then makes docs/images/{hero,shop,phones,engine}.webp
 //   node ../docs/drawings/photos.mjs --keep     # only puts them together again, from the last screenshots
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -22,6 +22,7 @@ const VISITS = [
   [0, PHONE, { wallet: "/wallet", store: "/s/fern-and-field", pots: "/wallet?view=pots", spending: "/wallet?view=spending" }],
   [1, DESK, { customers: "/dashboard/customers", reports: "/dashboard/reports" }],
   [1, TABLET, { till: "/till" }],
+  [null, DESK, { engine: "/demo/engine", move: "/demo/move" }],
 ];
 const ITEMS = [/^Poppy seeds/, /^Herb pot/, /^Garden twine/];
 // The demo's own switcher and passing notes are not part of the app.
@@ -31,13 +32,17 @@ async function shoot(browser) {
   for (const [door, device, pages] of VISITS) {
     const context = await browser.newContext({ baseURL: SITE, deviceScaleFactor: 2, locale: "en-US", colorScheme: "light", ...device });
     const page = await context.newPage();
-    await page.goto("/demo");
-    await page.locator("article").getByRole("button").nth(door).click();
-    await page.waitForURL((url) => !url.pathname.startsWith("/demo"));
+    if (door !== null) {
+      await page.goto("/demo");
+      await page.locator("article").getByRole("button").nth(door).click();
+      await page.waitForURL((url) => !url.pathname.startsWith("/demo"));
+    }
     for (const [name, path] of Object.entries(pages)) {
       await page.goto(path);
       await page.addStyleTag({ content: HIDE });
       if (name === "till") await ringUp(page);
+      if (name === "engine") await fire(page);
+      if (name === "move") await replay(page);
       await page.waitForTimeout(2500); // figures count up, pictures load
       await page.screenshot({ path: join(SHOTS, `${name}.png`) });
     }
@@ -50,6 +55,9 @@ async function ringUp(page) {
   await page.getByRole("button", { name: "Front counter", exact: true }).click();
   await page.getByRole("button", { name: /Tilda Crewe/ }).click();
   await page.keyboard.type("1234", { delay: 80 });
+  const early = page.getByRole("button", { name: "Only sell for now" }); // out of working hours it asks whether the shift starts
+  await early.or(page.getByRole("button", { name: ITEMS[0] }).first()).waitFor();
+  if (await early.isVisible()) await early.click();
   for (const item of ITEMS) {
     await page.getByRole("button", { name: item }).first().click();
     const add = page.getByRole("dialog").getByRole("button", { name: /^Add/ }); // an item with choices asks first
@@ -57,6 +65,22 @@ async function ringUp(page) {
     if (await add.isVisible()) await add.click();
     await add.waitFor({ state: "hidden" });
   }
+}
+
+// A burst of payments, photographed once the last one has landed.
+async function fire(page) {
+  await page.getByText("Answers get lost", { exact: true }).click();
+  await page.getByRole("button", { name: /^Fire/ }).click();
+  await page.getByRole("button", { name: "Payments are running" }).waitFor();
+  await page.getByRole("button", { name: /^Fire/ }).waitFor({ timeout: 120_000 });
+}
+
+// The recorded move, while the shop is still being copied and its customers pay.
+async function replay(page) {
+  const run = page.getByRole("slider", { name: "Move through the run" });
+  await run.evaluate((slider) => slider.scrollIntoView({ block: "end" }));
+  const { width } = await run.boundingBox();
+  await run.click({ position: { x: width * 0.45, y: 60 } });
 }
 
 const data = (path, type) => `data:${type};base64,${readFileSync(path).toString("base64")}`;
@@ -94,6 +118,8 @@ const PICTURES = {
     ${words(76, 58, "The shop's side", "Every sale, every customer who comes back, every payout")}</div>`,
   phones: () => `<div class="stage" style="height:860px">${["wallet", "store", "spending", "pots"].map((name, i) => at("phone", name, 70 + i * 376, i % 2 ? 190 : 150, 332)).join("")}
     ${words(76, 58, "The customer's side", "A wallet, ordering ahead, where the money went, and saving for something")}</div>`,
+  engine: () => `<div class="stage pale" style="height:780px">${at("screen", "engine", 76, 190, 712)}${at("screen", "move", 812, 260, 712)}
+    ${words(76, 58, "Try to break it", "Hundreds of payments at once with things going wrong, and a shop that changes databases while it sells")}</div>`,
 };
 
 mkdirSync(SHOTS, { recursive: true });

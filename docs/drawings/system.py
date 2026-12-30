@@ -6,8 +6,8 @@ ALT = (
     "The architecture of jwallet. Customers, shops and staff reach the Next.js website through an HTTPS proxy; a shop's own server calls the REST "
     "API. Both end at edge_api on Rails, which keeps rate limits and sessions in Redis and calls core over gRPC. Core, in Ruby, is the only service that "
     "moves money and writes to CockroachDB. Temporal runs the long work: the orchestrator reports to core, and stripe_bridge is the only service that calls "
-    "Stripe. Changefeeds publish committed changes to Kafka, from where webhook_dispatcher tells shops' servers and mailer tells people. Python services "
-    "read the database to check the books. Prometheus, Loki, Tempo and Grafana watch all of it."
+    "Stripe. Changefeeds publish committed changes to Kafka, from where webhook_dispatcher tells shops' servers and mailer tells people. Another changefeed feeds "
+    "ledger-log, which seals every entry into a signed log. Python services read the database to check the books. Prometheus, Loki, Tempo and Grafana watch all of it."
 )
 
 
@@ -35,6 +35,7 @@ def draw(theme):
     monitor = d.node(1000, 160, "python", "monitor", side=True)
     kafka = d.node(894, 550, "kafka", "Kafka", ["2 topics,", "ordered by key"])
     hooks = d.node(1054, 430, "ruby", "webhook_", "dispatcher", badge="kafka")
+    sealed = d.node(1054, 318, "ruby", "ledger-log", "seals the books", size=54, title_size=16.5, sub_size=14.5)
     mail = d.node(1054, 580, "ruby", "mailer", badge="kafka")
     stripe = d.node(72, 650, "stripe", "Stripe", ["cards, banks", "(test mode)"])
     shops = d.node(1212, 430, None, "Shops' servers", "signed webhooks", glyph="Webhook")
@@ -60,6 +61,7 @@ def draw(theme):
     d.wire(db.B, kafka.T, ink="event", label="changefeeds", number=5, at=(894, 478))
     d.wire(kafka.R, (980, 550), (980, 430), hooks.L, ink="event")
     d.wire(kafka.R, (980, 550), (980, 580), mail.L, ink="event")
+    d.wire((db.R[0], 318), sealed.L, ink="event")
     d.wire(hooks.R, shops.L, ink="outside", number=6)
     d.wire(mail.R, inbox.L, ink="outside")
     # Readers
@@ -70,7 +72,7 @@ def draw(theme):
     for i, (name, title, sub) in enumerate(
         [
             ("opentelemetry", "OpenTelemetry", ["a payment is", "one trace"]),
-            ("prometheus", "Prometheus", ["metrics, 46", "alert rules"]),
+            ("prometheus", "Prometheus", ["metrics, 49", "alert rules"]),
             ("loki", "Loki", ["logs, personal", "data masked"]),
             ("tempo", "Tempo", ["traces, kept", "3 days"]),
             ("grafana", "Grafana", ["4 dashboards"]),
