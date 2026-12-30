@@ -22,8 +22,8 @@ the busier it gets the larger the groups. Each core has two lanes.
 them by a little while they finish in time and cuts them by a third when they do not.
 
 **Who goes together.** Two groups that need the same wallet would only wait for each other. So a lane leaves out anybody whose wallet
-the other lane is busy with, and takes them next. Each group also picks one of the 16 [balance shards](performance.md#sharded-balances-a-busy-shop-is-not-one-long-queue)
-that nobody else is writing to.
+the other lane is busy with, and takes them next. Each lane also keeps one of the 16 [balance shards](performance.md#sharded-balances-a-busy-shop-is-not-one-long-queue)
+for itself while it works, and moves to another when the database reports a conflict.
 
 **What stays the same.** Everything is `SERIALIZABLE`, locked in the same order, with one journal, one payment, one event and one idempotency key per
 payment, and nobody hears an answer before the commit is confirmed. In detail:
@@ -51,8 +51,18 @@ A [model of the design](../../proofs/Batches.tla) in every state it can reach, t
 
 ## Consequences
 
-- One machine takes 4.9 times as many payments. The goal was ten. What is left is work for the database: a payment writes about 30 keys, among
-  them three copies of each ledger line and eight for its fraud check. A bare script that only writes those rows reaches about 1,000 a second here, so
-  ten times (1,290) needs fewer rows or more processors, not better grouping.
+- One machine took 4.9 times as many payments after this, and takes 7 times as many after the second step below. The goal was ten.
 - At the highest load a payment waits for its group, about 0.4 seconds at the median. With few people paying it is as quick as before.
 - A new rule for paying has to be written for many payments at once, or be added to `PaymentGroup::ALONE` or the check for unusual ones.
+
+## The second step
+
+Once payments shared transactions, what was left was work for the database: about 30 keys for each payment, and statements planned again and again.
+
+- **Nine index entries fewer** (migrations `0530` and `0531`). Ledger lines have the primary key `(journal_id, id)`, so they are found by their
+  journal without another index. An order has at most one successful payment by each method, and that rule now covers
+  the lookups two more indexes were kept for. Indexes that only cards, reversals or declines need no longer hold wallet payments. No rule was dropped for this.
+- **Statements are planned once for a connection.** The text stays the same and the values go beside it.
+- **More than this needs more processors.** All four are about 90% busy at the limit, and the database spends 2.8 ms of processor time on a payment. Ten
+  times would leave less than 4 ms for the database, core and the test itself together. Other group sizes, three lanes, Ruby's compiler and
+  its garbage collection settings were tried, and none made a difference larger than the noise between runs.

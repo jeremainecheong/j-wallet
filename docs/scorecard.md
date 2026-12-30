@@ -73,8 +73,18 @@ old one. After each run every balance was counted again. `jwallet-loadgen run --
 | Making and paying the order, one shop, 32 people | 79 a second, 230 / 495 ms | 241 a second, 90 / 141 ms |
 | Sending money, 32 people (not changed) | 177 a second | 173 a second |
 
-**Missed: the target was ten times as many.** It is 4.9 times. The database's processor is the limit, and a bare script writing
-the same rows reaches about 1,000 a second here. These numbers are for core alone. Over HTTP the highest load is set by the mix of pages and
+**A second step, the same evening.** Fewer index entries for each payment, the ledger's lines kept beside their journal, and statements the
+database plans once ([the decision](architecture/0024-payments-that-arrive-together-share-a-transaction.md#the-second-step)). All three
+versions took turns again, on copies of the same data, with 300 people paying and more memory for the database than above, so compare
+within this table only:
+
+| | first version | payments sharing a transaction | and the second step |
+|---|---|---|---|
+| Payments a second in three rounds | 95, 108, 128 | 618, 681, 731 | 723, 754, 929 |
+| Waiting in the middle round, median / 99% | 2,052 / 8,267 ms | 427 / 689 ms | 391 / 590 ms |
+
+**Missed: the target was ten times as many.** It is 7 times. All processors are busy then, most of them with the database's work, which
+is now about 2.8 ms of processor time for a payment. These numbers are for core alone. Over HTTP the highest load is set by the mix of pages and
 payments, below.
 
 ## With millions of customers and payments

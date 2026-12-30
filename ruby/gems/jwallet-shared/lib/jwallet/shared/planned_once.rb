@@ -86,7 +86,7 @@ module Jwallet
         return @planned[text] = name if name
         return unless PlannedOnce.again?(text)
 
-        forget(@planned.first.first) if @planned.size >= MOST
+        forget(@planned.first.first) while @planned.size >= MOST
         name = "once_#{@planned_so_far = @planned_so_far.to_i + 1}"
         prepare(name, text)
         @planned[text] = name

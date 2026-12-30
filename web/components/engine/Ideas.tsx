@@ -93,7 +93,7 @@ const IDEAS: Idea[] = [
         href: "https://people.csail.mit.edu/shanir/publications/Flat%20Combining%20SPAA%2010.pdf",
       },
     ],
-    seen: () => ({ figure: "4.9 times", says: "as many payments from the same machine. Not from this server: see below for what it ran on." }),
+    seen: () => ({ figure: "7 times", says: "as many payments from the same machine. Not from this server: see below for what it ran on." }),
   },
   {
     title: "Slow down before anyone notices",
