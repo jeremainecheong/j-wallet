@@ -6,7 +6,7 @@
   <a href="https://j-wallet.duckdns.org/demo"><b>Live demo</b></a> &nbsp;·&nbsp;
   <a href="#run-it"><b>Run it</b></a> &nbsp;·&nbsp;
   <a href="docs/architecture/README.md"><b>Architecture</b></a> &nbsp;·&nbsp;
-  <a href="docs/architecture/life-of-a-payment.md"><b>Life of a payment</b></a> &nbsp;·&nbsp;
+  <a href="docs/features.md"><b>Features</b></a> &nbsp;·&nbsp;
   <a href="docs/scorecard.md"><b>Measurements</b></a> &nbsp;·&nbsp;
   <a href="docs/README.md"><b>All documentation</b></a>
 </p>
@@ -36,21 +36,26 @@ repeated requests, a killed database.
   </tr>
 </table>
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features-dark.svg"><img src="docs/images/features-light.svg" width="100%" alt="The features of jwallet in eight groups: paying, regulars, at the counter, selling online, billing, money, for customers, and for developers and for running it. docs/features.md lists them all with links."></picture>
+
+[Every feature](docs/features.md), with what it does and where its code is.
+
 <p align="center"><img src="docs/images/paying.webp" width="100%" alt="The till shows a code, the customer scans it and pays, and the stamp lands on their card."></p>
 <p align="center"><img src="docs/images/shop.webp" width="100%" alt="The shop's side: how many customers come back, and the sales report."></p>
 <p align="center"><img src="docs/images/phones.webp" width="100%" alt="The customer's side on a phone: the wallet, an online store, spending by month and savings pots."></p>
 
 ## How it is built
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/system-dark.svg"><img src="docs/images/system-light.svg" width="100%" alt="The services of jwallet and how they talk to each other. Core is the only one that moves money."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/system-dark.svg"><img src="docs/images/system-light.svg" width="100%" alt="The architecture of jwallet. Customers, shops and staff reach the Next.js website through an HTTPS proxy; a shop&#x27;s own server calls the REST API. Both end at edge_api on Rails, which keeps rate limits and sessions in Redis and calls core over gRPC. Core, in Ruby, is the only service that moves money and writes to CockroachDB. Temporal runs the long work: the orchestrator reports to core, and stripe_bridge is the only service that calls Stripe. Changefeeds publish committed changes to Kafka, from where webhook_dispatcher tells shops&#x27; servers and mailer tells people. Python services read the database to check the books. Prometheus, Loki, Tempo and Grafana watch all of it."></picture>
 
-| Part | Built with |
-| --- | --- |
-| Everything that moves money | Ruby 4: gRPC, Temporal, Rails (API only), Karafka, Sequel |
-| Everything that checks the money | Python 3.14, free-threaded |
-| Website | Next.js, TypeScript, Tailwind CSS |
-| Data | CockroachDB, Kafka, Redis |
-| Running it | Docker Compose, or Kubernetes on kind or k3s |
+1. People and shops' servers arrive over HTTPS at the website or the REST API.
+2. `edge_api` decides who is asking and how often they may, then asks `core`. It holds no money state.
+3. `core` writes the change and its event in one `SERIALIZABLE` transaction.
+4. Work that takes seconds or days, such as anything with Stripe, is a Temporal workflow that survives a crash.
+5. CockroachDB publishes each saved event to Kafka by itself.
+6. Shops' servers hear about it by signed webhook, and people by email or notification.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/stack-dark.svg"><img src="docs/images/stack-light.svg" width="100%" alt="What jwallet is built with, grouped into the website, services, data and events, watching it, running it, and connections to others."></picture>
 
 Four rules hold everywhere:
 
@@ -60,7 +65,25 @@ Four rules hold everywhere:
 4. **Three guarantees, three mechanisms.** Doing a request once, never spending the same money twice, and books that
    balance each have their own mechanism and their own tests.
 
-More in [Architecture](docs/architecture/README.md), with the reason for each decision.
+More in [Architecture](docs/architecture/README.md), with the reason for each of the 22 decisions.
+
+### One payment, step by step
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/payment-dark.svg"><img src="docs/images/payment-light.svg" width="100%" alt="One card payment, in order. The browser sends Pay to edge_api. edge_api asks core to approve, which saves the order as APPROVED and the attempt as PENDING in CockroachDB in one transaction. edge_api starts a Temporal workflow named after the attempt. The orchestrator asks stripe_bridge to charge, and it creates a PaymentIntent at Stripe with the attempt id as the key. The orchestrator applies the answer in core, which writes the journal, the payment, the order as COMPLETED and an outbox event in one transaction. The customer sees Paid. A changefeed then takes the event to Kafka, and from there to the shop&#x27;s server and the customer. Stripe&#x27;s webhook says the same again, and nothing changes."></picture>
+
+[Life of a payment](docs/architecture/life-of-a-payment.md), and what happens when Stripe does not answer.
+
+## Where it runs
+
+The [live demo](https://j-wallet.duckdns.org/demo) is one server at Oracle Cloud, and costs nothing.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/oracle-dark.svg"><img src="docs/images/oracle-light.svg" width="100%" alt="The live demo on Oracle Cloud in Singapore. A browser finds the server through DuckDNS and reaches it over HTTPS and HTTP/3. Inside a virtual cloud network with one public subnet, a security list lets in ports 22, 80 and 443 only. One Ubuntu server with Docker Compose runs Caddy, which has a Let&#x27;s Encrypt certificate and sends /v1 to edge_api and everything else to web, and behind it every other service, the databases and a pretend Stripe. A laptop deploys by sending the code over SSH, and the server builds the images itself."></picture>
+
+The same containers can run on AWS, with backups in S3, or on Kubernetes with three database servers and several copies of each service.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/aws-dark.svg"><img src="docs/images/aws-light.svg" width="100%" alt="jwallet on AWS. Visitors reach an Elastic IP through an internet gateway into a VPC with one public subnet, where a security group lets in ports 80 and 443. One EC2 Graviton server runs k3s, a small Kubernetes: Traefik with a Let&#x27;s Encrypt certificate, web, edge_api, core, the workers, CockroachDB, Kafka, Redis and Temporal on an encrypted EBS disk. The person who runs it connects through Systems Manager, so SSH is not open. CockroachDB backs up to a private S3 bucket every 15 minutes, and AWS Budgets sends an email before it costs too much."></picture>
+
+[Where it runs](docs/architecture/hosting.md) compares them all, with what each costs.
 
 ## Follow the money
 
@@ -70,6 +93,35 @@ unless it adds up to zero.
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/books-dark.svg"><img src="docs/images/books-light.svg" width="100%" alt="A fifty dollar sale as six ledger entries. Each adds up to zero; the shop's bank receives 48.05 dollars."></picture>
 
 [How the books work](docs/architecture/the-books.md)
+
+## The interesting parts
+
+**A busy shop is not one long queue.** Balances that everybody adds to are spread over 16 rows.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/shards-dark.svg"><img src="docs/images/shards-light.svg" width="100%" alt="Hot accounts. Before, every payment to one busy shop waited for the same balance row, so they went one at a time: 60 payments a second. Now an account that has no lower limit, such as our fees or a shop&#x27;s pending money, is spread over 16 rows; a payment adds to one of them at random, and the balance is the sum: 94 payments a second. Accounts that may not go below zero, such as a wallet, keep one row, locked while it is checked."></picture>
+
+**When too many people come, payments go first.** Browsing waits, paying does not.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/overload-dark.svg"><img src="docs/images/overload-light.svg" width="100%" alt="Overload. As requests queue at edge_api it turns away the least important first: browsing from 35 percent full, opening a checkout from 70 percent, and payments only when it is full. Those turned away get a 503 that says when to come back. Behind it, core&#x27;s 256 threads queue for 16 database connections for at most 4 seconds, and fraud checks have 8 connections of their own. At 200 requests a second, twice as many payments are answered as before."></picture>
+
+**With several copies, a server can die without a payment being lost.** Every row is on three database servers, and copies of each service take turns.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/copies-dark.svg"><img src="docs/images/copies-light.svg" width="100%" alt="Running several copies on Kubernetes. A load balancer spreads visitors over two to four copies of web, edge_api and core, which Kubernetes adds when their processors pass 600 millicores. edge_api finds every copy of core through a headless service and takes turns. Core knows three CockroachDB servers, each on its own machine; every row is on all three and a commit needs two, so losing one loses nothing."></picture>
+
+| Choice | Why | More |
+| --- | --- | --- |
+| Double-entry ledger that cannot be edited | Every cent has a from and a to, and a mistake shows | [The books](docs/architecture/the-books.md) |
+| `SERIALIZABLE`, with whole transactions run again | The same money cannot be spent twice, even at the same moment | [0007](docs/architecture/0007-sequel-for-ruby-data-access.md) |
+| A key at every hop | A repeated request, event or email has one effect | [Reliability](docs/architecture/reliability.md#nothing-happens-twice) |
+| Outbox and changefeeds | No saved change without its event. Shops hear in 0.18 s where it was 16.6 s | [0002](docs/architecture/0002-outbox-via-changefeeds.md) |
+| Workflows that start again from the top | A crash in the middle of a payout is finished, not investigated | [0010](docs/architecture/0010-resumable-workflows-and-one-recovery-sweep.md) |
+| Releases one service at a time | 1 of 13,931 requests had to be sent again during two releases | [Reliability](docs/architecture/reliability.md#releases-nobody-notices) |
+| Finished days stored, today added up live | Reports open quickly and agree with the ledger to the cent | [0022](docs/architecture/0022-reports-are-sums-of-the-ledger.md) |
+| Python without its global lock | Comparing 400,000 items with Stripe takes 0.7 s, 2.4 times faster than on one thread | [Speed](docs/architecture/performance.md#python-without-its-global-lock) |
+| Queries tested against 20 million pretend rows | One that would read a whole table is refused before it is merged | [`db`](db/README.md) |
+| Self-hosted dashboards, logs and traces | A payment is one trace, and money has a watcher of its own | [Observability](observability/README.md) |
+
+[Speed and scale](docs/architecture/performance.md) · [Staying right when things break](docs/architecture/reliability.md) · [Security](docs/architecture/security.md)
 
 ## Does it hold up?
 

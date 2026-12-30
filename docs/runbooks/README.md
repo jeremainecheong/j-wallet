@@ -3,7 +3,7 @@
 Every alert links to its entry here. An entry says what the alert means for customers and shops, how to confirm it, what to
 do, and what never to do. A check fails if an alert has no entry (`observability/check.sh`).
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Services report metrics to Prometheus and send logs and traces through Alloy to Loki and Tempo. The monitor reads the books itself. Alertmanager sends alerts that link to these runbooks, and Grafana shows everything."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 46 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services and infrastructure."></picture>
 
 | | Money | |
 | --- | --- | --- |

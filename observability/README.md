@@ -28,7 +28,7 @@ how to fix it.
 
 ## How it works
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../docs/images/watching-dark.svg"><img src="../docs/images/watching-light.svg" width="100%" alt="Services report metrics to Prometheus and send logs and traces through Alloy to Loki and Tempo. The monitor reads the books itself. Alertmanager sends the alerts and Grafana shows everything."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../docs/images/watching-dark.svg"><img src="../docs/images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 46 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services and infrastructure."></picture>
 
 - **Money numbers come from the database, not from counters.** `jwallet-monitor` (Python, read-only role
   `monitor`, only the `monitoring.*` views) reads the ledger itself, so a service that forgets to count

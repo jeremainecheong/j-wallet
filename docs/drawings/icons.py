@@ -2,9 +2,35 @@
 
 from kit import Drawing
 
-SMALL = """Activity Bell BookOpen Browser CreditCard Flag FlaskConical Key Landmark Layers LayoutDashboard Lock Mail Monitor Phone Receipt Repeat
-Scale Search Settings ShieldCheck Store TrendingUp Users Wallet Webhook""".split()
-LARGE = "bank cards coin id lost mail receipt scale shield wallet".split()
+SMALL = [
+    "Activity",
+    "Bell",
+    "BookOpen",
+    "Browser",
+    "CreditCard",
+    "Flag",
+    "FlaskConical",
+    "Key",
+    "Landmark",
+    "Layers",
+    "LayoutDashboard",
+    "Lock",
+    "Mail",
+    "Monitor",
+    "Phone",
+    "Receipt",
+    "Repeat",
+    "Scale",
+    "Search",
+    "Settings",
+    "ShieldCheck",
+    "Store",
+    "TrendingUp",
+    "Users",
+    "Wallet",
+    "Webhook",
+]
+LARGE = ["bank", "cards", "coin", "id", "lost", "mail", "receipt", "scale", "shield", "wallet"]
 
 
 def many(theme):

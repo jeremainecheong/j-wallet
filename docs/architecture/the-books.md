@@ -35,7 +35,7 @@ These are the main ones. A shop's rewards, disputes and bank top-ups have accoun
 
 ## The tables
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/tables-dark.svg"><img src="../images/tables-light.svg" width="100%" alt="Orders lead to payment attempts and funding plans, attempts to payments, and payments and refunds to journals. A journal has postings, each posting belongs to a ledger account, and an account has a balance. Wallets and shops own accounts, and payouts claim postings."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/tables-dark.svg"><img src="../images/tables-light.svg" width="100%" alt="Entity relationship diagram of the money tables in CockroachDB. An order has funding plans and payment attempts; a payment and a refund each point at a journal; a journal has postings that add up to zero; each posting belongs to a ledger account, which has one balance row and, for accounts without a lower limit, 16 shards. Each wallet has a ledger account, each payout a journal, and the outbox and idempotency rows are saved in the same transactions."></picture>
 
 - **Nothing is edited.** The database refuses to change or delete a journal or posting. A mistake is put right by a new
   journal that points at the old one.

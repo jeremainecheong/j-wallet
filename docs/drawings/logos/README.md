@@ -1,0 +1,12 @@
+# Logos
+
+Used only to say which product a box in a drawing is. The names and logos belong to their owners, who have nothing to do with jwallet.
+
+| Files | From | Licence of the files |
+| --- | --- | --- |
+| Most of them | [gilbarbara/logos](https://github.com/gilbarbara/logos), [Simple Icons](https://simpleicons.org) | CC0 |
+| Some languages and tools | [Devicon](https://devicon.dev) | MIT |
+| `aws-*` | AWS Architecture Icons, which AWS offers for architecture diagrams | AWS's terms |
+| `oci-*`, `oci.png`, `tempo.png` | [Diagrams](https://github.com/mingrammer/diagrams) | MIT |
+
+`tech.py` puts them on a white tile, so they look the same on light and dark pages.

@@ -6,7 +6,7 @@ jwallet stack. The closed one is stopped whenever it is not in use, and it stops
 if you forget. No EKS, RDS, MSK, NAT gateway or load balancer: everything (CockroachDB, Kafka, Redis,
 Temporal, the Ruby and Python services, the web app) runs as pods on the one box.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/box-dark.svg"><img src="../../docs/images/box-light.svg" width="100%" alt="One EC2 instance runs k3s with the whole stack. A laptop reaches it by SSH over Session Manager. When public, visitors reach Traefik on ports 80 and 443."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/aws-dark.svg"><img src="../../docs/images/aws-light.svg" width="100%" alt="jwallet on AWS. Visitors reach an Elastic IP through an internet gateway into a VPC with one public subnet, where a security group lets in ports 80 and 443. One EC2 Graviton server runs k3s, a small Kubernetes: Traefik with a Let&#x27;s Encrypt certificate, web, edge_api, core, the workers, CockroachDB, Kafka, Redis and Temporal on an encrypted EBS disk. The person who runs it connects through Systems Manager, so SSH is not open. CockroachDB backs up to a private S3 bucket every 15 minutes, and AWS Budgets sends an email before it costs too much."></picture>
 
 Closed, nothing listens on the internet: the Kubernetes API (`:6443`) and the website (`:8080`) come to the laptop through
 the SSH tunnel.

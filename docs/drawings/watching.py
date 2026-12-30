@@ -1,39 +1,52 @@
 """Metrics, logs, traces and alerts."""
 
-from kit import Drawing
+from tech import Diagram
 
 ALT = (
-    "Every service exposes metrics to Prometheus and sends logs and traces through Alloy, which hides personal data, to Loki and Tempo. The money monitor "
-    "reads the books itself and reports to Prometheus. Alertmanager sends alerts, each with a runbook. Grafana shows all of it."
+    "Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. The monitor, "
+    "in Python, reads the books every few seconds and reports to Prometheus as well. Its 46 alert rules go to Alertmanager and on to Slack or "
+    "Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services and infrastructure."
 )
 
 
 def draw(theme):
-    d = Drawing(1200, 520, theme, ALT)
+    d = Diagram(1290, 620, theme, ALT)
+    d.group(30, 40, 260, 330, "Every service", "app", "docker")
+    for x, y, logo, name in ((96, 126, "ruby", "Ruby"), (224, 126, "nextjs", "web"), (96, 236, "python", "Python"), (224, 236, "cockroach", "Cockroach")):
+        d.node(x, y, logo, name, size=54, title_size=16)
+    d.text(160, 326, "a trace id follows each payment,", 14.5, 400, "soft", "middle")
+    d.text(160, 347, "through Kafka and Temporal too", 14.5, 400, "soft", "middle")
+    monitor = d.node(160, 474, "python", "monitor", ["reads the books", "every few seconds"], rim="watch")
+    prom = d.node(640, 110, "prometheus", "Prometheus", ["46 alert rules,", "kept 15 days"])
+    alloy = d.node(460, 300, "grafana", "Alloy", ["hides personal", "data first"], badge="opentelemetry")
+    loki = d.node(700, 250, "loki", "Loki", "logs, 7 days")
+    tempo = d.node(700, 400, "tempo", "Tempo", "traces, 3 days")
+    grafana = d.node(920, 250, "grafana", "Grafana", size=76)
+    alert = d.node(920, 474, "prometheus", "Alertmanager", ["groups, mutes,", "says when it is over"])
+    chat = d.node(1160, 474, "slack", "Slack or Discord", ["with a link to", "the runbook"], badge="discord")
 
-    def card(x, y, w, h, icon, name, rows, main=False):
-        ink, soft = ("on_solid", "on_solid_soft") if main else ("ink", "soft")
-        d.box(x, y, w, h, fill="solid" if main else "card", rim="solid_rim" if main else "rim")
-        d.icon(icon, x + 20, y + 20, 26, ink)
-        d.text(x + 58, y + 40, name, 19, 600, ink)
-        d.lines(x + 20, y + 72, rows, 15.5, ink=soft)
-
-    card(40, 40, 260, 260, "Layers", "Every service", ["Ruby, Python and web"])
-    card(40, 370, 260, 110, "Scale", "monitor", ["Reads the books itself,", "every few seconds"], main=True)
-    for y, name in ((160, "Metrics"), (210, "Logs"), (260, "Traces")):
-        d.box(60, y - 20, 220, 36, r=18, fill="wash", rim=None)
-        d.text(80, y + 4, name, 16, 600)
-    card(400, 40, 230, 110, "TrendingUp", "Prometheus", ["Numbers, targets", "and alert rules"])
-    card(400, 190, 230, 110, "Filter", "Alloy", ["Masks personal data,", "then passes it on"])
-    card(720, 190, 200, 110, "Search", "Loki, Tempo", ["Log lines, and one", "trace per payment"])
-    card(720, 370, 440, 110, "Bell", "Alertmanager", ["Slack or Discord, and every alert links to the", "runbook that says what to do"])
-    card(980, 40, 180, 260, "LayoutDashboard", "Grafana", ["Find a payment", "", "Money", "", "Services", "", "Infrastructure"])
-    d.arrow((280, 158), (340, 158), (340, 95), (400, 95))
-    d.arrow((280, 208), (400, 208))
-    d.arrow((280, 258), (340, 258), (400, 258))
-    d.arrow((630, 245), (720, 245))
-    d.arrow((920, 245), (980, 245))
-    d.arrow((630, 78), (980, 78))
-    d.arrow((630, 118), (675, 118), (675, 425), (720, 425))
-    d.arrow((300, 425), (366, 425), (366, 122), (400, 122))
+    d.wire((296, 110), prom.L, ink="sync", label="metrics", number=1)
+    d.wire((296, 300), alloy.L, ink="event", label="OTLP", number=2, at=(388, 300))
+    d.wire(alloy.R, (580, 300), (580, 250), loki.L, ink="event")
+    d.wire(alloy.R, (580, 300), (580, 400), tempo.L, ink="event")
+    d.wire(monitor.R, (342, 474), (342, 130), (prom.L[0], 130), ink="watch", label="is the money right?", at=(342, 404), number=3)
+    d.wire((prom.R[0], 96), (920, 96), grafana.T, ink="sync")
+    d.wire(loki.R, grafana.L, ink="event")
+    d.wire(tempo.R, (800, 400), (800, 270), (grafana.L[0], 270), ink="event")
+    d.wire((prom.R[0], 128), (1000, 128), (1000, 420), (920, 420), alert.T, ink="bad", label="alerts", at=(860, 128))
+    d.wire(alert.R, chat.L, ink="bad", number=4)
+    d.group(1036, 40, 224, 330, "Dashboards", "watch", glyph="LayoutDashboard", dash="7 5")
+    for i, (glyph, name, what) in enumerate(
+        [
+            ("Search", "Find a payment", "its trace and logs"),
+            ("Scale", "Money", "is anything stuck?"),
+            ("Activity", "Services", "speed, errors, load"),
+            ("Layers", "Infrastructure", "database, queues, disk"),
+        ]
+    ):
+        d.icon(glyph, 1056, 96 + i * 68, 26, "ink")
+        d.text(1096, 108 + i * 68, name, 16, 600)
+        d.text(1096, 128 + i * 68, what, 14.5, 400, "soft")
+    d.wire(grafana.R, (1030, 250), ink="line")
+    d.legend(400, 584, ("sync", None, "metrics"), ("event", None, "logs, traces"), ("watch", None, "the money"), ("bad", None, "alerts"))
     return d

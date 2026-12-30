@@ -1,91 +1,81 @@
 """The whole system on one page."""
 
-from kit import Drawing
+from tech import Diagram
 
 ALT = (
-    "The services of jwallet. Customers, shops and staff use the website, which asks edge_api over GraphQL; a shop's own server uses its "
-    "REST API. edge_api passes everything to core over gRPC. Core is the only service that moves money, and writes to CockroachDB. "
-    "orchestrator runs long work on Temporal, and stripe_bridge is the only service that calls Stripe. Committed changes flow from the "
-    "database to Kafka, and from there to shops as webhooks and to people as emails. The Python services only read the books."
+    "The architecture of jwallet. Customers, shops and staff reach the Next.js website through an HTTPS proxy; a shop's own server calls the REST "
+    "API. Both end at edge_api on Rails, which keeps rate limits and sessions in Redis and calls core over gRPC. Core, in Ruby, is the only service that "
+    "moves money and writes to CockroachDB. Temporal runs the long work: the orchestrator reports to core, and stripe_bridge is the only service that calls "
+    "Stripe. Changefeeds publish committed changes to Kafka, from where webhook_dispatcher tells shops' servers and mailer tells people. Python services "
+    "read the database to check the books. Prometheus, Loki, Tempo and Grafana watch all of it."
 )
 
 
 def draw(theme):
-    d = Drawing(1200, 1000, theme, ALT)
+    d = Diagram(1290, 900, theme, ALT)
+    d.group(148, 34, 990, 820, "jwallet: containers, on Docker Compose or Kubernetes", "docker", "docker")
+    d.group(322, 82, 478, 594, "Services", "app", glyph="Layers", dash="7 5")
+    d.group(816, 82, 306, 594, "Data and events", "data", glyph="Activity", dash="7 5")
 
-    def card(x, y, w, h, icon, name, what, tag=None, dash=None):
-        d.box(x, y, w, h, dash=dash)
-        d.icon(icon, x + 20, y + 20, 26)
-        d.text(x + 58, y + 40, name, 21, 600)
-        if tag:
-            d.text(x + w - 20, y + 39, tag, 15, 500, "faint", "end")
-        d.lines(x + 20, y + 72, what, 16.5, 1.38, ink="soft")
+    people = [
+        d.node(72, 180, None, "Customers", ["wallet,", "checkout"], glyph="UserRound"),
+        d.node(72, 330, None, "Shops, staff", ["till,", "dashboard"], glyph="Store"),
+        d.node(72, 480, None, "Shop's server", ["SDKs,", "WooCommerce"], glyph="Monitor", badge="woocommerce"),
+    ]
+    door = d.node(236, 330, "caddy", "HTTPS proxy", ["Caddy, or", "Traefik on", "Kubernetes"])
+    web = d.node(398, 180, "nextjs", "web", ["Next.js 16", "TypeScript"])
+    edge = d.node(560, 330, "rails", "edge_api", ["Rails 8.1", "sessions, limits"])
+    redis = d.node(560, 150, "redis", "Redis", side=True)
+    core = d.node(728, 330, "ruby", "core", ["Ruby 4, moves", "the money"], size=76, rim="app")
+    temporal = d.node(560, 550, "temporal", "Temporal", ["durable", "workflows"], badge="postgres")
+    orchestrator = d.node(728, 550, "ruby", "orchestrator", ["sweeps,", "14 schedules"], badge="temporal")
+    bridge = d.node(398, 550, "ruby", "stripe_bridge", ["calls Stripe,", "hears events"], badge="stripe")
+    db = d.node(894, 330, "cockroach", "CockroachDB", ["SERIALIZABLE", "ledger, outbox"], size=76, rim="data")
+    recon = d.node(868, 160, "python", "recon", side=True)
+    monitor = d.node(1000, 160, "python", "monitor", side=True)
+    kafka = d.node(894, 550, "kafka", "Kafka", ["2 topics,", "ordered by key"])
+    hooks = d.node(1054, 430, "ruby", "webhook_", "dispatcher", badge="kafka")
+    mail = d.node(1054, 580, "ruby", "mailer", badge="kafka")
+    stripe = d.node(72, 650, "stripe", "Stripe", ["cards, banks", "(test mode)"])
+    shops = d.node(1212, 430, None, "Shops' servers", "signed webhooks", glyph="Webhook")
+    inbox = d.node(1212, 580, "resend", "Email, push", ["Resend, SMTP,", "Web Push"])
 
-    def person(x, w, icon, name, what):
-        d.box(x, 40, w, 66, r=33, fill="wash", rim=None)
-        d.icon(icon, x + 24, 60, 26)
-        d.text(x + 62, 68, name, 18, 600)
-        d.text(x + 62, 90, what, 15, 400, "soft")
+    # In through the door
+    d.wire(people[0].R, (165, 180), (165, 320), (door.L[0], 320), ink="sync")
+    d.wire(people[1].R, door.L, ink="sync")
+    d.wire(people[2].R, (165, 480), (165, 340), (door.L[0], 340), ink="sync")
+    d.wire((door.R[0], 316), (308, 316), (308, 180), web.L, ink="sync", number=1)
+    d.wire((door.R[0], 344), (edge.L[0], 344), ink="sync", label="REST /v1", at=(400, 344))
+    d.wire(web.R, (480, 180), (480, 316), (edge.L[0], 316), ink="sync", label="GraphQL", at=(480, 262))
+    d.wire(edge.T, redis.B, ink="sync", both=True)
+    d.wire(edge.R, core.L, ink="sync", label="gRPC", at=(651, 330), number=2)
+    d.wire(core.R, db.L, ink="sync", label="SQL", at=(822, 330), number=3)
+    # Long work
+    d.wire(edge.B, temporal.T, ink="sync", label="start workflow", at=(560, 472), number=4)
+    d.wire(temporal.R, orchestrator.L, both=True, ink="sync", label="tasks")
+    d.wire(temporal.L, bridge.R, both=True, ink="sync", label="tasks")
+    d.wire(orchestrator.T, core.B, ink="sync", label="gRPC", at=(728, 468))
+    d.wire(bridge.L, (300, 550), (300, 650), stripe.R, both=True, ink="outside", label=["API calls,", "signed events"], at=(208, 650))
+    # Events
+    d.wire(db.B, kafka.T, ink="event", label="changefeeds", number=5, at=(894, 478))
+    d.wire(kafka.R, (980, 550), (980, 430), hooks.L, ink="event")
+    d.wire(kafka.R, (980, 550), (980, 580), mail.L, ink="event")
+    d.wire(hooks.R, shops.L, ink="outside", number=6)
+    d.wire(mail.R, inbox.L, ink="outside")
+    # Readers
+    d.wire(recon.B, (868, db.T[1]), ink="watch", dash="6 4")
+    d.wire(monitor.B, (1000, 246), (916, 246), (916, db.T[1]), ink="watch", dash="6 4", label="read only", at=(1000, 246))
 
-    person(40, 226, "UserRound", "Customers", "wallet, checkout")
-    person(281, 226, "Store", "Shops", "dashboard, till")
-    person(522, 226, "Eye", "Staff", "operations")
-    person(810, 350, "Monitor", "A shop's own server", "client libraries, plugin")
-
-    for x in (153, 394, 635):
-        d.arrow((x, 106), (x, 150))
-    card(40, 150, 708, 92, "Browser", "web", ["The wallet, checkout, online stores, the till, the dashboard, the console, the docs"], "Next.js")
-    d.arrow((394, 242), (394, 308))
-    d.note(394, 274, "GraphQL, and REST for the dashboard")
-    d.arrow((985, 106), (985, 308))
-    d.note(985, 208, "REST")
-
-    card(40, 308, 1120, 92, "Lock", "edge_api", ["The front door: who is asking, what they may do, how often. It holds no money state."], "Rails, Redis for rate limits")
-    d.arrow((394, 400), (394, 460))
-    d.note(394, 429, "gRPC")
-    d.arrow((985, 400), (985, 460))
-    d.note(985, 429, "starts the work")
-
-    # core
-    d.box(40, 460, 708, 236, r=18, fill="solid", rim="solid_rim")
-    d.art("scale", 560, 482, 164, "on_solid")
-    d.text(68, 512, "core", 30, 700, "on_solid")
-    d.lines(68, 546, ["The only service that decides and moves money.", "Every movement is a journal that adds up to zero."], 17.5, 1.42, ink="on_solid_soft")
-    x, y = 68, 598
-    for name in ["Ledger", "Orders", "Payments", "Payouts", "Wallet", "Rewards", "Refunds", "Disputes", "Fraud checks"]:
-        w = d.measure(name, 15, 500) + 26
-        if x + w > 540:
-            x, y = 68, y + 40
-        d.box(x, y, w, 31, r=15.5, fill="chip", rim=None)
-        d.text(x + 13, y + 20.5, name, 15, 500, "on_solid")
-        x += w + 8
-    d.text(728 - 20, 678, "Ruby", 15, 500, "on_solid_soft", "end")
-
-    card(810, 460, 350, 108, "Repeat", "orchestrator", ["Work that takes time, resumed", "after any failure"], "Temporal")
-    d.arrow((810, 510), (748, 510), both=True)
-    d.arrow((985, 568), (985, 588))
-    card(810, 588, 350, 108, "CreditCard", "stripe_bridge", ["The only service that calls Stripe,", "and hears what it reports"], "Ruby")
-
-    # data
-    d.arrow((217, 696), (217, 758))
-    d.note(217, 726, "one transaction")
-    d.arrow((985, 696), (985, 758), both=True)
-    d.note(985, 726, "calls, webhooks")
-    card(40, 758, 354, 92, "Layers", "CockroachDB", ["The books, and everything else"], "SQL")
-    d.arrow((394, 804), (456, 804))
-    card(456, 758, 292, 92, "Activity", "Kafka", ["Every committed change"], "changefeed")
-    card(810, 758, 350, 92, "Landmark", "Stripe", ["Cards and banks. Test mode only"], "outside", dash="6 5")
-
-    d.arrow((217, 878), (217, 850), ink="line")
-    d.arrow((602, 850), (602, 878))
-    d.box(40, 878, 354, 84)
-    d.icon("Search", 60, 898, 26)
-    d.text(98, 917, "recon, monitor", 20, 600)
-    d.text(374, 916, "Python", 15, 500, "faint", "end")
-    d.text(60, 946, "Check the books, never change them", 16, 400, "soft")
-    d.box(456, 878, 704, 84)
-    d.icon("Webhook", 476, 898, 26)
-    d.text(514, 917, "webhook_dispatcher, mailer", 20, 600)
-    d.text(1140, 916, "Karafka", 15, 500, "faint", "end")
-    d.text(476, 946, "Signed webhooks to shops, emails and notifications to people, retried until they arrive", 16, 400, "soft")
+    d.group(164, 692, 958, 146, "Watching it: every service sends metrics, logs and traces", "watch", glyph="Eye", dash="7 5")
+    for i, (name, title, sub) in enumerate(
+        [
+            ("opentelemetry", "OpenTelemetry", ["a payment is", "one trace"]),
+            ("prometheus", "Prometheus", ["metrics, 46", "alert rules"]),
+            ("loki", "Loki", ["logs, personal", "data masked"]),
+            ("tempo", "Tempo", ["traces, kept", "3 days"]),
+            ("grafana", "Grafana", ["4 dashboards"]),
+        ]
+    ):
+        d.node((208, 418, 604, 790, 966)[i], 774, name, title, sub, side=True, size=56)
+    d.legend(164, 878, ("sync", None, "request"), ("event", None, "event"), ("watch", "6 4", "reads only"), ("outside", None, "leaves jwallet"))
     return d
