@@ -28,7 +28,7 @@ balance with its postings each hour.
 Payments that wait at the same moment are paid in one transaction, and each still gets a journal, an event and an answer of its own. Nobody waits
 for a group to fill: one payment on its own goes at once, and groups grow only while others are at work.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/together-dark.svg"><img src="../images/together-light.svg" width="100%" alt="Group commit. Before, each payment made 18 trips to the database and a commit of its own: 129 a second at most. Now whoever finds a lane free takes everybody who is waiting, and pays them all in one SERIALIZABLE transaction with 7 trips: 638 a second. A payment on its own waits for nobody. Somebody whose wallet the other lane is busy with waits for the next group. Each payment keeps a journal, an event and a key of its own."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/together-dark.svg"><img src="../images/together-light.svg" width="100%" alt="Group commit. Before, each payment made 18 trips to the database and a commit of its own: 108 a second at most. Now whoever finds a lane free takes everybody who is waiting, and pays them all in one SERIALIZABLE transaction with 7 trips: 754 a second. A payment on its own waits for nobody. Somebody whose wallet the other lane is busy with waits for the next group. Each payment keeps a journal, an event and a key of its own."></picture>
 
 | Paying for orders that are ready | Before | Now |
 | --- | --- | --- |
@@ -46,7 +46,6 @@ jwallet-loadgen run --scenarios ready-orders --threads 300 --target 127.0.0.1:50
 - **The size of a group is found out**, the way TCP finds out how much a network carries: larger while it stays quick, smaller when it does not.
 - **Lanes keep out of each other's way.** A payment from a wallet the other lane is busy with waits for the next group instead of in the database.
 - **One trip for many reads.** All of a group's locks and lookups go to the database in one message: 7 trips for a group where one payment took 18.
-
 - **Fewer copies of a payment.** Nine index entries went, among them ones that only repeated what a stricter index already said. A ledger line is
   now kept beside its journal, so finding it takes no second lookup.
 - **Planned once.** CockroachDB planned every statement again, because the ids in it were new. Now core sends ids, times and JSON
