@@ -78,8 +78,9 @@ module Ledger
     # this one, going by an account that everybody posts to. SKIP LOCKED passes
     # over the shards in use. When all are, the book goes on with its random one.
     def free_shard(account_id)
-      BULK::Reading.of("SELECT shard FROM ledger.balance_shards WHERE ledger_account_id = #{@db.literal(account_id)} " \
-                       "AND shard >= #{@shard} ORDER BY shard LIMIT 1 FOR UPDATE SKIP LOCKED") { |rows| @shard = rows.first[:shard] if rows.any? }
+      free = "SELECT shard FROM ledger.balance_shards WHERE ledger_account_id = #{@db.literal(account_id)} " \
+             "AND shard >= #{@shard} ORDER BY shard LIMIT 1 FOR UPDATE SKIP LOCKED"
+      BULK::Reading.of(free) { |rows| @shard = rows.first[:shard] if rows.any? }
     end
 
     # Adds one journal. entries: [[ledger_account_id, signed_amount_minor], ...],
