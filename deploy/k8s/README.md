@@ -1,6 +1,6 @@
-# Kubernetes
+# <picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/icons/landmark-dark.svg"><img src="../../docs/images/icons/landmark-light.svg" width="26" alt=""></picture> Kubernetes
 
-Kustomize manifests for running all of J-Wallet on a local kind cluster or on single-node k3s. No EKS
+Kustomize manifests for running all of jwallet on a local kind cluster or on single-node k3s. No EKS
 and no managed AWS services: the AWS demo box runs k3s on one EC2 instance (see `deploy/aws`).
 
 ```

@@ -1,4 +1,4 @@
-# jwallet_recon
+# <picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/icons/search-dark.svg"><img src="../../../docs/images/icons/search-light.svg" width="26" alt=""></picture> jwallet_recon
 
 Python 3.14t workers that claim `recon.runs` rows (ADR 0004) and write only to `recon.*` (ADR 0003).
 

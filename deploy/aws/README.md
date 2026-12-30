@@ -1,17 +1,15 @@
-# AWS demo box
+# <picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/icons/landmark-dark.svg"><img src="../../docs/images/icons/landmark-light.svg" width="26" alt=""></picture> AWS demo box
 
 Two ways to run it: **closed**, for demos from your own laptop, and **public**, on the internet over
 HTTPS ([below](#on-the-internet-over-https)). Both are one EC2 instance running k3s with the whole
-J-Wallet stack. The closed one is stopped whenever it is not in use, and it stops itself after a few hours
+jwallet stack. The closed one is stopped whenever it is not in use, and it stops itself after a few hours
 if you forget. No EKS, RDS, MSK, NAT gateway or load balancer: everything (CockroachDB, Kafka, Redis,
 Temporal, the Ruby and Python services, the web app) runs as pods on the one box.
 
-```
-your laptop ──ssh over SSM──▶ EC2 t4g.xlarge (no inbound ports)
-  :6443  kube API               └─ k3s
-  :8080  Traefik ingress             ├─ cockroach, kafka, redis, temporal(+postgres)
-                                     └─ core, orchestrator, stripe-bridge, edge-api, web, ...
-```
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/box-dark.svg"><img src="../../docs/images/box-light.svg" width="100%" alt="One EC2 instance runs k3s with the whole stack. A laptop reaches it by SSH over Session Manager. When public, visitors reach Traefik on ports 80 and 443."></picture>
+
+Closed, nothing listens on the internet: the Kubernetes API (`:6443`) and the website (`:8080`) come to the laptop through
+the SSH tunnel.
 
 ## What the closed box costs
 

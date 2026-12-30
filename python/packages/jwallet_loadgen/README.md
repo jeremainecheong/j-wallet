@@ -1,4 +1,4 @@
-# jwallet_loadgen
+# <picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/icons/trendingup-dark.svg"><img src="../../../docs/images/icons/trendingup-light.svg" width="26" alt=""></picture> jwallet_loadgen
 
 Load and chaos harness: drives core over gRPC from many threads on free-threaded Python, then reconciles every
 balance against the ledger and voids the run if anything was lost or doubled. Pure Python (h2 for HTTP/2, a

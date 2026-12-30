@@ -1,19 +1,13 @@
-# webhook_dispatcher
+# <picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/icons/webhook-dark.svg"><img src="../../docs/images/icons/webhook-light.svg" width="26" alt=""></picture> webhook_dispatcher
 
 Delivers outbox events to merchants as signed webhooks. Plain Ruby with Sequel and Karafka.
 
-```
-core txn ──> integration.outbox ──changefeed──> Kafka jwallet.payments.v1
-                                                   │
-                         karafka server (OutboxConsumer + Fanout)
-                                                   │ one row per (event, endpoint)
-                                                   v
-                       integration.merchant_webhook_deliveries
-                                                   │ claim with SKIP LOCKED + lease
-                         bin/deliver (DeliveryWorker) ──POST──> merchant URL
-                                                   │
-                       integration.merchant_webhook_attempts (one row per request)
-```
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/events-dark.svg"><img src="../../docs/images/events-light.svg" width="100%" alt="Core saves the change and an outbox row in one transaction. A changefeed publishes the row to Kafka, webhook_dispatcher writes one delivery per endpoint, and sends it signed."></picture>
+
+| Step | Process | Table |
+| --- | --- | --- |
+| Turn an event into one row per endpoint | `karafka server` (`OutboxConsumer`, `Fanout`) | `integration.merchant_webhook_deliveries` |
+| Send what is due, and record each request | `bin/deliver` (`DeliveryWorker`) | `integration.merchant_webhook_attempts` |
 
 A delivery is a separate fact from the business event. The event is final when core's transaction
 commits; its deliveries can fail, repeat or be resent without changing it.
@@ -48,7 +42,7 @@ JWallet-Delivery-Attempt: 1
   language) and reject timestamps older than 5 minutes.
 - Delivery is at least once. Merchants deduplicate on the event `id`, and protect the business effect
   (shipping an order) by the resource id, because the same fact can also arrive through an API
-  response (MaplePay guide, chapter 04).
+  response.
 
 ## Retries, leases and resend
 

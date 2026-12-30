@@ -1,6 +1,6 @@
-# stripe_fake
+# <picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/icons/creditcard-dark.svg"><img src="../../../docs/images/icons/creditcard-light.svg" width="26" alt=""></picture> stripe_fake
 
-An offline, stateful fake of the Stripe API surface J-Wallet uses, so tests and load tests run
+An offline, stateful fake of the Stripe API surface jwallet uses, so tests and load tests run
 repeatably without the sandbox, and fail on demand in ways the sandbox cannot. Standard library only,
 on purpose: a C extension without free-threading support would switch the GIL back on.
 
@@ -34,7 +34,7 @@ In pytest, start it in-process: `with FakeStripe(port=0, webhook_url=...) as fak
 | Bank accounts | setup_intents (create with `confirm` and a mandate, retrieve), PaymentIntents with `us_bank_account` |
 | Events | list, retrieve |
 
-Behaviour that matters for J-Wallet:
+Behaviour that matters for jwallet:
 
 - `Idempotency-Key` is honoured per `Stripe-Account`, kept 24 h of fake time. A replay returns the saved
   response with `Idempotent-Replayed: true`; the same key with other params is a 400 `idempotency_error`.

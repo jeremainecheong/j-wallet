@@ -1,4 +1,4 @@
-# core
+# <picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/icons/scale-dark.svg"><img src="../../docs/images/icons/scale-light.svg" width="26" alt=""></picture> core
 
 The single writer of money tables, served over gRPC (`jwallet.core.v1`). Plain Ruby with Sequel
 (ADR 0007), no Rails.

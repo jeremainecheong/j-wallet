@@ -1,9 +1,11 @@
-# web
+# <picture><source media="(prefers-color-scheme: dark)" srcset="../docs/images/icons/browser-dark.svg"><img src="../docs/images/icons/browser-light.svg" width="26" alt=""></picture> web
 
-Next.js (App Router, TypeScript) for J-Wallet's buyer checkout and wallet, merchant dashboard and ops
-console. One design system for all of it: Tailwind CSS v4 with shadcn/ui components (new-york style,
-in `components/ui`, written by hand because the registry is not reachable from every environment),
-Radix primitives, lucide icons, Geist, and light and dark themes through `next-themes`.
+Every screen of jwallet: the customer's wallet and checkout, the till, the shop's dashboard, the operations console and the
+developer documentation. Next.js (App Router, TypeScript), with one design for all of it: Tailwind CSS v4, shadcn/ui
+components written into `components/ui`, our own icons (`components/icons.tsx`), Hanken Grotesk, and light and dark themes.
+Read the [design notes](DESIGN.md) before changing a screen.
+
+## Run it
 
 ```sh
 npm install
@@ -33,6 +35,8 @@ A new shop signs up, is paid and refunds; a new buyer adds money and sends some;
 money; and every page is opened in light, dark and at 320 px. `expectUsable` in `e2e/support.ts` fails a page with an
 accessibility problem (WCAG 2.2 AA), without exactly one main heading, or that scrolls sideways. A new page belongs in
 the list in `e2e/pages.spec.ts`.
+
+## Pages
 
 | Route | Who | Talks to |
 | --- | --- | --- |

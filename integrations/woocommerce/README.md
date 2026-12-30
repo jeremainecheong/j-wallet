@@ -1,4 +1,4 @@
-# jwallet for WooCommerce
+# <picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/icons/store-dark.svg"><img src="../../docs/images/icons/store-light.svg" width="26" alt=""></picture> jwallet for WooCommerce
 
 [`jwallet-for-woocommerce`](jwallet-for-woocommerce) is the plugin as it is installed: PHP and two small scripts, no
 build step and no dependencies. Merchants download it from Website in the dashboard; their guide is `/docs/woocommerce`.

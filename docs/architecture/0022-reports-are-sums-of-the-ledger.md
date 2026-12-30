@@ -1,4 +1,4 @@
-# 0018. Reports are sums of the ledger, stored by the shop's day
+# 0022. Reports are sums of the ledger, stored by the shop's day
 
 Status: accepted (2026-12-29)
 

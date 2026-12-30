@@ -26,7 +26,7 @@ ledger still counts. A run is only reported as VALID when, afterwards:
 3. there is one transfer or payment row and one DONE idempotency record per committed request.
 
 Otherwise the run is VOID and the command exits 1: a faster path that loses or doubles money is broken, not
-faster (MaplePay guide, chapter 05).
+faster.
 
 ## Run it
 

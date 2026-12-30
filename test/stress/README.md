@@ -1,6 +1,6 @@
 # Break-it suite
 
-Tries to break J-Wallet on purpose and checks, after every test, that the
+Tries to break jwallet on purpose and checks, after every test, that the
 ledger still balances and no request is left IN_PROGRESS.
 
 | File | What it attacks |
