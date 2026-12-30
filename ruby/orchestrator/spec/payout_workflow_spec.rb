@@ -73,7 +73,8 @@ module PayoutFakes
     fake("StripeCreateTransfer") do |_|
       refused = CONFIG[:reject_transfer]
       refused = PayoutFakes.calls.count { |name, _| name == "StripeCreateTransfer" } <= refused if refused.is_a?(Integer)
-      refused ? PayoutFakes.reject(CONFIG.fetch(:reject_type, "StripeInvalidRequest"), CONFIG[:reject_details] || {}) : { "id" => "tr_1" }
+      PayoutFakes.reject(CONFIG.fetch(:reject_type, "StripeInvalidRequest"), CONFIG[:reject_details] || {}) if refused
+      { "id" => "tr_1" }
     end,
     fake("StripeCreatePayout") do |i|
       PayoutFakes.reject(CONFIG[:reject_payout]) if CONFIG[:reject_payout]

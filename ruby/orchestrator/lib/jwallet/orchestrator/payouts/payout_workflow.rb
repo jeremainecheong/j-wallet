@@ -308,15 +308,13 @@ module Jwallet
         # Stripe's error code ("balance_insufficient"), or the error type
         # when Stripe gave none.
         def rejection_code(cause)
-          details = cause.details.first
-          code = details.is_a?(Hash) ? details["code"] : nil
+          code = cause.details.first.then { it["code"] if it.is_a?(Hash) }
           code.to_s.empty? ? cause.type.gsub(/(?<!^)([A-Z])/, '_\\1').downcase : code
         end
 
         # Runs that began before STRIPE_LOCKED_OUT was set apart replay as they were.
         def refusal?(type)
-          STRIPE_REJECTIONS.include?(type) ||
-            (STRIPE_LOCKED_OUT.include?(type) && !Temporalio::Workflow.patched("locked-out-is-no-refusal"))
+          STRIPE_REJECTIONS.include?(type) || (STRIPE_LOCKED_OUT.include?(type) && !Temporalio::Workflow.patched("locked-out"))
         end
 
         # Returns the activity's result, or {rejected: type, code:} when Stripe
