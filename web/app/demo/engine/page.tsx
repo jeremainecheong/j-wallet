@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DemoHeader } from "@/components/demo/DemoHeader";
 import { Elsewhere } from "@/components/engine/Elsewhere";
 import { Engine } from "@/components/engine/Engine";
-import { LogoMark, Wordmark } from "@/components/shell/Logo";
-import { Button } from "@/components/ui/button";
 import { demoEnabled } from "@/lib/demo/config";
 
 export const metadata: Metadata = {
@@ -22,21 +20,7 @@ export default function EnginePage() {
       // One light, behind the ring. The engraving here is what the payments draw.
       style={{ backgroundImage: "radial-gradient(46rem 40rem at 68% 28rem, oklch(1 0 0 / 0.09), transparent 70%)" }}
     >
-      <header className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-4 px-5">
-        <Link href="/" className="flex items-center gap-2.5">
-          <span className="sr-only">jwallet home</span>
-          <LogoMark className="size-9" />
-          <Wordmark className="text-[1.3rem] max-[22rem]:hidden" />
-        </Link>
-        <nav aria-label="Main" className="flex items-center gap-1 text-[0.95rem]">
-          <Link href="/docs" className="text-vault-muted hover:text-vault-foreground rounded-full px-3 py-2">
-            Docs
-          </Link>
-          <Button asChild variant="vault">
-            <Link href="/demo">See the demo</Link>
-          </Button>
-        </nav>
-      </header>
+      <DemoHeader wide />
       <main>
         <Engine>
           <section aria-labelledby="elsewhere" className="mx-auto max-w-7xl px-5 pb-24 md:pb-32">

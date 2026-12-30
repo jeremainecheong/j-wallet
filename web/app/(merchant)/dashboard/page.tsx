@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/shell/ConsoleShell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { merchantApi, type List, type Order } from "@/lib/merchant/api";
 import { inTab } from "@/lib/merchant/orders";
+import { soldByDay } from "@/lib/reports/api";
 import { currentTeam } from "@/lib/team/api";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -37,6 +38,8 @@ async function Orders(searchParams: SearchParams) {
   // One clock for the server and the browser, so both write the same "3 h ago".
   const now = Math.floor(new Date().getTime() / 1000);
   if (page.data.length === 0) return <FirstSteps />;
+  // One page of orders can be a day's worth. Then the chart comes from the report, which counts them all.
+  const sold = page.has_more ? await soldByDay(page.data[0].currency) : null;
   return (
     <>
       {page.data.some((order) => inTab(order, "waiting")) && <KeepFresh />}
@@ -46,7 +49,7 @@ async function Orders(searchParams: SearchParams) {
           <TeamPushCard userId={team.user.id} />
         </div>
       )}
-      <CollectedPanel orders={page.data} more={page.has_more} now={now} />
+      <CollectedPanel orders={page.data} more={page.has_more} now={now} sold={sold} />
       <OrderList key={search} orders={page.data} more={page.has_more} now={now} initialSearch={search} />
     </>
   );

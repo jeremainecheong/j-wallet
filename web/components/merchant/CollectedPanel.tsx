@@ -5,17 +5,17 @@ import { TrendChart } from "@/components/charts/TrendChart";
 import { RollingMoney } from "@/components/motion/RollingMoney";
 import type { Order } from "@/lib/merchant/api";
 import { restMoney } from "@/lib/merchant/format";
-import { collectedByDay, dayLabel, inTab, isPaid } from "@/lib/merchant/orders";
+import { collectedByDay, dayLabel, inTab, isPaid, type SoldDay } from "@/lib/merchant/orders";
 
 const RANGES = [7, 14, 30] as const;
 
 // The money taken, day by day, with the three figures a shop checks next. One panel instead of a row of boxes.
-export function CollectedPanel({ orders, more, now }: { orders: Order[]; more: boolean; now: number }) {
+export function CollectedPanel({ orders, more, now, sold }: { orders: Order[]; more: boolean; now: number; sold?: { currency: string; days: SoldDay[] } | null }) {
   const currencies = [...new Set(orders.map((order) => order.currency))];
   const [currency, setCurrency] = useState(currencies[0] ?? "usd");
   const [range, setRange] = useState<(typeof RANGES)[number]>(14);
 
-  const collected = collectedByDay(orders, currency, range, now, more);
+  const collected = collectedByDay(orders, currency, range, now, more, sold?.currency === currency ? sold.days : null);
   const points = collected.days.map((day) => ({ label: dayLabel(day.start), value: day.minor, display: restMoney(day.minor, currency), note: String(day.orders) }));
   const mine = orders.filter((order) => order.currency === currency);
   const paid = mine.filter(isPaid);

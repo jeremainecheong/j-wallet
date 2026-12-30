@@ -2,7 +2,9 @@ import "server-only";
 import type { List } from "@/lib/merchant/api";
 import type { Location } from "@/lib/merchant/locations";
 import { currentTeam, teamApi } from "@/lib/team/api";
+import type { SoldDay } from "@/lib/merchant/orders";
 import type { By } from "./books";
+import { addDays } from "./days";
 import { readMonth, readPeriod, type Period, type PeriodId } from "./period";
 import type { Books, Calendar, EntryPage, Journal, Program, ReportEmails, SalesReport, Statement } from "./types";
 import { CHANNELS } from "./view";
@@ -45,6 +47,18 @@ export async function askedReport(asked: Asked, { items, usual }: { items?: numb
   });
   const kept = { period: query.period, from: query.from, to: query.to, compare: query.compare, ...filters };
   return { report, period, filters, query: kept };
+}
+
+// Sixty days, one by one: enough for the last thirty and the thirty before. Null when it cannot be had, so that a page
+// about something else still opens.
+export async function soldByDay(currency: string): Promise<{ currency: string; days: SoldDay[] } | null> {
+  try {
+    const { today } = await shopCalendar();
+    const { times } = await reports<SalesReport>("reports/sales", { from: addDays(today, -59), to: today, currency, items: "1" });
+    return { currency, days: times.map((time) => ({ day: time.key, minor: time.sales, orders: time.orders, refunds: time.refunds })) };
+  } catch {
+    return null;
+  }
 }
 
 export const entryPage = (from: string, to: string, after: string | null) => reports<EntryPage>("reports/entries", { from, to, after: after ?? undefined });

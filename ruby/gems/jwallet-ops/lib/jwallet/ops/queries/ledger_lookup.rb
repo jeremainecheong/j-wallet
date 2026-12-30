@@ -63,9 +63,10 @@ module Jwallet
           a = Sequel[:a]
           @db[Sequel[:ledger][:postings].as(:p)]
             .join(Sequel[:ledger][:ledger_accounts].as(:a), id: :ledger_account_id)
+            .left_join(Sequel[:onboarding][:shop_names].as(:shops), id: a[:owner_id])
             .where(p[:journal_id] => journal_ids)
-            .select(p[:id], p[:journal_id], p[:amount], p[:currency], a[:id].as(:account_id), a[:owner_type], a[:owner_id],
-                    a[:purpose])
+            .select(*%i[id journal_id amount currency].map { p[it] }, *%i[owner_type owner_id purpose].map { a[it] },
+                    a[:id].as(:account_id), Sequel[:shops][:name].as(:owner_name))
             .order(p[:journal_id], p[:amount], p[:id]).all
         end
 

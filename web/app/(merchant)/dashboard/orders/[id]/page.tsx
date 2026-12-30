@@ -71,7 +71,7 @@ async function OrderDetail({ params }: { params: Params }) {
   const name = order.merchant_reference || `Order ${shortId(order.id)}`;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       {inTab(order, "waiting") && <KeepFresh />}
       <div className="min-w-0 space-y-6">
         <Card>

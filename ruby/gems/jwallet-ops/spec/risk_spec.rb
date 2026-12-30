@@ -58,6 +58,15 @@ RSpec.describe Jwallet::Ops::Queries::Risk, :db do
     expect(risk.review("not-a-uuid")).to be_nil
   end
 
+  it "does not say that somebody was kept waiting by checks that only watched" do
+    before = risk.summary
+    check(action: "HOLD", enforced: false, created_at: Time.now)
+    check(action: "HOLD", created_at: Time.now)
+    check(action: "BLOCK", enforced: false, created_at: Time.now)
+    after = risk.summary
+    expect(%i[checked held stopped].map { after[it] - before[it] }).to eq([3, 1, 0])
+  end
+
   it "answers everything else the pages ask" do
     result = query("{ riskSummary { waiting checked held stopped degraded oldestWaitingAt } riskEntries { id value } " \
                    "riskRules { id name conditions } riskReviews(view: SETTLED) { id merchantName } }")

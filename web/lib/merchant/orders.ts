@@ -41,8 +41,26 @@ export type Collected = {
   complete: boolean;
 };
 
+// What the shop's report says was sold on each day, today last. It counts every order, so a shop with more of them than
+// one page of the list gets its chart from here.
+export type SoldDay = { day: string; minor: number; orders: number; refunds: number };
+
+function fromReport(sold: SoldDay[], count: number): Collected {
+  const [before, days] = [sold.slice(-2 * count, -count), sold.slice(-count)];
+  const add = (list: SoldDay[], figure: "minor" | "orders" | "refunds") => list.reduce((sum, day) => sum + day[figure], 0);
+  return {
+    days: days.map(({ day, minor, orders }) => ({ start: Date.parse(day) / 1000, minor, orders })),
+    minor: add(days, "minor"),
+    orders: add(days, "orders"),
+    refunded: Math.abs(add(days, "refunds")),
+    previousMinor: before.length === count ? add(before, "minor") : null,
+    complete: true,
+  };
+}
+
 // Paid orders by the UTC day they were created, today last. `more` says the list was cut off at its oldest order.
-export function collectedByDay(orders: Order[], currency: string, count: number, now: number, more: boolean): Collected {
+export function collectedByDay(orders: Order[], currency: string, count: number, now: number, more: boolean, sold?: SoldDay[] | null): Collected {
+  if (sold) return fromReport(sold, count);
   const today = Math.floor(now / DAY) * DAY;
   const start = today - (count - 1) * DAY;
   const days = Array.from({ length: count }, (_, i) => ({ start: start + i * DAY, minor: 0, orders: 0 }));

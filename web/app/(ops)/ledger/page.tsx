@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { DataError, Empty, Loading, Pill } from "@/components/ops/parts";
 import { opsQuery } from "@/lib/ops/client";
-import { formatMoney, formatTime, humanize } from "@/lib/ops/format";
+import { accountOwner, accountPlace, journalName, moved } from "@/lib/ops/accounts";
+import { formatMoney, formatTime } from "@/lib/ops/format";
 import { LEDGER_LOOKUP, type Journal, type LedgerLookupData } from "@/lib/ops/queries";
 import { ui as styles } from "@/components/ops/ui";
 
@@ -70,7 +71,7 @@ async function Results({ q }: { q: string }) {
   return (
     <section className={styles.section}>
       <p>
-        {lookup.journals.length} journal{lookup.journals.length === 1 ? "" : "s"}
+        {lookup.journals.length} {lookup.journals.length === 1 ? "entry" : "entries"}
         {unbalanced > 0 ? (
           <>
             {" "}
@@ -91,51 +92,40 @@ async function Results({ q }: { q: string }) {
 }
 
 function JournalCard({ journal }: { journal: Journal }) {
+  const currency = journal.postings[0]?.currency ?? "USD";
+  const total = formatMoney(moved(journal.postings), currency);
+  // What went out comes first, then where it arrived.
+  const lines = [...journal.postings].sort((a, b) => Number(BigInt(a.amountMinor) - BigInt(b.amountMinor)));
   return (
     <article className={styles.journal} aria-label={`Journal ${journal.id}`}>
       <div className={styles.journalHead}>
-        <strong>{humanize(journal.kind)}</strong>
-        <span className={`${styles.mono} break-all`}>
-          {journal.referenceType}:
-          <Link href={`/ledger?q=${journal.referenceType}:${journal.referenceId}`}>{journal.referenceId}</Link>
-        </span>
+        <strong className="text-base">{journalName(journal.kind)}</strong>
         <span className={styles.muted}>{formatTime(journal.createdAt)}</span>
         {journal.reversesJournalId && (
-          <span>
-            reverses{" "}
-            <Link href={`/ledger?q=${journal.reversesJournalId}`} className={styles.mono}>
-              {journal.reversesJournalId}
-            </Link>
-          </span>
+          <Link href={`/ledger?q=${journal.reversesJournalId}`} className="text-primary text-xs underline-offset-4 hover:underline">
+            Puts back another entry
+          </Link>
         )}
-        <span className="ml-auto">
-          {journal.balanced ? <Pill tone="ok">Balanced</Pill> : <Pill tone="bad">Does not sum to zero</Pill>}
-        </span>
-      </div>
-      <div className={`${styles.muted} ${styles.mono} break-all`}>
-        journal {journal.id}
+        <span className="ml-auto">{journal.balanced ? <Pill tone="ok">Balanced</Pill> : <Pill tone="bad">Does not sum to zero</Pill>}</span>
       </div>
       <table className={`${styles.table} max-sm:[&_td]:px-1.5 max-sm:[&_th]:px-1.5`}>
         <thead>
           <tr>
             <th>Account</th>
-            <th className="max-md:hidden">Owner</th>
             <th className={`${styles.num} max-sm:hidden`}>Out</th>
             <th className={`${styles.num} max-sm:hidden`}>In</th>
             <th className={`${styles.num} sm:hidden`}>Amount</th>
           </tr>
         </thead>
         <tbody>
-          {journal.postings.map((p) => {
+          {lines.map((p) => {
             const amount = BigInt(p.amountMinor);
             return (
               <tr key={p.id}>
                 <td>
-                  {humanize(p.account.ownerType)} · {p.account.purpose}
-                  <div className={`${styles.mono} ${styles.muted} break-all`}>{p.account.id}</div>
-                  {p.account.ownerId && <div className={`${styles.mono} ${styles.muted} break-all md:hidden`}>owner {p.account.ownerId}</div>}
+                  <span className="font-medium">{accountOwner(p.account)}</span>
+                  <div className={styles.muted}>{accountPlace(p.account)}</div>
                 </td>
-                <td className={`${styles.mono} max-md:hidden`}>{p.account.ownerId ?? <span className={styles.muted}>platform</span>}</td>
                 <td className={`${styles.num} whitespace-nowrap max-sm:hidden`}>{amount < BigInt(0) ? formatMoney(-amount, p.currency) : ""}</td>
                 <td className={`${styles.num} whitespace-nowrap max-sm:hidden`}>{amount > BigInt(0) ? formatMoney(amount, p.currency) : ""}</td>
                 <td className={`${styles.num} whitespace-nowrap sm:hidden`}>
@@ -146,7 +136,32 @@ function JournalCard({ journal }: { journal: Journal }) {
             );
           })}
         </tbody>
+        {journal.balanced && (
+          <tfoot className="border-border border-t font-medium">
+            <tr>
+              <td>Out and in are the same</td>
+              <td className={`${styles.num} whitespace-nowrap max-sm:hidden`}>{total}</td>
+              <td className={`${styles.num} whitespace-nowrap`}>{total}</td>
+            </tr>
+          </tfoot>
+        )}
       </table>
+      <details className={styles.muted}>
+        <summary className="hover:text-foreground w-fit cursor-pointer py-1">Numbers and account names</summary>
+        <div className={`${styles.mono} mt-2 space-y-1.5 break-all`}>
+          <div>journal {journal.id}</div>
+          <div>
+            {journal.referenceType}:<Link href={`/ledger?q=${journal.referenceType}:${journal.referenceId}`} className="text-primary hover:underline">{journal.referenceId}</Link>
+          </div>
+          {journal.reversesJournalId && <div>reverses {journal.reversesJournalId}</div>}
+          {lines.map(({ id, account }) => (
+            <div key={id}>
+              {account.ownerType}.{account.purpose} {account.id}
+              {account.ownerId && `, owner ${account.ownerId}`}
+            </div>
+          ))}
+        </div>
+      </details>
     </article>
   );
 }

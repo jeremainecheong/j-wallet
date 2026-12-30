@@ -1,41 +1,61 @@
 "use client";
 
-import Link from "next/link";
 import { BigCoin } from "@/components/brand/Coin";
 import { ArrowRight, Loader2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { DEMO_ROLES, PERSONAS } from "@/lib/demo/config";
+import { headline } from "@/lib/demo/feed";
+import { FollowSale } from "./FollowSale";
+import { usd } from "./LiveFeed";
 import { StartOver } from "./StartOver";
 import { useDemoLive } from "./useDemoLive";
 import { useEnter } from "./useEnter";
 
-// Three people to be. While their world is still being made, how far along it is.
+// The tour, then three people to be. While their world is still being made, how far along it is.
 export function Doors() {
-  const { status, shared } = useDemoLive(null, true);
+  const { status, events, shared } = useDemoLive(null, true);
   const { enter, entering } = useEnter();
   const ready = status?.state === "ready";
+  const latest = events[0];
 
   return (
     <>
-      <ul className="mt-12 grid grid-cols-1 gap-4 md:mt-16 md:grid-cols-3 md:gap-5">
+      <div className="mt-8 flex min-h-24 flex-col items-center gap-4">
+        {status?.state === "building" ? (
+          <Progress percent={status.percent} step={status.step} />
+        ) : status?.state === "failed" ? (
+          <p className="text-vault-muted text-center text-sm">
+            {status.step}. {shared ? "It tries again by itself in a minute." : <StartOver className="ml-1 align-middle underline underline-offset-4" />}
+          </p>
+        ) : (
+          <>
+            <FollowSale disabled={!ready} />
+            <p className="text-vault-muted min-h-5 text-sm">
+              {latest ? (
+                <span key={latest.id} className="view-in">
+                  Just now: {headline(latest, null)} <span className="tabular text-vault-foreground">{usd(latest.amount)}</span>
+                </span>
+              ) : (
+                ready && "It takes about a minute."
+              )}
+            </p>
+          </>
+        )}
+      </div>
+      <h2 className="font-display mt-14 text-center text-[1.75rem] leading-tight md:mt-20 md:text-[2.15rem]">Or look around as one of them</h2>
+      <ul className="mt-7 grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-5">
         {DEMO_ROLES.map((role, i) => {
           const { name, title, pitch, enter: action } = PERSONAS[role];
           return (
             <li key={role} className="rise-in" style={{ "--i": i + 2 } as React.CSSProperties}>
               <article className="ring-foil flex h-full gap-4 rounded-[2rem] bg-white/[0.045] p-5 max-[24rem]:flex-col md:flex-col md:gap-0 md:p-7">
-                <BigCoin name={name} className="@container w-20 shrink-0 self-start md:mx-auto md:w-44" />
-                <div className="flex min-w-0 flex-1 flex-col md:mt-8">
-                  <p className="text-vault-muted text-xs font-medium tracking-widest uppercase">{title}</p>
-                  <h2 className="font-display mt-1.5 text-xl leading-tight md:text-[1.55rem]">{name}</h2>
+                <BigCoin name={name} className="@container w-20 shrink-0 self-start md:mx-auto md:w-40" />
+                <div className="flex min-w-0 flex-1 flex-col md:mt-7">
+                  <p className="text-vault-muted text-sm">{title}</p>
+                  <h3 className="font-display mt-1 text-xl leading-tight md:text-[1.55rem]">{name}</h3>
                   <p className="text-vault-muted mt-2 text-[0.95rem] text-pretty">{pitch}</p>
                   <div className="mt-auto pt-5 md:pt-7">
-                    <Button
-                      size="lg"
-                      variant={i === 0 ? "gold" : "vault"}
-                      className="md:w-full"
-                      disabled={!ready || entering !== null}
-                      onClick={() => void enter(role)}
-                    >
+                    <Button size="lg" variant="vault" className="md:w-full" disabled={!ready || entering !== null} onClick={() => void enter(role)}>
                       {action} {entering === role ? <Loader2 className="animate-spin" /> : <ArrowRight />}
                     </Button>
                   </div>
@@ -45,43 +65,18 @@ export function Doors() {
           );
         })}
       </ul>
-      <div className="mt-10 min-h-16" aria-live="polite">
-        {status?.state === "building" && <Progress percent={status.percent} step={status.step} />}
-        {status?.state === "failed" && (
-          <p className="text-vault-muted text-center text-sm">
-            {status.step}.{" "}
-            {shared ? "It tries again by itself in a minute." : <StartOver className="ml-1 align-middle underline underline-offset-4" />}
-          </p>
-        )}
-        {ready && (
-          <div className="view-in">
-            <Link
-              href="/demo/engine"
-              className="ring-foil group mx-auto mb-8 flex max-w-2xl items-center justify-between gap-6 rounded-3xl bg-white/[0.045] px-6 py-5 text-left transition-colors hover:bg-white/8"
-            >
-              <span>
-                <span className="font-display block text-xl text-balance">Fire 500 payments at once</span>
-                <span className="text-vault-muted mt-1 block text-sm text-pretty">See how fast it goes, what happens when things break, and whether every cent is still there.</span>
-              </span>
-              <ArrowRight className="size-5 shrink-0 transition-transform group-hover:translate-x-1" />
-            </Link>
-            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-              <p className="text-vault-muted text-center text-sm">Everyone and everything here is invented. No real money moves.</p>
-              <Link href="/demo/website" className="text-sm underline underline-offset-4">
-                See jwallet on a shop&apos;s own website
-              </Link>
-              {!shared && <StartOver />}
-            </div>
-          </div>
-        )}
-      </div>
+      {ready && !shared && (
+        <p className="mt-6 text-center">
+          <StartOver />
+        </p>
+      )}
     </>
   );
 }
 
 function Progress({ percent, step }: { percent: number; step: string }) {
   return (
-    <div className="view-in mx-auto max-w-md text-center">
+    <div className="view-in mx-auto w-full max-w-md text-center">
       <div
         role="progressbar"
         aria-label="Preparing the demo"
