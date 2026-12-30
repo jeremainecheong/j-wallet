@@ -100,7 +100,6 @@ export function TryToCheat() {
                 key={payment.name}
                 type="button"
                 aria-pressed={i === at}
-                aria-label={text(payment)}
                 onClick={() => setChosen(i)}
                 className={cn(
                   "hover:bg-muted flex min-h-16 min-w-0 flex-col items-center justify-center rounded-lg border border-transparent px-0.5 text-[0.65rem] sm:text-xs",

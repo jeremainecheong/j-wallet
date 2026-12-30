@@ -57,7 +57,8 @@ follower = LedgerLog::Follower.new(
 until stop
   begin
     follower.run
-  rescue LedgerLog::Error, IOError, PG::Error, Sequel::DatabaseError, Jwallet::Shared::Db::RetriesExhausted => e
+  rescue StandardError => e
+    # Whatever it was, a new start reads everything again. The demo, for one, clears the log under our feet.
     Telemetry.logger.error(event: "ledger_log.failed", error: e.class.name, message: e.message, retry_in: 5)
     sleep 5 unless stop
   end

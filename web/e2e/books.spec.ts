@@ -12,7 +12,7 @@ const checked = async (page: Page) => {
 test("a buyer checks a payment on their own device and keeps the proof", async ({ page }) => {
   await enterDemo(page, "buyer");
   await page.goto("/wallet?view=activity");
-  await page.getByRole("button", { name: /Fern & Field/ }).first().click();
+  await page.getByRole("main").getByRole("button", { name: /Fern & Field/ }).first().click();
   const dialog = await checked(page);
   await expect(dialog.getByText(/First look from this device/)).toBeVisible();
   await expectUsable(page);
@@ -41,7 +41,8 @@ test("a device that remembers another past says so and hands over what it saw", 
 test("a shop checks a sale", async ({ page }) => {
   await enterDemo(page, "merchant");
   await page.goto("/dashboard");
-  await page.locator('a[href^="/dashboard/orders/"]').filter({ hasText: "Paid" }).first().click();
+  await page.getByRole("button", { name: /^Paid/ }).click();
+  await page.locator('main a[href^="/dashboard/orders/"]').filter({ visible: true }).first().click();
   await checked(page);
   await expectUsable(page);
 });

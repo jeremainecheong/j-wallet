@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Attacks our own books: starts an empty database, writes a few thousand payments, seals them with the real process,
 # and then changes the past in every way we could think of, with full rights on the database. Prints who noticed what
-# and fails if anybody missed something. About a minute; the local stack can stay up.
+# and fails if anybody missed something. About four minutes, most of it a new database; the local stack can stay up.
 #
 #   RUBY      how to run ruby in ruby/core, with the variables below passed on (default: ruby)
 #   PAYMENTS  how many (3000)
