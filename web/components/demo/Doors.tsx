@@ -54,12 +54,24 @@ export function Doors() {
           </p>
         )}
         {ready && (
-          <div className="view-in flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-            <p className="text-vault-muted text-sm">Everyone and everything here is invented. No real money moves.</p>
-            <Link href="/demo/website" className="text-sm underline underline-offset-4">
-              See jwallet on a shop&apos;s own website
+          <div className="view-in">
+            <Link
+              href="/demo/engine"
+              className="ring-foil group mx-auto mb-8 flex max-w-2xl items-center justify-between gap-6 rounded-3xl bg-white/[0.045] px-6 py-5 text-left transition-colors hover:bg-white/8"
+            >
+              <span>
+                <span className="font-display block text-xl text-balance">Fire 500 payments at once</span>
+                <span className="text-vault-muted mt-1 block text-sm text-pretty">See how fast it goes, what happens when things break, and whether every cent is still there.</span>
+              </span>
+              <ArrowRight className="size-5 shrink-0 transition-transform group-hover:translate-x-1" />
             </Link>
-            {!shared && <StartOver />}
+            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+              <p className="text-vault-muted text-center text-sm">Everyone and everything here is invented. No real money moves.</p>
+              <Link href="/demo/website" className="text-sm underline underline-offset-4">
+                See jwallet on a shop&apos;s own website
+              </Link>
+              {!shared && <StartOver />}
+            </div>
           </div>
         )}
       </div>

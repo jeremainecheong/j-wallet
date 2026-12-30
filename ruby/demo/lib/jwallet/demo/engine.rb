@@ -8,7 +8,7 @@ module Jwallet
       # Statuses a visitor may see: building, ready, failed.
       Status = Data.define(:state, :percent, :step)
 
-      attr_reader :status
+      attr_reader :status, :bursts
 
       def initialize(db:, admin:, stripe:, temporal: nil, days: Integer(ENV.fetch("DEMO_DAYS", "180")),
                      scale: Float(ENV.fetch("DEMO_SCALE", "0.6")), utc_offset: Engine.utc_offset,
@@ -66,6 +66,8 @@ module Jwallet
 
       def rebuild
         @live&.stop
+        @bursts&.stop
+        @bursts = nil
         show("building", 1, "Clearing the shelves")
         started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         world = quietly { build }
@@ -189,6 +191,9 @@ module Jwallet
         actions = Actions.new(db: @db, admin: @admin, stripe: @stripe, world:)
         @live = Live.new(actions:, backdate: Backdate.new(@admin, log: @log), log: @log)
         @live.run
+        bystander = world.buyer(Catalog::INES).fetch("wallet_id")
+        @bursts = Bursts.new(db: Bursts.connect, onlooker: @db, bystander:, log: @log)
+        @bursts.open
         show("ready", 100, "Ready")
       end
 
