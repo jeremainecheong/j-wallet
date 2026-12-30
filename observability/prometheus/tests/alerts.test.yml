@@ -15,6 +15,26 @@ tests:
       - { eval_time: 15m, alertname: NegativeBalance }
       - { eval_time: 15m, alertname: LedgerDrift }
 
+  - name: a changed past pages, and is not called a wrong balance
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_recon_open_exceptions{kind="drift", source="ledger_log", currency=""}', values: 0x5 1x5 }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname=~"LedgerHistoryChanged|LedgerDrift", alertstate="firing", severity="page"})
+        eval_time: 8m
+        exp_samples: [{ value: 1 }]
+
+  - name: a log that stopped following the ledger is noticed, one that is seconds behind is not
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_ledger_log_behind_seconds', values: 2x10 0+60x30 }
+    alert_rule_test:
+      - { eval_time: 10m, alertname: LedgerLogBehind }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="LedgerLogBehind", alertstate="firing"})
+        eval_time: 30m
+        exp_samples: [{ value: 1 }]
+
   - name: one missing cent pages
     interval: 1m
     input_series:

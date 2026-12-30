@@ -69,6 +69,24 @@ RSpec.describe Placement, :db do
     expect_same_books
   end
 
+  it "gives nobody an answer from a copy, also not in a group" do
+    wallet = new_wallet(balance: 5_000)
+    paid = order(1_000)
+    open = order(700)
+    pay(paid, wallet)
+    bring_to("second")
+
+    # At home only copies are left. "It is paid already" would be final.
+    [paid, open].each do |id|
+      request = { actor: "buyer", key: "copy-#{id}", order_id: id, wallet_id: wallet }
+      expect { Payments.pay_with_wallet(home, **request) }.to raise_error(Merchants::Elsewhere)
+      expect(home[Idempotency::TABLE].where(idem_key: "copy-#{id}").count).to eq(0)
+    end
+    expect do
+      Orders.create(home, actor:, key: "copy", merchant_id: merchant, intent: "CAPTURE", amount: usd(100))
+    end.to raise_error(Merchants::Elsewhere)
+  end
+
   it "gives a repeated request its first answer, wherever the shop is by then" do
     wallet = new_wallet(balance: 5_000)
     at_home = order(1_000, key: "order-1")

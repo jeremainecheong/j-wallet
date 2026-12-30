@@ -99,7 +99,7 @@ Four more are for the online store (`stores.py`): 4 shops with 24 items and 40 p
 holds the stock and makes the order to pay in one step.
 
 **Comparing two versions.** Run both cores at once on different ports (`CORE_GRPC_PORT`) against the same database and
-alternate `jwallet-loadgen run --target`. Numbers from different days, or before and after the database grew, do
+alternate `jwallet-loadgen run --target`. A list, `--target 127.0.0.1:50051,127.0.0.1:50052`, spreads the load over copies of core. Numbers from different days, or before and after the database grew, do
 not compare.
 
 ## With years of business in the books
@@ -165,6 +165,7 @@ fee rounded down at exactly half a cent, and an idempotency check skipped 2% of 
 | `spread` | P2P transfers between random pairs of many wallets | the throughput ceiling with little contention |
 | `hot-wallet` | every transfer pays one wallet | all writers queue on one balance row, which has a floor to check: throughput falls, p99 climbs |
 | `hot-merchant` | many buyers pay orders of one merchant (OrdersService) | the hot merchant from chapter 05: every payment locks the merchant |
+| `ready-orders` | buyers pay orders at 200 shops that were made before the clock starts (`--orders`, 5,000) | how many payments a second core takes, and nothing else |
 | `many-shops` | buyers pay orders at 200 shops | an ordinary day, to leave running for hours and count to the cent afterwards |
 
 Add one by subclassing `Scenario` in `scenarios.py` (setup, `next_op`, and how a committed request changes

@@ -26,6 +26,16 @@ module Merchants
        FOR SHARE OF m
   SQL
 
+  PAYABLE_ALL_SQL = <<~SQL
+    SELECT m.*, a.stripe_account_id, a.capabilities, a.requirements, a.payouts_enabled,
+           r.product AS restricted_product, r.reason AS restricted_reason, r.created_at AS restricted_at
+      FROM %s
+     INNER LOOKUP JOIN onboarding.merchants AS m ON m.id = v.c0
+      LEFT LOOKUP JOIN onboarding.connected_accounts AS a ON a.merchant_id = v.c0
+      LEFT LOOKUP JOIN onboarding.restrictions AS r ON r.merchant_id = v.c0 AND r.lifted_at IS NULL
+       FOR SHARE OF m
+  SQL
+
   class NotFound < StandardError; end
   class InvalidRequest < StandardError; end
   # The secret is unknown or revoked, or its merchant is not ACTIVE.
@@ -217,13 +227,41 @@ module Merchants
     raise NotFound, "merchant #{merchant_id} not found" unless Jwallet::Shared::Ids.uuid?(merchant_id)
 
     row = db.fetch(PAYABLE_SQL, merchant_id:).first or raise NotFound, "merchant #{merchant_id} not found"
+    payable!(db, row, JSON.parse(row.delete(:restrictions), symbolize_names: true))
+  end
+
+  # The same for a transaction that pays many merchants: a Bulk::Reading of
+  # {id => row}, with the error instead of the row for one that may not be paid.
+  def lock_payable_all(db, merchant_ids)
+    Jwallet::Shared::Db.require_transaction!(db)
+    ids = merchant_ids.uniq.sort
+    return Jwallet::Shared::Bulk::Reading.of(nil) { {} } if ids.empty?
+
+    sql = format(PAYABLE_ALL_SQL, Jwallet::Shared::Bulk.rows_sql(db, ["UUID"], ids.zip))
+    Jwallet::Shared::Bulk::Reading.of(sql) do |rows|
+      rows.group_by { it[:id] }.transform_values { payable_or_error(db, it) }
+    end
+  end
+
+  # rows: one merchant's, once for each of its restrictions.
+  def payable_or_error(db, rows)
+    restrictions = rows.select { it[:restricted_at] }.sort_by { it[:restricted_at] }
+                       .map { { product: it[:restricted_product], reason: it[:restricted_reason] } }
+    payable!(db, rows.first.except(:restricted_product, :restricted_reason, :restricted_at), restrictions)
+  rescue Elsewhere, NotFound, InvalidRequest, Onboarding::NotEligible => e
+    e
+  end
+  private_class_method :payable_or_error
+
+  # The merchant's part of a row that also has its connected account's.
+  def payable!(db, row, restrictions)
     account = row.slice(:stripe_account_id, :capabilities, :requirements, :payouts_enabled)
-    merchant = row.except(:restrictions, *account.keys)
+    merchant = row.except(*account.keys)
     check_active!(merchant)
-    facts = { merchant:, account:, restrictions: JSON.parse(row[:restrictions], symbolize_names: true) }
-    Onboarding.require_eligible!(db, merchant_id, "accept_payments", facts:)
+    Onboarding.require_eligible!(db, merchant[:id], "accept_payments", facts: { merchant:, account:, restrictions: })
     merchant
   end
+  private_class_method :payable!
 
   # Where and whether a merchant can be paid out. nil when the merchant has
   # no Stripe connected account yet. bank is what Onboarding.payout_account

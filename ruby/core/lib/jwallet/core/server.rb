@@ -35,6 +35,7 @@ require_relative "operators_service"
 require_relative "support_service"
 require_relative "help_desk_service"
 require_relative "status_service"
+require_relative "ledger_log_service"
 require_relative "personal_data_service"
 require_relative "money_requests_service"
 require_relative "tax_service"
@@ -51,6 +52,8 @@ require_relative "database_errors"
 require_relative "caller_auth"
 require_relative "request_origin"
 require_relative "risk_metrics"
+require_relative "group_metrics"
+require_relative "reserve"
 
 module Jwallet
   module Core
@@ -65,7 +68,7 @@ module Jwallet
                   LocationsService, CustomersService, DiscountsService, SubscriptionsService,
                   StaffService, SavingsService, SchedulesService, SpendingService, TaxService, StoreService,
                   InvoicesService, ReportsService, SupportService, PrepaidService, DealsService, GiftCardsService,
-                  RiskService, StatusService,
+                  RiskService, StatusService, LedgerLogService,
                   HelpDeskService, PersonalDataService].freeze
 
       # How long requests already running may take to finish once core is told
@@ -87,7 +90,7 @@ module Jwallet
         # DatabaseErrors settles on. It never records call metadata (tokens).
         # DatabaseErrors stays last: it may run a call twice, and gRPC would skip
         # whatever came after it the second time.
-        interceptors = [Telemetry::Grpc::ServerInterceptor.new, auth, RequestOrigin.new, DatabaseErrors.new]
+        interceptors = [Telemetry::Grpc::ServerInterceptor.new, auth, Reserve.new, RequestOrigin.new, DatabaseErrors.new]
         @server = GRPC::RpcServer.new(pool_size: Core.threads, poll_period: DRAIN_SECONDS, interceptors:,
                                       server_args: CONNECTIONS)
         @health = Grpc::Health::Checker.new
@@ -100,6 +103,7 @@ module Jwallet
         Jwallet::Shared::FieldCipher.default
         ::Risk.mode
         ::Risk.observer = RiskMetrics
+        Jwallet::Shared::GroupCommit.observer = GroupMetrics
         WebhookDispatcher.secrets
         @server.add_http2_port("0.0.0.0:#{@port}", :this_port_is_insecure)
         @server.handle(@health)

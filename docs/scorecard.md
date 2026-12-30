@@ -59,6 +59,24 @@ Median 24 ms, 99% within 71 ms, 99.9% within 116 ms, slowest 206 ms. The last mi
 Open files and threads did not grow. Core's memory rose from 140 to 154 MB; under heavier load afterwards it levelled
 off at 170 MB, so we see no leak.
 
+### The most payments a second
+
+Measured 2026-12-30 on the same kind of machine, the load, core and the database together, without edge_api. Buyers pay orders
+that are ready, at 200 shops, each asking again as soon as they have their answer. Old and new ran against the same database and took
+turns; these are the middle results of three rounds. The new one had two copies of core, where a second copy did not help the
+old one. After each run every balance was counted again. `jwallet-loadgen run --scenarios ready-orders`, `test/load/README.md`
+
+| | before | [payments sharing a transaction](architecture/0024-payments-that-arrive-together-share-a-transaction.md) |
+|---|---|---|
+| 32 people, one core | 126 a second, 225 / 625 ms | 297 a second, 105 / 208 ms |
+| 200 before, 300 now | 129 a second, 1,145 / 5,572 ms | 638 a second, 431 / 1,490 ms |
+| Making and paying the order, one shop, 32 people | 79 a second, 230 / 495 ms | 241 a second, 90 / 141 ms |
+| Sending money, 32 people (not changed) | 177 a second | 173 a second |
+
+**Missed: the target was ten times as many.** It is 4.9 times. The database's processor is the limit, and a bare script writing
+the same rows reaches about 1,000 a second here. These numbers are for core alone. Over HTTP the highest load is set by the mix of pages and
+payments, below.
+
 ## With millions of customers and payments
 
 The speeds above are of a small database. These are with two years of business in the books: 2 million customers,
@@ -118,7 +136,7 @@ Nothing was rented.
 One shop with 20,000 old sales moves from one CockroachDB cluster to a separate one and back, four times, while customers pay it: 15 a
 second there, 5 at the shop next door. Both clusters, two copies of core, the mover and the customers share the one machine, so the
 times are those of a busy machine. The idea is [Stripe's](https://stripe.dev/blog/how-stripes-document-databases-supported-99.999-uptime-with-zero-downtime-data-migrations);
-what we changed is in [0023](architecture/0023-a-shop-can-change-databases-while-it-sells.md). `make move-up move-drill move-kills`
+what we changed is in [0025](architecture/0025-a-shop-can-change-databases-while-it-sells.md). `make move-up move-drill move-kills`
 
 | test (2026-12-30) | result |
 |---|---|
@@ -175,6 +193,39 @@ Target: the ledger is never wrong, not by a cent.
 | Databases, core, the network and clocks broken at random, 65 times in 10 minutes, while a judge compares what every client was told with the books. `make torture` | 5,525 confirmed, 31,812 refused: none lost, doubled, out of order or untrue. [What that proves](correctness.md) |
 | The design of transfers, payments, refunds, payouts and card payments, in every order of events a small world allows. `make prove` | Holds, in up to 2,419,427 states. **Found a fault, now fixed**: a payout could be given back although Stripe had sent it, if our Stripe key stopped working at the wrong moment |
 | Do these two notice mistakes? | 16 of 16 in the models, 4 of 4 in the real core |
+
+### Changing the past
+
+What if it is not a fault, but somebody? `make tamper-drill` starts a database of its own, writes and seals 3,000 payments with the real
+processes, and then attacks them with full rights on the database. Three readers look afterwards: ordinary bookkeeping (does every entry add up
+to zero?), the nightly check of the [sealed log](architecture/0023-the-books-are-sealed.md), and a customer who checked a payment before the
+attack and does so again. The drill fails if anybody misses what they should see, or sees what is not there.
+
+| what somebody with full access does | ordinary bookkeeping | the nightly check | that customer's device |
+|---|---|---|---|
+| Nothing at all | quiet | quiet | quiet |
+| Adds a cent on one side of a payment | **notices** | **notices** | **notices** |
+| Doubles a payment on both sides | does not | **notices** | **notices** |
+| Moves a payment back by one second | does not | **notices** | **notices** |
+| Sends the money to another account | does not | **notices** | **notices** |
+| Deletes a payment | does not | **notices** | **notices** |
+| Slips in a payment nobody made, dated yesterday | does not | **notices** | does not: it is not their payment |
+| Changes a payment and its hash in the log | does not | **notices** | **notices** |
+| Cuts a payment out of the ledger and the log | does not | **notices** | **notices** |
+| Writes a new root without the signing key | does not | **notices** | **notices** |
+| Steals the key as well, rewrites the whole log and signs it | does not | does not | **notices** |
+
+The last row is why a check of our own is not enough, and why receipts can be checked outside. Somebody who had never looked would not notice it.
+
+What it costs, on the same machine:
+
+| | |
+|---|---|
+| Wallet payments at the most the machine can do, with sealing and without (`jwallet-loadgen api --journeys pay`, 10 seconds each, taking turns) | 31.9 a second with it (3 runs), 32.0 without (4 runs): no difference that can be told from noise. **It was not so at first:** 7% fewer in the first runs. Sealing now runs at the lowest priority, in the database and on the machine |
+| From a payment to its signed seal, at 30 requests a second (`jwallet-loadgen steady`, 1,293 journals) | half within 1.4 s, 99% within 4.6 s. At the most the machine can do it falls behind, up to 30 s, and catches up afterwards |
+| Sealing a backlog, one process | 3,253 journals a second |
+| The nightly check of every hash, 31,961 journals (three runs) | 4.8 to 5.4 s, about 6,500 a second. 3,757 on one thread instead of eight |
+| Proof that one of 20,000 entries is in the log, and that the log only grew | 26 ms and 9.7 ms |
 
 ## When something breaks
 

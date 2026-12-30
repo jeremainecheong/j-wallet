@@ -1,4 +1,4 @@
--- For both clusters, before a shop may move between them (docs/architecture/0023). Run once as root.
+-- For both clusters, before a shop may move between them (docs/architecture/0025). Run once as root.
 --
 -- The copy learns from a changefeed that it has everything up to a moment. How soon it
 -- hears that is most of the time a shop is closed while it switches: about 3 seconds

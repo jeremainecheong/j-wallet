@@ -1,5 +1,5 @@
 # Which database cluster a shop lives on, and moving it to another one while
-# it takes payments (docs/architecture/0023).
+# it takes payments (docs/architecture/0025).
 enforce_dependencies: true
 enforce_privacy: true
 dependencies:

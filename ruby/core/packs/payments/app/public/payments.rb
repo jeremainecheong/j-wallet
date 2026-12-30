@@ -11,7 +11,7 @@ module Payments
   # For the captured payments of one order: where(order_id:, status: "SUCCEEDED").
   # While the database believes the table is empty, which lasts minutes after many
   # rows came at once, it would otherwise read all of it and wait for everybody
-  # else's payments (ADR 0023).
+  # else's payments (ADR 0025).
   CAPTURED = Sequel.lit("payments.payments@{FORCE_INDEX=payments_one_success_per_order_method,NO_FULL_SCAN}").freeze
 
   class InvalidRequest < StandardError; end
@@ -32,7 +32,16 @@ module Payments
   # expected is the price the buyer agreed to, the reward still in it.
   # Returns {"payment_id", "journal_id", "order_id", "fee_minor"}, and "reward"
   # at a shop with rewards (Rewards::Visit#record!).
+  # The block, if any, gets the paid order's row where that is at hand.
+  #
+  # Payments that arrive at about the same time share one transaction
+  # (PaymentGroup); what is out of the ordinary has one to itself (WalletPayment).
   def pay_with_wallet(db, actor:, key:, order_id:, wallet_id:, reward: 0, expected: nil)
+    if reward.zero? && Jwallet::Shared::GroupCommit.on?
+      answer = PaymentGroup.pay(db, actor:, key:, order_id:, wallet_id:, expected:)
+      yield answer.order if block_given? && answer.is_a?(PaymentGroup::Paid)
+      return answer.is_a?(PaymentGroup::Paid) ? answer.result : answer unless answer == PaymentGroup::ALONE
+    end
     WalletPayment.new(db).call(actor:, key:, order_id:, wallet_id:, reward:, expected:)
   end
 

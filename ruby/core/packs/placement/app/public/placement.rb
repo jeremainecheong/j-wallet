@@ -38,12 +38,12 @@ module Placement
   def read(home, **id, &) = Route.new(home, **id).read(&)
 
   # Payments.pay_with_wallet, wherever the shop lives.
-  def pay_with_wallet(home, order_id:, **request)
-    return Payments.pay_with_wallet(home, order_id:, **request) if Clusters.alone?
+  def pay_with_wallet(home, order_id:, **request, &)
+    return Payments.pay_with_wallet(home, order_id:, **request, &) if Clusters.alone?
 
     Crossing.resume(home, **request.slice(:actor, :key))
     write(home, order_id:) do |cluster|
-      next Payments.pay_with_wallet(home, order_id:, **request) if cluster.home?
+      next Payments.pay_with_wallet(home, order_id:, **request, &) if cluster.home?
 
       Crossing.start(home, cluster, order_id:, **request)
     end

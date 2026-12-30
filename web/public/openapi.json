@@ -423,6 +423,45 @@
         }
       }
     },
+    "/v1/orders/{id}/receipt": {
+      "get": {
+        "operationId": "retrieveOrderReceipt",
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Retrieve an order's receipt",
+        "description": "Every payment and refund is sealed, within seconds, into a record that can only grow. The receipt proves that this order is in it, with what you got and what the fee was, and can be checked without trusting us: save proof as a file and run check-receipt.py on it. sealed is false, and proof null, until the order is paid and sealed.",
+        "x-sdk": {
+          "resource": "orders",
+          "method": "retrieve_receipt"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrderId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Receipt"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
     "/v1/orders/{id}/refunds": {
       "post": {
         "operationId": "createRefund",
@@ -3988,6 +4027,16 @@
           }
         }
       },
+      "Receipt": {
+        "description": "The receipt",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Receipt"
+            }
+          }
+        }
+      },
       "Refund": {
         "description": "The refund",
         "content": {
@@ -6268,6 +6317,104 @@
             "items": {
               "$ref": "#/components/schemas/Invoice"
             }
+          }
+        }
+      },
+      "Receipt": {
+        "type": "object",
+        "description": "Proof that an order is in the sealed record.",
+        "required": [
+          "object",
+          "order",
+          "sealed",
+          "proof"
+        ],
+        "properties": {
+          "object": {
+            "const": "receipt"
+          },
+          "order": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The order's id."
+          },
+          "sealed": {
+            "type": "boolean",
+            "description": "Whether the order is in the record yet."
+          },
+          "proof": {
+            "description": "The file for whoever checks it. Keep it as it is.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ReceiptProof"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "example": {
+          "object": "receipt",
+          "order": "6f1d2c7e-6a51-4c0a-8c57-0f5a4f1f2b11",
+          "sealed": false,
+          "proof": null
+        }
+      },
+      "ReceiptProof": {
+        "type": "object",
+        "description": "One entry for each payment and refund, each with the lines that are yours and hashes in place of the others.",
+        "required": [
+          "format",
+          "entries",
+          "checkpoint",
+          "public_key"
+        ],
+        "properties": {
+          "format": {
+            "const": "jwallet-receipt-v1"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "parts",
+                "index",
+                "path"
+              ],
+              "properties": {
+                "parts": {
+                  "type": "array",
+                  "description": "The entry line by line. A line has text and salt, or only its hash.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "index": {
+                  "type": "integer",
+                  "description": "Its place in the record, counted from 0."
+                },
+                "path": {
+                  "type": "array",
+                  "description": "The hashes from the entry to the top of the record.",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "checkpoint": {
+            "type": "string",
+            "description": "The signed statement of what the whole record is (c2sp.org/tlog-checkpoint)."
+          },
+          "public_key": {
+            "type": "string",
+            "description": "The key it was signed with."
           }
         }
       },

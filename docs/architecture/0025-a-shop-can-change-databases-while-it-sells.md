@@ -1,4 +1,4 @@
-# 0023. A shop can change databases while it sells
+# 0025. A shop can change databases while it sells
 
 Status: accepted (2026-12-30)
 

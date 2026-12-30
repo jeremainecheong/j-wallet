@@ -1,7 +1,7 @@
 # Moving a busy shop between databases
 
 A shop's books move from one CockroachDB cluster to another, and back, while customers pay it. The design and where it
-comes from: [docs/architecture/0023](../../docs/architecture/0023-a-shop-can-change-databases-while-it-sells.md).
+comes from: [docs/architecture/0025](../../docs/architecture/0025-a-shop-can-change-databases-while-it-sells.md).
 The results: [docs/scorecard.md](../../docs/scorecard.md).
 
 | question | command | takes |

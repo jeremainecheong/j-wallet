@@ -146,12 +146,14 @@ module Rewards
   # Locks the visit behind an order whose money is about to go back. Returns a
   # Return, or nil when the order had nothing to do with rewards.
   def return!(db, order_id)
-    visits = db[VISITS].where(payment_id: db.from(CAPTURED).where(order_id:, status: "SUCCEEDED").select(:id))
-    visit = visits.first or return
+    payments = db.from(CAPTURED).where(order_id:, status: "SUCCEEDED").select_map(:id)
+    # Found by payment and never by reading through the visits: others are being written.
+    find = ->(**lock) { Jwallet::Shared::Bulk.find(db, VISITS, payments, key: :payment_id, **lock).values.first }
+    visit = find.call or return
     # The member's lock covers their visits. One nobody has claimed is locked itself, and may be claimed by now.
-    visit = visits.for_update.first unless visit[:member_id]
+    visit = find.call(mode: :update) unless visit[:member_id]
     member = visit[:member_id] && Members.lock_by_id!(db, visit[:member_id])
-    Return.new(db, visit: visits.first, member:)
+    Return.new(db, visit: find.call, member:)
   end
 
   # Where a shop's rewards money waits. It may go below zero only so that busy

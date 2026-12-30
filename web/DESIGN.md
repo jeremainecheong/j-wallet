@@ -175,3 +175,8 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     really happened, each a line that stays, and the total in the middle is read from the database, never assumed. A figure measured on
     this server stands with the burst; one from elsewhere stands under "other machines" with the machine and the command. Limits
     speak like a person: "You have had a few", and the latest burst stays to look at. Every borrowed idea names who wrote it.
+40. **The sealed record.** What it proves is said in the reader's words: "It is in the sealed record", "The record still says what it said". The
+    words seal and record carry it; hash, tree, root and signature stay in the docs. Checking is always the reader's own act on their own
+    device, so nothing is ticked before their device has worked it out, and an answer that did not come is "nothing checked", never a warning
+    about the payment. A failed check is plain and calm, says what to keep, and hands it over as a file. The public page lets people cheat on
+    eight invented payments; what no longer fits turns black. Say what it cannot do next to what it can.

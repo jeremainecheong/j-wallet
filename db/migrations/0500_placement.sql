@@ -1,5 +1,5 @@
 -- Moving one shop between two separate CockroachDB clusters while it takes
--- payments (docs/architecture/0023). Both clusters have these tables.
+-- payments (docs/architecture/0025). Both clusters have these tables.
 USE jwallet;
 
 -- Whether this database may take money for the shop. Every payment, order and

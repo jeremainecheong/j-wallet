@@ -57,7 +57,7 @@ Kafka, Redis and Temporal still run as one copy each.
 A shop can move to a separate CockroachDB cluster and back while its customers pay, after
 [Stripe's design](https://stripe.dev/blog/how-stripes-document-databases-supported-99.999-uptime-with-zero-downtime-data-migrations). In
 the test none of 5,185 requests failed during 8 switches, and killing the mover at every step lost nothing
-([0023](0023-a-shop-can-change-databases-while-it-sells.md), [scorecard](../scorecard.md#moving-a-busy-shop-to-another-database)). So far
+([0025](0025-a-shop-can-change-databases-while-it-sells.md), [scorecard](../scorecard.md#moving-a-busy-shop-to-another-database)). So far
 only for shops whose sales are orders paid from a wallet.
 
 ## Events are never dropped

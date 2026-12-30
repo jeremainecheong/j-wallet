@@ -27,12 +27,26 @@ groups:
           summary: "{{ $value }} minor units in {{ $labels.account }} belong to no open payout, refund, hold or dispute"
           runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/ledger.md#unexplainedmoney
       - alert: LedgerDrift
-        expr: sum(jwallet_recon_open_exceptions{kind="drift"}) > 0
+        expr: sum(jwallet_recon_open_exceptions{kind="drift", source!="ledger_log"}) > 0
         for: 1m
         labels: { severity: page }
         annotations:
           summary: "{{ $value }} balances differ from the journal entries behind them"
           runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/ledger.md#ledgerdrift
+      - alert: LedgerHistoryChanged
+        expr: sum(jwallet_recon_open_exceptions{kind="drift", source="ledger_log"}) > 0
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "{{ $value }} places where the ledger is no longer what was sealed into its log"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/ledger.md#ledgerhistorychanged
+      - alert: LedgerLogBehind
+        expr: jwallet_ledger_log_behind_seconds > 600
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "New journals have not been sealed for {{ $value | humanizeDuration }}"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/ledger.md#ledgerlogbehind
       - alert: ReconciliationException
         expr: sum by (kind, source) (jwallet_recon_open_exceptions{kind!="drift"}) > 0
         for: 30m
@@ -42,13 +56,14 @@ groups:
           runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/reconciliation.md#reconciliationexception
       - alert: ReconciliationNotRunning
         expr: |
-          time() - jwallet_recon_last_success_timestamp_seconds > 3 * 3600
+          time() - jwallet_recon_last_success_timestamp_seconds{run_type!="ledger_log"} > 3 * 3600
+          or time() - jwallet_recon_last_success_timestamp_seconds{run_type="ledger_log"} > 36 * 3600
           or absent(jwallet_recon_last_success_timestamp_seconds{run_type="ledger_integrity"})
           or absent(jwallet_recon_last_success_timestamp_seconds{run_type="stripe_match"})
         for: 15m
         labels: { severity: warn }
         annotations:
-          summary: "No finished {{ $labels.run_type }} run in the last three hours, so nobody is checking the money"
+          summary: "The last finished {{ $labels.run_type }} run is too long ago, so nobody is checking the money"
           runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/reconciliation.md#reconciliationnotrunning
       - alert: PaymentOutcomeUnknown
         expr: jwallet_card_attempts_oldest_seconds{status="UNKNOWN"} > 600

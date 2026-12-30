@@ -54,12 +54,15 @@ RSpec.describe PersonalData::Erasure, :db do
     ]
   end
 
+  # Text for anybody to read: the log's name, its size and a hash.
+  let(:signed_text) { %w[ledger_log.checkpoints.note] }
+
   it "knows every column that can name someone" do
     tables = Sequel[:information_schema][:tables].as(:t)
     columns = db[Sequel[:information_schema][:columns]].join(tables, table_schema: :table_schema, table_name: :table_name)
                                                        .where(table_type: "BASE TABLE")
     columns = columns.select_map([Sequel[:columns][:table_schema], Sequel[:columns][:table_name], :column_name])
     found = columns.select { |*, column| suspects.match?(column) }.map { it.join(".") }
-    expect(found).to match_array(erased + only_the_id + shops_and_staff)
+    expect(found).to match_array(erased + only_the_id + shops_and_staff + signed_text)
   end
 end

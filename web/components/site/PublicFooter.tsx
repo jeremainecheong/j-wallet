@@ -27,6 +27,7 @@ const COLUMNS = [
       ["Help centre", "/help"],
       ["Contact us", "/help/contact"],
       ["Status", "/status"],
+      ["The sealed record", "/books"],
     ],
   },
   {

@@ -19,6 +19,9 @@ require "json"
 module Idempotency
   TABLE = Sequel[:integration][:idempotency_requests]
 
+  COLUMNS = { actor: "STRING", operation: "STRING", idem_key: "STRING", fingerprint: "BYTES", status: "STRING",
+              response: "JSONB" }.freeze
+
   # The key was used before with different parameters.
   class KeyReused < StandardError; end
 
@@ -53,7 +56,7 @@ module Idempotency
 
     claimed = db[TABLE].insert_conflict.returning(:idem_key)
                        .insert(**id, fingerprint: Sequel.blob(fingerprint), status: "IN_PROGRESS")
-    return replay(db[TABLE].where(id).first, fingerprint, refusals) if claimed.empty?
+    return replayed(db[TABLE].where(id).first, fingerprint, refusals) if claimed.empty?
 
     response = yield
     db[TABLE].where(id).update(status: "DONE", response: Sequel.cast(JSON.generate(response), :jsonb))
@@ -62,10 +65,42 @@ module Idempotency
 
   # The answer a key already has: its response, its refusal raised again, or nil
   # when it was never settled. Changes nothing.
-  def settled(db, actor:, operation:, key:, params:, refusals: {})
+  def answer_to(db, actor:, operation:, key:, params:, refusals: {})
     row = db[TABLE].where(actor:, operation:, idem_key: key).first
-    row && replay(row, fingerprint(params), refusals)
+    row && replay(row, params:, refusals:)
   end
+
+  # The answers some requests to one operation already have, for a caller that
+  # carries out many in one transaction: a Bulk::Reading of {[actor, key] =>
+  # row}, to give to replay. ids: [[actor, key], ...].
+  def settled(db, operation:, ids:)
+    Jwallet::Shared::Db.require_transaction!(db)
+    asked = Jwallet::Shared::Bulk.rows_sql(db, %w[STRING STRING], ids)
+    sql = "SELECT i.* FROM #{asked} INNER LOOKUP JOIN integration.idempotency_requests AS i " \
+          "ON i.actor = v.c0 AND i.operation = #{db.literal(operation)} AND i.idem_key = v.c1"
+    Jwallet::Shared::Bulk::Reading.of(sql) { |rows| rows.to_h { [it.values_at(:actor, :idem_key), it] } }
+  end
+
+  # The INSERT that settles many new requests to one operation together with
+  # their effects. answers: [{actor:, key:, params:, response:} or, for one
+  # that was refused, {actor:, key:, params:, error:}, ...]. A key somebody else
+  # settled since makes the statement fail, and nothing of it happens: run the
+  # transaction again, and settled will have the answer.
+  def settle_all_sql(db, operation:, answers:, refusals: {})
+    rows = answers.map do |answer|
+      status = answer[:error] ? "REFUSED" : "DONE"
+      response = answer[:error] ? refusal(answer[:error], refusals) : answer.fetch(:response)
+      [answer[:actor], operation, answer[:key], "\\x#{fingerprint(answer[:params]).unpack1('H*')}", status,
+       JSON.generate(response)]
+    end
+    Jwallet::Shared::Bulk.insert_sql(db, TABLE, COLUMNS, rows)
+  end
+
+  # The error is an answer (see settle), rather than a failure.
+  def refusal?(error, refusals) = refusals.keys.any? { error.is_a?(it) }
+
+  # The stored answer to the same request: returns the response or raises the refusal.
+  def replay(row, params:, refusals: {}) = replayed(row, fingerprint(params), refusals)
 
   def fingerprint(params)
     Digest::SHA256.digest(JSON.generate(params.sort_by { |k, _| k.to_s }.to_h))
@@ -77,7 +112,7 @@ module Idempotency
     raise ArgumentError, "idempotency key must be at most 255 characters" if key.length > 255
   end
 
-  def replay(row, fingerprint, refusals)
+  def replayed(row, fingerprint, refusals)
     raise KeyReused, "idempotency key was already used with different parameters" unless row[:fingerprint] == fingerprint
 
     response = JSON.parse(row[:response])
@@ -91,12 +126,16 @@ module Idempotency
   # Records the refusal under the key. False when the key is already settled,
   # by this very refusal being replayed or by another copy of the request.
   def refuse(db, error, refusals:, actor:, operation:, key:, params:)
-    attributes = refusals.fetch(error.class) { refusals.find { |listed, _| error.is_a?(listed) }.last }
-    response = { "error" => error.class.name, "arguments" => attributes.map { error.public_send(it) } }
+    response = refusal(error, refusals)
     row = { actor:, operation:, idem_key: key, fingerprint: Sequel.blob(fingerprint(params)), status: "REFUSED",
             response: Sequel.cast(JSON.generate(response), :jsonb) }
     inserted = Jwallet::Shared::Db.retrying(db) { db[TABLE].insert_conflict.returning(:idem_key).insert(**row) }
     inserted.any?
   end
-  private_class_method :validate!, :replay, :refuse
+
+  def refusal(error, refusals)
+    attributes = refusals.fetch(error.class) { refusals.find { |listed, _| error.is_a?(listed) }.last }
+    { "error" => error.class.name, "arguments" => attributes.map { error.public_send(it) } }
+  end
+  private_class_method :validate!, :replayed, :refuse, :refusal
 end

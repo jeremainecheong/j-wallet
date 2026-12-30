@@ -24,6 +24,7 @@ module Types
     field :money_request_id, ID, description: "The money request a transfer paid"
     field :note, String, description: "What that request was for"
     field :planned, Boolean, null: false, description: "TRANSFER: its sender had planned it ahead"
+    field :journal_id, ID, description: "For sealedReceipt; null for card payments, which have only an order"
     field :pot_name, String, description: "The savings pot money went into or came out of"
 
     def kind = object.kind.to_s.delete_prefix("ACTIVITY_KIND_").then { |name| name == "UNSPECIFIED" ? "OTHER" : name }
@@ -34,6 +35,7 @@ module Types
     def counterparty_id = object.counterparty_owner_id.presence
     def counterparty_email = object.counterparty_email.presence
     def money_request_id = object.money_request_id.presence
+    def journal_id = object.journal_id.presence
     def pot_name = object.pot_name.presence
     def note = object.note.presence
     def card_brand = object.card_brand.presence

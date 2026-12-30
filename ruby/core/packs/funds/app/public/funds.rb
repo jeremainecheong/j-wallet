@@ -47,6 +47,11 @@ module Funds
                            non_negative: bucket != :pending)
   end
 
+  # The same for many shops at once: a Bulk::Reading of {[merchant_id, currency] => account id}.
+  def merchant_pending_accounts(db, merchants)
+    Ledger.accounts_for(db, merchants, owner_type: "merchant", purpose: "pending", non_negative: false)
+  end
+
   def merchant_pending_account(db, merchant_id, currency) = merchant_account(db, merchant_id, :pending, currency)
 
   # The account id, or nil if it was never opened. Works outside a transaction.

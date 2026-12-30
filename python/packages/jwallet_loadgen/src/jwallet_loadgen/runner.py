@@ -44,9 +44,11 @@ def run_scenario(
     duration_s: float = 10.0,
     wallets: int = 200,
     seed: int = 1,
+    orders: int = 0,
 ) -> RunResult:
     actor = f"loadgen-{uuid.uuid4()}"
     scenario: Scenario = SCENARIOS[name](actor, wallets=wallets)
+    scenario.orders = orders
     missing = [m for m in scenario.required_methods() if not core.implements(m)]
     if missing:
         return RunResult(name, scenario.description, actor, {}, {}, skipped=f"core does not implement {missing}")

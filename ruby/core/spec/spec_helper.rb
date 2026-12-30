@@ -5,6 +5,7 @@ ENV["WEBHOOK_SECRET_KEYS"] ||= "local:6c6f63616c2d776562686f6f6b2d6b6579732d6e6f
 ENV["MAIL_SECRETS_KEY"] ||= "spec-only-not-a-secret-0123456789abcdef"
 # Specs send money about in ways no honest person would. The ones about fraud
 # checks turn them on.
+ENV["LEDGER_LOG_KEY"] ||= "6c6f63616c2d6c65646765722d6c6f672d6b65792d6e6f742d7365637265742d"
 ENV["RISK_MODE"] ||= "observe"
 require "securerandom"
 require "jwallet/core"

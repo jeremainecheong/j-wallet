@@ -15,12 +15,13 @@ import threading
 
 from jwallet_common import admin, db, jobs, logs, runtime
 
-from . import ledger_integrity, stripe_match
+from . import ledger_integrity, ledger_log, stripe_match
 
 log = logging.getLogger("jwallet_recon")
 
 HANDLERS = {
     "ledger_integrity": ledger_integrity.run,
+    "ledger_log": ledger_log.run,
     "stripe_match": stripe_match.run,
 }
 HEARTBEAT_SECONDS = 60

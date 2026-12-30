@@ -32,7 +32,7 @@ OPEN_ATTEMPTS = (
 FINISHED_ATTEMPTS = ("CAPTURED", "DECLINED", "FAILED", "CANCELED")
 OPEN_PAYOUTS = ("PENDING", "TRANSFERRED", "FAILED")
 BANK_CURRENCY = {"currency": "USD"}  # US bank accounts only
-RUN_TYPES = ("ledger_integrity", "stripe_match")
+RUN_TYPES = ("ledger_integrity", "stripe_match", "ledger_log")
 
 HELP = {
     "jwallet_fraud_reviews_waiting": "Payments, transfers, top-ups and payouts waiting for staff to decide.",
@@ -53,6 +53,8 @@ HELP = {
     "jwallet_recon_open_exceptions": "Differences nobody has explained yet",
     "jwallet_recon_open_exceptions_minor": "Money in unexplained differences (absolute amounts)",
     "jwallet_recon_oldest_exception_seconds": "Age of the oldest unexplained difference",
+    "jwallet_ledger_log_entries": "Journals sealed into the ledger log",
+    "jwallet_ledger_log_behind_seconds": "How far the log is behind the ledger",
     "jwallet_card_attempts_open": "Card payments not finished, by state",
     "jwallet_card_attempts_open_minor": "Money in unfinished card payments",
     "jwallet_card_attempts_oldest_seconds": "Longest any card payment has sat in this state",
@@ -177,6 +179,22 @@ def recon(conn: Connection) -> list[Sample]:
             samples.append(Sample("jwallet_recon_open_exceptions_minor", amount, labels))
     samples.append(Sample("jwallet_recon_oldest_exception_seconds", max([0.0, *(row[5] for row in rows)])))
     return samples
+
+
+def ledger_log(conn: Connection) -> list[Sample]:
+    """Nothing where no log is kept (LEDGER_LOG_KEY is not set)."""
+    rows = conn.execute(
+        """SELECT size, extract(epoch FROM now() - cursor_at)::FLOAT8
+             FROM monitoring.ledger_log ORDER BY log_id DESC LIMIT 1"""
+    ).fetchall()
+    return [
+        sample
+        for size, behind in rows
+        for sample in (
+            Sample("jwallet_ledger_log_entries", size or 0),
+            Sample("jwallet_ledger_log_behind_seconds", max(behind, 0.0)),
+        )
+    ]
 
 
 def card_payments(conn: Connection) -> list[Sample]:
@@ -375,6 +393,7 @@ CHECKS = (
     # Reads every balance row, so it runs least often.
     Check("ledger", 60, ledger),
     Check("recon", 30, recon),
+    Check("ledger_log", 15, ledger_log),
     Check("card_payments", 15, card_payments),
     Check("bank_topups", 30, bank_topups),
     Check("clearing", 300, clearing),

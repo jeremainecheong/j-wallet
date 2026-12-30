@@ -27,6 +27,8 @@ import { afterReward, isZero, offerText } from "@/lib/rewards";
 import { taxRows, taxText } from "@/lib/taxText";
 import { cn } from "@/lib/utils";
 import { HearFromShop } from "@/components/buyer/HearFromShop";
+import { CheckYours } from "@/components/books/CheckYours";
+import { rememberedAttempt } from "@/lib/buyerSession";
 import { PaidReward } from "@/components/rewards/PaidReward";
 import type { OrderReward, RewardOutcome, RewardProgram } from "@/graphql/rewards";
 
@@ -157,6 +159,7 @@ export function Paid({
   const amount = formatMoney(allAhead ? ahead : rest);
   // Took a deal on the way to paying for something: back to that first.
   const [onward] = useState(() => backTo(window.location.search));
+  const [guestToken] = useState(() => rememberedAttempt(order.id)?.guestToken);
   // An order from a shop's jwallet store goes on: the same button leads to how far it is.
   const own = order.returnUrl ? scannedPath(order.returnUrl, window.location.origin) : null;
   const follow = own?.startsWith("/o/") ? own : null;
@@ -220,6 +223,7 @@ export function Paid({
           </div>
         </div>
       </div>
+      {!authorized && (!guest || guestToken) && <CheckYours of={guest ? { guestToken } : { orderId: order.id }} className="mb-6" />}
       {!guest && !onDone && order.prepaidKind !== "GIFT_CARD" && <PrepaidHere orderId={order.id} name={name} />}
       {!finish && follow && (
         <Button asChild size="xl" className="mb-2 w-full">

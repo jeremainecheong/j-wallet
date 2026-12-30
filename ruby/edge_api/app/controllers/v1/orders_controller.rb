@@ -73,6 +73,14 @@ module V1
       render_resource(CardPaymentPresenter.call(attempt))
     end
 
+    # What the order brought in, with what it takes to check it without us.
+    def receipt
+      request = V1::GetReceiptRequest.new(order_id: own_order!(params[:id]).id, merchant_id:)
+      found = CoreClient.ledger_log.get_receipt(request, deadline: CoreClient.deadline).receipt.presence
+      render_resource({ "object" => "receipt", "order" => params[:id], "sealed" => !found.nil?,
+                        "proof" => found && JSON.parse(found) })
+    end
+
     private
 
     def buyer_facing_params

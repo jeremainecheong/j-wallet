@@ -22,7 +22,7 @@ module Placement
     class << self
       def start(home, cluster, actor:, key:, order_id:, wallet_id:, reward: 0, expected: nil)
         request = Payments.wallet_request(actor:, key:, order_id:, wallet_id:, reward:)
-        answer = Idempotency.settled(home, **request, refusals: Payments.wallet_refusals)
+        answer = Idempotency.answer_to(home, **request, refusals: Payments.wallet_refusals)
         return answer if answer
 
         order = Orders.find!(cluster.db, order_id)

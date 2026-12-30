@@ -3322,6 +3322,21 @@ type Query {
   paymentLinkReward(code: String!): OrderReward
 
   """
+  Proof that a payment is in the sealed books, or null. For the buyer who paid
+  the order or, with the token from payAsGuest, for whoever paid without an
+  account; or for either side of any movement of a wallet
+  """
+  sealedReceipt(
+    guestToken: String
+
+    """
+    A WalletActivityEntry's journalId
+    """
+    journalId: ID
+    orderId: ID
+  ): SealedReceipt
+
+  """
   What the buyer agreed to with the shop of an order they paid; null if they paid no such order
   """
   shopConsent(orderId: ID!): ShopConsent
@@ -3907,6 +3922,13 @@ enum ScheduleEvery {
   MONTH
   ONCE
   WEEK
+}
+
+type SealedReceipt {
+  """
+  A jwallet-receipt-v1 file as JSON; null until the payment is sealed, which takes seconds
+  """
+  receipt: String
 }
 
 """
@@ -6134,6 +6156,11 @@ type WalletActivityEntry {
   counterpartyId: ID
   createdAt: ISO8601DateTime!
   id: ID!
+
+  """
+  For sealedReceipt; null for card payments, which have only an order
+  """
+  journalId: ID
   kind: WalletActivityKind!
   merchantName: String
 

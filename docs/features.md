@@ -73,6 +73,7 @@ public.
 | **Savings pots** | With goals and round-ups | [`savings`](../ruby/core/packs/savings) |
 | **Spending and budgets** | By month and kind, with statements | [`spending`](../ruby/core/packs/spending) |
 | **Passkeys and identity** | A fingerprint in place of a code; higher limits once verified | [`identity`](../ruby/core/packs/identity) |
+| **Proof of a payment** | Checked on your own device: it is in the sealed record, and the record never changed | [`ledger_log`](../ruby/core/packs/ledger_log) |
 | **Your data** | Download everything, or delete the account | [`personal_data`](../ruby/core/packs/personal_data) |
 
 ## For developers

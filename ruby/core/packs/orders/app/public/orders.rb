@@ -9,6 +9,8 @@ module Orders
   LINES = Sequel[:orders][:order_lines]
   EVENTS_TOPIC = "jwallet.payments.v1"
   INTENTS = %w[CAPTURE AUTHORIZE].freeze
+  # Columns that say that paying an order also changes something else.
+  BESIDES = %i[prepaid_kind payment_link_id discount_id subscription_charge_id invoice_id].freeze
 
   class NotFound < StandardError; end
   class InvalidRequest < StandardError; end
@@ -57,10 +59,14 @@ module Orders
     params[:return_url] = return_url unless return_url.empty?
     params[:payment_link_id] = payment_link_id if payment_link_id
     params[:lines] = lines if lines
+    attributes = { merchant_id:, intent:, amount:, merchant_reference:, return_url: }
+    # Plain orders that are asked for at about the same time share one transaction.
+    answer = payment_link_id || lines ? OrderGroup::ALONE : OrderGroup.create(db, actor:, key:, params:, **attributes)
+    return answer unless answer == OrderGroup::ALONE
+
     Jwallet::Shared::Db.transaction(db) do
       Idempotency.run(db, actor:, operation: "orders.create", key:, params:) do
-        order = create_within(db, merchant_id:, intent:, amount:, merchant_reference:, return_url:, payment_link_id:, lines:)
-        to_h(order)
+        to_h(create_within(db, **attributes, payment_link_id:, lines:))
       end
     end
   end
@@ -120,13 +126,10 @@ module Orders
   # Locks an order that nobody has started to pay, or refuses. Returns the row.
   def lock_unpaid!(db, order_id)
     order = lock!(db, order_id)
-    unless order[:status] == "CREATED"
-      # A copy of a shop that lives elsewhere must not have the last word on it.
-      Merchants.lock_here!(db, order[:merchant_id])
-      raise NotPayable, "order #{order_id} is #{order[:status]}"
-    end
+    return order if order[:status] == "CREATED"
 
-    order
+    Merchants.lock_here!(db, order[:merchant_id]) # a copy of a shop that lives elsewhere must not have the last word
+    raise NotPayable, "order #{order_id} is #{order[:status]}"
   end
 
   # Sets what a locked, unpaid order costs with this discount row, or without
@@ -187,6 +190,48 @@ module Orders
     @prepaid.paid(db, row, payment_id) if row[:prepaid_amount].positive? || row[:prepaid_kind]
     @subscriptions.paid(db, row) if row[:subscription_charge_id]
     InvoiceBalance.add_order!(db, row)
+  end
+
+  # For a caller that is about to pay many orders: {id => {merchant_id:,
+  # currency:}}, which never change. A Bulk::Reading.
+  def parties(db, order_ids)
+    asked = Jwallet::Shared::Bulk.rows_sql(db, ["UUID"], order_ids.zip)
+    sql = "SELECT o.id, o.merchant_id, o.currency FROM #{asked} INNER LOOKUP JOIN orders.orders AS o ON o.id = v.c0"
+    Jwallet::Shared::Bulk::Reading.of(sql) { |rows| rows.to_h { [it[:id], it] } }
+  end
+
+  # For a transaction that pays many orders: a Bulk::Reading that locks them and gives {id => row}.
+  # Whoever pays one of them asks check_payable! first, and pays only those
+  # that are plain? with complete_all_sql.
+  def lock_all(db, order_ids)
+    Jwallet::Shared::Db.require_transaction!(db)
+    Jwallet::Shared::Bulk.finding(db, TABLE, order_ids, mode: :update)
+  end
+
+  # Paying it changes nothing but the order itself: no supply to take from, no
+  # prepaid money, invoice or subscription that has to hear of it.
+  def plain?(order)
+    order[:prepaid_amount].zero? && !order[:holds_stock] && BESIDES.none? { order[it] }
+  end
+
+  # The checks of lock_for_payment! on a locked, plain order.
+  def check_payable!(order, expected: nil)
+    raise NotPayable, "order #{order[:id]} is #{order[:status]}" unless order[:status] == "CREATED"
+    raise PriceChanged, "order #{order[:id]} now costs #{due(order)}, not #{expected}" if expected && expected != due(order)
+
+    check_in_time!(order)
+  end
+
+  # complete! for many locked, plain orders. paid: [{order: row, payment_id:, traceparent:}, ...].
+  # Returns the UPDATE, and the events for Outbox.insert_all_sql.
+  def complete_all_sql(db, paid)
+    ids = Jwallet::Shared::Bulk.rows_sql(db, ["UUID"], paid.map { [it[:order][:id]] })
+    update = "UPDATE orders.orders AS o SET status = 'COMPLETED', completed_at = now() FROM #{ids} WHERE o.id = v.c0"
+    events = paid.map do |payment|
+      order = payment[:order].merge(status: "COMPLETED")
+      { **event("order.completed", order, payment_id: payment[:payment_id]), traceparent: payment[:traceparent] }
+    end
+    [update, events]
   end
 
   # One merchant's orders, newest first. starting_after is the last order id
@@ -269,10 +314,15 @@ module Orders
   end
 
   # Every merchant-visible order event goes to EVENTS_TOPIC keyed by order id,
-  # with merchant_id at the top level for routing (webhook_dispatcher).
+  # with merchant_id at the top level for routing (webhook_dispatcher). event is
+  # for Outbox.insert_all_sql.
   def publish(db, event_type, row, **extra)
-    Jwallet::Shared::Outbox.append(db, topic: EVENTS_TOPIC, partition_key: row[:id], event_type:,
-                                       payload: { merchant_id: row[:merchant_id], order: event_object(row), **extra })
+    Jwallet::Shared::Outbox.append(db, **event(event_type, row, **extra))
+  end
+
+  def event(event_type, row, **extra)
+    { topic: EVENTS_TOPIC, partition_key: row[:id], event_type:,
+      payload: { merchant_id: row[:merchant_id], order: event_object(row), **extra } }
   end
 
   # What starting to pay takes from a limited supply, and back again.
