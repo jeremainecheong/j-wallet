@@ -94,7 +94,7 @@ module Rewards
 
     # Payments by order. The status is what lets the database use its index.
     def paid(db, order_id)
-      db[PAYMENTS].where(order_id:, status: "SUCCEEDED").from_self(alias: :pay)
+      db.from(CAPTURED).where(order_id:, status: "SUCCEEDED").from_self(alias: :pay)
     end
 
     def member_of(db, order, buyer_id)

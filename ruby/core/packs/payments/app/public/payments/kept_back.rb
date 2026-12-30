@@ -16,8 +16,8 @@ module Payments
     def paid(db, order_id)
       review = Risk::Reviews.for_order(db, order_id, status: "WAITING") or return
       # A reward used with a card is a payment beside it, and not what anyone has to look at.
-      payments = db[TABLE].where(order_id:, status: "SUCCEEDED").order(:created_at, :id).all
-                          .partition { it[:method] != "REWARD" }.flatten
+      payments = db.from(CAPTURED).where(order_id:, status: "SUCCEEDED").order(:created_at, :id).all
+                   .partition { it[:method] != "REWARD" }.flatten
       net = payments.sum { it[:amount] - it[:fee] }
       return unless net.positive?
 

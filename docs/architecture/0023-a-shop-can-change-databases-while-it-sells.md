@@ -25,8 +25,8 @@ both sets of books balanced at every moment, not only at the end. No transaction
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/moving-dark.svg"><img src="../images/moving-light.svg" width="100%" alt="Moving a shop between two separate CockroachDB clusters while customers pay it. The mover copies the shop as it was at one moment, follows every change through a changefeed, and compares all rows. Then it switches in four steps: close the old side, let the copy hear the last changes, compare the balances, open the new side. That takes 0.33 to 0.49 seconds, and payments that arrive meanwhile wait in core. If the mover dies, a waiting payment undoes the switch after 1.5 seconds. Afterwards the changes flow the other way, so the shop can go back."></picture>
 
 **One row decides.** `onboarding.merchants.lives_here` says whether this cluster may take money for the shop. At most one cluster says yes.
-Every payment, order and refund already locks that row in its own transaction, so at home the check costs nothing extra, and closing it
-waits for the payments under way. Finding the right cluster (`Placement`) is only a guess: a wrong one costs a try, never money.
+Every order and payment already locks that row in its own transaction, so there the check costs nothing extra; a refund now locks it too.
+Closing it waits for whatever is under way. Finding the right cluster (`Placement`) is only a guess: a wrong one costs a try, never money.
 
 **The copy** starts from the past (`AS OF SYSTEM TIME`), which takes no locks, and then follows a changefeed. Changes are written up to
 one moment at a time, in one transaction together with that moment. The copy is therefore always the shop as it once was, nothing is

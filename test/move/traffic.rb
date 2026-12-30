@@ -9,7 +9,9 @@ require "jwallet/core/v1/refunds_services_pb"
 class Traffic
   V1 = Jwallet::Core::V1
   AGAIN = [GRPC::Aborted, GRPC::Unavailable, GRPC::DeadlineExceeded, GRPC::Cancelled, GRPC::Unknown].freeze
-  PATIENCE = 25 # seconds a customer goes on repeating one request
+  PATIENCE = 25 # seconds until an answer comes too late, which is a failure
+  # It is still asked for until then: only an answer says whether money moved.
+  GIVES_UP = 120
 
   Call = Data.define(:kind, :shop, :at, :seconds, :repeats, :answer)
   Sale = Struct.new(:order, :payment, :shop, :wallet, :amount, :fee, :refunded)
@@ -105,11 +107,11 @@ class Traffic
     started, clock, repeats, port = Time.now, now, [], rand(@orders.size)
     begin
       answer = yield((port + repeats.size) % @orders.size, Time.now + 9)
-      kept(kind, shop, started, clock, repeats, "ok")
+      kept(kind, shop, started, clock, repeats, now - clock > PATIENCE ? "answered too late: #{kind}" : "ok")
       answer
     rescue *AGAIN => e
       repeats << "#{e.class.name.split('::').last}: #{e.details}"
-      if now - clock < PATIENCE
+      if now - clock < GIVES_UP
         sleep(0.05)
         retry
       end

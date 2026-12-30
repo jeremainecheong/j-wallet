@@ -48,3 +48,6 @@ AS t AS OF SYSTEM TIME _ WHERE
 
 # Which shops have finished days that are not in their reports yet: one row for each shop, every quarter of an hour.
 ^SELECT m\.id FROM onboarding\.merchants AS m LEFT JOIN reports\.shops AS s ON
+
+# Which shops have no usage count yet, when the daily count runs: one row for each shop.
+^INSERT INTO billing\.usage_rollups\(merchant_id, rolled_through\) SELECT merchants\.id

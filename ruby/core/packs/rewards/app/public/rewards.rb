@@ -33,7 +33,8 @@ module Rewards
   PROGRAMS = Sequel[:rewards][:programs]
   MEMBERS = Sequel[:rewards][:members]
   VISITS = Sequel[:rewards][:visits]
-  PAYMENTS = Sequel[:payments][:payments]
+  # An order's captured payments. The same as Payments::CAPTURED, which this pack may not name.
+  CAPTURED = Sequel.lit("payments.payments@{FORCE_INDEX=payments_one_success_per_order_method,NO_FULL_SCAN}").freeze
   ACCOUNT = "rewards"
   CLAIM_DAYS = 30
 
@@ -145,7 +146,7 @@ module Rewards
   # Locks the visit behind an order whose money is about to go back. Returns a
   # Return, or nil when the order had nothing to do with rewards.
   def return!(db, order_id)
-    visits = db[VISITS].where(payment_id: db[PAYMENTS].where(order_id:, status: "SUCCEEDED").select(:id))
+    visits = db[VISITS].where(payment_id: db.from(CAPTURED).where(order_id:, status: "SUCCEEDED").select(:id))
     visit = visits.first or return
     # The member's lock covers their visits. One nobody has claimed is locked itself, and may be claimed by now.
     visit = visits.for_update.first unless visit[:member_id]

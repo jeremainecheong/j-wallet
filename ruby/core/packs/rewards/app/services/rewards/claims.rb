@@ -70,7 +70,7 @@ module Rewards
     def visit_of(order_id)
       raise InvalidRequest, "order_id must be a UUID" unless Jwallet::Shared::Ids.uuid?(order_id)
 
-      @db[VISITS].where(payment_id: @db[PAYMENTS].where(order_id:, status: "SUCCEEDED").select(:id))
+      @db[VISITS].where(payment_id: @db.from(CAPTURED).where(order_id:, status: "SUCCEEDED").select(:id))
     end
 
     def owner(visit) = visit[:member_id] && @db[MEMBERS].where(id: visit[:member_id]).get(:buyer_id)

@@ -8,6 +8,11 @@ module Payments
   EVENTS_TOPIC = "jwallet.payments.v1"
   # Money goes back first, and to where it cost the buyer most.
   REFUND_ORDER = %w[CARD WALLET PREPAID REWARD].freeze
+  # For the captured payments of one order: where(order_id:, status: "SUCCEEDED").
+  # While the database believes the table is empty, which lasts minutes after many
+  # rows came at once, it would otherwise read all of it and wait for everybody
+  # else's payments (ADR 0023).
+  CAPTURED = Sequel.lit("payments.payments@{FORCE_INDEX=payments_one_success_per_order_method,NO_FULL_SCAN}").freeze
 
   class InvalidRequest < StandardError; end
 
@@ -110,7 +115,7 @@ module Payments
     Jwallet::Shared::Db.require_transaction!(db)
     raise NotFound, "order #{order_id} not found" unless Jwallet::Shared::Ids.uuid?(order_id)
 
-    ids = db[TABLE].where(order_id:, status: "SUCCEEDED").order(:id).select_map(%i[id method])
+    ids = db.from(CAPTURED).where(order_id:, status: "SUCCEEDED").order(:id).select_map(%i[id method])
     if ids.empty?
       # Perhaps it was made or paid on another cluster, and this copy lags
       # behind. "Not paid" would be final, so it is only said where it is known.
@@ -122,7 +127,7 @@ module Payments
 
   # An order's captured payments (more than one for a split order). Read only.
   def succeeded_for_order(db, order_id)
-    db[TABLE].where(order_id:, status: "SUCCEEDED").order(:method, :id).all
+    db.from(CAPTURED).where(order_id:, status: "SUCCEEDED").order(:method, :id).all
   end
 
   # Order id => {payment_id:, refunded_minor:} for the given orders that have
