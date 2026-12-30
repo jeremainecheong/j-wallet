@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 RSpec.describe Jwallet::Demo::Timeline do
-  let(:db) { instance_double(Sequel::Database, get: "2026-12-29 01:00:00+00") }
+  let(:walls) { (1..).lazy.map { "2026-12-29 01:00:00.#{it.to_s.rjust(6, '0')}+00" }.each_entry }
+  let(:db) { instance_double(Sequel::Database).tap { |db| allow(db).to receive(:get) { walls.next } } }
   let(:june) { Time.utc(2026, 6, 1, 9) }
 
   before { [described_class.drain, described_class.drain_events] }
@@ -9,7 +10,7 @@ RSpec.describe Jwallet::Demo::Timeline do
   it "notes which moment each transaction stands for, in order" do
     described_class.at(june) { 2.times { described_class.note(db) } }
     notes = described_class.drain
-    expect(notes.map(&:first)).to all(eq("2026-12-29 01:00:00+00"))
+    expect(notes.map(&:first)).to eq(["2026-12-29 01:00:00.000001+00", "2026-12-29 01:00:00.000002+00"])
     expect(notes.map(&:last)).to match([be > june, be > notes.first.last])
     expect(described_class.drain).to be_empty
   end
@@ -25,6 +26,21 @@ RSpec.describe Jwallet::Demo::Timeline do
       expect { described_class.at(june + 60) { raise "no" } }.to raise_error("no")
       expect(described_class.moment).to eq(june)
     end
+  end
+
+  it "begins a transaction again when another one began in the same microsecond" do
+    shared = Module.new { def self.transaction(database, **) = yield(database) }
+    shared.singleton_class.prepend(described_class::Hook)
+    allow(db).to receive(:get).and_return("one", "one", "two", "one")
+    written = []
+
+    described_class.at(june) { shared.transaction(db) { written << :clocked_in } }
+    described_class.at(june + 3600) { shared.transaction(db) { written << :clocked_out } }
+
+    expect(written).to eq(%i[clocked_in clocked_out])
+    expect(described_class.drain).to match([["one", be_between(june, june + 5)], ["two", be_between(june + 3600, june + 3605)]])
+    described_class.at(june) { described_class.note(db) } # a new story may use it again
+    expect(described_class.drain.map(&:first)).to eq(["one"])
   end
 
   it "dates events by the story and leaves live ones to the database" do
