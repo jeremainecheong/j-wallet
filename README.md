@@ -46,7 +46,7 @@ repeated requests, a killed database.
 
 ## How it is built
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/system-dark.svg"><img src="docs/images/system-light.svg" width="100%" alt="The architecture of jwallet. Customers, shops and staff reach the Next.js website through an HTTPS proxy; a shop&#x27;s own server calls the REST API. Both end at edge_api on Rails, which keeps rate limits and sessions in Redis and calls core over gRPC. Core, in Ruby, is the only service that moves money and writes to CockroachDB. Temporal runs the long work: the orchestrator reports to core, and stripe_bridge is the only service that calls Stripe. Changefeeds publish committed changes to Kafka, from where webhook_dispatcher tells shops&#x27; servers and mailer tells people. Python services read the database to check the books. Prometheus, Loki, Tempo and Grafana watch all of it."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/system-dark.svg"><img src="docs/images/system-light.svg" width="100%" alt="The architecture of jwallet. Customers, shops and staff reach the Next.js website through an HTTPS proxy; a shop&#x27;s own server calls the REST API. Both end at edge_api on Rails, which keeps rate limits and sessions in Redis and calls core over gRPC. Core, in Ruby, is the only service that moves money and writes to CockroachDB. Temporal runs the long work: the orchestrator reports to core, and stripe_bridge is the only service that calls Stripe. Changefeeds publish committed changes to Kafka, from where webhook_dispatcher tells shops&#x27; servers and mailer tells people. Another changefeed feeds ledger-log, which seals every entry into a signed log. Python services read the database to check the books. Prometheus, Loki, Tempo and Grafana watch all of it."></picture>
 
 1. People and shops' servers arrive over HTTPS at the website or the REST API.
 2. `edge_api` decides who is asking and how often they may, then asks `core`. It holds no money state.
@@ -65,7 +65,7 @@ Four rules hold everywhere:
 4. **Three guarantees, three mechanisms.** Doing a request once, never spending the same money twice, and books that
    balance each have their own mechanism and their own tests.
 
-More in [Architecture](docs/architecture/README.md), with the reason for each of the 23 decisions.
+More in [Architecture](docs/architecture/README.md), with the reason for each of the 25 decisions.
 
 ### One payment, step by step
 
@@ -106,9 +106,17 @@ keep watch on certificates. A customer or a shop can check a payment on their ow
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/shards-dark.svg"><img src="docs/images/shards-light.svg" width="100%" alt="Hot accounts. Before, every payment to one busy shop waited for the same balance row, so they went one at a time: 60 payments a second. Now an account that has no lower limit, such as our fees or a shop&#x27;s pending money, is spread over 16 rows; a payment adds to one of them at random, and the balance is the sum: 94 payments a second. Accounts that may not go below zero, such as a wallet, keep one row, locked while it is checked."></picture>
 
+**Payments that arrive together share a transaction.** Whoever finds a lane free pays for everybody who is waiting.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/together-dark.svg"><img src="docs/images/together-light.svg" width="100%" alt="Group commit. Before, each payment made 18 trips to the database and a commit of its own: 129 a second at most. Now whoever finds a lane free takes everybody who is waiting, and pays them all in one SERIALIZABLE transaction with 7 trips: 638 a second. A payment on its own waits for nobody. Somebody whose wallet the other lane is busy with waits for the next group. Each payment keeps a journal, an event and a key of its own."></picture>
+
 **When too many people come, payments go first.** Browsing waits, paying does not.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/overload-dark.svg"><img src="docs/images/overload-light.svg" width="100%" alt="Overload. As requests queue at edge_api it turns away the least important first: browsing from 35 percent full, opening a checkout from 70 percent, and payments only when it is full. Those turned away get a 503 that says when to come back. Behind it, core&#x27;s 256 threads queue for 16 database connections for at most 4 seconds, and fraud checks have 8 connections of their own. At 200 requests a second, twice as many payments are answered as before."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/overload-dark.svg"><img src="docs/images/overload-light.svg" width="100%" alt="Overload. As requests queue at edge_api it turns away the least important first: browsing from 35 percent full, opening a checkout from 70 percent, and payments only when it is full. Those turned away get a 503 that says when to come back. Behind it, core&#x27;s 256 threads, a fifth of them kept for paying, queue for 16 database connections for at most 4 seconds, and fraud checks have 8 connections of their own. At 200 requests a second, twice as many payments are answered as before."></picture>
+
+**A very busy shop can get a database of its own, while it sells.** Its customers notice nothing: 0 of 3,938 requests failed during 8 switches.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/moving-dark.svg"><img src="docs/images/moving-light.svg" width="100%" alt="Moving a shop between two separate CockroachDB clusters while customers pay it. The mover copies the shop as it was at one moment, follows every change through a changefeed, and compares all rows. Then it switches in four steps: close the old side, let the copy hear the last changes, compare the balances, open the new side. That takes 0.33 to 0.44 seconds, and payments that arrive meanwhile wait in core. If the mover dies, a waiting payment undoes the switch after 1.5 seconds. Afterwards the changes flow the other way, so the shop can go back."></picture>
 
 **With several copies, a server can die without a payment being lost.** Every row is on three database servers, and copies of each service take turns.
 
@@ -125,12 +133,21 @@ keep watch on certificates. A customer or a shop can check a payment on their ow
 | Workflows that start again from the top | A crash in the middle of a payout is finished, not investigated | [0010](docs/architecture/0010-resumable-workflows-and-one-recovery-sweep.md) |
 | Releases one service at a time | 1 of 13,931 requests had to be sent again during two releases | [Reliability](docs/architecture/reliability.md#releases-nobody-notices) |
 | Finished days stored, today added up live | Reports open quickly and agree with the ledger to the cent | [0022](docs/architecture/0022-reports-are-sums-of-the-ledger.md) |
-| A shop moves to another database cluster while it takes payments, after [Stripe's design](https://stripe.dev/blog/how-stripes-document-databases-supported-99.999-uptime-with-zero-downtime-data-migrations) | A very busy shop can have its own database, and nobody sees the move | [0023](docs/architecture/0025-a-shop-can-change-databases-while-it-sells.md) |
+| A shop moves to another database cluster while it takes payments, after [Stripe's design](https://stripe.dev/blog/how-stripes-document-databases-supported-99.999-uptime-with-zero-downtime-data-migrations) | A very busy shop can have its own database, and nobody sees the move | [0025](docs/architecture/0025-a-shop-can-change-databases-while-it-sells.md) |
 | Python without its global lock | Comparing 400,000 items with Stripe takes 0.7 s, 2.4 times faster than on one thread | [Speed](docs/architecture/performance.md#python-without-its-global-lock) |
+| Money rules checked in every order of events, with TLA+ | It found a payout that could have been given back although it was sent, before that ever happened | [Correctness](docs/correctness.md) |
 | Queries tested against 20 million pretend rows | One that would read a whole table is refused before it is merged | [`db`](db/README.md) |
 | Self-hosted dashboards, logs and traces | A payment is one trace, and money has a watcher of its own | [Observability](observability/README.md) |
 
 [Speed and scale](docs/architecture/performance.md) · [Staying right when things break](docs/architecture/reliability.md) · [Security](docs/architecture/security.md)
+
+## Is the money ever wrong?
+
+Two questions: can the design go wrong in any order of events, and does the real system go wrong while its servers are being killed?
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/proving-dark.svg"><img src="docs/images/proving-light.svg" width="100%" alt="How the money rules are checked. Proven: five kinds of TLA+ model go through every order of events in a small world, the largest 2,419,427 states, and 21 mistakes made on purpose are all found. Tested: 24 clients move money between a few wallets while database servers, copies of core, the network and clocks are broken at random; a judge replays everything in the database&#x27;s own order. 65 breakages, 5,525 confirmed, none wrong. Watched: every cent on its way belongs to an open payout, refund, hold or dispute, or an alert is raised."></picture>
+
+[Is the money ever wrong?](docs/correctness.md) says what was proven, what was only tested, and what was neither.
 
 ## Does it hold up?
 
@@ -140,6 +157,9 @@ keep watch on certificates. A customer or a shop can check a payment on their ow
 | --- | --- |
 | Killing `core` with 30 requests a second going through | Nobody noticed. 0 confirmed payments lost |
 | Killing the only database server | 4.5 seconds of waiting. 0 confirmed payments lost |
+| Killing, freezing and cutting off servers 65 times in 10 minutes, with their clocks set wrong | 5,525 confirmed payments, transfers and refunds. 0 lost, doubled or out of order |
+| Changing the books behind their back, in 10 ways | The [sealed log](docs/architecture/the-books.md) showed every one |
+| Moving a busy shop to another database, 8 times | 0 of 3,938 requests failed. Closed for at most 0.44 seconds |
 | Twice the traffic one machine can carry | Payments go first. Others hear "try again" within 0.9 seconds |
 | Random payments, refunds and lost answers against a second set of books | The two agree to the cent |
 | 20 million payments and 87 million ledger lines | Paying stays inside its target. Some pages of the very largest shop do not |
@@ -149,11 +169,18 @@ including what missed its target and what is not proven yet.
 
 ## Run it
 
-To look around without installing anything, open the [live demo](https://j-wallet.duckdns.org/demo) and walk in as a customer, a
-shop or the back office. It starts afresh every night at 4 AM Singapore time and is closed for a few minutes then.
+To look around without installing anything, open the [live demo](https://j-wallet.duckdns.org/demo) and choose **Follow one sale**:
+pay as the customer, then see the same sale as the shop and as the back office. Or walk in as any of the three. It starts afresh every night at 4 AM Singapore time and is closed for a few minutes then.
 
-On its [engine page](https://j-wallet.duckdns.org/demo/engine) you fire up to 500 payments at once, break things on purpose, and watch the
-total hold.
+Behind the counter there is more to try:
+
+| Page | What you can do there |
+| --- | --- |
+| [Engine](https://j-wallet.duckdns.org/demo/engine) | Fire up to 500 payments at once, break things on purpose, and watch the total hold |
+| [Moving a shop](https://j-wallet.duckdns.org/demo/move) | Watch a real move to another database, recorded while customers were paying |
+| [The sealed books](https://j-wallet.duckdns.org/books) | See the signed record that nobody can change afterwards |
+
+<img src="docs/images/engine.webp" width="100%" alt="The engine page after a burst of 500 payments between twelve wallets, with answers lost on purpose and the total unchanged, next to the page that replays a shop moving to another database.">
 
 You need Docker with about 8 GB of memory. Stripe is replaced by an offline stand-in, so there are no keys to get.
 
@@ -206,5 +233,5 @@ minutes, because it lives through six months of invented business.
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/monitor-dark.svg"><img src="docs/images/icons/monitor-light.svg" width="20" alt=""></picture> | [`sdks`](sdks), [`integrations`](integrations/woocommerce), [`examples`](examples/shop) | Client libraries, the WooCommerce plugin, a sample shop |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/landmark-dark.svg"><img src="docs/images/icons/landmark-light.svg" width="20" alt=""></picture> | [`deploy`](deploy) | Compose, Kubernetes, [AWS](deploy/aws), and [free hosting on Oracle](deploy/oracle) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/activity-dark.svg"><img src="docs/images/icons/activity-light.svg" width="20" alt=""></picture> | [`observability`](observability) | Dashboards, alerts, logs and traces |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/flaskconical-dark.svg"><img src="docs/images/icons/flaskconical-light.svg" width="20" alt=""></picture> | [`test`](test) | Tests across services: chaos, load, stress, recovery |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/flaskconical-dark.svg"><img src="docs/images/icons/flaskconical-light.svg" width="20" alt=""></picture> | [`test`](test), [`proofs`](proofs) | Tests across services: chaos, load, stress, recovery. The money rules in TLA+ |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/bookopen-dark.svg"><img src="docs/images/icons/bookopen-light.svg" width="20" alt=""></picture> | [`docs`](docs) | Architecture, decisions, runbooks, measurements |

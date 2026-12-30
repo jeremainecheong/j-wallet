@@ -18,7 +18,7 @@ def draw(theme):
     core = d.node(118, 128, "ruby", "core", "commits a payment", size=54)
     db = d.node(330, 128, "cockroach", "ledger", ["journals and", "postings"], size=54)
     d.wire(core.R, db.L, ink="sync", label="COMMIT")
-    log = d.node(118, 312, "ruby", "core-ledger-log", ["a process of its own,", "holds the signing key"], size=54)
+    d.node(118, 312, "ruby", "core-ledger-log", ["a process of its own,", "holds the signing key"], size=54)
     d.wire(db.B, (330, 302), (149, 302), ink="event", label="changefeed", at=(246, 302))
 
     # The tree

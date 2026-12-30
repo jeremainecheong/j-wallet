@@ -11,7 +11,7 @@ ALT = (
 
 
 def draw(theme):
-    d = Diagram(1290, 790, theme, ALT)
+    d = Diagram(1290, 812, theme, ALT)
     d.group(26, 34, 318, 560, "Internet: trusted with nothing", "bad", glyph="Users", dash="7 5")
     who = [
         ("UserRound", "Customer", ["emailed code or passkey"]),
@@ -48,17 +48,18 @@ def draw(theme):
         ("Key", "Encrypted fields", ["Names, authenticator and webhook secrets;", "keys live outside the database"]),
         ("CreditCard", "Never here", ["Card numbers and identity documents", "stay at Stripe"]),
         ("BookOpen", "Audit log", ["Every sign-in, search and refusal by staff,", "added to and never changed"]),
+        ("Layers", "Sealed books", ["Every entry goes into a signed log;", "a change to the past shows"]),
         ("Search", "Outgoing calls", ["Webhooks go to public https addresses,", "checked after the name is resolved"]),
     ]
     for i, (glyph, name, rows) in enumerate(cards):
-        x = 26 + i * 312
-        d.panel(x, 622, 302, 142)
+        x = 26 + i * 249.6
+        d.panel(x, 622, 239, 164)
         d.icon(glyph, x + 16, 640, 26)
         d.text(x + 54, 659, name, 17, 600)
         words = " ".join(rows).split()
         line, out = "", []
         for word in words:
-            if d.measure(f"{line} {word}", 15.5, 400) > 268:
+            if d.measure(f"{line} {word}", 15.5, 400) > 207:
                 out.append(line)
                 line = word
             else:

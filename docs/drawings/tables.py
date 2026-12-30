@@ -5,14 +5,14 @@ from tech import Diagram
 ALT = (
     "Entity relationship diagram of the money tables in CockroachDB. An order has funding plans and payment attempts; a payment and a refund each point at a "
     "journal; a journal has postings that add up to zero; each posting belongs to a ledger account, which has one balance row and, for accounts without "
-    "a lower limit, 16 shards. Each wallet has a ledger account, each payout a journal, and the outbox and idempotency rows are saved in the same transactions."
+    "a lower limit, 16 shards. Each wallet has a ledger account, each payout a journal, the outbox and idempotency rows are saved in the same transactions, and every journal is sealed as an entry of a log that only grows."
 )
 W = 286
 KEYS = {"PK": "watch", "FK": "sync", "UQ": "good"}
 
 
 def draw(theme):
-    d = Diagram(1290, 1010, theme, ALT)
+    d = Diagram(1290, 1100, theme, ALT)
 
     def table(x, y, schema, name, rows, ink):
         h = 38 + 24 * len(rows) + 8
@@ -93,6 +93,7 @@ def draw(theme):
     table(b, 712, "ledger", "balance_shards", [("PK", "ledger_account_id, shard", "0…15"), (None, "amount", "int8")], "data")
     table(c, 760, "wallet", "wallets", [("PK", "id", "uuid"), ("UQ", "owner_id, currency", ""), ("UQ", "ledger_account_id", "uuid"), (None, "status", "ACTIVE…")], "sync")
     d.box(b, 846, W, 118, r=6, fill="panel", rim="event", width=1.5, dash="6 4")
+    table(c, 930, "ledger_log", "entries", [("PK", "log_id, idx", "place"), ("UQ", "journal_id", "uuid"), (None, "leaf, salt", "sha-256")], "good")
     d.text(b + 12, 872, "Saved in the same transaction", 15.5, 600, "event")
     for i, row in enumerate(["integration.outbox", "integration.idempotency_requests", "integration.emails"]):
         d.text(b + 12, 898 + i * 23, row, 15, 400, "soft")
@@ -112,7 +113,7 @@ def draw(theme):
     d.text((b + W + c) / 2, 342, "adds up to 0", 15, 600, "data", "middle")
     x = a
     for key, words in (("PK", "primary key"), ("FK", "points at another table"), ("UQ", "unique")):
-        d.text(x, 986, key, 14, 700, KEYS[key])
-        x += 30 + d.text(x + 30, 986, words, 15, 400, "soft") + 26
-    d.text(c + W, 986, "Money is a whole number of cents, always", 15, 500, "ink", "end")
+        d.text(x, 1076, key, 14, 700, KEYS[key])
+        x += 30 + d.text(x + 30, 1076, words, 15, 400, "soft") + 26
+    d.text(c + W, 1076, "Money is a whole number of cents, always", 15, 500, "ink", "end")
     return d
