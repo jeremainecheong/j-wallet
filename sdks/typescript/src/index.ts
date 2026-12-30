@@ -117,6 +117,10 @@ export class Orders extends Resource {
   retrieveCardPayment(id: string, options?: RequestOptions): Promise<T.CardPayment> {
     return this.http.get(`/v1/orders/${segment(id)}/card_payment`, {}, options);
   }
+  // Proof that the order is in the sealed record, to check without us.
+  retrieveReceipt(id: string, options?: RequestOptions): Promise<T.Receipt> {
+    return this.http.get(`/v1/orders/${segment(id)}/receipt`, {}, options);
+  }
 }
 
 export class PaymentLinks extends Resource {
