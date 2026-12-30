@@ -67,8 +67,12 @@ module Jwallet
       rescue Placement::Moving, Merchants::Elsewhere
         fail_with GRPC::Unavailable, "this shop is moving, retry with the same idempotency key", "shop_moving"
       rescue Jwallet::Shared::Db::RetriesExhausted => e
-        Telemetry.logger.warn(event: "database.contention", message: e.message.lines.first.strip)
-        # Nothing committed; the client may retry with the same idempotency key.
+        too_much_contention(e)
+      end
+
+      # Nothing committed; the client may retry with the same idempotency key.
+      def too_much_contention(error)
+        Telemetry.logger.warn(event: "database.contention", message: error.message.lines.first.strip)
         fail_with GRPC::Aborted, "too much contention, retry with the same idempotency key", "contention"
       end
 

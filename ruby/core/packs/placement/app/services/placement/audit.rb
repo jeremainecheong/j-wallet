@@ -35,7 +35,8 @@ module Placement
                             .to_h { |currency, id| [currency, Ledger.balance(db, id)] }
       end
       copies = [home, away].flat_map { |db| copied_balances(db).to_a }
-      (sums.flat_map(&:to_a) + copies).group_by(&:first).transform_values { |pairs| pairs.sum(&:last) }.reject { |_, sum| sum.zero? }
+      by_currency = (sums.flat_map(&:to_a) + copies).group_by(&:first)
+      by_currency.transform_values { |pairs| pairs.sum(&:last) }.reject { |_, sum| sum.zero? }
     end
 
     # {currency => what the shops that do not live here hold in their copies}
@@ -47,9 +48,15 @@ module Placement
     def fingerprint(db, table, merchant_id, at)
       columns = Catalog.columns(db, table).map { %("#{it}") }
       columns -= ['"ledger_account_id"'] if table.name == "ledger.postings"
-      whose = table.name == "ledger.postings" ? ", CASE WHEN #{own('ledger_account_id', merchant_id)} THEN ledger_account_id END" : ""
+      whose = if table.name == "ledger.postings"
+                ", CASE WHEN #{own('ledger_account_id',
+                                   merchant_id)} THEN ledger_account_id END"
+              else
+                ""
+              end
       row = db.fetch("SELECT count(*) AS rows, COALESCE(xor_agg(fnv64a(row_to_json(r)::STRING)), 0) AS hash " \
-                     "FROM (SELECT #{columns.join(', ')}#{whose} FROM #{table} WHERE #{condition(table.name, merchant_id)}) AS r " \
+                     "FROM (SELECT #{columns.join(', ')}#{whose} FROM #{table} WHERE #{condition(table.name,
+                                                                                                 merchant_id)}) AS r " \
                      "#{"AS OF SYSTEM TIME '#{at}'" if at}").first
       row.values_at(:rows, :hash)
     end

@@ -21,7 +21,7 @@ module Placement
     HEARTBEAT = "50ms"
     MAX_WAITING = 100_000 # changes held in memory before the feed is left waiting
 
-    attr_reader :error
+    attr_reader :error, :rows
 
     def initialize(source, copy, part:)
       @source = source
@@ -38,8 +38,6 @@ module Placement
       @rows = 0
       @writing = 0.0
     end
-
-    attr_reader :rows
 
     # Seconds spent writing, for finding out what holds a copy up.
     def writing = @writing.round(1)
@@ -125,7 +123,10 @@ module Placement
 
     def take(table, key, value)
       value = JSON.parse(PG::Connection.unescape_bytea(value))
-      change = [value["mvcc_timestamp"], @by_name.fetch(table), JSON.parse(PG::Connection.unescape_bytea(key)), value["after"]] if table
+      if table
+        change = [value["mvcc_timestamp"], @by_name.fetch(table), JSON.parse(PG::Connection.unescape_bytea(key)),
+                  value["after"]]
+      end
       @lock.synchronize do
         next @buffer << change if change
 

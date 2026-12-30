@@ -10,7 +10,7 @@ module Placement
   #              then open `from` again with v + 1
   #
   # Taking and opening the same number exclude each other in one row on one
-  # cluster. test/move/Switch.tla checks every order of these steps, also with
+  # cluster. proofs/Moves.tla checks every order of these steps, also with
   # a mover that sleeps through somebody else's switch and then goes on.
   class Gate
     GATES = Sequel[:placement][:gates]

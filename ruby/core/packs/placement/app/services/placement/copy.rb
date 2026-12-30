@@ -124,7 +124,8 @@ module Placement
     def delete(table, keys)
       return if table.ledger
 
-      keys.each { @db[Sequel[table.name.split(".").first.to_sym][table.name.split(".").last.to_sym]].where(table.key.zip(it).to_h).delete }
+      schema, name = table.name.split(".").map(&:to_sym)
+      keys.each { |key| @db[Sequel[schema][name]].where(table.key.zip(key).to_h).delete }
     end
   end
 end

@@ -5,7 +5,7 @@ module Placement
   # between two clusters the request waits here, holding no connection, so a
   # customer sees a slower payment and not an error.
   class Route
-    WAIT = 6.0      # seconds, inside edge_api's deadline of 8
+    WAIT = 6.0 # seconds, inside edge_api's deadline of 8
     PAUSE = 0.02
     # A switch takes well under a second. One that takes this long has lost
     # its mover, and whoever is waiting undoes it.

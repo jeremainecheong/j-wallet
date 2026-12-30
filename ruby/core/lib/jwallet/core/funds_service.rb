@@ -70,9 +70,7 @@ module Jwallet
           stop_at = Funds.clock + request.max_seconds if request.max_seconds.positive?
           # Holds first, and only once: they are a few, and the shops may take many calls.
           holds = request.after_merchant_id.empty? ? Funds.release_due(@db, now:, stop_at:) : 0
-          result = Funds.release_all_pending(@db, currency: request.currency, as_of: now - request.settle_delay_seconds,
-                                                  after: request.after_merchant_id[/.+/], stop_at:)
-          release_elsewhere(result, request, now, stop_at) unless result.fetch("more")
+          result = release_pending(request, now - request.settle_delay_seconds, stop_at)
           money_in = ->(amount) { V1::Money.new(amount_minor: amount, currency: request.currency) }
           V1::RunReleasesResponse.new(merchants_released: result.fetch("merchants"), holds_released: holds,
                                       released: money_in.call(result.fetch("amount_minor")),
@@ -83,12 +81,17 @@ module Jwallet
 
       private
 
-      # Adds what is released for shops on another cluster to `result`.
-      def release_elsewhere(result, request, now, stop_at)
+      # The last page also releases for the few shops on another cluster.
+      def release_pending(request, as_of, stop_at)
+        currency = request.currency
+        result = Funds.release_all_pending(@db, currency:, as_of:, after: request.after_merchant_id[/.+/], stop_at:)
+        return result if result.fetch("more")
+
         Placement.each_other do |db|
-          there = Funds.release_all_pending(db, currency: request.currency, as_of: now - request.settle_delay_seconds, stop_at:)
-          %w[merchants amount_minor reserved_minor].each { result[it] += there.fetch(it) }
+          there = Funds.release_all_pending(db, currency:, as_of:, stop_at:)
+          %w[merchants amount_minor reserved_minor].each { |sum| result[sum] += there.fetch(sum) }
         end
+        result
       end
 
       def presence(value) = value.to_s.empty? ? nil : value

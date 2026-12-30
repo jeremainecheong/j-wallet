@@ -115,19 +115,21 @@ module Placement
     # Yields a queue of work that the writers share, and waits for them.
     def in_parallel
       pages = SizedQueue.new(@writers * 2)
-      writers = Array.new(@writers) do
-        Thread.new do
-          while (page = pages.pop) do page.call end
-        rescue StandardError => e
-          pages.close
-          raise e
-        end.tap { it.report_on_exception = false }
-      end
+      writers = Array.new(@writers) { Thread.new { work_through(pages) } }
+      writers.each { it.report_on_exception = false }
       yield pages
       pages.close
       writers.each(&:join)
     rescue ClosedQueueError
       writers.each(&:join)
+    end
+
+    # A writer that fails ends the work of all.
+    def work_through(pages)
+      while (page = pages.pop) do page.call end
+    rescue StandardError => e
+      pages.close
+      raise e
     end
   end
 end

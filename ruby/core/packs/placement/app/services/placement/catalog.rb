@@ -63,8 +63,10 @@ module Placement
       "onboarding.staff_shifts" => nil, "orders.discounts" => nil, "orders.invoice_settings" => nil, "orders.invoices" => nil,
       "orders.payment_links" => nil, "orders.store_orders" => nil, "orders.stores" => nil, "orders.till_closings" => nil,
       "orders.till_items" => nil, "orders.till_registers" => nil, "orders.till_sales" => nil, "orders.till_settings" => nil,
-      "prepaid.credits" => nil, "risk.entries" => nil, "risk.reviews" => "status IN ('WAITING', 'OPEN')", "subscriptions.charges" => nil,
-      "subscriptions.plans" => nil, "subscriptions.subscriptions" => nil, "subscriptions.uses" => nil, "tax.rates" => nil
+      "prepaid.credits" => nil, "risk.entries" => nil, "risk.reviews" => "status IN ('WAITING', 'OPEN')",
+      "subscriptions.charges" => nil, "subscriptions.plans" => nil,
+      "subscriptions.subscriptions" => nil, "subscriptions.uses" => nil,
+      "tax.rates" => nil
     }.freeze
 
     module_function
