@@ -18,21 +18,34 @@ module Jwallet
 
       def call(env)
         request = Rack::Request.new(env)
-        case [request.request_method, *request.path_info.split("/").reject(&:empty?)]
-        in ["GET", "healthz"] then json(200, { ok: true })
-        in ["GET", "status"] then json(200, @engine.status.to_h)
-        in ["GET", "website"] then json(200, @engine.for_sale("fern-and-field"))
-        in ["POST", "hooks", slug] then receive(slug)
-        in ["POST", "reset"] then reset(env)
-        in ["POST", "watch"] then watch(request)
-        in ["POST", "enter", role] if ROLES.include?(role) then enter(role)
-        else json(404, { error: "not found" })
-        end
+        path = request.path_info.split("/").reject(&:empty?)
+        request.post? ? act(path, request, env) : tell(path, request)
       rescue JSON::ParserError
         json(400, { error: "the body must be JSON" })
       end
 
       private
+
+      def tell(path, request)
+        case path
+        in ["healthz"] then json(200, { ok: true })
+        in ["status"] then json(200, @engine.status.to_h)
+        in ["website"] then json(200, @engine.for_sale("fern-and-field"))
+        in ["bursts"] then bursts { |all| look(all, request) }
+        else json(404, { error: "not found" })
+        end
+      end
+
+      def act(path, request, env)
+        case path
+        in ["hooks", slug] then receive(slug)
+        in ["reset"] then reset(env)
+        in ["watch"] then watch(request)
+        in ["bursts"] then bursts { |all| fire(all, body(request)) }
+        in ["enter", role] if ROLES.include?(role) then enter(role)
+        else json(404, { error: "not found" })
+        end
+      end
 
       def reset(env)
         return json(403, { error: "a shared demo starts over by itself" }) if @shared && !loopback?(env)
@@ -50,10 +63,36 @@ module Jwallet
       end
 
       def watch(request)
-        body = JSON.parse(request.body&.read.to_s.then { |raw| raw.empty? ? "{}" : raw })
-        since = body["since"]
-        json(200, @engine.watch(role: body["role"].to_s, since: since.is_a?(Integer) ? since : nil)
+        asked = body(request)
+        since = asked["since"]
+        json(200, @engine.watch(role: asked["role"].to_s, since: since.is_a?(Integer) ? since : nil)
                          .merge(@engine.status.to_h, shared: @shared))
+      end
+
+      def body(request) = JSON.parse(request.body&.read.to_s.then { |raw| raw.empty? ? "{}" : raw })
+
+      # There are none while the world is being built.
+      def bursts
+        all = @engine.bursts
+        all ? yield(all) : json(409, { error: "building" })
+      end
+
+      def look(all, request)
+        seen = request.params
+        json(200, all.look(id: seen["id"], answers: seen["answers"].to_i.clamp(0..), samples: seen["samples"].to_i.clamp(0..)))
+      end
+
+      def fire(all, asked)
+        size, trouble = asked.values_at("size", "trouble")
+        unless Burst::Plan::SIZES.include?(size) && Burst::Plan::TROUBLES.include?(trouble)
+          return json(400, { error: "no such burst" })
+        end
+
+        case all.fire(size:, trouble:, visitor: Visitor.group(asked["visitor"].to_s))
+        in Bursts::Refused(why: "busy", id:) then json(409, { error: "busy", id: })
+        in Bursts::Refused(why:, wait:) then json(429, { error: why, wait: })
+        in Burst => fired then json(202, { id: fired.id })
+        end
       end
 
       # The shops' own servers. Northside's is unreliable, so its webhooks page has retries to show.
