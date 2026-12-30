@@ -69,6 +69,7 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--duration", type=float, default=10.0, help="seconds of load per scenario")
     p_run.add_argument("--wallets", type=int, default=200)
     p_run.add_argument("--seed", type=int, default=1)
+    p_run.add_argument("--orders", type=int, default=5_000, help="how many ready-orders makes beforehand")
     p_run.add_argument("--target", default=os.environ.get("CORE_GRPC_TARGET", "localhost:50051"))
     p_run.add_argument("--db", default=os.environ.get("LOADGEN_DATABASE_URL") or os.environ.get("ADMIN_DATABASE_URL"))
     p_run.add_argument("--json", type=Path, help="write the report as JSON here")
@@ -217,7 +218,9 @@ def main(argv: list[str] | None = None) -> int:
     probe_result = None if args.no_probe else probe.run()
     core = Core(args.target)
     runs = [
-        runner.run_scenario(core, name.strip(), args.db, args.threads, args.duration, args.wallets, args.seed)
+        runner.run_scenario(
+            core, name.strip(), args.db, args.threads, args.duration, args.wallets, args.seed, args.orders
+        )
         for name in args.scenarios.split(",")
         if name.strip()
     ]
