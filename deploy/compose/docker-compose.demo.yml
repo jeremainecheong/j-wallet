@@ -22,6 +22,7 @@ services:
       JWALLET_DEMO: "1"
       JWALLET_SHARED_DEMO: ${JWALLET_SHARED_DEMO:-}
       DEMO_RESET_HOUR: ${DEMO_RESET_HOUR:-4}
+      DEMO_BURST_AT_ONCE: ${DEMO_BURST_AT_ONCE:-8}
       DATABASE_URL: postgresql://ruby_core@cockroach:26257/jwallet?sslmode=disable
       ADMIN_DATABASE_URL: postgresql://root@cockroach:26257/jwallet?sslmode=disable
       TEMPORAL_ADDRESS: temporal:7233

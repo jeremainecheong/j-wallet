@@ -171,3 +171,7 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     and it fills in while the buyer types. The page that opens one says first what it is worth, then one button, Save to your wallet, and
     only then the code. The word is "gift card" everywhere; "prepaid" and "code" never stand in for it. The shop sees the last four
     letters, never the whole code. A picture of the link in a chat says whose card it is and never how much.
+39. **The engine page** (`/demo/engine`) is for people who build software, so it may name techniques. The ring draws payments that
+    really happened, each a line that stays, and the total in the middle is read from the database, never assumed. A figure measured on
+    this server stands with the burst; one from elsewhere stands under "other machines" with the machine and the command. Limits
+    speak like a person: "You have had a few", and the latest burst stays to look at. Every borrowed idea names who wrote it.
