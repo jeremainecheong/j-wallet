@@ -20,7 +20,7 @@ const entry = (kind: ActivityEntry["kind"], amountMinor: string, daysAgo: number
   reward: null,
   note: null,
   planned: false,
-  potName: null,
+  potName: null, journalId: null,
   ...extra,
 });
 
