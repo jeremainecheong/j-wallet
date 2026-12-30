@@ -1,20 +1,34 @@
 #!/usr/bin/env bash
 # jw-oracle: put the shared demo on Oracle Cloud's Always Free server. Guide: deploy/oracle/README.md
-# Never asks Oracle for more than the free allowance. Works with the bash that macOS ships (3.2).
+# Never asks Oracle for more than the free allowance, except with --trial. Works with the bash that macOS ships (3.2).
 # shellcheck disable=SC2016 # backticks here are part of Oracle's query language, not commands
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 STATE_DIR="${STATE_DIR:-$ROOT/deploy/oracle/.state}"
+TRIAL=""
+if [[ "${1:-}" == --trial ]]; then
+  TRIAL=1
+  STATE_DIR="$STATE_DIR/trial"
+  shift
+fi
 KEY="$STATE_DIR/id_ed25519"
 PROFILE="${OCI_PROFILE:-jwallet}"
-NAME=jwallet
+NETWORK=jwallet
+NAME=jwallet${TRIAL:+-trial}
 
 # The whole Always Free allowance is 2 cores, 12 GB of memory and 200 GB of disk, in the home region.
-SHAPE=VM.Standard.A1.Flex
+SHAPES=VM.Standard.A1.Flex
 CORES=2
 MEMORY_GB=12
 DISK_GB=100
+# An ordinary server, paid from the 30-day trial's credit: whichever of these Oracle has.
+if [[ -n "$TRIAL" ]]; then
+  SHAPES="VM.Standard.E4.Flex VM.Standard.E5.Flex VM.Standard3.Flex"
+  MEMORY_GB=16
+fi
+KIND=free
+[[ -z "$TRIAL" ]] || KIND=trial
 
 die() { echo "jw-oracle: $*" >&2; exit 1; }
 log() { echo "==> $*" >&2; }
@@ -54,15 +68,15 @@ instance() {
 # One network with the web's ports and SSH open. Every step looks before it makes.
 network() {
   local vcn gateway routes list
-  vcn="$(pick 'data[0].id' network vcn list -c "$TENANCY" --display-name "$NAME" --lifecycle-state AVAILABLE)"
+  vcn="$(pick 'data[0].id' network vcn list -c "$TENANCY" --display-name "$NETWORK" --lifecycle-state AVAILABLE)"
   if [[ -z "$vcn" ]]; then
     log "making a network"
-    vcn="$(oci_ network vcn create -c "$TENANCY" --display-name "$NAME" --cidr-blocks '["10.42.0.0/16"]' \
+    vcn="$(oci_ network vcn create -c "$TENANCY" --display-name "$NETWORK" --cidr-blocks '["10.42.0.0/16"]' \
       --wait-for-state AVAILABLE --query data.id --raw-output)"
   fi
   gateway="$(pick 'data[0].id' network internet-gateway list -c "$TENANCY" --vcn-id "$vcn")"
   if [[ -z "$gateway" ]]; then
-    gateway="$(oci_ network internet-gateway create -c "$TENANCY" --vcn-id "$vcn" --display-name "$NAME" --is-enabled true \
+    gateway="$(oci_ network internet-gateway create -c "$TENANCY" --vcn-id "$vcn" --display-name "$NETWORK" --is-enabled true \
       --wait-for-state AVAILABLE --query data.id --raw-output)"
   fi
   routes="$(pick 'data."default-route-table-id"' network vcn get --vcn-id "$vcn")"
@@ -77,35 +91,42 @@ network() {
       {"source":"0.0.0.0/0","protocol":"6","isStateless":false,"tcpOptions":{"destinationPortRange":{"min":443,"max":443}}},
       {"source":"0.0.0.0/0","protocol":"17","isStateless":false,"udpOptions":{"destinationPortRange":{"min":443,"max":443}}},
       {"source":"0.0.0.0/0","protocol":"1","isStateless":false,"icmpOptions":{"type":3,"code":4}}]' >/dev/null
-  SUBNET="$(pick 'data[0].id' network subnet list -c "$TENANCY" --vcn-id "$vcn" --display-name "$NAME")"
-  [[ -n "$SUBNET" ]] || SUBNET="$(oci_ network subnet create -c "$TENANCY" --vcn-id "$vcn" --display-name "$NAME" \
+  SUBNET="$(pick 'data[0].id' network subnet list -c "$TENANCY" --vcn-id "$vcn" --display-name "$NETWORK")"
+  [[ -n "$SUBNET" ]] || SUBNET="$(oci_ network subnet create -c "$TENANCY" --vcn-id "$vcn" --display-name "$NETWORK" \
     --cidr-block 10.42.0.0/24 --wait-for-state AVAILABLE --query data.id --raw-output)"
 }
 
 launch() {
-  local image zones zone answer try=0
-  image="$(pick 'data[0].id' compute image list -c "$TENANCY" --operating-system "Canonical Ubuntu" \
-    --operating-system-version 24.04 --shape "$SHAPE" --sort-by TIMECREATED --sort-order DESC)"
-  [[ -n "$image" ]] || die "Oracle has no Ubuntu 24.04 image for $SHAPE in $REGION"
+  local shape image zones zone answer try=0
   zones="$(oci_ iam availability-domain list -c "$TENANCY" --query 'join(`"\n"`, data[].name)' --raw-output)"
   [[ -f "$KEY" ]] || ssh-keygen -q -t ed25519 -N '' -C jwallet -f "$KEY"
 
   # Free servers run out, and come back as other people let theirs go.
   while true; do
-    for zone in $zones; do
-      if answer="$(oci_ --no-retry compute instance launch -c "$TENANCY" --display-name "$NAME" \
-        --availability-domain "$zone" --subnet-id "$SUBNET" --assign-public-ip true --image-id "$image" \
-        --shape "$SHAPE" --shape-config "{\"ocpus\":$CORES,\"memoryInGBs\":$MEMORY_GB}" --boot-volume-size-in-gbs "$DISK_GB" \
-        --ssh-authorized-keys-file "$KEY.pub" --user-data-file "$ROOT/deploy/oracle/box/setup.sh" 2>&1)"; then
-        return 0
+    for shape in $SHAPES; do
+      image="$(pick 'data[0].id' compute image list -c "$TENANCY" --operating-system "Canonical Ubuntu" \
+        --operating-system-version 24.04 --shape "$shape" --sort-by TIMECREATED --sort-order DESC)"
+      if [[ -z "$image" ]]; then
+        [[ -n "$TRIAL" ]] || die "Oracle has no Ubuntu 24.04 image for $shape in $REGION"
+        continue
       fi
-      case "$answer" in
-        *[Oo]ut\ of\ *capacity* | *TooManyRequests*) ;;
-        *) die "Oracle refused the server: $answer" ;;
-      esac
+      for zone in $zones; do
+        if answer="$(oci_ --no-retry compute instance launch -c "$TENANCY" --display-name "$NAME" \
+          --availability-domain "$zone" --subnet-id "$SUBNET" --assign-public-ip true --image-id "$image" \
+          --shape "$shape" --shape-config "{\"ocpus\":$CORES,\"memoryInGBs\":$MEMORY_GB}" --boot-volume-size-in-gbs "$DISK_GB" \
+          --ssh-authorized-keys-file "$KEY.pub" --user-data-file "$ROOT/deploy/oracle/box/setup.sh" 2>&1)"; then
+          return 0
+        fi
+        case "$answer" in
+          *[Oo]ut\ of\ *capacity* | *TooManyRequests*) ;;
+          # A trial may not be allowed one kind of server and still get the next.
+          *) if [[ -n "$TRIAL" ]]; then log "no $shape: $answer"; else die "Oracle refused the server: $answer"; fi ;;
+        esac
+      done
     done
     try=$((try + 1))
-    log "$(date +%H:%M) no free server available yet (try $try); trying again in ${RETRY_SECONDS:-90} seconds"
+    [[ -z "$TRIAL" || $try -lt 5 ]] || die "Oracle gave no trial server in $try tries"
+    log "$(date +%H:%M) no $KIND server available yet (try $try); trying again in ${RETRY_SECONDS:-90} seconds"
     sleep "${RETRY_SECONDS:-90}"
     # A sign-in lasts an hour unless it is renewed.
     oci session refresh --profile "$PROFILE" >/dev/null 2>&1 || sign_in
@@ -120,7 +141,7 @@ cmd_up() {
   id="$(instance)"
   if [[ -z "$id" ]]; then
     network
-    log "asking for the free server in $REGION: $CORES cores, $MEMORY_GB GB of memory, $DISK_GB GB of disk"
+    log "asking for the $KIND server in $REGION: $CORES cores, $MEMORY_GB GB of memory, $DISK_GB GB of disk"
     launch
     id="$(instance)"
   fi
@@ -234,7 +255,7 @@ case "${1:-help}" in
   destroy) cmd_destroy ;;
   *)
     cat <<'EOF'
-usage: jw-oracle COMMAND
+usage: jw-oracle [--trial] COMMAND
   up             sign in to Oracle and get the free server (keeps asking while there is none)
   deploy [NAME]  put this commit online, at NAME or at the last one used
   status         does it answer, and how busy is the server
@@ -243,6 +264,7 @@ usage: jw-oracle COMMAND
   follow         watch a deploy that is still running
   ssh [COMMAND]  a shell on the server
   destroy        delete the server
+  --trial        before any command: a second server, paid from the trial credit, for while there is no free one
 EOF
     ;;
 esac
