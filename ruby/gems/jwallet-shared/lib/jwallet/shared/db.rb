@@ -67,8 +67,16 @@ module Jwallet
                                  after_connect: ->(conn) { SESSION_SETTINGS.each { |sql| conn.exec(sql) } }, **)
         db.extension(:connection_validator)
         db.pool.connection_validation_timeout = validate_after
+        db.add_conversion_proc(TIMESTAMPTZ) { |text| time(text) || db.to_application_timestamp(text) }
         db
       end
+
+      TIMESTAMPTZ = 1184
+      IN_UTC = /\A\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d+)?\+00\z/
+
+      # A time as CockroachDB writes it, about ten times faster than Time.parse,
+      # which took a tenth of core's CPU. nil for anything unusual.
+      def time(text) = (Time.new("#{text}:00") if IN_UTC.match?(text))
 
       # [a URL with one server, which is all Sequel can read, {host:, port:} for libpq]
       def servers(url)
