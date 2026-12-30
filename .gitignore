@@ -28,3 +28,5 @@ deploy/aws/tofu/*.tfstate
 deploy/aws/tofu/*.tfstate.*
 deploy/aws/tofu/terraform.tfvars
 deploy/aws/tofu/*.tfplan
+# The free server at Oracle: its SSH key and address
+deploy/oracle/.state/

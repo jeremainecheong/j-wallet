@@ -1,0 +1,248 @@
+#!/usr/bin/env bash
+# jw-oracle: put the shared demo on Oracle Cloud's Always Free server. Guide: deploy/oracle/README.md
+# Never asks Oracle for more than the free allowance. Works with the bash that macOS ships (3.2).
+# shellcheck disable=SC2016 # backticks here are part of Oracle's query language, not commands
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+STATE_DIR="${STATE_DIR:-$ROOT/deploy/oracle/.state}"
+KEY="$STATE_DIR/id_ed25519"
+PROFILE="${OCI_PROFILE:-jwallet}"
+NAME=jwallet
+
+# The whole Always Free allowance is 2 cores, 12 GB of memory and 200 GB of disk, in the home region.
+SHAPE=VM.Standard.A1.Flex
+CORES=2
+MEMORY_GB=12
+DISK_GB=100
+
+die() { echo "jw-oracle: $*" >&2; exit 1; }
+log() { echo "==> $*" >&2; }
+need() {
+  local cmd
+  for cmd in "$@"; do command -v "$cmd" >/dev/null || die "missing '$cmd' (see deploy/oracle/README.md)"; done
+}
+
+saved() { [[ -s "$STATE_DIR/$1" ]] && cat "$STATE_DIR/$1"; }
+save() { mkdir -p "$STATE_DIR"; chmod 700 "$STATE_DIR"; printf '%s\n' "$2" >"$STATE_DIR/$1"; }
+
+# ---------------------------------------------------------------- Oracle
+
+oci_() { oci --profile "$PROFILE" --auth security_token ${REGION:+--region "$REGION"} "$@" </dev/null; }
+# One value out of an answer, empty when there is none.
+pick() { local query="$1"; shift; oci_ "$@" --query "$query" --raw-output 2>/dev/null | grep -v '^null$' || true; }
+
+sign_in() {
+  need oci
+  if ! oci session validate --profile "$PROFILE" --local </dev/null >/dev/null 2>&1; then
+    log "sign in to Oracle in the browser window that opens"
+    oci session authenticate --profile-name "$PROFILE" --region "${OCI_REGION:-ap-singapore-1}" >&2
+  fi
+  TENANCY="$(awk -F ' *= *' -v p="[$PROFILE]" '$0 == p { on = 1; next } /^\[/ { on = 0 } on && $1 == "tenancy" { print $2 }' \
+    "${OCI_CLI_CONFIG_FILE:-$HOME/.oci/config}")"
+  [[ -n "$TENANCY" ]] || die "no tenancy in the '$PROFILE' profile; delete it from ~/.oci/config and try again"
+  # Free servers exist only in the home region.
+  REGION="$(oci_ iam region-subscription list --tenancy-id "$TENANCY" --query 'data[?"is-home-region"]|[0]."region-name"' --raw-output)"
+  [[ -n "$REGION" && "$REGION" != null ]] || die "Oracle did not say which region is home"
+}
+
+instance() {
+  pick 'data[?"lifecycle-state"!=`TERMINATED` && "lifecycle-state"!=`TERMINATING`]|[0].id' \
+    compute instance list --compartment-id "$TENANCY" --display-name "$NAME" --all
+}
+
+# One network with the web's ports and SSH open. Every step looks before it makes.
+network() {
+  local vcn gateway routes list
+  vcn="$(pick 'data[0].id' network vcn list -c "$TENANCY" --display-name "$NAME" --lifecycle-state AVAILABLE)"
+  if [[ -z "$vcn" ]]; then
+    log "making a network"
+    vcn="$(oci_ network vcn create -c "$TENANCY" --display-name "$NAME" --cidr-blocks '["10.42.0.0/16"]' \
+      --wait-for-state AVAILABLE --query data.id --raw-output)"
+  fi
+  gateway="$(pick 'data[0].id' network internet-gateway list -c "$TENANCY" --vcn-id "$vcn")"
+  if [[ -z "$gateway" ]]; then
+    gateway="$(oci_ network internet-gateway create -c "$TENANCY" --vcn-id "$vcn" --display-name "$NAME" --is-enabled true \
+      --wait-for-state AVAILABLE --query data.id --raw-output)"
+  fi
+  routes="$(pick 'data."default-route-table-id"' network vcn get --vcn-id "$vcn")"
+  list="$(pick 'data."default-security-list-id"' network vcn get --vcn-id "$vcn")"
+  oci_ network route-table update --rt-id "$routes" --force \
+    --route-rules "[{\"destination\":\"0.0.0.0/0\",\"destinationType\":\"CIDR_BLOCK\",\"networkEntityId\":\"$gateway\"}]" >/dev/null
+  oci_ network security-list update --security-list-id "$list" --force \
+    --egress-security-rules '[{"destination":"0.0.0.0/0","protocol":"all","isStateless":false}]' \
+    --ingress-security-rules '[
+      {"source":"0.0.0.0/0","protocol":"6","isStateless":false,"tcpOptions":{"destinationPortRange":{"min":22,"max":22}}},
+      {"source":"0.0.0.0/0","protocol":"6","isStateless":false,"tcpOptions":{"destinationPortRange":{"min":80,"max":80}}},
+      {"source":"0.0.0.0/0","protocol":"6","isStateless":false,"tcpOptions":{"destinationPortRange":{"min":443,"max":443}}},
+      {"source":"0.0.0.0/0","protocol":"17","isStateless":false,"udpOptions":{"destinationPortRange":{"min":443,"max":443}}},
+      {"source":"0.0.0.0/0","protocol":"1","isStateless":false,"icmpOptions":{"type":3,"code":4}}]' >/dev/null
+  SUBNET="$(pick 'data[0].id' network subnet list -c "$TENANCY" --vcn-id "$vcn" --display-name "$NAME")"
+  [[ -n "$SUBNET" ]] || SUBNET="$(oci_ network subnet create -c "$TENANCY" --vcn-id "$vcn" --display-name "$NAME" \
+    --cidr-block 10.42.0.0/24 --wait-for-state AVAILABLE --query data.id --raw-output)"
+}
+
+launch() {
+  local image zones zone answer try=0
+  image="$(pick 'data[0].id' compute image list -c "$TENANCY" --operating-system "Canonical Ubuntu" \
+    --operating-system-version 24.04 --shape "$SHAPE" --sort-by TIMECREATED --sort-order DESC)"
+  [[ -n "$image" ]] || die "Oracle has no Ubuntu 24.04 image for $SHAPE in $REGION"
+  zones="$(oci_ iam availability-domain list -c "$TENANCY" --query 'join(`"\n"`, data[].name)' --raw-output)"
+  [[ -f "$KEY" ]] || ssh-keygen -q -t ed25519 -N '' -C jwallet -f "$KEY"
+
+  # Free servers run out, and come back as other people let theirs go.
+  while true; do
+    for zone in $zones; do
+      if answer="$(oci_ --no-retry compute instance launch -c "$TENANCY" --display-name "$NAME" \
+        --availability-domain "$zone" --subnet-id "$SUBNET" --assign-public-ip true --image-id "$image" \
+        --shape "$SHAPE" --shape-config "{\"ocpus\":$CORES,\"memoryInGBs\":$MEMORY_GB}" --boot-volume-size-in-gbs "$DISK_GB" \
+        --ssh-authorized-keys-file "$KEY.pub" --user-data-file "$ROOT/deploy/oracle/box/setup.sh" 2>&1)"; then
+        return 0
+      fi
+      case "$answer" in
+        *[Oo]ut\ of\ *capacity* | *TooManyRequests*) ;;
+        *) die "Oracle refused the server: $answer" ;;
+      esac
+    done
+    try=$((try + 1))
+    log "$(date +%H:%M) no free server available yet (try $try); trying again in ${RETRY_SECONDS:-90} seconds"
+    sleep "${RETRY_SECONDS:-90}"
+    # A sign-in lasts an hour unless it is renewed.
+    oci session refresh --profile "$PROFILE" >/dev/null 2>&1 || sign_in
+  done
+}
+
+cmd_up() {
+  need ssh ssh-keygen
+  sign_in
+  mkdir -p "$STATE_DIR"; chmod 700 "$STATE_DIR"
+  local id ip=""
+  id="$(instance)"
+  if [[ -z "$id" ]]; then
+    network
+    log "asking for the free server in $REGION: $CORES cores, $MEMORY_GB GB of memory, $DISK_GB GB of disk"
+    launch
+    id="$(instance)"
+  fi
+  [[ -n "$id" ]] || die "the server was made but Oracle does not list it yet; run 'jw-oracle up' again"
+  for _ in $(seq 1 60); do
+    ip="$(pick 'data[0]."public-ip"' compute instance list-vnics --instance-id "$id")"
+    [[ -z "$ip" ]] || break
+    sleep "${POLL_SECONDS:-5}"
+  done
+  [[ -n "$ip" ]] || die "the server has no public address yet; run 'jw-oracle up' again"
+  save ip "$ip"
+  log "the server is at $ip"
+  log "for a nicer address, point a free name at $ip on duckdns.org, then: jw-oracle deploy NAME.duckdns.org"
+  log "or run: jw-oracle deploy   (serves https://$(plain_host))"
+}
+
+cmd_destroy() {
+  sign_in
+  local id answer
+  id="$(instance)"
+  [[ -n "$id" ]] || die "there is no server called $NAME"
+  read -r -p "Delete the server and everything on it? Type its name ($NAME): " answer
+  [[ "$answer" == "$NAME" ]] || die "nothing deleted"
+  oci_ compute instance terminate --instance-id "$id" --preserve-boot-volume false --force
+  while [[ -n "$(instance)" ]]; do sleep "${POLL_SECONDS:-5}"; done
+  rm -f "$STATE_DIR/ip" "$STATE_DIR/host" "$STATE_DIR/known_hosts"
+  log "deleted. The network stays; it is free and the next 'jw-oracle up' uses it"
+}
+
+# ---------------------------------------------------------------- the server
+
+# Any address works as a name this way, with nothing to sign up for.
+plain_host() { saved ip | tr . - | sed 's/$/.sslip.io/'; }
+box() {
+  local ip
+  ip="$(saved ip)" || die "no server yet; run 'jw-oracle up' first"
+  ssh -i "$KEY" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile="$STATE_DIR/known_hosts" \
+    -o ServerAliveInterval=30 -o ConnectTimeout=10 "ubuntu@$ip" "$@"
+}
+
+address_of() { python3 -c 'import socket,sys; print(socket.gethostbyname(sys.argv[1]))' "$1" 2>/dev/null || true; }
+
+cmd_deploy() {
+  need ssh git curl python3
+  local host="${1:-}" ip
+  ip="$(saved ip)" || die "no server yet; run 'jw-oracle up' first"
+  [[ -n "$host" ]] || host="$(saved host || plain_host)"
+  [[ "$host" =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$ ]] || die "'$host' should be a plain name such as jwallet.duckdns.org"
+  # The certificate is only given to a name that leads here.
+  [[ "$(address_of "$host")" == "$ip" ]] || die "$host does not lead to $ip yet (it leads to '$(address_of "$host")')"
+  [[ -z "$(git -C "$ROOT" status --porcelain)" ]] || log "changes that are not committed are left out"
+
+  log "waiting for the server to finish setting itself up"
+  local ready=""
+  for _ in $(seq 1 90); do
+    if box test -f /srv/jwallet/ready 2>/dev/null; then ready=1; break; fi
+    sleep 10
+  done
+  [[ -n "$ready" ]] || die "not ready after 15 minutes; look with: jw-oracle ssh tail -n 50 /var/log/cloud-init-output.log"
+
+  log "sending $(git -C "$ROOT" rev-parse --short HEAD)"
+  git -C "$ROOT" archive HEAD | box "sudo sh -c 'rm -rf /srv/jwallet/new && mkdir /srv/jwallet/new && tar x -C /srv/jwallet/new'"
+  # Runs on the server by itself, so closing the laptop does not stop it.
+  box "sudo sh -c '
+    if systemctl is-active --quiet jwallet-release; then echo \"a release is already running\" >&2; exit 1; fi
+    systemctl reset-failed jwallet-release 2>/dev/null
+    rm -rf /srv/jwallet/src && mv /srv/jwallet/new /srv/jwallet/src && : > /srv/jwallet/release.log &&
+    systemd-run --quiet --unit=jwallet-release --property=RemainAfterExit=yes \
+      --property=StandardOutput=append:/srv/jwallet/release.log --property=StandardError=append:/srv/jwallet/release.log \
+      /srv/jwallet/src/deploy/oracle/box/release.sh $host'"
+  save host "$host"
+  follow
+  for _ in $(seq 1 30); do
+    if curl -fsS -o /dev/null -m 10 "https://$host/" 2>/dev/null; then
+      log "it is online: https://$host"
+      return 0
+    fi
+    sleep 5
+  done
+  die "it runs, but https://$host does not answer; look at the certificate with: jw-oracle logs caddy"
+}
+
+# Shows the release as it goes, then how it ended.
+follow() {
+  box 'sudo sh -c "
+    tail -n +1 -f /srv/jwallet/release.log & t=\$!
+    while [ \"\$(systemctl show -p SubState --value jwallet-release)\" = running ]; do sleep 3; done
+    sleep 1; kill \$t
+    result=\$(systemctl show -p Result --value jwallet-release); systemctl stop jwallet-release 2>/dev/null
+    [ \"\$result\" = success ]"' || die "the release failed or the connection dropped; see it with: jw-oracle follow"
+}
+
+on_stack() { box "sudo docker compose -p jwallet $*"; }
+
+cmd_status() {
+  local host
+  host="$(saved host)" || die "nothing deployed yet"
+  echo "address:  https://$host ($(saved ip))"
+  echo "answers:  $(curl -s -o /dev/null -m 10 -w '%{http_code} in %{time_total}s' "https://$host/" || echo no)"
+  box 'uptime; free -h | sed -n 1,2p; df -h / | tail -n 1; sudo docker ps --format "table {{.Names}}\t{{.Status}}"'
+}
+
+case "${1:-help}" in
+  up) cmd_up ;;
+  deploy) shift; cmd_deploy "$@" ;;
+  follow) follow ;;
+  status) cmd_status ;;
+  logs) shift; on_stack logs --tail 200 "$@" ;;
+  start-over) on_stack exec -T demo bin/start-over ;;
+  ssh) shift; box "$@" ;;
+  destroy) cmd_destroy ;;
+  *)
+    cat <<'EOF'
+usage: jw-oracle COMMAND
+  up             sign in to Oracle and get the free server (keeps asking while there is none)
+  deploy [NAME]  put this commit online, at NAME or at the last one used
+  status         does it answer, and how busy is the server
+  logs [SERVICE] what the services say
+  start-over     build the demo world afresh now rather than tonight
+  follow         watch a deploy that is still running
+  ssh [COMMAND]  a shell on the server
+  destroy        delete the server
+EOF
+    ;;
+esac

@@ -9,6 +9,9 @@ ENV NEXT_PUBLIC_JWALLET_DEMO=${JWALLET_DEMO}
 # A pk_test_ key turns on Stripe's own card fields and bank step. Empty for the Stripe fake.
 ARG NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=
 ENV NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}
+# The address people reach the site at, for the picture shown when a link is shared.
+ARG WEB_BASE_URL=http://localhost:3000
+ENV WEB_BASE_URL=${WEB_BASE_URL}
 RUN npm run build
 
 FROM node:24.23.0-trixie-slim

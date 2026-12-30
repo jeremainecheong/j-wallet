@@ -40,6 +40,8 @@ the web server calls it, and only in a build made with `JWALLET_DEMO=1`. It is n
 
 ## Putting it online
 
+[deploy/oracle](../../deploy/oracle/README.md) does all of this on a free server.
+
 On the internet everyone walks in as the same three people, so set `JWALLET_SHARED_DEMO=1` on both this service and `edge_api`.
 Then:
 

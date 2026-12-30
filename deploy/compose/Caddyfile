@@ -1,0 +1,38 @@
+# The front door of docker-compose.public.yml. Caddy gets and renews the certificate itself, sends http to https, and
+# replaces any X-Forwarded-For a visitor made up with their real address.
+{$SITE_HOST} {
+	encode zstd gzip
+	request_body {
+		max_size 5MB
+	}
+	# Only our own web server may say these, and it is not on this side of the door.
+	request_header -X-Client-Ip
+	request_header -X-Web-Token
+	request_header -X-Ops-Session
+
+	# The merchant API.
+	handle /v1/* {
+		reverse_proxy edge-api:3001
+	}
+
+	# The Stripe fake's stand-ins for pages Stripe hosts, as in deploy/k8s/overlays/public-fake/routes.yaml.
+	# Its reset and fault controls stay private.
+	@stripe_look {
+		method GET
+		path_regexp ^/_fake/((onboard|identity|3ds)/[A-Za-z0-9_]+|invoice/[A-Za-z0-9_]+/pdf)$
+	}
+	@stripe_act {
+		method GET POST
+		path_regexp ^/_fake/(checkout|portal|invoice)/[A-Za-z0-9_]+$
+	}
+	handle @stripe_look {
+		reverse_proxy stripe-fake:12111
+	}
+	handle @stripe_act {
+		reverse_proxy stripe-fake:12111
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+}
