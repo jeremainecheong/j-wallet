@@ -66,6 +66,14 @@ payAsGuest, for whoever paid without an account" do
       argument :guest_token, String, required: false
     end
 
+    field :sealed_receipt, SealedReceiptType,
+          description: "Proof that a payment is in the sealed books, or null. For the buyer who paid the order or, with the \
+token from payAsGuest, for whoever paid without an account; or for either side of any movement of a wallet" do
+      argument :order_id, ID, required: false
+      argument :journal_id, ID, required: false, description: "A WalletActivityEntry's journalId"
+      argument :guest_token, String, required: false
+    end
+
     field :shop_consent, ShopConsentType,
           description: "What the buyer agreed to with the shop of an order they paid; null if they paid no such order" do
       argument :order_id, ID, required: true
@@ -149,6 +157,17 @@ payAsGuest, for whoever paid without an account" do
       end
       core.rewards.get_earned_reward(Jwallet::Core::V1::GetEarnedRewardRequest.new(order_id: order_id.to_s, buyer_id:),
                                      deadline: core_deadline)
+    rescue GRPC::NotFound, GRPC::InvalidArgument
+      nil
+    end
+
+    def sealed_receipt(order_id: nil, journal_id: nil, guest_token: nil)
+      reader = guest_token ? { guest: true } : { buyer_id: buyer_id! }
+      order_id = guest_payment(token: guest_token)&.order_id if guest_token
+      return if guest_token && order_id.nil?
+
+      request = Jwallet::Core::V1::GetReceiptRequest.new(order_id: order_id.to_s, journal_id: journal_id.to_s, **reader)
+      core.ledger_log.get_receipt(request, deadline: core_deadline)
     rescue GRPC::NotFound, GRPC::InvalidArgument
       nil
     end
