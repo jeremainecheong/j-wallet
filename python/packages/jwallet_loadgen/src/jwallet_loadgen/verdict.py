@@ -201,7 +201,12 @@ def _replay(history: History, asked: dict[str, Op], verdict: Verdict) -> dict[st
         account.close()
         if name in history.last and account.values[-1] != history.last[name]:
             wrong(f"{name} holds {history.last[name]}, but everything that happened adds up to {account.values[-1]}")
-    verdict.checked |= {"commits replayed": len(history.commits), "unrelated pairs in reverse": reversed_pairs}
+    verdict.checked |= {
+        "commits replayed": len(history.commits),
+        "of them in one transaction with others": sum(len(some) for some in together.values() if len(some) > 1),
+        "in the largest transaction": max(map(len, together.values()), default=0),
+        "unrelated pairs in reverse": reversed_pairs,
+    }
     return accounts
 
 

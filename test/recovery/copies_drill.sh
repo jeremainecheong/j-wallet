@@ -68,7 +68,7 @@ torture() {
   ADMIN_DATABASE_URL="postgresql://root@${servers}/jwallet?sslmode=disable" \
     CORE_TOKEN_LOADGEN="${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}" \
     "${root[@]}" uv run jwallet-loadgen torture --target 127.0.0.1:50051,127.0.0.1:50052 --stack "${stack}" \
-    --break "${BREAK:-all}" --duration "${DURATION:-120}" --seeds "${SEED:-}" "$@"
+    --break "${BREAK:-all}" --duration "${DURATION:-120}" --seeds "${SEED:-}" ${RUSH:+--rush} "$@"
 }
 
 mistakes() {

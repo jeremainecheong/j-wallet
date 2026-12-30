@@ -21,9 +21,9 @@ then tries every order in which those steps can happen.
 | [Requests](../proofs/Requests.tla): transfers, payments, refunds | Copies of a request arrive late, twice or never; core dies between any two steps | Money is only moved. No wallet goes below zero. A request moves money at most once. Yes is true, and **no is final**. An order is paid once and never refunded beyond that. Whoever keeps asking gets an answer |
 | [Card payments](../proofs/CardPayments.tla) | Stripe answers late or not at all, webhooks come in any order, the customer tries a second card or the wallet | The customer pays once |
 | [Payouts](../proofs/Payouts.tla) | Lost answers, lost workflows, a Stripe key that stops working, banks that send money back | The shop is never paid twice, and money goes back to its balance only if it is not on its way to the bank |
-| [Batches](../proofs/Batches.tla): many payments in one transaction | Several leaders at once, commits nobody hears of, the one by one path beside them | The same as Requests |
+| [Batches](../proofs/Batches.tla): many payments in one transaction | Several leaders at once, commits nobody hears of, a batch cut in halves of which one fails, the one by one path beside them | The same as Requests |
 
-**A model that never fails proves little,** so each is also broken on purpose, 16 times in all: a key stored after the money
+**A model that never fails proves little,** so each is also broken on purpose, 18 times in all: a key stored after the money
 moved, a refusal nobody wrote down, a balance read without a lock. TLC finds every one and prints the shortest way to it.
 
 **What this does not prove.** It is about the design, not the Ruby that follows it. It covers the small world completely and
@@ -65,9 +65,19 @@ same kinds of breakage in the same order again, though never the same run to the
 
 Most requests are refused on purpose: with little money around, everybody is always near zero, which is where mistakes happen.
 
-**Would it notice?** Four classic mistakes were put into the real core, one at a time (`make torture-mistakes`): the key stored after
-the money moved, a refusal not written down, balances a second old, and balances written back without a lock. All four were caught
-within a 10 second run. The judge itself is tested against 14 kinds of planted wrong.
+**Payments that share a transaction.** Payments that arrive together are now made in one transaction, which is faster and has
+its own ways to go wrong. So the test ran again on that version with 120 clients who mostly pay (`RUSH=1`): three runs of two
+minutes with everything breaking (seeds 31, 32, 33), and one with nothing but wrong clocks (seed 36). 47 things broke. 7,797 requests
+were confirmed, 3,509 of them in a transaction shared with others, up to 22 in one. None was lost, doubled or out of order. The
+database never refused a group because of one payment in it: that case is covered by the model and by core's own tests.
+
+One wrong clock can still stop everything for a while. In the run with only clocks, a second database server stopped itself besides the
+one whose clock was wrong, and for 38 seconds, until both were started again, almost nobody got an answer. Nobody got a wrong one.
+
+**Would it notice?** Seven mistakes were put into the real core, one at a time (`make torture-mistakes`): the key stored after
+the money moved, a refusal not written down, balances a second old, balances written back without a lock, and for payments
+that share a transaction, everybody checked against the same balance, answers handed to the wrong people, and keys forgotten. All seven
+were caught within a 12 second run. The judge itself is tested against 14 kinds of planted wrong.
 
 **What this does not prove.** A clean run means that nothing went wrong in that run. Everything ran on one machine. It covers
 wallet money; cards, payouts and Stripe are covered by the models and by [other tests](../test/README.md). CockroachDB promises

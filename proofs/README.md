@@ -8,7 +8,7 @@ Each file describes one part of jwallet as steps that can happen in any order, a
 | `Requests.tla` (`RequestsMC.tla` has the small worlds) | `Idempotency.settle`, `Ledger.post`, transfers, wallet payments and refunds in `ruby/core/packs` |
 | `CardPayments.tla` | `PaymentWorkflow`, `Payments::CardPayments` |
 | `Payouts.tla` | `PayoutWorkflow`, `Payouts::Claim` and `::Transitions`, `ruby/stripe_bridge` |
-| `Batches.tla` | Many payments in one transaction (a design; read it before writing or changing one) |
+| `Batches.tla` | `GroupCommit`, `Payments::PaymentGroup` and `Idempotency::Batch`: many payments in one transaction |
 
 `make prove` checks everything in about a minute and needs Java 11. It downloads TLC once and compares its checksum.
 `proofs/check.py --show payouts` prints the steps that lead to each fault.

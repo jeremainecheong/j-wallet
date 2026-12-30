@@ -11,6 +11,11 @@
 (* anything may happen. The commit goes through only if what was read is   *)
 (* still so, which is what row locks, the primary key on idempotency keys  *)
 (* and SERIALIZABLE give together. Requests.tla has the one by one path.   *)
+(*                                                                         *)
+(* A batch the database will not take is cut in halves. Each half is a     *)
+(* transaction of its own that reads everything anew, and the answers of   *)
+(* the first are kept back until the last is done. One that fails alone    *)
+(* goes one by one. In core: GroupCommit.in_halves and PaymentGroup.       *)
 (***************************************************************************)
 EXTENDS Integers, Sequences, FiniteSets, TLC
 
@@ -28,7 +33,8 @@ VARIABLES
   waiting,                    \* [Requests -> copies that wait in core]
   sent, told,
   refusing,                   \* one by one path: copies between its two transactions
-  leader,                     \* [Leaders -> [batch, b, k, paid]]: whom it answers, and what it read
+  leader,                     \* [Leaders -> [batch, b, k, paid, later, kept, stale]]: whom it answers, what it read,
+                              \* the halves that come after this one, the answers of those before
   troubles
 
 vars == <<balance, key, effects, waiting, sent, told, refusing, leader, troubles>>
@@ -40,8 +46,9 @@ Sum(f, S) == IF S = {} THEN 0 ELSE LET x == CHOOSE x \in S : TRUE IN f[x] + Sum(
 
 PaidOrders == {What[r].order : r \in {q \in Requests : effects[q] > 0}} \ {"none"}
 Books == [b |-> balance, k |-> key, paid |-> PaidOrders]
-Idle == [batch |-> <<>>, b |-> [a \in Accounts |-> 0], k |-> [r \in Requests |-> "unused"], paid |-> {}]
-Reading(batch) == [batch |-> batch, b |-> balance, k |-> key, paid |-> PaidOrders]
+Idle == [batch |-> <<>>, b |-> [a \in Accounts |-> 0], k |-> [r \in Requests |-> "unused"], paid |-> {},
+         later |-> <<>>, kept |-> [r \in Requests |-> {}], stale |-> FALSE]
+Reading(l, batch) == [leader[l] EXCEPT !.batch = batch, !.b = balance, !.k = key, !.paid = PaidOrders]
 
 Moved(r, b) == [b EXCEPT ![What[r].from] = @ - What[r].amount, ![What[r].to] = @ + What[r].amount]
 Can(r, b, paid) == b[What[r].from] >= What[r].amount /\ What[r].order \notin paid
@@ -79,20 +86,22 @@ Send(r) ==
 
 Times(batch, r) == Cardinality({i \in DOMAIN batch : batch[i] = r})
 Batches == UNION {[1..n -> Requests] : n \in 1..Size}
-Tell(batch, say) == told' = [r \in Requests |-> told[r] \cup {say[i] : i \in {j \in DOMAIN batch : batch[j] = r}}]
+Answers(batch, say) == [r \in Requests |-> {say[i] : i \in {j \in DOMAIN batch : batch[j] = r}}]
+TellAll(answers) == told' = [r \in Requests |-> told[r] \cup answers[r]]
+Tell(batch, say) == TellAll(Answers(batch, say))
 
 Gather(l) ==
   /\ leader[l] = Idle
   /\ \E batch \in Batches :
        /\ \A r \in Requests : Times(batch, r) <= waiting[r]
        /\ waiting' = [r \in Requests |-> waiting[r] - Times(batch, r)]
-       /\ leader' = [leader EXCEPT ![l] = Reading(batch)]
+       /\ leader' = [leader EXCEPT ![l] = Reading(l, batch)]
   /\ UNCHANGED <<balance, key, effects, sent, told, refusing, troubles>>
 
 Mine(l) == {leader[l].batch[i] : i \in DOMAIN leader[l].batch}
 Touched(l) == {What[r].from : r \in Mine(l)}
 \* What this leader read and relied on is still so.
-StillSo(l) == Broken = "keys_read_early" \/
+StillSo(l) == Broken = "keys_read_early" \/ leader[l].stale \/
   /\ \A w \in Touched(l) : leader[l].b[w] = balance[w]
   /\ \A r \in Mine(l) : leader[l].k[r] = key[r]
   /\ \A r \in Mine(l) : What[r].order \in leader[l].paid <=> What[r].order \in PaidOrders
@@ -104,32 +113,54 @@ Write(l) ==
                IF Broken = "same_key_in_batch" /\ Times(o.moves, r) > 0 THEN "done" ELSE o.k[r]]
   /\ effects' = [r \in Requests |-> effects[r] + Times(o.moves, r)]
 
+\* This half is done: on to the next, which reads the books as they are now, or tell everybody if it was the last.
+Onwards(l, kept, now) ==
+  IF leader[l].later = <<>> THEN TellAll(kept) /\ leader' = [leader EXCEPT ![l] = Idle]
+  ELSE LET next == [leader[l] EXCEPT !.batch = Head(leader[l].later), !.later = Tail(@), !.kept = kept] IN
+       /\ UNCHANGED told
+       /\ leader' = [leader EXCEPT ![l] = IF @.stale THEN next ELSE [next EXCEPT !.b = now.b, !.k = now.k, !.paid = now.paid]]
+Kept(l, answers) == [r \in Requests |-> leader[l].kept[r] \cup answers[r]]
+BooksNext == [b |-> balance', k |-> key', paid |-> {What[r].order : r \in {q \in Requests : effects'[q] > 0}} \ {"none"}]
+
 Commit(l) ==
   /\ leader[l] # Idle /\ StillSo(l)
-  /\ Write(l) /\ Tell(leader[l].batch, Outcome(l).say)
-  /\ leader' = [leader EXCEPT ![l] = Idle]
+  /\ Write(l) /\ Onwards(l, Kept(l, Answers(leader[l].batch, Outcome(l).say)), BooksNext)
   /\ UNCHANGED <<waiting, sent, refusing, troubles>>
 
-\* The commit went through, but the connection broke before the leader heard of it. It reads again and finds
-\* its own keys. With the mistake "unsure_is_no" it tells everybody no instead.
+\* The commit went through, but the leader did not hear of it. Either it reads again and finds its own keys, or the
+\* connection is gone and nobody gets an answer, not even an earlier half. With the mistake "unsure_is_no" they are
+\* told no instead.
 CommitUnheard(l) ==
   /\ leader[l] # Idle /\ StillSo(l) /\ troubles < Troubles
   /\ Write(l) /\ troubles' = troubles + 1
-  /\ IF Broken = "unsure_is_no"
-     THEN Tell(leader[l].batch, [i \in DOMAIN leader[l].batch |-> "no"]) /\ leader' = [leader EXCEPT ![l] = Idle]
-     ELSE UNCHANGED told /\ leader' = [leader EXCEPT ![l] =
-            [batch |-> leader[l].batch, b |-> balance', k |-> key',
-             paid |-> {What[r].order : r \in {q \in Requests : effects'[q] > 0}} \ {"none"}]]
+  /\ \/ /\ IF Broken = "unsure_is_no" THEN Tell(leader[l].batch, [i \in DOMAIN leader[l].batch |-> "no"]) ELSE UNCHANGED told
+        /\ leader' = [leader EXCEPT ![l] = Idle]
+     \/ /\ UNCHANGED told
+        /\ leader' = [leader EXCEPT ![l] = [@ EXCEPT !.b = BooksNext.b, !.k = BooksNext.k, !.paid = BooksNext.paid]]
   /\ UNCHANGED <<waiting, sent, refusing>>
 
-\* Somebody else was faster, or an error: nothing was written. Read again, with everybody or with the first half.
+\* Somebody else was faster: nothing was written. Read again with everybody.
 Again(l) ==
   /\ leader[l] # Idle /\ ~StillSo(l)
-  /\ \E n \in {Len(leader[l].batch), (Len(leader[l].batch) + 1) \div 2} :
-       LET rest == SubSeq(leader[l].batch, n + 1, Len(leader[l].batch)) IN
-       /\ leader' = [leader EXCEPT ![l] = Reading(SubSeq(@.batch, 1, n))]
-       /\ waiting' = [r \in Requests |-> waiting[r] + Times(rest, r)]
-  /\ UNCHANGED <<balance, key, effects, sent, told, refusing, troubles>>
+  /\ leader' = [leader EXCEPT ![l] = Reading(l, @.batch)]
+  /\ UNCHANGED <<balance, key, effects, waiting, sent, told, refusing, troubles>>
+
+\* The database will not take this batch, because somebody was faster or for one request's fault: nothing was written.
+\* Go on with the first half, and then the second. One that fails alone goes back, to be done one by one. With the
+\* mistake "halves_read_once" each half goes by what was read for the whole batch.
+Halve(l) ==
+  /\ leader[l] # Idle
+  /\ IF StillSo(l) THEN troubles < Troubles /\ troubles' = troubles + 1 ELSE UNCHANGED troubles
+  /\ LET batch == leader[l].batch
+         n == (Len(batch) + 1) \div 2
+         rest == <<SubSeq(batch, n + 1, Len(batch))>> \o leader[l].later IN
+     IF Len(batch) > 1
+     THEN /\ leader' = [leader EXCEPT ![l] =
+               IF Broken = "halves_read_once" THEN [@ EXCEPT !.batch = SubSeq(batch, 1, n), !.later = rest, !.stale = TRUE]
+               ELSE [Reading(l, SubSeq(batch, 1, n)) EXCEPT !.later = rest]]
+          /\ UNCHANGED <<waiting, told>>
+     ELSE waiting' = [waiting EXCEPT ![batch[1]] = @ + 1] /\ Onwards(l, leader[l].kept, Books)
+  /\ UNCHANGED <<balance, key, effects, sent, refusing>>
 
 \* The mistake of answering before the commit is confirmed.
 TellEarly(l) ==
@@ -139,7 +170,10 @@ TellEarly(l) ==
 Die(l) ==
   /\ leader[l] # Idle /\ troubles < Troubles /\ troubles' = troubles + 1
   /\ leader' = [leader EXCEPT ![l] = Idle]
-  /\ UNCHANGED <<balance, key, effects, waiting, sent, told, refusing>>
+  \* With the mistake "all_failed", when a later half fails the first is told that nothing happened either.
+  /\ IF Broken = "all_failed" THEN TellAll([r \in Requests |-> IF leader[l].kept[r] = {} THEN {} ELSE {"no"}])
+     ELSE UNCHANGED told
+  /\ UNCHANGED <<balance, key, effects, waiting, sent, refusing>>
 
 \* The one by one path, as in Requests.tla: its own transaction, and a second one to store a refusal.
 Alone(r) ==
@@ -160,7 +194,7 @@ Refuse(r) ==
   /\ UNCHANGED <<balance, effects, sent, leader, troubles>>
 
 Next == \/ \E r \in Requests : Send(r) \/ Alone(r) \/ Refuse(r)
-        \/ \E l \in Leaders : Gather(l) \/ Commit(l) \/ CommitUnheard(l) \/ Again(l) \/ TellEarly(l) \/ Die(l)
+        \/ \E l \in Leaders : Gather(l) \/ Commit(l) \/ CommitUnheard(l) \/ Again(l) \/ Halve(l) \/ TellEarly(l) \/ Die(l)
 Spec == Init /\ [][Next]_vars
 
 -----------------------------------------------------------------------------
