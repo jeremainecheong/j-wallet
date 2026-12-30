@@ -11,7 +11,7 @@ One command per question. Results against our targets are in [docs/scorecard.md]
 | How long do people notice a dead service, and is anything lost? | `make kill-drill` | 2 min |
 | The same with two copies of everything and three database servers | `make copies`, then `make copies-drill` | 4 min, then 4 |
 | A release and its database changes, and then back, on Kubernetes | `test/recovery/release_drill.sh OVERLAY TAG` | 5 min |
-| Is it still fast with years of business in the books? | `jwallet-loadgen history`, then `make perf`, below | 45 min for 20 million payments, then 3 |
+| Is it still fast with years of business in the books? | `jwallet-loadgen history`, then `make perf`, below | @@TIME@@ |
 | Do the books match, to the cent? | `jwallet-loadgen books` | under a minute, or a few with 90 million ledger lines |
 | Does any query read a whole table that keeps growing? | `make check-queries` | 5 min |
 | Can we get the database back? | `make restore-drill` | 1 min |
@@ -104,19 +104,38 @@ not compare.
 
 ## With years of business in the books
 
-A page can be fast in a new database and slow in a full one. `history` fills an empty, migrated database with customers,
-shops, payments, refunds, transfers, releases and payouts spread over two years, one shop having a tenth of all sales:
+A page can be fast in a new database and slow in a full one. `history` fills an empty, migrated database with two years
+of business that looks like business:
+
+- **Shops** of eleven trades, each with its own prices, opening hours, busy days, seasons and rate of refunds. A few are
+  huge and most are small: the biggest 1% make 59% of all sales, and one shop makes 5%.
+- **Customers** who come back: three payments in four are by somebody who had paid that shop before, and yet two thirds of a
+  shop's customers were seen only once.
+- **Everything that follows from a sale:** top-ups before the money runs out, cards and guests, refunds, disputes won and
+  lost, stamp cards and the free ones they earn, transfers between friends, and a release and a payout for every day a shop sold something.
+
+Every journal sums to zero, every balance is the sum of its lines, and no wallet was ever below zero on the way.
+The same size gives the same books, apart from the ids of what is made through the API.
 
 ```sh
-uv run jwallet-loadgen history --buyers 2000000 --shops 20000 --sales 20000000 --transfers 3000000 --books /tmp/books.json
+uv sync                                                        # with numpy, which only `history` needs
+uv run jwallet-loadgen history --buyers 2200000 --shops 20000 --sales 44000000 --transfers 3300000 --books /tmp/books.json
+uv run jwallet-loadgen nightly                                 # what the schedules have to catch up with, timed
 LOADGEN_BOOKS=/tmp/books.json uv run jwallet-loadgen api       # every page and payment, on the people and shops in it
 uv run jwallet-loadgen books                                   # every balance and journal, added up again
 ```
 
-20 million payments take about 45 minutes and 30 GB. The rows are written directly to the database, all of them in
-balance, so `books` has to find nothing. It needs core and edge running, and the sign-ins it writes last 12 hours.
-With little room on the disk it cannot finish: CockroachDB stops building indexes when
-less than 5% of it is free.
+@@MEASURED@@
+
+The rows go straight into the tables (`IMPORT INTO`), so nothing here says how fast jwallet takes payments; `run` does. It needs core and
+edge running, and the sign-ins it writes last 12 hours. With little room on the disk it cannot finish: CockroachDB
+stops when less than 5% of it is free. To use a third less disk, set this before you start:
+`SET CLUSTER SETTING storage.sstable.compression_algorithm = 'good'`.
+
+Run `nightly` before you time pages. Until the reports of two years are made, the first person to open one waits for them.
+
+What it leaves out: the lines of orders, the daily settlement of card charges by Stripe, summer time, and what customers agreed to share with
+shops. A dispute is held from what the shop has pending.
 
 `make check-queries` finds most of these faults without any of that data. It cannot tell how slow something is, or that a
 query reads all of one busy shop, which is what this is for.

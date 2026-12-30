@@ -13,3 +13,5 @@ CREATE TABLE IF NOT EXISTS customers.figures (
 
 -- The page's first rows: who was in last.
 CREATE INDEX IF NOT EXISTS customers_by_last_visit ON customers.customers (merchant_id, last_visit_at DESC, id DESC);
+-- Finding one by the code on their card.
+CREATE INDEX IF NOT EXISTS customers_by_code ON customers.customers (merchant_id, code);

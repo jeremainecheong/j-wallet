@@ -60,7 +60,14 @@ module Customers
       query = query.to_s.strip.downcase
       return scope if query.empty?
 
-      scope.where(Sequel.expr(code: query.upcase) | Sequel.expr(buyer_id: matching_contacts(query)))
+      scope.where(id: matching(query))
+    end
+
+    # Found first, by code and by person, so that nobody else's row is read.
+    def matching(query)
+      own = @db[PEOPLE].where(merchant_id: @merchant_id)
+      buyers = matching_contacts(query)
+      own.where(code: query.upcase).select_map(:id) | (buyers.empty? ? [] : own.where(buyer_id: buyers).select_map(:id))
     end
 
     def matching_contacts(query)

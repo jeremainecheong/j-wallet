@@ -80,12 +80,12 @@ class Shops:
             big = world.merchants[0]
             settled = [big.id] * PAYOUT_SALES + [busy.id] * BUSY_DAY + [shop.id for shop in paying]
             list(ex.map(lambda sale: _sell(core, world, *sale), enumerate(settled)))
-            _settle(core)
+            settle(core)
             payout = _pay_out(core, world, big.id)
             # An instant payout needs an ordinary one that has landed, and then something new to pay out.
             list(ex.map(lambda shop: _land(core, _pay_out(core, world, shop.id)), paying))
             list(ex.map(lambda sale: _sell(core, world, *sale), enumerate(shop.id for shop in paying)))
-            _settle(core)
+            settle(core)
             options = ex.map(lambda s: _good(edge.request("GET", "/app/payouts/options", s.headers())), paying)
             ready = deque((shop, found["payable"]) for shop, found in zip(paying, options, strict=True))
         return cls(counters, busy, (big, payout), ready)
@@ -135,7 +135,7 @@ def _sell(core: Core, world: World, i: int, merchant_id: str) -> None:
     core._ok(ORDERS + "PayWithWallet", proto.pay_with_wallet(world.actor, str(uuid.uuid4()), order, wallet))
 
 
-def _settle(core: Core) -> None:
+def settle(core: Core) -> None:
     """Turns everything sold so far into money that can be paid out, some shops at a time, as the schedule does."""
     after, lost, more = "", 0, True
     while more:

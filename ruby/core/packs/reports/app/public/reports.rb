@@ -100,12 +100,12 @@ module Reports
   end
 
   # Works out the finished days of shops that are behind, the ones longest
-  # behind first, for up to the given seconds. Returns how many it brought up to date.
+  # behind first, for up to the given seconds. Returns how many it worked at: 0 when nothing is left to do.
   def sweep(db, seconds: 20.0)
     stop_at = Process.clock_gettime(Process::CLOCK_MONOTONIC) + seconds
     db.fetch(BEHIND_SQL).all.count do |shop|
       left = stop_at - Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      left.positive? && Rollup.new(db, shop[:id], hours: shop[:watched]).call(seconds: left)
+      left.positive? && Rollup.new(db, shop[:id], hours: shop[:watched]).call(seconds: left) != false
     end
   end
 

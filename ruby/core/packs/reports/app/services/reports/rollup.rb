@@ -50,8 +50,9 @@ module Reports
       @read = read
     end
 
-    # Goes on until everything is worked out or the seconds are up. True when
-    # it is; the next call goes on from there.
+    # Goes on until everything is worked out or the seconds are up. True when it
+    # is, nil when the next call should go on from there, false when somebody
+    # else has the shop.
     def call(seconds:)
       stop_at = clock + seconds
       return true if ready?(Rollup.state(@db, @merchant_id))
@@ -60,7 +61,7 @@ module Reports
       done = Jwallet::Shared::Db.transaction(@db) { step(mine.skip_locked) }
       # The row we just wrote can look locked for a moment after the commit, so from here on we wait for it.
       done = Jwallet::Shared::Db.transaction(@db) { step(mine) } while done.nil? && clock < stop_at
-      done || false
+      done
     end
 
     private

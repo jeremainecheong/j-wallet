@@ -30,6 +30,7 @@ module Ledger
   # made inside the transaction's block, never outside it.
   class Book
     SHARDS = 16
+    MOST_LINES = 0x10000 # see line_id
     POOL = ShardPool.new(SHARDS)
     BULK = Jwallet::Shared::Bulk
     JOURNAL = { id: "UUID", kind: "STRING", reference_type: "STRING", reference_id: "UUID" }.freeze
@@ -107,6 +108,7 @@ module Ledger
     def self.normalise(entries)
       entries = entries.map { |account, amount| [account.to_s, Integer(amount)] }
       raise UnbalancedJournal, "a journal needs at least two postings" if entries.size < 2
+      raise ArgumentError, "a journal has at most #{MOST_LINES} postings" if entries.size > MOST_LINES
       raise UnbalancedJournal, "a posting cannot be zero" if entries.any? { |_, amount| amount.zero? }
       raise UnbalancedJournal, "postings sum to #{entries.sum(&:last)}, not zero" unless entries.sum(&:last).zero?
 

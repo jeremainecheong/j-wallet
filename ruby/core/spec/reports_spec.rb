@@ -236,6 +236,13 @@ RSpec.describe Reports, :db do
     expect(whole[:totals]).to include(sales: 8_00)
   end
 
+  it "says there is more to do when a shop takes longer than a turn" do
+    stub_const("Reports::Rollup::CHANGES", 2)
+    [9, 5].each { |days| at(days) { 2.times { sell(1_00) } } }
+    expect(described_class::Rollup.new(db, shop).call(seconds: 0)).to be_nil
+    expect(described_class::Rollup.new(db, shop).call(seconds: 60)).to be(true)
+  end
+
   it "works out finished days before anybody asks" do
     at(3) { sell(5_00) }
     expect(described_class.sweep(db, seconds: 0.5)).to be_positive
