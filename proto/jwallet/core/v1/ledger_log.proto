@@ -1,0 +1,74 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+// The log that every journal is sealed into, and receipts that can be checked
+// against it by whoever holds one. See docs/architecture/0023-the-books-are-sealed.md.
+service LedgerLogService {
+  // The newest checkpoint. Public. NOT_FOUND while no log is kept.
+  rpc GetLedgerLog(GetLedgerLogRequest) returns (LedgerLog);
+  // Shows that the log at one size begins with the log at an earlier one. Public.
+  rpc GetLedgerLogProof(GetLedgerLogProofRequest) returns (LedgerLogProof);
+  // NOT_FOUND unless the reader took part in the payment.
+  rpc GetReceipt(GetReceiptRequest) returns (Receipt);
+}
+
+message GetLedgerLogRequest {}
+
+message LedgerLog {
+  string origin = 1;
+  int64 size = 2;
+  // The signed text, as c2sp.org/tlog-checkpoint describes it.
+  string checkpoint = 3;
+  // SubjectPublicKeyInfo of a P-256 key, DER.
+  bytes public_key = 4;
+  int64 opened_at_unix = 5;
+  int64 sealed_at_unix = 6;
+  // Newest first.
+  repeated EndedLedgerLog ended = 7;
+  repeated LedgerLogPublication publications = 8;
+}
+
+// A log that could not go on, because the database was restored or its key replaced.
+message EndedLedgerLog {
+  string origin = 1;
+  // Why the next one was started.
+  string reason = 2;
+  int64 ended_at_unix = 3;
+}
+
+// A checkpoint put where we cannot take it back.
+message LedgerLogPublication {
+  // REKOR.
+  string place = 1;
+  int64 size = 2;
+  string reference = 3;
+  int64 published_at_unix = 4;
+}
+
+message GetLedgerLogProofRequest {
+  string origin = 1;
+  int64 earlier = 2;
+  int64 size = 3;
+}
+
+message LedgerLogProof {
+  repeated bytes path = 1;
+}
+
+message GetReceiptRequest {
+  // One of the two: everything paid and refunded for an order, or one movement of a wallet.
+  string order_id = 1;
+  string journal_id = 2;
+  // One of the three says who reads.
+  string buyer_id = 3;
+  string merchant_id = 4;
+  // The caller has checked that the reader paid the order without an account.
+  bool guest = 5;
+}
+
+message Receipt {
+  // The file for whoever checks it, as JSON (jwallet-receipt-v1). Empty while the payment is not sealed yet, which
+  // takes seconds.
+  string receipt = 1;
+}
