@@ -140,23 +140,23 @@ what we changed is in [0025](architecture/0025-a-shop-can-change-databases-while
 
 | test (2026-12-30) | result |
 |---|---|
-| Requests that failed, or had to be sent again | **0 of 5,185**, among them 2,266 payments and 291 refunds |
-| How long the shop was closed during a switch, 8 of them | 0.33 to 0.49 s. Most of it, 0.3 s, is the copy hearing that it has everything |
-| A ninth took too long | Undone by itself after 1.27 s, and tried again a moment later. Nobody got an error |
-| Payments caught in a switch | 31. Median 0.54 s, longest 1.5 s |
-| Paying at the shop before the move; while it lives elsewhere; back home. Median / 99% | 86 / 556 ms; **249 / 942 ms**; 89 / 629 ms |
-| Paying at the shop next door | 88 / 496 ms |
-| The first copy | 121,028 rows in 22 s, without a lock |
-| The mover killed just before each of 5 steps, in both directions, and core killed 5 times | 2,309 payments and 268 refunds confirmed, **0 lost, doubled or wrong by a cent** |
-| Until the shop was open again after such a kill | At most 1.7 s, and nobody had to do anything: the waiting payments undid the switch |
+| Requests that failed, or had to be sent again | **0 of 3,938**, among them 1,738 payments and 214 refunds |
+| How long the shop was closed during a switch, 8 of them | 0.33 to 0.44 s. Most of it, 0.3 s, is the copy hearing that it has everything |
+| Payments caught in a switch | 18. Median 0.54 s, longest 1.0 s |
+| Paying at the shop before the move; while it lives elsewhere; back home. Median / 99% | 83 / 399 ms; **171 / 633 ms**; 63 / 415 ms |
+| Paying at the shop next door | 64 / 342 ms |
+| The first copy | 121,033 rows in 20 s, without a lock |
+| The mover killed just before each of 5 steps, in both directions, and core killed 5 times | 3,704 payments and 466 refunds confirmed, **0 lost, doubled or wrong by a cent** |
+| Until the shop was open again after such a kill | At most 1.8 s, and nobody had to do anything: the waiting payments undid the switch |
 | Every order in which the steps can happen, also with movers that die or sleep through a switch. `proofs/check.py moving` | All 165,304 states are right. Three mistakes made on purpose are caught |
 
-Paying at a shop that lives elsewhere takes almost three times as long, because the money crosses from one cluster to the other. In the
-kill test 310 requests had to be sent again, all because the copy of core they were talking to was dead.
+Paying at a shop that lives elsewhere takes two to three times as long, because the money crosses from one cluster to the other. In the
+kill test 276 requests had to be sent again, all because the copy of core they were talking to was dead.
 
 **What it found, all fixed:** a refund right after a sale was refused for good, because the copy it asked first had not heard of the sale; a
-refund that went through was answered with "not found"; a copy that fell further and further behind under load; and, in the model, a mover
-that slept through somebody else's switch and then wrote old figures over new ones.
+refund that went through was answered with "not found"; a copy that fell further and further behind under load; in the model, a mover
+that slept through somebody else's switch and then wrote old figures over new ones; and refunds that queued for a minute on a database that had
+just been filled. It still believed the table was empty, and read all of it for each refund. They now name the index and may not do that.
 
 **What it does not show.** Only shops whose sales are orders paid from a wallet can move so far; everything else says so and stays. The
 two clusters were single servers on one machine, so there was no distance between them and no lost server. It was one shop at a time, for

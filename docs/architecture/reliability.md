@@ -52,11 +52,11 @@ Kafka, Redis and Temporal still run as one copy each.
 
 ## A shop can change databases while it sells
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/moving-dark.svg"><img src="../images/moving-light.svg" width="100%" alt="Moving a shop between two separate CockroachDB clusters while customers pay it. The mover copies the shop as it was at one moment, follows every change through a changefeed, and compares all rows. Then it switches in four steps: close the old side, let the copy hear the last changes, compare the balances, open the new side. That takes 0.33 to 0.49 seconds, and payments that arrive meanwhile wait in core. If the mover dies, a waiting payment undoes the switch after 1.5 seconds. Afterwards the changes flow the other way, so the shop can go back."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/moving-dark.svg"><img src="../images/moving-light.svg" width="100%" alt="Moving a shop between two separate CockroachDB clusters while customers pay it. The mover copies the shop as it was at one moment, follows every change through a changefeed, and compares all rows. Then it switches in four steps: close the old side, let the copy hear the last changes, compare the balances, open the new side. That takes 0.33 to 0.44 seconds, and payments that arrive meanwhile wait in core. If the mover dies, a waiting payment undoes the switch after 1.5 seconds. Afterwards the changes flow the other way, so the shop can go back."></picture>
 
 A shop can move to a separate CockroachDB cluster and back while its customers pay, after
 [Stripe's design](https://stripe.dev/blog/how-stripes-document-databases-supported-99.999-uptime-with-zero-downtime-data-migrations). In
-the test none of 5,185 requests failed during 8 switches, and killing the mover at every step lost nothing
+the test none of 3,938 requests failed during 8 switches, and killing the mover at every step lost nothing
 ([0025](0025-a-shop-can-change-databases-while-it-sells.md), [scorecard](../scorecard.md#moving-a-busy-shop-to-another-database)). So far
 only for shops whose sales are orders paid from a wallet.
 

@@ -130,7 +130,7 @@ const IDEAS: Idea[] = [
         href: "https://stripe.dev/blog/how-stripes-document-databases-supported-99.999-uptime-with-zero-downtime-data-migrations",
       },
     ],
-    seen: () => ({ figure: "0 of 5,185", says: "requests failed while a busy shop changed databases 8 times. Not from this server: see below for what it ran on." }),
+    seen: () => ({ figure: "0 of 3,938", says: "requests failed while a busy shop changed databases 8 times. Not from this server: see below for what it ran on." }),
   },
 ];
 

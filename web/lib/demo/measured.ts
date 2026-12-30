@@ -36,9 +36,9 @@ export const MEASURED: Measured[] = [
     when: "30 December 2026",
   },
   {
-    figure: "0 of 5,185",
+    figure: "0 of 3,938",
     what: "requests failed while a busy shop moved to another database and back, four times",
-    how: "Each switch held its payments for a third to half a second; nobody saw an error, and one that took too long undid itself. Then we killed the program that does it at every step, both ways: 2,309 more payments, none lost or doubled, and every balance the same on both sides.",
+    how: "Each switch held its payments for a third to half a second, and nobody saw an error. Then we killed the program that does it at every step, both ways: 3,704 more payments, none lost or doubled, and every balance the same on both sides.",
     command: "make move-drill move-kills",
     on: "cloud",
     when: "30 December 2026",

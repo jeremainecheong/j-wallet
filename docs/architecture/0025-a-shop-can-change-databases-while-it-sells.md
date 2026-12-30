@@ -22,7 +22,7 @@ both sets of books balanced at every moment, not only at the end. No transaction
 
 ## Decision
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/moving-dark.svg"><img src="../images/moving-light.svg" width="100%" alt="Moving a shop between two separate CockroachDB clusters while customers pay it. The mover copies the shop as it was at one moment, follows every change through a changefeed, and compares all rows. Then it switches in four steps: close the old side, let the copy hear the last changes, compare the balances, open the new side. That takes 0.33 to 0.49 seconds, and payments that arrive meanwhile wait in core. If the mover dies, a waiting payment undoes the switch after 1.5 seconds. Afterwards the changes flow the other way, so the shop can go back."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/moving-dark.svg"><img src="../images/moving-light.svg" width="100%" alt="Moving a shop between two separate CockroachDB clusters while customers pay it. The mover copies the shop as it was at one moment, follows every change through a changefeed, and compares all rows. Then it switches in four steps: close the old side, let the copy hear the last changes, compare the balances, open the new side. That takes 0.33 to 0.44 seconds, and payments that arrive meanwhile wait in core. If the mover dies, a waiting payment undoes the switch after 1.5 seconds. Afterwards the changes flow the other way, so the shop can go back."></picture>
 
 **One row decides.** `onboarding.merchants.lives_here` says whether this cluster may take money for the shop. At most one cluster says yes.
 Every order and payment already locks that row in its own transaction, so there the check costs nothing extra; a refund now locks it too.
@@ -76,4 +76,6 @@ the money goes back to the wallet. A refund comes home the same way.
 - When the other cluster cannot be reached at the moment of a switch, the shop stays closed until it can: nobody may guess whether the
   other side opened.
 - A copy that nobody kept up to date for longer than the database keeps old versions (4 hours) is made again from the start.
+- The [sealed log](0023-the-books-are-sealed.md) seals home's books. Entries made elsewhere are sealed when their copy arrives at home,
+  and the other cluster keeps no log of its own.
 - The live demo has one cluster, so nothing moves there.

@@ -5,7 +5,7 @@ from tech import Diagram
 ALT = (
     "Moving a shop between two separate CockroachDB clusters while customers pay it. The mover copies the shop as it was at one moment, follows every change "
     "through a changefeed, and compares all rows. Then it switches in four steps: close the old side, let the copy hear the last changes, compare the "
-    "balances, open the new side. That takes 0.33 to 0.49 seconds, and payments that arrive meanwhile wait in core. If the mover dies, a waiting "
+    "balances, open the new side. That takes 0.33 to 0.44 seconds, and payments that arrive meanwhile wait in core. If the mover dies, a waiting "
     "payment undoes the switch after 1.5 seconds. Afterwards the changes flow the other way, so the shop can go back."
 )
 STEPS = (
@@ -32,7 +32,7 @@ def draw(theme):
     d.wire((700, 240), (700, 300), ink="event", both=True, label="snapshot, then changefeed", at=(830, 270))
     d.wire((330, 379), (330, 270), (560, 270), (690, 270), ink="line", dash="4 4")
 
-    d.group(40, 540, 1210, 150, "The switch: 0.33 to 0.49 s, measured", "app", glyph="Repeat")
+    d.group(40, 540, 1210, 150, "The switch: 0.33 to 0.44 s, measured", "app", glyph="Repeat")
     for i, (title, *rows) in enumerate(STEPS):
         x = 76 + i * 230
         d.text(x, 598, title, 17.5, 600)
