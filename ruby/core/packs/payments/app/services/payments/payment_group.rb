@@ -111,7 +111,6 @@ module Payments
       # The answers there are, and everything the payments touch, locked in core's order.
       def read
         orders, wallets = @parties.values_at(:orders, :wallets)
-        fees = Ledger.platform_account(@db, "fee_revenue", orders.each_value.first&.fetch(:currency) || "USD")
         shops = orders.values.map { it.values_at(:merchant_id, :currency) }
         found = BULK.read(@db, settled: @batch.reading,
                                orders: Orders.lock_all(@db, @requests.map(&:order_id)),
@@ -119,8 +118,7 @@ module Payments
                                wallets: Wallet.lock_all(@db, @requests.map(&:wallet_id)),
                                members: @visits.locking(members(orders, wallets)),
                                pending: Funds.merchant_pending_accounts(@db, shops),
-                               balances: @book.holding(wallets.values.map { it[:ledger_account_id] }),
-                               shard: @book.free_shard(fees))
+                               balances: @book.holding(wallets.values.map { it[:ledger_account_id] }))
         @settled, @orders, @merchants, @wallets, @pending = found.values_at(:settled, :orders, :merchants, :wallets, :pending)
       end
 

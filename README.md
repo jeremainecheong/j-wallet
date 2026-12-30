@@ -108,7 +108,7 @@ keep watch on certificates. A customer or a shop can check a payment on their ow
 
 **Payments that arrive together share a transaction.** Whoever finds a lane free pays for everybody who is waiting.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/together-dark.svg"><img src="docs/images/together-light.svg" width="100%" alt="Group commit. Before, each payment made 18 trips to the database and a commit of its own: 129 a second at most. Now whoever finds a lane free takes everybody who is waiting, and pays them all in one SERIALIZABLE transaction with 7 trips: 638 a second. A payment on its own waits for nobody. Somebody whose wallet the other lane is busy with waits for the next group. Each payment keeps a journal, an event and a key of its own."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/together-dark.svg"><img src="docs/images/together-light.svg" width="100%" alt="Group commit. Before, each payment made 18 trips to the database and a commit of its own: 108 a second at most. Now whoever finds a lane free takes everybody who is waiting, and pays them all in one SERIALIZABLE transaction with 7 trips: 754 a second. A payment on its own waits for nobody. Somebody whose wallet the other lane is busy with waits for the next group. Each payment keeps a journal, an event and a key of its own."></picture>
 
 **When too many people come, payments go first.** Browsing waits, paying does not.
 
@@ -128,7 +128,7 @@ keep watch on certificates. A customer or a shop can check a payment on their ow
 | A signed log over the ledger that can only grow | Somebody with full rights on the database cannot change the past unseen: a customer's phone can prove it | [0023](docs/architecture/0023-the-books-are-sealed.md) |
 | `SERIALIZABLE`, with whole transactions run again | The same money cannot be spent twice, even at the same moment | [0007](docs/architecture/0007-sequel-for-ruby-data-access.md) |
 | A key at every hop | A repeated request, event or email has one effect | [Reliability](docs/architecture/reliability.md#nothing-happens-twice) |
-| Payments that arrive together share a transaction | 638 payments a second where the same machine took 129 | [0024](docs/architecture/0024-payments-that-arrive-together-share-a-transaction.md) |
+| Payments that arrive together share a transaction | 7 times as many payments a second from the same machine: 754 where the first version took 108 | [0024](docs/architecture/0024-payments-that-arrive-together-share-a-transaction.md) |
 | Outbox and changefeeds | No saved change without its event. Shops hear in 0.18 s where it was 16.6 s | [0002](docs/architecture/0002-outbox-via-changefeeds.md) |
 | Workflows that start again from the top | A crash in the middle of a payout is finished, not investigated | [0010](docs/architecture/0010-resumable-workflows-and-one-recovery-sweep.md) |
 | Releases one service at a time | 1 of 13,931 requests had to be sent again during two releases | [Reliability](docs/architecture/reliability.md#releases-nobody-notices) |

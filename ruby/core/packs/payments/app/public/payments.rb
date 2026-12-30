@@ -12,7 +12,7 @@ module Payments
   # While the database believes the table is empty, which lasts minutes after many
   # rows came at once, it would otherwise read all of it and wait for everybody
   # else's payments (ADR 0025).
-  CAPTURED = Sequel.lit("payments.payments@{FORCE_INDEX=payments_one_success_per_order_method,NO_FULL_SCAN}").freeze
+  CAPTURED = Sequel.lit("payments.payments@{FORCE_INDEX=payments_one_per_order_method,NO_FULL_SCAN}").freeze
 
   class InvalidRequest < StandardError; end
 

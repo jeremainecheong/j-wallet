@@ -15,12 +15,14 @@
 # A request here mostly waits for core over gRPC, which releases Ruby's
 # global lock, so more threads than Rails' default of 3 raise throughput
 # without slowing each request. Three made the ninth concurrent buyer queue
-# behind two others (test/load/README.md has the numbers).
+# behind two others (test/load/README.md has the numbers). With eight the
+# processors were not all busy under the highest load; from sixteen on, more
+# threads change nothing.
 #
 # Any libraries that use a connection pool or another resource pool should
 # be configured to provide at least as many connections as the number of
 # threads.
-threads_count = ENV.fetch("RAILS_MAX_THREADS", 8)
+threads_count = ENV.fetch("RAILS_MAX_THREADS", 16)
 threads threads_count, threads_count
 
 # Specifies the `port` that Puma will listen on to receive requests; default is 3000.

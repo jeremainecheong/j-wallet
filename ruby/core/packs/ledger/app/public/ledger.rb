@@ -113,7 +113,7 @@ module Ledger
   # the journal, such as the business record and its outbox event. They are
   # written in the same statement as the journal, saving a round trip each.
   def post(db, kind:, reference_type:, reference_id:, currency:, entries:)
-    book = self.book(db)
+    book = Book.new(db)
     entries = Book.normalise(entries)
     book.hold(entries.map(&:first))
     id = book.post(kind:, reference_type:, reference_id:, currency:, entries:)
@@ -121,8 +121,9 @@ module Ledger
     id
   end
 
-  # For recording many journals at once: see Book. Must run inside Db.transaction.
-  def book(db) = Book.new(db)
+  # For recording many journals at once: see Book. Must run inside Db.transaction. Keeps a shard to itself
+  # until that ends, because transactions like it follow each other closely.
+  def book(db) = Book.new(db, shard: Book::POOL.take(db))
 
   # Opens a ledger account with a zero balance. Must run inside Db.transaction.
   def open_account(db, owner_type:, owner_id:, purpose:, currency:, non_negative: true)

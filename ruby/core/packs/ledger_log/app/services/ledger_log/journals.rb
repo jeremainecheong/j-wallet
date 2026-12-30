@@ -12,7 +12,7 @@ module LedgerLog
     POSTINGS_SQL = <<~SQL
       SELECT p.id, p.journal_id, p.ledger_account_id, p.amount, p.currency, a.owner_type, a.owner_id, a.purpose
         FROM unnest(string_to_array(:ids, ',')::UUID[]) AS wanted (id)
-        INNER LOOKUP JOIN ledger.postings@postings_of_journal AS p ON p.journal_id = wanted.id
+        INNER LOOKUP JOIN ledger.postings AS p ON p.journal_id = wanted.id
         INNER LOOKUP JOIN ledger.ledger_accounts AS a ON a.id = p.ledger_account_id
     SQL
 

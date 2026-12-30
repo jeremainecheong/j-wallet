@@ -18,7 +18,7 @@ module Risk
                  NULL::UUID AS counterparty_id, o.id AS order_id, a.stripe_payment_method_id AS card_key,
                  CASE WHEN a.status IN ('DECLINED', 'FAILED') THEN 'DECLINED' END AS outcome,
                  (SELECT min(d.opened_at) FROM payments.payments AS p JOIN cases.disputes AS d ON d.payment_id = p.id
-                   WHERE p.payment_attempt_id = a.id AND d.reason = 'fraudulent') AS disputed_at, a.created_at AS at,
+                   WHERE p.payment_attempt_id = a.id AND p.payment_attempt_id IS NOT NULL AND d.reason = 'fraudulent') AS disputed_at, a.created_at AS at,
                  (SELECT s.id FROM orders.till_sales AS s WHERE s.order_id = o.id) AS sale_id
             FROM payments.payment_attempts AS a JOIN orders.orders AS o ON o.id = a.order_id
                  LEFT JOIN orders.funding_plans AS f ON f.id = a.funding_plan_id

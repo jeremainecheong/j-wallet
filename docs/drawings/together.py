@@ -2,7 +2,7 @@
 
 from tech import Diagram
 
-BEFORE, NOW = 129, 638  # payments a second, the most one machine takes
+BEFORE, NOW = 108, 754  # payments a second, the most one machine takes
 TRIPS_BEFORE, TRIPS_NOW = 18, 7  # to the database: for one payment, for a whole group
 ALT = (
     f"Group commit. Before, each payment made {TRIPS_BEFORE} trips to the database and a commit of its own: {BEFORE} a second at most. Now whoever finds a lane free "

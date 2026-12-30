@@ -24,7 +24,7 @@ module Placement
       { name: "rewards.programs", key: %i[id], part: "settings", shop: :merchant_id },
       { name: "ledger.ledger_accounts", key: %i[id], shop: :owner_id, ledger: true },
       { name: "ledger.journals", key: %i[id], shop: :journal, ledger: true },
-      { name: "ledger.postings", key: %i[id], shop: :journal, ledger: true },
+      { name: "ledger.postings", key: %i[journal_id id], shop: :journal, ledger: true },
       { name: "ledger.balances", key: %i[ledger_account_id], shop: { ledger_account_id: "ledger.ledger_accounts" } },
       { name: "ledger.balance_shards", key: %i[ledger_account_id shard],
         shop: { ledger_account_id: "ledger.ledger_accounts" } },

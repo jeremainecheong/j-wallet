@@ -26,7 +26,7 @@ module Payouts
     OWN_FROM = <<~SQL
       (SELECT *, unnest(ARRAY[journal_id, remainder_journal_id, waive_journal_id]) AS own_journal_id
          FROM funds.payouts WHERE id = :payout_id) AS po
-      INNER LOOKUP JOIN ledger.postings@postings_of_journal AS p
+      INNER LOOKUP JOIN ledger.postings AS p
              ON p.journal_id = po.own_journal_id AND (p.amount < 0) = (p.journal_id = po.journal_id)
     SQL
 
@@ -36,7 +36,7 @@ module Payouts
       items AS MATERIALIZED (
         SELECT i.posting_id AS id, i.amount, p.created_at, j.kind, j.reference_type, j.reference_id
           FROM funds.payout_items AS i
-          INNER LOOKUP JOIN ledger.postings AS p ON p.id = i.posting_id
+          INNER LOOKUP JOIN ledger.postings AS p ON p.journal_id = i.journal_id AND p.id = i.posting_id
           INNER LOOKUP JOIN ledger.journals AS j ON j.id = i.journal_id
          WHERE i.payout_id = :payout_id),
       lines AS (
@@ -45,7 +45,7 @@ module Payouts
         SELECT p.id, p.amount, p.created_at, j.kind, j.reference_type, j.reference_id
           FROM items
           INNER LOOKUP JOIN funds.release_items AS ri ON ri.release_id = items.reference_id
-          INNER LOOKUP JOIN ledger.postings AS p ON p.id = ri.posting_id
+          INNER LOOKUP JOIN ledger.postings AS p ON p.journal_id = ri.journal_id AND p.id = ri.posting_id
           INNER LOOKUP JOIN ledger.journals AS j ON j.id = p.journal_id
          WHERE items.kind = 'funds_release' AND j.kind <> 'funds_release'
         UNION ALL
@@ -121,14 +121,17 @@ module Payouts
 
     # A line's time, only if it is a line of this payout.
     CURSOR_SQL = <<~SQL.freeze
-      SELECT p.created_at FROM ledger.postings AS p
-       WHERE p.id = :id AND (
-         EXISTS (SELECT 1 FROM funds.payout_items AS i WHERE i.posting_id = p.id AND i.payout_id = :payout_id)
-         OR EXISTS (SELECT 1 FROM funds.release_items AS ri
-                      INNER LOOKUP JOIN funds.releases AS r ON r.id = ri.release_id
-                      INNER JOIN funds.payout_items AS i ON i.journal_id = r.journal_id AND i.payout_id = :payout_id
-                     WHERE ri.posting_id = p.id)
-         OR p.id IN (SELECT p.id FROM #{OWN_FROM}))
+      SELECT p.created_at
+        FROM (SELECT i.journal_id FROM funds.payout_items AS i WHERE i.posting_id = :id AND i.payout_id = :payout_id
+              UNION ALL
+              SELECT ri.journal_id FROM funds.release_items AS ri
+                INNER LOOKUP JOIN funds.releases AS r ON r.id = ri.release_id
+                INNER JOIN funds.payout_items AS i ON i.journal_id = r.journal_id AND i.payout_id = :payout_id
+               WHERE ri.posting_id = :id
+              UNION ALL
+              SELECT p.journal_id FROM #{OWN_FROM} WHERE p.id = :id) AS found
+        INNER LOOKUP JOIN ledger.postings AS p ON p.journal_id = found.journal_id AND p.id = :id
+       LIMIT 1
     SQL
 
     OLDEST = ["0001-01-01T00:00:00Z", "00000000-0000-0000-0000-000000000000"].freeze

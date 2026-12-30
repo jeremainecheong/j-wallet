@@ -22,7 +22,9 @@ module Risk
              extract(epoch FROM created_at)::FLOAT8 AS seconds, looked_up
         FROM (SELECT v.c0 AS part, v.c1 AS looked_up, a.*,
                      row_number() OVER (PARTITION BY v.c1 ORDER BY a.created_at DESC) AS place
-                FROM %<keys>s INNER LOOKUP JOIN risk.assessments AS a ON a.%<column>s = v.c1::%<type>s AND a.created_at > %<since>s)
+                FROM %<keys>s
+                INNER LOOKUP JOIN risk.assessments AS a
+                      ON a.%<column>s = v.c1::%<type>s AND a.created_at > now() - INTERVAL '%<seconds>d seconds')
        WHERE place <= %<limit>s
     SQL
     DECLINED_SQL = <<~SQL
@@ -98,7 +100,8 @@ module Risk
         ids = request.values_at(:order_id, :from_wallet_id)
         [n, *ids] if ids.all? { Jwallet::Shared::Ids.uuid?(it) }
       end
-      asked.empty? ? {} : @db.fetch(format(SUBJECTS_SQL, BULK.rows_sql(@db, %w[INT8 UUID UUID], asked))).to_hash(:n)
+      found = BULK::Reading.of(asked.any? ? format(SUBJECTS_SQL, BULK.rows_sql(@db, %w[INT8 UUID UUID], asked)) : nil)
+      BULK.read(@db, found:).fetch(:found).to_h { [it[:n], it] }
     end
 
     def attempt(request, row)
@@ -120,10 +123,9 @@ module Risk
 
     # Gives {key looked up => [Past]}, at most the window's limit for each.
     def looking_up(window, keys)
-      since = (Time.now - window.seconds).utc.iso8601(6)
+      keys = BULK.rows_sql(@db, %w[STRING STRING], keys.map { [window.part, it] })
       sql = format(HISTORY_SQL, column: window.column, type: TYPES.fetch(window.column), limit: window.limit,
-                                since: @db.literal(Sequel.cast(since, :timestamptz)),
-                                keys: BULK.rows_sql(@db, %w[STRING STRING], keys.map { [window.part, it] }))
+                                seconds: window.seconds, keys:)
       BULK::Reading.of(sql) do |rows|
         rows.group_by { it.delete(:looked_up) }.transform_values do |list|
           list.map { Past.new(**it) }.sort_by { |past| -past.seconds }

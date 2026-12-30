@@ -28,11 +28,11 @@ balance with its postings each hour.
 Payments that wait at the same moment are paid in one transaction, and each still gets a journal, an event and an answer of its own. Nobody waits
 for a group to fill: one payment on its own goes at once, and groups grow only while others are at work.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/together-dark.svg"><img src="../images/together-light.svg" width="100%" alt="Group commit. Before, each payment made 18 trips to the database and a commit of its own: 129 a second at most. Now whoever finds a lane free takes everybody who is waiting, and pays them all in one SERIALIZABLE transaction with 7 trips: 638 a second. A payment on its own waits for nobody. Somebody whose wallet the other lane is busy with waits for the next group. Each payment keeps a journal, an event and a key of its own."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/together-dark.svg"><img src="../images/together-light.svg" width="100%" alt="Group commit. Before, each payment made 18 trips to the database and a commit of its own: 108 a second at most. Now whoever finds a lane free takes everybody who is waiting, and pays them all in one SERIALIZABLE transaction with 7 trips: 754 a second. A payment on its own waits for nobody. Somebody whose wallet the other lane is busy with waits for the next group. Each payment keeps a journal, an event and a key of its own."></picture>
 
 | Paying for orders that are ready | Before | Now |
 | --- | --- | --- |
-| The most one machine takes | 129 a second | 638 a second |
+| The most one machine takes, three rounds taking turns | 95 to 128 a second | 723 to 929 a second |
 | 32 people paying without a pause | 126 a second, median 225 ms | 297 a second, median 105 ms |
 | Making the order as well, all at one shop | 79 a second | 241 a second |
 | One person at a time | the same | the same |
@@ -46,8 +46,14 @@ jwallet-loadgen run --scenarios ready-orders --threads 300 --target 127.0.0.1:50
 - **The size of a group is found out**, the way TCP finds out how much a network carries: larger while it stays quick, smaller when it does not.
 - **Lanes keep out of each other's way.** A payment from a wallet the other lane is busy with waits for the next group instead of in the database.
 - **One trip for many reads.** All of a group's locks and lookups go to the database in one message: 7 trips for a group where one payment took 18.
+- **Fewer copies of a payment.** Nine index entries went, among them ones that only repeated what a stricter index already said. A ledger line is
+  now kept beside its journal, so finding it takes no second lookup.
+- **Planned once.** CockroachDB planned every statement again, because the ids in it were new. Now core sends ids, times and JSON
+  beside the text ([`Remembered`](../../ruby/gems/jwallet-shared/lib/jwallet/shared/remembered.rb) for groups,
+  [`PlannedOnce`](../../ruby/gems/jwallet-shared/lib/jwallet/shared/planned_once.rb) for every other query). Statuses stay in the text, because they
+  decide which partial index can be used. Over HTTP this and the lighter payment let one machine finish about 12% more requests.
 
-It is 4.9 times as fast, not the ten we aimed for. The [decision](0024-payments-that-arrive-together-share-a-transaction.md) says what is in the way
+It is 7 times as fast, not the ten we aimed for. The [decision](0024-payments-that-arrive-together-share-a-transaction.md) says what is in the way
 and what we would not give up for it.
 
 ## Overload: payments go first

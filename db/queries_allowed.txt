@@ -4,6 +4,9 @@
 ^SELECT \* FROM (accounts\.sessions|ops\.operator_sessions) ORDER BY created_at DESC LIMIT _$
 FROM integration\.(outbox|emails) WHERE
 ^SELECT count\(\*\) AS count FROM ledger\.journals LIMIT _$
+^SELECT (\*|id) FROM ledger\.journals WHERE \(\(reference_type (=|IN)
+^SELECT journal_id FROM ledger\.postings WHERE \(id IN
+FROM public\.remembered_spec\b
 ^SELECT action.* FROM audit\.events WHERE \(target = _\) ORDER BY occurred_at$
 ^SELECT _ AS one FROM customers\.messages WHERE \(buyer_id = _\) LIMIT _$
 ^SELECT response FROM integration\.idempotency_requests WHERE \(idem_key = _\) LIMIT _$

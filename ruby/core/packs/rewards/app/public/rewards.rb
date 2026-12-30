@@ -34,7 +34,7 @@ module Rewards
   MEMBERS = Sequel[:rewards][:members]
   VISITS = Sequel[:rewards][:visits]
   # An order's captured payments. The same as Payments::CAPTURED, which this pack may not name.
-  CAPTURED = Sequel.lit("payments.payments@{FORCE_INDEX=payments_one_success_per_order_method,NO_FULL_SCAN}").freeze
+  CAPTURED = Sequel.lit("payments.payments@{FORCE_INDEX=payments_one_per_order_method,NO_FULL_SCAN}").freeze
   ACCOUNT = "rewards"
   CLAIM_DAYS = 30
 
