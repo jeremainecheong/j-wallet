@@ -55,6 +55,9 @@ module Billing
     Rates.new(db).apply_plan(Accounts.lock!(db, organisation_id), Catalog.free(db), reason: "signed up")
   end
 
+  # What the shop pays per payment.
+  def rates(db, merchant_id) = Rates.of(Merchants.find!(db, merchant_id))
+
   def account_id_for(db, merchant_id) = Accounts.for_merchant(db, merchant_id)[:id]
 
   def merchant_ids(db, account_id) = Accounts.merchant_ids(db, account_id)

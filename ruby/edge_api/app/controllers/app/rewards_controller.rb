@@ -18,7 +18,7 @@ module App
 
     def show
       found = CoreClient.rewards.get_rewards(V1::GetRewardsRequest.new(merchant_id:), deadline:)
-      rates = CoreClient.billing.get_billing(V1::GetBillingRequest.new(merchant_id:), deadline:).rates
+      rates = CoreClient.billing.get_merchant_rates(V1::GetMerchantRatesRequest.new(merchant_id:), deadline:)
       render json: { **RewardsPresenter.call(found), "rates" => BillingPresenter.rates(rates) }
     end
 

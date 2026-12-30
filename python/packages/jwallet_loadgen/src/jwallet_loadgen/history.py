@@ -1145,6 +1145,12 @@ def write(db_url: str, books: Books, host: str) -> None:
             ).fetchone()
         print(f"{name}: {job[3]:,} rows in {time.perf_counter() - began:.0f} s", flush=True)
 
+    def count(name: str) -> None:
+        began = time.perf_counter()
+        with psycopg.connect(db_url, autocommit=True) as conn:
+            conn.execute(f"ANALYZE {name}")
+        print(f"{name}: counted in {time.perf_counter() - began:.0f} s", flush=True)
+
     with psycopg.connect(db_url, autocommit=True) as conn:
         for setting, value in IN_A_HURRY.items():
             conn.execute(f"SET CLUSTER SETTING {setting} = {value}")
@@ -1155,6 +1161,10 @@ def write(db_url: str, books: Books, host: str) -> None:
             for setting in IN_A_HURRY:
                 conn.execute(f"RESET CLUSTER SETTING {setting}")
         _credit_the_known(conn, books)
+    # Without its counts the database takes every table for empty, and reads all of it to find one row. Left to
+    # itself it gets round to them within the hour.
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        list(pool.map(count, TABLES))
 
 
 def _credit_the_known(conn: psycopg.Connection, books: Books) -> None:

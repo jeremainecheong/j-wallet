@@ -20,7 +20,7 @@ RSpec.describe "Dashboard rewards", type: :request do
   before do
     CoreClient.stub!(rewards: rewards_stub, billing: billing_stub)
     rates = PB::Rates.new(card_fee_bps: 330, card_fee_fixed: 30, wallet_fee_bps: 150)
-    allow(billing_stub).to receive(:get_billing).and_return(PB::Billing.new(rates:))
+    allow(billing_stub).to receive(:get_merchant_rates).and_return(rates)
     allow(rewards_stub).to receive(:get_rewards).with(PB::GetRewardsRequest.new(merchant_id:), any_args).and_return(results)
     allow(rewards_stub).to receive_messages(set_reward_program: program, end_reward_program: PB::EndRewardProgramResponse.new)
     sign_in_as(:owner)

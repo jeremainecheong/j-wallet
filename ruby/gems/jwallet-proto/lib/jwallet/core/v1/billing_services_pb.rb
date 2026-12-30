@@ -22,6 +22,8 @@ module Jwallet
           rpc :ListPlans, ::Jwallet::Core::V1::ListPlansRequest, ::Jwallet::Core::V1::ListPlansResponse
           # Opens the merchant's billing account on the free plan if it has none.
           rpc :GetBilling, ::Jwallet::Core::V1::GetBillingRequest, ::Jwallet::Core::V1::Billing
+          # What one shop pays per payment, without counting its usage as GetBilling does.
+          rpc :GetMerchantRates, ::Jwallet::Core::V1::GetMerchantRatesRequest, ::Jwallet::Core::V1::Rates
           rpc :ListBillingInvoices, ::Jwallet::Core::V1::ListBillingInvoicesRequest, ::Jwallet::Core::V1::ListBillingInvoicesResponse
           # Rates agreed with one merchant. Unset rates go back to the plan's.
           rpc :SetMerchantRates, ::Jwallet::Core::V1::SetMerchantRatesRequest, ::Jwallet::Core::V1::Rates

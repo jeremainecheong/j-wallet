@@ -25,7 +25,7 @@ module Jwallet
           %w[record_bank_account run_bank_topup_sweep] => %w[orchestrator]
         },
         "BillingService" => {
-          %w[list_plans get_billing list_billing_invoices set_merchant_rates] => %w[edge_api],
+          %w[list_plans get_billing get_merchant_rates list_billing_invoices set_merchant_rates] => %w[edge_api],
           %w[get_plan_change get_billing_refs record_billing_customer record_checkout_session apply_subscription_snapshot
              apply_invoice_snapshot list_usage_charges record_usage_charge list_accounts_to_sync
              roll_up_usage] => %w[orchestrator]
