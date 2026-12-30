@@ -36,8 +36,9 @@ module Jwallet
       # Stripe calls carry idempotency keys derived from the payout id and look
       # up our reference before creating, so a retry never sends a second
       # transfer or payout. A Stripe call's unknown outcome is retried with
-      # the same key; only Stripe's definite refusal (a non-retryable error)
-      # releases money.
+      # the same key; only Stripe's definite refusal of this very request
+      # releases money. An answer that our API key is not valid says nothing
+      # about an earlier try whose answer was lost (docs/correctness.md).
       class PayoutWorkflow < Temporalio::Workflow::Definition
         workflow_name "PayoutWorkflow"
 
@@ -52,10 +53,13 @@ module Jwallet
         # How long after paid to keep listening for a late payout.failed.
         LATE_FAILURE_WINDOW = 10 * 24 * 60 * 60
         # Stripe definitely refused, so nothing was created.
-        STRIPE_REJECTIONS = %w[StripeInvalidRequest StripePermission StripeAuthentication StripeCardError].freeze
+        STRIPE_REJECTIONS = %w[StripeInvalidRequest StripeCardError].freeze
+        # Stripe did not let us in, so it did not say what became of an
+        # earlier try, and the look-up before each create was refused as well.
+        STRIPE_LOCKED_OUT = %w[StripePermission StripeAuthentication].freeze
         # Not retried, but no proof that nothing was created either: the run
         # fails, and the next one looks the object up first.
-        STRIPE_FINAL = [*STRIPE_REJECTIONS, "StripeIdempotencyMismatch"].freeze
+        STRIPE_FINAL = [*STRIPE_REJECTIONS, *STRIPE_LOCKED_OUT, "StripeIdempotencyMismatch"].freeze
         # Card money reaches the platform's Stripe balance days after the sale.
         # Until enough has arrived, ask again this often, for this long.
         FUNDS_RETRY_INTERVAL = 60 * 60
@@ -309,13 +313,19 @@ module Jwallet
           code.to_s.empty? ? cause.type.gsub(/(?<!^)([A-Z])/, '_\\1').downcase : code
         end
 
+        # Runs that began before STRIPE_LOCKED_OUT was set apart replay as they were.
+        def refusal?(type)
+          STRIPE_REJECTIONS.include?(type) ||
+            (STRIPE_LOCKED_OUT.include?(type) && !Temporalio::Workflow.patched("locked-out-is-no-refusal"))
+        end
+
         # Returns the activity's result, or {rejected: type, code:} when Stripe
         # definitely refused, so nothing was created.
         def stripe_or_rejection(activity, input)
           stripe(activity, input)
         rescue Temporalio::Error::ActivityError => e
           cause = e.cause
-          raise unless cause.is_a?(Temporalio::Error::ApplicationError) && STRIPE_REJECTIONS.include?(cause.type)
+          raise unless cause.is_a?(Temporalio::Error::ApplicationError) && refusal?(cause.type)
 
           { rejected: cause.type, code: rejection_code(cause) }
         end
