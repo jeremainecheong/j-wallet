@@ -229,6 +229,19 @@ RSpec.describe Reports, :db do
     end
   end
 
+  it "leaves a shop to whoever is working it out, unless they never come back" do
+    at(3) { sell(10_00) }
+    row = db[described_class::SHOPS].where(merchant_id: shop)
+    db[described_class::SHOPS].insert(merchant_id: shop, time_zone: "UTC", version: 0, taken_by: key,
+                                      taken_until: Sequel.lit("now() + INTERVAL '1 minute'"))
+    expect(described_class::Rollup.new(db, shop).call(seconds: 5)).to be(false)
+    expect(row.get(:built_through)).to be_nil
+
+    row.update(taken_until: Sequel.lit("now() - INTERVAL '1 second'"))
+    expect(described_class::Rollup.new(db, shop).call(seconds: 5)).to be(true)
+    expect(row.get(%i[taken_by taken_until])).to eq([nil, nil])
+  end
+
   it "goes on by itself until every day is worked out, however many steps that takes" do
     stub_const("Reports::Rollup::CHANGES", 2)
     [9, 7, 4, 2].each { |days| at(days) { 2.times { sell(1_00) } } }

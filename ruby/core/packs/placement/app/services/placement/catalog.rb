@@ -46,7 +46,8 @@ module Placement
     # some worked out from the copy that is there.
     AT_HOME = %w[
       billing.rate_changes billing.usage_daily billing.usage_rollups customers.campaigns customers.consent_log
-      customers.consents customers.customers customers.messages customers.shops customers.visits funds.payout_schedules
+      customers.consents customers.customers customers.figures customers.messages customers.shops customers.visits
+      funds.payout_schedules
       integration.merchant_webhook_deliveries integration.merchant_webhook_endpoints onboarding.api_keys
       onboarding.capability_requests onboarding.legal_entities onboarding.payout_accounts onboarding.people
       onboarding.staff_settings reports.accounts reports.books reports.emails reports.hours reports.items reports.shops
