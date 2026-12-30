@@ -50,6 +50,7 @@ class Scenario:
         self.wallet_count = wallets
         self.funding_minor = funding_minor
         self.wallets: list[str] = []
+        self.orders = 0  # to make before the clock starts, where a scenario does that
 
     def key(self) -> str:
         return str(uuid.uuid4())
@@ -151,13 +152,16 @@ class HotMerchant(Scenario):
         return self.payment(core, rng, self.merchant)
 
     def payment(self, core: Core, rng: random.Random, merchant: str) -> Op:
-        amount = rng.randint(100, 2_500)
-        order_id = core.create_order(self.actor, self.key(), merchant, self.money(amount))
+        order_id, merchant, amount = self.order(core, rng, merchant)
         key = self.key()
         wallet = rng.choice(self.wallets)
         payload = proto.pay_with_wallet(self.actor, key, order_id, wallet)
         meta = {"wallet": wallet, "order": order_id, "amount": amount, "merchant": merchant}
         return Op("payment", ORDERS + "PayWithWallet", payload, key, meta)
+
+    def order(self, core: Core, rng: random.Random, merchant: str) -> tuple[str, str, int]:
+        amount = rng.randint(100, 2_500)
+        return core.create_order(self.actor, self.key(), merchant, self.money(amount)), merchant, amount
 
     def apply(self, exp: Expected, op: Op, reply: Reply) -> None:
         fee = proto.Money.parse(proto.decode(reply.body).get(3, b"")).amount_minor
@@ -184,4 +188,24 @@ class ManyShops(HotMerchant):
         return self.payment(core, rng, rng.choice(self.merchants))
 
 
-SCENARIOS: dict[str, type[Scenario]] = {s.name: s for s in (Spread, HotWallet, HotMerchant, ManyShops)}
+class ReadyOrders(ManyShops):
+    name = "ready-orders"
+    description = "Many shops, with the orders made before the clock starts: how fast payments alone go."
+
+    def setup(self, core: Core, threads: int) -> None:
+        super().setup(core, threads)
+        rng = random.Random(self.actor)
+
+        def one(_: int) -> tuple[str, str, int]:
+            merchant, amount = rng.choice(self.merchants), rng.randint(100, 2_500)
+            return core.create_order(self.actor, self.key(), merchant, self.money(amount)), merchant, amount
+
+        with ThreadPoolExecutor(max_workers=max(threads, 64), thread_name_prefix="setup") as ex:
+            self.ready = list(ex.map(one, range(self.orders)))
+
+    def order(self, core: Core, rng: random.Random, merchant: str) -> tuple[str, str, int]:
+        # list.pop is atomic. Once they run out, orders are made on the way and the figure is too low.
+        return self.ready.pop() if self.ready else super().order(core, rng, merchant)
+
+
+SCENARIOS: dict[str, type[Scenario]] = {s.name: s for s in (Spread, HotWallet, HotMerchant, ManyShops, ReadyOrders)}
