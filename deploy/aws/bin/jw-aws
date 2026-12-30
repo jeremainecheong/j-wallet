@@ -215,7 +215,7 @@ box_keys() {
   local file="$STATE_DIR/keys.env" key
   mkdir -p "$STATE_DIR"
   (umask 077 && touch "$file")
-  for key in JWALLET_FIELD_KEYS WEBHOOK_SECRET_KEYS MAIL_SECRETS_KEY SECRET_KEY_BASE OPS_API_TOKEN CORE_TOKEN_EDGE_API CORE_TOKEN_ORCHESTRATOR; do
+  for key in JWALLET_FIELD_KEYS WEBHOOK_SECRET_KEYS MAIL_SECRETS_KEY SECRET_KEY_BASE OPS_API_TOKEN CORE_TOKEN_EDGE_API CORE_TOKEN_ORCHESTRATOR LEDGER_LOG_KEY; do
     grep -q "^$key=" "$file" && continue
     if [[ "$key" == *_KEYS ]]; then echo "$key=k1:$(openssl rand -hex 32)"; else echo "$key=$(openssl rand -hex 32)"; fi >>"$file"
   done

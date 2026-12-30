@@ -106,6 +106,16 @@ services:
     image: jwallet/core:dev
     command: ["bin/stripe-settlements"]
 
+  # Seals every journal into a log that can only grow (docs/architecture/0023-the-books-are-sealed.md).
+  core-ledger-log:
+    <<: [*ruby-app, *worker-health]
+    image: jwallet/core:dev
+    command: ["bin/ledger-log"]
+    environment:
+      <<: *ruby-env
+      LEDGER_LOG_KEY: ${LEDGER_LOG_KEY:-6c6f63616c2d6c65646765722d6c6f672d6b65792d6e6f742d7365637265742d}
+      LEDGER_LOG_PUBLISH: ${LEDGER_LOG_PUBLISH:-}
+
   orchestrator:
     <<: [*ruby-app, *worker-health]
     image: jwallet/orchestrator:dev

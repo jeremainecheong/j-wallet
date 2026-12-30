@@ -12,6 +12,7 @@ resources:
   # Ruby: decides and moves money
   - core
   - core-settlements
+  - core-ledger-log
   - orchestrator
   - stripe-bridge
   - stripe-bridge-worker
