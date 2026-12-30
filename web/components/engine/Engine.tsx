@@ -109,7 +109,9 @@ export function Engine({ children }: { children: React.ReactNode }) {
           </p>
           {hall && <SoFar hall={hall} />}
         </div>
-        <Books burst={burst} />
+        <div aria-busy={hall === null && no === null}>
+          <Books burst={burst} />
+        </div>
       </section>
 
       <section aria-labelledby="ideas" className="mx-auto max-w-7xl px-5 pb-16 md:pb-24">
