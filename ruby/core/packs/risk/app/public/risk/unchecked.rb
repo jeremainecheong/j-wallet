@@ -8,6 +8,7 @@ module Risk
 
     def enforce!(_db, **) = nil
     def held? = false
+    def clear?(**) = true
     def review!(_db) = nil
     def record(_reference_id = nil) = nil
   end

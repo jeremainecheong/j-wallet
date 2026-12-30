@@ -99,13 +99,31 @@ module Wallet
     Jwallet::Shared::Db.require_transaction!(db)
     wallet_ids.each { |id| raise NotFound, "wallet #{id} not found" unless Jwallet::Shared::Ids.uuid?(id) }
     rows = db[WALLETS].where(id: wallet_ids).order(:id).for_share.to_hash(:id)
-    wallet_ids.map do |id|
-      wallet = rows[id] or raise NotFound, "wallet #{id} not found"
-      raise InvalidRequest, "wallet #{id} is #{wallet[:status]}" unless wallet[:status] == "ACTIVE"
-      raise InvalidRequest, "wallet #{id} holds #{wallet[:currency]}, not #{currency}" unless wallet[:currency] == currency
+    wallet_ids.map { |id| usable!(rows[id], id, currency) }
+  end
 
-      wallet
-    end
+  # Whose the wallets are and their ledger accounts, which never change:
+  # {id => {owner_id:, ledger_account_id:}}. A Bulk::Reading.
+  def owners(db, wallet_ids)
+    asked = Jwallet::Shared::Bulk.rows_sql(db, ["UUID"], wallet_ids.uniq.zip)
+    sql = "SELECT w.id, w.owner_id, w.ledger_account_id FROM #{asked} INNER LOOKUP JOIN wallet.wallets AS w ON w.id = v.c0"
+    Jwallet::Shared::Bulk::Reading.of(sql) { |rows| rows.to_h { [it[:id], it] } }
+  end
+
+  # The same lock for a transaction that makes many payments: a Bulk::Reading
+  # of {id => row} for those that exist. Ask usable! about each payment's.
+  def lock_all(db, wallet_ids)
+    Jwallet::Shared::Db.require_transaction!(db)
+    Jwallet::Shared::Bulk.finding(db, WALLETS, wallet_ids, mode: :share)
+  end
+
+  # The locked row, if money in this currency may move in or out of it.
+  def usable!(wallet, id, currency)
+    raise NotFound, "wallet #{id} not found" unless wallet
+    raise InvalidRequest, "wallet #{id} is #{wallet[:status]}" unless wallet[:status] == "ACTIVE"
+    raise InvalidRequest, "wallet #{id} holds #{wallet[:currency]}, not #{currency}" unless wallet[:currency] == currency
+
+    wallet
   end
 
   def validate_currency!(currency)

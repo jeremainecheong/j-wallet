@@ -28,6 +28,15 @@ module Risk
       raise Refused, refusal
     end
 
+    # For a caller that carries out many requests together: may this one go
+    # ahead with nothing more to do? If not, it goes through enforce! and
+    # review! by itself. known: as for enforce!.
+    def clear?(**known)
+      @attempt = @attempt.with(order_id: known[:order_id]) if known[:order_id]
+      reconsider(known) if @degraded
+      @ran = !@enforced || @verdict.action == "ALLOW"
+    end
+
     def degraded? = @degraded
 
     # A payment to take, while the shop's money is kept back.

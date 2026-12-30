@@ -64,18 +64,8 @@ module Rewards
         "credit" => Members.backing(credit) }
     end
 
-    # What a visit that pays this much earns: {stamp:, stamps: on the card
-    # afterwards, earned: minor units}.
     def earn(paid)
-      stamps = @member[:stamps]
-      nothing = { stamp: 0, stamps:, earned: 0 }
-      return nothing unless @program && Terms.earns?(@program, paid)
-      return { **nothing, earned: Terms.cashback(@program, paid) } if @program[:kind] == "CASHBACK"
-
-      full = Programs.stamps_needed(@program)
-      return { stamp: 1, stamps: stamps + 1, earned: 0 } if stamps + 1 < full
-
-      { stamp: 1, stamps: stamps + 1 - full, earned: @program[:reward_amount] }
+      Terms.outcome(@program, stamps: @member[:stamps], paid:)
     end
 
     def member_sql(stamps, credit)
