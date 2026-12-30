@@ -36,6 +36,10 @@ class Order:
     tries: int = 0
 
 
+# Payments that arrive together share a transaction in core. This many clients who mostly pay make sure they do.
+RUSH = {"wallets": 40, "threads": 120, "dearest": 150, "mix": (8, 55, 25, 12)}
+
+
 @dataclass
 class Torture:
     cores: list[Core]
@@ -43,6 +47,8 @@ class Torture:
     wallets: int = 8
     shops: int = 3
     threads: int = 24
+    dearest: int = 500  # what an order costs at most
+    mix: tuple[int, int, int, int] = (35, 18, 12, 35)  # transfers, payments, refunds, looks
     actor: str = field(default_factory=lambda: f"torture-{uuid.uuid4()}")
 
     def __post_init__(self) -> None:
@@ -150,7 +156,7 @@ class Torture:
         if open_orders and rng.random() < 0.5:
             order = rng.choice(open_orders)
         else:
-            shop, amount = rng.choice(self.shop_ids), rng.randint(1, 500)
+            shop, amount = rng.choice(self.shop_ids), rng.randint(1, self.dearest)
             try:
                 order = Order(self.create_order(shop, amount), shop, amount)
             except CoreError as e:
@@ -211,7 +217,7 @@ class Torture:
             rng = random.Random(self.seed * 1_000_003 + i)
             try:
                 while self.now() < until:
-                    rng.choices(moves, (35, 18, 12, 35))[0](rng)
+                    rng.choices(moves, self.mix)[0](rng)
             except Exception as e:  # noqa: BLE001 - a dead client must fail the run, not shorten it
                 failed.append(e)
             finally:
@@ -284,8 +290,8 @@ def _pairs(rows: list, kind=tuple):
 
 
 def run(cores: list[Core], db_url: str, seed: int, seconds: float, threads: int, nemesis=None, keep: Path | None = None,
-        books: bool = True):  # fmt: skip
-    torture = Torture(cores, seed, threads=threads)
+        books: bool = True, rush: bool = False):  # fmt: skip
+    torture = Torture(cores, seed, **({"threads": threads} | (RUSH if rush else {})))
     torture.setup()
     if books:
         with verify.connect(db_url) as conn:

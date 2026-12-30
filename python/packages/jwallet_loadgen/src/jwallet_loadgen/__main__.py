@@ -121,6 +121,7 @@ def main(argv: list[str] | None = None) -> int:
     p_tort.add_argument("--db", default=os.environ.get("LOADGEN_DATABASE_URL") or os.environ.get("ADMIN_DATABASE_URL"))
     p_tort.add_argument("--keep", type=Path, help="write each run's history here, as SEED.json")
     p_tort.add_argument("--only-history", action="store_true", help="do not also check the whole ledger")
+    p_tort.add_argument("--rush", action="store_true", help="120 clients who mostly pay, so that payments are grouped")
     p_judge = sub.add_parser("judge", help="judge histories that torture kept")
     p_judge.add_argument("histories", type=Path, nargs="+")
 
@@ -258,7 +259,7 @@ def torture_command(args: argparse.Namespace) -> int:
         breaker = nemesis.Nemesis(args.stack, kinds, random.Random(seed)) if kinds else None
         keep = args.keep / f"{seed}.json" if args.keep else None
         found, facts = torture.run(cores, args.db, seed, args.duration, args.threads, breaker, keep,
-                                   not args.only_history)  # fmt: skip
+                                   not args.only_history, args.rush)  # fmt: skip
         print(torture.markdown(found, facts), flush=True)
         good &= found.ok
     return 0 if good else 1

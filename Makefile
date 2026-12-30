@@ -130,7 +130,7 @@ copies:        ## three database servers and two copies of each service, beside 
 copies-drill:  ## take the copies away one at a time under load, and measure what people notice (needs make copies)
 	test/recovery/copies_drill.sh run
 
-torture:       ## break databases, core, the network and clocks at random while money moves, and judge what every client saw (needs make copies; SEED=1,2 DURATION=120)
+torture:       ## break databases, core, the network and clocks at random while money moves, and judge what every client saw (needs make copies; SEED=1,2 DURATION=120; RUSH=1 for many payments at once)
 	test/recovery/copies_drill.sh torture
 
 torture-mistakes: ## put known mistakes into core, one at a time, and check that torture notices (needs make copies)

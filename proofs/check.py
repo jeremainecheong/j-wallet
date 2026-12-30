@@ -166,6 +166,22 @@ MISTAKES = [
         '"commit not confirmed" is taken for "no"',
         ("NoIsFinal",),
     ),
+    Run(
+        "payments in batches",
+        "Batches",
+        "batches.cfg",
+        "halves_read_once",
+        "each half of a split batch goes by what was read for the whole",
+        ("MovedAtMostOnce", "NoWalletBelowZero", "PaidOnce", "NoIsFinal", "YesIsTrue"),
+    ),
+    Run(
+        "payments in batches",
+        "Batches",
+        "batches.cfg",
+        "all_failed",
+        "the second half of a split batch fails, and the first is told that nothing happened",
+        ("NoIsFinal",),
+    ),
 ]
 
 
