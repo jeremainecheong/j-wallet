@@ -20,6 +20,7 @@ module Funds
 
     def call(merchant_id:, currency:, as_of:)
       Jwallet::Shared::Db.require_transaction!(@db)
+      Merchants.lock_here!(@db, merchant_id)
       @merchant_id = merchant_id
       @currency = currency
       @pending = Funds.merchant_account_id(@db, merchant_id, :pending, currency) or return nil

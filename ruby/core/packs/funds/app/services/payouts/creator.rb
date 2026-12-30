@@ -50,6 +50,8 @@ module Payouts
 
       claim.take(gross: amount, fee: 0, workflow_id:, stripe_account_id: destination[:stripe_account_id],
                  **Bank.columns(destination[:bank]))
+    rescue Merchants::Elsewhere
+      skipped("the shop lives on another database for now")
     end
 
     # What is paid is only known here, inside the transaction, so the check is

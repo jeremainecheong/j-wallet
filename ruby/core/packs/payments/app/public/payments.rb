@@ -32,12 +32,22 @@ module Payments
   end
 
   # The same in the caller's transaction and under its key, for packs that
-  # take payments of their own (Subscriptions). Uses no reward.
+  # take payments of their own (Subscriptions, Placement).
   # risk is what Risk.check said before the transaction, when the buyer is here.
-  def pay_with_wallet_within(db, order_id:, wallet_id:, risk: Risk::Unchecked)
+  def pay_with_wallet_within(db, order_id:, wallet_id:, risk: Risk::Unchecked, reward: 0, expected: nil)
     Jwallet::Shared::Db.require_transaction!(db)
-    WalletPayment.new(db).within(order_id:, wallet_id:, risk:)
+    WalletPayment.new(db).within(order_id:, wallet_id:, risk:, reward:, expected:)
   end
+
+  # How pay_with_wallet knows a request again, and which refusals are final:
+  # for Placement, which settles the same keys when the shop is elsewhere.
+  def wallet_request(actor:, key:, order_id:, wallet_id:, reward: 0)
+    params = { order_id:, wallet_id: }
+    params[:reward] = reward unless reward.zero?
+    { actor:, operation: WalletPayment::OPERATION, key:, params: }
+  end
+
+  def wallet_refusals = WalletPayment::REFUSALS
 
   # Pays a CREATED order whose prepaid money covers all of it, once per
   # idempotency key. expected is the order's price the buyer saw. Without an
@@ -76,6 +86,7 @@ module Payments
   def lock_for_refund!(db, payment_id)
     Jwallet::Shared::Db.require_transaction!(db)
     payment = with_merchant(db, db[TABLE].where(id: payment_id).for_update, payment_id)
+    Merchants.lock_here!(db, payment[:merchant_id])
     unless payment[:status] == "SUCCEEDED"
       raise Refunds::NotRefundable, "payment #{payment_id} is #{payment[:status]}, not captured"
     end
@@ -100,6 +111,12 @@ module Payments
     raise NotFound, "order #{order_id} not found" unless Jwallet::Shared::Ids.uuid?(order_id)
 
     ids = db[TABLE].where(order_id:, status: "SUCCEEDED").order(:id).select_map(%i[id method])
+    if ids.empty?
+      # Perhaps it was made or paid on another cluster, and this copy lags
+      # behind. "Not paid" would be final, so it is only said where it is known.
+      merchant_id = Orders.merchant_id_of(db, order_id) or raise NotFound, "order #{order_id} not found"
+      Merchants.lock_here!(db, merchant_id)
+    end
     ids.sort_by { |id, method| [REFUND_ORDER.index(method), id] }.map { |id, _| lock_for_refund!(db, id) }
   end
 

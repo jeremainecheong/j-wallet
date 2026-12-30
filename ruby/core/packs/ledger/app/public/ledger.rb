@@ -41,6 +41,9 @@ module Ledger
   # transaction that began before the account was committed cannot see it, and
   # would fail on a new shop's first sales; asking the database moves such a
   # transaction forward instead.
+  #
+  # The database is part of the key: a shop that moved has accounts on two
+  # clusters, and the platform's own differ on each.
   module AccountIds
     SETTLED = 10
     @ids = {}
@@ -48,18 +51,18 @@ module Ledger
 
     module_function
 
-    def fetch(key)
-      id, since = @lock.synchronize { @ids[key] }
+    def fetch(db, key)
+      id, since = @lock.synchronize { @ids[[db, key]] }
       id if id && now - since >= SETTLED
     end
 
     def store_after_commit(db, key, id)
-      return store(key, id) unless db.in_transaction?
+      return store(db, key, id) unless db.in_transaction?
 
-      db.after_commit(savepoint: true) { store(key, id) }
+      db.after_commit(savepoint: true) { store(db, key, id) }
     end
 
-    def store(key, id) = @lock.synchronize { @ids[key] ||= [id, now] }
+    def store(db, key, id) = @lock.synchronize { @ids[[db, key]] ||= [id, now] }
     def clear = @lock.synchronize { @ids.clear }
     def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
   end
@@ -124,7 +127,7 @@ module Ledger
   def account_for(db, owner_type:, owner_id:, purpose:, currency:, non_negative: true)
     Jwallet::Shared::Db.require_transaction!(db)
     key = { owner_type:, owner_id:, purpose:, currency: }
-    cached = AccountIds.fetch(key)
+    cached = AccountIds.fetch(db, key)
     return cached if cached
 
     created = db[ACCOUNTS].insert_conflict(target: %i[owner_type owner_id purpose currency]).returning(:id)
@@ -138,7 +141,7 @@ module Ledger
   # A platform account from the seed data, for example "test_funding".
   def platform_account(db, purpose, currency)
     key = { owner_type: "platform", owner_id: nil, purpose:, currency: }
-    AccountIds.fetch(key) || begin
+    AccountIds.fetch(db, key) || begin
       id = db[ACCOUNTS].where(key).get(:id) or raise UnknownAccount, "no platform account #{purpose} in #{currency}"
       AccountIds.store_after_commit(db, key, id)
       id

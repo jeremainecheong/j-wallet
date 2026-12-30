@@ -1,0 +1,88 @@
+# frozen_string_literal: true
+
+# Which cluster a shop lives on. Everybody starts in the home cluster, and
+# most stay there. A shop can be moved to another, separate CockroachDB
+# cluster while it takes payments, and back.
+#
+# The rule everything rests on: a shop's money is only ever changed on the
+# cluster whose onboarding.merchants row says lives_here, and at most one
+# says so. The use cases check it in their own transaction
+# (Merchants::Elsewhere). What this module adds is only convenience on top:
+# it finds the right cluster, and waits out the moment in which neither
+# takes payments. A wrong guess here costs a try, never money.
+#
+# With no second cluster configured every method goes straight home.
+module Placement
+  # The platform account that stands for everybody on the other side.
+  OTHER = "other_cluster"
+
+  # Between two clusters for longer than a request may wait.
+  class Moving < StandardError
+    def initialize = super("this shop is moving, retry with the same idempotency key")
+  end
+
+  class InvalidRequest < StandardError; end
+
+  # Another mover took over the shop meanwhile. This one starts again from
+  # what the databases say.
+  class Overtaken < StandardError; end
+
+  module_function
+
+  # Runs the block with the cluster the order's, payment's or merchant's shop
+  # lives on. The block changes something, and raises Merchants::Elsewhere
+  # when it was the wrong one.
+  def write(home, **id, &) = Route.new(home, **id).write(&)
+
+  # The same for a block that only reads.
+  def read(home, **id, &) = Route.new(home, **id).read(&)
+
+  # Payments.pay_with_wallet, wherever the shop lives.
+  def pay_with_wallet(home, order_id:, **request)
+    return Payments.pay_with_wallet(home, order_id:, **request) if Clusters.alone?
+
+    Crossing.resume(home, **request.slice(:actor, :key))
+    write(home, order_id:) do |cluster|
+      next Payments.pay_with_wallet(home, order_id:, **request) if cluster.home?
+
+      Crossing.start(home, cluster, order_id:, **request)
+    end
+  end
+
+  # Runs a refund where the shop lives, and brings what it gave a wallet home.
+  def refund(home, **id)
+    write(home, **id) do |cluster|
+      result = yield(cluster.db)
+      Homecoming.new(home, cluster).after_refund(**id) unless cluster.home?
+      result
+    end
+  end
+
+  # Finishes what a stopped process left halfway: payments sent across and
+  # refunds on their way home. Returns how many. Run by bin/mover.
+  def sweep(home, older_than: 30)
+    Clusters.others.sum { Homecoming.new(home, it).call } + Crossing.settle_old(home, older_than:)
+  end
+
+  # Daily work that goes through every shop, on each cluster in turn: yields its
+  # database. A cluster only touches the shops that live on it.
+  def each_other(&) = Clusters.others.map(&:db).each(&)
+
+  # Asks for a shop to live on the named cluster. bin/mover does the work.
+  # Raises InvalidRequest with everything that stands in the way.
+  def move(home, merchant_id:, to:) = Plan.new(home, merchant_id).move(to)
+
+  # Someone to look after one shop's move, for bin/mover and the drills.
+  def caretaker(home, merchant_id, cluster:, **) = Caretaker.new(home, merchant_id, cluster, **)
+
+  # Compares every row of a shop on both clusters and what the clusters owe
+  # each other. For when nothing is under way. Returns what is wrong: {} is good.
+  def differences(home, merchant_id)
+    away = Clusters.others.first
+    { rows: Catalog::PARTS.reduce({}) { |all, part| all.merge(Audit.differences(home, away.db, merchant_id, part:)) },
+      owed: Audit.owed(home, away.db) }.reject { |_, found| found.empty? }
+  end
+
+  # [{merchant_id:, wanted:, lives_on:, behind:}] for the shops being looked after.
+  def status(home) = Plan.all(home)
+end

@@ -21,27 +21,36 @@ module Jwallet
           dispute_check = ->(payment_ids) { Disputes.refund_blocker(@db, payment_ids) }
           args = { **idempotency(request), amount:, reason: request.reason, dispute_check: }
           refunds = if request.order_id.empty?
-                      [Refunds.create(@db, **args, payment_id: request.payment_id)]
+                      Placement.refund(@db, payment_id: request.payment_id) do |db|
+                        [Refunds.create(db, **args, payment_id: request.payment_id)].map { refund_proto(it, db) }
+                      end
                     else
-                      Refunds.create_for_order(@db, **args, order_id: request.order_id)
+                      Placement.refund(@db, order_id: request.order_id) do |db|
+                        Refunds.create_for_order(db, **args, order_id: request.order_id).map { refund_proto(it, db) }
+                      end
                     end
-          protos = refunds.map { |refund| refund_proto(refund) }
-          V1::CreateRefundResponse.new(refund: protos.first, refunds: protos)
+          V1::CreateRefundResponse.new(refund: refunds.first, refunds:)
         end
       end
 
       def get_refund(request, _call)
-        handle { V1::GetRefundResponse.new(refund: refund_proto(Refunds.find!(@db, request.id))) }
+        handle do
+          Placement.read(@db, refund_id: request.id) do |cluster|
+            V1::GetRefundResponse.new(refund: refund_proto(Refunds.find!(cluster.db, request.id), cluster.db))
+          end
+        end
       end
 
       def list_refunds(request, _call)
         return list_order_refunds(request.order_id) unless request.order_id.empty?
 
         handle do
-          payment = Payments.find!(@db, request.payment_id)
-          V1::ListRefundsResponse.new(refunds: Refunds.for_payment(@db, payment[:id]).map { |refund| refund_proto(refund) },
-                                      remaining: V1::Money.new(amount_minor: Refunds.remaining(@db, payment),
-                                                               currency: payment[:currency]))
+          Placement.read(@db, payment_id: request.payment_id) do |cluster|
+            payment = Payments.find!(cluster.db, request.payment_id)
+            refunds = Refunds.for_payment(cluster.db, payment[:id]).map { refund_proto(it, cluster.db) }
+            remaining = V1::Money.new(amount_minor: Refunds.remaining(cluster.db, payment), currency: payment[:currency])
+            V1::ListRefundsResponse.new(refunds:, remaining:)
+          end
         end
       end
 
@@ -70,11 +79,13 @@ module Jwallet
 
       def list_order_refunds(order_id)
         handle do
-          order = Orders.find!(@db, order_id)
-          payments = Payments.succeeded_for_order(@db, order[:id])
-          remaining = payments.sum { |payment| Refunds.remaining(@db, payment) }
-          V1::ListRefundsResponse.new(refunds: Refunds.for_order(@db, order[:id]).map { |refund| refund_proto(refund) },
-                                      remaining: V1::Money.new(amount_minor: remaining, currency: order[:currency]))
+          Placement.read(@db, order_id:) do |cluster|
+            order = Orders.find!(cluster.db, order_id)
+            payments = Payments.succeeded_for_order(cluster.db, order[:id])
+            remaining = payments.sum { |payment| Refunds.remaining(cluster.db, payment) }
+            V1::ListRefundsResponse.new(refunds: Refunds.for_order(cluster.db, order[:id]).map { refund_proto(it, cluster.db) },
+                                        remaining: V1::Money.new(amount_minor: remaining, currency: order[:currency]))
+          end
         end
       end
     end

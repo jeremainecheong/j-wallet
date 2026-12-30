@@ -1,0 +1,13 @@
+# Which database cluster a shop lives on, and moving it to another one while
+# it takes payments (docs/architecture/0023).
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/funds
+  - packs/integration
+  - packs/ledger
+  - packs/onboarding
+  - packs/orders
+  - packs/payments
+  - packs/risk
+  - packs/wallet

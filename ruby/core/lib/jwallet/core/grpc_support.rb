@@ -64,6 +64,8 @@ module Jwallet
         fail_with GRPC::FailedPrecondition, e.message, "refund_state_conflict"
       rescue Ledger::InsufficientFunds
         fail_with GRPC::FailedPrecondition, "insufficient funds", "insufficient_funds"
+      rescue Placement::Moving, Merchants::Elsewhere
+        fail_with GRPC::Unavailable, "this shop is moving, retry with the same idempotency key", "shop_moving"
       rescue Jwallet::Shared::Db::RetriesExhausted => e
         Telemetry.logger.warn(event: "database.contention", message: e.message.lines.first.strip)
         # Nothing committed; the client may retry with the same idempotency key.

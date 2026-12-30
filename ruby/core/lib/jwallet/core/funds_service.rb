@@ -20,7 +20,7 @@ module Jwallet
       def get_merchant_balances(request, _call)
         handle do
           merchant_id = Funds.find_merchant!(@db, request.merchant_id)
-          amounts = Funds.balances(@db, merchant_id, request.currency)
+          amounts = Placement.read(@db, merchant_id:) { |cluster| Funds.balances(cluster.db, merchant_id, request.currency) }
           proto = ->(amount) { V1::Money.new(amount_minor: amount, currency: request.currency) }
           V1::GetMerchantBalancesResponse.new(**amounts.transform_values(&proto))
         end
@@ -72,6 +72,7 @@ module Jwallet
           holds = request.after_merchant_id.empty? ? Funds.release_due(@db, now:, stop_at:) : 0
           result = Funds.release_all_pending(@db, currency: request.currency, as_of: now - request.settle_delay_seconds,
                                                   after: request.after_merchant_id[/.+/], stop_at:)
+          release_elsewhere(result, request, now, stop_at) unless result.fetch("more")
           money_in = ->(amount) { V1::Money.new(amount_minor: amount, currency: request.currency) }
           V1::RunReleasesResponse.new(merchants_released: result.fetch("merchants"), holds_released: holds,
                                       released: money_in.call(result.fetch("amount_minor")),
@@ -81,6 +82,14 @@ module Jwallet
       end
 
       private
+
+      # Adds what is released for shops on another cluster to `result`.
+      def release_elsewhere(result, request, now, stop_at)
+        Placement.each_other do |db|
+          there = Funds.release_all_pending(db, currency: request.currency, as_of: now - request.settle_delay_seconds, stop_at:)
+          %w[merchants amount_minor reserved_minor].each { result[it] += there.fetch(it) }
+        end
+      end
 
       def presence(value) = value.to_s.empty? ? nil : value
 

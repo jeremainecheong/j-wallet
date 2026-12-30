@@ -60,6 +60,13 @@ module Idempotency
     response
   end
 
+  # The answer a key already has: its response, its refusal raised again, or nil
+  # when it was never settled. Changes nothing.
+  def settled(db, actor:, operation:, key:, params:, refusals: {})
+    row = db[TABLE].where(actor:, operation:, idem_key: key).first
+    row && replay(row, fingerprint(params), refusals)
+  end
+
   def fingerprint(params)
     Digest::SHA256.digest(JSON.generate(params.sort_by { |k, _| k.to_s }.to_h))
   end

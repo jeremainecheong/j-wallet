@@ -120,7 +120,11 @@ module Orders
   # Locks an order that nobody has started to pay, or refuses. Returns the row.
   def lock_unpaid!(db, order_id)
     order = lock!(db, order_id)
-    raise NotPayable, "order #{order_id} is #{order[:status]}" unless order[:status] == "CREATED"
+    unless order[:status] == "CREATED"
+      # A copy of a shop that lives elsewhere must not have the last word on it.
+      Merchants.lock_here!(db, order[:merchant_id])
+      raise NotPayable, "order #{order_id} is #{order[:status]}"
+    end
 
     order
   end

@@ -164,6 +164,8 @@ module Funds
     released = waiting.lazy.take_while { stop_at.nil? || seen.zero? || clock < stop_at }.filter_map do |merchant_id|
       seen += 1
       release_pending(db, merchant_id:, currency:, as_of:)
+    rescue Merchants::Elsewhere
+      nil # it left for another cluster a moment ago
     end.to_a
     { "merchants" => released.size, "amount_minor" => released.sum { |r| r["amount_minor"] },
       "reserved_minor" => released.sum { |r| r["reserved_minor"] },
@@ -180,6 +182,7 @@ module Funds
   def merchants_with_unreleased(db, currency, after: nil)
     pending = db[Ledger::ACCOUNTS].where(owner_type: "merchant", purpose: "pending", currency:)
     pending = pending.where { owner_id > after } if after
+    pending = pending.exclude(owner_id: Merchants.elsewhere(db))
     held = %i[balances balance_shards].map do |table|
       pending.join(Sequel[:ledger][table], ledger_account_id: :id).select(:owner_id, :amount)
     end

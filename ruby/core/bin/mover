@@ -1,0 +1,16 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Moves shops between database clusters while they take payments, and keeps
+# the copies up to date. bin/move-shop says which. Needs SECOND_DATABASE_URL.
+# It may be stopped or killed at any moment: a new one goes on.
+require "bundler/setup"
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+require "jwallet/core"
+require "jwallet/core/mover"
+require "jwallet/telemetry"
+
+Jwallet::Telemetry.setup("mover")
+mover = Jwallet::Core::Mover.new(Jwallet::Core.db)
+%w[INT TERM].each { |signal| trap(signal) { mover.stop } }
+mover.run

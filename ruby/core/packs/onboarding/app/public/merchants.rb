@@ -32,6 +32,9 @@ module Merchants
   class Unauthenticated < StandardError; end
   class LiveModeClosed < StandardError; end
   class TooManyKeys < StandardError; end
+  # The shop's money is kept on another database cluster, or is on its way
+  # there. Nothing was changed. Placement finds the right one.
+  class Elsewhere < StandardError; end
 
   module_function
 
@@ -73,6 +76,16 @@ module Merchants
     merchant
   end
 
+  # The same shared lock for changing a shop's money when it need not be
+  # ACTIVE, as for a refund.
+  def lock_here!(db, merchant_id)
+    Jwallet::Shared::Db.require_transaction!(db)
+    raise Elsewhere, merchant_id unless db[TABLE].where(id: merchant_id).for_share.get(:lives_here)
+  end
+
+  # Ids of the shops that live on another cluster, for sweeps to leave out.
+  def elsewhere(db) = db[TABLE].where(Sequel.lit("NOT lives_here")).select(:id)
+
   # Adds an organisation's merchant, in the caller's transaction. Returns its id.
   def add!(db, organisation_id:, mode:, name:, fee_bps:)
     Jwallet::Shared::Db.require_transaction!(db)
@@ -85,6 +98,7 @@ module Merchants
   def live_mode? = ENV["JWALLET_LIVE_MODE"] == "1"
 
   def check_active!(merchant)
+    raise Elsewhere, merchant[:id] unless merchant[:lives_here]
     raise InvalidRequest, "merchant #{merchant[:id]} is #{merchant[:status]}" unless merchant[:status] == "ACTIVE"
   end
   private_class_method :check_active!
