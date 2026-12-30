@@ -11,6 +11,8 @@ module Jwallet
       # the sum of its postings, every journal sums to zero) and waits for the
       # answer. Started on a schedule (bin/schedules). Findings are written to
       # recon.exceptions by the worker; nothing is corrected automatically.
+      # With "ledger_log" it asks whether the ledger is still what was sealed
+      # into its log, which reads everything and may take hours.
       class LedgerIntegrity < Temporalio::Workflow::Definition
         ACTIVITY = { start_to_close_timeout: 30 }.freeze
         # Polling backs off from 2s to 60s; a run that is still not finished
@@ -18,16 +20,17 @@ module Jwallet
         # hidden behind a stuck one.
         POLL_DELAYS = [2, 5, 10, 30].freeze
         MAX_POLL_DELAY = 60
-        GIVE_UP_AFTER = 30 * 60
+        GIVE_UP_AFTER = { "ledger_integrity" => 30 * 60, "ledger_log" => 12 * 3600 }.freeze
         FINISHED = %w[DONE FAILED].freeze
 
-        def execute
-          key = "ledger_integrity:#{Temporalio::Workflow.info.workflow_id}"
-          run_id = Temporalio::Workflow.execute_activity(Activities::Recon::Enqueue, "ledger_integrity", key, **ACTIVITY)
+        def execute(run_type = "ledger_integrity")
+          @run_type = run_type
+          key = "#{run_type}:#{Temporalio::Workflow.info.workflow_id}"
+          run_id = Temporalio::Workflow.execute_activity(Activities::Recon::Enqueue, run_type, key, **ACTIVITY)
           result = wait_for(run_id)
 
           if result["status"] == "FAILED"
-            raise Temporalio::Error::ApplicationError.new("ledger integrity run #{run_id} failed: #{result['error']}",
+            raise Temporalio::Error::ApplicationError.new("#{@run_type} run #{run_id} failed: #{result['error']}",
                                                           non_retryable: true)
           end
 
@@ -43,8 +46,8 @@ module Jwallet
             result = Temporalio::Workflow.execute_activity(Activities::Recon::Status, run_id, **ACTIVITY)
             return result if FINISHED.include?(result["status"])
 
-            if waited >= GIVE_UP_AFTER
-              raise Temporalio::Error::ApplicationError.new("ledger integrity run #{run_id} not finished after #{waited}s",
+            if waited >= GIVE_UP_AFTER.fetch(@run_type)
+              raise Temporalio::Error::ApplicationError.new("#{@run_type} run #{run_id} not finished after #{waited}s",
                                                             non_retryable: true)
             end
 
