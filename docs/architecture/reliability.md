@@ -17,6 +17,8 @@ Each hop has a key of its own, so any of them can be repeated without looking at
   ([0010](0010-resumable-workflows-and-one-recovery-sweep.md)).
 - **Nobody guesses.** When Stripe does not answer, the payment is `UNKNOWN` and the order cannot be paid again
   [until Stripe says](life-of-a-payment.md#when-stripe-does-not-answer).
+- **The design was checked, then the system was broken.** TLA+ tries every order of events, and `make torture` kills, freezes and cuts off
+  servers while a judge follows every cent: [Is the money ever wrong?](../correctness.md)
 - **The runs that keep things right** are Temporal schedules:
 
 | Every | What |
@@ -26,7 +28,7 @@ Each hop has a key of its own, so any of them can be repeated without looking at
 | 10 minutes | Invoice reminders |
 | 15 minutes | Finished days for reports, and Stripe's list of events against ours |
 | Hour | The whole ledger added up again, Stripe's books against ours, pending money that is due, plan billing, personal data that is too old |
-| Day | Payouts |
+| Day | Payouts, and every sealed entry against [the books](the-books.md) |
 
 ## Several copies
 
@@ -69,7 +71,7 @@ moment in which the change is saved and the event is forgotten.
 
 ## Somebody finds out
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 47 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services and infrastructure."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 49 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services and infrastructure."></picture>
 
 A payment is one trace from the button to the shop's server. Personal data is hidden before logs are stored. Money has a
 [watcher of its own](0009-self-hosted-observability.md) that reads the books, because every service can look healthy while a payment is stuck.

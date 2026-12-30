@@ -5,6 +5,8 @@ tested, and what was neither. Two ideas are borrowed, with thanks: checking a de
 [TLA+](https://lamport.azurewebsites.net/tla/tla.html), and breaking a real cluster while recording what every client was
 told, as [Jepsen](https://jepsen.io) does. The questions we ask come from two Stripe posts, [credited below](#what-came-from-stripe).
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="images/proving-dark.svg"><img src="images/proving-light.svg" width="100%" alt="How the money rules are checked. Proven: five kinds of TLA+ model go through every order of events in a small world, the largest 2,419,427 states, and 21 mistakes made on purpose are all found. Tested: 24 clients move money between a few wallets while database servers, copies of core, the network and clocks are broken at random; a judge replays everything in the database&#x27;s own order. 65 breakages, 5,525 confirmed, none wrong. Watched: every cent on its way belongs to an open payout, refund, hold or dispute, or an alert is raised."></picture>
+
 | | What it covers | Result | Repeat it |
 | --- | --- | --- | --- |
 | **Proven**, for the design | Every order of events in a small world: 2 or 3 requests, two wallets, lost and doubled messages, crashes | 8 models hold, the largest in all 2,419,427 states | `make prove` |

@@ -4,7 +4,7 @@ from tech import Diagram
 
 ALT = (
     "Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. The monitor, "
-    "in Python, reads the books every few seconds and reports to Prometheus as well. Its 47 alert rules go to Alertmanager and on to Slack or "
+    "in Python, reads the books every few seconds and reports to Prometheus as well. Its 49 alert rules go to Alertmanager and on to Slack or "
     "Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services and infrastructure."
 )
 
@@ -17,7 +17,7 @@ def draw(theme):
     d.text(160, 326, "a trace id follows each payment,", 14.5, 400, "soft", "middle")
     d.text(160, 347, "through Kafka and Temporal too", 14.5, 400, "soft", "middle")
     monitor = d.node(160, 474, "python", "monitor", ["reads the books", "every few seconds"], rim="watch")
-    prom = d.node(640, 110, "prometheus", "Prometheus", ["47 alert rules,", "kept 15 days"])
+    prom = d.node(640, 110, "prometheus", "Prometheus", ["49 alert rules,", "kept 15 days"])
     alloy = d.node(460, 300, "grafana", "Alloy", ["hides personal", "data first"], badge="opentelemetry")
     loki = d.node(700, 250, "loki", "Loki", "logs, 7 days")
     tempo = d.node(700, 400, "tempo", "Tempo", "traces, 3 days")

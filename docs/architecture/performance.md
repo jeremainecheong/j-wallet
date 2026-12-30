@@ -28,6 +28,8 @@ balance with its postings each hour.
 Payments that wait at the same moment are paid in one transaction, and each still gets a journal, an event and an answer of its own. Nobody waits
 for a group to fill: one payment on its own goes at once, and groups grow only while others are at work.
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/together-dark.svg"><img src="../images/together-light.svg" width="100%" alt="Group commit. Before, each payment made 18 trips to the database and a commit of its own: 129 a second at most. Now whoever finds a lane free takes everybody who is waiting, and pays them all in one SERIALIZABLE transaction with 7 trips: 638 a second. A payment on its own waits for nobody. Somebody whose wallet the other lane is busy with waits for the next group. Each payment keeps a journal, an event and a key of its own."></picture>
+
 | Paying for orders that are ready | Before | Now |
 | --- | --- | --- |
 | The most one machine takes, three rounds taking turns | 95 to 128 a second | 723 to 929 a second |
@@ -57,7 +59,7 @@ and what we would not give up for it.
 
 ## Overload: payments go first
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/overload-dark.svg"><img src="../images/overload-light.svg" width="100%" alt="Overload. As requests queue at edge_api it turns away the least important first: browsing from 35 percent full, opening a checkout from 70 percent, and payments only when it is full. Those turned away get a 503 that says when to come back. Behind it, core&#x27;s 256 threads queue for 16 database connections for at most 4 seconds, and fraud checks have 8 connections of their own. At 200 requests a second, twice as many payments are answered as before."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/overload-dark.svg"><img src="../images/overload-light.svg" width="100%" alt="Overload. As requests queue at edge_api it turns away the least important first: browsing from 35 percent full, opening a checkout from 70 percent, and payments only when it is full. Those turned away get a 503 that says when to come back. Behind it, core&#x27;s 256 threads, a fifth of them kept for paying, queue for 16 database connections for at most 4 seconds, and fraud checks have 8 connections of their own. At 200 requests a second, twice as many payments are answered as before."></picture>
 
 - **Who may wait.** [`edge_api`](../../ruby/edge_api/app/lib/overload.rb) refuses browsing when its queue is 35% full, opening a checkout at 70%, and
   a payment only when it is full. Without that order, 52% of payments were answered at 200 requests a second; with it, all are.
