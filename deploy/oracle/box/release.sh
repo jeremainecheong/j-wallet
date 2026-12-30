@@ -48,7 +48,7 @@ demo_state() {
 }
 wait_for_world() {
   local state=""
-  for _ in $(seq 1 180); do
+  for _ in $(seq 1 360); do
     state="$(demo_state)"
     case "$state" in
       ready*) return 0 ;;
@@ -87,7 +87,7 @@ others="$("${compose[@]}" config --services | grep -vx demo)"
 "${compose[@]}" exec -T orchestrator bin/schedules
 "${compose[@]}" up -d --wait demo
 
-log "building the demo world (about five minutes the first time)"
+log "building the demo world (ten to twenty minutes on two cores)"
 wait_for_world
 # A new version keeps the old world, which may lack what the new pages show.
 if [[ -n "$running" && "$before" != "$(image_id)" ]]; then

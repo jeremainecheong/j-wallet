@@ -36,7 +36,8 @@ deploy/oracle/bin/jw-oracle deploy jwallet.duckdns.org   # or no name, for the s
 
 The first deploy builds everything on the server, which takes a while. It carries on if the laptop sleeps; `jw-oracle
 follow` picks it up again. Later, `jw-oracle deploy` puts the newest commit online: the site stays up while it builds,
-is away for a moment as the services change over, and starts the demo world afresh.
+is away for a moment as the services change over, and then keeps the demo's doors shut for ten to twenty minutes while its world
+is made afresh.
 
 Use the DuckDNS name for anything lasting. Let's Encrypt limits how many certificates one domain gets, and counts
 everybody's sslip.io addresses together, so now and then it may refuse one.
@@ -59,4 +60,4 @@ Temporal and the controls of the Stripe fake are reachable from the server alone
 - **Another server.** `box/setup.sh` and `box/release.sh NAME` need only Ubuntu, Docker and about 8 GB of memory, so they
   work anywhere.
 
-`jw-oracle` alone lists the other commands. `test/run.sh` rehearses `up`, `deploy` and `destroy` with no account.
+`jw-oracle` alone lists the other commands. `test/run.sh` rehearses `up` and `destroy` with no account.
