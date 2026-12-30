@@ -25,6 +25,9 @@ module Jwallet
       # A server that leaves a cluster may keep the connection open to say so:
       # it is shutting down, or lost sight of whether the transaction committed.
       STATES = %w[57P01 40003].freeze
+      # A server whose clock is wrong is not believed by the others, until it notices and stops itself.
+      # CockroachDB has no code of its own for that. Found by `make torture` (docs/correctness.md).
+      WRONG_CLOCK = /remote wall time is too far ahead/
       # Seconds to wait before each new try.
       TRIES = [0, 0.1, 0.4].freeze
 
@@ -46,7 +49,9 @@ module Jwallet
 
       private
 
-      def lost?(error) = LOST.any? { error.is_a?(it) } || STATES.include?(sqlstate(error.wrapped_exception))
+      def lost?(error)
+        LOST.any? { error.is_a?(it) } || STATES.include?(sqlstate(error.wrapped_exception)) || WRONG_CLOCK.match?(error.message)
+      end
 
       def sqlstate(error) = (error.result&.error_field(PG::Result::PG_DIAG_SQLSTATE) if error.respond_to?(:result))
 
