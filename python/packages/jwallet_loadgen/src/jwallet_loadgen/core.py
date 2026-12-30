@@ -6,6 +6,7 @@ answer or does the work for the first time. Never both.
 """
 
 import enum
+import itertools
 import random
 import threading
 import time
@@ -67,6 +68,8 @@ class Core:
 
     def __init__(self, target: str, timeout: float = 5.0, token: str | None = None):
         self.target = target
+        self._targets = itertools.cycle(target.split(","))  # several copies of core: connections take turns
+        self._turn = threading.Lock()
         self.token = token  # which service to call as; loadgen itself when None
         self.timeout = timeout
         self._local = threading.local()
@@ -74,7 +77,9 @@ class Core:
     def channel(self) -> grpc_h2.Channel:
         ch = getattr(self._local, "channel", None)
         if ch is None:
-            ch = self._local.channel = grpc_h2.Channel(self.target, token=self.token)
+            with self._turn:
+                target = next(self._targets)
+            ch = self._local.channel = grpc_h2.Channel(target, token=self.token)
         return ch
 
     def close_thread_channel(self) -> None:

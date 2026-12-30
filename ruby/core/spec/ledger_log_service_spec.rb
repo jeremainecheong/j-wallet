@@ -28,7 +28,10 @@ RSpec.describe Jwallet::Core::LedgerLogService, :db do
     Refunds.create(db, actor: "spec", key: SecureRandom.uuid, payment_id: payment.fetch("payment_id"), amount: usd(amount))
   end
 
-  def seal = LedgerLog.seal(db, db[Ledger::JOURNALS].where(reference_id: references).select_map(:id))
+  def seal
+    journals = db[Ledger::JOURNALS].where(reference_type: %w[payments.payment payments.refund], reference_id: references)
+    LedgerLog.seal(db, journals.select_map(:id))
+  end
 
   def references
     [payment.fetch("payment_id")] + db[Refunds::TABLE].where(order_id:).select_map(:id)

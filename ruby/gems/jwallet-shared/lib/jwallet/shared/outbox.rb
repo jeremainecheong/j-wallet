@@ -34,6 +34,19 @@ module Jwallet
         db[TABLE].insert_sql(row(topic:, partition_key:, event_type:, payload:, schema_version:))
       end
 
+      COLUMNS = { topic: "STRING", partition_key: "STRING", event_type: "STRING", schema_version: "INT4", payload: "JSONB",
+                  traceparent: "STRING" }.freeze
+
+      # One INSERT for many events, each a Hash as for insert_sql that may also
+      # say which request's traceparent it belongs to.
+      def insert_all_sql(db, events)
+        rows = events.map do |event|
+          [event[:topic], event[:partition_key].to_s, event[:event_type], event.fetch(:schema_version, 1),
+           JSON.generate(event[:payload]), event[:traceparent]]
+        end
+        Bulk.insert_sql(db, TABLE, COLUMNS, rows)
+      end
+
       def row(topic:, partition_key:, event_type:, payload:, schema_version:)
         { topic:, partition_key: partition_key.to_s, event_type:, schema_version:,
           payload: Sequel.cast(JSON.generate(payload), :jsonb), traceparent: Outbox.traceparent }

@@ -81,6 +81,21 @@ const IDEAS: Idea[] = [
     }),
   },
   {
+    title: "Share the trip",
+    text: [
+      "When a shop is busy, payments arrive while others are still being written down. They used to go to the books one by one. Now whoever gets there first takes everybody who is waiting, writes it all in one go and hands out the answers. Each payment still has its own lines, and one that is refused does not hold up the rest.",
+      "Nobody waits for a group to fill up. On a quiet day a payment simply goes alone.",
+    ],
+    credits: [
+      {
+        title: "Flat combining and the synchronization-parallelism tradeoff",
+        by: "Danny Hendler, Itai Incze, Nir Shavit and Moran Tzafrir",
+        href: "https://people.csail.mit.edu/shanir/publications/Flat%20Combining%20SPAA%2010.pdf",
+      },
+    ],
+    seen: () => ({ figure: "4.9 times", says: "as many payments from the same machine. Not from this server: see below for what it ran on." }),
+  },
+  {
     title: "Slow down before anyone notices",
     text: [
       "This page shares a small server with everybody else looking at the demo. So ten times a second the burst opens a wallet that has nothing to do with it and times that. Still quick? One more payment may run at once. Slower? Half of them must wait. It is the rule that keeps the internet from choking, with other people’s waiting as the signal.",

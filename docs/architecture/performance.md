@@ -19,9 +19,34 @@ because a database lets one transaction at a time change a row.
 | A wallet, a shop's available, held and reserved money | 1, locked in id order | It may never go below zero, so whoever takes money out has to know exactly what is there |
 
 Reading a balance adds `ledger.balances.amount` to the 16 shards. The code is
-[`Ledger::Poster`](../../ruby/core/packs/ledger), the table came with migration
+[`Ledger::Book`](../../ruby/core/packs/ledger), the table came with migration
 [`0160`](../../db/migrations/0160_balance_shards.sql), and [recon](../../python/packages/jwallet_recon/README.md) compares every
 balance with its postings each hour.
+
+## Payments that arrive together share a transaction
+
+Payments that wait at the same moment are paid in one transaction, and each still gets a journal, an event and an answer of its own. Nobody waits
+for a group to fill: one payment on its own goes at once, and groups grow only while others are at work.
+
+| Paying for orders that are ready | Before | Now |
+| --- | --- | --- |
+| The most one machine takes | 129 a second | 638 a second |
+| 32 people paying without a pause | 126 a second, median 225 ms | 297 a second, median 105 ms |
+| Making the order as well, all at one shop | 79 a second | 241 a second |
+| One person at a time | the same | the same |
+
+```sh
+jwallet-loadgen run --scenarios ready-orders --threads 300 --target 127.0.0.1:50051,127.0.0.1:50052   # two copies of core
+```
+
+- **Whoever finds a lane free works for everybody waiting.** This is
+  [flat combining](https://people.csail.mit.edu/shanir/publications/Flat%20Combining%20SPAA%2010.pdf), by Danny Hendler, Itai Incze, Nir Shavit and Moran Tzafrir.
+- **The size of a group is found out**, the way TCP finds out how much a network carries: larger while it stays quick, smaller when it does not.
+- **Lanes keep out of each other's way.** A payment from a wallet the other lane is busy with waits for the next group instead of in the database.
+- **One trip for many reads.** All of a group's locks and lookups go to the database in one message: 7 trips for a group where one payment took 18.
+
+It is 4.9 times as fast, not the ten we aimed for. The [decision](0024-payments-that-arrive-together-share-a-transaction.md) says what is in the way
+and what we would not give up for it.
 
 ## Overload: payments go first
 
@@ -32,6 +57,11 @@ balance with its postings each hour.
 - **When to come back.** Those refused get a `503` with `Retry-After`, and the website asks again by itself.
 - **Queue for a connection, not for a thread.** Core takes 256 calls at once and lets them share 16 database connections. That raised payments from
   83 to 142 a second over 32 threads, because a short wait for a turn is cheaper than more transactions fighting in the database.
+- **A fifth of core is kept for paying.** Lists and reports may use 80% of core's threads. Beyond that they are refused, and once there is room they come
+  back over 3 seconds, not all at once. [`Reserve`](../../ruby/core/lib/jwallet/core/reserve.rb) follows the load shedder in Stripe's
+  [Scaling your API with rate limiters](https://stripe.com/blog/rate-limiters) (Paul Tarjan), and like theirs it lets a call through when it has a fault
+  itself and can first be run only to count (`CORE_RESERVE=observe`). Theirs watches a whole fleet; ours looks at the threads of one process, so it
+  needs nothing shared.
 - **Fraud checks cannot slow paying.** They have 8 connections of their own, 150 ms, and a breaker that opens after 5 failures. They add about 9 ms.
 
 ## Transactions that do not get in each other's way
@@ -40,7 +70,7 @@ balance with its postings each hour.
 | --- | --- |
 | `SERIALIZABLE` everywhere | The result is as if payments ran one after another. When two collide (`40001`), the whole transaction runs again, up to 5 times, with random pauses |
 | One lock order | Order, shop, wallets, balances, always in that order and by id, so two payments cannot wait for each other |
-| One statement for a journal | The journal, its postings and the balance changes are written by one CTE: one trip, and locks held briefly |
+| One statement for all journals | The journals of a group, their postings and the balance changes are written by one CTE: one trip, and locks held briefly |
 | No network calls inside | Anything that talks to Stripe is a [workflow](life-of-a-payment.md), never part of a transaction |
 
 ## Reports without a reporting database

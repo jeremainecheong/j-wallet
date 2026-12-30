@@ -59,6 +59,24 @@ Median 24 ms, 99% within 71 ms, 99.9% within 116 ms, slowest 206 ms. The last mi
 Open files and threads did not grow. Core's memory rose from 140 to 154 MB; under heavier load afterwards it levelled
 off at 170 MB, so we see no leak.
 
+### The most payments a second
+
+Measured 2026-12-30 on the same kind of machine, the load, core and the database together, without edge_api. Buyers pay orders
+that are ready, at 200 shops, each asking again as soon as they have their answer. Old and new ran against the same database and took
+turns; these are the middle results of three rounds. The new one had two copies of core, where a second copy did not help the
+old one. After each run every balance was counted again. `jwallet-loadgen run --scenarios ready-orders`, `test/load/README.md`
+
+| | before | [payments sharing a transaction](architecture/0024-payments-that-arrive-together-share-a-transaction.md) |
+|---|---|---|
+| 32 people, one core | 126 a second, 225 / 625 ms | 297 a second, 105 / 208 ms |
+| 200 before, 300 now | 129 a second, 1,145 / 5,572 ms | 638 a second, 431 / 1,490 ms |
+| Making and paying the order, one shop, 32 people | 79 a second, 230 / 495 ms | 241 a second, 90 / 141 ms |
+| Sending money, 32 people (not changed) | 177 a second | 173 a second |
+
+**Missed: the target was ten times as many.** It is 4.9 times. The database's processor is the limit, and a bare script writing
+the same rows reaches about 1,000 a second here. These numbers are for core alone. Over HTTP the highest load is set by the mix of pages and
+payments, below.
+
 ## With millions of customers and payments
 
 The speeds above are of a small database. These are with two years of business in the books: 2 million customers,

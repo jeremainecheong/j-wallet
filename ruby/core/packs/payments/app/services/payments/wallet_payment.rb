@@ -20,6 +20,31 @@ module Payments
     REFUSALS = { Ledger::InsufficientFunds => %i[ledger_account_id], Orders::NotPayable => %i[message],
                  Rewards::Changed => %i[message], **Risk::REFUSALS }.freeze
 
+    # What a payment is made of, for PaymentGroup too.
+    class << self
+      # Buyer and reward pay the full amount between them; the merchant gets it less the fee, and the
+      # platform keeps the fee. Zero legs are left out (a ledger posting is
+      # never zero).
+      def entries(db, wallet:, merchant:, currency:, paid:, reward:, fee:,
+                  pending: Funds.merchant_pending_account(db, merchant[:id], currency))
+        entries = [
+          [wallet[:ledger_account_id], -paid],
+          [pending, paid + reward - fee],
+          [Ledger.platform_account(db, "fee_revenue", currency), fee]
+        ]
+        entries << [Rewards.account(db, merchant[:id], currency), -reward] if reward.positive?
+        entries.reject { |_, value| value.zero? }
+      end
+
+      # What the shop would have paid by card, less what it pays.
+      def fee_saved(merchant, paid:, fee:) = [Payments.fee_for(paid, merchant, method: "CARD") - fee, 0].max
+
+      def event_payload(order, payment_id:, amount:, fee:)
+        { payment_id:, order_id: order[:id], merchant_id: order[:merchant_id], method: "WALLET", amount_minor: amount,
+          fee_minor: fee, currency: order[:currency] }
+      end
+    end
+
     def initialize(db)
       @db = db
     end
@@ -62,11 +87,11 @@ module Payments
       # The order is locked and CREATED, so completing it first cannot fail
       # later; the payment row and its event go in the journal's statement.
       Orders.complete!(@db, order[:id], payment_id:)
-      payload = { payment_id:, order_id: order[:id], merchant_id: merchant[:id], method: "WALLET",
-                  amount_minor: amount, fee_minor: fee, currency: }
+      payload = WalletPayment.event_payload(order, payment_id:, amount:, fee:)
       payload[:reward_minor] = reward if reward.positive?
+      entries = WalletPayment.entries(@db, wallet:, merchant:, currency:, paid:, reward:, fee:)
       journal_id = Ledger.post(@db, kind: "wallet_payment", reference_type: "payments.payment", reference_id: payment_id,
-                                    currency:, entries: entries(wallet, merchant, currency, paid:, reward:, fee:)) do |id|
+                                    currency:, entries:) do |id|
         [@db[TABLE].insert_sql(id: payment_id, order_id: order[:id], method: "WALLET", wallet_id: wallet[:id], amount:, fee:,
                                reward_amount: reward, currency:, status: "SUCCEEDED", journal_id: id),
          Jwallet::Shared::Outbox.insert_sql(@db, topic: EVENTS_TOPIC, partition_key: order[:id],
@@ -79,21 +104,7 @@ module Payments
     def record_visit(visit, payment_id, merchant, paid:, fee:)
       return {} unless visit
 
-      fee_saved = [Payments.fee_for(paid, merchant, method: "CARD") - fee, 0].max
-      { "reward" => visit.record!(payment_id:, paid:, fee_saved:) }
-    end
-
-    # Buyer and reward pay the full amount between them; the merchant gets it less the fee, and the
-    # platform keeps the fee. Zero legs are left out (a ledger posting is
-    # never zero).
-    def entries(wallet, merchant, currency, paid:, reward:, fee:)
-      entries = [
-        [wallet[:ledger_account_id], -paid],
-        [Funds.merchant_pending_account(@db, merchant[:id], currency), paid + reward - fee],
-        [Ledger.platform_account(@db, "fee_revenue", currency), fee]
-      ]
-      entries << [Rewards.account(@db, merchant[:id], currency), -reward] if reward.positive?
-      entries.reject { |_, value| value.zero? }
+      { "reward" => visit.record!(payment_id:, paid:, fee_saved: WalletPayment.fee_saved(merchant, paid:, fee:)) }
     end
   end
 end

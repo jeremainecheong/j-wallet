@@ -13,6 +13,12 @@ module Risk
       attr_writer :breaker
 
       def breaker = @breaker || BREAKER
+
+      # The same request always gets the same id, so a repeat is one check.
+      def check_id(*parts)
+        hex = Digest::SHA256.hexdigest(JSON.generate(parts))
+        "#{hex[0, 8]}-#{hex[8, 4]}-8#{hex[13, 3]}-a#{hex[17, 3]}-#{hex[20, 12]}"
+      end
     end
 
     def initialize(operation:, actor:, key:, amount: nil, card: nil, store: nil, **ids)
@@ -60,11 +66,7 @@ module Risk
       Risk.observer.checked(operation: @operation, action: check.verdict.action, degraded: check.degraded?, seconds:)
     end
 
-    # The same request always gets the same id, so a repeat is one check.
-    def check_id(*parts)
-      hex = Digest::SHA256.hexdigest(JSON.generate(parts))
-      "#{hex[0, 8]}-#{hex[8, 4]}-8#{hex[13, 3]}-a#{hex[17, 3]}-#{hex[20, 12]}"
-    end
+    def check_id(...) = self.class.check_id(...)
 
     def clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
   end

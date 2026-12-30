@@ -59,7 +59,7 @@ module Ledger
       db.after_commit(savepoint: true) { store(key, id) }
     end
 
-    def store(key, id) = @lock.synchronize { @ids[key] ||= [id, now] }
+    def store(key, id, since: now) = @lock.synchronize { @ids[key] ||= [id, since] }
     def clear = @lock.synchronize { @ids.clear }
     def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
   end
@@ -76,6 +76,13 @@ module Ledger
 
     module_function
 
+    def store(rules)
+      @lock.synchronize do
+        @rules.clear if @rules.size + rules.size > MAX
+        @rules.update(rules)
+      end
+    end
+
     # {id => Rule} for the ids that exist.
     def fetch(db, ids)
       known = @lock.synchronize { @rules.slice(*ids) }
@@ -83,10 +90,7 @@ module Ledger
 
       read = db[ACCOUNTS].where(id: ids - known.keys).select_map(%i[id currency non_negative])
                          .to_h { |id, currency, non_negative| [id, Rule.new(currency:, floor: non_negative)] }
-      @lock.synchronize do
-        @rules.clear if @rules.size + read.size > MAX
-        @rules.update(read)
-      end
+      store(read)
       known.merge(read)
     end
 
@@ -105,9 +109,17 @@ module Ledger
   # statements (SQL strings, e.g. Dataset#insert_sql) for rows that belong to
   # the journal, such as the business record and its outbox event. They are
   # written in the same statement as the journal, saving a round trip each.
-  def post(db, kind:, reference_type:, reference_id:, currency:, entries:, &with)
-    Poster.new(db).post(kind:, reference_type:, reference_id:, currency:, entries:, &with)
+  def post(db, kind:, reference_type:, reference_id:, currency:, entries:)
+    book = self.book(db)
+    entries = Book.normalise(entries)
+    book.hold(entries.map(&:first))
+    id = book.post(kind:, reference_type:, reference_id:, currency:, entries:)
+    book.write!(also: block_given? ? Array(yield(id)) : [])
+    id
   end
+
+  # For recording many journals at once: see Book. Must run inside Db.transaction.
+  def book(db) = Book.new(db)
 
   # Opens a ledger account with a zero balance. Must run inside Db.transaction.
   def open_account(db, owner_type:, owner_id:, purpose:, currency:, non_negative: true)
@@ -135,12 +147,35 @@ module Ledger
     id
   end
 
+  # account_for for many owners' accounts of one purpose, in one read. owners:
+  # [[owner_id, currency], ...]. A Bulk::Reading of {[owner_id, currency] => account id}.
+  def accounts_for(db, owners, owner_type:, purpose:, non_negative: true)
+    Jwallet::Shared::Db.require_transaction!(db)
+    key = ->((owner_id, currency)) { { owner_type:, owner_id:, purpose:, currency: } }
+    found = owners.uniq.to_h { [it, AccountIds.fetch(key.call(it))] }.compact
+    unknown = owners.uniq - found.keys
+    return Jwallet::Shared::Bulk::Reading.of(nil) { found } if unknown.empty?
+
+    sql = "SELECT a.id, a.owner_id, a.currency FROM #{Jwallet::Shared::Bulk.rows_sql(db, %w[UUID STRING], unknown)} " \
+          "INNER LOOKUP JOIN ledger.ledger_accounts AS a ON a.owner_type = #{db.literal(owner_type)} AND a.owner_id = v.c0 " \
+          "AND a.purpose = #{db.literal(purpose)} AND a.currency = v.c1"
+    Jwallet::Shared::Bulk::Reading.of(sql) do |rows|
+      rows.each do |row|
+        owner = row.values_at(:owner_id, :currency)
+        AccountIds.store_after_commit(db, key.call(owner), found[owner] = row[:id])
+      end
+      (unknown - found.keys).each { found[it] = account_for(db, **key.call(it), non_negative:) }
+      found
+    end
+  end
+
   # A platform account from the seed data, for example "test_funding".
   def platform_account(db, purpose, currency)
     key = { owner_type: "platform", owner_id: nil, purpose:, currency: }
     AccountIds.fetch(key) || begin
       id = db[ACCOUNTS].where(key).get(:id) or raise UnknownAccount, "no platform account #{purpose} in #{currency}"
-      AccountIds.store_after_commit(db, key, id)
+      # It came with the seed data, long before any transaction that runs now.
+      AccountIds.store(key, id, since: 0)
       id
     end
   end

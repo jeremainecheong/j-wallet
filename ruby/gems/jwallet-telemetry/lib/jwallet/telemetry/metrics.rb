@@ -72,12 +72,31 @@ module Jwallet
       )
       RISK_UNSAVED = REGISTRY.counter(:jwallet_risk_unsaved_total, docstring: "Fraud checks that could not be kept for later")
       LEDGER_LOG_SEALED = REGISTRY.counter(:jwallet_ledger_log_sealed_total, docstring: "Journals sealed into the ledger log")
+      CORE_TURNED_AWAY = REGISTRY.counter(
+        :jwallet_core_turned_away_total, labels: %i[rpc mode],
+                                         docstring: "Lists and reports refused to keep threads for payments"
+      )
+      GROUP_SIZE = REGISTRY.histogram(
+        :jwallet_group_size, buckets: [1, 2, 4, 8, 16, 32, 64, 128, 256], labels: %i[name],
+                             docstring: "Requests that shared one transaction: payments or orders"
+      )
+      GROUP_SECONDS = REGISTRY.histogram(
+        :jwallet_group_duration_seconds, buckets: LATENCY, labels: %i[name], docstring: "Time a group's work took"
+      )
+      GROUP_LIMIT = REGISTRY.gauge(
+        :jwallet_group_limit, labels: %i[name], docstring: "The largest the next group may be",
+                              store_settings: SHARED ? { aggregation: :max } : {}
+      )
+      GROUP_SPLITS = REGISTRY.counter(
+        :jwallet_group_splits_total, labels: %i[name], docstring: "Groups the database refused whole, so tried in halves"
+      )
       LOG_EVENTS = REGISTRY.counter(:jwallet_log_events_total, labels: %i[level], docstring: "Error and fatal log lines")
 
       # A loss that never happened yet must still be visible as zero, so that
       # increase() sees the very first one.
       %i[look checkout act].each { |kind| TURNED_AWAY.increment(by: 0, labels: { kind: }) }
       [DB_RETRIES, DB_EXHAUSTED, RISK_UNSAVED, LEDGER_LOG_SEALED].each { |counter| counter.increment(by: 0) }
+      %w[payments orders].each { |name| GROUP_SPLITS.increment(by: 0, labels: { name: }) }
       %w[error fatal].each { |level| LOG_EVENTS.increment(by: 0, labels: { level: }) }
 
       @collectors = []
