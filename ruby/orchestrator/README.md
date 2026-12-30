@@ -1,4 +1,4 @@
-# orchestrator
+# <picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/icons/repeat-dark.svg"><img src="../../docs/images/icons/repeat-light.svg" width="26" alt=""></picture> orchestrator
 
 Temporal workflows and activities for core, on the `jwallet-core` task queue. Plain Ruby; database
 activities use Sequel through `jwallet-shared`.

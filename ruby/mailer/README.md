@@ -1,18 +1,9 @@
-# mailer
+# <picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/icons/mail-dark.svg"><img src="../../docs/images/icons/mail-light.svg" width="26" alt=""></picture> mailer
 
 Every email jwallet sends: sign-in codes, team invites, receipts, refunds, top-ups, transfers, money requests, payouts, disputes and
 security notices. By default nothing leaves the machine: emails land in a demo inbox at `/inbox` in the web app.
 
-```
-core txn ── Mailer.enqueue ─────────────────────────────┐
-core txn ──> outbox ──changefeed──> Kafka ──> consumer ─┤
-                                                        v
-                                               integration.emails
-                                                        │ claim with SKIP LOCKED + lease, codes first
-                                                   bin/sender
-                                                        │
-                                    inbox (default) · resend · smtp
-```
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/mail-dark.svg"><img src="../../docs/images/mail-light.svg" width="100%" alt="Core queues codes and invites itself; everything about money comes from Kafka through the consumer. Both write to integration.emails, which bin/sender sends to the demo inbox, Resend or SMTP."></picture>
 
 ## Sending an email
 

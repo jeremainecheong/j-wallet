@@ -1,4 +1,4 @@
-# J-Wallet for Python
+# jwallet for Python
 
 For Python 3.11 and later. No dependencies. Use it on your server only.
 

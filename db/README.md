@@ -1,4 +1,4 @@
-# Database
+# <picture><source media="(prefers-color-scheme: dark)" srcset="../docs/images/icons/layers-dark.svg"><img src="../docs/images/icons/layers-light.svg" width="26" alt=""></picture> Database
 
 `migrations/` runs once each, in name order, through `migrate.sh`, which records them in
 `public.schema_migrations`. `seeds/` works the same way. `make migrate seed` applies both locally.

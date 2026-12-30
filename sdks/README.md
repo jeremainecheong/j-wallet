@@ -1,4 +1,4 @@
-# Client libraries
+# <picture><source media="(prefers-color-scheme: dark)" srcset="../docs/images/icons/monitor-dark.svg"><img src="../docs/images/icons/monitor-light.svg" width="26" alt=""></picture> Client libraries
 
 | Directory | Package | Needs |
 | --- | --- | --- |

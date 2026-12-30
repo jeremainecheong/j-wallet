@@ -1,4 +1,4 @@
-# edge_api
+# <picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/icons/lock-dark.svg"><img src="../../docs/images/icons/lock-light.svg" width="26" alt=""></picture> edge_api
 
 Rails 8.1 in API mode (no Active Record): the HTTP front door. It holds no money state; every read
 and change goes to `core` over gRPC (`app/lib/core_client.rb`).
@@ -12,7 +12,7 @@ and change goes to `core` over gRPC (`app/lib/core_client.rb`).
 
 ## Billing
 
-`/app/organisations/:id/billing` is what a business pays J-Wallet: its plan, usage and invoices. It is not part of the
+`/app/organisations/:id/billing` is what a business pays jwallet: its plan, usage and invoices. It is not part of the
 merchant API. Everyone on the team can look; changes need `billing.manage`. The prices are in
 `ruby/core/packs/billing/config/plans.yml`; give one merchant its own rates with `bin/rails jwallet:rates`.
 

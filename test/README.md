@@ -1,4 +1,4 @@
-# Cross-service tests
+# <picture><source media="(prefers-color-scheme: dark)" srcset="../docs/images/icons/flaskconical-dark.svg"><img src="../docs/images/icons/flaskconical-light.svg" width="26" alt=""></picture> Cross-service tests
 
 - `chaos/`: fault tests (lost responses, duplicate and reordered requests and webhooks, core killed mid-load),
   each asserting one financial effect. See chaos/README.md.

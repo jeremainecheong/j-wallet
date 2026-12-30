@@ -1,4 +1,4 @@
-# jwallet online for free
+# <picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/icons/landmark-dark.svg"><img src="../../docs/images/icons/landmark-light.svg" width="26" alt=""></picture> jwallet online for free
 
 The shared demo on Oracle Cloud's Always Free server: website, backend and databases together, over HTTPS, at a free
 address. Nothing here can cost money: `jw-oracle` only ever asks for the free allowance (or, with `--trial`, spends the

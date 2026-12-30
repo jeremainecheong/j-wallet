@@ -1,4 +1,4 @@
-# demo
+# <picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/icons/store-dark.svg"><img src="../../docs/images/icons/store-light.svg" width="26" alt=""></picture> demo
 
 The demo world: fourteen invented shops and fifty-three invented customers with six months behind them, and a new purchase
 every few seconds while someone is looking. `make demo`, then open http://localhost:3000/demo and walk in as a buyer, a shop

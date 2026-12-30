@@ -1,0 +1,50 @@
+# How the books work
+
+Every cent jwallet knows about is in one double-entry ledger. A **journal** is one event, such as a sale. Its **postings** say
+which accounts it changed and by how much, and always add up to zero: money is never made or lost, only moved.
+
+## One sale, all the way to the bank
+
+A customer pays $50.00 by card at a shop on the Starter plan. The shop pays 3.3% + 30¢, and Stripe takes 2.9% + 30¢ of that.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/books-dark.svg"><img src="../images/books-light.svg" width="100%" alt="A fifty dollar sale as six journals: card_capture, stripe_settlement, funds_release, payout_initiated, payout_transferred and payout_paid. Each adds up to zero. The shop's bank receives 48.05 dollars and the platform keeps 20 cents."></picture>
+
+Read down a column to follow one account. Every account the money passes through ends at zero again. What stays is 20¢ at
+Stripe: the $1.95 we earned less the $1.75 we paid.
+
+**About the signs.** An account we owe to somebody is positive, such as a shop's balance. What we hold ourselves is negative,
+such as our money at Stripe. That is why a sale starts with −50.00: Stripe holds $50.00 for us, and we owe $48.05 of it.
+
+## The accounts
+
+| Owner | Account | Holds |
+| --- | --- | --- |
+| A customer | `available` | Their balance |
+| | `held` | The balance's part of a payment that is still under way |
+| | `pot` | One savings pot |
+| | `owed` | What they owe after a bank took a top-up back |
+| A shop | `pending`, `available` | Sales on hold for a while, then ready to pay out |
+| | `reserve` | Kept back for a while in case of refunds and disputes |
+| | `payout_in_transit` | On its way to the bank |
+| | `prepaid` | Gift cards and deals sold, and not spent yet |
+| The platform | `stripe_pending`, `stripe_available` | Our money at Stripe, before and after it settles |
+| | `connect_balances` | Transferred to shops' Stripe accounts, and not yet at their banks |
+| | `fee_revenue`, `stripe_fees` | What we earned, and what Stripe charged |
+
+These are the main ones. A shop's rewards, disputes and bank top-ups have accounts of their own.
+
+## The tables
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/tables-dark.svg"><img src="../images/tables-light.svg" width="100%" alt="Orders lead to payment attempts and funding plans, attempts to payments, and payments and refunds to journals. A journal has postings, each posting belongs to a ledger account, and an account has a balance. Wallets and shops own accounts, and payouts claim postings."></picture>
+
+- **Nothing is edited.** The database refuses to change or delete a journal or posting. A mistake is put right by a new
+  journal that points at the old one.
+- **Amounts are whole cents,** never fractions.
+- **Balances are kept, not worked out.** They change in the same transaction as the postings. Accounts that take part in every
+  payment, such as our fees, are spread over 16 rows so that payments do not wait for each other. `Ledger.balance` adds them up.
+- **A payout claims its postings,** each once. That is how a payout can list every sale in it.
+- **Somebody else checks.** Every hour `recon` adds up all of it, then compares it with Stripe's own records. What does not
+  match becomes an open question for a person ([what to do](../runbooks/stripe-reconciliation-exception.md)).
+
+The code is in [`packs/ledger`](../../ruby/core/packs/ledger), and the order in which things are locked is in
+[core's README](../../ruby/core/README.md#concurrency-rules).

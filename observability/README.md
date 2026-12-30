@@ -1,4 +1,4 @@
-# Observability
+# <picture><source media="(prefers-color-scheme: dark)" srcset="../docs/images/icons/activity-dark.svg"><img src="../docs/images/icons/activity-light.svg" width="26" alt=""></picture> Observability
 
 Traces, metrics, logs, service targets and alerts for every service, on self-hosted open source tools. No
 account, no outside service, nothing to pay.
@@ -28,12 +28,7 @@ how to fix it.
 
 ## How it works
 
-```
-Ruby and Python services ── /metrics (METRICS_PORT) ──────────────> Prometheus ──> Alertmanager
-        │  └── JSON lines on stdout ──> Alloy ──> Loki ────────┐        │
-        └── traces (OTLP), web too ───> Alloy ──> Tempo ───────┴──> Grafana
-jwallet-monitor ── reads the books every few seconds ── /metrics ──> Prometheus
-```
+<picture><source media="(prefers-color-scheme: dark)" srcset="../docs/images/watching-dark.svg"><img src="../docs/images/watching-light.svg" width="100%" alt="Services report metrics to Prometheus and send logs and traces through Alloy to Loki and Tempo. The monitor reads the books itself. Alertmanager sends the alerts and Grafana shows everything."></picture>
 
 - **Money numbers come from the database, not from counters.** `jwallet-monitor` (Python, read-only role
   `monitor`, only the `monitoring.*` views) reads the ledger itself, so a service that forgets to count

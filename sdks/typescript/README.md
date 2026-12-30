@@ -1,4 +1,4 @@
-# J-Wallet for TypeScript
+# jwallet for TypeScript
 
 For Node 20 and later. No dependencies. Use it on your server only: your API key
 must never reach a browser.

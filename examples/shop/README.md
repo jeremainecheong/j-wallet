@@ -1,15 +1,15 @@
-# Sample shop
+# <picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/icons/store-dark.svg"><img src="../../docs/images/icons/store-light.svg" width="26" alt=""></picture> Sample shop
 
-Plate & Press, a small print shop that takes payments with J-Wallet. It shows a whole
+Plate & Press, a small print shop that takes payments with jwallet. It shows a whole
 integration in one place: create an order, send the buyer to checkout, trust the webhook,
 refund.
 
-`src/shop.ts` holds every line that talks to J-Wallet. The rest is the shop itself:
+`src/shop.ts` holds every line that talks to jwallet. The rest is the shop itself:
 `store.ts` (SQLite), `pages.ts` (HTML) and `server.ts` (settings and start-up).
 
 ## Run it
 
-You need Node 22.18 or later, J-Wallet running (`make stack`) and a merchant's secret key.
+You need Node 22.18 or later, jwallet running (`make stack`) and a merchant's secret key.
 
 ```sh
 # A merchant that can take payments; prints its key once
@@ -24,9 +24,9 @@ JWALLET_API_KEY=sk_test_your_key HOST=0.0.0.0 \
 
 Open http://localhost:4242, buy a print, continue as a sandbox guest and pay with a test card.
 
-`WEBHOOK_URL` is where J-Wallet's servers find the shop. In Docker they reach your machine as
+`WEBHOOK_URL` is where jwallet's servers find the shop. In Docker they reach your machine as
 `host.docker.internal`, which is also why the shop listens on every interface there. Leave both
-out when J-Wallet runs straight on your machine.
+out when jwallet runs straight on your machine.
 
 | Variable | Default |
 | --- | --- |
@@ -50,4 +50,4 @@ out when J-Wallet runs straight on your machine.
 
 The shop desk, where orders are refunded, has no sign-in. Run this on your own machine only.
 
-Tests: `npm test`. They use a stand-in for J-Wallet, so nothing has to be running.
+Tests: `npm test`. They use a stand-in for jwallet, so nothing has to be running.

@@ -1,4 +1,4 @@
-# stripe_bridge
+# <picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/icons/creditcard-dark.svg"><img src="../../docs/images/icons/creditcard-light.svg" width="26" alt=""></picture> stripe_bridge
 
 The only code that calls Stripe, plus the webhook receiver. Stripe runs in sandbox (test) mode only; the
 client refuses live keys. This file is the contract other services build on.

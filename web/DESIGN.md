@@ -1,4 +1,4 @@
-# J-Wallet design notes
+# jwallet design notes
 
 Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). Read this before changing a screen.
 

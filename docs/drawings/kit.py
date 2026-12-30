@@ -1,0 +1,179 @@
+"""Pens, inks and lettering for the drawings in the docs.
+
+A drawing is made twice, once on light paper and once on dark, because GitHub shows whichever suits the reader. Lettering
+is turned into outlines, so it is Hanken Grotesk everywhere, also where fonts are blocked (images on GitHub are).
+"""
+
+import io
+import re
+from functools import lru_cache
+from html import escape
+from pathlib import Path
+
+import uharfbuzz as hb
+from fontTools.ttLib import TTFont
+from fontTools.varLib.instancer import instantiateVariableFont
+
+ROOT = Path(__file__).resolve().parents[2]
+WEB = ROOT / "web"
+
+THEMES = {
+    "light": dict(paper="#fafafa", edge="#e4e4e4", card="#ffffff", rim="#d9d9d9", ink="#0f0f0f", soft="#5c5c5c", faint="#8a8a8a",
+                  line="#8a8a8a", wash="#efefef", solid="#0f0f0f", on_solid="#ffffff", on_solid_soft="#b8b8b8", solid_rim="#0f0f0f",
+                  chip="#2a2a2a"),
+    "dark": dict(paper="#0f0f0f", edge="#2b2b2b", card="#191919", rim="#363636", ink="#f5f5f5", soft="#a8a8a8", faint="#7d7d7d",
+                 line="#7d7d7d", wash="#232323", solid="#f2f2f2", on_solid="#0f0f0f", on_solid_soft="#565656", solid_rim="#f2f2f2",
+                 chip="#dcdcdc"),
+}  # fmt: skip
+
+ICONS = dict(re.findall(r'export const (\w+) = "([^"]+)"', (WEB / "components/icon-paths.ts").read_text()))
+LOGO = (WEB / "components/shell/logo-paths.ts").read_text()
+FLAP = re.search(r'FLAP = "([^"]+)"', LOGO)[1]
+WORD_W, WORD_H, WORD = re.search(r'width: (\d+), height: (\d+), d: "([^"]+)"', LOGO).groups()
+
+
+@lru_cache
+def face(weight):
+    font = instantiateVariableFont(TTFont(WEB / "public/fonts/hanken-grotesk.woff2"), {"wght": weight})
+    font.flavor = None
+    data = io.BytesIO()
+    font.save(data)
+    return hb.Font(hb.Face(data.getvalue()))
+
+
+@lru_cache(maxsize=None)
+def shape(text, weight, tabular):
+    buffer = hb.Buffer()
+    buffer.add_str(text)
+    buffer.guess_segment_properties()
+    hb.shape(face(weight), buffer, {"kern": True, "liga": False, "tnum": tabular})
+    return [(i.codepoint, p.x_advance, p.x_offset) for i, p in zip(buffer.glyph_infos, buffer.glyph_positions)]
+
+
+@lru_cache(maxsize=None)
+def outline(glyph, weight):
+    d = face(weight).draw_glyph_with_pen
+    from fontTools.pens.svgPathPen import SVGPathPen
+
+    pen = SVGPathPen(None, ntos=lambda v: f"{v:.0f}")
+    d(glyph, pen)
+    return pen.getCommands()
+
+
+def n(v):
+    return f"{v:.2f}".rstrip("0").rstrip(".")
+
+
+class Drawing:
+    def __init__(self, width, height, theme, alt, panel=True):
+        self.w, self.h, self.t, self.alt = width, height, THEMES[theme], alt
+        self.theme, self.glyphs, self.body = theme, {}, []
+        if panel:
+            self.box(0.5, 0.5, width - 1, height - 1, r=22, fill="paper", rim="edge", width=1)
+
+    def ink(self, name):
+        return self.t.get(name, name)
+
+    def add(self, svg):
+        self.body.append(svg)
+
+    # Lettering
+
+    def measure(self, text, size, weight=400, track=0.0, tabular=False):
+        return sum(a for _, a, _ in shape(text, weight, tabular)) * size / 1000 + track * size * max(len(text) - 1, 0)
+
+    def text(self, x, y, text, size=18, weight=400, ink="ink", anchor="start", track=None, tabular=False):
+        """One line on the baseline y. Returns its width."""
+        track = (-0.012 if size >= 24 else 0) if track is None else track
+        width = self.measure(text, size, weight, track, tabular)
+        x -= {"start": 0, "middle": width / 2, "end": width}[anchor]
+        k, at, uses = size / 1000, 0.0, []
+        for glyph, advance, offset in shape(text, weight, tabular):
+            d = outline(glyph, weight)
+            if d:
+                name = self.glyphs.setdefault((glyph, weight), (f"g{len(self.glyphs)}", d))[0]
+                uses.append(f'<use href="#{name}" x="{n(at + offset)}"/>')
+            at += advance + track * 1000
+        self.add(f'<g fill="{self.ink(ink)}" transform="translate({n(x)} {n(y)}) scale({k:.4f} -{k:.4f})">{"".join(uses)}</g>')
+        return width
+
+    def lines(self, x, y, rows, size=17, lead=1.4, **kw):
+        for i, row in enumerate(rows):
+            if not row:
+                continue
+            self.text(x, y + i * size * lead, row, size, **kw)
+
+    def label(self, x, y, text, ink="faint", anchor="start", size=13.5):
+        self.text(x, y, text.upper(), size, 600, ink, anchor, track=0.09)
+
+    # Shapes
+
+    def box(self, x, y, w, h, r=14, fill="card", rim="rim", width=1.4, dash=None):
+        extra = f' stroke-dasharray="{dash}"' if dash else ""
+        stroke = f' stroke="{self.ink(rim)}" stroke-width="{width}"{extra}' if rim else ""
+        self.add(f'<rect x="{n(x)}" y="{n(y)}" width="{n(w)}" height="{n(h)}" rx="{r}" fill="{self.ink(fill)}"{stroke}/>')
+
+    def rule(self, x1, y1, x2, y2, ink="edge", width=1.4, dash=None):
+        extra = f' stroke-dasharray="{dash}"' if dash else ""
+        self.add(f'<path d="M{n(x1)} {n(y1)}L{n(x2)} {n(y2)}" fill="none" stroke="{self.ink(ink)}" stroke-width="{width}"{extra}/>')
+
+    def icon(self, name, x, y, size=24, ink="ink"):
+        """From the app's own set (web/components/icon-paths.ts)."""
+        self.add(f'<path transform="translate({n(x)} {n(y)}) scale({n(size / 24)})" fill="{self.ink(ink)}" fill-rule="evenodd" d="{ICONS[name]}"/>')
+
+    def art(self, name, x, y, size, ink="ink"):
+        """One of the large engraved drawings (web/public/art/icons)."""
+        d = re.search(r' d="([^"]+)"', (WEB / f"public/art/icons/{name}.svg").read_text())[1]
+        self.add(f'<path transform="translate({n(x)} {n(y)}) scale({size / 96:.4f})" fill="{self.ink(ink)}" d="{d}"/>')
+
+    def lockup(self, x, y, size, ink="ink"):
+        """The logo: symbol and name, `size` wide at the symbol, centred on y."""
+        z, k = size / 36, size * 0.75 / float(WORD_H)
+        self.add(
+            f'<g fill="{self.ink(ink)}"><path transform="translate({n(x - 14 * z)} {n(y - 32 * z)}) scale({z:.4f})" d="{FLAP}"/>'
+            f'<path transform="translate({n(x + size * 1.18)} {n(y - size * 0.34)}) scale({k:.5f})" d="{WORD}"/></g>'
+        )
+
+    def arrow(self, *points, ink="line", width=1.8, dash=None, r=12, both=False):
+        """A line through the points with rounded corners and a slim head."""
+        d = f"M{n(points[0][0])} {n(points[0][1])}"
+        for before, at, after in zip(points, points[1:], points[2:]):
+            a, b = toward(at, before, r), toward(at, after, r)
+            d += f"L{n(a[0])} {n(a[1])}Q{n(at[0])} {n(at[1])} {n(b[0])} {n(b[1])}"
+        d += f"L{n(points[-1][0])} {n(points[-1][1])}"
+        extra = f' stroke-dasharray="{dash}"' if dash else ""
+        self.add(f'<path d="{d}" fill="none" stroke="{self.ink(ink)}" stroke-width="{width}"{extra}/>')
+        self.head(points[-2], points[-1], ink)
+        if both:
+            self.head(points[1], points[0], ink)
+
+    def head(self, start, end, ink):
+        (bx, by), (x, y) = toward(end, start, 11), end
+        px, py = (by - y) * 0.42, (x - bx) * 0.42
+        mx, my = toward(end, start, 8)
+        self.add(f'<path d="M{n(x)} {n(y)}L{n(bx + px)} {n(by + py)}L{n(mx)} {n(my)}L{n(bx - px)} {n(by - py)}Z" fill="{self.ink(ink)}"/>')
+
+    def note(self, x, y, text, size=15.5, ink="soft", weight=500, on="paper"):
+        """Words that sit on a line, with the line cut behind them."""
+        w = self.measure(text, size, weight)
+        self.box(x - w / 2 - 7, y - size * 0.75, w + 14, size * 1.5, r=4, fill=on, rim=None)
+        self.text(x, y + size * 0.35, text, size, weight, ink, "middle")
+
+    def step(self, x, y, number, r=13):
+        self.add(f'<circle cx="{n(x)}" cy="{n(y)}" r="{r}" fill="{self.ink("solid")}"/>')
+        self.text(x, y + 5, str(number), 14.5, 600, "on_solid", "middle")
+
+    def svg(self):
+        glyphs = "".join(f'<path id="{name}" d="{d}"/>' for name, d in self.glyphs.values())
+        return (
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.w}" height="{self.h}" viewBox="0 0 {self.w} {self.h}" role="img" '
+            f'aria-label="{escape(self.alt, quote=True)}"><defs>{glyphs}</defs>\n' + "\n".join(self.body) + "\n</svg>\n"
+        )
+
+
+def toward(a, b, distance):
+    """The point `distance` from a on the way to b."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    length = (dx * dx + dy * dy) ** 0.5 or 1
+    k = min(distance, length / 2 if length < distance * 2 else distance) / length
+    return a[0] + dx * k, a[1] + dy * k

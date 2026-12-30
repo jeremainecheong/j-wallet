@@ -1,4 +1,4 @@
-# J-Wallet for Ruby
+# jwallet for Ruby
 
 For Ruby 3.2 and later. No dependencies. Use it on your server only.
 

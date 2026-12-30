@@ -1,24 +1,29 @@
 # Runbooks
 
-Every alert links to its entry here. An entry says what the alert means for buyers and merchants, how to
-confirm it, what to do and what never to do. `observability/check.sh` fails if an alert has no entry.
+Every alert links to its entry here. An entry says what the alert means for customers and shops, how to confirm it, what to
+do, and what never to do. A check fails if an alert has no entry (`observability/check.sh`).
 
-| Page | Alerts about |
-| --- | --- |
-| [stuck-money-work](stuck-money-work.md) | No alert: how anything unfinished recovers by itself, and what to do when it does not |
-| [ledger](ledger.md) | The books: balance, overdrafts, drift |
-| [reconciliation](reconciliation.md) | Checking ourselves against Stripe |
-| [card-payments](card-payments.md) | Payments that are unknown, stuck or declined |
-| [bank-topups](bank-topups.md) | Money from buyers' banks: late, returned, or not in the books |
-| [fraud](fraud.md) | Payments that wait for a decision, and checks that cannot answer |
-| [subscriptions](subscriptions.md) | Renewals that are late or cannot be handled |
-| [refunds-payouts-disputes](refunds-payouts-disputes.md) | Money going out |
-| [stripe-events](stripe-events.md) | Stripe's webhooks and Stripe being down |
-| [webhooks-and-emails](webhooks-and-emails.md) | What we tell merchants and buyers |
-| [personal-data](personal-data.md) | Deleted accounts, old data, and who asks for it |
-| [service-targets](service-targets.md) | Error budgets |
-| [status-page](status-page.md) | No alert: what everyone reads at /status, and how to write there |
-| [platform](platform.md) | Services, database, monitoring itself |
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Services report metrics to Prometheus and send logs and traces through Alloy to Loki and Tempo. The monitor reads the books itself. Alertmanager sends alerts that link to these runbooks, and Grafana shows everything."></picture>
+
+| | Money | |
+| --- | --- | --- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/scale-dark.svg"><img src="../images/icons/scale-light.svg" width="20" alt=""></picture> | [ledger](ledger.md) | The books: balance, overdrafts, drift |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/search-dark.svg"><img src="../images/icons/search-light.svg" width="20" alt=""></picture> | [reconciliation](reconciliation.md) | Our records against Stripe's. [One exception, step by step](stripe-reconciliation-exception.md) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/creditcard-dark.svg"><img src="../images/icons/creditcard-light.svg" width="20" alt=""></picture> | [card-payments](card-payments.md) | Payments that are unknown, stuck or declined |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/landmark-dark.svg"><img src="../images/icons/landmark-light.svg" width="20" alt=""></picture> | [bank-topups](bank-topups.md) | Money from customers' banks: late, returned, or not in the books |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/receipt-dark.svg"><img src="../images/icons/receipt-light.svg" width="20" alt=""></picture> | [refunds-payouts-disputes](refunds-payouts-disputes.md) | Money going out |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/repeat-dark.svg"><img src="../images/icons/repeat-light.svg" width="20" alt=""></picture> | [subscriptions](subscriptions.md) | Renewals that are late or cannot be handled |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/shieldcheck-dark.svg"><img src="../images/icons/shieldcheck-light.svg" width="20" alt=""></picture> | [fraud](fraud.md) | Payments waiting for a decision, and checks that cannot answer |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/settings-dark.svg"><img src="../images/icons/settings-light.svg" width="20" alt=""></picture> | [stuck-money-work](stuck-money-work.md) | How anything unfinished recovers by itself, and what to do when it does not |
+
+| | Everything else | |
+| --- | --- | --- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/layers-dark.svg"><img src="../images/icons/layers-light.svg" width="20" alt=""></picture> | [platform](platform.md) | Services, the database, and the monitoring itself |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/webhook-dark.svg"><img src="../images/icons/webhook-light.svg" width="20" alt=""></picture> | [stripe-events](stripe-events.md) | Stripe's webhooks, and Stripe being down |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/mail-dark.svg"><img src="../images/icons/mail-light.svg" width="20" alt=""></picture> | [webhooks-and-emails](webhooks-and-emails.md) | What we tell shops and customers |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/trendingup-dark.svg"><img src="../images/icons/trendingup-light.svg" width="20" alt=""></picture> | [service-targets](service-targets.md) | The promises, and how much of each is used up |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/users-dark.svg"><img src="../images/icons/users-light.svg" width="20" alt=""></picture> | [personal-data](personal-data.md) | Deleted accounts, old data, and who asks for it |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/flag-dark.svg"><img src="../images/icons/flag-light.svg" width="20" alt=""></picture> | [status-page](status-page.md) | What everyone reads at `/status`, and how to write there |
 
 Damaged data, or a lost demo box: [restore-the-database](restore-the-database.md).
 
