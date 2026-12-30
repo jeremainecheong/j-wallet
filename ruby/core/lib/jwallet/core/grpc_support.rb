@@ -23,12 +23,14 @@ module Jwallet
       NOT_FOUND = [Wallet::NotFound, Merchants::NotFound, Orders::NotFound, PaymentLinks::NotFound, Funds::NotFound,
                    Payments::NotFound, Refunds::NotFound, ::Till::NotFound, Catalog::NotFound, ::Locations::NotFound,
                    ::Staff::NotFound, ::Tax::NotFound, ::Store::NotFound, Discounts::NotFound, ::Invoices::NotFound,
-                   ::Prepaid::NotFound, ::Deals::NotFound, ::GiftCards::NotFound, WebhookDispatcher::Endpoints::NotFound].freeze
+                   ::Prepaid::NotFound, ::Deals::NotFound, ::GiftCards::NotFound, ::LedgerLog::NotFound, ::Receipts::NotFound,
+                   WebhookDispatcher::Endpoints::NotFound].freeze
       INVALID_REQUESTS = [Wallet::InvalidRequest, Merchants::InvalidRequest, Orders::InvalidRequest, PaymentLinks::InvalidRequest,
                           Payments::InvalidRequest, Funds::InvalidRequest, Refunds::InvalidRequest, Catalog::InvalidRequest,
                           ::Rewards::InvalidRequest, ::Locations::InvalidRequest, ::Customers::InvalidRequest, ::Staff::InvalidRequest,
                           ::Tax::InvalidRequest, Discounts::InvalidRequest, ::Store::InvalidRequest, ::Invoices::InvalidRequest,
                           ::Prepaid::InvalidRequest, ::Deals::InvalidRequest, ::GiftCards::InvalidRequest, ::Reports::InvalidRequest,
+                          ::LedgerLog::InvalidRequest,
                           WebhookDispatcher::Endpoints::InvalidRequest, ArgumentError].freeze
       # Refusals whose code precondition_code decides.
       PRECONDITION_ERRORS = [Orders::NotPayable, Onboarding::NotEligible, Identity::LimitExceeded, Refunds::Disputed,

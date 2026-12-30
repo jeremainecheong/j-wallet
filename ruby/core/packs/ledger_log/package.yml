@@ -1,0 +1,6 @@
+# Seals what the ledger wrote into a log that can only grow. It reads the
+# ledger and nothing in the ledger, or on the way of a payment, knows of it.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/ledger

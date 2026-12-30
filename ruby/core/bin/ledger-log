@@ -1,0 +1,60 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Seals the ledger into a log that can only grow (packs/ledger_log), and puts
+# its checkpoints where we cannot take them back. Runs forever; stopping it
+# delays the log and nothing else.
+#
+#   bin/ledger-log
+#   bin/ledger-log start-over "WHY"   a new log from the beginning, after the database was
+#                                     restored or LEDGER_LOG_KEY replaced. Everybody sees the reason.
+#
+#   LEDGER_LOG_KEY                64 hexadecimal digits; the log is off without it
+#   LEDGER_LOG_PUBLISH            rekor: put a checkpoint into Sigstore's public log, for good
+#   LEDGER_LOG_PUBLISH_SECONDS    how often, if there is anything new (3600)
+
+require "bundler/setup"
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+require "jwallet/core"
+require "jwallet/telemetry/database"
+
+Telemetry = Jwallet::Telemetry
+Telemetry.setup("core-ledger-log")
+db = Jwallet::Core.db
+
+if ARGV.first == "start-over"
+  log = LedgerLog.start_over(db, reason: ARGV[1].to_s)
+  puts "started #{log[:origin]}; the running process seals everything into it now"
+  exit
+end
+
+Telemetry::Database.install!
+Telemetry::Database.watch(db)
+Telemetry::Health.watch_loop("ledger-log", max_age: 120)
+stop = false
+%w[INT TERM].each { |signal| trap(signal) { stop = true } }
+
+unless LedgerLog.keeps_log?
+  Telemetry.logger.info(event: "ledger_log.off", message: "LEDGER_LOG_KEY is not set")
+  sleep(1) && Telemetry::Metrics.beat("ledger-log") until stop
+  exit
+end
+
+publisher = LedgerLog::Publisher.from_env(db, log: Telemetry.logger)
+sealed = ->(count) { Telemetry::Metrics::LEDGER_LOG_SEALED.increment(by: count) }
+follower = LedgerLog::Follower.new(
+  db, feed_db: -> { Jwallet::Shared::Db.connect(max_connections: 1) }, on_sealed: sealed,
+      each_round: lambda {
+        Telemetry::Metrics.beat("ledger-log")
+        publisher&.publish_if_due
+        follower.stop if stop
+      }
+)
+until stop
+  begin
+    follower.run
+  rescue LedgerLog::Error, IOError, PG::Error, Sequel::DatabaseError, Jwallet::Shared::Db::RetriesExhausted => e
+    Telemetry.logger.error(event: "ledger_log.failed", error: e.class.name, message: e.message, retry_in: 5)
+    sleep 5 unless stop
+  end
+end

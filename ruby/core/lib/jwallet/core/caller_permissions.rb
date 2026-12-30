@@ -49,6 +49,9 @@ module Jwallet
              set_shop_consent answer_by_stop_code] => %w[edge_api],
           %w[run_customer_messages] => %w[orchestrator]
         },
+        "LedgerLogService" => {
+          %w[get_ledger_log get_ledger_log_proof get_receipt] => %w[edge_api]
+        },
         "PrepaidService" => {
           %w[list_credits use_prepaid pay_with_prepaid] => %w[edge_api]
         },
