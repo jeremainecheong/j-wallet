@@ -2,7 +2,7 @@
 
 Delivers outbox events to merchants as signed webhooks. Plain Ruby with Sequel and Karafka.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/events-dark.svg"><img src="../../docs/images/events-light.svg" width="100%" alt="Core saves the change and an outbox row in one transaction. A changefeed publishes the row to Kafka, webhook_dispatcher writes one delivery per endpoint, and sends it signed."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/events-dark.svg"><img src="../../docs/images/events-light.svg" width="100%" alt="Core writes the business change and an outbox row in one transaction. Two CockroachDB changefeeds publish the rows to two Kafka topics, keyed so that one entity&#x27;s events stay in order. webhook_dispatcher writes one delivery for each endpoint, claims it with a 60 second lease and sends it signed, with up to 20 tries over about three days. mailer writes one row for each message and sends it through Resend, SMTP or Web Push."></picture>
 
 | Step | Process | Table |
 | --- | --- | --- |

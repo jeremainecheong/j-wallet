@@ -85,6 +85,8 @@ The scripts use plain kubectl, so they honour `KUBECONFIG`; set `KUBE_CONTEXT` t
 
 ## Several copies
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/copies-dark.svg"><img src="../../docs/images/copies-light.svg" width="100%" alt="Running several copies on Kubernetes. A load balancer spreads visitors over two to four copies of web, edge_api and core, which Kubernetes adds when their processors pass 600 millicores. edge_api finds every copy of core through a headless service and takes turns. Core knows three CockroachDB servers, each on its own machine; every row is on all three and a commit needs two, so losing one loses nothing."></picture>
+
 `components/copies` runs three database servers and at least two copies of every service that customers would
 miss, more when they are busy, spread over the machines. Add it to an overlay's `components`, as
 `overlays/kind-copies` does. What losing a copy then costs is measured in [docs/scorecard.md](../../docs/scorecard.md).

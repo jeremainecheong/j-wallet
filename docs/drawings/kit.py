@@ -6,7 +6,7 @@ is turned into outlines, so it is Hanken Grotesk everywhere, also where fonts ar
 
 import io
 import re
-from functools import lru_cache
+from functools import cache, lru_cache
 from html import escape
 from pathlib import Path
 
@@ -18,12 +18,12 @@ ROOT = Path(__file__).resolve().parents[2]
 WEB = ROOT / "web"
 
 THEMES = {
-    "light": dict(paper="#fafafa", edge="#e4e4e4", card="#ffffff", rim="#d9d9d9", ink="#0f0f0f", soft="#5c5c5c", faint="#8a8a8a",
-                  line="#8a8a8a", wash="#efefef", solid="#0f0f0f", on_solid="#ffffff", on_solid_soft="#b8b8b8", solid_rim="#0f0f0f",
-                  chip="#2a2a2a"),
-    "dark": dict(paper="#0f0f0f", edge="#2b2b2b", card="#191919", rim="#363636", ink="#f5f5f5", soft="#a8a8a8", faint="#7d7d7d",
-                 line="#7d7d7d", wash="#232323", solid="#f2f2f2", on_solid="#0f0f0f", on_solid_soft="#565656", solid_rim="#f2f2f2",
-                 chip="#dcdcdc"),
+    "light": {"paper": "#fafafa", "edge": "#e4e4e4", "card": "#ffffff", "rim": "#d9d9d9", "ink": "#0f0f0f", "soft": "#5c5c5c", "faint": "#8a8a8a",
+                  "line": "#8a8a8a", "wash": "#efefef", "solid": "#0f0f0f", "on_solid": "#ffffff", "on_solid_soft": "#b8b8b8", "solid_rim": "#0f0f0f",
+                  "chip": "#2a2a2a"},
+    "dark": {"paper": "#0f0f0f", "edge": "#2b2b2b", "card": "#191919", "rim": "#363636", "ink": "#f5f5f5", "soft": "#a8a8a8", "faint": "#7d7d7d",
+                 "line": "#7d7d7d", "wash": "#232323", "solid": "#f2f2f2", "on_solid": "#0f0f0f", "on_solid_soft": "#565656", "solid_rim": "#f2f2f2",
+                 "chip": "#dcdcdc"},
 }  # fmt: skip
 
 ICONS = dict(re.findall(r'export const (\w+) = "([^"]+)"', (WEB / "components/icon-paths.ts").read_text()))
@@ -41,7 +41,7 @@ def face(weight):
     return hb.Font(hb.Face(data.getvalue()))
 
 
-@lru_cache(maxsize=None)
+@cache
 def shape(text, weight, tabular):
     buffer = hb.Buffer()
     buffer.add_str(text)
@@ -50,7 +50,7 @@ def shape(text, weight, tabular):
     return [(i.codepoint, p.x_advance, p.x_offset) for i, p in zip(buffer.glyph_infos, buffer.glyph_positions)]
 
 
-@lru_cache(maxsize=None)
+@cache
 def outline(glyph, weight):
     d = face(weight).draw_glyph_with_pen
     from fontTools.pens.svgPathPen import SVGPathPen

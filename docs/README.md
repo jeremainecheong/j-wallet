@@ -11,12 +11,18 @@
     <td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="images/icons/art-receipt-dark.svg"><img src="images/icons/art-receipt-light.svg" width="72" alt=""></picture><br><b><a href="scorecard.md">Scorecard</a></b><br>Speed, accuracy and uptime as measured, misses included.</td>
     <td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="images/icons/art-lost-dark.svg"><img src="images/icons/art-lost-light.svg" width="72" alt=""></picture><br><b><a href="runbooks/README.md">Runbooks</a></b><br>What every alert means, what to do, and what never to do.</td>
   </tr>
+  <tr>
+    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="images/icons/art-receipt-dark.svg"><img src="images/icons/art-receipt-light.svg" width="72" alt=""></picture><br><b><a href="architecture/performance.md">Speed and scale</a></b><br>Sharded balances, overload, reports, and years of business in the books.</td>
+    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="images/icons/art-shield-dark.svg"><img src="images/icons/art-shield-light.svg" width="72" alt=""></picture><br><b><a href="architecture/reliability.md">When things break</a></b><br>Repeats, crashes, lost servers, and releases nobody notices.</td>
+    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="images/icons/art-bank-dark.svg"><img src="images/icons/art-bank-light.svg" width="72" alt=""></picture><br><b><a href="architecture/hosting.md">Where it runs</a></b><br>Oracle, AWS, Kubernetes and your computer, drawn and compared.</td>
+  </tr>
 </table>
 
 ## If you want to
 
 | | |
 | --- | --- |
+| See everything it does | [Features](features.md) |
 | Run it on your machine | [Run it](../README.md#run-it) |
 | Take payments from your own code | `/docs` on the website, the [client libraries](../sdks/README.md), the [sample shop](../examples/shop/README.md) |
 | Know why something was built this way | [Decisions](architecture/README.md#decisions) |

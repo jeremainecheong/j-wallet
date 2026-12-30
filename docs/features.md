@@ -1,0 +1,95 @@
+# <picture><source media="(prefers-color-scheme: dark)" srcset="images/icons/store-dark.svg"><img src="images/icons/store-light.svg" width="26" alt=""></picture> Everything jwallet does
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="images/features-dark.svg"><img src="images/features-light.svg" width="100%" alt="The features of jwallet in eight groups: paying, regulars, at the counter, selling online, billing, money, for customers, and for developers and for running it. docs/features.md lists them all with links."></picture>
+
+The last column is the code. In [`core`](../ruby/core/packs) each subject is a folder of its own that others can use only through what it makes
+public.
+
+## Paying
+
+| | What it does | Code |
+| --- | --- | --- |
+| **Scan to pay** | The till or a poster shows a code; the phone pays and the stamp lands at once | [`wallet`](../ruby/core/packs/wallet) |
+| **Wallet, card, or both** | A payment can use the balance first and a card for the rest | [`funding`](../ruby/core/packs/funding) |
+| **No account needed** | Payment links and stores take a card from anybody | [`orders`](../ruby/core/packs/orders) |
+| **Send, request, split** | Money to a person by email, and bills shared between friends | [`requests`](../ruby/core/packs/requests) |
+| **Top-ups** | From a card or a bank, by hand or whenever the balance runs low | [`funding`](../ruby/core/packs/funding) |
+| **Planned payments** | A transfer on a date, or every week or month | [`schedules`](../ruby/core/packs/schedules) |
+| **Refunds** | All or part. Rewards, tax and prepaid money go back in proportion | [`payments`](../ruby/core/packs/payments) |
+
+## Bringing people back
+
+| | What it does | Code |
+| --- | --- | --- |
+| **Stamp cards and cash back** | On every way of paying. The reward is an amount in the ledger | [`rewards`](../ruby/core/packs/rewards) |
+| **Prepaid deals** | "Pay $50, get $55", or ten for the price of nine | [`deals`](../ruby/core/packs/deals) |
+| **Gift cards** | Sold online or at the till, belonging to whoever has the code | [`gift_cards`](../ruby/core/packs/gift_cards) |
+| **Discount codes** | With limits, dates and a minimum | [`orders`](../ruby/core/packs/orders) |
+| **Customers and campaigns** | Who comes back, who stopped, notes, and messages to those who agreed | [`customers`](../ruby/core/packs/customers) |
+
+## At the counter
+
+| | What it does | Code |
+| --- | --- | --- |
+| **Till** | Items with choices, open amounts, tips and tax | [`till`](../ruby/core/packs/till) |
+| **Staff** | PINs, roles, hours worked and shared tips | [`staff`](../ruby/core/packs/staff) |
+| **Several locations** | Each with its tills, hours and figures | [`locations`](../ruby/core/packs/locations) |
+| **Closing the day** | Totals for each till since it was last closed | [`till`](../ruby/core/packs/till) |
+
+## Selling online
+
+| | What it does | Code |
+| --- | --- | --- |
+| **Online store** | A page for every shop, with order ahead and pickup times | [`store`](../ruby/core/packs/store) |
+| **Items and stock** | One list for the store and the till | [`catalog`](../ruby/core/packs/catalog) |
+| **Payment links and posters** | A link or a QR code that takes payment | [`orders`](../ruby/core/packs/orders) |
+| **Buttons and WooCommerce** | For websites that already exist | [`woocommerce`](../integrations/woocommerce) |
+
+## Billing
+
+| | What it does | Code |
+| --- | --- | --- |
+| **Invoices and quotes** | Sent by email, paid online, reminded by themselves | [`invoices`](../ruby/core/packs/invoices) |
+| **Subscriptions and passes** | Weekly to yearly, paused or changed by the customer, used at the counter | [`subscriptions`](../ruby/core/packs/subscriptions) |
+| **Tax** | Rates by item, included in prices or added | [`tax`](../ruby/core/packs/tax) |
+| **Plans for shops** | What a shop pays jwallet, and what each plan includes | [`billing`](../ruby/core/packs/billing) |
+
+## The shop's money
+
+| | What it does | Code |
+| --- | --- | --- |
+| **Payouts** | Every day, or at once for a fee, each opening into the sales behind it | [`funds`](../ruby/core/packs/funds) |
+| **Reports** | By day, hour, item, till, location and way of paying, next to the period before | [`reports`](../ruby/core/packs/reports) |
+| **Bookkeeping** | Files for Xero and QuickBooks, statements, and a report by email | [`reports`](../ruby/core/packs/reports) |
+| **Disputes** | Evidence, deadlines and the money set aside | [`cases`](../ruby/core/packs/cases) |
+| **Fraud checks** | A score from 60 waits for a person, from 90 is refused | [`risk`](../ruby/core/packs/risk) |
+| **Teams** | Several people and shops in one organisation, by role | [`accounts`](../ruby/core/packs/accounts) |
+
+## For customers
+
+| | What it does | Code |
+| --- | --- | --- |
+| **Phone app** | Installed from the browser, with a scanner and notifications | [`web`](../web) |
+| **Savings pots** | With goals and round-ups | [`savings`](../ruby/core/packs/savings) |
+| **Spending and budgets** | By month and kind, with statements | [`spending`](../ruby/core/packs/spending) |
+| **Passkeys and identity** | A fingerprint in place of a code; higher limits once verified | [`identity`](../ruby/core/packs/identity) |
+| **Your data** | Download everything, or delete the account | [`personal_data`](../ruby/core/packs/personal_data) |
+
+## For developers
+
+| | What it does | Code |
+| --- | --- | --- |
+| **REST API** | Described in OpenAPI, with a documentation site | [`edge_api`](../ruby/edge_api) |
+| **Webhooks** | Signed, retried for three days, and sent again on request | [`webhook_dispatcher`](../ruby/webhook_dispatcher) |
+| **Client libraries** | Ruby, Python and TypeScript, with a sample shop | [`sdks`](../sdks) |
+
+## Running the platform
+
+| | What it does | Code |
+| --- | --- | --- |
+| **Operations console** | Ledger, payments, disputes and reconciliation, for staff only | [`operators`](../ruby/core/packs/operators) |
+| **Support search** | Find a customer, help them, and leave a record | [`support`](../ruby/core/packs/support) |
+| **Fraud desk** | Payments that wait for a decision, with the reasons | [`risk_desk`](../ruby/core/packs/risk_desk) |
+| **Status page and help desk** | What is up, and answers to questions | [`status_page`](../ruby/core/packs/status_page) |
+| **Audit log** | Who saw and changed what | [`audit`](../ruby/core/packs/audit) |
+| **Demo world** | Invented shops and people that keep going by themselves | [`packages`](../python/packages) |

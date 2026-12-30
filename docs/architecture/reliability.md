@@ -1,0 +1,66 @@
+# <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/shieldcheck-dark.svg"><img src="../images/icons/shieldcheck-light.svg" width="26" alt=""></picture> Staying right when things break
+
+Answers get lost, requests arrive twice, servers die in the middle of a payment. This page shows what makes each of those harmless. How
+it was tested is in the [scorecard](../scorecard.md) and [the tests](../../test/README.md).
+
+## Nothing happens twice
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/once-dark.svg"><img src="../images/once-light.svg" width="100%" alt="Why nothing happens twice. The shop&#x27;s request carries an Idempotency-Key, saved with its effect. The Temporal workflow is named after the attempt, so it starts once. Stripe gets a key made from the attempt. Stripe&#x27;s events are stored by id. Kafka consumers remember event ids. Webhook deliveries and emails have one row for each key."></picture>
+
+Each hop has a key of its own, so any of them can be repeated without looking at the others.
+
+## Nothing stays lost
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/recovery-dark.svg"><img src="../images/recovery-light.svg" width="100%" alt="Recovery at five levels. A lost answer is asked for again with the same key. A lost copy of a service is replaced while the others carry on. A lost workflow is started again by a sweep every five minutes. A missed Stripe event is found by comparing with Stripe&#x27;s list every 15 minutes. A lost disk is restored from backups made every 15 minutes. Afterwards the books are added up again."></picture>
+
+- **Workflows can start again from the top.** Each step first asks what already happened
+  ([0010](0010-resumable-workflows-and-one-recovery-sweep.md)).
+- **Nobody guesses.** When Stripe does not answer, the payment is `UNKNOWN` and the order cannot be paid again
+  [until Stripe says](life-of-a-payment.md#when-stripe-does-not-answer).
+- **The runs that keep things right** are Temporal schedules:
+
+| Every | What |
+| --- | --- |
+| Minute | Bank top-ups, subscriptions, planned payments and savings, the status page |
+| 5 minutes | Lost payments, refunds, payouts and disputes |
+| 10 minutes | Invoice reminders |
+| 15 minutes | Finished days for reports, and Stripe's list of events against ours |
+| Hour | The whole ledger added up again, Stripe's books against ours, pending money that is due, plan billing, personal data that is too old |
+| Day | Payouts |
+
+## Several copies
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/copies-dark.svg"><img src="../images/copies-light.svg" width="100%" alt="Running several copies on Kubernetes. A load balancer spreads visitors over two to four copies of web, edge_api and core, which Kubernetes adds when their processors pass 600 millicores. edge_api finds every copy of core through a headless service and takes turns. Core knows three CockroachDB servers, each on its own machine; every row is on all three and a commit needs two, so losing one loses nothing."></picture>
+
+`web`, `edge_api` and `core` keep nothing of their own, so any copy can answer. Kubernetes adds copies as processors get busy and takes at
+most one away at a time. Try it on one computer with `make copies`, and break it with `make copies-drill`.
+
+| What was killed | Noticed for | Payments lost |
+| --- | --- | --- |
+| A copy of `core` | not noticed | 0 |
+| A copy of `edge_api` | not noticed | 0 |
+| One of three database servers | a wait of 3 to 5 s | 0 |
+
+Kafka, Redis and Temporal still run as one copy each.
+
+## Releases nobody notices
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/release-dark.svg"><img src="../images/release-light.svg" width="100%" alt="A release. Migrations are checked first: they may not break the version that is running, and can be run again. A backup is taken, the new tables and columns are added, then one service at a time is replaced: the new copy has to be ready before the old one stops, and the old one finishes what it is doing. If a service does not come up, the release before is put back by itself. With one service at a time 1 of 13,931 first tries failed, against 69 of 12,525 all at once."></picture>
+
+[`release.sh`](../../deploy/k8s/scripts/release.sh) does all of it, and keeps the last three releases to go back to. The rules for database changes are in
+[`db`](../../db/README.md), and `make check-migrations` enforces them.
+
+## Events are never dropped
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/events-dark.svg"><img src="../images/events-light.svg" width="100%" alt="Core writes the business change and an outbox row in one transaction. Two CockroachDB changefeeds publish the rows to two Kafka topics, keyed so that one entity&#x27;s events stay in order. webhook_dispatcher writes one delivery for each endpoint, claims it with a 60 second lease and sends it signed, with up to 20 tries over about three days. mailer writes one row for each message and sends it through Resend, SMTP or Web Push."></picture>
+
+An event is a row saved with the change it is about ([0002](0002-outbox-via-changefeeds.md)). CockroachDB itself publishes it, so there is no
+moment in which the change is saved and the event is forgotten.
+
+## Somebody finds out
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 46 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services and infrastructure."></picture>
+
+A payment is one trace from the button to the shop's server. Personal data is hidden before logs are stored. Money has a
+[watcher of its own](0009-self-hosted-observability.md) that reads the books, because every service can look healthy while a payment is stuck.
+Each alert links to its [runbook](../runbooks/README.md).

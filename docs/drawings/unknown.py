@@ -1,6 +1,6 @@
 """Stripe does not answer: what happens to the payment."""
 
-from kit import Drawing
+from tech import Diagram as Drawing
 
 ALT = (
     "A payment whose answer from Stripe never came. For ten minutes the same request is repeated with the same key. Then the attempt is "
@@ -17,8 +17,8 @@ def draw(theme):
     stops = [40, 262, 560, 858, 1160]
     y = 190
     d.box(stops[0], y - 9, stops[1] - stops[0], 18, r=9, fill="wash", rim=None)
-    d.box(stops[1] + 4, y - 9, stops[3] - stops[1] - 4, 18, r=9, fill="solid", rim=None)
-    d.text((stops[1] + stops[3]) / 2, y + 5, "UNKNOWN: this order cannot be paid again meanwhile", 14, 600, "on_solid", "middle")
+    d.box(stops[1] + 4, y - 9, stops[3] - stops[1] - 4, 18, r=9, fill="watch", rim=None)
+    d.text((stops[1] + stops[3]) / 2, y + 5, "UNKNOWN: this order cannot be paid again meanwhile", 14, 600, "paper", "middle")
     for x, when in zip(stops, ["Now", "10 minutes", "23 hours", "25 hours"]):
         d.text(x + 2, y - 24, when, 15.5, 600)
     d.box(stops[3] + 4, y - 9, stops[4] - stops[3] - 4, 18, r=9, fill="wash", rim=None)

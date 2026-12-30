@@ -1,0 +1,95 @@
+# <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/trendingup-dark.svg"><img src="../images/icons/trendingup-light.svg" width="26" alt=""></picture> Speed and scale
+
+How jwallet stays quick when one shop is busy, when everybody comes at once, and when there are years of business in the
+books. All figures are from one 4-core machine that also ran the load, and are repeatable; the [scorecard](../scorecard.md) has the
+rest, including what missed its target.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/speed-dark.svg"><img src="../images/speed-light.svg" width="100%" alt="The slowest 1 in 100 requests against its target, in milliseconds. A shop&#x27;s balance: 27 of 90, A shop creates an order: 48 of 160, Opening a checkout: 50 of 120, Ringing up a sale at the till: 108 of 200, The wallet&#x27;s home screen: 108 of 250, Sending money: 151 of 300, Paying from the wallet: 178 of 350, Paying out instantly: 226 of 600, Paying at the till: 288 of 500"></picture>
+
+## Sharded balances: a busy shop is not one long queue
+
+Every payment adds to the shop's pending money and to our fees. As one row each, those would make all payments wait for one another,
+because a database lets one transaction at a time change a row.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/shards-dark.svg"><img src="../images/shards-light.svg" width="100%" alt="Hot accounts. Before, every payment to one busy shop waited for the same balance row, so they went one at a time: 60 payments a second. Now an account that has no lower limit, such as our fees or a shop&#x27;s pending money, is spread over 16 rows; a payment adds to one of them at random, and the balance is the sum: 94 payments a second. Accounts that may not go below zero, such as a wallet, keep one row, locked while it is checked."></picture>
+
+| Account | Rows | Why |
+| --- | --- | --- |
+| Our fees, a shop's pending money | 16, one picked at random | Nothing has to be checked before adding, so payments need not see each other |
+| A wallet, a shop's available, held and reserved money | 1, locked in id order | It may never go below zero, so whoever takes money out has to know exactly what is there |
+
+Reading a balance adds `ledger.balances.amount` to the 16 shards. The code is
+[`Ledger::Poster`](../../ruby/core/packs/ledger), the table came with migration
+[`0160`](../../db/migrations/0160_balance_shards.sql), and [recon](../../python/packages/jwallet_recon/README.md) compares every
+balance with its postings each hour.
+
+## Overload: payments go first
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/overload-dark.svg"><img src="../images/overload-light.svg" width="100%" alt="Overload. As requests queue at edge_api it turns away the least important first: browsing from 35 percent full, opening a checkout from 70 percent, and payments only when it is full. Those turned away get a 503 that says when to come back. Behind it, core&#x27;s 256 threads queue for 16 database connections for at most 4 seconds, and fraud checks have 8 connections of their own. At 200 requests a second, twice as many payments are answered as before."></picture>
+
+- **Who may wait.** [`edge_api`](../../ruby/edge_api/app/lib/overload.rb) refuses browsing when its queue is 35% full, opening a checkout at 70%, and
+  a payment only when it is full. Without that order, 52% of payments were answered at 200 requests a second; with it, all are.
+- **When to come back.** Those refused get a `503` with `Retry-After`, and the website asks again by itself.
+- **Queue for a connection, not for a thread.** Core takes 256 calls at once and lets them share 16 database connections. That raised payments from
+  83 to 142 a second over 32 threads, because a short wait for a turn is cheaper than more transactions fighting in the database.
+- **Fraud checks cannot slow paying.** They have 8 connections of their own, 150 ms, and a breaker that opens after 5 failures. They add about 9 ms.
+
+## Transactions that do not get in each other's way
+
+| Choice | What it does |
+| --- | --- |
+| `SERIALIZABLE` everywhere | The result is as if payments ran one after another. When two collide (`40001`), the whole transaction runs again, up to 5 times, with random pauses |
+| One lock order | Order, shop, wallets, balances, always in that order and by id, so two payments cannot wait for each other |
+| One statement for a journal | The journal, its postings and the balance changes are written by one CTE: one trip, and locks held briefly |
+| No network calls inside | Anything that talks to Stripe is a [workflow](life-of-a-payment.md), never part of a transaction |
+
+## Reports without a reporting database
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/rollup-dark.svg"><img src="../images/rollup-light.svg" width="100%" alt="How reports stay fast and right. Every figure is a sum of ledger postings. Fifteen minutes after a day ends on the shop&#x27;s own clock, a schedule adds it up once and stores it by hour, item and account. Opening a report joins the stored days with today, added up at that moment by the same SQL. An hourly check compares stored days with the ledger."></picture>
+
+A shop's finished days are added up once and kept; today is added up while the owner waits, by the same SQL. Counters updated by each
+payment were [turned down](0022-reports-are-sums-of-the-ledger.md): they would have brought the one long queue back.
+
+## Python without its global lock
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/threads-dark.svg"><img src="../images/threads-light.svg" width="100%" alt="Reconciliation in free-threaded Python. Core leaves a job as a row, recon claims it, reads our books as a read-only user and Stripe&#x27;s lists at five requests a second, and compares them in several threads. Comparing 400,000 items takes 1.73 seconds with one thread and 0.71 with eight, 2.4 times faster. With the usual global lock more threads do not help: 2.12 seconds with one, 2.07 with eight."></picture>
+
+`recon` compares our books with Stripe's. In ordinary Python only one thread computes at a time; the free-threaded build uses every
+processor. A test fails if any library turns the lock back on ([0003](0003-python-is-read-only-for-money.md)).
+
+## Years of business in the books
+
+`jwallet-loadgen history` fills the database with 2 million customers, 20,000 shops, 20 million payments and 87 million ledger lines.
+
+| | Median | 99% |
+| --- | --- | --- |
+| Paying from the wallet | 133 ms | 269 ms |
+| The wallet's home screen | 48 ms | 88 ms |
+| Adding up every balance and journal | 2 min 23 s in all | |
+
+What keeps it that way:
+
+- **`make check-queries`** runs every query against a database that believes each table has 20 million rows, and refuses one that would read
+  a whole table.
+- **Sweeps work in pages** with a time limit, and carry on from where they stopped.
+- **The biggest shop is still too slow in places.** With a tenth of all sales, its customer list and a heavy day's report miss their targets.
+  The [scorecard](../scorecard.md) says by how much.
+
+## What is kept in memory
+
+| What | Where | For |
+| --- | --- | --- |
+| API key lookups | Redis | 60 s |
+| Whether a customer's session was ended | Redis | 15 s |
+| Rate limits by key, by address and by email | Redis | their window |
+| Photos | Browser | a year, under a name that changes with the picture |
+| The app's shell | Service worker | until the next version. Never a balance or a page about a person |
+
+## Measure it yourself
+
+| Command | Shows |
+| --- | --- |
+| `make perf` | Every journey against its target |
+| `make ramp` | The highest load, and what happens past it |
+| `make soak` | Half an hour of everyday traffic: 53,655 requests, none failed |
+| `make check-queries` | Queries that would read a whole table |

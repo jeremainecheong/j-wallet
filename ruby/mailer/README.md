@@ -3,7 +3,7 @@
 Every email jwallet sends: sign-in codes, team invites, receipts, refunds, top-ups, transfers, money requests, payouts, disputes and
 security notices. By default nothing leaves the machine: emails land in a demo inbox at `/inbox` in the web app.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/mail-dark.svg"><img src="../../docs/images/mail-light.svg" width="100%" alt="Core queues codes and invites itself; everything about money comes from Kafka through the consumer. Both write to integration.emails, which bin/sender sends to the demo inbox, Resend or SMTP."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/mail-dark.svg"><img src="../../docs/images/mail-light.svg" width="100%" alt="Two ways into one queue. Core queues sign-in codes and invites itself, inside the transaction they belong to. Everything about money comes from Kafka through the consumer. Both write a row to integration.emails, which bin/sender claims and sends to the demo inbox, Resend or SMTP."></picture>
 
 ## Sending an email
 

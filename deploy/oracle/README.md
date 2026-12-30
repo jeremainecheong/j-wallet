@@ -4,6 +4,8 @@ The shared demo on Oracle Cloud's Always Free server: website, backend and datab
 address. Nothing here can cost money: `jw-oracle` only ever asks for the free allowance (or, with `--trial`, spends the
 trial's credit, which cannot reach the card unless the account is upgraded).
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/oracle-dark.svg"><img src="../../docs/images/oracle-light.svg" width="100%" alt="The live demo on Oracle Cloud in Singapore. A browser finds the server through DuckDNS and reaches it over HTTPS and HTTP/3. Inside a virtual cloud network with one public subnet, a security list lets in ports 22, 80 and 443 only. One Ubuntu server with Docker Compose runs Caddy, which has a Let&#x27;s Encrypt certificate and sends /v1 to edge_api and everything else to web, and behind it every other service, the databases and a pretend Stripe. A laptop deploys by sending the code over SSH, and the server builds the images itself."></picture>
+
 | | Always Free allowance | What this uses |
 | --- | --- | --- |
 | Arm server (`VM.Standard.A1.Flex`) | 2 cores, 12 GB of memory | all of it |

@@ -2,6 +2,8 @@
 
 Who may do what, where that is decided, and what is left open on purpose.
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/trust-dark.svg"><img src="../images/trust-light.svg" width="100%" alt="Trust boundaries. From the internet, customers prove themselves with an emailed code or a passkey, shops&#x27; teams with a code and a role, staff with a password and an authenticator code, a shop&#x27;s server with an API key, and Stripe with a signature. Only web, edge_api and the webhook receiver can be reached. Behind them, every service has its own token for core with a list of calls it may make, and its own database user. Python may only read the ledger. Personal names and secrets are encrypted with keys kept outside the database; card numbers stay at Stripe."></picture>
+
 | Who | How they prove it | Decided in |
 |---|---|---|
 | Buyer | Six-digit email code or a passkey, then an httpOnly, SameSite=Strict cookie read only by the web server | `web/app/graphql/route.ts`, `ruby/edge_api/app/lib/buyer_sessions.rb` |
