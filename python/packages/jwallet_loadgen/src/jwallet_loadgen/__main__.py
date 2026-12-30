@@ -6,6 +6,8 @@
     jwallet-loadgen webhooks --threads 4
     jwallet-loadgen check --targets test/load/targets.json
     jwallet-loadgen fuzz --seeds 1,2,3 --duration 45
+    jwallet-loadgen torture --target localhost:50051,localhost:50052 --break all
+    jwallet-loadgen judge history.json
     jwallet-loadgen steady --rate 30 --duration 60 --burst 20:15:150
     jwallet-loadgen ramp --rates 75,150,300,600
     jwallet-loadgen history --sales 20000000 --books books.json
@@ -32,6 +34,7 @@ from . import (
     fuzz,
     history,
     looking_back,
+    nemesis,
     probe,
     ramp,
     report,
@@ -41,6 +44,8 @@ from . import (
     stores,
     subscriptions,
     targets,
+    torture,
+    verdict,
     verify,
     webhook_lag,
 )
@@ -102,6 +107,21 @@ def main(argv: list[str] | None = None) -> int:
     p_fuzz.add_argument("--target", default=os.environ.get("CORE_GRPC_TARGET", "localhost:50051"))
     p_fuzz.add_argument("--db", default=os.environ.get("LOADGEN_DATABASE_URL") or os.environ.get("ADMIN_DATABASE_URL"))
     p_fuzz.add_argument("--json", type=Path)
+
+    p_tort = sub.add_parser("torture", help="break everything while money moves, and judge what every client saw")
+    p_tort.add_argument("--seeds", default="", help="comma list; default one new seed")
+    p_tort.add_argument("--threads", type=int, default=24)
+    p_tort.add_argument("--duration", type=float, default=60.0, help="seconds per seed")
+    p_tort.add_argument(
+        "--break", dest="faults", default="", help=f"all, or a comma list of {', '.join(nemesis.KINDS)}"
+    )
+    p_tort.add_argument("--stack", default="../test/stress/stack.sh", help="command that starts and kills core")
+    p_tort.add_argument("--target", default=os.environ.get("CORE_GRPC_TARGET", "localhost:50051"), help="comma list")
+    p_tort.add_argument("--db", default=os.environ.get("LOADGEN_DATABASE_URL") or os.environ.get("ADMIN_DATABASE_URL"))
+    p_tort.add_argument("--keep", type=Path, help="write each run's history here, as SEED.json")
+    p_tort.add_argument("--only-history", action="store_true", help="do not also check the whole ledger")
+    p_judge = sub.add_parser("judge", help="judge histories that torture kept")
+    p_judge.add_argument("histories", type=Path, nargs="+")
 
     p_steady = sub.add_parser("steady", help="everyday traffic at a fixed pace, with bursts and faults if asked")
     p_steady.add_argument("--rate", type=float, default=30.0, help="requests per second")
@@ -171,6 +191,15 @@ def main(argv: list[str] | None = None) -> int:
         if not args.db:
             parser.error("fuzz needs --db or LOADGEN_DATABASE_URL")
         return fuzz_command(args)
+    if args.command == "torture":
+        if not args.db:
+            parser.error("torture needs --db or LOADGEN_DATABASE_URL")
+        return torture_command(args)
+    if args.command == "judge":
+        verdicts = {path: verdict.judge(torture.load(path)) for path in args.histories}
+        for path, found in verdicts.items():
+            print(f"{path}: {found.checked}", *(found.problems or ["nothing wrong"]), sep="\n  ")
+        return 0 if all(found.ok for found in verdicts.values()) else 1
     if args.command == "steady":
         if not args.db:
             parser.error("steady needs --db or LOADGEN_DATABASE_URL")
@@ -211,6 +240,25 @@ def fuzz_command(args: argparse.Namespace) -> int:
     if args.json:
         args.json.write_text(json.dumps(rows, indent=2))
     return 1 if any(r["problems"] for r in rows) else 0
+
+
+def torture_command(args: argparse.Namespace) -> int:
+    seeds = [int(s) for s in args.seeds.split(",") if s.strip()] or [random.SystemRandom().randrange(1_000_000)]
+    kinds = nemesis.KINDS if args.faults == "all" else [k for k in args.faults.split(",") if k]
+    if kinds and (why_not := nemesis.possible()):
+        sys.exit(why_not)
+    cores = [Core(target) for target in args.target.split(",")]
+    if args.keep:
+        args.keep.mkdir(parents=True, exist_ok=True)
+    good = True
+    for seed in seeds:
+        breaker = nemesis.Nemesis(args.stack, kinds, random.Random(seed)) if kinds else None
+        keep = args.keep / f"{seed}.json" if args.keep else None
+        found, facts = torture.run(cores, args.db, seed, args.duration, args.threads, breaker, keep,
+                                   not args.only_history)  # fmt: skip
+        print(torture.markdown(found, facts), flush=True)
+        good &= found.ok
+    return 0 if good else 1
 
 
 def steady_command(args: argparse.Namespace) -> int:

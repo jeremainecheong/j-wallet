@@ -37,6 +37,14 @@ def ledger_problems(conn: psycopg.Connection) -> list[str]:
     return problems
 
 
+def unexplained(conn: psycopg.Connection) -> dict[str, int]:
+    """Money on its way that no open payout, refund, hold or dispute explains (0470_clearing.sql), by ledger account."""
+    rows = conn.execute(
+        "SELECT purpose || ' ' || currency, unexplained FROM monitoring.clearing WHERE unexplained != 0"
+    )
+    return dict(rows.fetchall())
+
+
 def run_problems(conn: psycopg.Connection, actor: str, wallets: list[str], exp: Expected) -> list[str]:
     problems = []
     rows = conn.execute(
