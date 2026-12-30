@@ -1,7 +1,7 @@
 # <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/shieldcheck-dark.svg"><img src="../images/icons/shieldcheck-light.svg" width="26" alt=""></picture> Staying right when things break
 
 Answers get lost, requests arrive twice, servers die in the middle of a payment. This page shows what makes each of those harmless. How
-it was tested is in the [scorecard](../scorecard.md) and [the tests](../../test/README.md).
+it was tested is in the [scorecard](../scorecard.md) and [the tests](../../test/README.md), and what is proven in [Is the money ever wrong?](../correctness.md).
 
 ## Nothing happens twice
 
@@ -59,7 +59,7 @@ moment in which the change is saved and the event is forgotten.
 
 ## Somebody finds out
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 46 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services and infrastructure."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 47 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services and infrastructure."></picture>
 
 A payment is one trace from the button to the shop's server. Personal data is hidden before logs are stored. Money has a
 [watcher of its own](0009-self-hosted-observability.md) that reads the books, because every service can look healthy while a payment is stuck.

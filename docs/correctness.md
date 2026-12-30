@@ -1,0 +1,90 @@
+# Is the money ever wrong?
+
+Tests show that what we thought of works. This page is about what nobody thought of. It says what was proven, what was only
+tested, and what was neither. Two ideas are borrowed, with thanks: checking a design in every state it can reach, with
+[TLA+](https://lamport.azurewebsites.net/tla/tla.html), and breaking a real cluster while recording what every client was
+told, as [Jepsen](https://jepsen.io) does. The questions we ask come from two Stripe posts, [credited below](#what-came-from-stripe).
+
+| | What it covers | Result | Repeat it |
+| --- | --- | --- | --- |
+| **Proven**, for the design | Every order of events in a small world: 2 or 3 requests, two wallets, lost and doubled messages, crashes | 7 models hold, the largest in all 2,419,427 states | `make prove` |
+| **Tested**, on the real system | Three databases and two copies of core, broken at random while 24 clients move money | RESULT_ROW | `make copies torture` |
+| **Watched**, all the time | Every cent on its way belongs to an open payout, refund, hold or dispute | An alert if one does not | `monitoring.clearing` |
+
+## The design, in every state
+
+[`proofs/`](../proofs) describes the money rules in TLA+, one step for each database transaction or message. The checker, TLC,
+then tries every order in which those steps can happen.
+
+| Model | What can go wrong in it | What always holds |
+| --- | --- | --- |
+| [Requests](../proofs/Requests.tla): transfers, payments, refunds | Copies of a request arrive late, twice or never; core dies between any two steps | Money is only moved. No wallet goes below zero. A request moves money at most once. Yes is true, and **no is final**. An order is paid once and never refunded beyond that. Whoever keeps asking gets an answer |
+| [Card payments](../proofs/CardPayments.tla) | Stripe answers late or not at all, webhooks come in any order, the customer tries a second card or the wallet | The customer pays once |
+| [Payouts](../proofs/Payouts.tla) | Lost answers, lost workflows, a Stripe key that stops working, banks that send money back | The shop is never paid twice, and money goes back to its balance only if it is not on its way to the bank |
+| [Batches](../proofs/Batches.tla): many payments in one transaction | Several leaders at once, commits nobody hears of, the one by one path beside them | The same as Requests |
+
+**A model that never fails proves little,** so each is also broken on purpose, 16 times in all: a key stored after the money
+moved, a refusal nobody wrote down, a balance read without a lock. TLC finds every one and prints the shortest way to it.
+
+**What this does not prove.** It is about the design, not the Ruby that follows it. It covers the small world completely and
+says nothing certain about a larger one. That a transaction happens all at once, and that Stripe works as its documentation
+says, are assumed.
+
+## The real system, broken
+
+`make torture` runs a few wallets with little in them, so that everybody wants the same money: transfers, payments that race for
+one order, refunds that race for one payment, and people reading their balance all the time. Some clients hang up after 5 ms.
+Copies of requests turn up seconds after everything was settled. Meanwhile one thing after another breaks:
+
+- a copy of core is killed, or frozen and woken up later
+- a database server is killed, frozen, cut off from the others, deaf to one of them, or out of core's reach
+- a database server's clock is wrong by up to 350 ms, which CockroachDB must bear, or jumps by up to 5 seconds, when it has to stop itself
+
+Then [a judge](../python/packages/jwallet_loadgen/src/jwallet_loadgen/verdict.py) reads what every client saw, and what the
+database committed. It wants to see that:
+
+- nothing confirmed is missing, nothing refused went through, nothing moved twice, and all copies of a request got one answer
+- replayed in the database's own order, no wallet goes below zero and the last balance is the right one
+- that order agrees with the clock on the wall, and every balance somebody read was true at some moment while they waited
+
+Together that is called strict serializability, for each account. Finding such an order is a hard problem in general. Here the
+database hands us its own, so checking it takes seconds, however long the run.
+
+RESULTS
+
+**Would it notice?** Four classic mistakes were put into the real core, one at a time (`make torture-mistakes`): the key stored after
+the money moved, a refusal not written down, balances a second old, and balances written back without a lock. All four were caught
+within a 10 second run. The judge itself is tested against 14 kinds of planted wrong.
+
+**What this does not prove.** A clean run means that nothing went wrong in that run. Everything ran on one machine. It covers
+wallet money; cards, payouts and Stripe are covered by the models and by [other tests](../test/README.md). CockroachDB promises
+a little less between payments that share no account: two of them may be recorded in the other order. No balance can be wrong because
+of it, and the judge counts how often it happens (REVERSED).
+
+## What it found
+
+**A payout given back although it had been sent.** Stripe gets a transfer and its answer is lost. We ask again, but our Stripe
+key has stopped working in the meantime, so Stripe says "not allowed". We took that for "no, nothing was sent" and gave the money
+back to the shop, who would have had it twice. It takes a lost answer and a key that stops working within the same few
+minutes, so nobody would have written a test for it. It turned up while writing the payout model, which asks what every answer
+really says. "Not allowed" says nothing about the first try, so now the payout waits, and is looked up again once the key works.
+It never happened: jwallet has only run on test money.
+
+**"Give up" where "try again" was right.** While a database server's clock was wrong, the others refused what it sent, and core
+passed that on as an unknown error, on which callers give up. No money was wrong, but people would have seen a failure instead of a
+short wait. The first run with a broken clock showed it. Core now says "try again".
+
+**An older one, for comparison.** Until PR 118 a transfer could go through after its sender was told no
+([scorecard](scorecard.md#accuracy)). Random testing found it then. Put back into the model, TLC finds it in 7 steps and 1 second.
+
+## What came from Stripe
+
+- **[Because nobody likes being charged twice](https://stripe.dev/blog/because-nobody-likes-being-charged-twice)**, by Ben Smith, and
+  [Designing robust and predictable APIs with idempotency](https://stripe.com/blog/idempotency), by Brandur Leach: every request
+  that moves money carries a key, so it can be sent again until there is an answer. What we do differently: the key is saved in the
+  same transaction as the money, so there is no moment with one and without the other. A refusal is kept as firmly as a success. Keys
+  are kept for 30 days, not one. And we check the promise by machine, in the model and on the real system.
+- **[Ledger](https://stripe.dev/blog/ledger-stripe-system-for-tracking-and-validating-money-movement)**: Stripe's books can explain more than 99.9999% of
+  their money, by watching accounts that should empty again. Ours are one database, far smaller, and the open payouts, refunds, holds,
+  disputes and bank top-ups change in the same transactions as the books. So [the two have to agree](../db/migrations/0470_clearing.sql) to the cent at every
+  moment, shop by shop, and [one alert](runbooks/ledger.md#unexplainedmoney) says when they do not.
