@@ -2,6 +2,7 @@
 
 import { ActivityMark, describe, signedAmount } from "@/components/buyer/ActivityList";
 import { brandName } from "@/components/buyer/CardBrand";
+import { CheckYours } from "@/components/books/CheckYours";
 import { ReceiptPaper } from "@/components/buyer/ReceiptPaper";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -76,6 +77,7 @@ export function ReceiptDialog({
             {sent ? "Send again" : "Send money back"}
           </Button>
         )}
+        {!entry.pending && (entry.journalId ? <CheckYours of={{ journalId: entry.journalId }} /> : entry.orderId && <CheckYours of={{ orderId: entry.orderId }} />)}
       </DialogContent>
     </Dialog>
   );

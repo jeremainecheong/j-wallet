@@ -1,0 +1,6 @@
+# Receipts that prove themselves: what one person may see of the sealed journals behind a payment, with what it takes to
+# check them.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/ledger_log

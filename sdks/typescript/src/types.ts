@@ -696,6 +696,27 @@ export interface InvoiceList {
   data: Invoice[];
 }
 
+/** Proof that an order is in the sealed record. */
+export interface Receipt {
+  object: "receipt";
+  /** The order's id. */
+  order: string;
+  /** Whether the order is in the record yet. */
+  sealed: boolean;
+  /** The file for whoever checks it. Keep it as it is. */
+  proof: ReceiptProof | null;
+}
+
+/** One entry for each payment and refund, each with the lines that are yours and hashes in place of the others. */
+export interface ReceiptProof {
+  format: "jwallet-receipt-v1";
+  entries: (Record<string, unknown>)[];
+  /** The signed statement of what the whole record is (c2sp.org/tlog-checkpoint). */
+  checkpoint: string;
+  /** The key it was signed with. */
+  public_key: string;
+}
+
 /** One attempt to pay an order by card. */
 export interface CardPayment {
   /** Unique id. */

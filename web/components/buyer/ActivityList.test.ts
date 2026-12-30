@@ -20,7 +20,7 @@ const entry = (over: Partial<ActivityEntry>): ActivityEntry => ({
   reward: null,
   note: null,
   planned: false,
-  potName: null,
+  potName: null, journalId: null,
   ...over,
 });
 

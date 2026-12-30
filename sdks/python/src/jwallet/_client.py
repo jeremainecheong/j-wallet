@@ -101,6 +101,10 @@ class Orders(_Resource):
     def retrieve_card_payment(self, id: str) -> t.CardPayment:
         return cast(t.CardPayment, self._http.get(f"/v1/orders/{segment(id)}/card_payment"))
 
+    def retrieve_receipt(self, id: str) -> t.Receipt:
+        """Proof that the order is in the sealed record, to check without us."""
+        return cast(t.Receipt, self._http.get(f"/v1/orders/{segment(id)}/receipt"))
+
 
 class PaymentLinks(_Resource):
     def create(

@@ -1,6 +1,6 @@
 # Ledger
 
-These page at once, at any hour. They mean the record of who owns what is wrong.
+The first five page at once, at any hour. They mean the record of who owns what is wrong.
 
 ## LedgerOutOfBalance
 
@@ -60,3 +60,35 @@ SELECT a.owner_id, b.amount AS booked, COALESCE(sum(p.amount + p.fee), 0) AS ope
 **Do.** Find the account's last journals and what they refer to (`reference_type`, `reference_id`): one of them changed the
 money without changing its row, or the other way round. Fix the code first, then correct through core with a journal.
 [`0470_clearing.sql`](../../db/migrations/0470_clearing.sql) has the reason that each account needs.
+
+## LedgerHistoryChanged
+
+**Means.** Every journal is sealed into a log that can only grow ([how](../architecture/0023-the-books-are-sealed.md)).
+The daily check worked everything out again from the ledger as it is now, and it no longer fits. Somebody or something
+changed the past, which no code of ours ever does.
+
+**Confirm.** Ops console, Reconciliation, source `ledger_log`. `check` says what is wrong:
+
+| `check` | What changed |
+| --- | --- |
+| `journal_changed`, `journal_deleted` | That journal, one of its postings, or whom an account belongs to |
+| `journal_not_sealed` | A journal appeared without the sealing process seeing it, more than ten minutes ago |
+| `entries_missing`, `hash_changed`, `checkpoint_broken` | The log itself, so whoever did it tried to hide something |
+| `signature_wrong` | A checkpoint was written by someone without the key |
+
+**Do.**
+1. If the database was just restored, that is why: [start a new log](restore-the-database.md#the-ledger-log). Otherwise treat it as an attack.
+2. Do not repair anything yet. `SELECT * FROM ledger.journals AS OF SYSTEM TIME '-3h' WHERE id = '...'` shows the row
+   as it was, for four hours after the change; after that a [backup](restore-the-database.md) does.
+3. Find who had write access to the database, and replace its passwords and `LEDGER_LOG_KEY`.
+4. Once the ledger is right again, run `ledger-log` again and close the exceptions when it finds nothing.
+
+## LedgerLogBehind
+
+**Means.** Payments work, but nothing has been sealed for ten minutes. Receipts say "not sealed yet".
+
+**Confirm.** `kubectl -n jwallet logs deployment/core-ledger-log`, or `SELECT * FROM monitoring.ledger_log`.
+
+**Do.** `KeyChanged` in the log: `LEDGER_LOG_KEY` is not the key the log was opened with; put the old one back, or
+start a new log. Anything about `CHANGEFEED`: `SET CLUSTER SETTING kv.rangefeed.enabled = true`. After more than three hours
+it catches up by reading all journals once, which takes about five minutes per million.

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Burst } from "@/lib/demo/burst";
 
 const count = (n: number) => n.toLocaleString("en-US");
@@ -8,6 +9,8 @@ type Idea = {
   title: string;
   text: string[];
   credits?: Credit[];
+  /** Where to try it. */
+  link?: { text: string; href: string };
   /** What the burst on screen shows of it. */
   seen: (burst: Burst) => { figure: string; says: string } | null;
   line?: boolean;
@@ -40,6 +43,19 @@ const IDEAS: Idea[] = [
       const lines = proof?.find((check) => check.name === "recount")?.looked_at;
       return lines ? { figure: count(lines), says: `lines added up again just now, and the total seen the same ${times(samples.length, "time")} along the way.` } : null;
     },
+  },
+  {
+    title: "And let anybody catch us at it",
+    text: [
+      "“We never change the past” is easy to say about your own database. So every journal is also sealed into a second log, as the next leaf of a tree of hashes whose top is signed. Your phone keeps the last top it saw, and next time asks for proof that the log still begins with it.",
+      "Change one cent of an old payment, with every right on the database, and that proof cannot be made any more. Stripe’s post on their Ledger gave us the log that is never edited. The proof is our addition, borrowed from how browsers keep watch on website certificates.",
+    ],
+    credits: [
+      { title: "Ledger: Stripe’s system for tracking and validating money movement", by: "Ilya Ganelin, Stripe", href: "https://stripe.dev/blog/ledger-stripe-system-for-tracking-and-validating-money-movement" },
+      { title: "RFC 9162, Certificate Transparency", by: "Ben Laurie, Eran Messeri and Rob Stradling", href: "https://www.rfc-editor.org/rfc/rfc9162.html" },
+    ],
+    link: { text: "Try to cheat, and check a payment", href: "/books" },
+    seen: () => null,
   },
   {
     title: "Try everything that could happen",
@@ -106,7 +122,7 @@ const IDEAS: Idea[] = [
 export function Ideas({ burst }: { burst: Burst | null }) {
   return (
     <ul className="divide-y divide-white/12">
-      {IDEAS.map(({ title, text, credits, seen, line }) => {
+      {IDEAS.map(({ title, text, credits, link, seen, line }) => {
         const shown = burst && seen(burst);
         return (
           <li key={title} className="grid gap-x-16 gap-y-6 py-10 md:grid-cols-[1.35fr_1fr] md:py-14">
@@ -129,6 +145,11 @@ export function Ideas({ burst }: { burst: Burst | null }) {
                 <p tabIndex={0} role="group" aria-label="The burst’s log line" className="max-h-52 overflow-y-auto rounded-2xl bg-black/40 p-4 font-mono text-xs leading-relaxed break-words ring-1 ring-white/10 outline-none focus-visible:ring-2 focus-visible:ring-white/50">
                   {burst.line}
                 </p>
+              )}
+              {link && (
+                <Link href={link.href} className="w-fit font-medium underline underline-offset-4">
+                  {link.text}
+                </Link>
               )}
               {credits && (
                 <div className="md:mt-auto">

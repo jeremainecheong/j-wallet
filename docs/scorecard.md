@@ -145,6 +145,39 @@ Target: the ledger is never wrong, not by a cent.
 | The design of transfers, payments, refunds, payouts and card payments, in every order of events a small world allows. `make prove` | Holds, in up to 2,419,427 states. **Found a fault, now fixed**: a payout could be given back although Stripe had sent it, if our Stripe key stopped working at the wrong moment |
 | Do these two notice mistakes? | 16 of 16 in the models, 4 of 4 in the real core |
 
+### Changing the past
+
+What if it is not a fault, but somebody? `make tamper-drill` starts a database of its own, writes and seals 3,000 payments with the real
+processes, and then attacks them with full rights on the database. Three readers look afterwards: ordinary bookkeeping (does every entry add up
+to zero?), the nightly check of the [sealed log](architecture/0023-the-books-are-sealed.md), and a customer who checked a payment before the
+attack and does so again. The drill fails if anybody misses what they should see, or sees what is not there.
+
+| what somebody with full access does | ordinary bookkeeping | the nightly check | that customer's device |
+|---|---|---|---|
+| Nothing at all | quiet | quiet | quiet |
+| Adds a cent on one side of a payment | **notices** | **notices** | **notices** |
+| Doubles a payment on both sides | does not | **notices** | **notices** |
+| Moves a payment back by one second | does not | **notices** | **notices** |
+| Sends the money to another account | does not | **notices** | **notices** |
+| Deletes a payment | does not | **notices** | **notices** |
+| Slips in a payment nobody made, dated yesterday | does not | **notices** | does not: it is not their payment |
+| Changes a payment and its hash in the log | does not | **notices** | **notices** |
+| Cuts a payment out of the ledger and the log | does not | **notices** | **notices** |
+| Writes a new root without the signing key | does not | **notices** | **notices** |
+| Steals the key as well, rewrites the whole log and signs it | does not | does not | **notices** |
+
+The last row is why a check of our own is not enough, and why receipts can be checked outside. Somebody who had never looked would not notice it.
+
+What it costs, on the same machine:
+
+| | |
+|---|---|
+| Wallet payments at the most the machine can do, with sealing and without (`jwallet-loadgen api --journeys pay`, 10 seconds each, taking turns) | 31.9 a second with it (3 runs), 32.0 without (4 runs): no difference that can be told from noise. **It was not so at first:** 7% fewer in the first runs. Sealing now runs at the lowest priority, in the database and on the machine |
+| From a payment to its signed seal, at 30 requests a second (`jwallet-loadgen steady`, 1,293 journals) | half within 1.4 s, 99% within 4.6 s. At the most the machine can do it falls behind, up to 30 s, and catches up afterwards |
+| Sealing a backlog, one process | 3,253 journals a second |
+| The nightly check of every hash, 31,961 journals (three runs) | 4.8 to 5.4 s, about 6,500 a second. 3,757 on one thread instead of eight |
+| Proof that one of 20,000 entries is in the log, and that the log only grew | 26 ms and 9.7 ms |
+
 ## When something breaks
 
 30 requests a second throughout. "Noticed for" runs from the first failed or slow (over 1 second) request to the last.

@@ -33,6 +33,16 @@ such as our money at Stripe. That is why a sale starts with −50.00: Stripe hol
 
 These are the main ones. A shop's rewards, disputes and bank top-ups have accounts of their own.
 
+## Sealed
+
+"Nobody changes the past" is easy to say about one's own database. So every journal also goes into a log that can only grow, and whoever
+paid or was paid can check on their own device that their entry is in it and that it was never rewritten.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/sealed-dark.svg"><img src="../images/sealed-light.svg" width="100%" alt="The sealed log. Core commits a payment and is done. The database's changefeed tells a separate process, core-ledger-log, which adds the journal as the next leaf of a Merkle tree and signs the new root. A proof for one payment is the hashes beside its way to the root. A customer's device, a nightly check in Python and, if wanted, a public log hold it to that."></picture>
+
+It does not prevent a change, it makes one show. [How it works, what it cannot do, and the post by Stripe that started
+it](0023-the-books-are-sealed.md).
+
 ## The tables
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/tables-dark.svg"><img src="../images/tables-light.svg" width="100%" alt="Entity relationship diagram of the money tables in CockroachDB. An order has funding plans and payment attempts; a payment and a refund each point at a journal; a journal has postings that add up to zero; each posting belongs to a ledger account, which has one balance row and, for accounts without a lower limit, 16 shards. Each wallet has a ledger account, each payout a journal, and the outbox and idempotency rows are saved in the same transactions."></picture>

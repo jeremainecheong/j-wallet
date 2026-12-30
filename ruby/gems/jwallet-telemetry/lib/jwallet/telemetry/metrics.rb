@@ -71,12 +71,13 @@ module Jwallet
                                               docstring: "Fraud checks: what they said, and whether they had to guess (degraded)"
       )
       RISK_UNSAVED = REGISTRY.counter(:jwallet_risk_unsaved_total, docstring: "Fraud checks that could not be kept for later")
+      LEDGER_LOG_SEALED = REGISTRY.counter(:jwallet_ledger_log_sealed_total, docstring: "Journals sealed into the ledger log")
       LOG_EVENTS = REGISTRY.counter(:jwallet_log_events_total, labels: %i[level], docstring: "Error and fatal log lines")
 
       # A loss that never happened yet must still be visible as zero, so that
       # increase() sees the very first one.
       %i[look checkout act].each { |kind| TURNED_AWAY.increment(by: 0, labels: { kind: }) }
-      [DB_RETRIES, DB_EXHAUSTED, RISK_UNSAVED].each { |counter| counter.increment(by: 0) }
+      [DB_RETRIES, DB_EXHAUSTED, RISK_UNSAVED, LEDGER_LOG_SEALED].each { |counter| counter.increment(by: 0) }
       %w[error fatal].each { |level| LOG_EVENTS.increment(by: 0, labels: { level: }) }
 
       @collectors = []

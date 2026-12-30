@@ -67,4 +67,12 @@ export const MEASURED: Measured[] = [
     on: "cloud",
     when: "29 December 2026",
   },
+  {
+    figure: "10 of 10",
+    what: "ways to change the past caught, with every right on the database",
+    how: "Amounts, dates, deleted and invented payments, forged seals. Ordinary bookkeeping noticed one of them, the nightly check nine. The last, with a stolen signing key, only the customer’s own device could catch, and did.",
+    command: "make tamper-drill",
+    on: "cloud",
+    when: "30 December 2026",
+  },
 ];

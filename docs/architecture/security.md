@@ -52,6 +52,10 @@ Who may do what, where that is decided, and what is left open on purpose.
   daily by `config/retention.yml`, which the public privacy page repeats. `core/spec/personal_data_columns_spec.rb` fails when
   a migration adds a column that can name a buyer and nobody decided what deletion does to it.
 
+- **The past.** Every journal is hashed into a signed log that can only grow, so that somebody with full rights on the database cannot rewrite the
+  books without it showing to anyone who looked before ([ADR 0023](0023-the-books-are-sealed.md)). The signing key is given to one process
+  that serves nobody (`core-ledger-log`). `make tamper-drill` attacks it.
+
 ## Known limits
 
 - Someone who knows a buyer's email can use up that address's sign-in codes for 15 minutes.
@@ -64,4 +68,5 @@ Who may do what, where that is decided, and what is left open on purpose.
 - Calls between services are not encrypted by the app. Production needs TLS from the platform.
 - Team members and shop owners cannot delete themselves; an owner removes a team member, and a shop's records stay.
 - Deleting a buyer also deletes them at Stripe as a customer, but Stripe keeps identity documents by its own rules.
+- Whoever takes both the database and the log's signing key can sign a new past. Devices that saw the old one notice; the nightly check does not.
 - The outbox and the audit log are never cleaned. They name people only by id.

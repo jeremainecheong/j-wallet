@@ -715,6 +715,29 @@ class InvoiceList(TypedDict):
     data: list[Invoice]
 
 
+class Receipt(TypedDict):
+    """Proof that an order is in the sealed record."""
+
+    object: Literal["receipt"]
+    # The order's id.
+    order: str
+    # Whether the order is in the record yet.
+    sealed: bool
+    # The file for whoever checks it. Keep it as it is.
+    proof: ReceiptProof | None
+
+
+class ReceiptProof(TypedDict):
+    """One entry for each payment and refund, each with the lines that are yours and hashes in place of the others."""
+
+    format: Literal["jwallet-receipt-v1"]
+    entries: list[dict[str, Any]]
+    # The signed statement of what the whole record is (c2sp.org/tlog-checkpoint).
+    checkpoint: str
+    # The key it was signed with.
+    public_key: str
+
+
 class CardPayment(TypedDict):
     """One attempt to pay an order by card."""
 

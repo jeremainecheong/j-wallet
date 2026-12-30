@@ -12,6 +12,7 @@ Rails.application.routes.draw do
         post :capture
         post :void
         get :card_payment
+        get :receipt
       end
       resources :refunds, only: %i[index create]
     end
@@ -177,6 +178,10 @@ Rails.application.routes.draw do
 
   # What the public status page shows. Nothing in it is private.
   get "/status", to: "status#show"
+
+  # The sealed record of every payment. Nothing in it is private either.
+  get "/books", to: "books#show"
+  get "/books/proof", to: "books#proof"
 
   # Buyer checkout GraphQL (the checkout thread's GraphqlController).
   post "/graphql", to: "graphql#execute"

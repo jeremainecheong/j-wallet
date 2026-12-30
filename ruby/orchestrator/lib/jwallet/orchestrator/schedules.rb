@@ -47,6 +47,8 @@ module Jwallet
         {
           # Never run two checks at once; a slow check makes the next one skip.
           "ledger-integrity" => interval(Workflows::LedgerIntegrity, ledger_integrity_every, id: "ledger-integrity"),
+          # Works out every hash of the sealed log again from the ledger as it is now.
+          "ledger-log" => interval(Workflows::LedgerIntegrity, 86_400, id: "ledger-log-check", args: ["ledger_log"]),
           # Moves settled pending funds to available and releases due
           # reserves, ahead of the daily payout run.
           "fund-releases" => interval(Funds::ReleaseWorkflow, fund_releases_every, id: "fund-releases", args: [
@@ -59,8 +61,7 @@ module Jwallet
               Payouts::PayoutScheduleWorkflow, { "currency" => "USD", "minimum_minor" => payout_minimum_minor },
               id: "payout-schedule", task_queue: TASK_QUEUE
             ),
-            spec: Schedule::Spec.new(cron_expressions: [payouts_cron]),
-            policy: Schedule::Policy.new(overlap: Schedule::OverlapPolicy::SKIP)
+            spec: Schedule::Spec.new(cron_expressions: [payouts_cron]), policy: Schedule::Policy.new(overlap: Schedule::OverlapPolicy::SKIP)
           ),
           # External reconciliation against Stripe; reads are cached in recon.*,
           # so an hourly run costs few of the sandbox's Stripe reads.

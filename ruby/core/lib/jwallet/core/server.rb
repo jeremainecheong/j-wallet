@@ -35,6 +35,7 @@ require_relative "operators_service"
 require_relative "support_service"
 require_relative "help_desk_service"
 require_relative "status_service"
+require_relative "ledger_log_service"
 require_relative "personal_data_service"
 require_relative "money_requests_service"
 require_relative "tax_service"
@@ -65,7 +66,7 @@ module Jwallet
                   LocationsService, CustomersService, DiscountsService, SubscriptionsService,
                   StaffService, SavingsService, SchedulesService, SpendingService, TaxService, StoreService,
                   InvoicesService, ReportsService, SupportService, PrepaidService, DealsService, GiftCardsService,
-                  RiskService, StatusService,
+                  RiskService, StatusService, LedgerLogService,
                   HelpDeskService, PersonalDataService].freeze
 
       # How long requests already running may take to finish once core is told

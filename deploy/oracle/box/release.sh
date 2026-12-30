@@ -25,11 +25,14 @@ OPS_API_TOKEN=$(key)
 CORE_TOKEN_EDGE_API=$(key)
 CORE_TOKEN_ORCHESTRATOR=$(key)
 CORE_TOKEN_LOADGEN=$(key)
+LEDGER_LOG_KEY=$(key)
 STRIPE_WEBHOOK_SECRET=whsec_$(key)
 EOF
     mv "$KEYS.new" "$KEYS"
   )
 fi
+# Servers older than the ledger log.
+grep -q '^LEDGER_LOG_KEY=' "$KEYS" || echo "LEDGER_LOG_KEY=$(openssl rand -hex 32)" >>"$KEYS"
 
 # Strangers share this world: see "Putting it online" in ruby/demo/README.md.
 export JWALLET_SHARED_DEMO=1 ADDRESS_LIMIT_MULTIPLIER=1
