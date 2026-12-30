@@ -9,5 +9,6 @@ dependencies:
   - packs/onboarding
   - packs/orders
   - packs/payments
+  - packs/rewards
   - packs/risk
   - packs/wallet

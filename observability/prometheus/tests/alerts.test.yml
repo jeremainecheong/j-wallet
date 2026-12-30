@@ -24,6 +24,16 @@ tests:
         eval_time: 8m
         exp_samples: [{ value: 1 }]
 
+  - name: money on its way that nothing explains pages
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_clearing_unexplained_minor{account="payout_in_transit", currency="USD"}', values: "0x5 4500x15" }
+      - { series: 'jwallet_clearing_unexplained_minor{account="held", currency="USD"}', values: 0x20 }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="UnexplainedMoney", alertstate="firing", severity="page"})
+        eval_time: 15m
+        exp_samples: [{ value: 1 }]
+
   - name: an unknown card outcome warns, then pages
     interval: 1m
     input_series:

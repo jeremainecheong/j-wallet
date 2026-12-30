@@ -31,4 +31,5 @@
 | Put it online | [Free on Oracle](../deploy/oracle/README.md), [AWS](../deploy/aws/README.md), [Kubernetes](../deploy/k8s/README.md) |
 | Watch it run | [Observability](../observability/README.md) |
 | Try to break it | [Tests across services](../test/README.md) |
+| Know what is proven about the money, and what is not | [Is the money ever wrong?](correctness.md) |
 | Change a drawing | [Drawings](drawings/README.md) |

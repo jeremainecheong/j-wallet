@@ -141,6 +141,9 @@ Target: the ledger is never wrong, not by a cent.
 | The same, while core is killed every 9 to 12 seconds or the database is killed | **Found a fault, now fixed.** A transfer could go through after its sender was told it was declined, if a copy of the request arrived late. The ledger balanced, but a buyer who sent it again would have paid twice. A refusal is now final |
 | Does that test notice mistakes? Core was broken on purpose, twice | Both caught: half a cent rounded the wrong way, and a repeat run twice in 2% of cases |
 | Payments and transfers confirmed to someone, then looked up in the database, across every run on this page | 28,759 confirmed, 0 missing |
+| Databases, core, the network and clocks broken at random, 65 times in 10 minutes, while a judge compares what every client was told with the books. `make torture` | 5,525 confirmed, 31,812 refused: none lost, doubled, out of order or untrue. [What that proves](correctness.md) |
+| The design of transfers, payments, refunds, payouts and card payments, in every order of events a small world allows. `make prove` | Holds, in up to 2,419,427 states. **Found a fault, now fixed**: a payout could be given back although Stripe had sent it, if our Stripe key stopped working at the wrong moment |
+| Do these two notice mistakes? | 16 of 16 in the models, 4 of 4 in the real core |
 
 ## When something breaks
 

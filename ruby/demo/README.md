@@ -60,6 +60,25 @@ so limits count visitors rather than the web server.
 
 Try it at home with `JWALLET_SHARED_DEMO=1 ADDRESS_LIMIT_MULTIPLIER=1 make demo`.
 
+## Bursts
+
+[/demo/engine](../../web/app/demo/engine/page.tsx) lets a visitor fire 100 to 500 payments at once and watch. They are real transfers through
+core's `Wallet.transfer`, run in this process between twelve wallets nothing else uses (`Burst::People`), so the total has to stay
+$1,200.00. Trouble can be ordered (`Burst::Plan`): answers that get lost and are asked for again, everybody paying one person, people
+spending more than they have.
+
+- `Burst::Watcher` adds up the twelve wallets every 100 ms, each time as one snapshot. `Burst::Proof` asks the database five
+  questions afterwards and the page shows their SQL.
+- `Burst::Pace` protects everybody else. It opens a wallet the burst never touches ten times a second: while that is quick one
+  more payment may run at once, and when it is slow only half as many. The burst's connections also run at the database's lowest
+  priority.
+- `Bursts` allows one at a time. In shared mode a visitor gets four, then one a minute, and everybody together twenty, then one
+  every two and a half minutes, which bounds the ledger lines a day can add.
+- Each burst ends with one `canonical-burst-line` in the log.
+
+To put a result from elsewhere on the page, add a row to `web/lib/demo/measured.ts` with the machine and the command. A new idea
+goes in `web/components/engine/Ideas.tsx` with its credit.
+
 ## Settings
 
 | Variable | |
@@ -68,6 +87,7 @@ Try it at home with `JWALLET_SHARED_DEMO=1 ADDRESS_LIMIT_MULTIPLIER=1 make demo`
 | `DEMO_SCALE` | How busy the shops are, 0.6. The build takes about as long as there are payments to make |
 | `DEMO_UTC_OFFSET` | The audience's time zone, as `date +%z` prints it, so shops are busy during its day, and their reports go by it |
 | `JWALLET_SHARED_DEMO`, `DEMO_RESET_HOUR` | See "Putting it online"; the hour is 4, in the audience's time zone |
+| `DEMO_BURST_AT_ONCE` | How many payments of a burst may run at once, 8 |
 | `DATABASE_URL`, `ADMIN_DATABASE_URL` | Core's role, and root for moving dates and starting over |
 | `STRIPE_API_BASE`, `TEMPORAL_ADDRESS`, `DEMO_HOOKS_URL`, `DEMO_STRIPE_WEBHOOK_URL` | Where the rest of the stack is |
 

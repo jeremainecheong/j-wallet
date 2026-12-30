@@ -144,6 +144,9 @@ including what missed its target and what is not proven yet.
 To look around without installing anything, open the [live demo](https://j-wallet.duckdns.org/demo) and walk in as a customer, a
 shop or the back office. It starts afresh every night at 4 AM Singapore time and is closed for a few minutes then.
 
+On its [engine page](https://j-wallet.duckdns.org/demo/engine) you fire up to 500 payments at once, break things on purpose, and watch the
+total hold.
+
 You need Docker with about 8 GB of memory. Stripe is replaced by an offline stand-in, so there are no keys to get.
 
 ```sh

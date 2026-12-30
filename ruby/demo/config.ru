@@ -4,6 +4,7 @@ require_relative "lib/jwallet/demo"
 
 Jwallet::Demo::Guard.check_settings!
 Jwallet::Demo::Timeline.install!
+Jwallet::Shared::Db.observer = Jwallet::Demo::Burst::Again
 
 $stdout.sync = true
 log = ->(message) { puts message }

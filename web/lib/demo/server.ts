@@ -7,6 +7,13 @@ export const demoPost = <T>(path: string, body: Record<string, unknown> = {}): P
 export const demoGet = <T>(path: string): Promise<T> => demo(path, { method: "GET" });
 
 async function demo<T>(path: string, request: RequestInit): Promise<T> {
+  const { status, body } = await demoAnswer<T>(path, request);
+  if (status >= 400) throw new Error(`the demo answered ${status}`);
+  return body;
+}
+
+// The same, for callers to whom a refusal is an answer too.
+export async function demoAnswer<T>(path: string, request: RequestInit): Promise<{ status: number; body: T }> {
   const base = process.env.DEMO_API_URL;
   if (!demoEnabled || !base) throw new Error("this deployment has no demo");
   const response = await fetch(`${base}${path}`, {
@@ -15,6 +22,5 @@ async function demo<T>(path: string, request: RequestInit): Promise<T> {
     cache: "no-store",
     signal: AbortSignal.timeout(10_000),
   });
-  if (!response.ok) throw new Error(`the demo answered ${response.status}`);
-  return (await response.json()) as T;
+  return { status: response.status, body: (await response.json()) as T };
 }

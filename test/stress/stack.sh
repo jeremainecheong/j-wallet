@@ -7,6 +7,7 @@
 #   test/stress/stack.sh             # every service
 #   test/stress/stack.sh core edge   # just these (the chaos tests restart one at a time)
 #   test/stress/stack.sh --kill core # SIGKILL one service
+#   test/stress/stack.sh --signal STOP core   # any signal, to the whole service (jwallet-loadgen torture freezes core)
 #   test/stress/stack.sh core core-2 edge edge-2   # second copies, never started by default (test/recovery/copies_drill.sh)
 #   test/stress/stack.sh --keys      # create two merchants, write their keys to $STRESS_LOG_DIR/env
 #
@@ -63,6 +64,7 @@ declare -A svc=(
   [delivery]="ruby/webhook_dispatcher|env DATABASE_URL=$dispatcher_db bundle exec bin/deliver"
   [mail-consumer]="ruby/mailer|env DATABASE_URL=$mailer_db bundle exec karafka server"
   [mail-sender]="ruby/mailer|env DATABASE_URL=$mailer_db bundle exec bin/sender"
+  [core-broken]="ruby/core|env CORE_GRPC_PORT=50053 bundle exec ruby ../../test/correctness/broken_core.rb"
   [core-2]="ruby/core|env CORE_GRPC_PORT=50052 bundle exec bin/core"
   [edge-2]="ruby/edge_api|bundle exec rails server -b 127.0.0.1 -p 3002 -P tmp/pids/server-2.pid"
   [dispatcher-2]="ruby/webhook_dispatcher|env DATABASE_URL=$dispatcher_db bundle exec karafka server"
@@ -99,6 +101,7 @@ start_svc() {
   case $1 in
     core) wait_port 50051 ;;
     core-2) wait_port 50052 ;;
+    core-broken) wait_port 50053 ;;
     # stripe-bridge connects to Temporal at boot and exits if it is not ready yet.
     bridge-web) for _ in $(seq 1 30); do wait_port 4010 10 && break; launch "$1"; done ;;
     edge) wait_port 3001 120 ;;
@@ -108,6 +111,7 @@ start_svc() {
 
 case "${1:-}" in
   --kill) shift; for s in "$@"; do kill_svc "$s"; done; exit 0 ;;
+  --signal) kill "-$2" -- "-$(cat "$logs/$3.pid")"; exit 0 ;;
   --keys)
     for name in "Stress Shop A" "Stress Shop B"; do
       (cd "$root/ruby/edge_api" && NAME="$name" bundle exec rails jwallet:merchant) | tee -a "$logs/merchants.txt"
