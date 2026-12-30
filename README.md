@@ -117,6 +117,7 @@ unless it adds up to zero.
 | Workflows that start again from the top | A crash in the middle of a payout is finished, not investigated | [0010](docs/architecture/0010-resumable-workflows-and-one-recovery-sweep.md) |
 | Releases one service at a time | 1 of 13,931 requests had to be sent again during two releases | [Reliability](docs/architecture/reliability.md#releases-nobody-notices) |
 | Finished days stored, today added up live | Reports open quickly and agree with the ledger to the cent | [0022](docs/architecture/0022-reports-are-sums-of-the-ledger.md) |
+| A shop moves to another database cluster while it takes payments, after [Stripe's design](https://stripe.dev/blog/how-stripes-document-databases-supported-99.999-uptime-with-zero-downtime-data-migrations) | A very busy shop can have its own database, and nobody sees the move | [0023](docs/architecture/0023-a-shop-can-change-databases-while-it-sells.md) |
 | Python without its global lock | Comparing 400,000 items with Stripe takes 0.7 s, 2.4 times faster than on one thread | [Speed](docs/architecture/performance.md#python-without-its-global-lock) |
 | Queries tested against 20 million pretend rows | One that would read a whole table is refused before it is merged | [`db`](db/README.md) |
 | Self-hosted dashboards, logs and traces | A payment is one trace, and money has a watcher of its own | [Observability](observability/README.md) |

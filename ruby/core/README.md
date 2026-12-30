@@ -15,6 +15,7 @@ dependencies in each `package.yml` and that privacy. Zeitwerk loads the packs (`
 | wallet | `Wallet.open`, `Wallet.balance`, `Wallet.transfer`, `Wallet.fund_for_test`, `Wallet.lock_for_movement!` |
 | requests | `MoneyRequests.create` (ask one person or split a bill), `pay`, `decline`, `remind`, `close`, `unblock`, and the reads `ask!`, `asks`, `incoming`, `find!`, `blocked` |
 | onboarding | `Merchants.create`, `Merchants.find!`, `Merchants.lock_active!` |
+| placement | `Placement.write` / `Placement.read` (run a block on the cluster a shop lives on), `Placement.pay_with_wallet`, `Placement.refund`, `Placement.move` ([ADR 0023](../../docs/architecture/0023-a-shop-can-change-databases-while-it-sells.md)) |
 | orders | `Orders.create`, `Orders.find!`, `Orders.lock_for_payment!`, `Orders.complete!`, `Orders.approve!`, `Orders.reopen!`, `Orders.void!`, `Orders.lock!`, `Orders.transition!` |
 | funds | `Funds.merchant_pending_account`, `Funds.merchant_pending_balance` |
 | invoices | `Invoices` (a shop's drafts, sending, settings and lists), `Invoices::Customer` (what the customer opens, pays and answers), `Invoices::Elsewhere` (money taken another way), `Invoices::Reminders`; see its README |
