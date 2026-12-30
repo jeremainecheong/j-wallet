@@ -14,6 +14,14 @@ module Jwallet
     module Db
       class RetriesExhausted < StandardError; end
 
+      LOST = [Sequel::DatabaseDisconnectError, Sequel::DatabaseConnectionError].freeze
+      # A server that leaves a cluster may keep the connection open to say so:
+      # it is shutting down, or lost sight of whether the transaction committed.
+      LOST_STATES = %w[57P01 40003].freeze
+      # A server whose clock is wrong is not believed by the others, until it notices and stops itself.
+      # CockroachDB has no code of its own for that. Found by `make torture` (docs/correctness.md).
+      WRONG_CLOCK = /remote wall time is too far ahead/
+
       # Sees every transaction without changing it; jwallet-telemetry sets one
       # to trace transactions and count retries. It must answer transaction
       # (yields), retried(attempt) and exhausted.
@@ -32,6 +40,15 @@ module Jwallet
       end
 
       module_function
+
+      # Whether the server went away or cannot be trusted, rather than refused what it was asked.
+      def lost?(error)
+        return true if LOST.any? { error.is_a?(it) } || WRONG_CLOCK.match?(error.message)
+        return false unless error.is_a?(Sequel::DatabaseError)
+
+        cause = error.wrapped_exception
+        LOST_STATES.include?((cause.result&.error_field(PG::Result::PG_DIAG_SQLSTATE) if cause.respond_to?(:result)))
+      end
 
       # Settings applied to every new connection, so no session can quietly
       # run with weaker guarantees than the code assumes:
@@ -67,8 +84,16 @@ module Jwallet
                                  after_connect: ->(conn) { SESSION_SETTINGS.each { |sql| conn.exec(sql) } }, **)
         db.extension(:connection_validator)
         db.pool.connection_validation_timeout = validate_after
+        db.add_conversion_proc(TIMESTAMPTZ) { |text| time(text) || db.to_application_timestamp(text) }
         db
       end
+
+      TIMESTAMPTZ = 1184
+      IN_UTC = /\A\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d+)?\+00\z/
+
+      # A time as CockroachDB writes it, about ten times faster than Time.parse,
+      # which took a tenth of core's CPU. nil for anything unusual.
+      def time(text) = (Time.new("#{text}:00") if IN_UTC.match?(text))
 
       # [a URL with one server, which is all Sequel can read, {host:, port:} for libpq]
       def servers(url)
