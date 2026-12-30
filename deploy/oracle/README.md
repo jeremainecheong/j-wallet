@@ -1,7 +1,8 @@
 # jwallet online for free
 
 The shared demo on Oracle Cloud's Always Free server: website, backend and databases together, over HTTPS, at a free
-address. Nothing here can cost money: `jw-oracle` only ever asks for the free allowance.
+address. Nothing here can cost money: `jw-oracle` only ever asks for the free allowance (or, with `--trial`, spends the
+trial's credit, which cannot reach the card unless the account is upgraded).
 
 | | Always Free allowance | What this uses |
 | --- | --- | --- |
@@ -26,6 +27,11 @@ deploy/oracle/bin/jw-oracle up       # opens the browser to sign in, then gets t
 
 Free servers run out. `up` asks again every 90 seconds until there is one; leave it running, or stop it and try at
 another time of day.
+
+**No free server, and no time to wait?** `jw-oracle --trial up` gets an ordinary one from the $300 credit every new account
+has for 30 days, beside the first command, which can go on asking. Put `--trial` in front of
+every command meant for it. Oracle deletes it when the trial ends, so before then: `deploy` to the free server, point the
+name at it, and `jw-oracle --trial destroy`.
 
 For a nicer address than `1-2-3-4.sslip.io`, sign in at [duckdns.org](https://www.duckdns.org/), add a name and set
 its "current ip" to the one `up` printed. Then:

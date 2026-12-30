@@ -38,7 +38,13 @@ seen() { curl -fsS "$OCI_CLI_ENDPOINT/seen" | python3 -c "import json,sys; seen=
 "$here/../bin/jw-oracle" up >/dev/null 2>&1
 [[ "$(seen 'len(seen["launches"])')" == 1 ]] || fail "a second 'up' asked for a second server"
 
+"$here/../bin/jw-oracle" --trial up >"$dir/trial.log" 2>&1 || { cat "$dir/trial.log"; fail "trial"; }
+[[ "$(seen '[(r["displayName"], r["shape"]) for r in seen["launches"]][1:]')" == "[('jwallet-trial', 'VM.Standard.E5.Flex')]" ]] \
+  || fail "the trial server should be the second kind asked for"
+[[ -s "$STATE_DIR/trial/ip" && "$(seen 'len([i for i in seen["things"] if ".vcn." in i])')" == 1 ]] || fail "the trial server needs no network of its own"
+echo jwallet-trial | "$here/../bin/jw-oracle" --trial destroy >/dev/null 2>&1 || fail "destroy the trial server"
+
 echo no | "$here/../bin/jw-oracle" destroy >/dev/null 2>&1 && fail "destroyed without its name"
 echo jwallet | "$here/../bin/jw-oracle" destroy >"$dir/destroy.log" 2>&1 || { cat "$dir/destroy.log"; fail "destroy"; }
-[[ "$(seen '[t["lifecycleState"] for i, t in seen["things"].items() if "instance" in i]')" == "['TERMINATED']" ]] || fail "the server is still there"
+[[ "$(seen '[t["lifecycleState"] for i, t in seen["things"].items() if "instance" in i]')" == "['TERMINATED', 'TERMINATED']" ]] || fail "the server is still there"
 echo "ok"

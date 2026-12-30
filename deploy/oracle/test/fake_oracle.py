@@ -29,11 +29,15 @@ class Refused(Exception):
 def launch(body):
     global full_for
     source, shape = body["sourceDetails"], body["shapeConfig"]
-    if body["shape"] != "VM.Standard.A1.Flex" or shape["ocpus"] > 2 or shape["memoryInGBs"] > 12:
+    if body["displayName"] == "jwallet-trial":
+        if body["shape"] == "VM.Standard.E4.Flex":
+            raise Refused(400, "LimitExceeded", "not in this trial")
+        assert shape["ocpus"] == 2 and shape["memoryInGBs"] == 16
+    elif body["shape"] != "VM.Standard.A1.Flex" or shape["ocpus"] > 2 or shape["memoryInGBs"] > 12:
         raise Refused(400, "LimitExceeded", "more than the free cores or memory")
     if source["bootVolumeSizeInGBs"] > 200:
         raise Refused(400, "LimitExceeded", "more than the free disk")
-    if full_for > 0:
+    if full_for > 0 and body["displayName"] == "jwallet":
         full_for -= 1
         raise Refused(500, "InternalError", "Out of host capacity.")
     launches.append(body)
@@ -53,7 +57,7 @@ def answer(method, path, query, body):
     if kind == "availabilityDomains":
         return [{"name": "abcd:AP-SINGAPORE-1-AD-1", "id": "ad1", "compartmentId": "t"}]
     if kind == "images":
-        assert query["operatingSystem"] == ["Canonical Ubuntu"] and query["shape"] == ["VM.Standard.A1.Flex"]
+        assert query["operatingSystem"] == ["Canonical Ubuntu"] and query["shape"][0].startswith("VM.Standard")
         return [{"id": "ocid1.image.1", "displayName": "Canonical-Ubuntu-24.04-aarch64", "timeCreated": "2026-12-01T00:00:00Z"}]
     if kind == "vnicAttachments":
         return [{"id": "va1", "vnicId": "vnic1", "lifecycleState": "ATTACHED"}]
