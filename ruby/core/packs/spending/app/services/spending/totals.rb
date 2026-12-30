@@ -12,7 +12,8 @@ module Spending
       UNION ALL
       SELECT p.id, p.order_id, a.created_at, p.amount - p.reward_amount
         FROM payments.payment_attempts AS a
-        INNER LOOKUP JOIN payments.payments AS p ON p.payment_attempt_id = a.id AND p.method = 'CARD'
+        INNER LOOKUP JOIN payments.payments AS p ON p.payment_attempt_id = a.id
+               AND p.payment_attempt_id IS NOT NULL AND p.method = 'CARD'
        WHERE a.buyer_id = :owner_id AND a.kind = 'ORDER' AND a.currency = :currency AND a.created_at >= :since
     SQL
 

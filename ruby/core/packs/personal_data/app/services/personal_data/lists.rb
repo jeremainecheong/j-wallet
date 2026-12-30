@@ -8,7 +8,7 @@ module PersonalData
       SELECT id FROM payments.payments WHERE wallet_id IN (SELECT id FROM wallet.wallets WHERE owner_id = :id)
       UNION SELECT id FROM payments.payments WHERE buyer_id = :id
       UNION SELECT id FROM payments.payments
-             WHERE payment_attempt_id IN (SELECT id FROM payments.payment_attempts WHERE buyer_id = :id)
+             WHERE payment_attempt_id IS NOT NULL AND payment_attempt_id IN (SELECT id FROM payments.payment_attempts WHERE buyer_id = :id)
     SQL
 
     # What each list holds. :id is the buyer, :email their address.

@@ -22,19 +22,20 @@ module Ledger
   # check, so they are not locked first: each has SHARDS rows, and the book adds
   # to the same one, picked at random, of every account. So two books wait for
   # each other only when they pick the same number, however many accounts they
-  # share. These are the accounts every payment shares. A book for many payments
-  # first asks for a number nobody else is using just now (free_shard).
+  # share. These are the accounts every payment shares. Books for many payments
+  # come from ShardPool, which sees to it that they rarely have the same.
   #
   # Anything CockroachDB still cannot order is reported as 40001 and the
   # caller's Db.transaction runs the whole transaction again, so a book must be
   # made inside the transaction's block, never outside it.
   class Book
     SHARDS = 16
+    POOL = ShardPool.new(SHARDS)
     BULK = Jwallet::Shared::Bulk
     JOURNAL = { id: "UUID", kind: "STRING", reference_type: "STRING", reference_id: "UUID" }.freeze
     POSTING = { journal_id: "UUID", ledger_account_id: "UUID", amount: "INT8", currency: "STRING" }.freeze
 
-    def initialize(db)
+    def initialize(db, shard: rand(SHARDS))
       Jwallet::Shared::Db.require_transaction!(db)
       @db = db
       @rules = {}
@@ -42,7 +43,7 @@ module Ledger
       @changes = Hash.new(0)
       @journals = []
       @postings = []
-      @shard = rand(SHARDS)
+      @shard = shard
     end
 
     # Locks the balances of those accounts that have a floor. Naming the others
@@ -72,15 +73,6 @@ module Ledger
         @rules.update(rules)
         rows.each { @held[it[:ledger_account_id]] = it[:amount] }
       end
-    end
-
-    # Finds a shard that no other transaction is writing to, and keeps it for
-    # this one, going by an account that everybody posts to. SKIP LOCKED passes
-    # over the shards in use. When all are, the book goes on with its random one.
-    def free_shard(account_id)
-      free = "SELECT shard FROM ledger.balance_shards WHERE ledger_account_id = #{@db.literal(account_id)} " \
-             "AND shard >= #{@shard} ORDER BY shard LIMIT 1 FOR UPDATE SKIP LOCKED"
-      BULK::Reading.of(free) { |rows| @shard = rows.first[:shard] if rows.any? }
     end
 
     # Adds one journal. entries: [[ledger_account_id, signed_amount_minor], ...],

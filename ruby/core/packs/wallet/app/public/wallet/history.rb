@@ -73,7 +73,8 @@ module Wallet
       (SELECT r.id, r.amount, r.currency, r.created_at, 'card_refund', a.order_id,
               a.stripe_payment_method_id, r.status = 'PENDING', 0::INT8
          FROM payments.payment_attempts AS a
-         INNER LOOKUP JOIN payments.payments AS pay ON pay.payment_attempt_id = a.id AND pay.method = 'CARD'
+         INNER LOOKUP JOIN payments.payments AS pay ON pay.payment_attempt_id = a.id
+                AND pay.payment_attempt_id IS NOT NULL AND pay.method = 'CARD'
          INNER LOOKUP JOIN payments.refunds AS r ON r.payment_id = pay.id AND r.status IN ('PENDING', 'SUCCEEDED')
         WHERE a.buyer_id = :owner_id AND a.kind = 'ORDER' AND a.currency = :currency
           AND (r.created_at, r.id) < (:before_at::TIMESTAMPTZ, :before_id::UUID)

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
+require "time"
 
 module Risk
   # Saves checks after the request has been answered, so keeping them costs a
@@ -9,6 +10,15 @@ module Risk
   # row makes a later score slightly worse, a full memory stops the shop.
   module Writer
     ASSESSMENTS = Sequel[:risk][:assessments]
+    BULK = Jwallet::Shared::Bulk
+    COLUMNS = {
+      id: "UUID", operation: "STRING", action: "STRING", enforced: "BOOL", degraded: "BOOL", score: "INT2", reasons: "JSONB",
+      signals: "JSONB", amount: "INT8", currency: "STRING", buyer_id: "UUID", merchant_id: "UUID", counterparty_id: "UUID",
+      order_id: "UUID", reference_id: "UUID", card_key: "STRING", address_key: "STRING", device_key: "STRING",
+      sale_id: "UUID", created_at: "TIMESTAMPTZ"
+    }.freeze
+    # What the indexes that outcomes are found by leave out: most checks, and nothing ever becomes of them.
+    HAS_OUTCOME = Sequel.lit("operation <> 'wallet_payment'").freeze
     MOST_WAITING = 10_000
     BATCH = 200
     # How long to let checks gather. Writing eight at once costs the database
@@ -26,7 +36,9 @@ module Risk
 
       # Now, in this thread.
       def save(*rows, db: Db.connection)
-        db[ASSESSMENTS].insert_conflict.multi_insert(rows.map { columns(it) })
+        return if rows.empty?
+
+        BULK.run_together(db, ["#{BULK.insert_sql(db, ASSESSMENTS, COLUMNS, rows.map { values(it) })} ON CONFLICT DO NOTHING"])
       end
 
       # Waits until everything pushed so far is written.
@@ -72,7 +84,7 @@ module Risk
           kind, *rest = jobs.first
           case kind
           when :row then try(jobs.size) { save(*jobs.map(&:last)) }
-          when :outcome then try(1) { Db.connection[ASSESSMENTS].where(rest.first).update(outcome: rest.last) }
+          when :outcome then try(1) { Db.connection[ASSESSMENTS].where(rest.first).where(HAS_OUTCOME).update(outcome: rest.last) }
           when :device then try(1) { Devices.note(Db.connection, *rest) }
           when :flushed then rest.first.push(true)
           end
@@ -92,11 +104,10 @@ module Risk
         end
       end
 
-      def columns(row)
-        row.merge(reasons: json(row[:reasons]), signals: json(row[:signals]))
+      def values(row)
+        row.merge(reasons: JSON.generate(row[:reasons]), signals: JSON.generate(row[:signals]),
+                  created_at: row[:created_at].iso8601(6)).values_at(*COLUMNS.keys)
       end
-
-      def json(value) = Sequel.cast(JSON.generate(value), :jsonb)
     end
   end
 end

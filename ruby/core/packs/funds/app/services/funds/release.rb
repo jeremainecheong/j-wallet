@@ -13,6 +13,12 @@ module Funds
   # is claimed too, so it is never released again.
   class Release
     SLACK = 3_600
+    # Of what a release covers, except its own posting.
+    NEWEST_SQL = <<~SQL
+      SELECT max(p.created_at) AS newest
+        FROM funds.release_items AS i INNER LOOKUP JOIN ledger.postings AS p ON p.journal_id = i.journal_id AND p.id = i.posting_id
+       WHERE i.release_id = :release_id AND i.journal_id <> :journal_id
+    SQL
 
     def initialize(db)
       @db = db
@@ -28,19 +34,19 @@ module Funds
       net = items.sum(&:last)
       return nil unless net.positive?
 
-      release(net, items.map(&:first))
+      release(net, items.map { |item| item.first(2) })
     end
 
     private
 
-    def release(net, posting_ids)
+    def release(net, postings)
       release_id = SecureRandom.uuid
       policy = @db[RESERVE_POLICIES].where(merchant_id: @merchant_id).first
       reserved = policy ? Funds.reserve_for(net, policy[:reserve_bps]) : 0
       journal_id = post(release_id, net, reserved)
       @db[RELEASES].insert(id: release_id, merchant_id: @merchant_id, amount: net, reserved:, currency: @currency, journal_id:)
-      claimed = posting_ids + [@db[Ledger::POSTINGS].where(journal_id:, ledger_account_id: @pending).get(:id)]
-      @db[RELEASE_ITEMS].import(%i[posting_id release_id], claimed.map { |posting_id| [posting_id, release_id] })
+      claimed = postings + [[@db[Ledger::POSTINGS].where(journal_id:, ledger_account_id: @pending).get(:id), journal_id]]
+      @db[RELEASE_ITEMS].import(%i[posting_id journal_id release_id], claimed.map { |posting| [*posting, release_id] })
       hold_id = reserve(release_id, reserved, journal_id, policy[:reserve_days]) if reserved.positive?
       Jwallet::Shared::Outbox.append(@db, topic: EVENTS_TOPIC, partition_key: release_id, event_type: "funds.released",
                                           payload: { release_id:, merchant_id: @merchant_id, amount_minor: net,
@@ -49,12 +55,12 @@ module Funds
         "hold_id" => hold_id }
     end
 
-    # [[posting_id, amount], ...] not yet claimed by a release.
+    # [[posting_id, journal_id, amount], ...] not yet claimed by a release.
     def unreleased(as_of)
       recent = @db[Ledger::POSTINGS].where(ledger_account_id: @pending).where { created_at <= as_of }
       since = done_until
       recent = recent.where { created_at > since } if since
-      recent.exclude(id: @db[RELEASE_ITEMS].select(:posting_id)).select_map(%i[id amount])
+      recent.exclude(id: @db[RELEASE_ITEMS].select(:posting_id)).select_map(%i[id journal_id amount])
     end
 
     # Everything up to the newest posting of the last release is released, so a shop's whole past is not read
@@ -62,8 +68,7 @@ module Funds
     # transaction, and those are far shorter than SLACK.
     def done_until
       last = @db[RELEASES].where(merchant_id: @merchant_id, currency: @currency).reverse(:created_at).first or return
-      items = @db[RELEASE_ITEMS].where(release_id: last[:id]).select(:posting_id)
-      newest = @db[Ledger::POSTINGS].where(id: items).exclude(journal_id: last[:journal_id]).max(:created_at)
+      newest = @db.fetch(NEWEST_SQL, release_id: last[:id], journal_id: last[:journal_id]).get(:newest)
       newest && (newest - SLACK)
     end
 
