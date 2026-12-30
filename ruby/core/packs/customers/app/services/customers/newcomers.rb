@@ -56,6 +56,10 @@ module Customers
                   months: starts.map { |starts_on| month(starts_on, rows.select { it[:starts_on] == starts_on }, today) } }
     end
 
+    def reminder_after_days
+      @db[CAMPAIGNS].where(merchant_id: @merchant_id, audience: "FIRST", status: "ON").get(:after_days)
+    end
+
     private
 
     def total(rows) = { people: rows.sum { it[:people] }, back: rows.sum { it[:back] } }
@@ -63,10 +67,6 @@ module Customers
     def month(starts_on, rows, today)
       settled = (starts_on >> 1) + BACK_DAYS <= today
       { starts_on:, **total(rows), settled: }
-    end
-
-    def reminder_after_days
-      @db[CAMPAIGNS].where(merchant_id: @merchant_id, audience: "FIRST", status: "ON").get(:after_days)
     end
   end
 end

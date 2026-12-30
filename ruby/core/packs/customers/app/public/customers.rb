@@ -51,7 +51,7 @@ module Customers
   # Brings a shop's figures up to date with its orders. Returns whether they are.
   def sync(db, merchant_id:) = Sync.new(db, merchant_id).call
 
-  # A page of customers with the counts per group. See Directory.
+  # A page of customers with the figures above it. See Directory and Figures.
   def list(db, merchant_id:, contacts: true, **) = Directory.new(db, merchant_id, contacts:).page(**)
 
   # One customer with visits, notes and messages.
@@ -62,6 +62,7 @@ module Customers
 
     Merchants.find!(db, merchant_id)
     db[SHOPS].insert_conflict(target: :merchant_id, update: { lapsed_days: days }).insert(merchant_id:, lapsed_days: days)
+    Figures.forget(db, merchant_id)
   end
 
   def lapsed_days(db, merchant_id) = db[SHOPS].where(merchant_id:).get(:lapsed_days) || LAPSED_DAYS
@@ -87,9 +88,6 @@ module Customers
   # Starts, rewrites or stops a message that goes out by itself.
   def set_automatic(db, **) = Campaigns.set_automatic(db, **)
   def stop_automatic(db, merchant_id:, audience:) = Campaigns.stop_automatic(db, merchant_id:, audience:)
-
-  # Whether first-time customers come back, and since when. See Newcomers.
-  def newcomers(db, merchant_id) = Newcomers.new(db, Merchants.find!(db, merchant_id)).call
 
   # What was sent and what followed, newest first, with who can be reached now.
   def campaigns(db, merchant_id) = Results.new(db, merchant_id).call

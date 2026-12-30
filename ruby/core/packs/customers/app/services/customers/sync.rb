@@ -94,17 +94,16 @@ module Customers
     def call
       @db[SHOPS].insert_conflict.insert(merchant_id: @merchant_id)
       stop_at = now + SECONDS
-      loop do
-        state = step
-        return state == :done unless state == :more
-        return false if now > stop_at
-      end
+      # The row we just wrote can look locked for a moment after the commit, so from the second step on we wait for it.
+      state = step(@db[SHOPS].skip_locked)
+      state = step(@db[SHOPS]) while state == :more && now <= stop_at
+      state == :done
     end
 
     private
 
     # Somebody else at work on the same shop leaves it to them.
-    def step
+    def step(shops)
       shop = @db[SHOPS].where(merchant_id: @merchant_id)
                        .select_append(Sequel.lit("now() - INTERVAL '5 milliseconds'").as(:now),
                                       Sequel.lit("synced_at > now() - INTERVAL '#{FRESH} seconds'").as(:fresh)).first
@@ -115,7 +114,7 @@ module Customers
       rows = @db.fetch(CHANGED_SQL, merchant_id: @merchant_id, from:, to:).all
       caught_up = to == shop[:now]
       Jwallet::Shared::Db.transaction(@db) do
-        mine = @db[SHOPS].where(merchant_id: @merchant_id, synced_to: shop[:synced_to]).for_update.skip_locked.first
+        mine = shops.for_update.where(merchant_id: @merchant_id, synced_to: shop[:synced_to]).first
         next :done unless mine
 
         keep(rows)
