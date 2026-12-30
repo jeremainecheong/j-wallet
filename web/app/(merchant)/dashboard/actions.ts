@@ -14,6 +14,7 @@ import {
   type WebhookEndpoint,
 } from "@/lib/merchant/api";
 import { failure, text, type ActionResult } from "@/lib/actionResult";
+import type { SealedReceipt } from "@/lib/books/proof";
 import { EVIDENCE_FIELDS } from "@/lib/merchant/evidence";
 import { publicUrl } from "@/lib/merchant/paymentLinks";
 import { parseMoney } from "@/lib/money";
@@ -33,6 +34,16 @@ export async function createOrder(_prev: ActionResult<{ order: Order }>, form: F
     });
     revalidatePath("/dashboard");
     return { ok: true, order };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+// The proof that a sale is in the sealed record, null until it is sealed.
+export async function orderReceipt(orderId: string): Promise<ActionResult<{ proof: SealedReceipt | null }>> {
+  try {
+    const { proof } = await merchantApi<{ proof: SealedReceipt | null }>(`/v1/orders/${encodeURIComponent(orderId)}/receipt`);
+    return { ok: true, proof };
   } catch (error) {
     return failure(error);
   }

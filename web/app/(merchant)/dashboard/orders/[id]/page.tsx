@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { ChevronLeft } from "@/components/icons";
+import { CheckSale } from "@/components/books/CheckSale";
 import { CheckoutLink, OrderActions, RefundDialog } from "@/components/merchant/forms";
 import { KeepFresh } from "@/components/merchant/KeepFresh";
 import { WithMerchant } from "@/components/merchant/guard";
@@ -198,6 +199,12 @@ async function OrderDetail({ params }: { params: Params }) {
               </Field>
             )}
           </dl>
+          {order.payment && (
+            <div className="mt-6 space-y-3">
+              <CheckSale orderId={order.id} />
+              <p className="text-muted-foreground text-xs text-pretty">See for yourself that this sale is written down and was never changed.</p>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

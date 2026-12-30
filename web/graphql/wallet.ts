@@ -55,11 +55,13 @@ export type ActivityEntry = {
   planned: boolean;
   // The savings pot money went into or came out of.
   potName: string | null;
+  // Its entry in the books. Card payments have only their order.
+  journalId: string | null;
 };
 
 export type ActivityPage = { entries: ActivityEntry[]; nextCursor: string | null };
 
-export const ACTIVITY_FIELDS = `entries { id kind amount { amountMinor currency } createdAt orderId orderReference merchantName counterpartyId counterpartyEmail cardBrand cardLast4 bankName bankLast4 pending note planned potName reward { amountMinor currency } } nextCursor`;
+export const ACTIVITY_FIELDS = `entries { id kind amount { amountMinor currency } createdAt orderId orderReference merchantName counterpartyId counterpartyEmail cardBrand cardLast4 bankName bankLast4 pending note planned potName journalId reward { amountMinor currency } } nextCursor`;
 
 export const WALLET_QUERY = `
   query Wallet($currency: String) {
