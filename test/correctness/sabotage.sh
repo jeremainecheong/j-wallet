@@ -16,7 +16,7 @@ read -r -a stack <<< "${STACK:-test/stress/stack.sh}"
 read -r -a loadgen <<< "${LOADGEN:-uv --directory python run jwallet-loadgen}"
 
 mistakes=("$@")
-[ $# -gt 0 ] || mistakes=(key_later forgotten_refusal old_balance lost_update)
+[ $# -gt 0 ] || mistakes=(key_later forgotten_refusal old_balance lost_update group_one_balance group_mixed_up group_no_keys)
 
 sql -e "DROP DATABASE IF EXISTS jwallet_broken CASCADE" \
   -e "BACKUP DATABASE jwallet INTO 'nodelocal://1/sabotage'" \
@@ -26,7 +26,8 @@ trap 'MISTAKE= "${stack[@]}" --kill core-broken; sql -e "DROP DATABASE IF EXISTS
 missed=0
 for mistake in "${mistakes[@]}"; do
   MISTAKE="$mistake" DATABASE_URL="$url" "${stack[@]}" core-broken > /dev/null
-  if said="$("${loadgen[@]}" torture --db "$url" --target localhost:50053 --duration "${SECONDS_EACH:-10}" --seeds 1 --only-history 2>&1)"; then
+  rush=(); [[ $mistake != group_* ]] || rush=(--rush)
+  if said="$("${loadgen[@]}" torture "${rush[@]}" --db "$url" --target localhost:50053 --duration "${SECONDS_EACH:-12}" --seeds 1 --only-history 2>&1)"; then
     echo "MISSED  $mistake"
     missed=1
   elif grep -q WRONG <<< "$said"; then

@@ -192,7 +192,7 @@ Target: the ledger is never wrong, not by a cent.
 | Payments and transfers confirmed to someone, then looked up in the database, across every run on this page | 28,759 confirmed, 0 missing |
 | Databases, core, the network and clocks broken at random, 65 times in 10 minutes, while a judge compares what every client was told with the books. `make torture` | 5,525 confirmed, 31,812 refused: none lost, doubled, out of order or untrue. [What that proves](correctness.md) |
 | The design of transfers, payments, refunds, payouts and card payments, in every order of events a small world allows. `make prove` | Holds, in up to 2,419,427 states. **Found a fault, now fixed**: a payout could be given back although Stripe had sent it, if our Stripe key stopped working at the wrong moment |
-| Do these two notice mistakes? | 16 of 16 in the models, 4 of 4 in the real core |
+| Do these two notice mistakes? | 18 of 18 in the models, 7 of 7 in the real core |
 
 ### Changing the past
 

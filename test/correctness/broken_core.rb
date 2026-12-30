@@ -42,18 +42,39 @@ MISTAKES = {
   "lost_update" => lambda {
     Jwallet::Shared::Db.send(:remove_const, :SESSION_SETTINGS)
     Jwallet::Shared::Db.const_set(:SESSION_SETTINGS, ["SET default_transaction_isolation = 'read committed'"])
-    Ledger::Poster.prepend(Module.new do
-      def lock(ids) = @read = @db[Ledger::BALANCES].where(ledger_account_id: ids).select_hash(:ledger_account_id, :amount)
+    Ledger::Book.prepend(Module.new do
+      def hold(ids)
+        learn(ids)
+        @held.update(@db[Ledger::BALANCES].where(ledger_account_id: ids).select_hash(:ledger_account_id, :amount))
+      end
 
-      def balances_sql(deltas)
-        amounts = deltas.to_h { |id, delta| [id, @read.fetch(id) + delta] }
+      def holding(ids) = super.then { it.with(sql: it.sql&.delete_suffix("FOR UPDATE OF b")) }
+
+      def balances_sql(changes)
+        amounts = changes.to_h { |id, delta| [id, @held.fetch(id) + delta] }
         return if amounts.empty?
 
         @db[Ledger::BALANCES].where(ledger_account_id: amounts.keys)
                              .update_sql(amount: Sequel.case(amounts.to_a, 0, :ledger_account_id))
       end
-      private :lock, :balances_sql
+      private :balances_sql
     end)
+  },
+  # Payments that share a transaction are each checked against the balance from before all of them.
+  "group_one_balance" => lambda {
+    Ledger::Book.prepend(Module.new do
+      def check_funds!(deltas)
+        deltas.each { |account, delta| raise Ledger::InsufficientFunds, account if @held[account]&.+(delta)&.negative? }
+      end
+      private :check_funds!
+    end)
+  },
+  # The answers of a group reach the wrong people.
+  "group_mixed_up" => -> { Payments::PaymentGroup.prepend(Module.new { def call(requests) = super.rotate }) },
+  # A group moves the money and forgets to write its keys down.
+  "group_no_keys" => lambda {
+    nothing = "UPDATE integration.idempotency_requests SET status = status WHERE false"
+    Idempotency::Batch.prepend(Module.new { define_method(:settle_sql) { nothing if super() } })
   }
 }.freeze
 
