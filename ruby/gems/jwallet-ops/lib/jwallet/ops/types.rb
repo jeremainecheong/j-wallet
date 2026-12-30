@@ -126,6 +126,7 @@ module Jwallet
         field :id, ID, null: false, hash_key: :account_id
         field :owner_type, String, null: false, description: "wallet, merchant or platform"
         field :owner_id, ID
+        field :owner_name, String, description: "The shop's, when a shop owns it. Customers are not named here"
         field :purpose, String, null: false
       end
 

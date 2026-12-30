@@ -47,6 +47,10 @@ module Jwallet
         OrderAhead.new(at:, buyer: sale.buyer, shop:, basket: sale.basket, twist:)
       end
 
+      # How often a regular comes, next to the least keen one: once for most, up to eight times for a few. Always the same
+      # for the same person and shop.
+      def self.keenness(buyer, shop) = [Random.new((buyer.slug.sum * 31) + shop.slug.sum).rand**-0.8, 8.0].min
+
       # utc_offset is the audience's, in seconds, so shops are busy during its day.
       def initialize(ends_at:, days: 180, seed: 20_260_401, scale: 1.0, utc_offset: 0)
         @ends_at = ends_at.to_i
@@ -164,10 +168,12 @@ module Jwallet
         growth * season
       end
 
-      # Two in three customers are regulars.
+      # Two in three sales go to regulars, and most of those to the few who are always there.
       def pick_buyer(shop, crowd, rng)
         regulars = crowd.select { |b| b.favourites.include?(shop.slug) }
-        regulars.any? && rng.rand < 0.66 ? regulars.sample(random: rng) : crowd.sample(random: rng)
+        return crowd.sample(random: rng) if regulars.empty? || rng.rand >= 0.66
+
+        weighted(regulars.map { |b| [b, Script.keenness(b, shop)] }, rng)
       end
 
       def purchase(shop, buyer, at, rng)

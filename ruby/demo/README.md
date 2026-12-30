@@ -1,6 +1,6 @@
 # <picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/icons/store-dark.svg"><img src="../../docs/images/icons/store-light.svg" width="26" alt=""></picture> demo
 
-The demo world: fourteen invented shops and fifty-three invented customers with six months behind them, and a new purchase
+The demo world: fourteen invented shops and a hundred and eleven invented customers with six months behind them, and a new purchase
 every few seconds while someone is looking. `make demo`, then open http://localhost:3000/demo and walk in as a buyer, a shop
 or the operations desk. "Start over" builds it afresh.
 
@@ -59,6 +59,13 @@ provider keys (mail goes to the demo inbox), `ADDRESS_LIMIT_MULTIPLIER` left at 
 so limits count visitors rather than the web server.
 
 Try it at home with `JWALLET_SHARED_DEMO=1 ADDRESS_LIMIT_MULTIPLIER=1 make demo`.
+
+## Following one sale
+
+`POST /sales` leaves an order for a vase, unpaid, at Fern & Field (`Follow`), and the front door sends the visitor to its checkout as
+Ines. Only they can pay it. `GET /sales/ID` says whether it is paid and under which number, so that the guide on the page
+(`web/lib/demo/tour.ts`) can show the same sale to the shop and to the back office. In shared mode there are six orders to
+start with and another every 30 seconds.
 
 ## Bursts
 

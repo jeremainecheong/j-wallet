@@ -7,6 +7,7 @@
 #   drill.rb calm|kills [REPORT.json]
 #
 #   calm    several round trips. Nobody may see an error.
+#           RECORDING=file.json also writes down when everything happened.
 #   kills   the mover is killed before every step of a switch, in both
 #           directions, and core now and then. Nobody may lose a cent.
 require "bundler/setup"
@@ -19,6 +20,7 @@ require "socket"
 require "jwallet/core"
 require_relative "traffic"
 require_relative "history"
+require_relative "recording"
 
 class Drill
   TOKEN = SecureRandom.hex(16)
@@ -140,6 +142,7 @@ class Drill
                milliseconds: latencies(calls, switches) }
     puts JSON.pretty_generate(result)
     File.write(ARGV[1], JSON.pretty_generate(result)) if ARGV[1]
+    record(calls, switches, begun) if ENV["RECORDING"]
     exit(1) if wrong.any?
   end
 
@@ -213,6 +216,13 @@ class Drill
       ["#{name}: #{uneven} journals do not add up to zero", "#{name}: #{off} balances are not the sum of their postings"]
         .zip([uneven, off]).filter_map { |text, n| text if n.positive? }
     end + differences.map { |what, found| "#{what} differ: #{found}" }
+  end
+
+  # For the page at /demo/move.
+  def record(calls, switches, begun)
+    log = File.readlines("#{LOGS}/mover.log").map { JSON.parse(it) rescue {} } # rubocop:disable Style/RescueModifier
+    events = log.select { it["merchant_id"] == @busy }
+    File.write(ENV["RECORDING"], "#{JSON.generate(Recording.new(calls:, switches:, events:, busy: @busy, begun:).to_h)}\n")
   end
 
   def events(name)

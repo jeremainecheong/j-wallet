@@ -24,13 +24,13 @@ async function walkIn(role: DemoRole): Promise<boolean> {
   return true;
 }
 
-// Walks in as one of the cast and opens their first page.
+// Walks in as one of the cast and opens their first page, or another of theirs. Says whether the door opened.
 export function useEnter() {
   const router = useRouter();
   const [entering, setEntering] = useState<DemoRole | null>(null);
 
-  async function enter(role: DemoRole) {
-    if (entering) return;
+  async function enter(role: DemoRole, to = PERSONAS[role].home): Promise<boolean> {
+    if (entering) return false;
     setEntering(role);
     try {
       // A code stops working when somebody else comes in as the same person a moment before, so take another.
@@ -38,10 +38,12 @@ export function useEnter() {
         if (tries === TRIES) throw new Error("the door is shut");
         await new Promise((resolve) => window.setTimeout(resolve, Math.random() * 400 * tries));
       }
-      router.push(PERSONAS[role].home);
+      router.push(to);
       router.refresh();
+      return true;
     } catch {
       toast.error("That door is stuck. Give it a moment and try again.");
+      return false;
     } finally {
       setEntering(null);
     }

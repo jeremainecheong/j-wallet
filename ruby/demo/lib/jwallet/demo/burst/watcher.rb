@@ -8,6 +8,9 @@ module Jwallet
       # are doing (Pace).
       class Watcher
         EVERY = 0.1
+        # The first look waits until the moment it reads lies inside the burst. Sooner, it would see
+        # the wallets as they were before the last one was filled or levelled.
+        FIRST = 0.15
         # One statement sees one instant. A little in the past, because reading
         # the past never waits for a payment under way, nor makes one wait.
         SNAPSHOT = <<~SQL.strip
@@ -42,6 +45,7 @@ module Jwallet
 
         def run
           @thread = Thread.new do
+            sleep FIRST
             until @done
               look
               sleep EVERY

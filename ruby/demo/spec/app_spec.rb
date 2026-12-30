@@ -42,6 +42,23 @@ RSpec.describe Jwallet::Demo::App do
     expect(Jwallet::Demo::Engine.next_night(Time.utc(2026, 12, 29, 20), singapore)).to eq(Time.utc(2026, 12, 30, 20))
   end
 
+  it "hands out a sale to follow, and says how it is going" do
+    follow = instance_double(Jwallet::Demo::Follow, look: nil)
+    allow(engine).to receive(:follow).and_return(follow)
+    allow(follow).to receive(:start).with(visitor: "203.0.113.9").and_return({ "order_id" => "o1" }, 12)
+    sold = Array.new(2) { client.post("/sales", input: '{"visitor":"203.0.113.9"}') }
+    expect(sold.map { [it.status, JSON.parse(it.body)] })
+      .to eq([[201, { "order_id" => "o1" }], [429, { "error" => "visitor", "wait" => 12 }]])
+    allow(follow).to receive(:look).with("o1").and_return({ "paid" => false, "payment_id" => nil })
+    expect(client.get("/sales/o1").status).to eq(200)
+    expect(client.get("/sales/o2").status).to eq(404)
+  end
+
+  it "has no sale to follow while the world is being built" do
+    allow(engine).to receive(:follow).and_return(nil)
+    expect([client.post("/sales", input: "{}").status, client.get("/sales/o1").status]).to eq([409, 404])
+  end
+
   describe "bursts" do
     let(:bursts) { instance_double(Jwallet::Demo::Bursts) }
     let(:refused) { Jwallet::Demo::Bursts::Refused }

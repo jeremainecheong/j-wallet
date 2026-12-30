@@ -33,6 +33,14 @@ describe("collectedByDay", () => {
     expect(collectedByDay([order(0, 500), order(3, 100)], "usd", 3, NOW, true)).toMatchObject({ previousMinor: null, complete: true });
     expect(collectedByDay([order(0, 500), order(1, 100)], "usd", 3, NOW, true)).toMatchObject({ previousMinor: null, complete: false });
   });
+
+  it("takes a busy shop's days from its report, which no list cuts off", () => {
+    const sold = [300, 100, 0, 500, 40, 60].map((minor, i) => ({ day: `2026-12-2${i + 4}`, minor, orders: minor ? 2 : 0, refunds: i === 4 ? -15 : 0 }));
+    const got = collectedByDay([order(0, 999)], "usd", 3, NOW, true, sold);
+    expect(got.days.map((d) => d.minor)).toEqual([500, 40, 60]);
+    expect(got).toMatchObject({ minor: 600, orders: 6, refunded: 15, previousMinor: 400, complete: true });
+    expect(collectedByDay([], "usd", 4, NOW, true, sold).previousMinor).toBeNull();
+  });
 });
 
 describe("matchesOrder", () => {

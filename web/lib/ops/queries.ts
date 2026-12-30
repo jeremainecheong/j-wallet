@@ -137,7 +137,7 @@ export type Journal = {
     id: string;
     amountMinor: string;
     currency: string;
-    account: { id: string; ownerType: string; ownerId: string | null; purpose: string };
+    account: { id: string; ownerType: string; ownerId: string | null; ownerName: string | null; purpose: string };
   }[];
 };
 
@@ -151,7 +151,7 @@ export const LEDGER_LOOKUP = /* GraphQL */ `
       query referenceType referenceId
       journals {
         id kind referenceType referenceId reversesJournalId createdAt balanced
-        postings { id amountMinor currency account { id ownerType ownerId purpose } }
+        postings { id amountMinor currency account { id ownerType ownerId ownerName purpose } }
       }
     }
   }
