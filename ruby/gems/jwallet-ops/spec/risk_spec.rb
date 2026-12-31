@@ -67,6 +67,24 @@ RSpec.describe Jwallet::Ops::Queries::Risk, :db do
     expect(%i[checked held stopped].map { after[it] - before[it] }).to eq([3, 1, 0])
   end
 
+  it "shows what was seen across payments while it counts, and for a day" do
+    findings = described_class::FINDINGS
+    found = lambda do |value, seen:, ends:|
+      admin[findings].insert(pattern: "passed_along", kind: "buyer", value:, first_at: Time.now - seen, seen_at: Time.now - seen,
+                             expires_at: Time.now + ends, evidence: Sequel.pg_jsonb({ "transfers" => 3 }))
+    end
+    still, ended, old = Array.new(3) { uuid }
+    found.call(still, seen: 100_000, ends: 60)
+    found.call(ended, seen: 600, ends: -60)
+    found.call(old, seen: 100_000, ends: -60)
+    rows = query("{ riskFindings { id pattern kind buyerId evidence seenAt expiresAt } }").dig("data", "riskFindings")
+    mine = rows.select { [still, ended, old].include?(it["buyerId"]) }
+    expect(mine.map { it["buyerId"] }).to eq([ended, still])
+    expect(mine.first).to include("id" => "passed_along:buyer:#{ended}", "evidence" => { "transfers" => 3 })
+  ensure
+    admin[findings].where(value: [still, ended, old]).delete
+  end
+
   it "answers everything else the pages ask" do
     result = query("{ riskSummary { waiting checked held stopped degraded oldestWaitingAt } riskEntries { id value } " \
                    "riskRules { id name conditions } riskReviews(view: SETTLED) { id merchantName } }")
