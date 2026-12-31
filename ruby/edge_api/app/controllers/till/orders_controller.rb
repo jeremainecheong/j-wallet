@@ -9,17 +9,13 @@ module Till
   class OrdersController < BaseController
     include AtTheStore
 
-    self.write_permission = "till.sell"
-
     STAGES = %w[new preparing ready collected].freeze
 
-    # As for any other refund.
-    before_action(only: :cancel) { allowed!(%w[payments.manage location.run]) }
     # The store hands over at one place. Someone who may not be there has no business with its orders.
     before_action(except: :index) { store_here! }
 
     def index
-      orders = shop.merchant_id.empty? || !@team_session.may_be_at?(shop.location_id) ? [] : queue
+      orders = shop.merchant_id.empty? || !store_here? ? [] : queue
       render json: { "object" => "store_queue", "store" => StorePresenter.store(shop),
                      "orders" => orders.map { StorePresenter.order(it) } }
     end

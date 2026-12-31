@@ -9,7 +9,7 @@ module App
   #         item, pieces, paid_pieces: the same put in things, 10 haircuts for the price of 9
   #   POST  :id/stop  nobody can buy it from then on
   class DealsController < BaseController
-    before_action { @organisation = require_permission!(request.get? ? "business.view" : "account.manage") }
+    before_action { @organisation = permitted! }
 
     def index
       found = CoreClient.deals.list_deals(V1::ListDealsRequest.new(merchant_id:), deadline:)

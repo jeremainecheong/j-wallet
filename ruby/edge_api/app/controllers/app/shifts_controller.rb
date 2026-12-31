@@ -10,7 +10,7 @@ module App
   class ShiftsController < BaseController
     include UnixTimes
 
-    before_action { @organisation = require_permission!(request.get? ? "business.view" : "team.manage", "location.run") }
+    before_action { @organisation = permitted! }
 
     def index
       request = V1::ListShiftsRequest.new(merchant_id:, within:, from: time_param(:from), to: time_param(:to),

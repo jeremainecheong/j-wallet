@@ -7,8 +7,6 @@ module Till
   class RefundsController < V1::RefundsController
     include SessionOnly
 
-    self.write_permission = %w[payments.manage location.run].freeze
-
     before_action do
       request = V1::GetTillSaleRequest.new(merchant_id:, id: params[:sale_id].to_s, within: @team_session.within)
       params[:order_id] = CoreClient.till.get_till_sale(request, deadline: CoreClient.deadline).order_id

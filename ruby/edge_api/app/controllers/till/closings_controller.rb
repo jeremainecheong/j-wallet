@@ -10,10 +10,6 @@ module Till
   #
   # A cashier may close the till and sees how many sales there were, not the amounts.
   class ClosingsController < BaseController
-    self.write_permission = "till.sell"
-    SEES_MONEY = %w[business.view location.run].freeze
-    before_action(only: %i[index show]) { allowed!(SEES_MONEY) }
-
     def now = show_one(till.get_open_till_day(V1::GetTillRequest.new(merchant_id:, place:), deadline:))
 
     def create
@@ -40,7 +36,7 @@ module Till
     def record_dashboard_action = nil
 
     def show_one(closing)
-      render json: TillPresenter.closing(closing, money: SEES_MONEY.any? { @team_session.allows?(it) })
+      render json: TillPresenter.closing(closing, money: @team_session.may?("till.see_amounts"))
     end
   end
 end

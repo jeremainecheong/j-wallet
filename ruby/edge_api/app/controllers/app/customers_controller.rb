@@ -11,9 +11,8 @@ module App
   #   PUT   /lapsed_days              days: after how long without a visit a customer has lapsed
   class CustomersController < BaseController
     PAGE = 25
-    CONTACTS = "customers.manage"
 
-    before_action { @organisation = require_permission!(request.get? ? "business.view" : "account.manage") }
+    before_action { @organisation = permitted! }
 
     def index
       request = V1::ListCustomersRequest.new(merchant_id:, group: string_param(:group).upcase, query: string_param(:q),
@@ -40,7 +39,7 @@ module App
 
     def customers = CoreClient.customers
     def merchant_id = merchant_of(@organisation)
-    def with_contacts = @organisation.permissions.include?(CONTACTS)
+    def with_contacts = role_may?(@organisation, "customers.see_contacts")
 
     def team_names
       accounts.get_team(actor, deadline:).members.to_h { [it.user_id, it.name.presence || it.email] }

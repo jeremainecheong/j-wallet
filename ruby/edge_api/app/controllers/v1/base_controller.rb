@@ -6,8 +6,9 @@ module V1
   # The merchant REST API's conventions, Stripe style:
   # - Authentication with a secret API key, as a bearer token or as the
   #   basic-auth username. The dashboard sends a team member's session token
-  #   instead, with the merchant in JWallet-Merchant; what they may change
-  #   depends on their role.
+  #   instead, with the merchant in JWallet-Merchant; what they may do
+  #   depends on their role (ruby/gems/jwallet-policy/rules). An API key may
+  #   do everything here.
   # - JWallet-Version header picks the response shape (ApiVersion).
   # - Idempotency-Key header on POST: core records the key in the same
   #   transaction as the effect, so a retry with the same key and the same
@@ -22,19 +23,13 @@ module V1
     include ActionController::HttpAuthentication::Basic::ControllerMethods
     include ActionController::HttpAuthentication::Token::ControllerMethods
     include ApiErrors
+    include Permitted
     include SharedDemo::Controller
 
     V1 = Jwallet::Core::V1
     IDEMPOTENCY_HEADER = "Idempotency-Key"
     MAX_IDEMPOTENCY_KEY = 255
     MERCHANT_HEADER = "JWallet-Merchant"
-
-    # The permission a team member needs for this controller's writes, or a
-    # list of which any one will do. An API key may do everything. Without
-    # one, sessions can only read.
-    class_attribute :write_permission, instance_accessor: false
-    # Any one of these lets a team member read.
-    class_attribute :read_permissions, instance_accessor: false, default: %w[business.view].freeze
 
     # Temporal unreachable after core committed: the retry (same key) replays
     # core's answer and starts or signals the workflow again.
@@ -93,15 +88,7 @@ module V1
         raise api_error(400, "invalid_request_error", "merchant_missing", "#{MERCHANT_HEADER} is required with a session")
       @team_session = TeamSessions.resolve(token, merchant_id: merchant, fresh: writing?)
       @merchant_id = @team_session.merchant_id
-      allowed!(writing? ? Array(self.class.write_permission) : self.class.read_permissions)
-    end
-
-    # Refuses a session with none of these permissions.
-    def allowed!(permissions)
-      return if permissions.any? { @team_session.allows?(it) }
-
-      raise api_error(403, "permission_error", "permission_denied",
-                      "Your role does not allow this. Ask an owner or admin of your team.")
+      raise not_permitted unless @team_session.may?(asked_action)
     end
 
     def writing? = !(request.get? || request.head?)

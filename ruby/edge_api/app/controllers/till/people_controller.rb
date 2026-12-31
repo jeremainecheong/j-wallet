@@ -6,8 +6,6 @@ module Till
   # DELETE /till/person            they leave it
   # POST   /till/clock {working}   they start or end work
   class PeopleController < BaseController
-    self.write_permission = "till.sell"
-
     def create
       request = V1::SignInTillRequest.new(merchant_id:, within:, register_id: place.register_id, person_id: params[:id].to_s,
                                           pin: params[:pin].to_s)

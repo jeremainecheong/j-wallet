@@ -7,8 +7,6 @@ module V1
   # core scopes every call to the authenticated merchant; another merchant's
   # link is reported as missing. A link's orders: GET /v1/orders?payment_link=:id.
   class PaymentLinksController < BaseController
-    self.write_permission = "payments.manage"
-
     PRICINGS = { "fixed" => :PAYMENT_LINK_PRICING_FIXED, "open" => :PAYMENT_LINK_PRICING_OPEN }.freeze
 
     def index

@@ -6,8 +6,6 @@ module Till
   #   What is left out stays as it is.
   # POST /till/items/:id/archive
   class ItemsController < BaseController
-    self.write_permission = "payments.manage"
-
     MAX_OPTIONS = 6
     MAX_CHOICES = 20
     KINDS = { "one" => :KIND_ONE, "any" => :KIND_ANY }.freeze
