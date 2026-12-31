@@ -184,6 +184,24 @@ export function Thieves() {
   );
 }
 
+// Longest bar for the largest figure.
+function Bars({ rows }: { rows: { name: string; figure: number; best?: boolean }[] }) {
+  const most = Math.max(...rows.map(({ figure }) => figure));
+  return (
+    <ul className="space-y-6">
+      {rows.map(({ name, figure, best }) => (
+        <li key={name}>
+          <p className="flex items-baseline justify-between gap-4">
+            <span className="text-[0.95rem]">{name}</span>
+            <span className="tabular font-medium">{figure.toLocaleString("en-US")}</span>
+          </p>
+          <span aria-hidden className={cn("mt-2 block h-5 rounded-r-[4px]", best ? "bg-foreground" : "bg-foreground/45")} style={{ width: share(figure, most) }} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function Speeds() {
   const rows = [
     { name: "Each by itself", figure: 108 },
@@ -193,17 +211,20 @@ export function Speeds() {
   ];
   return (
     <Picture says="Payments a second in the middle one of three rounds, on one machine with 4 processors. The last bar is a separate test with years of business in the books.">
-      <ul className="space-y-6">
-        {rows.map(({ name, figure, best }) => (
-          <li key={name}>
-            <p className="flex items-baseline justify-between gap-4">
-              <span className="text-[0.95rem]">{name}</span>
-              <span className="tabular font-medium">{figure}</span>
-            </p>
-            <span aria-hidden className={cn("mt-2 block h-5 rounded-r-[4px]", best ? "bg-foreground" : "bg-foreground/45")} style={{ width: share(figure, 754) }} />
-          </li>
-        ))}
-      </ul>
+      <Bars rows={rows} />
+    </Picture>
+  );
+}
+
+export function Ledgers() {
+  const rows = [
+    { name: "CockroachDB, through our own code", figure: 3_770 },
+    { name: "Our ledger, on the usual Python", figure: 14_860 },
+    { name: "Our ledger, on Python that uses every processor", figure: 50_526, best: true },
+  ];
+  return (
+    <Picture says="Payments written down a second with 300 people paying at once, on one machine with 4 processors. Only the books: who paid, who got it, and our fee.">
+      <Bars rows={rows} />
     </Picture>
   );
 }

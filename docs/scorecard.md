@@ -244,6 +244,9 @@ A separate program now does it from finished files.
 **What it does not show.** A cloud machine's disk that says "safely written" in 0.07 ms has probably a cache with a battery behind it; on a slower disk everybody waits longer. Load and engine shared the
 processors. And one machine confirms: two or three that have to agree would add at least a trip over the network.
 
+`/demo/race` plays back two later runs from the same day, on the same kind of machine: how long each took to have 50,000 payments on disk. The middle of three rounds was 13.8 s for CockroachDB (13.2 to 14.3) and 1.2 s for the
+engine (1.16 to 1.26). `TIMES=FILE GROUP=75 LANES=4 SECONDS=18` before `ledger_only.rb`, and `jwallet-engine bench --connections 300 --each 1 --times FILE`.
+
 ## Moving a busy shop to another database
 
 One shop with 20,000 old sales moves from one CockroachDB cluster to a separate one and back, four times, while customers pay it: 15 a

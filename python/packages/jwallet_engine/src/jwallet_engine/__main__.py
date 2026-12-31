@@ -64,6 +64,7 @@ def main() -> None:
     bench.add_argument("--each", type=int, default=1, help="payments in one request")
     bench.add_argument("--seconds", type=float, default=10)
     bench.add_argument("--processes", type=int, default=2)
+    bench.add_argument("--times", help="a file for how many were confirmed after each 20 ms")
 
     options = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -168,7 +169,8 @@ def _drill(options) -> None:
 def _bench(options) -> None:
     from .bench import bench
 
-    bench((options.host, options.port), options.connections, options.each, options.seconds, options.processes)
+    address = options.host, options.port
+    bench(address, options.connections, options.each, options.seconds, options.processes, options.times)
 
 
 def _verify(options) -> int:

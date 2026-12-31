@@ -4,6 +4,7 @@ A payment has three lines, as in core: from the buyer, to the shop, and our fee.
 with what the clients were told.
 """
 
+import json
 import multiprocessing
 import os
 import random
@@ -69,7 +70,7 @@ def people(address: tuple[str, int], connections: int, each: int, seconds: float
     start.wait()
     began = time.perf_counter()
     end = began + seconds
-    waits = []
+    waits, answered = [], []
 
     def ask(client: list) -> None:
         body, change = ready.pop() if ready else make()
@@ -86,16 +87,30 @@ def people(address: tuple[str, int], connections: int, each: int, seconds: float
             for _, _, body in client[1].feed(client[0].recv(1 << 18)):
                 now = time.perf_counter()
                 waits.append(now - client[2])
+                answered.append(now)
                 assert not any(wire.read_answers(body)[1]), "a payment was refused"
                 moved.update(client[3])
                 if now < end:
                     ask(client)
                 else:
                     waiting -= 1
-    results.put((len(waits) * each, time.perf_counter() - began, waits, moved))
+    results.put((len(waits) * each, time.perf_counter() - began, waits, moved, began, answered))
 
 
-def bench(address: tuple[str, int], connections: int, each: int, seconds: float, processes: int) -> None:
+def so_far(parts: list, each: int, every: float = 0.02) -> list[int]:
+    """How many payments had been confirmed after each 20 ms, for /demo/race."""
+    began = min(it[4] for it in parts)
+    ticks = Counter(int((at - began) / every) for it in parts for at in it[5])
+    counts, total = [], 0
+    for tick in range(max(ticks) + 1):
+        total += ticks[tick] * each
+        counts.append(total)
+    return counts
+
+
+def bench(
+    address: tuple[str, int], connections: int, each: int, seconds: float, processes: int, times: str | None = None
+) -> None:
     client = Client(*address)
     prepare(client)
     accounts = [FEE, *map(shop, range(SHOPS)), *map(buyer, range(BUYERS))]
@@ -106,6 +121,9 @@ def bench(address: tuple[str, int], connections: int, each: int, seconds: float,
         multiprocessing.Process(target=people, args=arguments, daemon=True).start()
     start.wait()
     parts = [results.get() for _ in range(processes)]
+    if times:
+        with open(times, "w") as file:
+            json.dump({"every": 20, "counts": so_far(parts, each)}, file)
     count = sum(it[0] for it in parts)
     waits = sorted(wait for it in parts for wait in it[2])
     moved: Counter = Counter()
