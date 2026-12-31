@@ -6,7 +6,7 @@ Who may use the merchant dashboard, and what they may do there.
 - **Organisation**: the tenant. It owns one `TEST` and one `LIVE` row in `onboarding.merchants`. All money data
   belongs to a merchant, so the two modes never mix. Live keys and live sessions are refused unless core runs with
   `JWALLET_LIVE_MODE=1`.
-- **Membership**: a user's role in an organisation.
+- **Membership**: a user's role in an organisation. What each may do is in [the rules](../../../gems/jwallet-policy/README.md); in short:
 
 | Role | Payments, refunds, disputes | API keys, webhooks | Business details | Team | Billing |
 | --- | --- | --- | --- | --- | --- |
@@ -27,7 +27,7 @@ edge_api passes it on as `within`, and the packs that own the data apply it.
 
 Rules worth knowing before changing this pack:
 
-- Role checks (`Accounts::Access`) run in the same transaction as the change they allow.
+- `Accounts::Access` asks the rules in the same transaction as the change they allow.
 - Secrets (codes, session tokens, invite tokens, API keys) are stored as hashes only.
 - An invite is accepted by signing in with the invited address. The link alone lets nobody in.
 - Changes call `Accounts::Audit.record!` in their transaction. Core has no right to update or delete audit rows.
