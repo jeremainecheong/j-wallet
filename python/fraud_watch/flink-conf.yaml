@@ -1,0 +1,58 @@
+# Flink's settings, for the job manager and the task managers alike.
+execution:
+  checkpointing:
+    # What a crash costs: up to this much is read again. Nothing is lost either way.
+    interval: 10s
+    timeout: 1min
+    dir: file:///checkpoints
+    num-retained: 2
+    externalized-checkpoint-retention: RETAIN_ON_CANCELLATION
+state:
+  backend:
+    type: hashmap # in memory: minutes to a day of a few kinds of payment
+restart-strategy:
+  type: exponential-delay # for ever: Kafka or the disk may be away for hours
+  exponential-delay:
+    initial-backoff: 1s
+    max-backoff: 1min
+    reset-backoff-threshold: 10min
+    jitter-factor: 0.1
+heartbeat: # a dead task manager is noticed after this long
+  interval: 2s
+  timeout: 10s
+python:
+  # Hand things to Python as they come. The usual second of waiting is most of what a finding would take.
+  fn-execution:
+    bundle:
+      size: 1000
+      time: 50
+jobmanager:
+  bind-host: 0.0.0.0
+  memory:
+    process:
+      size: 768m
+    jvm-metaspace:
+      size: 192m
+taskmanager:
+  bind-host: 0.0.0.0
+  memory:
+    process:
+      size: 1280m
+    managed:
+      size: 256m # for the Python side
+rest:
+  bind-address: 0.0.0.0
+  address: 0.0.0.0
+# Anybody who reaches the page may look, and nobody may start or stop a job from it.
+web:
+  submit:
+    enable: false
+  cancel:
+    enable: false
+metrics:
+  reporters: prom
+  reporter:
+    prom:
+      factory:
+        class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
+      port: 9394-9395 # the second is for two of them in one pod

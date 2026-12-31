@@ -71,6 +71,9 @@ module Jwallet
                                               docstring: "Fraud checks: what they said, and whether they had to guess (degraded)"
       )
       RISK_UNSAVED = REGISTRY.counter(:jwallet_risk_unsaved_total, docstring: "Fraud checks that could not be kept for later")
+      RISK_FINDINGS = REGISTRY.counter(
+        :jwallet_risk_findings_total, labels: %i[pattern], docstring: "Fraud patterns across payments heard of from Flink"
+      )
       LEDGER_LOG_SEALED = REGISTRY.counter(:jwallet_ledger_log_sealed_total, docstring: "Journals sealed into the ledger log")
       EVENTS_HELD = REGISTRY.counter(
         :jwallet_events_held_total, labels: %i[event_type],
