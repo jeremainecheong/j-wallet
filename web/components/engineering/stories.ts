@@ -1,7 +1,7 @@
 // The stories on /engineering: what the trouble is, what we did about it, and what came out. A story goes here once it has a
 // measured result (lib/demo/measured.ts), and its picture (pictures.tsx) shows numbers or steps that are true, never a mood.
 import type { ComponentType } from "react";
-import { Answers, Busy, Dots, Lost, Moving, Planted, Speeds, Tampering, Years } from "./pictures";
+import { Answers, Busy, Dots, Lost, Moving, Planted, Speeds, Tampering, Thieves, Years } from "./pictures";
 
 type Credit = { title: string; by: string; href: string };
 export type Story = {
@@ -81,6 +81,21 @@ export const CHAPTERS: { title: string; stories: Story[] }[] = [
         results: ["tamper"],
         try: { text: "Try to cheat by a cent", href: "/books" },
         credits: [LEDGER, { title: "RFC 9162, Certificate Transparency", by: "Ben Laurie, Eran Messeri and Rob Stradling", href: "https://www.rfc-editor.org/rfc/rfc9162.html" }],
+      },
+      {
+        id: "thief",
+        title: "The thief every check lets through",
+        trouble: "We check each payment before money moves. A careful thief knows that, and spreads out: one stolen card at each of thirty shops, or money that hops through four accounts. Every single check is right to say it looks harmless.",
+        did: [
+          "So Flink reads all of those checks as one stream and remembers them across people, shops and networks. It looks for four patterns, and tells core what it found. The next payment that belongs to one is stopped, or waits for a person.",
+          "No payment waits for Flink, and without it everything goes on as before. It is not free: with the machine full, sending money takes 97 ms instead of 85. And the first steps of a pattern always go through.",
+        ],
+        picture: Thieves,
+        results: ["thief"],
+        try: { text: "Steal $240 and pass it on", href: "/demo/thief" },
+        credits: [
+          { title: "The ML flywheel: How we continually improve our models to reduce card testing", by: "Ryan Drapeau and Inayat Khosla, Stripe", href: "https://stripe.com/gb/blog/the-ml-flywheel-how-we-continually-improve-our-models-to-reduce-card-testing" },
+        ],
       },
     ],
   },

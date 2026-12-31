@@ -197,7 +197,7 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     show something that can be seen happening; if it needs explaining first, it belongs on a page of its own.
 45. **The map** (top of `/engineering`) shows only parts that are running, with the logo of what they are made with, and lights them up as one real
     payment passes. Times are what the parts reported or the rows they left; a part that said nothing stays dark. Whose payment it is
-    always stands beside it: yours, another visitor's, or a recorded one with its day.
+    always stands beside it: yours, another visitor's, or a recorded one with its day. A part that cannot say what it had says that when pressed.
 46. **The engineering page** (`/engineering`) is the one public page about how jwallet works inside; the shop's and customer's pages only
     link to it from the footer. Under the map it is white, with hairlines and no boxes. Each story has the same parts in the same places: the
     trouble in two or three sentences, what we did, one thing to try if there is one, and across from it a picture with its measured result.
@@ -207,3 +207,7 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
 47. **Feature switches** (`/features`). The black panel says who has the feature in words, "On at 10% of shops", never a percentage alone, and
     has one button: off for everyone. Every button says what stops and what goes on before it does anything. What a shop is told is one plain
     notice on that feature's own page: that we paused it, and what still works.
+48. **Follow the stolen money** (`/demo/thief`). One button, five people below each other, and the money on its way down. Beside every transfer
+    stands what the check really gave it, so that "0 of 60 points" three times makes the point by itself. Whoever has the money is the bright
+    coin. Flink sits apart, joined to what it has seen, and turns white when it knows. The time is the one that was measured. The thief is
+    never made funny, and the page never says fraud is solved.

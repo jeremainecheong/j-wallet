@@ -185,7 +185,7 @@ function Caption({ trip, steps, at, sending, children }: { trip: { wire: TripWir
 
 // What a part is for, in place of the story.
 function About({ id, steps, close }: { id: PlaceId; steps: Step[]; close: () => void }) {
-  const { name, made, does, why, more } = place(id);
+  const { name, made, does, why, more, silent } = place(id);
   const visits = steps.filter(({ way }) => way.includes(id));
   return (
     <div role="region" aria-label={name}>
@@ -200,7 +200,7 @@ function About({ id, steps, close }: { id: PlaceId; steps: Step[]; close: () => 
       </div>
       <p className="mt-2 text-[0.95rem] leading-snug text-pretty">{does}</p>
       <p className="text-vault-muted mt-1.5 text-[0.95rem] leading-snug text-pretty">{why}</p>
-      <p className="text-vault-muted mt-2 text-sm text-pretty">{visits.length === 0 ? "This payment did not come by here." : `This payment came by at ${visits.map(({ at }) => timed(at)).join(", ")}.`}</p>
+      <p className="text-vault-muted mt-2 text-sm text-pretty">{silent ?? (visits.length === 0 ? "This payment did not come by here." : `This payment came by at ${visits.map(({ at }) => timed(at)).join(", ")}.`)}</p>
       {more && (
         <Link href={more.href} className="mt-2 inline-block text-[0.95rem] underline underline-offset-4">
           {more.text}

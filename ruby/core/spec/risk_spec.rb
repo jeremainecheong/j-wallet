@@ -375,6 +375,15 @@ RSpec.describe Risk, :db do
     expect(assessments(buyer_id: owner_of(sender)).size).to eq(1)
   end
 
+  it "acts on the answer in one block while everybody else is only watched" do
+    answer("BLOCK")
+    described_class.with_mode("observe") do
+      described_class.enforcing { expect { send_money(amount: 1_00) }.to raise_error(Risk::Refused) }
+      expect(Thread.new { described_class.mode }.value).to eq("observe")
+      expect(send_money(amount: 1_00)).to include("transfer_id")
+    end
+  end
+
   it "gives up on a slow database within its own limit" do
     limit = Risk::Db.connection.fetch("SHOW statement_timeout").single_value
     expect(limit.to_i).to eq(Risk::Db::STATEMENT_TIMEOUT_MS)

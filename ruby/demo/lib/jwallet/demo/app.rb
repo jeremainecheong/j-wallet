@@ -34,6 +34,7 @@ module Jwallet
         in ["bursts"] then bursts { |all| look(all, request) }
         in ["sales", id] then sale(id)
         in ["trips"] then trips { |all| trip(all, request.params["id"]) }
+        in ["chases", id] then chase(id)
         else json(404, { error: "not found" })
         end
       end
@@ -46,6 +47,7 @@ module Jwallet
         in ["bursts"] then bursts { |all| fire(all, body(request)) }
         in ["sales"] then sell(body(request))
         in ["trips"] then trips { |all| set_off(all, body(request)) }
+        in ["chases"] then steal(body(request))
         in ["v1", "traces"] then report(request)
         in ["enter", role] if ROLES.include?(role) then enter(role)
         else json(404, { error: "not found" })
@@ -114,6 +116,20 @@ module Jwallet
 
       def trip(all, id)
         found = all.look(id:)
+        found ? json(200, found.to_h) : json(404, { error: "not found" })
+      end
+
+      def steal(asked)
+        all = @engine.chases or return json(409, { error: "building" })
+
+        case all.start(visitor: Visitor.group(asked["visitor"].to_s))
+        in [why, wait] then json(429, { error: why, wait: })
+        in Chase => begun then json(201, { id: begun.id })
+        end
+      end
+
+      def chase(id)
+        found = @engine.chases&.look(id)
         found ? json(200, found.to_h) : json(404, { error: "not found" })
       end
 

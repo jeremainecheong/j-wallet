@@ -150,6 +150,40 @@ export function Tampering() {
   );
 }
 
+// What was stopped of the attacks that spread out (docs/scorecard.md, "Fraud across payments"), in per cent. Core alone stopped nothing.
+const SPREAD_OUT: [string, number][] = [
+  ["A stolen card, once at each of many shops", 90],
+  ["Many accounts emptied from one network", 67],
+  ["Card money gathered by one person, or handed out", 67],
+  ["Money passed along from account to account", 60],
+];
+
+export function Thieves() {
+  return (
+    <Picture says="How much of what the thieves tried was stopped, in 20 made-up attacks of each kind. The ring is core by itself, the dot is core with Flink. In the first kind no honest guests were paying at the time, which makes it an easy one.">
+      <ul className="space-y-6">
+        {SPREAD_OUT.map(([name, stopped]) => (
+          <li key={name}>
+            <p className="flex items-baseline justify-between gap-4 text-[0.95rem]">
+              <span>{name}</span>
+              <span className="tabular shrink-0">
+                <span className="text-muted-foreground">0% to </span>
+                <span className="font-medium">{stopped}%</span>
+              </span>
+            </p>
+            <span aria-hidden className="relative mx-1.5 mt-2 block h-4">
+              <span className="bg-border absolute inset-x-0 top-1/2 h-px" />
+              <span className="bg-foreground absolute top-1/2 left-0 h-0.5 -translate-y-1/2" style={{ width: share(stopped, 100) }} />
+              <span className="border-foreground bg-background absolute top-1/2 left-0 size-3 -translate-1/2 rounded-full border-2" />
+              <span className="bg-foreground absolute top-1/2 size-3 -translate-1/2 rounded-full" style={{ left: share(stopped, 100) }} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Picture>
+  );
+}
+
 export function Speeds() {
   const rows = [
     { name: "Each by itself", figure: 108 },
