@@ -15,7 +15,7 @@ RSpec.describe "Dashboard discounts", type: :request do
     allow(discounts_stub).to receive_messages(list_discounts: PB::ListDiscountsResponse.new(discounts: [discount]),
                                               create_discount: discount, stop_discount: discount)
     sign_in_as(:owner)
-    member_of_organisation(:owner, permissions: %w[account.manage])
+    member_of_organisation(:owner)
   end
 
   it "lists codes with what they sold" do
@@ -46,7 +46,7 @@ RSpec.describe "Dashboard discounts", type: :request do
   it "needs a role that may change the account, and numbers that are numbers" do
     post base, params: { code: "X", percent_bps: "a lot" }, headers: session_headers
     expect(response).to have_http_status(:bad_request)
-    member_of_organisation(:cashier, permissions: %w[till.sell])
+    member_of_organisation(:cashier)
     post base, params: { code: "SPRING20" }, headers: session_headers
     expect(response).to have_http_status(:forbidden)
   end

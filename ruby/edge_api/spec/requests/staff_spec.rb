@@ -13,7 +13,7 @@ RSpec.describe "Dashboard tills and staff", type: :request do
                                     save_till_register: front, close_till_register: front)
     allow(staff).to receive_messages(list_staff: PB::ListStaffResponse.new(staff: [wren]), save_staff: wren, remove_staff: wren)
     sign_in_as(:owner)
-    member_of_organisation(:owner, permissions: %w[business.view account.manage team.manage])
+    member_of_organisation(:owner)
   end
 
   def noted(action, target)
@@ -85,7 +85,7 @@ RSpec.describe "Dashboard tills and staff", type: :request do
                                   "tips" => 100, "tips_due" => 50, "currency" => "usd", "seconds" => 3600, "working" => true }])
     get "#{base}/staff_report", headers: session_headers
     expect(response).to have_http_status(:bad_request)
-    member_of_organisation(:cashier, permissions: %w[till.sell])
+    member_of_organisation(:cashier)
     %w[staff staff_report shifts].each do |path|
       get "#{base}/#{path}?from=1&to=2", headers: session_headers
       expect(response).to have_http_status(:forbidden)

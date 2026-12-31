@@ -10,7 +10,7 @@ RSpec.describe "Dashboard locations", type: :request do
     allow(locations).to receive_messages(list_locations: PB::ListLocationsResponse.new(locations: [harbour]),
                                          save_location: harbour, close_location: harbour)
     sign_in_as(:owner)
-    member_of_organisation(:owner, permissions: %w[account.manage])
+    member_of_organisation(:owner)
   end
 
   it "lists the shop's places" do

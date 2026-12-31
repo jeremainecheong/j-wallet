@@ -40,7 +40,7 @@ RSpec.describe "Dashboard customers", type: :request do
     allow(accounts_stub).to receive(:get_team)
       .and_return(PB::Team.new(members: [PB::Member.new(user_id: "u-9", name: "Wren", email: "wren@example.com")]))
     sign_in_as(:owner)
-    member_of_organisation(:owner, permissions: %w[business.view customers.manage account.manage])
+    member_of_organisation(:owner)
   end
 
   it "lists customers, their groups and how the weeks went" do
@@ -66,7 +66,7 @@ RSpec.describe "Dashboard customers", type: :request do
   end
 
   it "asks core for no contacts, and gives no notes, to those who may only look" do
-    member_of_organisation(:viewer, permissions: %w[business.view])
+    member_of_organisation(:viewer)
     get "#{base}/customers", headers: session_headers
     expect(customers_stub).to have_received(:list_customers).with(having_attributes(with_contacts: false), any_args)
     get "#{base}/customers/c-1", headers: session_headers
@@ -76,7 +76,7 @@ RSpec.describe "Dashboard customers", type: :request do
   end
 
   it "shows a cashier nothing" do
-    member_of_organisation(:cashier, permissions: %w[till.sell])
+    member_of_organisation(:cashier)
     ["customers", "customers/c-1", "customer_messages"].each do |path|
       get "#{base}/#{path}", headers: session_headers
       expect(response).to have_http_status(:forbidden)
@@ -114,7 +114,7 @@ RSpec.describe "Dashboard customers", type: :request do
   end
 
   it "lets support thank one customer, and only owners and admins speak for the shop" do
-    member_of_organisation(:support, permissions: %w[business.view customers.manage])
+    member_of_organisation(:support)
     headers = session_headers.merge("Idempotency-Key" => "k-1")
     post "#{base}/customer_messages", params: { audience: "one", customer_id: "c-1", title: "Hi", body: "Hi" }, headers: headers
     expect(response).to have_http_status(:created)

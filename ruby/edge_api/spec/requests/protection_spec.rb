@@ -18,7 +18,7 @@ RSpec.describe "A shop's protection", type: :request do
   end
 
   it "shows what was stopped, in words" do
-    member_of_organisation(:owner, permissions: [])
+    member_of_organisation(:owner)
     get path, headers: session_headers
     expect(json).to include("strictness" => "standard", "guest_limit" => nil, "checked" => 40, "stopped" => 2, "checking" => 1)
     expect(json["payments"]).to eq([{ "order_id" => "o-1", "amount" => 120_00, "currency" => "USD", "status" => "checking",
@@ -26,7 +26,7 @@ RSpec.describe "A shop's protection", type: :request do
   end
 
   it "is changed by those who manage the account, and noted" do
-    member_of_organisation(:owner, permissions: %w[account.manage])
+    member_of_organisation(:owner)
     put path, params: { strictness: "strict", guest_limit: 100_00 }, headers: session_headers
     expect(response).to have_http_status(:ok)
     expect(risk).to have_received(:update_shop_protection)
@@ -35,7 +35,7 @@ RSpec.describe "A shop's protection", type: :request do
   end
 
   it "is left alone by everybody else" do
-    member_of_organisation(:owner, permissions: [])
+    member_of_organisation(:support)
     put path, params: { strictness: "relaxed" }, headers: session_headers
     expect(response).to have_http_status(:forbidden)
   end
