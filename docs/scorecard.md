@@ -461,6 +461,9 @@ Without Singapore a payment took 91 ms (median) instead of 56 ms, because Kuala 
 What it costs on an ordinary day, against the same servers without the distance (`make regions-speed`, middle of three rounds in turns): 55 instead of 47 ms for
 one customer at a time, and 134 instead of 160 payments a second with 32 at a time.
 
+`/demo/region` plays back a later run for each region, on the same kind of machine: 5.5 seconds for Singapore, the middle of three (4.3 to 6.8), and 0.3 and 0.4 for Jakarta and Kuala Lumpur. All five confirmed 1,178 of 1,178.
+`test/regions/run.sh lose REPORT.json` writes the times next to the report.
+
 Regions, cables and clocks broken at random, 27 times in four runs, with a judge over every answer: 3,187 confirmed, none lost, doubled or untrue
 ([more](correctness.md#the-real-system-broken)).
 

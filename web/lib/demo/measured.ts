@@ -103,6 +103,15 @@ export const MEASURED: Measured[] = [
     when: "30 December 2026",
   },
   {
+    id: "region",
+    figure: "0 of 1,178",
+    what: "payments and transfers lost when the leading one of three simulated regions disappeared",
+    how: "Nobody was told yes for 6.3 seconds, and for 3.4 to 7.9 when we did it ten times. Then the next region went on by itself. The regions, the distances between them and the disasters were all simulated on one machine.",
+    command: "make regions regions-drill",
+    on: "cloud",
+    when: "31 December 2026",
+  },
+  {
     id: "killed",
     figure: "0 of 686",
     what: "confirmed payments lost when the service that moves money was killed",

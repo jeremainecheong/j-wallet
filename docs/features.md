@@ -102,6 +102,7 @@ public.
 | **Engineering marvels** | `/engineering`: a living map that one real payment lights up part by part, then short stories, each with the measured result, how to repeat it and something to try | [`web`](../web) |
 | **Follow the stolen money** | `/demo/thief`: pass $240 through new accounts, see core let three transfers through, Flink connect them and the fourth stopped | [`ruby/demo`](../ruby/demo) |
 | **Race two ledgers** | `/demo/race`: a recorded run of CockroachDB and [our own ledger engine](architecture/0029-a-ledger-engine-of-our-own.md) writing down 50,000 payments each, at its real speed | [`web/components/race`](../web/components/race) |
+| **Lose a whole region** | `/demo/region`: pick one of three simulated regions, and play back the recorded run in which it disappeared while customers paid | [`web/components/region`](../web/components/region) |
 | **Engine page** | `/demo/engine`: up to 500 payments at once, things to break on purpose, and a total that has to hold | [`web`](../web) |
 | **Recorded move** | `/demo/move`: a real move of a shop between databases, second by second | [`test/move`](../test/move) |
 | **Public record** | `/books`: the signed log of every entry, for anybody to check | [`ledger_log`](../ruby/core/packs/ledger_log) |

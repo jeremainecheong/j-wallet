@@ -193,6 +193,7 @@ Behind the counter there is more to try:
 | [Engineering marvels](https://j-wallet.duckdns.org/engineering) | Send one payment across the map of the system, then read what keeps it right, fast and open, each with its measured result |
 | [Follow the stolen money](https://j-wallet.duckdns.org/demo/thief) | Steal $240 and pass it on. Each transfer looks harmless, and Flink notices that together they are not |
 | [Race two ledgers](https://j-wallet.duckdns.org/demo/race) | 50,000 payments written down by CockroachDB and by our own ledger, a recorded run at its real speed |
+| [Lose a whole region](https://j-wallet.duckdns.org/demo/region) | Pick one of three simulated regions and see what customers notice, a recorded run for each |
 | [Engine](https://j-wallet.duckdns.org/demo/engine) | Fire up to 500 payments at once, break things on purpose, and watch the total hold |
 | [Moving a shop](https://j-wallet.duckdns.org/demo/move) | Watch a real move to another database, recorded while customers were paying |
 | [The sealed books](https://j-wallet.duckdns.org/books) | See the signed record that nobody can change afterwards |

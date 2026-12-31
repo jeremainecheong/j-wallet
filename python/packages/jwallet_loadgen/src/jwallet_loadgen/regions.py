@@ -230,7 +230,14 @@ def run(case: str, db_urls: list[str], check: str, rate: float, before: float, a
         "moves": [(round(at - start - events[0][0], 1), REGIONS[to].name) for at, to in front.moves],
         "rate": rate,
         "problems": problems,
+        "timeline": timeline(answers, events[0][0]),
     }
+
+
+def timeline(answers: list[Answer], lost: float) -> list[tuple[int, int, int]]:
+    """Every confirmed request, in ms from when the region was lost: asked, confirmed, and by which region."""
+    return sorted((round((a.due - lost) * 1000), round((a.at - lost) * 1000), a.region)
+                  for a in answers if a.outcome is Outcome.COMMITTED)  # fmt: skip
 
 
 def summary(case: str, what: str, answers: list[Answer], events: list[tuple[float, float]], until: float) -> dict:
