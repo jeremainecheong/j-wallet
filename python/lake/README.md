@@ -9,6 +9,7 @@ make lake          # beside a running stack or demo; about 1.8 GB of memory
 make lake-down     # takes it away again, with its files
 make test-lake     # against a real database and storage of its own
 make lake-drill    # kills everything while shops sell, then compares every row
+make lake-logins-drill   # database logins from Vault that end after 45 seconds
 ```
 
 ## Asking
@@ -45,6 +46,7 @@ customer would get last year's emails again.
 | `feeds.py`, `landing.py` | The changefeeds, and the files they write |
 | `history.py` | Reads what a table had before its changefeed began |
 | `load.py` | A load. Start here |
+| `login.py` | The database login from Vault, on Kubernetes |
 | `store.py` | What is noted in CockroachDB: who is loading, and which versions of the tables belong together |
 | `forget.py`, `tidy.py` | Takes out who left; makes large files of small ones and deletes old ones |
 | `audit.py` | The comparison with the database |
@@ -63,7 +65,7 @@ against the sum in `jars.txt`.
 | `LAKE_LOAD_EVERY` | Seconds between loads (300) |
 | `LAKE_KEEP_OLD_FILES_DAYS` | How long an old version of a table can still be read, and how long the id of somebody who left can still be in an old file (3) |
 | `LAKE_MEMORY` | For Spark (1g) |
-| `LAKE_SPARK_MASTER` | `local[*]`, or the address of a Spark cluster |
+| `LAKE_SPARK_MASTER` | `local[4]`: four tasks at once. More of them need more `LAKE_MEMORY`. Or the address of a Spark cluster |
 
 ## A new column or event field
 

@@ -102,6 +102,38 @@ def test_history_is_read_in_slices_and_goes_on_where_it_stopped(world, lake, mon
     assert lake.differences() == []
 
 
+def test_history_is_saved_in_pieces_and_goes_on_after_the_last_one(world, lake, monkeypatch):
+    shop, stays, leaver = world.shop(), world.buyer(), world.buyer()
+    for buyer in (stays, leaver) * 5:
+        world.pay(shop, buyer)
+    waiting = world.order(shop[0], 700)
+    monkeypatch.setattr(history, "BATCH", 1500)
+    monkeypatch.setattr(load, "PIECE", 1)  # every file is a piece
+    lake.store.start_over()
+    real, saves = load._add_history, []
+
+    def dying(spark, table, *rest):
+        saves.append(table.name)
+        if saves.count("orders") == 2:
+            raise KeyboardInterrupt
+        return real(spark, table, *rest)
+
+    with monkeypatch.context() as patch, pytest.raises(KeyboardInterrupt):
+        patch.setattr(load, "_add_history", dying)
+        lake.catch_up(world)
+    assert lake.store.newest() is None
+    before = len(saves)
+    world.pay(shop, stays, 700, order=waiting)
+    world.leaves(leaver)
+    patch = lambda spark, table, *rest: (saves.append(table.name), real(spark, table, *rest))[1]  # noqa: E731
+    monkeypatch.setattr(load, "_add_history", patch)
+    lake.catch_up(world)
+    assert "lines" not in saves[before:] and "orders" in saves[before:]  # what was saved is not saved again
+    assert lake.table("orders").where(f"id = '{waiting}'").first().status == "COMPLETED"
+    assert forget.still_named(lake.spark, {str(each) for each in leaver[:2]}) == 0
+    assert lake.differences() == []
+
+
 def test_history_the_database_has_forgotten_begins_anew(world, lake, monkeypatch):
     lake.store.start_over()
     with monkeypatch.context() as patch, pytest.raises(history.TooLate):

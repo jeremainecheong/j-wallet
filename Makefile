@@ -21,7 +21,7 @@ LAKE    := docker compose -f deploy/compose/docker-compose.yml -f deploy/compose
 LOADGEN := ADMIN_DATABASE_URL=$${ADMIN_DATABASE_URL:-postgresql://root@localhost:26257/jwallet?sslmode=disable} \
            CORE_TOKEN_LOADGEN=$${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}
 
-.PHONY: up down reset demo stack stack-down observe profile kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill fraud-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down cells-up cells-specs cells-break cells-busy cells-down regions regions-drill regions-speed regions-torture regions-down feature-drill permissions mesh-drill mesh-kill-drill login-drill login-cluster-drill queue-drill lint security tamper-drill engine engine-down engine-simulate engine-mistakes engine-drill engine-bench reports-drill shadow shadow-mistakes lake lake-down test-lake lake-drill
+.PHONY: up down reset demo stack stack-down observe profile kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill fraud-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down cells-up cells-specs cells-break cells-busy cells-down regions regions-drill regions-speed regions-torture regions-down feature-drill permissions mesh-drill mesh-kill-drill login-drill login-cluster-drill queue-drill lint security tamper-drill engine engine-down engine-simulate engine-mistakes engine-drill engine-bench reports-drill shadow shadow-mistakes lake lake-down test-lake lake-drill lake-logins-drill
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -166,6 +166,9 @@ test-lake:     ## the lake against a real database and storage: loads that die, 
 
 lake-drill:    ## kill the lake, its storage and its feeds while shops sell, then compare every row (2 min)
 	test/lake/run.sh drill
+
+lake-logins-drill: ## the lake with database logins from a real Vault that end after 45 seconds (4 min)
+	test/lake/run.sh logins
 
 copies:        ## three database servers and two copies of each service, beside the usual database (replaces the running services)
 	test/recovery/copies_drill.sh up

@@ -30,7 +30,8 @@ working out what was missed.
 moment and up to the newest one that all nine have promised.
 
 **Each table remembers how far it is.** Iceberg saves rows and the moment they go up to in one step. A load that was killed is run again, and
-skips the tables that are done. A row that the database sends twice is found by its id.
+skips the tables that are done. A row that the database sends twice is found by its id. History is saved in pieces of 1 GB, so the first load needs no
+more scratch disk for a large table than for a small one, and goes on after the last piece.
 
 **Nobody reads half a load.** When all tables are filled, the new part of the books is added up: every journal has its lines, they cancel out, and
 their accounts are known. Only then one row in the database names the version of each table that belongs together, and readers go by that row. A load that does not add up is never
@@ -46,6 +47,9 @@ does in the ledger. Iceberg's old files still have the ids, so they are deleted 
 **Compared every day.** Every row of the lake is held against the database as it was at that moment (`AS OF SYSTEM TIME`): for each table and day the number of rows,
 and a sum over what they say.
 
+**Its logins run out too.** On Kubernetes the lake gets [a database login that lasts an hour](0039-database-logins-that-expire.md), like every service. A
+changefeed is started as the lake's role, not as that user, so it goes on when the login ends.
+
 **Nothing waits for it.** No page and no payment reads the lake. When it is off, the only thing missing is the answers to big questions.
 
 ## How we know
@@ -53,6 +57,7 @@ and a sum over what they say.
 - `make test-lake` runs against a real database and storage: loads that die at different points, a changefeed that is cancelled, rows
   the database writes again, books that do not balance, a row that is missing, there twice or changed, and somebody who left, looked for in every file by name.
 - `make lake-drill` kills the loader, the storage and a changefeed and freezes the database while shops sell and people leave. Then every row is compared.
+- `make lake-logins-drill` lets the lake work for two and a half minutes with a real Vault and logins that last 45 seconds.
 - Two mistakes were put in on purpose: taking the newest promise of any table instead of the oldest, and not looking for rows that are there already. Both
   were noticed. The second only after the tests were given a table that the database writes again, which none of them did before.
 - The tests found real ones too: a lake whose storage had lost its disk could not be started over, because Iceberg wanted to read the lost files first.

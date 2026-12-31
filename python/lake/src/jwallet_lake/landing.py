@@ -7,6 +7,7 @@ committed up to that moment is in the files that are there.
 
 import re
 from collections.abc import Iterable
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -21,7 +22,9 @@ RESOLVED = re.compile(r"/(\d{14})(\d{9})(\d{10})\.RESOLVED$")
 
 @dataclass(frozen=True)
 class Arrived:
+    # What changed since the feed began, and what was there at that moment: [(file, size)].
     files: list[str]
+    history: list[tuple[str, int]]
     resolved: Decimal | None
     markers: list[str]
 
@@ -50,9 +53,12 @@ class Landing:
     def make_bucket(self) -> None:
         self.fs.create_dir(self.bucket)
 
-    def _list(self, path: str) -> list[str]:
+    def _look(self, path: str) -> list[fs.FileInfo]:
         found = self.fs.get_file_info(fs.FileSelector(path, recursive=True, allow_not_found=True))
-        return [info.path for info in found if info.type == fs.FileType.File]
+        return [info for info in found if info.type == fs.FileType.File]
+
+    def _list(self, path: str) -> list[str]:
+        return [info.path for info in self._look(path)]
 
     def put(self, table: str, feed: int, name: str, content: bytes = b"") -> None:
         with self.fs.open_output_stream(f"{self.root}/{table}/{feed}/{name}") as file:
@@ -82,11 +88,13 @@ class Landing:
         """What one feed has sent. Looks for the promise first and for files afterwards, so that no file it is about is missed."""
         path = f"{self.root}/{table}/{feed}"
         moments = [at for at in map(moment, self._list(path)) if at is not None]
-        names = self._list(path)
+        found = self._look(path)
+        rows = [(info.path, info.size) for info in found if info.path.endswith(".parquet")]
         return Arrived(
-            [name for name in names if name.endswith(".parquet")],
+            [name for name, _ in rows if "/history-" not in name],
+            sorted((name, size) for name, size in rows if "/history-" in name),
             max(moments, default=None),
-            [name for name in names if name.endswith(".RESOLVED")],
+            [info.path for info in found if info.path.endswith(".RESOLVED")],
         )
 
     def newest_change(self, file: str) -> Decimal:
@@ -103,7 +111,8 @@ class Landing:
 
     def delete(self, files: Iterable[str]) -> None:
         for file in files:
-            self.fs.delete_file(file)
+            with suppress(FileNotFoundError):
+                self.fs.delete_file(file)
 
     def clear_all(self) -> None:
         """The whole bucket, the lake's own files included."""

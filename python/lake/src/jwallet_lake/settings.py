@@ -20,8 +20,8 @@ class Settings:
     region: str = field(default_factory=lambda: _env("LAKE_REGION", "us-east-1"))
     access_key: str = field(default_factory=lambda: _env("LAKE_ACCESS_KEY", "lake"))
     secret_key: str = field(default_factory=lambda: _env("LAKE_SECRET_KEY", "local-only-lake-key"))
-    # local[*] is this machine's processors. A Spark cluster's address works as well.
-    master: str = field(default_factory=lambda: _env("LAKE_SPARK_MASTER", "local[*]"))
+    # Four tasks at once, however many processors there are: that is what the memory below is for. Or a Spark cluster's address.
+    master: str = field(default_factory=lambda: _env("LAKE_SPARK_MASTER", "local[4]"))
     memory: str = field(default_factory=lambda: _env("LAKE_MEMORY", "1g"))
     jars: str = field(default_factory=lambda: _env("LAKE_JARS", ""))
     # How often the database hands over what is new, in seconds.

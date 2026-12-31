@@ -9,6 +9,7 @@ Three things make that so, whatever is killed in between:
    the books was added up. So nobody reads half a load, or a load that does not balance.
 """
 
+import logging
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -23,8 +24,11 @@ from .landing import Arrived, Landing, moment
 from .store import Cut, Lease, Lost, Store
 from .tables import COMMITTED, SENT, TABLES, Table
 
+log = logging.getLogger(__name__)
 NEVER = Decimal(0)
 AT_ONCE = 4
+# How much of a table's history Spark takes at a time. It sorts it, and needs about twice as much scratch disk.
+PIECE = 1 << 30
 
 
 class Unbalanced(RuntimeError):
@@ -59,7 +63,11 @@ def load(spark: SparkSession, store: Store, feeds: Feeds, landing: Landing) -> L
         if None in promises or min(promises) <= since:
             return None
         at = min(promises)
+        begins = {name: landing.begins(name, alive[name]) for name, each in arrived.items() if each.history}
+        if max(begins.values(), default=at) > at:
+            return None  # a history is only complete from its moment on
         engine.make_tables(spark)
+        unfinished = published is None and any(engine.snapshot(spark, table) for table in TABLES)
         gone = store.gone(at)
         left_out = spark.sparkContext.accumulator(0)
         any_spark = spark
@@ -67,8 +75,18 @@ def load(spark: SparkSession, store: Store, feeds: Feeds, landing: Landing) -> L
         def bring_in(table: Table) -> int:
             spark = engine.logged_in(any_spark)  # the one before this table may have taken an hour
             spark.conf.set("spark.sql.iceberg.snapshot-property.cut", str(at))  # MERGE takes it from here
-            rows = _arrived_rows(spark, table, arrived[table.name].files, gone, left_out)
-            return _bring_in(spark, table, rows, since, at, lease)
+            each, added = arrived[table.name], 0
+            files = [*each.files, *(file for file, _ in each.history)]
+            if (pieces := _pieces(spark, table, each.history, alive[table.name])) is not None:
+                for number, piece in enumerate(pieces, 1):
+                    upto = begins[table.name] if number == len(pieces) else NEVER
+                    rows = _arrived_rows(spark, table, piece, gone, left_out).select(*table.stored)
+                    added += _add_history(spark, table, rows, f"{alive[table.name]}/{piece[-1]}", upto, lease)
+                    landing.delete(piece)  # or all of history would be in the storage twice
+                    log.info("saved piece %s of %s of the history of %s", number, len(pieces), table.name)
+                files = each.files
+            rows = _arrived_rows(spark, table, files, gone, left_out)
+            return added + _bring_in(spark, table, rows, since, at, lease)
 
         # Side by side, because most of a small load is waiting. The first one has all of history, and needs the memory.
         with ThreadPoolExecutor(AT_ONCE if published else 1) as pool:
@@ -77,6 +95,8 @@ def load(spark: SparkSession, store: Store, feeds: Feeds, landing: Landing) -> L
         balanced(spark, since, at)
         if published:
             forget.take_out(spark, store.gone(at, since=published.at), lease)
+        elif unfinished:
+            forget.take_out(spark, gone, lease)  # they may have left since the earlier try
         cut = Cut(at, {table.name: snap for table in TABLES if (snap := engine.snapshot(spark, table))})
         store.publish(cut, added, lease)
         _sweep(landing, arrived, alive, at)
@@ -121,6 +141,36 @@ def _clean_events(spark: SparkSession, rows: DataFrame, gone: set[str], left_out
         .withColumn("people", f.col("clean.people"))
         .drop("clean")
     )
+
+
+def _pieces(spark: SparkSession, table: Table, history: list[tuple[str, int]], feed: int) -> list[list[str]] | None:
+    """What is still to be added of a table's history, when it can be added as it is: a history has every row once, and what
+    the feed sent is newer. None when an earlier feed has filled the table already, so that each row has to be looked for.
+    """
+    if not history:
+        return None
+    if engine.snapshot(spark, table) is not None:
+        done = _noted(spark, table, "max_by(s.summary['history'], s.committed_at)", "s.summary['history'] IS NOT NULL")
+        if done is None or not done.startswith(f"{feed}/"):
+            return None
+        history = [(file, size) for file, size in history if file > done.partition("/")[2]]
+    pieces, room = [], 0
+    for file, size in history:
+        if size > room:
+            pieces.append([])
+            room = PIECE
+        pieces[-1].append(file)
+        room -= size
+    return pieces
+
+
+def _add_history(spark: SparkSession, table: Table, rows: DataFrame, last: str, upto: Decimal, lease: Lease) -> int:
+    """One piece. `last` says where to go on if this is interrupted, `upto` is the cut once it was the last piece."""
+    before = engine.snapshot(spark, table)
+    lease.check()
+    save = rows.writeTo(f"{engine.NAMESPACE}.{table.name}").option("snapshot-property.history", last)
+    save.option("snapshot-property.cut", str(upto)).append()
+    return _committed(spark, table, before)
 
 
 def _bring_in(spark: SparkSession, table: Table, rows: DataFrame | None, since: Decimal, at: Decimal, lease: Lease) -> int:
@@ -172,11 +222,19 @@ def _merge(spark: SparkSession, table: Table, rows: DataFrame, near: str) -> Non
 
 def _reached(spark: SparkSession, table: Table) -> Decimal:
     """Up to which cut this table's rows are saved. A load that was interrupted leaves some tables further than others."""
+    return _noted(spark, table, f"max(CAST(s.summary['cut'] AS {COMMITTED}))") or NEVER
+
+
+def _noted(spark: SparkSession, table: Table, what: str, where: str = "true"):
+    """From what was noted with the saves that made this table."""
     full = f"{engine.NAMESPACE}.{table.name}"
-    row = spark.sql(f"""
-        SELECT max(CAST(s.summary['cut'] AS {COMMITTED})) AS cut
-          FROM {full}.snapshots s JOIN {full}.history h ON h.snapshot_id = s.snapshot_id AND h.is_current_ancestor""").first()
-    return row.cut or NEVER
+    return (
+        spark.sql(f"""
+        SELECT {what} AS noted FROM {full}.snapshots s
+          JOIN {full}.history h ON h.snapshot_id = s.snapshot_id AND h.is_current_ancestor WHERE {where}""")
+        .first()
+        .noted
+    )
 
 
 def _committed(spark: SparkSession, table: Table, before: int | None) -> int:
@@ -212,6 +270,7 @@ def balanced(spark: SparkSession, since: Decimal, at: Decimal) -> None:
 def _sweep(landing: Landing, arrived: dict[str, Arrived], alive: dict[str, int], at: Decimal) -> None:
     """Deletes the files that are in the lake now. What fails here is done by the next load."""
     for name, each in arrived.items():
+        landing.delete(file for file, _ in each.history)
         landing.delete(file for file in each.files if landing.newest_change(file) <= at)
         landing.delete(marker for marker in each.markers if (moment(marker) or at) < at)
         for number in landing.feeds(name) - {alive[name]}:

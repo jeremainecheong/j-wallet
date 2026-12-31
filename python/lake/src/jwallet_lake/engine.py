@@ -14,6 +14,8 @@ from .store import Cut
 from .tables import TABLES, Table
 
 NAMESPACE = "lake.books"
+# Each task holds this much, unpacked, until it is written. Four times the usual 128 MB does not fit beside the rest.
+ROW_GROUP = 24 << 20
 USER, PASSWORD = "spark.sql.catalog.lake.jdbc.user", "spark.sql.catalog.lake.jdbc.password"
 _newest: SparkSession | None = None
 _replacing = threading.Lock()
@@ -94,6 +96,7 @@ def make_tables(spark: SparkSession) -> None:
         spark.sql(f"""
             CREATE TABLE {NAMESPACE}.{table.name} ({columns}) USING iceberg {by_month} TBLPROPERTIES (
               'format-version' = '3', 'write.parquet.compression-codec' = 'zstd',
+              'write.parquet.row-group-size-bytes' = '{ROW_GROUP}',
               'write.merge.mode' = 'merge-on-read', 'write.update.mode' = 'copy-on-write', 'write.delete.mode' = 'copy-on-write',
               'write.metadata.delete-after-commit.enabled' = 'true', 'write.metadata.previous-versions-max' = '50'
               {"," + quiet if quiet else ""})""")
