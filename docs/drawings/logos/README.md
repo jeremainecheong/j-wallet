@@ -6,6 +6,7 @@ Used only to say which product a box in a drawing is. The names and logos belong
 | --- | --- | --- |
 | Most of them | [gilbarbara/logos](https://github.com/gilbarbara/logos), [Simple Icons](https://simpleicons.org) | CC0 |
 | Some languages and tools | [Devicon](https://devicon.dev) | MIT |
+| `argo`, `istio` | [CNCF artwork](https://github.com/cncf/artwork) | CNCF's trademark guidelines |
 | `aws-*` | AWS Architecture Icons, which AWS offers for architecture diagrams | AWS's terms |
 | `pyroscope.svg` | [Grafana](https://github.com/grafana/grafana), beside its Pyroscope data source | AGPL-3.0 |
 | `oci-*`, `oci.png`, `tempo.png` | [Diagrams](https://github.com/mingrammer/diagrams) | MIT |

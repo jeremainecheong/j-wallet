@@ -13,6 +13,7 @@ deploy/k8s/
   components/stripe-fake/  the offline Stripe fake, with every service pointed at it
   components/mesh/         encrypts what services say to each other and decides who may call whom (Istio)
   components/waypoint/     a proxy that reads requests, for overlays that send a share of them to a new version
+  components/canary/       releases that start with 5% of the traffic, see below
   components/observability/  Grafana, Prometheus, Alertmanager, Loki, Tempo, Pyroscope, Alloy and the money monitor (k3s)
   components/fraud-watch/  Flink, looking for fraud across payments (docs/architecture/0028-fraud-across-payments.md)
   components/copies/       three database servers and at least two copies of what customers would miss
@@ -21,10 +22,11 @@ deploy/k8s/
   overlays/kind/           kind-sandbox with the offline Stripe fake instead (the default, used by CI)
   overlays/k3s/            Traefik Ingress on *.jwallet.localhost for single-node k3s
   overlays/k3s-autoscale/  k3s with components/autoscale
+  overlays/k3s-canary/     k3s with gradual releases and the offline Stripe fake, for test/recovery/canary_drill.sh
   overlays/k3s-aws/        the EC2 demo box, on top of overlays/k3s (owned by deploy/aws)
   overlays/public/         that box on the internet: HTTPS, one host name, internal pages left out
   overlays/*-fake/         k3s-aws and public with the offline Stripe fake
-  scripts/                 build-images, secrets, migrate, up, up-kind, release, backup, new-role, mesh, check-mesh, install-keda, topics
+  scripts/                 build-images, secrets, migrate, up, up-kind, release, backup, new-role, mesh, check-mesh, install-keda, install-argo-rollouts, topics
 ```
 
 ## Local cluster on kind
@@ -62,7 +64,7 @@ The scripts use plain kubectl, so they honour `KUBECONFIG`; set `KUBE_CONTEXT` t
   then restarts the service roles so none is left in crash back-off from starting before the schema,
   and finally creates the Temporal schedules (`orchestrator bin/schedules`).
 - **Releases.** On the AWS box `release.sh` replaces `up.sh`: every release has its own image tag, is recorded
-  in the cluster, and can be put back (`deploy/aws/README.md`).
+  in the cluster, and can be put back (`deploy/aws/README.md`). With `components/canary` it goes to a few customers first.
 - **Config.** `base/kustomization.yaml` generates the `jwallet-config` ConfigMap with the same variable
   names as `.env.example`, pointing at in-cluster service names. Every role loads it with `envFrom`.
 - **Secrets.** One per service (`jwallet-core`, `jwallet-edge-api`, `jwallet-orchestrator`, `jwallet-web`,
@@ -156,6 +158,35 @@ make queue-drill                     # on a test cluster: a rush of sales
 - **Topics.** `migrate.sh` splits the payment and ledger topics into 12 parts (`scripts/topics.sh`), because a part has one reader at a time.
   Do not raise a Kafka worker's maximum above that.
 - **The first release with it** starts from one worker of each kind, whatever ran before.
+
+## Gradual releases
+
+With `components/canary`, a new version of `core` and `edge-api` gets 5% of the requests, then 25%, then half, then all. Before each
+step [Prometheus compares it with the old version](../../observability/prometheus/rules/releases.yml). Worse, and the old one has
+everything back within seconds. `web` is checked and then switched at once. Why it works this way:
+[0038](../../docs/architecture/0038-new-versions-prove-themselves.md).
+
+It needs `components/mesh`, `components/waypoint` and `components/observability`, and once per cluster:
+
+```sh
+deploy/k8s/scripts/install-argo-rollouts.sh      # the kinds Rollout, AnalysisTemplate and so on; the controller is in the component
+```
+
+Add the component last in an overlay, as `overlays/k3s-canary` does. The first release turns the three Deployments into Rollouts while
+they serve; releasing an overlay without the component turns them back. Then:
+
+```sh
+deploy/k8s/scripts/release.sh deploy k3s-canary v42   # follows it to the end; run it again if it was cut off
+deploy/k8s/scripts/release.sh status                  # who gets how much, and what speaks against the new version
+deploy/k8s/scripts/release.sh promote core            # go on when it was too quiet to judge
+deploy/k8s/scripts/release.sh abort core              # the old version takes over at once
+SKIP_CANARY=1 deploy/k8s/scripts/release.sh deploy k3s-canary v43   # everybody now, for a fix that cannot wait
+```
+
+`release.sh` only watches. If it dies, Argo carries on. Going back to the version before skips the steps, because that one has been live.
+For these three services use `kubectl get rollout` where you would use `deployment`.
+
+Argo's controller runs in our namespace and can change nothing outside it. It cannot read our Secrets.
 
 ## Service roles
 

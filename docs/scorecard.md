@@ -570,6 +570,33 @@ none now, and going back to the version before lost none of 1,043.
 A database change that would break the version that is live, or that cannot be run again after an interruption, is
 refused before it is merged (`make check-migrations`, `db/README.md`).
 
+### Gradual releases
+
+With `components/canary` on a small Kubernetes cluster in the Istio mesh (one machine with 4 processors, 30 everyday requests a second),
+`test/recovery/canary_drill.sh` releases versions that are broken on purpose. Every one was stopped by itself, and every time the old version
+was live again for everybody.
+
+| the new version | stopped after | with at most | first tries that failed | payments lost |
+|---|---|---|---|---|
+| core answers 0.3 s later | 44 s | 5% of the calls | 0 of 7,160 | 0 |
+| core crashes after half a minute | 44 s | 5% | 0 of 7,160 | 0 |
+| core refuses 1 in 4 good payments, politely: no error anywhere | 1 min 43 s | 5% | 10 of 5,913 | 0 |
+| core fails 1 in 10 payments | 75 s | 5% | 8 of 12,525 | 0 |
+| core never starts | 5 min | none | 0 of 11,916 | 0 |
+| edge_api fails 1 in 5 new orders from shops | 3 min | 5% | 16 of 8,898 | 0 |
+| the website misses three script files | under 20 s | none | 0 of 712 | |
+
+The first four ran with the rules as they are now. The other three ran before the counting was last corrected.
+
+A good version went live by itself in 20 minutes while things around it were killed: Argo Rollouts at 5%, Prometheus at 25%, both waypoint
+proxies at 50%, and the only copy of core while edge_api had 5%. Of 37,107 requests 113 needed a second try, 91 when the proxies were killed
+and 22 when core was. None of 11,179 confirmed money moves was lost, and no other request failed.
+
+How often would it stop a good release? `test/recovery/canary_odds.py` plays them with dice, with 30 operations looked at every 15 seconds in eight ways: none
+of 8,000 was stopped, 3 of 16,000 in which an outage hit both versions, and every bad one.
+
+What it does not see: a fault smaller than one point of the calls, or in something so rare that it is not called five times in ten minutes.
+
 | too much at once | before | now |
 |---|---|---|
 | Twice what the machine can do (300 a second), for 10 seconds; 20 seconds in the run before | Nobody was refused, and everybody waited up to 20 seconds, also after it ended | Everybody has an answer within 0.9 seconds. About half are told to try again, and normal speed is back 5 to 10 seconds after |

@@ -65,7 +65,7 @@ Four rules hold everywhere:
 4. **Three guarantees, three mechanisms.** Doing a request once, never spending the same money twice, and books that
    balance each have their own mechanism and their own tests.
 
-More in [Architecture](docs/architecture/README.md), with the reason for each of the 35 decisions.
+More in [Architecture](docs/architecture/README.md), with the reason for each of the 38 decisions.
 
 ### One payment, step by step
 
@@ -147,6 +147,7 @@ keep watch on certificates. A customer or a shop can check a payment on their ow
 | Money rules checked in every order of events, with TLA+ | It found a payout that could have been given back although it was sent, before that ever happened | [Correctness](docs/correctness.md) |
 | A ledger engine of our own, beside the real one, after [TigerBeetle](https://tigerbeetle.com) | It records about 10 times as many payments a second as the ledger in the database, confirms only what two machines have on disk, is compared with it to the cent, and has to survive 200,400 made-up worlds full of disasters | [0029](docs/architecture/0029-a-ledger-engine-of-our-own.md) |
 | A new version answers real requests on a private copy first, after [Diffy](https://blog.x.com/engineering/en_us/a/2015/diffy-testing-services-without-writing-tests), [Scientist](https://github.com/github/scientist) and [Stripe](https://stripe.com/blog/online-migrations) | One cent of difference from the running version, and the release stops before anybody meets it | [0031](docs/architecture/0031-a-new-version-must-give-the-same-answers.md) |
+| A new version gets 5% of the requests first | It goes away by itself when it is worse than the old one beside it. Seven versions broken on purpose were stopped with no payment lost | [0038](docs/architecture/0038-new-versions-prove-themselves.md) |
 | Who may do what in one place, in [Cedar](https://www.cedarpolicy.com) | 13 rules decide 195 actions, and no endpoint can forget to ask. An answer takes less than a microsecond and no network call | [0033](docs/architecture/0033-who-may-do-what-is-in-one-place.md) |
 | Queries tested against 20 million pretend rows | One that would read a whole table is refused before it is merged | [`db`](db/README.md) |
 | Self-hosted dashboards, logs, traces and profiles | A payment is one trace, money has a watcher of its own, and we see which code is busy | [Observability](observability/README.md) |

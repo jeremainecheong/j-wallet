@@ -75,11 +75,11 @@ def draw(theme):
     for i, (name, title, sub) in enumerate(
         [
             ("opentelemetry", "OpenTelemetry", ["a payment is", "one trace"]),
-            ("prometheus", "Prometheus", ["metrics, 64", "alert rules"]),
+            ("prometheus", "Prometheus", ["metrics, 67", "alert rules"]),
             ("loki", "Loki", ["logs,", "masked"]),
             ("tempo", "Tempo", ["traces,", "3 days"]),
             ("pyroscope", "Pyroscope", ["which code", "is busy"]),
-            ("grafana", "Grafana", ["6 dashboards"]),
+            ("grafana", "Grafana", ["7 dashboards"]),
         ]
     ):
         d.node((196, 388, 562, 694, 818, 984)[i], 884, name, title, sub, side=True, size=46)
