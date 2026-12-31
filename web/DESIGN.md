@@ -174,18 +174,28 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
 39. **The engine page** (`/demo/engine`) is for people who build software, so it may name techniques. The ring draws payments that
     really happened, each a line that stays, and the total in the middle is read from the database, never assumed. A figure measured on
     this server stands with the burst; one from elsewhere stands under "other machines" with the machine and the command. Limits
-    speak like a person: "You have had a few", and the latest burst stays to look at. Every borrowed idea names who wrote it.
+    speak like a person: "You have had a few", and the latest burst stays to look at. Every borrowed idea names who wrote it. Ideas and
+    results are one line each until they are opened.
 40. **The sealed record.** What it proves is said in the reader's words: "It is in the sealed record", "The record still says what it said". The
     words seal and record carry it; hash, tree, root and signature stay in the docs. Checking is always the reader's own act on their own
     device, so nothing is ticked before their device has worked it out, and an answer that did not come is "nothing checked", never a warning
     about the payment. A failed check is plain and calm, says what to keep, and hands it over as a file. The public page lets people cheat on
     eight invented payments; what no longer fits turns black. Say what it cannot do next to what it can.
-41. **The front door** (`/demo`) leads with one thing to do, Follow one sale, then the three people to be, then what there is to try to
-    break. The guide card names whose eyes the page is seen through, in one title and one sentence, and has one button. It never points
-    at things or dims the page, it steps aside for the page's own buttons, and it can be left at any moment and picked up again.
-    A visitor's own payment moves it on; nothing is paid for them.
+41. **The front door** (`/demo`) has one button, Start, and under it the four things it leads through, so that a visitor with one minute
+    knows where to begin and how long it takes. Everything else is below that, in two plain lists: be somebody in the app, or see how
+    it is made. The tour through the app, Follow one sale, is one of them. Its guide card names whose eyes the page is seen through,
+    in one title and one sentence, and has one button. It never points at things or dims the page, it steps aside for the page's own
+    buttons, and it can be left at any moment and picked up again. A visitor's own payment moves it on; nothing is paid for them.
 42. **The move page** (`/demo/move`) replays a real run and says so before it starts, with the machine and the day. Time is slowed where
     the switch happens and the clock shows the run's own time, so that nobody takes the film's speed for the real one. Every dot is a
     payment that happened; what waited is drawn longer, never hidden.
 43. **The books in words.** The back office reads whose account it is, then what the account is for, "Settling, ready in a few days".
     Out comes before in, and the two sums stand under every entry. Numbers and account names are one click away.
+44. **The guided way** (`/demo/start`). One thing to do on each screen: a title, one or two sentences, one button, and the picture it
+    changes. The button stays where it is and becomes the way on. What came of it is the new title, a figure where there is one
+    ("Paid in 272 ms."), and the sentence under it says what that shows. Nothing starts before it is pressed, everything can be skipped, and
+    the long version is one quiet link. On a phone the words are a card at the bottom and the picture is above it. A new step has to
+    show something that can be seen happening; if it needs explaining first, it belongs on a page of its own.
+45. **The map** (`/demo/map`) shows only parts that are running, with the logo of what they are made with, and lights them up as one real
+    payment passes. Times are what the parts reported or the rows they left; a part that said nothing stays dark. Whose payment it is
+    always stands beside it: yours, another visitor's, or a recorded one with its day.

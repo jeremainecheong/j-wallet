@@ -1,21 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Play, RotateCcw } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import recording from "@/lib/demo/moveRecording.json";
 import { caught, filmLength, median, payments, phaseAt, ranAt, shownAt, soFar, speedAt, stretches, type Phase, type Recording } from "@/lib/demo/move";
 import { Stage } from "./Stage";
+import { useFilm } from "./useFilm";
 import { Waits } from "./Waits";
 
-const run = recording as unknown as Recording;
+export const run = recording as unknown as Recording;
 const count = (n: number) => n.toLocaleString("en-US");
 const seconds = (ms: number) => (ms / 1000).toFixed(1);
-// How often the words and figures follow the picture.
-const TELL_EVERY = 80;
-
-const SAY: Record<Phase, { title: string; text: string }> = {
-  selling: { title: "A normal day", text: "Customers pay the shop, and every payment is written down in the first database." },
+export const SAY: Record<Phase, { title: string; text: string }> = {
+  selling: { title: "A normal day", text: "Customers pay the shop, and every payment is written down in database A." },
   copying: { title: "Copying, while it sells", text: `${count(run.copy.rows)} rows cross over in ${Math.round((run.copy.to - run.copy.from) / 1000)} seconds. Nothing is locked, so nobody waits for it.` },
   following: { title: "Keeping up", text: "Each new payment now follows its copy across. Every row on both sides is compared before anything changes hands." },
   closed: { title: "The door is shut", text: "Whoever pays now waits. The copy hears the last changes, both sides count the money, and the other side opens." },
@@ -27,9 +25,7 @@ export function Move() {
   const all = useMemo(() => payments(run), []);
   const parts = useMemo(() => stretches(run), []);
   const ends = filmLength(parts);
-  const film = useRef(0);
-  const [shown, setShown] = useState(0);
-  const [playing, setPlaying] = useState(false);
+  const { film, shown, playing, setPlaying, seek: goTo, done } = useFilm(0, ends);
   const box = useRef<HTMLDivElement>(null);
 
   // Starts by itself once it is in view, for those who do not mind things moving.
@@ -45,38 +41,16 @@ export function Move() {
     );
     watcher.observe(box.current!);
     return () => watcher.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (!playing) return;
-    let frame = 0;
-    let before = performance.now();
-    let told = 0;
-    const tick = (now: number) => {
-      // A tab that was away goes on where it was.
-      film.current = Math.min(ends, film.current + Math.min(now - before, 100));
-      before = now;
-      if (now - told > TELL_EVERY || film.current === ends) {
-        told = now;
-        setShown(film.current);
-      }
-      if (film.current === ends) setPlaying(false);
-      else frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [playing, ends]);
+  }, [setPlaying]);
 
   const seek = (to: number) => {
     setPlaying(false);
-    film.current = Math.max(0, Math.min(ends, to));
-    setShown(film.current);
+    goTo(to);
   };
   const now = ranAt(parts, shown);
   const phase = phaseAt(run, now);
   const { paid, waiting } = soFar(all, now);
   const slow = speedAt(parts, shown) < 1;
-  const done = shown >= ends;
 
   return (
     <div ref={box} className="ring-foil overflow-clip rounded-[2rem] bg-white/[0.035]">
@@ -111,7 +85,7 @@ export function Move() {
             variant="gold"
             className="min-w-32"
             onClick={() => {
-              if (done) film.current = 0;
+              if (done) goTo(0);
               setPlaying(!playing);
             }}
           >
