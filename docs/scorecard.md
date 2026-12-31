@@ -441,6 +441,32 @@ What had to change: core runs a request again by itself when its database server
 requests between the copies of core; and the "are you alive" checks no longer wait in line behind requests, because a pause
 in the database made them fail and took healthy copies away. That fault alone turned a 5-second wait into 158 failures.
 
+### Workers that follow their queues
+
+500 sales a second for 30 seconds, by 40 shops whose servers take 0.15 seconds to answer, on one Kubernetes machine with four virtual processors
+that ran everything, the database and the shops too. One run of each, after another. `make queue-drill`
+([how it works](architecture/0036-workers-follow-their-queues.md))
+
+| 15,000 webhooks | one worker of each kind | as many as the queues ask for |
+|---|---|---|
+| All delivered after | 119 s | **82 s** |
+| Half of the shops' webhooks came within | 46 s | **30 s** |
+| 95% came within | 82 s | **43 s** |
+| Senders at work | 1 | 2 after 16 s, 4 after 30 s, 6 after 49 s |
+| Back to one of each | | 278 s after the last one |
+| Lost, or sent twice | 0 | 0 |
+
+One sender delivers some 135 a second, six together some 250. They share four processors with the database, which used about 60% of them, so more senders than
+that need a bigger machine. In the first half minute the sales themselves keep the database busy.
+
+| what went wrong | what happened |
+|---|---|
+| KEDA killed, and a sender killed without warning, in the middle of the rush (`queue_drill.sh kill`) | All 15,000 arrived. 17 came twice, because the sender died before it could write down that they had. Shops are told to expect that |
+| The same with a sender that was asked to stop, as Kubernetes does | All 15,000 arrived, none twice |
+| The first of these again, with everything encrypted by the mesh, 10,000 webhooks | All 10,000 arrived |
+| One shop's server never answers, and 4,000 webhooks wait for it (`queue_drill.sh hang`) | It brought in one more sender, not six |
+| KEDA cannot read a queue | The number of workers stays as it is, and an alert follows |
+
 ### Losing a whole region
 
 One database over three regions, with a copy of core in each ([0035](architecture/0035-losing-a-region-loses-nothing.md)). **The regions, the distances between

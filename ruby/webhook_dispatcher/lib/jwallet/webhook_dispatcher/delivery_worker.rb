@@ -23,6 +23,8 @@ module Jwallet
         @sender = sender || HttpSender.new(allow_private_hosts: config.allow_private_hosts, allow_http: config.allow_http)
         @logger = logger
         @clock = clock
+        @start = StartingPoint.new
+        @more_due = false
         @stopping = false
       end
 
@@ -67,11 +69,17 @@ module Jwallet
       # already hold half of the pool are passed over: one merchant's hanging
       # server must not delay everyone else's webhooks. Returns how many were
       # claimed.
+      #
+      # While more are due than there are threads, it waits until a full batch
+      # can start (or poll_interval passed). Asking the database each time one
+      # thread is free cost as much as the deliveries themselves.
       def feed(pool)
-        idle = pool.wait_until_idle(@config.poll_interval)
+        idle = pool.wait_until_idle(@config.poll_interval, at_least: @more_due ? @config.batch_size : 1)
         return 0 if idle.zero?
 
-        claims = claim([idle, @config.batch_size].min, except: pool.busy_endpoints)
+        limit = [idle, @config.batch_size].min
+        claims = claim(limit, except: pool.busy_endpoints)
+        @more_due = claims.size == limit
         claims.each { |c| pool.push(c) }
         claims.size
       end
@@ -92,10 +100,11 @@ module Jwallet
           @db[Tables::DELIVERIES].from(Sequel.as(Tables::DELIVERIES, :d), due(limit, except).as(:due))
                                  .where(Sequel[:d][:event_id] => Sequel[:due][:event_id],
                                         Sequel[:d][:endpoint_id] => Sequel[:due][:endpoint_id])
-                                 .returning(*CLAIMED.map { |column| Sequel[:d][column] })
+                                 .returning(*CLAIMED.map { Sequel[:d][it] }, Sequel[:due][:next_attempt_at].as(:due_at))
                                  .update(attempts: Sequel[:d][:attempts] + 1,
                                          next_attempt_at: in_seconds(@config.lease_seconds))
         end
+        @start.found(except, rows.map { it[:due_at] })
         rows.map { |row| to_claim(row) }
       end
 
@@ -144,7 +153,9 @@ module Jwallet
       def due(limit, except)
         due = @db[Tables::DELIVERIES].where(status: "PENDING").where(Sequel.lit("next_attempt_at <= now()"))
         due = due.exclude(endpoint_id: except) if except.any?
-        due.select(:event_id, :endpoint_id).order(:next_attempt_at).limit(limit).for_update.skip_locked
+        from = @start.for(except)
+        due = due.where { next_attempt_at >= from } if from
+        due.select(:event_id, :endpoint_id, :next_attempt_at).order(:next_attempt_at).limit(limit).for_update.skip_locked
       end
 
       def headers(claim, secret)

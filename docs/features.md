@@ -81,7 +81,7 @@ public.
 | | What it does | Code |
 | --- | --- | --- |
 | **REST API** | Described in OpenAPI, with a documentation site | [`edge_api`](../ruby/edge_api) |
-| **Webhooks** | Signed, retried for three days, and sent again on request | [`webhook_dispatcher`](../ruby/webhook_dispatcher) |
+| **Webhooks** | Signed, retried for three days, and sent again on request. On Kubernetes more senders start in a rush ([how](architecture/0036-workers-follow-their-queues.md)) | [`webhook_dispatcher`](../ruby/webhook_dispatcher) |
 | **Client libraries** | Ruby, Python and TypeScript, with a sample shop | [`sdks`](../sdks) |
 
 ## Running the platform

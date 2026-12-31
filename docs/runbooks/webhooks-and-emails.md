@@ -18,14 +18,25 @@ feed sends every event again; consumers ignore the ones they have seen.
 **Means.** Events reach Kafka faster than `webhook-dispatcher` or `mail-consumer` handles them.
 
 **Do.** Not falling: read the consumer's logs, where one failing event repeats. Falling: wait, it is catching up. Regular
-under load: add replicas, up to the topic's number of partitions.
+under load: add replicas, up to the topic's number of partitions (12 on Kubernetes, where `deploy/k8s/scripts/topics.sh` sets
+it). With `components/autoscale` Kubernetes adds them itself, so this alert means that four were not enough.
 
 ## WebhookBacklog
 
 **Means.** Webhooks are due and we are not sending them. A merchant's broken server does not cause this alert, since its retries are not yet due.
 
 **Do.** Check `webhook-delivery` is up. Many endpoints timing out at once can fill all its threads: `SELECT endpoint_id, count(*) FROM integration.merchant_webhook_deliveries WHERE status = 'PENDING' GROUP BY 1 ORDER BY 2 DESC LIMIT 5;`
-Raise the replicas, or disable the worst endpoint and tell the merchant: `bin/webhooks disable ENDPOINT_ID`.
+Raise the replicas (with `components/autoscale`, `maxReplicaCount` in `workers.yaml`), or disable the worst endpoint and tell the merchant: `bin/webhooks disable ENDPOINT_ID`.
+
+## WorkersNotFollowing
+
+**Means.** With `components/autoscale`, KEDA is down, cannot read a queue, or was paused. The number of workers stays as it was, so nothing
+is lost, and a rush is cleared more slowly.
+
+**Confirm.** `kubectl -n jwallet get scaledobject,hpa`, then `kubectl -n keda logs deploy/keda-operator | grep ERROR`.
+
+**Do.** Kafka or the database down: bring it back. KEDA down: `kubectl -n keda get pods`. `PAUSED` is `True`: somebody set the annotation
+`autoscaling.keda.sh/paused`; remove it when they are done. Meanwhile set the number by hand: `kubectl -n jwallet scale deploy/webhook-delivery --replicas=4`.
 
 ## EmailBacklog
 

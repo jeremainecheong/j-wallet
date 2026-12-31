@@ -9,3 +9,11 @@ KUBECTL=(kubectl ${KUBE_CONTEXT:+--context "${KUBE_CONTEXT}"})
 ensure_namespace() { "${KUBECTL[@]}" get namespace "${NAMESPACE}" >/dev/null 2>&1 || "${KUBECTL[@]}" create namespace "${NAMESPACE}" >/dev/null; }
 uses_mesh() { grep -q '^    istio.io/dataplane-mode: ambient$' "$1"; } # rendered manifest
 kc() { "${KUBECTL[@]}" -n "${NAMESPACE}" "$@"; }
+
+# Fails early when an overlay with components/autoscale (manifest file) goes to a cluster without KEDA.
+check_keda() {
+  grep -q '^kind: ScaledObject$' "$1" || return 0
+  "${KUBECTL[@]}" get crd scaledobjects.keda.sh >/dev/null 2>&1 && return 0
+  echo "this overlay adds workers when queues grow; run scripts/install-keda.sh once" >&2
+  return 1
+}

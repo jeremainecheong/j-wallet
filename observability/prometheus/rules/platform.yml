@@ -183,6 +183,17 @@ groups:
         annotations:
           summary: "Merchant webhooks are going out {{ $value | humanizeDuration }} late"
           runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/webhooks-and-emails.md#webhookbacklog
+      # Only where KEDA runs (deploy/k8s/overlays/k3s-autoscale); elsewhere there is nothing to look at.
+      - alert: WorkersNotFollowing
+        expr: |
+          up{job="keda"} == 0
+          or sum by (service) (label_replace(increase(keda_scaled_object_errors_total[5m]), "service", "$1", "scaledObject", "(.*)")) > 0
+          or max by (service) (label_replace(keda_scaled_object_paused, "service", "$1", "scaledObject", "(.*)")) == 1
+        for: 10m
+        labels: { severity: warn }
+        annotations:
+          summary: "The number of {{ $labels.service }} workers no longer follows the queue"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/webhooks-and-emails.md#workersnotfollowing
       - alert: EmailBacklog
         expr: jwallet_emails_oldest_due_seconds > 300
         for: 5m
