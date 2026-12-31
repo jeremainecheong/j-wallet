@@ -23,6 +23,8 @@ module Customers
     # batch finds nobody left.
     def batch(limit = 100)
       return 0 if @campaign[:status] == "DONE" || @merchant[:status] != "ACTIVE"
+      # It waits, and goes on where it was. An automatic one drops who it was too late for.
+      return 0 unless Features.on?("customer_messages", @merchant[:id])
 
       Jwallet::Shared::Db.transaction(@db) do
         people = due.limit(limit).all

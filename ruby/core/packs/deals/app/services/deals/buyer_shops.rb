@@ -29,7 +29,8 @@ module Deals
       held = Prepaid.held_by(db, buyer_id)
       visited = db[LATELY_SQL, { buyer_id:, latest: LATEST }].as_hash(:merchant_id, :at)
       offers = db[OFFERS].where(merchant_id: visited.keys | held.map { it[:merchant_id] }, status: "ACTIVE").order(:price, :id)
-                         .to_hash_groups(%i[merchant_id currency])
+                         .all.select { Features.on?("deals", it[:merchant_id]) }
+                         .group_by { it.values_at(:merchant_id, :currency) }
       named(db, shops(held.to_h { [it.values_at(:merchant_id, :currency), it] }, offers, visited))
     end
 

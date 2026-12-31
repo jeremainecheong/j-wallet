@@ -37,8 +37,8 @@ module Payments
   # Payments that arrive at about the same time share one transaction
   # (PaymentGroup); what is out of the ordinary has one to itself (WalletPayment).
   def pay_with_wallet(db, actor:, key:, order_id:, wallet_id:, reward: 0, expected: nil)
-    if reward.zero? && Jwallet::Shared::GroupCommit.on?
-      answer = PaymentGroup.pay(db, actor:, key:, order_id:, wallet_id:, expected:)
+    if reward.zero? && Jwallet::Shared::GroupCommit.on? && Features.any?("shared_payments")
+      answer = Features.trying("shared_payments") { PaymentGroup.pay(db, actor:, key:, order_id:, wallet_id:, expected:) }
       yield answer.order if block_given? && answer.is_a?(PaymentGroup::Paid)
       return answer.is_a?(PaymentGroup::Paid) ? answer.result : answer unless answer == PaymentGroup::ALONE
     end

@@ -52,7 +52,7 @@ module Subscriptions
     end
 
     def check!(plan, buyer_id, card_id, due_today)
-      raise Refused, "plan_closed" unless plan[:status] == "ACTIVE"
+      raise Refused, "plan_closed" unless plan[:status] == "ACTIVE" && Features.use?("subscriptions", plan[:merchant_id])
       raise Refused, "already_joined" if mine(plan, buyer_id)
       raise Refused, "offer_changed" unless due_today == offer(plan, buyer_id)[:due_today]
 

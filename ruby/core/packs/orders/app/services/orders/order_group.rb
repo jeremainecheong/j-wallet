@@ -24,10 +24,12 @@ module Orders
 
     # Returns what Orders.create returns, or ALONE.
     def self.create(db, **request)
-      return ALONE unless Jwallet::Shared::GroupCommit.on?
+      return ALONE unless Jwallet::Shared::GroupCommit.on? && Features.on?("shared_payments", request[:merchant_id])
 
-      Jwallet::Shared::GroupCommit.for(:orders, db) { new(db).call(it) }
-                                  .submit(Request.new(**request, traceparent: Jwallet::Shared::Outbox.traceparent))
+      group = Jwallet::Shared::GroupCommit.for(:orders, db) { new(db).call(it) }
+      Features.trying("shared_payments") do
+        group.submit(Request.new(**request, traceparent: Jwallet::Shared::Outbox.traceparent))
+      end
     end
 
     def initialize(db)
