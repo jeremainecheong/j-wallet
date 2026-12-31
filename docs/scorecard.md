@@ -227,7 +227,9 @@ every thread of the caller; on an overloaded database a changefeed stands still,
 repeats itself could take a copy back in time for a moment. The balance check before a switch saw that and called it off.
 
 **What it does not show.** While shops move out, the busy cell and its customers have a hard time: 4 in 100 of its payments were told to ask again, and 1 in
-100 took over 3.5 s. In the other cells 5 of 301 had to ask again as well, because many of the rush's wallets are there. Three small databases on one machine
+100 took over 3.5 s. In the other cells 5 of 301 had to ask again as well, because many of the rush's wallets are there. A second run the
+same day was rougher: the first shop left after 45 s, 18 of 371 in the other cells had to ask again, and the longest anybody waited was 9.3 s. It ended the
+same way, from 93% to 61%, with the books right. Three small databases on one machine
 have no distance between them, and it was minutes, not days.
 
 ## Fraud checks
