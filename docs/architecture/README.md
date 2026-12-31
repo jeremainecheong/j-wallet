@@ -68,6 +68,7 @@ Each is one page: the problem, what was decided, and what it costs.
 | [0023](0023-the-books-are-sealed.md) | The books are sealed, so a change to the past shows |
 | [0024](0024-payments-that-arrive-together-share-a-transaction.md) | Payments that arrive together share a transaction |
 | [0025](0025-a-shop-can-change-databases-while-it-sells.md) | A shop can change databases while it sells |
+| [0029](0029-cells.md) | jwallet can be split into cells, and shops leave a busy one by themselves |
 
 **For shops and their customers**
 

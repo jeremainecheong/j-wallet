@@ -195,6 +195,41 @@ just been filled. It still believed the table was empty, and read all of it for 
 two clusters were single servers on one machine, so there was no distance between them and no lost server. It was one shop at a time, for
 minutes and not days.
 
+## Three cells, one of them in trouble
+
+Three cells, each with a database that has one processor to itself, and its own core and mover, on the usual machine. Customers arrive at random and never
+wait for each other, through one caller with 48 threads, as edge_api has. The ideas come from [AWS](https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html),
+[Slack](https://slack.engineering/slacks-migration-to-a-cellular-architecture/) and [Google](https://www.usenix.org/conference/osdi16/technical-sessions/presentation/adya); what we made of them is in
+[0029](architecture/0029-cells.md). `make cells-up cells-break cells-busy`
+
+**One cell breaks three times**, 12 seconds each: everything in it is killed, then frozen, then only its database is frozen.
+
+| test (2026-12-31) | result |
+|---|---|
+| Payments that needed nothing from it, and got their answer at the first try | **834 of 834** |
+| How long those took before; while it was killed; frozen; its database frozen. Median / 99% | 47 / 181 ms; 51 / 325 ms; 44 / 136 ms; 42 / 396 ms |
+| The same in the seconds after it was killed, while it started again and its customers returned | 63 / 1,340 ms |
+| The longest wait of somebody who did need it | 20 s |
+| All 1,527 payments and 78 refunds held against the books of the three cells | **0 lost, doubled or wrong by a cent** |
+
+**One cell gets six times the customers**, 18 a second, which is about all its database can do. Wallets are spread over all cells.
+
+| test (2026-12-31) | result |
+|---|---|
+| Until the first shop had left, by itself | 37 s, of which 20 s are patience |
+| Shops that left, of 8 | 3, to two different cells. Each was closed for 0.55 to 0.64 s |
+| How busy its database was at its worst, and on average afterwards | **91%, then 61%**, with the same number of customers |
+| The other two before, and afterwards | 24% and 33%, then 40 to 65% |
+| All 2,224 payments and 148 refunds held against the books | **0 lost, doubled or wrong by a cent** |
+
+**What it found, all fixed:** a full cell sent its customers to ask in the others, which made those busy too; customers who wait for a frozen cell took
+every thread of the caller; on an overloaded database a changefeed stands still, so the one shop that had to leave could not; and a changefeed that
+repeats itself could take a copy back in time for a moment. The balance check before a switch saw that and called it off.
+
+**What it does not show.** While shops move out, the busy cell and its customers have a hard time: 4 in 100 of its payments were told to ask again, and 1 in
+100 took over 3.5 s. In the other cells 5 of 301 had to ask again as well, because many of the rush's wallets are there. Three small databases on one machine
+have no distance between them, and it was minutes, not days.
+
 ## Fraud checks
 
 What they would do to six months of the demo's history (`ruby/core/bin/risk-replay --places` on its database), and to
