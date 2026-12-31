@@ -163,10 +163,11 @@ RSpec.describe Reports::Analytics, :db do
       spoil(:events, "net + 1 AS net")
       auditor.call
       # One that had read the shop before it was emptied comes too late.
-      now = described_class::Epoch.now(db)
-      allow(described_class::Epoch).to receive(:now).and_return((now.to_i - 60_000_000_000).to_s, now)
+      before = (described_class::Epoch.now(db).to_i - 60_000_000_000).to_s
+      allow(described_class::Epoch).to receive(:now).and_return(before)
       loader.load(store, shop)
       expect(loads.get(:through)).to be_negative
+      allow(described_class::Epoch).to receive(:now).and_call_original
       loader.load(store, shop)
       caught_up(store.epoch)
       expect(from_clickhouse { report }[:totals]).to include(sales: 20_00)

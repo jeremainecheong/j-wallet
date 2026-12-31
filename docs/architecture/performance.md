@@ -85,7 +85,15 @@ and what we would not give up for it.
 | One statement for all journals | The journals of a group, their postings and the balance changes are written by one CTE: one trip, and locks held briefly |
 | No network calls inside | Anything that talks to Stripe is a [workflow](life-of-a-payment.md), never part of a transaction |
 
-## Reports without a reporting database
+## Reports: years added up while the owner waits
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/exact-dark.svg"><img src="../images/exact-light.svg" width="100%" alt="How a report from ClickHouse is exact although ClickHouse is seconds behind. Core commits sales to CockroachDB. A changefeed sends the id of every journal to Kafka, and from time to time says that everything up to a moment has been sent. The reports feed reads what those journals did from the ledger, writes it to ClickHouse, and then notes the moment. A report takes everything committed up to that moment from ClickHouse, and the seconds after it from the ledger, so no sale is missing and none counts twice. An audit compares each shop&#x27;s rows with the ledger&#x27;s balances, and the stored days in CockroachDB answer when ClickHouse cannot."></picture>
+
+Shops' reports are added up in ClickHouse, which keeps each column of the ledger together, from a copy that is seconds behind. What was committed after
+the copy's last moment is taken from the ledger itself, so the sale of a second ago is in the report. FIGURES
+How that stays exact, and what happens when any part of it is gone: [0027](0027-reports-from-clickhouse.md).
+
+When ClickHouse cannot answer, finished days do, which CockroachDB keeps added up:
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/rollup-dark.svg"><img src="../images/rollup-light.svg" width="100%" alt="How reports stay fast and right. Every figure is a sum of ledger postings. Fifteen minutes after a day ends on the shop&#x27;s own clock, a schedule adds it up once and stores it by hour, item and account. Opening a report joins the stored days with today, added up at that moment by the same SQL. An hourly check compares stored days with the ledger."></picture>
 

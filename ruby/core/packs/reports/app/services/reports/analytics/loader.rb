@@ -8,7 +8,8 @@ module Reports
     # was committed by then comes from here, whatever came later from the feed,
     # and what comes from both is the same row.
     class Loader
-      # Shops whose reports were read last come first. Few at a time, so that somebody who asks now is not at the end of a long line.
+      # Shops whose reports were read last come first, and only a few are taken at a time, so that
+      # somebody who asks now does not wait for all the others.
       WAITING = <<~SQL
         SELECT m.id FROM onboarding.merchants AS m LEFT JOIN reports.shops AS s ON s.merchant_id = m.id
          WHERE NOT EXISTS (SELECT 1 FROM reports.loads AS l WHERE l.epoch = :epoch AND l.merchant_id = m.id AND l.through > 0)
