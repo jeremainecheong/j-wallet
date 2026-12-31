@@ -169,6 +169,31 @@ groups:
         annotations:
           summary: "ClickHouse could not answer {{ $value | humanize }} reports in 15 minutes; they came from CockroachDB"
           runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/reports.md#reportscopyrefused
+      - alert: LakeBehind
+        expr: time() - max(lake_cut_timestamp_seconds) > 1800 or max(lake_loads_total{result="failed"} unless on (instance) lake_cut_timestamp_seconds) > 3
+        for: 10m
+        labels: { severity: warn }
+        annotations:
+          summary: "The data lake has brought in nothing for half an hour"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/lake.md#lakebehind
+      - alert: LakeRefuses
+        expr: increase(lake_loads_total{result="refused"}[30m]) > 0
+        labels: { severity: warn }
+        annotations:
+          summary: "What arrived for the data lake does not balance, so it stays at its last good load"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/lake.md#lakerefuses
+      - alert: LakeDiffers
+        expr: max(lake_check_differences) > 0
+        labels: { severity: warn }
+        annotations:
+          summary: "The data lake and the database do not say the same on {{ $value | humanize }} days of a table"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/lake.md#lakediffers
+      - alert: LakeLeavesFieldsOut
+        expr: increase(lake_fields_left_out_total[1h]) > 0
+        labels: { severity: warn }
+        annotations:
+          summary: "Events carry fields that their shape does not name, and the data lake left them out"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/lake.md#lakeleavesfieldsout
       - alert: ConsumerBehind
         expr: sum by (service, topic) (jwallet_kafka_consumer_lag) > 1000
         for: 10m

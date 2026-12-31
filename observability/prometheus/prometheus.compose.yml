@@ -35,6 +35,10 @@ scrape_configs:
     relabel_configs: &service_from_name
       - { source_labels: [__meta_dns_name], target_label: service }
 
+  - job_name: lake
+    dns_sd_configs: [{ names: [lake], type: A, port: 9394 }]
+    relabel_configs: *service_from_name
+
   - job_name: fraud-watch
     dns_sd_configs: [{ names: [fraud-watch, fraud-watch-worker], type: A, port: 9394 }]
     relabel_configs: *service_from_name
