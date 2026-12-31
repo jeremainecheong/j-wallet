@@ -31,6 +31,9 @@ require_relative "../move/books"
 class Drill
   LOGS = ENV.fetch("LOGS", "/tmp/cells-drill")
   WALLET = 10_000_000
+  # customers: how many arrive each second in each cell. local: how many of a hundred have their wallet in
+  # the cell they shop in.
+  SIZES = { "break" => { shops: 3, customers: 6, local: 80 }, "busy" => { shops: 8, customers: 3, local: 60 } }.freeze
   BROKEN = URLS.keys.first
 
   def initialize(mode)
@@ -46,7 +49,7 @@ class Drill
     prepare
     URLS.each_key { start(it) }
     @begun = Time.now
-    @customers = Crowd.new(@shops, @wallets)
+    @customers = Crowd.new(@shops, @wallets, local: size("LOCAL", :local))
     sleep(seconds("WARM", 5))
     @mode == "break" ? break_a_cell : overload_a_cell
     @customers.stop
@@ -62,10 +65,11 @@ class Drill
     say "making shops and customers in #{URLS.size} cells"
     each_cell { |db| db[Placement::Plan::SHOPS].delete }
     @owed = owed
-    per_cell = Integer(ENV.fetch("SHOPS", @mode == "busy" ? "8" : "3"))
-    rate = Float(ENV.fetch("PER_SECOND", "6")) # in each cell
-    @shops = each_cell { |db, cell| Array.new(per_cell) { |i| Crowd::Shop.new(shop(db), cell, rate * (i + 1) / (per_cell * (per_cell + 1) / 2.0)) } }.values.flatten
-    @wallets = each_cell { |db| Array.new(20) { wallet(db) } }
+    per_cell = size("SHOPS", :shops)
+    rate = size("PER_SECOND", :customers)
+    @shops = each_cell { |db, cell| Array.new(per_cell) { |i| Crowd::Shop.new(shop(db), cell, rate * (i + 1.0) / (per_cell * (per_cell + 1) / 2)) } }.values.flatten
+    # Enough of them that nobody waits for somebody else who pays from the same wallet.
+    @wallets = each_cell { |db, cell| in_parallel(8) { made_in(cell) { Array.new(20) { wallet(db) } } } }
   end
 
   # -- a cell breaks ----------------------------------------------------------------
@@ -122,7 +126,7 @@ class Drill
       say "#{ENV.fetch('RUSH', '6')} times as many customers at the shops of cell #{BROKEN}"
       mine.each { it.rate *= Float(ENV.fetch("RUSH", "6")) }
       wait_for("a shop to leave", limit: 120) { moves.any? }
-      wait_for("the last shop to leave", limit: 240) { Time.now - moves.last[:created_at] > seconds("SETTLED", 40) }
+      wait_for("the last shop to leave", limit: 240) { Time.now - moves.last[:created_at] > seconds("SETTLED", 30) }
     end
     phase("after") { sleep(seconds("AFTER", 20)) }
     watch.kill
@@ -258,9 +262,9 @@ class Drill
   # -- odds and ends ------------------------------------------------------------------
 
   # Runs the block for every cell as if this process belonged to it. {cell => what it returned}
-  def each_cell
-    @dbs.to_h { |cell, db| [cell, Jwallet::Shared::Ids.made_in(Jwallet::Shared::Ids.mark(cell)) { yield db, cell }] }
-  end
+  def each_cell = @dbs.to_h { |cell, db| [cell, made_in(cell) { yield db, cell }] }
+  def made_in(cell, &) = Jwallet::Shared::Ids.made_in(Jwallet::Shared::Ids.mark(cell), &)
+  def in_parallel(threads, &) = Array.new(threads) { Thread.new(&) }.flat_map(&:value)
 
   def shop(db)
     id = Merchants.create(db, actor: "drill", key: SecureRandom.uuid, name: "Drill Shop", fee_bps: 290).fetch("merchant_id")
@@ -286,6 +290,7 @@ class Drill
     found
   end
 
+  def size(name, kind) = Integer(ENV.fetch(name, SIZES.fetch(@mode).fetch(kind)))
   def seconds(name, default) = Float(ENV.fetch(name, default))
   def say(text) = warn("#{Time.now.strftime('%T')} #{text}")
 end
