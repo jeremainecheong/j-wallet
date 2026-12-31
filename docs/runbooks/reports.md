@@ -45,4 +45,4 @@ Always safe: ClickHouse holds nothing that is not in the ledger. Do it after
 
 `kubectl -n jwallet exec deployment/core-reports-feed -- bundle exec bin/reports-feed start-over "The database was restored."`
 
-It loads the shops whose reports are read most recently first.
+It loads the shops whose reports were read in the last day first, at the usual priority. All others wait for a quiet database.

@@ -58,10 +58,10 @@ module Reports
                      }, do_not_merge_across_partitions_select_final: 1, prefer_column_name_to_alias: 1)
       end
 
-      private
-
-      # The last seconds, from the ledger. Read once for all of a report.
+      # The last seconds, from the ledger. Read once for all of a report, and before anything is asked side by side.
       def latest = @latest ||= Rows.since(@db, @merchant_id, moment: @moment, starts: @starts, ends: @ends)
+
+      private
 
       # In base64, so that nothing a shop calls its items can be taken for SQL.
       def sent(table)

@@ -49,6 +49,15 @@ export const MEASURED: Measured[] = [
     when: "30 December 2026",
   },
   {
+    id: "reports",
+    figure: "0 of 1,656",
+    what: "sales reports wrong while we broke everything that feeds them",
+    how: "Reports are added up in a second database, seconds behind the books, and what is missing comes from the books themselves. We killed each part in turn and threw all of its data away during 3,127 sales. Every report had exactly the sales confirmed before it was asked for.",
+    command: "make reports-drill",
+    on: "cloud",
+    when: "31 December 2026",
+  },
+  {
     id: "move",
     figure: "0 of 3,938",
     what: "requests failed while a busy shop moved to another database and back, four times",

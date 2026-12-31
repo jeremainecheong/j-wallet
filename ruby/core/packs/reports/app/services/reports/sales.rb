@@ -23,7 +23,9 @@ module Reports
     end
 
     def call
-      hours, sold = @span.report(bucket: @bucket, ways: true, item_limit: @item_limit)
+      asked = @span.report(bucket: @bucket, ways: true, item_limit: @item_limit)
+      @asked_before = @before&.report(bucket: @bucket)
+      hours, sold = asked.call
       found = grouped(hours)
       kinds, items = sold.group_by { it[:section] }.values_at("kind", "item").map(&:to_a)
       {
@@ -40,7 +42,7 @@ module Reports
     def before
       return {} unless @before
 
-      hours, kinds = @before.report(bucket: @bucket)
+      hours, kinds = @asked_before.call
       found = grouped(hours)
       { totals_before: Figures.of(found[:time]), times_before: series(@before, found),
         parts_before: Figures.parts(kinds) }

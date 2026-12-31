@@ -37,8 +37,8 @@ that would not add up is not shown but asked of the ledger.
 days answer, as before. Core leaves it alone for five seconds after a failure. Paying never touches any of this.
 
 **It can be thrown away.** Each start has tables of its own. If messages are gone, the tables are, or a new version counts differently,
-the feed makes new tables and loads every shop from the ledger as it was at one moment (`AS OF SYSTEM TIME`), the shops whose
-reports are read first.
+the feed makes new tables and loads every shop from the ledger as it was at one moment (`AS OF SYSTEM TIME`). Shops
+whose reports were read in the last day come first, at the usual priority. The others wait for a quiet database.
 
 ## How we know
 
@@ -77,4 +77,5 @@ the same SQL over the same ledger. The dividing moment is CockroachDB's
   [restoring the database](../runbooks/restore-the-database.md#the-reports-copy).
 - A shop that another cluster looks after gets its reports from the stored days, because copied journals arrive under their old time.
 - One feed is enough. Two do no harm: each writes the same rows, and a position never goes back.
+- No gain for a year of finished days: the stored days were already added up. The gain is in what a busy shop sold in the last hours.
 - Raise `Analytics::VERSION` when a row changes its meaning. The versions fill separate tables, so a release can be undone.

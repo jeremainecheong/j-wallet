@@ -16,10 +16,12 @@ module Reports
         @filters = filters.slice(*Reports::Span::FILTERS).compact
       end
 
+      # Everything a report asks is asked at the same moment, side by side. ClickHouse has the processors for it.
       def report(bucket:, ways: false, item_limit: nil)
-        items = rows(:items, Queries::KINDS)
-        items += rows(:items, Queries::ITEMS, item_limit:) if item_limit
-        [rows(:events, Queries.sections(bucket, ways:)), items]
+        @snapshot.latest
+        asked = [aside { rows(:events, Queries.sections(bucket, ways:)) },
+                 aside { item_limit ? rows(:items, Queries::SALES, item_limit:) : rows(:items, Queries::KINDS) }]
+        -> { asked.map(&:value) }
       end
 
       def money(by) = dated(:events, Queries::MONEY, by)
@@ -29,6 +31,13 @@ module Reports
       def ends(first) = rows(:changes, Queries::ENDS, first: first.iso8601)
 
       private
+
+      def aside
+        Thread.new do
+          Thread.current.report_on_exception = false # whoever waits for the value hears of it
+          yield
+        end
+      end
 
       def dated(table, sql, by)
         rows(table, format(sql, day: by == "DAY" ? Queries::DAY : "'#{@to.iso8601}'"))

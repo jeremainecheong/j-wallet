@@ -24,10 +24,10 @@ module Reports
       @filters = filters.slice(*FILTERS).compact
     end
 
-    # The report's rows, as [money by bucket and by way of selling, what was sold]. ways and
-    # item_limit are left out for the days a report is compared with.
+    # Asks for the report's rows. Call what it returns to get them, as [money by bucket and by way of
+    # selling, what was sold]. ways and item_limit are left out for the days a report is compared with.
     def report(bucket:, ways: false, item_limit: nil)
-      fetch_both({ hours: Queries.sections(bucket, ways:), items: Queries.sold(item_limit) }, item_limit:)
+      -> { read_report(bucket, ways, item_limit) }
     end
 
     # For the bookkeeper, by day or as one: see Journal.
@@ -39,6 +39,10 @@ module Reports
     def ends(first) = fetch(:accounts, Queries::ENDS, first:)
 
     private
+
+    def read_report(bucket, ways, item_limit)
+      fetch_both({ hours: Queries.sections(bucket, ways:), items: Queries.sold(item_limit) }, item_limit:)
+    end
 
     def day(by) = by == "DAY" ? "day" : "'#{@to.iso8601}'::DATE"
 

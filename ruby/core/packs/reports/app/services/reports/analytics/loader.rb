@@ -8,11 +8,11 @@ module Reports
     # was committed by then comes from here, whatever came later from the feed,
     # and what comes from both is the same row.
     class Loader
-      # Shops whose reports were read last come first, and only a few are taken at a time, so that
-      # somebody who asks now does not wait for all the others.
+      # A few at a time, whose reports were read last first. With read, only shops somebody asked about since yesterday.
       WAITING = <<~SQL
         SELECT m.id FROM onboarding.merchants AS m LEFT JOIN reports.shops AS s ON s.merchant_id = m.id
-         WHERE NOT EXISTS (SELECT 1 FROM reports.loads AS l WHERE l.epoch = :epoch AND l.merchant_id = m.id AND l.through > 0)
+         WHERE COALESCE(s.read_at > now() - INTERVAL '1 day', false) = :read
+           AND NOT EXISTS (SELECT 1 FROM reports.loads AS l WHERE l.epoch = :epoch AND l.merchant_id = m.id AND l.through > 0)
          ORDER BY s.read_at DESC NULLS LAST, m.id LIMIT 50
       SQL
       CHANGES = 20_000
@@ -23,18 +23,20 @@ module Reports
         WHERE l.through < 0 AND -l.through < excluded.through
       SQL
 
-      def initialize(db, client:, log:, stop: -> { false })
+      def initialize(db, client:, log:, read: false, stop: -> { false })
         @db = db
+        @read = read
         @client = client
         @log = log
         @stop = stop
       end
 
-      # Loads up to 50 shops, on this many threads. Returns how many it did.
+      # Loads up to 50 shops, on this many threads. Returns how many it did. One that cannot be loaded keeps none of
+      # the others waiting: they are done first, and then it raises.
       def call(threads: 1, skip: [])
         epoch = current or return 0
         store = Store.new(@client, epoch)
-        waiting = @db.fetch(WAITING, epoch:).select_map(:id) - skip
+        waiting = @db.fetch(WAITING, epoch:, read: @read).select_map(:id) - skip
         queue = waiting.each_with_object(Queue.new) { |id, all| all << id }.close
         workers = Array.new([threads, waiting.size].min) do
           Thread.new do
@@ -63,10 +65,16 @@ module Reports
 
       def count(queue)
         done = 0
+        failed = nil
         while (id = queue.pop) && !@stop.call
-          done += 1 if yield(id)
+          begin
+            done += 1 if yield(id)
+          rescue StandardError => e
+            @log.warn(event: "reports_feed.not_loaded", merchant_id: id, error: e.class.name, message: e.message[0, 500])
+            failed = e
+          end
         end
-        done
+        failed ? raise(failed) : done
       end
 
       # Times that cut the shop's history into parts of about CHANGES changes.

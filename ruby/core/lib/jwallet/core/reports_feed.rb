@@ -4,12 +4,13 @@ require "jwallet/telemetry/database"
 
 module Jwallet
   module Core
-    # The process that fills ClickHouse: one thread follows the ledger, one
-    # brings in the past of shops, one compares the two.
+    # The process that fills ClickHouse: one thread follows the ledger, two
+    # bring in the past of shops, one compares the two.
     class ReportsFeed
       Analytics = ::Reports::Analytics
       METRICS = Telemetry::Metrics
-      # People paying come first: loading and checking wait when the database is busy.
+      # People paying come first. On a busy database this gets next to nothing done, so shops whose owners read
+      # their reports are loaded at the usual priority, and only the others wait.
       BACKGROUND = ["SET default_transaction_quality_of_service = background"].freeze
       PAUSE = { load: 3, check: 30 }.freeze
       # A shop that differs again and again is left to CockroachDB until somebody has looked (or this process starts again).
@@ -32,7 +33,8 @@ module Jwallet
 
         Telemetry::Database.install!
         Telemetry::Health.watch_loop("reports-feed", max_age: 120)
-        [Thread.new { forever(:load) { load(client) } }, Thread.new { forever(:check) { check(client) } }]
+        [true, false].each { |read| Thread.new { forever(:load) { load(client, read:) } } }
+        Thread.new { forever(:check) { check(client) } }
         forever(:follow) { @feed.run }
       end
 
@@ -73,10 +75,10 @@ module Jwallet
         METRICS::REPORTS_FEED_MOMENT.set(moment / 1e9)
       end
 
-      def load(client)
-        @slow ||= connect(max_connections: threads + 1, connect_sqls: BACKGROUND)
+      def load(client, read:)
+        db = Thread.current[:db] ||= connect(max_connections: threads + 1, connect_sqls: read ? [] : BACKGROUND)
         given_up = @repairs.select { |_, times| times >= MOST_REPAIRS }.keys
-        loader = Analytics::Loader.new(@slow, client:, log: @log, stop: -> { @stop })
+        loader = Analytics::Loader.new(db, client:, log: @log, read:, stop: -> { @stop })
         loaded = 0
         while (done = loader.call(threads:, skip: given_up)).positive?
           loaded += done

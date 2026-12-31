@@ -88,6 +88,12 @@ RSpec.describe Reports::Analytics, :db do
 
     let(:loader) { described_class::Loader.new(db, client: clickhouse, log: ClickhouseHelpers::QUIET) }
 
+    # Only this shop, by the loader of shops whose reports are read, or by the one of all others.
+    def load_waiting(read:)
+      others = db[Sequel[:onboarding][:merchants]].exclude(id: shop).select_map(:id)
+      described_class::Loader.new(db, client: clickhouse, log: ClickhouseHelpers::QUIET, read:).call(skip: others)
+    end
+
     def auditor = described_class::Audit.new(db, client: clickhouse, log: ClickhouseHelpers::QUIET, grace: 0)
 
     # Makes one row of a table wrong.
@@ -142,7 +148,7 @@ RSpec.describe Reports::Analytics, :db do
       waited = 0
       allow(audit).to receive(:sleep) do
         waited += 1
-        loader.call(skip: db[Sequel[:onboarding][:merchants]].exclude(id: shop).select_map(:id))
+        [true, false].each { load_waiting(read: it) }
         expect(count(:events)).to eq(1)
         expect(report[:totals]).to include(sales: 20_00)
         # Another process that checks at the same time must leave it alone.
@@ -157,6 +163,31 @@ RSpec.describe Reports::Analytics, :db do
       audit.call
       expect(waited).to eq(2)
       expect(count(:events)).to eq(0)
+    end
+
+    it "loads a shop at once when somebody asks for its report, and otherwise when there is time" do
+      loads.delete
+      expect(load_waiting(read: true)).to eq(0)
+      report
+      expect(load_waiting(read: false)).to eq(0)
+      expect(load_waiting(read: true)).to eq(1)
+      loads.delete
+      db[Sequel[:reports][:shops]].where(merchant_id: shop).update(read_at: Sequel.lit("now() - INTERVAL '2 days'"))
+      expect(load_waiting(read: false)).to eq(1)
+    end
+
+    it "loads the others when one shop cannot be loaded" do
+      loads.delete
+      report
+      broken = new_merchant
+      first = { merchant_id: broken, time_zone: "UTC", version: 0, read_at: Sequel.lit("now() + INTERVAL '1 minute'") }
+      db[Sequel[:reports][:shops]].insert(first)
+      loader = described_class::Loader.new(db, client: clickhouse, log: ClickhouseHelpers::QUIET, read: true)
+      allow(loader).to receive(:load).and_call_original
+      allow(loader).to receive(:load).with(anything, broken).and_raise("broken")
+      others = db[Sequel[:onboarding][:merchants]].exclude(id: [shop, broken]).select_map(:id)
+      expect { loader.call(skip: others) }.to raise_error("broken")
+      expect(loads.select_map(:merchant_id)).to eq([shop])
     end
 
     it "does not take a shop that was read before it was emptied" do
