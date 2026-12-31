@@ -101,6 +101,28 @@ RSpec.describe LedgerLog, :db do
       thread.join
     end
 
+    # On Kubernetes the database user of a process lasts an hour, and the stream cannot outlive it.
+    it "goes on as the new user when the database login is replaced, and leaves nothing out" do
+      follower.catch_up
+      users = []
+      allow(Jwallet::Shared::DbLogin).to receive(:current?).and_wrap_original do |_, _db, conn|
+        users << conn.backend_pid
+        users.size > 2 # the first two times the stream asks, its login was replaced
+      end
+      thread = Thread.new { follower.run }
+      ids = [transfer]
+      eventually(within: 40) do
+        ids << transfer
+        expect(users.size).to be > 2
+      end
+      ids << transfer
+      eventually { expect(ids).to all(satisfy { sealed?(it) }) }
+      expect(users.first(3).uniq.size).to eq(3)
+    ensure
+      follower.stop
+      thread.join
+    end
+
     it "walks through everything when it was away too long" do
       follower.catch_up
       missed = transfer
