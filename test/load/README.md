@@ -16,6 +16,7 @@ One command per question. Results against our targets are in [docs/scorecard.md]
 | Does any query read a whole table that keeps growing? | `make check-queries` | 5 min |
 | Can we get the database back? | `make restore-drill` | 1 min |
 | What does a burst, a busy shop or a deploy do? | `jwallet-loadgen steady`, below | you choose |
+| How many payments can the ledger alone record, without orders and events? Compared with our own engine | `test/load/ledger_only.rb` in ruby/core, `make engine-bench` | 1 min |
 | How does core behave when many writers want the same rows? | `jwallet-loadgen run` | 1 min |
 
 `jwallet-loadgen` (python/packages/jwallet_loadgen) drives core over gRPC from many threads, then proves the

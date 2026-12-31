@@ -22,7 +22,8 @@ def accounts(count, purpose, non_negative)
   ids = Array.new(count) { SecureRandom.uuid }
   ids.each_slice(1000) do |slice|
     transaction do
-      DB[Ledger::ACCOUNTS].multi_insert(slice.map { { id: it, owner_type: "wallet", owner_id: it, purpose:, currency: "USD", non_negative: } })
+      rows = slice.map { { id: it, owner_type: "wallet", owner_id: it, purpose:, currency: "USD", non_negative: } }
+      DB[Ledger::ACCOUNTS].multi_insert(rows)
       DB[Ledger::BALANCES].multi_insert(slice.map { { ledger_account_id: it } })
     end
   end
@@ -78,6 +79,7 @@ readers = buyers.each_slice((BUYERS / LANES.to_f).ceil).map do |own|
 end
 waits = readers.flat_map { Marshal.load(it.read) }.sort # rubocop:disable Security/MarshalLoad -- from our own processes
 took = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
-puts format("%<lanes>d lanes, %<group>4d payments in a transaction: %<rate>6d payments/s; a transaction takes %<median>.1f / %<slow>.1f ms",
+puts format("%<lanes>d lanes, %<group>4d payments in a transaction: %<rate>6d payments/s; " \
+            "a transaction takes %<median>.1f / %<slow>.1f ms",
             lanes: LANES, group: GROUP, rate: waits.size * GROUP / took, median: 1000 * waits[waits.size / 2],
             slow: 1000 * waits[(waits.size * 0.99).to_i])

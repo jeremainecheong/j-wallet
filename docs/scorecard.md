@@ -164,6 +164,41 @@ needs three database machines with 8 processors each, two or three for the servi
 about $2 to $2.50 an hour at list prices (AWS, us-east-1, December 2026) plus disks, so $10 to $20 for an afternoon.
 Nothing was rented.
 
+## Our own ledger engine
+
+[A program that does nothing but keep a ledger](architecture/0027-a-ledger-engine-of-our-own.md), against the ledger part of core and CockroachDB (`Ledger.book`: journals, lines
+and balances, no orders, events or fraud checks). Same machine, 31 December 2026: 4 processors shared by the engine or the database and by whoever makes the load. A payment is one journal of three lines, from one of 10,000 buyers to one of 200 shops and our fee,
+and counts once it is on disk. All took turns for three rounds of about 6 seconds; the table shows the middle one, with the lowest and highest behind it. After every run all balances were
+added up again: none was wrong. `make engine-bench`, `test/load/ledger_only.rb`
+
+| payments recorded a second | 300 payments at a time | waiting, median / 99% | 4,000 to 8,000 at a time | waiting, median / 99% |
+|---|---|---|---|---|
+| CockroachDB, through core's ledger | 3,770 (3,074 to 4,065) | 76 / 153 ms | 4,706 (3,623 to 4,867) | not measured |
+| The engine, usual Python 3.14 | 14,860 (14,274 to 15,626) | 19.7 / 33.4 ms | 137,003 (135,679 to 153,345) | not measured |
+| The engine, free-threaded Python 3.14t | **50,526** (38,586 to 51,077) | 5.5 / 14.4 ms | **230,110** (197,946 to 262,629) | 29.8 / 66.9 ms |
+
+**So 13 times as many with 300 people paying at once,** and 49 times when payments arrive in lists of a thousand. For the engine the 300 are connections that send one
+payment and wait for the answer; for the database they are 4 transactions of 75, without the network, which suits it better. The best the database ever did here, freshly
+warmed up, was 5,899 a second; against that the lists are 39 times. Threads that really run at the same time are worth 3.4 times with 300 people, 1.7 times with lists.
+
+**jwallet would not become 13 times faster with it.** Recording the money is one part of a payment. A whole one, with its order, event, key and fraud check, is
+[754 a second](#the-most-payments-a-second), and those parts would still be there.
+
+| test | result |
+|---|---|
+| Half a minute without a pause, in lists | 234,267 a second, waiting 27 / 77 ms, 274 ms for 99.9%. 7 million journals, 1.3 GB in memory |
+| Starting again after that | 15 s |
+| Killed 24 times in 20 seconds, on a real disk (`make engine-drill`) | 582,166 journals. Every one that was confirmed was there, once |
+| One bad block in its log | It refused to start, got the record back from the copy, and every balance was right |
+| Beside the real ledger, while core's own ledger tests ran against it and the engine and the program that compares them were both killed | 75,595 balances, all the same to the cent |
+| One cent added to one of 157,325 balances by hand, in the database | Noticed at the next full comparison (every 10 minutes), with the account and both amounts |
+
+**What the measuring found:** a pause of 20 seconds, which short runs had never shown. The engine wrote its shortcut for faster starts itself, and that kept the log waiting for its next file.
+A separate program now does it from finished files.
+
+**What it does not show.** A cloud machine's disk that says "safely written" in 0.07 ms has probably a cache with a battery behind it; on a slower disk everybody waits longer. Load and engine shared the
+processors. And one machine confirms: two or three that have to agree would add at least a trip over the network.
+
 ## Moving a busy shop to another database
 
 One shop with 20,000 old sales moves from one CockroachDB cluster to a separate one and back, four times, while customers pay it: 15 a
