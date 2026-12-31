@@ -7,6 +7,8 @@ ENV["MAIL_SECRETS_KEY"] ||= "spec-only-not-a-secret-0123456789abcdef"
 # checks turn them on.
 ENV["LEDGER_LOG_KEY"] ||= "6c6f63616c2d6c65646765722d6c6f672d6b65792d6e6f742d7365637265742d"
 ENV["RISK_MODE"] ||= "observe"
+# An event that does not fit its schema fails the spec that made it.
+ENV["EVENT_SHAPES"] ||= "strict"
 require "securerandom"
 require "jwallet/core"
 
