@@ -18,6 +18,8 @@ module Jwallet
     # service token is our mistake, not theirs.
     class CallerAuth < GRPC::ServerInterceptor
       MIN_TOKEN_LENGTH = 16
+      # Where the rest of a call finds who is asking.
+      CALLER = :jwallet_core_caller
 
       class NotConfigured < StandardError; end
 
@@ -40,8 +42,10 @@ module Jwallet
       end
 
       def request_response(call: nil, method: nil, **)
-        authorize!(call, method)
+        Thread.current[CALLER] = authorize!(call, method)
         yield
+      ensure
+        Thread.current[CALLER] = nil
       end
 
       # Core has no streaming methods. One added later is refused until this
@@ -58,6 +62,7 @@ module Jwallet
         caller = identify(call.metadata["authorization"].to_s.delete_prefix("Bearer "))
         refuse(caller, method) unless caller && CallerPermissions.allowed?(caller, method.receiver.class.service_name,
                                                                            method.name)
+        caller
       end
 
       def health?(method) = method.receiver.is_a?(Grpc::Health::Checker)
