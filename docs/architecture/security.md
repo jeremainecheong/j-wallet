@@ -73,6 +73,8 @@ Who may do what, where that is decided, and what is left open on purpose.
 - Under Docker Compose, which the live demo uses, calls between services are not encrypted. They stay inside one machine.
 - Whoever takes over a Kubernetes machine has the names of every service on it.
 - Team members and shop owners cannot delete themselves; an owner removes a team member, and a shop's records stay.
+- The [data lake](0039-a-lake-for-all-of-history.md) never has names or contact details of people. The ids of a deleted buyer go with the next load, and the old files that
+  had them three days later.
 - Deleting a buyer also deletes them at Stripe as a customer, but Stripe keeps identity documents by its own rules.
 - Whoever takes both the database and the log's signing key can sign a new past. Devices that saw the old one notice; the nightly check does not.
 - The outbox and the audit log are never cleaned. They name people only by id.

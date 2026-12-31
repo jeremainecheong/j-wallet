@@ -3,7 +3,7 @@
 One service decides everything about money. The others ask it, tell it what happened, carry out what it decided, or check
 its work.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/system-dark.svg"><img src="../images/system-light.svg" width="100%" alt="The architecture of jwallet. Customers, shops and staff reach the Next.js website through an HTTPS proxy; a shop&#x27;s own server calls the REST API. Both end at edge_api on Rails, which keeps rate limits and sessions in Redis and calls core over gRPC. Core, in Ruby, is the only service that moves money and writes to CockroachDB. Temporal runs the long work: the orchestrator reports to core, and stripe_bridge is the only service that calls Stripe. Changefeeds publish committed changes to Kafka, from where webhook_dispatcher tells shops&#x27; servers and mailer tells people. Two more feed ledger-log, which seals every entry into a signed log, and reports-feed, which copies the ledger into ClickHouse for the shops&#x27; reports. Python services read the database to check the books. Prometheus, Loki, Tempo and Grafana watch all of it."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/system-dark.svg"><img src="../images/system-light.svg" width="100%" alt="The architecture of jwallet. Customers, shops and staff reach the Next.js website through an HTTPS proxy; a shop&#x27;s own server calls the REST API. Both end at edge_api on Rails, which keeps rate limits and sessions in Redis and calls core over gRPC. Core, in Ruby, is the only service that moves money and writes to CockroachDB. Temporal runs the long work: the orchestrator reports to core, and stripe_bridge is the only service that calls Stripe. Changefeeds publish committed changes to Kafka, from where webhook_dispatcher tells shops&#x27; servers and mailer tells people. Two more feed ledger-log, which seals every entry into a signed log, and reports-feed, which copies the ledger into ClickHouse for the shops&#x27; reports. The database also writes every change into the storage of the data lake, where Spark and Iceberg keep all of history. Python services read the database to check the books. Prometheus, Loki, Tempo and Grafana watch all of it."></picture>
 
 **Read next:** [Life of a payment](life-of-a-payment.md) · [How the books work](the-books.md) · [Speed and scale](performance.md) · [Staying right when things break](reliability.md) · [Where it runs](hosting.md) · [Security](security.md)
 
@@ -75,6 +75,7 @@ Each is one page: the problem, what was decided, and what it costs.
 | [0029](0029-a-ledger-engine-of-our-own.md) | A ledger engine of our own, beside the ledger |
 | [0031](0031-a-new-version-must-give-the-same-answers.md) | A new version must give the same answers before it takes over |
 | [0032](0032-reports-from-clickhouse.md) | Reports come from ClickHouse, exact to the second |
+| [0039](0039-a-lake-for-all-of-history.md) | All of history in a lake that Spark can ask |
 
 **For shops and their customers**
 

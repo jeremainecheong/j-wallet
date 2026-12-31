@@ -15,6 +15,7 @@ deploy/k8s/
   components/waypoint/     a proxy that reads requests, for overlays that send a share of them to a new version
   components/observability/  Grafana, Prometheus, Alertmanager, Loki, Tempo, Alloy and the money monitor (k3s)
   components/fraud-watch/  Flink, looking for fraud across payments (docs/architecture/0028-fraud-across-payments.md)
+  components/lake/         the data lake: Spark with Iceberg and its storage (docs/architecture/0039-a-lake-for-all-of-history.md)
   overlays/kind-sandbox/   NodePorts for kind, Stripe sandbox
   overlays/kind/           kind-sandbox with the offline Stripe fake instead (the default, used by CI)
   overlays/k3s/            Traefik Ingress on *.jwallet.localhost for single-node k3s

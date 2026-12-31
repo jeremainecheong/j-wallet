@@ -3,7 +3,7 @@
 Every alert links to its entry here. An entry says what the alert means for customers and shops, how to confirm it, what to
 do, and what never to do. A check fails if an alert has no entry (`observability/check.sh`).
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 64 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services and infrastructure."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 68 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services and infrastructure."></picture>
 
 | | Money | |
 | --- | --- | --- |
@@ -26,6 +26,7 @@ do, and what never to do. A check fails if an alert has no entry (`observability
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/switches-dark.svg"><img src="../images/icons/switches-light.svg" width="20" alt=""></picture> | [features](features.md) | A feature that turned itself off, and `bin/feature` |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/flag-dark.svg"><img src="../images/icons/flag-light.svg" width="20" alt=""></picture> | [status-page](status-page.md) | What everyone reads at `/status`, and how to write there |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/bookopen-dark.svg"><img src="../images/icons/bookopen-light.svg" width="20" alt=""></picture> | [reports](reports.md) | The copy of the ledger that shops' reports are read from |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/layers-dark.svg"><img src="../images/icons/layers-light.svg" width="20" alt=""></picture> | [lake](lake.md) | The data lake: loads that stopped, and starting it over |
 
 Damaged data, or a lost demo box: [restore-the-database](restore-the-database.md).
 

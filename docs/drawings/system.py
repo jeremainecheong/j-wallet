@@ -7,7 +7,7 @@ ALT = (
     "API. Both end at edge_api on Rails, which keeps rate limits and sessions in Redis and calls core over gRPC. Core, in Ruby, is the only service that "
     "moves money and writes to CockroachDB. Temporal runs the long work: the orchestrator reports to core, and stripe_bridge is the only service that calls "
     "Stripe. Changefeeds publish committed changes to Kafka, from where webhook_dispatcher tells shops' servers and mailer tells people. Two more feed "
-    "ledger-log, which seals every entry into a signed log, and reports-feed, which copies the ledger into ClickHouse for the shops' reports. Python services read the database to check the books. Prometheus, Loki, Tempo and Grafana watch all of it."
+    "ledger-log, which seals every entry into a signed log, and reports-feed, which copies the ledger into ClickHouse for the shops' reports. The database also writes every change into the storage of the data lake, where Spark and Iceberg keep all of history. Python services read the database to check the books. Prometheus, Loki, Tempo and Grafana watch all of it."
 )
 
 
@@ -38,6 +38,7 @@ def draw(theme):
     sealed = d.node(1054, 318, "ruby", "ledger-log", "seals the books", size=54, title_size=16.5, sub_size=14.5)
     mail = d.node(1054, 580, "ruby", "mailer", badge="kafka")
     clickhouse = d.node(894, 710, "clickhouse", "ClickHouse", ["for the reports"], rim="data")
+    lake = d.node(1054, 710, "spark", "Data lake", "Spark, Iceberg", badge="iceberg")
     stripe = d.node(72, 650, "stripe", "Stripe", ["cards, banks", "(test mode)"])
     shops = d.node(1212, 430, None, "Shops' servers", "signed webhooks", glyph="Webhook")
     inbox = d.node(1212, 580, "resend", "Email, push", ["Resend, SMTP,", "Web Push"])
@@ -66,6 +67,7 @@ def draw(theme):
     d.wire(hooks.R, shops.L, ink="outside", number=6)
     d.wire(mail.R, inbox.L, ink="outside")
     d.wire(kafka.B, clickhouse.T, ink="event", label="reports-feed", at=(894, 652))
+    d.wire((db.R[0], 346), (958, 346), (958, 710), lake.L, ink="event")
     # Readers
     d.wire((core.R[0], 354), (808, 354), (808, 710), clickhouse.L, ink="watch", dash="6 4", label="reports", at=(808, 500))
     d.wire(recon.B, (868, db.T[1]), ink="watch", dash="6 4")
@@ -75,7 +77,7 @@ def draw(theme):
     for i, (name, title, sub) in enumerate(
         [
             ("opentelemetry", "OpenTelemetry", ["a payment is", "one trace"]),
-            ("prometheus", "Prometheus", ["metrics, 64", "alert rules"]),
+            ("prometheus", "Prometheus", ["metrics, 68", "alert rules"]),
             ("loki", "Loki", ["logs, personal", "data masked"]),
             ("tempo", "Tempo", ["traces, kept", "3 days"]),
             ("grafana", "Grafana", ["5 dashboards"]),

@@ -6,6 +6,7 @@ Used only to say which product a box in a drawing is. The names and logos belong
 | --- | --- | --- |
 | Most of them | [gilbarbara/logos](https://github.com/gilbarbara/logos), [Simple Icons](https://simpleicons.org) | CC0 |
 | Some languages and tools | [Devicon](https://devicon.dev) | MIT |
+| `iceberg.svg`, `seaweedfs.png` | [Apache Iceberg](https://github.com/apache/iceberg), [SeaweedFS](https://github.com/seaweedfs/seaweedfs) | Apache 2.0 |
 | `aws-*` | AWS Architecture Icons, which AWS offers for architecture diagrams | AWS's terms |
 | `oci-*`, `oci.png`, `tempo.png` | [Diagrams](https://github.com/mingrammer/diagrams) | MIT |
 
