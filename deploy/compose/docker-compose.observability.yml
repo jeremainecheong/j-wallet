@@ -18,6 +18,7 @@ services:
   core: *traced
   core-settlements: *traced
   core-ledger-log: *traced
+  core-reports-feed: *traced
   orchestrator:
     environment:
       OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318

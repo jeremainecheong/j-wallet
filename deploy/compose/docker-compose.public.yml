@@ -28,6 +28,9 @@ services:
   redis:
     ports: !reset []
     restart: unless-stopped
+  clickhouse:
+    ports: !reset []
+    restart: unless-stopped
   temporal-postgres:
     restart: unless-stopped
   temporal:

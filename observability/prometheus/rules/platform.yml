@@ -149,6 +149,26 @@ groups:
         annotations:
           summary: "Events are not leaving the database, so webhooks, emails and fraud patterns are late"
           runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/webhooks-and-emails.md#changefeedbehind
+      - alert: ReportsCopyBehind
+        expr: time() - max(jwallet_reports_feed_moment_seconds) > 300
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "ClickHouse is {{ $value | humanizeDuration }} behind the ledger; reports come from CockroachDB"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/reports.md#reportscopybehind
+      - alert: ReportsCopyDiffers
+        expr: increase(jwallet_reports_feed_differences_total[1h]) > 0
+        labels: { severity: warn }
+        annotations:
+          summary: "What ClickHouse had for {{ $value | humanize }} shops was not what the ledger says"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/reports.md#reportscopydiffers
+      - alert: ReportsCopyRefused
+        expr: sum(increase(jwallet_reports_answered_total{source="ledger", reason=~"failed|resting|differs"}[15m])) > 10
+        for: 15m
+        labels: { severity: warn }
+        annotations:
+          summary: "ClickHouse could not answer {{ $value | humanize }} reports in 15 minutes; they came from CockroachDB"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/reports.md#reportscopyrefused
       - alert: ConsumerBehind
         expr: sum by (service, topic) (jwallet_kafka_consumer_lag) > 1000
         for: 10m

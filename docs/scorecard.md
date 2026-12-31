@@ -121,7 +121,7 @@ One machine with 4 processors and 16 GB ran the database, the services and the l
 | Its rewards desk | 120 / 250 ms | 104 / **412 ms** |
 | Its payouts, 100 of them | 25 / 60 ms | **46 / 86 ms** |
 | One payout of 10,728 lines | 350 / 800 ms for 1,000 sales | **355** / 781 ms. The first look at it took 5.4 s; its summary is then kept |
-| A month's sales report beside the month before | 800 / 1,700 ms | **3,172 / 4,244 ms**, about 440 ms alone. The last hour and half a day of the other month are added up while they wait |
+| A month's sales report beside the month before | 800 / 1,700 ms | **3,172 / 4,244 ms**, about 440 ms alone. The last hour and half a day of the other month are added up while they wait. Since then [ClickHouse](#reports-from-clickhouse) adds it up |
 | Searching the longest history a buyer can look through | 450 / 650 ms | **1,207 / 1,552 ms**, about 450 ms alone. It looks through 2,000 payments and never more |
 | Spending by month, for somebody with 5,509 purchases in half a year | 115 / 280 ms | **598 / 1,215 ms**, about 170 ms alone and 45 ms for other customers |
 
@@ -156,6 +156,41 @@ Then 99,245 payments at 200 shops and 423,674 transfers went through on top of t
 once (`jwallet-loadgen run --scenarios many-shops`). None failed, 43,971 more transfers were declined because the
 wallet was short, as they should be, and every wallet and every shop held to the cent what the
 requests added up to, and so did the 20 million payments that were there before. This was not repeated on the larger set.
+
+### Reports from ClickHouse
+
+31 December 2026, the same kind of machine with a smaller set of invented books, because ClickHouse needed room beside them: 30 million payments and
+139,179,576 ledger lines. The biggest shop has 1.5 million sales. Its month's report beside the month before, over HTTP, after 600 sales in the last hour. The two ways took turns,
+twice each, on the same database ([how it works](architecture/0032-reports-from-clickhouse.md)):
+
+| median / 95% | from stored days in CockroachDB | from ClickHouse |
+|---|---|---|
+| One person asking | 244, 243 / 276, 355 ms | 89, 77 / 119, 137 ms |
+| 8 at once | 783, 795 / 1,198, 1,101 ms | 395, 389 / 597, 560 ms |
+
+These are not the books of the table above, so do not hold 390 ms against its 3,172. What makes the old way slow is the last hour, which it adds up while somebody waits.
+The same report inside core, timed once each way:
+
+| | from stored days | from ClickHouse |
+|---|---|---|
+| A month, after an ordinary hour | 365 ms | 76 ms |
+| A month, after 8,100 sales in the last hour | 941 ms | 157 ms |
+| A year, after an ordinary hour | 213 ms | 208 ms |
+| Two years, after an ordinary hour | **304 ms** | 363 ms |
+
+So it is no gain for long periods of finished days, which were already added up.
+
+- **The figures are the same.** Five periods, up to all 1,507,750 sales, were asked of both and compared field by field, to the cent.
+- **Payments hardly notice.** 1,500 payments at that one shop, with the feed and without it, in turns: 143 and 136 a second with, 146 and 140 without. The
+  changefeed ran all the time, so its own cost is not in this.
+- **How far behind it is:** 5 to 8 seconds here. The report is not, because the ledger is asked for the rest.
+- **Size:** 135 MB for the shop's 1.5 million sales and those of 182 other shops. ClickHouse used 825 MB of memory.
+- **Filling it:** 6 and a half minutes for that shop. All 14,000 shops were not loaded: at that speed it would take hours, and
+  each shop's reports come from the stored days until it is there.
+
+What had to be fixed at this size: shops were loaded at the database's lowest priority, which on a busy machine got through one small shop every
+two seconds. Those whose reports are read now go at the usual priority, about five times faster. A report asked ClickHouse five questions in a row, and now asks four
+smaller ones at once. Months that are over are kept as one piece, which halved the time for two years.
 
 **What one machine proves, and what it does not.** It proves that the money is right, and that each page reads only
 what it needs, because that does not depend on the machine. It cannot show more than about 200 transfers a second,
@@ -274,6 +309,7 @@ Target: the ledger is never wrong, not by a cent.
 | Payments and transfers confirmed to someone, then looked up in the database, across every run on this page | 28,759 confirmed, 0 missing |
 | Databases, core, the network and clocks broken at random, 65 times in 10 minutes, while a judge compares what every client was told with the books. `make torture` | 5,525 confirmed, 31,812 refused: none lost, doubled, out of order or untrue. [What that proves](correctness.md) |
 | The design of transfers, payments, refunds, payouts and card payments, in every order of events a small world allows. `make prove` | Holds, in up to 2,419,427 states. **Found a fault, now fixed**: a payout could be given back although Stripe had sent it, if our Stripe key stopped working at the wrong moment |
+| A shop's report asked for right after a sale, while the feed, Kafka and ClickHouse are killed, the changefeed is cancelled and every table in ClickHouse is dropped. `make reports-drill` | 1,656 reports during 3,127 sales: every one had exactly the sales that were confirmed. Three mistakes put in on purpose were all caught. **Found a fault, now fixed**: a shop copied again while it was being emptied lost part of its copy, until the next check of the copy would have seen it |
 | Do these two notice mistakes? | 18 of 18 in the models, 7 of 7 in the real core |
 
 ### Trying a new version first

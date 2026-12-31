@@ -95,6 +95,23 @@ services:
       timeout: 3s
       retries: 30
 
+  # The reports' copy of the ledger (docs/architecture/0032). It can be thrown away: the feed fills it again.
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.8
+    ports:
+      - "127.0.0.1:8123:8123"
+    environment:
+      CLICKHOUSE_USER: jwallet
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-local-only}
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+      - ../clickhouse/small.xml:/etc/clickhouse-server/config.d/small.xml:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8123/ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
   # Temporal keeps its own small Postgres, separate from the ledger (ADR 0005).
   temporal-postgres:
     image: postgres:16.16
@@ -136,6 +153,7 @@ services:
 
 volumes:
   cockroach-data:
+  clickhouse-data:
   kafka-data:
   temporal-pg-data:
   stripe-fake-data:

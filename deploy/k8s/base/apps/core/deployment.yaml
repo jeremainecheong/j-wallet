@@ -37,6 +37,15 @@ spec:
                 name: jwallet-config
             - secretRef:
                 name: jwallet-core
+          env:
+            # Reports come from here when it is there and up to date, and from CockroachDB otherwise.
+            - name: CLICKHOUSE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: jwallet-clickhouse
+                  key: CLICKHOUSE_PASSWORD
+            - name: CLICKHOUSE_URL
+              value: http://jwallet:$(CLICKHOUSE_PASSWORD)@clickhouse:8123
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

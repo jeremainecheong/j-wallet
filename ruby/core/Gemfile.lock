@@ -412,6 +412,7 @@ DEPENDENCIES
   jwallet-telemetry!
   jwallet-webhook-dispatcher!
   karafka (~> 2.6)
+  karafka-rdkafka (~> 0.32)
   packwerk (~> 3.4)
   packwerk-extensions (~> 0.3)
   pg (~> 1.7)
