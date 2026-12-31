@@ -13,9 +13,8 @@ RSpec.describe "People kept to a location", type: :request do
   let(:usd) { PB::Money.new(amount_minor: 0, currency: "USD") }
 
   def limited(role = :manager)
-    permissions = { manager: %w[till.sell location.run], cashier: %w[till.sell] }.fetch(role)
     sign_in_as(role, locations: ["harbour"])
-    member_of_organisation(role, permissions:, locations: ["harbour"])
+    member_of_organisation(role, locations: ["harbour"])
   end
 
   def sent_limit(stub, method) = expect(stub).to(have_received(method).with(have_attributes(within: harbour), any_args))

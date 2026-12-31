@@ -2,6 +2,7 @@
 
 require "json"
 require "logger"
+require "jwallet/policy"
 require "jwallet/shared"
 
 require_relative "mailer/config"

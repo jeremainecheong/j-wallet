@@ -56,6 +56,9 @@ jwallet-loadgen run --scenarios ready-orders --threads 300 --target 127.0.0.1:50
 - **Ids that stay together.** New rows stand in sixteen places of a table instead of anywhere among a hundred million, so the database rarely has to go to
   disk to add one ([`Ids.fresh`](../../ruby/gems/jwallet-shared/lib/jwallet/shared/ids.rb), after UUIDv7).
 
+- **The fraud check reads only what it needs.** It was more than half of core's work for a payment, which nobody had guessed until
+  [the profiler](0034-we-can-see-which-code-is-busy.md) showed it: 15% more payments in rounds that took turns with the version before.
+
 It is 7 times as fast, not the ten we aimed for. That is with small books. With 102 million ledger lines and the customers who are in them, one machine takes about
 447 a second. The [decision](0024-payments-that-arrive-together-share-a-transaction.md) says what is in the way
 and what we would not give up for it.
@@ -85,7 +88,26 @@ and what we would not give up for it.
 | One statement for all journals | The journals of a group, their postings and the balance changes are written by one CTE: one trip, and locks held briefly |
 | No network calls inside | Anything that talks to Stripe is a [workflow](life-of-a-payment.md), never part of a transaction |
 
-## Reports without a reporting database
+## Reports: years added up while the owner waits
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/exact-dark.svg"><img src="../images/exact-light.svg" width="100%" alt="How a report from ClickHouse is exact although ClickHouse is seconds behind. Core commits sales to CockroachDB. A changefeed sends the id of every journal to Kafka, and from time to time says that everything up to a moment has been sent. The reports feed reads what those journals did from the ledger, writes it to ClickHouse, and then notes the moment. A report takes everything committed up to that moment from ClickHouse, and the seconds after it from the ledger, so no sale is missing and none counts twice. An audit compares each shop&#x27;s rows with the ledger&#x27;s balances, and the stored days in CockroachDB answer when ClickHouse cannot."></picture>
+
+Shops' reports are added up in ClickHouse, which keeps each column of the ledger together, from a copy that is seconds behind. What was committed after
+the copy's last moment is taken from the ledger itself, so the sale of a second ago is in the report.
+
+| The month's report of a shop with 1.5 million sales, beside the month before | From stored days | From ClickHouse |
+| --- | --- | --- |
+| One person asking | 244 ms | 80 ms |
+| 8 at once | 790 ms | 390 ms |
+| One, after 8,100 sales in the last hour | 941 ms | 157 ms |
+| Two years in one report, one person, after an ordinary hour | 304 ms | 363 ms |
+
+The busier the shop is right now, the more it helps, because the last hour was what a reader waited for. Finished days were quick already,
+so for a year or more there is no difference. All figures: [scorecard](../scorecard.md#reports-from-clickhouse).
+
+How that stays exact, and what happens when any part of it is gone: [0032](0032-reports-from-clickhouse.md).
+
+When ClickHouse cannot answer, finished days do, which CockroachDB keeps added up:
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/rollup-dark.svg"><img src="../images/rollup-light.svg" width="100%" alt="How reports stay fast and right. Every figure is a sum of ledger postings. Fifteen minutes after a day ends on the shop&#x27;s own clock, a schedule adds it up once and stores it by hour, item and account. Opening a report joins the stored days with today, added up at that moment by the same SQL. An hourly check compares stored days with the ledger."></picture>
 
@@ -120,8 +142,8 @@ What keeps it that way:
   the job that makes reports reads a moment in the past, outside any transaction, and saves in a short one. One worker at a time has a shop.
 - **Figures of very big shops are kept for a minute**, and one reader makes them again while the others see the last ones.
 - **Sweeps work in pages** with a time limit, and carry on from where they stopped.
-- **The biggest shop is still too slow in places.** Eight people asking for its month's report at the same moment wait 3 seconds.
-  The [scorecard](../scorecard.md) has every page and what missed its target.
+- **The biggest shop is still too slow in places**, such as its list of payouts. Its month's report was the slowest page of all until
+  [ClickHouse](#reports-years-added-up-while-the-owner-waits) took it over. The [scorecard](../scorecard.md) has every page and what missed its target.
 
 ## What is kept in memory
 
@@ -133,6 +155,16 @@ What keeps it that way:
 | Photos | Browser | a year, under a name that changes with the picture |
 | The app's shell | Service worker | until the next version. Never a balance or a page about a person |
 
+## Where the time goes
+
+Every Ruby service says 19 times a second which line it is running, and the database which statement it is working on
+([0034](0034-we-can-see-which-code-is-busy.md)). `make observe` collects it, and it shows in Grafana under Processor time.
+
+```sh
+make profile                                                       # every service, and the database by statement
+make profile ARGS="--service core --under OrdersService#pay_with_wallet"    # one call, line by line
+```
+
 ## Measure it yourself
 
 | Command | Shows |
@@ -141,3 +173,4 @@ What keeps it that way:
 | `make ramp` | The highest load, and what happens past it |
 | `make soak` | Half an hour of everyday traffic: 53,655 requests, none failed |
 | `make check-queries` | Queries that would read a whole table |
+| `make profile` | Which code and which queries use the processor |

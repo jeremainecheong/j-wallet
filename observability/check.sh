@@ -27,6 +27,9 @@ done
 echo "== dashboards match grafana/build.py"
 python3 observability/grafana/build.py --check
 
+echo "== the table of processor time adds up"
+python3 observability/profile_test.py
+
 echo "== every alert has a runbook entry"
 python3 - <<'PY'
 import pathlib, re, sys

@@ -14,12 +14,20 @@ import sys
 
 OUT = pathlib.Path(__file__).parent / "dashboards"
 PROMETHEUS, LOKI, TEMPO = ({"type": t, "uid": t} for t in ("prometheus", "loki", "tempo"))
+PYROSCOPE = {"type": "grafana-pyroscope-datasource", "uid": "pyroscope"}
+CPU = "process_cpu:cpu:nanoseconds:cpu:nanoseconds"
 
 # Validated for colour blindness on Grafana's dark panel. Series take them in
 # this order; status colours are only ever used for state.
 SERIES = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]
 GOOD, WARNING, CRITICAL, NEUTRAL = "#0aac23", "#fbb315", "#dc3c3d", "#d8d9da"
 
+
+# Services whose profiles Pyroscope has, by the name they give themselves.
+PROFILED = (
+    *("core", "core-settlements", "core-ledger-log", "core-fraud-findings", "core-reports-feed", "edge-api", "orchestrator", "stripe-bridge"),
+    *("stripe-bridge-worker", "stripe-bridge-sweeper", "webhook-dispatcher", "webhook-delivery", "mail-consumer", "mail-sender", "cockroach"),
+)
 
 EMPTY = [{"type": "special", "options": {"match": "null", "result": {"text": "No data yet", "color": NEUTRAL}}}]
 
@@ -721,6 +729,37 @@ def infrastructure():
         8,
         8,
     )
+    board.heading("The reports' copy")
+    board.add(
+        lines(
+            "ClickHouse behind the ledger",
+            {"Behind": "time() - max(jwallet_reports_feed_moment_seconds)"},
+            "Reports add what is missing from CockroachDB, so they are exact all the same.",
+            unit="s",
+            limit=120,
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "Where reports came from",
+            {"{{source}} {{reason}}": "sum by (source, reason) (rate(jwallet_reports_answered_total[5m]))"},
+            "From CockroachDB when ClickHouse is behind, resting after a failure, or has not got the shop yet.",
+            unit="ops",
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "Shops that differed",
+            {"Loaded again": "sum(increase(jwallet_reports_feed_differences_total[1h]))"},
+            "Each shop's copy is held against the ledger's balances. This should stay at zero.",
+        ),
+        8,
+        8,
+    )
     board.heading("Between services (Kubernetes only)")
     inside = 'reporter="destination", destination_workload_namespace="jwallet"'
     board.add(
@@ -942,6 +981,72 @@ def fraud():
     return board
 
 
+def processor():
+    service = {
+        "name": "service",
+        "label": "Service",
+        "type": "custom",
+        "query": ",".join(PROFILED),
+        "options": [{"text": name, "value": name, "selected": name == "core"} for name in PROFILED],
+        "current": {"text": "core", "value": "core"},
+        "includeAll": False,
+        "multi": False,
+    }
+    board = Board("jwallet-processor", "Processor time", "Which lines of code use the processor?", [service], since="now-30m")
+
+    def ask(selector, group_by=None):
+        return {
+            "refId": "A",
+            "datasource": PYROSCOPE,
+            "profileTypeId": CPU,
+            "labelSelector": selector,
+            "groupBy": [group_by] if group_by else [],
+            "queryType": "metrics" if group_by else "profile",
+            **({"limit": 12} if group_by else {"maxNodes": 16_384}),
+        }
+
+    def used(title, selector, group_by, description, below=False):
+        panel = lines(title, {}, description, unit="percentunit", stacked=True)
+        panel.update(datasource=PYROSCOPE, targets=[ask(selector, group_by)])
+        if below:
+            panel["options"]["legend"] = {
+                "displayMode": "table",
+                "placement": "bottom",
+                "showLegend": True,
+                "calcs": ["mean"],
+                "sortBy": "Mean",
+                "sortDesc": True,
+            }
+        return panel
+
+    board.add(used("By service", "{}", "service_name", "One core is one processor, all the time. Python and the website are not in here."), 24, 8)
+    board.heading("Line by line")
+    board.add(
+        {
+            "type": "flamegraph",
+            "title": "$service",
+            "description": "The wider, the more time. Click a box to look inside it. GRPC::Core::Call#run_batch is mostly waiting.",
+            "datasource": PYROSCOPE,
+            "targets": [ask('{service_name="$service"}')],
+        },
+        24,
+        20,
+    )
+    board.heading("The database, by statement")
+    board.add(
+        used(
+            "Statements",
+            '{service_name="cockroach", statement!=""}',
+            "statement",
+            "Values are taken out. What the database does for itself, such as tidying its files, is not in here.",
+            below=True,
+        ),
+        24,
+        14,
+    )
+    return board
+
+
 def main():
     stale = []
     for name, board in (
@@ -950,6 +1055,7 @@ def main():
         ("payment", payment()),
         ("infrastructure", infrastructure()),
         ("fraud", fraud()),
+        ("processor", processor()),
     ):
         path, text = OUT / f"{name}.json", board.json()
         if "--check" not in sys.argv:

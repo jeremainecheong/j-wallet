@@ -8,11 +8,7 @@ module V1
   # Subscriptions begin on the plan's own page, where the customer agrees to
   # the terms, so there is nothing here to create one with.
   class SubscriptionsController < BaseController
-    self.write_permission = "payments.manage"
-
     STATUSES = %w[joining trialing active past_due paused canceled].freeze
-    # Who may see which person subscribed, as on the customers page. An API key may.
-    CONTACTS = "customers.manage"
 
     def index
       filter = { status: status_param, plan_id: params[:plan].to_s }
@@ -56,7 +52,8 @@ module V1
     def deadline = CoreClient.deadline
     def found = service.get_subscription(V1::GetSubscriptionRequest.new(merchant_id:, id: params[:id].to_s), deadline:)
 
-    def contacts? = @team_session.nil? || @team_session.allows?(CONTACTS)
+    # Which person subscribed, as on the customers page. An API key may see it.
+    def contacts? = @team_session.nil? || @team_session.may?("customers.see_contacts")
     def present(sub) = SubscriptionPresenter.subscription(sub, contacts: contacts?)
     def present_use(use) = SubscriptionPresenter.use(use, contacts: contacts?)
 

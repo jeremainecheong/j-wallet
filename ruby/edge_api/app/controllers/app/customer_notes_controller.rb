@@ -6,7 +6,7 @@ module App
   #   POST    .../customers/:customer_id/notes  body
   #   DELETE  .../customers/:customer_id/notes/:id  gone for good
   class CustomerNotesController < BaseController
-    before_action { @organisation = require_permission!(CustomersController::CONTACTS) }
+    before_action { @organisation = permitted! }
 
     def create
       request = V1::AddCustomerNoteRequest.new(merchant_id:, customer_id: params[:customer_id].to_s, user_id:,

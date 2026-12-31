@@ -2,14 +2,15 @@
 
 module App
   # The dashboard's own endpoints. Every action needs a team member's session
-  # token as a bearer token; API keys do not work here. core checks the
-  # member's role on each call, so controllers only pass on who is asking.
+  # token as a bearer token; API keys do not work here.
   #
-  # A controller whose core call does not check roles itself can call
-  # require_permission!("billing.manage") first.
+  # Who may use which endpoint is in ruby/gems/jwallet-policy/rules. For the
+  # team, its invites, history and API keys core asks the rules itself, so those
+  # controllers only pass on who is asking. The others start with permitted!.
   class BaseController < ActionController::API
     include ActionController::HttpAuthentication::Token::ControllerMethods
     include ApiErrors
+    include Permitted
     include SharedDemo::Controller
 
     V1 = Jwallet::Core::V1
@@ -38,19 +39,18 @@ module App
     def organisation_id = params[:organisation_id].to_s
     def actor = V1::OrganisationActor.new(user_id:, organisation_id:)
 
-    # Refuses unless the member's role in organisation_id has one of the
-    # permissions. A manager (location.run) may be kept to some locations: pass
-    # the organisation's within on to core.
-    def require_permission!(*permissions)
-      organisation = require_membership!
-      return organisation if permissions.intersect?(organisation.permissions.to_a)
+    # The organisation, if the member's role there may do this. A manager may be
+    # kept to some locations: pass the organisation's within on to core.
+    def permitted!(action = asked_action)
+      organisation = own_organisation!
+      return organisation if role_may?(organisation, action)
 
-      raise api_error(403, "permission_error", "permission_denied",
-                      "Your role does not allow this. Ask an owner or admin of your team.")
+      raise not_permitted
     end
 
-    # The organisation, for something everyone on the team may see.
-    def require_membership!
+    def role_may?(organisation, action) = Jwallet::Policy.member(organisation.role).may?(action)
+
+    def own_organisation!
       accounts.get_profile(V1::UserRef.new(user_id:), deadline:).organisations.find { it.id == organisation_id } or
         raise api_error(404, "invalid_request_error", "resource_missing", "organisation not found")
     end

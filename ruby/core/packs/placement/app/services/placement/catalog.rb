@@ -50,10 +50,10 @@ module Placement
       funds.payout_schedules
       integration.merchant_webhook_deliveries integration.merchant_webhook_endpoints onboarding.api_keys
       onboarding.capability_requests onboarding.legal_entities onboarding.payout_accounts onboarding.people
-      onboarding.staff_settings reports.accounts reports.books reports.emails reports.hours reports.items reports.shops
-      risk.assessments risk.shop_settings wallet.budgets orders.product_photos orders.invoice_numbers
-      features.shops features.changes placement.crossings placement.gates placement.shops placement.copies placement.switches
-      placement.arrivals
+      onboarding.staff_settings reports.accounts reports.books reports.emails reports.hours reports.items reports.loads
+      reports.shops risk.assessments risk.shop_settings wallet.budgets orders.product_photos orders.invoice_numbers
+      features.shops features.changes placement.crossings placement.gates placement.shops placement.copies
+      placement.switches placement.arrivals
     ].freeze
 
     # A shop that has any of these cannot move yet: selling this way needs

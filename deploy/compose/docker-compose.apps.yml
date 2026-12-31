@@ -88,6 +88,8 @@ services:
     command: ["bin/core"]
     environment:
       <<: *ruby-env
+      # Reports come from here when it is there and up to date, and from CockroachDB otherwise.
+      CLICKHOUSE_URL: &clickhouse http://jwallet:${CLICKHOUSE_PASSWORD:-local-only}@clickhouse:8123
       # One token per service allowed to call core (see .env.example).
       CORE_TOKEN_EDGE_API: ${CORE_TOKEN_EDGE_API:-local-only-edge-api-caller-token}
       CORE_TOKEN_ORCHESTRATOR: ${CORE_TOKEN_ORCHESTRATOR:-local-only-orchestrator-caller-token}
@@ -106,6 +108,15 @@ services:
     <<: [*ruby-app, *worker-health]
     image: jwallet/core:dev
     command: ["bin/stripe-settlements"]
+
+  # Copies the ledger into ClickHouse for the shops' reports (docs/architecture/0032).
+  core-reports-feed:
+    <<: [*ruby-app, *worker-health]
+    image: jwallet/core:dev
+    command: ["bin/reports-feed"]
+    environment:
+      <<: *ruby-env
+      CLICKHOUSE_URL: *clickhouse
 
   # Seals every journal into a log that can only grow (docs/architecture/0023-the-books-are-sealed.md).
   core-ledger-log:

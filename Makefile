@@ -19,7 +19,7 @@ ENGINE  := docker compose -f deploy/compose/docker-compose.yml -f deploy/compose
 LOADGEN := ADMIN_DATABASE_URL=$${ADMIN_DATABASE_URL:-postgresql://root@localhost:26257/jwallet?sslmode=disable} \
            CORE_TOKEN_LOADGEN=$${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}
 
-.PHONY: up down reset demo stack stack-down observe kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill fraud-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down cells-up cells-specs cells-break cells-busy cells-down feature-drill mesh-drill mesh-kill-drill lint security tamper-drill engine engine-down engine-simulate engine-mistakes engine-drill engine-bench shadow shadow-mistakes
+.PHONY: up down reset demo stack stack-down observe profile kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill fraud-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down cells-up cells-specs cells-break cells-busy cells-down regions regions-drill regions-speed regions-torture regions-down feature-drill permissions mesh-drill mesh-kill-drill lint security tamper-drill engine engine-down engine-simulate engine-mistakes engine-drill engine-bench reports-drill shadow shadow-mistakes
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -40,9 +40,12 @@ demo:          ## everything with six months of invented shops and people; open 
 	$(DEMO) up -d --build --wait demo
 	@echo "The demo is at http://localhost:3000/demo (the first start takes a few minutes to live through six months)"
 
-observe:       ## make stack, plus dashboards, alerts, logs and traces (observability/)
+observe:       ## make stack, plus dashboards, alerts, logs, traces and profiles (observability/)
 	$(MAKE) stack OBSERVE=1
 	@echo "grafana http://localhost:3030  prometheus http://localhost:9090  alertmanager http://localhost:9093"
+
+profile:       ## which code and which queries used the processor lately (needs make observe), ARGS="--service core"
+	@observability/profile.py $(ARGS)
 
 stack-down:    ## stop every service, keep data
 	$(STACK) down --remove-orphans
@@ -64,6 +67,9 @@ check-migrations: ## can every migration run on a live system, and run again aft
 
 tamper-drill:  ## change the past of our own books in ten ways, and see who notices (3 min)
 	test/ledger_log/attack.sh
+
+reports-drill: ## kill the feed, ClickHouse and Kafka while payments run, and judge every report (3 min)
+	test/reports/drill.sh
 
 check-queries: ## does any query read a whole table that keeps growing? (5 min)
 	db/check_queries.sh
@@ -87,10 +93,13 @@ proto:         ## lint protos and regenerate the committed Ruby code
 	cd proto && buf lint && buf format --diff --exit-code
 	proto/generate.sh
 
+permissions:   ## write docs/permissions.md from the rules for who may do what
+	cd ruby/gems/jwallet-policy && bundle install --quiet && bundle exec bin/policy page > page.tmp && mv page.tmp ../../../docs/permissions.md
+
 test: test-ruby test-python test-web test-observability test-sdks
 
 test-ruby:
-	@for d in ruby/gems/jwallet-shared ruby/gems/jwallet-telemetry ruby/gems/jwallet-ops ruby/core ruby/orchestrator ruby/stripe_bridge ruby/edge_api ruby/webhook_dispatcher ruby/mailer ruby/demo; do \
+	@for d in ruby/gems/jwallet-shared ruby/gems/jwallet-telemetry ruby/gems/jwallet-policy ruby/gems/jwallet-ops ruby/core ruby/orchestrator ruby/stripe_bridge ruby/edge_api ruby/webhook_dispatcher ruby/mailer ruby/demo; do \
 		echo "== $$d"; (cd $$d && bundle install --quiet && bundle exec rspec) || exit 1; done
 
 test-python:
@@ -223,6 +232,21 @@ cells-busy:    ## overload one cell: do shops leave it by themselves? (needs mak
 
 cells-down:    ## delete the three databases
 	test/cells/run.sh down
+
+regions:       ## one database over three simulated regions, and a copy of core in each (test/regions/README.md)
+	test/regions/run.sh up
+
+regions-drill: ## lose each region, and two at once, while customers pay (needs make regions)
+	test/regions/run.sh lose
+
+regions-speed: ## what being ready to lose a region costs a payment (needs make regions)
+	test/regions/run.sh speed
+
+regions-torture: ## break regions, the cables between them and clocks at random, and judge every answer (needs make regions; SEED=1,2 DURATION=120)
+	test/regions/run.sh torture
+
+regions-down:  ## stop the regions and delete their database
+	test/regions/run.sh down
 
 lint:
 	cd ruby && bundle exec rubocop . ../sdks

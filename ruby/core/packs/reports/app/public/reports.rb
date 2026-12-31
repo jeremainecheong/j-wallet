@@ -35,36 +35,28 @@ module Reports
   def sales(db, merchant_id:, from:, to:, compare_from: nil, compare_to: nil, currency: nil, item_limit: ITEM_LIMIT, **filters)
     merchant_id = Merchants.find!(db, merchant_id)[:id]
     check_filters!(**filters)
-    state = ready(db, merchant_id)
-    to = [to, state[:today]].min
-    from = [from, to].min
-    check_days!(from, to)
-    currencies = currencies(db, merchant_id)
-    currency ||= currencies.first
-    span = lambda do |first, last, cut_at = nil|
-      Span.new(db, merchant_id:, state:, from: first, to: last, cut_at:, currency:, **filters)
+    Source.open(db, merchant_id) do |source|
+      sales_from(source, db, merchant_id, from:, to:, compare_from:, compare_to:, currency:, item_limit:, **filters)
     end
-    before = compare_from && before(db, state, to - from, to, compare_from..(compare_to || compare_from))
-    found = Sales.new(span.call(from, to), before && span.call(*before), item_limit: item_limit.clamp(1, MOST_ITEMS)).call
-    found.merge(from:, to:, currency:, currencies:, compare_from: before&.first, compare_to: before&.at(1),
-                today: state[:today], time_zone: state[:time_zone])
   end
 
   # A statement of the days from..to: what jwallet held for the shop before and
   # after them, by account, and the sales report of the days in between. They
   # add up, or it raises: opening + kept - payouts = closing.
   def statement(db, merchant_id:, from:, to:, currency: nil)
-    report = sales(db, merchant_id:, from:, to:, currency:)
-    from, to, currency = report.values_at(:from, :to, :currency)
     merchant_id = Merchants.find!(db, merchant_id)[:id]
-    ends = Statement.ends(db, merchant_id:, state: Rollup.state(db, merchant_id), from:, to:, currency:)
-    totals = report[:totals]
-    # Money goes on moving while today is added up.
-    if to < report[:today] && ends[:opening] + totals[:kept] - totals[:payouts] != ends[:closing]
-      raise DoesNotAddUp, "the statement of #{merchant_id} for #{from} to #{to} does not add up"
-    end
+    Source.open(db, merchant_id) do |source|
+      report = sales_from(source, db, merchant_id, from:, to:, currency:)
+      from, to, currency = report.values_at(:from, :to, :currency)
+      ends = Statement.ends(source.span(from: Statement::BEGINNING, to:, currency:), from:)
+      totals = report[:totals]
+      # Money goes on moving while today is added up, unless it is all as of one moment.
+      if (source.still? || to < report[:today]) && ends[:opening] + totals[:kept] - totals[:payouts] != ends[:closing]
+        raise DoesNotAddUp, "the statement of #{merchant_id} for #{from} to #{to} does not add up"
+      end
 
-    report.merge(ends)
+      report.merge(ends)
+    end
   end
 
   # The days from..to as entries for a bookkeeping program, one a DAY or one
@@ -74,10 +66,10 @@ module Reports
 
     merchant_id = Merchants.find!(db, merchant_id)[:id]
     check_days!(from, to)
-    state = ready(db, merchant_id)
     currency ||= currencies(db, merchant_id).first
-    span = Span.new(db, merchant_id:, state:, from:, to: [to, state[:today]].min, currency:)
-    { entries: Journal.new(span, by:).call, currency: }
+    Source.open(db, merchant_id) do |source|
+      { entries: Journal.new(source.span(from:, to: [to, source.today].min, currency:), by:).call, currency: }
+    end
   end
 
   # {time_zone:, today:}: what day it is at the shop.
@@ -150,10 +142,20 @@ module Reports
      WHERE COALESCE(l.amount, 0) <> COALESCE(h.amount, 0)
   SQL
 
-  # Brings the shop up to date if that is quick, and says how far it got.
-  def ready(db, merchant_id)
-    Rollup.new(db, merchant_id, read: true).call(seconds: READER_SECONDS)
-    Rollup.state(db, merchant_id)
+  def sales_from(source, db, merchant_id, from:, to:, compare_from: nil, compare_to: nil, currency: nil, item_limit: ITEM_LIMIT,
+                 **filters)
+    to = [to, source.today].min
+    from = [from, to].min
+    check_days!(from, to)
+    currencies = currencies(db, merchant_id)
+    currency ||= currencies.first
+    before = compare_from && before(db, source.state, to - from, to, compare_from..(compare_to || compare_from))
+    spans = [[from, to], before].compact.map do |first, last, cut_at|
+      source.span(from: first, to: last, cut_at:, currency:, **filters)
+    end
+    found = Sales.new(*spans, item_limit: item_limit.clamp(1, MOST_ITEMS)).call
+    found.merge(from:, to:, currency:, currencies:, compare_from: before&.first, compare_to: before&.at(1),
+                today: source.today, time_zone: source.state[:time_zone])
   end
 
   def currencies(db, merchant_id)
@@ -191,5 +193,5 @@ module Reports
   rescue ArgumentError
     raise InvalidRequest, "after is not a page of these"
   end
-  private_class_method :ready, :currencies, :before, :check_days!, :check_filters!, :time!
+  private_class_method :sales_from, :currencies, :before, :check_days!, :check_filters!, :time!
 end

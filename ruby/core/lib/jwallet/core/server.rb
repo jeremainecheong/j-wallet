@@ -52,6 +52,7 @@ require_relative "features_service"
 require_relative "database_errors"
 require_relative "caller_auth"
 require_relative "request_origin"
+require_relative "reports_metrics"
 require_relative "risk_metrics"
 require_relative "group_metrics"
 require_relative "reserve"
@@ -59,6 +60,7 @@ require_relative "feature_watch"
 require_relative "right_cell"
 require_relative "tape_recorder"
 require_relative "tape_service"
+require_relative "near_data"
 
 module Jwallet
   module Core
@@ -111,6 +113,8 @@ module Jwallet
         Jwallet::Shared::FieldCipher.default
         ::Risk.mode
         ::Risk.observer = RiskMetrics
+        ::Reports::Analytics.observer = ReportsMetrics
+        ::Reports::Analytics.use_clickhouse
         Jwallet::Shared::GroupCommit.observer = GroupMetrics
         WebhookDispatcher.secrets
         ::Features.observer = FeatureWatch::Observer
@@ -119,6 +123,7 @@ module Jwallet
         @server.handle(@health)
         (@services || SERVICES.map { it == TapeService ? it.new(@tape) : it.new }).each { |service| @server.handle(service) }
         @health.set_status_for_services(Grpc::Health::V1::HealthCheckResponse::ServingStatus::SERVING, "", SERVICE_NAME)
+        NearData.start(@health)
         mark_not_serving_on_exit
         Telemetry.logger.info(event: "core.listening", port: @port)
         @server.run_till_terminated_or_interrupted(%w[INT TERM])

@@ -30,13 +30,14 @@ CORE_TOKEN_ORCHESTRATOR=$(key)
 CORE_TOKEN_LOADGEN=$(key)
 CORE_TOKEN_SHADOW=$(key)
 LEDGER_LOG_KEY=$(key)
+CLICKHOUSE_PASSWORD=$(key)
 STRIPE_WEBHOOK_SECRET=whsec_$(key)
 EOF
     mv "$KEYS.new" "$KEYS"
   )
 fi
-# Servers older than the ledger log, and than shadow testing.
-for name in LEDGER_LOG_KEY CORE_TOKEN_SHADOW; do
+# Servers older than the ledger log, shadow testing or ClickHouse.
+for name in LEDGER_LOG_KEY CORE_TOKEN_SHADOW CLICKHOUSE_PASSWORD; do
   grep -q "^$name=" "$KEYS" || echo "$name=$(openssl rand -hex 32)" >>"$KEYS"
 done
 
@@ -90,7 +91,7 @@ if [[ "${BUILD:-1}" != 0 ]]; then
 fi
 
 log "starting the databases and queues"
-"${compose[@]}" up -d --wait cockroach kafka redis temporal-postgres temporal
+"${compose[@]}" up -d --wait cockroach clickhouse kafka redis temporal-postgres temporal
 db/migrate.sh migrations
 db/migrate.sh seeds
 db/changefeeds.sh

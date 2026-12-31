@@ -8,7 +8,7 @@ module Jwallet
         SELECT u.email FROM onboarding.merchants m
           JOIN accounts.memberships ms ON ms.organisation_id = m.organisation_id
           JOIN accounts.users u ON u.id = ms.user_id
-         WHERE m.id = ? AND ms.role IN ('OWNER', 'ADMIN')
+         WHERE m.id = ? AND ms.role IN ?
          ORDER BY u.email
       SQL
 
@@ -22,7 +22,7 @@ module Jwallet
       # The shop's owners and admins; without a team, the person who opened it,
       # else its support address. Empty before the merchant has applied.
       def merchant_emails(db, merchant_id)
-        team = db.fetch(TEAM, merchant_id).select_map(:email)
+        team = db.fetch(TEAM, merchant_id, Jwallet::Policy.team_roles_that_may("hear.by_email")).select_map(:email)
         return team unless team.empty?
 
         representative = db[Sequel[:onboarding][:people]].where(merchant_id:, relationship: "representative").select_map(:email)

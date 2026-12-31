@@ -9,7 +9,7 @@ module App
   #   PATCH   /:id change them; without a pin the old one stays
   #   DELETE  /:id they leave; their past sales keep their name
   class StaffController < BaseController
-    before_action { @organisation = require_permission!(request.get? ? "business.view" : "team.manage", "location.run") }
+    before_action { @organisation = permitted! }
 
     def index
       people = staff.list_staff(V1::ListStaffRequest.new(merchant_id:, within:), deadline:).staff

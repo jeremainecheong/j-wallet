@@ -80,9 +80,10 @@ token=""
 key="$(openssl rand -hex 32)"
 umask 077
 # The copies' own tokens: no token of the running services works there, and none of these works here.
+# They do not get ClickHouse either: it holds the sales of the running books, not those of a copy.
 printf 'CORE_TOKEN_%s=%s\n' EDGE_API "${key}e" ORCHESTRATOR "${key}o" LOADGEN "${key}l" >"${work}/tokens"
 { if [[ -n "${from}" ]]; then cat "${from}/settings"; else docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "${live_core}"; fi |
-    grep -vE '^(PATH|HOME|DATABASE_URL|SECOND_DATABASE_URL|CORE_TOKEN_[A-Z_]+|CORE_GRPC_PORT|SERVICE|STRIPE_SECRET_KEY|STRIPE_WEBHOOK_SECRET|RESEND_API_KEY|SMTP_URL|GEM_HOME|BUNDLE_[A-Z_]+|RUBY_[A-Z_0-9]+|LANG)=' || true
+    grep -vE '^(PATH|HOME|DATABASE_URL|SECOND_DATABASE_URL|CORE_TOKEN_[A-Z_]+|CORE_GRPC_PORT|SERVICE|STRIPE_SECRET_KEY|STRIPE_WEBHOOK_SECRET|RESEND_API_KEY|SMTP_URL|CLICKHOUSE_[A-Z_]+|GEM_HOME|BUNDLE_[A-Z_]+|RUBY_[A-Z_0-9]+|LANG)=' || true
   cat "${work}/tokens"; } >"${work}/old.env"
 cat "${work}/old.env" "${NEW_ENV:-/dev/null}" >"${work}/new.env"
 live_network=bridge live_address=/tape

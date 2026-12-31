@@ -17,7 +17,7 @@ RSpec.describe "Sales tax settings", type: :request do
     allow(tax).to receive_messages(get_tax_settings: settings, update_tax_settings: settings, save_tax_rate: settings,
                                    archive_tax_rate: settings)
     sign_in_as(:owner)
-    member_of_organisation(:owner, permissions: %w[account.manage])
+    member_of_organisation(:owner)
   end
 
   it "shows them" do
@@ -50,7 +50,7 @@ RSpec.describe "Sales tax settings", type: :request do
   end
 
   it "lets the rest of the team look, not touch" do
-    member_of_organisation(:viewer, permissions: [])
+    member_of_organisation(:viewer)
     get base, headers: session_headers
     expect(response).to have_http_status(:ok)
     delete "#{base}/rates/r-1", headers: session_headers

@@ -151,6 +151,58 @@ export function Tampering() {
   );
 }
 
+// What was stopped of the attacks that spread out (docs/scorecard.md, "Fraud across payments"), in per cent. Core alone stopped nothing.
+const SPREAD_OUT: [string, number][] = [
+  ["A stolen card, once at each of many shops", 90],
+  ["Many accounts emptied from one network", 67],
+  ["Card money gathered by one person, or handed out", 67],
+  ["Money passed along from account to account", 60],
+];
+
+export function Thieves() {
+  return (
+    <Picture says="How much of what the thieves tried was stopped, in 20 made-up attacks of each kind. The ring is core by itself, the dot is core with Flink. In the first kind no honest guests were paying at the time, which makes it an easy one.">
+      <ul className="space-y-6">
+        {SPREAD_OUT.map(([name, stopped]) => (
+          <li key={name}>
+            <p className="flex items-baseline justify-between gap-4 text-[0.95rem]">
+              <span>{name}</span>
+              <span className="tabular shrink-0">
+                <span className="text-muted-foreground">0% to </span>
+                <span className="font-medium">{stopped}%</span>
+              </span>
+            </p>
+            <span aria-hidden className="relative mx-1.5 mt-2 block h-4">
+              <span className="bg-border absolute inset-x-0 top-1/2 h-px" />
+              <span className="bg-foreground absolute top-1/2 left-0 h-0.5 -translate-y-1/2" style={{ width: share(stopped, 100) }} />
+              <span className="border-foreground bg-background absolute top-1/2 left-0 size-3 -translate-1/2 rounded-full border-2" />
+              <span className="bg-foreground absolute top-1/2 size-3 -translate-1/2 rounded-full" style={{ left: share(stopped, 100) }} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Picture>
+  );
+}
+
+// Longest bar for the largest figure.
+function Bars({ rows }: { rows: { name: string; figure: number; best?: boolean }[] }) {
+  const most = Math.max(...rows.map(({ figure }) => figure));
+  return (
+    <ul className="space-y-6">
+      {rows.map(({ name, figure, best }) => (
+        <li key={name}>
+          <p className="flex items-baseline justify-between gap-4">
+            <span className="text-[0.95rem]">{name}</span>
+            <span className="tabular font-medium">{figure.toLocaleString("en-US")}</span>
+          </p>
+          <span aria-hidden className={cn("mt-2 block h-5 rounded-r-[4px]", best ? "bg-foreground" : "bg-foreground/45")} style={{ width: share(figure, most) }} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function Speeds() {
   const rows = [
     { name: "Each by itself", figure: 108 },
@@ -160,17 +212,20 @@ export function Speeds() {
   ];
   return (
     <Picture says="Payments a second in the middle one of three rounds, on one machine with 4 processors. The last bar is a separate test with years of business in the books.">
-      <ul className="space-y-6">
-        {rows.map(({ name, figure, best }) => (
-          <li key={name}>
-            <p className="flex items-baseline justify-between gap-4">
-              <span className="text-[0.95rem]">{name}</span>
-              <span className="tabular font-medium">{figure}</span>
-            </p>
-            <span aria-hidden className={cn("mt-2 block h-5 rounded-r-[4px]", best ? "bg-foreground" : "bg-foreground/45")} style={{ width: share(figure, 754) }} />
-          </li>
-        ))}
-      </ul>
+      <Bars rows={rows} />
+    </Picture>
+  );
+}
+
+export function Ledgers() {
+  const rows = [
+    { name: "CockroachDB, through our own code", figure: 3_770 },
+    { name: "Our ledger, on the usual Python", figure: 14_860 },
+    { name: "Our ledger, on Python that uses every processor", figure: 50_526, best: true },
+  ];
+  return (
+    <Picture says="Payments written down a second with 300 people paying at once, on one machine with 4 processors. Only the books: who paid, who got it, and our fee.">
+      <Bars rows={rows} />
     </Picture>
   );
 }

@@ -32,6 +32,7 @@ RSpec.describe Jwallet::Shared::Remembered, :db do
     types = "SELECT 1::INT2 AS a, 2.5::FLOAT8 AS b, true AS c, 1.25::DECIMAL AS d, " \
             "'2026-01-02 03:04:05.123456+00'::TIMESTAMPTZ AS e"
     expect(bulk.read(db, row: bulk::Reading.of(types))).to eq(row: db.fetch(types).all)
+    expect(bulk.read(db, row: bulk::Reading.of(types, plain: true))).to eq(row: db.fetch(types).map(&:values))
   end
 
   it "takes out only the arrays, so that the same statement has the same text however many rows it has" do

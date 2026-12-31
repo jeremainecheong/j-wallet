@@ -10,7 +10,6 @@ module Reports
   module Emails
     TABLE = Sequel[:reports][:emails]
     EVERY = %w[DAY WEEK MONTH].freeze
-    PERMISSION = "business.view"
     BATCH = 200
     # Yesterday's figures are no use tomorrow.
     USEFUL_HOURS = { "DAY" => 16, "WEEK" => 72, "MONTH" => 240 }.freeze
@@ -70,7 +69,7 @@ module Reports
         # Someone else sent it, or it was turned off a moment ago.
         next unless mine.where(next_at: row[:next_at]).for_update.first
 
-        reader = Accounts::Members.reader(db, merchant_id:, user_id:, permission: PERMISSION)
+        reader = Accounts::Members.reader(db, merchant_id:, user_id:, action: "reports.receive")
         next mine.delete unless reader
 
         mine.update(next_at: next_at(db, merchant_id, every))
@@ -85,7 +84,7 @@ module Reports
     def next_at(db, merchant_id, unit) = db.fetch(NEXT, unit, merchant_id).get
 
     def reader!(db, merchant_id, user_id)
-      Accounts::Members.reader(db, merchant_id:, user_id:, permission: PERMISSION) or
+      Accounts::Members.reader(db, merchant_id:, user_id:, action: "reports.receive") or
         raise InvalidRequest, "this person cannot see the shop's reports"
     end
     private_class_method :send!, :next_at, :reader!

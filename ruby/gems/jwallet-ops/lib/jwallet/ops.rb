@@ -2,6 +2,7 @@
 
 require "graphql"
 require "json"
+require "jwallet/policy"
 require "sequel"
 
 # Read-only ops console: customer timelines, fraud reviews, reconciliation exceptions,

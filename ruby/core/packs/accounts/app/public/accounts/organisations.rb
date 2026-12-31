@@ -36,7 +36,7 @@ module Accounts
     def rename(db, user_id:, organisation_id:, name:)
       name = Accounts.normalize_name(name, "business name")
       Jwallet::Shared::Db.transaction(db) do
-        Access.require!(db, "account.manage", user_id:, organisation_id:)
+        Access.require!(db, "organisation.rename", user_id:, organisation_id:)
         db[ORGANISATIONS].where(id: organisation_id).update(name:)
         db[Merchants::TABLE].where(organisation_id:).update(name:)
         Audit.record!(db, organisation_id:, user_id:, action: "organisation.renamed", detail: { name: })

@@ -82,3 +82,10 @@ Three changes brought that to 447, and none of them made small books slower:
 - **Groups may take 0.6 seconds, not 0.3.** When each lookup takes longer, groups that had to be done in 0.3 became small, and small groups cost more for
   each payment. People wait less this way, because the queue is shorter: 28% more payments.
 - **One lookup for all shops of a group**, where it was one for each shop that core had not seen before.
+
+## The fourth step: the fraud check
+
+Once we could [see which code is busy](0034-we-can-see-which-code-is-busy.md), the fraud check turned out to be more than half of core's work for a payment. It read
+eleven columns of up to 50 earlier checks for each customer and made Ruby objects of them all. Now it reads the few it needs, as plain arrays. On small
+books that took one machine from 641 to 734 payments a second, the middle of five rounds in turns. The machine was slower that day than for the
+second step, so do not compare the 734 with the 754 above. What is left in core is spread thinly.

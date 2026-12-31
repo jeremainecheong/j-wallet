@@ -20,13 +20,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Location } from "@/lib/merchant/locations";
-import type { Invite, Member, Role } from "@/lib/team/types";
+import type { Invite, Member } from "@/lib/team/types";
 import { RolePicker } from "./RolePicker";
 import { useToastAction } from "./useToastAction";
 
 const noSubscribe = () => () => {};
 
-export function InviteDialog({ actorRole, locations }: { actorRole: Role; locations: Location[] }) {
+export function InviteDialog({ managesOwners, locations }: { managesOwners: boolean; locations: Location[] }) {
   const [state, action, pending] = useActionState(inviteMember, null);
   const dialog = useDialogState(state, pending);
   const invite = dialog.shown?.ok ? dialog.shown.invite : null;
@@ -71,7 +71,7 @@ export function InviteDialog({ actorRole, locations }: { actorRole: Role; locati
               <Label htmlFor="invite-email">Email</Label>
               <Input id="invite-email" name="email" type="email" placeholder="kim@company.com" autoComplete="off" required />
             </div>
-            <RolePicker actorRole={actorRole} defaultValue="developer" locations={locations} />
+            <RolePicker managesOwners={managesOwners} defaultValue="developer" locations={locations} />
             <FormError state={dialog.shown} />
             <DialogFooter>
               <Button type="submit" disabled={pending}>
@@ -133,7 +133,7 @@ export function PendingInviteActions({ invite }: { invite: Invite }) {
   );
 }
 
-export function MemberDialog({ member, actorRole, locations }: { member: Member; actorRole: Role; locations: Location[] }) {
+export function MemberDialog({ member, managesOwners, locations }: { member: Member; managesOwners: boolean; locations: Location[] }) {
   const name = member.name || member.email;
   const [state, action, pending] = useToastAction(changeRole, `${name}'s role is saved`);
   const [removed, remove, removing] = useToastAction(removeMember, `${name} is off the team`);
@@ -186,7 +186,7 @@ export function MemberDialog({ member, actorRole, locations }: { member: Member;
               <DialogDescription>Changes apply within seconds, wherever they are signed in.</DialogDescription>
             </DialogHeader>
             <input type="hidden" name="memberId" value={member.id} />
-            <RolePicker actorRole={actorRole} defaultValue={member.role} locations={locations} limitedTo={member.locations} />
+            <RolePicker managesOwners={managesOwners} defaultValue={member.role} locations={locations} limitedTo={member.locations} />
             <FormError state={dialog.shown} />
             <DialogFooter className="sm:justify-between">
               <Button type="button" variant="ghost" className="text-destructive hover:text-destructive" disabled={busy} onClick={() => setConfirming(true)}>

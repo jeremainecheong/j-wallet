@@ -37,7 +37,7 @@ module App
       render_error(503, "api_error", "service_unavailable", "Billing is not available right now. Try again in a moment.")
     end
 
-    before_action { @organisation = require_permission!(request.get? ? "business.view" : "billing.manage") }
+    before_action { @organisation = permitted! }
 
     def show
       plans = CoreClient.billing.list_plans(V1::ListPlansRequest.new, deadline:).plans

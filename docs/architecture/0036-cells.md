@@ -1,4 +1,4 @@
-# 0032. jwallet can be split into cells, and shops leave a busy one by themselves
+# 0036. jwallet can be split into cells, and shops leave a busy one by themselves
 
 Status: accepted (2026-12-31)
 
@@ -80,7 +80,7 @@ They come home when home would be at most 40% busy with them, after ten minutes 
 - A shop leaves about a third of its work behind: money leaving the wallets of its customers.
 - Nothing is shared, and that includes the [switches for features](0027-features-have-switches.md): staff turn a feature off in each cell.
 - How well a cell is shut off depends on how much goes between them. With four in five customers paying where their wallet is, nobody in the healthy
-  cells noticed anything. With one in three, up to a third of them had to ask again in the half minute after a frozen cell woke up, because everybody who
+  cells noticed anything. With one in three, nearly two in five had to ask again just after a frozen cell woke up, because everybody who
   had waited came back at once. No money was wrong.
 - When all cells are busy, nobody moves (`balance.stuck` in the mover's log). Then it takes another cell.
 - A new way to change a shop's money still has to go through `Placement`. How to run cells and test them: [test/cells](../../test/cells/README.md).

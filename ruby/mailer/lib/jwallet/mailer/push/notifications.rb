@@ -30,9 +30,7 @@ module Jwallet
         }.freeze
 
         # Who on a team hears about what: nobody learns from a notification what their role hides from them.
-        ROLES = { "orders" => %w[OWNER ADMIN DEVELOPER SUPPORT VIEWER MANAGER CASHIER],
-                  "sales" => %w[OWNER ADMIN DEVELOPER SUPPORT VIEWER], "payouts" => %w[OWNER ADMIN],
-                  "disputes" => %w[OWNER ADMIN DEVELOPER SUPPORT] }.freeze
+        ROLES = %w[orders sales payouts disputes].to_h { [it, Jwallet::Policy.team_roles_that_may("hear.#{it}")] }.freeze
 
         REQUEST = <<~SQL
           SELECT r.id, r.requester_id, r.payer_email, r.amount AS amount_minor, r.currency, r.status, r.expires_at,

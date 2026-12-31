@@ -83,5 +83,5 @@ the money goes back to the wallet. A refund comes home the same way.
 
 ## Since then
 
-[0032](0032-cells.md) (2026-12-31) builds on this. A copy now ignores a change it has heard before, because a changefeed that restarts inside the database may
+[0036](0036-cells.md) (2026-12-31) builds on this. A copy now ignores a change it has heard before, because a changefeed that restarts inside the database may
 repeat old ones. And while no switch is near, the copy at the old home is written every two seconds instead of at once, which spares a busy database.

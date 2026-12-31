@@ -4,4 +4,9 @@
 # - call: OrdersService/GetOrder        # or books, for what is in the tables afterwards. * stands for anything
 #   field: answer.order.fee_minor
 #   reason: The fee now includes the tip.
-[]
+- call: AccountsService/AuthenticateSession
+  field: answer.access.status
+  reason: Core now says whether the shop is active, so that edge_api can ask the rules about it (decision 0033).
+- call: AccountsService/*
+  field: answer*permissions*
+  reason: Owners have a new permission, owners.manage.

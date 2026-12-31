@@ -277,6 +277,30 @@ tests:
         exp_samples:
           - { labels: 'ALERTS{alertname="FeatureSwitchesStale", alertstate="firing", instance="core:9394", severity="warn"}', value: 1 }
 
+  - name: a copy for the reports that stopped is noticed, one that is seconds behind is not
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_reports_feed_moment_seconds', values: "0+60x10 600x20" }
+    alert_rule_test:
+      - { eval_time: 14m, alertname: ReportsCopyBehind }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="ReportsCopyBehind", alertstate="firing"})
+        eval_time: 25m
+        exp_samples: [{ value: 1 }]
+
+  - name: one shop whose copy differs is noticed at once, and a report that waits for a new shop is not
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_reports_feed_differences_total', values: "0x5 1x5" }
+      - { series: 'jwallet_reports_answered_total{source="ledger", reason="behind"}', values: 0+100x40 }
+      - { series: 'jwallet_reports_answered_total{source="ledger", reason="failed"}', values: 0x40 }
+    alert_rule_test:
+      - { eval_time: 40m, alertname: ReportsCopyRefused }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="ReportsCopyDiffers", alertstate="firing"})
+        eval_time: 7m
+        exp_samples: [{ value: 1 }]
+
   - name: an event kept from Kafka warns, and stops once it is let through
     interval: 1m
     input_series:

@@ -4,6 +4,7 @@ source "https://rubygems.org"
 
 ruby "~> 4.0"
 
+gem "jwallet-policy", path: "../gems/jwallet-policy"
 gem "jwallet-shared", path: "../gems/jwallet-shared"
 gem "jwallet-telemetry", path: "../gems/jwallet-telemetry"
 gem "karafka", "~> 2.6"

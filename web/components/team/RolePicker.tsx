@@ -8,17 +8,17 @@ import type { Location } from "@/lib/merchant/locations";
 import { assignableRoles, worksAtLocations } from "@/lib/team/roles";
 import type { Role } from "@/lib/team/types";
 
-type Props = { actorRole: Role; defaultValue: Role; locations: Location[]; limitedTo?: string[] | null };
+type Props = { managesOwners: boolean; defaultValue: Role; locations: Location[]; limitedTo?: string[] | null };
 
 // Every role with what it can do, so nobody has to look that up. Someone who works at the tills can be kept to some locations.
-export function RolePicker({ actorRole, defaultValue, locations, limitedTo }: Props) {
+export function RolePicker({ managesOwners, defaultValue, locations, limitedTo }: Props) {
   const [role, setRole] = useState(defaultValue);
   return (
     <div className="grid gap-5">
       <fieldset className="grid gap-2">
         <legend className="mb-2 text-sm font-medium">Role</legend>
         <RadioGroup name="role" value={role} onValueChange={(value) => setRole(value as Role)} className="gap-1.5">
-          {assignableRoles(actorRole).map((one) => (
+          {assignableRoles(managesOwners).map((one) => (
             <label
               key={one.value}
               className="has-data-[state=checked]:border-primary has-data-[state=checked]:bg-accent/50 hover:bg-accent/40 flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2.5 transition-colors"

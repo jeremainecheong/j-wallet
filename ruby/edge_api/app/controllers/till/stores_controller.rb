@@ -9,8 +9,6 @@ module Till
   class StoresController < BaseController
     include AtTheStore
 
-    self.write_permission = "till.sell"
-
     TEXTS = { slug: :slug, about: :about, address: :address, pickup_note: :pickup_note, photo: :photo_id, location: :location_id,
               time_zone: :time_zone }.freeze
     NUMBERS = %i[prep_minutes slot_minutes slot_limit days_ahead].freeze
@@ -18,7 +16,6 @@ module Till
     MAX_DATES = 60
 
     # Whoever stands at the counter may say how busy it is; the rest is for managers.
-    before_action(only: :update) { allowed!(%w[payments.manage]) }
     before_action(only: %i[pause prep]) { store_here! }
 
     def show = render_store(shop)

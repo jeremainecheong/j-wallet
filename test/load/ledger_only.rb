@@ -5,6 +5,7 @@
 # (docs/scorecard.md). Uses core's own Ledger.book, with as many payments in a transaction as GROUP says.
 #
 #   cd ruby/core && GROUP=100 LANES=4 SECONDS=10 bundle exec ruby ../../test/load/ledger_only.rb
+#   TIMES=FILE  also writes how many were recorded after each 20 ms, for /demo/race
 
 require "bundler/setup"
 $LOAD_PATH.unshift(File.expand_path("../../ruby/core/lib", __dir__))
@@ -53,7 +54,8 @@ def lane(buyers, shops, fees, until_)
     end
     began = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     record("bench_payment", entries)
-    waits << (Process.clock_gettime(Process::CLOCK_MONOTONIC) - began)
+    ended = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    waits << [ended - began, ended]
   end
   waits
 end
@@ -77,8 +79,14 @@ readers = buyers.each_slice((BUYERS / LANES.to_f).ceil).map do |own|
   writer.close
   reader
 end
-waits = readers.flat_map { Marshal.load(it.read) }.sort # rubocop:disable Security/MarshalLoad -- from our own processes
+done = readers.flat_map { Marshal.load(it.read) } # rubocop:disable Security/MarshalLoad -- from our own processes
 took = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
+waits = done.map(&:first).sort
+if ENV["TIMES"]
+  ticks = done.map { |_, ended| ((ended - start) / 0.02).floor }.tally
+  counts = (0..ticks.keys.max).reduce([]) { |all, tick| all << ((all.last || 0) + (ticks.fetch(tick, 0) * GROUP)) }
+  File.write(ENV["TIMES"], JSON.generate({ every: 20, counts: }))
+end
 puts format("%<lanes>d lanes, %<group>4d payments in a transaction: %<rate>6d payments/s; " \
             "a transaction takes %<median>.1f / %<slow>.1f ms",
             lanes: LANES, group: GROUP, rate: waits.size * GROUP / took, median: 1000 * waits[waits.size / 2],

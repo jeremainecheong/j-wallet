@@ -1,4 +1,4 @@
-# Logs, metrics, traces, alerts and dashboards inside the cluster. Requests
+# Logs, metrics, traces, profiles, alerts and dashboards inside the cluster. Requests
 # about 0.4 CPU and 1 GiB; stays under 3.5 GiB at its limits. Configuration comes from /observability, the
 # same files Compose uses. Grafana: user admin, password in Secret grafana-admin.
 apiVersion: kustomize.config.k8s.io/v1alpha1
@@ -10,6 +10,7 @@ resources:
   - alertmanager.yaml
   - loki.yaml
   - tempo.yaml
+  - pyroscope.yaml
   - alloy.yaml
   - grafana.yaml
   - monitor.yaml
@@ -19,6 +20,7 @@ configMapGenerator:
     behavior: merge
     literals:
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://alloy:4318
+      - PYROSCOPE_SERVER_ADDRESS=http://pyroscope:4040
 
 patches:
   # Temporal's own metrics, and those of its SDK inside our workers.

@@ -11,5 +11,6 @@ Gem::Specification.new do |spec|
   spec.add_dependency "opentelemetry-exporter-otlp", "~> 0.37"
   spec.add_dependency "opentelemetry-sdk", "~> 1.14"
   spec.add_dependency "prometheus-client", "~> 5.0"
+  spec.add_dependency "pyroscope", "~> 1.1"
   spec.metadata["rubygems_mfa_required"] = "true"
 end
