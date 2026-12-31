@@ -68,7 +68,7 @@ same `Frame`. The first two use the services below; cheating runs in the visitor
 
 ## One payment across the map
 
-[/demo/map](../../web/app/demo/map/page.tsx) and the first guided step send one real payment and show when each part had it.
+[/engineering](../../web/app/engineering/page.tsx) and the first guided step send one real payment and show when each part had it.
 
 1. `POST /trips` leaves an order for a packet of seeds and starts a trace (`Trips`). In shared mode a visitor gets six, then one every 20
    seconds, and everybody together thirty, then one every four.
@@ -107,8 +107,9 @@ spending more than they have.
   every two and a half minutes, which bounds the ledger lines a day can add.
 - Each burst ends with one `canonical-burst-line` in the log.
 
-To put a result from elsewhere on the page, add a row to `web/lib/demo/measured.ts` with the machine and the command. A new idea
-goes in `web/components/engine/Ideas.tsx` with its credit.
+Results from other machines are on [/engineering](../../web/app/engineering/page.tsx). To add one, put a row in
+`web/lib/demo/measured.ts` with the machine and the command: it shows at the end of the page by itself. A story of its own goes in
+`web/components/engineering/stories.ts`, with its picture and whom the idea came from.
 
 ## Settings
 

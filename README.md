@@ -176,7 +176,7 @@ Behind the counter there is more to try:
 
 | Page | What you can do there |
 | --- | --- |
-| [The map](https://j-wallet.duckdns.org/demo/map) | Send one payment and see when each part of the system had it |
+| [Engineering marvels](https://j-wallet.duckdns.org/engineering) | Send one payment across the map of the system, then read what keeps it right, fast and open, each with its measured result |
 | [Engine](https://j-wallet.duckdns.org/demo/engine) | Fire up to 500 payments at once, break things on purpose, and watch the total hold |
 | [Moving a shop](https://j-wallet.duckdns.org/demo/move) | Watch a real move to another database, recorded while customers were paying |
 | [The sealed books](https://j-wallet.duckdns.org/books) | See the signed record that nobody can change afterwards |

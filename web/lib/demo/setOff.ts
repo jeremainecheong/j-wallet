@@ -1,4 +1,4 @@
-// Pays the order of a trip across the map (/demo/map) the way checkout does: as Ines, through edge_api, in a trace that
+// Pays the order of a trip across the map (/engineering) the way checkout does: as Ines, through edge_api, in a trace that
 // every service on the way reports its part of.
 import "server-only";
 import { context, propagation, ROOT_CONTEXT, SpanStatusCode, trace } from "@opentelemetry/api";

@@ -7,7 +7,7 @@ import { Row } from "./Row";
 
 // The machinery behind the app, a page for each part of it.
 const PAGES = [
-  { href: "/demo/map", title: "The map", text: "What each part is for, and how long it had your payment.", drawing: <Trip /> },
+  { href: "/engineering", title: "Engineering marvels", text: "The map of every part, and what keeps it right, fast and open.", drawing: <Trip /> },
   { href: "/demo/engine", title: "The engine", text: "Up to 500 payments at once, four ways to make them go wrong.", drawing: <Rosette /> },
   { href: "/books", title: "The sealed record", text: "Check a real payment on your own device.", drawing: <Seals /> },
   { href: "/demo/move", title: "The shop move", text: "The whole recording, there and back.", drawing: <Across /> },
