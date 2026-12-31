@@ -311,7 +311,7 @@ function Balance({
   onRefresh: () => void;
 }) {
   return (
-    <div>
+    <div className="min-w-0">
       <div className="text-muted-foreground flex h-9 items-center gap-1">
         <p>{staleSince ? `Last known balance, ${asOf(staleSince)}` : "Available balance"}</p>
         <Button variant="ghost" size="icon" className="text-muted-foreground" aria-label="Refresh balance" disabled={refreshing} onClick={onRefresh}>
