@@ -1,0 +1,53 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+// What core was just asked and what it answered, for trying a new version on the same requests before it takes over
+// (docs/architecture/0031-a-new-version-must-give-the-same-answers.md). Only the caller "shadow" may read it.
+service TapeService {
+  // What finished after a place on the tape. Core records while somebody reads, and forgets what they have read.
+  rpc ReadTape(ReadTapeRequest) returns (ReadTapeResponse);
+}
+
+message ReadTapeRequest {
+  // The tape_id and next of the page before. Empty for the first page, which starts the recording.
+  string tape_id = 1;
+  int64 after = 2;
+}
+
+message ReadTapeResponse {
+  // Changes when core starts again or the recording had stopped: whatever happened in between was not recorded.
+  string tape_id = 1;
+  int64 next = 2;
+  repeated TapeEntry entries = 3;
+  // How many calls were left out so far because the reader was too slow.
+  int64 lost = 4;
+  // Everything that finished before this moment has been read, once there are no more entries.
+  int64 recorded_until_unix_nanos = 5;
+  bool more = 6;
+}
+
+// One call. It holds whatever the request held, so it is kept in memory only.
+message TapeEntry {
+  // For example "jwallet.core.v1.OrdersService" and "PayWithWallet".
+  string service = 1;
+  string rpc = 2;
+  // Which service asked. Never its token.
+  string caller = 3;
+  bytes request = 4;
+  // One of the two: the answer, or how it was refused.
+  bytes response = 5;
+  TapeRefusal refusal = 6;
+  int64 started_at_unix_nanos = 7;
+  int64 ended_at_unix_nanos = 8;
+  // The hashes core compares for fraud checks (x-risk-address, x-risk-device).
+  string risk_address = 9;
+  string risk_device = 10;
+}
+
+message TapeRefusal {
+  // The gRPC status code.
+  int32 code = 1;
+  string error_code = 2;
+  string message = 3;
+}
