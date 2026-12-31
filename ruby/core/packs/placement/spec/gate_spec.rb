@@ -13,7 +13,7 @@ RSpec.describe Placement::Gate, :db do
   let(:second) { clusters.last }
 
   def import(at: home.db.get(Placement::Clusters::NOW))
-    copy = Placement::Copy.new(second.db, db, merchant)
+    copy = Placement::Copy.new(second.db, Placement::Clusters.own(db), merchant)
     copy.import(at) { Placement::Import.new(db, copy, at:).call }
   end
 
@@ -51,7 +51,7 @@ RSpec.describe Placement::Gate, :db do
 
   it "keeps a mover that slept through a switch from writing to the shop" do
     asleep = home.db.get(Placement::Clusters::NOW)
-    copy = Placement::Copy.new(second.db, db, merchant)
+    copy = Placement::Copy.new(second.db, Placement::Clusters.own(db), merchant)
     overtaken = raise_error(Placement::Overtaken)
     expect { copy.import(asleep) { import and Placement::Import.new(db, copy, at: asleep).call } }.to overtaken
 

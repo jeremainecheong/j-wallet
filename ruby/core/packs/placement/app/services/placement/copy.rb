@@ -18,9 +18,10 @@ module Placement
 
     attr_reader :db, :merchant_id
 
-    def initialize(db, home, merchant_id)
+    # from: the cluster it is copied from, nil where nothing is written.
+    def initialize(db, from, merchant_id)
       @db = db
-      @home = home
+      @from = from
       @merchant_id = merchant_id
     end
 
@@ -72,7 +73,7 @@ module Placement
 
     # Adds or replaces rows. Must run inside a transaction.
     def write(table, rows)
-      Visitors.open!(@db, @home, rows.filter_map { it["wallet_id"] }.uniq) if table.name == "payments.payments"
+      Visitors.open!(@db, @from, rows.filter_map { it["wallet_id"] }.uniq) if table.name == "payments.payments"
       return write_postings(table, rows) if table.name == "ledger.postings"
 
       insert(table, rows)

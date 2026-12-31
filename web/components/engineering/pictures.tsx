@@ -1,5 +1,6 @@
 // One picture for each story on /engineering. The figures are from docs/scorecard.md and docs/architecture, where each test is described.
 import type { CSSProperties } from "react";
+import busyCell from "@/lib/demo/cellsBusy.json";
 import recording from "@/lib/demo/moveRecording.json";
 import { cn } from "@/lib/utils";
 
@@ -452,6 +453,35 @@ export function Moving() {
           <span>The new one</span>
         </p>
       </div>
+    </Picture>
+  );
+}
+
+// How busy each cell's database was in the recording of /demo/cells.
+export function Load() {
+  const [from, to] = [busyCell.phases[0].from / 1000, busyCell.phases.at(-1)!.to / 1000];
+  const x = (at: number) => ((at - from) / (to - from)) * 100;
+  const line = (cell: "a" | "b" | "c") => busyCell.load.filter(({ at }) => at >= from).map((row, i) => `${i ? "L" : "M"}${x(row.at).toFixed(2)} ${(100 - row[cell] * 100).toFixed(1)}`).join("");
+  const first = x(busyCell.moves[0].at / 1000);
+  return (
+    <Picture says="How busy three databases were in a real run of a minute and a half. The dark line is the cell that got six times its customers, the pale ones are the other two. Each upright line is a shop that left it by itself.">
+      <p className="relative h-7 text-sm">
+        <span className="absolute font-medium whitespace-nowrap" style={{ left: `${first}%` }}>
+          Shops leave
+        </span>
+      </p>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="h-64 w-full border-b md:h-72" role="img" aria-label="The busy cell rises to 91 percent, and comes down towards the others after three shops have left">
+        {busyCell.moves.map(({ at }) => (
+          <line key={at} x1={x(at / 1000)} x2={x(at / 1000)} y1="0" y2="100" stroke="var(--foreground)" opacity="0.3" vectorEffect="non-scaling-stroke" />
+        ))}
+        {(["b", "c", "a"] as const).map((cell) => (
+          <path key={cell} d={line(cell)} fill="none" stroke="var(--foreground)" opacity={cell === "a" ? 1 : 0.35} strokeWidth={cell === "a" ? 3 : 2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        ))}
+      </svg>
+      <p className="text-muted-foreground flex justify-between pt-2 text-xs">
+        <span>A normal day</span>
+        <span>Six times the customers, up to the end</span>
+      </p>
     </Picture>
   );
 }

@@ -87,6 +87,14 @@ the test none of 3,938 requests failed during 8 switches, and killing the mover 
 ([0025](0025-a-shop-can-change-databases-while-it-sells.md), [scorecard](../scorecard.md#moving-a-busy-shop-to-another-database)). So far
 only for shops whose sales are orders paid from a wallet.
 
+## One part can break without the rest noticing
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/cells-dark.svg"><img src="../images/cells-light.svg" width="100%" alt="jwallet as three cells. The caller, edge_api, holds the router itself: it reads from an id in which cell it was made, lets at most 16 calls wait for one cell, and stops asking a cell that does not answer. Each cell has its own core, its own mover and its own CockroachDB, and shares nothing. Cell A is too busy, so its mover asks cell B for room, copies a shop there and switches it over while it sells. Money from a wallet in one cell to a shop in another crosses in three steps. Nothing stands in the middle that could take all three down."></picture>
+
+jwallet can run as several cells, each a complete copy with its own database, shops and wallets. In the test one of three was killed, then frozen, then
+had only its database frozen. All 834 payments that needed nothing from it were answered at the first try. A cell that is too busy sends shops to the
+others by itself ([0037](0037-cells.md), [scorecard](../scorecard.md#three-cells-one-of-them-in-trouble)). The live demo is a single cell.
+
 ## Events are never dropped
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/events-dark.svg"><img src="../images/events-light.svg" width="100%" alt="Core writes the business change and an outbox row in one transaction. Two CockroachDB changefeeds publish the rows to two Kafka topics, keyed so that one entity&#x27;s events stay in order. webhook_dispatcher writes one delivery for each endpoint, claims it with a 60 second lease and sends it signed, with up to 20 tries over about three days. mailer writes one row for each message and sends it through Resend, SMTP or Web Push."></picture>

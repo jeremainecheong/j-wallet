@@ -73,6 +73,24 @@ export function Trip() {
   );
 }
 
+// Three cells with shops in them, one of them dark.
+export function Honeycomb() {
+  const cells: [number, number, boolean][] = [[36, 20, false], [20, 48, true], [52, 48, false]];
+  const edge = (x: number, y: number) => Array.from({ length: 6 }, (_, i) => `${(x + Math.sin((i * Math.PI) / 3) * 16).toFixed(1)} ${(y - Math.cos((i * Math.PI) / 3) * 16).toFixed(1)}`).join("L");
+  return (
+    <g {...line}>
+      {cells.map(([x, y, dark]) => (
+        <g key={x} opacity={dark ? 0.5 : 1}>
+          <path d={`M${edge(x, y)}Z`} strokeDasharray={dark ? "2 3" : undefined} />
+          {[-5, 5].map((side) => (
+            <circle key={side} cx={x + side} cy={y} r="2.5" fill={dark ? "none" : "currentColor"} />
+          ))}
+        </g>
+      ))}
+    </g>
+  );
+}
+
 export function Page() {
   return (
     <g {...line}>

@@ -23,6 +23,19 @@ module Placement
 
   class InvalidRequest < StandardError; end
 
+  # What was asked for is kept in another cell, and only there.
+  class WrongCell < StandardError
+    attr_reader :cell
+
+    def initialize(cell)
+      @cell = cell
+      super("this belongs to cell #{cell}")
+    end
+  end
+
+  # A cell's database does not answer: Sequel::DatabaseDisconnectError, and safe to repeat.
+  Unreachable = Reach::Unreachable
+
   # Another mover took over the shop meanwhile. This one starts again from
   # what the databases say.
   class Overtaken < StandardError; end
@@ -53,7 +66,7 @@ module Placement
   def refund(home, **id)
     write(home, **id) do |cluster|
       result = yield(cluster.db)
-      Homecoming.new(home, cluster).after_refund(**id) unless cluster.home?
+      Homecoming.new(home, cluster).after_refund(**id) unless Clusters.alone?
       result
     end
   end
@@ -61,12 +74,42 @@ module Placement
   # Finishes what a stopped process left halfway: payments sent across and
   # refunds on their way home. Returns how many. Run by bin/mover.
   def sweep(home, older_than: 30)
-    Clusters.others.sum { Homecoming.new(home, it).call } + Crossing.settle_old(home, older_than:)
+    return 0 if Clusters.alone?
+
+    # Each cell has a mover of its own, which looks after the visitors there.
+    clusters = Clusters.cells? ? [Clusters.own(home)] : Clusters.others
+    brought, = Clusters.ask(clusters) { Homecoming.new(home, it).call }
+    brought.sum + Crossing.settle_old(home, older_than:)
   end
 
   # Daily work that goes through every shop, on each cluster in turn: yields its
-  # database. A cluster only touches the shops that live on it.
-  def each_other(&) = Clusters.others.map(&:db).each(&)
+  # database. A cluster only touches the shops that live on it. Cells each do their own.
+  def each_other(&) = Clusters.cells? ? [] : Clusters.others.map(&:db).each(&)
+
+  # Runs the block as one of the requests that callers wait for. Only a few of them at a time may have to do
+  # with the same other cell, so that a slow one does not keep everybody waiting here (Reach).
+  def request(&) = Reach.request(&)
+
+  # Raises WrongCell when a wallet lives in another cell and only visits this one.
+  # Its balance here says nothing.
+  def check_wallet!(home, wallet_id)
+    return if Clusters.alone?
+
+    made = Clusters.made(home, wallet_id)
+    # Only ids from before there were cells do not say.
+    elsewhere = made ? (made.name unless made.home?) : Visitors.lives_on(home, wallet_id)
+    raise WrongCell, elsewhere if elsewhere
+  end
+
+  # Raises WrongCell when a shop's settings are kept in another cell.
+  def check_shop!(home, merchant_id)
+    made = Clusters.made(home, merchant_id)
+    raise WrongCell, made.name if made && !made.home?
+  end
+
+  # Moves shops off this cell while it is too busy, and back when there is room.
+  # For bin/mover, one for each cell. busy: called for how busy its database is, 0 to 1.
+  def keeper(home, busy:, **) = Keeper.new(home, busy:, **)
 
   # Asks for a shop to live on the named cluster. bin/mover does the work.
   # Raises InvalidRequest with everything that stands in the way.
@@ -78,11 +121,15 @@ module Placement
   # Compares every row of a shop on both clusters and what the clusters owe
   # each other. For when nothing is under way. Returns what is wrong: {} is good.
   def differences(home, merchant_id)
-    away = Clusters.others.first
+    cluster = home[Plan::SHOPS].where(merchant_id:).get(:cluster)
+    away = cluster ? Clusters.named(home, cluster) : Clusters.others.first
     { rows: Catalog::PARTS.reduce({}) { |all, part| all.merge(Audit.differences(home, away.db, merchant_id, part:)) },
-      owed: Audit.owed(home, away.db) }.reject { |_, found| found.empty? }
+      owed: Audit.owed(*Clusters.all(home).map(&:db)) }.reject { |_, found| found.empty? }
   end
 
-  # [{merchant_id:, wanted:, lives_on:, behind:}] for the shops being looked after.
+  # [{merchant_id:, wanted:, cluster:, lives_on:}] for the shops being looked after.
   def status(home) = Plan.all(home)
+
+  # The same without asking the clusters where each one lives.
+  def wanted(home) = Plan.wanted(home)
 end

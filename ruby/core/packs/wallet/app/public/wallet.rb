@@ -132,7 +132,7 @@ module Wallet
 
   # Returns the new wallet's id, or nil if the owner already has one.
   def create(db, owner_id:, currency:)
-    wallet_id = SecureRandom.uuid
+    wallet_id = Jwallet::Shared::Ids.lasting
     account_id = Ledger.open_account(db, owner_type: "wallet", owner_id: wallet_id, purpose: "available", currency:)
     claimed = db[WALLETS].insert_conflict(target: %i[owner_id currency]).returning(:id)
                          .insert(id: wallet_id, owner_id:, currency:, ledger_account_id: account_id)

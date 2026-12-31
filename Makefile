@@ -19,7 +19,7 @@ ENGINE  := docker compose -f deploy/compose/docker-compose.yml -f deploy/compose
 LOADGEN := ADMIN_DATABASE_URL=$${ADMIN_DATABASE_URL:-postgresql://root@localhost:26257/jwallet?sslmode=disable} \
            CORE_TOKEN_LOADGEN=$${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}
 
-.PHONY: up down reset demo stack stack-down observe profile kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill fraud-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down regions regions-drill regions-speed regions-torture regions-down feature-drill permissions mesh-drill mesh-kill-drill queue-drill lint security tamper-drill engine engine-down engine-simulate engine-mistakes engine-drill engine-bench reports-drill shadow shadow-mistakes
+.PHONY: up down reset demo stack stack-down observe profile kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill fraud-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down cells-up cells-specs cells-break cells-busy cells-down regions regions-drill regions-speed regions-torture regions-down feature-drill permissions mesh-drill mesh-kill-drill queue-drill lint security tamper-drill engine engine-down engine-simulate engine-mistakes engine-drill engine-bench reports-drill shadow shadow-mistakes
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -220,6 +220,21 @@ feature-drill: ## measure how fast a feature switch works, and break the fast wa
 
 move-down:     ## delete the two clusters
 	test/move/run.sh down
+
+cells-up:      ## three cells of jwallet, each with a database of its own (test/cells/README.md)
+	test/cells/run.sh up
+
+cells-specs:   ## the specs that need several cells (needs make cells-up)
+	test/cells/run.sh specs
+
+cells-break:   ## break one cell in three ways: do customers of the others notice? (needs make cells-up)
+	test/cells/run.sh break
+
+cells-busy:    ## overload one cell: do shops leave it by themselves? (needs make cells-up)
+	test/cells/run.sh busy
+
+cells-down:    ## delete the three databases
+	test/cells/run.sh down
 
 regions:       ## one database over three simulated regions, and a copy of core in each (test/regions/README.md)
 	test/regions/run.sh up

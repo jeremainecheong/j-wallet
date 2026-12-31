@@ -57,6 +57,7 @@ require_relative "risk_metrics"
 require_relative "group_metrics"
 require_relative "reserve"
 require_relative "feature_watch"
+require_relative "right_cell"
 require_relative "tape_recorder"
 require_relative "tape_service"
 require_relative "near_data"
@@ -95,11 +96,11 @@ module Jwallet
         # Outermost first: telemetry counts refused callers and sees the status
         # DatabaseErrors settles on. It never records call metadata (tokens).
         # DatabaseErrors stays last: it may run a call twice, and gRPC would skip
-        # whatever came after it the second time.
+        # whatever came after it the second time. FeatureWatch comes before
+        # RightCell: asking in the wrong cell is no fault of a feature.
         @tape = Tape.new
         interceptors = [Telemetry::Grpc::ServerInterceptor.new, auth, TapeRecorder.new(@tape), Reserve.new, RequestOrigin.new,
-                        FeatureWatch.new,
-                        DatabaseErrors.new]
+                        FeatureWatch.new, RightCell.new, DatabaseErrors.new]
         @server = GRPC::RpcServer.new(pool_size: Core.threads, poll_period: DRAIN_SECONDS, interceptors:,
                                       server_args: CONNECTIONS)
         @health = Grpc::Health::Checker.new

@@ -96,6 +96,7 @@ public.
 | **Feature switches** | A feature for one shop first, then for more, and off within half a second. One that keeps failing turns itself off | [`features`](../ruby/core/packs/features) |
 | **Audit log** | Who saw and changed what | [`audit`](../ruby/core/packs/audit) |
 | **Moving a shop** | To another database cluster and back, while it takes payments | [`placement`](../ruby/core/packs/placement) |
+| **Cells** | Several complete copies, each with its own shops and database. One can break without the others noticing, and shops leave a busy one by themselves | [`placement`](../ruby/core/packs/placement), [`test/cells`](../test/cells) |
 | **Service mesh** | On Kubernetes, encrypts what services say to each other and refuses whoever is not on the list | [`mesh`](../deploy/k8s/components/mesh) |
 | **Losing a region** | The database and core in three regions, and the next one takes over by itself. Practised with simulated regions, not switched on for the demo | [`test/regions`](../test/regions) |
 | **Demo world** | Invented shops and people that keep going by themselves, a guided way through it, and a tour that follows one sale through all three sides | [`ruby/demo`](../ruby/demo) |
@@ -105,4 +106,5 @@ public.
 | **Lose a whole region** | `/demo/region`: pick one of three simulated regions, and play back the recorded run in which it disappeared while customers paid | [`web/components/region`](../web/components/region) |
 | **Engine page** | `/demo/engine`: up to 500 payments at once, things to break on purpose, and a total that has to hold | [`web`](../web) |
 | **Recorded move** | `/demo/move`: a real move of a shop between databases, second by second | [`test/move`](../test/move) |
+| **Recorded cells** | `/demo/cells`: two real runs, one with a broken cell and one with a busy cell | [`test/cells`](../test/cells) |
 | **Public record** | `/books`: the signed log of every entry, for anybody to check | [`ledger_log`](../ruby/core/packs/ledger_log) |
