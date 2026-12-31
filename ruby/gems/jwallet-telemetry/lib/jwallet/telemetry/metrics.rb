@@ -72,6 +72,17 @@ module Jwallet
       )
       RISK_UNSAVED = REGISTRY.counter(:jwallet_risk_unsaved_total, docstring: "Fraud checks that could not be kept for later")
       LEDGER_LOG_SEALED = REGISTRY.counter(:jwallet_ledger_log_sealed_total, docstring: "Journals sealed into the ledger log")
+      REPORTS_FEED_MOMENT = REGISTRY.gauge(
+        :jwallet_reports_feed_moment_seconds, docstring: "Everything committed up to this time is in ClickHouse",
+                                              store_settings: SHARED ? { aggregation: :max } : {}
+      )
+      REPORTS_FEED_DIFFERENCES = REGISTRY.counter(
+        :jwallet_reports_feed_differences_total, docstring: "Shops whose rows in ClickHouse were not what the ledger says"
+      )
+      REPORTS_ANSWERED = REGISTRY.counter(
+        :jwallet_reports_answered_total, labels: %i[source reason],
+                                         docstring: "Reports by where they came from: clickhouse, or ledger and why"
+      )
       CORE_TURNED_AWAY = REGISTRY.counter(
         :jwallet_core_turned_away_total, labels: %i[rpc mode],
                                          docstring: "Lists and reports refused to keep threads for payments"
@@ -95,7 +106,9 @@ module Jwallet
       # A loss that never happened yet must still be visible as zero, so that
       # increase() sees the very first one.
       %i[look checkout act].each { |kind| TURNED_AWAY.increment(by: 0, labels: { kind: }) }
-      [DB_RETRIES, DB_EXHAUSTED, RISK_UNSAVED, LEDGER_LOG_SEALED].each { |counter| counter.increment(by: 0) }
+      [DB_RETRIES, DB_EXHAUSTED, RISK_UNSAVED, LEDGER_LOG_SEALED, REPORTS_FEED_DIFFERENCES].each do |counter|
+        counter.increment(by: 0)
+      end
       %w[payments orders].each { |name| GROUP_SPLITS.increment(by: 0, labels: { name: }) }
       %w[error fatal].each { |level| LOG_EVENTS.increment(by: 0, labels: { level: }) }
 
