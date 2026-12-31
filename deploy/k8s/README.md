@@ -12,6 +12,7 @@ deploy/k8s/
   components/test-switches/  test money and demo sign-in, for local and demo stacks only
   components/stripe-fake/  the offline Stripe fake, with every service pointed at it
   components/observability/  Grafana, Prometheus, Alertmanager, Loki, Tempo, Alloy and the money monitor (k3s)
+  components/fraud-watch/  Flink, looking for fraud across payments (docs/architecture/0028-fraud-across-payments.md)
   overlays/kind-sandbox/   NodePorts for kind, Stripe sandbox
   overlays/kind/           kind-sandbox with the offline Stripe fake instead (the default, used by CI)
   overlays/k3s/            Traefik Ingress on *.jwallet.localhost for single-node k3s
@@ -79,7 +80,7 @@ The scripts use plain kubectl, so they honour `KUBECONFIG`; set `KUBE_CONTEXT` t
   from a registry. `scripts/build-images.sh` builds them from `deploy/docker` (set `PLATFORM=linux/arm64`
   for the Graviton box). Overlays can retag with Kustomize `images:`. `web` finds edge-api
   through `EDGE_API_URL` when it runs.
-- **Kafka** is one KRaft broker reachable as `kafka:19092`, the address `db/changefeeds.sql` uses.
+- **Kafka** is one KRaft broker reachable as `kafka:19092`, the address `db/changefeeds/*.sql` use.
 - **Sizing.** Requests total about 1.5 CPU and 4 GiB, so the whole stack fits one `t4g.xlarge` with room for
   load tests.
 
