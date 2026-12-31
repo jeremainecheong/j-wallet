@@ -55,6 +55,16 @@ RSpec.describe Jwallet::WebhookDispatcher::DeliveryWorker, :db do
     worker.claim(10)
   end
 
+  it "finds a delivery that appeared behind where it had got to" do
+    claim_now
+    late = outbox_event(merchant_id:)
+    wd::Fanout.call(db, late)
+    db[wd::Tables::DELIVERIES].where(event_id: late.event_id).update(next_attempt_at: Sequel.lit("now() - INTERVAL '1 hour'"))
+
+    run_until(worker) { sent.any? }
+    expect(delivery(late.event_id, endpoint["id"])).to include(status: "SUCCEEDED")
+  end
+
   it "keeps running after a claim fails, for example while CockroachDB restarts" do
     w = running_worker(concurrency: 1)
     calls = 0

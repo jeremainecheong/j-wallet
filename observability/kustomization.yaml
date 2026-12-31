@@ -8,7 +8,7 @@ configMapGenerator:
   - name: prometheus-config
     files: [prometheus.yml=prometheus/prometheus.kubernetes.yml]
   - name: prometheus-rules
-    files: [prometheus/rules/money.yml, prometheus/rules/platform.yml, prometheus/rules/service-targets.yml]
+    files: [prometheus/rules/money.yml, prometheus/rules/platform.yml, prometheus/rules/service-targets.yml, prometheus/rules/releases.yml]
   - name: alertmanager-config
     # To be notified, use alertmanager.slack.yml or alertmanager.discord.yml
     # here and create Secret alertmanager-webhook with the key webhook-url.
@@ -17,8 +17,10 @@ configMapGenerator:
     files: [loki/loki.yml]
   - name: tempo-config
     files: [tempo/tempo.yml]
+  - name: pyroscope-config
+    files: [pyroscope/pyroscope.yml]
   - name: alloy-config
-    files: [alloy/traces.alloy, alloy/logs.alloy, alloy/kubernetes/source.alloy]
+    files: [alloy/traces.alloy, alloy/logs.alloy, alloy/profiles.alloy, alloy/kubernetes/source.alloy]
   - name: grafana-datasources
     files: [grafana/provisioning/datasources/datasources.yml]
   - name: grafana-dashboard-providers
@@ -30,3 +32,5 @@ configMapGenerator:
       - grafana/dashboards/payment.json
       - grafana/dashboards/infrastructure.json
       - grafana/dashboards/fraud.json
+      - grafana/dashboards/processor.json
+      - grafana/dashboards/releases.json

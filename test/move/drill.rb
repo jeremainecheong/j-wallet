@@ -21,6 +21,7 @@ require "jwallet/core"
 require_relative "traffic"
 require_relative "history"
 require_relative "recording"
+require_relative "books"
 
 class Drill
   TOKEN = SecureRandom.hex(16)
@@ -200,22 +201,9 @@ class Drill
     end
   end
 
-  # The same checks on both: every journal adds up to zero, every balance is
-  # the sum of its postings. Then what the clusters owe each other.
+  # The same checks on both, then what the clusters owe each other.
   def check_books
-    [["home", @home], ["second", @second]].flat_map do |name, db|
-      uneven = db["SELECT count(*) AS n FROM (SELECT 1 FROM ledger.postings GROUP BY journal_id HAVING sum(amount) <> 0)"].get(:n)
-      off = db[<<~SQL].get(:n)
-        SELECT count(*) AS n FROM (
-          SELECT ledger_account_id, sum(amount) AS amount FROM (
-            SELECT ledger_account_id, amount FROM ledger.balances UNION ALL
-            SELECT ledger_account_id, amount FROM ledger.balance_shards UNION ALL
-            SELECT ledger_account_id, -amount FROM ledger.postings)
-          GROUP BY ledger_account_id HAVING sum(amount) <> 0)
-      SQL
-      ["#{name}: #{uneven} journals do not add up to zero", "#{name}: #{off} balances are not the sum of their postings"]
-        .zip([uneven, off]).filter_map { |text, n| text if n.positive? }
-    end + differences.map { |what, found| "#{what} differ: #{found}" }
+    [["home", @home], ["second", @second]].flat_map { |name, db| Books.wrong(name, db) } + differences.map { |what, found| "#{what} differ: #{found}" }
   end
 
   # For the page at /demo/move.

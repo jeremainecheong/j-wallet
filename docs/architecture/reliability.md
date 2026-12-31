@@ -45,12 +45,40 @@ most one away at a time. Try it on one computer with `make copies`, and break it
 
 Kafka, Redis and Temporal still run as one copy each.
 
+## A whole region can go
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/regions-dark.svg"><img src="../images/regions-light.svg" width="100%" alt="One CockroachDB database over three regions: Singapore, Kuala Lumpur and Jakarta, 8, 17 and 26 milliseconds apart there and back. Each has a copy of core and two database servers. Every row has five copies: two in Singapore, two in Kuala Lumpur, one in Jakarta, and a commit needs three, so it has always left the region where it was made. A load balancer sends customers to the region that leads the ledger, Singapore. If it is lost, Kuala Lumpur leads and customers go there. The regions are simulated on one machine."></picture>
+
+Three servers in one place do not survive that place. [`db/regions.sql`](../../db/regions.sql) spreads the database over three regions,
+so that a payment is in two of them before anybody hears "paid", and core runs in each. When the region that leads is lost, the next one
+takes over by itself. Requests that got no answer are sent there with the same key.
+
+The regions, the distances between them and their loss are simulated on one computer: `make regions regions-drill`.
+
+| What was lost | Noticed for | Payments lost |
+| --- | --- | --- |
+| Either of the regions that do not lead | not noticed | 0 |
+| The region that leads | a wait of 6 to 10 s | 0 |
+| The region that leads, cut off from the others | a wait of 4 to 5 s | 0 |
+
+Two lost at once stop payments until one is back, and nothing confirmed is lost then either. Only core and the database are in every region
+so far ([0035](0035-losing-a-region-loses-nothing.md), [scorecard](../scorecard.md#losing-a-whole-region)).
+
 ## Releases nobody notices
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/release-dark.svg"><img src="../images/release-light.svg" width="100%" alt="A release. Migrations are checked first: they may not break the version that is running, and can be run again. A backup is taken, the new tables and columns are added, then one service at a time is replaced: the new copy has to be ready before the old one stops, and the old one finishes what it is doing. If a service does not come up, the release before is put back by itself. With one service at a time 1 of 13,931 first tries failed, against 69 of 12,525 all at once."></picture>
 
 [`release.sh`](../../deploy/k8s/scripts/release.sh) does all of it, and keeps the last three releases to go back to. The rules for database changes are in
 [`db`](../../db/README.md), and `make check-migrations` enforces them.
+
+### A few customers first
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/canary-dark.svg"><img src="../images/canary-light.svg" width="100%" alt="A gradual release on Kubernetes. Requests from the website and from shops go through Istio&#x27;s waypoint proxy, which sends 95% to the old version and 5% to the new one. Prometheus compares the two at the same moment: failed, refused and slow calls, crashes, and whether the books still add up. Argo Rollouts asks every 15 seconds. No worse eight times in a row: the new version goes to 25%, to 50%, to everybody. Worse twice in a row: the old version, which never stopped, has everything back within seconds. Too quiet to tell for half an hour: a person decides."></picture>
+
+A version can start well and still be wrong. On Kubernetes a new version of `core` or `edge_api` gets 5% of the requests first, and more only
+while it is no worse than the old one beside it. Seven versions broken on purpose were each stopped by themselves, and no payment was lost. How it decides is in
+[0038](0038-new-versions-prove-themselves.md), how to use it in [`deploy/k8s`](../../deploy/k8s/README.md#gradual-releases). The live demo runs on
+Compose and replaces one service at a time.
 
 ## A feature can be taken back
 
@@ -68,6 +96,14 @@ the test none of 3,938 requests failed during 8 switches, and killing the mover 
 ([0025](0025-a-shop-can-change-databases-while-it-sells.md), [scorecard](../scorecard.md#moving-a-busy-shop-to-another-database)). So far
 only for shops whose sales are orders paid from a wallet.
 
+## One part can break without the rest noticing
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/cells-dark.svg"><img src="../images/cells-light.svg" width="100%" alt="jwallet as three cells. The caller, edge_api, holds the router itself: it reads from an id in which cell it was made, lets at most 16 calls wait for one cell, and stops asking a cell that does not answer. Each cell has its own core, its own mover and its own CockroachDB, and shares nothing. Cell A is too busy, so its mover asks cell B for room, copies a shop there and switches it over while it sells. Money from a wallet in one cell to a shop in another crosses in three steps. Nothing stands in the middle that could take all three down."></picture>
+
+jwallet can run as several cells, each a complete copy with its own database, shops and wallets. In the test one of three was killed, then frozen, then
+had only its database frozen. All 834 payments that needed nothing from it were answered at the first try. A cell that is too busy sends shops to the
+others by itself ([0037](0037-cells.md), [scorecard](../scorecard.md#three-cells-one-of-them-in-trouble)). The live demo is a single cell.
+
 ## Events are never dropped
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/events-dark.svg"><img src="../images/events-light.svg" width="100%" alt="Core writes the business change and an outbox row in one transaction. Two CockroachDB changefeeds publish the rows to two Kafka topics, keyed so that one entity&#x27;s events stay in order. webhook_dispatcher writes one delivery for each endpoint, claims it with a 60 second lease and sends it signed, with up to 20 tries over about three days. mailer writes one row for each message and sends it through Resend, SMTP or Web Push."></picture>
@@ -77,7 +113,7 @@ moment in which the change is saved and the event is forgotten.
 
 ## Somebody finds out
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 68 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services and infrastructure."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. Ruby services say 19 times a second which line they are running, and CockroachDB which statement; Pyroscope adds it up. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 71 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services, infrastructure, fraud, releases and processor time."></picture>
 
 A payment is one trace from the button to the shop's server. Personal data is hidden before logs are stored. Money has a
 [watcher of its own](0009-self-hosted-observability.md) that reads the books, because every service can look healthy while a payment is stuck.

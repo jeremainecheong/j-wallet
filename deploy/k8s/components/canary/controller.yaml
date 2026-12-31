@@ -1,0 +1,132 @@
+# Argo Rollouts: replaces the pods of core, edge-api and web, and moves the traffic. If it stops,
+# customers notice nothing: the split stays as it was until it is back.
+#
+# Our own copy of the install rather than the project's, because it runs next to the money: it works
+# in this namespace only, and may not read our Secrets or change Deployments. The Gateway API plugin
+# comes from its image instead of being downloaded each time this pod starts.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: argo-rollouts
+  namespace: jwallet
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: argo-rollouts
+  namespace: jwallet
+rules:
+  - apiGroups: [argoproj.io]
+    resources: [rollouts, rollouts/status, rollouts/finalizers]
+    verbs: [get, list, watch, update, patch]
+  - apiGroups: [argoproj.io]
+    resources: [analysisruns, analysisruns/finalizers, experiments, experiments/finalizers]
+    verbs: [create, get, list, watch, update, patch, delete]
+  - apiGroups: [argoproj.io]
+    resources: [analysistemplates]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [replicasets]
+    verbs: [create, get, list, watch, update, patch, delete]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [create, get, list, watch, update, patch, delete]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch, update, patch]
+  - apiGroups: [""]
+    resources: [services]
+    verbs: [get, list, watch, patch]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses]
+    verbs: [get, list, watch]
+  - apiGroups: [gateway.networking.k8s.io]
+    resources: [httproutes, grpcroutes]
+    verbs: [get, list, watch, update, patch]
+  - apiGroups: [""]
+    resources: [events]
+    verbs: [create, update, patch]
+  - apiGroups: [coordination.k8s.io]
+    resources: [leases]
+    verbs: [create, get, update]
+  # Its own settings, and nobody else's.
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [argo-rollouts-config, argo-rollouts-notification-configmap]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [argo-rollouts-notification-secret]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: argo-rollouts
+  namespace: jwallet
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: argo-rollouts }
+subjects: [{ kind: ServiceAccount, name: argo-rollouts, namespace: jwallet }]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argo-rollouts-config
+  namespace: jwallet
+data:
+  trafficRouterPlugins: |-
+    - name: argoproj-labs/gatewayAPI
+      location: file:///plugins/rollouts-plugin-trafficrouter-gatewayapi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: argo-rollouts
+  namespace: jwallet
+  labels: { app.kubernetes.io/name: argo-rollouts, app.kubernetes.io/part-of: jwallet, jwallet.dev/tier: infra }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: argo-rollouts }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: argo-rollouts }
+    spec:
+      serviceAccountName: argo-rollouts
+      enableServiceLinks: false
+      securityContext: { runAsNonRoot: true, runAsUser: 999, runAsGroup: 999, seccompProfile: { type: RuntimeDefault } }
+      initContainers:
+        - name: gateway-api-plugin
+          image: ghcr.io/argoproj-labs/rollouts-plugin-trafficrouter-gatewayapi:v0.18.0
+          command: [cp, /bin/rollouts-plugin-trafficrouter-gatewayapi, /plugins/]
+          volumeMounts: [{ name: plugins, mountPath: /plugins }]
+          securityContext: &locked
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+      containers:
+        - name: argo-rollouts
+          image: quay.io/argoproj/argo-rollouts:v1.11.0
+          args: [--namespaced, --logformat=json]
+          ports:
+            - { name: metrics, containerPort: 8090 }
+            - { name: healthz, containerPort: 8080 }
+          livenessProbe:
+            httpGet: { path: /healthz, port: healthz }
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 10
+          readinessProbe:
+            httpGet: { path: /healthz, port: healthz }
+            periodSeconds: 5
+          securityContext: *locked
+          volumeMounts:
+            - { name: plugins, mountPath: /plugins, readOnly: true }
+            - { name: plugin-bin, mountPath: /home/argo-rollouts/plugin-bin }
+            - { name: tmp, mountPath: /tmp }
+          resources:
+            requests: { cpu: 10m, memory: 64Mi }
+            limits: { memory: 512Mi }
+      volumes:
+        - { name: plugins, emptyDir: {} }
+        - { name: plugin-bin, emptyDir: {} }
+        - { name: tmp, emptyDir: {} }

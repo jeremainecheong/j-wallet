@@ -46,7 +46,7 @@ repeated requests, a killed database.
 
 ## How it is built
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/system-dark.svg"><img src="docs/images/system-light.svg" width="100%" alt="The architecture of jwallet. Customers, shops and staff reach the Next.js website through an HTTPS proxy; a shop&#x27;s own server calls the REST API. Both end at edge_api on Rails, which keeps rate limits and sessions in Redis and calls core over gRPC. Core, in Ruby, is the only service that moves money and writes to CockroachDB. Temporal runs the long work: the orchestrator reports to core, and stripe_bridge is the only service that calls Stripe. Changefeeds publish committed changes to Kafka, from where webhook_dispatcher tells shops&#x27; servers and mailer tells people. Two more feed ledger-log, which seals every entry into a signed log, and reports-feed, which copies the ledger into ClickHouse for the shops&#x27; reports. The database also writes every change into the storage of the data lake, where Spark and Iceberg keep all of history. Python services read the database to check the books. Prometheus, Loki, Tempo and Grafana watch all of it."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/system-dark.svg"><img src="docs/images/system-light.svg" width="100%" alt="The architecture of jwallet. Customers, shops and staff reach the Next.js website through an HTTPS proxy; a shop&#x27;s own server calls the REST API. Both end at edge_api on Rails, which keeps rate limits and sessions in Redis and calls core over gRPC. Core, in Ruby, is the only service that moves money and writes to CockroachDB. Temporal runs the long work: the orchestrator reports to core, and stripe_bridge is the only service that calls Stripe. Changefeeds publish committed changes to Kafka, from where webhook_dispatcher tells shops&#x27; servers and mailer tells people. Two more feed ledger-log, which seals every entry into a signed log, and reports-feed, which copies the ledger into ClickHouse for the shops&#x27; reports. The database also writes every change into the storage of the data lake, where Spark and Iceberg keep all of history. Python services read the database to check the books. Prometheus, Loki, Tempo, Pyroscope and Grafana watch all of it."></picture>
 
 1. People and shops' servers arrive over HTTPS at the website or the REST API.
 2. `edge_api` decides who is asking and how often they may, then asks `core`. It holds no money state.
@@ -65,7 +65,7 @@ Four rules hold everywhere:
 4. **Three guarantees, three mechanisms.** Doing a request once, never spending the same money twice, and books that
    balance each have their own mechanism and their own tests.
 
-More in [Architecture](docs/architecture/README.md), with the reason for each of the 33 decisions.
+More in [Architecture](docs/architecture/README.md), with the reason for each of the 39 decisions.
 
 ### One payment, step by step
 
@@ -122,6 +122,10 @@ keep watch on certificates. A customer or a shop can check a payment on their ow
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/copies-dark.svg"><img src="docs/images/copies-light.svg" width="100%" alt="Running several copies on Kubernetes. A load balancer spreads visitors over two to four copies of web, edge_api and core, which Kubernetes adds when their processors pass 600 millicores. edge_api finds every copy of core through a headless service and takes turns. Core knows three CockroachDB servers, each on its own machine; every row is on all three and a commit needs two, so losing one loses nothing."></picture>
 
+**A whole region can go, too.** With the database in three, a payment is in two of them before anybody hears "paid".
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/regions-dark.svg"><img src="docs/images/regions-light.svg" width="100%" alt="One CockroachDB database over three regions: Singapore, Kuala Lumpur and Jakarta, 8, 17 and 26 milliseconds apart there and back. Each has a copy of core and two database servers. Every row has five copies: two in Singapore, two in Kuala Lumpur, one in Jakarta, and a commit needs three, so it has always left the region where it was made. A load balancer sends customers to the region that leads the ledger, Singapore. If it is lost, Kuala Lumpur leads and customers go there. The regions are simulated on one machine."></picture>
+
 | Choice | Why | More |
 | --- | --- | --- |
 | Double-entry ledger that cannot be edited | Every cent has a from and a to, and a mistake shows | [The books](docs/architecture/the-books.md) |
@@ -135,16 +139,19 @@ keep watch on certificates. A customer or a shop can check a payment on their ow
 | Reports added up in ClickHouse, with the last seconds from the ledger | A month of a shop with 1.5 million sales opens in 80 ms where it took 244, with the sale of a second ago in it. Stored days answer when ClickHouse cannot | [0031](docs/architecture/0032-reports-from-clickhouse.md) |
 | All of history in a data lake: [Iceberg](https://iceberg.apache.org) tables that [Spark](https://spark.apache.org) fills and asks | BIGLINE | [0039](docs/architecture/0039-a-lake-for-all-of-history.md) |
 | A shop moves to another database cluster while it takes payments, after [Stripe's design](https://stripe.dev/blog/how-stripes-document-databases-supported-99.999-uptime-with-zero-downtime-data-migrations) | A very busy shop can have its own database, and nobody sees the move | [0025](docs/architecture/0025-a-shop-can-change-databases-while-it-sells.md) |
+| Cells: complete copies that share nothing, after [AWS](https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html), and shops that leave a busy one by themselves, after [Google's Slicer](https://www.usenix.org/conference/osdi16/technical-sessions/presentation/adya) | One of three was broken in three ways, and all 834 payments in the other two got their answer at the first try | [0037](docs/architecture/0037-cells.md) |
 | Features have switches, for one shop or for all | A feature that misbehaves is off everywhere within half a second, by hand or by itself, and what customers hold still works | [0027](docs/architecture/0027-features-have-switches.md) |
 | Flink reads every card payment and transfer from Kafka, after an idea of [Stripe's](https://stripe.com/gb/blog/the-ml-flywheel-how-we-continually-improve-our-models-to-reduce-card-testing) | Fraud spread over many shops or accounts is seen a second later. No payment waits for it | [0028](docs/architecture/0028-fraud-across-payments.md) |
 | A service mesh, on Kubernetes | What services say to each other is encrypted, and a service that was broken into cannot reach the database. 1,263 forbidden connections tried, none got through | [0030](docs/architecture/0030-services-prove-who-they-are.md) |
+| Five copies of every row over three regions | Losing a whole region loses no payment. It costs each payment one trip to the next region, about 9 ms | [0035](docs/architecture/0035-losing-a-region-loses-nothing.md) |
 | Python without its global lock | Comparing 400,000 items with Stripe takes 0.7 s, 2.4 times faster than on one thread | [Speed](docs/architecture/performance.md#python-without-its-global-lock) |
 | Money rules checked in every order of events, with TLA+ | It found a payout that could have been given back although it was sent, before that ever happened | [Correctness](docs/correctness.md) |
-| A ledger engine of our own, beside the real one, after [TigerBeetle](https://tigerbeetle.com) | It records 13 times as many payments a second as the ledger in the database, is compared with it to the cent, and has to survive 218,000 made-up worlds full of disasters | [0029](docs/architecture/0029-a-ledger-engine-of-our-own.md) |
+| A ledger engine of our own, beside the real one, after [TigerBeetle](https://tigerbeetle.com) | It records about 10 times as many payments a second as the ledger in the database, confirms only what two machines have on disk, is compared with it to the cent, and has to survive 200,400 made-up worlds full of disasters | [0029](docs/architecture/0029-a-ledger-engine-of-our-own.md) |
 | A new version answers real requests on a private copy first, after [Diffy](https://blog.x.com/engineering/en_us/a/2015/diffy-testing-services-without-writing-tests), [Scientist](https://github.com/github/scientist) and [Stripe](https://stripe.com/blog/online-migrations) | One cent of difference from the running version, and the release stops before anybody meets it | [0031](docs/architecture/0031-a-new-version-must-give-the-same-answers.md) |
+| A new version gets 5% of the requests first | It goes away by itself when it is worse than the old one beside it. Seven versions broken on purpose were stopped with no payment lost | [0038](docs/architecture/0038-new-versions-prove-themselves.md) |
 | Who may do what in one place, in [Cedar](https://www.cedarpolicy.com) | 13 rules decide 195 actions, and no endpoint can forget to ask. An answer takes less than a microsecond and no network call | [0033](docs/architecture/0033-who-may-do-what-is-in-one-place.md) |
 | Queries tested against 20 million pretend rows | One that would read a whole table is refused before it is merged | [`db`](db/README.md) |
-| Self-hosted dashboards, logs and traces | A payment is one trace, and money has a watcher of its own | [Observability](observability/README.md) |
+| Self-hosted dashboards, logs, traces and profiles | A payment is one trace, money has a watcher of its own, and we see which code is busy | [Observability](observability/README.md) |
 
 [Speed and scale](docs/architecture/performance.md) · [Staying right when things break](docs/architecture/reliability.md) · [Security](docs/architecture/security.md)
 
@@ -165,6 +172,7 @@ Two questions: can the design go wrong in any order of events, and does the real
 | Killing `core` with 30 requests a second going through | Nobody noticed. 0 confirmed payments lost |
 | Killing the only database server | 4.5 seconds of waiting. 0 confirmed payments lost |
 | Killing, freezing and cutting off servers 65 times in 10 minutes, with their clocks set wrong | 5,525 confirmed payments, transfers and refunds. 0 lost, doubled or out of order |
+| Losing the leading one of three simulated regions while customers pay | 6.3 seconds without a payment, then the next region goes on. 0 of 1,178 lost |
 | Changing the books behind their back, in 10 ways | The [sealed log](docs/architecture/the-books.md) showed every one |
 | Moving a busy shop to another database, 8 times | 0 of 3,938 requests failed. Closed for at most 0.44 seconds |
 | Breaking the fast way of paying on purpose, with 200 buyers waiting | It switched itself off in 0.15 seconds. 16 had to try again, all 200 paid, none twice |
@@ -186,6 +194,9 @@ Behind the counter there is more to try:
 | Page | What you can do there |
 | --- | --- |
 | [Engineering marvels](https://j-wallet.duckdns.org/engineering) | Send one payment across the map of the system, then read what keeps it right, fast and open, each with its measured result |
+| [Follow the stolen money](https://j-wallet.duckdns.org/demo/thief) | Steal $240 and pass it on. Each transfer looks harmless, and Flink notices that together they are not |
+| [Race two ledgers](https://j-wallet.duckdns.org/demo/race) | 50,000 payments written down by CockroachDB and by our own ledger, a recorded run at its real speed |
+| [Lose a whole region](https://j-wallet.duckdns.org/demo/region) | Pick one of three simulated regions and see what customers notice, a recorded run for each |
 | [Engine](https://j-wallet.duckdns.org/demo/engine) | Fire up to 500 payments at once, break things on purpose, and watch the total hold |
 | [Moving a shop](https://j-wallet.duckdns.org/demo/move) | Watch a real move to another database, recorded while customers were paying |
 | [The sealed books](https://j-wallet.duckdns.org/books) | See the signed record that nobody can change afterwards |
@@ -204,7 +215,7 @@ minutes, because it lives through six months of invented business.
 | To | Run |
 | --- | --- |
 | Start with an empty platform | `make stack` |
-| Add dashboards, alerts, logs and traces | `make observe` |
+| Add dashboards, alerts, logs, traces and profiles | `make observe` |
 | Add fraud patterns across payments, in Flink | `make stack FRAUD_WATCH=1` |
 | Add the data lake, with all of history for Spark to ask | `make lake`, beside a running stack or demo |
 | Use the Stripe sandbox (keys in `.env`, see `.env.example`) | `make stack STRIPE=sandbox` |
@@ -246,6 +257,6 @@ minutes, because it lives through six months of invented business.
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/layers-dark.svg"><img src="docs/images/icons/layers-light.svg" width="20" alt=""></picture> | [`db`](db), [`proto`](proto) | Migrations, and the contracts between services |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/monitor-dark.svg"><img src="docs/images/icons/monitor-light.svg" width="20" alt=""></picture> | [`sdks`](sdks), [`integrations`](integrations/woocommerce), [`examples`](examples/shop) | Client libraries, the WooCommerce plugin, a sample shop |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/landmark-dark.svg"><img src="docs/images/icons/landmark-light.svg" width="20" alt=""></picture> | [`deploy`](deploy) | Compose, Kubernetes, [AWS](deploy/aws), and [free hosting on Oracle](deploy/oracle) |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/activity-dark.svg"><img src="docs/images/icons/activity-light.svg" width="20" alt=""></picture> | [`observability`](observability) | Dashboards, alerts, logs and traces |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/activity-dark.svg"><img src="docs/images/icons/activity-light.svg" width="20" alt=""></picture> | [`observability`](observability) | Dashboards, alerts, logs, traces and profiles |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/flaskconical-dark.svg"><img src="docs/images/icons/flaskconical-light.svg" width="20" alt=""></picture> | [`test`](test), [`proofs`](proofs) | Tests across services: chaos, load, stress, recovery. The money rules in TLA+ |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/bookopen-dark.svg"><img src="docs/images/icons/bookopen-light.svg" width="20" alt=""></picture> | [`docs`](docs) | Architecture, decisions, runbooks, measurements |

@@ -85,7 +85,7 @@ def tell(seed: int, story: bool) -> int:
     return 1 if error else 0
 
 
-def prove_it_notices(most: int = 3_000) -> int:
+def prove_it_notices(most: int = 10_000) -> int:
     """Puts each known mistake into the engine and counts how many worlds it takes to notice."""
     missed = 0
     with ProcessPoolExecutor() as pool:

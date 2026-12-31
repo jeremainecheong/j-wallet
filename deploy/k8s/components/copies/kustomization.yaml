@@ -49,6 +49,14 @@ patches:
       - op: replace
         path: /spec/replicas
         value: 2
+  # The email provider counts what the account sends, not each sender, so two share what one may (8 a second).
+  - target:
+      kind: Deployment
+      name: ^mail-sender$
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: MAIL_MAX_PER_SECOND, value: "4" }
   # On different machines where there are any.
   - target:
       kind: Deployment

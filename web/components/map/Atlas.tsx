@@ -17,6 +17,7 @@ const FRAMES: { zone: ZoneId; at: [x: number, y: number, width: number, height: 
   { zone: "money", at: [564, 352, 342, 156], name: 775 },
   { zone: "checks", at: [564, 542, 342, 168], name: 735 },
   { zone: "news", at: [920, 352, 160, 530], name: 1000 },
+  { zone: "watch", at: [1104, 352, 132, 156], name: 1170 },
 ];
 
 // The parts and the wires between them. The steps up to the one being told are lit, and the payment walks along that one's way.

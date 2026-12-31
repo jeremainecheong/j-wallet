@@ -1,7 +1,7 @@
 // The stories on /engineering: what the trouble is, what we did about it, and what came out. A story goes here once it has a
 // measured result (lib/demo/measured.ts), and its picture (pictures.tsx) shows numbers or steps that are true, never a mood.
 import type { ComponentType } from "react";
-import { Answers, Busy, Dots, Lost, Moving, Planted, Speeds, Tampering, Years } from "./pictures";
+import { Answers, Busy, Dots, Ledgers, Load, Lost, Moving, Planted, Regions, Speeds, Tampering, Thieves, Years } from "./pictures";
 
 type Credit = { title: string; by: string; href: string };
 export type Story = {
@@ -82,6 +82,21 @@ export const CHAPTERS: { title: string; stories: Story[] }[] = [
         try: { text: "Try to cheat by a cent", href: "/books" },
         credits: [LEDGER, { title: "RFC 9162, Certificate Transparency", by: "Ben Laurie, Eran Messeri and Rob Stradling", href: "https://www.rfc-editor.org/rfc/rfc9162.html" }],
       },
+      {
+        id: "thief",
+        title: "The thief every check lets through",
+        trouble: "We check each payment before money moves. A careful thief knows that, and spreads out: one stolen card at each of thirty shops, or money that hops through four accounts. Every single check is right to say it looks harmless.",
+        did: [
+          "So Flink reads all of those checks as one stream and remembers them across people, shops and networks. It looks for four patterns, and tells core what it found. The next payment that belongs to one is stopped, or waits for a person.",
+          "No payment waits for Flink, and without it everything goes on as before. It is not free: with the machine full, sending money takes 97 ms instead of 85. And the first steps of a pattern always go through.",
+        ],
+        picture: Thieves,
+        results: ["thief"],
+        try: { text: "Steal $240 and pass it on", href: "/demo/thief" },
+        credits: [
+          { title: "The ML flywheel: How we continually improve our models to reduce card testing", by: "Ryan Drapeau and Inayat Khosla, Stripe", href: "https://stripe.com/gb/blog/the-ml-flywheel-how-we-continually-improve-our-models-to-reduce-card-testing" },
+        ],
+      },
     ],
   },
   {
@@ -99,6 +114,22 @@ export const CHAPTERS: { title: string; stories: Story[] }[] = [
         results: ["together"],
         try: { text: "Fire 500 payments at once", href: "/demo/engine" },
         credits: [{ title: "Flat combining and the synchronization-parallelism tradeoff", by: "Danny Hendler, Itai Incze, Nir Shavit and Moran Tzafrir", href: "https://people.csail.mit.edu/shanir/publications/Flat%20Combining%20SPAA%2010.pdf" }],
+      },
+      {
+        id: "ledger",
+        title: "A ledger that can do nothing else",
+        trouble: "Much of the work in a payment is the database’s: it locks rows, plans queries and keeps indexes. It can do anything, and a ledger needs hardly any of it. So how quick is a program that only knows how to keep books?",
+        did: [
+          "We built one, in Python. The balances live in memory and one thread owns them, so there is nothing to wait for. Everything is written to a log on disk first, and whoever arrives meanwhile shares the next write. Then we tried to break it in made-up worlds, where the power goes in the middle of a write and a judge compares every answer.",
+          "No customer’s money depends on it. It can follow the real books and compare every balance with them. It says yes only once a second machine has the payment on its disk too, so nothing it confirmed is lost when one of the two breaks. A whole payment also has an order and a fraud check, so jwallet would not become 10 times faster with it.",
+        ],
+        picture: Ledgers,
+        results: ["ledger"],
+        try: { text: "Race it against the database", href: "/demo/race" },
+        credits: [
+          { title: "TigerBeetle", by: "the TigerBeetle team", href: "https://docs.tigerbeetle.com/about/architecture" },
+          { title: "Simulation and Testing", by: "the FoundationDB team", href: "https://apple.github.io/foundationdb/testing.html" },
+        ],
       },
       {
         id: "years",
@@ -137,6 +168,19 @@ export const CHAPTERS: { title: string; stories: Story[] }[] = [
         results: ["killed", "restore"],
       },
       {
+        id: "region",
+        title: "Lose a whole region",
+        trouble: "Three servers in one building survive a broken server. They do not survive the building: a flood, a cut cable, one wrong command.",
+        did: [
+          "So the books can be kept in three regions at once, and nobody hears yes until two of them have it. When the region that leads is gone, the next one takes over by itself, and whoever got no answer asks there, with the same key.",
+          "It is not free. Every payment waits for one trip to the next region, about 9 thousandths of a second, and a busy ledger does a sixth less. Lose two regions and everything stops, because one alone cannot know whether it is the last. Our regions were simulated, and the live demo is still a single server.",
+        ],
+        picture: Regions,
+        results: ["region"],
+        try: { text: "Pick a region to lose", href: "/demo/region" },
+        credits: [{ title: "Multi-region capabilities", by: "Cockroach Labs", href: "https://www.cockroachlabs.com/docs/stable/multiregion-overview" }],
+      },
+      {
         id: "moving",
         title: "Change the database under an open shop",
         trouble: "A shop outgrows its database. The usual way is to close for a night and move.",
@@ -153,6 +197,23 @@ export const CHAPTERS: { title: string; stories: Story[] }[] = [
             by: "Jimmy Morzaria and Suraj Narkhede, Stripe",
             href: "https://stripe.dev/blog/how-stripes-document-databases-supported-99.999-uptime-with-zero-downtime-data-migrations",
           },
+        ],
+      },
+      {
+        id: "cells",
+        title: "Break a third, and the rest sells on",
+        trouble: "One database for everybody means one bad day for everybody. And when one shop is very busy, all the others wait with it.",
+        did: [
+          "So jwallet can run as several complete copies, called cells, each with its own shops, wallets and database. They share nothing, and there is no switchboard in the middle that could take them all down. When a cell stops answering, the others stop waiting for it after five tries.",
+          "A cell that is too busy looks for shops that would help most by leaving, asks the others for room and moves them while they sell. When it is quiet again they go home. The live demo is a single cell.",
+        ],
+        picture: Load,
+        results: ["cells", "balance"],
+        try: { text: "Watch a cell break", href: "/demo/cells" },
+        credits: [
+          { title: "Reducing the scope of impact with cell-based architecture", by: "Amazon Web Services", href: "https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html" },
+          { title: "Slack’s migration to a cellular architecture", by: "Cooper Bethea, Slack", href: "https://slack.engineering/slacks-migration-to-a-cellular-architecture/" },
+          { title: "Slicer: auto-sharding for datacenter applications", by: "Atul Adya and others, Google", href: "https://www.usenix.org/conference/osdi16/technical-sessions/presentation/adya" },
         ],
       },
     ],

@@ -21,7 +21,7 @@ LAKE    := docker compose -f deploy/compose/docker-compose.yml -f deploy/compose
 LOADGEN := ADMIN_DATABASE_URL=$${ADMIN_DATABASE_URL:-postgresql://root@localhost:26257/jwallet?sslmode=disable} \
            CORE_TOKEN_LOADGEN=$${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}
 
-.PHONY: up down reset demo stack stack-down observe kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill fraud-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down feature-drill permissions mesh-drill mesh-kill-drill lint security tamper-drill engine engine-down engine-simulate engine-mistakes engine-drill engine-bench reports-drill shadow shadow-mistakes lake lake-down test-lake lake-drill
+.PHONY: up down reset demo stack stack-down observe profile kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill fraud-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down cells-up cells-specs cells-break cells-busy cells-down regions regions-drill regions-speed regions-torture regions-down feature-drill permissions mesh-drill mesh-kill-drill queue-drill lint security tamper-drill engine engine-down engine-simulate engine-mistakes engine-drill engine-bench reports-drill shadow shadow-mistakes lake lake-down test-lake lake-drill
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -42,9 +42,12 @@ demo:          ## everything with six months of invented shops and people; open 
 	$(DEMO) up -d --build --wait demo
 	@echo "The demo is at http://localhost:3000/demo (the first start takes a few minutes to live through six months)"
 
-observe:       ## make stack, plus dashboards, alerts, logs and traces (observability/)
+observe:       ## make stack, plus dashboards, alerts, logs, traces and profiles (observability/)
 	$(MAKE) stack OBSERVE=1
 	@echo "grafana http://localhost:3030  prometheus http://localhost:9090  alertmanager http://localhost:9093"
+
+profile:       ## which code and which queries used the processor lately (needs make observe), ARGS="--service core"
+	@observability/profile.py $(ARGS)
 
 stack-down:    ## stop every service, keep data
 	$(STACK) down --remove-orphans
@@ -177,12 +180,12 @@ torture-mistakes: ## put known mistakes into core, one at a time, and check that
 	test/recovery/copies_drill.sh mistakes
 
 engine:        ## our own ledger engine beside the running stack, compared with the ledger every second (docs/architecture/0029)
-	$(ENGINE) up -d --build engine engine-mirror
+	$(ENGINE) up -d --build engine engine-copy engine-mirror
 	$(ENGINE) logs -f engine-mirror
 
 engine-down:   ## stop the engine and forget its files; the ledger does not notice
-	$(ENGINE) rm -sfv engine engine-mirror
-	docker volume rm -f jwallet_engine
+	$(ENGINE) rm -sfv engine engine-copy engine-mirror
+	docker volume rm -f jwallet_engine jwallet_engine-copy
 
 engine-simulate: ## try to break the engine in made-up worlds, for MINUTES (1); SEED=n STORY=1 tells one of them
 	cd python && uv run jwallet-engine simulate $(if $(STORY),--seed $(or $(SEED),1) --story,--seed $(or $(SEED),1) --minutes $(or $(MINUTES),1))
@@ -210,6 +213,9 @@ prove:         ## check the models of the money rules in every state they can re
 copies-down:   ## stop the copies and delete their database
 	test/recovery/copies_drill.sh down
 
+queue-drill:   ## on Kubernetes with components/autoscale: a rush of sales with one worker of each, then with as many as it needs (10 min)
+	test/recovery/queue_drill.sh compare
+
 mesh-drill:    ## on Kubernetes: try every connection between services, and listen for anything readable (2 min)
 	python3 test/mesh/drill.py
 
@@ -233,6 +239,36 @@ feature-drill: ## measure how fast a feature switch works, and break the fast wa
 
 move-down:     ## delete the two clusters
 	test/move/run.sh down
+
+cells-up:      ## three cells of jwallet, each with a database of its own (test/cells/README.md)
+	test/cells/run.sh up
+
+cells-specs:   ## the specs that need several cells (needs make cells-up)
+	test/cells/run.sh specs
+
+cells-break:   ## break one cell in three ways: do customers of the others notice? (needs make cells-up)
+	test/cells/run.sh break
+
+cells-busy:    ## overload one cell: do shops leave it by themselves? (needs make cells-up)
+	test/cells/run.sh busy
+
+cells-down:    ## delete the three databases
+	test/cells/run.sh down
+
+regions:       ## one database over three simulated regions, and a copy of core in each (test/regions/README.md)
+	test/regions/run.sh up
+
+regions-drill: ## lose each region, and two at once, while customers pay (needs make regions)
+	test/regions/run.sh lose
+
+regions-speed: ## what being ready to lose a region costs a payment (needs make regions)
+	test/regions/run.sh speed
+
+regions-torture: ## break regions, the cables between them and clocks at random, and judge every answer (needs make regions; SEED=1,2 DURATION=120)
+	test/regions/run.sh torture
+
+regions-down:  ## stop the regions and delete their database
+	test/regions/run.sh down
 
 lint:
 	cd ruby && bundle exec rubocop . ../sdks

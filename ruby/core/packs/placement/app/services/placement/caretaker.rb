@@ -14,12 +14,12 @@ module Placement
 
     # say: called with what happens, as an event name and facts.
     def initialize(home, merchant_id, cluster, say: ->(_event, **) {}, step: ->(_name) {})
-      @home = Clusters.named(home, Clusters::HOME)
+      @home = Clusters.own(home)
       @away = Clusters.named(home, cluster)
       @merchant_id = merchant_id
       @say = say
       @step = step
-      @gate = Gate.new(home, merchant_id)
+      @gate = Gate.new(home, merchant_id, clusters: [@home, @away])
       @not_before = 0
     end
 
@@ -31,6 +31,7 @@ module Placement
 
       import if @copied.nil? && live.home? && copy(@away).through("sales").nil?
       follow(live)
+      [@settings, @sales].each { it.hurry = wanted != live.name }
       return if wanted == live.name || now < @not_before || !ready?
 
       switch(live, live.home? ? @away : @home)
@@ -112,7 +113,7 @@ module Placement
       follow(to)
     end
 
-    def copy(cluster) = Copy.new(cluster.db, @home.db, merchant_id)
+    def copy(cluster) = Copy.new(cluster.db, cluster.home? ? @away : @home, merchant_id)
     def clock(cluster) = cluster.db.get(Clusters::NOW)
     def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
   end

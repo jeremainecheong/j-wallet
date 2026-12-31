@@ -367,12 +367,63 @@ RSpec.describe Risk, :db do
     end
   end
 
+  # Reading for many leaves out what these payments need not know. This fails when a rule starts to need it.
+  describe "payments made together" do
+    let(:random) { Random.new(1) }
+    let(:browser) { SecureRandom.uuid }
+    let(:asked) { Array.new(4) { { order_id: new_order(shop, 80_00), from_wallet_id: new_wallet(balance: 100_00) } } }
+    let(:given) do
+      { id: key, operation: "wallet_payment", card_key: nil, address_key: nil, device_key: browser, at: Time.now,
+        through_api: false }
+    end
+
+    def any(*choices) = choices.sample(random:)
+
+    # Something they did within ten minutes, an hour or three days.
+    def earlier(buyer_id)
+      at = Time.now - random.rand(any(600, 3_600, 86_400 * 3)) - 1
+      Risk::Attempt.build(id: key, operation: any(*Risk::Windows::BY_OPERATION.keys), amount: random.rand(1..900_00), buyer_id:,
+                          merchant_id: shop, counterparty_id: key, order_id: key, card_key: any(nil, key),
+                          device_key: any(nil, browser), sale_id: key, at:)
+                   .kept.merge(action: any("ALLOW", "HOLD", "BLOCK"), enforced: any(true, false), degraded: false, score: 1,
+                               reasons: [], signals: {})
+    end
+
+    def signals(facts, rows) = Risk::Signals.from(facts.attempt, facts.picture.with(rows:))
+
+    before do
+      past = asked.flat_map { |ask| Array.new(60) { earlier(owner_of(ask[:from_wallet_id])) } }
+      Risk::Writer.save(*past, db:)
+      past.each { db[Risk::Writer::ASSESSMENTS].where(id: it[:id]).update(outcome: any(nil, "DECLINED", "DISPUTED")) }
+    end
+
+    it "are known as well as each would be alone" do
+      together = Risk::StoreMany.new(db).about(asked.map { given.merge(it) }).map { signals(*it) }
+      alone = asked.map do |ask|
+        store = Risk::Store.new(db)
+        facts = store.facts(given, ask)
+        signals(facts, store.history(facts.attempt))
+      end
+      expect(together).to eq(alone)
+      expect(alone.first).to include("people_on_device" => 4, "times_usual" => Float, "disputed_before" => be_positive)
+    end
+  end
+
   it "only watches in observe mode, and does nothing when off" do
     answer("BLOCK")
     described_class.with_mode("observe") { expect(send_money(amount: 1_00)).to include("transfer_id") }
     expect(assessments(buyer_id: owner_of(sender)).first).to include(action: "BLOCK", enforced: false)
     described_class.with_mode("off") { expect(send_money(amount: 1_00)).to include("transfer_id") }
     expect(assessments(buyer_id: owner_of(sender)).size).to eq(1)
+  end
+
+  it "acts on the answer in one block while everybody else is only watched" do
+    answer("BLOCK")
+    described_class.with_mode("observe") do
+      described_class.enforcing { expect { send_money(amount: 1_00) }.to raise_error(Risk::Refused) }
+      expect(Thread.new { described_class.mode }.value).to eq("observe")
+      expect(send_money(amount: 1_00)).to include("transfer_id")
+    end
   end
 
   it "gives up on a slow database within its own limit" do

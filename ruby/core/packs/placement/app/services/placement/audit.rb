@@ -26,15 +26,15 @@ module Placement
       accounts.to_h { |id, purpose, currency| [[purpose, currency], held.fetch(id, 0)] }
     end
 
-    # What the two clusters owe each other must cancel out, not counting the
+    # What the clusters owe each other must cancel out, not counting the
     # copies. A copy that is up to date holds the same as the shop itself, so
-    # one side's copies are taken off. {currency => minor units out}, {} when right.
-    def owed(home, away)
-      sums = [home, away].map do |db|
+    # the copies are taken off. {currency => minor units out}, {} when right.
+    def owed(*all)
+      sums = all.map do |db|
         db[Ledger::ACCOUNTS].where(owner_type: "platform", purpose: OTHER).select_map(%i[currency id])
                             .to_h { |currency, id| [currency, Ledger.balance(db, id)] }
       end
-      copies = [home, away].flat_map { |db| copied_balances(db).to_a }
+      copies = all.flat_map { |db| copied_balances(db).to_a }
       by_currency = (sums.flat_map(&:to_a) + copies).group_by(&:first)
       by_currency.transform_values { |pairs| pairs.sum(&:last) }.reject { |_, sum| sum.zero? }
     end

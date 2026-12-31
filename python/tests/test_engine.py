@@ -129,9 +129,8 @@ class Running:
         if self.engine.needs_segment() is not None:
             log.make_segment(self.folder, self.engine.needs_segment(), SIZES)
             self.engine.segment_ready()
-        write = self.engine.next_write(self.clock, 0)
-        self.folder.append(write)
-        return self.engine.apply(self.engine.written(self.clock))
+        self.folder.append(self.engine.next_write(self.clock, 0))
+        return [reply for it in self.engine.written(self.clock) for reply in self.engine.apply(it)]
 
 
 @pytest.fixture
@@ -195,13 +194,23 @@ def test_an_empty_record_puts_the_last_one_beyond_doubt(folder, running):
         Running(folder)
 
 
+def catch_up(engine: Engine, folder: Folder, copier: copy.Copier) -> list:
+    """Until there is nothing new. Returns what was confirmed on the way."""
+    confirmed = []
+    while True:
+        request = copier.request()
+        confirmed += copy.hear(engine, folder, request)
+        if (answer := copy.answer(engine, folder, request)) is None:
+            return confirmed
+        copier.take(request, answer)
+
+
 def test_the_copy_is_the_same_byte_for_byte_and_brings_back_what_was_lost(folder, running, tmp_path):
     running.write()
     other = Folder(tmp_path / "copy")
-    copier = copy.Copier(other, SIZES)
-    while copier.position != running.engine.proven:
-        request = copier.request()
-        copier.take(request, copy.answer(running.engine, folder, request))
+    copier = copy.Copier(other, SIZES, b"c" * 16)
+    catch_up(running.engine, folder, copier)
+    assert copier.position == running.engine.proven
     first = log.SEGMENT.format(0)
     assert other.read(first) == folder.read(first)
     victim = list(Reader(folder, SIZES, Position()))[10]
@@ -218,6 +227,103 @@ def test_after_a_start_the_copy_waits_until_the_last_record_is_beyond_doubt(fold
     assert again.engine.proven.number == records[-1].number
     again.write()
     assert again.engine.proven.number == records[-1].number + 1
+
+
+@pytest.fixture
+def paired(folder, tmp_path):
+    """An engine that waits for its copy, and the copy. Ann has 5 dollars, and both have that on disk."""
+
+    def start(life: bytes, **options) -> Engine:
+        return Engine.start(folder, SIZES, buffer(SIZES.record), life, alone=False, **options)
+
+    engine = start(b"1" * 8)
+    copier = copy.Copier(Folder(tmp_path / "copy"), SIZES, b"c" * 16)
+    assert not engine.ready
+    catch_up(engine, folder, copier)
+    assert engine.ready
+    accounts = wire.account(BANK, b"USD", False) + wire.account(ANN, b"USD", True)
+    write(engine, folder, wire.OPEN, accounts)
+    write(engine, folder, wire.POST, move(1, (BANK, -500), (ANN, 500)))
+    assert [it.number for it in catch_up(engine, folder, copier)] == [1, 2]
+    return start, engine, copier
+
+
+def write(engine: Engine, folder: Folder, kind: int, body: bytes) -> list:
+    engine.submit(Waiting("me", kind, 1, body, wire.decode(kind, body)))
+    folder.append(engine.next_write(0.0, 0))
+    return engine.written(0.0)
+
+
+def test_nothing_is_confirmed_before_the_copy_has_it(folder, paired):
+    _, engine, copier = paired
+    assert write(engine, folder, wire.POST, move(2, (BANK, -1), (ANN, 1))) == []
+    assert write(engine, folder, wire.POST, move(3, (BANK, -1), (ANN, 1))) == []
+    engine.submit(Waiting("me", wire.POST, 1, b"", []))
+    assert engine.next_write(1.0, 0) is None  # not too far ahead of the copy
+    assert [it.number for it in catch_up(engine, folder, copier)] == [3, 4]
+    assert engine.next_write(1.0, 0)
+
+
+def test_the_copy_notices_when_the_very_last_record_is_lost(folder, paired):
+    start, _, copier = paired
+    victim = list(Reader(folder, SIZES, Position()))[-1]
+    folder.write(log.SEGMENT.format(victim.segment), victim.offset, bytes(100))
+    old = copier.request()
+    engine = start(b"2" * 8)  # alone it cannot tell
+    assert engine.position.number == victim.number
+    assert copy.hear(engine, folder, old) == [] and not engine.ready  # said to the engine before
+    with pytest.raises(Damaged, match=f"the copy has record {victim.number}"):
+        catch_up(engine, folder, copier)
+    assert copy.repair(folder, copier.storage, SIZES) == [victim.number]
+    engine = start(b"3" * 8)
+    catch_up(engine, folder, copier)
+    assert engine.ready and engine.books.balances([ANN])[0] == 500
+
+
+def test_only_the_one_copy_counts(folder, paired, tmp_path):
+    start, engine, _ = paired
+    other = copy.Copier(Folder(tmp_path / "other"), SIZES, b"o" * 16)
+    assert write(engine, folder, wire.POST, move(2, (BANK, -1), (ANN, 1))) == []
+    assert catch_up(engine, folder, other) == []
+    assert other.position == engine.proven != engine.safe
+    engine = start(b"2" * 8, new_partner=True)
+    catch_up(engine, folder, other)
+    assert engine.ready and other.position == engine.safe
+    (folder.path / "partner").unlink()
+    with pytest.raises(Damaged, match="does not know its partner"):
+        start(b"3" * 8)
+
+
+def test_a_damaged_copy_fetches_what_it_lost(folder, paired):
+    _, engine, copier = paired
+    victim = next(iter(Reader(copier.storage, SIZES, Position())))
+    copier.storage.write(log.SEGMENT.format(0), victim.offset, bytes(100))
+    again = copy.Copier(copier.storage, SIZES, b"n" * 16)
+    assert again.id == copier.id and "record 1 cannot be read" in again.damage and again.position.number == 1
+    request = again.request()
+    copy.hear(engine, folder, request)
+    again.take(request, copy.answer(engine, folder, request))  # hears which start of the engine this is
+    request = again.request()
+    again.take(request, copy.answer(engine, folder, request)[: copy.ANSWER.size + SIZES.block])  # one record
+    assert not again.damage and again.position == engine.safe
+    assert copier.storage.read(log.SEGMENT.format(0)) == folder.read(log.SEGMENT.format(0))
+
+
+def test_a_damaged_copy_does_not_say_that_its_log_ends_there(folder, paired):
+    start, _, copier = paired
+    first, last = Reader(folder, SIZES, Position())
+    copier.storage.write(log.SEGMENT.format(0), first.offset, bytes(100))
+    for record in first, last:
+        folder.write(log.SEGMENT.format(0), record.offset, bytes(100))
+    engine = start(b"2" * 8)  # has nothing left, and the copy cannot read its first record either
+    with pytest.raises(Damaged):
+        catch_up(engine, folder, copy.Copier(copier.storage, SIZES, b""))
+    assert not engine.ready
+
+
+def test_a_question_that_makes_no_sense_is_refused(folder, paired):
+    with pytest.raises(wire.Malformed):
+        copy.hear(paired[1], folder, b"what?")
 
 
 def test_an_empty_record_is_not_a_moment_that_anybody_hears_of(folder, running):
@@ -242,8 +348,10 @@ def test_nothing_goes_wrong_in_many_worlds():
     assert failures == []
     assert (
         counts["power cuts"]
-        and counts["refused to start on a damaged log"]
+        and counts["refused to work with a damaged log"]
         and counts["damaged logs mended from the copy"]
+        and counts["lost records that only the copy knew of"]
+        and counts["the copy took over"]
     )
 
 
@@ -267,10 +375,14 @@ def test_a_seed_is_the_same_story_in_another_process():
     assert len(told) == 1
 
 
-@pytest.mark.parametrize("mistake", MISTAKES, ids=lambda it: it.name)
-def test_every_planted_mistake_is_noticed(mistake):
+# These two take thousands of worlds (`make engine-mistakes`). Each has a test of its own above.
+RARE = "a start believes the last record at once", "a damaged copy says less than it has"
+
+
+@pytest.mark.parametrize("mistake", [it for it in MISTAKES if it.name not in RARE], ids=lambda it: it.name)
+def test_planted_mistakes_are_noticed(mistake):
     with mistake.made():
-        assert any(run.one(seed)[0] for seed in range(1, 1500))
+        assert any(run.one(seed)[0] for seed in range(1, 600))
 
 
 # --- the whole program

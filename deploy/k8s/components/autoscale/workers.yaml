@@ -1,0 +1,85 @@
+# How many of each worker there should be: what waits, divided by what one worker clears in a few
+# seconds (measured, docs/scorecard.md "Workers that follow their queues"). Kubernetes asks every
+# 15 seconds. How fast the number may change is in kustomization.yaml, the same for all.
+#
+# If a queue cannot be read, or KEDA is down, the number stays as it is.
+#
+# Label tier=app, so that a release applies them after its migrations: one reads a view.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: webhook-dispatcher
+  namespace: jwallet
+  labels: { app.kubernetes.io/name: webhook-dispatcher, jwallet.dev/tier: app }
+spec:
+  scaleTargetRef: { name: webhook-dispatcher }
+  minReplicaCount: 1
+  maxReplicaCount: 4
+  triggers:
+    - type: kafka
+      name: payments
+      metadata:
+        bootstrapServers: kafka:19092
+        consumerGroup: webhook-dispatcher
+        topic: jwallet.payments.v1
+        # Parts nobody has read yet are read from their start, so all of it waits.
+        offsetResetPolicy: earliest
+        lagThreshold: "2000"
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: webhook-delivery
+  namespace: jwallet
+  labels: { app.kubernetes.io/name: webhook-delivery, jwallet.dev/tier: app }
+spec:
+  scaleTargetRef: { name: webhook-delivery }
+  minReplicaCount: 1
+  maxReplicaCount: 6
+  triggers:
+    - type: postgresql
+      name: due
+      metadata:
+        host: cockroach
+        port: "26257"
+        userName: monitor
+        dbName: jwallet
+        sslmode: disable
+        # One shop counts for at most 500 of them, so a shop whose server hangs brings in one
+        # more worker, not all of them (db/migrations/0670_webhooks_waiting.sql).
+        query: SELECT waiting FROM monitoring.webhooks_waiting
+        targetQueryValue: "250"
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: mail-consumer
+  namespace: jwallet
+  labels: { app.kubernetes.io/name: mail-consumer, jwallet.dev/tier: app }
+spec:
+  scaleTargetRef: { name: mail-consumer }
+  minReplicaCount: 1
+  maxReplicaCount: 4
+  advanced:
+    # One reader takes from both topics, so what counts is their sum.
+    scalingModifiers:
+      formula: payments + ledger
+      target: "1000"
+      metricType: AverageValue
+  triggers:
+    - type: kafka
+      name: payments
+      metadata:
+        bootstrapServers: kafka:19092
+        consumerGroup: mailer
+        topic: jwallet.payments.v1
+        offsetResetPolicy: earliest
+        lagThreshold: "1000"
+    - type: kafka
+      name: ledger
+      metadata:
+        bootstrapServers: kafka:19092
+        consumerGroup: mailer
+        topic: jwallet.ledger.v1
+        offsetResetPolicy: earliest
+        lagThreshold: "1000"

@@ -3,7 +3,7 @@
 Every alert links to its entry here. An entry says what the alert means for customers and shops, how to confirm it, what to
 do, and what never to do. A check fails if an alert has no entry (`observability/check.sh`).
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 68 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services and infrastructure."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. Ruby services say 19 times a second which line they are running, and CockroachDB which statement; Pyroscope adds it up. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 71 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services, infrastructure, fraud, releases and processor time."></picture>
 
 | | Money | |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ do, and what never to do. A check fails if an alert has no entry (`observability
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/bookopen-dark.svg"><img src="../images/icons/bookopen-light.svg" width="20" alt=""></picture> | [reports](reports.md) | The copy of the ledger that shops' reports are read from |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/layers-dark.svg"><img src="../images/icons/layers-light.svg" width="20" alt=""></picture> | [lake](lake.md) | The data lake: loads that stopped, and starting it over |
 
-Damaged data, or a lost demo box: [restore-the-database](restore-the-database.md).
+Damaged data, or a lost demo box: [restore-the-database](restore-the-database.md). A whole region lost: [losing-a-region](losing-a-region.md).
 
 ## First five minutes
 
@@ -63,7 +63,7 @@ bin/restrict stop merchant <merchant id> accept_payments card_testing you@exampl
 bin/restrict stop buyer <buyer id> send_money stolen_card you@example.com                # or top_up
 bin/restrict list merchant <merchant id>
 bin/restrict lift merchant <restriction id> you@example.com
-kubectl -n jwallet exec deployment/core -- bin/restrict ...                              # on Kubernetes
+kubectl -n jwallet exec service/core -- bin/restrict ...                                 # on Kubernetes
 ```
 
 The shop sees the reason, so keep it neutral. A stopped buyer can still pay a shop by card.

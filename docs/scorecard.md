@@ -97,6 +97,16 @@ payments, below.
 | median / 99% in the middle round | 1,018 / 1,485 ms | 644 / 1,001 ms |
 | The same with 1 million payments in the books, the last two rounds (in the first the database had just started) | 503, 583 | 574, 612 |
 
+**A fourth step, 1 January 2027.** [The profiler](architecture/0034-we-can-see-which-code-is-busy.md) showed that more than half of core's work for a payment was
+the fraud check, which now reads only what it needs. Small books, 300 people paying, five rounds in turns. The machine was slower than on the
+30th, so compare within this table only:
+
+| | before | after |
+|---|---|---|
+| Payments a second in five rounds | 637, 640, 641, 643, 654 | 686, 687, 734, 794, 810 |
+| Median / 99% in the middle round | 462 / 1,455 ms | 386 / 993 ms |
+| Processor time for one payment, core / database | 1.45 / 3.10 ms | 1.14 / 2.43 ms |
+
 ## With years of business in the books
 
 The speeds above are of a small database. These are with two years of business in it, 30 December 2026: 2.2 million customers,
@@ -209,21 +219,28 @@ added up again: none was wrong. `make engine-bench`, `test/load/ledger_only.rb`
 | payments recorded a second | 300 payments at a time | waiting, median / 99% | 4,000 to 8,000 at a time | waiting, median / 99% |
 |---|---|---|---|---|
 | CockroachDB, through core's ledger | 3,770 (3,074 to 4,065) | 76 / 153 ms | 4,706 (3,623 to 4,867) | not measured |
-| The engine, usual Python 3.14 | 14,860 (14,274 to 15,626) | 19.7 / 33.4 ms | 137,003 (135,679 to 153,345) | not measured |
-| The engine, free-threaded Python 3.14t | **50,526** (38,586 to 51,077) | 5.5 / 14.4 ms | **230,110** (197,946 to 262,629) | 29.8 / 66.9 ms |
+| **The engine, with a second copy** (1 January 2027) | **38,990** (38,564 to 40,998) | 7.5 / 13.3 ms | **229,544** (221,395 to 239,526) | 28.2 / 110.9 ms |
+| The same rounds without the copy | 55,534 (54,192 to 56,003) | 5.0 / 12.2 ms | 246,163 (231,011 to 250,058) | 27.6 / 52.1 ms |
+| Without a copy, usual Python 3.14 | 14,860 (14,274 to 15,626) | 19.7 / 33.4 ms | 137,003 (135,679 to 153,345) | not measured |
+| Without a copy, free-threaded Python 3.14t | 50,526 (38,586 to 51,077) | 5.5 / 14.4 ms | 230,110 (197,946 to 262,629) | 29.8 / 66.9 ms |
 
-**So 13 times as many with 300 people paying at once,** and 49 times when payments arrive in lists of a thousand. For the engine the 300 are connections that send one
+**So about 10 times as many with 300 people paying at once,** and 49 times when payments arrive in lists of a thousand. With the second copy, the default, a payment counts only once
+both logs have it on disk, so [no confirmed payment is lost](correctness.md#the-engine-in-made-up-worlds) when one of the two goes bad. Without it the engine is 13 times as fast as the database, but the newest payment is on one disk only. The two rows of 1 January were measured
+in turns, about a day after the others, on the same kind of machine, which was some 10% faster that day. A machine's speed also
+changes by itself: three more rounds with the copy, an hour later, gave 45,796 to 47,655. We quote the lower ones. For the engine the 300 are connections that send one
 payment and wait for the answer; for the database they are 4 transactions of 75, without the network, which suits it better. The best the database ever did here, freshly
 warmed up, was 5,899 a second; against that the lists are 39 times. Threads that really run at the same time are worth 3.4 times with 300 people, 1.7 times with lists.
 
-**jwallet would not become 13 times faster with it.** Recording the money is one part of a payment. A whole one, with its order, event, key and fraud check, is
+**jwallet would not become 10 times faster with it.** Recording the money is one part of a payment. A whole one, with its order, event, key and fraud check, is
 [754 a second](#the-most-payments-a-second), and those parts would still be there.
 
 | test | result |
 |---|---|
-| Half a minute without a pause, in lists | 234,267 a second, waiting 27 / 77 ms, 274 ms for 99.9%. 7 million journals, 1.3 GB in memory |
+| Half a minute without a pause, in lists, without a copy | 234,267 a second, waiting 27 / 77 ms, 274 ms for 99.9%. 7 million journals, 1.3 GB in memory |
 | Starting again after that | 15 s |
-| Killed 24 times in 20 seconds, on a real disk (`make engine-drill`) | 582,166 journals. Every one that was confirmed was there, once |
+| Killed 32 times in 30 seconds, and its copier too, on a real disk (`make engine-drill`) | 755,341 journals. Every one that was confirmed was there, once, on both |
+| The very last payment damaged, with nothing behind it | The copy noticed, and brought it back |
+| The engine's folder gone | The copy took over, every balance was right |
 | One bad block in its log | It refused to start, got the record back from the copy, and every balance was right |
 | Beside the real ledger, while core's own ledger tests ran against it and the engine and the program that compares them were both killed | 75,595 balances, all the same to the cent |
 | One cent added to one of 157,325 balances by hand, in the database | Noticed at the next full comparison (every 10 minutes), with the account and both amounts |
@@ -232,7 +249,12 @@ warmed up, was 5,899 a second; against that the lists are 39 times. Threads that
 A separate program now does it from finished files.
 
 **What it does not show.** A cloud machine's disk that says "safely written" in 0.07 ms has probably a cache with a battery behind it; on a slower disk everybody waits longer. Load and engine shared the
-processors. And one machine confirms: two or three that have to agree would add at least a trip over the network.
+processors. Engine and copy shared one
+machine and one disk: with two machines each record also waits for a trip over the network and back.
+
+`/demo/race` plays back two runs of 1 January 2027, on the same kind of machine: how long each took to have 50,000 payments on disk, the engine with its second copy, which ran beside it.
+The middle of three rounds was 13.5 s for CockroachDB (13.3 to 13.9) and 1.4 s for the engine (1.2 to 1.5), so 10 times as quick. `TIMES=FILE GROUP=75 LANES=4 SECONDS=18` before `ledger_only.rb`, and
+`jwallet-engine bench --connections 300 --each 1 --times FILE` with `serve` and `copy` running.
 
 ## Moving a busy shop to another database
 
@@ -264,6 +286,52 @@ just been filled. It still believed the table was empty, and read all of it for 
 **What it does not show.** Only shops whose sales are orders paid from a wallet can move so far; everything else says so and stays. The
 two clusters were single servers on one machine, so there was no distance between them and no lost server. It was one shop at a time, for
 minutes and not days.
+
+## Three cells, one of them in trouble
+
+Three cells, each with a database that has one processor to itself, and its own core and mover, on the usual machine. Customers arrive at random and never
+wait for each other, through one caller with 48 threads, as edge_api has. The ideas come from [AWS](https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html),
+[Slack](https://slack.engineering/slacks-migration-to-a-cellular-architecture/) and [Google](https://www.usenix.org/conference/osdi16/technical-sessions/presentation/adya); what we made of them is in
+[0037](architecture/0037-cells.md). `make cells-up cells-break cells-busy`
+
+**One cell breaks three times**, 12 seconds each: everything in it is killed, then frozen, then only its database is frozen.
+
+| test (2026-12-31) | result |
+|---|---|
+| Payments that needed nothing from it, and got their answer at the first try | **834 of 834** |
+| How long those took before; while it was killed; frozen; its database frozen. Median / 99% | 47 / 181 ms; 51 / 325 ms; 44 / 136 ms; 42 / 396 ms |
+| The same in the seconds after it was killed, while it started again and its customers returned | 63 / 1,340 ms |
+| The longest wait of somebody who did need it | 20 s |
+| All 1,527 payments and 78 refunds held against the books of the three cells | **0 lost, doubled or wrong by a cent** |
+
+**One cell gets six times the customers**, 18 a second, which is about all its database can do. Wallets are spread over all cells.
+
+| test (2026-12-31) | result |
+|---|---|
+| Until the first shop had left, by itself | 37 s, of which 20 s are patience |
+| Shops that left, of 8 | 3, to two different cells. Each was closed for 0.55 to 0.64 s |
+| How busy its database was at its worst, and on average afterwards | **91%, then 61%**, with the same number of customers |
+| The other two before, and afterwards | 24% and 33%, then 40 to 65% |
+| All 2,224 payments and 148 refunds held against the books | **0 lost, doubled or wrong by a cent** |
+
+**What it found, all fixed:** a full cell sent its customers to ask in the others, which made those busy too; customers who wait for a frozen cell took
+every thread of the caller; on an overloaded database a changefeed stands still, so the one shop that had to leave could not; a changefeed that
+repeats itself could take a copy back in time for a moment, which the balance check before a switch saw and called off; and a cell that froze in the middle
+of a payment to another kept rows locked there, so that 1 of 871 payments in the healthy cells waited for 8 seconds in one of four runs. The table is from
+before that last fix; repeated after it, everybody in the healthy cells again got an answer at the first try.
+
+**A harder version, which it does not pass:** the same with only one in three customers paying where their wallet is, so that two thirds of all payments go
+between cells. While the cell was gone or frozen, 4 of 299 customers of the healthy cells had to ask a second time. After its database woke up for the last
+time, everybody who had waited came back at once, and 37 of 98 had to. The books were right. `LOCAL=34 make cells-break`
+
+**What it does not show.** While shops move out, the busy cell and its customers have a hard time: 4 in 100 of its payments were told to ask again, and 1 in
+100 took over 3.5 s. In the other cells 5 of 301 had to ask again as well, because many of the rush's wallets are there. Three small databases on one machine have no distance between them,
+and it was minutes, not days.
+
+**How much it varies.** The table is one run, the one `/demo/cells` replays, and no longer the best guess of what you would get. Two more of that length on the final
+version ended with the busy database at 70% and 87%: only two shops had left when the run was over, and up to 26 in 100 of the busy cell's customers had been asked to
+try again. So we let one go on for four and a half minutes. Four shops left, the last after two and a half minutes, and the database came from 92% to 67% on
+average. All 6,636 payments were right, and 4,590 of 4,830 at the busy cell's shops got their answer at the first try. `SETTLED=100 make cells-busy`
 
 ## Fraud checks
 
@@ -428,6 +496,62 @@ What had to change: core runs a request again by itself when its database server
 requests between the copies of core; and the "are you alive" checks no longer wait in line behind requests, because a pause
 in the database made them fail and took healthy copies away. That fault alone turned a 5-second wait into 158 failures.
 
+### Workers that follow their queues
+
+500 sales a second for 30 seconds, by 40 shops whose servers take 0.15 seconds to answer, on one Kubernetes machine with four virtual processors
+that ran everything, the database and the shops too. One run of each, after another. `make queue-drill`
+([how it works](architecture/0036-workers-follow-their-queues.md))
+
+| 15,000 webhooks | one worker of each kind | as many as the queues ask for |
+|---|---|---|
+| All delivered after | 119 s | **82 s** |
+| Half of the shops' webhooks came within | 46 s | **30 s** |
+| 95% came within | 82 s | **43 s** |
+| Senders at work | 1 | 2 after 16 s, 4 after 30 s, 6 after 49 s |
+| Back to one of each | | 278 s after the last one |
+| Lost, or sent twice | 0 | 0 |
+
+One sender delivers some 135 a second, six together some 250. They share four processors with the database, which used about 60% of them, so more senders than
+that need a bigger machine. In the first half minute the sales themselves keep the database busy.
+
+| what went wrong | what happened |
+|---|---|
+| KEDA killed, and a sender killed without warning, in the middle of the rush (`queue_drill.sh kill`) | All 15,000 arrived. 17 came twice, because the sender died before it could write down that they had. Shops are told to expect that |
+| The same with a sender that was asked to stop, as Kubernetes does | All 15,000 arrived, none twice |
+| The first of these again, with everything encrypted by the mesh, 10,000 webhooks | All 10,000 arrived |
+| One shop's server never answers, and 4,000 webhooks wait for it (`queue_drill.sh hang`) | It brought in one more sender, not six |
+| KEDA cannot read a queue | The number of workers stays as it is, and an alert follows |
+
+### Losing a whole region
+
+One database over three regions, with a copy of core in each ([0035](architecture/0035-losing-a-region-loses-nothing.md)). **The regions, the distances between
+them and the disasters are simulated**, all on one cloud machine with 4 processors: 8, 17 and 26 ms there and back, as measured between Singapore, Kuala Lumpur and Jakarta.
+20 payments and transfers a second for a minute. After 10 seconds a region goes silent, and 30 seconds later it comes back. `make regions regions-drill`, 2026-12-31
+
+| what was lost | longest time in which nobody was confirmed | waited over a second | longest wait | sent again | confirmed, and in the books exactly once |
+|---|---|---|---|---|---|
+| Jakarta, the deciding vote | 0.3 s | nobody | 0.3 s | 0 | 1,178 of 1,178 |
+| Kuala Lumpur, next in line | 0.3 s | nobody | 0.3 s | 0 | 1,178 of 1,178 |
+| **Singapore, which leads** | **6.3 s** | 137 | 10.4 s | 116 | 1,178 of 1,178 |
+| Singapore cut off from the others, but not from its customers | 3.9 s | 125 | 5.4 s | 125 | 1,178 of 1,178 |
+| Singapore and Kuala Lumpur at once | 36.2 s: until 6 s after they were back | 586 | 42.4 s | 666 | 1,178 of 1,178 |
+
+Without Singapore a payment took 91 ms (median) instead of 56 ms, because Kuala Lumpur then has to ask Jakarta. In ten runs of losing Singapore nobody was confirmed for
+3.4 to 7.9 seconds. "Sent again" is the same request with the same key to another region, as an app would do.
+
+What it costs on an ordinary day, against the same servers without the distance (`make regions-speed`, middle of three rounds in turns): 55 instead of 47 ms for
+one customer at a time, and 134 instead of 160 payments a second with 32 at a time.
+
+`/demo/region` plays back a later run for each region, on the same kind of machine: 5.5 seconds for Singapore, the middle of three (4.3 to 6.8), and 0.3 and 0.4 for Jakarta and Kuala Lumpur. All five confirmed 1,178 of 1,178.
+`test/regions/run.sh lose REPORT.json` writes the times next to the report.
+
+Regions, cables and clocks broken at random, 27 times in four runs, with a judge over every answer: 3,187 confirmed, none lost, doubled or untrue
+([more](correctness.md#the-real-system-broken)).
+
+What it found, all fixed: a region that came back got its customers before it led again, and they waited half a second for each payment; a frozen copy of core kept others waiting for as long
+as it was frozen, now 5 seconds at most; in one run of losing Singapore Jakarta took the lead instead of Kuala Lumpur, and payments took 450 ms until the database
+corrected it, which it now does within 20 seconds and not 10 minutes; and core stayed down when its whole region started at once and the database was not there yet.
+
 ### Releases
 
 On the same cluster and at the same pace, `test/recovery/release_drill.sh` releases a new version, with its database
@@ -445,6 +569,33 @@ none now, and going back to the version before lost none of 1,043.
 
 A database change that would break the version that is live, or that cannot be run again after an interruption, is
 refused before it is merged (`make check-migrations`, `db/README.md`).
+
+### Gradual releases
+
+With `components/canary` on a small Kubernetes cluster in the Istio mesh (one machine with 4 processors, 30 everyday requests a second),
+`test/recovery/canary_drill.sh` releases versions that are broken on purpose. Every one was stopped by itself, and every time the old version
+was live again for everybody.
+
+| the new version | stopped after | with at most | first tries that failed | payments lost |
+|---|---|---|---|---|
+| core answers 0.3 s later | 44 s | 5% of the calls | 0 of 7,160 | 0 |
+| core crashes after half a minute | 44 s | 5% | 0 of 7,160 | 0 |
+| core refuses 1 in 4 good payments, politely: no error anywhere | 1 min 43 s | 5% | 10 of 5,913 | 0 |
+| core fails 1 in 10 payments | 75 s | 5% | 8 of 12,525 | 0 |
+| core never starts | 5 min | none | 0 of 11,916 | 0 |
+| edge_api fails 1 in 5 new orders from shops | 3 min | 5% | 16 of 8,898 | 0 |
+| the website misses three script files | under 20 s | none | 0 of 712 | |
+
+The first four ran with the rules as they are now. The other three ran before the counting was last corrected.
+
+A good version went live by itself in 20 minutes while things around it were killed: Argo Rollouts at 5%, Prometheus at 25%, both waypoint
+proxies at 50%, and the only copy of core while edge_api had 5%. Of 37,107 requests 113 needed a second try, 91 when the proxies were killed
+and 22 when core was. None of 11,179 confirmed money moves was lost, and no other request failed.
+
+How often would it stop a good release? `test/recovery/canary_odds.py` plays them with dice, with 30 operations looked at every 15 seconds in eight ways: none
+of 8,000 was stopped, 3 of 16,000 in which an outage hit both versions, and every bad one.
+
+What it does not see: a fault smaller than one point of the calls, or in something so rare that it is not called five times in ten minutes.
 
 | too much at once | before | now |
 |---|---|---|
@@ -483,6 +634,7 @@ journal, posting and balance with what the lost server held at the last backup.
 |---|---|
 | 99.9% of requests succeed over a month ([service targets](runbooks/service-targets.md)) | A month of real traffic on a real deployment. The alerts for it are in place |
 | All of "With several copies", on separate machines | Three machines, and a free CockroachDB licence key. Everything above ran on one machine, so losing a whole machine, with a copy of everything on it, is not measured |
+| Losing a real region | Servers in three real regions. Real cables lose packets and get slower before they fail, and a real load balancer takes its own time to notice |
 | Kafka, Redis and Temporal survive the loss of a machine | There is one of each. While one restarts, payments go on, and notifications and payouts wait |
 | These speeds from a phone in another country | Measuring from there. These numbers leave out the internet |
 | Hundreds of requests a second | More than one machine. This one does about 150 a second, and CockroachDB uses most of it |

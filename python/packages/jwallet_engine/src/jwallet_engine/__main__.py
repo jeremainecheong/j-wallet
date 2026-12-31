@@ -16,6 +16,8 @@ def main() -> None:
     serve.add_argument("--networks", type=int, default=2, help="threads that read and write connections")
     serve.add_argument("--segment", type=int, default=64, help="size of one file of the log, in MB")
     serve.add_argument("--snapshot-every", type=int, default=8, help="files of the log between two snapshots")
+    serve.add_argument("--alone", action="store_true", help="confirm without a copy on a second machine")
+    serve.add_argument("--new-copy", action="store_true", help="once, when another copy takes the place of the old one")
 
     simulate = commands.add_parser("simulate", help="try to break it, in worlds made of a seed")
     simulate.add_argument("--seed", type=int, default=1)
@@ -33,7 +35,7 @@ def main() -> None:
     snapshot.add_argument("--before", type=int, required=True, help="up to this file of the log")
     snapshot.add_argument("--segment", type=int, default=64)
 
-    copy = commands.add_parser("copy", help="keep a copy of a running engine's log in a folder, for ever")
+    copy = commands.add_parser("copy", help="keep a copy of a running engine's log; it confirms nothing without")
     copy.add_argument("folder")
     copy.add_argument("--host", default="127.0.0.1")
     copy.add_argument("--port", type=int, default=7070)
@@ -64,6 +66,7 @@ def main() -> None:
     bench.add_argument("--each", type=int, default=1, help="payments in one request")
     bench.add_argument("--seconds", type=float, default=10)
     bench.add_argument("--processes", type=int, default=2)
+    bench.add_argument("--times", help="a file for how many were confirmed after each 20 ms")
 
     options = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -76,7 +79,16 @@ def _serve(options) -> None:
     from .server import Server
 
     sizes = Sizes(segment=options.segment << 20)
-    Server(Folder(options.folder), sizes, options.host, options.port, options.networks, options.snapshot_every).run()
+    Server(
+        Folder(options.folder),
+        sizes,
+        options.host,
+        options.port,
+        options.networks,
+        options.snapshot_every,
+        options.alone,
+        options.new_copy,
+    ).run()
 
 
 def _simulate(options) -> int:
@@ -110,6 +122,8 @@ def _snapshot(options) -> int:
 
 
 def _copy(options) -> None:
+    import os
+
     from .client import Client
     from .copy import Copier, follow
     from .disk import Folder
@@ -117,7 +131,8 @@ def _copy(options) -> None:
 
     folder = Folder(options.folder)
     folder.lock()
-    follow(Copier(folder, Sizes(segment=options.segment << 20)), Client(options.host, options.port, patience=60))
+    copier = Copier(folder, Sizes(segment=options.segment << 20), os.urandom(16))
+    follow(copier, Client(options.host, options.port, patience=5))
 
 
 def _repair(options) -> None:
@@ -168,7 +183,8 @@ def _drill(options) -> None:
 def _bench(options) -> None:
     from .bench import bench
 
-    bench((options.host, options.port), options.connections, options.each, options.seconds, options.processes)
+    address = options.host, options.port
+    bench(address, options.connections, options.each, options.seconds, options.processes, options.times)
 
 
 def _verify(options) -> int:

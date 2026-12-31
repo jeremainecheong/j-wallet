@@ -19,7 +19,7 @@ RSpec.describe Risk::Findings, :db do
   end
 
   def keep(*messages) = described_class.keep(db, messages.map { Risk::Findings::Found.parse(it) }).tap { described_class.forget! }
-  def kept = db[Risk::Findings::TABLE].where(value: id).first
+  def kept = db[Risk::Findings::TABLE].where(pattern: "passed_along", kind: "buyer", value: id).first
   def attempt(**given) = Risk::Attempt.build(operation: "transfer", at: Time.now, amount: 100, **given)
   def about(**given) = described_class.about(attempt(**given)).keys
 
@@ -73,7 +73,7 @@ RSpec.describe Risk::Findings, :db do
       expect(about(**guest, through_api: true)).to be_empty
       expect(about(**guest, currency: "USD")).to be_empty
     ensure
-      db[Risk::Findings::TABLE].where(value: currency).delete
+      db[Risk::Findings::TABLE].where(pattern: "testing_wave", kind: "guests", value: currency).delete
     end
 
     it "is read once for many checks, and the last known goes on when it cannot be read" do
@@ -105,7 +105,7 @@ RSpec.describe Risk::Findings, :db do
       keep(message(value: owner_of(friend)))
       expect { send_money }.to raise_error(Risk::Refused) { expect(it.code).to eq("under_review") }
       expect(balance_of(friend)).to eq(60_00)
-      review = db[Risk::Reviews::TABLE].where(buyer_id: owner_of(sender)).first
+      review = db[Risk::Reviews::TABLE].where(subject: "transfer:#{owner_of(sender)}:#{owner_of(friend)}").first
       expect(review[:status]).to eq("OPEN")
       expect(JSON.parse(review[:reasons]).map { it["rule"] }).to include("passed_along")
     end

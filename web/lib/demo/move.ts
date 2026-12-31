@@ -24,7 +24,7 @@ const AROUND = { before: 150, after: 500 };
 /** One stretch of the film: from and to on the clock of the run, starts on the clock of the film. */
 export type Stretch = { from: number; to: number; starts: number; speed: number };
 
-export function stretches({ switches, lasts }: Pick<Recording, "switches" | "lasts">): Stretch[] {
+export function stretches({ switches, lasts }: { switches: Pick<Switch, "closed" | "for">[]; lasts: number }, [fast, slow] = [FAST, SLOW]): Stretch[] {
   const parts: Stretch[] = [];
   let [from, starts] = [0, 0];
   const play = (to: number, speed: number) => {
@@ -34,10 +34,10 @@ export function stretches({ switches, lasts }: Pick<Recording, "switches" | "las
     from = to;
   };
   for (const { closed, for: ms } of switches) {
-    play(closed - AROUND.before, FAST);
-    play(closed + ms + AROUND.after, SLOW);
+    play(closed - AROUND.before, fast);
+    play(closed + ms + AROUND.after, slow);
   }
-  play(lasts, FAST);
+  play(lasts, fast);
   return parts;
 }
 

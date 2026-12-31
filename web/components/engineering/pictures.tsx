@@ -1,5 +1,6 @@
 // One picture for each story on /engineering. The figures are from docs/scorecard.md and docs/architecture, where each test is described.
 import type { CSSProperties } from "react";
+import busyCell from "@/lib/demo/cellsBusy.json";
 import recording from "@/lib/demo/moveRecording.json";
 import { cn } from "@/lib/utils";
 
@@ -150,6 +151,58 @@ export function Tampering() {
   );
 }
 
+// What was stopped of the attacks that spread out (docs/scorecard.md, "Fraud across payments"), in per cent. Core alone stopped nothing.
+const SPREAD_OUT: [string, number][] = [
+  ["A stolen card, once at each of many shops", 90],
+  ["Many accounts emptied from one network", 67],
+  ["Card money gathered by one person, or handed out", 67],
+  ["Money passed along from account to account", 60],
+];
+
+export function Thieves() {
+  return (
+    <Picture says="How much of what the thieves tried was stopped, in 20 made-up attacks of each kind. The ring is core by itself, the dot is core with Flink. In the first kind no honest guests were paying at the time, which makes it an easy one.">
+      <ul className="space-y-6">
+        {SPREAD_OUT.map(([name, stopped]) => (
+          <li key={name}>
+            <p className="flex items-baseline justify-between gap-4 text-[0.95rem]">
+              <span>{name}</span>
+              <span className="tabular shrink-0">
+                <span className="text-muted-foreground">0% to </span>
+                <span className="font-medium">{stopped}%</span>
+              </span>
+            </p>
+            <span aria-hidden className="relative mx-1.5 mt-2 block h-4">
+              <span className="bg-border absolute inset-x-0 top-1/2 h-px" />
+              <span className="bg-foreground absolute top-1/2 left-0 h-0.5 -translate-y-1/2" style={{ width: share(stopped, 100) }} />
+              <span className="border-foreground bg-background absolute top-1/2 left-0 size-3 -translate-1/2 rounded-full border-2" />
+              <span className="bg-foreground absolute top-1/2 size-3 -translate-1/2 rounded-full" style={{ left: share(stopped, 100) }} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Picture>
+  );
+}
+
+// Longest bar for the largest figure.
+function Bars({ rows }: { rows: { name: string; figure: number; best?: boolean }[] }) {
+  const most = Math.max(...rows.map(({ figure }) => figure));
+  return (
+    <ul className="space-y-6">
+      {rows.map(({ name, figure, best }) => (
+        <li key={name}>
+          <p className="flex items-baseline justify-between gap-4">
+            <span className="text-[0.95rem]">{name}</span>
+            <span className="tabular font-medium">{figure.toLocaleString("en-US")}</span>
+          </p>
+          <span aria-hidden className={cn("mt-2 block h-5 rounded-r-[4px]", best ? "bg-foreground" : "bg-foreground/45")} style={{ width: share(figure, most) }} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function Speeds() {
   const rows = [
     { name: "Each by itself", figure: 108 },
@@ -159,17 +212,20 @@ export function Speeds() {
   ];
   return (
     <Picture says="Payments a second in the middle one of three rounds, on one machine with 4 processors. The last bar is a separate test with years of business in the books.">
-      <ul className="space-y-6">
-        {rows.map(({ name, figure, best }) => (
-          <li key={name}>
-            <p className="flex items-baseline justify-between gap-4">
-              <span className="text-[0.95rem]">{name}</span>
-              <span className="tabular font-medium">{figure}</span>
-            </p>
-            <span aria-hidden className={cn("mt-2 block h-5 rounded-r-[4px]", best ? "bg-foreground" : "bg-foreground/45")} style={{ width: share(figure, 754) }} />
-          </li>
-        ))}
-      </ul>
+      <Bars rows={rows} />
+    </Picture>
+  );
+}
+
+export function Ledgers() {
+  const rows = [
+    { name: "CockroachDB, through our own code", figure: 3_770 },
+    { name: "Our ledger, safe on two disks", figure: 38_990, best: true },
+    { name: "Our ledger, on one disk like the database", figure: 55_534 },
+  ];
+  return (
+    <Picture says="Payments written down a second with 300 people paying at once, on one machine with 4 processors. Only the books: who paid, who got it, and our fee.">
+      <Bars rows={rows} />
     </Picture>
   );
 }
@@ -312,31 +368,58 @@ export function Busy() {
   );
 }
 
+type Wait = { what: string; from?: number; to?: number; says: string };
+
+// How long nobody got an answer: from the best to the worst case, where there were several.
+function Waits({ rows }: { rows: Wait[] }) {
+  const most = Math.max(...rows.map(({ to = 0 }) => to));
+  return (
+    <ul>
+      {rows.map(({ what, from = 0, to = 0, says }) => (
+        <li key={what} className="border-b py-4 first:border-t">
+          <p className="flex flex-wrap items-baseline justify-between gap-x-4 text-[0.95rem]">
+            <span>{what}</span>
+            <span className="font-medium">{says}</span>
+          </p>
+          <span aria-hidden className="relative mt-3 block h-2 overflow-hidden rounded-r-[4px]">
+            {to === 0 && <span className="bg-foreground absolute inset-y-0 left-0 w-0.5" />}
+            <span className="bg-foreground absolute inset-y-0 left-0" style={{ width: share(from || to, most) }} />
+            {from > 0 && <span className="bg-foreground/45 absolute inset-y-0" style={{ left: share(from, most), width: share(to - from, most) }} />}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function Lost() {
-  const rows: { what: string; from?: number; to?: number; says: string }[] = [
-    { what: "The service that moves money, one of two copies", says: "Nobody noticed" },
-    { what: "The service apps talk to, one of two copies", says: "Nobody noticed" },
-    { what: "A database server, stopped for an upgrade", says: "Nobody noticed" },
-    { what: "A database server, killed", from: 3, to: 5, says: "3 to 5 seconds" },
-    { what: "A database server, cut off from the network", to: 6, says: "6 seconds" },
-  ];
   return (
     <Picture says="How long anybody had to wait, at 30 requests a second, with three database servers and two copies of each service. No confirmed payment was lost in any of them.">
-      <ul>
-        {rows.map(({ what, from = 0, to = 0, says }) => (
-          <li key={what} className="border-b py-4 first:border-t">
-            <p className="flex flex-wrap items-baseline justify-between gap-x-4 text-[0.95rem]">
-              <span>{what}</span>
-              <span className="font-medium">{says}</span>
-            </p>
-            <span aria-hidden className="relative mt-3 block h-2 overflow-hidden rounded-r-[4px]">
-              {to === 0 && <span className="bg-foreground absolute inset-y-0 left-0 w-0.5" />}
-              <span className="bg-foreground absolute inset-y-0 left-0" style={{ width: share(from || to, 6) }} />
-              {from > 0 && <span className="bg-foreground/45 absolute inset-y-0" style={{ left: share(from, 6), width: share(to - from, 6) }} />}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <Waits
+        rows={[
+          { what: "The service that moves money, one of two copies", says: "Nobody noticed" },
+          { what: "The service apps talk to, one of two copies", says: "Nobody noticed" },
+          { what: "A database server, stopped for an upgrade", says: "Nobody noticed" },
+          { what: "A database server, killed", from: 3, to: 5, says: "3 to 5 seconds" },
+          { what: "A database server, cut off from the network", to: 6, says: "6 seconds" },
+        ]}
+      />
+    </Picture>
+  );
+}
+
+export function Regions() {
+  return (
+    <Picture says="How long nobody was told yes, at 20 requests a second, with three regions simulated on one machine. All 5,890 payments and transfers of the five runs were confirmed, each exactly once.">
+      <Waits
+        rows={[
+          { what: "Jakarta, the deciding vote", says: "Nobody noticed" },
+          { what: "Kuala Lumpur, next in line", says: "Nobody noticed" },
+          { what: "Singapore, which leads", to: 6.3, says: "6.3 seconds" },
+          { what: "Singapore, cut off but still running", to: 3.9, says: "3.9 seconds" },
+          { what: "Singapore and Kuala Lumpur at once", to: 36.2, says: "36.2 seconds, until they were back" },
+        ]}
+      />
     </Picture>
   );
 }
@@ -370,6 +453,35 @@ export function Moving() {
           <span>The new one</span>
         </p>
       </div>
+    </Picture>
+  );
+}
+
+// How busy each cell's database was in the recording of /demo/cells.
+export function Load() {
+  const [from, to] = [busyCell.phases[0].from / 1000, busyCell.phases.at(-1)!.to / 1000];
+  const x = (at: number) => ((at - from) / (to - from)) * 100;
+  const line = (cell: "a" | "b" | "c") => busyCell.load.filter(({ at }) => at >= from).map((row, i) => `${i ? "L" : "M"}${x(row.at).toFixed(2)} ${(100 - row[cell] * 100).toFixed(1)}`).join("");
+  const first = x(busyCell.moves[0].at / 1000);
+  return (
+    <Picture says="How busy three databases were in a real run of a minute and a half. The dark line is the cell that got six times its customers, the pale ones are the other two. Each upright line is a shop that left it by itself.">
+      <p className="relative h-7 text-sm">
+        <span className="absolute font-medium whitespace-nowrap" style={{ left: `${first}%` }}>
+          Shops leave
+        </span>
+      </p>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="h-64 w-full border-b md:h-72" role="img" aria-label="The busy cell rises to 91 percent, and comes down towards the others after three shops have left">
+        {busyCell.moves.map(({ at }) => (
+          <line key={at} x1={x(at / 1000)} x2={x(at / 1000)} y1="0" y2="100" stroke="var(--foreground)" opacity="0.3" vectorEffect="non-scaling-stroke" />
+        ))}
+        {(["b", "c", "a"] as const).map((cell) => (
+          <path key={cell} d={line(cell)} fill="none" stroke="var(--foreground)" opacity={cell === "a" ? 1 : 0.35} strokeWidth={cell === "a" ? 3 : 2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        ))}
+      </svg>
+      <p className="text-muted-foreground flex justify-between pt-2 text-xs">
+        <span>A normal day</span>
+        <span>Six times the customers, up to the end</span>
+      </p>
     </Picture>
   );
 }

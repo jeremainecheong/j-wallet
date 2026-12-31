@@ -1,0 +1,21 @@
+# A single-node k3s that releases gradually (components/canary), with the offline Stripe fake.
+# test/recovery/canary_drill.sh runs on this one.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../k3s
+
+components:
+  - ../../components/test-switches
+  - ../../components/stripe-fake
+  - ../../components/waypoint
+  - ../../components/canary
+
+configMapGenerator:
+  - name: jwallet-config
+    behavior: merge
+    literals:
+      # All of a drill's traffic comes from one address.
+      - RATE_LIMIT_PER_SECOND=100000
+      - ADDRESS_LIMIT_MULTIPLIER=100000

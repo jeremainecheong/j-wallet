@@ -1,0 +1,16 @@
+# overlays/k3s with workers that follow their queues (components/autoscale).
+# Once per cluster, first: deploy/k8s/scripts/install-keda.sh
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../k3s
+
+components:
+  - ../../components/autoscale
+
+configMapGenerator:
+  - name: prometheus-config
+    namespace: jwallet
+    behavior: merge
+    files: [scrape-keda.yml]

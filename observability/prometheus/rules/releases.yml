@@ -1,0 +1,249 @@
+# During a gradual release, is the new version (track="canary") worse than the one it would
+# replace (track="stable")? Argo Rollouts asks jwallet:release_verdict every 15 seconds
+# (deploy/k8s/components/canary/checks.yaml): 2 stop, 1 go on, 0 too quiet to tell.
+#
+# Both versions get the same kind of requests at the same moment, picked at random, so a slow
+# database or a busy hour hits both and cancels out. What is left is the version, or chance.
+# For every operation (an RPC, a route) and for all together, we compare the share of calls that
+# failed, that were refused, and that took longer than each of six limits, and stop when all hold:
+#
+#   more than chance   z > 5. We look every 15 s at many operations, so the bar is far above the
+#                      usual 2 or 3. The shares go through an arcsine first (Cohen's h), because
+#                      the textbook test cries wolf on rare events: in test/recovery/canary_odds.py
+#                      it stopped 5 in 100 good releases, and this one none of 8,000.
+#   enough to matter   1 point more failures, 5 more refusals or 10 more slow calls
+#   not one accident   at least 5 bad calls on the new version, 20 calls on the old, and still so
+#                      15 seconds later
+#
+# Refusals ("not enough money") are answers, not errors, so no alert looks at them. A version
+# that refuses good payments would look healthy everywhere else.
+groups:
+  - name: releases
+    interval: 15s
+    rules:
+      # What both services count, in one shape.
+      - record: jwallet:release_counter:calls
+        expr: |
+          sum by (service, track, instance, op, result) (label_replace(label_replace(label_replace(label_replace(
+            jwallet_grpc_server_duration_seconds_count{service="core", track=~"stable|canary"},
+            "op", "$1", "rpc", "(.*)"),
+            "result", "refused", "code", ".*"),
+            "result", "failed", "code", "UNKNOWN|DEADLINE_EXCEEDED|RESOURCE_EXHAUSTED|UNIMPLEMENTED|INTERNAL|UNAVAILABLE|DATA_LOSS"),
+            "result", "ok", "code", "OK"))
+          or
+          sum by (service, track, instance, op, result) (label_replace(label_replace(label_replace(label_join(
+            jwallet_http_request_duration_seconds_count{service="edge-api", track=~"stable|canary"},
+            "op", " ", "method", "route"),
+            "result", "ok", "outcome", "ok"),
+            "result", "refused", "outcome", "rejected"),
+            "result", "failed", "outcome", "error"))
+      - record: jwallet:release_counter:quick
+        expr: |
+          sum by (service, track, instance, op, le) (label_replace(
+            jwallet_grpc_server_duration_seconds_bucket{service="core", track=~"stable|canary", le=~"0.1|0.25|0.5|1.0|2.0|5.0|1|2|5"},
+            "op", "$1", "rpc", "(.*)"))
+          or
+          sum by (service, track, instance, op, le) (label_join(
+            jwallet_http_request_duration_seconds_bucket{service="edge-api", track=~"stable|canary", le=~"0.1|0.25|0.5|1.0|2.0|5.0|1|2|5"},
+            "op", " ", "method", "route"))
+
+      # Calls answered since the last look, while there is a new version. An operation that has never
+      # failed has no series for failures, so its first failure counts from zero. An old copy that
+      # we have not seen before does not: what it did until now is not news.
+      - record: jwallet:release_new:calls
+        expr: |
+          sum by (service, track, instance, op, result) (
+            jwallet:release_counter:calls - (
+              last_over_time(jwallet:release_counter:calls[5m] offset 15s)
+              or jwallet:release_counter:calls{track="canary"} * 0
+              or jwallet:release_counter:calls * 0 and on (service, instance) last_over_time(jwallet:release_counter:calls[5m] offset 15s)
+            ) >= 0
+          ) and on (service) up{job="jwallet", track="canary"}
+      - record: jwallet:release_new:quick
+        expr: |
+          sum by (service, track, instance, op, le) (
+            jwallet:release_counter:quick - (
+              last_over_time(jwallet:release_counter:quick[5m] offset 15s)
+              or jwallet:release_counter:quick{track="canary"} * 0
+              or jwallet:release_counter:quick * 0 and on (service, instance) last_over_time(jwallet:release_counter:quick[5m] offset 15s)
+            ) >= 0
+          ) and on (service) up{job="jwallet", track="canary"}
+
+      # What a call of the old version counts. The new version gets most of its calls late, at 50%,
+      # and the old one early. Unweighted, an outage late in a release would be a large part of what
+      # the new version did and a small part of what the old one did. So in every 15 seconds the old
+      # version counts as much as the new one: at 5% each of its calls counts a nineteenth.
+      - record: jwallet:release_weight
+        expr: |
+          clamp_max(
+            sum by (service) (jwallet:release_new:calls{track="canary"})
+              / (sum by (service) (jwallet:release_new:calls{track="stable"}) > 0),
+            1) * on (service) group_right () (group by (service, track) (jwallet:release_new:calls{track="stable"}))
+          or group by (service, track) (jwallet:release_new:calls{track="canary"})
+
+      # Added up since the new version appeared. Each rule reads its own last value: after 7 minutes
+      # a call counts half, so that a fault that comes late still shows (0.9755 = 0.5 ^ (15 / 420)).
+      - record: jwallet:release_sum:calls
+        expr: |
+          (
+            jwallet:release_sum:calls * 0.9755 + (jwallet:release_new:calls * on (service, track) group_left () jwallet:release_weight)
+            or jwallet:release_sum:calls * 0.9755
+            or (jwallet:release_new:calls * on (service, track) group_left () jwallet:release_weight)
+          ) and on (service) up{job="jwallet", track="canary"}
+      - record: jwallet:release_sum:quick
+        expr: |
+          (
+            jwallet:release_sum:quick * 0.9755 + (jwallet:release_new:quick * on (service, track) group_left () jwallet:release_weight)
+            or jwallet:release_sum:quick * 0.9755
+            or (jwallet:release_new:quick * on (service, track) group_left () jwallet:release_weight)
+          ) and on (service) up{job="jwallet", track="canary"}
+      # The squares say how many full calls that is worth to the statistics (Kish).
+      - record: jwallet:release_sum:squares
+        expr: |
+          (
+            jwallet:release_sum:squares * 0.9516 + (sum by (service, track, instance, op) (jwallet:release_new:calls) * on (service, track) group_left () (jwallet:release_weight ^ 2))
+            or jwallet:release_sum:squares * 0.9516
+            or (sum by (service, track, instance, op) (jwallet:release_new:calls) * on (service, track) group_left () (jwallet:release_weight ^ 2))
+          ) and on (service) up{job="jwallet", track="canary"}
+
+      # Copies of a new version that is gone do not count against the next one.
+      - record: jwallet:release_calls:recent
+        expr: |
+          sum by (service, track, op, result) (
+            jwallet:release_sum:calls{track="stable"} or jwallet:release_sum:calls and on (instance) up{job="jwallet", track="canary"}
+          )
+      - record: jwallet:release_quick:recent
+        expr: |
+          sum by (service, track, op, le) (
+            jwallet:release_sum:quick{track="stable"} or jwallet:release_sum:quick and on (instance) up{job="jwallet", track="canary"}
+          )
+      - record: jwallet:release_total:recent
+        expr: |
+          sum by (service, track, op) (jwallet:release_calls:recent)
+          or
+          label_replace(sum by (service, track) (jwallet:release_calls:recent), "op", "everything", "", "")
+      - record: jwallet:release_evidence:recent
+        expr: |
+          (jwallet:release_total:recent > 0) ^ 2 / (
+            sum by (service, track, op) (
+              jwallet:release_sum:squares{track="stable"} or jwallet:release_sum:squares and on (instance) up{job="jwallet", track="canary"}
+            )
+            or
+            label_replace(sum by (service, track) (
+              jwallet:release_sum:squares{track="stable"} or jwallet:release_sum:squares and on (instance) up{job="jwallet", track="canary"}
+            ), "op", "everything", "", "")
+          )
+
+      # "or 0 x" keeps a version that never failed in the comparison, with a share of zero.
+      - record: jwallet:release_bad_each:recent
+        expr: |
+          label_replace(
+            sum by (service, track, op) (jwallet:release_calls:recent{result="failed"}) or jwallet:release_total:recent{op!="everything"} * 0,
+            "kind", "failed", "", "")
+          or
+          label_replace(
+            sum by (service, track, op) (jwallet:release_calls:recent{result="refused"}) or jwallet:release_total:recent{op!="everything"} * 0,
+            "kind", "refused", "", "")
+          or
+          sum without (le) (label_replace(
+            jwallet:release_total:recent{op!="everything"} - on (service, track, op) group_right () jwallet:release_quick:recent,
+            "kind", "over $1 s", "le", "([0-9.]+?)(?:\\.0)?"))
+
+      - record: jwallet:release_bad:recent
+        expr: |
+          jwallet:release_bad_each:recent
+          or
+          label_replace(sum by (service, track, kind) (jwallet:release_bad_each:recent), "op", "everything", "", "")
+
+      - record: jwallet:release_share:recent
+        expr: jwallet:release_bad:recent / on (service, track, op) group_left () (jwallet:release_total:recent > 0)
+
+      # How much worse the new version is, and how many standard errors that is. Adding 3/8 and 3/4
+      # (Anscombe) keeps "none of 40 so far" from counting as "never".
+      - record: jwallet:release_excess:share
+        expr: |
+          sum without (track) (jwallet:release_share:recent{track="canary"})
+            - sum without (track) (jwallet:release_share:recent{track="stable"})
+      - record: jwallet:release_angle:recent
+        expr: |
+          asin(sqrt(clamp_max(
+            (jwallet:release_share:recent * on (service, track, op) group_left () jwallet:release_evidence:recent + 0.375)
+              / on (service, track, op) group_left () (jwallet:release_evidence:recent + 0.75),
+            1)))
+      - record: jwallet:release_excess:z
+        expr: |
+          2 * (
+            sum without (track) (jwallet:release_angle:recent{track="canary"})
+              - sum without (track) (jwallet:release_angle:recent{track="stable"})
+          )
+            / on (service, op) group_left () sqrt(
+                sum without (track) (1 / jwallet:release_evidence:recent)
+              )
+
+      # Worse, for now. The two are read a few seconds apart, so what hits both can show on the new
+      # one first.
+      - record: jwallet:release_suspicion
+        expr: |
+          label_join(
+            (
+              jwallet:release_excess:share{kind="failed"} > 0.01
+              or jwallet:release_excess:share{kind="refused"} > 0.05
+              or jwallet:release_excess:share{kind=~"over .*"} > 0.1
+            )
+            and jwallet:release_excess:z > 5
+            and on (service, op, kind) jwallet:release_bad:recent{track="canary"} >= 5
+            and on (service, op) jwallet:release_evidence:recent{track="stable"} >= 20,
+            "reason", ": ", "op", "kind")
+
+      # Reasons to stop, by name. No series, no reason.
+      - record: jwallet:release_problem
+        labels: { check: requests }
+        expr: jwallet:release_suspicion and jwallet:release_suspicion offset 15s
+      - record: jwallet:release_problem
+        labels: { check: process, reason: "the new version crashed and restarted" }
+        # "and up": not the crashes of an earlier version that is gone by now.
+        expr: |
+          max by (service) (
+            changes(jwallet_process_start_time_seconds{track="canary"}[10m]) and on (instance) up{job="jwallet", track="canary"}
+          ) > 0
+      - record: jwallet:release_problem
+        labels: { check: process, reason: "the new version stopped answering" }
+        expr: |
+          max by (service) (
+            max_over_time(up{job="jwallet", track="canary"}[1m]) and on (instance) up{job="jwallet", track="canary"}
+          ) == 0
+      # Not about one service: whoever is being released stops.
+      - record: jwallet:release_problem
+        labels: { check: money }
+        expr: |
+          label_replace(
+            max by (alertname) (ALERTS{alertname=~"LedgerOutOfBalance|NegativeBalance|UnexplainedMoney|LedgerDrift|LedgerHistoryChanged", alertstate="firing"}),
+            "reason", "$1", "alertname", "(.*)")
+
+      - record: jwallet:release_verdict
+        expr: |
+          (max by (service) (up{job="jwallet", track="canary"}) * 0 + 2 and on (service) jwallet:release_problem)
+          or
+          (max by (service) (up{job="jwallet", track="canary"}) * 0 + 2 and on () jwallet:release_problem{check="money"})
+          or
+          (max by (service) (up{job="jwallet", track="canary"}) * 0 + 1
+            and on (service) (jwallet:release_total:recent{track="canary", op="everything"} >= 200)
+            and on (service) (jwallet:release_evidence:recent{track="stable", op="everything"} >= 200))
+          or
+          max by (service) (up{job="jwallet", track="canary"}) * 0
+
+      # rollout_info comes from Argo Rollouts itself. No components/canary, no series, no alert.
+      - alert: ReleaseStopped
+        expr: max by (name) (rollout_info{phase="Degraded"}) > 0
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "The new version of {{ $labels.name }} was stopped and the old one is serving, but it was never put back in writing"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#releasestopped
+      - alert: ReleaseWaiting
+        expr: max by (name) (rollout_info{phase="Paused"}) > 0
+        for: 10m
+        labels: { severity: warn }
+        annotations:
+          summary: "The new version of {{ $labels.name }} gets too few requests to be judged; someone has to decide"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#releasewaiting

@@ -19,6 +19,7 @@ PATH
       opentelemetry-exporter-otlp (~> 0.37)
       opentelemetry-sdk (~> 1.14)
       prometheus-client (~> 5.0)
+      pyroscope (~> 1.1)
 
 GEM
   remote: https://rubygems.org/
@@ -152,6 +153,12 @@ GEM
     prometheus-client (5.0.0)
       base64
     public_suffix (7.1.0)
+    pyroscope (1.1.9-aarch64-linux)
+      ffi
+    pyroscope (1.1.9-arm64-darwin)
+      ffi
+    pyroscope (1.1.9-x86_64-linux)
+      ffi
     rake (13.4.2)
     rexml (3.5.3)
     rspec (3.13.2)
@@ -189,6 +196,7 @@ PLATFORMS
   aarch64-linux-gnu
   aarch64-linux-musl
   arm64-darwin
+  x86_64-linux
   x86_64-linux-gnu
   x86_64-linux-musl
 
@@ -264,6 +272,9 @@ CHECKSUMS
   pg (1.7.1-x86_64-linux-musl) sha256=989fede0ee7968e1254533c7e72aead89bdf82b7e8bc0d2e437b75d82b24b968
   prometheus-client (5.0.0) sha256=18cdb3c26964bc4847e64729900cb0d3ecf5d8d51cd8b10e7d5fbf983e1b053f
   public_suffix (7.1.0) sha256=065ce917c650e71ed3b79f29f950cc64bcec8bf360baf664e0d850a8f3d79db9
+  pyroscope (1.1.9-aarch64-linux) sha256=268f464b1bcbdb27af96c36d5e10628e1c5ccfcb4af1f1ed67b89ebc5b82b6e5
+  pyroscope (1.1.9-arm64-darwin) sha256=35fd4b72373e6746d8fd48f48544cb8dc52a15fc2ff805f7806cdaa695e54919
+  pyroscope (1.1.9-x86_64-linux) sha256=e952c5675dcd66b7f774512a3b651756d282eddb47520c56ff1928e72c6e5cab
   rake (13.4.2) sha256=cb825b2bd5f1f8e91ca37bddb4b9aaf345551b4731da62949be002fa89283701
   rexml (3.5.3) sha256=ba00c7031849b0b8a9f5d950da713c806fef2aee7e74e8f44f1320d9b261d510
   rspec (3.13.2) sha256=206284a08ad798e61f86d7ca3e376718d52c0bc944626b2349266f239f820587

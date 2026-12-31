@@ -49,7 +49,9 @@ spec:
             - --insecure
             - --http-addr=0.0.0.0:8080
             - --cache=256MiB
-            - --max-sql-memory=256MiB
+            # Prepared statements alone take about 80 MiB for each copy of core, and a gradual release runs two.
+            # With 256 MiB, payments then failed for seconds at a time ("memory budget exceeded").
+            - --max-sql-memory=512MiB
             # Left out, it is 576 MiB, and after an hour of payments what the server keeps in memory is that much:
             # it then spent three processors on nothing but collecting garbage.
             - --max-go-memory=1GiB

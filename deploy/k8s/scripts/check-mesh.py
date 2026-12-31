@@ -9,6 +9,7 @@ It reads overlays/ and, on top of overlays/public-fake, components/waypoint. It 
   - a port that a Service offers has no rule: nobody could call it
   - a rule names a caller that does not exist
   - the waypoint lets other callers through to a service than the service's own rules do
+  - a route sends calls to a service that the waypoint would forget while its share is 0
 """
 
 import subprocess
@@ -22,7 +23,7 @@ K8S = Path(__file__).resolve().parent.parent
 NAME = "app.kubernetes.io/name"
 RUNS_PODS = {"Deployment", "StatefulSet", "DaemonSet", "Job", "Rollout"}
 # Callers outside our namespace.
-OUTSIDE = {"kube-system/traefik"}
+OUTSIDE = {"kube-system/traefik", "keda/keda-operator"}
 
 
 def render(directory: Path) -> list[dict]:
@@ -60,7 +61,10 @@ def waypoint_problems(docs: list[dict]) -> list[str]:
             continue
         if waypoint not in waypoints:
             found.append(f"{name}: goes through waypoint {waypoint}, which does not exist")
-        there = callers([p for p in policies if any(t["name"] == name for t in p["spec"].get("targetRefs", []))])
+        guards = [p for p in policies if any(t["name"] == name for t in p["spec"].get("targetRefs", []))]
+        if guards and not any(p["spec"].get("rules") for p in guards):
+            continue  # nobody may call this address, only routes lead there
+        there = callers(guards)
         here = callers([p for p in policies if p["spec"].get("selector", {}).get("matchLabels", {}).get(NAME) == name])
         if there != here - {waypoint}:
             found.append(
@@ -68,6 +72,15 @@ def waypoint_problems(docs: list[dict]) -> list[str]:
             )
         if waypoint not in here:
             found.append(f"{name}: does not let its waypoint in")
+    behind = {
+        d["metadata"]["name"]
+        for d in of(docs, "Service")
+        if d["metadata"].get("labels", {}).get("istio.io/use-waypoint")
+    }
+    for route in of(docs, "HTTPRoute", "GRPCRoute"):
+        for target in [t for rule in route["spec"]["rules"] for t in rule.get("backendRefs", [])]:
+            if target["name"] not in behind:
+                found.append(f"{target['name']}: a route leads there, but it has no istio.io/use-waypoint label")
     return found
 
 

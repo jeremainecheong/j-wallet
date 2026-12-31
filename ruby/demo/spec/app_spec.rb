@@ -59,6 +59,21 @@ RSpec.describe Jwallet::Demo::App do
     expect([client.post("/sales", input: "{}").status, client.get("/sales/o1").status]).to eq([409, 404])
   end
 
+  it "starts a chase, or says when, and tells how far it has come" do
+    chase = Jwallet::Demo::Chase.new(db: nil)
+    chases = instance_double(Jwallet::Demo::Chases, look: nil)
+    allow(engine).to receive(:chases).and_return(chases)
+    allow(chases).to receive(:look).with(chase.id).and_return(chase)
+    allow(chases).to receive(:start).with(visitor: "203.0.113.9").and_return(chase, ["visitor", 9])
+    begun = Array.new(2) { client.post("/chases", input: '{"visitor":"203.0.113.9"}') }
+    expect(begun.map { [it.status, JSON.parse(it.body)] })
+      .to eq([[201, { "id" => chase.id }], [429, { "error" => "visitor", "wait" => 9 }]])
+    expect(JSON.parse(client.get("/chases/#{chase.id}").body)).to include("over" => false, "hops" => [], "stops_at" => 60)
+    expect(client.get("/chases/x").status).to eq(404)
+    allow(engine).to receive(:chases).and_return(nil)
+    expect(client.post("/chases").status).to eq(409)
+  end
+
   describe "trips across the map" do
     let(:trips) { instance_double(Jwallet::Demo::Trips, look: nil, report: nil) }
     let(:trip) { Jwallet::Demo::Trip.new(way: "card", order_id: "o1") }

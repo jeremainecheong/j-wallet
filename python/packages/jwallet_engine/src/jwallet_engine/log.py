@@ -192,13 +192,21 @@ def make_segment(storage: Storage, segment: int, sizes: Sizes) -> None:
     storage.sync_folder()
 
 
+def remember(storage: Storage, name: str, data: bytes) -> None:
+    """A small file, there with all of it or not at all."""
+    storage.create(UNFINISHED + name)
+    storage.write(UNFINISHED + name, 0, data)
+    storage.sync(UNFINISHED + name)
+    storage.rename(UNFINISHED + name, name)
+    storage.sync_folder()
+
+
 def settle(storage: Storage, reader: Reader) -> Position:
     """Called once the reader has read everything: makes the end of the log fit to be written to, and says where it is.
 
     What was read may have been in the disk's memory only: it is synced before anybody is told about it. What is left
     of a half-written record may stay. It is not whole and never will be, and the next record begins where it began.
     """
-    reader.finish()
     at = reader.position
     if SEGMENT.format(at.segment) not in reader.names:
         make_segment(storage, at.segment, reader.sizes)

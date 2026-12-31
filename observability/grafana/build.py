@@ -14,12 +14,20 @@ import sys
 
 OUT = pathlib.Path(__file__).parent / "dashboards"
 PROMETHEUS, LOKI, TEMPO = ({"type": t, "uid": t} for t in ("prometheus", "loki", "tempo"))
+PYROSCOPE = {"type": "grafana-pyroscope-datasource", "uid": "pyroscope"}
+CPU = "process_cpu:cpu:nanoseconds:cpu:nanoseconds"
 
 # Validated for colour blindness on Grafana's dark panel. Series take them in
 # this order; status colours are only ever used for state.
 SERIES = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]
 GOOD, WARNING, CRITICAL, NEUTRAL = "#0aac23", "#fbb315", "#dc3c3d", "#d8d9da"
 
+
+# Services whose profiles Pyroscope has, by the name they give themselves.
+PROFILED = (
+    *("core", "core-settlements", "core-ledger-log", "core-fraud-findings", "core-reports-feed", "edge-api", "orchestrator", "stripe-bridge"),
+    *("stripe-bridge-worker", "stripe-bridge-sweeper", "webhook-dispatcher", "webhook-delivery", "mail-consumer", "mail-sender", "cockroach"),
+)
 
 EMPTY = [{"type": "special", "options": {"match": "null", "result": {"text": "No data yet", "color": NEUTRAL}}}]
 
@@ -94,7 +102,7 @@ def steps(*pairs):
     return {"mode": "absolute", "steps": [{"color": color, "value": value} for value, color in pairs]}
 
 
-def stat(title, expr, description, unit="short", warn=None, bad=None, words=None, bad_below=None, decimals=None):
+def stat(title, expr, description, unit="short", warn=None, bad=None, words=None, bad_below=None, decimals=None, empty="No data"):
     """One number. White while all is well; coloured only when it needs a look."""
     if bad_below is not None:
         thresholds = steps((None, CRITICAL), (bad_below, NEUTRAL))
@@ -128,7 +136,7 @@ def stat(title, expr, description, unit="short", warn=None, bad=None, words=None
                 "unit": unit,
                 "thresholds": thresholds,
                 "mappings": mappings if words else EMPTY,
-                "noValue": "No data",
+                "noValue": empty,
                 **({"decimals": decimals} if decimals is not None else {}),
             },
             "overrides": [],
@@ -863,6 +871,25 @@ def infrastructure():
         8,
         8,
     )
+    board.heading("Workers that follow their queues (Kubernetes, components/autoscale)")
+    board.add(
+        lines(
+            "Workers",
+            {"{{service}}": 'count by (service) (up{service=~"webhook-dispatcher|webhook-delivery|mail-consumer"} == 1)'},
+            "How many of each are running.",
+        ),
+        12,
+        8,
+    )
+    board.add(
+        lines(
+            "Waiting for them",
+            {"{{scaledObject}}": 'sum by (scaledObject) (keda_scaler_metrics_value{metric!="composite-metric"})'},
+            "Messages in Kafka for the two that read events, webhooks due for the one that sends them.",
+        ),
+        12,
+        8,
+    )
     return board
 
 
@@ -973,6 +1000,128 @@ def fraud():
     return board
 
 
+def processor():
+    service = {
+        "name": "service",
+        "label": "Service",
+        "type": "custom",
+        "query": ",".join(PROFILED),
+        "options": [{"text": name, "value": name, "selected": name == "core"} for name in PROFILED],
+        "current": {"text": "core", "value": "core"},
+        "includeAll": False,
+        "multi": False,
+    }
+    board = Board("jwallet-processor", "Processor time", "Which lines of code use the processor?", [service], since="now-30m")
+
+    def ask(selector, group_by=None):
+        return {
+            "refId": "A",
+            "datasource": PYROSCOPE,
+            "profileTypeId": CPU,
+            "labelSelector": selector,
+            "groupBy": [group_by] if group_by else [],
+            "queryType": "metrics" if group_by else "profile",
+            **({"limit": 12} if group_by else {"maxNodes": 16_384}),
+        }
+
+    def used(title, selector, group_by, description, below=False):
+        panel = lines(title, {}, description, unit="percentunit", stacked=True)
+        panel.update(datasource=PYROSCOPE, targets=[ask(selector, group_by)])
+        if below:
+            panel["options"]["legend"] = {
+                "displayMode": "table",
+                "placement": "bottom",
+                "showLegend": True,
+                "calcs": ["mean"],
+                "sortBy": "Mean",
+                "sortDesc": True,
+            }
+        return panel
+
+    board.add(used("By service", "{}", "service_name", "One core is one processor, all the time. Python and the website are not in here."), 24, 8)
+    board.heading("Line by line")
+    board.add(
+        {
+            "type": "flamegraph",
+            "title": "$service",
+            "description": "The wider, the more time. Click a box to look inside it. GRPC::Core::Call#run_batch is mostly waiting.",
+            "datasource": PYROSCOPE,
+            "targets": [ask('{service_name="$service"}')],
+        },
+        24,
+        20,
+    )
+    board.heading("The database, by statement")
+    board.add(
+        used(
+            "Statements",
+            '{service_name="cockroach", statement!=""}',
+            "statement",
+            "Values are taken out. What the database does for itself, such as tidying its files, is not in here.",
+            below=True,
+        ),
+        24,
+        14,
+    )
+    return board
+
+
+def releases():
+    board = Board("jwallet-releases", "Releases", "Is the new version worse than the one it replaces?", refresh="15s", since="now-1h")
+    board.heading("The release that is going on")
+    verdict = {0: "Too quiet to tell", 1: "No worse", 2: "Stop"}
+    for service, title in (("core", "Core"), ("edge-api", "API")):
+        board.add(
+            stat(title, f'jwallet:release_verdict{{service="{service}"}}', "What Argo Rollouts is told every 15 seconds.", words=verdict, bad=2, empty="No release"),
+            6,
+            4,
+        )
+        board.add(
+            stat(
+                f"{title}: new version's share",
+                f'sum(rate(jwallet:release_counter:calls{{service="{service}", track="canary"}}[1m])) / sum(rate(jwallet:release_counter:calls{{service="{service}"}}[1m]))',
+                "Of the calls answered in the last minute.",
+                unit="percentunit",
+                decimals=1,
+                empty="No release",
+            ),
+            6,
+            4,
+        )
+    board.add(
+        table(
+            "Reasons to stop",
+            {"": "jwallet:release_problem"},
+            "Empty while the new version is no worse. For requests, the number is how much larger its share is.",
+            {"service": "Service", "reason": "What is worse", "Value": "By"},
+            units={"Value": "percentunit"},
+            sort="Value",
+        ),
+        24,
+        6,
+    )
+    for service, title in (("core", "Core"), ("edge-api", "API")):
+        board.heading(f"{title}, old version and new")
+        for kind, name, text in (
+            ("failed", "Failed", "Our failures."),
+            ("refused", "Refused", "Our no. A version that refuses good payments shows up only here."),
+            ("over 0.25 s", "Slower than 250 ms", "Share of calls."),
+        ):
+            share = f'jwallet:release_share:recent{{service="{service}", op="everything", kind="{kind}", track="%s"}}'
+            board.add(
+                lines(
+                    name,
+                    {"Old": share % "stable", "New": share % "canary"},
+                    text + " Counted since the new version appeared; after 7 minutes a call counts half.",
+                    unit="percentunit",
+                    colors=(("Old", SERIES[0]), ("New", SERIES[1])),
+                ),
+                8,
+                8,
+            )
+    return board
+
+
 def main():
     stale = []
     for name, board in (
@@ -981,6 +1130,8 @@ def main():
         ("payment", payment()),
         ("infrastructure", infrastructure()),
         ("fraud", fraud()),
+        ("processor", processor()),
+        ("releases", releases()),
     ):
         path, text = OUT / f"{name}.json", board.json()
         if "--check" not in sys.argv:

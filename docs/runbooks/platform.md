@@ -29,6 +29,7 @@ reconnect by themselves and must not be restarted. Afterwards trigger `ledger-in
 **Means.** Some data has no working copy. On one node this means damaged storage.
 
 **Do.** Do not delete the volume. The CockroachDB console lists the ranges under Problem Ranges. Restore from backup if the node cannot recover.
+With servers in several regions it means that two are away: [losing-a-region](losing-a-region.md).
 
 ## DatabaseDiskFilling
 
@@ -140,3 +141,22 @@ cannot start, move the work away with `kubectl drain <node>`. Payments cut off h
 **Means.** `istiod` has been gone for ten minutes. Payments go on: ztunnel keeps the rules and certificates it has. New pods get no certificate and cannot talk, and the certificates in use run out within a day.
 
 **Do.** `kubectl -n istio-system logs deployment/istiod`. `deploy/k8s/scripts/mesh.sh install` puts it back as it was. Do not release or restart services before it runs.
+
+## ReleaseStopped
+
+**Means.** Argo Rollouts judged a new version worse than the one before and gave the old one all traffic back. Customers are fine. This stays
+only when nothing put the old version back in writing, because `release.sh` was cut off or someone used `kubectl` by hand.
+
+**Confirm.** `deploy/k8s/scripts/release.sh status` names what was worse. **Releases** shows both versions side by side.
+
+**Do.** `release.sh rollback <tag>` with the tag marked `*` in `release.sh list`. Fix the new version; do not send it again unchanged.
+
+**Never** use `SKIP_CANARY=1` to get a stopped version out. It is for a fix that cannot wait, such as when the books do not add up already:
+that stops every gradual release too.
+
+## ReleaseWaiting
+
+**Means.** For half an hour the new version got too few requests (under 200 in 10 minutes) to say whether it is worse. It keeps the share it has.
+
+**Do.** Look at **Releases**. `release.sh promote <service>` goes on to the next share, where it is judged again. `release.sh abort <service>`
+gives everything back to the old version.
