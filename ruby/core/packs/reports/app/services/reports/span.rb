@@ -24,6 +24,24 @@ module Reports
       @filters = filters.slice(*FILTERS).compact
     end
 
+    # The report's rows, as [money by bucket and by way of selling, what was sold]. ways and
+    # item_limit are left out for the days a report is compared with.
+    def report(bucket:, ways: false, item_limit: nil)
+      fetch_both({ hours: Queries.sections(bucket, ways:), items: Queries.sold(item_limit) }, item_limit:)
+    end
+
+    # For the bookkeeper, by day or as one: see Journal.
+    def money(by) = fetch(:hours, format(Queries::MONEY, day: day(by)))
+    def sold(by) = fetch(:items, format(Queries::SOLD, day: day(by)))
+    def owed(by) = fetch(:accounts, format(Queries::OWED, day: day(by)))
+
+    # What each balance held before a day, and at the end of the span.
+    def ends(first) = fetch(:accounts, Queries::ENDS, first:)
+
+    private
+
+    def day(by) = by == "DAY" ? "day" : "'#{@to.iso8601}'::DATE"
+
     # Runs sql with rows standing for the span's rows of the table.
     def fetch(table, sql, **params)
       run("WITH rows AS MATERIALIZED (#{rows(table, LIVE)}) #{sql}", params, hours: HOURLY.include?(table))
@@ -35,11 +53,10 @@ module Reports
       events = Sums::EVENTS if live?
       tables = queries.map { |table, sql| "#{table} AS (WITH rows AS MATERIALIZED (#{rows(table, Sums::SHARED)}) #{sql})" }
       parts = queries.keys.map { "SELECT '#{it}' AS part, to_json(#{it}.*)::STRING AS row FROM #{it}" }
-      found = run("WITH #{[*events, *tables].join(', ')} #{parts.join(' UNION ALL ')}", params).group_by { it[:part].to_sym }
+      rows = run("WITH #{[*events, *tables].join(', ')} #{parts.join(' UNION ALL ')}", params.compact)
+      found = rows.group_by { it[:part].to_sym }
       queries.keys.map { |table| found.fetch(table, []).map { |one| JSON.parse(one[:row], symbolize_names: true) } }
     end
-
-    private
 
     def run(sql, params, hours: true)
       @db.fetch(sql, merchant_id: @merchant_id, zone: @zone, from: @from, stored: @stored,

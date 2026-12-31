@@ -4,26 +4,6 @@ module Reports
   # The sales report: what came in, what it cost and what is left, over some
   # days, next to the same for the days it is compared with.
   class Sales
-    SUMS = "sum(orders)::INT8 AS orders, sum(gross)::INT8 AS gross, sum(fee)::INT8 AS fee, sum(reward)::INT8 AS reward, " \
-           "sum(prepaid)::INT8 AS prepaid, sum(net)::INT8 AS net"
-    BUCKETS = { "HOUR" => "lpad(hour::STRING, 2, '0')", "DAY" => "day::STRING", "WEEK" => "date_trunc('week', day)::DATE::STRING",
-                "MONTH" => "date_trunc('month', day)::DATE::STRING" }.freeze
-    # Monday is 1.
-    WEEK = "SELECT 'week', extract(ISODOW FROM day)::INT4::STRING || ' ' || hour::STRING, type, #{SUMS} " \
-           "FROM rows WHERE type = 'payment' GROUP BY 2, 3".freeze
-
-    WAYS = { "method" => "method", "channel" => "channel", "location" => "location_id::STRING" }.freeze
-
-    KINDS = "SELECT 'kind' AS section, kind, tax_name, tax_ppm, refunded, NULL::STRING AS name, NULL::STRING AS detail, " \
-            "NULL::UUID AS product_id, NULL::INT8 AS quantity, sum(amount)::INT8 AS amount, sum(tax)::INT8 AS tax, " \
-            "NULL::INT8 AS of FROM rows GROUP BY 2, 3, 4, 5"
-    ITEMS = <<~SQL
-      SELECT 'item', NULL, NULL, NULL, NULL, name, detail, product_id, sum(quantity)::INT8, sum(amount)::INT8, sum(tax)::INT8,
-             count(*) OVER ()
-        FROM rows WHERE NOT refunded AND kind NOT IN ('TIP', 'SHIPPING') GROUP BY name, detail, product_id
-       ORDER BY sum(amount) DESC, name, detail LIMIT :item_limit
-    SQL
-
     # What one bar of a chart is.
     def self.bucket(from, to)
       case (to - from).to_i + 1
@@ -35,7 +15,7 @@ module Reports
     end
 
     # before is nil when nothing is compared.
-    def initialize(span, before, item_limit:)
+    def initialize(span, before = nil, item_limit:)
       @item_limit = item_limit
       @span = span
       @before = before
@@ -43,8 +23,7 @@ module Reports
     end
 
     def call
-      hours, sold = @span.fetch_both({ hours: sections(WAYS), items: "#{KINDS} UNION ALL (#{ITEMS})" },
-                                     item_limit: @item_limit)
+      hours, sold = @span.report(bucket: @bucket, ways: true, item_limit: @item_limit)
       found = grouped(hours)
       kinds, items = sold.group_by { it[:section] }.values_at("kind", "item").map(&:to_a)
       {
@@ -61,19 +40,10 @@ module Reports
     def before
       return {} unless @before
 
-      hours, kinds = @before.fetch_both({ hours: sections, items: KINDS })
+      hours, kinds = @before.report(bucket: @bucket)
       found = grouped(hours)
       { totals_before: Figures.of(found[:time]), times_before: series(@before, found),
         parts_before: Figures.parts(kinds) }
-    end
-
-    # Every way the rows are added up, in one read of them.
-    def sections(groups = {})
-      sql = { "time" => BUCKETS.fetch(@bucket), **groups }.map do |name, key|
-        "SELECT '#{name}' AS section, #{key} AS key, type, #{SUMS} FROM rows GROUP BY 2, 3"
-      end
-      sql << WEEK unless groups.empty?
-      sql.join(" UNION ALL ")
     end
 
     def grouped(rows) = Hash.new { [] }.update(rows.group_by { it[:section].to_sym })

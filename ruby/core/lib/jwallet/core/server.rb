@@ -51,6 +51,7 @@ require_relative "risk_service"
 require_relative "database_errors"
 require_relative "caller_auth"
 require_relative "request_origin"
+require_relative "reports_metrics"
 require_relative "risk_metrics"
 require_relative "group_metrics"
 require_relative "reserve"
@@ -103,6 +104,8 @@ module Jwallet
         Jwallet::Shared::FieldCipher.default
         ::Risk.mode
         ::Risk.observer = RiskMetrics
+        ::Reports::Analytics.observer = ReportsMetrics
+        ::Reports::Analytics.use_clickhouse
         Jwallet::Shared::GroupCommit.observer = GroupMetrics
         WebhookDispatcher.secrets
         @server.add_http2_port("0.0.0.0:#{@port}", :this_port_is_insecure)
