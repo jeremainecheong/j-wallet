@@ -15,7 +15,7 @@ RSpec.describe Placement::Follower do
 
   before do
     # Nothing listens and nothing writes but what the examples call.
-    allow(follower).to receive(:run)
+    allow(follower).to receive_messages(listen: nil, write: nil)
     allow(Placement::Whose).to receive(:new).and_return(instance_double(Placement::Whose, shops?: true))
     follower.start
   end
