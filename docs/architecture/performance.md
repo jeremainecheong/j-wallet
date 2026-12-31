@@ -102,7 +102,7 @@ the copy's last moment is taken from the ledger itself, so the sale of a second 
 The busier the shop is right now, the more it helps, because the last hour was what a reader waited for. Finished days were quick already,
 so for a year or more there is no difference. All figures: [scorecard](../scorecard.md#reports-from-clickhouse).
 
-How that stays exact, and what happens when any part of it is gone: [0031](0031-reports-from-clickhouse.md).
+How that stays exact, and what happens when any part of it is gone: [0032](0032-reports-from-clickhouse.md).
 
 When ClickHouse cannot answer, finished days do, which CockroachDB keeps added up:
 

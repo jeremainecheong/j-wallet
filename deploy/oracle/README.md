@@ -47,6 +47,11 @@ follow` picks it up again. Later, `jw-oracle deploy` puts the newest commit onli
 is away for a moment as the services change over, and then keeps the demo's doors shut for ten to twenty minutes while its world
 is made afresh.
 
+Before anything changes, the new core is [tried on what the running one is being asked](../../test/shadow/README.md): both work on a
+private copy of the database, and every answer is compared. Some made-up customers come by meanwhile, because a demo is quiet. If one
+answer differs, the release stops there and the running version stays. When the difference is meant, write it into
+[`deploy/shadow/expected.yml`](../shadow/expected.yml), or deploy with `SHADOW=0`.
+
 Use the DuckDNS name for anything lasting. Let's Encrypt limits how many certificates one domain gets, and counts
 everybody's sslip.io addresses together, so now and then it may refuse one.
 

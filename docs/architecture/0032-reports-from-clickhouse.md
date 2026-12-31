@@ -1,4 +1,4 @@
-# 0031. Reports come from ClickHouse, exact to the second
+# 0032. Reports come from ClickHouse, exact to the second
 
 Status: accepted (2026-12-31). Changes one point of [0022](0022-reports-are-sums-of-the-ledger.md), which turned a reporting database down.
 
@@ -79,3 +79,5 @@ the same SQL over the same ledger. The dividing moment is CockroachDB's
 - One feed is enough. Two do no harm: each writes the same rows, and a position never goes back.
 - No gain for a year of finished days: the stored days were already added up. The gain is in what a busy shop sold in the last hours.
 - Raise `Analytics::VERSION` when a row changes its meaning. The versions fill separate tables, so a release can be undone.
+- [Trying a new version](0031-a-new-version-must-give-the-same-answers.md) compares reports from the stored days only: its private copies of the
+  books have no ClickHouse. What is read from ClickHouse is checked by `make reports-drill` and by the feed's own comparison every 30 seconds.

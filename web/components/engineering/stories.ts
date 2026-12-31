@@ -1,7 +1,7 @@
 // The stories on /engineering: what the trouble is, what we did about it, and what came out. A story goes here once it has a
 // measured result (lib/demo/measured.ts), and its picture (pictures.tsx) shows numbers or steps that are true, never a mood.
 import type { ComponentType } from "react";
-import { Answers, Busy, Dots, Lost, Moving, Speeds, Tampering, Years } from "./pictures";
+import { Answers, Busy, Dots, Lost, Moving, Planted, Speeds, Tampering, Years } from "./pictures";
 
 type Credit = { title: string; by: string; href: string };
 export type Story = {
@@ -51,6 +51,22 @@ export const CHAPTERS: { title: string; stories: Story[] }[] = [
         credits: [
           { title: "TLA+", by: "Leslie Lamport", href: "https://lamport.azurewebsites.net/tla/tla.html" },
           { title: "Jepsen", by: "Kyle Kingsbury", href: "https://jepsen.io" },
+        ],
+      },
+      {
+        id: "asked-first",
+        title: "Ask the new version first",
+        trouble: "Every test can pass and a new version still be wrong: a fee rounded the other way, a receipt that is never sent. Usually the first to know is a customer.",
+        did: [
+          "So before a new version may touch money, it is asked everything customers are asking the running one at that moment. Both work on a private copy of the books. We compare every answer, then every table and every balance. One difference, and the release stops.",
+          "Asking twice is easy for a page and hard for a payment: it would pay twice, and every new order gets a random number. So each version pays on its own copy, and we keep track of which number here is which number there.",
+        ],
+        picture: Planted,
+        results: ["shadow"],
+        credits: [
+          { title: "Diffy: Testing services without writing tests", by: "Twitter", href: "https://blog.x.com/engineering/en_us/a/2015/diffy-testing-services-without-writing-tests" },
+          { title: "Scientist", by: "GitHub", href: "https://github.com/github/scientist" },
+          { title: "Online migrations at scale", by: "Jacqueline Xu, Stripe", href: "https://stripe.com/blog/online-migrations" },
         ],
       },
       {

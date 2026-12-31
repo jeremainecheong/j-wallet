@@ -1,4 +1,4 @@
-# The reports' copy of the ledger (docs/architecture/0031). Everything in it can
+# The reports' copy of the ledger (docs/architecture/0032). Everything in it can
 # be made again: core-reports-feed fills an empty one from the ledger, and
 # meanwhile reports come from CockroachDB.
 apiVersion: v1

@@ -3,6 +3,7 @@
 # safe to run again. Works on any Linux server with Docker and about 8 GB of memory.
 #   deploy/oracle/box/release.sh jwallet.duckdns.org
 #   BUILD=0 ...   start with the images already here
+#   SHADOW=0 ...  without trying the new core first (deploy/shadow/gate.sh)
 set -euo pipefail
 
 export SITE_HOST="${1:?usage: release.sh HOST}"
@@ -27,6 +28,7 @@ OPS_API_TOKEN=$(key)
 CORE_TOKEN_EDGE_API=$(key)
 CORE_TOKEN_ORCHESTRATOR=$(key)
 CORE_TOKEN_LOADGEN=$(key)
+CORE_TOKEN_SHADOW=$(key)
 LEDGER_LOG_KEY=$(key)
 CLICKHOUSE_PASSWORD=$(key)
 STRIPE_WEBHOOK_SECRET=whsec_$(key)
@@ -34,8 +36,8 @@ EOF
     mv "$KEYS.new" "$KEYS"
   )
 fi
-# Servers older than the ledger log, or than ClickHouse.
-for name in LEDGER_LOG_KEY CLICKHOUSE_PASSWORD; do
+# Servers older than the ledger log, shadow testing or ClickHouse.
+for name in LEDGER_LOG_KEY CORE_TOKEN_SHADOW CLICKHOUSE_PASSWORD; do
   grep -q "^$name=" "$KEYS" || echo "$name=$(openssl rand -hex 32)" >>"$KEYS"
 done
 
@@ -76,6 +78,7 @@ running="$("${compose[@]}" ps --quiet demo 2>/dev/null || true)"
 before="$(image_id)"
 
 if [[ "${BUILD:-1}" != 0 ]]; then
+  deploy/shadow/gate.sh keep
   # One at a time: together they need more memory than a small server has.
   services=(stripe-fake core orchestrator stripe-bridge edge-api webhook-dispatcher mail-consumer demo web)
   [[ -e "$FRAUD_WATCH_OFF" ]] || services+=(fraud-watch)
@@ -83,6 +86,8 @@ if [[ "${BUILD:-1}" != 0 ]]; then
     log "building $service"
     "${compose[@]}" build --quiet "$service"
   done
+  # Nothing has changed for anybody yet. Few visit a demo, so some made-up customers come along.
+  SHADOW_TRAFFIC=1 deploy/shadow/gate.sh jwallet/core:dev
 fi
 
 log "starting the databases and queues"

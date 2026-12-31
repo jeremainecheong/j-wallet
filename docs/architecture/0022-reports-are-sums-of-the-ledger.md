@@ -1,6 +1,6 @@
 # 0022. Reports are sums of the ledger, stored by the shop's day
 
-Status: accepted (2026-12-29). Since [0031](0031-reports-from-clickhouse.md) most reports are read from ClickHouse, and the stored days answer when it cannot.
+Status: accepted (2026-12-29). Since [0032](0032-reports-from-clickhouse.md) most reports are read from ClickHouse, and the stored days answer when it cannot.
 
 ## Context
 

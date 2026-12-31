@@ -72,7 +72,8 @@ Each is one page: the problem, what was decided, and what it costs.
 | [0025](0025-a-shop-can-change-databases-while-it-sells.md) | A shop can change databases while it sells |
 | [0028](0028-fraud-across-payments.md) | Fraud that no single payment shows is found in a stream of all of them |
 | [0029](0029-a-ledger-engine-of-our-own.md) | A ledger engine of our own, beside the ledger |
-| [0031](0031-reports-from-clickhouse.md) | Reports come from ClickHouse, exact to the second |
+| [0031](0031-a-new-version-must-give-the-same-answers.md) | A new version must give the same answers before it takes over |
+| [0032](0032-reports-from-clickhouse.md) | Reports come from ClickHouse, exact to the second |
 
 **For shops and their customers**
 

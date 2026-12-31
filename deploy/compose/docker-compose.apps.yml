@@ -94,6 +94,7 @@ services:
       CORE_TOKEN_EDGE_API: ${CORE_TOKEN_EDGE_API:-local-only-edge-api-caller-token}
       CORE_TOKEN_ORCHESTRATOR: ${CORE_TOKEN_ORCHESTRATOR:-local-only-orchestrator-caller-token}
       CORE_TOKEN_LOADGEN: ${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}
+      CORE_TOKEN_SHADOW: ${CORE_TOKEN_SHADOW:-local-only-shadow-caller-token}
     ports:
       # This machine only, for loadgen and grpcurl.
       - "127.0.0.1:50051:50051"
@@ -108,7 +109,7 @@ services:
     image: jwallet/core:dev
     command: ["bin/stripe-settlements"]
 
-  # Copies the ledger into ClickHouse for the shops' reports (docs/architecture/0031).
+  # Copies the ledger into ClickHouse for the shops' reports (docs/architecture/0032).
   core-reports-feed:
     <<: [*ruby-app, *worker-health]
     image: jwallet/core:dev
