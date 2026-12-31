@@ -24,6 +24,7 @@ logger = logging.getLogger("jwallet_engine")
 ASK = struct.Struct("<16s8sQ32sIQ")
 ANSWER = struct.Struct("<8sQ")  # this start of the engine, the last record there is to have
 ID = "id"
+NO_END = b"\xff" * 32
 
 
 def hear(engine: Engine, storage: Storage, ask: bytes) -> list[Write]:
@@ -76,23 +77,30 @@ class Copier:
             log.remember(storage, ID, id)
         self.id = bytes(storage.read(ID))
         self.life = bytes(8)
-        self.damage = ""
-        reader = Reader(storage, sizes, Position())
+        self.damage = ""  # what our own disk has lost, until we have it again
+        self.position = log.settle(storage, self._read_on(Position()))
+        self.next_file = False  # the next record is not where the last one ended: is it at the start of the next file?
+
+    def _read_on(self, position: Position) -> Reader:
+        """Reads our own log to its end, or to a record that went bad. The engine has that one: we ask for it again,
+        write it to its place, and read on from there."""
+        reader = Reader(self.storage, self.sizes, position)
         for _ in reader:
             pass
         try:
             reader.finish()
+            self.damage = ""
         except Damaged as error:
-            # Our own disk lost something. The engine has it: from here on we ask for everything once more, and write
-            # the same bytes to the same places.
             self.damage = str(error)
-        self.position = log.settle(storage, reader)
-        self.next_file = False  # the next record is not where the last one ended: is it at the start of the next file?
+        return reader
 
     def request(self) -> bytes:
+        """If our log is damaged it does not end here, and it would be wrong to say so: the engine could believe that
+        it has everything. A hash that fits nothing keeps it from that."""
         at = self.position
+        previous = NO_END if self.damage else at.previous
         place = (at.segment + 1, 0) if self.next_file else (at.segment, at.offset)
-        return ASK.pack(self.id, self.life, at.number, at.previous, *place)
+        return ASK.pack(self.id, self.life, at.number, previous, *place)
 
     def take(self, request: bytes, answer: bytes) -> None:
         """Writes down what the engine answered. An answer to an older question, or the same one twice, does nothing."""
@@ -114,6 +122,8 @@ class Copier:
             self.position = record.after._replace(offset=start + offset)
         if offset:
             self.next_file = False
+            if self.damage:
+                self.position = self._read_on(self.position).position
         elif self.next_file:
             self.next_file = False
             raise Damaged(f"record {self.position.number} of the original cannot be read")
@@ -131,7 +141,7 @@ class Copier:
 def follow(copier: Copier, client) -> None:
     """Keeps a copy up to date. Raises Damaged when something is wrong with either log: a person has to look."""
     if copier.damage:
-        logger.warning("this copy is damaged and fetches the rest again: %s", copier.damage)
+        logger.warning("this copy is damaged and asks for what it lost: %s", copier.damage)
     while True:
         request = copier.request()
         try:

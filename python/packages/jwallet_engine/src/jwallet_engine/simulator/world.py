@@ -495,7 +495,11 @@ class World:
                 self.after(self.pause(0.02), self.kill if ours else self.kill_copier)
 
     def kill_copier(self) -> None:
+        """It has to notice what its disk lost, and now and then the engine's newest record goes just after that."""
         self.copier = None
+        self.ask_once()
+        if self.happens(0.5):
+            self.after(self.pause(0.02), self.rot, True)
 
     def last_record(self) -> tuple[object, range]:
         """The last record on disk, unless it is an empty one: its file and its blocks."""

@@ -211,6 +211,17 @@ def _keep_unsynced(self: copy.Copier, segment: int, offset: int, record: memoryv
 _keep = copy.Copier._keep
 
 
+def _end_copy_at_damage(read_on):
+    """A damaged copy says that its log ends there, and the engine believes that it has all there is. Ours, too."""
+
+    def instead(self: copy.Copier, position):
+        reader = read_on(self, position)
+        self.damage = ""
+        return reader
+
+    return instead
+
+
 def _unchecked_snapshot(data: bytes):
     from hashlib import sha256
 
@@ -252,5 +263,6 @@ MISTAKES = [
     Mistake("what the copy said before a start still counts", copy, "hear", _hear_old_messages(copy.hear)),
     Mistake("any copy counts, not only the one", copy, "hear", _hear_anybody(copy.hear)),
     Mistake("the copy speaks before its disk has it", copy.Copier, "_keep", _keep_unsynced),
+    Mistake("a damaged copy says less than it has", copy.Copier, "_read_on", _end_copy_at_damage(copy.Copier._read_on)),
     Mistake("a damaged message is used", wire.Frames, "feed", _unchecked_frames),
 ]
