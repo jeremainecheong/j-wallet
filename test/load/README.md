@@ -11,7 +11,7 @@ One command per question. Results against our targets are in [docs/scorecard.md]
 | How long do people notice a dead service, and is anything lost? | `make kill-drill` | 2 min |
 | The same with two copies of everything and three database servers | `make copies`, then `make copies-drill` | 4 min, then 4 |
 | A release and its database changes, and then back, on Kubernetes | `test/recovery/release_drill.sh OVERLAY TAG` | 5 min |
-| Is it still fast with years of business in the books? | `jwallet-loadgen history`, then `make perf`, below | @@TIME@@ |
+| Is it still fast with years of business in the books? | `jwallet-loadgen history`, then `make perf`, below | 2 h for all of it, less with fewer payments |
 | Do the books match, to the cent? | `jwallet-loadgen books` | under a minute, or a few with 90 million ledger lines |
 | Does any query read a whole table that keeps growing? | `make check-queries` | 5 min |
 | Can we get the database back? | `make restore-drill` | 1 min |
@@ -125,7 +125,10 @@ LOADGEN_BOOKS=/tmp/books.json uv run jwallet-loadgen api       # every page and 
 uv run jwallet-loadgen books                                   # every balance and journal, added up again
 ```
 
-@@MEASURED@@
+That is 44 million payments and 202 million ledger lines. On 4 processors and 16 GB it took 89 minutes to load, 48 GB of disk, and 5 GB of memory for the
+generator, so give the database `--cache=2GiB` while it loads. Adding everything up again takes 7 minutes. `nightly` has two years to
+catch up with for every shop, which takes hours: `--minutes 30` stops each job after that long. What was measured
+is in the [scorecard](../../docs/scorecard.md#with-years-of-business-in-the-books).
 
 The rows go straight into the tables (`IMPORT INTO`), so nothing here says how fast jwallet takes payments; `run` does. It needs core and
 edge running, and the sign-ins it writes last 12 hours. With little room on the disk it cannot finish: CockroachDB

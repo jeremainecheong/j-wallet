@@ -44,12 +44,12 @@ export const MEASURED: Measured[] = [
     when: "30 December 2026",
   },
   {
-    figure: "20 million",
-    what: "payments in the books, and paying still takes 133 ms",
-    how: "Two years of invented business: 2 million customers, 20,000 shops and 87 million ledger lines. Then 99,245 payments and 423,674 transfers on top, every one right to the cent.",
+    figure: "202 million",
+    what: "ledger lines in the books, and paying still takes 112 ms",
+    how: "Two years of invented business: 44 million payments by 2.2 million customers at 20,000 shops, with seasons, regulars, refunds and disputes. Every balance was then added up again from its lines, and all of them match to the cent. Paying was timed with eight people at once; half were faster.",
     command: "jwallet-loadgen history",
     on: "cloud",
-    when: "29 December 2026",
+    when: "30 December 2026",
   },
   {
     figure: "0 of 686",

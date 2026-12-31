@@ -85,7 +85,7 @@ and what we would not give up for it.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/rollup-dark.svg"><img src="../images/rollup-light.svg" width="100%" alt="How reports stay fast and right. Every figure is a sum of ledger postings. Fifteen minutes after a day ends on the shop&#x27;s own clock, a schedule adds it up once and stores it by hour, item and account. Opening a report joins the stored days with today, added up at that moment by the same SQL. An hourly check compares stored days with the ledger."></picture>
 
-A shop's finished days are added up once and kept; today is added up while the owner waits, by the same SQL. Counters updated by each
+A shop's finished days are added up once and kept; so are the hours of today that are over, once somebody looks. Only the last hour is added up while the owner waits, by the same SQL. Counters updated by each
 payment were [turned down](0022-reports-are-sums-of-the-ledger.md): they would have brought the one long queue back.
 
 ## Python without its global lock
@@ -97,21 +97,27 @@ processor. A test fails if any library turns the lock back on ([0003](0003-pytho
 
 ## Years of business in the books
 
-`jwallet-loadgen history` fills the database with 2 million customers, 20,000 shops, 20 million payments and 87 million ledger lines.
+`jwallet-loadgen history` fills the database with 2.2 million customers, 20,000 shops, 44 million payments and 202 million ledger lines.
 
-| | Median | 99% |
+| 8 asking at once | Median | 99% |
 | --- | --- | --- |
-| Paying from the wallet | 133 ms | 269 ms |
-| The wallet's home screen | 48 ms | 88 ms |
-| Adding up every balance and journal | 2 min 23 s in all | |
+| Paying from the wallet | 112 ms | 211 ms |
+| The wallet's home screen | 73 ms | 112 ms |
+| The biggest shop's list of sales, 2.2 million of them | 48 ms | 80 ms |
+| Adding up every balance and journal | 6 min 47 s in all | |
 
 What keeps it that way:
 
 - **`make check-queries`** runs every query against a database that believes each table has 20 million rows, and refuses one that would read
   a whole table.
+- **A line is named after its journal.** Its id is the journal's with the line's number at the end, so the database, which keeps neighbours together and
+  leaves out what they share, needs 28% less disk for the ledger.
+- **Read first, then save.** A transaction that has read tens of thousands of lines is started over for what others write near them. So
+  the job that makes reports reads a moment in the past, outside any transaction, and saves in a short one. One worker at a time has a shop.
+- **Figures of very big shops are kept for a minute**, and one reader makes them again while the others see the last ones.
 - **Sweeps work in pages** with a time limit, and carry on from where they stopped.
-- **The biggest shop is still too slow in places.** With a tenth of all sales, its customer list and a heavy day's report miss their targets.
-  The [scorecard](../scorecard.md) says by how much.
+- **The biggest shop is still too slow in places.** Eight people asking for its month's report at the same moment wait 3 seconds.
+  The [scorecard](../scorecard.md) has every page and what missed its target.
 
 ## What is kept in memory
 

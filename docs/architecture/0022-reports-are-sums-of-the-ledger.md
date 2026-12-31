@@ -16,6 +16,9 @@ under "other" instead of going missing.
 A day is worked out once, after it ends on the shop's clock, and stored. Today is worked out when asked, by the same SQL. The stored rows
 can be thrown away at any time.
 
+Since December 2026 the hours of today that are over are stored too, for shops whose reports were read since yesterday, so only the last hour
+is worked out when asked. When the day is over its hours are thrown away and the day is made whole.
+
 The entries for Xero and QuickBooks come from the same rows. They leave out payouts, because the bank's own statement brings those in, and
 keep what jwallet holds as an account of its own that payouts leave.
 
