@@ -1,0 +1,56 @@
+# More workers when their queue grows, fewer again when it is empty. The queues are Kafka's for the
+# two that read events and the database's for the one that sends webhooks (workers.yaml). KEDA reads
+# them and hands the numbers to Kubernetes; without it nothing changes, so install it first:
+#   deploy/k8s/scripts/install-keda.sh
+#
+# Goes after components/copies in an overlay that has both. Why, and why not the other workers:
+# docs/architecture/0036-workers-follow-their-queues.md
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - workers.yaml
+
+patches:
+  # Up at once and at most double every 15 seconds. Down by one every 30 seconds, and only once the
+  # queue has been short for 3 minutes, so that a lull in the middle of a rush changes nothing.
+  - target:
+      kind: ScaledObject
+    patch: |-
+      apiVersion: keda.sh/v1alpha1
+      kind: ScaledObject
+      metadata: { name: every }
+      spec:
+        advanced:
+          horizontalPodAutoscalerConfig:
+            behavior:
+              scaleUp:
+                stabilizationWindowSeconds: 0
+                policies: [{ type: Percent, value: 100, periodSeconds: 15 }]
+              scaleDown:
+                stabilizationWindowSeconds: 180
+                policies: [{ type: Pods, value: 1, periodSeconds: 30 }]
+  # The autoscaler decides how many, so a release must not set the number back.
+  - target:
+      kind: Deployment
+      name: ^(webhook-dispatcher|webhook-delivery|mail-consumer)$
+    patch: |-
+      - op: remove
+        path: /spec/replicas
+  # Workers now stop all day long, so let each finish what it holds. A webhook may take 20 seconds
+  # to be answered; a reader of events waits up to a minute for the messages in its hands.
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: webhook-delivery }
+      spec: { template: { spec: { terminationGracePeriodSeconds: 45 } } }
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: webhook-dispatcher }
+      spec: { template: { spec: { terminationGracePeriodSeconds: 75 } } }
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: mail-consumer }
+      spec: { template: { spec: { terminationGracePeriodSeconds: 75 } } }

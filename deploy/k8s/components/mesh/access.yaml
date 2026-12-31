@@ -173,6 +173,8 @@ spec:
               - recon
               - monitor
               - loadgen
+              # Counts the webhooks that are due (components/autoscale).
+              - keda/keda-operator
       to:
         - operation:
             ports: ["26257"]
@@ -208,6 +210,8 @@ spec:
               - schema-registry
               - fraud-watch
               - core-fraud-findings
+              # Counts the messages that wait (components/autoscale).
+              - keda/keda-operator
               - core-reports-feed
       to:
         - operation:

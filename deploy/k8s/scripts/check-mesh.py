@@ -22,7 +22,7 @@ K8S = Path(__file__).resolve().parent.parent
 NAME = "app.kubernetes.io/name"
 RUNS_PODS = {"Deployment", "StatefulSet", "DaemonSet", "Job", "Rollout"}
 # Callers outside our namespace.
-OUTSIDE = {"kube-system/traefik"}
+OUTSIDE = {"kube-system/traefik", "keda/keda-operator"}
 
 
 def render(directory: Path) -> list[dict]:

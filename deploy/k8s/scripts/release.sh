@@ -98,6 +98,7 @@ deploy() {
   file="$(mktemp)"
   trap 'rm -f "${file:-}"' EXIT
   render "${overlay}" "${tag}" >"${file}"
+  check_keda "${file}"
 
   # The first release in the mesh: services already running have no identity of their own yet, so the
   # rules that ask for one wait until every service is replaced.
