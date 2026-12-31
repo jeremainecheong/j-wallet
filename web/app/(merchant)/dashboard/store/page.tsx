@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { Check, CircleDashed, ExternalLink } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
+import { SwitchedOff } from "@/components/merchant/SwitchedOff";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { PublishButton } from "@/components/store/PublishButton";
 import { ShareStore } from "@/components/store/ShareStore";
@@ -23,6 +24,7 @@ export default function StorePage() {
   return (
     <>
       <PageHeader title="Online store" description="Customers order ahead and pick up. It sells the same items as your till, from the same stock." />
+      <SwitchedOff feature="online_store" />
       <Suspense fallback={<Skeleton className="h-[40rem] rounded-[2rem]" />}>
         <WithMerchant>{() => Store()}</WithMerchant>
       </Suspense>

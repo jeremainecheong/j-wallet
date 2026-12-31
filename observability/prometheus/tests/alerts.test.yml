@@ -203,6 +203,34 @@ tests:
         eval_time: 30m
         exp_samples: [{ labels: '{alertname="TurningPeopleAway"}', value: 1 }, { labels: '{alertname="PaymentsTurnedAway"}', value: 1 }]
 
+  - name: a feature that turned itself off pages at once, and only the first time counts from zero
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_feature_stops_total{feature="deals", scope="everyone", instance="core:9394"}', values: 0x5 1x30 }
+      - { series: 'jwallet_feature_stops_total{feature="deals", scope="shop", instance="core:9394"}', values: 0x35 }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FeatureTurnedItselfOff", alertstate="firing"})
+        eval_time: 5m
+      - expr: ALERTS{alertname="FeatureTurnedItselfOff", alertstate="firing"}
+        eval_time: 7m
+        exp_samples:
+          - { labels: 'ALERTS{alertname="FeatureTurnedItselfOff", alertstate="firing", feature="deals", scope="everyone", severity="page"}', value: 1 }
+      - expr: count(ALERTS{alertname="FeatureTurnedItselfOff", alertstate="firing"})
+        eval_time: 30m
+
+  - name: a core that stopped reading the switches warns
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_features_read_timestamp_seconds{instance="core:9394"}', values: 0+60x5 300x10 }
+      - { series: 'jwallet_features_read_timestamp_seconds{instance="core-2:9394"}', values: 0+60x15 }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FeatureSwitchesStale", alertstate="firing"})
+        eval_time: 5m
+      - expr: ALERTS{alertname="FeatureSwitchesStale", alertstate="firing"}
+        eval_time: 10m
+        exp_samples:
+          - { labels: 'ALERTS{alertname="FeatureSwitchesStale", alertstate="firing", instance="core:9394", severity="warn"}', value: 1 }
+
   - name: an event kept from Kafka warns, and stops once it is let through
     interval: 1m
     input_series:

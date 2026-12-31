@@ -43,6 +43,7 @@ module Discounts
     id = Jwallet::Shared::Db.transaction(db) do
       Idempotency.run(db, actor:, operation: "discounts.create", key:, params:) do
         Merchants.find!(db, merchant_id)
+        Features.require!("discounts", merchant_id)
         make_room!(db, merchant_id, terms[:code])
         { "id" => db[TABLE].returning(:id).insert(merchant_id:, created_by: actor, **terms).first[:id] }
       end
@@ -84,8 +85,10 @@ module Discounts
   def apply(db, order_id:, code:, buyer_id: nil)
     Jwallet::Shared::Db.transaction(db) do
       order = Orders.lock_unpaid!(db, order_id)
-      discount = db[TABLE].where(merchant_id: order[:merchant_id], code: Terms.tidy(code), status: "ACTIVE").first or
-        raise Refused.new("no such code", code: "discount_unknown")
+      found = { merchant_id: order[:merchant_id], code: Terms.tidy(code), status: "ACTIVE" }
+      discount = db[TABLE].where(found).first if Features.use?("discounts", order[:merchant_id])
+      raise Refused.new("no such code", code: "discount_unknown") unless discount
+
       put!(db, order, discount, buyer_id)
     end
   end

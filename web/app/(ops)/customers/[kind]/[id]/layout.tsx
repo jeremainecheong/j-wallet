@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Coin } from "@/components/brand/Coin";
 import { ChevronLeft, ShieldAlert } from "@/components/icons";
+import { ShopSwitch } from "@/components/ops/FeatureControls";
 import { DataError, Loading } from "@/components/ops/parts";
 import { AllowButton, StopButton } from "@/components/ops/StopControls";
 import { ui as styles } from "@/components/ops/ui";
@@ -23,6 +24,7 @@ import {
   verificationWords,
   type Customer,
 } from "@/lib/ops/customers";
+import { BECAUSE, featurePath, type ShopFeature } from "@/lib/ops/features";
 import { formatMoney, formatTime, humanize, isUuid } from "@/lib/ops/format";
 
 export const metadata: Metadata = { title: "Customer" };
@@ -80,6 +82,11 @@ async function Standing({ params }: { params: Params }) {
         <Money balances={customer.balances} />
         <Abilities customer={customer} name={name} />
       </div>
+      {kind === "merchant" && (
+        <Suspense>
+          <ShopFeatures shop={{ id, name }} />
+        </Suspense>
+      )}
       <Facts customer={customer} />
     </>
   );
@@ -144,6 +151,40 @@ function Abilities({ customer, name }: { customer: Customer; name: string }) {
         ))}
       </ul>
       {!customer.may_act && <p className="text-muted-foreground text-xs">Your role can look, but not stop or allow anything.</p>}
+    </section>
+  );
+}
+
+// What shops can use, and whether this one has it. A request of its own, so the rest does not wait.
+async function ShopFeatures({ shop }: { shop: { id: string; name: string } }) {
+  let found: { features: ShopFeature[]; may_act: boolean };
+  try {
+    found = await opsRest(`/ops/features?merchant_id=${shop.id}`);
+  } catch (error) {
+    return <DataError error={error} />;
+  }
+  return (
+    <section className={styles.section}>
+      <h2 className={styles.sectionTitle}>Features</h2>
+      <ul className="divide-y text-sm">
+        {found.features
+          .filter((feature) => !feature.inside)
+          .map((feature) => (
+            <li key={feature.key} className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5">
+              <div className="min-w-0 flex-1 basis-40">
+                <Link href={featurePath(feature.key)} className="font-medium underline-offset-4 hover:underline">
+                  {feature.name}
+                </Link>
+                <p className="text-muted-foreground mt-0.5 text-xs">{BECAUSE[feature.because]}</p>
+              </div>
+              <span className="flex flex-wrap items-center gap-2">
+                <StatusBadge status={feature.on ? "active" : "off"} label={feature.on ? "On" : "Off"} />
+                {/* Off for everyone is not something to undo at one shop. */}
+                {found.may_act && !feature.stopped && <ShopSwitch feature={feature} shop={shop} on={feature.on} chosen={feature.because === "shop"} />}
+              </span>
+            </li>
+          ))}
+      </ul>
     </section>
   );
 }

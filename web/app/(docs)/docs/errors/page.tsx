@@ -36,6 +36,7 @@ const CODES: [string, string, string][] = [
   ["409", "payment_disputed", "Answer the dispute instead. It decides who gets the money"],
   ["409", "dispute_not_respondable", "The deadline has passed or the evidence was sent"],
   ["409", "merchant_not_eligible", "Finish verification first. See the account's requirements"],
+  ["409", "feature_off", "We have paused this feature for your account. What you already sold keeps working. Try again later"],
   ["409", "resend_not_allowed", "The endpoint is disabled or does not take this event"],
   ["409", "contention", "Two requests met. Repeat yours with the same key"],
   ["429", "rate_limit", "Wait as long as Retry-After says"],

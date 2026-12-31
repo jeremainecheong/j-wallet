@@ -52,7 +52,7 @@ module Placement
       onboarding.capability_requests onboarding.legal_entities onboarding.payout_accounts onboarding.people
       onboarding.staff_settings reports.accounts reports.books reports.emails reports.hours reports.items reports.shops
       risk.assessments risk.shop_settings wallet.budgets orders.product_photos orders.invoice_numbers
-      placement.crossings placement.gates placement.shops placement.copies placement.switches
+      features.shops features.changes placement.crossings placement.gates placement.shops placement.copies placement.switches
       placement.arrivals
     ].freeze
 

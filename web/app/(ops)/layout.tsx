@@ -16,13 +16,15 @@ const items: NavItem[] = [
   { href: "/disputes", label: "Disputes", icon: "disputes" },
   { href: "/ledger", label: "Ledger lookup", short: "Ledger", icon: "ledger" },
   { href: "/incidents", label: "Status page", short: "Status", icon: "incidents" },
+  { href: "/features", label: "Features", icon: "features" },
   { href: "/personal-data", label: "Personal data", short: "Data", icon: "personalData" },
   { href: "/audit", label: "Audit log", short: "Audit", icon: "audit" },
 ];
 
 // Ops console shell. Pages under (ops) only read, except for what goes to core as
 // the signed-in operator: stopping and allowing what a customer does, deciding
-// about fraud, answering questions and writing on the status page. The rest belongs
+// about fraud, answering questions, writing on the status page and switching
+// features on and off. The rest belongs
 // to the service that owns the data (dispute workflow, recon, core). OperatorIdentity
 // sends anyone without a live session to sign in, and the ops API refuses
 // every query without one, so no page shows data on its own say-so.

@@ -75,5 +75,6 @@ They come home when home would be at most 40% busy with them, after ten minutes 
   but orders, payments and refunds is still asked of the cell it was made in.
 - Friends whose wallets are in different cells cannot send each other money yet. They are told so, and nothing moves.
 - A shop leaves about a third of its work behind: money leaving the wallets of its customers.
+- Nothing is shared, and that includes the [switches for features](0027-features-have-switches.md): staff turn a feature off in each cell.
 - When all cells are busy, nobody moves (`balance.stuck` in the mover's log). Then it takes another cell.
 - A new way to change a shop's money still has to go through `Placement`. How to run cells and test them: [test/cells](../../test/cells/README.md).

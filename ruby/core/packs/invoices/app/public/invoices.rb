@@ -49,6 +49,7 @@ module Invoices
     Jwallet::Shared::Db.transaction(db) do
       Idempotency.run(db, actor:, operation: "invoices.create", key:, params:) do
         merchant = Merchants.find!(db, merchant_id)
+        Features.require!("invoices", merchant_id)
         id = SecureRandom.uuid
         db[TABLE].insert(id:, code: new_code, merchant_id: merchant[:id], kind:, currency: CURRENCY, created_by:,
                          **Draft.values!(db, merchant, kind, fields))

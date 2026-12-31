@@ -42,6 +42,7 @@ const INSTANT_BLOCKED: Record<string, string> = {
   bank_unsupported: "Your bank does not take instant payouts.",
   bank_new: "Opens once a standard payout has reached this bank account.",
   open_disputes: "Paused while several payments are disputed.",
+  switched_off: "Not available right now. A standard payout is free.",
   daily_limit: "You have used today's instant payouts. They open again tomorrow.",
 };
 export const whyNotInstant = (code: string | null) => (code ? (INSTANT_BLOCKED[code] ?? whyBlocked(code)) : null);

@@ -11,7 +11,8 @@ const event = (fields: Partial<TimelineEvent>): TimelineEvent => ({
 describe("customers", () => {
   it("links the audit log's targets that are customers, and nothing else", () => {
     expect(pathOfTarget(`buyer:${ID}`)).toBe(`/customers/buyer/${ID}`);
-    for (const target of [null, "", "dispute:1", "buyer:../../x", `operator:${ID}`]) expect(pathOfTarget(target)).toBeNull();
+    expect(pathOfTarget("feature:gift_cards")).toBe("/features/gift_cards");
+    for (const target of [null, "", "feature:../x", "dispute:1", "buyer:../../x", `operator:${ID}`]) expect(pathOfTarget(target)).toBeNull();
   });
 
   it("calls people by whatever we have", () => {

@@ -31,6 +31,7 @@ module Subscriptions
       id = Jwallet::Shared::Db.transaction(db) do
         Idempotency.run(db, actor:, operation: "subscriptions.plans.create", key:, params: values) do
           Merchants.lock_payable!(db, merchant_id)
+          Features.require!("subscriptions", merchant_id)
           id = SecureRandom.uuid
           db[PLANS].insert(id:, code: PaymentLinks.new_code, **values)
           { "id" => id }
@@ -97,9 +98,10 @@ module Subscriptions
       db[TABLE].where(Sequel.|({ plan_id: id }, { next_plan_id: id })).exclude(due_at: nil).update(due_at: Time.now)
     end
 
-    # Whether the shop can take payments now.
+    # Whether people can join: the plan is on offer and the shop can take payments now.
     def open?(db, plan)
-      plan[:status] == "ACTIVE" && Merchants.find!(db, plan[:merchant_id])[:status] == "ACTIVE" &&
+      plan[:status] == "ACTIVE" && Features.on?("subscriptions", plan[:merchant_id]) &&
+        Merchants.find!(db, plan[:merchant_id])[:status] == "ACTIVE" &&
         Onboarding.status(db, plan[:merchant_id])["eligibility"].fetch("accept_payments")["eligible"]
     end
 

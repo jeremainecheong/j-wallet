@@ -99,7 +99,8 @@ module Subscriptions
     def check!(record, plan)
       code = blocked(record)
       raise Refused, code if code
-      raise Refused, "plan_closed" unless plan[:status] == "ACTIVE" && plan[:switchable]
+      raise Refused, "plan_closed" unless plan[:status] == "ACTIVE" && plan[:switchable] &&
+                                          Features.use?("subscriptions", plan[:merchant_id])
       raise Refused, "already_joined" if plan[:id] == record.row[:plan_id] || elsewhere(record.row).include?(plan[:id])
       raise Refused, "not_now" if plan[:currency] != record.plan[:currency]
 

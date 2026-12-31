@@ -56,6 +56,7 @@ module Deals
     id = Jwallet::Shared::Db.transaction(db) do
       Idempotency.run(db, actor:, operation: "deals.create", key:, params: { merchant_id:, **terms }) do
         Merchants.find!(db, merchant_id)
+        Features.require!("deals", merchant_id)
         # The merchant's row is what two people adding a deal at once wait on.
         db[Merchants::TABLE].where(id: merchant_id).for_update.get(:id)
         raise Refused, "deal_too_many" if active(db, merchant_id).count >= MAX_ACTIVE
@@ -81,7 +82,7 @@ module Deals
   # What a customer of the shop can buy now, cheapest first. Nothing beside
   # an order (paying_for) that sells prepaid money itself, a deal or a gift card.
   def on_offer(db, merchant_id:, currency:, paying_for: nil)
-    return [] unless Jwallet::Shared::Ids.uuid?(merchant_id)
+    return [] unless Jwallet::Shared::Ids.uuid?(merchant_id) && Features.use?("deals", merchant_id)
     return [] if Jwallet::Shared::Ids.uuid?(paying_for) && db[Orders::TABLE].where(id: paying_for).exclude(prepaid_kind: nil).any?
 
     active(db, merchant_id).where(currency:).order(:price, :id).all

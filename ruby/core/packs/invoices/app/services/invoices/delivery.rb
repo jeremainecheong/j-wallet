@@ -12,6 +12,7 @@ module Invoices
 
     def send!(db, row, email:)
       merchant = Merchants.lock_payable!(db, row[:merchant_id])
+      Features.require!("invoices", row[:merchant_id])
       if email && row[:customer_email].empty?
         raise InvalidRequest,
               "add the customer's email address, or share the address yourself"

@@ -3,6 +3,7 @@
 enforce_dependencies: true
 enforce_privacy: true
 dependencies:
+  - packs/features
   - packs/orders
   - packs/payments
   - packs/cases

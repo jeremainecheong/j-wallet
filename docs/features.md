@@ -92,6 +92,7 @@ public.
 | **Support search** | Find a customer, help them, and leave a record | [`support`](../ruby/core/packs/support) |
 | **Fraud desk** | Payments that wait for a decision, with the reasons | [`risk_desk`](../ruby/core/packs/risk_desk) |
 | **Status page and help desk** | What is up, and answers to questions | [`status_page`](../ruby/core/packs/status_page) |
+| **Feature switches** | A feature for one shop first, then for more, and off within half a second. One that keeps failing turns itself off | [`features`](../ruby/core/packs/features) |
 | **Audit log** | Who saw and changed what | [`audit`](../ruby/core/packs/audit) |
 | **Moving a shop** | To another database cluster and back, while it takes payments | [`placement`](../ruby/core/packs/placement) |
 | **Cells** | Several complete copies, each with its own shops and database. One can break without the others noticing, and shops leave a busy one by themselves | [`placement`](../ruby/core/packs/placement), [`test/cells`](../test/cells) |
