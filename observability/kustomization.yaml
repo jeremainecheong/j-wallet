@@ -8,7 +8,7 @@ configMapGenerator:
   - name: prometheus-config
     files: [prometheus.yml=prometheus/prometheus.kubernetes.yml]
   - name: prometheus-rules
-    files: [prometheus/rules/money.yml, prometheus/rules/platform.yml, prometheus/rules/service-targets.yml]
+    files: [prometheus/rules/money.yml, prometheus/rules/platform.yml, prometheus/rules/service-targets.yml, prometheus/rules/releases.yml]
   - name: alertmanager-config
     # To be notified, use alertmanager.slack.yml or alertmanager.discord.yml
     # here and create Secret alertmanager-webhook with the key webhook-url.
@@ -33,3 +33,4 @@ configMapGenerator:
       - grafana/dashboards/infrastructure.json
       - grafana/dashboards/fraud.json
       - grafana/dashboards/processor.json
+      - grafana/dashboards/releases.json

@@ -102,7 +102,7 @@ def steps(*pairs):
     return {"mode": "absolute", "steps": [{"color": color, "value": value} for value, color in pairs]}
 
 
-def stat(title, expr, description, unit="short", warn=None, bad=None, words=None, bad_below=None, decimals=None):
+def stat(title, expr, description, unit="short", warn=None, bad=None, words=None, bad_below=None, decimals=None, empty="No data"):
     """One number. White while all is well; coloured only when it needs a look."""
     if bad_below is not None:
         thresholds = steps((None, CRITICAL), (bad_below, NEUTRAL))
@@ -136,7 +136,7 @@ def stat(title, expr, description, unit="short", warn=None, bad=None, words=None
                 "unit": unit,
                 "thresholds": thresholds,
                 "mappings": mappings if words else EMPTY,
-                "noValue": "No data",
+                "noValue": empty,
                 **({"decimals": decimals} if decimals is not None else {}),
             },
             "overrides": [],
@@ -1066,6 +1066,62 @@ def processor():
     return board
 
 
+def releases():
+    board = Board("jwallet-releases", "Releases", "Is the new version worse than the one it replaces?", refresh="15s", since="now-1h")
+    board.heading("The release that is going on")
+    verdict = {0: "Too quiet to tell", 1: "No worse", 2: "Stop"}
+    for service, title in (("core", "Core"), ("edge-api", "API")):
+        board.add(
+            stat(title, f'jwallet:release_verdict{{service="{service}"}}', "What Argo Rollouts is told every 15 seconds.", words=verdict, bad=2, empty="No release"),
+            6,
+            4,
+        )
+        board.add(
+            stat(
+                f"{title}: new version's share",
+                f'sum(rate(jwallet:release_counter:calls{{service="{service}", track="canary"}}[1m])) / sum(rate(jwallet:release_counter:calls{{service="{service}"}}[1m]))',
+                "Of the calls answered in the last minute.",
+                unit="percentunit",
+                decimals=1,
+                empty="No release",
+            ),
+            6,
+            4,
+        )
+    board.add(
+        table(
+            "Reasons to stop",
+            {"": "jwallet:release_problem"},
+            "Empty while the new version is no worse. For requests, the number is how much larger its share is.",
+            {"service": "Service", "reason": "What is worse", "Value": "By"},
+            units={"Value": "percentunit"},
+            sort="Value",
+        ),
+        24,
+        6,
+    )
+    for service, title in (("core", "Core"), ("edge-api", "API")):
+        board.heading(f"{title}, old version and new")
+        for kind, name, text in (
+            ("failed", "Failed", "Our failures."),
+            ("refused", "Refused", "Our no. A version that refuses good payments shows up only here."),
+            ("over 0.25 s", "Slower than 250 ms", "Share of calls."),
+        ):
+            share = f'jwallet:release_share:recent{{service="{service}", op="everything", kind="{kind}", track="%s"}}'
+            board.add(
+                lines(
+                    name,
+                    {"Old": share % "stable", "New": share % "canary"},
+                    text + " Counted since the new version appeared; after 7 minutes a call counts half.",
+                    unit="percentunit",
+                    colors=(("Old", SERIES[0]), ("New", SERIES[1])),
+                ),
+                8,
+                8,
+            )
+    return board
+
+
 def main():
     stale = []
     for name, board in (
@@ -1075,6 +1131,7 @@ def main():
         ("infrastructure", infrastructure()),
         ("fraud", fraud()),
         ("processor", processor()),
+        ("releases", releases()),
     ):
         path, text = OUT / f"{name}.json", board.json()
         if "--check" not in sys.argv:

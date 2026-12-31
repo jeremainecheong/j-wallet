@@ -122,6 +122,12 @@ module Jwallet
       )
       LOG_EVENTS = REGISTRY.counter(:jwallet_log_events_total, labels: %i[level], docstring: "Error and fatal log lines")
 
+      PROCESS_START = REGISTRY.gauge(
+        :jwallet_process_start_time_seconds, docstring: "When this process started; a change means it crashed or was restarted",
+                                             store_settings: SHARED ? { aggregation: :max } : {}
+      )
+      PROCESS_START.set(Time.now.to_f)
+
       # A loss that never happened yet must still be visible as zero, so that
       # increase() sees the very first one.
       %i[look checkout act].each { |kind| TURNED_AWAY.increment(by: 0, labels: { kind: }) }
