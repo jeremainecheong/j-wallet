@@ -1,0 +1,433 @@
+"""A world made of one number. The seed decides how the disk behaves, when the power goes, which messages are lost and
+what people ask for, so the same seed is the same story, to the last bit, on any machine.
+
+What runs in it is the real engine: wire, books, log, snapshot and engine, unchanged. What is made up is the disk, the
+network, the clock and the people. Time jumps from one event to the next, so an hour passes in no time.
+"""
+
+from collections import Counter, deque
+from heapq import heappop, heappush
+from random import Random
+from zlib import crc32
+
+from .. import copy, log, snapshot, wire
+from ..books import Books
+from ..engine import IDLE, Engine, Waiting, Write
+from ..log import Position, Sizes
+from .clients import Ask, People
+from .disk import Died, Disk
+from .judge import Wrong, judge
+
+CALM = 60.0  # when everything works again, everybody must have an answer within this many seconds
+
+
+class World:
+    def __init__(self, seed: int, story: list[str] | None = None):
+        self.seed = seed
+        self.random = random = Random(seed)
+        self.story = story
+        self.trace = 0
+        self.counts: Counter[str] = Counter()
+        self.now = 0.0
+        self.order = 0
+        self.events: list = []
+
+        # Every seed has troubles of its own. With all of them always on, some would hide others.
+        def sometimes(most: float) -> float:
+            return random.random() * most if random.random() < 0.5 else 0.0
+
+        block = random.choice((128, 256, 512))
+        record = random.choice((8192, 16384))
+        self.sizes = Sizes(block, record * random.choice((1, 2, 4)), record)
+        self.lose, self.double, self.damage = sometimes(0.3), sometimes(0.3), sometimes(0.1)
+        self.late = sometimes(0.2)
+        self.slow = sometimes(0.3)
+        self.write_fails, self.call_fails = sometimes(0.02), sometimes(0.02)
+        self.kills, self.cuts, self.rots, self.jumps = (sometimes(1.0) for _ in range(4))
+        self.unlucky = sometimes(0.5)  # the power goes again right after a start
+        self.snapshots = sometimes(2.0)
+        self.trouble_ends = random.uniform(2, 10)
+        self.length = random.randint(5, 40)
+
+        self.disk = Disk(random, self.sizes)
+        self.other_disk = Disk(random, self.sizes)  # another machine, with a copy of the log
+        self.questions: list[bytes] = []
+        self.copier: copy.Copier | None = None
+        self.buffer = memoryview(bytearray(self.sizes.record))
+        self.people = People(random, self.sizes.body)
+        self.asks: list[Ask] = []
+        self.open: dict[int, Ask] = {}
+        self.finished = 0
+        self.clock_error = 0
+        self.engine: Engine | None = None
+        self.life = 0  # events of an earlier life of the engine mean nothing to a later one
+        self.to_books: deque = deque()
+        self.making_segment = False
+
+    # --- time
+
+    def after(self, seconds: float, what, *args) -> None:
+        self.order += 1
+        heappush(self.events, (self.now + seconds, self.order, what, args))
+
+    def after_in_life(self, seconds: float, what, *args) -> None:
+        life = self.life
+        self.after(seconds, lambda: life == self.life and what(*args))
+
+    def say(self, what: str, count: str | None = None) -> None:
+        if count:
+            self.counts[count] += 1
+        self.trace = crc32(f"{self.now!r} {what}".encode(), self.trace)
+        if self.story is not None:
+            self.story.append(f"{self.now:10.6f}  {what}")
+
+    @property
+    def calm(self) -> bool:
+        return self.now >= self.trouble_ends
+
+    def happens(self, chance: float) -> bool:
+        return self.random.random() < chance and not self.calm
+
+    def pause(self, usual: float) -> float:
+        return self.random.expovariate(1 / usual)
+
+    def run(self) -> None:
+        """Raises Wrong if the engine ever did something it must not."""
+        self.start()
+        clients = self.random.randint(1, 6)
+        for client in range(clients):
+            self.after(self.pause(0.01), self.next_ask, client, 1)
+        for rate, what in (
+            (self.kills, self.kill),
+            (self.cuts, self.cut_power),
+            (self.rots, self.rot),
+            (self.jumps, self.jump),
+        ):
+            if rate:
+                self.after(self.pause(1 / rate), self.again, 1 / rate, what)
+        self.after(self.pause(0.1), self.ask_for_copy)
+        self.after(self.trouble_ends, self.all_well)
+        while self.events and not self.done(clients):
+            self.now, _, what, args = heappop(self.events)
+            if self.now > self.trouble_ends + CALM:
+                raise Wrong(f"{CALM:.0f} seconds after everything worked again, somebody still waits")
+            what(*args)
+        if not self.done(clients):
+            raise Wrong("nothing happens any more, but somebody still waits")
+        self.verdict()
+
+    def done(self, clients: int) -> bool:
+        """Everybody has all their answers, and the engine has nothing left to do."""
+        engine = self.engine
+        return (
+            self.finished == clients
+            and self.calm
+            and engine is not None
+            and self.copier is not None
+            and self.copier.position == engine.proven
+            and not (engine.unproven or engine.writing or engine.waiting or self.to_books or self.making_segment)
+        )
+
+    def again(self, usual: float, what) -> None:
+        if not self.calm:
+            what()
+            self.after(self.pause(usual), self.again, usual, what)
+
+    # --- people
+
+    def next_ask(self, client: int, number: int) -> None:
+        if number > self.length:
+            self.finished += 1
+        else:
+            ask = self.people.ask(client, number)
+            ask.asked_at = self.order
+            self.asks.append(ask)
+            self.open[client] = ask
+            self.send(ask)
+
+    def send(self, ask: Ask) -> None:
+        if ask.answered_at is None:
+            self.say(f"client {ask.client} sends request {ask.number}", "requests sent")
+            self.carry(wire.frame(ask.kind, ask.number, ask.body), self.arrive, ask.client)
+            self.after(self.random.uniform(0.05, 0.4), self.send, ask)
+
+    def carry(self, data: bytes, to, client: int) -> None:
+        """The network: loses, doubles, delays and damages. Whatever is delayed is also overtaken."""
+        for _ in range(2 if self.happens(self.double) else 1):
+            if self.happens(self.lose):
+                self.say("a message is lost", "messages lost")
+                continue
+            if self.happens(self.damage):
+                self.say("a message is damaged", "messages damaged")
+                data = bytearray(data)
+                data[self.random.randrange(len(data))] ^= 1 << self.random.randrange(8)
+            self.after(self.pause(3.0 if self.happens(self.late) else 0.0005), to, client, bytes(data))
+
+    def frames(self, data: bytes) -> list[tuple[int, int, bytes]]:
+        """Bytes arrive in pieces."""
+        frames = wire.Frames(self.sizes.record * 2)
+        cut = self.random.randrange(len(data) + 1)
+        try:
+            return [*frames.feed(data[:cut]), *frames.feed(data[cut:])]
+        except wire.Malformed:
+            return []
+
+    def hear(self, client: int, data: bytes) -> None:
+        for kind, number, body in self.frames(data):
+            ask = self.open[client]
+            if number != ask.number or ask.answered_at is not None:
+                continue
+            read = wire.read_holdings if kind == wire.READ | wire.ANSWERED else wire.read_answers
+            ask.moment, ask.answers = read(body)
+            self.order += 1
+            ask.answered_at = self.order
+            self.say(
+                f"client {client} hears about request {number}: {ask.answers} as of record {ask.moment}",
+                "answers heard",
+            )
+            self.after(self.pause(0.05), self.next_ask, client, number + 1)
+
+    # --- the server: what server.py does with threads, one step at a time
+
+    def start(self) -> None:
+        self.disk.steps = self.random.randrange(60) if self.happens(0.1) else None
+        self.disk.failing = 0.0 if self.calm else self.call_fails
+        try:
+            self.engine = Engine.start(self.disk, self.sizes, self.buffer)
+        except log.Damaged as error:
+            if not (self.disk.rotten and self.disk.rotten[0].startswith("log-")):
+                raise Wrong(f"does not start although nothing was damaged: {error}") from None
+            self.say(f"does not start: {error}. Somebody brings the file back", "refused to start on a damaged log")
+            self.mend()
+            self.after(1.0, self.start)
+            return
+        except (Died, OSError) as error:
+            self.say(f"dies while starting: {error!r}", "died while starting")
+            self.down(power=self.random.random() < 0.5)
+            return
+        finally:
+            self.disk.steps = None
+        self.life += 1
+        self.to_books.clear()
+        self.making_segment = False
+        self.say(f"the engine is up, with {self.engine.applied} records", "starts")
+        if self.happens(self.unlucky):
+            self.after_in_life(self.pause(0.003), self.cut_power)
+        self.pump()
+
+    def arrive(self, client: int, data: bytes) -> None:
+        if not self.engine or not self.engine.has_room():
+            return
+        for kind, number, body in self.frames(data):
+            if kind == wire.COPY:
+                found = copy.answer(self.engine, self.disk, body)
+                self.carry(wire.frame(kind | wire.ANSWERED, number, found), self.write_copy, client)
+                continue
+            request = Waiting(client, kind, number, body, wire.decode(kind, body))
+            if kind == wire.READ:
+                self.for_books([request])
+            else:
+                self.engine.submit(request)
+        self.pump()
+
+    def pump(self) -> None:
+        """Starts whatever can start now."""
+        engine = self.engine
+        if engine.needs_segment() is not None and not self.making_segment:
+            self.making_segment = True
+            self.after_in_life(self.pause(0.003), self.make_segment)
+        if write := engine.next_write(self.now, max(0, int(self.now * 1e6) + self.clock_error)):
+            self.say(f"record {write.number} with {len(write.requests)} requests goes to the disk", "records")
+            self.after_in_life(self.pause(0.2 if self.happens(self.slow) else 0.0005), self.on_disk, write)
+        elif engine.unproven and not engine.writing and not engine.waiting:
+            self.after_in_life(IDLE * 1.01, self.pump)
+
+    def make_segment(self) -> None:
+        self.disk.failing = 0.0 if self.calm else self.call_fails * 5
+        try:
+            log.make_segment(self.disk, self.engine.needs_segment(), self.sizes)
+        except OSError:
+            self.say("no file for the log could be made; tries again", "files that could not be made")
+            self.after_in_life(0.1, self.make_segment)
+            return
+        finally:
+            self.disk.failing = 0.0
+        self.making_segment = False
+        self.engine.segment_ready()
+        self.pump()
+
+    def on_disk(self, write: Write) -> None:
+        if self.happens(self.write_fails):
+            self.write_failed(write)
+            return
+        self.disk.finish(write)
+        self.engine.written(self.now)
+        self.say(f"record {write.number} is on disk")
+        if write.requests:
+            self.for_books(write)
+        if self.happens(self.snapshots / 20):
+            self.after_in_life(self.pause(0.01), self.snapshot)
+        self.pump()
+
+    def write_failed(self, write: Write) -> None:
+        self.say(f"writing record {write.number} fails; the engine stops", "failed writes")
+        self.down(power=False)
+
+    def for_books(self, work: Write | list[Waiting]) -> None:
+        self.to_books.append(work)
+        self.after_in_life(self.pause(0.0001), self.books)
+
+    def books(self) -> None:
+        work = self.to_books.popleft()
+        if isinstance(work, Write):
+            replies = self.engine.apply(work)
+        else:
+            replies = [
+                (it.who, wire.frame(it.kind | wire.ANSWERED, it.number, self.engine.read(it.rows))) for it in work
+            ]
+        for client, data in replies:
+            self.carry(data, self.hear, client)
+
+    def snapshot(self) -> None:
+        self.disk.steps = self.random.randrange(20) if self.happens(0.1) else None
+        self.disk.failing = 0.0 if self.calm else self.call_fails
+        try:
+            name = snapshot.advance(self.disk, self.sizes, self.engine.reached)
+            self.say(f"saved {name}", "snapshots")
+        except log.Damaged as error:
+            if not self.disk.rotten:
+                raise Wrong(f"a snapshot finds damage where there is none: {error}") from None
+            self.say(f"a snapshot finds damage: {error}", "damage found by a snapshot")
+        except OSError:
+            self.say("a snapshot fails")
+        except Died:
+            self.say("dies while saving a snapshot", "died while saving a snapshot")
+            self.down(power=self.random.random() < 0.5)
+        finally:
+            self.disk.steps = None
+            self.disk.failing = 0.0
+
+    # --- the copy
+
+    def ask_for_copy(self) -> None:
+        """Another machine that asks for what is new, and forgets everything but its disk now and then."""
+        if self.copier and self.happens(0.02):
+            self.say("the copier dies", "the copier died")
+            if self.random.random() < 0.5:
+                self.other_disk.cut_power()
+            self.copier = None
+        if not self.copier:
+            self.copier = copy.Copier(self.other_disk, self.sizes)
+        self.questions.append(self.copier.request())
+        self.carry(wire.frame(wire.COPY, len(self.questions) - 1, self.questions[-1]), self.arrive, -1)
+        self.after(self.pause(0.05), self.ask_for_copy)
+
+    def write_copy(self, _: int, data: bytes) -> None:
+        for _, number, body in self.frames(data):
+            try:
+                if self.copier:
+                    self.copier.take(self.questions[number], body)
+            except log.Damaged as error:
+                if not self.counts["blocks rotted"]:
+                    raise Wrong(f"the copier finds damage where there is none: {error}") from None
+                self.say(f"the copier finds damage: {error}", "damage found by the copier")
+                self.copier = None
+
+    def mend(self) -> None:
+        """A block of the log went bad. The copy has it, unless that was in the last moment."""
+        self.disk.steps, self.disk.failing = None, 0.0
+        mended = copy.repair(self.disk, self.other_disk, self.sizes)
+        if mended:
+            self.say(f"records {mended} come back from the copy", "damaged logs mended from the copy")
+        self.disk.repair()
+
+    # --- trouble
+
+    def down(self, power: bool) -> None:
+        engine, self.engine = self.engine, None
+        self.life += 1
+        if engine and engine.writing:
+            self.disk.spoil(engine.writing)
+        if power:
+            self.disk.cut_power()
+        self.after(self.pause(0.2), self.start)
+
+    def kill(self) -> None:
+        if self.engine:
+            self.say("the engine is killed", "kills")
+            self.down(power=False)
+
+    def cut_power(self) -> None:
+        if self.engine:
+            self.say("the power goes", "power cuts")
+            self.down(power=True)
+
+    def rot(self) -> None:
+        self.disk.repair()
+        last = self.last_record()
+        where = self.disk.rot()
+        if where and self.disk.rotten[1] is last[0] and self.disk.rotten[2] in last[1]:
+            # The last confirmed record, with nothing behind it yet: nobody could tell it from one that was
+            # half written. That lasts for a few milliseconds, and docs/architecture says so.
+            self.disk.repair()
+        elif where:
+            self.say(f"{where} rots", "blocks rotted")
+
+    def last_record(self) -> tuple[object, range]:
+        """The last record on disk, unless it is an empty one: its file and its blocks."""
+        disk = self.disk
+        names = sorted(it for it in disk.names if it.startswith("log-"))
+        last = None, range(0)
+        for name in reversed(names):
+            data = memoryview(disk._read(disk.names[name], only_safe=True))
+            offset = 0
+            while offset < len(data):
+                found = log.parse(data, 0, offset, self.sizes)
+                if found:
+                    end = found[0].after.offset
+                    last = disk.names[name], range(offset // self.sizes.block, end // self.sizes.block)
+                    offset = end
+                    if not found[0].requests:
+                        last = None, range(0)
+                else:
+                    offset += self.sizes.block
+            if last[0] or bytes(data[:4]) == log.MAGIC:
+                break
+        return last
+
+    def jump(self) -> None:
+        self.clock_error = self.random.randint(-(10**9), 10**9)
+        self.say(f"the clock jumps to {self.clock_error / 1e6:.0f} seconds off", "clock jumps")
+
+    def all_well(self) -> None:
+        self.say("from now on everything works")
+        self.disk.repair()
+        self.disk.failing = 0.0
+
+    # --- the end
+
+    def verdict(self) -> None:
+        reader = log.Reader(self.disk, self.sizes, Position())
+        plain = judge(self.asks, self.people.meant, reader)
+        reader.finish()
+
+        # Read back from the last snapshot, and from the very first record, the books are the same.
+        whole = Books()
+        snapshot.replay(whole, iter(log.Reader(self.disk, self.sizes, Position())))
+        copied = Books()
+        snapshot.replay(copied, iter(log.Reader(self.other_disk, self.sizes, Position())))
+        again = Engine.start(self.disk, self.sizes, self.buffer).books
+        all_of_them = {
+            "in memory": self.engine.books,
+            "read from the log": whole,
+            "after a start": again,
+            "in the copy": copied,
+        }
+        for name, books in all_of_them.items():
+            if {id: it.balance for id, it in books.accounts.items()} != plain.balances:
+                raise Wrong(f"the balances {name} are not what the log says")
+            if books.known != whole.known:
+                raise Wrong(f"the answers {name} are not those of the log")
+        self.counts["journals"] += len(whole.known)
+        self.counts["simulated seconds"] += int(self.now)
+        self.say(f"{len(whole.known)} journals, all as they should be")

@@ -1,0 +1,180 @@
+"""Mistakes that somebody writing such an engine could make, put into ours on purpose. A simulator that finds nothing
+proves little; one that finds each of these, quickly, is worth believing."""
+
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, replace
+from unittest.mock import patch
+
+from .. import log, snapshot, wire
+from ..books import Books
+from ..log import Damaged, Reader
+from .world import World
+
+
+@dataclass(frozen=True)
+class Mistake:
+    name: str
+    where: object
+    what: str
+    instead: Callable
+
+    @contextmanager
+    def made(self) -> Iterator[None]:
+        with patch.object(self.where, self.what, self.instead):
+            yield
+
+
+def _answer_first(pump):
+    """The books change and everybody gets an answer while the record is still on its way."""
+
+    def instead(self: World) -> None:
+        before = self.engine.writing
+        pump(self)
+        write = self.engine.writing
+        if write and write is not before and write.requests:
+            self.for_books(replace(write))
+            write.requests = []
+
+    return instead
+
+
+def _early_look(pump):
+    """Reads see a record that is still on its way to the disk."""
+
+    def instead(self: World) -> None:
+        before = self.engine.writing
+        pump(self)
+        write = self.engine.writing
+        if write and write is not before:
+            for it in write.requests:
+                self.engine.books.apply(it.kind, it.rows)
+            self.engine.applied = write.number
+
+    return instead
+
+
+def _ignore_failure(self: World, write) -> None:
+    self.disk.spoil(write)
+    self.engine.written(self.now)
+    if write.requests:
+        self.for_books(write)
+    self.pump()
+
+
+def _forget_refusals(post):
+    def instead(self: Books, journals):
+        answers = post(self, journals)
+        for journal, answer in zip(journals, answers, strict=True):
+            if answer and answer != wire.ID_REUSED:
+                self.known.pop(journal.id, None)
+        return answers
+
+    return instead
+
+
+def _no_floor(self: Books, id: bytes, currency: bytes, flags: int) -> int:
+    answer = _open(self, id, currency, flags)
+    self.accounts[id].floor = False
+    return answer
+
+
+_open = Books.open
+
+
+def _half_group(move):
+    """A group that fails halfway keeps what it has done so far."""
+
+    def instead(self: Books, group):
+        for number, journal in enumerate(group):
+            _, answer = move(self, [journal])
+            if answer:
+                return number, answer
+        return 0, 0
+
+    return instead
+
+
+def _end_at_damage(finish):
+    def instead(self: Reader):
+        try:
+            return finish(self)
+        except Damaged:
+            return None
+
+    return instead
+
+
+def _settle_unsynced(storage, reader):
+    reader.finish()
+    if log.SEGMENT.format(reader.position.segment) not in reader.names:
+        log.make_segment(storage, reader.position.segment, reader.sizes)
+    return reader.position
+
+
+def _name_unsynced(storage, segment, sizes) -> None:
+    name = f"{log.UNFINISHED}{segment}"
+    storage.create(name)
+    storage.write(name, 0, bytes(sizes.segment))
+    storage.sync(name)
+    storage.rename(name, log.SEGMENT.format(segment))
+
+
+def _snapshot_without_answers(save):
+    def instead(storage, books, at):
+        fewer = Books()
+        fewer.accounts = books.accounts
+        return save(storage, fewer, at)
+
+    return instead
+
+
+def _one_record_too_few(books, records, before_segment=None) -> bool:
+    last = None
+    for record in records:
+        if record.segment == before_segment:
+            return True
+        for kind, body in last.requests if last else ():
+            books.apply(kind, wire.decode(kind, body))
+        last = record
+    for kind, body in last.requests if last else ():
+        books.apply(kind, wire.decode(kind, body))
+    return False
+
+
+def _unchecked_snapshot(data: bytes):
+    from hashlib import sha256
+
+    return _parse(data[:-32] + sha256(data[:-32]).digest())
+
+
+_parse = snapshot.parse
+
+
+def _unchecked_frames(self, data: bytes):
+    self.held += data
+    while len(self.held) >= wire.FRAME.size:
+        _, length, kind, number = wire.FRAME.unpack_from(self.held)
+        end = wire.FRAME.size + length
+        if len(self.held) < end:
+            return
+        body = bytes(self.held[wire.FRAME.size : end])
+        del self.held[:end]
+        yield kind, number, body
+
+
+MISTAKES = [
+    Mistake("everybody gets an answer before the record is on disk", World, "pump", _answer_first(World.pump)),
+    Mistake("a failed write counts as written", World, "write_failed", _ignore_failure),
+    Mistake("balances are shown before they are on disk", World, "pump", _early_look(World.pump)),
+    Mistake("a refusal is not remembered", Books, "post", _forget_refusals(Books.post)),
+    Mistake("a wallet may go below zero", Books, "open", _no_floor),
+    Mistake("a group that fails halfway keeps its first half", Books, "_move", _half_group(Books._move)),
+    Mistake("a damaged record always counts as the end of the log", Reader, "finish", _end_at_damage(Reader.finish)),
+    Mistake("what a start reads is not synced again", log, "settle", _settle_unsynced),
+    Mistake("a new file's name is not synced", log, "make_segment", _name_unsynced),
+    Mistake("a snapshot forgets which journals there were", snapshot, "save", _snapshot_without_answers(snapshot.save)),
+    Mistake("a snapshot lacks the last record it claims to have", snapshot, "replay", _one_record_too_few),
+    Mistake("a damaged snapshot is used", snapshot, "parse", _unchecked_snapshot),
+    Mistake("a damaged message is used", wire.Frames, "feed", _unchecked_frames),
+]
