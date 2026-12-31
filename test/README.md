@@ -21,3 +21,6 @@
   (`make torture-mistakes`). What is proven, tested and neither: docs/correctness.md.
 - Our own ledger engine has its simulator with it, in python/packages/jwallet_engine: `make engine-simulate`,
   `make engine-mistakes` and `make engine-drill`.
+- `shadow/`: `make shadow` tries a new core on what the running one is being asked, on two copies of its database, and compares
+  every answer and every table. `make shadow-mistakes` puts known mistakes into the new one and counts how many that notices.
+  See shadow/README.md.

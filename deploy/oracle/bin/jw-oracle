@@ -202,6 +202,7 @@ cmd_deploy() {
   done
   [[ -n "$ready" ]] || die "not ready after 15 minutes; look with: jw-oracle ssh tail -n 50 /var/log/cloud-init-output.log"
 
+  [[ "${SHADOW:-1}" =~ ^[01]$ ]] || die "SHADOW is 0 or 1"
   log "sending $(git -C "$ROOT" rev-parse --short HEAD)"
   git -C "$ROOT" archive HEAD | box "sudo sh -c 'rm -rf /srv/jwallet/new && mkdir /srv/jwallet/new && tar x -C /srv/jwallet/new'"
   # Runs on the server by itself, so closing the laptop does not stop it.
@@ -211,7 +212,7 @@ cmd_deploy() {
     rm -rf /srv/jwallet/src && mv /srv/jwallet/new /srv/jwallet/src && : > /srv/jwallet/release.log &&
     systemd-run --quiet --unit=jwallet-release --property=RemainAfterExit=yes \
       --property=StandardOutput=append:/srv/jwallet/release.log --property=StandardError=append:/srv/jwallet/release.log \
-      /srv/jwallet/src/deploy/oracle/box/release.sh $host'"
+      --setenv=SHADOW=${SHADOW:-1} /srv/jwallet/src/deploy/oracle/box/release.sh $host'"
   save host "$host"
   follow
   for _ in $(seq 1 30); do
