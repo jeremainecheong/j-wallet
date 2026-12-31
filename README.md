@@ -214,6 +214,7 @@ minutes, because it lives through six months of invented business.
 | CockroachDB console | http://localhost:8080 |
 | Temporal | http://localhost:8233 |
 | Kafka | http://localhost:8081 |
+| Event shapes | http://localhost:8086 |
 | Grafana, with `make observe` | http://localhost:3030 |
 
 </details>

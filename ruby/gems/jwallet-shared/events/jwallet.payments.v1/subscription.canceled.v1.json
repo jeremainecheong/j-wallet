@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "subscription.canceled",
+  "description": "A subscription ended.",
+  "type": "object",
+  "required": ["merchant_id", "subscription"],
+  "properties": {
+    "merchant_id": {
+      "description": "The shop.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "subscription": {
+      "$ref": "shared/subscription.json"
+    }
+  }
+}

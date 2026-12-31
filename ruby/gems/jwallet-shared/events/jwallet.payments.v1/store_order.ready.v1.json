@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "store_order.ready",
+  "description": "An online order can be collected.",
+  "type": "object",
+  "required": ["store_order_id"],
+  "properties": {
+    "store_order_id": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

@@ -9004,7 +9004,7 @@
           "next_actions": {
             "type": "array",
             "items": {
-              "type": "object"
+              "type": "string"
             },
             "description": "On merchant.verification_updated."
           },

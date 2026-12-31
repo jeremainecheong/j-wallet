@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "payment.succeeded",
+  "description": "Money for an order arrived. An order paid in two ways has one of these for each way.",
+  "type": "object",
+  "required": ["payment_id", "order_id", "merchant_id", "method", "amount_minor", "fee_minor", "currency"],
+  "properties": {
+    "payment_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "order_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "merchant_id": {
+      "description": "The shop.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "method": {
+      "description": "PREPAID is a gift card or a prepaid deal.",
+      "type": "string",
+      "x-values": ["WALLET", "CARD", "PREPAID"]
+    },
+    "amount_minor": {
+      "description": "In the smallest unit of the currency. Includes reward_minor.",
+      "type": "integer"
+    },
+    "fee_minor": {
+      "description": "What jwallet kept.",
+      "type": "integer"
+    },
+    "currency": {
+      "description": "Three upper-case letters.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "reward_minor": {
+      "description": "How much of the amount the shop's reward covered. Missing when none was used.",
+      "type": "integer"
+    },
+    "funding_plan_id": {
+      "description": "Only when balance and card may pay together.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "payment_attempt_id": {
+      "description": "Only on card payments.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "payment_intent_id": {
+      "description": "Stripe's id. Only on card payments.",
+      "type": ["string", "null"]
+    },
+    "source": {
+      "description": "How we heard that the card was charged. Only on card payments.",
+      "type": ["string", "null"]
+    }
+  }
+}

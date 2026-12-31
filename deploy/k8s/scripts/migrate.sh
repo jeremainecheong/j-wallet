@@ -17,3 +17,11 @@ if [[ "${running}" == "0" ]]; then
 else
   echo "changefeeds already running"
 fi
+
+# The shape of every event, for whoever reads them (ADR 0026). Stops a release that would break one.
+if [[ -n "$(kc get deployment schema-registry --ignore-not-found -o name)" ]]; then
+  tar -C "${REPO_ROOT}/ruby/gems/jwallet-shared" -cz bin lib events \
+    | kc run "event-shapes-${RANDOM}" --rm -i --quiet --restart=Never --image="ruby:$(cat "${REPO_ROOT}/.ruby-version")-slim" \
+      --env=SCHEMA_REGISTRY_URL=http://schema-registry:8080/apis/ccompat/v7 --env=SCHEMA_REGISTRY_WAIT=180 \
+      -- sh -c 'mkdir /tmp/shared && cd /tmp/shared && tar -xz && ruby bin/event-registry publish'
+fi

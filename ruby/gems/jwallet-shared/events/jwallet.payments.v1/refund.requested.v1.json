@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "refund.requested",
+  "description": "A card refund is on its way. refund.succeeded or refund.failed follows.",
+  "type": "object",
+  "required": ["refund_id", "payment_id", "order_id", "merchant_id", "method", "amount_minor", "currency", "stripe_payment_intent_id"],
+  "properties": {
+    "refund_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "payment_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "order_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "merchant_id": {
+      "description": "The shop.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "method": {
+      "description": "Where the money goes back to.",
+      "type": "string",
+      "x-values": ["CARD"]
+    },
+    "amount_minor": {
+      "description": "In the smallest unit of the currency.",
+      "type": "integer"
+    },
+    "currency": {
+      "description": "Three upper-case letters.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "stripe_payment_intent_id": {
+      "type": ["string", "null"]
+    },
+    "reward_minor": {
+      "description": "How much of the amount went back to the buyer's reward. Missing when none did.",
+      "type": "integer"
+    }
+  }
+}

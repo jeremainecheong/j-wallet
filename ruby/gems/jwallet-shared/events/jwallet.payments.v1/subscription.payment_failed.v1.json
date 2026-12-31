@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "subscription.payment_failed",
+  "description": "A renewal was not paid.",
+  "type": "object",
+  "required": ["merchant_id", "subscription", "order", "failure_code", "next_try_at"],
+  "properties": {
+    "merchant_id": {
+      "description": "The shop.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "subscription": {
+      "$ref": "shared/subscription.json"
+    },
+    "order": {
+      "description": "The order that was not paid.",
+      "type": ["string", "null"],
+      "format": "uuid"
+    },
+    "failure_code": {
+      "type": ["string", "null"]
+    },
+    "next_try_at": {
+      "description": "Unix time in seconds. null when it waits for the buyer.",
+      "type": ["integer", "null"]
+    }
+  }
+}

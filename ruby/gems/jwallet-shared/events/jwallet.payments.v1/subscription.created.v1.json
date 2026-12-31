@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "subscription.created",
+  "description": "Someone joined a plan.",
+  "type": "object",
+  "required": ["merchant_id", "subscription"],
+  "properties": {
+    "merchant_id": {
+      "description": "The shop.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "subscription": {
+      "$ref": "shared/subscription.json"
+    },
+    "order": {
+      "description": "The order that paid for it. Missing on a free trial.",
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

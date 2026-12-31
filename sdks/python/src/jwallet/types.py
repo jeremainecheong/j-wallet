@@ -1602,7 +1602,7 @@ class MerchantEventData(TypedDict):
     # On merchant.verification_updated.
     previous_status: NotRequired[str]
     # On merchant.verification_updated.
-    next_actions: NotRequired[list[dict[str, Any]]]
+    next_actions: NotRequired[list[str]]
     # On merchant.verification_updated: whether you can accept payments and receive payouts, with reasons.
     eligibility: NotRequired[dict[str, Any]]
     # On the restriction events.

@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "subscription.updated",
+  "description": "A subscription changed.",
+  "type": "object",
+  "required": ["merchant_id", "subscription"],
+  "properties": {
+    "merchant_id": {
+      "description": "The shop.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "subscription": {
+      "$ref": "shared/subscription.json"
+    },
+    "previous_plan": {
+      "description": "Only when the plan changed.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "order": {
+      "description": "Only when the change was paid for.",
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

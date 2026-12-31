@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "funds.released",
+  "description": "A shop's pending money became available.",
+  "type": "object",
+  "required": ["release_id", "merchant_id", "amount_minor", "reserved_minor", "currency"],
+  "properties": {
+    "release_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "merchant_id": {
+      "description": "The shop.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "amount_minor": {
+      "description": "What became available, in the smallest unit of the currency.",
+      "type": "integer"
+    },
+    "reserved_minor": {
+      "description": "What was kept back as a reserve.",
+      "type": "integer"
+    },
+    "currency": {
+      "description": "Three upper-case letters.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    }
+  }
+}
