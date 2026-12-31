@@ -87,6 +87,8 @@ log "starting jwallet"
 others="$("${compose[@]}" config --services | grep -vx demo)"
 # shellcheck disable=SC2086 # one name per service
 "${compose[@]}" up -d --wait --remove-orphans $others
+# Compose does not see that the contents of a file it mounts changed.
+"${compose[@]}" restart caddy
 "${compose[@]}" exec -T orchestrator bin/schedules
 "${compose[@]}" up -d --wait demo
 

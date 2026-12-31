@@ -95,6 +95,7 @@ module Jwallet
       def build
         World.new.save(@admin, status: "BUILDING") # mark the database as ours before touching it
         Wipe.new(@admin).call
+        SealedRecord.new(db: @db, admin: @admin).start_over
         stripe_post.hold
         Timeline.drain
         Timeline.drain_events
@@ -112,7 +113,7 @@ module Jwallet
         show("building", 92, "Delivering the post")
         deliver(world, ends_at: Time.at(script.ends_at))
         remember(script)
-        seal
+        SealedRecord.new(db: @db, admin: @admin).start_over # what was sealed while dates still moved goes
         show("building", 94, "Checking the books")
         check_books(script)
         world.save(@admin, status: "READY")
@@ -123,15 +124,6 @@ module Jwallet
         regulars = ComingBack.new(db: @db, admin: @admin, world:, ends_at:)
         regulars.call
         PostRoom.new(@admin).call(Timeline.drain_events, ends_at:) { |since| regulars.post(since:) }
-      end
-
-      # The log of sealed journals begins with the finished world: whatever was sealed while its dates still
-      # moved goes. The sealing process does the rest.
-      def seal
-        return unless LedgerLog.keeps_log?
-
-        @admin.run("TRUNCATE ledger_log.logs CASCADE")
-        LedgerLog.start_over(@db, reason: "The demo world was built again.")
       end
 
       # What the status page and support's inbox remember.

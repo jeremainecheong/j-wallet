@@ -161,7 +161,7 @@ function Numbers({ books }: { books: BooksRecord }) {
           <h3 className="font-medium">Earlier records</h3>
           <p className="text-muted-foreground mt-1 max-w-prose text-sm text-pretty">Now and then a record has to start again. When it does, we say so here and why.</p>
           <ul className="mt-3 space-y-2 text-sm">
-            {books.ended.map((one) => (
+            {books.ended.slice(0, 5).map((one) => (
               <li key={one.origin}>
                 <Time at={seconds(one.ended_at)} />: {one.reason}
               </li>
