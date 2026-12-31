@@ -26,13 +26,15 @@ module CellHelpers
   def wallet_in(cell, balance) = in_cell(cell) { new_wallet(balance:) }
   def balance_in(cell, wallet) = in_cell(cell) { balance_of(wallet) }
 
-  # As the core of a cell gets it.
+  # As the core of a cell gets it. A shop that lives elsewhere is looked for there, as callers do.
   def order(cell, shop, amount, key: SecureRandom.uuid)
     in_cell(cell) do |home|
       Placement.write(home, merchant_id: shop) do |there|
         Orders.create(there.db, actor: "merchant:#{shop}", key:, merchant_id: shop, intent: "CAPTURE", amount: usd(amount)).fetch("id")
       end
     end
+  rescue Placement::WrongCell => e
+    order(e.cell, shop, amount, key:)
   end
 
   def pay(cell, order_id, wallet_id, key: SecureRandom.uuid)

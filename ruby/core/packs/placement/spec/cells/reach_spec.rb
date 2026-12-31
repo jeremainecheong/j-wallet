@@ -109,6 +109,7 @@ RSpec.describe Placement::Reach, :cells, :db do
     lost = shop_in("c")
     wallet = wallet_in("a", 5_000)
     there = order("c", lost, 500)
+    id = order("b", shop, 700)
     second = Placement::Clusters.others.find { it.name == "b" }
     Placement::Clusters.others = [second, Placement::Clusters::Cluster.new(name: "c", db: away, url:)]
     wire.silent!
@@ -116,9 +117,6 @@ RSpec.describe Placement::Reach, :cells, :db do
     described_class::FAILURES.times { |i| expect { pay.call(there, "n#{i}-#{wallet}") }.to raise_error(Placement::Unreachable) }
     expect(balance_of(wallet)).to eq(5_000)
     expect(seconds { expect { pay.call(there, "again-#{wallet}") }.to raise_error(Placement::Unreachable) }).to be < 0.2
-    id = Placement.write(db, merchant_id: shop) do |to|
-      Orders.create(to.db, actor: "merchant:#{shop}", key: "o", merchant_id: shop, intent: "CAPTURE", amount: usd(700)).fetch("id")
-    end
     expect(seconds { pay.call(id, "fine-#{wallet}") }).to be < 1
     expect(balance_of(wallet)).to eq(4_300)
   end

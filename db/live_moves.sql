@@ -10,3 +10,7 @@ SET CLUSTER SETTING kv.rangefeed.closed_timestamp_refresh_interval = '50ms';
 SET CLUSTER SETTING changefeed.resolved_timestamp.granularity = '50ms';
 SET CLUSTER SETTING changefeed.min_highwater_advance = '0s';
 SET CLUSTER SETTING changefeed.aggregator.flush_jitter = 0;
+-- A changefeed normally steps aside when the database is busy, and at full load it stands still. But
+-- a database that is too busy is the one a shop has to leave, so here it takes its turn like payments do.
+SET CLUSTER SETTING changefeed.cpu.per_event_elastic_control.enabled = false;
+SET CLUSTER SETTING kvadmission.rangefeed_catchup_scan_elastic_control.enabled = false;

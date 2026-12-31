@@ -3,7 +3,8 @@
 RSpec.describe Placement::Balance do
   def cell(name, busy) = described_class::Cell.new(name:, busy:)
   def shop(id, busy, rows: 1_000) = described_class::Shop.new(id:, busy:, rows:)
-  def best(own, others, shops) = described_class.relieve(own, others, shops).first&.then { [it.shop.id, it.to] }
+  def plan(own, others, shops) = described_class.plan(own, others, shops) { true }.map { [it.shop.id, it.to] }
+  def best(...) = plan(...).first
 
   it "leaves a cell alone that is not too busy" do
     expect(best(cell("a", 0.7), [cell("b", 0.0)], [shop("x", 0.3)])).to be_nil
@@ -26,6 +27,22 @@ RSpec.describe Placement::Balance do
     expect(best(cell("a", 0.95), [cell("b", 0.5), cell("c", 0.54)], [shop("x", 0.3)])).to be_nil
   end
 
+  it "sends as many as it takes to have room again, but no more than three" do
+    small = Array.new(10) { shop(it, 0.06) }
+    expect(plan(cell("a", 0.9), [cell("b", 0.2), cell("c", 0.2)], [shop("x", 0.2), shop("y", 0.18), shop("z", 0.17)]).size).to eq(2)
+    expect(plan(cell("a", 0.9), [cell("b", 0.2), cell("c", 0.2)], small).size).to eq(3)
+  end
+
+  it "counts what it is sending already" do
+    expect(plan(cell("a", 0.95), [cell("b", 0.3)], [shop("x", 0.2), shop("y", 0.2)])).to eq([%w[x b]])
+  end
+
+  it "takes the next best when a move is refused" do
+    shops = [shop("x", 0.3), shop("y", 0.2)]
+    moves = described_class.plan(cell("a", 0.8), [cell("b", 0.1)], shops) { it.shop.id != "x" }
+    expect(moves.map { it.shop.id }).to eq(%w[y])
+  end
+
   # Thousands of made-up days: shops of very different sizes, where the load jumps about.
   it "never overfills a cell, never sends a shop in circles, and settles" do
     300.times do |seed|
@@ -42,10 +59,11 @@ RSpec.describe Placement::Balance do
         3.times do |i|
           mine = shops.filter_map { |id, busy| shop(id, busy) if place[id] == i && home[id] == i }
           others = ([0, 1, 2] - [i]).map { cell(it, total.call(it)) }
-          move = described_class.relieve(cell(i, total.call(i)), others, mine).first or next
-          place[move.shop.id] = move.to
-          moved[move.shop.id] += 1
-          expect(total.call(move.to)).to be <= described_class::ROOM + 1e-9
+          described_class.plan(cell(i, total.call(i)), others, mine) { true }.each do |move|
+            place[move.shop.id] = move.to
+            moved[move.shop.id] += 1
+            expect(total.call(move.to)).to be <= described_class::ROOM + 1e-9
+          end
         end
         quiet = moved.values.sum == before ? quiet + 1 : 0
       end
