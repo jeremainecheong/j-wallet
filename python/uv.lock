@@ -5,6 +5,7 @@ requires-python = ">=3.14"
 [manifest]
 members = [
     "jwallet-common",
+    "jwallet-engine",
     "jwallet-loadgen",
     "jwallet-monitor",
     "jwallet-python",
@@ -77,6 +78,17 @@ requires-dist = [
 ]
 
 [[package]]
+name = "jwallet-engine"
+version = "0.1.0"
+source = { editable = "packages/jwallet_engine" }
+dependencies = [
+    { name = "jwallet-common" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "jwallet-common", editable = "packages/jwallet_common" }]
+
+[[package]]
 name = "jwallet-loadgen"
 version = "0.1.0"
 source = { editable = "packages/jwallet_loadgen" }
@@ -117,6 +129,7 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "jwallet-common" },
+    { name = "jwallet-engine" },
     { name = "jwallet-loadgen" },
     { name = "jwallet-monitor" },
     { name = "jwallet-recon" },
@@ -133,6 +146,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "jwallet-common", editable = "packages/jwallet_common" },
+    { name = "jwallet-engine", editable = "packages/jwallet_engine" },
     { name = "jwallet-loadgen", editable = "packages/jwallet_loadgen" },
     { name = "jwallet-monitor", editable = "packages/jwallet_monitor" },
     { name = "jwallet-recon", editable = "packages/jwallet_recon" },
