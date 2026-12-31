@@ -68,7 +68,7 @@ scrape_configs:
         action: keep
 
   - job_name: observability
-    static_configs: [{ targets: ["localhost:9090", "alertmanager:9093", "loki:3100", "tempo:3200", "alloy:12345", "grafana:3000"] }]
+    static_configs: [{ targets: ["localhost:9090", "alertmanager:9093", "loki:3100", "tempo:3200", "pyroscope:4040", "alloy:12345", "grafana:3000"] }]
     relabel_configs: *service_from_host
     metric_relabel_configs: &observability_keep
       - source_labels: [__name__]
