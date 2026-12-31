@@ -13,7 +13,7 @@ needs very little of that. How fast is a program that can do nothing else, and c
 [`jwallet_engine`](../../python/packages/jwallet_engine) is such a program, in free-threaded Python. It follows the real ledger and is
 compared with it all the time. Nothing depends on it: payments are still recorded in CockroachDB, and if the engine stops or is wrong, no customer notices.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/engine-dark.svg"><img src="../images/engine-light.svg" width="100%" alt="The ledger engine. Requests arrive at network threads, which take them apart. The log thread writes everybody who is waiting as one record to a log on disk, and only when that is safely there does the one thread that owns the balances change them and answer. Whoever arrives meanwhile goes into the next record. A copy on another machine follows the log and can give damaged records back. Snapshots are made by a process that reads the finished files. With 300 people paying at once it confirms 50,526 payments a second. Below: the same code runs in a made-up world where disk, network, clock and customers follow from one seed, and a judge compares every answer with a second set of books."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/engine-dark.svg"><img src="../images/engine-light.svg" width="100%" alt="The ledger engine. Requests arrive at network threads, which take them apart. The log thread writes everybody who is waiting as one record to a log on disk, and a copier on another machine writes it to its own disk. Only when both have it does the one thread that owns the balances change them and answer. Whoever arrives meanwhile goes into the next record. The copy gives damaged records back, and can take over if the first machine is lost. Snapshots are made by a process that reads the finished files. With 300 people paying at once it confirms 38,990 payments a second. Below: the same code runs in a made-up world where disk, network, clock and customers follow from one seed, and a judge compares every answer with a second set of books."></picture>
 
 **Balances are in memory, and only one thread touches them.** So there are no locks and nothing to wait for. The rules are one file,
 [`books.py`](../../python/packages/jwallet_engine/src/jwallet_engine/books.py), without a clock, a disk or anything random in it: the same requests in the same order
@@ -29,7 +29,15 @@ next, so 300 people share one write and nobody waits for a group to fill.
 confirmed long ago and has gone bad looks just the same, and must never go. One rule tells them apart: a record is only written when the one before it is
 safely on disk. So if anything valid comes after a bad record, it had been confirmed, and the engine refuses to start.
 
-**A second copy on another machine** is a moment behind, the same byte for byte, and gives back records that have gone bad (`jwallet-engine repair`).
+**Nothing is confirmed before a second machine has it on disk too.** That machine, the partner, keeps a copy of the log, the same byte for byte. With each question for more it says how far
+it has come, and only then does the engine change the books and answer. The first version confirmed alone, and one loss was possible: the very last record goes bad while the engine is stopped, nothing is behind it, and it looks half written.
+No single log can tell. Two can: after a start the engine says nothing until the partner has told where its log ends, and if that is further than its own, it refuses to work until the record is brought back.
+
+- Any one block on either machine may go bad, or one of the two machines may be lost with its disk, and everything that was ever confirmed is still there.
+- A damaged engine gets its records back with `jwallet-engine repair`. A damaged copy asks the engine for them by itself.
+- If the engine's machine is gone, the copy's folder is served instead (`serve COPY --new-copy`) and gets a copy of its own. The old engine cannot confirm anything any more, because its partner no longer answers it, so there are never
+  two that both say yes.
+- What the partner said before a start does not count after it: an old message that arrives late would hide just the loss that it should show. And only the one partner counts, not any copy that asks.
 
 **After a failed write it stops.** Asking the disk again may get a yes that is not true.
 
@@ -52,11 +60,12 @@ every answer anybody ever got. What it found, and whether it would notice mistak
   [the comparison](../scorecard.md#our-own-ledger-engine) is with the ledger part alone, and jwallet would not become as many times faster by using it.
 - **Everything has to fit in memory,** above all the ids of all journals: about 180 bytes for each, so 16 GB would hold some 80 million. Forgetting old ids would
   trust the clock with the promise that nothing happens twice, so it does not.
-- **One engine confirms.** If its machine is lost, somebody has to start from the copy, which may lack the last moment. Three machines that agree before confirming, as
-  TigerBeetle has, would close that gap. That is the next step, and until then this is not where the only copy of money belongs.
-- **If the engine stops within about 5 milliseconds of confirming a record, and that very record goes bad before the next start,** it takes the record for half
-  written, and a confirmed payment is lost. No single log can tell the two apart. Otherwise an empty record is behind it by then and proves that it was confirmed. The copy does not have
-  it either, because it only gets what is proven.
+- **Waiting for the second machine costs about 30%** with 300 people paying at once: 38,990 payments a second instead of 55,534. With lists of a thousand the middle is 7% lower, but the slowest 1% wait twice as long. Both were measured with the two
+  programs on one machine. Between two machines every record also waits for one trip over the network and back.
+- **It survives one fault at a time, and it does not decide by itself.** If either machine is gone, nothing is confirmed until a person starts the copy or gives the engine a new one. Three machines that agree, as TigerBeetle has,
+  go on alone. If both disks lose the same record, it is gone.
+- **An engine that is cut off from its partner still answers questions about balances.** If the copy has taken over meanwhile, those answers are old. So the old engine has to be stopped first, if it can be reached.
+- **`--alone` leaves the second machine out,** and brings the old limit back: if the engine stops within about 5 milliseconds of confirming a record, and that very record goes bad before the next start, a confirmed payment is lost.
 - It has no passwords. It listens on its own machine unless told otherwise.
 
 ## Not chosen
@@ -78,5 +87,6 @@ every answer anybody ever got. What it found, and whether it would notice mistak
 | Telling a half-written record from one that went bad | [Protocol-Aware Recovery for Consensus-Based Storage](https://www.usenix.org/conference/fast18/presentation/alagappan) by Ramnatthan Alagappan and others |
 | Stopping after a failed sync, and not believing the system's cache afterwards | [Can Applications Recover from fsync Failures?](https://www.usenix.org/conference/atc20/presentation/rebello) by Anthony Rebello and others |
 
-Ours are the way the end of the log is found with an empty record instead of a second write, comparing with a live ledger commit by commit, and
+Waiting for a second machine is as old as databases with a standby; [PostgreSQL](https://www.postgresql.org/docs/current/warm-standby.html#SYNCHRONOUS-REPLICATION) calls it synchronous replication. Ours are the way the end of the log is found, with the copy's word
+or with an empty record instead of a second write, comparing with a live ledger commit by commit, and
 the code.

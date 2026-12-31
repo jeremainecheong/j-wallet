@@ -23,12 +23,12 @@ export const MEASURED: Measured[] = [
   },
   {
     id: "ledger",
-    figure: "50,526 a second",
+    figure: "38,990 a second",
     what: "payments written down by a ledger we built ourselves, where the database managed 3,770",
-    how: "It keeps balances in memory and does nothing but keep the books, so this is not how fast a whole payment is. Each one is on disk before anybody hears yes. 300 people at once, middle of three rounds, every balance added up again. It runs beside the real books to be compared with them, and nothing depends on it. The idea is TigerBeetle’s.",
+    how: "It keeps balances in memory and does nothing but keep the books, so this is not how fast a whole payment is. Each one is on two disks before anybody hears yes, in two copies of the books. 300 people at once, middle of three rounds, every balance added up again. It runs beside the real books to be compared with them, and nothing depends on it. The idea is TigerBeetle’s.",
     command: "make engine-bench",
     on: "cloud",
-    when: "31 December 2026",
+    when: "1 January 2027",
   },
   {
     id: "fuzz",

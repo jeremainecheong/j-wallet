@@ -152,12 +152,12 @@ torture-mistakes: ## put known mistakes into core, one at a time, and check that
 	test/recovery/copies_drill.sh mistakes
 
 engine:        ## our own ledger engine beside the running stack, compared with the ledger every second (docs/architecture/0029)
-	$(ENGINE) up -d --build engine engine-mirror
+	$(ENGINE) up -d --build engine engine-copy engine-mirror
 	$(ENGINE) logs -f engine-mirror
 
 engine-down:   ## stop the engine and forget its files; the ledger does not notice
-	$(ENGINE) rm -sfv engine engine-mirror
-	docker volume rm -f jwallet_engine
+	$(ENGINE) rm -sfv engine engine-copy engine-mirror
+	docker volume rm -f jwallet_engine jwallet_engine-copy
 
 engine-simulate: ## try to break the engine in made-up worlds, for MINUTES (1); SEED=n STORY=1 tells one of them
 	cd python && uv run jwallet-engine simulate $(if $(STORY),--seed $(or $(SEED),1) --story,--seed $(or $(SEED),1) --minutes $(or $(MINUTES),1))

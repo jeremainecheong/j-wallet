@@ -174,21 +174,27 @@ added up again: none was wrong. `make engine-bench`, `test/load/ledger_only.rb`
 | payments recorded a second | 300 payments at a time | waiting, median / 99% | 4,000 to 8,000 at a time | waiting, median / 99% |
 |---|---|---|---|---|
 | CockroachDB, through core's ledger | 3,770 (3,074 to 4,065) | 76 / 153 ms | 4,706 (3,623 to 4,867) | not measured |
-| The engine, usual Python 3.14 | 14,860 (14,274 to 15,626) | 19.7 / 33.4 ms | 137,003 (135,679 to 153,345) | not measured |
-| The engine, free-threaded Python 3.14t | **50,526** (38,586 to 51,077) | 5.5 / 14.4 ms | **230,110** (197,946 to 262,629) | 29.8 / 66.9 ms |
+| **The engine, with a second copy** (1 January 2027) | **38,990** (38,564 to 40,998) | 7.5 / 13.3 ms | **229,544** (221,395 to 239,526) | 28.2 / 110.9 ms |
+| The same rounds without the copy | 55,534 (54,192 to 56,003) | 5.0 / 12.2 ms | 246,163 (231,011 to 250,058) | 27.6 / 52.1 ms |
+| Without a copy, usual Python 3.14 | 14,860 (14,274 to 15,626) | 19.7 / 33.4 ms | 137,003 (135,679 to 153,345) | not measured |
+| Without a copy, free-threaded Python 3.14t | 50,526 (38,586 to 51,077) | 5.5 / 14.4 ms | 230,110 (197,946 to 262,629) | 29.8 / 66.9 ms |
 
-**So 13 times as many with 300 people paying at once,** and 49 times when payments arrive in lists of a thousand. For the engine the 300 are connections that send one
+**So about 10 times as many with 300 people paying at once,** and 49 times when payments arrive in lists of a thousand. With the second copy, the default, a payment counts only once
+both logs have it on disk, so [no confirmed payment is lost](correctness.md#the-engine-in-made-up-worlds) when one of the two goes bad. Without it the engine is 13 times as fast as the database, and that is not sure. The two rows of 1 January were measured
+in turns, about a day after the others, on the same kind of machine, which was some 10% faster that day. For the engine the 300 are connections that send one
 payment and wait for the answer; for the database they are 4 transactions of 75, without the network, which suits it better. The best the database ever did here, freshly
 warmed up, was 5,899 a second; against that the lists are 39 times. Threads that really run at the same time are worth 3.4 times with 300 people, 1.7 times with lists.
 
-**jwallet would not become 13 times faster with it.** Recording the money is one part of a payment. A whole one, with its order, event, key and fraud check, is
+**jwallet would not become 10 times faster with it.** Recording the money is one part of a payment. A whole one, with its order, event, key and fraud check, is
 [754 a second](#the-most-payments-a-second), and those parts would still be there.
 
 | test | result |
 |---|---|
-| Half a minute without a pause, in lists | 234,267 a second, waiting 27 / 77 ms, 274 ms for 99.9%. 7 million journals, 1.3 GB in memory |
+| Half a minute without a pause, in lists, without a copy | 234,267 a second, waiting 27 / 77 ms, 274 ms for 99.9%. 7 million journals, 1.3 GB in memory |
 | Starting again after that | 15 s |
-| Killed 24 times in 20 seconds, on a real disk (`make engine-drill`) | 582,166 journals. Every one that was confirmed was there, once |
+| Killed @@K times in 30 seconds, and its copier too, on a real disk (`make engine-drill`) | @@J journals. Every one that was confirmed was there, once, on both |
+| The very last payment damaged, with nothing behind it | The copy noticed, and brought it back |
+| The engine's folder gone | The copy took over, every balance was right |
 | One bad block in its log | It refused to start, got the record back from the copy, and every balance was right |
 | Beside the real ledger, while core's own ledger tests ran against it and the engine and the program that compares them were both killed | 75,595 balances, all the same to the cent |
 | One cent added to one of 157,325 balances by hand, in the database | Noticed at the next full comparison (every 10 minutes), with the account and both amounts |
@@ -197,7 +203,8 @@ warmed up, was 5,899 a second; against that the lists are 39 times. Threads that
 A separate program now does it from finished files.
 
 **What it does not show.** A cloud machine's disk that says "safely written" in 0.07 ms has probably a cache with a battery behind it; on a slower disk everybody waits longer. Load and engine shared the
-processors. And one machine confirms: two or three that have to agree would add at least a trip over the network.
+processors. Engine and copy shared one
+machine and one disk: with two machines each record also waits for a trip over the network and back.
 
 ## Moving a busy shop to another database
 
