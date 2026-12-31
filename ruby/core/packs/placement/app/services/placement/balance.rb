@@ -25,17 +25,34 @@ module Placement
     WORTH = 0.04
     # What every move costs, however small the shop, in rows.
     START = 5_000
+    # Shops sent away before looking again what came of it. A guess of how busy a
+    # shop makes its cell is not good enough for more.
+    AT_ONCE = 3
 
     module_function
 
-    # All moves worth making, the best first. [] when the cell is not too busy.
+    # The moves to make now: the best one, then the best after that, until the cell has room itself.
+    # Asks the block about each, which may refuse. [] when the cell is not too busy.
+    def plan(own, others, shops, &)
+      return [] unless own.busy > HOT
+
+      AT_ONCE.times.each_with_object([]) do |_, moves|
+        break moves if own.busy <= ROOM
+
+        move = choices(own, others, shops).find(&) or break moves
+        moves << move
+        shops = shops.reject { it.id == move.shop.id }
+        own = own.with(busy: own.busy - move.shop.busy)
+        others = others.map { it.name == move.to ? it.with(busy: it.busy + move.shop.busy) : it }
+      end
+    end
+
+    # All moves worth making, the best first.
     #
     # Taking the shop that is most of the load to another cell would only move
     # the trouble. The larger of the two loads counts, so then its small
     # neighbours leave and the big one gets the cell for itself.
-    def relieve(own, others, shops)
-      return [] unless own.busy > HOT
-
+    def choices(own, others, shops)
       moves = shops.product(others).filter_map do |shop, to|
         arrives = to.busy + shop.busy
         relief = own.busy - [own.busy - shop.busy, arrives].max

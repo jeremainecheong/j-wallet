@@ -15,13 +15,13 @@ module Placement
     EVERY = 5         # seconds between looks
     WINDOW = 20       # seconds of orders that say how busy a shop is
     OLD = 45          # seconds until a cell's figure is no longer believed
-    HOLD = 120        # seconds that room is kept for a shop
+    HOLD = 60         # seconds that room is kept for a shop
     # Seconds of trouble before a shop leaves, so that a short rush moves nobody.
     PATIENCE = Float(ENV.fetch("CELL_PATIENCE_SECONDS", "15"))
     # Seconds a shop stays where it was sent, at least.
     STAY = Float(ENV.fetch("CELL_STAY_SECONDS", "600"))
     # What a database does with no customers at all is nobody's share.
-    IDLE = Float(ENV.fetch("CELL_IDLE", "0.1"))
+    IDLE = Float(ENV.fetch("CELL_IDLE", "0.05"))
     CANDIDATES = 20
     MOST_ROWS = 200_000
 
@@ -42,7 +42,7 @@ module Placement
       busy = @busy.call or return
       note(busy)
       shops = Plan.wanted(@home)
-      # One at a time: the next is chosen when it shows what the last one did.
+      # The next are chosen when it shows what the last ones did.
       return if under_way?(shops)
 
       forget(shops)
@@ -66,13 +66,14 @@ module Placement
       return if @hot_since.nil? || @clock.call - @hot_since < PATIENCE
 
       own = Balance::Cell.new(name: Clusters.own_name, busy:)
-      moves = Balance.relieve(own, cells_with_figures, shops_here(busy))
-      move = moves.find { free?(it.shop.id) && room?(it) }
-      return @say.call("balance.stuck", busy: busy.round(2), choices: moves.size) unless move
+      moves = Balance.plan(own, cells_with_figures, shops_here(busy)) { free?(it.shop.id) && room?(it) }
+      return @say.call("balance.stuck", busy: busy.round(2)) if moves.empty?
 
-      Plan.new(@home, move.shop.id).move(move.to, why: format("%s was %d%% busy", own.name, busy * 100))
+      moves.each do |move|
+        Plan.new(@home, move.shop.id).move(move.to, why: format("%s was %d%% busy", own.name, busy * 100))
+        @say.call("balance.sent", merchant_id: move.shop.id, to: move.to, busy: busy.round(2), share: move.shop.busy.round(3))
+      end
       @hot_since = nil
-      @say.call("balance.sent", merchant_id: move.shop.id, to: move.to, busy: busy.round(2), share: move.shop.busy.round(3))
     end
 
     def bring_home(busy, shops)

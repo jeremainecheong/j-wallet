@@ -56,6 +56,7 @@ module Placement
         end
         if cluster
           Seen[@id] = cluster
+          redirect(cluster)
           next yield(cluster)
         end
         raise silent if silent
@@ -83,6 +84,7 @@ module Placement
 
     def try_each
       failures = candidates.map do |cluster|
+        redirect(cluster) { sure_it_lives_on(cluster) }
         result = cluster.home? ? yield(cluster) : Jwallet::Shared::Ids.made_in(cluster.mark) { yield(cluster) }
         Seen[@id] = cluster
         return result
@@ -93,9 +95,27 @@ module Placement
       raise failures.grep(SILENT).first || failures.grep(Merchants::Elsewhere).first || failures.first
     end
 
-    # The likeliest first: where the shop was last found, then where the id was made.
+    # Between cells whoever asks about a shop is sent to the cell where it lives, and goes there directly
+    # from then on. So the cell it left has nothing to do with it any more, and need not even be up.
+    # The block makes sure that it lives there.
+    def redirect(cluster)
+      return if cluster.home? || @kind != :merchant_id || !Clusters.cells?
+
+      yield if block_given?
+      Seen[@id] = cluster
+      raise WrongCell, cluster.name
+    end
+
+    def sure_it_lives_on(cluster)
+      lives = lives_on?(cluster)
+      raise Merchants::NotFound, @id if lives.nil?
+      raise Merchants::Elsewhere, @id unless lives
+    end
+
+    # The likeliest first: where the shop was last found, then here if somebody was sent here for it,
+    # then where the id was made.
     def candidates
-      guesses = [Seen[@id], Clusters.made(@home, @id)&.name].compact
+      guesses = [Seen[@id], (Clusters.own_name if @kind == :merchant_id), Clusters.made(@home, @id)&.name].compact
       Clusters.all(@home).sort_by.with_index { |cluster, i| [guesses.index(cluster.name) || guesses.size, i] }
     end
 

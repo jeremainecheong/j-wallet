@@ -31,6 +31,7 @@ module Placement
 
       import if @copied.nil? && live.home? && copy(@away).through("sales").nil?
       follow(live)
+      [@settings, @sales].each { it.hurry = wanted != live.name }
       return if wanted == live.name || now < @not_before || !ready?
 
       switch(live, live.home? ? @away : @home)
