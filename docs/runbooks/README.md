@@ -3,7 +3,7 @@
 Every alert links to its entry here. An entry says what the alert means for customers and shops, how to confirm it, what to
 do, and what never to do. A check fails if an alert has no entry (`observability/check.sh`).
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 52 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services and infrastructure."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 57 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services and infrastructure."></picture>
 
 | | Money | |
 | --- | --- | --- |
@@ -52,7 +52,7 @@ In the ops console, open **Customers**, find them by email, name, shop or any or
 beside what they should not do. It asks for a reason (they may be told it) and a note only staff see. **Allow again** on the
 same page undoes it. Both take effect on the next request and are in the audit log. It needs the OPERATOR or ADMIN role.
 
-To stop a customer, a shop, a card or a browser at every fraud check instead, use **Fraud, Rules and lists** ([fraud](fraud.md)).
+To stop a customer, a shop, a card or a browser at every fraud check instead, use **Fraud, Rules** ([fraud](fraud.md)).
 
 When the console is down, run the same thing where core runs, with your own operator email:
 

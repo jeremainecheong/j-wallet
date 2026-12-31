@@ -69,7 +69,9 @@ Each is one page: the problem, what was decided, and what it costs.
 | [0023](0023-the-books-are-sealed.md) | The books are sealed, so a change to the past shows |
 | [0024](0024-payments-that-arrive-together-share-a-transaction.md) | Payments that arrive together share a transaction |
 | [0025](0025-a-shop-can-change-databases-while-it-sells.md) | A shop can change databases while it sells |
-| [0029](0029-cells.md) | jwallet can be split into cells, and shops leave a busy one by themselves |
+| [0028](0028-fraud-across-payments.md) | Fraud that no single payment shows is found in a stream of all of them |
+| [0029](0029-a-ledger-engine-of-our-own.md) | A ledger engine of our own, beside the ledger |
+| [0031](0031-cells.md) | jwallet can be split into cells, and shops leave a busy one by themselves |
 
 **For shops and their customers**
 

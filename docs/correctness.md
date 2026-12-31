@@ -103,6 +103,37 @@ short wait. The first run with a broken clock showed it. Core now says "try agai
 **An older one, for comparison.** Until PR 118 a transfer could go through after its sender was told no
 ([scorecard](scorecard.md#accuracy)). Random testing found it then. Put back into the model, TLC finds it in 7 steps and 1 second.
 
+## The engine, in made-up worlds
+
+[Our own ledger engine](architecture/0029-a-ledger-engine-of-our-own.md) runs beside the ledger and carries no money. It is there to find out how far one can go when everything is built to be tested. Its code never
+asks for the time, a file or a network by itself; it is handed them. So a simulator can hand it made-up ones, in which one number, the seed, decides
+everything: when the power goes and which blocks of a half finished write survive, what goes bad on the disk, which messages are lost, doubled, damaged or late, and when the clock jumps. The same seed tells the same story every
+time. [FoundationDB](https://apple.github.io/foundationdb/testing.html) has tested its database that way for more than ten years, and [TigerBeetle](https://docs.tigerbeetle.com/) its ledger.
+
+Afterwards a judge keeps the books a second time, in the simplest way and from what the customers meant, and compares: every answer anybody got, in an order that fits when it was
+asked and answered; every balance, no wallet below zero, all of it adding up to nothing; every confirmed journal still there, once; and whether everybody got an answer once the trouble was over.
+
+**218,000 worlds in half an hour on 4 processors, with 104 million journals, 384,512 power cuts and 243,960 kills: none wrong.** (31 December 2026.) `make engine-simulate MINUTES=30`
+
+**Would it notice?** `make engine-mistakes` puts 15 mistakes into the engine, one at a time: answering before the disk has it, starting without syncing again what was read, cutting a log short at a bad record, forgetting refusals. It noticed all 15, thirteen of them within 44 worlds, the
+other two in the 242nd and the 252nd.
+
+**What it found while the engine was being written:**
+
+- The copy on the other machine was given the newest record before it was certain. After a power cut the engine rightly dropped that record and went on differently, and the copy no longer agreed. It now gets a record only once another follows it.
+- The same again, after a start: there the engine still took the last record it had read for certain. It needs a start, a power cut within milliseconds and a bad block in just that record, and it turned up
+  after some 20,000 worlds of a run that was meant to be the last. It is now one of the 15 mistakes, and the made-up worlds have more such moments.
+- After a start, somebody who asked for a balance heard the right balance, but "as of record 29", and record 29 was an empty one. When it went bad and was dropped, the next reader heard "as of record 28".
+  No money was wrong, but time seemed to run backwards. That took 207,574 worlds. The judge now looks at this number at the end of every world, and would notice in the first.
+- The copy read past a record it could not read and went on with the next file.
+- The checksum left out the empty space at the end of a record, so damage there was copied as if it were right.
+
+**It also corrected us.** The one loss a single log cannot notice is its very last record going bad with nothing after it. We had written that this takes damage within 5 milliseconds. Two worlds in 74,300 showed
+that the record is at risk for as long as the engine stays stopped. The simulator leaves that record alone on purpose, and [the decision](architecture/0029-a-ledger-engine-of-our-own.md#what-it-costs-and-what-it-does-not-do) says so.
+
+**What this does not prove.** It covers the engine's rules, its log, its copy and its client. The threads, sockets and the real disk are only tested by `make engine-drill`, which kills the real program again and again, and no real power cut was tried. The simulator's
+disk does what we believe bad disks do.
+
 ## What came from Stripe
 
 - **[Because nobody likes being charged twice](https://stripe.dev/blog/because-nobody-likes-being-charged-twice)**, by Ben Smith, and

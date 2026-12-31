@@ -1,0 +1,11 @@
+# Finds fraud patterns across payments as they happen: Flink (python/fraud_watch) and the
+# process that brings what it finds to core's database. Asks for 0.3 CPU and 1.3 GiB, and stays
+# under 2.6 GiB. Without it core still checks every payment by itself.
+#
+# Needs the image jwallet/fraud-watch: deploy/k8s/scripts/build-images.sh fraud-watch
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - fraud-watch.yaml
+  - core-fraud-findings.yaml

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { consequences, describeRule, SIGNALS, SIGNALS_OF } from "./risk";
+import { consequences, describeFinding, describeRule, SIGNALS, SIGNALS_OF } from "./risk";
 
 // Amounts are joined with a space that does not break.
 const plain = (words: string) => words.replaceAll("\u00a0", " ");
@@ -33,4 +33,11 @@ it("says what a decision does to the money", () => {
   expect(plain(consequences({ operation: "card_payment", ...money }).decline)).toContain("USD 120.00 back");
   expect(consequences({ operation: "transfer", ...money }).approve).toMatch(/^Nothing has moved yet\. The customer/);
   expect(consequences({ operation: "payout", ...money }).approve).toContain("The shop");
+});
+
+it("has words for every pattern that is looked for", () => {
+  const python = readFileSync(new URL("../../../python/fraud_watch/src/fraud_watch/patterns.py", import.meta.url), "utf8");
+  const patterns = new Set([...python.matchAll(/(?:Gathering|Finding)\("(\w+)", "(buyer|address|guests)"/g)].map(([, pattern]) => pattern));
+  expect(patterns.size).toBe(4);
+  for (const pattern of patterns) expect(describeFinding({ pattern, kind: "buyer", evidence: {} }).name).not.toBe(pattern);
 });

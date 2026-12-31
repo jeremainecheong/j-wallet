@@ -1,4 +1,4 @@
-# 0029. jwallet can be split into cells, and shops leave a busy one by themselves
+# 0031. jwallet can be split into cells, and shops leave a busy one by themselves
 
 Status: accepted (2026-12-31)
 

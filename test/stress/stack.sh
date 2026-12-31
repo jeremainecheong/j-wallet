@@ -9,6 +9,7 @@
 #   test/stress/stack.sh --kill core # SIGKILL one service
 #   test/stress/stack.sh --signal STOP core   # any signal, to the whole service (jwallet-loadgen torture freezes core)
 #   test/stress/stack.sh core core-2 edge edge-2   # second copies, never started by default (test/recovery/copies_drill.sh)
+#   test/stress/stack.sh fraud-findings   # what Flink finds, when python/fraud_watch runs too; never started by default
 #   test/stress/stack.sh --keys      # create two merchants, write their keys to $STRESS_LOG_DIR/env
 #
 # Services: core settlements ledger-log orchestrator bridge-web bridge-worker bridge-sweeper edge dispatcher delivery mail-consumer mail-sender
@@ -57,6 +58,7 @@ declare -A svc=(
   [core]="ruby/core|bundle exec bin/core"
   [settlements]="ruby/core|bundle exec bin/stripe-settlements"
   [ledger-log]="ruby/core|bundle exec bin/ledger-log"
+  [fraud-findings]="ruby/core|bundle exec bin/fraud-findings"
   [orchestrator]="ruby/orchestrator|bundle exec bin/worker"
   [bridge-web]="ruby/stripe_bridge|bundle exec puma -p 4010 config.ru"
   [bridge-worker]="ruby/stripe_bridge|bundle exec bin/worker"

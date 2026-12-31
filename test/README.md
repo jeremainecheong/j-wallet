@@ -16,3 +16,5 @@
 - `features/`: how fast a feature switch works, and a broken way of paying that turns itself off (`make feature-drill`).
 - `correctness/`: known mistakes put into a real core, to show that `jwallet-loadgen torture` notices them
   (`make torture-mistakes`). What is proven, tested and neither: docs/correctness.md.
+- Our own ledger engine has its simulator with it, in python/packages/jwallet_engine: `make engine-simulate`,
+  `make engine-mistakes` and `make engine-drill`.

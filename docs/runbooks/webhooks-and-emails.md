@@ -7,7 +7,7 @@ and a consumer turns it into webhooks or emails. Everything below is late, not l
 
 **Means.** Events are not leaving the database.
 
-**Confirm.** `SELECT job_id, status, running_status, error FROM [SHOW CHANGEFEED JOBS];` Two must be `running`.
+**Confirm.** `SELECT job_id, status, running_status, error FROM [SHOW CHANGEFEED JOBS];` Three must be `running`.
 
 **Do.** Kafka down: bring it back and the feeds resume. A feed `paused`: `RESUME JOB <id>`. A feed `failed`: fix the error, then
 `make changefeeds` (Kubernetes: `deploy/k8s/scripts/migrate.sh`), which creates them when none is running. If one still runs, `CANCEL JOB` it first. A new

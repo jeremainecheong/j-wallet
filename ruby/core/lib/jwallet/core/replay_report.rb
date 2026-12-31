@@ -9,9 +9,10 @@ module Jwallet
       def initialize(report)
         @honest, @disputed = report.scored.partition(&:honest?)
         @attacks = report.attacks
+        @findings = report.findings
       end
 
-      def to_s = [honest, disputed, rules, attacks].compact.join("\n\n")
+      def to_s = [honest, disputed, rules, findings, attacks].compact.join("\n\n")
 
       private
 
@@ -44,6 +45,12 @@ module Jwallet
         return "No rule stopped anything honest." if fired.empty?
 
         ["What stopped or kept back the honest ones", *fired.map { |rule, times| "  #{rule.ljust(30)} #{times}" }].join("\n")
+      end
+
+      def findings
+        return if @findings.empty?
+
+        "Seen across honest payments, which it should not be: #{@findings.map(&:key).uniq.map(&:first).tally}."
       end
 
       def attacks

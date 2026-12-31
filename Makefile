@@ -5,16 +5,21 @@ SQL     := $(COMPOSE) exec -T cockroach ./cockroach sql --insecure
 STACK   := docker compose $(if $(wildcard .env),--env-file .env) -f deploy/compose/docker-compose.yml \
            -f deploy/compose/docker-compose.apps.yml \
            $(if $(filter sandbox,$(STRIPE)),-f deploy/compose/docker-compose.sandbox.yml) \
+           $(if $(filter 1,$(FRAUD_WATCH)),-f deploy/compose/docker-compose.fraud-watch.yml) \
            $(if $(OBSERVE),-f deploy/compose/docker-compose.observability.yml)
 
-DEMO    := DEMO_UTC_OFFSET=$${DEMO_UTC_OFFSET:-$$(date +%z)} docker compose -f deploy/compose/docker-compose.yml \
-           -f deploy/compose/docker-compose.apps.yml -f deploy/compose/docker-compose.demo.yml
+# The demo's people live through days in minutes, so there a check may come days late.
+DEMO    := FRAUD_WATCH_LATE_SECONDS=$${FRAUD_WATCH_LATE_SECONDS:-259200} DEMO_UTC_OFFSET=$${DEMO_UTC_OFFSET:-$$(date +%z)} docker compose -f deploy/compose/docker-compose.yml \
+           -f deploy/compose/docker-compose.apps.yml -f deploy/compose/docker-compose.demo.yml \
+           $(if $(filter 0,$(FRAUD_WATCH)),,-f deploy/compose/docker-compose.fraud-watch.yml)
+
+ENGINE  := docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.engine.yml
 
 # For everything that runs jwallet-loadgen.
 LOADGEN := ADMIN_DATABASE_URL=$${ADMIN_DATABASE_URL:-postgresql://root@localhost:26257/jwallet?sslmode=disable} \
            CORE_TOKEN_LOADGEN=$${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}
 
-.PHONY: up down reset demo stack stack-down observe kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down cells-up cells-specs cells-break cells-busy cells-down feature-drill lint security tamper-drill
+.PHONY: up down reset demo stack stack-down observe kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill fraud-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down cells-up cells-specs cells-break cells-busy cells-down feature-drill lint security tamper-drill engine engine-down engine-simulate engine-mistakes engine-drill engine-bench
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -66,9 +71,8 @@ check-queries: ## does any query read a whole table that keeps growing? (5 min)
 seed:          ## apply pending seed files
 	db/migrate.sh seeds
 
-changefeeds:   ## create the outbox -> Kafka changefeeds once
-	@if [ "$$($(SQL) --format=tsv -e "SELECT count(*) FROM [SHOW CHANGEFEED JOBS] WHERE status = 'running';" | tail -n 1)" = "0" ]; then \
-		$(SQL) < db/changefeeds.sql; else echo "changefeeds already running"; fi
+changefeeds:   ## start the CockroachDB -> Kafka changefeeds that are not there yet
+	db/changefeeds.sh
 
 event-shapes:  ## tell the schema registry the shape of every event; refuses one that would break a reader
 	$(COMPOSE) run --rm -T event-shapes
@@ -91,6 +95,7 @@ test-ruby:
 
 test-python:
 	cd python && uv sync && uv run pytest
+	cd python/fraud_watch && uv run pytest
 
 test-browser:  ## the main journeys in a real browser (needs `make demo` running)
 	cd web && npm ci && npx playwright install chromium && npm run test:e2e
@@ -130,6 +135,10 @@ soak:          ## everyday traffic for MINUTES (30): speed, memory and lost paym
 kill-drill:    ## kill core, edge, Redis and the database while payments run
 	$(LOADGEN) test/recovery/kill_drill.sh
 
+fraud-drill:   ## kill Flink and Kafka while hidden thieves are at work, and count who is found (2 min)
+	docker build -t jwallet/fraud-watch:dev -f deploy/docker/Dockerfile.fraud-watch .
+	cd python/fraud_watch && uv run python ../../test/fraud_watch/drill.py
+
 copies:        ## three database servers and two copies of each service, beside the usual database (replaces the running services)
 	test/recovery/copies_drill.sh up
 
@@ -141,6 +150,26 @@ torture:       ## break databases, core, the network and clocks at random while 
 
 torture-mistakes: ## put known mistakes into core, one at a time, and check that torture notices (needs make copies)
 	test/recovery/copies_drill.sh mistakes
+
+engine:        ## our own ledger engine beside the running stack, compared with the ledger every second (docs/architecture/0029)
+	$(ENGINE) up -d --build engine engine-mirror
+	$(ENGINE) logs -f engine-mirror
+
+engine-down:   ## stop the engine and forget its files; the ledger does not notice
+	$(ENGINE) rm -sfv engine engine-mirror
+	docker volume rm -f jwallet_engine
+
+engine-simulate: ## try to break the engine in made-up worlds, for MINUTES (1); SEED=n STORY=1 tells one of them
+	cd python && uv run jwallet-engine simulate $(if $(STORY),--seed $(or $(SEED),1) --story,--seed $(or $(SEED),1) --minutes $(or $(MINUTES),1))
+
+engine-mistakes: ## put known mistakes into the engine and see whether the simulator notices
+	cd python && uv run jwallet-engine simulate --mistakes
+
+engine-drill:  ## kill the real engine again and again on a real disk, for SECONDS (30)
+	cd python && uv run jwallet-engine drill --seconds $(or $(SECONDS),30)
+
+engine-bench:  ## how many payments a second the engine takes on this machine
+	python/packages/jwallet_engine/bench.sh
 
 prove:         ## check the models of the money rules in every state they can reach, then break them on purpose (1 min; needs Java)
 	proofs/check.py
@@ -184,6 +213,7 @@ cells-down:    ## delete the three databases
 lint:
 	cd ruby && bundle exec rubocop . ../sdks
 	cd python && uv run ruff check . && uv run ruff format --check .
+	cd python/fraud_watch && uv run ruff check . && uv run ruff format --check .
 	cd web && npm run lint
 
 security:      ## known holes in dependencies, and secrets in git history
