@@ -227,7 +227,7 @@ warmed up, was 5,899 a second; against that the lists are 39 times. Threads that
 |---|---|
 | Half a minute without a pause, in lists, without a copy | 234,267 a second, waiting 27 / 77 ms, 274 ms for 99.9%. 7 million journals, 1.3 GB in memory |
 | Starting again after that | 15 s |
-| Killed @@K times in 30 seconds, and its copier too, on a real disk (`make engine-drill`) | @@J journals. Every one that was confirmed was there, once, on both |
+| Killed 32 times in 30 seconds, and its copier too, on a real disk (`make engine-drill`) | 755,341 journals. Every one that was confirmed was there, once, on both |
 | The very last payment damaged, with nothing behind it | The copy noticed, and brought it back |
 | The engine's folder gone | The copy took over, every balance was right |
 | One bad block in its log | It refused to start, got the record back from the copy, and every balance was right |

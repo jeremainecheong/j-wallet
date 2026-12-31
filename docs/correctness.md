@@ -113,7 +113,7 @@ time. [FoundationDB](https://apple.github.io/foundationdb/testing.html) has test
 Afterwards a judge keeps the books a second time, in the simplest way and from what the customers meant, and compares: every answer anybody got, in an order that fits when it was
 asked and answered; every balance, no wallet below zero, all of it adding up to nothing; every confirmed journal still there, once; and whether everybody got an answer once the trouble was over.
 
-**218,000 worlds in half an hour on 4 processors, with 104 million journals, 384,512 power cuts and 243,960 kills: none wrong.** (31 December 2026.) `make engine-simulate MINUTES=30`
+**200,400 worlds in half an hour on 4 processors, with 96 million journals, 358,246 power cuts and 261,523 kills: none wrong.** (1 January 2027.) `make engine-simulate MINUTES=30`
 
 **Would it notice?** `make engine-mistakes` puts 21 mistakes into the engine, one at a time: answering before the disk has it, starting without syncing again what was read, cutting a log short at a bad record, forgetting refusals. It noticed all 21, sixteen of them within 33 worlds,
 the others in the 101st, 146th, 336th, 1,852nd and 2,589th.
@@ -134,7 +134,7 @@ the others in the 101st, 146th, 336th, 1,852nd and 2,589th.
 that the record is at risk for as long as the engine stays stopped. So the engine [now has a partner](architecture/0029-a-ledger-engine-of-our-own.md#decision): nothing is confirmed before a second machine has it on disk too.
 
 **That loss is gone.** The simulator used to leave the last record alone on purpose. With two machines nothing is spared any more: it damages any block on either, above all the newest, and burns down whole machines, one fault at a time. In the run above
-@@L starts found that the engine had lost a record that only its copy still knew of, and @@M machines were lost with their disks. No confirmed payment was. When we make the engine confirm without waiting, it is noticed in the 28th world.
+37,999 times the start found that the engine had lost a record that only its copy still knew of, and 48,038 machines were lost with their disks. No confirmed payment was. When we make the engine confirm without waiting, it is noticed in the 28th world.
 The three worlds in ten where the engine is alone still leave that record out, because there the loss is real.
 
 **What this does not prove.** It covers the engine's rules, its log, its copy and its client. The threads, sockets and the real disk are only tested by `make engine-drill`, which kills the real program again and again, and no real power cut was tried. The simulator's
