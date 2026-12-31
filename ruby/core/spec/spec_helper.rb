@@ -79,8 +79,11 @@ module DbHelpers
   end
 end
 
+require_relative "support/clickhouse_helpers"
+
 RSpec.configure do |config|
   config.include DbHelpers, :db
+  config.include ClickhouseHelpers, :db
   config.before(:each, :db) do
     skip "DATABASE_URL is not set; run make up migrate seed and export it" if ENV["DATABASE_URL"].to_s.empty?
   end
