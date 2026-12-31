@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "wallet.topped_up",
+  "description": "Money arrived in a wallet.",
+  "type": "object",
+  "required": ["topup_id", "wallet_id", "amount_minor", "currency", "payment_attempt_id"],
+  "properties": {
+    "topup_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "wallet_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "amount_minor": {
+      "description": "In the smallest unit of the currency.",
+      "type": "integer"
+    },
+    "currency": {
+      "description": "Three upper-case letters.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "payment_attempt_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "method": {
+      "description": "Missing on some older events, which were by card.",
+      "type": "string",
+      "x-values": ["CARD", "BANK"]
+    }
+  }
+}

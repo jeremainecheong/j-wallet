@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "merchant.verification_updated",
+  "description": "What a shop may do changed.",
+  "type": "object",
+  "required": ["merchant_id", "stripe_account_id", "verification_status", "previous_status", "eligibility", "next_actions"],
+  "properties": {
+    "merchant_id": {
+      "description": "The shop.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "stripe_account_id": {
+      "type": "string"
+    },
+    "verification_status": {
+      "type": "string",
+      "x-values": ["ACCOUNT_PENDING", "ACTION_REQUIRED", "VERIFICATION_PENDING", "VERIFIED", "RESTRICTED", "REJECTED"]
+    },
+    "previous_status": {
+      "type": "string",
+      "x-values": ["ACCOUNT_PENDING", "ACTION_REQUIRED", "VERIFICATION_PENDING", "VERIFIED", "RESTRICTED", "REJECTED"]
+    },
+    "eligibility": {
+      "type": "object",
+      "required": ["accept_payments", "receive_payouts"],
+      "properties": {
+        "accept_payments": {
+          "type": "object",
+          "required": ["eligible", "reasons"],
+          "properties": {
+            "eligible": {
+              "type": "boolean"
+            },
+            "reasons": {
+              "description": "Why not.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "receive_payouts": {
+          "type": "object",
+          "required": ["eligible", "reasons"],
+          "properties": {
+            "eligible": {
+              "type": "boolean"
+            },
+            "reasons": {
+              "description": "Why not.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "next_actions": {
+      "description": "What Stripe still needs.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

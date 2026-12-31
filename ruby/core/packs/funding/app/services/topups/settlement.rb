@@ -23,7 +23,8 @@ module Topups
       db[TABLE].where(id: topup[:id]).update(status: "SUCCEEDED", journal_id:, completed_at: Sequel::CURRENT_TIMESTAMP)
       Jwallet::Shared::Outbox.append(db, topic: EVENTS_TOPIC, partition_key: wallet[:id], event_type: "wallet.topped_up",
                                          payload: { topup_id: topup[:id], wallet_id: wallet[:id], amount_minor: amount,
-                                                    currency: topup[:currency], payment_attempt_id: attempt[:id] })
+                                                    currency: topup[:currency], payment_attempt_id: attempt[:id],
+                                                    method: topup[:method] })
       Wallet::Owed.collect(db, wallet)
     end
 

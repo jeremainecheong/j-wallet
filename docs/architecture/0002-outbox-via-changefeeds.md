@@ -13,6 +13,7 @@ commit. A stream-processing engine was considered and dropped.
 - One changefeed per Kafka topic, each a CDC query over the outbox filtered by its `topic` column
   (`db/changefeeds.sql`), with `key_column = 'partition_key'` so all events for one entity land on one
   partition in order.
+- What each event contains is fixed and checked ([0026](0026-events-have-fixed-shapes.md)).
 - Consumers are plain idempotent services that deduplicate on `event_id`.
 
 ## Consequences

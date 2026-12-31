@@ -1,0 +1,34 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "wallet.schedule.short",
+  "description": "A planned payment is near and the balance is too low.",
+  "type": "object",
+  "required": ["schedule_id", "wallet_id", "due_on", "amount_minor", "currency", "free_minor"],
+  "properties": {
+    "schedule_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "wallet_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "due_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "amount_minor": {
+      "description": "In the smallest unit of the currency.",
+      "type": "integer"
+    },
+    "currency": {
+      "description": "Three upper-case letters.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "free_minor": {
+      "description": "What the buyer has free.",
+      "type": "integer"
+    }
+  }
+}

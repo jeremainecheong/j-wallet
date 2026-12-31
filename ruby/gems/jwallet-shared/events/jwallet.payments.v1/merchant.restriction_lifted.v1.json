@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "merchant.restriction_lifted",
+  "description": "A restriction on a shop ended.",
+  "type": "object",
+  "required": ["merchant_id", "restriction_id", "product"],
+  "properties": {
+    "merchant_id": {
+      "description": "The shop.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "restriction_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "product": {
+      "type": "string",
+      "x-values": ["accept_payments", "receive_payouts"]
+    }
+  }
+}

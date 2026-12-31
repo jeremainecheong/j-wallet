@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "wallet.topup_returned",
+  "description": "The bank took a top-up back.",
+  "type": "object",
+  "required": ["topup_id", "wallet_id", "currency", "method", "amount_minor", "return_code", "owed_minor", "payment_attempt_id"],
+  "properties": {
+    "topup_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "wallet_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "currency": {
+      "description": "Three upper-case letters.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "method": {
+      "type": "string",
+      "x-values": ["CARD", "BANK"]
+    },
+    "amount_minor": {
+      "description": "In the smallest unit of the currency.",
+      "type": "integer"
+    },
+    "return_code": {
+      "type": "string"
+    },
+    "owed_minor": {
+      "description": "What the buyer now owes, because the money was already spent.",
+      "type": "integer"
+    },
+    "payment_attempt_id": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}
