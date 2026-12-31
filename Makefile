@@ -19,7 +19,7 @@ ENGINE  := docker compose -f deploy/compose/docker-compose.yml -f deploy/compose
 LOADGEN := ADMIN_DATABASE_URL=$${ADMIN_DATABASE_URL:-postgresql://root@localhost:26257/jwallet?sslmode=disable} \
            CORE_TOKEN_LOADGEN=$${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}
 
-.PHONY: up down reset demo stack stack-down observe kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill fraud-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down feature-drill mesh-drill mesh-kill-drill lint security tamper-drill engine engine-down engine-simulate engine-mistakes engine-drill engine-bench
+.PHONY: up down reset demo stack stack-down observe kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill fraud-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down feature-drill mesh-drill mesh-kill-drill lint security tamper-drill engine engine-down engine-simulate engine-mistakes engine-drill engine-bench shadow shadow-mistakes
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -170,6 +170,14 @@ engine-drill:  ## kill the real engine again and again on a real disk, for SECON
 
 engine-bench:  ## how many payments a second the engine takes on this machine
 	python/packages/jwallet_engine/bench.sh
+
+shadow:        ## build core and try it on what the running one is asked, comparing every answer (TRAFFIC=1 for made-up customers)
+	deploy/shadow/gate.sh keep
+	docker build --quiet --tag jwallet/core:new --build-arg SERVICE=core --file deploy/docker/Dockerfile.ruby .
+	SHADOW_TRAFFIC=$(TRAFFIC) deploy/shadow/gate.sh jwallet/core:new
+
+shadow-mistakes: ## put known mistakes into a new core, one at a time, and count how many a trial notices (KEPT=folder, see test/shadow/README.md)
+	test/shadow/mistakes.py $(KEPT) $$(cat $(KEPT)/image)
 
 prove:         ## check the models of the money rules in every state they can reach, then break them on purpose (1 min; needs Java)
 	proofs/check.py
