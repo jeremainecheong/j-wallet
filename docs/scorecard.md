@@ -97,6 +97,16 @@ payments, below.
 | median / 99% in the middle round | 1,018 / 1,485 ms | 644 / 1,001 ms |
 | The same with 1 million payments in the books, the last two rounds (in the first the database had just started) | 503, 583 | 574, 612 |
 
+**A fourth step, 1 January 2027.** [The profiler](architecture/0034-we-can-see-which-code-is-busy.md) showed that more than half of core's work for a payment was
+the fraud check, which now reads only what it needs. Small books, 300 people paying, five rounds in turns. The machine was slower than on the
+30th, so compare within this table only:
+
+| | before | after |
+|---|---|---|
+| Payments a second in five rounds | 637, 640, 641, 643, 654 | 686, 687, 734, 794, 810 |
+| Median / 99% in the middle round | 462 / 1,455 ms | 386 / 993 ms |
+| Processor time for one payment, core / database | 1.45 / 3.10 ms | 1.14 / 2.43 ms |
+
 ## With years of business in the books
 
 The speeds above are of a small database. These are with two years of business in it, 30 December 2026: 2.2 million customers,
@@ -431,6 +441,33 @@ What had to change: core runs a request again by itself when its database server
 requests between the copies of core; and the "are you alive" checks no longer wait in line behind requests, because a pause
 in the database made them fail and took healthy copies away. That fault alone turned a 5-second wait into 158 failures.
 
+### Losing a whole region
+
+One database over three regions, with a copy of core in each ([0035](architecture/0035-losing-a-region-loses-nothing.md)). **The regions, the distances between
+them and the disasters are simulated**, all on one cloud machine with 4 processors: 8, 17 and 26 ms there and back, as measured between Singapore, Kuala Lumpur and Jakarta.
+20 payments and transfers a second for a minute. After 10 seconds a region goes silent, and 30 seconds later it comes back. `make regions regions-drill`, 2026-12-31
+
+| what was lost | longest time in which nobody was confirmed | waited over a second | longest wait | sent again | confirmed, and in the books exactly once |
+|---|---|---|---|---|---|
+| Jakarta, the deciding vote | 0.3 s | nobody | 0.3 s | 0 | 1,178 of 1,178 |
+| Kuala Lumpur, next in line | 0.3 s | nobody | 0.3 s | 0 | 1,178 of 1,178 |
+| **Singapore, which leads** | **6.3 s** | 137 | 10.4 s | 116 | 1,178 of 1,178 |
+| Singapore cut off from the others, but not from its customers | 3.9 s | 125 | 5.4 s | 125 | 1,178 of 1,178 |
+| Singapore and Kuala Lumpur at once | 36.2 s: until 6 s after they were back | 586 | 42.4 s | 666 | 1,178 of 1,178 |
+
+Without Singapore a payment took 91 ms (median) instead of 56 ms, because Kuala Lumpur then has to ask Jakarta. In ten runs of losing Singapore nobody was confirmed for
+3.4 to 7.9 seconds. "Sent again" is the same request with the same key to another region, as an app would do.
+
+What it costs on an ordinary day, against the same servers without the distance (`make regions-speed`, middle of three rounds in turns): 55 instead of 47 ms for
+one customer at a time, and 134 instead of 160 payments a second with 32 at a time.
+
+Regions, cables and clocks broken at random, 27 times in four runs, with a judge over every answer: 3,187 confirmed, none lost, doubled or untrue
+([more](correctness.md#the-real-system-broken)).
+
+What it found, all fixed: a region that came back got its customers before it led again, and they waited half a second for each payment; a frozen copy of core kept others waiting for as long
+as it was frozen, now 5 seconds at most; in one run of losing Singapore Jakarta took the lead instead of Kuala Lumpur, and payments took 450 ms until the database
+corrected it, which it now does within 20 seconds and not 10 minutes; and core stayed down when its whole region started at once and the database was not there yet.
+
 ### Releases
 
 On the same cluster and at the same pace, `test/recovery/release_drill.sh` releases a new version, with its database
@@ -486,6 +523,7 @@ journal, posting and balance with what the lost server held at the last backup.
 |---|---|
 | 99.9% of requests succeed over a month ([service targets](runbooks/service-targets.md)) | A month of real traffic on a real deployment. The alerts for it are in place |
 | All of "With several copies", on separate machines | Three machines, and a free CockroachDB licence key. Everything above ran on one machine, so losing a whole machine, with a copy of everything on it, is not measured |
+| Losing a real region | Servers in three real regions. Real cables lose packets and get slower before they fail, and a real load balancer takes its own time to notice |
 | Kafka, Redis and Temporal survive the loss of a machine | There is one of each. While one restarts, payments go on, and notifications and payouts wait |
 | These speeds from a phone in another country | Measuring from there. These numbers leave out the internet |
 | Hundreds of requests a second | More than one machine. This one does about 150 a second, and CockroachDB uses most of it |

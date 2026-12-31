@@ -13,7 +13,7 @@ deploy/k8s/
   components/stripe-fake/  the offline Stripe fake, with every service pointed at it
   components/mesh/         encrypts what services say to each other and decides who may call whom (Istio)
   components/waypoint/     a proxy that reads requests, for overlays that send a share of them to a new version
-  components/observability/  Grafana, Prometheus, Alertmanager, Loki, Tempo, Alloy and the money monitor (k3s)
+  components/observability/  Grafana, Prometheus, Alertmanager, Loki, Tempo, Pyroscope, Alloy and the money monitor (k3s)
   components/fraud-watch/  Flink, looking for fraud across payments (docs/architecture/0028-fraud-across-payments.md)
   overlays/kind-sandbox/   NodePorts for kind, Stripe sandbox
   overlays/kind/           kind-sandbox with the offline Stripe fake instead (the default, used by CI)

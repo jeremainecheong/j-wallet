@@ -26,6 +26,11 @@ datasources:
         query: '{service=~".+"} | trace_id = "$${__trace.traceId}"'
         spanStartTimeShift: "-5m"
         spanEndTimeShift: "5m"
+  - name: Pyroscope
+    uid: pyroscope
+    type: grafana-pyroscope-datasource
+    url: http://pyroscope:4040
+    jsonData: { minStep: 15s }
   - name: Alertmanager
     uid: alertmanager
     type: alertmanager

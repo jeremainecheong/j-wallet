@@ -29,6 +29,7 @@ PATH
       opentelemetry-exporter-otlp (~> 0.37)
       opentelemetry-sdk (~> 1.14)
       prometheus-client (~> 5.0)
+      pyroscope (~> 1.1)
 
 GEM
   remote: https://rubygems.org/
@@ -144,6 +145,14 @@ GEM
     drb (2.2.3)
     erb (6.0.7)
     erubi (1.13.1)
+    ffi (1.17.4-aarch64-linux-gnu)
+    ffi (1.17.4-aarch64-linux-musl)
+    ffi (1.17.4-arm-linux-gnu)
+    ffi (1.17.4-arm-linux-musl)
+    ffi (1.17.4-arm64-darwin)
+    ffi (1.17.4-x86_64-darwin)
+    ffi (1.17.4-x86_64-linux-gnu)
+    ffi (1.17.4-x86_64-linux-musl)
     fiber-storage (1.0.1)
     globalid (1.5.0)
       activesupport (>= 6.1)
@@ -301,6 +310,16 @@ GEM
       base64
     puma (8.1.4)
       nio4r (~> 2.0)
+    pyroscope (1.1.9)
+      ffi
+    pyroscope (1.1.9-aarch64-linux)
+      ffi
+    pyroscope (1.1.9-arm64-darwin)
+      ffi
+    pyroscope (1.1.9-x86_64-darwin)
+      ffi
+    pyroscope (1.1.9-x86_64-linux)
+      ffi
     racc (1.8.1)
     rack (3.2.9)
     rack-session (2.1.2)
@@ -426,6 +445,7 @@ PLATFORMS
   arm-linux-musl
   arm64-darwin
   x86_64-darwin
+  x86_64-linux
   x86_64-linux-gnu
   x86_64-linux-musl
 
@@ -478,6 +498,14 @@ CHECKSUMS
   drb (2.2.3) sha256=0b00d6fdb50995fe4a45dea13663493c841112e4068656854646f418fda13373
   erb (6.0.7) sha256=c5ca6dc25b0ef974a44dc8f59fe847577122483b1968a38dec305c60bf91ee92
   erubi (1.13.1) sha256=a082103b0885dbc5ecf1172fede897f9ebdb745a4b97a5e8dc63953db1ee4ad9
+  ffi (1.17.4-aarch64-linux-gnu) sha256=b208f06f91ffd8f5e1193da3cae3d2ccfc27fc36fba577baf698d26d91c080df
+  ffi (1.17.4-aarch64-linux-musl) sha256=9286b7a615f2676245283aef0a0a3b475ae3aae2bb5448baace630bb77b91f39
+  ffi (1.17.4-arm-linux-gnu) sha256=d6dbddf7cb77bf955411af5f187a65b8cd378cb003c15c05697f5feee1cb1564
+  ffi (1.17.4-arm-linux-musl) sha256=9d4838ded0465bef6e2426935f6bcc93134b6616785a84ffd2a3d82bc3cf6f95
+  ffi (1.17.4-arm64-darwin) sha256=19071aaf1419251b0a46852abf960e77330a3b334d13a4ab51d58b31a937001b
+  ffi (1.17.4-x86_64-darwin) sha256=aa70390523cf3235096cf64962b709b4cfbd5c082a2cb2ae714eb0fe2ccda496
+  ffi (1.17.4-x86_64-linux-gnu) sha256=9d3db14c2eae074b382fa9c083fe95aec6e0a1451da249eab096c34002bc752d
+  ffi (1.17.4-x86_64-linux-musl) sha256=3fdf9888483de005f8ef8d1cf2d3b20d86626af206cbf780f6a6a12439a9c49e
   fiber-storage (1.0.1) sha256=f48e5b6d8b0be96dac486332b55cee82240057065dc761c1ea692b2e719240e1
   globalid (1.5.0) sha256=2b38ddb12f0765feba4a38b71032d8917ee341aaec0931f5d362eb5b192de4a3
   google-protobuf (4.36.2) sha256=2f8daff50ae14aad36ab0ccdcf284065fa71d726c444efe114e6db82ffe62494
@@ -552,6 +580,11 @@ CHECKSUMS
   prism (2.1.0-x86_64-linux-musl) sha256=249f45981726923e259b927902246219fa25ad10a76f43849c9aee1a3d3ec5b8
   prometheus-client (5.0.0) sha256=18cdb3c26964bc4847e64729900cb0d3ecf5d8d51cd8b10e7d5fbf983e1b053f
   puma (8.1.4) sha256=71859def3f0e055cd10307b608eb629b58d318b38af2e6fbb3aa6f8846c4b912
+  pyroscope (1.1.9) sha256=a7ec1f5086e83d8414b1cef516d286e687f59e8b18c206b7ff13b3d50793138d
+  pyroscope (1.1.9-aarch64-linux) sha256=268f464b1bcbdb27af96c36d5e10628e1c5ccfcb4af1f1ed67b89ebc5b82b6e5
+  pyroscope (1.1.9-arm64-darwin) sha256=35fd4b72373e6746d8fd48f48544cb8dc52a15fc2ff805f7806cdaa695e54919
+  pyroscope (1.1.9-x86_64-darwin) sha256=0833f0f29f83928007527dfb682ef742b972712a9e17309cc6baa647b7d97ddc
+  pyroscope (1.1.9-x86_64-linux) sha256=e952c5675dcd66b7f774512a3b651756d282eddb47520c56ff1928e72c6e5cab
   racc (1.8.1) sha256=4a7f6929691dbec8b5209a0b373bc2614882b55fc5d2e447a21aaa691303d62f
   rack (3.2.9) sha256=8235c1d08f0c461bedcff4413bbeba888173e5b09e1332ae951c98f0ee460dcc
   rack-session (2.1.2) sha256=595434f8c0c3473ae7d7ac56ecda6cc6dfd9d37c0b2b5255330aa1576967ffe8

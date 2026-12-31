@@ -1,0 +1,36 @@
+// Our own services send their profiles to Pyroscope themselves. CockroachDB, a
+// Go program, is asked for its own, one after another, and says for each sample
+// which statement it worked on.
+pyroscope.scrape "cockroach" {
+	targets         = [{"__address__" = "cockroach:8080", "service_name" = "cockroach"}]
+	forward_to      = [pyroscope.write.pyroscope.receiver]
+	scrape_interval = "15s"
+
+	profiling_config {
+		profile.process_cpu {
+			enabled = true
+		}
+
+		profile.memory {
+			enabled = false
+		}
+
+		profile.goroutine {
+			enabled = false
+		}
+
+		profile.block {
+			enabled = false
+		}
+
+		profile.mutex {
+			enabled = false
+		}
+	}
+}
+
+pyroscope.write "pyroscope" {
+	endpoint {
+		url = "http://pyroscope:4040"
+	}
+}
