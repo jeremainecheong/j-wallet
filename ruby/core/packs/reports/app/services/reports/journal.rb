@@ -9,26 +9,19 @@ module Reports
     # What the shop earned on a line of an order, by its kind. The rest is SALES, or REFUNDS once given back.
     KINDS = { "TIP" => "TIPS", "SHIPPING" => "SHIPPING", "GIFT_CARD" => "GIFT_CARDS" }.freeze
 
-    MONEY = "SELECT %<day>s AS day, type, #{Sales::SUMS} FROM rows GROUP BY 1, 2".freeze
-    SOLD = "SELECT %<day>s AS day, kind, tax_name, refunded, sum(amount)::INT8 AS amount, sum(tax)::INT8 AS tax " \
-           "FROM rows GROUP BY 1, 2, 3, 4"
-
-    # What the shop owes on gift cards and deals it sold.
-    OWED = "SELECT %<day>s AS day, sum(change)::INT8 AS amount FROM rows WHERE purpose = 'prepaid' GROUP BY 1"
-
     class DoesNotBalance < StandardError; end
 
     # by: DAY for an entry a day, MONTH for one over the whole span, on its last day.
     def initialize(span, by:)
       @span = span
-      @day = by == "DAY" ? "day" : "'#{span.to.iso8601}'::DATE"
+      @by = by
     end
 
     # [{day:, lines: [{account:, name:, amount:}]}], the first day first. name is the tax's.
     def call
-      money = @span.fetch(:hours, format(MONEY, day: @day)).group_by { it[:day] }
-      sold = @span.fetch(:items, format(SOLD, day: @day)).group_by { it[:day] }
-      owed = @span.fetch(:accounts, format(OWED, day: @day)).to_h { it.values_at(:day, :amount) }
+      money = @span.money(@by).group_by { it[:day] }
+      sold = @span.sold(@by).group_by { it[:day] }
+      owed = @span.owed(@by).to_h { it.values_at(:day, :amount) }
       (money.keys | sold.keys | owed.keys).sort.filter_map do |day|
         lines = lines(Figures.of(money.fetch(day, [])), sold.fetch(day, []), owed.fetch(day, 0))
         raise DoesNotBalance, "#{day} is off by #{lines.sum { it[:amount] }}" unless lines.sum { it[:amount] }.zero?

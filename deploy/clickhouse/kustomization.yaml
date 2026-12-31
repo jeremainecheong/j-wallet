@@ -1,0 +1,8 @@
+# The ConfigMap for deploy/k8s/base/infra/clickhouse.yaml. It is made here
+# because kustomize only reads files below its own directory.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+configMapGenerator:
+  - name: clickhouse-config
+    files: [small.xml]

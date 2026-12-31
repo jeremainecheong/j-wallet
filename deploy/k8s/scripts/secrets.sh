@@ -4,6 +4,7 @@
 #   jwallet-stripe        STRIPE_* and RECON_STRIPE_KEY (stripe-bridge roles, recon)
 #   jwallet-core          JWALLET_FIELD_KEYS, WEBHOOK_SECRET_KEYS, MAIL_SECRETS_KEY and every CORE_TOKEN_* it accepts
 #   jwallet-ledger-log    LEDGER_LOG_KEY, which signs the log of sealed journals (core-ledger-log)
+#   jwallet-clickhouse    CLICKHOUSE_PASSWORD (clickhouse, core, core-reports-feed)
 #   jwallet-webhooks      WEBHOOK_SECRET_KEYS (webhook-delivery)
 #   jwallet-mail          MAIL_SECRETS_KEY, RESEND_API_KEY, SMTP_URL (mail roles)
 #   jwallet-edge-api      SECRET_KEY_BASE, OPS_API_TOKEN, CORE_TOKEN_EDGE_API
@@ -56,6 +57,7 @@ put jwallet-core JWALLET_FIELD_KEYS "$(value JWALLET_FIELD_KEYS jwallet-core "k1
 put jwallet-core CORE_TOKEN_EDGE_API "${edge_token}"
 put jwallet-core CORE_TOKEN_ORCHESTRATOR "${orchestrator_token}"
 put jwallet-ledger-log LEDGER_LOG_KEY "$(value LEDGER_LOG_KEY jwallet-ledger-log "$(random)")"
+put jwallet-clickhouse CLICKHOUSE_PASSWORD "$(value CLICKHOUSE_PASSWORD jwallet-clickhouse "$(random)")"
 webhook_keys="$(value WEBHOOK_SECRET_KEYS jwallet-core "k1:$(random)")"
 put jwallet-core WEBHOOK_SECRET_KEYS "${webhook_keys}"
 put jwallet-webhooks WEBHOOK_SECRET_KEYS "${webhook_keys}"
@@ -78,7 +80,7 @@ fi
 
 # jwallet-stripe goes last: until then it may still hold the only copy of the
 # keys being moved out of it.
-for name in jwallet-core jwallet-ledger-log jwallet-webhooks jwallet-mail jwallet-edge-api jwallet-orchestrator jwallet-web grafana-admin jwallet-loadgen jwallet-stripe; do
+for name in jwallet-core jwallet-ledger-log jwallet-clickhouse jwallet-webhooks jwallet-mail jwallet-edge-api jwallet-orchestrator jwallet-web grafana-admin jwallet-loadgen jwallet-stripe; do
   [[ -f "${tmp}/${name}" ]] || continue
   kc create secret generic "${name}" --from-env-file="${tmp}/${name}" --dry-run=client -o yaml | kc apply -f -
 done

@@ -8,7 +8,8 @@ module Jwallet
       # Places people know, to name the audience's clock after.
       CLOCKS = %w[America/New_York America/Chicago America/Denver America/Los_Angeles America/Sao_Paulo Europe/Paris Europe/Athens
                   Asia/Dubai Asia/Kolkata Asia/Bangkok Asia/Singapore Asia/Tokyo Australia/Sydney].freeze
-      TABLES = %w[shops hours items accounts emails].map { "reports.#{it}" }.freeze
+      # Without its epoch the feed fills ClickHouse again from the start (ruby/core/packs/reports).
+      TABLES = %w[shops hours items accounts emails epochs positions loads].map { "reports.#{it}" }.freeze
       # The shops keep their books in Xero, in accounts a small shop would have.
       ACCOUNTS = { "BALANCE" => "095", "SALES" => "200", "REFUNDS" => "200", "TIPS" => "825", "SHIPPING" => "205", "TAX" => "820",
                    "GIFT_CARDS" => "830", "REWARDS" => "210", "FEES" => "404", "DISPUTES" => "408", "OTHER" => "429" }.freeze

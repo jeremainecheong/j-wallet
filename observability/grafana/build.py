@@ -721,6 +721,37 @@ def infrastructure():
         8,
         8,
     )
+    board.heading("The reports' copy")
+    board.add(
+        lines(
+            "ClickHouse behind the ledger",
+            {"Behind": "time() - max(jwallet_reports_feed_moment_seconds)"},
+            "Reports add what is missing from CockroachDB, so they are exact all the same.",
+            unit="s",
+            limit=120,
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "Where reports came from",
+            {"{{source}} {{reason}}": "sum by (source, reason) (rate(jwallet_reports_answered_total[5m]))"},
+            "From CockroachDB when ClickHouse is behind, resting after a failure, or has not got the shop yet.",
+            unit="ops",
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "Shops that differed",
+            {"Loaded again": "sum(increase(jwallet_reports_feed_differences_total[1h]))"},
+            "Each shop's copy is held against the ledger's balances. This should stay at zero.",
+        ),
+        8,
+        8,
+    )
     board.heading("Between services (Kubernetes only)")
     inside = 'reporter="destination", destination_workload_namespace="jwallet"'
     board.add(

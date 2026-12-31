@@ -47,6 +47,12 @@ receipt is shown the reason.
 
 `kubectl -n jwallet exec deployment/core-ledger-log -- bundle exec bin/ledger-log start-over "The database was restored to 08:38 on 29 December after a disk failed."`
 
+## The reports' copy
+
+ClickHouse still has what happened after the restore point. Fill it again:
+
+`kubectl -n jwallet exec deployment/core-reports-feed -- bundle exec bin/reports-feed start-over "The database was restored."`
+
 ## Getting the disk space back
 
 Once you are sure of the restored data:

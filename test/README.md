@@ -10,6 +10,8 @@
   database from its backups on a new server and compares it to the cent. Results: docs/scorecard.md.
 - `ledger_log/`: what every program must agree on about the sealed log (`vectors.json`), and `make tamper-drill`, which changes the
   past of our own books in ten ways and shows who notices.
+- `reports/`: `make reports-drill` breaks the way into ClickHouse piece by piece while customers pay and shops read their
+  reports. A judge holds every report against the sales that were confirmed before it and begun after it.
 - `load/`: how to run `jwallet-loadgen` and read its report (distinct committed payments/s, p99, expected
   declines, technical errors and retries reported separately; every balance reconciled afterwards, or the
   run is void). See load/README.md.

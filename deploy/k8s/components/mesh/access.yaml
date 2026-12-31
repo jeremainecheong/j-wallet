@@ -169,6 +169,7 @@ spec:
         - source:
             serviceAccounts:
               - core-fraud-findings
+              - core-reports-feed
               - recon
               - monitor
               - loadgen
@@ -206,9 +207,31 @@ spec:
               - schema-registry
               - fraud-watch
               - core-fraud-findings
+              - core-reports-feed
       to:
         - operation:
             ports: ["19092"]
+---
+# The copy of the books that shops' reports are added up in.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: clickhouse
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: clickhouse
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - core
+              - core-reports-feed
+      to:
+        - operation:
+            ports: ["8123"]
 ---
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
@@ -368,6 +391,8 @@ spec:
               - web
               - recon
               - monitor
+        - source:
+            serviceAccounts: [core-reports-feed]
       to:
         - operation:
             ports: ["4318"]

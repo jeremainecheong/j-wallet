@@ -6,7 +6,8 @@ class InventedEvent
   PLAIN = { "string" => "words", "integer" => 7, "number" => 0.4, "boolean" => true }.freeze
   FORMATS = { "uuid" => "5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10", "date" => "2027-01-31",
               "date-time" => "2027-01-31T10:00:00Z" }.freeze
-  PATTERNS = { "^[A-Z]{3}$" => "USD", "^[a-z]{3}$" => "usd", "^[A-Z]{2}$" => "SG", "^[0-9]{4}-[0-9]{2}$" => "2027-01" }.freeze
+  PATTERNS = { "^[A-Z]{3}$" => "USD", "^[a-z]{3}$" => "usd", "^[A-Z]{2}$" => "SG", "^[0-9]{4}-[0-9]{2}$" => "2027-01",
+               "^[0-9]+\\.[0-9]{10}$" => "1798743047000000000.0000000000" }.freeze
   SPOILERS = [nil, "words", 7, 1.5, true, [], [nil], {}].freeze
 
   def initialize(random) = @random = random
