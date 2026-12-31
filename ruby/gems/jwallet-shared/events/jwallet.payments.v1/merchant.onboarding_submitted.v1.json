@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "merchant.onboarding_submitted",
+  "description": "A shop applied.",
+  "type": "object",
+  "required": ["merchant_id", "capabilities"],
+  "properties": {
+    "merchant_id": {
+      "description": "The shop.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

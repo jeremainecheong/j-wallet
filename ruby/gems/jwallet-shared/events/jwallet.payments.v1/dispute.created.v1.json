@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "dispute.created",
+  "description": "A buyer disputed a card payment with their bank.",
+  "type": "object",
+  "required": ["dispute_id", "merchant_id", "payment_id", "amount_minor", "currency", "reason", "status", "disposition", "evidence_due_by"],
+  "properties": {
+    "dispute_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "merchant_id": {
+      "description": "The shop.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "payment_id": {
+      "type": ["string", "null"],
+      "format": "uuid"
+    },
+    "amount_minor": {
+      "description": "In the smallest unit of the currency.",
+      "type": "integer"
+    },
+    "currency": {
+      "description": "Three upper-case letters.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "reason": {
+      "description": "The bank's reason, such as fraudulent.",
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "x-values": ["WARNING_NEEDS_RESPONSE", "WARNING_UNDER_REVIEW", "WARNING_CLOSED", "NEEDS_RESPONSE", "UNDER_REVIEW", "WON", "LOST"]
+    },
+    "disposition": {
+      "description": "How it ended.",
+      "type": ["string", "null"],
+      "x-values": ["WON", "LOST", "ACCEPTED", "WARNING_CLOSED"]
+    },
+    "evidence_due_by": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    }
+  }
+}

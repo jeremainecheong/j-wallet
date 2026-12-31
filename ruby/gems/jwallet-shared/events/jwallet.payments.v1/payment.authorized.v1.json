@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "payment.authorized",
+  "description": "A card was authorized. The shop can capture it or void it.",
+  "type": "object",
+  "required": ["payment_attempt_id", "order_id", "merchant_id", "method", "currency", "payment_intent_id", "amount_minor"],
+  "properties": {
+    "payment_attempt_id": {
+      "description": "The card attempt.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "order_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "merchant_id": {
+      "description": "The shop.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "method": {
+      "type": "string",
+      "x-values": ["CARD"]
+    },
+    "currency": {
+      "description": "Three upper-case letters.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "payment_intent_id": {
+      "description": "Stripe's id.",
+      "type": ["string", "null"]
+    },
+    "amount_minor": {
+      "description": "In the smallest unit of the currency.",
+      "type": "integer"
+    }
+  }
+}

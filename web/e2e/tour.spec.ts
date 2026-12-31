@@ -45,7 +45,7 @@ test("a tour can be left, and found again when the visitor wanders off", async (
 
 test("anyone can watch a shop change databases", async ({ page }) => {
   await page.goto("/demo");
-  await page.getByRole("link", { name: /Move a shop while it sells/ }).click();
+  await page.getByRole("link", { name: /The shop move/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Keep selling");
   await expectUsable(page);
   await page.getByRole("button", { name: "See it move over" }).click();

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { Coin } from "@/components/brand/Coin";
+import { cn } from "@/lib/utils";
 import { openOn, ranAt, shownAt, type Payment, type Recording, type Stretch } from "@/lib/demo/move";
 
 // How long a payment is seen on its way to the shop and from there to the books. The wait in between is the real one.
@@ -22,7 +23,7 @@ type Dot = { payment: Payment; asked: number; told: number; sway: number };
 
 // Two databases, a shop under one of them, and everybody who pays there. Drawn for one moment of the film at a time, so it can be dragged
 // back and forth. film gives that moment.
-export function Stage({ run, all, parts, film }: { run: Recording; all: Payment[]; parts: Stretch[]; film: { readonly current: number } }) {
+export function Stage({ run, all, parts, film, className }: { run: Recording; all: Payment[]; parts: Stretch[]; film: { readonly current: number }; className?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLCanvasElement>(null);
   const shop = useRef<HTMLDivElement>(null);
@@ -144,6 +145,7 @@ export function Stage({ run, all, parts, film }: { run: Recording; all: Payment[
         pen.lineWidth = 2.5;
         pen.stroke();
       }
+      coin.dataset.at = here > w / 2 ? "right" : "left";
       coin.style.transform = `translate(${here}px, ${doorY}px) translate(-50%, -50%)`;
     };
 
@@ -170,21 +172,24 @@ export function Stage({ run, all, parts, film }: { run: Recording; all: Payment[
   }, [run, all, parts, film]);
 
   return (
-    <div ref={box} className="relative h-[24rem] w-full overflow-clip sm:h-[30rem]">
+    <div ref={box} className={cn("@container relative h-[24rem] w-full overflow-clip sm:h-[30rem]", className)}>
       <canvas ref={paper} aria-hidden className="absolute inset-0 size-full" />
-      <p className="text-vault-muted absolute top-[50%] whitespace-nowrap -translate-x-1/2 text-xs sm:text-sm" style={{ left: `${HOME * 100}%` }}>
-        First database
-      </p>
-      <p className="text-vault-muted absolute top-[50%] whitespace-nowrap -translate-x-1/2 text-xs sm:text-sm" style={{ left: `${SECOND * 100}%` }}>
-        Second database
-      </p>
+      {/* In the middle band of each stack, where no payment passes. */}
+      {[
+        { name: "Database A", x: HOME },
+        { name: "Database B", x: SECOND },
+      ].map(({ name, x }) => (
+        <p key={name} className="absolute -translate-x-1/2 -translate-y-1/2 text-[0.7rem] whitespace-nowrap sm:text-sm" style={{ left: `${x * 100}%`, top: "calc(29.5% + min(3.9cqw, 1.72rem))" }}>
+          {name}
+        </p>
+      ))}
       <div className="absolute top-[66%] -translate-x-1/2 -translate-y-1/2 opacity-60" style={{ left: `${NEXT_DOOR * 100}%` }}>
         <Coin name="Next door" className="size-8 text-xs sm:size-10 sm:text-sm" />
         <p className="text-vault-muted absolute top-1/2 left-full ml-2 -translate-y-1/2 text-xs whitespace-nowrap max-sm:hidden">Next door</p>
       </div>
-      <div ref={shop} className="absolute top-0 left-0">
+      <div ref={shop} className="group absolute top-0 left-0">
         <Coin name="The shop" className="size-11 text-base shadow-[0_0_0_5px_var(--vault)] sm:size-14 sm:text-xl" />
-        <p className="absolute top-1/2 left-full ml-3 -translate-y-1/2 text-xs whitespace-nowrap sm:text-sm">The shop</p>
+        <p className="absolute top-1/2 left-full ml-3 -translate-y-1/2 text-xs whitespace-nowrap max-sm:group-data-[at=right]:right-full max-sm:group-data-[at=right]:left-auto max-sm:group-data-[at=right]:mr-3 max-sm:group-data-[at=right]:ml-0 sm:text-sm">The shop</p>
       </div>
     </div>
   );

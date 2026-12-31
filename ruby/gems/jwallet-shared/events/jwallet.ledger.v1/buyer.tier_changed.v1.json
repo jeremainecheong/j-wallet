@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "buyer.tier_changed",
+  "description": "What a buyer may do changed.",
+  "type": "object",
+  "required": ["buyer_id", "tier", "previous_tier", "check_id"],
+  "properties": {
+    "buyer_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "tier": {
+      "type": "string",
+      "x-values": ["UNVERIFIED", "BASIC", "VERIFIED"]
+    },
+    "previous_tier": {
+      "type": "string",
+      "x-values": ["UNVERIFIED", "BASIC", "VERIFIED"]
+    },
+    "check_id": {
+      "type": ["string", "null"],
+      "format": "uuid"
+    }
+  }
+}

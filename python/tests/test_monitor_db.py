@@ -247,3 +247,14 @@ def test_a_clean_up_rule_that_has_not_run_for_days_shows_its_age(conn):
         "('fresh_rule', now()), ('stuck_rule', now() - INTERVAL '3 days')"
     )
     assert value(checks.data_cleanup(conn), "jwallet_data_cleanup_oldest_seconds") == pytest.approx(3 * 86400, abs=60)
+
+
+def test_an_event_kept_from_kafka_is_counted_until_it_is_let_through(conn):
+    before = value(checks.held_events(conn), "jwallet_events_held")
+    (event,) = conn.execute(
+        "INSERT INTO integration.outbox (topic, partition_key, event_type, payload) "
+        "VALUES ('held:jwallet.payments.v1', 'k', 'order.paid', '{}') RETURNING event_id"
+    ).fetchone()
+    assert value(checks.held_events(conn), "jwallet_events_held") == before + 1
+    conn.execute("UPDATE integration.outbox SET topic = 'jwallet.payments.v1' WHERE event_id = %s", (event,))
+    assert value(checks.held_events(conn), "jwallet_events_held") == before

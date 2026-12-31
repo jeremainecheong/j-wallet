@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "buyer.restriction_added",
+  "description": "A buyer may not do something for now.",
+  "type": "object",
+  "required": ["buyer_id", "restriction_id", "product", "reason"],
+  "properties": {
+    "buyer_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "restriction_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "product": {
+      "type": "string",
+      "x-values": ["top_up", "send_money"]
+    },
+    "reason": {
+      "type": "string"
+    }
+  }
+}

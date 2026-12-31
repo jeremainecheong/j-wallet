@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "merchant.payout_account_updated",
+  "description": "Payouts go to another bank account or card.",
+  "type": "object",
+  "required": ["merchant_id", "bank_name", "last4", "changed_at"],
+  "properties": {
+    "merchant_id": {
+      "description": "The shop.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "bank_name": {
+      "type": ["string", "null"]
+    },
+    "last4": {
+      "type": ["string", "null"]
+    },
+    "changed_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

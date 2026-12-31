@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "wallet.pot.goal_reached",
+  "description": "A savings pot reached its goal.",
+  "type": "object",
+  "required": ["pot_id", "wallet_id", "goal_minor", "currency"],
+  "properties": {
+    "pot_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "wallet_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "goal_minor": {
+      "description": "In the smallest unit of the currency.",
+      "type": "integer"
+    },
+    "currency": {
+      "description": "Three upper-case letters.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    }
+  }
+}

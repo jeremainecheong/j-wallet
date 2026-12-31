@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "buyer.profile_submitted",
+  "description": "A buyer gave their details for the first time.",
+  "type": "object",
+  "required": ["buyer_id", "country"],
+  "properties": {
+    "buyer_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "country": {
+      "description": "Two upper-case letters.",
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Events that did not fit their schema, so nobody was told about them (docs/runbooks/webhooks-and-emails.md#eventsheld).
+#
+# bin/held-events            what is waiting, and why
+# bin/held-events release    send on the ones that fit by now
+require "bundler/setup"
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+require "jwallet/core"
+
+db = Jwallet::Core.db
+case ARGV
+in []
+  held = Jwallet::Shared::HeldEvents.list(db)
+  puts "no event is held" if held.empty?
+  held.each do |event|
+    why = event.problems.empty? ? "fits now" : event.problems.join("; ")
+    puts [event.created_at.utc.iso8601, event.event_id, event.event_type, why].join("\t")
+  end
+in ["release"]
+  sent, kept = Jwallet::Shared::HeldEvents.release(db)
+  puts "#{sent} sent on, #{kept} still held"
+else abort File.read(__FILE__)[/^# bin.*?(?=^require)/m]
+end

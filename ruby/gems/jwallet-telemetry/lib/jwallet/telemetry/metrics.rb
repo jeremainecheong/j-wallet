@@ -72,6 +72,10 @@ module Jwallet
       )
       RISK_UNSAVED = REGISTRY.counter(:jwallet_risk_unsaved_total, docstring: "Fraud checks that could not be kept for later")
       LEDGER_LOG_SEALED = REGISTRY.counter(:jwallet_ledger_log_sealed_total, docstring: "Journals sealed into the ledger log")
+      EVENTS_HELD = REGISTRY.counter(
+        :jwallet_events_held_total, labels: %i[event_type],
+                                    docstring: "Events kept from Kafka because they did not fit their schema"
+      )
       CORE_TURNED_AWAY = REGISTRY.counter(
         :jwallet_core_turned_away_total, labels: %i[rpc mode],
                                          docstring: "Lists and reports refused to keep threads for payments"

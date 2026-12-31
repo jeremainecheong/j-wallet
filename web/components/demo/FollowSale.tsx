@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { ArrowRight, Loader2 } from "@/components/icons";
-import { Button } from "@/components/ui/button";
 import { keepTour, STEPS } from "@/lib/demo/tour";
+import { Drawing, Page } from "./drawings";
+import { Row } from "./Row";
 import { useEnter } from "./useEnter";
 
 // Starts the tour: a fresh order at the shop, and its checkout opened as Ines.
-export function FollowSale({ disabled }: { disabled: boolean }) {
+export function FollowSale() {
   const { enter } = useEnter();
   const [busy, setBusy] = useState(false);
 
@@ -33,8 +34,12 @@ export function FollowSale({ disabled }: { disabled: boolean }) {
   }
 
   return (
-    <Button size="xl" variant="gold" disabled={disabled || busy} onClick={() => void start()}>
-      Follow one sale {busy ? <Loader2 className="animate-spin" /> : <ArrowRight />}
-    </Button>
+    <button type="button" disabled={busy} onClick={() => void start()} className={Row.box}>
+      <Drawing className={Row.picture}>
+        <Page />
+      </Drawing>
+      <Row.Words title="Follow one sale" text="Pay at the checkout, then see it as the shop and as the back office." />
+      {busy ? <Loader2 className="size-5 animate-spin" /> : <ArrowRight className={Row.arrow} />}
+    </button>
   );
 }

@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "refund.failed",
+  "description": "The buyer's bank did not take a card refund. This can come after refund.succeeded.",
+  "type": "object",
+  "required": ["refund_id", "payment_id", "order_id", "merchant_id", "method", "amount_minor", "currency"],
+  "properties": {
+    "refund_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "payment_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "order_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "merchant_id": {
+      "description": "The shop.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "method": {
+      "description": "Where the money goes back to.",
+      "type": "string",
+      "x-values": ["CARD"]
+    },
+    "amount_minor": {
+      "description": "In the smallest unit of the currency.",
+      "type": "integer"
+    },
+    "currency": {
+      "description": "Three upper-case letters.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    }
+  }
+}

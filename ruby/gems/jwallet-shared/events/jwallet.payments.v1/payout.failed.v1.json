@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "payout.failed",
+  "description": "A payout did not arrive.",
+  "type": "object",
+  "required": ["payout_id", "merchant_id", "amount_minor", "currency", "failure_code"],
+  "properties": {
+    "payout_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "merchant_id": {
+      "description": "The shop.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "amount_minor": {
+      "description": "In the smallest unit of the currency.",
+      "type": "integer"
+    },
+    "currency": {
+      "description": "Three upper-case letters.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "failure_code": {
+      "type": "string"
+    }
+  }
+}

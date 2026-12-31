@@ -129,6 +129,13 @@ groups:
         annotations:
           summary: "Emails, sign-in codes included, are going out {{ $value | humanizeDuration }} late"
           runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/webhooks-and-emails.md#emailbacklog
+      - alert: EventsHeld
+        expr: jwallet_events_held > 0
+        for: 1m
+        labels: { severity: warn }
+        annotations:
+          summary: "{{ $value }} events do not fit their schema, so no other service has heard of them"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/webhooks-and-emails.md#eventsheld
       - alert: TurningPeopleAway
         expr: sum(rate(jwallet_requests_turned_away_total{kind!="act"}[5m])) > 0.5
         for: 5m

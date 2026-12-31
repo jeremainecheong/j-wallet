@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "billing.plan_changed",
+  "description": "A business is on another jwallet plan.",
+  "type": "object",
+  "required": ["account_id", "billing_merchant_id", "plan", "plan_name"],
+  "properties": {
+    "account_id": {
+      "description": "The billing account.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "billing_merchant_id": {
+      "description": "One shop of the account.",
+      "type": ["string", "null"],
+      "format": "uuid"
+    },
+    "plan": {
+      "type": "string"
+    },
+    "plan_name": {
+      "type": "string"
+    }
+  }
+}

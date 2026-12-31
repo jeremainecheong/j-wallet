@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "refund.succeeded",
+  "description": "The buyer has the money back.",
+  "type": "object",
+  "required": ["refund_id", "payment_id", "order_id", "merchant_id", "method", "amount_minor", "currency"],
+  "properties": {
+    "refund_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "payment_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "order_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "merchant_id": {
+      "description": "The shop.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "method": {
+      "description": "Where the money goes back to.",
+      "type": "string",
+      "x-values": ["WALLET", "CARD", "PREPAID", "REWARD"]
+    },
+    "amount_minor": {
+      "description": "In the smallest unit of the currency.",
+      "type": "integer"
+    },
+    "currency": {
+      "description": "Three upper-case letters.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "reward_minor": {
+      "description": "How much of the amount went back to the buyer's reward. Missing when none did.",
+      "type": "integer"
+    }
+  }
+}

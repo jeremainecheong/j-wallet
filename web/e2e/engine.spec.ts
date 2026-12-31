@@ -4,7 +4,7 @@ import { expectUsable } from "./support";
 test("anyone can fire a burst and watch the books come out right", async ({ page }) => {
   test.slow(); // up to 20 seconds of payments, and perhaps somebody else's burst first
   await page.goto("/demo");
-  await page.getByRole("link", { name: /Fire 500 payments at once/ }).click();
+  await page.getByRole("link", { name: /The engine/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("The total holds");
 
   await page.getByText("100", { exact: true }).click();

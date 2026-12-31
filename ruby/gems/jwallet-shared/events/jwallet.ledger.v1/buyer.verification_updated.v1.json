@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "buyer.verification_updated",
+  "description": "An identity check moved on.",
+  "type": "object",
+  "required": ["buyer_id", "check_id", "status", "previous_status", "last_error_code"],
+  "properties": {
+    "buyer_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "check_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "status": {
+      "type": "string",
+      "x-values": ["PENDING", "PROCESSING", "REQUIRES_INPUT", "VERIFIED", "CANCELED"]
+    },
+    "previous_status": {
+      "type": "string",
+      "x-values": ["PENDING", "PROCESSING", "REQUIRES_INPUT", "VERIFIED", "CANCELED"]
+    },
+    "last_error_code": {
+      "type": ["string", "null"]
+    }
+  }
+}

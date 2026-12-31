@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "buyer.verification_started",
+  "description": "A buyer began an identity check.",
+  "type": "object",
+  "required": ["buyer_id", "check_id", "provider"],
+  "properties": {
+    "buyer_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "check_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "provider": {
+      "type": "string",
+      "x-values": ["stripe_identity", "sandbox"]
+    }
+  }
+}
