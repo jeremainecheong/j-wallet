@@ -76,7 +76,7 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
       {(summary.unpaid.count > 0 || summary.collected.count > 0) && <Owed summary={summary} />}
       <section aria-label={kind === "quote" ? "Quotes" : "Invoices"} className="rise-in space-y-4" style={{ "--i": 1 } as React.CSSProperties}>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <nav aria-label="Show" className="bg-foreground/6 flex w-fit gap-1 rounded-full p-1">
+          <nav aria-label="Show" className="bg-primary/6 flex w-fit gap-1 rounded-full p-1">
             {(["invoice", "quote"] as const).map((each) => (
               <Link
                 key={each}
@@ -101,7 +101,7 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
               key={id}
               href={address({ kind, status: id, q: view.q })}
               aria-current={id === status ? "page" : undefined}
-              className="pressable bg-foreground/6 hover:bg-foreground/10 aria-[current]:bg-foreground aria-[current]:text-background focus-visible:ring-ring/50 flex h-9 shrink-0 items-center rounded-full px-4 text-sm font-medium outline-none focus-visible:ring-[3px]"
+              className="pressable bg-primary/6 hover:bg-primary/10 aria-[current]:bg-primary aria-[current]:text-primary-foreground focus-visible:ring-ring/50 flex h-9 shrink-0 items-center rounded-full px-4 text-sm font-medium outline-none focus-visible:ring-[3px]"
             >
               {label}
             </Link>

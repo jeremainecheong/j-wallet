@@ -2,7 +2,7 @@ import { Award } from "@/components/icons";
 import { Coin } from "@/components/brand/Coin";
 import { cn } from "@/lib/utils";
 
-// A punch card, struck instead of punched: each visit leaves the shop's own coin, and the last place is the free one.
+// A punch card, each visit leaves the shop's own mark, and the last place is the free one.
 // next marks the place the purchase in front of the buyer would fill.
 export function StampCard({
   name,
@@ -38,12 +38,12 @@ export function StampCard({
           <span
             key={i}
             className={cn(
-              "grid size-9 place-items-center rounded-full border-[1.5px] border-dashed border-current/35 text-xs font-medium tabular-nums",
+              "grid size-9 place-items-center rounded-[28%] border-[1.5px] border-dashed border-current/35 text-xs font-medium tabular-nums",
               next && i === have && "border-solid border-current ring-4 ring-current/15",
               i === paid && (full ? "border-solid border-current bg-current" : "border-solid border-current/60"),
             )}
           >
-            {i === paid ? <Award className={cn("size-5", full && "text-background")} aria-hidden /> : <span className="opacity-60">{i + 1}</span>}
+            {i === paid ? <Award className={cn("size-5", full && "text-primary-foreground")} aria-hidden /> : <span className="opacity-60">{i + 1}</span>}
           </span>
         ),
       )}

@@ -188,7 +188,7 @@ function WhatHappens({ amount, account, arrivesOn }: { amount: Money; account: B
   const unverified = state.kind === "ready" && state.identity.tier !== "VERIFIED";
   return (
     <div>
-      <dl className="bg-foreground/4 divide-y rounded-2xl px-4" data-testid="bank-split">
+      <dl className="bg-primary/4 divide-y rounded-2xl px-4" data-testid="bank-split">
         {!isZero(now) && <Line what={formatMoney(now)} when="Right away" note="To pay shops" />}
         {!isZero(later) && <Line what={formatMoney(later)} when={dayInWords(arrivesOn)} note={isZero(now) ? "Your bank takes a few days" : "To pay shops or send to people"} />}
         {isZero(later) && <Line what={formatMoney(now)} when={dayInWords(arrivesOn)} note="You can send it to people too" />}

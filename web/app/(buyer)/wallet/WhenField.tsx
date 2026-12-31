@@ -23,7 +23,7 @@ export function WhenField({ id, value, onChange, withNote = false }: { id: strin
   const today = isoDay(new Date());
   return (
     <div className="grid gap-3">
-      <div className="bg-foreground/4 flex items-center justify-between gap-4 rounded-2xl px-4 py-2.5 text-sm">
+      <div className="bg-primary/4 flex items-center justify-between gap-4 rounded-2xl px-4 py-2.5 text-sm">
         <label htmlFor={id}>When</label>
         <select
           id={id}

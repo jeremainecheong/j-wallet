@@ -35,8 +35,8 @@ export function ItemsCard({ report }: { report: SalesReport }) {
               <TableCell className="w-full max-w-0 py-3 pl-6">
                 <span className="big-text:whitespace-normal block truncate font-medium">{item.name || "Sales without a named item"}</span>
                 {item.detail && <span className="text-muted-foreground big-text:whitespace-normal block truncate text-xs">{item.detail}</span>}
-                <span className="bg-foreground/6 mt-2 block h-1 rounded-full" aria-hidden>
-                  <span className="bg-foreground/70 block h-full rounded-full" style={{ width: `${(item.amount / top) * 100}%`, minWidth: 3 }} />
+                <span className="bg-primary/6 mt-2 block h-1 rounded-full" aria-hidden>
+                  <span className="bg-primary/70 block h-full rounded-full" style={{ width: `${(item.amount / top) * 100}%`, minWidth: 3 }} />
                 </span>
               </TableCell>
               <TableCell className="big-text:hidden tabular text-muted-foreground text-right">{item.quantity.toLocaleString("en-US")}</TableCell>

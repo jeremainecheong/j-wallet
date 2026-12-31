@@ -108,7 +108,7 @@ export function CopyField({ value, what = "Buyer id", testId = "buyer-id" }: { v
 // The amount is the point of the sheet, so it is set like one.
 export function AmountField({ id, value, onChange, currency }: { id: string; value: string; onChange: (v: string) => void; currency: string }) {
   return (
-    <div className="bg-foreground/4 focus-within:ring-ring/50 rounded-3xl px-5 pt-4 pb-3 transition-shadow focus-within:ring-[3px]">
+    <div className="bg-primary/4 focus-within:ring-ring/50 rounded-3xl px-5 pt-4 pb-3 transition-shadow focus-within:ring-[3px]">
       <Label htmlFor={id} className="text-muted-foreground justify-center font-normal">
         Amount ({currency})
       </Label>

@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { toast } from "sonner";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import { WalletNav, useWalletView, type WalletView } from "@/components/buyer/WalletNav";
-import { StruckCoin } from "@/components/coin/StruckCoin";
+import { LogoMark } from "@/components/shell/Logo";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { MoneyRequest } from "@/graphql/requests";
@@ -145,7 +145,7 @@ export function WalletHome() {
     return (
       <div className="mx-auto max-w-md space-y-4">
         <div className="rise-in px-2 text-center">
-          <StruckCoin name="Fern & Field" size={440} className="mx-auto size-44" />
+          <LogoMark className="mx-auto size-20" />
           <h1 className="font-display mt-6 text-[2.6rem] leading-[1.02]">Pay as usual.
             <br />
             Get one free.

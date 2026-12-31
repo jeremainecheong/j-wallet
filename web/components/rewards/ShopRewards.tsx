@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { TextButton } from "@/app/(buyer)/wallet/parts";
-import { StruckCoin } from "@/components/coin/StruckCoin";
+import { Coin } from "@/components/brand/Coin";
 import type { ShopReward } from "@/graphql/rewards";
 import { formatMoney } from "@/lib/money";
 import { endsText, isZero, offerText, readyFirst, stampsNeeded, toSpend } from "@/lib/rewards";
@@ -63,7 +63,7 @@ function ShopCard({ reward, className }: { reward: ShopReward; className?: strin
   const left = program && card ? stampsNeeded(program) - stamps : 0;
   return (
     <li className={cn("flex flex-col", className)}>
-      <StruckCoin name={name ?? "?"} size={320} className="size-32" />
+      <Coin name={name} className="size-16 text-3xl" />
       <p className="mt-5 truncate text-[1.05rem] font-semibold tracking-tight">{name ?? "A shop"}</p>
       <p className="text-muted-foreground mt-0.5 text-sm text-pretty">{program ? offerText(program) : "No longer gives rewards. Yours still counts."}</p>
       <div className="mt-auto pt-5">
@@ -90,7 +90,7 @@ function StampLine({ of, have, className }: { of: number; have: number; classNam
   return (
     <div role="img" aria-label={`${have} of ${of} stamps`} className={cn("flex gap-1", className)}>
       {Array.from({ length: of }, (_, i) => (
-        <span key={i} className={cn("h-1 flex-1 rounded-full", i < have ? "bg-foreground" : "bg-foreground/12")} />
+        <span key={i} className={cn("h-1 flex-1 rounded-full", i < have ? "bg-primary" : "bg-primary/12")} />
       ))}
     </div>
   );

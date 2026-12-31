@@ -14,11 +14,11 @@ import { MerchantAvatar } from "./MerchantAvatar";
 type Look = { title: string; detail: string | null; icon?: Icon; coin?: string; tint?: string; card?: boolean };
 
 const TINTS = {
-  emerald: "bg-foreground/5 text-foreground",
-  sky: "bg-foreground/5 text-foreground",
-  teal: "bg-foreground/5 text-foreground",
-  amber: "bg-foreground/5 text-muted-foreground",
-  slate: "bg-foreground/5 text-muted-foreground",
+  emerald: "bg-primary/5 text-foreground",
+  sky: "bg-primary/5 text-foreground",
+  teal: "bg-primary/5 text-foreground",
+  amber: "bg-primary/5 text-muted-foreground",
+  slate: "bg-primary/5 text-muted-foreground",
 } as const;
 
 const shortId = (id: string) => `${id.slice(0, 8)}…`;
@@ -163,7 +163,7 @@ export function ActivityRow({
       <button
         type="button"
         onClick={() => onOpen(entry)}
-        className="pressable hover:bg-foreground/4 focus-visible:ring-ring/50 -mx-2.5 flex w-[calc(100%+(var(--spacing)*5))] items-center gap-3 big-text:flex-wrap rounded-2xl px-2.5 py-3.5 text-left outline-none focus-visible:ring-[3px]"
+        className="pressable hover:bg-primary/4 focus-visible:ring-ring/50 -mx-2.5 flex w-[calc(100%+(var(--spacing)*5))] items-center gap-3 big-text:flex-wrap rounded-2xl px-2.5 py-3.5 text-left outline-none focus-visible:ring-[3px]"
       >
         <span className="relative">
           <ActivityMark entry={entry} />

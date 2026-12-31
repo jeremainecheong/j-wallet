@@ -81,7 +81,7 @@ export function ActivityView({ history, currency, version, onOpen, onStatements 
                   onClick={() => setFilter(id)}
                   className={cn(
                     "pressable focus-visible:ring-ring/50 h-9 shrink-0 rounded-full px-4 text-sm font-medium outline-none focus-visible:ring-[3px]",
-                    filter === id ? "bg-foreground text-background" : "bg-foreground/6 hover:bg-foreground/10",
+                    filter === id ? "bg-primary text-primary-foreground" : "bg-primary/6 hover:bg-primary/10",
                   )}
                 >
                   {label}
@@ -96,7 +96,7 @@ export function ActivityView({ history, currency, version, onOpen, onStatements 
                   onChange={(event) => setTime(event.target.value as ActivityTime)}
                   className={cn(
                     "focus-visible:ring-ring/50 h-9 appearance-none rounded-full pr-9 pl-4 text-sm font-medium outline-none focus-visible:ring-[3px]",
-                    time === "any" ? "bg-foreground/6" : "bg-foreground text-background",
+                    time === "any" ? "bg-primary/6" : "bg-primary text-primary-foreground",
                   )}
                 >
                   {ACTIVITY_TIMES.map(({ id, label }) => (
@@ -105,7 +105,7 @@ export function ActivityView({ history, currency, version, onOpen, onStatements 
                     </option>
                   ))}
                 </select>
-                <ChevronRight className={cn("pointer-events-none absolute right-3 size-4 rotate-90", time !== "any" && "text-background")} aria-hidden />
+                <ChevronRight className={cn("pointer-events-none absolute right-3 size-4 rotate-90", time !== "any" && "text-primary-foreground")} aria-hidden />
               </label>
               <p role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
                 {looking && <Loader2 className="size-4 animate-spin" aria-hidden />}

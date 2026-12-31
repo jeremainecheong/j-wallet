@@ -259,7 +259,7 @@ export function RoundUpsDialog({ savings: { pots, roundUps }, onClose, onDone }:
                 onClick={() => setMultiple(times)}
                 className={cn(
                   "pressable focus-visible:ring-ring/50 h-11 rounded-full px-2 text-sm font-medium outline-none focus-visible:ring-[3px]",
-                  multiple === times ? "bg-foreground text-background" : "bg-foreground/6 hover:bg-foreground/10",
+                  multiple === times ? "bg-primary text-primary-foreground" : "bg-primary/6 hover:bg-primary/10",
                 )}
               >
                 {times === 1 ? "The change" : `${times} times`}
@@ -267,7 +267,7 @@ export function RoundUpsDialog({ savings: { pots, roundUps }, onClose, onDone }:
             ))}
           </div>
         </fieldset>
-        <div className="bg-foreground/4 flex items-center justify-between gap-4 rounded-2xl px-4 py-3 text-sm">
+        <div className="bg-primary/4 flex items-center justify-between gap-4 rounded-2xl px-4 py-3 text-sm">
           <label htmlFor="round-ups-pot">Into</label>
           <select
             id="round-ups-pot"

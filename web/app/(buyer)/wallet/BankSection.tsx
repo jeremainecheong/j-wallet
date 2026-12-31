@@ -249,7 +249,7 @@ function AutoTopUpDialog({
             <DialogTitle>Automatic top-up</DialogTitle>
             <DialogDescription>We check now and then, and add money at most once a day. We email you each time.</DialogDescription>
           </DialogHeader>
-          <div className="bg-foreground/4 divide-y rounded-2xl px-4">
+          <div className="bg-primary/4 divide-y rounded-2xl px-4">
             {field("auto-below", "When I have less than", below, setBelow)}
             {field("auto-amount", "Add", amount, setAmount)}
             {field("auto-cap", "Never more in 30 days than", cap, setCap)}

@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 // Which program, by address, so its own usual names can fill the form.
 export function Programs({ program, hrefs }: { program: Program; hrefs: Record<Program, string> }) {
   return (
-    <div role="group" aria-label="Bookkeeping program" className="bg-foreground/5 flex w-fit gap-1 rounded-full p-1">
+    <div role="group" aria-label="Bookkeeping program" className="bg-primary/5 flex w-fit gap-1 rounded-full p-1">
       {(Object.keys(PROGRAMS) as Program[]).map((id) => (
         <Link
           key={id}

@@ -97,7 +97,7 @@ export function TryToCheat() {
         </div>
       </div>
 
-      <div className={cn("mt-8 flex gap-3 rounded-2xl p-5 transition-colors", caught ? "bg-foreground text-background" : "bg-muted")} aria-live="polite">
+      <div className={cn("mt-8 flex gap-3 rounded-2xl p-5 transition-colors", caught ? "bg-primary text-primary-foreground" : "bg-muted")} aria-live="polite">
         {caught ? <AlertCircle className="mt-0.5 size-5 shrink-0" /> : <CheckCircle2 className="mt-0.5 size-5 shrink-0" />}
         <div className="min-w-0">
           <p className="font-medium">

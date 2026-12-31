@@ -5,91 +5,91 @@
 /* A phone whose reader set text to about double: few letters fit on a line, whatever the pixels say. */
 @custom-variant big-text (@media (max-width: 18rem));
 
-/* J-Wallet theme: "ink and silver" (DESIGN.md). Every token is neutral except the money states, which get their own
-   tokens so every screen colours them alike. */
+/* J-Wallet theme: burgundy and pink (DESIGN.md). One hue runs through every token, greys included; the money states keep
+   their own colours so every screen shows them alike. */
 :root {
   --radius: 0.75rem;
-  /* White paper, black ink. */
+  /* White paper, burgundy ink. */
   --background: oklch(1 0 0);
-  --foreground: oklch(0.16 0 0);
+  --foreground: oklch(0.2 0.045 6);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.16 0 0);
+  --card-foreground: oklch(0.2 0.045 6);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.16 0 0);
-  --primary: oklch(0.18 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.955 0 0);
-  --secondary-foreground: oklch(0.24 0 0);
-  --muted: oklch(0.96 0 0);
-  --muted-foreground: oklch(0.48 0 0);
-  --accent: oklch(0.955 0 0);
-  --accent-foreground: oklch(0.18 0 0);
-  --destructive: oklch(0.51 0.2 27);
-  --border: oklch(0.91 0 0);
-  --input: oklch(0.88 0 0);
-  --ring: oklch(0.45 0 0);
+  --popover-foreground: oklch(0.2 0.045 6);
+  --primary: oklch(0.32 0.115 8);
+  --primary-foreground: oklch(0.985 0.008 6);
+  --secondary: oklch(0.955 0.018 6);
+  --secondary-foreground: oklch(0.3 0.09 6);
+  --muted: oklch(0.965 0.012 6);
+  --muted-foreground: oklch(0.48 0.045 6);
+  --accent: oklch(0.945 0.028 6);
+  --accent-foreground: oklch(0.32 0.115 8);
+  --destructive: oklch(0.55 0.22 29);
+  --border: oklch(0.915 0.016 6);
+  --input: oklch(0.87 0.025 6);
+  --ring: oklch(0.62 0.17 6);
   --success: oklch(0.47 0.125 155);
   --success-foreground: oklch(0.985 0 0);
-  /* Gold (platinum white, the name is historical): the brand accent (dots, active marks, hero calls to action). */
-  --gold: oklch(0.97 0 0);
-  --gold-foreground: oklch(0.14 0 0);
-  --gold-ink: oklch(0.3 0 0);
+  /* Gold (pink, the name is historical): the brand accent (dots, active marks, hero calls to action). */
+  --gold: oklch(0.8 0.115 6);
+  --gold-foreground: oklch(0.25 0.09 8);
+  --gold-ink: oklch(0.45 0.16 6);
   --warning: oklch(0.72 0.15 75);
   --warning-foreground: oklch(0.32 0.07 70);
-  /* Vault: the always-dark near-black of hero bands and the console sidebar. */
-  --vault: oklch(0.145 0 0);
-  --vault-foreground: oklch(0.97 0 0);
-  --vault-muted: oklch(0.72 0 0);
-  --chart-1: oklch(0.22 0 0);
-  --chart-2: oklch(0.42 0 0);
-  --chart-3: oklch(0.58 0 0);
-  --chart-4: oklch(0.72 0 0);
-  --chart-5: oklch(0.84 0 0);
-  --sidebar: oklch(0.145 0 0);
-  --sidebar-foreground: oklch(0.93 0 0);
-  --sidebar-primary: oklch(0.97 0 0);
-  --sidebar-primary-foreground: oklch(0.14 0 0);
+  /* Vault: the always-dark burgundy of hero bands and the console sidebar. */
+  --vault: oklch(0.265 0.1 8);
+  --vault-foreground: oklch(0.98 0.01 6);
+  --vault-muted: oklch(0.8 0.055 6);
+  --chart-1: oklch(0.35 0.125 8);
+  --chart-2: oklch(0.52 0.18 6);
+  --chart-3: oklch(0.67 0.17 6);
+  --chart-4: oklch(0.8 0.11 6);
+  --chart-5: oklch(0.89 0.055 6);
+  --sidebar: oklch(0.265 0.1 8);
+  --sidebar-foreground: oklch(0.95 0.02 6);
+  --sidebar-primary: oklch(0.8 0.115 6);
+  --sidebar-primary-foreground: oklch(0.25 0.09 8);
   --sidebar-accent: oklch(1 0 0 / 8%);
   --sidebar-accent-foreground: oklch(0.98 0 0);
   --sidebar-border: oklch(1 0 0 / 9%);
-  --sidebar-ring: oklch(0.97 0 0);
+  --sidebar-ring: oklch(0.8 0.115 6);
 }
 
 .dark {
-  --background: oklch(0.13 0 0);
-  --foreground: oklch(0.96 0 0);
-  --card: oklch(0.175 0 0);
-  --card-foreground: oklch(0.96 0 0);
-  --popover: oklch(0.19 0 0);
-  --popover-foreground: oklch(0.96 0 0);
-  --primary: oklch(0.96 0 0);
-  --primary-foreground: oklch(0.14 0 0);
-  --secondary: oklch(0.23 0 0);
-  --secondary-foreground: oklch(0.95 0 0);
-  --muted: oklch(0.22 0 0);
-  --muted-foreground: oklch(0.68 0 0);
-  --accent: oklch(0.25 0 0);
-  --accent-foreground: oklch(0.96 0 0);
+  --background: oklch(0.15 0.03 6);
+  --foreground: oklch(0.965 0.01 6);
+  --card: oklch(0.2 0.045 6);
+  --card-foreground: oklch(0.965 0.01 6);
+  --popover: oklch(0.225 0.052 6);
+  --popover-foreground: oklch(0.965 0.01 6);
+  --primary: oklch(0.82 0.105 6);
+  --primary-foreground: oklch(0.22 0.08 8);
+  --secondary: oklch(0.27 0.06 6);
+  --secondary-foreground: oklch(0.95 0.02 6);
+  --muted: oklch(0.25 0.05 6);
+  --muted-foreground: oklch(0.74 0.045 6);
+  --accent: oklch(0.29 0.07 6);
+  --accent-foreground: oklch(0.96 0.015 6);
   --destructive: oklch(0.68 0.19 22);
   --border: oklch(1 0 0 / 9%);
   --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.7 0 0);
+  --ring: oklch(0.74 0.14 6);
   --success: oklch(0.72 0.15 155);
   --success-foreground: oklch(0.15 0.02 155);
-  --gold: oklch(0.96 0 0);
-  --gold-foreground: oklch(0.14 0 0);
-  --gold-ink: oklch(0.9 0 0);
+  --gold: oklch(0.82 0.105 6);
+  --gold-foreground: oklch(0.22 0.08 8);
+  --gold-ink: oklch(0.86 0.08 6);
   --warning: oklch(0.78 0.14 75);
   --warning-foreground: oklch(0.86 0.12 80);
-  --vault: oklch(0.09 0 0);
-  --sidebar: oklch(0.1 0 0);
-  --sidebar-foreground: oklch(0.93 0 0);
-  --sidebar-primary: oklch(0.96 0 0);
-  --sidebar-primary-foreground: oklch(0.14 0 0);
+  --vault: oklch(0.225 0.085 8);
+  --sidebar: oklch(0.185 0.06 8);
+  --sidebar-foreground: oklch(0.95 0.02 6);
+  --sidebar-primary: oklch(0.82 0.105 6);
+  --sidebar-primary-foreground: oklch(0.22 0.08 8);
   --sidebar-accent: oklch(1 0 0 / 7%);
   --sidebar-accent-foreground: oklch(0.98 0 0);
   --sidebar-border: oklch(1 0 0 / 8%);
-  --sidebar-ring: oklch(0.96 0 0);
+  --sidebar-ring: oklch(0.82 0.105 6);
 }
 
 /* Double-size text needs the room, so the space around it stays as it was. */
@@ -103,6 +103,21 @@
 @theme {
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-quick: cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* The stock greys, in the same hue, for papers and devices that stay light or dark in both themes. */
+@theme {
+  --color-neutral-50: oklch(0.985 0.006 6);
+  --color-neutral-100: oklch(0.965 0.014 6);
+  --color-neutral-200: oklch(0.92 0.025 6);
+  --color-neutral-300: oklch(0.86 0.04 6);
+  --color-neutral-400: oklch(0.72 0.06 6);
+  --color-neutral-500: oklch(0.57 0.065 6);
+  --color-neutral-600: oklch(0.46 0.065 6);
+  --color-neutral-700: oklch(0.38 0.09 6);
+  --color-neutral-800: oklch(0.31 0.095 6);
+  --color-neutral-900: oklch(0.255 0.09 6);
+  --color-neutral-950: oklch(0.205 0.07 6);
 }
 
 @theme inline {
@@ -188,49 +203,43 @@
   letter-spacing: -0.04em;
 }
 
-/* Silver foil on text: the accent clause inside a headline. */
+/* Pink on text: the accent clause inside a headline. */
 @utility text-foil {
   font-style: normal;
-  background: linear-gradient(100deg, oklch(0.98 0 0), oklch(0.72 0 0) 45%, oklch(0.95 0 0) 70%, oklch(0.62 0 0));
+  background: linear-gradient(100deg, oklch(0.9 0.06 6), oklch(0.78 0.13 6));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-/* The vault: near-black over a faint engraved guilloche, like the back of a banknote, with a soft light glow, for hero bands and the console sidebar. */
+/* The vault: burgundy with a soft light at the top right, for hero bands and the console sidebar. */
 @utility bg-vault {
   background-color: var(--vault);
   background-image:
     radial-gradient(60rem 30rem at 100% -10%, oklch(1 0 0 / 0.1), transparent 60%),
-    linear-gradient(oklch(0.12 0 0 / 0.82), oklch(0.1 0 0 / 0.9)),
-    url("/art/guilloche.avif");
-  background-size: auto, auto, 42rem auto;
-  background-position: center, center, 70% 30%;
+    radial-gradient(50rem 26rem at 0% 110%, oklch(0.45 0.16 8 / 0.35), transparent 65%);
   color: var(--vault-foreground);
 }
 
-/* The balance card: engraved guilloche under graphite, a soft light at the top right. */
+/* The balance card: burgundy, a soft light at the top right. */
 @utility bg-brand {
   background:
-    radial-gradient(70% 80% at 100% 0%, oklch(0.84 0 0 / 0.4), transparent 60%),
-    radial-gradient(80% 90% at 0% 100%, oklch(0.5 0 0 / 0.45), transparent 65%),
-    linear-gradient(160deg, oklch(0.3 0 0 / 0.1), oklch(0.18 0 0 / 0.6)),
-    url("/art/guilloche.avif") 70% 40% / cover,
-    oklch(0.24 0 0);
+    radial-gradient(70% 90% at 100% 0%, oklch(0.6 0.19 8 / 0.5), transparent 65%),
+    linear-gradient(160deg, oklch(0.36 0.125 8), oklch(0.24 0.09 8));
 }
 
 /* A silver hairline frame on hero cards. */
 @utility ring-foil {
   box-shadow:
-    inset 0 0 0 1px oklch(0.85 0 0 / 0.35),
-    0 24px 48px -24px oklch(0.2 0 0 / 0.7);
+    inset 0 0 0 1px oklch(0.85 0.02 6 / 0.35),
+    0 24px 48px -24px oklch(0.2 0.09 6 / 0.7);
 }
 
 /* A soft wash of brand colour behind the top of buyer pages. */
 @utility bg-aurora {
   background:
-    radial-gradient(44rem 20rem at 10% -6rem, oklch(0.88 0 0 / 0.45), transparent 70%),
-    radial-gradient(40rem 22rem at 100% -4rem, oklch(0.92 0 0 / 0.45), transparent 70%);
+    radial-gradient(44rem 20rem at 10% -6rem, oklch(0.88 0.02 6 / 0.45), transparent 70%),
+    radial-gradient(40rem 22rem at 100% -4rem, oklch(0.92 0.02 6 / 0.45), transparent 70%);
 }
 
 @keyframes rise {
@@ -375,8 +384,8 @@ main:focus {
 
 .dark .bg-aurora {
   background:
-    radial-gradient(44rem 20rem at 10% -6rem, oklch(0.4 0 0 / 0.4), transparent 70%),
-    radial-gradient(40rem 22rem at 100% -4rem, oklch(0.5 0 0 / 0.18), transparent 70%);
+    radial-gradient(44rem 20rem at 10% -6rem, oklch(0.4 0.09 6 / 0.4), transparent 70%),
+    radial-gradient(40rem 22rem at 100% -4rem, oklch(0.5 0.09 6 / 0.18), transparent 70%);
 }
 
 /* A chevron for native selects drawn like the shadcn Select trigger. */
@@ -462,26 +471,18 @@ main:focus {
 
 /* Struck metal for coins: a conic sweep reads as light turning on a flat face. */
 @utility coin-silver {
-  background: conic-gradient(from 210deg, oklch(0.93 0 0), oklch(0.74 0 0) 14%, oklch(0.95 0 0) 30%, oklch(0.8 0 0) 52%, oklch(0.97 0 0) 68%, oklch(0.72 0 0) 86%, oklch(0.93 0 0));
+  background: linear-gradient(160deg, oklch(0.88 0.075 6), oklch(0.8 0.115 6));
 }
 @utility coin-graphite {
-  background: conic-gradient(from 200deg, oklch(0.44 0 0), oklch(0.27 0 0) 16%, oklch(0.5 0 0) 32%, oklch(0.3 0 0) 55%, oklch(0.48 0 0) 70%, oklch(0.26 0 0) 86%, oklch(0.44 0 0));
+  background: linear-gradient(160deg, oklch(0.56 0.175 8), oklch(0.47 0.165 8));
 }
 @utility coin-pearl {
-  background: conic-gradient(from 230deg, oklch(0.99 0 0), oklch(0.88 0 0) 18%, oklch(1 0 0) 34%, oklch(0.9 0 0) 58%, oklch(1 0 0) 72%, oklch(0.87 0 0) 88%, oklch(0.99 0 0));
+  background: linear-gradient(160deg, oklch(0.97 0.018 6), oklch(0.925 0.04 6));
   box-shadow: inset 0 0 0 1px oklch(0 0 0 / 0.08);
 }
 @utility coin-ink {
-  background: conic-gradient(from 190deg, oklch(0.26 0 0), oklch(0.13 0 0) 16%, oklch(0.32 0 0) 32%, oklch(0.15 0 0) 56%, oklch(0.29 0 0) 72%, oklch(0.12 0 0) 88%, oklch(0.26 0 0));
+  background: linear-gradient(160deg, oklch(0.37 0.12 8), oklch(0.29 0.105 8));
   box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.12);
-}
-/* The raised middle of a large coin. */
-@utility coin-boss {
-  background: inherit;
-  box-shadow:
-    inset 0 1px 1px oklch(1 0 0 / 0.5),
-    inset 0 -1px 2px oklch(0 0 0 / 0.35),
-    0 2px 6px oklch(0 0 0 / 0.3);
 }
 
 /* Rolling digits: each is a strip of 0 to 9 behind a one-line window. */
@@ -564,9 +565,9 @@ main:focus {
   filter: drop-shadow(0 -5px 9px oklch(0 0 0 / 0.38));
 }
 @utility pocket-face {
-  background: linear-gradient(180deg, oklch(0.27 0 0), oklch(0.17 0 0));
+  background: linear-gradient(200deg, oklch(0.37 0.125 8), oklch(0.235 0.09 8) 75%);
   .dark & {
-    background: linear-gradient(180deg, oklch(0.32 0 0), oklch(0.235 0 0));
+    background: linear-gradient(200deg, oklch(0.4 0.13 8), oklch(0.27 0.1 8) 75%);
   }
   mask:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0C18 62 39 100 61 100C76 100 88 87 100 62V101H0Z'/%3E%3C/svg%3E")
@@ -730,26 +731,6 @@ body:has(.poster) {
   }
 }
 
-/* The row of coins slides past while the page scrolls. */
-@keyframes coin-row {
-  from {
-    transform: translateX(2vw);
-  }
-  to {
-    transform: translateX(calc(100vw - 100% - 2vw));
-  }
-}
-@utility coin-row {
-  transform: translateX(calc((100vw - 100%) / 2));
-  @supports (animation-timeline: view()) {
-    animation: coin-row linear both;
-    animation-timeline: view();
-    animation-range: cover;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
 
 /* A page of rows between hairlines instead of cards: what is a surface elsewhere is only its top line here. */
 .on-paper {
@@ -776,13 +757,13 @@ body:has(.poster) {
    --turn is when its leg begins, --leg how long it takes, --arrives when it is at this part. */
 .map-tile {
   border-color: oklch(1 0 0 / 0.16);
-  background: oklch(0.19 0 0);
-  color: oklch(0.72 0 0);
+  background: oklch(0.19 0.09 6);
+  color: oklch(0.72 0.06 6);
   transition: border-color 0.5s, color 0.5s;
 }
 .map-tile[data-state="been"] {
   border-color: oklch(1 0 0 / 0.6);
-  color: oklch(0.98 0 0);
+  color: oklch(0.98 0.02 6);
 }
 .map-tile[data-state="now"] {
   animation: map-arrive 0.35s var(--arrives, 0ms) ease-out both;
@@ -790,8 +771,8 @@ body:has(.poster) {
 @keyframes map-arrive {
   to {
     border-color: oklch(1 0 0);
-    background: oklch(0.98 0 0);
-    color: oklch(0.14 0 0);
+    background: oklch(0.98 0.02 6);
+    color: oklch(0.14 0.09 6);
     box-shadow: 0 0 0 0.4rem oklch(1 0 0 / 0.1), 0 0 3.5rem oklch(1 0 0 / 0.35);
   }
 }

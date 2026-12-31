@@ -9,10 +9,10 @@ export function LevelBadge({ level, onVault }: { level: Level; onVault?: boolean
 }
 
 const BAR: Record<Bar["level"], string> = {
-  OPERATIONAL: "bg-foreground/85",
+  OPERATIONAL: "bg-primary/85",
   DEGRADED: "bg-warning",
   OUTAGE: "bg-destructive",
-  MAINTENANCE: "bg-foreground/85",
+  MAINTENANCE: "bg-primary/85",
   UNKNOWN: "bg-border",
 };
 

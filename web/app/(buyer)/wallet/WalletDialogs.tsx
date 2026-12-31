@@ -213,7 +213,7 @@ export function SendMoneyDialog({
                       onClick={() => onTo(person)}
                       className={cn(
                         "pressable focus-visible:ring-ring/50 flex h-9 items-center gap-2 rounded-full pr-3.5 pl-1 text-sm font-medium outline-none focus-visible:ring-[3px]",
-                        recipient === person ? "bg-foreground text-background" : "bg-foreground/6 hover:bg-foreground/10",
+                        recipient === person ? "bg-primary text-primary-foreground" : "bg-primary/6 hover:bg-primary/10",
                       )}
                     >
                       <Coin name={person} className="size-7 text-xs" />

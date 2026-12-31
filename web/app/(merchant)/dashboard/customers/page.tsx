@@ -129,7 +129,7 @@ async function Customers(searchParams: SearchParams) {
 
 function Counting() {
   return (
-    <p role="status" className="bg-foreground/5 rounded-2xl px-5 py-4 text-sm">
+    <p role="status" className="bg-primary/5 rounded-2xl px-5 py-4 text-sm">
       We are still going through your older sales. The numbers here grow by themselves until that is done.
     </p>
   );

@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import { CollectedWidget } from "@/components/home/CollectedWidget";
-import { CoinRow } from "@/components/home/CoinRow";
 import { Film } from "@/components/home/Film";
 import { FreeOne } from "@/components/home/FreeOne";
-import { HeroCoin } from "@/components/home/HeroCoin";
 import { StampPhone } from "@/components/home/StampPhone";
 import { Actions } from "@/components/site/Actions";
 import { PublicFooter } from "@/components/site/PublicFooter";
@@ -61,7 +59,6 @@ export default function Home() {
               <Film className="mt-5" />
             </div>
           </div>
-          <HeroCoin />
         </section>
 
         <section aria-labelledby="how" className="grid items-center gap-16 border-t py-20 md:py-32 lg:grid-cols-2 lg:gap-24">
@@ -88,7 +85,6 @@ export default function Home() {
 
         {/* The customer's reasons, or nobody would come back for the second stamp. The one dark place on the page. */}
         <section aria-labelledby="customers" className="relative left-1/2 w-screen -translate-x-1/2 overflow-clip bg-neutral-950 py-20 text-white md:py-32">
-          <CoinRow />
           <div className="mx-auto max-w-6xl px-5 pt-14 md:pt-20">
             <h2 id="customers" className={TITLE}>
               Every shop&apos;s card, in one place.

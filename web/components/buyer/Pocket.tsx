@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { brandName } from "./CardBrand";
 
 const METAL: Record<string, string> = {
-  visa: "from-neutral-700 via-neutral-900 to-black text-white",
+  visa: "from-neutral-700 via-neutral-900 to-neutral-950 text-white",
   mastercard: "from-neutral-100 via-neutral-300 to-neutral-400 text-neutral-900",
   amex: "from-neutral-400 via-neutral-500 to-neutral-700 text-white",
 };

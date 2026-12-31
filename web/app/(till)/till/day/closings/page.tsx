@@ -60,7 +60,7 @@ async function Closings(team: Team, searchParams: SearchParams) {
               aria-current={id === register ? "page" : undefined}
               className={cn(
                 "focus-visible:ring-ring/60 shrink-0 rounded-full border px-4 py-2 text-sm font-medium outline-none focus-visible:ring-[3px]",
-                id === register && "bg-foreground text-background border-foreground",
+                id === register && "bg-primary text-primary-foreground border-foreground",
               )}
             >
               {label}

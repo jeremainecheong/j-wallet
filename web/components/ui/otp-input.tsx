@@ -72,7 +72,7 @@ export function OtpInput({
           >
             {digit.trim() ||
               (focused && i === active && !disabled ? (
-                <span className="bg-foreground h-6 w-px animate-pulse" />
+                <span className="bg-primary h-6 w-px animate-pulse" />
               ) : null)}
           </div>
         ))}

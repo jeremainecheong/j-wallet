@@ -50,11 +50,11 @@ export function SpendWeek({ entries, hasOlder, currency, onMonths }: { entries: 
               onClick={() => setPicked(on ? null : d.key)}
               className="focus-visible:ring-ring/50 group flex flex-col items-center gap-2 rounded-xl outline-none focus-visible:ring-[3px]"
             >
-              <span className="bg-foreground/5 relative h-24 w-full overflow-hidden rounded-xl">
+              <span className="bg-primary/5 relative h-24 w-full overflow-hidden rounded-xl">
                 <span
                   className={cn(
                     "bar-in absolute inset-0 rounded-xl transition-colors duration-200",
-                    on || (!day && i === 6) ? "bg-foreground" : "bg-foreground/30 group-hover:bg-foreground/50",
+                    on || (!day && i === 6) ? "bg-primary" : "bg-primary/30 group-hover:bg-primary/50",
                   )}
                   style={{ "--fill": `${100 - Math.max(share, d.spentMinor > BigInt(0) ? 8 : 0)}%`, "--i": i } as React.CSSProperties}
                 />

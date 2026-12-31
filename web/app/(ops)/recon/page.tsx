@@ -213,7 +213,7 @@ function Exceptions({ rows }: { rows: ReconException[] }) {
               </span>
               <ChevronRight className="text-muted-foreground size-4 transition-transform group-open:rotate-90 motion-reduce:transition-none max-md:hidden" aria-hidden />
             </summary>
-            <dl className={`${styles.dl} bg-foreground/3 px-6 py-5`}>
+            <dl className={`${styles.dl} bg-primary/3 px-6 py-5`}>
               <dt>Kind</dt>
               <dd>{humanize(row.kind)}</dd>
               <dt>Source</dt>

@@ -78,9 +78,9 @@ export function SpendingView({ currency, version }: { currency: string; version:
               onClick={() => setPicked(i)}
               className="focus-visible:ring-ring/50 group flex flex-col items-center gap-2 rounded-xl outline-none focus-visible:ring-[3px]"
             >
-              <span className="bg-foreground/5 relative h-28 w-full overflow-hidden rounded-xl">
+              <span className="bg-primary/5 relative h-28 w-full overflow-hidden rounded-xl">
                 <span
-                  className={cn("bar-in absolute inset-0 rounded-xl transition-colors duration-200", i === index ? "bg-foreground" : "bg-foreground/30 group-hover:bg-foreground/50")}
+                  className={cn("bar-in absolute inset-0 rounded-xl transition-colors duration-200", i === index ? "bg-primary" : "bg-primary/30 group-hover:bg-primary/50")}
                   style={{ "--fill": `${100 - bars[i]}%`, "--i": i } as React.CSSProperties}
                 />
               </span>
@@ -146,8 +146,8 @@ export function SpendingView({ currency, version }: { currency: string; version:
 function BudgetBar({ budget }: { budget: Budget }) {
   const { share, over } = budgetState(budget);
   return (
-    <span className="bg-foreground/8 mt-2 block h-1.5 overflow-hidden rounded-full" aria-hidden>
-      <span className={cn("block h-full rounded-full", over ? "bg-warning" : "bg-foreground")} style={{ width: `${share}%` }} />
+    <span className="bg-primary/8 mt-2 block h-1.5 overflow-hidden rounded-full" aria-hidden>
+      <span className={cn("block h-full rounded-full", over ? "bg-warning" : "bg-primary")} style={{ width: `${share}%` }} />
     </span>
   );
 }

@@ -45,7 +45,7 @@ export async function FirstSteps() {
                 <span
                   className={cn(
                     "tabular grid size-9 shrink-0 place-items-center rounded-full border-[1.5px] text-sm font-semibold",
-                    done || i === next ? "bg-foreground text-background border-foreground" : "border-foreground/30",
+                    done || i === next ? "bg-primary text-primary-foreground border-foreground" : "border-foreground/30",
                   )}
                 >
                   {done ? <Check className="size-5" aria-label="Done" role="img" /> : i + 1}

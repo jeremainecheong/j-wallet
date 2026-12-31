@@ -278,7 +278,7 @@ function Decline({ request, onChange, disabled = false }: { request: MoneyReques
             <DialogTitle>Decline this request?</DialogTitle>
             <DialogDescription>They are told that you will not be paying {formatMoney(request.amount)}.</DialogDescription>
           </DialogHeader>
-          <label className="bg-foreground/4 flex cursor-pointer items-start gap-3 rounded-2xl p-4 text-sm">
+          <label className="bg-primary/4 flex cursor-pointer items-start gap-3 rounded-2xl p-4 text-sm">
             <Checkbox checked={block} onCheckedChange={(next) => setBlock(next === true)} className="mt-0.5" />
             <span>
               <span className="font-medium">Also block {request.requesterEmail}</span>

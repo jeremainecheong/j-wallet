@@ -32,9 +32,9 @@ export function FirstTimers({ visits }: { visits: FirstVisits }) {
                 {monthLabel(month.starts_on, "long")}: {month.back} of {plural(month.people, "person", "people")} came back{month.settled ? "" : " so far"}
               </span>
               <span aria-hidden="true" className="flex h-28 items-end">
-                <span className="bg-foreground/10 relative block w-full overflow-hidden rounded-lg" style={{ height: `${Math.max((month.people / most) * 100, 3)}%` }}>
+                <span className="bg-primary/10 relative block w-full overflow-hidden rounded-lg" style={{ height: `${Math.max((month.people / most) * 100, 3)}%` }}>
                   <span
-                    className={month.settled ? "bg-foreground absolute inset-x-0 bottom-0 block" : "bg-foreground/45 absolute inset-x-0 bottom-0 block"}
+                    className={month.settled ? "bg-primary absolute inset-x-0 bottom-0 block" : "bg-primary/45 absolute inset-x-0 bottom-0 block"}
                     style={{ height: `${month.people ? (month.back / month.people) * 100 : 0}%` }}
                   />
                 </span>

@@ -51,7 +51,7 @@ const ACTIONS = [
   { sheet: "funds", icon: Plus, label: "Test funds" },
 ] as const;
 
-// The balance on plain paper, then the shops' coins, then everything else as rows between lines: no boxes.
+// The balance on plain paper, then the shops, then everything else as rows between lines: no boxes.
 export function HomeView({
   buyerId,
   wallet,
@@ -282,7 +282,7 @@ function CardsRow({ cards, note, onOpen }: { cards: SavedCard[] | null; note: st
           data-testid="default-card"
           className="surface pressable hover:bg-accent/40 focus-visible:ring-ring/50 flex min-h-18 w-full items-center gap-3 px-4 py-3.5 text-left text-sm outline-none focus-visible:ring-[3px]"
         >
-          <span className="bg-foreground/5 grid size-10 shrink-0 place-items-center rounded-full">{front ? <CreditCard className="size-5" aria-hidden /> : <Plus className="size-5" aria-hidden />}</span>
+          <span className="bg-primary/5 grid size-10 shrink-0 place-items-center rounded-full">{front ? <CreditCard className="size-5" aria-hidden /> : <Plus className="size-5" aria-hidden />}</span>
           <span className="min-w-0 flex-1">
             <span className="block truncate font-medium">{front ? `${brandName(front.brand)} •••• ${front.last4}` : note}</span>
             <span className="text-muted-foreground block truncate">
@@ -342,7 +342,7 @@ function QuickAction({
       <span
         className={cn(
           "grid size-14 place-items-center rounded-full transition-colors duration-150",
-          primary ? "bg-foreground text-background group-hover:bg-foreground/85" : "bg-foreground/5 group-hover:bg-foreground/10",
+          primary ? "bg-primary text-primary-foreground group-hover:bg-primary/85" : "bg-primary/5 group-hover:bg-primary/10",
         )}
       >
         <Icon className="size-6" aria-hidden />

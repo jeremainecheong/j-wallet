@@ -72,7 +72,7 @@ function Choice({ legend, options, value, onChange, label }: { legend: string; o
             onClick={() => onChange(option)}
             className={cn(
               "pressable tabular h-11 rounded-full px-4 text-[0.95rem] font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-              option === value ? "bg-foreground text-background" : "bg-foreground/5 hover:bg-foreground/10",
+              option === value ? "bg-primary text-primary-foreground" : "bg-primary/5 hover:bg-primary/10",
             )}
           >
             {label(option)}

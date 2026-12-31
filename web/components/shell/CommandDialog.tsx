@@ -103,7 +103,7 @@ function Commands({ items, search, close }: { items: NavItem[]; search?: Command
             aria-selected={i === active}
             onPointerMove={() => setAt(i)}
             onClick={() => run(command)}
-            className={cn("flex h-12 cursor-pointer items-center gap-3 rounded-2xl px-3.5 text-sm font-medium", i === active && "bg-foreground text-background")}
+            className={cn("flex h-12 cursor-pointer items-center gap-3 rounded-2xl px-3.5 text-sm font-medium", i === active && "bg-primary text-primary-foreground")}
           >
             <command.icon className="size-4 shrink-0 opacity-70" aria-hidden />
             <span className="truncate">{command.label}</span>

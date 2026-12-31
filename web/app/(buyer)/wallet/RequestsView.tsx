@@ -125,7 +125,7 @@ function AskCard({ ask, onChange, onAgain }: { ask: MoneyAsk; onChange: (ask: Mo
         {people > 0 && (
           <span className="mt-3 flex gap-1" aria-hidden>
             {Array.from({ length: people }, (_, i) => (
-              <span key={i} className={cn("h-1.5 flex-1 rounded-full transition-colors duration-500", i < paidPeople ? "bg-foreground" : "bg-foreground/12")} />
+              <span key={i} className={cn("h-1.5 flex-1 rounded-full transition-colors duration-500", i < paidPeople ? "bg-primary" : "bg-primary/12")} />
             ))}
           </span>
         )}
