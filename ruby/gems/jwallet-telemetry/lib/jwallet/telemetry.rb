@@ -7,6 +7,7 @@ require_relative "telemetry/metrics"
 require_relative "telemetry/health"
 require_relative "telemetry/admin_server"
 require_relative "telemetry/tracing"
+require_relative "telemetry/profiler"
 
 module Jwallet
   # What a service needs to be operated: JSON logs without personal data,
@@ -23,6 +24,8 @@ module Jwallet
   #   OTEL_TRACES_SAMPLER(_ARG)    standard OpenTelemetry sampling settings
   #   METRICS_PORT                 serves /metrics, /healthz, /readyz; unset = off
   #   METRICS_DIR                  share metrics between forked processes
+  #   PYROSCOPE_SERVER_ADDRESS     where profiles go; unset = no profiling at all
+  #   PROFILE_HZ                   how often to look, 19 times a second by default
   #   LOG_LEVEL                    default INFO
   #
   # Telemetry must never break or slow a payment: exporting is batched in the
@@ -34,6 +37,7 @@ module Jwallet
       def setup(service, metrics_port: ENV.fetch("METRICS_PORT", nil))
         @service = service
         Tracing.setup(service)
+        Profiler.start(service)
         AdminServer.start(Integer(metrics_port)) unless metrics_port.to_s.empty?
         self
       end

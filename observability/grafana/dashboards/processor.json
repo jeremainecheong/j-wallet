@@ -1,0 +1,317 @@
+{
+ "uid": "jwallet-processor",
+ "title": "Processor time",
+ "description": "Which lines of code use the processor?",
+ "refresh": "30s",
+ "schemaVersion": 41,
+ "time": {
+  "from": "now-30m",
+  "to": "now"
+ },
+ "timezone": "browser",
+ "editable": false,
+ "graphTooltip": 1,
+ "tags": [
+  "jwallet"
+ ],
+ "templating": {
+  "list": [
+   {
+    "name": "service",
+    "label": "Service",
+    "type": "custom",
+    "query": "core,core-settlements,core-ledger-log,core-fraud-findings,core-reports-feed,edge-api,orchestrator,stripe-bridge,stripe-bridge-worker,stripe-bridge-sweeper,webhook-dispatcher,webhook-delivery,mail-consumer,mail-sender,cockroach",
+    "options": [
+     {
+      "text": "core",
+      "value": "core",
+      "selected": true
+     },
+     {
+      "text": "core-settlements",
+      "value": "core-settlements",
+      "selected": false
+     },
+     {
+      "text": "core-ledger-log",
+      "value": "core-ledger-log",
+      "selected": false
+     },
+     {
+      "text": "core-fraud-findings",
+      "value": "core-fraud-findings",
+      "selected": false
+     },
+     {
+      "text": "core-reports-feed",
+      "value": "core-reports-feed",
+      "selected": false
+     },
+     {
+      "text": "edge-api",
+      "value": "edge-api",
+      "selected": false
+     },
+     {
+      "text": "orchestrator",
+      "value": "orchestrator",
+      "selected": false
+     },
+     {
+      "text": "stripe-bridge",
+      "value": "stripe-bridge",
+      "selected": false
+     },
+     {
+      "text": "stripe-bridge-worker",
+      "value": "stripe-bridge-worker",
+      "selected": false
+     },
+     {
+      "text": "stripe-bridge-sweeper",
+      "value": "stripe-bridge-sweeper",
+      "selected": false
+     },
+     {
+      "text": "webhook-dispatcher",
+      "value": "webhook-dispatcher",
+      "selected": false
+     },
+     {
+      "text": "webhook-delivery",
+      "value": "webhook-delivery",
+      "selected": false
+     },
+     {
+      "text": "mail-consumer",
+      "value": "mail-consumer",
+      "selected": false
+     },
+     {
+      "text": "mail-sender",
+      "value": "mail-sender",
+      "selected": false
+     },
+     {
+      "text": "cockroach",
+      "value": "cockroach",
+      "selected": false
+     }
+    ],
+    "current": {
+     "text": "core",
+     "value": "core"
+    },
+    "includeAll": false,
+    "multi": false
+   }
+  ]
+ },
+ "links": [
+  {
+   "type": "dashboards",
+   "tags": [
+    "jwallet"
+   ],
+   "title": "Dashboards",
+   "asDropdown": false,
+   "includeVars": false,
+   "keepTime": true
+  }
+ ],
+ "panels": [
+  {
+   "type": "timeseries",
+   "title": "By service",
+   "description": "One core is one processor, all the time. Python and the website are not in here.",
+   "datasource": {
+    "type": "grafana-pyroscope-datasource",
+    "uid": "pyroscope"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-pyroscope-datasource",
+      "uid": "pyroscope"
+     },
+     "profileTypeId": "process_cpu:cpu:nanoseconds:cpu:nanoseconds",
+     "labelSelector": "{}",
+     "groupBy": [
+      "service_name"
+     ],
+     "queryType": "metrics",
+     "limit": 12
+    }
+   ],
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 12,
+      "showPoints": "never",
+      "drawStyle": "line",
+      "spanNulls": 120000,
+      "stacking": {
+       "mode": "normal"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "id": 1,
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 8
+   }
+  },
+  {
+   "type": "row",
+   "title": "Line by line",
+   "collapsed": false,
+   "panels": [],
+   "id": 2,
+   "gridPos": {
+    "x": 0,
+    "y": 8,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
+   "type": "flamegraph",
+   "title": "$service",
+   "description": "The wider, the more time. Click a box to look inside it. GRPC::Core::Call#run_batch is mostly waiting.",
+   "datasource": {
+    "type": "grafana-pyroscope-datasource",
+    "uid": "pyroscope"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-pyroscope-datasource",
+      "uid": "pyroscope"
+     },
+     "profileTypeId": "process_cpu:cpu:nanoseconds:cpu:nanoseconds",
+     "labelSelector": "{service_name=\"$service\"}",
+     "groupBy": [],
+     "queryType": "profile",
+     "maxNodes": 16384
+    }
+   ],
+   "id": 3,
+   "gridPos": {
+    "x": 0,
+    "y": 9,
+    "w": 24,
+    "h": 20
+   }
+  },
+  {
+   "type": "row",
+   "title": "The database, by statement",
+   "collapsed": false,
+   "panels": [],
+   "id": 4,
+   "gridPos": {
+    "x": 0,
+    "y": 29,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Statements",
+   "description": "Values are taken out. What the database does for itself, such as tidying its files, is not in here.",
+   "datasource": {
+    "type": "grafana-pyroscope-datasource",
+    "uid": "pyroscope"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-pyroscope-datasource",
+      "uid": "pyroscope"
+     },
+     "profileTypeId": "process_cpu:cpu:nanoseconds:cpu:nanoseconds",
+     "labelSelector": "{service_name=\"cockroach\", statement!=\"\"}",
+     "groupBy": [
+      "statement"
+     ],
+     "queryType": "metrics",
+     "limit": 12
+    }
+   ],
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "showLegend": true,
+     "calcs": [
+      "mean"
+     ],
+     "sortBy": "Mean",
+     "sortDesc": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "min": 0,
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 12,
+      "showPoints": "never",
+      "drawStyle": "line",
+      "spanNulls": 120000,
+      "stacking": {
+       "mode": "normal"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "id": 5,
+   "gridPos": {
+    "x": 0,
+    "y": 30,
+    "w": 24,
+    "h": 14
+   }
+  }
+ ]
+}
