@@ -166,7 +166,7 @@ module Payments
       def settle(request, order, merchant, wallet)
         amount, currency = order.values_at(:amount, :currency)
         fee = Payments.fee_for(amount, merchant, method: "WALLET")
-        payment_id = SecureRandom.uuid
+        payment_id = Jwallet::Shared::Ids.fresh
         pending = @pending.fetch([merchant[:id], currency])
         journal_id = @book.post(kind: "wallet_payment", reference_type: "payments.payment", reference_id: payment_id, currency:,
                                 entries: WalletPayment.entries(@db, wallet:, merchant:, currency:, paid: amount, reward: 0, fee:,

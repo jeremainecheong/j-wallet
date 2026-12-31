@@ -129,7 +129,7 @@ module Refunds
     def record(payment, value, reason)
       return return_prepaid(payment, value, reason) if payment[:method] == "PREPAID"
 
-      refund_id = SecureRandom.uuid
+      refund_id = Jwallet::Shared::Ids.fresh
       card = payment[:method] == "CARD"
       reward = Refunds.reward_share(@db, payment, value)
       wallet = Wallet.lock_for_movement!(@db, [payment[:wallet_id]], payment[:currency]).first if payment[:wallet_id]
@@ -145,7 +145,7 @@ module Refunds
 
     # Back onto the credits that paid.
     def return_prepaid(payment, value, reason)
-      refund_id = SecureRandom.uuid
+      refund_id = Jwallet::Shared::Ids.fresh
       merchant_id, currency = payment.values_at(:merchant_id, :currency)
       rewards = Rewards.return!(@db, payment[:order_id])
       journal_id = Ledger.post(@db, kind: "prepaid_refund", reference_type: "payments.refund", reference_id: refund_id, currency:,

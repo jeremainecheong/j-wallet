@@ -48,7 +48,7 @@ def draw(theme):
     db = d.node(1150, 218, "cockroach", "CockroachDB", ["one transaction", "for each group"], size=72, rim="data")
     d.wire((926, 148), (1030, 148), (1030, 204), (db.L[0], 204), ink="good", label=f"{TRIPS_NOW} trips", at=(976, 148))
     d.wire((926, 288), (1030, 288), (1030, 232), (db.L[0], 232), ink="good", label=f"{TRIPS_NOW} trips", at=(976, 288))
-    d.text(402, 396, "Nobody waits for a group to fill: a payment on its own goes at once. Groups grow while they finish within 0.3 s, and", 15, 400, "soft")
+    d.text(402, 396, "Nobody waits for a group to fill: a payment on its own goes at once. Groups grow while they finish within 0.6 s, and", 15, 400, "soft")
     d.text(402, 416, "shrink when they do not, the way TCP finds out how much a network carries", 15, 400, "soft")
 
     d.text(40, 484, "The most payments a second that one 4-core machine takes", 17, 600)

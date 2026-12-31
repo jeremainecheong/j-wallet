@@ -188,7 +188,7 @@ module Payments
                         wallet_id: nil, funding_plan_id: nil, stripe_customer_id: nil, buyer_id: nil, receipt_email: nil,
                         method: "CARD", recurring: nil, reward: 0)
       Jwallet::Shared::Db.require_transaction!(db)
-      attempt_id = SecureRandom.uuid
+      attempt_id = Jwallet::Shared::Ids.fresh
       db[ATTEMPTS].insert(id: attempt_id, kind:, method:, order_id:, wallet_id:, funding_plan_id:, capture_method:, amount:,
                           currency:, stripe_payment_method_id:, stripe_customer_id:, buyer_id:, receipt_email:, recurring:,
                           reward_amount: reward)

@@ -53,7 +53,11 @@ jwallet-loadgen run --scenarios ready-orders --threads 300 --target 127.0.0.1:50
   [`PlannedOnce`](../../ruby/gems/jwallet-shared/lib/jwallet/shared/planned_once.rb) for every other query). Statuses stay in the text, because they
   decide which partial index can be used. Over HTTP this and the lighter payment let one machine finish about 12% more requests.
 
-It is 7 times as fast, not the ten we aimed for. The [decision](0024-payments-that-arrive-together-share-a-transaction.md) says what is in the way
+- **Ids that stay together.** New rows stand in sixteen places of a table instead of anywhere among a hundred million, so the database rarely has to go to
+  disk to add one ([`Ids.fresh`](../../ruby/gems/jwallet-shared/lib/jwallet/shared/ids.rb), after UUIDv7).
+
+It is 7 times as fast, not the ten we aimed for. That is with small books. With 102 million ledger lines and the customers who are in them, one machine takes about
+447 a second. The [decision](0024-payments-that-arrive-together-share-a-transaction.md) says what is in the way
 and what we would not give up for it.
 
 ## Overload: payments go first

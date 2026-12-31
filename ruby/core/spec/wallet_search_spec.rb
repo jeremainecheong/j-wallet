@@ -111,7 +111,8 @@ RSpec.describe Wallet, :db do
     it "starts with the month the wallet opened, where its owner is" do
       request = v1::ListStatementsRequest.new(wallet_id: alice, time_zone: "Asia/Singapore")
       months = service.list_statements(request, nil).months
-      expect(months.size).to eq(2)
+      there = Time.now.utc + (8 * 3_600) # on the last evening of a month it is the next one there
+      expect(months.size).to eq((there.year * 12) + there.month - (last_month.year * 12) - last_month.month + 1)
       expect(Time.at(months.last.starts_at.seconds).utc).to eq(Time.utc(last_month.year, last_month.month, 1) - (8 * 3_600))
       expect(months.last.closing).to eq(v1::Money.new(amount_minor: 970_00, currency: "USD"))
       request.time_zone = "Mars/Base"

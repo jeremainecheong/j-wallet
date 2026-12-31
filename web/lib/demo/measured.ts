@@ -14,7 +14,7 @@ export const MEASURED: Measured[] = [
   {
     figure: "754 a second",
     what: "payments on one machine where the first version managed 108",
-    how: "Payments that arrive together now share one trip to the books. Each one also leaves nine entries fewer behind. Old and new took turns on copies of the same data, and every balance was counted again after each run. We were after ten times as many and got seven: now the machine itself has no more to give.",
+    how: "Payments that arrive together now share one trip to the books. Each one also leaves nine entries fewer behind. Old and new took turns on copies of the same data, and every balance was counted again after each run. That was with small books: with 102 million ledger lines the same machine takes 447. We were after ten times as many and got seven: now the machine itself has no more to give.",
     command: "jwallet-loadgen run --scenarios ready-orders",
     on: "cloud",
     when: "30 December 2026",

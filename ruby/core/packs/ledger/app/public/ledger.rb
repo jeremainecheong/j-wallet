@@ -86,15 +86,17 @@ module Ledger
       end
     end
 
+    # From rows of ledger_accounts. Returns {id => Rule}.
+    def learn(rows)
+      rows.to_h { [it[:id], Rule.new(currency: it[:currency], floor: it[:non_negative])] }.tap { store(it) }
+    end
+
     # {id => Rule} for the ids that exist.
     def fetch(db, ids)
       known = @lock.synchronize { @rules.slice(*ids) }
       return known if known.size == ids.size
 
-      read = db[ACCOUNTS].where(id: ids - known.keys).select_map(%i[id currency non_negative])
-                         .to_h { |id, currency, non_negative| [id, Rule.new(currency:, floor: non_negative)] }
-      store(read)
-      known.merge(read)
+      known.merge(learn(db[ACCOUNTS].where(id: ids - known.keys).select(:id, :currency, :non_negative).all))
     end
 
     def clear = @lock.synchronize { @rules.clear }
@@ -160,10 +162,12 @@ module Ledger
     unknown = owners.uniq - found.keys
     return Jwallet::Shared::Bulk::Reading.of(nil) { found } if unknown.empty?
 
-    sql = "SELECT a.id, a.owner_id, a.currency FROM #{Jwallet::Shared::Bulk.rows_sql(db, %w[UUID STRING], unknown)} " \
+    sql = "SELECT a.id, a.owner_id, a.currency, a.non_negative " \
+          "FROM #{Jwallet::Shared::Bulk.rows_sql(db, %w[UUID STRING], unknown)} " \
           "INNER LOOKUP JOIN ledger.ledger_accounts AS a ON a.owner_type = #{db.literal(owner_type)} AND a.owner_id = v.c0 " \
           "AND a.purpose = #{db.literal(purpose)} AND a.currency = v.c1"
     Jwallet::Shared::Bulk::Reading.of(sql) do |rows|
+      AccountRules.learn(rows)
       rows.each do |row|
         owner = row.values_at(:owner_id, :currency)
         AccountIds.store_after_commit(db, key.call(owner), found[owner] = row[:id])

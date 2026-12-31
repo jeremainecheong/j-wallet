@@ -79,7 +79,7 @@ module Payments
 
       merchant = Merchants.lock_payable!(db, order[:merchant_id])
       visit = Rewards.visit!(db, order:, merchant:, buyer_id:)
-      payment_id = SecureRandom.uuid
+      payment_id = Jwallet::Shared::Ids.fresh
       Orders.complete!(db, order_id, payment_id:)
       visit&.record!(payment_id:, paid: 0, fee_saved: 0)
       db[TABLE].where(id: payment_id).update(buyer_id:, receipt_email:) if buyer_id || receipt_email

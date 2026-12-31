@@ -84,7 +84,7 @@ module Ledger
       check_accounts!(deltas.keys, currency)
       check_funds!(deltas)
 
-      id = SecureRandom.uuid
+      id = Jwallet::Shared::Ids.fresh
       @journals << [id, kind, reference_type, reference_id]
       entries.each_with_index { |(account, amount), line| @postings << [Book.line_id(id, line), id, account, amount, currency] }
       deltas.each { |account, delta| @changes[account] += delta }

@@ -41,7 +41,7 @@ module Rewards
     # pending: the shops' pending accounts, {[merchant_id, currency] => id}.
     def prepare(payments, pending:)
       @pending = pending
-      @programs = payments.map(&:first).uniq { it[:id] }.to_h { [it[:id], Programs.active(@db, it)] }
+      @programs = Programs.active_all(@db, payments.map(&:first))
       keys = payments.filter_map do |merchant, buyer_id, currency|
         [merchant[:id], buyer_id, currency] if at?(merchant, currency)
       end.uniq

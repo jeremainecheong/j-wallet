@@ -47,7 +47,7 @@ module Wallet
     end
 
     def move(from, to, amount)
-      transfer_id = SecureRandom.uuid
+      transfer_id = Jwallet::Shared::Ids.fresh
       entries = [[from[:ledger_account_id], -amount.amount_minor], [to[:ledger_account_id], amount.amount_minor]]
       # The transfer row and its event go in the journal's own statement.
       journal_id = Ledger.post(@db, kind: "p2p_transfer", reference_type: OPERATION, reference_id: transfer_id,

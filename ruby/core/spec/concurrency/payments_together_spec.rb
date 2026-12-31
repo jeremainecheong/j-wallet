@@ -148,6 +148,17 @@ RSpec.describe "Payments that share a transaction", :db do
     expect(member).to include(credit: 300, visits: 3)
   end
 
+  it "gives each shop's own rewards in a group, and none at a shop without them" do
+    shops = [merchant, new_merchant, new_merchant]
+    cashback(shops[1])
+    cashback(shops[2], percent_bps: 500)
+    earned = -> { pay(*shops.map { request(new_order(it, 1_000)) }).map { it.result.dig("reward", "earned") } }
+
+    expect(earned.call).to eq([nil, 100, 50])
+    Rewards.end_program(db, merchant_id: shops[1])
+    expect(earned.call.map(&:nil?)).to eq([true, true, false])
+  end
+
   it "pays the others when the database will not take one of them" do
     orders = Array.new(5) { new_order(merchant, 100) }
     requests = orders.map { request(it) }

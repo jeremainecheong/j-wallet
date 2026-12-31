@@ -20,7 +20,7 @@ So are plain orders being created.
 the work for all and hands out the answers. There is no timer and no background thread: a payment on its own waits for nobody, and
 the busier it gets the larger the groups. Each core has two lanes.
 
-**How large.** As TCP finds out how much a network carries, a lane doubles its groups until one takes longer than 0.3 seconds. Then it grows
+**How large.** As TCP finds out how much a network carries, a lane doubles its groups until one takes longer than 0.6 seconds. Then it grows
 them by a little while they finish in time and cuts them by a third when they do not.
 
 **Who goes together.** Two groups that need the same wallet would only wait for each other. So a lane leaves out anybody whose wallet
@@ -68,3 +68,17 @@ Once payments shared transactions, what was left was work for the database: abou
 - **More than this needs more processors.** All four are about 90% busy at the limit, and the database spends 2.8 ms of processor time on a payment. Ten
   times would leave less than 4 ms for the database, core and the test itself together. Other group sizes, three lanes, Ruby's compiler and
   its garbage collection settings were tried, and none made a difference larger than the noise between runs.
+
+## The third step: years of business in the books
+
+All of the above was measured on small books and new customers. With 22 million payments and 102 million ledger lines, and with the
+customers and shops of those books paying, the same code took 282 payments a second, and a payment cost the database three times the work.
+Three changes brought that to 447, and none of them made small books slower:
+
+- **Ids that begin with one digit and the time.** With random ids each new row lands somewhere else among a hundred million, and the database
+  has to fetch that place from disk first. [`Ids.fresh`](../../ruby/gems/jwallet-shared/lib/jwallet/shared/ids.rb) puts new rows in sixteen places instead. It is the idea of
+  [UUIDv7](https://www.rfc-editor.org/rfc/rfc9562.html#name-uuid-version-7) (Kyzer R. Davis, Brad G. Peabody, Paul J. Leach), with a digit in front so that writes do not all go to one
+  range of CockroachDB. Old ids stay as they are. 19% more payments.
+- **Groups may take 0.6 seconds, not 0.3.** When each lookup takes longer, groups that had to be done in 0.3 became small, and small groups cost more for
+  each payment. People wait less this way, because the queue is shorter: 28% more payments.
+- **One lookup for all shops of a group**, where it was one for each shop that core had not seen before.

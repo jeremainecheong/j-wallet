@@ -18,7 +18,7 @@ module Payments
       return unless order[:prepaid_amount].positive?
 
       buyer_id = Prepaid.spend!(db, order)
-      record(db, order, Orders.due(order).zero? ? payment_id : SecureRandom.uuid, buyer_id)
+      record(db, order, Orders.due(order).zero? ? payment_id : Jwallet::Shared::Ids.fresh, buyer_id)
     end
 
     # No fee: the shop paid that when it sold the credit.
