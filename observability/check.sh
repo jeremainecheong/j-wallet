@@ -8,8 +8,8 @@ image() { sed -n "s|^ *image: \($1:.*\)|\1|p" "${compose}"; }
 run() { docker run --rm -v "${PWD}/observability:/o:ro" "$@"; }
 
 echo "== alert rules and their tests"
-run --entrypoint promtool "$(image prom/prometheus)" check rules /o/prometheus/rules/money.yml /o/prometheus/rules/platform.yml /o/prometheus/rules/service-targets.yml
-run --entrypoint promtool "$(image prom/prometheus)" test rules /o/prometheus/tests/alerts.test.yml
+run --entrypoint promtool "$(image prom/prometheus)" check rules /o/prometheus/rules/money.yml /o/prometheus/rules/platform.yml /o/prometheus/rules/service-targets.yml /o/prometheus/rules/releases.yml
+run --entrypoint promtool "$(image prom/prometheus)" test rules /o/prometheus/tests/alerts.test.yml /o/prometheus/tests/releases.test.yml
 for config in compose kubernetes; do
   run --entrypoint promtool "$(image prom/prometheus)" check config --syntax-only "/o/prometheus/prometheus.${config}.yml"
 done

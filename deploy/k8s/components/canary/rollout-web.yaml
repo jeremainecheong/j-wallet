@@ -1,0 +1,31 @@
+# Turns the web Deployment into a Rollout with the same pods.
+- op: replace
+  path: /apiVersion
+  value: argoproj.io/v1alpha1
+- op: replace
+  path: /kind
+  value: Rollout
+- op: add
+  path: /spec/strategy
+  value:
+    blueGreen:
+      activeService: web
+      previewService: web-preview
+      activeMetadata: { labels: { jwallet.dev/track: stable } }
+      previewMetadata: { labels: { jwallet.dev/track: canary } }
+      # Before anyone sees it, then again through the address visitors use.
+      prePromotionAnalysis:
+        templates: [{ templateName: web-pages-load }]
+        args: [{ name: url, value: "http://web-preview:3000" }, { name: seconds, value: "20" }]
+      postPromotionAnalysis:
+        templates: [{ templateName: web-pages-load }]
+        args: [{ name: url, value: "http://web:3000" }, { name: seconds, value: "60" }]
+- op: add
+  path: /spec/progressDeadlineSeconds
+  value: 300
+- op: add
+  path: /spec/progressDeadlineAbort
+  value: true
+- op: add
+  path: /spec/revisionHistoryLimit
+  value: 3

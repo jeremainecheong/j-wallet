@@ -1,0 +1,43 @@
+# Turns the edge-api Deployment into a Rollout with the same pods.
+- op: replace
+  path: /apiVersion
+  value: argoproj.io/v1alpha1
+- op: replace
+  path: /kind
+  value: Rollout
+- op: add
+  path: /spec/strategy
+  value:
+    canary:
+      stableService: edge-api
+      canaryService: edge-api-canary
+      # The proxy lets go of open connections within 45 seconds; until then an idle one may still send one
+      # request to the version that is leaving.
+      scaleDownDelaySeconds: 60
+      abortScaleDownDelaySeconds: 60
+      # Prometheus tells the versions apart by this label (prometheus.kubernetes.yml).
+      stableMetadata: { labels: { jwallet.dev/track: stable } }
+      canaryMetadata: { labels: { jwallet.dev/track: canary } }
+      trafficRouting:
+        plugins:
+          argoproj-labs/gatewayAPI: { namespace: jwallet, httpRoute: edge-api }
+      steps:
+        - setWeight: 5
+        - &judge
+          analysis:
+            templates: [{ templateName: no-worse-than-before }]
+            args: [{ name: service, value: edge-api }]
+        - setWeight: 25
+        - *judge
+        - setWeight: 50
+        - *judge
+# A version that never becomes ready has failed too.
+- op: add
+  path: /spec/progressDeadlineSeconds
+  value: 300
+- op: add
+  path: /spec/progressDeadlineAbort
+  value: true
+- op: add
+  path: /spec/revisionHistoryLimit
+  value: 3

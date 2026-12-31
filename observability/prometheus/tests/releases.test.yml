@@ -1,0 +1,177 @@
+# promtool test rules: would a gradual release stop when it should, and only then?
+# In each test the old version has run for 10 minutes when the new one starts to get calls.
+rule_files: [../rules/money.yml, ../rules/releases.yml]
+evaluation_interval: 15s
+
+tests:
+  - name: no worse, so go on
+    interval: 15s
+    input_series:
+      - &canary { series: 'up{job="jwallet", service="core", track="canary", instance="new"}', values: "_x40 1x40" }
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="stable", instance="old", rpc="Pay", code="OK"}', values: "0+300x80" }
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="stable", instance="old", rpc="Pay", code="INTERNAL"}', values: "0+3x80" }
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="canary", instance="new", rpc="Pay", code="OK"}', values: "_x40 0+30x40" }
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="canary", instance="new", rpc="Pay", code="INTERNAL"}', values: "_x40 0x10 1x10 2x20" }
+    promql_expr_test:
+      - { expr: 'jwallet:release_verdict{service="core"}', eval_time: 9m, exp_samples: [] }
+      - { expr: 'jwallet:release_verdict{service="core"}', eval_time: 11m, exp_samples: [{ labels: 'jwallet:release_verdict{service="core"}', value: 0 }] }
+      - { expr: 'jwallet:release_verdict{service="core"}', eval_time: 15m, exp_samples: [{ labels: 'jwallet:release_verdict{service="core"}', value: 1 }] }
+
+  - name: failures that are there from the first scrape are counted
+    interval: 15s
+    input_series:
+      - *canary
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="stable", instance="old", rpc="Pay", code="OK"}', values: "0+300x80" }
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="canary", instance="new", rpc="Pay", code="OK"}', values: "_x40 40x40" }
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="canary", instance="new", rpc="Pay", code="UNKNOWN"}', values: "_x40 9x40" }
+    promql_expr_test:
+      - { expr: 'jwallet:release_verdict{service="core"}', eval_time: 10m30s, exp_samples: [{ labels: 'jwallet:release_verdict{service="core"}', value: 2 }] }
+      - expr: jwallet:release_problem{op="Pay"}
+        eval_time: 10m30s
+        exp_samples: [{ labels: 'jwallet:release_problem{check="requests", service="core", op="Pay", kind="failed", reason="Pay: failed"}', value: 0.1836734693877551 }]
+
+  - name: one broken operation is found although hardly anybody uses it
+    interval: 15s
+    input_series:
+      - *canary
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="stable", instance="old", rpc="Pay", code="OK"}', values: "0+3000x80" }
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="stable", instance="old", rpc="Refund", code="OK"}', values: "0+10x80" }
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="canary", instance="new", rpc="Pay", code="OK"}', values: "_x40 0+300x40" }
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="canary", instance="new", rpc="Refund", code="INTERNAL"}', values: "_x40 0+1x40" }
+    promql_expr_test:
+      # 8 failures among 2,408 calls is a third of a percent of everything.
+      - { expr: 'count(jwallet:release_problem{op="everything"})', eval_time: 12m, exp_samples: [] }
+      - { expr: 'jwallet:release_problem{op="Refund"}', eval_time: 12m, exp_samples: [{ labels: 'jwallet:release_problem{check="requests", service="core", op="Refund", kind="failed", reason="Refund: failed"}', value: 1 }] }
+
+  - name: refusing good payments stops it, although nothing failed
+    interval: 15s
+    input_series:
+      - { series: 'up{job="jwallet", service="edge-api", track="canary", instance="new"}', values: "_x40 1x40" }
+      - { series: 'jwallet_http_request_duration_seconds_count{service="edge-api", track="stable", instance="old", method="POST", route="/v1/orders", outcome="ok"}', values: "0+95x80" }
+      - { series: 'jwallet_http_request_duration_seconds_count{service="edge-api", track="stable", instance="old", method="POST", route="/v1/orders", outcome="rejected"}', values: "0+5x80" }
+      - { series: 'jwallet_http_request_duration_seconds_count{service="edge-api", track="canary", instance="new", method="POST", route="/v1/orders", outcome="ok"}', values: "_x40 0+7x40" }
+      - { series: 'jwallet_http_request_duration_seconds_count{service="edge-api", track="canary", instance="new", method="POST", route="/v1/orders", outcome="rejected"}', values: "_x40 0+3x40" }
+    promql_expr_test:
+      - { expr: 'jwallet:release_verdict{service="edge-api"}', eval_time: 12m, exp_samples: [{ labels: 'jwallet:release_verdict{service="edge-api"}', value: 2 }] }
+      - { expr: 'count by (kind) (jwallet:release_problem{op="POST /v1/orders"})', eval_time: 12m, exp_samples: [{ labels: '{kind="refused"}', value: 1 }] }
+
+  - name: slower stops it
+    interval: 15s
+    input_series:
+      - *canary
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="stable", instance="old", rpc="Pay", code="OK"}', values: "0+300x80" }
+      - { series: 'jwallet_grpc_server_duration_seconds_bucket{service="core", track="stable", instance="old", rpc="Pay", code="OK", le="0.25"}', values: "0+294x80" }
+      - { series: 'jwallet_grpc_server_duration_seconds_bucket{service="core", track="stable", instance="old", rpc="Pay", code="OK", le="1.0"}', values: "0+300x80" }
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="canary", instance="new", rpc="Pay", code="OK"}', values: "_x40 0+30x40" }
+      - { series: 'jwallet_grpc_server_duration_seconds_bucket{service="core", track="canary", instance="new", rpc="Pay", code="OK", le="0.25"}', values: "_x40 0+20x40" }
+      - { series: 'jwallet_grpc_server_duration_seconds_bucket{service="core", track="canary", instance="new", rpc="Pay", code="OK", le="1.0"}', values: "_x40 0+30x40" }
+    promql_expr_test:
+      - { expr: 'jwallet:release_verdict{service="core"}', eval_time: 13m, exp_samples: [{ labels: 'jwallet:release_verdict{service="core"}', value: 2 }] }
+      - { expr: 'count by (reason) (jwallet:release_problem{op="Pay"})', eval_time: 13m, exp_samples: [{ labels: '{reason="Pay: over 0.25 s"}', value: 1 }] }
+
+  - name: trouble that hits both versions is not the new one's fault
+    interval: 15s
+    input_series:
+      - *canary
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="stable", instance="old", rpc="Pay", code="OK"}', values: "0+300x40 12000+150x40" }
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="stable", instance="old", rpc="Pay", code="UNAVAILABLE"}', values: "0x40 0+150x40" }
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="canary", instance="new", rpc="Pay", code="OK"}', values: "_x40 0+15x40" }
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="canary", instance="new", rpc="Pay", code="UNAVAILABLE"}', values: "_x40 0+15x40" }
+    promql_expr_test:
+      - { expr: 'jwallet:release_verdict{service="core"}', eval_time: 19m, exp_samples: [{ labels: 'jwallet:release_verdict{service="core"}', value: 1 }] }
+
+  - name: trouble that begins with the release is not the new one's fault either
+    interval: 15s
+    input_series:
+      - *canary
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="stable", instance="old", rpc="Pay", code="OK"}', values: "0+300x40 12000+150x40" }
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="stable", instance="old", rpc="Pay", code="UNAVAILABLE"}', values: "0x40 0+150x40" }
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="canary", instance="new", rpc="Pay", code="OK"}', values: "_x40 0+15x40" }
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="canary", instance="new", rpc="Pay", code="UNAVAILABLE"}', values: "_x40 0+15x40" }
+    promql_expr_test:
+      - { expr: 'jwallet:release_verdict{service="core"}', eval_time: 13m, exp_samples: [{ labels: 'jwallet:release_verdict{service="core"}', value: 1 }] }
+
+  - name: an outage for both, read a moment earlier on the new one, does not stop it
+    interval: 15s
+    input_series:
+      - *canary
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="stable", instance="old", rpc="Pay", code="OK"}', values: "0+300x49 14700x3 15000+300x20" }
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="stable", instance="old", rpc="Pay", code="UNAVAILABLE"}', values: "0x49 300 600 600x21" }
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="canary", instance="new", rpc="Pay", code="OK"}', values: "_x40 0+15x8 120x3 135+15x21" }
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="canary", instance="new", rpc="Pay", code="UNAVAILABLE"}', values: "_x40 0x8 15 30 30x22" }
+    promql_expr_test:
+      - { expr: 'count(jwallet:release_suspicion{op="Pay"})', eval_time: 12m15s, exp_samples: [{ labels: '{}', value: 1 }] }
+      - { expr: 'max_over_time(jwallet:release_verdict{service="core"}[6m])', eval_time: 16m, exp_samples: [{ labels: '{service="core"}', value: 1 }] }
+
+  # Seen on 2026-12-31: the database ran out of memory for two seconds while the new version had half
+  # of the traffic. The old one had never failed before and had most of its calls from quieter times.
+  - name: the first outage ever, for both, late in a release, does not stop it
+    interval: 15s
+    input_series:
+      - *canary
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="stable", instance="old", rpc="Pay", code="OK"}', values: "0+300x49 14925+225x9 17100+150x4 17810 17960+150x19" }
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="stable", instance="old", rpc="Pay", code="UNKNOWN"}', values: "_x65 40x20" }
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="canary", instance="new", rpc="Pay", code="OK"}', values: "_x40 0+15x9 210+75x9 1035+150x4 1745 1895+150x19" }
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="canary", instance="new", rpc="Pay", code="UNKNOWN"}', values: "_x65 40x20" }
+    promql_expr_test:
+      - { expr: 'jwallet:release_bad:recent{op="Pay", kind="failed", track="canary"} > bool 30', eval_time: 17m, exp_samples: [{ labels: '{service="core", track="canary", op="Pay", kind="failed"}', value: 1 }] }
+      - { expr: 'count_over_time(jwallet:release_suspicion{op="Pay"}[10m])', eval_time: 20m, exp_samples: [] }
+      - { expr: 'max_over_time(jwallet:release_verdict{service="core"}[10m])', eval_time: 20m, exp_samples: [{ labels: '{service="core"}', value: 1 }] }
+
+  - name: a fault that comes after ten minutes still stops it
+    interval: 15s
+    input_series:
+      - { series: 'up{job="jwallet", service="core", track="canary", instance="new"}', values: "_x10 1x120" }
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="stable", instance="old", rpc="Pay", code="OK"}', values: "0+300x130" }
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="canary", instance="new", rpc="Pay", code="OK"}', values: "_x10 0+300x100 30000+285x20" }
+      - { series: 'jwallet_grpc_server_duration_seconds_count{service="core", track="canary", instance="new", rpc="Pay", code="INTERNAL"}', values: "_x110 0+15x20" }
+    promql_expr_test:
+      - { expr: 'jwallet:release_verdict{service="core"}', eval_time: 27m, exp_samples: [{ labels: 'jwallet:release_verdict{service="core"}', value: 1 }] }
+      - { expr: 'jwallet:release_verdict{service="core"}', eval_time: 31m, exp_samples: [{ labels: 'jwallet:release_verdict{service="core"}', value: 2 }] }
+
+  - name: a crash stops it, even in silence
+    interval: 15s
+    input_series:
+      - *canary
+      - { series: 'jwallet_process_start_time_seconds{service="core", track="canary", instance="new"}', values: "_x40 1000x5 1100x30" }
+    promql_expr_test:
+      - { expr: 'jwallet:release_verdict{service="core"}', eval_time: 11m, exp_samples: [{ labels: 'jwallet:release_verdict{service="core"}', value: 0 }] }
+      - { expr: 'jwallet:release_verdict{service="core"}', eval_time: 12m, exp_samples: [{ labels: 'jwallet:release_verdict{service="core"}', value: 2 }] }
+
+  - name: the crashes of a version that is gone do not stop the next one
+    interval: 15s
+    input_series:
+      - { series: 'up{job="jwallet", service="core", track="canary", instance="gone"}', values: "1x20 0x3 stale" }
+      - { series: 'jwallet_process_start_time_seconds{service="core", track="canary", instance="gone"}', values: "1000x5 1100x15 stale" }
+      - { series: 'up{job="jwallet", service="core", track="canary", instance="new"}', values: "_x26 1x40" }
+      - { series: 'jwallet_process_start_time_seconds{service="core", track="canary", instance="new"}', values: "_x26 1500x40" }
+    promql_expr_test:
+      - { expr: 'jwallet:release_verdict{service="core"}', eval_time: 5m, exp_samples: [{ labels: 'jwallet:release_verdict{service="core"}', value: 2 }] }
+      - { expr: 'jwallet:release_verdict{service="core"}', eval_time: 7m, exp_samples: [{ labels: 'jwallet:release_verdict{service="core"}', value: 0 }] }
+
+  - name: a version nobody can reach stops it
+    interval: 15s
+    input_series:
+      - { series: 'up{job="jwallet", service="core", track="canary", instance="new"}', values: "_x40 1x4 0x30" }
+    promql_expr_test:
+      - { expr: 'jwallet:release_verdict{service="core"}', eval_time: 13m, exp_samples: [{ labels: 'jwallet:release_verdict{service="core"}', value: 2 }] }
+
+  - name: books that stop adding up stop every release
+    interval: 15s
+    input_series:
+      - *canary
+      - { series: 'jwallet_ledger_imbalance_minor{currency="USD"}', values: "0x44 -1x36" }
+    promql_expr_test:
+      - { expr: 'jwallet:release_verdict{service="core"}', eval_time: 11m, exp_samples: [{ labels: 'jwallet:release_verdict{service="core"}', value: 0 }] }
+      - { expr: 'jwallet:release_verdict{service="core"}', eval_time: 13m, exp_samples: [{ labels: 'jwallet:release_verdict{service="core"}', value: 2 }] }
+      - { expr: 'count by (reason) (jwallet:release_problem{check="money"})', eval_time: 13m, exp_samples: [{ labels: '{reason="LedgerOutOfBalance"}', value: 1 }] }
+
+  - name: a stopped release and one that waits tell someone
+    interval: 15s
+    input_series:
+      - { series: 'rollout_info{name="core", phase="Degraded"}', values: "1x60" }
+      - { series: 'rollout_info{name="edge-api", phase="Paused"}', values: "1x60" }
+      - { series: 'rollout_info{name="web", phase="Healthy"}', values: "1x60" }
+    promql_expr_test:
+      - { expr: 'count by (alertname, name) (ALERTS{alertname=~"Release.*", alertstate="firing"})', eval_time: 6m, exp_samples: [{ labels: '{alertname="ReleaseStopped", name="core"}', value: 1 }] }
+      - { expr: 'count(ALERTS{alertname=~"Release.*", alertstate="firing"})', eval_time: 12m, exp_samples: [{ value: 2 }] }

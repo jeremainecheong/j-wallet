@@ -79,6 +79,7 @@ Each is one page: the problem, what was decided, and what it costs.
 | [0032](0032-reports-from-clickhouse.md) | Reports come from ClickHouse, exact to the second |
 | [0035](0035-losing-a-region-loses-nothing.md) | A payment is in two regions before anybody hears "paid", so losing one loses nothing |
 | [0037](0037-cells.md) | jwallet can be split into cells, and shops leave a busy one by themselves |
+| [0038](0038-new-versions-prove-themselves.md) | A new version proves itself on a few customers first |
 
 **For shops and their customers**
 

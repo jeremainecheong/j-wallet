@@ -10,6 +10,10 @@ rendered="$(mktemp)"
 trap 'rm -f "${rendered}"' EXIT
 "${KUBECTL[@]}" kustomize "${K8S_DIR}/overlays/${overlay}" >"${rendered}"
 check_keda "${rendered}"
+if grep -qx 'kind: Rollout' "${rendered}"; then
+  echo "${overlay} releases gradually; use: release.sh deploy ${overlay} <tag>" >&2
+  exit 1
+fi
 # Before the first pod, which would otherwise start outside the mesh.
 if uses_mesh "${rendered}"; then "$(dirname "$0")/mesh.sh" install; fi
 "${KUBECTL[@]}" apply -f "${rendered}"

@@ -71,6 +71,15 @@ so far ([0035](0035-losing-a-region-loses-nothing.md), [scorecard](../scorecard.
 [`release.sh`](../../deploy/k8s/scripts/release.sh) does all of it, and keeps the last three releases to go back to. The rules for database changes are in
 [`db`](../../db/README.md), and `make check-migrations` enforces them.
 
+### A few customers first
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/canary-dark.svg"><img src="../images/canary-light.svg" width="100%" alt="A gradual release on Kubernetes. Requests from the website and from shops go through Istio&#x27;s waypoint proxy, which sends 95% to the old version and 5% to the new one. Prometheus compares the two at the same moment: failed, refused and slow calls, crashes, and whether the books still add up. Argo Rollouts asks every 15 seconds. No worse eight times in a row: the new version goes to 25%, to 50%, to everybody. Worse twice in a row: the old version, which never stopped, has everything back within seconds. Too quiet to tell for half an hour: a person decides."></picture>
+
+A version can start well and still be wrong. On Kubernetes a new version of `core` or `edge_api` gets 5% of the requests first, and more only
+while it is no worse than the old one beside it. Seven versions broken on purpose were each stopped by themselves, and no payment was lost. How it decides is in
+[0038](0038-new-versions-prove-themselves.md), how to use it in [`deploy/k8s`](../../deploy/k8s/README.md#gradual-releases). The live demo runs on
+Compose and replaces one service at a time.
+
 ## A feature can be taken back
 
 Staff switch a feature on for one shop first and off for everybody within half a second. One that keeps failing turns itself off, and what
@@ -104,7 +113,7 @@ moment in which the change is saved and the event is forgotten.
 
 ## Somebody finds out
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. Ruby services say 19 times a second which line they are running, and CockroachDB which statement; Pyroscope adds it up. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 64 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services, infrastructure, fraud and processor time."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. Ruby services say 19 times a second which line they are running, and CockroachDB which statement; Pyroscope adds it up. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 67 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services, infrastructure, fraud, releases and processor time."></picture>
 
 A payment is one trace from the button to the shop's server. Personal data is hidden before logs are stored. Money has a
 [watcher of its own](0009-self-hosted-observability.md) that reads the books, because every service can look healthy while a payment is stuck.

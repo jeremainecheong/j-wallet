@@ -25,13 +25,14 @@ On k3s the same stack is `deploy/k8s/components/observability`, at `grafana.jwal
 - **Infrastructure**: database, Kafka, Redis and Temporal.
 - **Fraud**: who is stopped, and is it the right people.
 - **Processor time**: which lines of code, and which statements in the database, keep the processors busy.
+- **Releases**: the new version next to the old one during a gradual release, and what speaks against it.
 
 An alert links to its entry in [`docs/runbooks`](../docs/runbooks/README.md): what it means, what to check,
 how to fix it.
 
 ## How it works
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../docs/images/watching-dark.svg"><img src="../docs/images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. Ruby services say 19 times a second which line they are running, and CockroachDB which statement; Pyroscope adds it up. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 64 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services, infrastructure, fraud and processor time."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../docs/images/watching-dark.svg"><img src="../docs/images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. Ruby services say 19 times a second which line they are running, and CockroachDB which statement; Pyroscope adds it up. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 67 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services, infrastructure, fraud, releases and processor time."></picture>
 
 - **Money numbers come from the database, not from counters.** `jwallet-monitor` (Python, read-only role
   `monitor`, only the `monitoring.*` views) reads the ledger itself, so a service that forgets to count
@@ -102,6 +103,8 @@ Jwallet::Telemetry::Tracing.in_span("work out fees") { ... }
   `prometheus/prometheus.compose.yml`. Kubernetes finds it by its port named `metrics`.
 - Metrics live in `ruby/gems/jwallet-telemetry/lib/jwallet/telemetry/metrics.rb`. Labels must have few
   values: never an id, an amount or free text.
+- `prometheus/rules/releases.yml` decides whether a new version may go on. A service that is released gradually needs the label `track` on its
+  metrics (`prometheus/prometheus.kubernetes.yml` adds it) and its calls in `jwallet:release_counter:*`.
 - Dashboards are generated: edit `grafana/build.py`, run it, commit the JSON.
 - Every alert needs a `runbook_url` and a `## AlertName` heading in `docs/runbooks`. `check.sh` fails without.
 
