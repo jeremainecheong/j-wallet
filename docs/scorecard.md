@@ -252,8 +252,9 @@ A separate program now does it from finished files.
 processors. Engine and copy shared one
 machine and one disk: with two machines each record also waits for a trip over the network and back.
 
-`/demo/race` plays back two runs of 31 December, on the same kind of machine, each writing to one disk (`serve --alone` for the engine): how long each took to have 50,000 payments on disk. The middle of three rounds was 13.8 s for CockroachDB (13.2 to 14.3) and 1.2 s for the
-engine (1.16 to 1.26). `TIMES=FILE GROUP=75 LANES=4 SECONDS=18` before `ledger_only.rb`, and `jwallet-engine bench --connections 300 --each 1 --times FILE`.
+`/demo/race` plays back two runs of 1 January 2027, on the same kind of machine: how long each took to have 50,000 payments on disk, the engine with its second copy, which ran beside it.
+The middle of three rounds was 13.5 s for CockroachDB (13.3 to 13.9) and 1.4 s for the engine (1.2 to 1.5), so 10 times as quick. `TIMES=FILE GROUP=75 LANES=4 SECONDS=18` before `ledger_only.rb`, and
+`jwallet-engine bench --connections 300 --each 1 --times FILE` with `serve` and `copy` running.
 
 ## Moving a busy shop to another database
 

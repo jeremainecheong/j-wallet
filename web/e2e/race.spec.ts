@@ -4,7 +4,7 @@ import { expectUsable } from "./support";
 test("our ledger is done long before the database, and the page says what that means", async ({ page }) => {
   await page.goto("/demo");
   await page.getByRole("link", { name: /The race/ }).click();
-  await expect(page.getByText(/recorded on a test machine on \d+ \w+ \d{4}/)).toBeVisible();
+  await expect(page.getByText(/recorded on \d+ \w+ \d{4}/)).toBeVisible();
   await page.getByRole("button", { name: "Start the race" }).click();
   const [database, ours] = [page.getByRole("region", { name: "CockroachDB" }), page.getByRole("region", { name: "Our own ledger" })];
   await expect(ours.getByText(/^Done in/)).toBeVisible({ timeout: 10_000 });
