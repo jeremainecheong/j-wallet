@@ -54,6 +54,7 @@ Each is one page: the problem, what was decided, and what it costs.
 | [0007](0007-sequel-for-ruby-data-access.md) | Sequel for data access, with whole transactions retried |
 | [0026](0026-events-have-fixed-shapes.md) | Events have fixed shapes, and a change that would break a reader is refused |
 | [0009](0009-self-hosted-observability.md) | Monitoring is self-hosted, and money is watched from the database |
+| [0027](0027-features-have-switches.md) | Features have switches: for one shop first, and off within half a second |
 | [0010](0010-resumable-workflows-and-one-recovery-sweep.md) | Every money workflow resumes, and one sweep restarts the lost ones |
 
 **Money in and out**
@@ -68,7 +69,8 @@ Each is one page: the problem, what was decided, and what it costs.
 | [0023](0023-the-books-are-sealed.md) | The books are sealed, so a change to the past shows |
 | [0024](0024-payments-that-arrive-together-share-a-transaction.md) | Payments that arrive together share a transaction |
 | [0025](0025-a-shop-can-change-databases-while-it-sells.md) | A shop can change databases while it sells |
-| [0027](0027-a-ledger-engine-of-our-own.md) | A ledger engine of our own, beside the ledger |
+| [0028](0028-fraud-across-payments.md) | Fraud that no single payment shows is found in a stream of all of them |
+| [0029](0029-a-ledger-engine-of-our-own.md) | A ledger engine of our own, beside the ledger |
 
 **For shops and their customers**
 

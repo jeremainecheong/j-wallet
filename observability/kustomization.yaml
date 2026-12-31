@@ -29,3 +29,4 @@ configMapGenerator:
       - grafana/dashboards/services.json
       - grafana/dashboards/payment.json
       - grafana/dashboards/infrastructure.json
+      - grafana/dashboards/fraud.json

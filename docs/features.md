@@ -90,8 +90,10 @@ public.
 | --- | --- | --- |
 | **Operations console** | Ledger, payments, disputes and reconciliation, for staff only | [`operators`](../ruby/core/packs/operators) |
 | **Support search** | Find a customer, help them, and leave a record | [`support`](../ruby/core/packs/support) |
+| **Fraud patterns** | Stolen cards spread over many shops, money passed along, accounts emptied one after the other: seen across all payments within about a second | [`fraud_watch`](../python/fraud_watch) |
 | **Fraud desk** | Payments that wait for a decision, with the reasons | [`risk_desk`](../ruby/core/packs/risk_desk) |
 | **Status page and help desk** | What is up, and answers to questions | [`status_page`](../ruby/core/packs/status_page) |
+| **Feature switches** | A feature for one shop first, then for more, and off within half a second. One that keeps failing turns itself off | [`features`](../ruby/core/packs/features) |
 | **Audit log** | Who saw and changed what | [`audit`](../ruby/core/packs/audit) |
 | **Moving a shop** | To another database cluster and back, while it takes payments | [`placement`](../ruby/core/packs/placement) |
 | **Demo world** | Invented shops and people that keep going by themselves, a guided way through it, and a tour that follows one sale through all three sides | [`ruby/demo`](../ruby/demo) |

@@ -58,6 +58,7 @@ module PersonalData
       # What waits for our staff stays until they decided.
       "fraud_checks" => [Target.new(table: "risk.assessments", old: "created_at < %s"),
                          Target.new(table: "risk.reviews", old: "created_at < %s AND status NOT IN ('WAITING', 'OPEN')"),
+                         Target.new(table: "risk.findings", key: "pattern, kind, value", old: "seen_at < %s"),
                          Target.new(table: "risk.entries", old: "removed_at < %s")],
       "help_conversations" => [Target.new(table: "help_desk.requests", old: "state = 'CLOSED' AND state_since < %s")],
       # The time was fixed when the account was deleted.

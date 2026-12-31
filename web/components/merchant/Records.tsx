@@ -4,7 +4,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 export type RecordRow = {
   id: string;
-  href: string;
+  // Left out where there is nothing more to open.
+  href?: string;
   name: React.ReactNode;
   // Second line under the name. A phone has room for it only in place of the time.
   note?: string;
@@ -35,12 +36,16 @@ export function Records({ what, rows, whenLabel = "Created" }: { what: string; r
           // The link covers the whole row, so the row is one big target with one name.
           <TableRow key={row.id} className="group relative big-text:block">
             <TableCell className="py-3.5 pl-5 max-md:w-full max-md:max-w-0 md:pl-6 big-text:block big-text:max-w-none big-text:pb-0">
-              <Link
-                href={row.href}
-                className="focus-visible:after:ring-ring/60 block truncate font-medium outline-none after:absolute after:inset-0 focus-visible:after:rounded-lg focus-visible:after:ring-[3px] focus-visible:after:ring-inset md:max-w-72 big-text:whitespace-normal"
-              >
-                {row.name}
-              </Link>
+              {row.href ? (
+                <Link
+                  href={row.href}
+                  className="focus-visible:after:ring-ring/60 block truncate font-medium outline-none after:absolute after:inset-0 focus-visible:after:rounded-lg focus-visible:after:ring-[3px] focus-visible:after:ring-inset md:max-w-72 big-text:whitespace-normal"
+                >
+                  {row.name}
+                </Link>
+              ) : (
+                <span className="block truncate font-medium md:max-w-72 big-text:whitespace-normal">{row.name}</span>
+              )}
               <span className="text-muted-foreground mt-1 block truncate text-xs md:hidden">{row.phoneNote ?? row.when}</span>
               {row.note && <span className="text-muted-foreground hidden text-xs md:block">{row.note}</span>}
             </TableCell>
@@ -51,7 +56,12 @@ export function Records({ what, rows, whenLabel = "Created" }: { what: string; r
               <span className="mt-1 flex justify-end md:hidden big-text:justify-start">{row.status}</span>
             </TableCell>
             <TableCell className="pr-5 max-md:hidden">
-              <ArrowRight className="text-muted-foreground size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden />
+              {row.href && (
+                <ArrowRight
+                  className="text-muted-foreground size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+                  aria-hidden
+                />
+              )}
             </TableCell>
           </TableRow>
         ))}

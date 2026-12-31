@@ -52,6 +52,12 @@ Kafka, Redis and Temporal still run as one copy each.
 [`release.sh`](../../deploy/k8s/scripts/release.sh) does all of it, and keeps the last three releases to go back to. The rules for database changes are in
 [`db`](../../db/README.md), and `make check-migrations` enforces them.
 
+## A feature can be taken back
+
+Staff switch a feature on for one shop first and off for everybody within half a second. One that keeps failing turns itself off, and what
+customers already hold goes on working. With the fast way of paying broken on purpose, 16 of 200 buyers had to try again and all of them
+paid, once each. Decision and measurements: [0027](0027-features-have-switches.md).
+
 ## A shop can change databases while it sells
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/moving-dark.svg"><img src="../images/moving-light.svg" width="100%" alt="Moving a shop between two separate CockroachDB clusters while customers pay it. The mover copies the shop as it was at one moment, follows every change through a changefeed, and compares all rows. Then it switches in four steps: close the old side, let the copy hear the last changes, compare the balances, open the new side. That takes 0.33 to 0.44 seconds, and payments that arrive meanwhile wait in core. If the mover dies, a waiting payment undoes the switch after 1.5 seconds. Afterwards the changes flow the other way, so the shop can go back."></picture>
@@ -71,7 +77,7 @@ moment in which the change is saved and the event is forgotten.
 
 ## Somebody finds out
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 49 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services and infrastructure."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 57 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services and infrastructure."></picture>
 
 A payment is one trace from the button to the shop's server. Personal data is hidden before logs are stored. Money has a
 [watcher of its own](0009-self-hosted-observability.md) that reads the books, because every service can look healthy while a payment is stuck.

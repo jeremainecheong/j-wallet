@@ -8,15 +8,7 @@ export COCKROACH_EXEC="${KUBECTL[*]} -n ${NAMESPACE} exec -i cockroach-0 -c cock
 "${REPO_ROOT}/db/migrate.sh" migrations
 [[ -z "${PENDING_ONLY:-}" ]] || exit 0
 "${REPO_ROOT}/db/migrate.sh" seeds
-
-sql() { kc exec -i cockroach-0 -c cockroach -- ./cockroach sql --insecure "$@"; }
-running=$(sql --format=tsv -e "SELECT count(*) FROM [SHOW CHANGEFEED JOBS] WHERE status = 'running';" | tail -n 1)
-if [[ "${running}" == "0" ]]; then
-  sql < "${REPO_ROOT}/db/changefeeds.sql"
-  echo "changefeeds created"
-else
-  echo "changefeeds already running"
-fi
+"${REPO_ROOT}/db/changefeeds.sh"
 
 # The shape of every event, for whoever reads them (ADR 0026). Stops a release that would break one.
 if [[ -n "$(kc get deployment schema-registry --ignore-not-found -o name)" ]]; then

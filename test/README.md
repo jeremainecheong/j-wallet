@@ -13,6 +13,7 @@
 - `load/`: how to run `jwallet-loadgen` and read its report (distinct committed payments/s, p99, expected
   declines, technical errors and retries reported separately; every balance reconciled afterwards, or the
   run is void). See load/README.md.
+- `features/`: how fast a feature switch works, and a broken way of paying that turns itself off (`make feature-drill`).
 - `correctness/`: known mistakes put into a real core, to show that `jwallet-loadgen torture` notices them
   (`make torture-mistakes`). What is proven, tested and neither: docs/correctness.md.
 - Our own ledger engine has its simulator with it, in python/packages/jwallet_engine: `make engine-simulate`,

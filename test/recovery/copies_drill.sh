@@ -27,15 +27,13 @@ export CORE_GRPC_ADDRESS=127.0.0.1:50051,127.0.0.1:50052 CORE_GRPC_ADDR=127.0.0.
 up() {
   "${compose[@]}" up -d --wait db-1 db-2 db-3
   export COCKROACH_EXEC="${compose[*]} exec -T db-1"
-  sql() { "${compose[@]}" exec -T db-1 ./cockroach sql --insecure --format=tsv "$@"; }
+  sql() { "${compose[@]}" exec -T db-1 ./cockroach sql --insecure "$@"; }
   sql -e "SELECT 1" >/dev/null 2>&1 & # hangs until the cluster exists
   "${compose[@]}" exec -T db-1 ./cockroach init --insecure 2>&1 | grep -v "already been initialized" || true
   wait
   db/migrate.sh
   db/migrate.sh seeds
-  if [[ "$(sql -e "SELECT count(*) FROM [SHOW CHANGEFEED JOBS] WHERE status = 'running'" | tail -n 1)" == 0 ]]; then
-    sql < db/changefeeds.sql >/dev/null
-  fi
+  db/changefeeds.sh
   "${stack}" "${services[@]}"
   "${compose[@]}" up -d front
 }

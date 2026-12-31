@@ -166,7 +166,7 @@ Nothing was rented.
 
 ## Our own ledger engine
 
-[A program that does nothing but keep a ledger](architecture/0027-a-ledger-engine-of-our-own.md), against the ledger part of core and CockroachDB (`Ledger.book`: journals, lines
+[A program that does nothing but keep a ledger](architecture/0029-a-ledger-engine-of-our-own.md), against the ledger part of core and CockroachDB (`Ledger.book`: journals, lines
 and balances, no orders, events or fraud checks). Same machine, 31 December 2026: 4 processors shared by the engine or the database and by whoever makes the load. A payment is one journal of three lines, from one of 10,000 buyers to one of 200 shops and our fee,
 and counts once it is on disk. All took turns for three rounds of about 6 seconds; the table shows the middle one, with the lowest and highest behind it. After every run all balances were
 added up again: none was wrong. `make engine-bench`, `test/load/ledger_only.rb`
@@ -247,6 +247,20 @@ attacks we made up, 20 of each kind.
 | One small purchase with a stolen card that works | 0%. Nothing about it looks odd. The bank's own checks and the dispute process cover this |
 | Time added, one payment at a time | 9 ms at the median, 10 to 18 ms for the slowest 5% |
 | The same with 8 people never pausing, two runs with and two without | Paying 100 to 102 ms without, 114 ms with. Sending money 88 to 96 ms without, 102 ms with. Both stay inside their targets |
+
+### Fraud across payments
+
+What Flink adds by looking across everybody's payments ([0028](architecture/0028-fraud-across-payments.md)). Measured 2027-01-01 on the same kind of machine.
+
+| test | result |
+|---|---|
+| Flink's worker, its job manager and Kafka killed while payments go through and thieves hide among them. `make fraud-drill` | Two runs: 49 of 49 and 46 of 46 patterns found, nobody else accused. The last was known 16 and 19 s after the payments ended; a crash delays them and loses none |
+| Thieves who spread out, 20 attacks of each kind (`ruby/core/bin/risk-replay --watch`), stopped by core alone and with Flink | A stolen card tried once at each of many shops: 0% and 90%, with no other guests paying at that time, so an easy case. Money passed along: 0% and 60%. Accounts emptied from one network, and card money gathered by one person or spread by one: 0% and 67%. The first steps always go through. The attacks above came out the same |
+| Six months of the demo's history through the same patterns | Of 3,603 honest checks none was stopped. The one chain planted in it was found. The history has only 135 transfers, so this says little about transfers |
+| From the last transfer of a chain until core knows, 40 times | 0.96 s at the median, 1.8 s for the slowest 5% |
+| Catching up after a long break | 61,455 checks in 23 s, start of Flink included |
+| 8 people never pausing, four runs with and four without, in turns | Paying from a balance 83 ms at the median, and 82 ms without. **Sending money 97 ms, and 85 ms without**: no step was added to a transfer, but Flink, Kafka and the changefeed share its 4 processors. The slowest 1% stayed under their limit of 300 ms in three of the four runs, and took 345 ms in the other |
+| Memory | About 1.3 GB |
 
 ## Accuracy
 

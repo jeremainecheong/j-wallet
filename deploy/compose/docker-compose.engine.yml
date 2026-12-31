@@ -1,5 +1,5 @@
 # Our own ledger engine, beside a running stack: `make engine`. It follows the ledger and compares every balance, and
-# nothing depends on it (docs/architecture/0027). Leave it out and all else is the same.
+# nothing depends on it (docs/architecture/0029). Leave it out and all else is the same.
 services:
   engine:
     image: jwallet/python:dev

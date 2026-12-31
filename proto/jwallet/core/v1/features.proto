@@ -1,0 +1,116 @@
+syntax = "proto3";
+
+package jwallet.core.v1;
+
+import "jwallet/core/v1/support.proto";
+
+// Switches for features: on for one shop, for a share of all shops or for
+// everybody, and off again at once. Every core knows of a change within half
+// a second.
+//
+// The staff calls are checked against the operator's role here and changes are
+// written to the audit log. UNAUTHENTICATED (session_ended) without a live
+// session; PERMISSION_DENIED (role_not_allowed) when the role only looks.
+service FeaturesService {
+  rpc ListFeatures(ListFeaturesRequest) returns (ListFeaturesResponse);
+  // NOT_FOUND (resource_missing) when there is no such feature.
+  rpc GetFeature(GetFeatureRequest) returns (FeaturePage);
+  // Making the same change twice changes nothing the second time. ABORTED
+  // (switch_changed) when turning more on from a page that is out of date.
+  rpc ChangeFeature(ChangeFeatureRequest) returns (FeaturePage);
+  // What a shop does not have now, for its dashboard.
+  rpc GetMissingFeatures(GetMissingFeaturesRequest) returns (GetMissingFeaturesResponse);
+}
+
+message ListFeaturesRequest {
+  StaffContext staff = 1;
+  // Optional: also say what this shop has, and why.
+  string merchant_id = 2;
+}
+
+message ListFeaturesResponse {
+  repeated Feature features = 1;
+  bool may_act = 2;
+}
+
+message Feature {
+  string key = 1;
+  string name = 2;
+  // What it does, and what stops and goes on when it is off.
+  string about = 3;
+  string off = 4;
+  // How the work is done rather than what a shop can do.
+  bool inside = 5;
+  // Off for everybody, whatever else is set.
+  bool stopped = 6;
+  // Of the shops nobody decided about one by one.
+  int32 percentage = 7;
+  int32 shops_on = 8;
+  int32 shops_off = 9;
+  int64 version = 10;
+  // 0 when nobody has touched it.
+  int64 updated_at_unix = 11;
+  // About the shop that was asked about. because is stopped, shop or
+  // percentage, and empty when none was.
+  bool on = 12;
+  string because = 13;
+}
+
+message GetFeatureRequest {
+  StaffContext staff = 1;
+  string key = 2;
+}
+
+message FeaturePage {
+  Feature feature = 1;
+  // Whether the operator may change it.
+  bool may_act = 2;
+  // Decided about one by one, those that have it first.
+  repeated FeatureShop shops = 3;
+  // Newest first, up to 50.
+  repeated FeatureChange changes = 4;
+}
+
+message FeatureShop {
+  string merchant_id = 1;
+  string name = 2;
+  // TEST or LIVE.
+  string mode = 3;
+  bool enabled = 4;
+}
+
+message FeatureChange {
+  string id = 1;
+  // As in ChangeFeatureRequest.
+  string action = 2;
+  string merchant_id = 3;
+  string shop_name = 4;
+  int32 percentage = 5;
+  // The operator's name. Empty when the switch turned itself off.
+  string by = 6;
+  string note = 7;
+  int64 created_at_unix = 8;
+}
+
+message ChangeFeatureRequest {
+  StaffContext staff = 1;
+  string key = 2;
+  // STOP: off for everybody. START: back to what was set before.
+  // PERCENTAGE: the share of shops that have it. SHOP_ON, SHOP_OFF: decide
+  // about one shop. SHOP_CLEAR: it goes with the percentage again.
+  string action = 3;
+  // The switch the operator was looking at. 0 to change it whatever it is now.
+  int64 version = 4;
+  string merchant_id = 5;
+  int32 percentage = 6;
+  // For staff.
+  string note = 7;
+}
+
+message GetMissingFeaturesRequest {
+  string merchant_id = 1;
+}
+
+message GetMissingFeaturesResponse {
+  repeated string keys = 1;
+}

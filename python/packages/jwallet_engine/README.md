@@ -2,7 +2,7 @@
 
 A ledger that keeps its balances in memory and writes every change to a log on disk before confirming it, and a simulator that tries
 to break it. It runs beside the real ledger, and nothing depends on it. Why, how and whose ideas:
-[decision 0027](../../../docs/architecture/0027-a-ledger-engine-of-our-own.md).
+[decision 0029](../../../docs/architecture/0029-a-ledger-engine-of-our-own.md).
 
 ```sh
 make engine-simulate            # thousands of made-up worlds, for a minute (MINUTES=60 for longer)

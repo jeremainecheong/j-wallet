@@ -135,6 +135,7 @@ Rails.application.routes.draw do
         post :stop, on: :member
       end
       resource :gift_cards, only: %i[show update]
+      resource :features, only: %i[show]
       resources :discounts, only: %i[index create] do
         post :stop, on: :member
       end
@@ -210,6 +211,10 @@ Rails.application.routes.draw do
   # Writing on the public status page. Core checks the operator's role.
   post "/ops/incidents", to: "ops_incidents#create"
   post "/ops/incidents/:id/updates", to: "ops_incidents#update"
+  # Turning features on and off, for one shop or for all.
+  get "/ops/features", to: "ops_features#index"
+  get "/ops/features/:key", to: "ops_features#show"
+  post "/ops/features/:key/changes", to: "ops_features#change"
   scope "/ops/risk", controller: :ops_risk do
     post "reviews/:id/decision", action: :decide
     post "entries", action: :add_entry

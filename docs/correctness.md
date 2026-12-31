@@ -105,7 +105,7 @@ short wait. The first run with a broken clock showed it. Core now says "try agai
 
 ## The engine, in made-up worlds
 
-[Our own ledger engine](architecture/0027-a-ledger-engine-of-our-own.md) runs beside the ledger and carries no money. It is there to find out how far one can go when everything is built to be tested. Its code never
+[Our own ledger engine](architecture/0029-a-ledger-engine-of-our-own.md) runs beside the ledger and carries no money. It is there to find out how far one can go when everything is built to be tested. Its code never
 asks for the time, a file or a network by itself; it is handed them. So a simulator can hand it made-up ones, in which one number, the seed, decides
 everything: when the power goes and which blocks of a half finished write survive, what goes bad on the disk, which messages are lost, doubled, damaged or late, and when the clock jumps. The same seed tells the same story every
 time. [FoundationDB](https://apple.github.io/foundationdb/testing.html) has tested its database that way for more than ten years, and [TigerBeetle](https://docs.tigerbeetle.com/) its ledger.
@@ -129,7 +129,7 @@ other two in the 242nd and the 252nd.
 - The checksum left out the empty space at the end of a record, so damage there was copied as if it were right.
 
 **It also corrected us.** The one loss a single log cannot notice is its very last record going bad with nothing after it. We had written that this takes damage within 5 milliseconds. Two worlds in 74,300 showed
-that the record is at risk for as long as the engine stays stopped. The simulator leaves that record alone on purpose, and [the decision](architecture/0027-a-ledger-engine-of-our-own.md#what-it-costs-and-what-it-does-not-do) says so.
+that the record is at risk for as long as the engine stays stopped. The simulator leaves that record alone on purpose, and [the decision](architecture/0029-a-ledger-engine-of-our-own.md#what-it-costs-and-what-it-does-not-do) says so.
 
 **What this does not prove.** It covers the engine's rules, its log, its copy and its client. The threads, sockets and the real disk are only tested by `make engine-drill`, which kills the real program again and again, and no real power cut was tried. The simulator's
 disk does what we believe bad disks do.

@@ -203,6 +203,80 @@ tests:
         eval_time: 30m
         exp_samples: [{ labels: '{alertname="TurningPeopleAway"}', value: 1 }, { labels: '{alertname="PaymentsTurnedAway"}', value: 1 }]
 
+  - name: Flink that stops looking is noticed, whether it hangs or is gone
+    interval: 1m
+    input_series:
+      # Finishes a checkpoint a minute for half an hour (times in milliseconds), then is gone.
+      - { series: 'flink_jobmanager_job_lastCheckpointCompletedTimestamp{service="fraud-watch"}', values: "0+60000x30 _x60" }
+    alert_rule_test:
+      - { eval_time: 25m, alertname: FraudWatchStopped, exp_alerts: [] }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FraudWatchStopped", alertstate="firing"})
+        eval_time: 40m
+        exp_samples: [{ labels: "{}", value: 1 }]
+
+  - name: findings nobody reads are noticed, but only where Flink runs
+    interval: 1m
+    input_series:
+      - { series: 'flink_jobmanager_job_uptime{service="fraud-watch"}', values: "0+60000x60" }
+      - { series: 'up{service="core-fraud-findings"}', values: "1x30 0x30" }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FraudFindingsNotRead", alertstate="firing"})
+        eval_time: 25m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="FraudFindingsNotRead", alertstate="firing"})
+        eval_time: 40m
+        exp_samples: [{ labels: "{}", value: 1 }]
+
+  - name: a stack without Flink hears nothing of it
+    interval: 1m
+    input_series:
+      - { series: 'up{service="core", job="jwallet"}', values: "1x60" }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname=~"FraudWatch.*|FraudFindings.*"})
+        eval_time: 40m
+        exp_samples: []
+
+  - name: the first message Flink cannot read is noticed, and later forgotten
+    interval: 1m
+    input_series:
+      - { series: 'flink_taskmanager_job_task_operator_unreadable{service="fraud-watch-worker"}', values: "_x10 1x60" }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FraudWatchUnreadable", alertstate="firing"})
+        eval_time: 12m
+        exp_samples: [{ labels: "{}", value: 1 }]
+      - expr: count(ALERTS{alertname="FraudWatchUnreadable", alertstate="firing"})
+        eval_time: 40m
+        exp_samples: []
+
+  - name: a feature that turned itself off pages at once, and only the first time counts from zero
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_feature_stops_total{feature="deals", scope="everyone", instance="core:9394"}', values: 0x5 1x30 }
+      - { series: 'jwallet_feature_stops_total{feature="deals", scope="shop", instance="core:9394"}', values: 0x35 }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FeatureTurnedItselfOff", alertstate="firing"})
+        eval_time: 5m
+      - expr: ALERTS{alertname="FeatureTurnedItselfOff", alertstate="firing"}
+        eval_time: 7m
+        exp_samples:
+          - { labels: 'ALERTS{alertname="FeatureTurnedItselfOff", alertstate="firing", feature="deals", scope="everyone", severity="page"}', value: 1 }
+      - expr: count(ALERTS{alertname="FeatureTurnedItselfOff", alertstate="firing"})
+        eval_time: 30m
+
+  - name: a core that stopped reading the switches warns
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_features_read_timestamp_seconds{instance="core:9394"}', values: 0+60x5 300x10 }
+      - { series: 'jwallet_features_read_timestamp_seconds{instance="core-2:9394"}', values: 0+60x15 }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FeatureSwitchesStale", alertstate="firing"})
+        eval_time: 5m
+      - expr: ALERTS{alertname="FeatureSwitchesStale", alertstate="firing"}
+        eval_time: 10m
+        exp_samples:
+          - { labels: 'ALERTS{alertname="FeatureSwitchesStale", alertstate="firing", instance="core:9394", severity="warn"}', value: 1 }
+
   - name: an event kept from Kafka warns, and stops once it is let through
     interval: 1m
     input_series:

@@ -123,6 +123,28 @@ module Risk
       at_least?(s["disputed_before"], 1)
     end
 
+    # ---- What only shows across everybody's payments (Findings) ---------
+    # A guest may still sign in and pay.
+    rule("testing_wave", 90, %w[card_payment], "Stolen cards are being tried at many shops at once, and this is a guest") do |s|
+      s["testing_wave"]
+    end
+    rule("passed_along", 60, %w[transfer],
+         "The sender or the recipient passed on money within an hour of getting it, in a chain of people", family: "live") do |s|
+      s["passed_along"]
+    end
+    rule("takeover_spree", 60, %w[transfer], "Several accounts sent the sender or the recipient money from new browsers",
+         family: "live") do |s|
+      s["takeover_spree"]
+    end
+    rule("card_money_moved", 60, %w[transfer],
+         "New accounts moved money added by card through the sender or the recipient, in small pieces", family: "live") do |s|
+      s["card_money_moved"]
+    end
+    rule("takeover_network", 60, %w[transfer], "One of several accounts sending to somebody new from new browsers on one network",
+         family: "device") do |s|
+      s["takeover_network"] && s["new_device"] && s["new_recipient"]
+    end
+
     # ---- Shops that are not what they seem -----------------------------
     rule("new_shop_large_payout", 35, %w[payout], "The shop joined %<shop_age_days>s days ago, %<amount>s") do |s|
       under?(s["shop_age_days"], 14) && at_least?(s["amount"], 1_500_00)

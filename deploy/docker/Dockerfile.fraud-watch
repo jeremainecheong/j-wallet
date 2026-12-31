@@ -1,0 +1,30 @@
+# Flink with our job in it: one image, started once as the job manager and once
+# or more as a task manager (deploy/compose/docker-compose.fraud-watch.yml).
+# PyFlink has no wheel for Linux on Arm, so there it is compiled here.
+FROM ghcr.io/astral-sh/uv:0.9-bookworm-slim AS build
+RUN apt-get update && apt-get install -y --no-install-recommends gcc g++ libc6-dev && rm -rf /var/lib/apt/lists/*
+ENV UV_PYTHON_INSTALL_DIR=/opt/python UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
+RUN uv python install 3.12
+WORKDIR /app
+COPY python/fraud_watch/ ./
+# Its own copy of Flink (330 MB) stays behind: the image below is Flink.
+RUN uv sync --frozen --no-dev --no-editable --managed-python \
+ && rm -rf .venv/lib/python3.12/site-packages/pyflink/lib .venv/lib/python3.12/site-packages/pyflink/opt
+
+FROM flink:2.3.1-java17
+USER root
+ADD --checksum=sha256:08630bfc4bf1e82cf8d65fbdb04a97967216fc44acd4215708f9a5256fd2928a --chmod=644 \
+    https://repo1.maven.org/maven2/org/apache/flink/flink-sql-connector-kafka/5.1.0-2.3/flink-sql-connector-kafka-5.1.0-2.3.jar \
+    /opt/flink/lib/
+RUN install -d -o flink -g flink /checkpoints
+COPY --from=build /opt/python /opt/python
+COPY --from=build /app/.venv /app/.venv
+# Our settings, and of Flink's own only what it must tell Java (the env part).
+COPY --chown=flink:flink python/fraud_watch/flink-conf.yaml /tmp/ours.yaml
+RUN cd /opt/flink/conf && awk '/^[^ #]/ { on = /^env:/ } on' config.yaml >>/tmp/ours.yaml && grep -q add-opens /tmp/ours.yaml \
+ && mv /tmp/ours.yaml config.yaml
+COPY python/fraud_watch/bin/ /app/bin/
+ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1
+USER flink
+ENTRYPOINT []
+CMD ["/app/bin/jobmanager"]

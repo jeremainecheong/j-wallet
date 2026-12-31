@@ -102,11 +102,11 @@ groups:
       - alert: ChangefeedBehind
         expr: |
           max(changefeed_max_behind_nanos) / 1e9 > 300
-          or sum(changefeed_running) < 2
+          or sum(changefeed_running) < 3
         for: 5m
         labels: { severity: warn }
         annotations:
-          summary: "Events are not leaving the database, so webhooks and emails are late"
+          summary: "Events are not leaving the database, so webhooks, emails and fraud patterns are late"
           runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/webhooks-and-emails.md#changefeedbehind
       - alert: ConsumerBehind
         expr: sum by (service, topic) (jwallet_kafka_consumer_lag) > 1000
@@ -150,6 +150,19 @@ groups:
         annotations:
           summary: "So busy that payments are told to come back: {{ $value | humanize }} a second"
           runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#paymentsturnedaway
+      - alert: FeatureTurnedItselfOff
+        expr: sum by (feature, scope) (increase(jwallet_feature_stops_total[15m])) > 0
+        labels: { severity: page }
+        annotations:
+          summary: "The feature {{ $labels.feature }} kept failing and is now off for {{ $labels.scope }}"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/features.md#featureturneditselfoff
+      - alert: FeatureSwitchesStale
+        expr: time() - jwallet_features_read_timestamp_seconds > 60
+        for: 1m
+        labels: { severity: warn }
+        annotations:
+          summary: "{{ $labels.instance }} last read the feature switches {{ $value | humanizeDuration }} ago, so it does not follow a change"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/features.md#featureswitchesstale
       - alert: OldDataNotRemoved
         expr: jwallet_data_cleanup_oldest_seconds > 2 * 86400
         for: 1h

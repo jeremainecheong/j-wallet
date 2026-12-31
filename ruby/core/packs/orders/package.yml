@@ -1,6 +1,7 @@
 enforce_dependencies: true
 enforce_privacy: true
 dependencies:
+  - packs/features
   - packs/catalog
   - packs/identity
   - packs/onboarding

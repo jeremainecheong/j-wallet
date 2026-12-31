@@ -16,20 +16,27 @@ module Risk
       def felt? = stopped? && !(attempt.payment? && verdict.action == "HOLD")
     end
 
-    Report = Data.define(:scored, :attacks)
+    # findings: what only showed across the honest ones, when somebody watched.
+    Report = Data.define(:scored, :attacks, :findings)
 
     # places: invent browsers and addresses for a history that has none.
-    def initialize(db, places: false)
+    # watch: also look across everybody's payments, as python/fraud_watch does in Flink. Needs Python 3.12.
+    def initialize(db, places: false, watch: false)
       @history = History.new(db)
       @places = places
+      @watch = watch
     end
 
     # attacks: false leaves the made-up thieves out.
     def call(attacks: true)
       events = @history.events
-      memory = Memory.new(buyers: @history.buyers, shops: @history.shops)
+      watcher = Watcher.new if @watch
+      memory = Memory.new(buyers: @history.buyers, shops: @history.shops, watcher:)
       scored = score(events, memory)
-      Report.new(scored:, attacks: attacks ? Attacks.new(memory, events).call : [])
+      findings = watcher&.found.to_a.dup
+      Report.new(scored:, findings:, attacks: attacks ? Attacks.new(memory, events).call : [])
+    ensure
+      watcher&.close
     end
 
     # Keeps the checks as if they had been made at the time, for a history that

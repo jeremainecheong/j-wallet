@@ -65,7 +65,7 @@ Four rules hold everywhere:
 4. **Three guarantees, three mechanisms.** Doing a request once, never spending the same money twice, and books that
    balance each have their own mechanism and their own tests.
 
-More in [Architecture](docs/architecture/README.md), with the reason for each of the 27 decisions.
+More in [Architecture](docs/architecture/README.md), with the reason for each of the 29 decisions.
 
 ### One payment, step by step
 
@@ -134,9 +134,11 @@ keep watch on certificates. A customer or a shop can check a payment on their ow
 | Releases one service at a time | 1 of 13,931 requests had to be sent again during two releases | [Reliability](docs/architecture/reliability.md#releases-nobody-notices) |
 | Finished days stored, today added up live | Reports open quickly and agree with the ledger to the cent | [0022](docs/architecture/0022-reports-are-sums-of-the-ledger.md) |
 | A shop moves to another database cluster while it takes payments, after [Stripe's design](https://stripe.dev/blog/how-stripes-document-databases-supported-99.999-uptime-with-zero-downtime-data-migrations) | A very busy shop can have its own database, and nobody sees the move | [0025](docs/architecture/0025-a-shop-can-change-databases-while-it-sells.md) |
+| Features have switches, for one shop or for all | A feature that misbehaves is off everywhere within half a second, by hand or by itself, and what customers hold still works | [0027](docs/architecture/0027-features-have-switches.md) |
+| Flink reads every card payment and transfer from Kafka, after an idea of [Stripe's](https://stripe.com/gb/blog/the-ml-flywheel-how-we-continually-improve-our-models-to-reduce-card-testing) | Fraud spread over many shops or accounts is seen a second later. No payment waits for it | [0028](docs/architecture/0028-fraud-across-payments.md) |
 | Python without its global lock | Comparing 400,000 items with Stripe takes 0.7 s, 2.4 times faster than on one thread | [Speed](docs/architecture/performance.md#python-without-its-global-lock) |
 | Money rules checked in every order of events, with TLA+ | It found a payout that could have been given back although it was sent, before that ever happened | [Correctness](docs/correctness.md) |
-| A ledger engine of our own, beside the real one, after [TigerBeetle](https://tigerbeetle.com) | It records 13 times as many payments a second as the ledger in the database, is compared with it to the cent, and has to survive 218,000 made-up worlds full of disasters | [0027](docs/architecture/0027-a-ledger-engine-of-our-own.md) |
+| A ledger engine of our own, beside the real one, after [TigerBeetle](https://tigerbeetle.com) | It records 13 times as many payments a second as the ledger in the database, is compared with it to the cent, and has to survive 218,000 made-up worlds full of disasters | [0029](docs/architecture/0029-a-ledger-engine-of-our-own.md) |
 | Queries tested against 20 million pretend rows | One that would read a whole table is refused before it is merged | [`db`](db/README.md) |
 | Self-hosted dashboards, logs and traces | A payment is one trace, and money has a watcher of its own | [Observability](observability/README.md) |
 
@@ -161,6 +163,7 @@ Two questions: can the design go wrong in any order of events, and does the real
 | Killing, freezing and cutting off servers 65 times in 10 minutes, with their clocks set wrong | 5,525 confirmed payments, transfers and refunds. 0 lost, doubled or out of order |
 | Changing the books behind their back, in 10 ways | The [sealed log](docs/architecture/the-books.md) showed every one |
 | Moving a busy shop to another database, 8 times | 0 of 3,938 requests failed. Closed for at most 0.44 seconds |
+| Breaking the fast way of paying on purpose, with 200 buyers waiting | It switched itself off in 0.15 seconds. 16 had to try again, all 200 paid, none twice |
 | Twice the traffic one machine can carry | Payments go first. Others hear "try again" within 0.9 seconds |
 | Random payments, refunds and lost answers against a second set of books | The two agree to the cent |
 | 44 million payments and 202 million ledger lines | Paying takes 112 ms, inside its target. Some pages of the very largest shop miss theirs |
@@ -197,6 +200,7 @@ minutes, because it lives through six months of invented business.
 | --- | --- |
 | Start with an empty platform | `make stack` |
 | Add dashboards, alerts, logs and traces | `make observe` |
+| Add fraud patterns across payments, in Flink | `make stack FRAUD_WATCH=1` |
 | Use the Stripe sandbox (keys in `.env`, see `.env.example`) | `make stack STRIPE=sandbox` |
 | Run on a local Kubernetes cluster | `make kind` |
 | Start only the databases, to work on one service | `make up migrate seed` |
@@ -217,6 +221,7 @@ minutes, because it lives through six months of invented business.
 | Temporal | http://localhost:8233 |
 | Kafka | http://localhost:8081 |
 | Event shapes | http://localhost:8086 |
+| Flink, with `make demo` | http://localhost:8082 |
 | Grafana, with `make observe` | http://localhost:3030 |
 
 </details>
@@ -230,7 +235,7 @@ minutes, because it lives through six months of invented business.
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/repeat-dark.svg"><img src="docs/images/icons/repeat-light.svg" width="20" alt=""></picture> | [`ruby/orchestrator`](ruby/orchestrator) | Workflows: payments, refunds, payouts, disputes, recovery |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/creditcard-dark.svg"><img src="docs/images/icons/creditcard-light.svg" width="20" alt=""></picture> | [`ruby/stripe_bridge`](ruby/stripe_bridge) | The only code that calls Stripe |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/webhook-dark.svg"><img src="docs/images/icons/webhook-light.svg" width="20" alt=""></picture> | [`ruby/webhook_dispatcher`](ruby/webhook_dispatcher), [`ruby/mailer`](ruby/mailer) | Webhooks, emails and notifications |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/search-dark.svg"><img src="docs/images/icons/search-light.svg" width="20" alt=""></picture> | [`python`](python/packages) | Reconciliation, monitoring, load tests, the Stripe stand-in |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/search-dark.svg"><img src="docs/images/icons/search-light.svg" width="20" alt=""></picture> | [`python`](python/packages) | Reconciliation, monitoring, load tests, the Stripe stand-in, and [fraud patterns in Flink](python/fraud_watch) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/browser-dark.svg"><img src="docs/images/icons/browser-light.svg" width="20" alt=""></picture> | [`web`](web) | The website, and its [design notes](web/DESIGN.md) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/layers-dark.svg"><img src="docs/images/icons/layers-light.svg" width="20" alt=""></picture> | [`db`](db), [`proto`](proto) | Migrations, and the contracts between services |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/monitor-dark.svg"><img src="docs/images/icons/monitor-light.svg" width="20" alt=""></picture> | [`sdks`](sdks), [`integrations`](integrations/woocommerce), [`examples`](examples/shop) | Client libraries, the WooCommerce plugin, a sample shop |

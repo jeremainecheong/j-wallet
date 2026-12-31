@@ -54,11 +54,14 @@ module Risk
       store = @store || Store.new(Db.connection)
       facts = store.facts(@given, @ids) or return Unchecked
       attempt = facts.attempt
-      picture = facts.picture.with(rows: store.history(attempt))
+      picture = facts.picture.with(rows: store.history(attempt), live: live(attempt))
       signals = Signals.from(attempt, picture)
       store.note_device(attempt, picture)
       Check.new(attempt, Judge.call(attempt, picture, signals, rules: CustomRules.current), signals:)
     end
+
+    # No pattern says anything about paying from a balance or a shop's payout.
+    def live(attempt) = %w[card_payment transfer].include?(attempt.operation) ? Findings.about(attempt) : {}
 
     def report(check, seconds)
       return if check == Unchecked
