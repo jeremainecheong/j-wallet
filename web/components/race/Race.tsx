@@ -60,7 +60,7 @@ export function Race({ recording }: { recording: Recording }) {
           </Button>
         )}
         <div className={cn("text-vault-muted mt-3 space-y-1 text-sm text-pretty", running && "max-lg:hidden")}>
-          <p>Real runs at their real speed, recorded on a test machine on {day}. Each ledger had it to itself.</p>
+          <p>Real runs at their real speed, recorded on a test machine on {day}, one after the other, with one disk each. Ours now waits for a second machine too, and is about 30% slower.</p>
           <Link href="/engineering#ledger" className="hover:text-vault-foreground inline-block py-1 underline decoration-white/30 underline-offset-4">
             How ours works, and why we do not use it yet
           </Link>

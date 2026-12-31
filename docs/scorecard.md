@@ -225,8 +225,9 @@ added up again: none was wrong. `make engine-bench`, `test/load/ledger_only.rb`
 | Without a copy, free-threaded Python 3.14t | 50,526 (38,586 to 51,077) | 5.5 / 14.4 ms | 230,110 (197,946 to 262,629) | 29.8 / 66.9 ms |
 
 **So about 10 times as many with 300 people paying at once,** and 49 times when payments arrive in lists of a thousand. With the second copy, the default, a payment counts only once
-both logs have it on disk, so [no confirmed payment is lost](correctness.md#the-engine-in-made-up-worlds) when one of the two goes bad. Without it the engine is 13 times as fast as the database, and that is not sure. The two rows of 1 January were measured
-in turns, about a day after the others, on the same kind of machine, which was some 10% faster that day. For the engine the 300 are connections that send one
+both logs have it on disk, so [no confirmed payment is lost](correctness.md#the-engine-in-made-up-worlds) when one of the two goes bad. Without it the engine is 13 times as fast as the database, but the newest payment is on one disk only. The two rows of 1 January were measured
+in turns, about a day after the others, on the same kind of machine, which was some 10% faster that day. A machine's speed also
+changes by itself: three more rounds with the copy, an hour later, gave 45,796 to 47,655. We quote the lower ones. For the engine the 300 are connections that send one
 payment and wait for the answer; for the database they are 4 transactions of 75, without the network, which suits it better. The best the database ever did here, freshly
 warmed up, was 5,899 a second; against that the lists are 39 times. Threads that really run at the same time are worth 3.4 times with 300 people, 1.7 times with lists.
 
@@ -251,7 +252,7 @@ A separate program now does it from finished files.
 processors. Engine and copy shared one
 machine and one disk: with two machines each record also waits for a trip over the network and back.
 
-`/demo/race` plays back two later runs from the same day, on the same kind of machine: how long each took to have 50,000 payments on disk. The middle of three rounds was 13.8 s for CockroachDB (13.2 to 14.3) and 1.2 s for the
+`/demo/race` plays back two runs of 31 December, on the same kind of machine, each writing to one disk (`serve --alone` for the engine): how long each took to have 50,000 payments on disk. The middle of three rounds was 13.8 s for CockroachDB (13.2 to 14.3) and 1.2 s for the
 engine (1.16 to 1.26). `TIMES=FILE GROUP=75 LANES=4 SECONDS=18` before `ledger_only.rb`, and `jwallet-engine bench --connections 300 --each 1 --times FILE`.
 
 ## Moving a busy shop to another database
