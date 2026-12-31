@@ -71,6 +71,18 @@ const IDEAS: Idea[] = [
     seen: () => ({ figure: "0 of 5,525", says: "confirmed payments lost or doubled while 65 things broke. Not from this server: see below for what it ran on." }),
   },
   {
+    title: "A made-up world for every bad day",
+    text: [
+      "We also built a small ledger of our own, to see how far that goes. It lives in invented worlds, each made from one number: the power fails in the middle of a sentence, the disk forgets a page, messages arrive twice or not at all. The same number always gives the same day, so a mistake can be watched again from the start.",
+      "One world in 22,000 caught us out. A second copy of the books was told about a payment a few thousandths of a second too early. No ordinary test would have waited for that day.",
+    ],
+    credits: [
+      { title: "Simulation and Testing", by: "FoundationDB", href: "https://apple.github.io/foundationdb/testing.html" },
+      { title: "TigerBeetle", by: "TigerBeetle", href: "https://docs.tigerbeetle.com/" },
+    ],
+    seen: () => ({ figure: "14 of 14", says: "mistakes we put into it on purpose were noticed. It runs beside the real books, and no payment here depends on it." }),
+  },
+  {
     title: "Stand in line, in the same order",
     text: [
       "Two payments that touch the same two wallets could each hold one and wait for the other for ever. Ours always lock the wallet with the lower number first, so that cannot happen: they queue instead.",

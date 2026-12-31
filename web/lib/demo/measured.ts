@@ -20,6 +20,14 @@ export const MEASURED: Measured[] = [
     when: "30 December 2026",
   },
   {
+    figure: "50,526 a second",
+    what: "payments written down by a ledger we built ourselves, where the database managed 3,770",
+    how: "It keeps balances in memory and does nothing but keep the books, so this is not how fast a whole payment is. Each one is on disk before anybody hears yes. 300 people at once, middle of three rounds, every balance added up again. It runs beside the real books to be compared with them, and nothing depends on it.",
+    command: "make engine-bench",
+    on: "cloud",
+    when: "31 December 2026",
+  },
+  {
     figure: "0 of 5,525",
     what: "confirmed payments lost, doubled or out of order while we broke 65 things in 10 minutes",
     how: "Servers killed, frozen and cut off from each other, clocks set wrong. A judge then compared what every customer was told with the books: 18,883 balances and 31,812 refusals as well. Four mistakes put in on purpose were all caught.",
