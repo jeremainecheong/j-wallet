@@ -79,7 +79,7 @@ export function WalletNav({ view, onChange, onScan }: { view: WalletView; onChan
                 aria-current={active ? "page" : undefined}
                 onClick={() => (scan ? onScan() : onChange(item))}
                 className={cn(
-                  "focus-visible:ring-ring/50 relative flex h-16 w-full flex-col items-center justify-center gap-1 rounded-xl text-[0.7rem] font-medium outline-none focus-visible:ring-[3px] big-text:text-[0.55rem]",
+                  "focus-visible:ring-ring/50 relative flex h-16 w-full flex-col items-center justify-center gap-1 rounded-xl text-xs font-medium outline-none focus-visible:ring-[3px] big-text:text-[0.55rem]",
                   "transition-colors duration-150 md:h-14 md:flex-row md:text-[0.95rem]",
                   scan
                     ? "md:bg-foreground md:text-background md:hover:bg-foreground/85 md:my-2 md:h-10 md:gap-2 md:rounded-full md:px-5"

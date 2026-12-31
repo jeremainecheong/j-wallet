@@ -146,7 +146,10 @@ export function WalletHome() {
       <div className="mx-auto max-w-md space-y-4">
         <div className="rise-in px-2 text-center">
           <StruckCoin name="Fern & Field" size={440} className="mx-auto size-44" />
-          <h1 className="font-display mt-6 text-[2.6rem] leading-[1.02]">Pay as usual. Get one free.</h1>
+          <h1 className="font-display mt-6 text-[2.6rem] leading-[1.02]">Pay as usual.
+            <br />
+            Get one free.
+          </h1>
           <p className="text-muted-foreground mx-auto mt-3 mb-8 max-w-xs text-pretty">Stamps and cash back from every jwallet shop, in one place on your phone. Test money only.</p>
         </div>
         <SignInCard title="Open your wallet" onSignedIn={reload} />

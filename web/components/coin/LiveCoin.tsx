@@ -118,7 +118,7 @@ export function LiveCoin({ names, name, className }: { names: readonly string[];
 
   return (
     <div aria-hidden className={cn("relative aspect-square", className)}>
-      <span className="absolute inset-x-[16%] -bottom-[3%] h-[7%] rounded-[50%] bg-black/25 blur-2xl dark:hidden" />
+      <span className="absolute inset-x-[24%] bottom-0 h-[4%] rounded-[50%] bg-black/25 blur-xl dark:hidden" />
       <Image src="/art/coin.webp" alt="" width={1200} height={1200} priority sizes="(min-width: 1024px) 560px, 88vw" className={cn("relative size-full", live && "invisible")} />
       <canvas ref={canvas} className={cn("absolute inset-0 size-full", !live && "opacity-0")} />
     </div>

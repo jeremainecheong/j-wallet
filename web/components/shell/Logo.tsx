@@ -49,7 +49,7 @@ export function Lockup({ className }: { className?: string }) {
 
 export function Logo({ className, href = "/", suffix }: { className?: string; href?: string; suffix?: string }) {
   return (
-    <Link href={href} className={cn("flex items-center gap-2", className)}>
+    <Link href={href} className={cn("flex min-h-11 items-center gap-2", className)}>
       <Lockup />
       <span className="sr-only">jwallet </span>
       {suffix && <span className="text-sm font-normal opacity-70 big-text:sr-only">{suffix}</span>}

@@ -66,7 +66,7 @@ export function SpendWeek({ entries, hasOlder, currency, onMonths }: { entries: 
       </div>
       <div className="mt-2 flex min-h-6 items-center justify-between gap-3 text-xs big-text:flex-wrap">
         <p className="text-muted-foreground">{!week.complete ? "Counts your latest 50 movements only." : !total && "Pay a shop and it shows up here."}</p>
-        <button type="button" onClick={onMonths} className="focus-visible:ring-ring/50 shrink-0 rounded-md py-1 font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-[3px]">
+        <button type="button" onClick={onMonths} className="focus-visible:ring-ring/50 -my-2 inline-flex min-h-9 shrink-0 items-center rounded-md font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-[3px]">
           Months and budgets
         </button>
       </div>

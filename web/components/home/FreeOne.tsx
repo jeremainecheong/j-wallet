@@ -51,7 +51,7 @@ export function FreeOne() {
             </div>
           ))}
         </dl>
-        <Link href="/pricing" className="group inline-flex w-fit items-center gap-2 rounded-full font-medium underline-offset-4 hover:underline">
+        <Link href="/pricing" className="group inline-flex min-h-11 w-fit items-center gap-2 rounded-full font-medium underline-offset-4 hover:underline">
           See the prices <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
         </Link>
       </div>
