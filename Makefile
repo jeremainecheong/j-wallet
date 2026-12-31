@@ -14,7 +14,7 @@ DEMO    := DEMO_UTC_OFFSET=$${DEMO_UTC_OFFSET:-$$(date +%z)} docker compose -f d
 LOADGEN := ADMIN_DATABASE_URL=$${ADMIN_DATABASE_URL:-postgresql://root@localhost:26257/jwallet?sslmode=disable} \
            CORE_TOKEN_LOADGEN=$${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}
 
-.PHONY: up down reset demo stack stack-down observe kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down lint security tamper-drill
+.PHONY: up down reset demo stack stack-down observe kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down cells-up cells-specs cells-break cells-busy cells-down lint security tamper-drill
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -162,6 +162,21 @@ move-kills:    ## the same while the mover is killed at every step, and core now
 
 move-down:     ## delete the two clusters
 	test/move/run.sh down
+
+cells-up:      ## three cells of jwallet, each with a database of its own (test/cells/README.md)
+	test/cells/run.sh up
+
+cells-specs:   ## the specs that need several cells (needs make cells-up)
+	test/cells/run.sh specs
+
+cells-break:   ## break one cell in three ways: do customers of the others notice? (needs make cells-up)
+	test/cells/run.sh break
+
+cells-busy:    ## overload one cell: do shops leave it by themselves? (needs make cells-up)
+	test/cells/run.sh busy
+
+cells-down:    ## delete the three databases
+	test/cells/run.sh down
 
 lint:
 	cd ruby && bundle exec rubocop . ../sdks
