@@ -94,8 +94,8 @@ module Jwallet
         # DatabaseErrors stays last: it may run a call twice, and gRPC would skip
         # whatever came after it the second time. FeatureWatch comes before
         # RightCell: asking in the wrong cell is no fault of a feature.
-        interceptors = [Telemetry::Grpc::ServerInterceptor.new, auth, Reserve.new, RequestOrigin.new, FeatureWatch.new, RightCell.new,
-                        DatabaseErrors.new]
+        interceptors = [Telemetry::Grpc::ServerInterceptor.new, auth, Reserve.new, RequestOrigin.new, FeatureWatch.new,
+                        RightCell.new, DatabaseErrors.new]
         @server = GRPC::RpcServer.new(pool_size: Core.threads, poll_period: DRAIN_SECONDS, interceptors:,
                                       server_args: CONNECTIONS)
         @health = Grpc::Health::Checker.new

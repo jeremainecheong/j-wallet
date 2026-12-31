@@ -56,9 +56,6 @@ end
 
 RSpec.configure do |config|
   config.include CellHelpers, :cells
-  config.around(:each, :cells) do |example|
-    next example.skip = "CELL_DATABASES is not set (test/cells/README.md)" if CellHelpers.urls.empty?
-
-    in_cell("a") { example.run }
-  end
+  config.before(:each, :cells) { skip "CELL_DATABASES is not set (test/cells/README.md)" if CellHelpers.urls.empty? }
+  config.around(:each, :cells) { |example| CellHelpers.urls.empty? ? example.run : in_cell("a") { example.run } }
 end
