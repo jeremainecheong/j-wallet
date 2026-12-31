@@ -62,11 +62,7 @@ module Risk
   class << self
     attr_writer :mode, :observer
 
-    def mode
-      @mode ||= ENV.fetch("RISK_MODE", "").then { it.empty? ? "enforce" : it }.tap do |mode|
-        raise ArgumentError, "RISK_MODE must be one of #{MODES.join(', ')}" unless MODES.include?(mode)
-      end
-    end
+    def mode = Fiber[:jwallet_risk_mode] || (@mode ||= configured)
 
     # Told about each check (operation:, action:, degraded:, seconds:), each
     # error that made one fall back, and how many could not be saved. The
@@ -76,11 +72,20 @@ module Risk
     # Runs the block with another mode. For history that is written in bulk
     # (the demo) and for specs. Not per thread.
     def with_mode(mode)
-      before = self.mode
+      before = @mode
       @mode = mode
       yield
     ensure
       @mode = before
+    end
+
+    # Acts on the answers in this block only, whatever everybody else does.
+    def enforcing
+      before = Fiber[:jwallet_risk_mode]
+      Fiber[:jwallet_risk_mode] = "enforce"
+      yield
+    ensure
+      Fiber[:jwallet_risk_mode] = before
     end
 
     def origin = Fiber[:jwallet_risk_origin] || NOWHERE
@@ -91,6 +96,14 @@ module Risk
       yield
     ensure
       Fiber[:jwallet_risk_origin] = before
+    end
+
+    private
+
+    def configured
+      ENV.fetch("RISK_MODE", "").then { it.empty? ? "enforce" : it }.tap do |mode|
+        raise ArgumentError, "RISK_MODE must be one of #{MODES.join(', ')}" unless MODES.include?(mode)
+      end
     end
   end
 
