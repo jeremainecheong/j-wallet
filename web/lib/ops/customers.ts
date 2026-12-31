@@ -3,6 +3,7 @@
 // and the timeline's in ruby/gems/jwallet-ops.
 import { disputeReason, disputeStatus, orderStatus, payoutStatus, refundReason } from "@/lib/merchant/words";
 import { TIER_LABEL } from "@/lib/identity";
+import { featurePath, isFeatureKey } from "./features";
 import { formatMoney, humanize, isUuid } from "./format";
 import type { TimelineEvent } from "./queries";
 
@@ -49,9 +50,10 @@ export const kindLabel = ({ kind, mode }: { kind: CustomerKind; mode: string }) 
 export const isCustomerKind = (kind: string): kind is CustomerKind => kind === "buyer" || kind === "merchant";
 export const customerPath = (kind: CustomerKind, id: string) => `/customers/${kind}/${id}`;
 
-// "buyer:<id>" and "merchant:<id>", as the audit log writes them.
+// "buyer:<id>", "merchant:<id>" and "feature:<key>", as the audit log writes them.
 export function pathOfTarget(target: string | null): string | null {
   const [kind, id] = (target ?? "").split(":");
+  if (kind === "feature" && isFeatureKey(id ?? "")) return featurePath(id);
   return isCustomerKind(kind) && isUuid(id) ? customerPath(kind, id) : null;
 }
 

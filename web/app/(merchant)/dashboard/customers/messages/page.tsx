@@ -5,6 +5,7 @@ import { ArtIcon } from "@/components/art-icons";
 import { AutomaticMessages } from "@/components/customers/AutomaticMessages";
 import { ChevronLeft, Send } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
+import { SwitchedOff } from "@/components/merchant/SwitchedOff";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { Can } from "@/components/team/Can";
 import { Time } from "@/components/Time";
@@ -39,6 +40,7 @@ export default function MessagesPage() {
           </Can>
         }
       />
+      <SwitchedOff feature="customer_messages" />
       <Suspense fallback={<Skeleton aria-busy="true" aria-label="Loading" className="h-[34rem] rounded-[2rem]" />}>
         <WithMerchant>{() => Messages()}</WithMerchant>
       </Suspense>
