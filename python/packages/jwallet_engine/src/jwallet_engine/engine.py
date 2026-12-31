@@ -147,5 +147,6 @@ class Engine:
         for it in write.requests:
             codes = self.books.apply(it.kind, it.rows)
             replies.append((it.who, wire.frame(it.kind | wire.ANSWERED, it.number, wire.answers(write.number, codes))))
-        self.books.moment = write.number
+        if write.requests:
+            self.books.moment = write.number
         return replies
