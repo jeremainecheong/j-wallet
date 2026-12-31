@@ -21,6 +21,9 @@ module Placement
     ROOM = 0.55
     # A shop goes home when home would not be busier than this with it.
     CALM = 0.40
+    # The part of a shop's work that goes with it. The rest is money leaving the wallets of its
+    # customers here, and that stays. Measured with customers from all cells: about two thirds go.
+    GOES = 0.7
     # A move that makes less difference than this is not worth making.
     WORTH = 0.04
     # What every move costs, however small the shop, in rows.
@@ -42,7 +45,7 @@ module Placement
         move = choices(own, others, shops).find(&) or break moves
         moves << move
         shops = shops.reject { it.id == move.shop.id }
-        own = own.with(busy: own.busy - move.shop.busy)
+        own = own.with(busy: own.busy - (move.shop.busy * GOES))
         others = others.map { it.name == move.to ? it.with(busy: it.busy + move.shop.busy) : it }
       end
     end
@@ -55,7 +58,7 @@ module Placement
     def choices(own, others, shops)
       moves = shops.product(others).filter_map do |shop, to|
         arrives = to.busy + shop.busy
-        relief = own.busy - [own.busy - shop.busy, arrives].max
+        relief = own.busy - [own.busy - (shop.busy * GOES), arrives].max
         Move.new(shop:, to: to.name, relief:) if arrives <= ROOM && relief >= WORTH
       end
       moves.sort_by { |move| -move.relief / (START + move.shop.rows) }

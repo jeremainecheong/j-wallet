@@ -16,8 +16,9 @@ module Placement
     WINDOW = 20       # seconds of orders that say how busy a shop is
     OLD = 45          # seconds until a cell's figure is no longer believed
     HOLD = 60         # seconds that room is kept for a shop
-    # Seconds of trouble before a shop leaves, so that a short rush moves nobody.
-    PATIENCE = Float(ENV.fetch("CELL_PATIENCE_SECONDS", "15"))
+    # Seconds whose average says how busy the cell is, so that a short rush moves nobody and a
+    # quiet moment in a long one does not start the wait again.
+    PATIENCE = Float(ENV.fetch("CELL_PATIENCE_SECONDS", "20"))
     # Seconds a shop stays where it was sent, at least.
     STAY = Float(ENV.fetch("CELL_STAY_SECONDS", "600"))
     # What a database does with no customers at all is nobody's share.
@@ -31,6 +32,7 @@ module Placement
       @say = say
       @clock = clock
       @looked_at = -EVERY
+      @figures = []
       @stuck = {}
     end
 
@@ -39,7 +41,7 @@ module Placement
       return if @clock.call - @looked_at < EVERY
 
       @looked_at = @clock.call
-      busy = @busy.call or return
+      busy = average(@busy.call || return)
       note(busy)
       shops = Plan.wanted(@home)
       # The next are chosen when it shows what the last ones did.
@@ -54,8 +56,16 @@ module Placement
     def note(busy)
       row = { busy:, at: Sequel::CURRENT_TIMESTAMP }
       @home[LOAD].insert_conflict(target: :cluster, update: row).insert(cluster: Clusters.own_name, **row)
-      @hot_since = busy > Balance::HOT ? @hot_since || @clock.call : nil
     end
+
+    def average(busy)
+      @figures.shift while @figures.any? && @figures.first[0] < @clock.call - PATIENCE
+      @figures << [@clock.call, busy]
+      @figures.sum(&:last) / @figures.size
+    end
+
+    # Whether the average is one of enough seconds.
+    def sure? = @clock.call - @figures.first[0] > PATIENCE - EVERY - 1
 
     def under_way?(shops)
       settling = shops.any? { it[:automatic] && it[:decided_at] > Time.now - WINDOW }
@@ -63,7 +73,7 @@ module Placement
     end
 
     def relieve(busy)
-      return if @hot_since.nil? || @clock.call - @hot_since < PATIENCE
+      return unless busy > Balance::HOT && sure?
 
       own = Balance::Cell.new(name: Clusters.own_name, busy:)
       moves = Balance.plan(own, cells_with_figures, shops_here(busy)) { free?(it.shop.id) && room?(it) }
@@ -73,7 +83,8 @@ module Placement
         Plan.new(@home, move.shop.id).move(move.to, why: format("%s was %d%% busy", own.name, busy * 100))
         @say.call("balance.sent", merchant_id: move.shop.id, to: move.to, busy: busy.round(2), share: move.shop.busy.round(3))
       end
-      @hot_since = nil
+      # What was measured before says nothing about the cell without them.
+      @figures.clear
     end
 
     def bring_home(busy, shops)

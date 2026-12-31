@@ -33,7 +33,7 @@ class Drill
   WALLET = 10_000_000
   # customers: how many arrive each second in each cell. local: how many of a hundred have their wallet in
   # the cell they shop in.
-  SIZES = { "break" => { shops: 3, customers: 6, local: 80 }, "busy" => { shops: 8, customers: 3, local: 60 } }.freeze
+  SIZES = { "break" => { shops: 3, customers: 6, local: 80 }, "busy" => { shops: 8, customers: 3, local: 34 } }.freeze
   BROKEN = URLS.keys.first
 
   def initialize(mode)

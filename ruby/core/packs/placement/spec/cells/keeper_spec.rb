@@ -85,7 +85,7 @@ RSpec.describe Placement::Keeper, :cells, :db do
     expect(plans.values.uniq).to eq(%w[b])
 
     @busy = 0.1
-    look
+    look(times: 5)
     expect(plans).to eq(shops[0] => "a", shops[1] => "b")
   end
 
