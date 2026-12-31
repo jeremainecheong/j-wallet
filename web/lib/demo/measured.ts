@@ -40,6 +40,15 @@ export const MEASURED: Measured[] = [
     when: "29 December 2026",
   },
   {
+    id: "thief",
+    figure: "95 of 95",
+    what: "hidden patterns found while we killed the program that looks for them, and nobody else accused",
+    how: "Two runs with thieves among ordinary payments, while Flink’s worker, its manager and Kafka were each killed. A crash makes it late, and it forgets nothing. On a quiet day core knows about a second after the last transfer of a chain: 0.96 s in the middle of 40 tries, 1.8 s for the slowest two. The thieves are our own invention, so this says that the patterns work, not how much real fraud there would be.",
+    command: "make fraud-drill",
+    on: "cloud",
+    when: "1 January 2027",
+  },
+  {
     id: "torture",
     figure: "0 of 5,525",
     what: "confirmed payments lost, doubled or out of order while we broke 65 things in 10 minutes",

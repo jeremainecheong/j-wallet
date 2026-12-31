@@ -2,13 +2,14 @@ import Link from "next/link";
 import { ArrowRight } from "@/components/icons";
 import { FollowSale } from "./FollowSale";
 import { People } from "./People";
-import { Across, Drawing, Rosette, Seals, Trip } from "./drawings";
+import { Across, Chain, Drawing, Rosette, Seals, Trip } from "./drawings";
 import { Row } from "./Row";
 
 // The machinery behind the app, a page for each part of it.
 const PAGES = [
   { href: "/engineering", title: "Engineering marvels", text: "The map of every part, and what keeps it right, fast and open.", drawing: <Trip /> },
   { href: "/demo/engine", title: "The engine", text: "Up to 500 payments at once, four ways to make them go wrong.", drawing: <Rosette /> },
+  { href: "/demo/thief", title: "The thief", text: "Steal $240, pass it on and see who notices.", drawing: <Chain /> },
   { href: "/books", title: "The sealed record", text: "Check a real payment on your own device.", drawing: <Seals /> },
   { href: "/demo/move", title: "The shop move", text: "The whole recording, there and back.", drawing: <Across /> },
 ];

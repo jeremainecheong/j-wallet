@@ -16,8 +16,8 @@ export const ui = {
     "w-full caption-bottom text-sm [&_thead_tr]:border-b [&_th]:text-muted-foreground [&_th]:h-10 [&_th]:px-4 [&_th]:text-left [&_th]:align-middle [&_th]:text-[0.7rem] [&_th]:font-semibold [&_th]:tracking-[0.08em] [&_th]:uppercase [&_th]:whitespace-nowrap [&_th.tabular]:text-right [&_td]:px-4 [&_td]:py-3 [&_td]:align-top [&_tbody_tr]:border-b [&_tbody_tr]:border-border/60 [&_tbody_tr:last-child]:border-0 [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-accent/40 [&_a]:text-primary [&_a]:underline-offset-4 [&_a:hover]:underline",
   dl: "grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[12rem_1fr] [&_dt]:text-muted-foreground [&_dd]:min-w-0 [&_dd]:break-all [&_a]:text-primary [&_a:hover]:underline",
   tabs: "bg-muted text-muted-foreground inline-flex h-10 w-fit items-center rounded-full p-1",
-  tab: "hover:text-foreground inline-flex h-full items-center rounded-full px-4 text-sm font-medium transition-colors",
-  tabActive: "bg-vault text-gold inline-flex h-full items-center rounded-full px-4 text-sm font-medium shadow-sm",
+  tab: "hover:text-foreground inline-flex h-full items-center rounded-full px-4 max-[22rem]:px-3 text-sm font-medium transition-colors",
+  tabActive: "bg-vault text-gold inline-flex h-full items-center rounded-full px-4 max-[22rem]:px-3 text-sm font-medium shadow-sm",
   tiles:
     "grid gap-4 sm:grid-cols-2 lg:grid-cols-4 [&>*:first-child]:bg-vault [&>*:first-child]:ring-foil [&>*:first-child]:border-0 [&>*:first-child_*]:text-vault-foreground [&>*:first-child>div:first-child]:text-gold",
   tile: "bg-card border-border/70 space-y-2 rounded-3xl border p-6",
