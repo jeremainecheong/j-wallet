@@ -1,0 +1,60 @@
+{
+  "description": "The invoice or quote as it was when the event happened.",
+  "type": "object",
+  "required": ["id", "object", "kind", "status", "number", "customer_name", "customer_email", "currency", "total", "amount_paid", "amount_remaining", "due_on", "created"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "object": {
+      "type": "string",
+      "const": "invoice"
+    },
+    "kind": {
+      "type": "string",
+      "x-values": ["invoice", "quote"]
+    },
+    "status": {
+      "description": "What just happened to it.",
+      "type": "string",
+      "x-values": ["sent", "part_paid", "paid", "cancelled", "accepted", "declined"]
+    },
+    "number": {
+      "description": "Such as INV-0042.",
+      "type": "string"
+    },
+    "customer_name": {
+      "type": "string"
+    },
+    "customer_email": {
+      "type": ["string", "null"]
+    },
+    "currency": {
+      "description": "Three lower-case letters.",
+      "type": "string",
+      "pattern": "^[a-z]{3}$"
+    },
+    "total": {
+      "description": "In the smallest unit of the currency.",
+      "type": "integer"
+    },
+    "amount_paid": {
+      "description": "Paid so far.",
+      "type": "integer"
+    },
+    "amount_remaining": {
+      "description": "Left to pay.",
+      "type": "integer"
+    },
+    "due_on": {
+      "description": "The last day to pay, or to accept a quote.",
+      "type": "string",
+      "format": "date"
+    },
+    "created": {
+      "description": "Unix time in seconds.",
+      "type": "integer"
+    }
+  }
+}

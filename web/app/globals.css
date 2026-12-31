@@ -771,3 +771,74 @@ body:has(.poster) {
     }
   }
 }
+
+/* The map (/demo/map): a payment walks along a wire, the wire stays lit behind it, and the part it reaches lights up.
+   --turn is when its leg begins, --leg how long it takes, --arrives when it is at this part. */
+.map-tile {
+  border-color: oklch(1 0 0 / 0.16);
+  background: oklch(0.19 0 0);
+  color: oklch(0.72 0 0);
+  transition: border-color 0.5s, color 0.5s;
+}
+.map-tile[data-state="been"] {
+  border-color: oklch(1 0 0 / 0.6);
+  color: oklch(0.98 0 0);
+}
+.map-tile[data-state="now"] {
+  animation: map-arrive 0.35s var(--arrives, 0ms) ease-out both;
+}
+@keyframes map-arrive {
+  to {
+    border-color: oklch(1 0 0);
+    background: oklch(0.98 0 0);
+    color: oklch(0.14 0 0);
+    box-shadow: 0 0 0 0.4rem oklch(1 0 0 / 0.1), 0 0 3.5rem oklch(1 0 0 / 0.35);
+  }
+}
+.map-fill,
+.map-fill-back {
+  stroke-dasharray: 1;
+  animation: map-fill var(--leg) var(--turn) linear both;
+}
+.map-fill-back {
+  --from: -1;
+}
+@keyframes map-fill {
+  from {
+    stroke-dashoffset: var(--from, 1);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.map-comet {
+  stroke-dasharray: 0.0001 2;
+  filter: drop-shadow(0 0 6px oklch(1 0 0 / 0.9));
+  animation: map-comet var(--leg) var(--turn) linear both;
+}
+.map-back {
+  animation-direction: reverse;
+}
+@keyframes map-comet {
+  0% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+  6%,
+  94% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-tile[data-state="now"],
+  .map-fill,
+  .map-fill-back,
+  .map-comet {
+    animation-duration: 1ms;
+    animation-delay: 0ms;
+  }
+}

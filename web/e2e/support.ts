@@ -83,8 +83,7 @@ export async function payByCard(buyer: Page, total: string) {
 // Through the demo's doors, as one of the people already living there.
 export async function enterDemo(page: Page, role: "buyer" | "merchant" | "operator") {
   await page.goto("/demo");
-  const doors = page.locator("article").getByRole("button");
-  await doors.nth(["buyer", "merchant", "operator"].indexOf(role)).click();
+  await page.getByRole("button", { name: { buyer: "Ines Calder", merchant: "Fern & Field", operator: "Nadia Brook" }[role] }).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/demo"), { timeout: 30_000 });
 }
 

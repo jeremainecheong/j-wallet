@@ -1,0 +1,66 @@
+{
+  "description": "The order as it was when the event happened.",
+  "type": "object",
+  "required": ["id", "object", "amount", "currency", "intent", "status", "merchant_reference", "payment_link", "invoice", "discount", "created"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "object": {
+      "type": "string",
+      "const": "order"
+    },
+    "amount": {
+      "description": "What the buyer pays, after any discount, in the smallest unit of the currency.",
+      "type": "integer"
+    },
+    "currency": {
+      "description": "Three lower-case letters.",
+      "type": "string",
+      "pattern": "^[a-z]{3}$"
+    },
+    "intent": {
+      "description": "authorize waits for the shop to capture.",
+      "type": "string",
+      "x-values": ["capture", "authorize"]
+    },
+    "status": {
+      "description": "At that moment.",
+      "type": "string",
+      "x-values": ["created", "approved", "completed", "voided"]
+    },
+    "merchant_reference": {
+      "description": "The shop's own order number, or empty.",
+      "type": "string"
+    },
+    "payment_link": {
+      "description": "The payment link it was made from.",
+      "type": ["string", "null"],
+      "format": "uuid"
+    },
+    "invoice": {
+      "description": "The invoice it pays, or a part of it.",
+      "type": ["string", "null"],
+      "format": "uuid"
+    },
+    "discount": {
+      "description": "The discount code the buyer used.",
+      "type": ["object", "null"],
+      "required": ["code", "amount"],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "amount": {
+          "description": "Already taken off the order's amount.",
+          "type": "integer"
+        }
+      }
+    },
+    "created": {
+      "description": "Unix time in seconds.",
+      "type": "integer"
+    }
+  }
+}

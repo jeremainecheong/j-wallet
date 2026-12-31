@@ -4,6 +4,9 @@ require "jwallet/telemetry/grpc"
 
 Jwallet::Telemetry.setup("edge-api") unless Rails.env.test?
 Jwallet::Telemetry::Grpc.instrument_clients!
+ActiveSupport::Notifications.monotonic_subscribe(/\Acache_(read|write|increment|delete)\.active_support\z/) do |*event|
+  CacheSpans.record(*event)
+end
 
 # Ready means core answers; a merchant or buyer request can do nothing without it.
 Jwallet::Telemetry::Health.check("core") do

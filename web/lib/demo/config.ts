@@ -21,13 +21,12 @@ export type DemoEvent = {
 /** shared: strangers are in the same world, so nobody gets to start it over. */
 export type DemoLive = DemoStatus & { shared: boolean; cursor: number; events: DemoEvent[] };
 
-export const PERSONAS: Record<DemoRole, { name: string; title: string; home: string; pitch: string; enter: string; /** What they came to see: their pages with the most to find. */ tries: { text: string; href: string }[] }> = {
+export const PERSONAS: Record<DemoRole, { name: string; title: string; home: string; pitch: string; /** What they came to see: their pages with the most to find. */ tries: { text: string; href: string }[] }> = {
   buyer: {
     name: "Ines Calder",
-    title: "The regular",
+    title: "a customer",
     home: "/wallet",
-    pitch: "See how close the next free visit is, scan a shop's code to pay, and look back over six months of regular haunts.",
-    enter: "Open their wallet",
+    pitch: "A wallet with six months of buying in it.",
     tries: [
       { text: "Order ahead from the shop", href: "/s/fern-and-field" },
       { text: "Split a bill with friends", href: "/wallet?view=requests" },
@@ -37,10 +36,9 @@ export const PERSONAS: Record<DemoRole, { name: string; title: string; home: str
   },
   merchant: {
     name: "Fern & Field",
-    title: "The shop",
+    title: "the shop",
     home: "/dashboard/rewards",
-    pitch: "See who keeps coming back, what their rewards cost, and what they spend. Then ring up a sale of your own.",
-    enter: "Open the dashboard",
+    pitch: "The dashboard and the till: sales, regulars, rewards.",
     tries: [
       { text: "Ring up a sale at the till", href: "/till" },
       { text: "Find the regulars who stopped coming", href: "/dashboard/customers" },
@@ -50,10 +48,9 @@ export const PERSONAS: Record<DemoRole, { name: string; title: string; home: str
   },
   operator: {
     name: "Nadia Brook",
-    title: "The back office",
+    title: "the back office",
     home: "/recon",
-    pitch: "Look behind the counter: every payment checked for fraud, every dollar traced, every dispute followed to its end.",
-    enter: "Open the console",
+    pitch: "Fraud, disputes, and where every dollar went.",
     tries: [
       { text: "Read what gave a thief away", href: "/risk?view=settled" },
       { text: "Try a new fraud rule on six months", href: "/risk/rules" },

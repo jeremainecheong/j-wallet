@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "billing.invoice_paid",
+  "description": "A business paid for its jwallet plan.",
+  "type": "object",
+  "required": ["account_id", "billing_merchant_id", "invoice_id", "number", "description", "invoice_url", "amount_minor", "currency"],
+  "properties": {
+    "account_id": {
+      "description": "The billing account.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "billing_merchant_id": {
+      "description": "One shop of the account.",
+      "type": ["string", "null"],
+      "format": "uuid"
+    },
+    "invoice_id": {
+      "description": "Stripe's id.",
+      "type": "string"
+    },
+    "number": {
+      "type": ["string", "null"]
+    },
+    "description": {
+      "type": "string"
+    },
+    "invoice_url": {
+      "type": ["string", "null"]
+    },
+    "amount_minor": {
+      "description": "In the smallest unit of the currency.",
+      "type": "integer"
+    },
+    "currency": {
+      "description": "Three upper-case letters.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    }
+  }
+}

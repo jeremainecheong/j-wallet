@@ -51,9 +51,39 @@ services:
     environment:
       KAFKA_CLUSTERS_0_NAME: local
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:19092
+      KAFKA_CLUSTERS_0_SCHEMAREGISTRY: http://schema-registry:8080/apis/ccompat/v7
     depends_on:
       kafka:
         condition: service_healthy
+
+  # The shape of every event in Kafka, for whoever reads them (ADR 0026). It keeps them in Kafka itself.
+  # Nothing needs it to run: services check events with their own copy of the shapes.
+  schema-registry:
+    image: apicurio/apicurio-registry:3.4.1
+    ports:
+      - "8086:8080"
+    environment:
+      APICURIO_STORAGE_KIND: kafkasql
+      APICURIO_KAFKASQL_BOOTSTRAP_SERVERS: kafka:19092
+      JAVA_OPTS_APPEND: -Xmx256m
+    depends_on:
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:9000/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 40
+
+  # make event-shapes
+  event-shapes:
+    image: ruby:4.0.10-slim
+    profiles: [tools]
+    command: ["ruby", "/shared/bin/event-registry", "publish"]
+    environment:
+      SCHEMA_REGISTRY_URL: http://schema-registry:8080/apis/ccompat/v7
+    volumes:
+      - ../../ruby/gems/jwallet-shared:/shared:ro
 
   redis:
     image: redis:8.6.9-alpine

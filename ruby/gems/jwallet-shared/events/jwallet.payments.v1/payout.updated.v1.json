@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "payout.updated",
+  "description": "An instant payout carries on as a standard one, without its fee.",
+  "type": "object",
+  "required": ["payout_id", "merchant_id", "amount_minor", "currency", "method", "fee_minor", "waived_fee_minor", "failure_code"],
+  "properties": {
+    "payout_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "merchant_id": {
+      "description": "The shop.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "amount_minor": {
+      "description": "In the smallest unit of the currency.",
+      "type": "integer"
+    },
+    "currency": {
+      "description": "Three upper-case letters.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "method": {
+      "type": "string",
+      "x-values": ["standard", "instant"]
+    },
+    "fee_minor": {
+      "description": "In the smallest unit of the currency.",
+      "type": "integer"
+    },
+    "waived_fee_minor": {
+      "description": "In the smallest unit of the currency.",
+      "type": "integer"
+    },
+    "failure_code": {
+      "description": "Why it could not go instantly.",
+      "type": ["string", "null"]
+    }
+  }
+}

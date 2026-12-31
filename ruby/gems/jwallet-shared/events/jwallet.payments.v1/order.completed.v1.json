@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "order.completed",
+  "description": "An order is paid in full.",
+  "type": "object",
+  "required": ["merchant_id", "order", "payment_id"],
+  "properties": {
+    "merchant_id": {
+      "description": "The shop.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "order": {
+      "$ref": "shared/order.json"
+    },
+    "payment_id": {
+      "description": "The payment that completed it.",
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

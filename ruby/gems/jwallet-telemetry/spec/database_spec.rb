@@ -6,6 +6,7 @@ RSpec.describe Jwallet::Telemetry::Database do
   after do
     Jwallet::Shared::Db.observer = nil
     Jwallet::Shared::Outbox.trace_context = nil
+    Jwallet::Shared::Outbox.on_held = nil
   end
 
   # Fails with a serialization conflict the first `conflicts` times.
@@ -41,5 +42,16 @@ RSpec.describe Jwallet::Telemetry::Database do
     header, context = Jwallet::Telemetry::Tracing.in_span("request") { |span| [Jwallet::Shared::Outbox.traceparent, span.context] }
     expect(header).to eq("00-#{context.hex_trace_id}-#{context.hex_span_id}-01")
     expect(Jwallet::Shared::Outbox.traceparent).to be_nil
+  end
+
+  it "counts an event that was held, and logs what is wrong with it" do
+    held = -> { Jwallet::Telemetry::Metrics::EVENTS_HELD.get(labels: { event_type: "order.paid" }) }
+    before = held.call
+    allow(Jwallet::Telemetry.logger).to receive(:error)
+    Jwallet::Shared::Outbox.on_held.call(topic: "jwallet.payments.v1", event_type: "order.paid",
+                                         problems: ["/a is missing", "/b is missing"])
+    expect(held.call).to eq(before + 1)
+    expect(Jwallet::Telemetry.logger).to have_received(:error)
+      .with(hash_including(event: "outbox.event_held", event_type: "order.paid", problems: "/a is missing; /b is missing"))
   end
 end

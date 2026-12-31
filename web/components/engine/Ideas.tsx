@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronDownIcon } from "@/components/icons";
 import type { Burst } from "@/lib/demo/burst";
 
 const count = (n: number) => n.toLocaleString("en-US");
@@ -137,20 +138,25 @@ const IDEAS: Idea[] = [
 
 export function Ideas({ burst }: { burst: Burst | null }) {
   return (
-    <ul className="divide-y divide-white/12">
+    <ul className="divide-y divide-white/12 border-y border-white/12">
       {IDEAS.map(({ title, text, credits, link, seen, line }) => {
         const shown = burst && seen(burst);
         return (
-          <li key={title} className="grid gap-x-16 gap-y-6 py-10 md:grid-cols-[1.35fr_1fr] md:py-14">
-            <div className="max-w-xl">
-              <h3 className="font-display text-2xl leading-tight md:text-[1.9rem]">{title}</h3>
-              {text.map((paragraph) => (
-                <p key={paragraph.slice(0, 24)} className="text-vault-muted mt-4 leading-relaxed text-pretty">
-                  {paragraph}
-                </p>
-              ))}
-            </div>
-            <div className="flex min-w-0 flex-col gap-6 md:pt-1.5">
+          <li key={title}>
+            <details className="group">
+              <summary className="focus-visible:ring-gold/60 flex cursor-pointer list-none items-center justify-between gap-5 rounded-lg py-5 outline-none focus-visible:ring-[3px] [&::-webkit-details-marker]:hidden">
+                <h3 className="text-lg leading-snug font-medium text-balance md:text-xl">{title}</h3>
+                <ChevronDownIcon className="size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+              </summary>
+              <div className="grid gap-x-16 gap-y-6 pt-1 pb-10 md:grid-cols-[1.35fr_1fr]">
+                <div className="max-w-xl space-y-4">
+                  {text.map((paragraph) => (
+                    <p key={paragraph.slice(0, 24)} className="text-vault-muted leading-relaxed text-pretty">
+                      {paragraph}
+                    </p>
+                  ))}
+                </div>
+            <div className="flex min-w-0 flex-col gap-6">
               {shown && (
                 <div>
                   <p className="font-display tabular text-[2.6rem] leading-none">{shown.figure}</p>
@@ -185,6 +191,8 @@ export function Ideas({ burst }: { burst: Burst | null }) {
                 </div>
               )}
             </div>
+              </div>
+            </details>
           </li>
         );
       })}
