@@ -2,7 +2,7 @@
 
 module Jwallet
   module Demo
-    # One payment on its way through every part of jwallet, for /demo/map. The parts say themselves when they had it: these
+    # One payment on its way through every part of jwallet, for /engineering. The parts say themselves when they had it: these
     # are the OpenTelemetry spans of its trace. What has no span (the stream out of the database, the seal, Stripe calling
     # back) is read from the rows it left behind.
     class Trip

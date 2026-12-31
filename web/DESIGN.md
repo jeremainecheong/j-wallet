@@ -173,9 +173,8 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     letters, never the whole code. A picture of the link in a chat says whose card it is and never how much.
 39. **The engine page** (`/demo/engine`) is for people who build software, so it may name techniques. The ring draws payments that
     really happened, each a line that stays, and the total in the middle is read from the database, never assumed. A figure measured on
-    this server stands with the burst; one from elsewhere stands under "other machines" with the machine and the command. Limits
-    speak like a person: "You have had a few", and the latest burst stays to look at. Every borrowed idea names who wrote it. Ideas and
-    results are one line each until they are opened.
+    this server stands with the burst; one from elsewhere stands on the engineering page with the machine and the command. Limits
+    speak like a person: "You have had a few", and the latest burst stays to look at.
 40. **The sealed record.** What it proves is said in the reader's words: "It is in the sealed record", "The record still says what it said". The
     words seal and record carry it; hash, tree, root and signature stay in the docs. Checking is always the reader's own act on their own
     device, so nothing is ticked before their device has worked it out, and an answer that did not come is "nothing checked", never a warning
@@ -196,6 +195,12 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     ("Paid in 272 ms."), and the sentence under it says what that shows. Nothing starts before it is pressed, everything can be skipped, and
     the long version is one quiet link. On a phone the words are a card at the bottom and the picture is above it. A new step has to
     show something that can be seen happening; if it needs explaining first, it belongs on a page of its own.
-45. **The map** (`/demo/map`) shows only parts that are running, with the logo of what they are made with, and lights them up as one real
+45. **The map** (top of `/engineering`) shows only parts that are running, with the logo of what they are made with, and lights them up as one real
     payment passes. Times are what the parts reported or the rows they left; a part that said nothing stays dark. Whose payment it is
     always stands beside it: yours, another visitor's, or a recorded one with its day.
+46. **The engineering page** (`/engineering`) is the one public page about how jwallet works inside; the shop's and customer's pages only
+    link to it from the footer. Under the map it is white, with hairlines and no boxes. Each story has the same parts in the same places: the
+    trouble in two or three sentences, what we did, one thing to try if there is one, and across from it a picture with its measured result.
+    The picture is drawn from the test's own numbers, in ink and grey, with the figures written on it; if there is nothing true to draw, the
+    story is not ready. What missed its target is said there too. How it was measured opens under the figure, and every borrowed idea names who
+    wrote it.

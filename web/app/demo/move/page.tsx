@@ -68,6 +68,11 @@ export default function MovePage() {
               <Link href="/demo/engine" className="text-vault-foreground underline underline-offset-4">
                 Fire some payments yourself
               </Link>
+              , or read about{" "}
+              <Link href="/engineering" className="text-vault-foreground underline underline-offset-4">
+                the rest of the engineering
+              </Link>
+              .
             </p>
           </div>
         </section>

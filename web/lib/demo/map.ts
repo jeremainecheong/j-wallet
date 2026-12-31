@@ -1,4 +1,4 @@
-// What stands on the map at /demo/map, and what is connected to what. Only parts that run in this demo belong here: when a new
+// What stands on the map at /engineering, and what is connected to what. Only parts that run in this demo belong here: when a new
 // one goes live, add a row to PLACES with its spot in both layouts, its WIRES, and what its spans mean in trip.ts.
 
 export type PlaceId =

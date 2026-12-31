@@ -64,6 +64,8 @@ const nextConfig: NextConfig = {
     // Signed-out visitors go straight to sign-in, without a flash of the dashboard. Anyone with a cookie is checked by the page.
     const signedOut = { missing: [{ type: "cookie" as const, key: "jw_session" }], permanent: false };
     return [
+      // Where the map was before it had the stories under it. The paths below /demo/map still answer it.
+      { source: "/demo/map", destination: "/engineering", permanent: false },
       { source: "/dashboard", destination: "/sign-in", ...signedOut },
       { source: "/dashboard/:path+", destination: "/sign-in?next=/dashboard/:path*", ...signedOut },
       { source: "/till", destination: "/sign-in?next=/till", ...signedOut },

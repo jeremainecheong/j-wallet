@@ -82,7 +82,7 @@ export function Journey({ recorded }: { recorded: TripWire }) {
         <div className="lg:grid lg:grid-cols-[23rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-12">
           <div>
             <h1 className="font-display rise-in text-[2.6rem] leading-[1.04] text-balance lg:text-[3.1rem]">
-              One payment. <em className="text-foil">Every part it touches.</em>
+              What it takes to <em className="text-foil">move {usd(recorded.amount)}</em>
             </h1>
             <form
               className="rise-in mt-6"

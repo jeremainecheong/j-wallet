@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDownIcon } from "@/components/icons";
 import { timed, type Step } from "@/lib/demo/trip";
 import { cn } from "@/lib/utils";
 
@@ -12,11 +13,15 @@ export function Clockwork({ steps, at, go }: { steps: Step[]; at: number; go: (t
     { title: "What follows by itself", rows: numbered.filter(({ step }) => step.after) },
   ].filter(({ rows }) => rows.length > 0);
   return (
-    <section aria-labelledby="clock" className="mx-auto max-w-[84rem] px-5 pb-20 md:pb-28">
-      <h2 id="clock" className="font-display max-w-3xl text-[2rem] leading-[1.08] text-balance md:text-[2.75rem]">
-        {paid ? `Paid in ${timed(paid.at + paid.took)}` : "By the clock"}
-      </h2>
-      <p className="text-vault-muted mt-4 max-w-xl text-lg text-pretty">
+    <section aria-labelledby="clock" className="mx-auto max-w-[84rem] px-5 pb-5">
+      <details className="group/clock border-t border-white/12 pt-5">
+      <summary className="focus-visible:ring-gold/60 flex cursor-pointer list-none items-center justify-between gap-5 rounded-lg outline-none focus-visible:ring-[3px] [&::-webkit-details-marker]:hidden">
+        <h2 id="clock" className="text-lg font-medium">
+          {paid ? `Paid in ${timed(paid.at + paid.took)}, step by step` : "Step by step"}
+        </h2>
+        <ChevronDownIcon className="size-5 shrink-0 transition-transform group-open/clock:rotate-180 motion-reduce:transition-none" />
+      </summary>
+      <p className="text-vault-muted max-w-xl pt-4 text-pretty">
         The map plays it slowly enough to read. This is how long it really took on this page’s own server, without the trip over the internet.
       </p>
       <div className="mt-10 grid gap-x-16 gap-y-12 lg:grid-cols-2">
@@ -52,6 +57,7 @@ export function Clockwork({ steps, at, go }: { steps: Step[]; at: number; go: (t
           );
         })}
       </div>
+      </details>
     </section>
   );
 }
