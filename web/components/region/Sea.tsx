@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { BEFORE, REGIONS, type Answer, type RegionId } from "@/lib/demo/region";
+import { REGIONS, type Answer, type RegionId } from "@/lib/demo/region";
 import { cn } from "@/lib/utils";
 import { LAND, spot } from "./sea";
 
@@ -21,7 +21,7 @@ const Land = memo(function Land() {
 /** Three regions where they are, and a ring for everybody who has just been told yes. */
 export function Sea({ lost, leads, answers, ms }: { lost: RegionId | null; leads: number | null; answers: Answer[]; ms: number }) {
   const gone = (i: number) => REGIONS[i].id === lost && ms >= 0;
-  const rings = ms <= -BEFORE ? [] : answers.filter(([, confirmed]) => confirmed <= ms && confirmed > ms - 700).slice(-10);
+  const rings = answers.filter(([, confirmed]) => confirmed <= ms && confirmed > ms - 700).slice(-10);
   return (
     <div className="relative mx-auto w-full max-w-[calc(40dvh*43/37)] lg:max-w-[calc(58dvh*43/37)]" style={{ aspectRatio: `${VIEW.w} / ${VIEW.h}` }}>
       <svg viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`} fill="none" aria-hidden className="size-full [mask-image:radial-gradient(closest-side,black_72%,transparent)]">
@@ -33,7 +33,7 @@ export function Sea({ lost, leads, answers, ms }: { lost: RegionId | null; leads
         ))}
         {rings.map(([asked, confirmed, by]) => {
           const age = (ms - confirmed) / 700;
-          return <circle key={`${asked}-${confirmed}`} cx={PLACES[by].x} cy={PLACES[by].y} r={1.3 + age * 2.6} stroke="white" strokeWidth="0.12" opacity={(1 - age) * 0.8} />;
+          return <circle key={`${asked}-${confirmed}`} cx={PLACES[by].x} cy={PLACES[by].y} r={1.3 + age * 1.8} stroke="white" strokeWidth="0.12" opacity={(1 - age) * 0.8} />;
         })}
         {PLACES.map(({ id, x, y }, i) => (
           <circle
@@ -57,7 +57,7 @@ export function Sea({ lost, leads, answers, ms }: { lost: RegionId | null; leads
       ))}
       <ul>
         {PLACES.map(({ id, name, role, x, y }, i) => (
-          <li key={id} className={cn("absolute text-sm leading-tight whitespace-nowrap lg:text-base", id === "kuala-lumpur" ? "-translate-x-1/2 -translate-y-[150%] text-center max-lg:-translate-y-[145%]" : "-translate-y-1/2 pl-5 lg:pl-8")} style={at(x, y)}>
+          <li key={id} className={cn("absolute text-sm leading-tight whitespace-nowrap lg:text-base", id === "kuala-lumpur" ? "max-lg:-translate-x-1/2 max-lg:-translate-y-[165%] max-lg:text-center lg:-translate-x-full lg:-translate-y-1/2 lg:pr-12 lg:text-right" : "-translate-y-1/2 pl-5 lg:pl-12")} style={at(x, y)}>
             <span className={cn("block font-medium transition-opacity duration-300", gone(i) && "line-through opacity-50")}>{name}</span>
             <span className="text-vault-muted text-xs lg:text-sm">{gone(i) ? "Lost" : leads === i ? "Leads" : i === 0 ? "Not leading" : role}</span>
           </li>

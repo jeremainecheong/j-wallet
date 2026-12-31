@@ -36,3 +36,10 @@ export function gap(answers: Answer[]): { from: number; to: number } {
   for (let i = 1; i < times.length; i++) if (times[i] - times[i - 1] > longest.to - longest.from) longest = { from: times[i - 1], to: times[i] };
   return longest;
 }
+
+/** Which region the others go to once the hole is over. Any region can answer, so one answer says nothing: it is the one that gives the most. */
+export function takesOver(answers: Answer[]): number {
+  const { to } = gap(answers);
+  const given = REGIONS.map((_, i) => answers.filter(([, confirmed, by]) => by === i && confirmed >= to).length);
+  return given.indexOf(Math.max(...given));
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ending, gap, REGIONS, waiting, type Answer, type Recording } from "./region";
+import { ending, gap, REGIONS, takesOver, waiting, type Answer, type Recording } from "./region";
 import data from "./regionRecording.json";
 
 const recording = data as unknown as Recording;
@@ -23,5 +23,7 @@ describe("the lost region", () => {
     expect(recording.losses.singapore.silence).toBeGreaterThan(1);
     expect(recording.losses["kuala-lumpur"].silence).toBeLessThan(1);
     expect(recording.losses.jakarta.silence).toBeLessThan(1);
+    const next = REGIONS.map(({ id }) => REGIONS[takesOver(recording.losses[id].answers)].id);
+    expect(next).toEqual(["kuala-lumpur", "singapore", "singapore"]);
   });
 });

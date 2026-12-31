@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { BEFORE, ending, REGIONS, waiting, type Recording, type RegionId } from "@/lib/demo/region";
+import { BEFORE, ending, gap, REGIONS, takesOver, waiting, type Recording, type RegionId } from "@/lib/demo/region";
 import { cn } from "@/lib/utils";
 import { Pulse } from "./Pulse";
 import { Sea } from "./Sea";
@@ -39,15 +39,14 @@ export function Region({ recording }: { recording: Recording }) {
   };
   const over = lost !== null && !running;
   const noticed = loss.silence >= 1;
-  const confirmed = loss.answers.filter(([, at]) => at <= ms && at > -BEFORE);
-  const last = confirmed.length ? confirmed.reduce((a, b) => (b[1] > a[1] ? b : a))[2] : 0;
-  const leads = lost && ms >= 0 && REGIONS[last].id === lost ? null : last;
+  const next = takesOver(loss.answers);
+  const leads = lost !== "singapore" || ms < 0 ? 0 : ms < gap(loss.answers).to ? null : next;
   const day = new Date(`${recording.recorded}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
   const title = over ? (noticed ? `${loss.silence.toFixed(1)} s, and nothing lost` : "Nobody noticed") : "Lose a whole region";
   const text = over
     ? noticed
-      ? `Nobody is told yes until two regions have it. ${nameOf(REGIONS[last].id)} took over by itself, and whoever was waiting asked again. All ${count(loss.confirmed)} payments and transfers went through, each exactly once.`
+      ? `Nobody is told yes until two regions have it. ${nameOf(REGIONS[next].id)} took over by itself, and whoever was waiting asked again. All ${count(loss.confirmed)} payments and transfers went through, each exactly once.`
       : `Singapore leads, and still had a second region to agree with. Nobody waited longer than ${loss.longest.toFixed(1)} s, and all ${count(loss.confirmed)} payments and transfers went through, each exactly once.`
     : !lost
       ? "The books are kept in three regions at once. Pick one, and everything in it goes dark while customers are paying."
@@ -92,7 +91,7 @@ export function Region({ recording }: { recording: Recording }) {
         </div>
       </div>
       <div className="flex min-w-0 flex-col justify-center max-lg:order-1 max-lg:pb-6">
-        <Sea lost={lost} leads={leads} answers={loss.answers} ms={ms} />
+        <Sea lost={lost} leads={leads} answers={running ? loss.answers : []} ms={ms} />
         <div className="mt-3 flex items-end justify-between gap-4 lg:mt-5">
           <p className="text-vault-muted text-sm">Each line is somebody who was told yes</p>
           <p className="text-vault-muted tabular text-right text-sm whitespace-nowrap">
