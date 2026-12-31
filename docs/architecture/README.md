@@ -68,6 +68,7 @@ Each is one page: the problem, what was decided, and what it costs.
 | [0023](0023-the-books-are-sealed.md) | The books are sealed, so a change to the past shows |
 | [0024](0024-payments-that-arrive-together-share-a-transaction.md) | Payments that arrive together share a transaction |
 | [0025](0025-a-shop-can-change-databases-while-it-sells.md) | A shop can change databases while it sells |
+| [0027](0027-a-ledger-engine-of-our-own.md) | A ledger engine of our own, beside the ledger |
 
 **For shops and their customers**
 

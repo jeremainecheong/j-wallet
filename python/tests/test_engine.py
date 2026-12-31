@@ -210,6 +210,16 @@ def test_the_copy_is_the_same_byte_for_byte_and_brings_back_what_was_lost(folder
     assert Running(folder).engine.books.known == running.engine.books.known
 
 
+def test_after_a_start_the_copy_waits_until_the_last_record_is_beyond_doubt(folder, running):
+    running.write()
+    records = list(Reader(folder, SIZES, Position()))
+    again = Running(folder)
+    assert again.engine.position.number == records[-1].number + 1
+    assert again.engine.proven.number == records[-1].number
+    again.write()
+    assert again.engine.proven.number == records[-1].number + 1
+
+
 def test_two_engines_cannot_share_a_folder(folder, tmp_path):
     folder.lock()
     with pytest.raises(InUse):
