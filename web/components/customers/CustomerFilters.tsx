@@ -28,7 +28,7 @@ export function CustomerFilters({ view, groups, contacts }: { view: View; groups
             className="pressable bg-primary/6 hover:bg-primary/10 aria-[current]:bg-primary aria-[current]:text-primary-foreground focus-visible:ring-ring/50 flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium outline-none focus-visible:ring-[3px]"
           >
             {group ? GROUP_TAB[group] : "Everyone"}
-            <span className="tabular opacity-60">{sumGroups(groups, "count", group ?? "all").toLocaleString("en-US")}</span>
+            <span className="tabular opacity-80">{sumGroups(groups, "count", group ?? "all").toLocaleString("en-US")}</span>
           </Link>
         ))}
       </nav>

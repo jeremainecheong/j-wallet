@@ -38,7 +38,7 @@ export function OrderList({ orders, more, now, initialSearch }: { orders: Order[
               className="pressable bg-primary/6 hover:bg-primary/10 aria-pressed:bg-primary aria-pressed:text-primary-foreground focus-visible:ring-ring/50 flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium outline-none focus-visible:ring-[3px]"
             >
               {label}
-              <span className="tabular opacity-60">{found.filter((order) => inTab(order, id)).length}</span>
+              <span className="tabular opacity-80">{found.filter((order) => inTab(order, id)).length}</span>
             </button>
           ))}
         </div>
