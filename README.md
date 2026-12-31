@@ -169,13 +169,14 @@ including what missed its target and what is not proven yet.
 
 ## Run it
 
-To look around without installing anything, open the [live demo](https://j-wallet.duckdns.org/demo) and choose **Follow one sale**:
-pay as the customer, then see the same sale as the shop and as the back office. Or walk in as any of the three. It starts afresh every night at 4 AM Singapore time and is closed for a few minutes then.
+To look around without installing anything, open the [live demo](https://j-wallet.duckdns.org/demo) and press **Start**:
+pay once, pay 500 times at once, try to cheat, and move the shop while it sells. It takes two minutes. Or walk in as a customer, the shop or the back office. It starts afresh every night at 4 AM Singapore time and is closed for a few minutes then.
 
 Behind the counter there is more to try:
 
 | Page | What you can do there |
 | --- | --- |
+| [The map](https://j-wallet.duckdns.org/demo/map) | Send one payment and see when each part of the system had it |
 | [Engine](https://j-wallet.duckdns.org/demo/engine) | Fire up to 500 payments at once, break things on purpose, and watch the total hold |
 | [Moving a shop](https://j-wallet.duckdns.org/demo/move) | Watch a real move to another database, recorded while customers were paying |
 | [The sealed books](https://j-wallet.duckdns.org/books) | See the signed record that nobody can change afterwards |

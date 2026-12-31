@@ -94,7 +94,8 @@ public.
 | **Status page and help desk** | What is up, and answers to questions | [`status_page`](../ruby/core/packs/status_page) |
 | **Audit log** | Who saw and changed what | [`audit`](../ruby/core/packs/audit) |
 | **Moving a shop** | To another database cluster and back, while it takes payments | [`placement`](../ruby/core/packs/placement) |
-| **Demo world** | Invented shops and people that keep going by themselves, and a tour that follows one sale through all three sides | [`ruby/demo`](../ruby/demo) |
+| **Demo world** | Invented shops and people that keep going by themselves, a guided way through it, and a tour that follows one sale through all three sides | [`ruby/demo`](../ruby/demo) |
+| **Living map** | `/demo/map`: one real payment lights up every part it passes, with the time each part had it | [`web`](../web) |
 | **Engine page** | `/demo/engine`: up to 500 payments at once, things to break on purpose, and a total that has to hold | [`web`](../web) |
 | **Recorded move** | `/demo/move`: a real move of a shop between databases, second by second | [`test/move`](../test/move) |
 | **Public record** | `/books`: the signed log of every entry, for anybody to check | [`ledger_log`](../ruby/core/packs/ledger_log) |
