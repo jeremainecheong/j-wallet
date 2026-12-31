@@ -68,6 +68,10 @@ module Jwallet
         fail_with GRPC::FailedPrecondition, "insufficient funds", "insufficient_funds"
       rescue Placement::Moving, Merchants::Elsewhere
         fail_with GRPC::Unavailable, "this shop is moving, retry with the same idempotency key", "shop_moving"
+      rescue Placement::WrongCell => e
+        raise GRPC::FailedPrecondition.new(e.message, { "error-code" => "wrong_cell", "cell" => e.cell })
+      rescue Placement::Unreachable
+        fail_with GRPC::Unavailable, "a part of jwallet does not answer, retry with the same idempotency key", "cell_down"
       rescue Jwallet::Shared::Db::RetriesExhausted => e
         too_much_contention(e)
       end

@@ -3,23 +3,33 @@
 require "securerandom"
 
 module Placement
-  # Brings money that a refund gave a visiting wallet back to the wallet at
-  # home. First it leaves there, together with a promise; then it arrives at
-  # home under the promise's id, once. Repeating all of it is harmless, so a
-  # process that stops in between is made up for by the next one.
+  # Brings money that a refund gave a visiting wallet back to where the wallet
+  # lives. First it leaves the cluster it is on, together with a promise; then
+  # it arrives under the promise's id, once. Repeating all of it is harmless, so
+  # a process that stops in between is made up for by the next one, and a
+  # cluster that does not answer gets the money when it does.
   class Homecoming
     TABLE = Sequel[:placement][:homecomings]
+    VISITORS = Visitors::TABLE
 
-    def initialize(home, cluster)
+    # there: the Cluster the visitors are on.
+    def initialize(home, there)
       @home = home
-      @there = cluster.db
+      @there = there.db
     end
 
     # Right after a refund, for the wallets that paid the order or payment.
     def after_refund(order_id: nil, payment_id: nil)
       paid = @there[Payments::TABLE].where({ order_id:, id: payment_id }.compact).select(:wallet_id)
-      @there[Wallet::WALLETS].where(id: paid).select(:id, :currency, :ledger_account_id).all
-                             .filter_map { leave(**it) }.each { arrive(it) }
+      visitors = @there[Wallet::WALLETS].join(VISITORS, wallet_id: :id).where(Sequel[:wallets][:id] => paid)
+      visitors = visitors.select(Sequel[:wallets][:id], :currency, :ledger_account_id, :cluster).all
+      return if visitors.empty?
+
+      order_id ||= @there[Payments::TABLE].where(id: payment_id).get(:order_id)
+      merchant_name = Merchants.find!(@there, Orders.find!(@there, order_id)[:merchant_id])[:name]
+      visitors.filter_map { leave(**it, order_id:, merchant_name:) }.each { arrive(it) }
+    rescue Reach::Unreachable
+      nil # The refund stands. The sweep brings the money home.
     end
 
     # For everything that was left halfway. Returns how many wallets got money.
@@ -27,39 +37,44 @@ module Placement
     # nobody's way.
     def call
       waiting.each { leave(**it) }
-      @there[TABLE].where(arrived_at: nil).order(:created_at).limit(500).all.each { arrive(it) }.size
+      promised = @there[TABLE].where(arrived_at: nil).order(:created_at)
+      arrived, = Clusters.ask(Clusters.all(@home)) { |to| promised.where(cluster: to.name).limit(500).all.each { arrive(it) }.size }
+      arrived.sum
     end
 
     private
 
     def waiting
       @there[<<~SQL].all
-        SELECT w.id, w.currency, w.ledger_account_id
-          FROM wallet.wallets AS w JOIN ledger.balances AS b ON b.ledger_account_id = w.ledger_account_id
+        SELECT w.id, w.currency, w.ledger_account_id, v.cluster
+          FROM placement.visitors AS v
+          JOIN wallet.wallets AS w ON w.id = v.wallet_id
+          JOIN ledger.balances AS b ON b.ledger_account_id = w.ledger_account_id
                AS OF SYSTEM TIME '-3s'
          WHERE b.amount > 0 LIMIT 500
       SQL
     end
 
     # Returns the promise, or nil when the wallet is empty.
-    def leave(id:, currency:, ledger_account_id:)
+    def leave(id:, currency:, ledger_account_id:, cluster:, **about)
       transaction(@there) do
         amount = @there[Ledger::BALANCES].where(ledger_account_id:).for_update.get(:amount)
         next unless amount.positive?
 
         promise = SecureRandom.uuid
         post(@there, promise, currency, ledger_account_id, -amount)
-        { id: promise, wallet_id: id, amount:, currency: }.tap { @there[TABLE].insert(**it) }
+        { id: promise, wallet_id: id, amount:, currency:, cluster:, **about }.tap { @there[TABLE].insert(**it) }
       end
     end
 
     def arrive(promise)
-      row = promise.slice(:id, :wallet_id, :amount, :currency)
-      transaction(@home) do
-        next if @home[TABLE].insert_conflict.returning(:id).insert(**row, arrived_at: Sequel::CURRENT_TIMESTAMP).empty?
+      row = promise.slice(:id, :wallet_id, :amount, :currency, :cluster, :order_id, :merchant_name)
+      to = Clusters.named(@home, row[:cluster]).db
+      transaction(to) do
+        next if to[TABLE].insert_conflict.returning(:id).insert(**row, arrived_at: Sequel::CURRENT_TIMESTAMP).empty?
 
-        wallet = Wallet.find!(@home, row[:wallet_id])[:ledger_account_id]
-        post(@home, row[:id], row[:currency], wallet, row[:amount])
+        wallet = Wallet.find!(to, row[:wallet_id])[:ledger_account_id]
+        post(to, row[:id], row[:currency], wallet, row[:amount])
       end
       @there[TABLE].where(id: row[:id]).update(arrived_at: Sequel::CURRENT_TIMESTAMP)
     end

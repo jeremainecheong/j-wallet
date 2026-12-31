@@ -27,6 +27,10 @@ module Wallet
     POTS = Sequel[:wallet][:pots]
     POT_MOVES = Sequel[:wallet][:pot_moves]
 
+    # Money sent to a shop in another cell, and what came back.
+    ELSEWHERE = { "placement.crossing" => [Sequel[:placement][:crossings], %i[order_id merchant_name order_reference]],
+                  "placement.homecoming" => [Sequel[:placement][:homecomings], %i[order_id merchant_name]] }.freeze
+
     BANK_KINDS = %w[bank_topup_advance bank_topup bank_topup_return topup_chargeback].freeze
 
     def initialize(db, wallet)
@@ -38,6 +42,7 @@ module Wallet
       rows = rows.map(&:dup)
       add_rewards(rows)
       add_orders(rows)
+      add_elsewhere(rows)
       add_counterparties(rows)
       add_cards(rows)
       add_banks(rows)
@@ -68,6 +73,20 @@ module Wallet
       rows.each do |row|
         order = orders[row[:order_id]] or next
         row.update(merchant_reference: order[:merchant_reference], merchant_name: order[:name])
+      end
+    end
+
+    # The order is in the shop's cell, so what a person wants to read was written down here.
+    def add_elsewhere(rows)
+      ELSEWHERE.each do |type, (table, columns)|
+        moved = rows.select { |row| row[:reference_type] == type }
+        next if moved.empty?
+
+        known = @db[table].where(id: moved.map { |row| row[:reference_id] }).select(:id, *columns).as_hash(:id)
+        moved.each do |row|
+          about = known[row[:reference_id]] or next
+          row.update(**about.slice(:order_id, :merchant_name), merchant_reference: about[:order_reference])
+        end
       end
     end
 

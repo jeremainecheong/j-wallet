@@ -28,7 +28,7 @@ module Placement
       @to = to
       @follower = follower
       @step = step
-      @gate = Gate.new(home, merchant_id)
+      @gate = Gate.new(home, merchant_id, clusters: [from, to])
       @steps = {}
     end
 

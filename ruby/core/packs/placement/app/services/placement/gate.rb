@@ -18,9 +18,11 @@ module Placement
 
     class Refused < StandardError; end
 
-    def initialize(home, merchant_id)
+    # clusters: the ones the shop can be on, when that is known. Others need not answer then.
+    def initialize(home, merchant_id, clusters: Clusters.all(home))
       @home = home
       @merchant_id = merchant_id
+      @clusters = clusters
     end
 
     # [open on `cluster`?, its gate row or nil]
@@ -29,8 +31,13 @@ module Placement
       [open == true, row(cluster.db)]
     end
 
-    # The cluster that is open now, or nil.
-    def live = Clusters.all(@home).find { it.db[MERCHANTS].where(id: @merchant_id).get(:lives_here) }
+    # The cluster that is open now, or nil. Raises when one that is silent may be it.
+    def live
+      open, silent = Clusters.ask(@clusters) { it if it.db[MERCHANTS].where(id: @merchant_id).get(:lives_here) }
+      raise silent if open.empty? && silent
+
+      open.first
+    end
 
     def next_version(*clusters) = clusters.map { row(it.db)&.fetch(:version) || 0 }.max + 1
 
@@ -47,7 +54,7 @@ module Placement
 
         take(db, version, moving_to: to.name) or raise Refused, "somebody else is switching this shop"
         db[MERCHANTS].where(id: @merchant_id).update(lives_here: false)
-        Copy.new(db, @home, @merchant_id).begin!("sales", back)
+        Copy.new(db, nil, @merchant_id).begin!("sales", back)
       end
       from.db[GATES].where(merchant_id: @merchant_id).get(Sequel.cast(Sequel.lit("crdb_internal_mvcc_timestamp"), :string))
     end
@@ -56,7 +63,7 @@ module Placement
       Jwallet::Shared::Db.transaction(to.db) do |db|
         take(db, version, moving_to: nil) or raise Refused, "the switch was undone"
         # Not a copy any more: a mover that still thinks so finds nothing to go on from.
-        Copy.new(db, @home, @merchant_id).end!
+        Copy.new(db, nil, @merchant_id).end!
         db[MERCHANTS].where(id: @merchant_id).update(lives_here: true)
       end
     end
@@ -65,9 +72,11 @@ module Placement
     # several places at once. Returns the name of the open cluster, or nil
     # when somebody else is at it.
     def undo
-      states = Clusters.all(@home).map { [it, *state(it)] }
+      states, silent = Clusters.ask(@clusters) { [it, *state(it)] }
       open = states.find { |_, live, _| live }
       return open.first.name if open
+      # The one that does not answer may be open. Nobody may guess.
+      raise silent if silent
 
       from, _, gate = states.select { |_, _, row| row&.fetch(:moving_to) }.max_by { |_, _, row| row[:version] }
       return unless from
@@ -106,7 +115,7 @@ module Placement
         next unless db[GATES].where(merchant_id: @merchant_id, version:).for_update.first
 
         take(db, version + 1, moving_to: nil)
-        Copy.new(db, @home, @merchant_id).end!
+        Copy.new(db, nil, @merchant_id).end!
         db[MERCHANTS].where(id: @merchant_id).update(lives_here: true)
         from.name
       end
