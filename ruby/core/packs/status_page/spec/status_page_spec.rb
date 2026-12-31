@@ -4,6 +4,7 @@ RSpec.describe StatusPage, :db do
   # One history for the whole platform, and core may not delete from it: each
   # example starts from a page where everything is fine and nothing is open.
   before do
+    round # the very first check of a database has nothing to measure from
     db[StatusPage::STATES].update(level: "OPERATIONAL", reading: "OPERATIONAL", streak: 9, checked_at: ago(60))
     db[StatusPage::DAYS].update(operational_secs: 0, degraded_secs: 0, outage_secs: 0)
     db[StatusPage::INCIDENTS].where(resolved_at: nil).update(stage: "RESOLVED", resolved_at: Sequel::CURRENT_TIMESTAMP)
