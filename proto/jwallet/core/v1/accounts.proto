@@ -110,6 +110,8 @@ message MerchantAccess {
   repeated string permissions = 5;
   // Only a MANAGER or CASHIER has one.
   LocationLimit within = 6;
+  // The merchant's. One that is not ACTIVE can be looked at but not changed.
+  string status = 7;
 }
 
 message TeamSession {

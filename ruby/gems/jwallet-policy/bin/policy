@@ -1,0 +1,41 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Asks the rules, for people who want to know before or after the fact.
+#
+#   bin/policy who till/refunds#create            who on a team, or on our staff, may
+#   bin/policy why CASHIER till/refunds#create    the rules behind one answer
+#   bin/policy why OWNER payments.manage --stopped   at a shop jwallet has stopped
+#   bin/policy page > docs/permissions.md         the whole table (make permissions)
+$LOAD_PATH.unshift File.expand_path("../lib", __dir__)
+require "jwallet/policy"
+require "jwallet/policy/page"
+
+Policy = Jwallet::Policy
+stopped = ARGV.delete("--stopped")
+command, *given = ARGV
+person = lambda do |role, action|
+  staff = Policy::Rules.current.staff_actions.include?(action)
+  next Policy.staff(role) if staff
+
+  Policy.member(role, shop_active: (false if stopped))
+end
+
+begin
+  case [command, given.size]
+  in ["who", 1]
+    action = given.first
+    roles = Policy::Rules.current.staff_actions.include?(action) ? Policy::STAFF_ROLES : Policy::TEAM_ROLES
+    roles.each_key { puts "#{person.call(it, action).may?(action) ? 'yes' : 'no '}  #{it.downcase}" }
+  in ["why", 2]
+    role, action = given
+    someone = person.call(role.upcase, action)
+    rules = someone.because(action)
+    puts someone.may?(action) ? "yes" : "no"
+    puts rules.empty? ? "no rule permits it" : rules
+  in ["page", 0] then puts Policy::Page.text
+  else abort File.read(__FILE__)[/^# Asks.*?(?=^\$)/m].gsub(/^# ?/, "")
+  end
+rescue Policy::Error => e
+  abort e.message
+end

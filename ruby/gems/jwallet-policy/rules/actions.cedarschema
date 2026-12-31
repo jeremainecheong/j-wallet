@@ -1,0 +1,182 @@
+// Everything that is asked about, and the permission it needs.
+//
+// "till/refunds#create" is the page or button that edge_api serves there, named
+// as Rails names it: controller, then action. In two lists, either is enough.
+// A page that is missing here is refused to everybody, and
+// edge_api's spec/requests/permissions_spec.rb says so.
+
+// ---- Who asks, and about what ----
+
+entity Role in [Role];
+entity Member in [Role];
+// Who is behind a dashboard page: the whole business, or one of its two shops, test and live.
+entity Organisation;
+entity Merchant { active: Bool };
+
+entity StaffRole in [StaffRole];
+entity Staff in [StaffRole];
+entity Console;
+
+// ---- Permissions. The dashboard gets the list of a person's, to hide what they cannot use ----
+
+action "business.view", "till.sell", "location.run", "payments.manage", "payouts.manage", "developers.manage",
+       "customers.manage", "account.manage", "team.manage", "billing.manage", "owners.manage", "team.belong"
+  appliesTo { principal: [Member], resource: [Organisation, Merchant] };
+
+action "console.act", "console.administer"
+  appliesTo { principal: [Staff], resource: [Console] };
+
+// ---- Seeing the business ----
+
+action "v1/accounts#show", "v1/balance#show", "v1/disputes#index", "v1/disputes#show", "v1/holds#index",
+       "v1/invoices#index", "v1/invoices#show", "v1/orders#card_payment", "v1/orders#index", "v1/orders#receipt",
+       "v1/orders#show", "v1/payment_links#index", "v1/payment_links#show", "v1/payouts#index", "v1/payouts#show",
+       "v1/payouts#transactions", "v1/refunds#index", "v1/refunds#show", "v1/subscription_plans#index",
+       "v1/subscription_plans#show", "v1/subscriptions#index", "v1/subscriptions#payments", "v1/subscriptions#show",
+       "v1/subscriptions#uses", "v1/webhook_endpoints#deliveries", "v1/webhook_endpoints#delivery",
+       "v1/webhook_endpoints#index", "v1/webhook_endpoints#show",
+       "invoicing/overviews#settings", "invoicing/overviews#summary",
+       "app/billing#invoices", "app/billing#show", "app/customer_messages#index", "app/customers#index",
+       "app/customers#show", "app/deals#index", "app/gift_cards#show", "app/payouts#options", "app/reports#books",
+       "app/reports#calendar", "app/reports#emails", "app/reports#entries", "app/reports#journal", "app/reports#sales",
+       "app/reports#statement", "app/rewards#show", "app/subscriptions#show"
+  in ["business.view"]
+  appliesTo { principal: [Member], resource: [Organisation, Merchant] };
+
+// Report emails are each person's own choice, so reading the reports is enough.
+action "app/reports#save_emails", "reports.receive"
+  in ["business.view"]
+  appliesTo { principal: [Member], resource: [Organisation, Merchant] };
+
+// ---- The till ----
+
+action "till/closings#now", "till/orders#closed", "till/orders#index", "till/passes#index", "till/registers#show",
+       "till/sales#index", "till/sales#show", "till/stores#show"
+  in ["till.sell", "business.view"]
+  appliesTo { principal: [Member], resource: [Organisation, Merchant] };
+
+action "till/closings#create", "till/orders#stage", "till/passes#undo", "till/people#clock", "till/people#create",
+       "till/people#destroy", "till/sales#cancel", "till/sales#create", "till/stock#update", "till/stores#pause",
+       "till/stores#prep"
+  in ["till.sell"]
+  appliesTo { principal: [Member], resource: [Organisation, Merchant] };
+
+// What the shop earns. A cashier closes the till and sees how many sales there were, not the amounts.
+action "till/closings#index", "till/closings#show", "till/registers#day", "till.see_amounts"
+  in ["business.view", "location.run"]
+  appliesTo { principal: [Member], resource: [Organisation, Merchant] };
+
+action "app/shifts#index", "app/staff#index", "app/staff_settings#report", "app/staff_settings#show"
+  in ["business.view", "location.run"]
+  appliesTo { principal: [Member], resource: [Organisation, Merchant] };
+
+action "app/shifts#create", "app/shifts#destroy", "app/shifts#update", "app/staff#create", "app/staff#destroy",
+       "app/staff#update"
+  in ["team.manage", "location.run"]
+  appliesTo { principal: [Member], resource: [Organisation, Merchant] };
+
+// Giving money back at the counter. Cancelling an order placed ahead does that too.
+action "till/orders#cancel", "till/refunds#create"
+  in ["payments.manage", "location.run"]
+  appliesTo { principal: [Member], resource: [Organisation, Merchant] };
+
+action "till/items#archive", "till/items#create", "till/items#update", "till/photos#create", "till/registers#update",
+       "till/stores#update"
+  in ["payments.manage"]
+  appliesTo { principal: [Member], resource: [Organisation, Merchant] };
+
+// Dealing with the online store's orders, asked besides the page itself. place: where
+// the store hands over. kept_to: the locations the person is kept to; left out, everywhere.
+// In business.view as well, because looking at the orders of a stopped shop asks it too.
+action "store.hand_over"
+  in ["team.belong", "business.view"]
+  appliesTo {
+    principal: [Member],
+    resource: [Organisation, Merchant],
+    context: { place: String, kept_to?: Set<String> }
+  };
+
+// ---- Payments ----
+
+action "v1/disputes#close", "v1/disputes#update", "v1/invoices#cancel", "v1/invoices#create", "v1/invoices#deliver",
+       "v1/invoices#discard", "v1/invoices#record_payment", "v1/invoices#remind", "v1/invoices#remove_payment",
+       "v1/invoices#update", "v1/orders#capture", "v1/orders#confirm", "v1/orders#create", "v1/orders#void",
+       "v1/payment_links#create", "v1/payment_links#update", "v1/refunds#create", "v1/subscription_plans#create",
+       "v1/subscription_plans#update", "v1/subscriptions#cancel", "v1/subscriptions#pause", "v1/subscriptions#resume",
+       "v1/subscriptions#use", "invoicing/overviews#update"
+  in ["payments.manage"]
+  appliesTo { principal: [Member], resource: [Organisation, Merchant] };
+
+action "app/payouts#create", "app/payouts#schedule"
+  in ["payouts.manage"]
+  appliesTo { principal: [Member], resource: [Organisation, Merchant] };
+
+action "app/billing#plan", "app/billing#portal", "app/billing#sync"
+  in ["billing.manage"]
+  appliesTo { principal: [Member], resource: [Organisation, Merchant] };
+
+action "v1/webhook_endpoints#create", "v1/webhook_endpoints#disable", "v1/webhook_endpoints#resend",
+       "v1/webhook_endpoints#resend_failed", "v1/webhook_endpoints#test", "api_keys.manage"
+  in ["developers.manage"]
+  appliesTo { principal: [Member], resource: [Organisation, Merchant] };
+
+// ---- Customers ----
+
+// Names, addresses and notes. The rest of the team sees the same list with a code for each customer.
+// Thanking one customer is part of looking after them; writing to many speaks for the shop.
+action "app/customer_messages#thank", "app/customer_notes#create", "app/customer_notes#destroy", "customers.see_contacts"
+  in ["customers.manage"]
+  appliesTo { principal: [Member], resource: [Organisation, Merchant] };
+
+// ---- How the shop works ----
+
+action "v1/accounts#onboarding_link", "app/customer_messages#automatic", "app/customer_messages#create",
+       "app/customer_messages#stop_automatic", "app/customers#lapsed_days", "app/deals#create", "app/deals#stop",
+       "app/discounts#create", "app/discounts#stop", "app/gift_cards#update", "app/locations#create",
+       "app/locations#destroy", "app/locations#update", "app/protection#update", "app/reports#save_books",
+       "app/reports#time_zone", "app/rewards#destroy", "app/rewards#update", "app/tax#archive_rate",
+       "app/tax#save_rate", "app/tax#update", "app/tills#create", "app/tills#destroy", "app/tills#update",
+       "organisation.rename"
+  in ["account.manage"]
+  appliesTo { principal: [Member], resource: [Organisation, Merchant] };
+
+// What every page needs to draw itself, so nothing in it is kept from anyone.
+action "app/discounts#index", "app/features#show", "app/locations#index", "app/protection#show", "app/tax#show",
+       "app/tills#index"
+  in ["team.belong"]
+  appliesTo { principal: [Member], resource: [Organisation, Merchant] };
+
+// ---- The team. Core asks these itself, in the transaction that makes the change ----
+
+action "team.see"
+  in ["business.view"]
+  appliesTo { principal: [Member], resource: [Organisation, Merchant] };
+
+action "team.change", "team.invite", "team.see_history", "app/staff_settings#update"
+  in ["team.manage"]
+  appliesTo { principal: [Member], resource: [Organisation, Merchant] };
+
+// Making, changing, inviting or removing an owner, asked besides team.change and team.invite.
+action "team.change_owner"
+  in ["owners.manage"]
+  appliesTo { principal: [Member], resource: [Organisation, Merchant] };
+
+// ---- Who is told. Nobody learns from a notification what their role hides from them ----
+
+action "hear.orders" in ["team.belong"] appliesTo { principal: [Member], resource: [Organisation, Merchant] };
+action "hear.sales" in ["business.view"] appliesTo { principal: [Member], resource: [Organisation, Merchant] };
+action "hear.disputes" in ["payments.manage"] appliesTo { principal: [Member], resource: [Organisation, Merchant] };
+action "hear.payouts" in ["payouts.manage"] appliesTo { principal: [Member], resource: [Organisation, Merchant] };
+// Emails to the shop about its money.
+action "hear.by_email" in ["account.manage"] appliesTo { principal: [Member], resource: [Organisation, Merchant] };
+
+// ---- jwallet's own staff ----
+
+// customers.see_details: whole names and addresses, where others see them shortened.
+action "customers.see_details", "customers.stop", "features.change", "help.answer", "risk.decide", "status.write"
+  in ["console.act"]
+  appliesTo { principal: [Staff], resource: [Console] };
+
+action "audit.read", "deleted_accounts.look_up", "risk.make_rules"
+  in ["console.administer"]
+  appliesTo { principal: [Staff], resource: [Console] };
