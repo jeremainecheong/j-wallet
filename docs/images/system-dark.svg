@@ -244,7 +244,7 @@
 <rect x="365" y="861" width="46" height="46" rx="7.82" fill="#ffffff" stroke="#ffffff" stroke-width="1.5"/>
 <use href="#logo-prometheus" x="373.74" y="869.74" width="28.52" height="28.52"/>
 <g fill="#eef1f4" transform="translate(424 871.08) scale(0.0180 -0.0180)"><use href="#g52" x="0"/><use href="#g11" x="559"/><use href="#g8" x="952"/><use href="#g17" x="1526"/><use href="#g4" x="2364"/><use href="#g5" x="2902"/><use href="#g36" x="3262"/><use href="#g4" x="3821"/><use href="#g20" x="4362"/><use href="#g12" x="4921"/></g>
-<g fill="#a9b2bc" transform="translate(424 890.92) scale(0.0155 -0.0155)"><use href="#g49" x="0"/><use href="#g28" x="828"/><use href="#g29" x="1363"/><use href="#g42" x="1709"/><use href="#g38" x="2116"/><use href="#g31" x="2342"/><use href="#g40" x="2860"/><use href="#g30" x="3330"/><use href="#g130" x="3830"/><use href="#g63" x="4390"/></g>
+<g fill="#a9b2bc" transform="translate(424 890.92) scale(0.0155 -0.0155)"><use href="#g49" x="0"/><use href="#g28" x="828"/><use href="#g29" x="1363"/><use href="#g42" x="1709"/><use href="#g38" x="2116"/><use href="#g31" x="2342"/><use href="#g40" x="2860"/><use href="#g30" x="3330"/><use href="#g130" x="3830"/><use href="#g71" x="4390"/></g>
 <g fill="#a9b2bc" transform="translate(424 910.76) scale(0.0155 -0.0155)"><use href="#g26" x="0"/><use href="#g27" x="540"/><use href="#g28" x="805"/><use href="#g42" x="1345"/><use href="#g29" x="1752"/><use href="#g42" x="2358"/><use href="#g35" x="2765"/><use href="#g27" x="3312"/><use href="#g28" x="3577"/><use href="#g40" x="4117"/></g>
 <rect x="539" y="861" width="46" height="46" rx="7.82" fill="#ffffff" stroke="#ffffff" stroke-width="1.5"/>
 <use href="#logo-loki" x="547.74" y="869.74" width="28.52" height="28.52"/>

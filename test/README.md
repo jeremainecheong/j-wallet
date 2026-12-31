@@ -26,6 +26,9 @@
 - `mesh/`: on Kubernetes, `make mesh-drill` takes every service's identity and tries every port of every service, then listens on the
   machine's network for anything readable. `make mesh-kill-drill` kills the encrypting proxy, and releases without the certificate server, while
   people pay.
+- `vault/`: `make login-drill` runs a Ruby and a Python service with database logins that last 12 seconds, against a real Vault and a real
+  CockroachDB on this machine: replaced, forged, guessed, cut off, and Vault gone for longer than a login lasts. `make login-cluster-drill`
+  does the worst of it on Kubernetes while people pay.
 - `correctness/`: known mistakes put into a real core, to show that `jwallet-loadgen torture` notices them
   (`make torture-mistakes`). What is proven, tested and neither: docs/correctness.md.
 - Our own ledger engine has its simulator with it, in python/packages/jwallet_engine: `make engine-simulate`,

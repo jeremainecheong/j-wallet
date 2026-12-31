@@ -16,13 +16,14 @@ it is checking, whatever URL it is given.
 """
 
 import psycopg
+from jwallet_common import db_login
 from jwallet_recon.ledger_integrity import BALANCE_DRIFT_SQL, SHARDS, UNBALANCED_JOURNALS_SQL, stretch
 
 from .scenarios import Expected
 
 
 def connect(url: str) -> psycopg.Connection:
-    conn = psycopg.connect(url, autocommit=True)
+    conn = db_login.Connection.connect(url, autocommit=True)
     conn.execute("SET default_transaction_read_only = on")
     return conn
 

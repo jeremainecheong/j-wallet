@@ -76,3 +76,12 @@ spec:
                 name: grafana
                 port:
                   number: 3000
+---
+# The console of CockroachDB speaks HTTPS, with a certificate that only we signed (components/vault).
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: cockroach-console
+  namespace: jwallet
+spec:
+  insecureSkipVerify: true

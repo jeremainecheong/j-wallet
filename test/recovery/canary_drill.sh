@@ -43,8 +43,11 @@ spec:
           command: [sh, -c, "jwallet-loadgen steady --edge http://edge-api:3001 --target core:50051 --rate ${RATE:-30} --duration ${duration} --threads 200 --json /tmp/r.json >&2; echo; cat /tmp/r.json"]
           env:
             - { name: CORE_TOKEN_LOADGEN, valueFrom: { secretKeyRef: { name: jwallet-loadgen, key: CORE_TOKEN_LOADGEN } } }
-            - { name: LOADGEN_DATABASE_URL, value: "postgresql://root@cockroach:26257/jwallet?sslmode=disable" }
-            - { name: ADMIN_DATABASE_URL, value: "postgresql://root@cockroach:26257/jwallet?sslmode=disable" }
+            - { name: LOADGEN_DATABASE_URL, value: "postgresql://loadgen@cockroach:26257/jwallet?sslmode=disable" }
+            - { name: VAULT_ADDR, value: "http://vault:8200" }
+          volumeMounts: [{ name: vault-token, mountPath: /var/run/secrets/vault, readOnly: true }]
+      volumes: # who it is, for a login to the database (components/vault)
+        - { name: vault-token, projected: { sources: [{ serviceAccountToken: { audience: vault, expirationSeconds: 3600, path: token } }] } }
 YAML
 # Making buyers, shops and orders takes a while. Wait until the traffic itself flows.
 flowing() {

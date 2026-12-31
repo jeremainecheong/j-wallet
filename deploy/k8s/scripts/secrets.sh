@@ -12,6 +12,8 @@
 #   jwallet-orchestrator  CORE_TOKEN_ORCHESTRATOR
 #   jwallet-web           OPS_API_TOKEN
 #   grafana-admin         GRAFANA_ADMIN_PASSWORD (components/observability)
+#   cockroach-certs       certificates of the database, for its pod only (components/vault); replaced 90 days before they end
+#   cockroach-ca          the key that signs them, which no pod gets
 #   jwallet-loadgen       CORE_TOKEN_LOADGEN, only with LOADGEN=1 (test stacks)
 # Values come from an env file (Stripe sandbox keys only). What it leaves out
 # is kept from the cluster's existing Secrets, or generated the first time.
@@ -86,4 +88,15 @@ for name in jwallet-core jwallet-ledger-log jwallet-clickhouse jwallet-lake jwal
   [[ -f "${tmp}/${name}" ]] || continue
   kc create secret generic "${name}" --from-env-file="${tmp}/${name}" --dry-run=client -o yaml | kc apply -f -
 done
+
+certs="${tmp}/certs"
+mkdir "${certs}"
+for file in ca.crt node.crt node.key client.root.crt client.root.key; do in_cluster cockroach-certs "${file//./\\.}" > "${certs}/${file}"; done
+in_cluster cockroach-ca 'ca\.key' > "${certs}/ca.key"
+"${K8S_DIR}/scripts/db-certs.sh" "${certs}"
+from_files() { kc create secret generic "$1" "${@:2}" --dry-run=client -o yaml | kc apply -f -; }
+from_files cockroach-ca --from-file="${certs}/ca.key"
+rm "${certs}/ca.key"
+from_files cockroach-certs --from-file="${certs}"
+
 echo "secrets set, Stripe keys from ${env_file}"

@@ -1,6 +1,6 @@
 # The data lake
 
-A copy of all of history for big questions ([decision 0039](../architecture/0039-a-lake-for-all-of-history.md),
+A copy of all of history for big questions ([decision 0040](../architecture/0040-a-lake-for-all-of-history.md),
 [how to use it](../../python/lake/README.md)). Nothing in the app reads it, so none of this is urgent and no money is involved.
 
 In the commands below, `lake` stands for `docker exec jwallet-lake-1 jwallet-lake`, or on Kubernetes

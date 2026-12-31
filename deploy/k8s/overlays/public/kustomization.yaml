@@ -21,6 +21,7 @@ resources:
 components:
   - ../../components/test-switches
   - ../../components/mesh
+  - ../../components/vault
 
 configMapGenerator:
   - name: jwallet-config

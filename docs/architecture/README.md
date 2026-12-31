@@ -60,6 +60,7 @@ Each is one page: the problem, what was decided, and what it costs.
 | [0010](0010-resumable-workflows-and-one-recovery-sweep.md) | Every money workflow resumes, and one sweep restarts the lost ones |
 | [0030](0030-services-prove-who-they-are.md) | Services prove who they are, and what they say to each other is encrypted |
 | [0036](0036-workers-follow-their-queues.md) | Workers follow their queues: more when much waits, fewer when it is quiet |
+| [0039](0039-database-logins-that-expire.md) | Database logins last an hour, and belong to one process |
 
 **Money in and out**
 
@@ -80,7 +81,7 @@ Each is one page: the problem, what was decided, and what it costs.
 | [0035](0035-losing-a-region-loses-nothing.md) | A payment is in two regions before anybody hears "paid", so losing one loses nothing |
 | [0037](0037-cells.md) | jwallet can be split into cells, and shops leave a busy one by themselves |
 | [0038](0038-new-versions-prove-themselves.md) | A new version proves itself on a few customers first |
-| [0039](0039-a-lake-for-all-of-history.md) | All of history in a lake that Spark can ask |
+| [0040](0040-a-lake-for-all-of-history.md) | All of history in a lake that Spark can ask |
 
 **For shops and their customers**
 

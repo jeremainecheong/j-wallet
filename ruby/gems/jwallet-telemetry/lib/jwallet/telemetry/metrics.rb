@@ -42,6 +42,13 @@ module Jwallet
       DB_EXHAUSTED = REGISTRY.counter(
         :jwallet_db_transaction_retries_exhausted_total, docstring: "Transactions given up on after repeated conflicts"
       )
+      DB_LOGIN_EXPIRES = REGISTRY.gauge(
+        :jwallet_db_login_expires_timestamp_seconds, docstring: "When the database login from Vault runs out",
+                                                     store_settings: SHARED ? { aggregation: :min } : {}
+      )
+      DB_LOGIN_FAILURES = REGISTRY.counter(
+        :jwallet_db_login_failures_total, docstring: "Tries to replace the database login that failed"
+      )
       STRIPE = REGISTRY.histogram(
         :jwallet_stripe_request_duration_seconds, buckets: LATENCY + [30], labels: %i[operation outcome],
                                                   docstring: "Calls to Stripe. outcome: ok, declined, transient or refused"
@@ -131,7 +138,8 @@ module Jwallet
       # A loss that never happened yet must still be visible as zero, so that
       # increase() sees the very first one.
       %i[look checkout act].each { |kind| TURNED_AWAY.increment(by: 0, labels: { kind: }) }
-      [DB_RETRIES, DB_EXHAUSTED, RISK_UNSAVED, LEDGER_LOG_SEALED, REPORTS_FEED_DIFFERENCES].each do |counter|
+      [DB_RETRIES, DB_EXHAUSTED, DB_LOGIN_FAILURES, RISK_UNSAVED, LEDGER_LOG_SEALED,
+       REPORTS_FEED_DIFFERENCES].each do |counter|
         counter.increment(by: 0)
       end
       %w[payments orders].each { |name| GROUP_SPLITS.increment(by: 0, labels: { name: }) }

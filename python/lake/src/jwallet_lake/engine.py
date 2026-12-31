@@ -2,16 +2,21 @@
 
 import os
 import sys
+import threading
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from pyspark.sql import DataFrame, SparkSession
 
+from . import login
 from .settings import Settings
 from .store import Cut
 from .tables import TABLES, Table
 
 NAMESPACE = "lake.books"
+USER, PASSWORD = "spark.sql.catalog.lake.jdbc.user", "spark.sql.catalog.lake.jdbc.password"
+_newest: SparkSession | None = None
+_replacing = threading.Lock()
 
 
 def start(settings: Settings) -> SparkSession:
@@ -27,6 +32,8 @@ def start(settings: Settings) -> SparkSession:
         "spark.ui.showConsoleProgress": "false",
         "spark.sql.session.timeZone": "UTC",
         "spark.sql.shuffle.partitions": "64",
+        # Ids written as text take half the scratch disk this way.
+        "spark.io.compression.codec": "zstd",
         # A load says when it failed; asking again is the loader's business.
         "spark.sql.extensions": "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions",
         "spark.sql.catalog.lake": "org.apache.iceberg.spark.SparkCatalog",
@@ -34,8 +41,8 @@ def start(settings: Settings) -> SparkSession:
         # Always the table as it is, not as this process last saw it.
         "spark.sql.catalog.lake.cache-enabled": "false",
         "spark.sql.catalog.lake.uri": f"jdbc:postgresql://{database.hostname}:{database.port or 26257}{database.path}?{query}",
-        "spark.sql.catalog.lake.jdbc.user": unquote(database.username or ""),
-        "spark.sql.catalog.lake.jdbc.password": unquote(database.password or ""),
+        USER: unquote(database.username or ""),
+        PASSWORD: unquote(database.password or ""),
         "spark.sql.catalog.lake.jdbc.schema-version": "V1",
         "spark.sql.catalog.lake.warehouse": f"s3://{settings.bucket}/warehouse",
         "spark.sql.catalog.lake.io-impl": "org.apache.iceberg.aws.s3.S3FileIO",
@@ -56,7 +63,21 @@ def start(settings: Settings) -> SparkSession:
         builder = builder.config(key, value)
     spark = builder.getOrCreate()
     spark.sparkContext.setLogLevel(os.environ.get("LAKE_SPARK_LOG_LEVEL", "WARN"))
-    return spark
+    return logged_in(spark)
+
+
+def logged_in(spark: SparkSession) -> SparkSession:
+    """The same Spark, with a login to the catalog that is good for a while yet. A catalog never changes the one it has."""
+    global _newest
+    if (logins := login.of_process()) is None:
+        return spark
+    now = logins.current()
+    with _replacing:
+        if _newest is None or _newest.conf.get(USER) != now.user:
+            _newest = spark.newSession()
+            _newest.conf.set(USER, now.user)
+            _newest.conf.set(PASSWORD, now.password)
+        return _newest
 
 
 def make_tables(spark: SparkSession) -> None:

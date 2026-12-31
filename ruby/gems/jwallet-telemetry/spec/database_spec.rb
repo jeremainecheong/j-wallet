@@ -5,6 +5,7 @@ RSpec.describe Jwallet::Telemetry::Database do
 
   after do
     Jwallet::Shared::Db.observer = nil
+    Jwallet::Shared::DbLogin.listener = nil
     Jwallet::Shared::Outbox.trace_context = nil
     Jwallet::Shared::Outbox.on_held = nil
   end
@@ -22,6 +23,16 @@ RSpec.describe Jwallet::Telemetry::Database do
   end
 
   def transact(db) = Jwallet::Shared::Db.transaction(db, sleeper: ->(_) {}) { :done }
+
+  it "says when the database login ends, and counts the times that Vault gave no new one" do
+    metrics = Jwallet::Telemetry::Metrics
+    login = Jwallet::Shared::DbLogin::Login.new(user: "core-1", password: "secret", token: "t", replace_at: Time.now,
+                                                expires_at: Time.at(1_900_000_000))
+    expect(Jwallet::Shared::DbLogin.listener).to be(described_class::Login)
+    described_class::Login.replaced(login)
+    expect(metrics::DB_LOGIN_EXPIRES.get).to eq(1_900_000_000)
+    expect { Jwallet::Shared::DbLogin.listener.failed(IOError.new("away")) }.to change(metrics::DB_LOGIN_FAILURES, :get).by(1)
+  end
 
   it "records retries on one span per transaction" do
     before = Jwallet::Telemetry::Metrics::DB_RETRIES.get

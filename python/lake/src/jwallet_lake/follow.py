@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from pyspark.sql import SparkSession
 
-from . import engine
+from . import engine, login
 from .audit import compare
 from .feeds import Feeds
 from .landing import Landing
@@ -68,7 +68,7 @@ def serve(port: int, figures: Figures) -> None:
         timeout = 5
 
         def do_GET(self) -> None:
-            body = {"/metrics": figures.text(), "/readyz": "ok\n", "/healthz": "ok\n"}.get(self.path)
+            body = {"/metrics": figures.text() + login.metrics(), "/readyz": "ok\n", "/healthz": "ok\n"}.get(self.path)
             self.send_response(200 if body else 404)
             self.send_header("content-type", "text/plain; version=0.0.4")
             self.end_headers()
@@ -121,7 +121,9 @@ def _once(spark: SparkSession, store: Store, feeds: Feeds, landing: Landing, fig
     figures.set("lake_cut_timestamp_seconds", float(cut.at / 10**9))
     last = store.ask("SELECT checked_at, jsonb_array_length(differences) FROM lake.checks ORDER BY checked_at DESC LIMIT 1")
     if done and (not last or last[0][0] < datetime.now(UTC) - timedelta(days=1)):
+        spark = engine.logged_in(spark)
         log.info("tidied up: %s", tidy(spark, store, keep_days))
+        spark = engine.logged_in(spark)
         engine.open_views(spark, cut := store.newest() or cut)
         rows, differences = compare(spark, store, cut)
         log.log(logging.ERROR if differences else logging.INFO, "compared %s rows, %s differences", rows, len(differences))

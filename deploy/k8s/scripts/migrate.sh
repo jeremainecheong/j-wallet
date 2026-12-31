@@ -5,6 +5,8 @@
 source "$(dirname "$0")/lib.sh"
 kc rollout status statefulset/cockroach --timeout=300s >&2
 export COCKROACH_EXEC="${KUBECTL[*]} -n ${NAMESPACE} exec -i cockroach-0 -c cockroach --"
+COCKROACH_SECURITY="$(database_flags)"
+export COCKROACH_SECURITY
 "${REPO_ROOT}/db/migrate.sh" migrations
 [[ -z "${PENDING_ONLY:-}" ]] || exit 0
 "${REPO_ROOT}/db/migrate.sh" seeds

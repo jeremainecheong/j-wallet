@@ -46,14 +46,21 @@ spec:
                 secretKeyRef:
                   name: jwallet-loadgen
                   key: CORE_TOKEN_LOADGEN
-            # Read-only session (loadgen sets default_transaction_read_only).
-            # Root only because the insecure dev cluster has no reader role
-            # that can see wallet and idempotency tables.
+            # Read-only session (loadgen sets default_transaction_read_only). The user comes from Vault.
             - name: LOADGEN_DATABASE_URL
-              value: postgresql://root@cockroach:26257/jwallet?sslmode=disable
+              value: postgresql://loadgen@cockroach:26257/jwallet?sslmode=disable
+            - name: VAULT_ADDR
+              value: http://vault:8200
+          volumeMounts:
+            - { name: vault-token, mountPath: /var/run/secrets/vault, readOnly: true }
           resources:
             requests: { cpu: 500m, memory: 256Mi }
             limits: { cpu: "4", memory: 1Gi }
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: { drop: ["ALL"] }
+      volumes:
+        - name: vault-token
+          projected:
+            sources:
+              - serviceAccountToken: { audience: vault, expirationSeconds: 3600, path: token }

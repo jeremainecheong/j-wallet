@@ -173,9 +173,12 @@ rollback_to() {
   manifest_of "${tag}" >"${file}"
   [[ -s "${file}" ]] || { echo "no record of release ${tag}" >&2; return 1; }
   uses_mesh "${file}" || leave_mesh
+  # Services from before Vault have no password to show.
+  uses_vault "${file}" || database_is_open || "${here}/vault.sh" doors open
   # Everybody at once: it has been live, and what it replaces may be broken.
   SKIP_CANARY=1 roll_services "${file}" && set_live "${tag}"
   local status=$?
+  if ((status == 0)) && uses_vault "${file}"; then "${here}/vault.sh" doors shut; fi
   rm -f "${file}"
   return "${status}"
 }
@@ -200,6 +203,13 @@ deploy() {
     "${here}/mesh.sh" install
     [[ -z "${previous}" ]] || kc get authorizationpolicy nobody-by-default >/dev/null 2>&1 || joining=1
   fi
+
+  # Likewise the first release with Vault: the services already running have no password, so the database lets
+  # them in without one until every service is replaced.
+  if uses_vault "${file}" && ! kc get secret cockroach-certs >/dev/null; then
+    echo "the database needs its certificates first: run scripts/secrets.sh" >&2; exit 1
+  fi
+  if uses_vault "${file}" && database_is_open && [[ -n "${previous}" ]]; then "${here}/vault.sh" doors open; fi
 
   echo "== data stores"
   ensure_namespace
@@ -226,6 +236,10 @@ deploy() {
     if [[ -n "${previous}" && -n "${BACKUP_URI:-}" ]]; then "${here}/backup.sh" now; fi
   fi
   "${here}/migrate.sh"
+  if uses_vault "${file}"; then
+    echo "== database logins"
+    "${here}/vault.sh" setup
+  fi
 
   echo "== services at ${tag}"
   if ! roll_services "${file}"; then
@@ -244,6 +258,8 @@ deploy() {
   if [[ -n "${joining}" ]]; then
     "${KUBECTL[@]}" apply -f <(of_kind "${file}" 'AuthorizationPolicy|PeerAuthentication') >/dev/null
   fi
+
+  if uses_vault "${file}"; then "${here}/vault.sh" doors shut; fi
 
   gzip -9c "${file}" >"${file}.gz"
   kc create configmap "release-${tag}" --from-file=manifest.gz="${file}.gz" --dry-run=client -o yaml | kc replace --force -f - >/dev/null

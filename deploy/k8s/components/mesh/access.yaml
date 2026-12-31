@@ -26,6 +26,25 @@ spec:
         - operation:
             ports: ["9394", "9395"]
 ---
+# It counts the webhooks that are due for components/autoscale, and passes on the profile of the database.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: monitor
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: monitor
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts: [alloy, keda/keda-operator]
+      to:
+        - operation:
+            ports: ["9394"]
+---
 # Moves the money. The callers must also send their token (caller_permissions.rb).
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
@@ -173,21 +192,60 @@ spec:
               - recon
               - monitor
               - loadgen
-              # Counts the webhooks that are due (components/autoscale).
-              - keda/keda-operator
               - lake
+              - vault
       to:
         - operation:
             ports: ["26257"]
     - from:
         - source:
             serviceAccounts:
-              - alloy
+              - monitor
               - prometheus
               - kube-system/traefik
       to:
         - operation:
             ports: ["8080"]
+---
+# Gives out the logins to the database, so whoever may call the one may call the other.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: vault
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vault
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - core
+              - core-settlements
+              - core-ledger-log
+              - edge-api
+              - orchestrator
+              - stripe-bridge
+              - stripe-bridge-worker
+              - stripe-bridge-sweeper
+              - webhook-dispatcher
+              - webhook-delivery
+              - mail-consumer
+              - mail-sender
+        - source:
+            serviceAccounts:
+              - core-fraud-findings
+              - core-reports-feed
+              - recon
+              - monitor
+              - lake
+              - loadgen
+              - prometheus
+      to:
+        - operation:
+            ports: ["8200"]
 ---
 # The database writes the events itself (changefeeds).
 apiVersion: security.istio.io/v1
@@ -211,6 +269,8 @@ spec:
               - schema-registry
               - fraud-watch
               - core-fraud-findings
+              # scripts/topics.sh runs Kafka's own tools in its pod, and they go through the front door.
+              - kafka
               # Counts the messages that wait (components/autoscale).
               - keda/keda-operator
               - core-reports-feed

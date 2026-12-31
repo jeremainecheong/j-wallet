@@ -13,18 +13,25 @@ module LedgerLog
     START = "00000000-0000-0000-0000-000000000000"
     # The database forgets how it got to an old state after some hours.
     TOO_OLD = /GC threshold|exist at the specified cursor time/
-    SQL = "CREATE CHANGEFEED FOR TABLE ledger.journals WITH envelope = 'key_only', initial_scan = 'no', " \
-          "resolved = '1s', min_checkpoint_frequency = '1s', cursor = '%s'"
+    SQL = "CREATE CHANGEFEED FOR TABLE %<table>s WITH envelope = 'key_only', initial_scan = 'no', " \
+          "resolved = '1s', min_checkpoint_frequency = '1s', cursor = '%<cursor>s'"
 
     class TooOld < StandardError; end
 
     # db: a connection of its own. A stream has no end, so it is closed afterwards.
-    def initialize(db) = @db = db
+    def initialize(db, table: "ledger.journals")
+      @db = db
+      @table = table
+    end
 
     # Yields [:journal, id] and [:resolved, cursor] until the block breaks or
-    # the connection does.
+    # the connection does. When the login of this process is replaced, it goes on
+    # from the last cursor with the new one.
     def follow(cursor, &)
-      @db.synchronize { |conn| read(conn, format(SQL, cursor), &) }
+      loop do
+        cursor = @db.synchronize { |conn| follow_as_one_user(conn, cursor, &) } or break
+        @db.disconnect
+      end
     rescue PG::Error, Sequel::DatabaseError => e
       raise TooOld, e.message if e.message.match?(TOO_OLD)
 
@@ -34,6 +41,16 @@ module LedgerLog
     end
 
     private
+
+    # Returns the cursor to go on from as somebody else, or nil when the stream ended.
+    def follow_as_one_user(conn, cursor)
+      read(conn, format(SQL, table: @table, cursor:)) do |message|
+        yield message
+        kind, value = message
+        return value if kind == :resolved && !Jwallet::Shared::DbLogin.current?(@db, conn)
+      end
+      nil
+    end
 
     def read(conn, sql)
       conn.send_query(sql)

@@ -1,4 +1,4 @@
--- What the data lake (python/lake, docs/architecture/0039) needs from this database: its own user, the
+-- What the data lake (python/lake, docs/architecture/0040) needs from this database: its own user, the
 -- right to have changes of these tables sent to its storage, and a place for its catalog.
 USE jwallet;
 

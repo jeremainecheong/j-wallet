@@ -41,6 +41,13 @@ spec:
           env:
             - name: LAKE_DATABASE_URL
               value: postgresql://python_lake@cockroach:26257/jwallet?sslmode=disable
+            # The user in there is not used where Vault gives us one.
+            - name: VAULT_ADDR
+              valueFrom:
+                configMapKeyRef:
+                  name: jwallet-config
+                  key: VAULT_ADDR
+                  optional: true
             - name: LAKE_STORAGE_URL
               value: http://lake-storage:8333
             - name: LAKE_SECRET_KEY
@@ -81,6 +88,17 @@ spec:
           volumeMounts:
             - name: scratch
               mountPath: /tmp
+            - name: vault-token
+              mountPath: /var/run/secrets/vault
+              readOnly: true
       volumes:
+        # Says to Vault which service this is (components/vault). That component gives it to the services of the base only.
+        - name: vault-token
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: vault
+                  expirationSeconds: 3600
+                  path: token
         - name: scratch
           emptyDir: {}

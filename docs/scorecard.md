@@ -496,6 +496,27 @@ What had to change: core runs a request again by itself when its database server
 requests between the copies of core; and the "are you alive" checks no longer wait in line behind requests, because a pause
 in the database made them fail and took healthy copies away. That fault alone turned a 5-second wait into 158 failures.
 
+### Database logins that expire
+
+On Kubernetes every process has a database user of its own that lasts an hour ([how it works](architecture/0039-database-logins-that-expire.md)). One run of each, on
+one k3s machine with four virtual processors that ran everything, with 10 requests a second through the servers of the website. `make login-cluster-drill`, `release.sh`, `backup.sh`
+
+| while people pay | requests | worked the first time | payments missing |
+|---|---:|---:|---:|
+| Released over the version without logins, which restarts the only database server | 3,222 | 97.6% | 0 of 968 |
+| An ordinary release | 999 | 99.9% | 0 of 332 |
+| Logins of 40 seconds, Vault killed, every login of core ended, core and edge-api released | 948 | 100% | 0 of 310 |
+| Back to the version without logins, and forward again | 2,245 | 100% | 0 of 665 |
+
+`make login-drill`: a Ruby and a Python service, logins of 12 seconds, a real CockroachDB and Vault on one machine.
+
+| | failed |
+|---|---|
+| Logins replaced, and Vault restarted | 0 of 4,761 transactions |
+| Vault away for 24 seconds, twice as long as a login lasts | 0 of 3,589 on the connections there were. 31 of 1,519 when they came to an end, the last 2.8 seconds after Vault was back |
+| Every login ended at once | 4 of 992, all within 0.1 seconds |
+| Money in the accounts afterwards | the same to the cent |
+
 ### Workers that follow their queues
 
 500 sales a second for 30 seconds, by 40 shops whose servers take 0.15 seconds to answer, on one Kubernetes machine with four virtual processors

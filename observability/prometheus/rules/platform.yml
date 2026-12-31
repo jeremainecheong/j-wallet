@@ -105,6 +105,28 @@ groups:
         annotations:
           summary: "No certificates are given out: running services go on for up to a day, new ones cannot join"
           runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#meshcontroldown
+      # Vault (deploy/k8s/components/vault). Without one these have no numbers either.
+      - alert: VaultDown
+        expr: up{job="vault"} == 0
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "Vault is down or sealed: services keep their database logins for half an hour, new pods get none"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#vaultdown
+      - alert: DatabaseLoginEnding
+        expr: (jwallet_db_login_expires_timestamp_seconds > 0) - time() < 1200
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "{{ $labels.service }} cannot get a new database login, and has {{ $value | humanizeDuration }} left on this one"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#databaseloginending
+      - alert: DatabaseCertificateEnding
+        expr: (min(security_certificate_expiration_node > 0) - time()) / 86400 < 30
+        for: 1h
+        labels: { severity: warn }
+        annotations:
+          summary: "The certificate of the database ends in {{ $value | humanize }} days"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#databasecertificateending
       - alert: StripeUnavailable
         expr: |
           sum(rate(jwallet_stripe_request_duration_seconds_count{outcome="transient"}[5m]))
@@ -254,7 +276,8 @@ groups:
           summary: "The feature {{ $labels.feature }} kept failing and is now off for {{ $labels.scope }}"
           runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/features.md#featureturneditselfoff
       - alert: FeatureSwitchesStale
-        expr: time() - jwallet_features_read_timestamp_seconds > 60
+        # 0 is a process that has never needed them, such as the mailer.
+        expr: time() - (jwallet_features_read_timestamp_seconds > 0) > 60
         for: 1m
         labels: { severity: warn }
         annotations:

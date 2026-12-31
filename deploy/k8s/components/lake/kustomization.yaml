@@ -1,4 +1,4 @@
-# The data lake (python/lake, docs/architecture/0039): Spark with Iceberg, and SeaweedFS, which keeps the files and
+# The data lake (python/lake, docs/architecture/0040): Spark with Iceberg, and SeaweedFS, which keeps the files and
 # speaks S3. Asks for 0.3 CPU and 1.8 GiB, and stays under 4 GiB. Nothing in the app reads it.
 #
 # Needs the image jwallet/lake: deploy/k8s/scripts/build-images.sh lake

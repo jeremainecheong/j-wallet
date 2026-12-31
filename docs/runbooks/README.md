@@ -3,7 +3,7 @@
 Every alert links to its entry here. An entry says what the alert means for customers and shops, how to confirm it, what to
 do, and what never to do. A check fails if an alert has no entry (`observability/check.sh`).
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. Ruby services say 19 times a second which line they are running, and CockroachDB which statement; Pyroscope adds it up. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 71 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services, infrastructure, fraud, releases and processor time."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. Ruby services say 19 times a second which line they are running, and CockroachDB which statement; Pyroscope adds it up. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 74 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services, infrastructure, fraud, releases and processor time."></picture>
 
 | | Money | |
 | --- | --- | --- |
@@ -76,7 +76,7 @@ older key: run `bin/encrypt-fields` once where core runs.
 ```sh
 # SQL (Compose, then Kubernetes)
 make sql
-kubectl -n jwallet exec -it cockroach-0 -- ./cockroach sql --insecure -d jwallet
+kubectl -n jwallet exec -it cockroach-0 -- ./cockroach sql -d jwallet
 # Run a Temporal schedule now: ledger-integrity, stripe-match, recovery-sweep, status-check, billing ...
 docker exec jwallet-temporal-1 sh -c 'temporal schedule trigger --address $(hostname -i):7233 -s ledger-integrity'
 kubectl -n jwallet exec deployment/temporal -- sh -c 'temporal schedule trigger --address temporal:7233 -s ledger-integrity'

@@ -77,7 +77,7 @@ def draw(theme):
     for i, (name, title, sub) in enumerate(
         [
             ("opentelemetry", "OpenTelemetry", ["a payment is", "one trace"]),
-            ("prometheus", "Prometheus", ["metrics, 71", "alert rules"]),
+            ("prometheus", "Prometheus", ["metrics, 74", "alert rules"]),
             ("loki", "Loki", ["logs,", "masked"]),
             ("tempo", "Tempo", ["traces,", "3 days"]),
             ("pyroscope", "Pyroscope", ["which code", "is busy"]),

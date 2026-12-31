@@ -1,5 +1,5 @@
 # Apart from the workspace next door: Spark's Python has no build without the GIL yet
-# (docs/architecture/0039).
+# (docs/architecture/0040).
 [project]
 name = "jwallet-lake"
 version = "0.1.0"

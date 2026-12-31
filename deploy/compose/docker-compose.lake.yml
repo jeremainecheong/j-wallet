@@ -1,4 +1,4 @@
-# The data lake (python/lake, docs/architecture/0039): every ledger line and event, kept for good in files that Spark
+# The data lake (python/lake, docs/architecture/0040): every ledger line and event, kept for good in files that Spark
 # can ask anything. Beside a running stack or demo: make lake. About 1.8 GB of memory.
 # Nothing in the app needs it.
 name: jwallet

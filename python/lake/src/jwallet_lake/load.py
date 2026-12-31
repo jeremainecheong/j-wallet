@@ -46,6 +46,7 @@ class Loaded:
 def load(spark: SparkSession, store: Store, feeds: Feeds, landing: Landing) -> Loaded | None:
     """One load. None when the database has not promised anything new yet."""
     began = time.monotonic()
+    spark = engine.logged_in(spark)
     with store.lease() as lease:
         if began_anew := store.beginning():
             _throw_away(store, feeds, landing)
@@ -61,15 +62,18 @@ def load(spark: SparkSession, store: Store, feeds: Feeds, landing: Landing) -> L
         engine.make_tables(spark)
         gone = store.gone(at)
         left_out = spark.sparkContext.accumulator(0)
-        spark.conf.set("spark.sql.iceberg.snapshot-property.cut", str(at))  # MERGE takes it from here
+        any_spark = spark
 
         def bring_in(table: Table) -> int:
+            spark = engine.logged_in(any_spark)  # the one before this table may have taken an hour
+            spark.conf.set("spark.sql.iceberg.snapshot-property.cut", str(at))  # MERGE takes it from here
             rows = _arrived_rows(spark, table, arrived[table.name].files, gone, left_out)
             return _bring_in(spark, table, rows, since, at, lease)
 
         # Side by side, because most of a small load is waiting. The first one has all of history, and needs the memory.
         with ThreadPoolExecutor(AT_ONCE if published else 1) as pool:
             added = dict(zip([table.name for table in TABLES], pool.map(bring_in, TABLES), strict=True))
+        spark = engine.logged_in(spark)
         balanced(spark, since, at)
         if published:
             forget.take_out(spark, store.gone(at, since=published.at), lease)

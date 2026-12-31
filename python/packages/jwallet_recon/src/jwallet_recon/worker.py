@@ -13,7 +13,7 @@ import signal
 import socket
 import threading
 
-from jwallet_common import admin, db, jobs, logs, runtime
+from jwallet_common import admin, db, db_login, jobs, logs, runtime
 
 from . import ledger_integrity, ledger_log, stripe_match
 
@@ -92,7 +92,9 @@ def main() -> None:
     if port := os.environ.get("METRICS_PORT"):
         gil = f"# TYPE jwallet_recon_gil_enabled gauge\njwallet_recon_gil_enabled {int(facts['gil_enabled'])}\n"
         # What runs found is in the database, where jwallet_monitor reads it.
-        admin.start(int(port), metrics=lambda: gil, live=lambda: all(lane.is_alive() for lane in lanes))
+        admin.start(
+            int(port), metrics=lambda: gil + db_login.metrics(), live=lambda: all(lane.is_alive() for lane in lanes)
+        )
     for lane in lanes:
         lane.join()
 

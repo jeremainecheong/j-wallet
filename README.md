@@ -65,7 +65,7 @@ Four rules hold everywhere:
 4. **Three guarantees, three mechanisms.** Doing a request once, never spending the same money twice, and books that
    balance each have their own mechanism and their own tests.
 
-More in [Architecture](docs/architecture/README.md), with the reason for each of the 39 decisions.
+More in [Architecture](docs/architecture/README.md), with the reason for each of the 40 decisions.
 
 ### One payment, step by step
 
@@ -137,12 +137,13 @@ keep watch on certificates. A customer or a shop can check a payment on their ow
 | Workflows that start again from the top | A crash in the middle of a payout is finished, not investigated | [0010](docs/architecture/0010-resumable-workflows-and-one-recovery-sweep.md) |
 | Releases one service at a time | 1 of 13,931 requests had to be sent again during two releases | [Reliability](docs/architecture/reliability.md#releases-nobody-notices) |
 | Reports added up in ClickHouse, with the last seconds from the ledger | A month of a shop with 1.5 million sales opens in 80 ms where it took 244, with the sale of a second ago in it. Stored days answer when ClickHouse cannot | [0031](docs/architecture/0032-reports-from-clickhouse.md) |
-| All of history in a data lake: [Iceberg](https://iceberg.apache.org) tables that [Spark](https://spark.apache.org) fills and asks | BIGLINE | [0039](docs/architecture/0039-a-lake-for-all-of-history.md) |
+| All of history in a data lake: [Iceberg](https://iceberg.apache.org) tables that [Spark](https://spark.apache.org) fills and asks | BIGLINE | [0040](docs/architecture/0040-a-lake-for-all-of-history.md) |
 | A shop moves to another database cluster while it takes payments, after [Stripe's design](https://stripe.dev/blog/how-stripes-document-databases-supported-99.999-uptime-with-zero-downtime-data-migrations) | A very busy shop can have its own database, and nobody sees the move | [0025](docs/architecture/0025-a-shop-can-change-databases-while-it-sells.md) |
 | Cells: complete copies that share nothing, after [AWS](https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html), and shops that leave a busy one by themselves, after [Google's Slicer](https://www.usenix.org/conference/osdi16/technical-sessions/presentation/adya) | One of three was broken in three ways, and all 834 payments in the other two got their answer at the first try | [0037](docs/architecture/0037-cells.md) |
 | Features have switches, for one shop or for all | A feature that misbehaves is off everywhere within half a second, by hand or by itself, and what customers hold still works | [0027](docs/architecture/0027-features-have-switches.md) |
 | Flink reads every card payment and transfer from Kafka, after an idea of [Stripe's](https://stripe.com/gb/blog/the-ml-flywheel-how-we-continually-improve-our-models-to-reduce-card-testing) | Fraud spread over many shops or accounts is seen a second later. No payment waits for it | [0028](docs/architecture/0028-fraud-across-payments.md) |
 | A service mesh, on Kubernetes | What services say to each other is encrypted, and a service that was broken into cannot reach the database. 1,263 forbidden connections tried, none got through | [0030](docs/architecture/0030-services-prove-who-they-are.md) |
+| Database logins that expire, on Kubernetes | Every copy of a service has a password of its own for an hour, and changes it while people pay. Vault killed and every login of core ended: 948 requests, all worked the first time | [0039](docs/architecture/0039-database-logins-that-expire.md) |
 | Five copies of every row over three regions | Losing a whole region loses no payment. It costs each payment one trip to the next region, about 9 ms | [0035](docs/architecture/0035-losing-a-region-loses-nothing.md) |
 | Python without its global lock | Comparing 400,000 items with Stripe takes 0.7 s, 2.4 times faster than on one thread | [Speed](docs/architecture/performance.md#python-without-its-global-lock) |
 | Money rules checked in every order of events, with TLA+ | It found a payout that could have been given back although it was sent, before that ever happened | [Correctness](docs/correctness.md) |

@@ -80,6 +80,7 @@ HELP = {
     "jwallet_stripe_events_unapplied": "Stripe webhooks stored but not acted on",
     "jwallet_stripe_events_oldest_unapplied_seconds": "Age of the oldest one",
     "jwallet_merchant_webhooks_due": "Merchant webhooks waiting to be sent now",
+    "jwallet_merchant_webhooks_waiting": "The same, but one shop counts for 500 at most",
     "jwallet_merchant_webhooks_oldest_due_seconds": "How overdue the most overdue one is",
     "jwallet_merchant_webhooks_retrying": "Merchant webhooks that failed at least once and will be retried",
     "jwallet_merchant_webhooks_gave_up": "Merchant webhooks given up on in the last day",
@@ -368,6 +369,12 @@ def merchant_webhooks(conn: Connection) -> list[Sample]:
     ]
 
 
+def webhooks_waiting(conn: Connection) -> list[Sample]:
+    # KEDA reads this one every 15 seconds and adds senders by it (deploy/k8s/components/autoscale).
+    (waiting,) = conn.execute("SELECT waiting FROM monitoring.webhooks_waiting").fetchone()
+    return [Sample("jwallet_merchant_webhooks_waiting", waiting)]
+
+
 def emails(conn: Connection) -> list[Sample]:
     due, overdue, failed = conn.execute(
         """SELECT count(*) FILTER (WHERE status = 'PENDING' AND next_attempt_at <= now()),
@@ -411,6 +418,7 @@ CHECKS = (
     Check("fraud", 60, fraud),
     Check("stripe_events", 15, stripe_events),
     Check("merchant_webhooks", 15, merchant_webhooks),
+    Check("webhooks_waiting", 5, webhooks_waiting),
     Check("emails", 30, emails),
     Check("held_events", 30, held_events),
     Check("data_cleanup", 300, data_cleanup),

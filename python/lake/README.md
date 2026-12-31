@@ -1,7 +1,7 @@
 # lake
 
 All of history, in files that [Spark](https://spark.apache.org) can ask anything: every ledger line, order, payment, refund and event since the beginning, as
-[Iceberg](https://iceberg.apache.org) tables. Why it exists and how it stays right: [decision 0039](../../docs/architecture/0039-a-lake-for-all-of-history.md). When it does
+[Iceberg](https://iceberg.apache.org) tables. Why it exists and how it stays right: [decision 0040](../../docs/architecture/0040-a-lake-for-all-of-history.md). When it does
 not: [runbook](../../docs/runbooks/lake.md).
 
 ```sh

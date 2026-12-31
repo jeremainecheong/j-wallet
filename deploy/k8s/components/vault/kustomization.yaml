@@ -1,0 +1,44 @@
+# CockroachDB asks everybody who they are, and Vault gives every pod a user and password of its own that last an hour.
+#   vault.yaml       Vault itself
+#   logins.txt       which service gets a login, and the rights of which database role it has
+#   configure.sh     what Vault is told: scripts/vault.sh runs it inside the pod, on every release
+#   cockroach.yaml   the database with certificates (scripts/secrets.sh makes them) instead of --insecure
+# Services find their login by themselves when VAULT_ADDR is set: Jwallet::Shared::DbLogin and jwallet_common/db_login.py.
+# Why, and what happens without Vault: docs/architecture/0039-database-logins-that-expire.md
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - vault.yaml
+
+configMapGenerator:
+  - name: jwallet-config
+    behavior: merge
+    literals:
+      - VAULT_ADDR=http://vault:8200
+
+patches:
+  - path: cockroach.yaml
+  - target: { kind: StatefulSet, name: ^cockroach$ }
+    patch: |-
+      - { op: test, path: /spec/template/spec/containers/0/args/1, value: --insecure }
+      - { op: replace, path: /spec/template/spec/containers/0/args/1, value: --certs-dir=/cockroach/certs }
+      # The mesh encrypts connections already, and a password is only proven (SCRAM), never sent.
+      - { op: add, path: /spec/template/spec/containers/0/args/2, value: --accept-sql-without-tls }
+      - { op: add, path: /spec/template/spec/containers/0/args/3, value: --advertise-addr=cockroach-0.cockroach }
+  # A token that says which service this is, for Vault only. Kubernetes replaces it before it runs out.
+  - target:
+      kind: Deployment
+      name: ^(core|core-settlements|core-ledger-log|core-reports-feed|edge-api|orchestrator|stripe-bridge|stripe-bridge-worker|stripe-bridge-sweeper|webhook-dispatcher|webhook-delivery|mail-consumer|mail-sender|recon|monitor)$
+    patch: |-
+      - op: add
+        path: /spec/template/spec/volumes
+        value:
+          - name: vault-token
+            projected:
+              sources:
+                - serviceAccountToken: { audience: vault, expirationSeconds: 3600, path: token }
+      - op: add
+        path: /spec/template/spec/containers/0/volumeMounts
+        value:
+          - { name: vault-token, mountPath: /var/run/secrets/vault, readOnly: true }

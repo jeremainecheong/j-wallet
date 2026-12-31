@@ -12,6 +12,8 @@ from decimal import Decimal
 
 import psycopg
 
+from . import login
+
 LEASE_SECONDS = int(os.environ.get("LAKE_LEASE_SECONDS") or 60)
 # Longer than any transaction of core may take (its connections close after a minute).
 LONGEST_TRANSACTION = "1 hour"
@@ -34,7 +36,7 @@ class Store:
         self.url = url
 
     def connect(self) -> psycopg.Connection:
-        return psycopg.connect(self.url, autocommit=True, connect_timeout=10, application_name="jwallet-lake")
+        return login.connect(self.url, autocommit=True, connect_timeout=10, application_name="jwallet-lake")
 
     def ask(self, sql: str, params: tuple = ()) -> list[tuple]:
         with self.connect() as conn:

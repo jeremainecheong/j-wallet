@@ -297,6 +297,7 @@ tests:
     input_series:
       - { series: 'jwallet_features_read_timestamp_seconds{instance="core:9394"}', values: 0+60x5 300x10 }
       - { series: 'jwallet_features_read_timestamp_seconds{instance="core-2:9394"}', values: 0+60x15 }
+      - { series: 'jwallet_features_read_timestamp_seconds{instance="mail-sender:9394"}', values: 0x15 }
     promql_expr_test:
       - expr: count(ALERTS{alertname="FeatureSwitchesStale", alertstate="firing"})
         eval_time: 5m
@@ -405,3 +406,32 @@ tests:
       - expr: count by (alertname) (ALERTS{alertname=~"Mesh.*", alertstate="firing"})
         eval_time: 40m
         exp_samples: [{ labels: '{alertname="MeshControlDown"}', value: 1 }]
+
+  - name: a sealed Vault pages before any login ends, a service whose login runs out pages too, and one just replaced does not
+    interval: 1m
+    input_series:
+      - { series: 'up{job="vault", service="vault"}', values: 1x10 0x50 }
+      - { series: 'jwallet_db_login_expires_timestamp_seconds{service="core", instance="a"}', values: 3600x60 }
+      - { series: 'jwallet_db_login_expires_timestamp_seconds{service="core", instance="b"}', values: 3600x30 5400x30 }
+      - { series: 'jwallet_db_login_expires_timestamp_seconds{service="web"}', values: 0x60 }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname=~"VaultDown|DatabaseLoginEnding", alertstate="firing"})
+        eval_time: 12m
+      - expr: count by (alertname) (ALERTS{alertname=~"VaultDown|DatabaseLoginEnding", alertstate="firing"})
+        eval_time: 20m
+        exp_samples: [{ labels: '{alertname="VaultDown"}', value: 1 }]
+      - expr: count by (instance) (ALERTS{alertname="DatabaseLoginEnding", alertstate="firing"})
+        eval_time: 45m
+        exp_samples: [{ labels: '{instance="a"}', value: 1 }]
+
+  - name: a database certificate in its last month warns, and a database without one does not
+    interval: 1m
+    input_series:
+      - { series: 'security_certificate_expiration_node{service="cockroach"}', values: 2592600x100 }
+      - { series: 'security_certificate_expiration_node{service="open"}', values: 0x100 }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="DatabaseCertificateEnding", alertstate="firing"})
+        eval_time: 60m
+      - expr: count(ALERTS{alertname="DatabaseCertificateEnding", alertstate="firing"})
+        eval_time: 80m
+        exp_samples: [{ value: 1 }]
