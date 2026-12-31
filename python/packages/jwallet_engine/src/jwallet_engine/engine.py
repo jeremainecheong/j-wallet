@@ -46,7 +46,6 @@ class Engine:
     ):
         self.books = books
         self.sizes = sizes
-        self.applied = position.number - 1  # the last record the books contain
         self.position = position
         self.safe = position  # the end of what is on disk
         self.proven = proven  # the same without the last record: what a copy may have (see copy.py)
@@ -85,7 +84,7 @@ class Engine:
 
     def read(self, ids: list[bytes]) -> bytes:
         """Balances as of the last record that is on disk: nobody sees money that a crash could still take back."""
-        return wire.holdings(self.applied, self.books.balances(ids))
+        return wire.holdings(self.books.moment, self.books.balances(ids))
 
     # --- the log
 
@@ -148,5 +147,5 @@ class Engine:
         for it in write.requests:
             codes = self.books.apply(it.kind, it.rows)
             replies.append((it.who, wire.frame(it.kind | wire.ANSWERED, it.number, wire.answers(write.number, codes))))
-        self.applied = write.number
+        self.books.moment = write.number
         return replies

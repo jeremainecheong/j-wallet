@@ -210,7 +210,7 @@ class World:
         self.life += 1
         self.to_books.clear()
         self.making_segment = False
-        self.say(f"the engine is up, with {self.engine.applied} records", "starts")
+        self.say(f"the engine is up, with {self.engine.safe.number - 1} records", "starts")
         if self.happens(self.unlucky):
             self.ask_once()
             self.after_in_life(self.pause(0.003), self.cut_power_again)
@@ -438,6 +438,8 @@ class World:
                 raise Wrong(f"the balances {name} are not what the log says")
             if books.known != whole.known:
                 raise Wrong(f"the answers {name} are not those of the log")
+            if books.moment != whole.moment:
+                raise Wrong(f"the books {name} say record {books.moment}, but it is {whole.moment}")
         self.counts["journals"] += len(whole.known)
         self.counts["simulated seconds"] += int(self.now)
         self.say(f"{len(whole.known)} journals, all as they should be")

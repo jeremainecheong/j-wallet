@@ -62,6 +62,6 @@ def draw(theme):
     d.text(1000, 560, "Did everybody get an answer?", 15, 400, "soft")
 
     d.panel(30, 654, 400, 118, "Beside the real ledger", ["It follows every commit in CockroachDB, and", "about once a second every balance that", "changed has to be the same in both"], 15.5)
-    d.panel(454, 654, 392, 118, "Would the simulator notice?", ["14 mistakes were put in on purpose, such as", "answering before the disk has it. It found", "every one"], 15.5)
+    d.panel(454, 654, 392, 118, "Would the simulator notice?", ["15 mistakes were put in on purpose, such as", "answering before the disk has it. It found", "every one"], 15.5)
     d.panel(868, 654, 392, 118, "What it is not", ["One machine confirms. Until three have to", "agree, it runs beside the ledger, and nothing", "depends on it"], 15.5)
     return d

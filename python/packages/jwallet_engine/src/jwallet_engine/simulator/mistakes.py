@@ -50,7 +50,7 @@ def _early_look(pump):
         if write and write is not before:
             for it in write.requests:
                 self.engine.books.apply(it.kind, it.rows)
-            self.engine.applied = write.number
+            self.engine.books.moment = write.number
 
     return instead
 
@@ -125,6 +125,7 @@ def _snapshot_without_answers(save):
     def instead(storage, books, at):
         fewer = Books()
         fewer.accounts = books.accounts
+        fewer.moment = books.moment
         return save(storage, fewer, at)
 
     return instead
@@ -135,6 +136,8 @@ def _one_record_too_few(books, records, before_segment=None) -> bool:
     for record in records:
         if record.segment == before_segment:
             return True
+        if record.requests:
+            books.moment = record.number
         for kind, body in last.requests if last else ():
             books.apply(kind, wire.decode(kind, body))
         last = record
@@ -149,6 +152,17 @@ def _all_proven(start):
     def instead(cls, *args):
         engine = start(*args)
         engine.proven = engine.position
+        return engine
+
+    return classmethod(instead)
+
+
+def _count_empty(start):
+    """After a start, readers hear the number of an empty record, which a crash may still take back. Ours, too."""
+
+    def instead(cls, *args):
+        engine = start(*args)
+        engine.books.moment = engine.position.number - 1
         return engine
 
     return classmethod(instead)
@@ -189,5 +203,6 @@ MISTAKES = [
     Mistake("a snapshot lacks the last record it claims to have", snapshot, "replay", _one_record_too_few),
     Mistake("a damaged snapshot is used", snapshot, "parse", _unchecked_snapshot),
     Mistake("a start believes the last record at once", Engine, "start", _all_proven(Engine.start)),
+    Mistake("a start shows the number of an empty record", Engine, "start", _count_empty(Engine.start)),
     Mistake("a damaged message is used", wire.Frames, "feed", _unchecked_frames),
 ]

@@ -181,7 +181,7 @@ def damage(folder: Folder, record: log.Record) -> None:
 def test_a_half_written_last_record_is_dropped_and_a_damaged_older_one_is_not(folder, running):
     records = list(Reader(folder, SIZES, Position()))
     damage(folder, records[-1])
-    assert Running(folder).engine.applied == len(records) - 1
+    assert Running(folder).engine.books.moment == len(records) - 1
     damage(folder, records[10])
     with pytest.raises(Damaged, match=f"record {records[10].number} cannot be read"):
         Running(folder)
@@ -218,6 +218,14 @@ def test_after_a_start_the_copy_waits_until_the_last_record_is_beyond_doubt(fold
     assert again.engine.proven.number == records[-1].number
     again.write()
     assert again.engine.proven.number == records[-1].number + 1
+
+
+def test_an_empty_record_is_not_a_moment_that_anybody_hears_of(folder, running):
+    before = running.engine.read([ANN])
+    running.write()
+    assert running.engine.read([ANN]) == Running(folder).engine.read([ANN]) == before
+    snapshot.advance(folder, SIZES, running.engine.reached)
+    assert Running(folder).engine.read([ANN]) == before
 
 
 def test_two_engines_cannot_share_a_folder(folder, tmp_path):

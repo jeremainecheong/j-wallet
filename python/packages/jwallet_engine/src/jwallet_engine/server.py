@@ -161,7 +161,9 @@ class Server:
             network.start()
         for name in ("log", "books", "files"):
             threading.Thread(target=self._guarded, args=(getattr(self, f"_{name}"),), name=name, daemon=True).start()
-        logger.info("ready on port %d with %d records, read in %.2f s", self.port, self.engine.applied, self.started_in)
+        logger.info(
+            "ready on port %d with %d records, read in %.2f s", self.port, self.engine.safe.number - 1, self.started_in
+        )
         turn = 0
         while True:
             sock, _ = self.listener.accept()

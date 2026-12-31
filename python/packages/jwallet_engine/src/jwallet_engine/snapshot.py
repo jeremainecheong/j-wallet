@@ -16,7 +16,7 @@ from . import wire
 from .books import Account, Books
 from .log import UNFINISHED, Damaged, Position, Reader, Sizes, Storage
 
-HEADER = struct.Struct("<4sIQQ32sQQQ")  # magic, segment, offset, number, previous, time, accounts, journals
+HEADER = struct.Struct("<4sIQQ32sQQQQ")  # magic, segment, offset, number, previous, time, moment, accounts, journals
 ACCOUNT = struct.Struct("<16s3sBq")
 KNOWN = struct.Struct("<16sQ")
 MAGIC = b"JWS1"
@@ -43,11 +43,12 @@ def parse(data: bytes) -> tuple[Books, Position] | None:
     view = memoryview(data)
     if len(data) < HEADER.size + 32 or sha256(view[:-32]).digest() != view[-32:]:
         return None
-    magic, segment, offset, number, previous, time, accounts, journals = HEADER.unpack_from(data)
+    magic, segment, offset, number, previous, time, moment, accounts, journals = HEADER.unpack_from(data)
     middle = HEADER.size + accounts * ACCOUNT.size
     if magic != MAGIC or middle + journals * KNOWN.size + 32 != len(data):
         return None
     books = Books()
+    books.moment = moment
     for id, currency, floor, balance in ACCOUNT.iter_unpack(view[HEADER.size : middle]):
         books.accounts[id] = Account(currency, bool(floor), balance)
     books.known = dict(KNOWN.iter_unpack(view[middle:-32]))
@@ -72,7 +73,7 @@ def save(storage: Storage, books: Books, at: Position) -> str:
 
 def _parts(books: Books, at: Position) -> Iterator[bytes]:
     counts = len(books.accounts), len(books.known)
-    yield HEADER.pack(MAGIC, at.segment, at.offset, at.number, at.previous, at.time, *counts)
+    yield HEADER.pack(MAGIC, at.segment, at.offset, at.number, at.previous, at.time, books.moment, *counts)
     accounts = (ACCOUNT.pack(id, it.currency, it.floor, it.balance) for id, it in books.accounts.items())
     known = (KNOWN.pack(*it) for it in books.known.items())
     for rows in batched(chain(accounts, known), ROWS, strict=False):
@@ -86,6 +87,8 @@ def replay(books: Books, records: Iterator, before_segment: int | None = None) -
             return True
         for kind, body in record.requests:
             books.apply(kind, wire.decode(kind, body))
+        if record.requests:
+            books.moment = record.number
     return False
 
 

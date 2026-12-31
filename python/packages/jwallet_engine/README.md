@@ -6,7 +6,7 @@ to break it. It runs beside the real ledger, and nothing depends on it. Why, how
 
 ```sh
 make engine-simulate            # thousands of made-up worlds, for a minute (MINUTES=60 for longer)
-make engine-mistakes            # put 14 known mistakes in, one at a time, and see whether the simulator notices
+make engine-mistakes            # put 15 known mistakes in, one at a time, and see whether the simulator notices
 make engine-drill               # kill the real program again and again on a real disk
 make engine-bench               # how many payments a second
 make engine                     # run it beside `make stack` or `make demo`, compared with the ledger every second

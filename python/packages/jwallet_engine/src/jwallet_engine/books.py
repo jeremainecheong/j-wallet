@@ -25,6 +25,8 @@ class Books:
         # What was answered to each journal, yes or no: its stamp << 24 | the answer.
         # A no is kept too. Otherwise a late copy could go through after its sender was told that it did not.
         self.known: dict[bytes, int] = {}
+        # The last record that changed anything here. Empty ones do not count: they may be dropped after a crash.
+        self.moment = 0
 
     def apply(self, kind: int, rows: list) -> list[int]:
         """One answer for each row: a code, and the line it is about << 8."""
