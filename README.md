@@ -65,7 +65,7 @@ Four rules hold everywhere:
 4. **Three guarantees, three mechanisms.** Doing a request once, never spending the same money twice, and books that
    balance each have their own mechanism and their own tests.
 
-More in [Architecture](docs/architecture/README.md), with the reason for each of the 34 decisions.
+More in [Architecture](docs/architecture/README.md), with the reason for each of the 35 decisions.
 
 ### One payment, step by step
 
@@ -122,6 +122,10 @@ keep watch on certificates. A customer or a shop can check a payment on their ow
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/copies-dark.svg"><img src="docs/images/copies-light.svg" width="100%" alt="Running several copies on Kubernetes. A load balancer spreads visitors over two to four copies of web, edge_api and core, which Kubernetes adds when their processors pass 600 millicores. edge_api finds every copy of core through a headless service and takes turns. Core knows three CockroachDB servers, each on its own machine; every row is on all three and a commit needs two, so losing one loses nothing."></picture>
 
+**A whole region can go, too.** With the database in three, a payment is in two of them before anybody hears "paid".
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/regions-dark.svg"><img src="docs/images/regions-light.svg" width="100%" alt="One CockroachDB database over three regions: Singapore, Kuala Lumpur and Jakarta, 8, 17 and 26 milliseconds apart there and back. Each has a copy of core and two database servers. Every row has five copies: two in Singapore, two in Kuala Lumpur, one in Jakarta, and a commit needs three, so it has always left the region where it was made. A load balancer sends customers to the region that leads the ledger, Singapore. If it is lost, Kuala Lumpur leads and customers go there. The regions are simulated on one machine."></picture>
+
 | Choice | Why | More |
 | --- | --- | --- |
 | Double-entry ledger that cannot be edited | Every cent has a from and a to, and a mistake shows | [The books](docs/architecture/the-books.md) |
@@ -137,6 +141,7 @@ keep watch on certificates. A customer or a shop can check a payment on their ow
 | Features have switches, for one shop or for all | A feature that misbehaves is off everywhere within half a second, by hand or by itself, and what customers hold still works | [0027](docs/architecture/0027-features-have-switches.md) |
 | Flink reads every card payment and transfer from Kafka, after an idea of [Stripe's](https://stripe.com/gb/blog/the-ml-flywheel-how-we-continually-improve-our-models-to-reduce-card-testing) | Fraud spread over many shops or accounts is seen a second later. No payment waits for it | [0028](docs/architecture/0028-fraud-across-payments.md) |
 | A service mesh, on Kubernetes | What services say to each other is encrypted, and a service that was broken into cannot reach the database. 1,263 forbidden connections tried, none got through | [0030](docs/architecture/0030-services-prove-who-they-are.md) |
+| Five copies of every row over three regions | Losing a whole region loses no payment. It costs each payment one trip to the next region, about 9 ms | [0035](docs/architecture/0035-losing-a-region-loses-nothing.md) |
 | Python without its global lock | Comparing 400,000 items with Stripe takes 0.7 s, 2.4 times faster than on one thread | [Speed](docs/architecture/performance.md#python-without-its-global-lock) |
 | Money rules checked in every order of events, with TLA+ | It found a payout that could have been given back although it was sent, before that ever happened | [Correctness](docs/correctness.md) |
 | A ledger engine of our own, beside the real one, after [TigerBeetle](https://tigerbeetle.com) | It records 13 times as many payments a second as the ledger in the database, is compared with it to the cent, and has to survive 218,000 made-up worlds full of disasters | [0029](docs/architecture/0029-a-ledger-engine-of-our-own.md) |
@@ -164,6 +169,7 @@ Two questions: can the design go wrong in any order of events, and does the real
 | Killing `core` with 30 requests a second going through | Nobody noticed. 0 confirmed payments lost |
 | Killing the only database server | 4.5 seconds of waiting. 0 confirmed payments lost |
 | Killing, freezing and cutting off servers 65 times in 10 minutes, with their clocks set wrong | 5,525 confirmed payments, transfers and refunds. 0 lost, doubled or out of order |
+| Losing the leading one of three simulated regions while customers pay | 6.3 seconds without a payment, then the next region goes on. 0 of 1,178 lost |
 | Changing the books behind their back, in 10 ways | The [sealed log](docs/architecture/the-books.md) showed every one |
 | Moving a busy shop to another database, 8 times | 0 of 3,938 requests failed. Closed for at most 0.44 seconds |
 | Breaking the fast way of paying on purpose, with 200 buyers waiting | It switched itself off in 0.15 seconds. 16 had to try again, all 200 paid, none twice |

@@ -74,6 +74,11 @@ minutes with everything breaking (seeds 31, 32, 33), and one with nothing but wr
 were confirmed, 3,509 of them in a transaction shared with others, up to 22 in one. None was lost, doubled or out of order. The
 database never refused a group because of one payment in it: that case is covered by the model and by core's own tests.
 
+**Three regions.** The same test on [a database spread over three simulated regions](architecture/0035-losing-a-region-loses-nothing.md)
+adds whole regions that are lost, cut off, or deaf to one other region (`make regions-torture`). Four runs of 90 to 120 seconds on
+2026-12-31 (seeds 11 to 14, the last with `RUSH=1`): 27 things broke, 13 of them a region lost or cut off. 3,187 requests were
+confirmed and 4,918 refused. None was lost, doubled, out of order or untrue.
+
 One wrong clock can still stop everything for a while. In the run with only clocks, a second database server stopped itself besides the
 one whose clock was wrong, and for 38 seconds, until both were started again, almost nobody got an answer. Nobody got a wrong one.
 
@@ -99,6 +104,11 @@ It never happened: jwallet has only run on test money.
 **"Give up" where "try again" was right.** While a database server's clock was wrong, the others refused what it sent, and core
 passed that on as an unknown error, on which callers give up. No money was wrong, but people would have seen a failure instead of a
 short wait. The first run with a broken clock showed it. Core now says "try again".
+
+**One frozen copy of core kept others waiting.** A copy that hangs in the middle of a payment still holds the lock on that wallet and
+that shop, and nothing took the lock away for as long as it hung. With three regions and a frozen core, five requests were answered in
+18 seconds. No answer was wrong. The database now ends a transaction whose program has said nothing for 5 seconds. If that
+program wakes up, it is told so and runs the request again.
 
 **An older one, for comparison.** Until PR 118 a transfer could go through after its sender was told no
 ([scorecard](scorecard.md#accuracy)). Random testing found it then. Put back into the model, TLC finds it in 7 steps and 1 second.

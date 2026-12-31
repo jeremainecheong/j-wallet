@@ -76,6 +76,7 @@ Each is one page: the problem, what was decided, and what it costs.
 | [0029](0029-a-ledger-engine-of-our-own.md) | A ledger engine of our own, beside the ledger |
 | [0031](0031-a-new-version-must-give-the-same-answers.md) | A new version must give the same answers before it takes over |
 | [0032](0032-reports-from-clickhouse.md) | Reports come from ClickHouse, exact to the second |
+| [0035](0035-losing-a-region-loses-nothing.md) | A payment is in two regions before anybody hears "paid", so losing one loses nothing |
 
 **For shops and their customers**
 

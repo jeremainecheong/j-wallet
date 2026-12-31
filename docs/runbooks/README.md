@@ -27,7 +27,7 @@ do, and what never to do. A check fails if an alert has no entry (`observability
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/flag-dark.svg"><img src="../images/icons/flag-light.svg" width="20" alt=""></picture> | [status-page](status-page.md) | What everyone reads at `/status`, and how to write there |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/bookopen-dark.svg"><img src="../images/icons/bookopen-light.svg" width="20" alt=""></picture> | [reports](reports.md) | The copy of the ledger that shops' reports are read from |
 
-Damaged data, or a lost demo box: [restore-the-database](restore-the-database.md).
+Damaged data, or a lost demo box: [restore-the-database](restore-the-database.md). A whole region lost: [losing-a-region](losing-a-region.md).
 
 ## First five minutes
 

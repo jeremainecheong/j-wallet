@@ -58,7 +58,13 @@ module Jwallet
       #   becomes a real time-of-check/time-of-use race.
       # - Shared locks honoured under SERIALIZABLE. CockroachDB otherwise
       #   treats SELECT ... FOR SHARE as a no-op at this isolation level.
+      # - A transaction that asks nothing for five seconds is ended. Ours never
+      #   pause that long, so its process hangs, and would keep everybody else
+      #   from the rows it has locked for as long as it does. Found by
+      #   `make regions-torture`. A process that wakes up finds its connection
+      #   gone (lost?) and the call runs again under its key.
       SESSION_SETTINGS = [
+        "SET idle_in_transaction_session_timeout = '5s'",
         "SET default_transaction_isolation = 'serializable'",
         "SET enable_shared_locking_for_serializable = on"
       ].freeze
