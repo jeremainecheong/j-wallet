@@ -11,6 +11,7 @@ Who may do what, where that is decided, and what is left open on purpose.
 | Merchant's team | Email code, then a role in the organisation | `ruby/core/packs/accounts` |
 | Ops staff | Email, password and authenticator code; sessions and refusals go to an append-only audit log | `ruby/core/packs/operators`, `ruby/core/packs/audit` |
 | Our own services calling core | One token per service, each with a list of allowed calls | `ruby/core/lib/jwallet/core/caller_permissions.rb` |
+| Our own services calling each other, on Kubernetes | A certificate for their name, from the mesh ([ADR 0030](0030-services-prove-who-they-are.md)) | `deploy/k8s/components/mesh/access.yaml` |
 | Stripe | Signed webhooks | `ruby/stripe_bridge/lib/jwallet/stripe_bridge/webhook_app.rb` |
 
 - **Limits.** Per merchant key, per email address for codes, and per network address (`ruby/edge_api/app/lib/address_limits.rb`).
@@ -19,6 +20,8 @@ Who may do what, where that is decided, and what is left open on purpose.
 - **Fraud.** Core scores every payment, top-up, transfer and payout first ([ADR 0016](0016-fraud-checks.md)). It learns where a person is
   only as keyed hashes (`ruby/edge_api/app/lib/request_origin.rb`), and believes a browser id only from our own web server. Buyers are
   mailed when their account is opened in a browser it was never used in.
+- **Between services.** On Kubernetes every connection is encrypted and each service is called only by those on its list; the rest is
+  refused and pages somebody. `make mesh-drill` tries all of them and listens in.
 - **Pages.** The content policy and other headers are in `web/next.config.ts`.
 - **Stored data.** Names, authenticator secrets and webhook secrets are encrypted with keys kept outside the
   database (`ruby/gems/jwallet-shared/lib/jwallet/shared/field_cipher.rb`). To rotate, put a new key in front,
@@ -65,7 +68,8 @@ Who may do what, where that is decided, and what is left open on purpose.
 - Clearing the browser makes it look new to fraud checks, so somebody careful can shed what one browser did. The rules on cards, accounts and
   shops still hold.
 - Pages are built ahead of time, so the content policy has to allow inline scripts. Sessions are out of scripts' reach.
-- Calls between services are not encrypted by the app. Production needs TLS from the platform.
+- Under Docker Compose, which the live demo uses, calls between services are not encrypted. They stay inside one machine.
+- Whoever takes over a Kubernetes machine has the names of every service on it.
 - Team members and shop owners cannot delete themselves; an owner removes a team member, and a shop's records stay.
 - Deleting a buyer also deletes them at Stripe as a customer, but Stripe keeps identity documents by its own rules.
 - Whoever takes both the database and the log's signing key can sign a new past. Devices that saw the old one notice; the nightly check does not.

@@ -72,7 +72,7 @@ def draw(theme):
     for i, (name, title, sub) in enumerate(
         [
             ("opentelemetry", "OpenTelemetry", ["a payment is", "one trace"]),
-            ("prometheus", "Prometheus", ["metrics, 57", "alert rules"]),
+            ("prometheus", "Prometheus", ["metrics, 61", "alert rules"]),
             ("loki", "Loki", ["logs, personal", "data masked"]),
             ("tempo", "Tempo", ["traces, kept", "3 days"]),
             ("grafana", "Grafana", ["5 dashboards"]),
