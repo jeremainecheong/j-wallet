@@ -11,6 +11,8 @@ FROM public\.remembered_spec\b
 ^SELECT _ AS one FROM customers\.messages WHERE \(buyer_id = _\) LIMIT _$
 ^SELECT response FROM integration\.idempotency_requests WHERE \(idem_key = _\) LIMIT _$
 ^SELECT stripe_event_id FROM integration\.stripe_events WHERE \(type = _\) LIMIT _$
+^SELECT id FROM onboarding\.merchants WHERE \(id NOT IN
+^UPDATE reports\.epochs SET version = _$
 ^SELECT username FROM system\.users$
 ^UPDATE customers\.consents SET last_message_at = _$
 ^UPDATE help_desk\.requests SET state = _$
@@ -49,6 +51,10 @@ name_tokens @> string_to_array\(_, _\)
 # An index on the time in each of these tables would make every payment slower instead.
 AS t AS OF SYSTEM TIME _ WHERE
 
+# Every feature's switch, and the shops that have one set for themselves (packs/features).
+^SELECT \(SELECT value FROM features\.stamp WHERE id = _\) AS stamp
+# Which shops are not in the reports' copy yet: one row for each shop, every few seconds by one process.
+^SELECT m\.id FROM onboarding\.merchants AS m LEFT JOIN reports\.shops AS s ON .* reports\.loads AS l WHERE
 # Which shops have finished days that are not in their reports yet: one row for each shop, every quarter of an hour.
 ^SELECT m\.id, COALESCE\(s\.read_at > .* AS watched FROM onboarding\.merchants AS m LEFT JOIN reports\.shops AS s ON
 

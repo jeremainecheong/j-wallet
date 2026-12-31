@@ -6,16 +6,16 @@ ALT = (
     "The architecture of jwallet. Customers, shops and staff reach the Next.js website through an HTTPS proxy; a shop's own server calls the REST "
     "API. Both end at edge_api on Rails, which keeps rate limits and sessions in Redis and calls core over gRPC. Core, in Ruby, is the only service that "
     "moves money and writes to CockroachDB. Temporal runs the long work: the orchestrator reports to core, and stripe_bridge is the only service that calls "
-    "Stripe. Changefeeds publish committed changes to Kafka, from where webhook_dispatcher tells shops' servers and mailer tells people. Another changefeed feeds "
-    "ledger-log, which seals every entry into a signed log. Python services read the database to check the books. Prometheus, Loki, Tempo and Grafana watch all of it."
+    "Stripe. Changefeeds publish committed changes to Kafka, from where webhook_dispatcher tells shops' servers and mailer tells people. Two more feed "
+    "ledger-log, which seals every entry into a signed log, and reports-feed, which copies the ledger into ClickHouse for the shops' reports. Python services read the database to check the books. Prometheus, Loki, Tempo and Grafana watch all of it."
 )
 
 
 def draw(theme):
-    d = Diagram(1290, 900, theme, ALT)
-    d.group(148, 34, 990, 820, "jwallet: containers, on Docker Compose or Kubernetes", "docker", "docker")
-    d.group(322, 82, 478, 594, "Services", "app", glyph="Layers", dash="7 5")
-    d.group(816, 82, 306, 594, "Data and events", "data", glyph="Activity", dash="7 5")
+    d = Diagram(1290, 1010, theme, ALT)
+    d.group(148, 34, 990, 930, "jwallet: containers, on Docker Compose or Kubernetes", "docker", "docker")
+    d.group(322, 82, 478, 704, "Services", "app", glyph="Layers", dash="7 5")
+    d.group(816, 82, 306, 704, "Data and events", "data", glyph="Activity", dash="7 5")
 
     people = [
         d.node(72, 180, None, "Customers", ["wallet,", "checkout"], glyph="UserRound"),
@@ -33,10 +33,11 @@ def draw(theme):
     db = d.node(894, 330, "cockroach", "CockroachDB", ["SERIALIZABLE", "ledger, outbox"], size=76, rim="data")
     recon = d.node(868, 160, "python", "recon", side=True)
     monitor = d.node(1000, 160, "python", "monitor", side=True)
-    kafka = d.node(894, 550, "kafka", "Kafka", ["2 topics,", "ordered by key"])
+    kafka = d.node(894, 550, "kafka", "Kafka", ["3 topics"])
     hooks = d.node(1054, 430, "ruby", "webhook_", "dispatcher", badge="kafka")
     sealed = d.node(1054, 318, "ruby", "ledger-log", "seals the books", size=54, title_size=16.5, sub_size=14.5)
     mail = d.node(1054, 580, "ruby", "mailer", badge="kafka")
+    clickhouse = d.node(894, 710, "clickhouse", "ClickHouse", ["for the reports"], rim="data")
     stripe = d.node(72, 650, "stripe", "Stripe", ["cards, banks", "(test mode)"])
     shops = d.node(1212, 430, None, "Shops' servers", "signed webhooks", glyph="Webhook")
     inbox = d.node(1212, 580, "resend", "Email, push", ["Resend, SMTP,", "Web Push"])
@@ -64,20 +65,22 @@ def draw(theme):
     d.wire((db.R[0], 318), sealed.L, ink="event")
     d.wire(hooks.R, shops.L, ink="outside", number=6)
     d.wire(mail.R, inbox.L, ink="outside")
+    d.wire(kafka.B, clickhouse.T, ink="event", label="reports-feed", at=(894, 652))
     # Readers
+    d.wire((core.R[0], 354), (808, 354), (808, 710), clickhouse.L, ink="watch", dash="6 4", label="reports", at=(808, 500))
     d.wire(recon.B, (868, db.T[1]), ink="watch", dash="6 4")
     d.wire(monitor.B, (1000, 246), (916, 246), (916, db.T[1]), ink="watch", dash="6 4", label="read only", at=(1000, 246))
 
-    d.group(164, 692, 958, 146, "Watching it: every service sends metrics, logs and traces", "watch", glyph="Eye", dash="7 5")
+    d.group(164, 802, 958, 146, "Watching it: every service sends metrics, logs and traces", "watch", glyph="Eye", dash="7 5")
     for i, (name, title, sub) in enumerate(
         [
             ("opentelemetry", "OpenTelemetry", ["a payment is", "one trace"]),
-            ("prometheus", "Prometheus", ["metrics, 57", "alert rules"]),
+            ("prometheus", "Prometheus", ["metrics, 64", "alert rules"]),
             ("loki", "Loki", ["logs, personal", "data masked"]),
             ("tempo", "Tempo", ["traces, kept", "3 days"]),
             ("grafana", "Grafana", ["5 dashboards"]),
         ]
     ):
-        d.node((208, 418, 604, 790, 966)[i], 774, name, title, sub, side=True, size=56)
-    d.legend(164, 878, ("sync", None, "request"), ("event", None, "event"), ("watch", "6 4", "reads only"), ("outside", None, "leaves jwallet"))
+        d.node((208, 418, 604, 790, 966)[i], 884, name, title, sub, side=True, size=56)
+    d.legend(164, 988, ("sync", None, "request"), ("event", None, "event"), ("watch", "6 4", "reads only"), ("outside", None, "leaves jwallet"))
     return d

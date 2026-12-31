@@ -104,14 +104,14 @@ module PersonalData
     counts = db[DELETIONS].group_and_count(:status).to_hash(:status, :count)
     held = db[DELETIONS].where(status: "SCHEDULED").exclude(held_by: nil).count
     Overview.new(rules:, scheduled: counts["SCHEDULED"].to_i, held:, deleted: counts["DONE"].to_i,
-                 may_look_up: operator["role"] == "ADMIN")
+                 may_look_up: may_look_up?(operator))
   end
 
   # Who a deleted account belonged to, for an administrator with a reason,
   # such as a court's request. Both go to the audit log.
   def kept_identity(db, token:, buyer_id:, reason:, ip: nil)
     operator = Operators.authenticate(db, token:)
-    raise NotAllowed, "only an administrator can look this up" unless operator["role"] == "ADMIN"
+    raise NotAllowed, "only an administrator can look this up" unless may_look_up?(operator)
 
     reason = reason.to_s.strip
     raise InvalidRequest, "give a reason of up to #{MAX_REASON} characters" unless reason.length.between?(1, MAX_REASON)
@@ -123,4 +123,7 @@ module PersonalData
                      target: "buyer:#{buyer_id}", details: { actor_name: operator["name"], reason: })
     JSON.parse(Jwallet::Shared::FieldCipher.default.decrypt(facts, context: "kept_identities.facts:#{buyer_id}"))
   end
+
+  def may_look_up?(operator) = Jwallet::Policy.staff(operator["role"]).may?("deleted_accounts.look_up")
+  private_class_method :may_look_up?
 end

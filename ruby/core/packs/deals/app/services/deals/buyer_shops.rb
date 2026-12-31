@@ -34,13 +34,13 @@ module Deals
       named(db, shops(held.to_h { [it.values_at(:merchant_id, :currency), it] }, offers, visited))
     end
 
-    # Most to spend first, then the latest visit.
+    # Most to spend first, then the latest visit. The ids settle a tie, so that two looks never show another order.
     def shops(held, offers, visited)
       found = (held.keys | offers.keys).map do |shop|
         { merchant_id: shop.first, currency: shop.last, offers: offers.fetch(shop, []),
           **held.fetch(shop, NONE).slice(:held, :frozen) }
       end
-      found.sort_by { [-it[:held], -visited[it[:merchant_id]].to_i] }.first(MOST)
+      found.sort_by { [-it[:held], -visited[it[:merchant_id]].to_f, *it.values_at(:merchant_id, :currency)] }.first(MOST)
     end
 
     def named(db, shops)

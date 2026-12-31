@@ -121,7 +121,7 @@ One machine with 4 processors and 16 GB ran the database, the services and the l
 | Its rewards desk | 120 / 250 ms | 104 / **412 ms** |
 | Its payouts, 100 of them | 25 / 60 ms | **46 / 86 ms** |
 | One payout of 10,728 lines | 350 / 800 ms for 1,000 sales | **355** / 781 ms. The first look at it took 5.4 s; its summary is then kept |
-| A month's sales report beside the month before | 800 / 1,700 ms | **3,172 / 4,244 ms**, about 440 ms alone. The last hour and half a day of the other month are added up while they wait |
+| A month's sales report beside the month before | 800 / 1,700 ms | **3,172 / 4,244 ms**, about 440 ms alone. The last hour and half a day of the other month are added up while they wait. Since then [ClickHouse](#reports-from-clickhouse) adds it up |
 | Searching the longest history a buyer can look through | 450 / 650 ms | **1,207 / 1,552 ms**, about 450 ms alone. It looks through 2,000 payments and never more |
 | Spending by month, for somebody with 5,509 purchases in half a year | 115 / 280 ms | **598 / 1,215 ms**, about 170 ms alone and 45 ms for other customers |
 
@@ -156,6 +156,41 @@ Then 99,245 payments at 200 shops and 423,674 transfers went through on top of t
 once (`jwallet-loadgen run --scenarios many-shops`). None failed, 43,971 more transfers were declined because the
 wallet was short, as they should be, and every wallet and every shop held to the cent what the
 requests added up to, and so did the 20 million payments that were there before. This was not repeated on the larger set.
+
+### Reports from ClickHouse
+
+31 December 2026, the same kind of machine with a smaller set of invented books, because ClickHouse needed room beside them: 30 million payments and
+139,179,576 ledger lines. The biggest shop has 1.5 million sales. Its month's report beside the month before, over HTTP, after 600 sales in the last hour. The two ways took turns,
+twice each, on the same database ([how it works](architecture/0032-reports-from-clickhouse.md)):
+
+| median / 95% | from stored days in CockroachDB | from ClickHouse |
+|---|---|---|
+| One person asking | 244, 243 / 276, 355 ms | 89, 77 / 119, 137 ms |
+| 8 at once | 783, 795 / 1,198, 1,101 ms | 395, 389 / 597, 560 ms |
+
+These are not the books of the table above, so do not hold 390 ms against its 3,172. What makes the old way slow is the last hour, which it adds up while somebody waits.
+The same report inside core, timed once each way:
+
+| | from stored days | from ClickHouse |
+|---|---|---|
+| A month, after an ordinary hour | 365 ms | 76 ms |
+| A month, after 8,100 sales in the last hour | 941 ms | 157 ms |
+| A year, after an ordinary hour | 213 ms | 208 ms |
+| Two years, after an ordinary hour | **304 ms** | 363 ms |
+
+So it is no gain for long periods of finished days, which were already added up.
+
+- **The figures are the same.** Five periods, up to all 1,507,750 sales, were asked of both and compared field by field, to the cent.
+- **Payments hardly notice.** 1,500 payments at that one shop, with the feed and without it, in turns: 143 and 136 a second with, 146 and 140 without. The
+  changefeed ran all the time, so its own cost is not in this.
+- **How far behind it is:** 5 to 8 seconds here. The report is not, because the ledger is asked for the rest.
+- **Size:** 135 MB for the shop's 1.5 million sales and those of 182 other shops. ClickHouse used 825 MB of memory.
+- **Filling it:** 6 and a half minutes for that shop. All 14,000 shops were not loaded: at that speed it would take hours, and
+  each shop's reports come from the stored days until it is there.
+
+What had to be fixed at this size: shops were loaded at the database's lowest priority, which on a busy machine got through one small shop every
+two seconds. Those whose reports are read now go at the usual priority, about five times faster. A report asked ClickHouse five questions in a row, and now asks four
+smaller ones at once. Months that are over are kept as one piece, which halved the time for two years.
 
 **What one machine proves, and what it does not.** It proves that the money is right, and that each page reads only
 what it needs, because that does not depend on the machine. It cannot show more than about 200 transfers a second,
@@ -281,7 +316,56 @@ Target: the ledger is never wrong, not by a cent.
 | Payments and transfers confirmed to someone, then looked up in the database, across every run on this page | 28,759 confirmed, 0 missing |
 | Databases, core, the network and clocks broken at random, 65 times in 10 minutes, while a judge compares what every client was told with the books. `make torture` | 5,525 confirmed, 31,812 refused: none lost, doubled, out of order or untrue. [What that proves](correctness.md) |
 | The design of transfers, payments, refunds, payouts and card payments, in every order of events a small world allows. `make prove` | Holds, in up to 2,419,427 states. **Found a fault, now fixed**: a payout could be given back although Stripe had sent it, if our Stripe key stopped working at the wrong moment |
+| A shop's report asked for right after a sale, while the feed, Kafka and ClickHouse are killed, the changefeed is cancelled and every table in ClickHouse is dropped. `make reports-drill` | 1,656 reports during 3,127 sales: every one had exactly the sales that were confirmed. Three mistakes put in on purpose were all caught. **Found a fault, now fixed**: a shop copied again while it was being emptied lost part of its copy, until the next check of the copy would have seen it |
 | Do these two notice mistakes? | 18 of 18 in the models, 7 of 7 in the real core |
+
+### Trying a new version first
+
+Before a release, the new core and the running one are asked the same things on private copies of the database, and every answer and every
+table is compared ([decision 0031](architecture/0031-a-new-version-must-give-the-same-answers.md)). Measured 2026-12-31 with made-up customers
+on the machine described above.
+
+| | |
+|---|---|
+| The running version against the same code (`deploy/shadow/try.sh`) | 3,868 answers of 79 kinds, 1,872 of them to calls that change something. **None differed**, nor did any table or balance |
+| How often the running version gave its customer's own answer again on the copy | 98.5% |
+| 22 new versions with one mistake each (`make shadow-mistakes`, 60 seconds of replay) | **All 22 noticed** |
+| What recording costs core | 7.5 µs a request while a trial reads, under 1 µs otherwise. Payments a second at the most the machine can do, 4 runs each, taking turns: 368 with it, 377 without, which is less than the runs differ among themselves (341 to 400) |
+
+The mistakes, what gave each away, and after how many answers. "All" means that it only showed at the end.
+
+| the new version | what differed | answers |
+|---|---|---|
+| Rounds the fee down | a payment's fee, 67 became 66 cents | 51 |
+| Books the fee as another kind of income | the books: the balance of a jwallet account | all |
+| Announces no payments that share a transaction | the books: events are missing | all |
+| Leaves the fee out of the event | the books: what the events say | all |
+| Renames an error code | `insufficient_funds` became `insufficient_balance` | 9 |
+| Lists the orders of all shops to one shop | another shop's order in the list | 513 |
+| Says there is another page after the last | the link to the next page | 1,540 |
+| Lets a wallet go below zero | a payment that was refused went through | 98 |
+| Forgets refunds that are done when it adds up what is left | what can still be refunded | 389 |
+| Takes a used key for another payment | a request that was refused got an answer | 59 |
+| Does not write down a no | the books: a request is missing | all |
+| Lists the oldest sales first | the order of the list | 1,134 |
+| Lets somebody send money to themselves | another refusal | 1,078 |
+| Reads the whole table to find one order | 22.7 became 366 ms | all |
+| Rounds a discount up | an order's price, 1,065 became 1,064 cents | 100 |
+| Shows a balance that is a second old | a subscription that could not be paid | 65 |
+| Closes a sale at the till after 10 minutes, not 15 | when the sale runs out | 125 |
+| Asks for one more stamp on a card | the reward earned, 200 became 0 cents | 379 |
+| Mixes up the answers of payments made together | somebody else's fee | 231 |
+| Never gives back a reward on a refund | a refund that failed | 600 |
+| Migration: a new column without a default | the migration fails on real rows | none needed |
+| Migration: changes the rate of every shop | a payment's fee, 93 became 94 cents | 230 |
+
+It was not so at first. The first round noticed 18, and two of those for a wrong reason. Three had been missed because nobody in the
+made-up traffic did what they break: read a full list, collect stamps, or pay at the same moment as others. One needed a reward to be spent and
+the order returned. That is the limit of the method: **a trial only finds what somebody does while it runs.** We also found three
+false alarms, all about the order in which the copies did things, and fixed them.
+
+**It has found a real fault already**, in the version that was running: a customer's list of shops was sorted by whole seconds, so two shops
+visited in the same second could swap places from one look to the next. Fixed, and the version after it gave 3,129 equal answers of 3,129.
 
 ### Changing the past
 

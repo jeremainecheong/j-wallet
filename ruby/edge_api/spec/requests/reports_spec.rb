@@ -18,7 +18,7 @@ RSpec.describe "Reports", type: :request do
     CoreClient.stub!(reports:)
     allow(reports).to receive_messages(get_sales_report: report)
     sign_in_as(:owner)
-    member_of_organisation(:owner, permissions: %w[business.view account.manage])
+    member_of_organisation(:owner)
   end
 
   it "shows sales over some days" do
@@ -88,13 +88,13 @@ RSpec.describe "Reports", type: :request do
     put "#{base}/books", params: { program: "xero", accounts: { sales: "200" }, untaxed: "No VAT" }, headers: session_headers
     expect(json).to include("program" => "xero", "accounts" => { "sales" => "200" }, "untaxed" => "No VAT")
     expect(accounts_stub).to have_received(:record_audit_event).with(have_attributes(action: "books.changed"), any_args)
-    member_of_organisation(:viewer, permissions: %w[business.view])
+    member_of_organisation(:viewer)
     put "#{base}/books", params: { program: "xero" }, headers: session_headers
     expect(response).to have_http_status(:forbidden)
   end
 
   it "lets anyone who reads the reports choose which they get by email" do
-    member_of_organisation(:viewer, permissions: %w[business.view])
+    member_of_organisation(:viewer)
     allow(reports).to receive(:set_report_emails) { |request, **| PB::ReportEmails.new(every: request.every.to_a, address: "ada@example.com") }
     put "#{base}/emails", params: { every: %w[day month] }, headers: session_headers
     expect(json).to include("every" => %w[day month], "address" => "ada@example.com")
@@ -103,7 +103,7 @@ RSpec.describe "Reports", type: :request do
   end
 
   it "keeps the shop's figures from a cashier" do
-    member_of_organisation(:cashier, permissions: %w[till.sell])
+    member_of_organisation(:cashier)
     %w[sales entries calendar statement journal books emails].each do |page|
       get "#{base}/#{page}", params: { from: "2026-12-01", to: "2026-12-02" }, headers: session_headers
       expect(response).to have_http_status(:forbidden)

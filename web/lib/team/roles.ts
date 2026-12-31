@@ -22,6 +22,6 @@ export function placesText(someone: { role: Role; locations?: string[] | null },
   return locations.filter(({ id }) => someone.locations!.includes(id)).map(({ name }) => name).join(", ") || "Their location has closed";
 }
 
-// Only owners may make, change or remove owners.
-export const assignableRoles = (actor: Role) => ROLES.filter((r) => r.value !== "owner" || actor === "owner");
-export const mayManage = (actor: Role, target: Role) => target !== "owner" || actor === "owner";
+// Making, changing or removing an owner takes a permission of its own, owners.manage.
+export const assignableRoles = (managesOwners: boolean) => ROLES.filter((r) => r.value !== "owner" || managesOwners);
+export const mayManage = (managesOwners: boolean, target: Role) => target !== "owner" || managesOwners;

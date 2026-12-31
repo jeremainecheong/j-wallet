@@ -9,7 +9,7 @@ module App
   #   PATCH   /:id change it
   #   DELETE  /:id take it away; its past sales still say where they were made
   class TillsController < BaseController
-    before_action { @organisation = request.get? ? require_membership! : require_permission!("account.manage") }
+    before_action { @organisation = permitted! }
 
     def index
       request = V1::ListTillRegistersRequest.new(merchant_id:)

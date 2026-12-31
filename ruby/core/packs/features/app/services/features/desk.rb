@@ -81,7 +81,7 @@ module Features
       end
     end
 
-    def may_act? = ACTING_ROLES.include?(@operator&.fetch("role"))
+    def may_act? = !@operator.nil? && Jwallet::Policy.staff(@operator.fetch("role")).may?("features.change")
 
     private
 

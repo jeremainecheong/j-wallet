@@ -10,12 +10,10 @@ module App
   #   PUT     .../customer_messages/automatic/:moment  lapsed, or visits with after_visits
   #   DELETE  .../customer_messages/automatic/:moment
   class CustomerMessagesController < BaseController
-    # Thanking one customer is part of looking after them; writing to many speaks for the shop.
+    # Thanking one customer takes less than writing to many, though both are the same request.
     before_action do
       one = action_name == "create" && string_param(:audience) == "one"
-      @organisation = require_permission!(if request.get? then "business.view"
-                                          else one ? CustomersController::CONTACTS : "account.manage"
-                                          end)
+      @organisation = permitted!(one ? "app/customer_messages#thank" : asked_action)
     end
 
     def index

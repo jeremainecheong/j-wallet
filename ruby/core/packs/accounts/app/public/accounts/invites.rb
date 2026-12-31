@@ -21,7 +21,7 @@ module Accounts
       email = Accounts.normalize_email(email)
       Roles.validate!(role)
       Jwallet::Shared::Db.transaction(db) do
-        actor_role = Access.require!(db, "team.manage", user_id:, organisation_id:)
+        actor_role = Access.require!(db, "team.invite", user_id:, organisation_id:)
         raise NotAllowed, "only an owner can invite an owner" unless Roles.may_assign?(actor_role, role)
 
         check!(db, organisation_id, email)
@@ -38,14 +38,14 @@ module Accounts
     # Open invites, newest first; expired ones stay listed so they can be sent again.
     def list(db, user_id:, organisation_id:)
       Jwallet::Shared::Db.transaction(db) do
-        Access.require!(db, "business.view", user_id:, organisation_id:)
+        Access.require!(db, "team.see", user_id:, organisation_id:)
         open_scope(db).where(organisation_id:).reverse(:created_at).all.map { view(it) }
       end
     end
 
     def revoke(db, user_id:, organisation_id:, invite_id:)
       Jwallet::Shared::Db.transaction(db) do
-        actor_role = Access.require!(db, "team.manage", user_id:, organisation_id:)
+        actor_role = Access.require!(db, "team.invite", user_id:, organisation_id:)
         invite = locked!(db, invite_id, organisation_id:)
         raise NotAllowed, "only an owner can withdraw an owner's invite" unless Roles.may_assign?(actor_role, invite[:role])
 

@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "journals.resolved",
+  "description": "CockroachDB's word that every journal committed up to a moment has been sent. Every partition gets one.",
+  "type": "object",
+  "required": ["__crdb__"],
+  "properties": {
+    "__crdb__": {
+      "type": "object",
+      "required": ["resolved"],
+      "properties": {
+        "resolved": {
+          "description": "The moment: nanoseconds since 1970, a dot and a counter of ten digits.",
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]{10}$"
+        }
+      }
+    }
+  }
+}

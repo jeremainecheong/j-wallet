@@ -19,7 +19,7 @@ ENGINE  := docker compose -f deploy/compose/docker-compose.yml -f deploy/compose
 LOADGEN := ADMIN_DATABASE_URL=$${ADMIN_DATABASE_URL:-postgresql://root@localhost:26257/jwallet?sslmode=disable} \
            CORE_TOKEN_LOADGEN=$${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}
 
-.PHONY: up down reset demo stack stack-down observe kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill fraud-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down feature-drill lint security tamper-drill engine engine-down engine-simulate engine-mistakes engine-drill engine-bench
+.PHONY: up down reset demo stack stack-down observe kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill fraud-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down feature-drill permissions mesh-drill mesh-kill-drill lint security tamper-drill engine engine-down engine-simulate engine-mistakes engine-drill engine-bench reports-drill shadow shadow-mistakes
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -65,6 +65,9 @@ check-migrations: ## can every migration run on a live system, and run again aft
 tamper-drill:  ## change the past of our own books in ten ways, and see who notices (3 min)
 	test/ledger_log/attack.sh
 
+reports-drill: ## kill the feed, ClickHouse and Kafka while payments run, and judge every report (3 min)
+	test/reports/drill.sh
+
 check-queries: ## does any query read a whole table that keeps growing? (5 min)
 	db/check_queries.sh
 
@@ -87,10 +90,13 @@ proto:         ## lint protos and regenerate the committed Ruby code
 	cd proto && buf lint && buf format --diff --exit-code
 	proto/generate.sh
 
+permissions:   ## write docs/permissions.md from the rules for who may do what
+	cd ruby/gems/jwallet-policy && bundle install --quiet && bundle exec bin/policy page > page.tmp && mv page.tmp ../../../docs/permissions.md
+
 test: test-ruby test-python test-web test-observability test-sdks
 
 test-ruby:
-	@for d in ruby/gems/jwallet-shared ruby/gems/jwallet-telemetry ruby/gems/jwallet-ops ruby/core ruby/orchestrator ruby/stripe_bridge ruby/edge_api ruby/webhook_dispatcher ruby/mailer ruby/demo; do \
+	@for d in ruby/gems/jwallet-shared ruby/gems/jwallet-telemetry ruby/gems/jwallet-policy ruby/gems/jwallet-ops ruby/core ruby/orchestrator ruby/stripe_bridge ruby/edge_api ruby/webhook_dispatcher ruby/mailer ruby/demo; do \
 		echo "== $$d"; (cd $$d && bundle install --quiet && bundle exec rspec) || exit 1; done
 
 test-python:
@@ -171,11 +177,25 @@ engine-drill:  ## kill the real engine again and again on a real disk, for SECON
 engine-bench:  ## how many payments a second the engine takes on this machine
 	python/packages/jwallet_engine/bench.sh
 
+shadow:        ## build core and try it on what the running one is asked, comparing every answer (TRAFFIC=1 for made-up customers)
+	deploy/shadow/gate.sh keep
+	docker build --quiet --tag jwallet/core:new --build-arg SERVICE=core --file deploy/docker/Dockerfile.ruby .
+	SHADOW_TRAFFIC=$(TRAFFIC) deploy/shadow/gate.sh jwallet/core:new
+
+shadow-mistakes: ## put known mistakes into a new core, one at a time, and count how many a trial notices (KEPT=folder, see test/shadow/README.md)
+	test/shadow/mistakes.py $(KEPT) $$(cat $(KEPT)/image)
+
 prove:         ## check the models of the money rules in every state they can reach, then break them on purpose (1 min; needs Java)
 	proofs/check.py
 
 copies-down:   ## stop the copies and delete their database
 	test/recovery/copies_drill.sh down
+
+mesh-drill:    ## on Kubernetes: try every connection between services, and listen for anything readable (2 min)
+	python3 test/mesh/drill.py
+
+mesh-kill-drill: ## on Kubernetes: break the mesh while people pay (2 min)
+	test/mesh/kill_drill.sh
 
 restore-drill: ## lose the database while payments run, and restore it from its backups
 	$(LOADGEN) test/recovery/restore_drill.sh

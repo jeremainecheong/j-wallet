@@ -1,0 +1,23 @@
+# Encrypts every connection between our pods and decides who may open one. Each pod proves who it is
+# with a certificate for its service account, made by Istio and replaced every 12 hours or so.
+#   encryption.yaml  what is not encrypted is refused
+#   access.yaml      who may call whom; anything not listed is refused
+#   istio.yaml       how Istio is installed: scripts/mesh.sh, before the overlay (up.sh and release.sh run it)
+# Why Istio, and what it costs: docs/architecture/0030-services-prove-who-they-are.md
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - encryption.yaml
+  - access.yaml
+  - watching.yaml
+
+patches:
+  # Every pod in the namespace is in the mesh from the moment it starts.
+  - patch: |-
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: jwallet
+        labels:
+          istio.io/dataplane-mode: ambient

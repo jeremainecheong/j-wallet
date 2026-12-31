@@ -46,7 +46,7 @@ repeated requests, a killed database.
 
 ## How it is built
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/system-dark.svg"><img src="docs/images/system-light.svg" width="100%" alt="The architecture of jwallet. Customers, shops and staff reach the Next.js website through an HTTPS proxy; a shop&#x27;s own server calls the REST API. Both end at edge_api on Rails, which keeps rate limits and sessions in Redis and calls core over gRPC. Core, in Ruby, is the only service that moves money and writes to CockroachDB. Temporal runs the long work: the orchestrator reports to core, and stripe_bridge is the only service that calls Stripe. Changefeeds publish committed changes to Kafka, from where webhook_dispatcher tells shops&#x27; servers and mailer tells people. Another changefeed feeds ledger-log, which seals every entry into a signed log. Python services read the database to check the books. Prometheus, Loki, Tempo and Grafana watch all of it."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/system-dark.svg"><img src="docs/images/system-light.svg" width="100%" alt="The architecture of jwallet. Customers, shops and staff reach the Next.js website through an HTTPS proxy; a shop&#x27;s own server calls the REST API. Both end at edge_api on Rails, which keeps rate limits and sessions in Redis and calls core over gRPC. Core, in Ruby, is the only service that moves money and writes to CockroachDB. Temporal runs the long work: the orchestrator reports to core, and stripe_bridge is the only service that calls Stripe. Changefeeds publish committed changes to Kafka, from where webhook_dispatcher tells shops&#x27; servers and mailer tells people. Two more feed ledger-log, which seals every entry into a signed log, and reports-feed, which copies the ledger into ClickHouse for the shops&#x27; reports. Python services read the database to check the books. Prometheus, Loki, Tempo and Grafana watch all of it."></picture>
 
 1. People and shops' servers arrive over HTTPS at the website or the REST API.
 2. `edge_api` decides who is asking and how often they may, then asks `core`. It holds no money state.
@@ -65,7 +65,7 @@ Four rules hold everywhere:
 4. **Three guarantees, three mechanisms.** Doing a request once, never spending the same money twice, and books that
    balance each have their own mechanism and their own tests.
 
-More in [Architecture](docs/architecture/README.md), with the reason for each of the 29 decisions.
+More in [Architecture](docs/architecture/README.md), with the reason for each of the 33 decisions.
 
 ### One payment, step by step
 
@@ -132,13 +132,16 @@ keep watch on certificates. A customer or a shop can check a payment on their ow
 | Outbox and changefeeds | No saved change without its event. Shops hear in 0.18 s where it was 16.6 s | [0002](docs/architecture/0002-outbox-via-changefeeds.md) |
 | Workflows that start again from the top | A crash in the middle of a payout is finished, not investigated | [0010](docs/architecture/0010-resumable-workflows-and-one-recovery-sweep.md) |
 | Releases one service at a time | 1 of 13,931 requests had to be sent again during two releases | [Reliability](docs/architecture/reliability.md#releases-nobody-notices) |
-| Finished days stored, today added up live | Reports open quickly and agree with the ledger to the cent | [0022](docs/architecture/0022-reports-are-sums-of-the-ledger.md) |
+| Reports added up in ClickHouse, with the last seconds from the ledger | A month of a shop with 1.5 million sales opens in 80 ms where it took 244, with the sale of a second ago in it. Stored days answer when ClickHouse cannot | [0031](docs/architecture/0032-reports-from-clickhouse.md) |
 | A shop moves to another database cluster while it takes payments, after [Stripe's design](https://stripe.dev/blog/how-stripes-document-databases-supported-99.999-uptime-with-zero-downtime-data-migrations) | A very busy shop can have its own database, and nobody sees the move | [0025](docs/architecture/0025-a-shop-can-change-databases-while-it-sells.md) |
 | Features have switches, for one shop or for all | A feature that misbehaves is off everywhere within half a second, by hand or by itself, and what customers hold still works | [0027](docs/architecture/0027-features-have-switches.md) |
 | Flink reads every card payment and transfer from Kafka, after an idea of [Stripe's](https://stripe.com/gb/blog/the-ml-flywheel-how-we-continually-improve-our-models-to-reduce-card-testing) | Fraud spread over many shops or accounts is seen a second later. No payment waits for it | [0028](docs/architecture/0028-fraud-across-payments.md) |
+| A service mesh, on Kubernetes | What services say to each other is encrypted, and a service that was broken into cannot reach the database. 1,263 forbidden connections tried, none got through | [0030](docs/architecture/0030-services-prove-who-they-are.md) |
 | Python without its global lock | Comparing 400,000 items with Stripe takes 0.7 s, 2.4 times faster than on one thread | [Speed](docs/architecture/performance.md#python-without-its-global-lock) |
 | Money rules checked in every order of events, with TLA+ | It found a payout that could have been given back although it was sent, before that ever happened | [Correctness](docs/correctness.md) |
 | A ledger engine of our own, beside the real one, after [TigerBeetle](https://tigerbeetle.com) | It records about 10 times as many payments a second as the ledger in the database, confirms only what two machines have on disk, is compared with it to the cent, and has to survive @@W made-up worlds full of disasters | [0029](docs/architecture/0029-a-ledger-engine-of-our-own.md) |
+| A new version answers real requests on a private copy first, after [Diffy](https://blog.x.com/engineering/en_us/a/2015/diffy-testing-services-without-writing-tests), [Scientist](https://github.com/github/scientist) and [Stripe](https://stripe.com/blog/online-migrations) | One cent of difference from the running version, and the release stops before anybody meets it | [0031](docs/architecture/0031-a-new-version-must-give-the-same-answers.md) |
+| Who may do what in one place, in [Cedar](https://www.cedarpolicy.com) | 13 rules decide 195 actions, and no endpoint can forget to ask. An answer takes less than a microsecond and no network call | [0033](docs/architecture/0033-who-may-do-what-is-in-one-place.md) |
 | Queries tested against 20 million pretend rows | One that would read a whole table is refused before it is merged | [`db`](db/README.md) |
 | Self-hosted dashboards, logs and traces | A payment is one trace, and money has a watcher of its own | [Observability](observability/README.md) |
 
@@ -164,6 +167,7 @@ Two questions: can the design go wrong in any order of events, and does the real
 | Changing the books behind their back, in 10 ways | The [sealed log](docs/architecture/the-books.md) showed every one |
 | Moving a busy shop to another database, 8 times | 0 of 3,938 requests failed. Closed for at most 0.44 seconds |
 | Breaking the fast way of paying on purpose, with 200 buyers waiting | It switched itself off in 0.15 seconds. 16 had to try again, all 200 paid, none twice |
+| Hiding 22 mistakes in a new version, one at a time | [Trying it on real requests first](docs/architecture/0031-a-new-version-must-give-the-same-answers.md) found every one before release |
 | Twice the traffic one machine can carry | Payments go first. Others hear "try again" within 0.9 seconds |
 | Random payments, refunds and lost answers against a second set of books | The two agree to the cent |
 | 44 million payments and 202 million ledger lines | Paying takes 112 ms, inside its target. Some pages of the very largest shop miss theirs |

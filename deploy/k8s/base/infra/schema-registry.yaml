@@ -1,6 +1,19 @@
 # The shape of every event in Kafka, for whoever reads them (ADR 0026). It keeps
 # them in Kafka itself. No service needs it to run; scripts/migrate.sh fills it.
 apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: schema-registry
+automountServiceAccountToken: false
+---
+# For the pod with which scripts/migrate.sh fills it.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: event-shapes
+automountServiceAccountToken: false
+---
+apiVersion: v1
 kind: Service
 metadata:
   name: schema-registry
@@ -30,6 +43,7 @@ spec:
         app.kubernetes.io/name: schema-registry
     spec:
       enableServiceLinks: false
+      serviceAccountName: schema-registry
       containers:
         - name: schema-registry
           image: apicurio/apicurio-registry:3.4.1

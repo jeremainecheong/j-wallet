@@ -52,10 +52,13 @@ require_relative "features_service"
 require_relative "database_errors"
 require_relative "caller_auth"
 require_relative "request_origin"
+require_relative "reports_metrics"
 require_relative "risk_metrics"
 require_relative "group_metrics"
 require_relative "reserve"
 require_relative "feature_watch"
+require_relative "tape_recorder"
+require_relative "tape_service"
 
 module Jwallet
   module Core
@@ -70,7 +73,7 @@ module Jwallet
                   LocationsService, CustomersService, DiscountsService, SubscriptionsService,
                   StaffService, SavingsService, SchedulesService, SpendingService, TaxService, StoreService,
                   InvoicesService, ReportsService, SupportService, PrepaidService, DealsService, GiftCardsService,
-                  RiskService, StatusService, LedgerLogService,
+                  RiskService, StatusService, LedgerLogService, TapeService,
                   HelpDeskService, PersonalDataService, FeaturesService].freeze
 
       # How long requests already running may take to finish once core is told
@@ -92,7 +95,9 @@ module Jwallet
         # DatabaseErrors settles on. It never records call metadata (tokens).
         # DatabaseErrors stays last: it may run a call twice, and gRPC would skip
         # whatever came after it the second time.
-        interceptors = [Telemetry::Grpc::ServerInterceptor.new, auth, Reserve.new, RequestOrigin.new, FeatureWatch.new,
+        @tape = Tape.new
+        interceptors = [Telemetry::Grpc::ServerInterceptor.new, auth, TapeRecorder.new(@tape), Reserve.new, RequestOrigin.new,
+                        FeatureWatch.new,
                         DatabaseErrors.new]
         @server = GRPC::RpcServer.new(pool_size: Core.threads, poll_period: DRAIN_SECONDS, interceptors:,
                                       server_args: CONNECTIONS)
@@ -106,13 +111,15 @@ module Jwallet
         Jwallet::Shared::FieldCipher.default
         ::Risk.mode
         ::Risk.observer = RiskMetrics
+        ::Reports::Analytics.observer = ReportsMetrics
+        ::Reports::Analytics.use_clickhouse
         Jwallet::Shared::GroupCommit.observer = GroupMetrics
         WebhookDispatcher.secrets
         ::Features.observer = FeatureWatch::Observer
         ::Features::Live.watch!
         @server.add_http2_port("0.0.0.0:#{@port}", :this_port_is_insecure)
         @server.handle(@health)
-        (@services || SERVICES.map(&:new)).each { |service| @server.handle(service) }
+        (@services || SERVICES.map { it == TapeService ? it.new(@tape) : it.new }).each { |service| @server.handle(service) }
         @health.set_status_for_services(Grpc::Health::V1::HealthCheckResponse::ServingStatus::SERVING, "", SERVICE_NAME)
         mark_not_serving_on_exit
         Telemetry.logger.info(event: "core.listening", port: @port)

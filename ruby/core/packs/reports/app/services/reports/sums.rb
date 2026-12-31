@@ -25,8 +25,7 @@ module Reports
     #
     # A journal is a payment's own only if the payment says so; one that sets
     # a reward aside names the same payment.
-    EVENTS = <<~SQL.freeze
-      #{MOVES},
+    EXPLAINED = <<~SQL.freeze
       journals AS (
         SELECT journal_id, currency, min(created_at) AS at, sum(amount)::INT8 AS net FROM moves GROUP BY journal_id, currency),
       explained AS (
@@ -84,6 +83,7 @@ module Reports
           LEFT LOOKUP JOIN orders.till_sales AS t ON t.order_id = o.id
           LEFT LOOKUP JOIN orders.store_orders AS pickup ON pickup.order_id = o.id)
     SQL
+    EVENTS = "#{MOVES.chomp},\n#{EXPLAINED}".freeze
 
     DAY = "(at AT TIME ZONE :zone)::DATE"
 
@@ -125,13 +125,15 @@ module Reports
                        ELSE round(was_tax::DECIMAL * amount / was)::INT8 END AS tax FROM cut)
     SQL
 
-    SOLD = <<~SQL.freeze
+    # What is sold and refunded, added up by the first column: the day, or what
+    # Analytics::Rows keeps apart.
+    SOLD = <<~SQL
       WITH sums AS (
         SELECT order_id, sum(gross)::INT8 AS taken, min(at) AS at, min(currency) AS currency, min(channel) AS channel,
                min(location_id::STRING)::UUID AS location_id
           FROM events WHERE type = 'payment' GROUP BY order_id),
-      #{LINES}
-      SELECT #{DAY} AS day, sums.currency, false AS refunded, kind, product_id, name, detail, tax_name, tax_ppm, channel,
+      %<lines>s
+      SELECT %<by>s, sums.currency, false AS refunded, kind, product_id, name, detail, tax_name, tax_ppm, channel,
              location_id, sum(quantity)::INT8 AS quantity, sum(amount)::INT8 AS amount, sum(tax)::INT8 AS tax
         FROM taxed JOIN sums ON sums.order_id = taxed.order_id
        GROUP BY 1, 2, 4, 5, 6, 7, 8, 9, 10, 11
@@ -142,7 +144,7 @@ module Reports
     # running total: a share is where it stands after the refund less where it
     # stood before, so refunding all of an order, in any number of parts, takes
     # back exactly the tax that was charged.
-    REFUNDED = <<~SQL.freeze
+    REFUNDED = <<~SQL
       WITH now_refunded AS (SELECT * FROM events WHERE type IN ('refund', 'refund_failed')),
       steps AS (
         SELECT r.order_id, step.journal_id, step.amount, j.created_at
@@ -161,7 +163,7 @@ module Reports
           FROM (SELECT DISTINCT order_id FROM now_refunded) AS n
           INNER LOOKUP JOIN payments.payments AS p ON p.order_id = n.order_id AND p.status = 'SUCCEEDED'
          GROUP BY n.order_id),
-      #{LINES},
+      %<lines>s,
       shares AS (
         SELECT order_id, taken, kind, tax_name, tax_ppm, sum(amount) AS amount, sum(tax) AS tax,
                sum(sum(amount)) OVER (PARTITION BY order_id ORDER BY kind, tax_name, tax_ppm) AS upto
@@ -174,13 +176,16 @@ module Reports
           FROM now_refunded AS n
           JOIN running AS r ON r.journal_id = n.journal_id
           JOIN shares AS s ON s.order_id = n.order_id)
-      SELECT #{DAY} AS day, currency, true AS refunded, kind, NULL::UUID AS product_id, '' AS name, '' AS detail, tax_name,
+      SELECT %<by>s, currency, true AS refunded, kind, NULL::UUID AS product_id, '' AS name, '' AS detail, tax_name,
              tax_ppm, channel, location_id, 0 AS quantity, sum(before - after)::INT8 AS amount,
              sum(IF(share = 0, 0, round(share_tax * before / share) - round(share_tax * after / share)))::INT8 AS tax
         FROM parts GROUP BY 1, 2, 4, 8, 9, 10, 11
     SQL
 
-    ITEMIZED = "(#{SOLD}) UNION ALL (#{REFUNDED})".freeze
+    def self.itemized(sold: "#{DAY} AS day", refunded: sold)
+      "(#{format(SOLD, by: sold, lines: LINES)}) UNION ALL (#{format(REFUNDED, by: refunded, lines: LINES)})"
+    end
+    ITEMIZED = itemized.freeze
     ITEMS = "WITH #{EVENTS} #{ITEMIZED}".freeze
 
     # The rows of each table, from the events of a statement that has gathered them.

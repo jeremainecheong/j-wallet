@@ -53,12 +53,12 @@ module Accounts
     name
   end
 
-  # Addresses of the owners and admins behind a merchant, for mail about its
-  # money. Empty for merchants without an organisation.
+  # Addresses of those behind a merchant who get mail about its money (its
+  # owners and admins). Empty for merchants without an organisation.
   def notification_emails(db, merchant_id:)
     db[MEMBERSHIPS].join(Merchants::TABLE, organisation_id: :organisation_id)
                    .join(USERS, id: Sequel[:memberships][:user_id])
-                   .where(Sequel[:merchants][:id] => merchant_id, role: %w[OWNER ADMIN])
+                   .where(Sequel[:merchants][:id] => merchant_id, role: Jwallet::Policy.team_roles_that_may("hear.by_email"))
                    .order(Sequel[:memberships][:created_at]).select_map(:email)
   end
 end

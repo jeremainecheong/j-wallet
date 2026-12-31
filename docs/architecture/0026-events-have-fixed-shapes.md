@@ -12,7 +12,7 @@ nobody would know until a customer asked.
 
 **Each event has a file.** `ruby/gems/jwallet-shared/events/<topic>/<event_type>.v<version>.json` is a JSON Schema: every field, its
 type, and whether it is always there. Unknown fields are an error for the service that writes the event, and not for one that reads it.
-There are 64. What travels through Kafka did not change: it is the same plain JSON.
+There are 66. What travels through Kafka did not change: it is the same plain JSON.
 
 **Every event is checked as it is written**, by our own small checker, inside the transaction that writes it. Nothing asks the registry
 at that moment, so a registry that is down stops nobody.

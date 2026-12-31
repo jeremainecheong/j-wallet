@@ -6,7 +6,7 @@
 # Needs a free CockroachDB licence key within seven days of the first start (docs/architecture/0002).
 # An existing single server must be moved first: deploy/k8s/README.md, "Several copies".
 #
-# Still one of each: Kafka, Redis and Temporal. While one of those restarts, payments go on and
+# Still one of each: Kafka, Redis, ClickHouse and Temporal. While one of those restarts, payments go on and
 # notifications wait. The Stripe sweeper, card settlements and recon also stay at one,
 # because nobody waits for them and Kubernetes starts them again within a minute.
 apiVersion: kustomize.config.k8s.io/v1alpha1

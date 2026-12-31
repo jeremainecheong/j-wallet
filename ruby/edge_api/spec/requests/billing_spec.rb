@@ -29,7 +29,7 @@ RSpec.describe "Dashboard billing", type: :request do
     allow(billing_stub).to receive(:get_billing).with(PB::GetBillingRequest.new(merchant_id:), any_args).and_return(billing)
     allow(billing_stub).to receive(:list_plans).and_return(PB::ListPlansResponse.new(plans: [growth]))
     sign_in_as(:owner)
-    member_of_organisation(:owner, permissions: %w[business.view billing.manage])
+    member_of_organisation(:owner)
   end
 
   it "shows the plan, rates, usage, limits and card" do
@@ -119,7 +119,7 @@ RSpec.describe "Dashboard billing", type: :request do
     post "#{base}/plan", params: { plan: "growth", return_url: }, headers: session_headers
     expect(response).to have_http_status(:forbidden)
 
-    member_of_organisation(:owner, permissions: %w[business.view billing.manage])
+    member_of_organisation(:owner)
     allow(BillingWorkflows).to receive(:change_plan).and_return({ "status" => "changed" })
     post "#{base}/plan", params: { plan: "growth", return_url: }, headers: session_headers
     expect(response).to have_http_status(:ok)
