@@ -5,6 +5,13 @@ kind: ServiceAccount
 metadata: { name: monitor, namespace: jwallet }
 automountServiceAccountToken: false
 ---
+apiVersion: v1
+kind: Service
+metadata: { name: monitor, namespace: jwallet, labels: { app.kubernetes.io/name: monitor } }
+spec:
+  selector: { app.kubernetes.io/name: monitor }
+  ports: [{ name: metrics, port: 9394 }]
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -30,6 +37,9 @@ spec:
           env:
             - { name: MONITOR_DATABASE_URL, value: "postgresql://monitor@cockroach:26257/jwallet?sslmode=disable" }
             - { name: METRICS_PORT, value: "9394" }
+            - { name: VAULT_ADDR, value: "http://vault:8200" }
+            # Alloy asks the monitor for the database's profile, because the monitor can sign in.
+            - { name: DATABASE_CONSOLE_URL, value: "https://cockroach:8080" }
           ports:
             - { name: metrics, containerPort: 9394 }
           readinessProbe:

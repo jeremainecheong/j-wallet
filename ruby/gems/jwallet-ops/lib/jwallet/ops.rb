@@ -4,6 +4,7 @@ require "graphql"
 require "json"
 require "jwallet/policy"
 require "sequel"
+require "jwallet/shared/db_login"
 
 # Read-only ops console: customer timelines, fraud reviews, reconciliation exceptions,
 # disputes, ledger lookups and the audit log. It reads through a SELECT-only database role and offers no

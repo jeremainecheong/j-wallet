@@ -94,4 +94,6 @@ resources:
 ${resources}
 YAML
 echo "created ${dir}; add '  - ${role}' to base/apps/kustomization.yaml and add probes if it serves traffic,
-and say who it may call and who may call it in components/mesh/access.yaml"
+and say who it may call and who may call it in components/mesh/access.yaml.
+If it uses the database, add it to components/vault too: a line in logins.txt and its name in kustomization.yaml.
+scripts/check-mesh.py says what is missing."

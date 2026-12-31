@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
 require "grpc/health/v1/health_services_pb"
+require "jwallet/telemetry/database"
 require "jwallet/telemetry/grpc"
 
 Jwallet::Telemetry.setup("edge-api") unless Rails.env.test?
 Jwallet::Telemetry::Grpc.instrument_clients!
+Jwallet::Shared::DbLogin.listener = Jwallet::Telemetry::Database::Login # of the ops console
 ActiveSupport::Notifications.monotonic_subscribe(/\Acache_(read|write|increment|delete)\.active_support\z/) do |*event|
   CacheSpans.record(*event)
 end

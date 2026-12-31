@@ -13,6 +13,7 @@ resources:
 components:
   - ../../components/observability
   - ../../components/mesh
+  - ../../components/vault
 
 configMapGenerator:
   - name: jwallet-config
@@ -20,3 +21,14 @@ configMapGenerator:
     literals:
       - CHECKOUT_BASE_URL=http://web.jwallet.localhost/checkout
       - PAYMENT_LINK_BASE_URL=http://web.jwallet.localhost/pay
+
+patches:
+  - patch: |-
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: cockroach
+        namespace: jwallet
+        annotations:
+          traefik.ingress.kubernetes.io/service.serversscheme: https
+          traefik.ingress.kubernetes.io/service.serverstransport: jwallet-cockroach-console@kubernetescrd

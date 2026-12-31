@@ -6,6 +6,9 @@
 #   TWICE=1         apply each new file twice, to show that a run cut off halfway can be
 #                   repeated (make check-migrations)
 #
+#   COCKROACH_EXEC      how to run a command beside the database, if it is not the one of Compose
+#   COCKROACH_SECURITY  set but empty: that database asks who you are (Kubernetes)
+#
 # Two runs at the same time are safe: the second waits for the first, and gives up after
 # LOCK_WAIT seconds (default 900). A run that dies leaves its lock behind for two minutes.
 set -euo pipefail
@@ -16,7 +19,7 @@ compose=(docker compose -f "$(dirname "$0")/../deploy/compose/docker-compose.yml
 sql() {
   if [[ -n "${COCKROACH_EXEC:-}" ]]; then
     # shellcheck disable=SC2086 # a command prefix, split on purpose
-    ${COCKROACH_EXEC} ./cockroach sql --insecure "$@"
+    ${COCKROACH_EXEC} ./cockroach sql ${COCKROACH_SECURITY---insecure} "$@"
   else
     "${compose[@]}" exec -T cockroach ./cockroach sql --insecure "$@"
   fi

@@ -1,0 +1,180 @@
+# HashiCorp Vault, one copy. It is sealed whenever it starts: its data is encrypted with a key that it does not
+# keep. That key is in the Secret vault-unseal, and the loop below hands it over. So whoever can read the Secrets of
+# this namespace can open Vault; with a cloud account, a key service (seal "awskms") would hold the key instead.
+#
+# While Vault is away, services keep the logins they have, for at least another half hour.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vault
+  namespace: jwallet
+---
+# Vault asks Kubernetes whether a pod's token is real.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: jwallet-vault-checks-tokens
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:auth-delegator
+subjects:
+  - kind: ServiceAccount
+    name: vault
+    namespace: jwallet
+---
+# Whoever may make a token for this account may change what Vault does: scripts/vault.sh. No pod runs as it.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vault-setup
+  namespace: jwallet
+automountServiceAccountToken: false
+---
+# And for this one, get a login that reads: scripts/vault.sh login.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: person
+  namespace: jwallet
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vault-server
+  namespace: jwallet
+  labels:
+    jwallet.dev/tier: infra
+data:
+  vault.hcl: |
+    storage "raft" {
+      path    = "/vault/data"
+      node_id = "vault-0"
+    }
+    # Plain HTTP, because the mesh encrypts it and lets in only the services with a login.
+    listener "tcp" {
+      address     = "0.0.0.0:8200"
+      tls_disable = true
+      telemetry {
+        unauthenticated_metrics_access = true
+      }
+    }
+    telemetry {
+      prometheus_retention_time = "1m"
+      disable_hostname          = true
+    }
+    api_addr      = "http://vault:8200"
+    cluster_addr  = "http://127.0.0.1:8201"
+    disable_mlock = true
+    ui            = false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vault
+  namespace: jwallet
+  labels:
+    app.kubernetes.io/name: vault
+    jwallet.dev/tier: infra
+spec:
+  selector:
+    app.kubernetes.io/name: vault
+  ports:
+    - name: http
+      port: 8200
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: vault
+  namespace: jwallet
+  labels:
+    app.kubernetes.io/name: vault
+    jwallet.dev/tier: infra
+spec:
+  serviceName: vault
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vault
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vault
+    spec:
+      enableServiceLinks: false
+      serviceAccountName: vault
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: vault
+          image: hashicorp/vault:2.2.3
+          command:
+            - /bin/sh
+            - -c
+            - |
+              while sleep 1; do
+                vault status >/dev/null 2>&1
+                if [ $? -eq 2 ] && [ -s /vault/unseal/key ]; then
+                  vault write -format=json sys/unseal key=- </vault/unseal/key >/dev/null 2>&1
+                fi
+              done &
+              exec vault server -config=/vault/server/vault.hcl
+          env:
+            - name: VAULT_ADDR
+              value: http://127.0.0.1:8200
+            - name: HOME
+              value: /tmp
+          ports:
+            - name: http
+              containerPort: 8200
+          # Fails while Vault is sealed or new.
+          readinessProbe:
+            httpGet:
+              path: /v1/sys/health
+              port: http
+            periodSeconds: 2
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: data
+              mountPath: /vault/data
+            - name: server
+              mountPath: /vault/server
+            - name: unseal
+              mountPath: /vault/unseal
+              readOnly: true
+      volumes:
+        - name: server
+          configMap:
+            name: vault-server
+        # Made by scripts/vault.sh, which starts Vault the first time.
+        - name: unseal
+          secret:
+            secretName: vault-unseal
+            optional: true
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 1Gi

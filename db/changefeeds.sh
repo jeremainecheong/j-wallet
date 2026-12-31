@@ -7,7 +7,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 sql() {
   if [[ -n "${COCKROACH_EXEC:-}" ]]; then
     # shellcheck disable=SC2086 # a command prefix, split on purpose
-    ${COCKROACH_EXEC} ./cockroach sql --insecure "$@"
+    ${COCKROACH_EXEC} ./cockroach sql ${COCKROACH_SECURITY---insecure} "$@"
   else
     docker compose -f "${here}/../deploy/compose/docker-compose.yml" exec -T cockroach ./cockroach sql --insecure "$@"
   fi

@@ -37,18 +37,16 @@ spec:
   minReplicaCount: 1
   maxReplicaCount: 6
   triggers:
-    - type: postgresql
+    - type: metrics-api
       name: due
       metadata:
-        host: cockroach
-        port: "26257"
-        userName: monitor
-        dbName: jwallet
-        sslmode: disable
+        # The money monitor counts them every 5 seconds, so KEDA needs no way into the database.
+        url: http://monitor:9394/metrics
+        format: prometheus
+        valueLocation: jwallet_merchant_webhooks_waiting
         # One shop counts for at most 500 of them, so a shop whose server hangs brings in one
         # more worker, not all of them (db/migrations/0670_webhooks_waiting.sql).
-        query: SELECT waiting FROM monitoring.webhooks_waiting
-        targetQueryValue: "250"
+        targetValue: "250"
 ---
 apiVersion: keda.sh/v1alpha1
 kind: ScaledObject

@@ -23,7 +23,8 @@ spec:
         - name: cockroach
           args:
             - start
-            - --insecure
+            - --certs-dir=/cockroach/certs
+            - --accept-sql-without-tls
             - --join=cockroach-0.cockroach-nodes,cockroach-1.cockroach-nodes,cockroach-2.cockroach-nodes
             - --advertise-addr=$(POD_NAME).cockroach-nodes
             - --http-addr=0.0.0.0:8080
