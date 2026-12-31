@@ -20,7 +20,7 @@ configMapGenerator:
   - name: pyroscope-config
     files: [pyroscope/pyroscope.yml]
   - name: alloy-config
-    files: [alloy/traces.alloy, alloy/logs.alloy, alloy/profiles.alloy, alloy/kubernetes/source.alloy]
+    files: [alloy/traces.alloy, alloy/logs.alloy, alloy/kubernetes/profiles.alloy, alloy/kubernetes/source.alloy]
   - name: grafana-datasources
     files: [grafana/provisioning/datasources/datasources.yml]
   - name: grafana-dashboard-providers
