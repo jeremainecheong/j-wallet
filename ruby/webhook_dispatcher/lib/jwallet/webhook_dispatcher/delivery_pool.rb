@@ -19,10 +19,13 @@ module Jwallet
         @queue << claim
       end
 
-      # Waits up to timeout seconds for a free thread. Returns how many are free.
-      def wait_until_idle(timeout)
+      # Waits up to timeout seconds for free threads, at_least so many of them.
+      # Returns how many are free.
+      def wait_until_idle(timeout, at_least: 1)
+        wanted = [at_least, @size].min
+        give_up_at = now + timeout
         @lock.synchronize do
-          @finished.wait(@lock, timeout) if idle.zero?
+          @finished.wait(@lock, give_up_at - now) while idle < wanted && now < give_up_at
           idle
         end
       end
@@ -39,6 +42,8 @@ module Jwallet
       end
 
       private
+
+      def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
       def idle = @size - @in_flight.each_value.sum
 
