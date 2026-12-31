@@ -19,7 +19,7 @@ ENGINE  := docker compose -f deploy/compose/docker-compose.yml -f deploy/compose
 LOADGEN := ADMIN_DATABASE_URL=$${ADMIN_DATABASE_URL:-postgresql://root@localhost:26257/jwallet?sslmode=disable} \
            CORE_TOKEN_LOADGEN=$${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}
 
-.PHONY: up down reset demo stack stack-down observe kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill fraud-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down feature-drill permissions mesh-drill mesh-kill-drill lint security tamper-drill engine engine-down engine-simulate engine-mistakes engine-drill engine-bench reports-drill shadow shadow-mistakes
+.PHONY: up down reset demo stack stack-down observe profile kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill fraud-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down regions regions-drill regions-speed regions-torture regions-down feature-drill permissions mesh-drill mesh-kill-drill queue-drill lint security tamper-drill engine engine-down engine-simulate engine-mistakes engine-drill engine-bench reports-drill shadow shadow-mistakes
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -40,9 +40,12 @@ demo:          ## everything with six months of invented shops and people; open 
 	$(DEMO) up -d --build --wait demo
 	@echo "The demo is at http://localhost:3000/demo (the first start takes a few minutes to live through six months)"
 
-observe:       ## make stack, plus dashboards, alerts, logs and traces (observability/)
+observe:       ## make stack, plus dashboards, alerts, logs, traces and profiles (observability/)
 	$(MAKE) stack OBSERVE=1
 	@echo "grafana http://localhost:3030  prometheus http://localhost:9090  alertmanager http://localhost:9093"
+
+profile:       ## which code and which queries used the processor lately (needs make observe), ARGS="--service core"
+	@observability/profile.py $(ARGS)
 
 stack-down:    ## stop every service, keep data
 	$(STACK) down --remove-orphans
@@ -191,6 +194,9 @@ prove:         ## check the models of the money rules in every state they can re
 copies-down:   ## stop the copies and delete their database
 	test/recovery/copies_drill.sh down
 
+queue-drill:   ## on Kubernetes with components/autoscale: a rush of sales with one worker of each, then with as many as it needs (10 min)
+	test/recovery/queue_drill.sh compare
+
 mesh-drill:    ## on Kubernetes: try every connection between services, and listen for anything readable (2 min)
 	python3 test/mesh/drill.py
 
@@ -214,6 +220,21 @@ feature-drill: ## measure how fast a feature switch works, and break the fast wa
 
 move-down:     ## delete the two clusters
 	test/move/run.sh down
+
+regions:       ## one database over three simulated regions, and a copy of core in each (test/regions/README.md)
+	test/regions/run.sh up
+
+regions-drill: ## lose each region, and two at once, while customers pay (needs make regions)
+	test/regions/run.sh lose
+
+regions-speed: ## what being ready to lose a region costs a payment (needs make regions)
+	test/regions/run.sh speed
+
+regions-torture: ## break regions, the cables between them and clocks at random, and judge every answer (needs make regions; SEED=1,2 DURATION=120)
+	test/regions/run.sh torture
+
+regions-down:  ## stop the regions and delete their database
+	test/regions/run.sh down
 
 lint:
 	cd ruby && bundle exec rubocop . ../sdks

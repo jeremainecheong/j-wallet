@@ -85,6 +85,20 @@ recorded trip for when none can be sent.
 
 `next dev` loses the trace after it reloads a changed file, and the map then shows only what the rows say. Restart it.
 
+A part that cannot say which payments it had, such as Flink, stands on the map with a `silent` line that says why it stays dark.
+
+## Follow the stolen money
+
+[/demo/thief](../../web/app/demo/thief/page.tsx) steals $240 and passes it from account to account (`Chase`). `POST /chases` opens five new accounts and
+sends real transfers through core's `Wallet.transfer`, in this process: three that core's own check finds harmless, then, once Flink has
+put them together and `risk.findings` says so, a fourth that is refused. `GET /chases/ID` tells how far it has come.
+
+- The shared demo only observes fraud, because its visitors share accounts. These accounts are nobody's, so `Risk.enforcing` acts on the
+  answer for them alone.
+- The review it leaves is closed at once, so that the operations desk does not fill up. The finding stays for a day on `/risk/patterns`.
+- In shared mode a visitor gets four, then one every 45 seconds, and everybody together twenty, then one a minute. Three run at once.
+- When none can be run, or Flink does not answer within 12 seconds, the page plays `web/lib/demo/chaseRecording.json` and says so.
+
 ## Following one sale
 
 `POST /sales` leaves an order for a vase, unpaid, at Fern & Field (`Follow`), and "Follow one sale" on the front door sends the visitor to its checkout as

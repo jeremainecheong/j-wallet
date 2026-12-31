@@ -59,6 +59,7 @@ require_relative "reserve"
 require_relative "feature_watch"
 require_relative "tape_recorder"
 require_relative "tape_service"
+require_relative "near_data"
 
 module Jwallet
   module Core
@@ -121,6 +122,7 @@ module Jwallet
         @server.handle(@health)
         (@services || SERVICES.map { it == TapeService ? it.new(@tape) : it.new }).each { |service| @server.handle(service) }
         @health.set_status_for_services(Grpc::Health::V1::HealthCheckResponse::ServingStatus::SERVING, "", SERVICE_NAME)
+        NearData.start(@health)
         mark_not_serving_on_exit
         Telemetry.logger.info(event: "core.listening", port: @port)
         @server.run_till_terminated_or_interrupted(%w[INT TERM])

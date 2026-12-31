@@ -13,15 +13,18 @@ deploy/k8s/
   components/stripe-fake/  the offline Stripe fake, with every service pointed at it
   components/mesh/         encrypts what services say to each other and decides who may call whom (Istio)
   components/waypoint/     a proxy that reads requests, for overlays that send a share of them to a new version
-  components/observability/  Grafana, Prometheus, Alertmanager, Loki, Tempo, Alloy and the money monitor (k3s)
+  components/observability/  Grafana, Prometheus, Alertmanager, Loki, Tempo, Pyroscope, Alloy and the money monitor (k3s)
   components/fraud-watch/  Flink, looking for fraud across payments (docs/architecture/0028-fraud-across-payments.md)
+  components/copies/       three database servers and at least two copies of what customers would miss
+  components/autoscale/    more workers while their queues are long (KEDA)
   overlays/kind-sandbox/   NodePorts for kind, Stripe sandbox
   overlays/kind/           kind-sandbox with the offline Stripe fake instead (the default, used by CI)
   overlays/k3s/            Traefik Ingress on *.jwallet.localhost for single-node k3s
+  overlays/k3s-autoscale/  k3s with components/autoscale
   overlays/k3s-aws/        the EC2 demo box, on top of overlays/k3s (owned by deploy/aws)
   overlays/public/         that box on the internet: HTTPS, one host name, internal pages left out
   overlays/*-fake/         k3s-aws and public with the offline Stripe fake
-  scripts/                 build-images, secrets, migrate, up, up-kind, release, backup, new-role, mesh, check-mesh
+  scripts/                 build-images, secrets, migrate, up, up-kind, release, backup, new-role, mesh, check-mesh, install-keda, topics
 ```
 
 ## Local cluster on kind
@@ -128,6 +131,31 @@ Kafka, Redis, ClickHouse and Temporal stay at one copy. Without ClickHouse, repo
 **Checks.** Readiness only asks whether the port is open, and liveness whether the process is stuck. Neither asks
 something that waits for the database, because a pause there would take away every copy at once. Only when a copy of web, edge-api or
 stripe-bridge starts is it asked, until it says yes once, whether it reaches what it needs. Until then the old copy stays.
+
+## Workers that follow their queues
+
+`components/autoscale` adds webhook and email workers while their queues are long, and takes them away again. Which, how many and why:
+[ADR 0036](../../docs/architecture/0036-workers-follow-their-queues.md). What it gains: [scorecard](../../docs/scorecard.md#workers-that-follow-their-queues).
+
+```sh
+deploy/k8s/scripts/install-keda.sh   # once per cluster; again to upgrade, after changing the version and checksum in it
+deploy/k8s/scripts/up.sh k3s-autoscale
+kubectl -n jwallet get hpa           # what waits for each worker, and how many workers there are
+make queue-drill                     # on a test cluster: a rush of sales
+```
+
+- **In your own overlay**, add it to `components`. For the alert and the dashboard row, copy what `overlays/k3s-autoscale` does with Prometheus.
+- **Together with `components/copies`**, put it after that one. It then decides how many there are, so ask for two at least:
+  ```yaml
+  patches:
+    - target: { kind: ScaledObject }
+      patch: '[{ op: replace, path: /spec/minReplicaCount, value: 2 }]'
+  ```
+- **To hold a worker at a number** for a while: `kubectl -n jwallet annotate scaledobject webhook-delivery autoscaling.keda.sh/paused-replicas=3`,
+  and the same with `paused-replicas-` at the end to let go.
+- **Topics.** `migrate.sh` splits the payment and ledger topics into 12 parts (`scripts/topics.sh`), because a part has one reader at a time.
+  Do not raise a Kafka worker's maximum above that.
+- **The first release with it** starts from one worker of each kind, whatever ran before.
 
 ## Service roles
 

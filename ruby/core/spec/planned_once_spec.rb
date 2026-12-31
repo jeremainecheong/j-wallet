@@ -42,6 +42,20 @@ RSpec.describe Jwallet::Shared::PlannedOnce, :db do
     expect(prepared("%#{mark}%")).to eq(1)
   end
 
+  it "keeps only the first few of the statements that differ in a word, a number or how many rows they name" do
+    mark = "m#{SecureRandom.hex(4)}"
+    ask = ->(sql) { 2.times { db.fetch(sql).all } }
+    20.times { |n| ask.call("SELECT '#{id}'::UUID AS id, #{n}.5 AS #{mark}_took") }
+    20.times { |n| ask.call("SELECT '#{id}'::UUID AS id, '#{"it''s " * n}' AS #{mark}_said") }
+    20.times do |n|
+      rows = (["('#{id}'::UUID, #{n})"] * (n + 1)).join(", ")
+      ask.call("SELECT id AS #{mark}_rows FROM (VALUES #{rows}) AS v (id, n)")
+    end
+
+    expect([prepared("%#{mark}_took%"), prepared("%#{mark}_said%"), prepared("%#{mark}_rows%")]).to eq([8, 8, 8])
+    expect(db.fetch("SELECT '#{id}'::UUID AS id, 77 AS #{mark}_took").first).to include(id:)
+  end
+
   it "sends a query as it always was when the database cannot tell the type of a value" do
     ids = Array.new(3) { SecureRandom.uuid }
 

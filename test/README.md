@@ -8,6 +8,10 @@
 - `recovery/`: lose things on purpose while payments run, and measure the outage and what is lost.
   `make kill-drill` kills core, edge, Redis and the database in turn; `make restore-drill` restores the
   database from its backups on a new server and compares it to the cent. Results: docs/scorecard.md.
+  `make queue-drill` sends a Kubernetes cluster a rush of sales, to see workers being added and leaving again;
+  `test/recovery/queue_drill.sh kill` and `hang` kill the autoscaler and a worker, and add a shop that never answers.
+- `regions/`: one database over three simulated regions, which are lost and cut off while customers pay. `make regions regions-drill`,
+  see regions/README.md.
 - `ledger_log/`: what every program must agree on about the sealed log (`vectors.json`), and `make tamper-drill`, which changes the
   past of our own books in ten ways and shows who notices.
 - `reports/`: `make reports-drill` breaks the way into ClickHouse piece by piece while customers pay and shops read their

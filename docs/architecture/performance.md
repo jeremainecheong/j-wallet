@@ -56,6 +56,9 @@ jwallet-loadgen run --scenarios ready-orders --threads 300 --target 127.0.0.1:50
 - **Ids that stay together.** New rows stand in sixteen places of a table instead of anywhere among a hundred million, so the database rarely has to go to
   disk to add one ([`Ids.fresh`](../../ruby/gems/jwallet-shared/lib/jwallet/shared/ids.rb), after UUIDv7).
 
+- **The fraud check reads only what it needs.** It was more than half of core's work for a payment, which nobody had guessed until
+  [the profiler](0034-we-can-see-which-code-is-busy.md) showed it: 15% more payments in rounds that took turns with the version before.
+
 It is 7 times as fast, not the ten we aimed for. That is with small books. With 102 million ledger lines and the customers who are in them, one machine takes about
 447 a second. The [decision](0024-payments-that-arrive-together-share-a-transaction.md) says what is in the way
 and what we would not give up for it.
@@ -152,6 +155,16 @@ What keeps it that way:
 | Photos | Browser | a year, under a name that changes with the picture |
 | The app's shell | Service worker | until the next version. Never a balance or a page about a person |
 
+## Where the time goes
+
+Every Ruby service says 19 times a second which line it is running, and the database which statement it is working on
+([0034](0034-we-can-see-which-code-is-busy.md)). `make observe` collects it, and it shows in Grafana under Processor time.
+
+```sh
+make profile                                                       # every service, and the database by statement
+make profile ARGS="--service core --under OrdersService#pay_with_wallet"    # one call, line by line
+```
+
 ## Measure it yourself
 
 | Command | Shows |
@@ -160,3 +173,4 @@ What keeps it that way:
 | `make ramp` | The highest load, and what happens past it |
 | `make soak` | Half an hour of everyday traffic: 53,655 requests, none failed |
 | `make check-queries` | Queries that would read a whole table |
+| `make profile` | Which code and which queries use the processor |

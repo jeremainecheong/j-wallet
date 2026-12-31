@@ -83,3 +83,33 @@ export function Page() {
     </g>
   );
 }
+
+// Money from hand to hand, stopped before the last.
+export function Chain() {
+  return (
+    <>
+      <path {...line} d="M10 50h34" />
+      <path {...line} strokeDasharray="1.5 3" d="M52 50h8" />
+      <path {...line} d="M10 43C10 22 28 14 32 14M27 43C27 30 32 24 34 19M44 43C44 30 40 24 38 19" opacity={0.65} />
+      <circle {...line} cx="36" cy="13" r="5.5" />
+      <circle cx="36" cy="13" r="1.8" fill="currentColor" />
+      {[10, 27, 44, 62].map((x) => (
+        <circle key={x} {...line} cx={x} cy="50" r="6" fill={x === 44 ? "currentColor" : "var(--vault)"} />
+      ))}
+    </>
+  );
+}
+
+// Two fields of dots, one of them full long before the other.
+export function Lanes() {
+  return (
+    <>
+      {[12, 42].map((top, lane) =>
+        Array.from({ length: 30 }, (_, i) => {
+          const full = lane === 1 || i < 4;
+          return <circle key={`${lane}-${i}`} cx={9 + (i % 10) * 6} cy={top + Math.floor(i / 10) * 8} r="2" fill="currentColor" opacity={full ? 1 : 0.22} />;
+        }),
+      )}
+    </>
+  );
+}

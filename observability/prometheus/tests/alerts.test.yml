@@ -314,6 +314,27 @@ tests:
       - expr: count(ALERTS{alertname="EventsHeld", alertstate="firing"})
         eval_time: 20m
 
+  - name: workers that stopped following their queue are noticed, a single failed reading is not
+    interval: 1m
+    input_series:
+      - { series: 'keda_scaled_object_errors_total{scaledObject="mail-consumer"}', values: 0x5 1x30 }
+      - { series: 'keda_scaled_object_errors_total{scaledObject="webhook-delivery"}', values: 0x5 1+4x30 }
+      - { series: 'keda_scaled_object_paused{scaledObject="webhook-delivery"}', values: 0x35 }
+      - { series: 'up{job="keda", service="keda"}', values: 1x35 }
+    promql_expr_test:
+      - expr: count by (service) (ALERTS{alertname="WorkersNotFollowing", alertstate="firing"})
+        eval_time: 30m
+        exp_samples: [{ labels: '{service="webhook-delivery"}', value: 1 }]
+
+  - name: KEDA being gone is noticed
+    interval: 1m
+    input_series:
+      - { series: 'up{job="keda", service="keda"}', values: 1x5 0x20 }
+    promql_expr_test:
+      - expr: count by (service) (ALERTS{alertname="WorkersNotFollowing", alertstate="firing"})
+        eval_time: 20m
+        exp_samples: [{ labels: '{service="keda"}', value: 1 }]
+
   - name: one refused call pages at once, even as the first of its kind, and allowed calls do not
     interval: 1m
     input_series:

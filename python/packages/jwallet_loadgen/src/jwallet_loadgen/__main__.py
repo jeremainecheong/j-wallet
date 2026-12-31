@@ -8,6 +8,7 @@
     jwallet-loadgen fuzz --seeds 1,2,3 --duration 45
     jwallet-loadgen torture --target localhost:50051,localhost:50052 --break all
     jwallet-loadgen judge history.json
+    jwallet-loadgen regions --cases singapore,cut
     jwallet-loadgen steady --rate 30 --duration 60 --burst 20:15:150
     jwallet-loadgen ramp --rates 75,150,300,600
     jwallet-loadgen history --sales 20000000 --books books.json
@@ -37,6 +38,7 @@ from . import (
     nightly,
     probe,
     ramp,
+    regions,
     report,
     runner,
     shops,
@@ -122,8 +124,20 @@ def main(argv: list[str] | None = None) -> int:
     p_tort.add_argument("--keep", type=Path, help="write each run's history here, as SEED.json")
     p_tort.add_argument("--only-history", action="store_true", help="do not also check the whole ledger")
     p_tort.add_argument("--rush", action="store_true", help="120 clients who mostly pay, so that payments are grouped")
+    p_tort.add_argument("--regions", action="store_true", help="break the three regions of make regions instead")
     p_judge = sub.add_parser("judge", help="judge histories that torture kept")
     p_judge.add_argument("histories", type=Path, nargs="+")
+
+    p_regions = sub.add_parser("regions", help="lose whole regions while customers pay (needs make regions)")
+    p_regions.add_argument("--cases", default=",".join(regions.CASES), help=f"comma list of {', '.join(regions.CASES)}")
+    p_regions.add_argument("--rate", type=float, default=20.0, help="payments and transfers per second")
+    p_regions.add_argument("--before", type=float, default=10.0, help="seconds")
+    p_regions.add_argument("--away", type=float, default=30.0, help="seconds without the region")
+    p_regions.add_argument("--after", type=float, default=20.0, help="seconds after it is back")
+    p_regions.add_argument("--seed", type=int, default=1)
+    p_regions.add_argument("--db", required=True, help="one URL per region, comma separated")
+    p_regions.add_argument("--check", type=Path, default=Path("../db/regions_check.sql"))
+    p_regions.add_argument("--json", type=Path)
 
     p_steady = sub.add_parser("steady", help="everyday traffic at a fixed pace, with bursts and faults if asked")
     p_steady.add_argument("--rate", type=float, default=30.0, help="requests per second")
@@ -207,6 +221,8 @@ def main(argv: list[str] | None = None) -> int:
         for path, found in verdicts.items():
             print(f"{path}: {found.checked}", *(found.problems or ["nothing wrong"]), sep="\n  ")
         return 0 if all(found.ok for found in verdicts.values()) else 1
+    if args.command == "regions":
+        return regions_command(args)
     if args.command == "steady":
         if not args.db:
             parser.error("steady needs --db or LOADGEN_DATABASE_URL")
@@ -251,17 +267,32 @@ def fuzz_command(args: argparse.Namespace) -> int:
     return 1 if any(r["problems"] for r in rows) else 0
 
 
+def regions_command(args: argparse.Namespace) -> int:
+    rows, check = [], args.check.read_text()
+    for case in args.cases.split(","):
+        rows.append(
+            regions.run(case, args.db.split(","), check, args.rate, args.before, args.away, args.after, args.seed)
+        )
+        print(json.dumps(rows[-1]), file=sys.stderr, flush=True)
+    print(regions.markdown(rows))
+    if args.json:
+        args.json.write_text(json.dumps(rows, indent=2))
+    return 1 if any(r["problems"] for r in rows) else 0
+
+
 def torture_command(args: argparse.Namespace) -> int:
     seeds = [int(s) for s in args.seeds.split(",") if s.strip()] or [random.SystemRandom().randrange(1_000_000)]
-    kinds = nemesis.KINDS if args.faults == "all" else [k for k in args.faults.split(",") if k]
-    if kinds and (why_not := nemesis.possible()):
+    breakers = regions.RegionNemesis if args.regions else nemesis.Nemesis
+    kinds = list(breakers.KINDS) if args.faults == "all" else [k for k in args.faults.split(",") if k]
+    start = "make regions" if args.regions else "make copies"
+    if kinds and (why_not := nemesis.possible(breakers.servers.values(), start)):
         sys.exit(why_not)
     cores = [Core(target) for target in args.target.split(",")]
     if args.keep:
         args.keep.mkdir(parents=True, exist_ok=True)
     good = True
     for seed in seeds:
-        breaker = nemesis.Nemesis(args.stack, kinds, random.Random(seed)) if kinds else None
+        breaker = breakers(args.stack, kinds, random.Random(seed)) if kinds else None
         keep = args.keep / f"{seed}.json" if args.keep else None
         found, facts = torture.run(cores, args.db, seed, args.duration, args.threads, breaker, keep,
                                    not args.only_history, args.rush)  # fmt: skip

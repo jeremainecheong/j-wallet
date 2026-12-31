@@ -9,6 +9,7 @@ overlay="${1:?usage: up.sh <overlay>}"
 rendered="$(mktemp)"
 trap 'rm -f "${rendered}"' EXIT
 "${KUBECTL[@]}" kustomize "${K8S_DIR}/overlays/${overlay}" >"${rendered}"
+check_keda "${rendered}"
 # Before the first pod, which would otherwise start outside the mesh.
 if uses_mesh "${rendered}"; then "$(dirname "$0")/mesh.sh" install; fi
 "${KUBECTL[@]}" apply -f "${rendered}"

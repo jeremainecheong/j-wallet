@@ -173,12 +173,15 @@ spec:
               - recon
               - monitor
               - loadgen
+              # Counts the webhooks that are due (components/autoscale).
+              - keda/keda-operator
       to:
         - operation:
             ports: ["26257"]
     - from:
         - source:
             serviceAccounts:
+              - alloy
               - prometheus
               - kube-system/traefik
       to:
@@ -207,6 +210,8 @@ spec:
               - schema-registry
               - fraud-watch
               - core-fraud-findings
+              # Counts the messages that wait (components/autoscale).
+              - keda/keda-operator
               - core-reports-feed
       to:
         - operation:
@@ -430,6 +435,44 @@ spec:
       to:
         - operation:
             ports: ["3200"]
+---
+# Every Ruby service sends its own profile; alloy brings the database's.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: pyroscope
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pyroscope
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - core
+              - core-settlements
+              - core-ledger-log
+              - core-fraud-findings
+              - core-reports-feed
+              - edge-api
+              - orchestrator
+              - stripe-bridge
+              - stripe-bridge-worker
+              - stripe-bridge-sweeper
+              - webhook-dispatcher
+              - webhook-delivery
+              - mail-consumer
+        - source:
+            serviceAccounts:
+              - mail-sender
+              - alloy
+              - grafana
+              - prometheus
+      to:
+        - operation:
+            ports: ["4040"]
 ---
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy

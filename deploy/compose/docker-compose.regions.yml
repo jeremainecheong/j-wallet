@@ -1,0 +1,127 @@
+# One database spread over three regions, and a copy of core in each, on one machine: to practise losing a region
+# (test/regions/README.md). Its own database. Nothing in the usual one changes.
+#
+# A region is a network of its own that its database servers and its core share. What it sends to another region goes
+# through cable.py, which makes it wait as long as it would between the real places. The names are AWS regions and the
+# round trips are what cloudping.co measured between them (middle values, December 2026):
+#
+#   Singapore       ap-southeast-1   where the work is done: every row's leader is here
+#   Kuala Lumpur    ap-southeast-5   8 ms from Singapore, and next in line
+#   Jakarta         ap-southeast-3   17 ms from Singapore, 26 ms from Kuala Lumpur: the deciding vote
+#
+# A cluster of several needs a licence key after seven days (docs/architecture/0002).
+name: jwallet-regions
+
+x-region: &region
+  image: python:3.14-alpine
+  init: true
+  cap_add: [NET_ADMIN]
+  devices: ["/dev/net/tun"]
+  volumes: ["../../test/regions/cable.py:/cable.py:ro"]
+  stop_grace_period: 1s
+
+x-node: &node
+  image: cockroachdb/cockroach:v26.4.2
+  environment:
+    COCKROACH_SKIP_ENABLING_DIAGNOSTIC_REPORTING: "true"
+    # How long the others wait for a server that has gone silent. The usual 6 seconds allow for regions
+    # on other continents. These are at most 26 ms apart.
+    COCKROACH_RPC_HEARTBEAT_TIMEOUT: 2s
+    # How often a server goes through all it holds and puts right what is out of place. When Singapore is lost, Jakarta
+    # sometimes leads for a moment because Kuala Lumpur is not ready, and until the next round payments wait for trips
+    # between the two. The usual 10 minutes suit servers with thousands of pieces.
+    COCKROACH_SCAN_INTERVAL: 20s
+  # Without --max-go-memory it is about twice --max-sql-memory, and after a few minutes of work half the processor's time
+  # goes into tidying up to stay below that.
+  entrypoint: ["/cockroach/cockroach", "start", "--insecure", "--join=10.90.0.1,10.90.0.2,10.90.0.3",
+               "--cache=192MiB", "--max-sql-memory=192MiB", "--max-go-memory=1200MiB"]
+
+x-core: &core
+  image: jwallet/core:dev
+  build: { context: ../.., dockerfile: deploy/docker/Dockerfile.ruby, args: { SERVICE: core } }
+  command: ["bin/core"]
+  # It stops when it finds no database at the start, as when a whole region comes back at once.
+  restart: on-failure
+  environment:
+    JWALLET_FIELD_KEYS: local:6c6f63616c2d6f6e6c792d6e6f742d612d7365637265742d6b65792d30303031
+    WEBHOOK_SECRET_KEYS: local:6c6f63616c2d776562686f6f6b2d6b6579732d6e6f742d612d73656372657431
+    MAIL_SECRETS_KEY: drill-only-not-a-secret-0123456789
+    CORE_TOKEN_LOADGEN: ${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}
+    JWALLET_ALLOW_TEST_FUNDING: "1"
+    JWALLET_ALLOW_TEST_ONBOARDING: "1"
+    JWALLET_ALLOW_TEST_VERIFICATION: "1"
+    RISK_MODE: observe
+    # Its region's own two servers. If both are gone, so is the region, and customers go to the next one.
+    DATABASE_URL: postgresql://ruby_core@127.0.0.1:26257,127.0.0.1:26258/jwallet?sslmode=disable
+
+services:
+  singapore:
+    <<: *region
+    command: python /cable.py 10.90.0.1 kl=172.30.90.12:10.90.0.2:8 jkt=172.30.90.13:10.90.0.3:17
+    ports: ["127.0.0.1:26361:26257", "127.0.0.1:8191:8080", "127.0.0.1:50161:50051"]
+    networks: { default: { ipv4_address: 172.30.90.11 } }
+  kuala-lumpur:
+    <<: *region
+    command: python /cable.py 10.90.0.2 sg=172.30.90.11:10.90.0.1:8 jkt=172.30.90.13:10.90.0.3:26
+    ports: ["127.0.0.1:26362:26257", "127.0.0.1:8192:8080", "127.0.0.1:50162:50051"]
+    networks: { default: { ipv4_address: 172.30.90.12 } }
+  jakarta:
+    <<: *region
+    command: python /cable.py 10.90.0.3 sg=172.30.90.11:10.90.0.1:17 kl=172.30.90.12:10.90.0.2:26
+    ports: ["127.0.0.1:26363:26257", "127.0.0.1:8193:8080", "127.0.0.1:50163:50051"]
+    networks: { default: { ipv4_address: 172.30.90.13 } }
+
+  # Two servers in each region: every row has five copies, two, two and one, and a commit needs three of them.
+  sg-1:
+    <<: *node
+    network_mode: service:singapore
+    command: --listen-addr=0.0.0.0:26257 --http-addr=0.0.0.0:8080 --advertise-addr=10.90.0.1:26257 --locality=region=ap-southeast-1,zone=a
+    volumes: ["sg-1:/cockroach/cockroach-data"]
+  sg-2:
+    <<: *node
+    network_mode: service:singapore
+    command: --listen-addr=0.0.0.0:26258 --http-addr=0.0.0.0:8081 --advertise-addr=10.90.0.1:26258 --locality=region=ap-southeast-1,zone=b
+    volumes: ["sg-2:/cockroach/cockroach-data"]
+  kl-1:
+    <<: *node
+    network_mode: service:kuala-lumpur
+    command: --listen-addr=0.0.0.0:26257 --http-addr=0.0.0.0:8080 --advertise-addr=10.90.0.2:26257 --locality=region=ap-southeast-5,zone=a
+    volumes: ["kl-1:/cockroach/cockroach-data"]
+  kl-2:
+    <<: *node
+    network_mode: service:kuala-lumpur
+    command: --listen-addr=0.0.0.0:26258 --http-addr=0.0.0.0:8081 --advertise-addr=10.90.0.2:26258 --locality=region=ap-southeast-5,zone=b
+    volumes: ["kl-2:/cockroach/cockroach-data"]
+  jkt-1:
+    <<: *node
+    network_mode: service:jakarta
+    command: --listen-addr=0.0.0.0:26257 --http-addr=0.0.0.0:8080 --advertise-addr=10.90.0.3:26257 --locality=region=ap-southeast-3,zone=a
+    volumes: ["jkt-1:/cockroach/cockroach-data"]
+  jkt-2:
+    <<: *node
+    network_mode: service:jakarta
+    command: --listen-addr=0.0.0.0:26258 --http-addr=0.0.0.0:8081 --advertise-addr=10.90.0.3:26258 --locality=region=ap-southeast-3,zone=b
+    volumes: ["jkt-2:/cockroach/cockroach-data"]
+
+  core-sg:
+    <<: *core
+    network_mode: service:singapore
+  core-kl:
+    <<: *core
+    network_mode: service:kuala-lumpur
+  core-jkt:
+    <<: *core
+    network_mode: service:jakarta
+
+networks:
+  default:
+    driver_opts: { com.docker.network.driver.mtu: "9000" }
+    ipam: { config: [{ subnet: 172.30.90.0/24 }] }
+
+volumes:
+  sg-1:
+  sg-2:
+  kl-1:
+  kl-2:
+  jkt-1:
+  jkt-2:

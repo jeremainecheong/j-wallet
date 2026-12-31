@@ -7,6 +7,9 @@ alerting:
   alertmanagers:
     - static_configs: [{ targets: ["alertmanager:9093"] }]
 
+# What an overlay adds (deploy/k8s/overlays/k3s-autoscale).
+scrape_config_files: [/etc/prometheus/scrape-*.yml]
+
 scrape_configs:
   # Every container port named "metrics" of a pod in this namespace, so a
   # new role is watched as soon as it names its port.
@@ -78,7 +81,7 @@ scrape_configs:
         action: keep
 
   - job_name: observability
-    static_configs: [{ targets: ["localhost:9090", "alertmanager:9093", "loki:3100", "tempo:3200", "alloy:12345", "grafana:3000"] }]
+    static_configs: [{ targets: ["localhost:9090", "alertmanager:9093", "loki:3100", "tempo:3200", "pyroscope:4040", "alloy:12345", "grafana:3000"] }]
     relabel_configs: *service_from_host
     metric_relabel_configs: &observability_keep
       - source_labels: [__name__]
