@@ -1,15 +1,15 @@
 [project]
 name = "jwallet-python"
 version = "0.1.0"
-description = "Free-threaded Python services for J-Wallet: recon, monitor, loadgen, stripe_fake"
+description = "Free-threaded Python services for J-Wallet: recon, monitor, loadgen, stripe_fake, engine"
 requires-python = ">=3.14"
-dependencies = ["jwallet-common", "jwallet-recon", "stripe-fake", "jwallet-loadgen", "jwallet-monitor"]
+dependencies = ["jwallet-common", "jwallet-recon", "stripe-fake", "jwallet-loadgen", "jwallet-monitor", "jwallet-engine"]
 
 [tool.uv]
 package = false
 
 [tool.uv.workspace]
-members = ["packages/jwallet_common", "packages/jwallet_recon", "packages/stripe_fake", "packages/jwallet_loadgen", "packages/jwallet_monitor"]
+members = ["packages/jwallet_common", "packages/jwallet_recon", "packages/stripe_fake", "packages/jwallet_loadgen", "packages/jwallet_monitor", "packages/jwallet_engine"]
 
 [tool.uv.sources]
 jwallet-common = { workspace = true }
@@ -17,6 +17,7 @@ jwallet-recon = { workspace = true }
 stripe-fake = { workspace = true }
 jwallet-loadgen = { workspace = true }
 jwallet-monitor = { workspace = true }
+jwallet-engine = { workspace = true }
 
 [dependency-groups]
 dev = ["pytest>=9.2", "ruff>=0.17", "jwallet-loadgen[history]"]
