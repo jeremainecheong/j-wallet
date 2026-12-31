@@ -1,3 +1,9 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: core
+automountServiceAccountToken: false
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -15,6 +21,7 @@ spec:
         app.kubernetes.io/name: core
     spec:
       enableServiceLinks: false
+      serviceAccountName: core
       terminationGracePeriodSeconds: 30
       securityContext:
         runAsNonRoot: true

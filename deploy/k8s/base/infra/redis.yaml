@@ -1,5 +1,11 @@
 # Redis is a cache and rate-limit store, so it keeps no data across restarts.
 apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: redis
+automountServiceAccountToken: false
+---
+apiVersion: v1
 kind: Service
 metadata:
   name: redis
@@ -29,6 +35,7 @@ spec:
         app.kubernetes.io/name: redis
     spec:
       enableServiceLinks: false
+      serviceAccountName: redis
       containers:
         - name: redis
           image: redis:8.6.9-alpine

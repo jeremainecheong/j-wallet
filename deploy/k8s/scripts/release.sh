@@ -70,11 +70,21 @@ documents() { # manifest file, "deployments" or "others"
     (/(^|\n)kind: Deployment\n/ ? "deployments" : "others") == want' "$1"
 }
 
+of_kind() { awk -v kinds="$2" 'BEGIN { RS = ORS = "---\n" } $0 ~ "(^|\n)kind: (" kinds ")\n"' "$1"; } # manifest file, kinds
+not_of_kind() { awk -v kinds="$2" 'BEGIN { RS = ORS = "---\n" } $0 !~ "(^|\n)kind: (" kinds ")\n"' "$1"; }
+
+# A release from before the mesh has no identities to show, so its rules must go first.
+leave_mesh() {
+  kc delete authorizationpolicy,peerauthentication --all >/dev/null 2>&1 || true
+  "${KUBECTL[@]}" label namespace "${NAMESPACE}" istio.io/dataplane-mode- >/dev/null
+}
+
 rollback_to() {
   local tag="$1" file
   file="$(mktemp)"
   manifest_of "${tag}" >"${file}"
   [[ -s "${file}" ]] || { echo "no record of release ${tag}" >&2; return 1; }
+  uses_mesh "${file}" || leave_mesh
   roll_services "${file}" && set_live "${tag}"
   local status=$?
   rm -f "${file}"
@@ -82,18 +92,37 @@ rollback_to() {
 }
 
 deploy() {
-  local overlay="${1:?overlay}" tag="${2:?tag}" previous file sts pending
+  local overlay="${1:?overlay}" tag="${2:?tag}" previous file sts pending gateway joining=""
   [[ "${tag}" =~ ^[a-z0-9][a-z0-9.-]{0,50}$ && "${tag}" != dev ]] || { echo "bad tag ${tag}" >&2; exit 1; }
   previous="$(live_tag)"
   file="$(mktemp)"
   trap 'rm -f "${file:-}"' EXIT
   render "${overlay}" "${tag}" >"${file}"
 
+  # The first release in the mesh: services already running have no identity of their own yet, so the
+  # rules that ask for one wait until every service is replaced.
+  if uses_mesh "${file}"; then
+    echo "== mesh"
+    "${here}/mesh.sh" install
+    [[ -z "${previous}" ]] || kc get authorizationpolicy nobody-by-default >/dev/null 2>&1 || joining=1
+  fi
+
   echo "== data stores"
-  "${KUBECTL[@]}" create namespace "${NAMESPACE}" --dry-run=client -o yaml | "${KUBECTL[@]}" apply -f - >/dev/null
-  "${KUBECTL[@]}" apply -l 'jwallet.dev/tier!=app' -f "${file}" >/dev/null
+  ensure_namespace
+  if [[ -n "${joining}" ]]; then
+    "${KUBECTL[@]}" apply -f <(of_kind "${file}" NetworkPolicy) >/dev/null
+    "${KUBECTL[@]}" apply -l 'jwallet.dev/tier!=app' -f <(not_of_kind "${file}" 'AuthorizationPolicy|PeerAuthentication') >/dev/null
+  else
+    "${KUBECTL[@]}" apply -l 'jwallet.dev/tier!=app' -f "${file}" >/dev/null
+  fi
   for sts in cockroach kafka temporal-postgres; do kc rollout status "statefulset/${sts}" --timeout=600s; done
   kc wait deployment -l jwallet.dev/tier=infra --for=condition=Available --timeout=600s >/dev/null
+  # components/waypoint: the services are pointed at it with the services themselves, further down. If it were not
+  # answering by then, calls would fail until it does.
+  for gateway in $(of_kind "${file}" Gateway | sed -n 's/^  name: //p'); do
+    kc wait "gateway/${gateway}" --for=condition=Programmed --timeout=120s >/dev/null
+    kc rollout status "deployment/${gateway}" --timeout=120s
+  done
 
   pending="$(PENDING_ONLY=1 "${here}/migrate.sh")"
   if [[ -n "${pending}" ]]; then
@@ -118,6 +147,9 @@ deploy() {
     exit 1
   fi
   kc exec deployment/orchestrator -- bin/schedules
+  if [[ -n "${joining}" ]]; then
+    "${KUBECTL[@]}" apply -f <(of_kind "${file}" 'AuthorizationPolicy|PeerAuthentication') >/dev/null
+  fi
 
   gzip -9c "${file}" >"${file}.gz"
   kc create configmap "release-${tag}" --from-file=manifest.gz="${file}.gz" --dry-run=client -o yaml | kc replace --force -f - >/dev/null

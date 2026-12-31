@@ -1,7 +1,13 @@
 apiVersion: v1
+kind: ServiceAccount
+metadata: { name: tempo, namespace: jwallet }
+automountServiceAccountToken: false
+---
+apiVersion: v1
 kind: Service
 metadata:
   name: tempo
+  namespace: jwallet
   labels: &labels { app.kubernetes.io/name: tempo }
 spec:
   selector: *labels
@@ -13,6 +19,7 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: tempo
+  namespace: jwallet
   labels: &labels { app.kubernetes.io/name: tempo, jwallet.dev/tier: observability }
 spec:
   replicas: 1
@@ -24,7 +31,7 @@ spec:
       labels: { app.kubernetes.io/name: tempo }
     spec:
       enableServiceLinks: false
-      automountServiceAccountToken: false
+      serviceAccountName: tempo
       securityContext: { runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001 }
       containers:
         - name: tempo

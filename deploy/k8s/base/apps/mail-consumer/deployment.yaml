@@ -1,3 +1,9 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: mail-consumer
+automountServiceAccountToken: false
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -15,6 +21,7 @@ spec:
         app.kubernetes.io/name: mail-consumer
     spec:
       enableServiceLinks: false
+      serviceAccountName: mail-consumer
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
