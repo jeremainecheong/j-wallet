@@ -193,6 +193,9 @@ RSpec.describe Reports, :db do
 
     def rollup = db[described_class::SHOPS].where(merchant_id: shop)
 
+    # The shops of other tests come first when they were never worked out.
+    def sweep_all = 20.times { break if described_class.sweep(db, seconds: 10).zero? }
+
     it "adds up the hours that are over once, and only the rest each time" do
       sold = at(0, "03:00") { sell_basket({ kind: "SALE", name: "Tea", quantity: 2, amount: 10_00 }) }
       at(0, "04:00") { sell(3_00) }
@@ -221,10 +224,10 @@ RSpec.describe Reports, :db do
       whole
       hour = rollup.get(:today_to)
       rollup.update(today_to: hour - 7_200, updated_at: Time.at(0))
-      described_class.sweep(db, seconds: 5)
+      sweep_all
       expect(rollup.get(:today_to)).to eq(hour)
       rollup.update(today_to: hour - 7_200, updated_at: Time.at(0), read_at: Time.now - 100_000)
-      described_class.sweep(db, seconds: 5)
+      sweep_all
       expect(rollup.get(:today_to)).to eq(hour - 7_200)
     end
   end

@@ -123,7 +123,7 @@ Not timed here: telling a shop's server about a payment.
 | work nobody waits for | measured |
 |---|---|
 | Filling the books, with the database's own statistics | 89 minutes, 48 GB on disk |
-| Adding up every balance and every journal | 6 minutes 47 seconds. All of them match to the cent |
+| Adding up every balance and every journal | 6 minutes 47 seconds. All of them match to the cent, and did again after three rounds of the payments above |
 | The daily release of money, to the 14,624 shops that had some coming | 13 minutes 27 seconds |
 | Two years of reports for the biggest shop, once | 9 minutes |
 | Its customer list, from 2.2 million sales, once | 42 minutes, with other tests running beside it |
