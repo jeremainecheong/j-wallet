@@ -2,14 +2,12 @@
 
 import { useState } from "react";
 import { Coin } from "@/components/brand/Coin";
-import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
 import { Award } from "@/components/icons";
 import { StampCard } from "@/components/rewards/StampCard";
 import { Wordmark } from "@/components/shell/Logo";
 import type { RewardProgram } from "@/graphql/rewards";
 import { formatMoney, type Money } from "@/lib/money";
-import { afterReward, atMost, earning, isZero, offerText, ordinal, stampsNeeded } from "@/lib/rewards";
-import { cn } from "@/lib/utils";
+import { afterReward, atMost, earning, isZero, offerText, stampsNeeded } from "@/lib/rewards";
 
 const usd = (minor: number): Money => ({ amountMinor: String(minor), currency: "USD" });
 const stamps = (every: number, worth: number): RewardProgram => ({
@@ -78,10 +76,9 @@ export function StampPhone() {
   };
 
   return (
-    <div className="relative mx-auto w-fit lg:mx-0">
-      <section
+    <section
         aria-label="Try paying with sample money"
-        className="w-[20rem] rounded-[2.9rem] bg-white p-3 pb-6 text-left text-neutral-950 shadow-[0_40px_80px_-30px_oklch(0_0_0/0.6)] ring-1 ring-black/5 max-[22rem]:w-[17.5rem] sm:w-[22rem]"
+        className="mx-auto w-[20rem] rounded-[2.9rem] bg-white p-3 pb-6 text-left text-neutral-950 shadow-[0_1px_2px_oklch(0_0_0/0.06),0_30px_60px_-24px_oklch(0_0_0/0.22)] ring-1 ring-black/8 max-[22rem]:w-[17.5rem] sm:w-[22rem]"
       >
         <div aria-hidden className="flex items-center justify-between px-5 pt-2 text-xs font-semibold">
           <span>9:41</span>
@@ -101,7 +98,7 @@ export function StampPhone() {
               onClick={() => setAt(i)}
               className="pressable flex flex-col items-center gap-2 rounded-2xl py-2.5 text-xs font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-neutral-400 aria-pressed:bg-neutral-100"
             >
-              <Coin name={each.name} className="size-11 text-lg" />
+              <Coin name={each.name} className="size-12 text-lg" />
               {each.short}
             </button>
           ))}
@@ -141,32 +138,8 @@ export function StampPhone() {
           {free ? "Get it free" : `Pay ${formatMoney(due)}`}
         </button>
       </section>
-
-      <div
-        key={`${shop.name}${card.visits}`}
-        className={cn(
-          "relative mx-auto -mt-4 w-66 text-left lg:absolute lg:top-24 lg:left-[calc(100%-0.25rem)] lg:mt-0",
-          shown && "view-in",
-        )}
-      >
-        <ReceiptPaper
-          className="rotate-2"
-          name={`${ordinal(card.visits)} visit`}
-          coin={<ReceiptCoin name={shop.name} />}
-          amount={formatMoney(shown?.amount ?? shop.price)}
-          rows={[
-            ["Paid with", shown?.free ? "Your reward" : "Card"],
-            shop.program.every ? ["Stamps", `${stampsNow(shop.program, card)} of ${stampsNeeded(shop.program)}`] : ["To spend here", formatMoney(card.credit)],
-          ]}
-          reference={`JW ${1004 + card.visits} ${shop.price.amountMinor}`}
-          stamp={shown?.free ? "On us" : undefined}
-        />
-      </div>
-    </div>
   );
 }
-
-const stampsNow = (program: RewardProgram, card: Card) => (isZero(card.credit) ? card.stamps : stampsNeeded(program));
 
 function line({ program }: Shop, card: Card, last: Paid | null): string {
   if (!program.every) return last ? "Money back on every visit. It comes off next time." : "Tap pay. Some of it comes back.";

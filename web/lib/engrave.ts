@@ -49,3 +49,12 @@ export type Finish = (typeof FINISHES)[number];
 export function finishFor(name: string): Finish {
   return FINISHES[(hash(name) >>> 17) % FINISHES.length];
 }
+
+// How the machine that cuts a struck coin is set for a name (components/coin): waves around the middle, and
+// how far they lean as they travel out.
+export type Die = { petals: number; twist: number };
+
+export function dieFor(name: string): Die {
+  const h = hash(name);
+  return { petals: rosetteFor(name).petals, twist: ((h >>> 20) & 1 ? 1 : -1) * (6 + ((h >>> 13) % 8)) };
+}

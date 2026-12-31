@@ -27,7 +27,7 @@ export const viewport: Viewport = {
   // The keyboard shrinks the page, so sheets pinned to the bottom stay above it.
   interactiveWidget: "resizes-content",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
     { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
   ],
 };

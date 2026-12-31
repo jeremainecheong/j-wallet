@@ -9,8 +9,8 @@
    tokens so every screen colours them alike. */
 :root {
   --radius: 0.75rem;
-  /* Near-white canvas, white surfaces, black ink. */
-  --background: oklch(0.985 0 0);
+  /* White paper, black ink. */
+  --background: oklch(1 0 0);
   --foreground: oklch(0.16 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.16 0 0);
@@ -170,11 +170,11 @@
   }
 }
 
-/* A buyer surface: separated by space, not borders (see DESIGN.md). */
+/* A buyer surface: a hairline on white, no shadow (see DESIGN.md). */
 @utility surface {
-  @apply bg-card text-card-foreground rounded-3xl shadow-[0_1px_2px_oklch(0.25_0_0/0.05),0_8px_24px_-12px_oklch(0.25_0_0/0.12)];
+  @apply bg-card text-card-foreground rounded-3xl ring-1 ring-black/7;
   .dark & {
-    @apply shadow-none ring-1 ring-white/6;
+    @apply ring-white/8;
   }
 }
 
@@ -185,7 +185,7 @@
 /* Display type: the same family, semibold and set tight, for hero headlines and page titles. */
 @utility font-display {
   font-weight: 600;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.04em;
 }
 
 /* Silver foil on text: the accent clause inside a headline. */
@@ -709,5 +709,62 @@ body:has(.poster) {
 @keyframes bar-grow {
   from {
     transform: scaleX(0);
+  }
+}
+
+/* A bar that stays at the top: its line fades in as the page starts to move. */
+@keyframes header-line {
+  from {
+    border-color: transparent;
+  }
+}
+@utility header-line {
+  border-bottom: 1px solid var(--border);
+  @supports (animation-timeline: scroll()) {
+    animation: header-line linear both;
+    animation-timeline: scroll();
+    animation-range: 0 5rem;
+  }
+}
+
+/* The row of coins slides past while the page scrolls. */
+@keyframes coin-row {
+  from {
+    transform: translateX(2vw);
+  }
+  to {
+    transform: translateX(calc(100vw - 100% - 2vw));
+  }
+}
+@utility coin-row {
+  transform: translateX(calc((100vw - 100%) / 2));
+  @supports (animation-timeline: view()) {
+    animation: coin-row linear both;
+    animation-timeline: view();
+    animation-range: cover;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* A page of rows between hairlines instead of cards: what is a surface elsewhere is only its top line here. */
+.on-paper {
+  .surface {
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    background: transparent;
+    padding-inline: 0;
+    box-shadow: none;
+    --tw-ring-shadow: 0 0 #0000;
+  }
+  .surface > li > a {
+    padding-inline: 0;
+  }
+  .section-head {
+    padding-left: 0;
+    & > button {
+      margin-right: -0.875rem;
+    }
   }
 }

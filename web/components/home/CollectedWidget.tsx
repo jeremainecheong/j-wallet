@@ -11,17 +11,17 @@ const TOTAL = DAYS.reduce((sum, day) => sum + day, 0);
 
 export function CollectedWidget() {
   return (
-    <div className="bg-card text-card-foreground w-[min(28rem,calc(100vw-5rem))] rounded-3xl p-6 shadow-[0_30px_60px_-30px_oklch(0_0_0/0.6)] md:p-7">
-      <TrendChart points={POINTS} label="Sales to returning customers each day" className="mt-6 h-28 cursor-crosshair">
+    <div className="w-full">
+      <TrendChart points={POINTS} label="Sales to returning customers each day" className="mt-8 h-44 md:h-56 cursor-crosshair">
         {(day) => (
           <>
             <div className="flex items-start justify-between gap-4">
               <span className="text-muted-foreground text-sm">Returning customers{day ? `, ${day.label.toLowerCase()}` : ""}</span>
-              <span className="bg-foreground text-background rounded-full px-3 py-1 text-xs font-medium">212 visits</span>
+              <span className="text-muted-foreground text-sm">212 visits</span>
             </div>
             <RollingMoney
               amount={{ amountMinor: String(day?.value ?? TOTAL), currency: "USD" }}
-              className="mt-1 text-[2.8rem] leading-none font-semibold tracking-tight"
+              className="mt-2 text-[2.8rem] md:text-[3.6rem] leading-none font-semibold tracking-tight"
             />
           </>
         )}

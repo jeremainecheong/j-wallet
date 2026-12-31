@@ -9,6 +9,8 @@ const FINISH_CLASS: Record<Finish, string> = {
   ink: "coin-ink text-white",
 };
 
+const BEADS: Record<Finish, string> = { silver: "stroke-white/70", pearl: "stroke-white/70", graphite: "stroke-black/60", ink: "stroke-black/60" };
+
 // A struck coin with its own engraving, drawn from the name. Every shop and person gets one, and it is the same coin
 // wherever they appear. Decoration: always sits next to the name in text.
 export function Coin({ name, className, finish, style }: { name: string | null | undefined; className?: string; finish?: Finish; style?: React.CSSProperties }) {
@@ -20,8 +22,10 @@ export function Coin({ name, className, finish, style }: { name: string | null |
       style={style}
     >
       <svg viewBox="-50 -50 100 100" className="absolute inset-0 size-full" fill="none" stroke="currentColor">
-        <circle r="46" strokeWidth="4" strokeOpacity="0.28" strokeDasharray="1.6 2.2" />
-        <path d={rosettePath(rosetteFor(label), 41, 8)} strokeWidth="1" strokeOpacity="0.42" />
+        {/* The dark band and its beads, as on the struck coin (components/coin); no name on it at this size. */}
+        <circle r="42" strokeWidth="9" strokeOpacity="0.92" />
+        <circle r="42" strokeWidth="2.6" className={BEADS[finish ?? finishFor(label)]} strokeDasharray="1.4 3" />
+        <path d={rosettePath(rosetteFor(label), 36, 8)} strokeWidth="1" strokeOpacity="0.34" />
       </svg>
       <span className="font-display relative text-[1.05em] leading-none">{label.charAt(0).toUpperCase()}</span>
     </span>

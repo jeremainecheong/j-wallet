@@ -4,7 +4,7 @@ import { ArrowDownLeft, ChevronRight, CreditCard, Plus, QrCode, RefreshCw, Send 
 import { lazily } from "@/components/app/lazily";
 import { InstallCard } from "@/components/app/InstallCard";
 import { ActivityRow, EmptyActivity } from "@/components/buyer/ActivityList";
-import { PocketPreview } from "@/components/buyer/Pocket";
+import { brandName } from "@/components/buyer/CardBrand";
 import { PrepaidShops } from "@/components/deals/PrepaidShops";
 import { ShopRewards } from "@/components/rewards/ShopRewards";
 import { YourSubscriptions } from "@/components/subscriptions/YourSubscriptions";
@@ -12,8 +12,6 @@ import { SpendWeek } from "@/components/buyer/SpendWeek";
 import type { WalletView } from "@/components/buyer/WalletNav";
 import { Coin } from "@/components/brand/Coin";
 import { RollingMoney } from "@/components/motion/RollingMoney";
-import { Tilt } from "@/components/motion/Tilt";
-import { LogoMark } from "@/components/shell/Logo";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { BankFunding } from "@/graphql/bank";
@@ -32,6 +30,7 @@ import { askProgress, sum } from "@/lib/split";
 import { cn } from "@/lib/utils";
 import { FirstVisit } from "./FirstVisit";
 import { BankNews, type TopUpStart } from "./BankNews";
+import { BALANCE_TYPE } from "./LastKnown";
 import { IncomingRequests } from "./IncomingRequests";
 import { PlannedPreview } from "./PlannedPreview";
 import { PotsPreview } from "./PotsPreview";
@@ -44,7 +43,15 @@ const AppSuggestion = lazily(() => import("./Suggestion").then((m) => m.AppSugge
 
 const place = (i: number, className?: string) => ({ className: cn("rise-in", className), style: { "--i": i } as React.CSSProperties });
 
-// Rewards lead. Below them, one column on a phone in the order the classes give; two columns on a wide screen, money on the left, history on the right.
+const ACTIONS = [
+  { sheet: "send", icon: Send, label: "Send" },
+  { sheet: "request", icon: ArrowDownLeft, label: "Request" },
+  { sheet: "topup", icon: CreditCard, label: "Top up" },
+  { sheet: "receive", icon: QrCode, label: "Receive" },
+  { sheet: "funds", icon: Plus, label: "Test funds" },
+] as const;
+
+// The balance on plain paper, then the shops' coins, then everything else as rows between lines: no boxes.
 export function HomeView({
   buyerId,
   wallet,
@@ -100,99 +107,93 @@ export function HomeView({
   onShort: (request: MoneyRequest) => void;
   go: (view: WalletView) => void;
 }) {
-  const actions = [
-    { sheet: "funds", icon: Plus, label: "Test funds" },
-    { sheet: "topup", icon: CreditCard, label: "Top up" },
-    { sheet: "send", icon: Send, label: "Send" },
-    { sheet: "request", icon: ArrowDownLeft, label: "Request" },
-    { sheet: "receive", icon: QrCode, label: "Receive" },
-  ] as const;
-  const between = <Between requests={requests} wallet={payable} onPaid={onPaid} onShort={onShort} onAll={() => go("requests")} />;
   return (
-    <div className="flex flex-col gap-7 lg:grid lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:items-start lg:gap-10">
+    <div className="on-paper">
+      <section {...place(0, "grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-12")} aria-label="Balance">
+        <Balance wallet={wallet} staleSince={staleSince} email={email} refreshing={refreshing} onRefresh={onRefresh} />
+        {/* The sheets load when a pointer or focus first comes near, so the first tap opens at once. */}
+        <div className="grid grid-cols-5 gap-1 big-text:grid-cols-2 big-text:gap-2 sm:gap-3" onPointerEnter={onWarm} onPointerDown={onWarm} onFocus={onWarm}>
+          {ACTIONS.map(({ sheet, icon, label }, i) => (
+            <QuickAction key={sheet} icon={icon} label={label} primary={i === 0} onClick={() => onSheet(sheet)} />
+          ))}
+        </div>
+      </section>
+
       {rewards.length > 0 && (
-        <div {...place(0, "min-w-0 lg:col-span-2")}>
+        <div {...place(1, "mt-14 md:mt-20")}>
           <ShopRewards rewards={rewards} />
         </div>
       )}
-      <div className="contents lg:flex lg:flex-col lg:gap-7">
-        <section {...place(0, "order-1 space-y-5")} aria-label="Balance">
-          <BalanceCard wallet={wallet} staleSince={staleSince} email={email} refreshing={refreshing} onRefresh={onRefresh} />
-          {/* The sheets load when a pointer or focus first comes near, so the first tap opens at once. */}
-          <div className="grid grid-cols-5 gap-1 big-text:grid-cols-2 big-text:gap-2" onPointerEnter={onWarm} onPointerDown={onWarm} onFocus={onWarm}>
-            {actions.map(({ sheet, icon, label }, i) => (
-              <QuickAction key={sheet} icon={icon} label={label} primary={i === 0} onClick={() => onSheet(sheet)} />
-            ))}
+
+      {/* One column on a phone in the order the classes give; on a wide screen, what moves on the left and what is kept on the right. */}
+      <div className="mt-14 flex flex-col gap-12 md:mt-20 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-20">
+        <div className="contents lg:flex lg:flex-col lg:gap-14">
+          <div {...place(2, "order-1 empty:hidden")}>
+            <Between requests={requests} wallet={payable} onPaid={onPaid} onShort={onShort} onAll={() => go("requests")} />
           </div>
-        </section>
-        <div {...place(1, "order-2 empty:hidden")}>
-          <BankNews bank={bank} entries={history.entries} onTopUp={onTopUp} />
+          <div {...place(2, "order-1 empty:hidden")}>
+            <BankNews bank={bank} entries={history.entries} onTopUp={onTopUp} />
+          </div>
+          {rewards.length === 0 && recent.every((entry) => !entry.merchantName) && (
+            <div {...place(2, "order-1")}>
+              <FirstVisit onScan={() => onSheet("scan")} />
+            </div>
+          )}
+          <div {...place(2, "order-2")}>
+            <Section title="Recent activity" action={recent.length > 0 ? <TextButton onClick={() => go("activity")}>See all</TextButton> : null}>
+              {recent.length === 0 ? (
+                <EmptyActivity />
+              ) : (
+                <ul className="surface divide-y px-4" data-testid="recent-activity">
+                  {recent.map((entry, i) => (
+                    <ActivityRow key={entry.id} entry={entry} onOpen={onReceipt} withDay i={i} />
+                  ))}
+                </ul>
+              )}
+            </Section>
+          </div>
+          {!(history.failed && !history.entries) && (
+            <div {...place(3, "order-3")}>
+              <SpendWeek entries={history.entries} hasOlder={history.hasOlder} currency={wallet.currency} onMonths={() => go("spending")} />
+            </div>
+          )}
         </div>
-        <div {...place(1, "order-3")}>
-          <People history={history} onSend={onSend} onNew={() => onSheet("send")} />
-        </div>
-        {prepaid && prepaid.length > 0 && (
-          <div {...place(2, "order-4")}>
-            <PrepaidShops shops={prepaid} />
+        <div className="contents lg:flex lg:flex-col lg:gap-12">
+          {recent.length > 0 && (
+            <div className="order-2 empty:hidden">
+              <InstallCard title="Keep jwallet on your phone">Opens in a tap, with your balance and the scanner ready.</InstallCard>
+              {email && <AppSuggestion buyerId={buyerId} />}
+            </div>
+          )}
+          <div {...place(3, "order-2")}>
+            <People history={history} onSend={onSend} onNew={() => onSheet("send")} />
           </div>
-        )}
-        {subscriptions && subscriptions.length > 0 && (
-          <div {...place(2, "order-4")}>
-            <YourSubscriptions subscriptions={subscriptions} />
+          {schedules && schedules.length > 0 && (
+            <div {...place(3, "order-4")}>
+              <PlannedPreview schedules={schedules} onAll={() => go("planned")} />
+            </div>
+          )}
+          {savings && (
+            <div {...place(4, "order-4")}>
+              <PotsPreview savings={savings} onAll={() => go("pots")} />
+            </div>
+          )}
+          <div {...place(4, "order-4")}>
+            <CardsRow cards={cards} note={email ? "Add a card" : "Sign in to save cards"} onOpen={() => go("cards")} />
           </div>
-        )}
-        {rewards.length === 0 && recent.every((entry) => !entry.merchantName) && (
-          <div {...place(2, "order-3")}>
-            <FirstVisit onScan={() => onSheet("scan")} />
+          {subscriptions && subscriptions.length > 0 && (
+            <div {...place(4, "order-5")}>
+              <YourSubscriptions subscriptions={subscriptions} />
+            </div>
+          )}
+          {prepaid && prepaid.length > 0 && (
+            <div {...place(4, "order-5")}>
+              <PrepaidShops shops={prepaid} />
+            </div>
+          )}
+          <div {...place(4, "order-6 empty:hidden")}>
+            <LevelRow />
           </div>
-        )}
-        {schedules && schedules.length > 0 && (
-          <div {...place(3, "order-5")}>
-            <PlannedPreview schedules={schedules} onAll={() => go("planned")} />
-          </div>
-        )}
-        {savings && (
-          <div {...place(3, "order-6")}>
-            <PotsPreview savings={savings} onAll={() => go("pots")} />
-          </div>
-        )}
-        <div {...place(3, "order-6")}>
-          <Section title="Cards" action={<TextButton onClick={() => go("cards")}>Manage</TextButton>}>
-            <PocketPreview cards={cards} note={email ? "Add a card" : "Sign in to save cards"} onOpen={() => go("cards")} />
-          </Section>
-        </div>
-        <div {...place(4, "order-7")}>
-          <LevelRow />
-        </div>
-      </div>
-      <div className="contents lg:flex lg:flex-col lg:gap-7">
-        <div className="rise-in order-2 empty:hidden">{between}</div>
-        {recent.length > 0 && (
-          <div className="order-2 empty:hidden">
-            <InstallCard title="Keep jwallet on your phone">Opens in a tap, with your balance and the scanner ready.</InstallCard>
-            {email && <AppSuggestion buyerId={buyerId} />}
-          </div>
-        )}
-        {!(history.failed && !history.entries) && (
-          <div {...place(2, "order-4")}>
-            <SpendWeek entries={history.entries} hasOlder={history.hasOlder} currency={wallet.currency} onMonths={() => go("spending")} />
-          </div>
-        )}
-        <div {...place(3, "order-5")}>
-          <Section
-            title="Recent activity"
-            action={recent.length > 0 ? <TextButton onClick={() => go("activity")}>See all</TextButton> : null}
-          >
-            {recent.length === 0 ? (
-              <EmptyActivity />
-            ) : (
-              <ul className="surface divide-y px-4" data-testid="recent-activity">
-                {recent.map((entry, i) => (
-                  <ActivityRow key={entry.id} entry={entry} onOpen={onReceipt} withDay i={i} />
-                ))}
-              </ul>
-            )}
-          </Section>
         </div>
       </div>
     </div>
@@ -244,7 +245,8 @@ function People({ history, onSend, onNew }: { history: History; onSend: (email: 
   if (!history.entries && !history.failed) return <Skeleton className="h-20 rounded-2xl" />;
   const people = recentPeople(history.entries ?? []);
   return (
-    <section aria-label="Send to" className="-mx-4 flex h-20 items-start gap-2 overflow-x-auto px-4 pt-1 [scrollbar-width:none]">
+    <Section title="Send again">
+      <div role="group" aria-label="Send to" className="-mx-4 flex h-20 items-start gap-2 overflow-x-auto px-4 pt-1 [scrollbar-width:none]">
       <button type="button" onClick={onNew} className={face}>
         <span className="border-foreground/30 grid size-12 place-items-center rounded-full border-[1.5px] border-dashed">
           <Plus className="size-5" aria-hidden />
@@ -261,12 +263,41 @@ function People({ history, onSend, onNew }: { history: History; onSend: (email: 
         </button>
       ))}
       {people.length === 0 && <p className="text-muted-foreground self-center pb-5 pl-2 text-sm">People you send money to wait here for next time.</p>}
-    </section>
+      </div>
+    </Section>
   );
 }
 
-// The hero: the balance on engraved graphite. It leans toward the pointer and its digits roll when it changes.
-function BalanceCard({
+// The saved cards as one row, the one checkout picks first by name.
+function CardsRow({ cards, note, onOpen }: { cards: SavedCard[] | null; note: string; onOpen: () => void }) {
+  const front = cards?.find((card) => card.isDefault) ?? cards?.at(-1);
+  return (
+    <Section title="Cards">
+      {cards === null ? (
+        <Skeleton className="h-18 rounded-2xl" />
+      ) : (
+        <button
+          type="button"
+          onClick={onOpen}
+          data-testid="default-card"
+          className="surface pressable hover:bg-accent/40 focus-visible:ring-ring/50 flex min-h-18 w-full items-center gap-3 px-4 py-3.5 text-left text-sm outline-none focus-visible:ring-[3px]"
+        >
+          <span className="bg-foreground/5 grid size-10 shrink-0 place-items-center rounded-full">{front ? <CreditCard className="size-5" aria-hidden /> : <Plus className="size-5" aria-hidden />}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-medium">{front ? `${brandName(front.brand)} •••• ${front.last4}` : note}</span>
+            <span className="text-muted-foreground block truncate">
+              {!front ? "Pay in one tap at checkout" : cards.length === 1 ? "Picked first at checkout" : `Picked first at checkout, ${cards.length} cards`}
+            </span>
+          </span>
+          <ChevronRight className="text-muted-foreground size-5 shrink-0" aria-hidden />
+        </button>
+      )}
+    </Section>
+  );
+}
+
+// The point of the page: one number, as large as the screen allows. Its digits roll when it changes.
+function Balance({
   wallet,
   staleSince,
   email,
@@ -280,38 +311,22 @@ function BalanceCard({
   onRefresh: () => void;
 }) {
   return (
-    <Tilt className="bg-brand ring-foil sheen relative isolate overflow-hidden rounded-[2rem] px-6 pt-5 pb-6 text-white">
-      <div className="flex items-center justify-between">
-        <p className="flex items-center gap-2 text-sm font-medium text-white/80">
-          <LogoMark className="size-6 shadow-md" /> {staleSince ? `Last known balance, ${asOf(staleSince)}` : "Available balance"}
-        </p>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="-mr-2 size-9 text-white/80 hover:bg-white/15 hover:text-white"
-          aria-label="Refresh balance"
-          disabled={refreshing}
-          onClick={onRefresh}
-        >
+    <div>
+      <div className="text-muted-foreground flex h-9 items-center gap-1">
+        <p>{staleSince ? `Last known balance, ${asOf(staleSince)}` : "Available balance"}</p>
+        <Button variant="ghost" size="icon" className="text-muted-foreground" aria-label="Refresh balance" disabled={refreshing} onClick={onRefresh}>
           <RefreshCw className={refreshing ? "animate-spin" : undefined} />
         </Button>
       </div>
-      <RollingMoney
-        amount={wallet.available}
-        testId="wallet-balance"
-        className="mt-6 text-[3.1rem] big-text:text-[12vw] leading-none font-semibold tracking-[-0.035em]"
-      />
-      <div className="mt-7 flex items-center gap-2 text-sm text-white/80 big-text:flex-wrap">
-        <span className="bg-gold/90 text-gold-foreground rounded-full px-2.5 py-0.5 font-semibold whitespace-nowrap">{wallet.currency}</span>
-        <span className="rounded-full bg-white/12 px-2.5 py-0.5 whitespace-nowrap backdrop-blur">Test money</span>
-        <span className="ml-auto truncate font-mono text-xs tracking-wide text-white/70">{email ?? "Guest"}</span>
-      </div>
-    </Tilt>
+      <RollingMoney amount={wallet.available} testId="wallet-balance" className={cn(BALANCE_TYPE, staleSince && "text-muted-foreground")} />
+      <p className="text-muted-foreground mt-4 truncate text-sm">
+        {wallet.currency} test money · {email ?? "Guest"}
+      </p>
+    </div>
   );
 }
 
-// Round action with its label underneath; the dialog trigger passes its props through.
-// The first action is the gold one; the rest are vault discs with gold icons.
+// A round action with its label underneath. The first is the black one.
 function QuickAction({
   icon: Icon,
   label,
@@ -321,15 +336,13 @@ function QuickAction({
   return (
     <button
       type="button"
-      className="pressable focus-visible:ring-ring/50 group flex flex-col items-center gap-2 rounded-xl py-1 text-xs font-medium whitespace-nowrap sm:text-[0.8rem] outline-none focus-visible:ring-[3px]"
+      className="pressable focus-visible:ring-ring/50 group flex flex-col items-center gap-2.5 rounded-2xl py-1 text-xs font-medium whitespace-nowrap outline-none focus-visible:ring-[3px] sm:w-19 sm:text-[0.8rem]"
       {...props}
     >
       <span
         className={cn(
-          "grid aspect-square w-full max-w-14 place-items-center sm:max-w-15 rounded-full transition-transform duration-200 group-hover:-translate-y-0.5",
-          primary
-            ? "bg-gold text-gold-foreground shadow-[inset_0_1px_0_oklch(1_0_0/0.5),0_10px_24px_-12px_oklch(0_0_0/0.35)]"
-            : "bg-vault text-gold shadow-[0_10px_24px_-12px_oklch(0.2_0_0/0.7)] ring-1 ring-white/10",
+          "grid size-14 place-items-center rounded-full transition-colors duration-150",
+          primary ? "bg-foreground text-background group-hover:bg-foreground/85" : "bg-foreground/5 group-hover:bg-foreground/10",
         )}
       >
         <Icon className="size-6" aria-hidden />

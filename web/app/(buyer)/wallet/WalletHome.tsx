@@ -3,12 +3,11 @@
 import { lazily, PartMissing, SheetMissing } from "@/components/app/lazily";
 import { ArtIcon } from "@/components/art-icons";
 import { RefreshCw } from "@/components/icons";
-import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import { WalletNav, useWalletView, type WalletView } from "@/components/buyer/WalletNav";
-import { LogoMark } from "@/components/shell/Logo";
+import { StruckCoin } from "@/components/coin/StruckCoin";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { MoneyRequest } from "@/graphql/requests";
@@ -145,20 +144,10 @@ export function WalletHome() {
   if (state.kind === "signedOut") {
     return (
       <div className="mx-auto max-w-md space-y-4">
-        <div className="bg-vault ring-foil rise-in relative isolate overflow-hidden rounded-[2rem] p-7">
-          <Image
-            src="/art/money-coins.webp"
-            alt=""
-            width={1254}
-            height={1254}
-            priority
-            className="absolute -top-10 -right-24 -z-10 w-56 max-w-none opacity-75 [mask-image:radial-gradient(closest-side,black_55%,transparent)]"
-          />
-          <LogoMark className="size-11 shadow-lg" />
-          <h1 className="font-display mt-16 max-w-[15rem] text-[2.15rem] leading-[1.08]">
-            Pay as usual. <em className="text-foil">Get one free.</em>
-          </h1>
-          <p className="text-vault-muted mt-3 text-sm">Stamps and cash back from every jwallet shop, in one place on your phone. Test money only.</p>
+        <div className="rise-in px-2 text-center">
+          <StruckCoin name="Fern & Field" size={440} className="mx-auto size-44" />
+          <h1 className="font-display mt-6 text-[2.6rem] leading-[1.02]">Pay as usual. Get one free.</h1>
+          <p className="text-muted-foreground mx-auto mt-3 mb-8 max-w-xs text-pretty">Stamps and cash back from every jwallet shop, in one place on your phone. Test money only.</p>
         </div>
         <SignInCard title="Open your wallet" onSignedIn={reload} />
       </div>
@@ -327,10 +316,10 @@ function SignedIn({
   const people = useMemo(() => recentPeople(history.entries ?? [], 4), [history.entries]);
 
   return (
-    <div className={cn("mx-auto max-w-lg pb-24 md:pb-0", view === "home" && "lg:max-w-5xl")}>
+    <div className="pb-24 md:pb-10">
       {view === "home" && <h1 className="sr-only">Wallet</h1>}
       <WalletNav view={view} onChange={go} onScan={() => show("scan")} />
-      <div key={view} className="view-in">
+      <div key={view} className={cn("view-in mx-auto max-w-lg", view === "home" && "lg:max-w-none")}>
         {view === "home" && (
           <HomeView
             buyerId={buyerId}
@@ -429,20 +418,19 @@ function Opening() {
 // The same blocks the home view fills, so nothing jumps when the money arrives.
 function WalletSkeleton({ top, shops }: { top: React.ReactNode; shops: boolean }) {
   return (
-    <div className="mx-auto max-w-lg lg:max-w-5xl" aria-busy="true" aria-label="Loading wallet">
-      <Skeleton className="mx-auto mb-8 hidden h-13 max-w-lg rounded-full md:block" />
-      <div className="flex flex-col gap-7 lg:grid lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:gap-10">
-        {shops && <Skeleton className="h-60 rounded-[1.75rem] lg:col-span-2" />}
-        <div className="space-y-5">
-          {top || <Skeleton className="h-[12.9rem] w-full rounded-[2rem]" />}
-          <div className="grid grid-cols-5 gap-1">
+    <div aria-busy="true" aria-label="Loading wallet">
+      <div className="mb-14 hidden h-14 border-b md:block" />
+      <div className="mx-auto max-w-lg lg:max-w-none">
+        <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-12">
+          {top || <Skeleton className="my-6 h-24 w-72 max-w-full rounded-3xl" />}
+          <div className="grid grid-cols-5 gap-1 sm:gap-3">
             {[0, 1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="mx-auto my-1 mb-7 size-14 sm:size-15 rounded-full" />
+              <Skeleton key={i} className="mx-auto mt-1 mb-7.5 size-14 rounded-full sm:mx-2.5" />
             ))}
           </div>
-          <Skeleton className="h-20 rounded-2xl" />
         </div>
-        <Skeleton className="h-[17.5rem] rounded-3xl" />
+        {shops && <Skeleton className="mt-14 h-72 rounded-3xl md:mt-20" />}
+        <Skeleton className="mt-14 h-72 rounded-3xl md:mt-20" />
       </div>
     </div>
   );

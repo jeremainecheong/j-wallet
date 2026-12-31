@@ -1,6 +1,4 @@
 import { Engraving } from "@/components/brand/Engraving";
-import { Plus } from "@/components/icons";
-import { Skeleton } from "@/components/ui/skeleton";
 import { expiry, type SavedCard } from "@/graphql/cards";
 import { cn } from "@/lib/utils";
 import { brandName } from "./CardBrand";
@@ -49,47 +47,6 @@ export function PocketFront({ className, children }: { className?: string; child
       </svg>
       {children && <span className="absolute inset-x-0 bottom-0 flex items-center gap-3 px-6 pb-5">{children}</span>}
     </span>
-  );
-}
-
-// Home: the pocket closed, cards showing at the top. The height never changes, so nothing under it moves on load.
-export function PocketPreview({ cards, note, onOpen }: { cards: SavedCard[] | null; note: string; onOpen: () => void }) {
-  if (cards === null) return <Skeleton className="h-49 rounded-[2rem]" />;
-  const shown = inPocketOrder(cards).slice(-3);
-  const front = shown.at(-1);
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      data-testid="default-card"
-      className="group focus-visible:ring-ring/50 relative block h-49 w-full rounded-[2rem] outline-none [--flap:6.75rem] focus-visible:ring-[3px]"
-    >
-      <span className="absolute inset-0 [clip-path:inset(-2rem_0_0_0_round_0_0_2rem_2rem)]">
-        {shown.map((card, i) => (
-          <span
-            key={card.id}
-            className="ease-out-expo absolute inset-x-5 transition-transform duration-500 group-hover:-translate-y-2 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
-            style={{ top: `${(i + 3 - shown.length) * 1.95}rem`, transitionDelay: `${(shown.length - 1 - i) * 40}ms` }}
-          >
-            <PayCard card={card} className="pt-2" />
-          </span>
-        ))}
-        {!front && (
-          <span className="border-foreground/25 text-muted-foreground absolute inset-x-5 top-8 flex h-40 items-start justify-center gap-2 rounded-[1.1rem] border-2 border-dashed pt-4 text-sm font-medium">
-            <Plus className="size-5" aria-hidden /> {note}
-          </span>
-        )}
-      </span>
-      <PocketFront className="h-(--flap)">
-        <span className="min-w-0 flex-1">
-          <span className="block font-medium">{front ? `${brandName(front.brand)} •••• ${front.last4}` : "No cards yet"}</span>
-          <span className="block text-sm text-white/65">{front ? "Picked first at checkout" : "Saved cards live in this pocket"}</span>
-        </span>
-        <span className="shrink-0 rounded-full bg-white/12 px-3 py-1 text-sm">
-          {cards.length === 1 ? "1 card" : `${cards.length} cards`}
-        </span>
-      </PocketFront>
-    </button>
   );
 }
 

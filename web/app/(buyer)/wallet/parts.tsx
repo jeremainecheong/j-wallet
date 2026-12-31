@@ -26,9 +26,9 @@ export function ViewHeader({ title, note, action }: { title: string; note?: stri
 
 export function Section({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="space-y-2.5">
-      <div className="flex min-h-8 items-center justify-between pl-4">
-        <h2 className="text-muted-foreground text-xs font-semibold tracking-[0.12em] uppercase">{title}</h2>
+    <section className="space-y-3">
+      <div className="section-head flex min-h-8 items-center justify-between pl-4">
+        <h2 className="text-[1.05rem] font-semibold tracking-tight">{title}</h2>
         {action}
       </div>
       {children}
@@ -38,7 +38,7 @@ export function Section({ title, action, children }: { title: string; action?: R
 
 export function TextButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
   return (
-    <Button variant="ghost" size="sm" className="text-primary hover:text-primary h-8" onClick={onClick}>
+    <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground h-8 hover:bg-transparent" onClick={onClick}>
       {children}
     </Button>
   );

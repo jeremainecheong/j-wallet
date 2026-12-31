@@ -1,21 +1,19 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { CollectedWidget } from "@/components/home/CollectedWidget";
+import { CoinRow } from "@/components/home/CoinRow";
 import { Film } from "@/components/home/Film";
 import { FreeOne } from "@/components/home/FreeOne";
-import { PayTabs } from "@/components/home/PayTabs";
+import { HeroCoin } from "@/components/home/HeroCoin";
 import { StampPhone } from "@/components/home/StampPhone";
-import { StrikeCoin } from "@/components/home/StrikeCoin";
-import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
 import { Actions } from "@/components/site/Actions";
 import { PublicFooter } from "@/components/site/PublicFooter";
 import { PublicHeader } from "@/components/site/PublicHeader";
 import { shared } from "@/lib/share";
+import { cn } from "@/lib/utils";
 
 // Written for one reader: the owner of a shop, whatever it sells. One idea, the same as the film's: big chains have an app
 // that keeps people coming back, and now every shop can. Everything claimed here is something the app does today.
-// The photographs in public/art/money-* are clean plates; every word and control is real HTML. The hero and the closing
-// band have fixed light and dark tones, so they keep their own text colours in either theme.
+// There is one picture, the coin; everything else is type, lines and white space.
 
 export const metadata: Metadata = {
   title: { absolute: "jwallet: big chain loyalty, for every shop" },
@@ -37,41 +35,44 @@ const COUNTER = [
   ["Paid into your bank", "Each payout lists the sales, refunds and fees inside it."],
 ] as const;
 
+const CUSTOMERS = [
+  ["Nothing to install", "They scan the code and pay. No app for each shop, no paper card, no phone number to give."],
+  ["Every way of paying earns", "By card or from a balance, the stamp lands either way, and the free one comes off by itself."],
+  ["All their shops together", "They see how far each card is and what waits at which shop, and split a bill to the cent."],
+] as const;
+
+const TITLE = "font-display text-[2.15rem] leading-[1.08] text-balance md:text-[2.9rem]";
+
 export default function Home() {
   return (
-    <div className="relative flex min-h-dvh flex-col">
-      <PublicHeader onPhoto />
-      <main className="flex-1">
-        <section className="relative isolate overflow-clip bg-[#e2e1df] text-neutral-950">
-          <Image src="/art/money-hero.webp" alt="" fill priority sizes="100vw" className="-z-10 object-cover object-[center_62%]" />
-          <div className="relative z-10 mx-auto flex max-w-6xl flex-col items-center px-5 pt-28 text-center">
-            <h1 className="font-display rise-in max-w-4xl text-[2.6rem] leading-[1.03] text-balance max-[22rem]:text-[2.2rem] sm:text-6xl md:text-[4.75rem]">
+    <div className="flex min-h-dvh flex-col overflow-x-clip">
+      <PublicHeader />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-5">
+        <section className="grid items-center gap-x-10 gap-y-14 pt-14 pb-24 md:pt-20 md:pb-32 lg:grid-cols-[1fr_35rem] lg:pt-14">
+          <div className="max-lg:text-center">
+            <h1 className="font-display rise-in text-[3.1rem] leading-[0.98] tracking-[-0.05em] text-balance max-[22rem]:text-[2.5rem] sm:text-7xl lg:text-[5.4rem]">
               Big chain loyalty, for every shop.
             </h1>
-            <p className="rise-in mt-6 max-w-xl text-lg text-balance text-neutral-800 md:text-xl" style={{ "--i": 1 } as React.CSSProperties}>
-              Big chains have an app that keeps people coming back. Now your shop has one too. Customers pay, earn and order ahead, all in one.
+            <p className="rise-in text-muted-foreground mt-6 max-w-md text-lg text-pretty max-lg:mx-auto md:mt-8 md:text-xl" style={{ "--i": 1 } as React.CSSProperties}>
+              Customers pay, earn and order ahead, all in one. No paper cards, and no app to build.
             </p>
-            <div className="rise-in mt-8" style={{ "--i": 2 } as React.CSSProperties}>
-              <Actions className="justify-center" />
-            </div>
-
-            <div className="rise-in mt-12 mb-16 w-full max-w-4xl md:mt-10 md:mb-24" style={{ "--i": 3 } as React.CSSProperties}>
-              <Film />
+            <div className="rise-in mt-8 md:mt-10" style={{ "--i": 2 } as React.CSSProperties}>
+              <Actions className="max-lg:justify-center" />
+              <Film className="mt-5" />
             </div>
           </div>
-
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#141414] to-transparent" />
+          <HeroCoin />
         </section>
 
-        <section aria-labelledby="how" className="reveal mx-auto grid max-w-6xl items-center gap-14 px-5 pt-24 md:pt-32 lg:grid-cols-[1fr_38.5rem] lg:gap-10">
+        <section aria-labelledby="how" className="grid items-center gap-16 border-t py-20 md:py-32 lg:grid-cols-2 lg:gap-24">
           <div>
-            <h2 id="how" className="font-display text-[2.15rem] leading-[1.1] text-balance md:text-[2.7rem]">
+            <h2 id="how" className={TITLE}>
               Turn first-time customers into regulars.
             </h2>
-            <ol className="mt-9 grid gap-7">
+            <ol className="mt-10 md:mt-14">
               {STEPS.map(([title, body], i) => (
-                <li key={title} className="flex gap-5 border-t pt-4">
-                  <span aria-hidden className="tabular text-muted-foreground text-sm leading-7">
+                <li key={title} className="grid grid-cols-[2.5rem_1fr] border-t py-6">
+                  <span aria-hidden className="tabular text-muted-foreground leading-7">
                     {i + 1}
                   </span>
                   <div>
@@ -85,78 +86,53 @@ export default function Home() {
           <StampPhone />
         </section>
 
-        <section className="reveal mx-auto max-w-6xl px-5 pt-24 md:pt-32">
+        {/* The customer's reasons, or nobody would come back for the second stamp. The one dark place on the page. */}
+        <section aria-labelledby="customers" className="relative left-1/2 w-screen -translate-x-1/2 overflow-clip bg-neutral-950 py-20 text-white md:py-32">
+          <CoinRow />
+          <div className="mx-auto max-w-6xl px-5 pt-14 md:pt-20">
+            <h2 id="customers" className={TITLE}>
+              Every shop&apos;s card, in one place.
+            </h2>
+            <Points points={CUSTOMERS} dark />
+          </div>
+        </section>
+
+        <section className="py-20 md:py-32">
           <FreeOne />
-          <p className="text-muted-foreground mt-4 px-1 text-xs text-pretty">
+          <p className="text-muted-foreground mt-10 max-w-3xl text-xs text-pretty">
             Card fee is the usual US online rate, 2.9% + 30¢ a sale, as published by Stripe, Square Plus and Shopify Basic in December 2026. A visit paid from a
             jwallet balance costs you 1.5%.
           </p>
         </section>
 
-        {/* The customer's reasons, or nobody would come back for the second stamp. */}
-        <section className="reveal mx-auto grid max-w-6xl items-center gap-12 px-5 py-24 md:grid-cols-[46fr_54fr] md:gap-16 md:py-32">
-          <div>
-            <p className="text-muted-foreground mb-8 text-[1.05rem]">Why your customers will like it</p>
-            <PayTabs />
-          </div>
-          <div className="relative pb-14 max-[24rem]:pt-20 md:pb-10" aria-hidden>
-            <Image
-              src="/art/money-coins.webp"
-              alt=""
-              width={1254}
-              height={1254}
-              sizes="(min-width: 768px) 560px, 100vw"
-              className="aspect-[1/1.04] w-full rounded-[2rem] object-cover"
-            />
-            <ReceiptPaper
-              className="absolute right-3 bottom-0 w-64 rotate-[5deg] md:-left-12 md:right-auto md:w-72 md:-rotate-6"
-              name="Fern & Field"
-              coin={<ReceiptCoin name="Fern & Field" />}
-              amount="$0.00"
-              rows={[
-                ["Soap and a card", "$8.00"],
-                ["8th visit", "−$8.00"],
-              ]}
-              reference="JW 1004 0800"
-              stamp="On us"
-            />
-          </div>
-        </section>
-
-        <section className="reveal mx-auto max-w-6xl px-5 pb-24 md:pb-32">
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-            <h2 className="font-display text-[2.15rem] leading-[1.1] text-balance md:text-[2.7rem]">Everything behind the counter.</h2>
-            <p className="text-muted-foreground max-w-sm text-[1.05rem] text-pretty md:pb-2 md:text-right">Payments, rewards and your till in one place, on what you already own.</p>
-          </div>
-          <div className="relative isolate mt-10 overflow-hidden rounded-[2rem] bg-neutral-900">
-            <Image
-              src="/art/money-notes.webp"
-              alt=""
-              width={1536}
-              height={640}
-              sizes="(min-width: 1152px) 1120px, 100vw"
-              className="absolute inset-0 -z-10 h-full w-full object-cover object-left"
-            />
-            <div className="flex min-h-[34rem] items-end justify-center p-5 md:min-h-[30rem] md:items-center md:justify-end md:p-14">
-              <CollectedWidget />
+        <section aria-labelledby="counter" className="border-t py-20 md:py-32">
+          <div className="grid gap-14 lg:grid-cols-[25rem_1fr] lg:gap-24">
+            <div>
+              <h2 id="counter" className={TITLE}>
+                Everything behind the counter.
+              </h2>
+              <p className="text-muted-foreground mt-5 max-w-sm text-[1.05rem] text-pretty">Payments, rewards and your till in one place, on what you already own.</p>
             </div>
+            <CollectedWidget />
           </div>
-          <dl className="mt-12 grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
-            {COUNTER.map(([title, body]) => (
-              <div key={title} className="border-t pt-4">
-                <dt className="font-semibold">{title}</dt>
-                <dd className="text-muted-foreground mt-1.5 max-w-xs text-pretty">{body}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-
-        <section className="reveal mx-auto max-w-6xl px-5 pb-28 md:pb-36">
-          <StrikeCoin />
+          <Points points={COUNTER} />
         </section>
       </main>
 
       <PublicFooter />
     </div>
+  );
+}
+
+function Points({ points, dark = false }: { points: readonly (readonly [string, string])[]; dark?: boolean }) {
+  return (
+    <dl className="mt-10 grid gap-x-12 gap-y-9 sm:grid-cols-2 md:mt-16 lg:grid-cols-3">
+      {points.map(([title, body]) => (
+        <div key={title}>
+          <dt className="text-lg font-semibold tracking-tight">{title}</dt>
+          <dd className={cn("mt-1.5 max-w-xs text-pretty", dark ? "text-white/65" : "text-muted-foreground")}>{body}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

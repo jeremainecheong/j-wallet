@@ -18,7 +18,7 @@ export function BuyerShell({
   inboxLink?: boolean;
 }) {
   return (
-    <div className="bg-aurora flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col">
       <SiteHeader>
         {inboxLink && (
           <Button asChild variant="ghost" size="sm" className={walletLink ? "max-sm:hidden" : undefined}>
@@ -36,7 +36,7 @@ export function BuyerShell({
         )}
       </SiteHeader>
       <AppRuntime />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 md:py-10">{children}</main>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-4 pb-6 md:pt-2 md:pb-10">{children}</main>
       <BankStep />
       <AppLock />
     </div>

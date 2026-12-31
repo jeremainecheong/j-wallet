@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Lockup } from "@/components/shell/Logo";
 import { Actions } from "./Actions";
@@ -40,35 +39,35 @@ const COLUMNS = [
   },
 ] as const;
 
-// Closing band and footer of the public pages: the vault door, falling into the links.
+// The way in once more, then the links. Paper, like the rest of the page.
 export function PublicFooter() {
   return (
-    <footer className="relative isolate overflow-hidden bg-[#0b0d0d] text-white">
-      <Image src="/art/money-vault.webp" alt="" fill sizes="100vw" className="-z-10 object-cover object-[78%_center] opacity-60 md:opacity-100" />
-      <div className="absolute inset-x-0 bottom-0 -z-10 h-[45%] bg-gradient-to-t from-[#0b0d0d] from-40% to-transparent" />
-      <div className="reveal mx-auto max-w-6xl px-5 pt-28 pb-44 md:pt-36 md:pb-56">
-        <h2 className="font-display text-[2.5rem] leading-[1.06] text-balance md:text-[4.1rem]">
-          Free to start.
-          <br />
-          Look around first.
-        </h2>
-        <p className="mt-5 max-w-md text-lg text-pretty text-white/75">Step behind the counter of a shop, or into a regular&apos;s wallet. Nothing to fill in.</p>
-        <Actions dark className="mt-9" />
+    <footer className="mx-auto w-full max-w-6xl px-5">
+      <div className="flex flex-col gap-8 border-t py-16 md:flex-row md:items-end md:justify-between md:py-24">
+        <div>
+          <h2 className="font-display text-[2.15rem] leading-[1.08] md:text-[2.9rem]">
+            Free to start.
+            <br />
+            Look around first.
+          </h2>
+          <p className="text-muted-foreground mt-4 max-w-sm text-[1.05rem] text-pretty">Step behind the counter of a shop, or into a regular&apos;s wallet. Nothing to fill in.</p>
+        </div>
+        <Actions />
       </div>
 
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 pb-28 md:grid-cols-[1fr_auto] md:pb-12">
+      <div className="grid gap-12 border-t pt-12 pb-28 md:grid-cols-[1fr_auto] md:pb-14">
         <div>
-          <Lockup className="text-[1.7rem]" />
-          <p className="mt-4 max-w-xs text-sm text-pretty text-white/65">jwallet is a demo. The shops in it are invented and no real money moves.</p>
+          <Lockup className="text-[1.5rem]" />
+          <p className="text-muted-foreground mt-4 max-w-xs text-sm text-pretty">jwallet is a demo. The shops in it are invented and no real money moves.</p>
         </div>
-        <nav className="grid grid-cols-2 gap-10 text-sm sm:grid-cols-4 sm:gap-12" aria-label="Footer">
+        <nav className="grid grid-cols-2 gap-x-10 gap-y-9 text-sm sm:grid-cols-4 sm:gap-x-14" aria-label="Footer">
           {COLUMNS.map((column) => (
             <div key={column.title}>
-              <p className="font-semibold">{column.title}</p>
-              <ul className="mt-3 space-y-2">
+              <p className="font-medium">{column.title}</p>
+              <ul className="mt-2">
                 {column.links.map(([label, href]) => (
                   <li key={href}>
-                    <Link href={href} className="text-white/65 hover:text-white">
+                    <Link href={href} className="text-muted-foreground hover:text-foreground flex min-h-9 items-center transition-colors duration-150">
                       {label}
                     </Link>
                   </li>
@@ -77,7 +76,7 @@ export function PublicFooter() {
             </div>
           ))}
         </nav>
-        <p className="text-xs text-white/50 md:col-span-2">© 2026 jwallet</p>
+        <p className="text-muted-foreground text-xs md:col-span-2">© 2027 jwallet</p>
       </div>
     </footer>
   );

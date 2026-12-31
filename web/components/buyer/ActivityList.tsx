@@ -14,11 +14,11 @@ import { MerchantAvatar } from "./MerchantAvatar";
 type Look = { title: string; detail: string | null; icon?: Icon; coin?: string; tint?: string; card?: boolean };
 
 const TINTS = {
-  emerald: "bg-foreground text-background",
-  sky: "bg-foreground/10 text-foreground",
-  teal: "bg-foreground/10 text-foreground",
-  amber: "bg-foreground/6 text-muted-foreground",
-  slate: "bg-muted text-muted-foreground",
+  emerald: "bg-foreground/5 text-foreground",
+  sky: "bg-foreground/5 text-foreground",
+  teal: "bg-foreground/5 text-foreground",
+  amber: "bg-foreground/5 text-muted-foreground",
+  slate: "bg-foreground/5 text-muted-foreground",
 } as const;
 
 const shortId = (id: string) => `${id.slice(0, 8)}…`;
