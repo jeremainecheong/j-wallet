@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Fetches what jars.txt lists into a directory and checks it. Leaves what is there already.
+#   bin/jars DIRECTORY
+set -euo pipefail
+list="$(cd "$(dirname "$0")/.." && pwd)/jars.txt"
+mkdir -p "$1" && cd "$1"
+grep -v '^#' "${list}" | while read -r sum path; do
+  file="$(basename "${path}")"
+  [[ -f "${file}" ]] || curl -fsSL --retry 5 --retry-all-errors -o "${file}.part" "${MAVEN_URL:-https://repo1.maven.org/maven2}/${path}"
+  [[ -f "${file}" ]] || { echo "${sum}  ${file}.part" | sha256sum --check --quiet && mv "${file}.part" "${file}"; }
+done
