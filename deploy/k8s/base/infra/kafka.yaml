@@ -1,6 +1,12 @@
 # One Kafka broker in KRaft mode (broker and controller in one process).
 # Reachable in-cluster as kafka:19092, the address db/changefeeds/*.sql use.
 apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kafka
+automountServiceAccountToken: false
+---
+apiVersion: v1
 kind: Service
 metadata:
   name: kafka
@@ -47,6 +53,7 @@ spec:
       # Service links would inject KAFKA_PORT and friends, which the image
       # turns into broker settings.
       enableServiceLinks: false
+      serviceAccountName: kafka
       securityContext:
         fsGroup: 1000
       containers:

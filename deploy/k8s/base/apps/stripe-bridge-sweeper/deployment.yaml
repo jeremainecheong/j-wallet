@@ -1,3 +1,9 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: stripe-bridge-sweeper
+automountServiceAccountToken: false
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -15,6 +21,7 @@ spec:
         app.kubernetes.io/name: stripe-bridge-sweeper
     spec:
       enableServiceLinks: false
+      serviceAccountName: stripe-bridge-sweeper
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
