@@ -83,6 +83,10 @@ module Jwallet
         :jwallet_reports_answered_total, labels: %i[source reason],
                                          docstring: "Reports by where they came from: clickhouse, or ledger and why"
       )
+      EVENTS_HELD = REGISTRY.counter(
+        :jwallet_events_held_total, labels: %i[event_type],
+                                    docstring: "Events kept from Kafka because they did not fit their schema"
+      )
       CORE_TURNED_AWAY = REGISTRY.counter(
         :jwallet_core_turned_away_total, labels: %i[rpc mode],
                                          docstring: "Lists and reports refused to keep threads for payments"

@@ -36,8 +36,11 @@ services:
   temporal:
     ports: !reset []
     restart: unless-stopped
-  # Neither has a login.
+  # None of these has a login.
   kafka-ui:
+    profiles: [consoles]
+    ports: !reset []
+  schema-registry:
     profiles: [consoles]
     ports: !reset []
   temporal-ui:

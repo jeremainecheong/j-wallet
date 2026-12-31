@@ -33,3 +33,15 @@ Raise the replicas, or disable the worst endpoint and tell the merchant: `bin/we
 
 **Do.** Read the `mail-sender` logs. Refused by the provider: check `RESEND_API_KEY` or `SMTP_URL` and the account's limits. The sender keeps
 trying and drops codes that have expired.
+
+## EventsHeld
+
+**Means.** Core wrote an event that does not fit its schema in `ruby/gems/jwallet-shared/events`, usually because a release added
+or changed a field and not the file. The money moved as it should. Nobody was told: no webhook, no email.
+
+**Do.** In the core container, `bin/held-events` lists each one and what is wrong with it.
+- The event is right and the schema is behind: correct the file, release, then `bin/held-events release`. Buyers get no email about
+  anything over a day old.
+- The event is wrong: fix the code first. Then correct the waiting events' `payload` in `integration.outbox` by hand, and release them.
+
+Released events keep their id and time, but arrive after later events about the same order.

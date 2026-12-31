@@ -39,6 +39,8 @@ spec:
               value: jwallet
             - name: KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS
               value: kafka:19092
+            - name: KAFKA_CLUSTERS_0_SCHEMAREGISTRY
+              value: http://schema-registry:8080/apis/ccompat/v7
             - name: JAVA_OPTS
               value: -Xmx256m
           readinessProbe:

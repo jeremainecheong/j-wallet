@@ -65,7 +65,7 @@ Four rules hold everywhere:
 4. **Three guarantees, three mechanisms.** Doing a request once, never spending the same money twice, and books that
    balance each have their own mechanism and their own tests.
 
-More in [Architecture](docs/architecture/README.md), with the reason for each of the 25 decisions.
+More in [Architecture](docs/architecture/README.md), with the reason for each of the 27 decisions.
 
 ### One payment, step by step
 
@@ -214,6 +214,7 @@ minutes, because it lives through six months of invented business.
 | CockroachDB console | http://localhost:8080 |
 | Temporal | http://localhost:8233 |
 | Kafka | http://localhost:8081 |
+| Event shapes | http://localhost:8086 |
 | Grafana, with `make observe` | http://localhost:3030 |
 
 </details>

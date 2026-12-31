@@ -13,6 +13,7 @@ resources:
   - kafka.yaml
   - kafka-ui.yaml
   - redis.yaml
+  - schema-registry.yaml
   - temporal-postgres.yaml
   - temporal.yaml
   - temporal-ui.yaml

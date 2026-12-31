@@ -86,6 +86,7 @@ HELP = {
     "jwallet_emails_due": "Emails waiting to be sent now",
     "jwallet_emails_oldest_due_seconds": "How overdue the most overdue email is",
     "jwallet_emails_failed": "Emails given up on in the last day",
+    "jwallet_events_held": "Events kept from Kafka because they do not fit their schema",
     "jwallet_data_cleanup_oldest_seconds": "Longest any rule for removing old personal data has gone without running",
     "jwallet_monitor_check_success": "1 when this check last ran without an error",
     "jwallet_monitor_check_last_success_timestamp_seconds": "When this check last worked",
@@ -382,6 +383,12 @@ def emails(conn: Connection) -> list[Sample]:
     ]
 
 
+def held_events(conn: Connection) -> list[Sample]:
+    # Written, but kept from Kafka because they do not fit their schema (ADR 0026).
+    (count,) = conn.execute("SELECT count(*) FROM monitoring.held_events").fetchone()
+    return [Sample("jwallet_events_held", count)]
+
+
 def data_cleanup(conn: Connection) -> list[Sample]:
     (age,) = conn.execute(
         "SELECT COALESCE(extract(epoch FROM now() - min(ran_at)), 0)::FLOAT8 FROM monitoring.data_cleanups"
@@ -405,5 +412,6 @@ CHECKS = (
     Check("stripe_events", 15, stripe_events),
     Check("merchant_webhooks", 15, merchant_webhooks),
     Check("emails", 30, emails),
+    Check("held_events", 30, held_events),
     Check("data_cleanup", 300, data_cleanup),
 )

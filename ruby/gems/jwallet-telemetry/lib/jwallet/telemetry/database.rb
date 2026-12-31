@@ -14,6 +14,12 @@ module Jwallet
         def install!
           Jwallet::Shared::Db.observer = self
           Jwallet::Shared::Outbox.trace_context = -> { Tracing.traceparent }
+          Jwallet::Shared::Outbox.on_held = method(:event_held)
+        end
+
+        def event_held(topic:, event_type:, problems:)
+          Metrics::EVENTS_HELD.increment(labels: { event_type: })
+          Telemetry.logger.error(event: "outbox.event_held", topic:, event_type:, problems: problems.join("; "))
         end
 
         def transaction(&)

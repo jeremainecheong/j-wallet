@@ -14,7 +14,7 @@ DEMO    := DEMO_UTC_OFFSET=$${DEMO_UTC_OFFSET:-$$(date +%z)} docker compose -f d
 LOADGEN := ADMIN_DATABASE_URL=$${ADMIN_DATABASE_URL:-postgresql://root@localhost:26257/jwallet?sslmode=disable} \
            CORE_TOKEN_LOADGEN=$${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}
 
-.PHONY: up down reset demo stack stack-down observe kind kind-down migrate check-migrations check-queries seed changefeeds sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down lint security tamper-drill reports-drill
+.PHONY: up down reset demo stack stack-down observe kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down lint security tamper-drill reports-drill
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -23,13 +23,13 @@ down:          ## stop everything, keep data
 	$(COMPOSE) down
 
 stack:         ## build and start every service with the Stripe fake (STRIPE=sandbox for the sandbox)
-	$(MAKE) up migrate seed changefeeds
+	$(MAKE) up migrate seed changefeeds event-shapes
 	$(STACK) up -d --build --wait
 	$(STACK) exec -T orchestrator bin/schedules
 	@echo "web http://localhost:3000  edge-api http://localhost:3001  stripe-fake http://localhost:12111"
 
 demo:          ## everything with six months of invented shops and people; open http://localhost:3000/demo
-	$(MAKE) up migrate seed changefeeds
+	$(MAKE) up migrate seed changefeeds event-shapes
 	$(DEMO) up -d --build --wait
 	$(DEMO) exec -T orchestrator bin/schedules
 	$(DEMO) up -d --build --wait demo
@@ -72,6 +72,12 @@ seed:          ## apply pending seed files
 changefeeds:   ## create the outbox -> Kafka changefeeds once
 	@if [ "$$($(SQL) --format=tsv -e "SELECT count(*) FROM [SHOW CHANGEFEED JOBS] WHERE status = 'running';" | tail -n 1)" = "0" ]; then \
 		$(SQL) < db/changefeeds.sql; else echo "changefeeds already running"; fi
+
+event-shapes:  ## tell the schema registry the shape of every event; refuses one that would break a reader
+	$(COMPOSE) run --rm -T event-shapes
+
+check-events:  ## would the events of this branch break anyone who reads those of main? (1 min)
+	test/events/check.sh
 
 sql:           ## open a SQL shell as root
 	$(COMPOSE) exec cockroach ./cockroach sql --insecure -d jwallet

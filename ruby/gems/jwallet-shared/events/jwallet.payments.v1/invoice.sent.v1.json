@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "invoice.sent",
+  "description": "A shop sent an invoice.",
+  "type": "object",
+  "required": ["merchant_id", "invoice"],
+  "properties": {
+    "merchant_id": {
+      "description": "The shop.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "invoice": {
+      "$ref": "shared/invoice.json"
+    },
+    "quote": {
+      "description": "The accepted quote it came from.",
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

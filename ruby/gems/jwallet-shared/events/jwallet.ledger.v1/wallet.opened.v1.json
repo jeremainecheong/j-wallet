@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "wallet.opened",
+  "description": "A buyer has a wallet.",
+  "type": "object",
+  "required": ["wallet_id", "owner_id", "currency"],
+  "properties": {
+    "wallet_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "owner_id": {
+      "description": "The buyer.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "currency": {
+      "description": "Three upper-case letters.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    }
+  }
+}

@@ -226,3 +226,16 @@ tests:
       - expr: count(ALERTS{alertname="ReportsCopyDiffers", alertstate="firing"})
         eval_time: 7m
         exp_samples: [{ value: 1 }]
+
+  - name: an event kept from Kafka warns, and stops once it is let through
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_events_held', values: 0x5 2x10 0x10 }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="EventsHeld", alertstate="firing"})
+        eval_time: 5m
+      - expr: count(ALERTS{alertname="EventsHeld", alertstate="firing", severity="warn"})
+        eval_time: 10m
+        exp_samples: [{ value: 1 }]
+      - expr: count(ALERTS{alertname="EventsHeld", alertstate="firing"})
+        eval_time: 20m

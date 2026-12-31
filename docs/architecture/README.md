@@ -52,6 +52,7 @@ Each is one page: the problem, what was decided, and what it costs.
 | [0004](0004-ruby-to-python-job-handoff.md) | Ruby hands jobs to Python through a table |
 | [0005](0005-temporal-own-postgres.md) | Temporal keeps its own Postgres |
 | [0007](0007-sequel-for-ruby-data-access.md) | Sequel for data access, with whole transactions retried |
+| [0026](0026-events-have-fixed-shapes.md) | Events have fixed shapes, and a change that would break a reader is refused |
 | [0009](0009-self-hosted-observability.md) | Monitoring is self-hosted, and money is watched from the database |
 | [0010](0010-resumable-workflows-and-one-recovery-sweep.md) | Every money workflow resumes, and one sweep restarts the lost ones |
 

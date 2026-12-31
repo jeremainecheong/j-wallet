@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "journal.committed",
+  "description": "A journal is in the ledger. What it did is read from there (docs/architecture/0027). The same one can come twice.",
+  "type": "object",
+  "required": ["id"],
+  "properties": {
+    "id": {
+      "description": "ledger.journals.id",
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}
