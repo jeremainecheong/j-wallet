@@ -378,7 +378,7 @@ class World:
         where = self.disk.rot(newest)
         if where and self.disk.rotten[1] is last[0] and self.disk.rotten[2] in last[1]:
             # The last confirmed record, with nothing behind it yet: nobody could tell it from one that was
-            # half written. That lasts for a few milliseconds, and docs/architecture says so.
+            # half written. docs/architecture says so.
             self.disk.repair()
         elif where:
             self.say(f"{where} rots", "blocks rotted")
@@ -390,18 +390,18 @@ class World:
         last = None, range(0)
         for name in reversed(names):
             data = memoryview(disk._read(disk.names[name], only_safe=True))
-            offset = 0
+            offset = number = 0
             while offset < len(data):
                 found = log.parse(data, 0, offset, self.sizes)
                 if found:
-                    end = found[0].after.offset
+                    number, end = found[0].number, found[0].after.offset
                     last = disk.names[name], range(offset // self.sizes.block, end // self.sizes.block)
                     offset = end
                     if not found[0].requests:
                         last = None, range(0)
                 else:
                     offset += self.sizes.block
-            if last[0] or bytes(data[:4]) == log.MAGIC:
+            if number:  # a file may also hold nothing but half a record; then the last one is in the file before
                 break
         return last
 

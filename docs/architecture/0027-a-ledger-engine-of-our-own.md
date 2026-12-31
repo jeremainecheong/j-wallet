@@ -54,8 +54,9 @@ every answer anybody ever got. What it found, and whether it would notice mistak
   trust the clock with the promise that nothing happens twice, so it does not.
 - **One engine confirms.** If its machine is lost, somebody has to start from the copy, which may lack the last moment. Three machines that agree before confirming, as
   TigerBeetle has, would close that gap. That is the next step, and until then this is not where the only copy of money belongs.
-- **If the very last record goes bad** within about 5 milliseconds of being confirmed, and the engine stops in that same moment, it takes the record for half
-  written. After that, an empty record behind it proves that it was confirmed.
+- **If the engine stops within about 5 milliseconds of confirming a record, and that very record goes bad before the next start,** it takes the record for half
+  written, and a confirmed payment is lost. No single log can tell the two apart. Otherwise an empty record is behind it by then and proves that it was confirmed. The copy does not have
+  it either, because it only gets what is proven.
 - It has no passwords. It listens on its own machine unless told otherwise.
 
 ## Not chosen
