@@ -12,7 +12,7 @@ module Jwallet
       # People paying come first. On a busy database this gets next to nothing done, so shops whose owners read
       # their reports are loaded at the usual priority, and only the others wait.
       BACKGROUND = ["SET default_transaction_quality_of_service = background"].freeze
-      PAUSE = { load: 3, check: 30 }.freeze
+      PAUSE = { load: 3, load_others: 30, check: 30 }.freeze
       # A shop that differs again and again is left to CockroachDB until somebody has looked (or this process starts again).
       MOST_REPAIRS = 3
 
@@ -33,7 +33,8 @@ module Jwallet
 
         Telemetry::Database.install!
         Telemetry::Health.watch_loop("reports-feed", max_age: 120)
-        [true, false].each { |read| Thread.new { forever(:load) { load(client, read:) } } }
+        Thread.new { forever(:load) { load(client, read: true) } }
+        Thread.new { forever(:load_others) { load(client, read: false) } }
         Thread.new { forever(:check) { check(client) } }
         forever(:follow) { @feed.run }
       end
