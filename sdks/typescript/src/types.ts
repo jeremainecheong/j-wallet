@@ -1519,7 +1519,7 @@ export interface MerchantEventData {
   /** On merchant.verification_updated. */
   previous_status?: string;
   /** On merchant.verification_updated. */
-  next_actions?: (Record<string, unknown>)[];
+  next_actions?: string[];
   /** On merchant.verification_updated: whether you can accept payments and receive payouts, with reasons. */
   eligibility?: Record<string, unknown>;
   /** On the restriction events. */

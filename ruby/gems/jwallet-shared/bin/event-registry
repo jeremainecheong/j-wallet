@@ -1,0 +1,47 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Keeps the schema registry in step with the files in ../events (docs/architecture/0026-events-have-fixed-shapes.md).
+#
+# event-registry publish        register every shape; part of a release, before the new code runs.
+#                               Fails when one would break a reader. Only warns when the registry is
+#                               away, because nothing needs it to run.
+# event-registry check OLD      would these shapes break a reader of the ones in directory OLD?
+#                               Needs an empty registry of its own (make check-events).
+#
+#   SCHEMA_REGISTRY_URL         http://localhost:8086/apis/ccompat/v7
+require_relative "../lib/jwallet/shared/events/registry"
+
+Events = Jwallet::Shared::Events
+registry = Events::Registry.new(ENV.fetch("SCHEMA_REGISTRY_URL", "http://localhost:8086/apis/ccompat/v7"),
+                                wait: Integer(ENV.fetch("SCHEMA_REGISTRY_WAIT", "60")))
+ADVICE = <<~TEXT
+
+  Someone who reads the old shape could not read the new one. (The registry words it from the reader's side:
+  "made required" means that the new shape no longer promises it.) Add a field instead of changing one, or leave
+  this file as it was and add the next version beside it, <event_type>.v2.json, sent until all readers have moved.
+TEXT
+
+begin
+  case ARGV
+  in ["publish"]
+    changed = registry.publish(Events.messages)
+    puts changed.empty? ? "event shapes: nothing new" : "event shapes: registered #{changed.size}"
+  in ["check", old]
+    before = Events.messages(old)
+    now = Events.messages
+    registry.publish(before)
+    problems = registry.problems(now)
+    problems += (before.keys - now.keys).reject { before[it]["deprecated"] }.map do |key|
+      "#{Events::Registry.subject(*key)}: is gone. Mark it \"deprecated\": true in one release and remove it in a later one"
+    end
+    abort "#{problems.join("\n")}\n#{ADVICE}" if problems.any?
+    puts "#{now.size} event shapes, #{(now.keys - before.keys).size} of them new: every reader can still read them"
+  else abort File.read(__FILE__)[/^# event-registry.*?(?=^require)/m]
+  end
+rescue Events::Registry::Unreachable => e
+  abort e.message unless ARGV == ["publish"]
+  warn "event shapes were not published: #{e.message}"
+rescue Events::Registry::Refused => e
+  abort "#{e.message}\n#{ADVICE}"
+end

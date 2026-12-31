@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "hold.placed",
+  "description": "Some of a shop's money was set aside.",
+  "type": "object",
+  "required": ["hold_id", "merchant_id", "kind", "amount_minor", "currency", "reason"],
+  "properties": {
+    "hold_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "merchant_id": {
+      "description": "The shop.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "kind": {
+      "description": "HOLD is for one case, RESERVE is a rolling reserve.",
+      "type": "string",
+      "x-values": ["HOLD", "RESERVE"]
+    },
+    "amount_minor": {
+      "description": "In the smallest unit of the currency.",
+      "type": "integer"
+    },
+    "currency": {
+      "description": "Three upper-case letters.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "reason": {
+      "type": "string"
+    }
+  }
+}

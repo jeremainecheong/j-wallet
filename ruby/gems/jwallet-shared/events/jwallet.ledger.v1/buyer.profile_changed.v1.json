@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "buyer.profile_changed",
+  "description": "A buyer changed their details.",
+  "type": "object",
+  "required": ["buyer_id", "country", "version"],
+  "properties": {
+    "buyer_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "country": {
+      "description": "Two upper-case letters.",
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "version": {
+      "type": "integer"
+    }
+  }
+}

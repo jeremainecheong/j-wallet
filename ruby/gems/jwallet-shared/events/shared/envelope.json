@@ -1,0 +1,36 @@
+{
+  "description": "What every message from the outbox looks like in Kafka (db/changefeeds).",
+  "type": "object",
+  "required": ["event_id", "event_type", "schema_version", "partition_key", "payload", "created_at", "traceparent"],
+  "properties": {
+    "event_id": {
+      "description": "The same each time this event is delivered. Leave out the ones you have seen.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "event_type": {
+      "description": "What happened.",
+      "type": "string"
+    },
+    "schema_version": {
+      "description": "Which version of this shape the payload has.",
+      "type": "integer"
+    },
+    "partition_key": {
+      "description": "The Kafka key: events with the same key arrive in order.",
+      "type": "string"
+    },
+    "payload": {
+      "type": "object"
+    },
+    "created_at": {
+      "description": "When it happened.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "traceparent": {
+      "description": "The trace of the request that caused it (W3C Trace Context).",
+      "type": ["string", "null"]
+    }
+  }
+}

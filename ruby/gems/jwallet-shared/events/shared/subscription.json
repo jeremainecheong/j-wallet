@@ -1,0 +1,74 @@
+{
+  "description": "The subscription as it was when the event happened.",
+  "type": "object",
+  "required": ["id", "object", "plan", "plan_name", "customer", "status", "amount", "currency", "current_period_start", "current_period_end", "cancel_at_period_end", "next_plan", "pause_at_period_end", "resumes_at", "canceled_at", "cancel_reason", "created"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "object": {
+      "type": "string",
+      "const": "subscription"
+    },
+    "plan": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "plan_name": {
+      "type": "string"
+    },
+    "customer": {
+      "description": "The buyer.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "status": {
+      "type": "string",
+      "x-values": ["joining", "trialing", "active", "past_due", "paused", "canceled"]
+    },
+    "amount": {
+      "description": "The price of one period, in the smallest unit of the currency.",
+      "type": "integer"
+    },
+    "currency": {
+      "description": "Three lower-case letters.",
+      "type": "string",
+      "pattern": "^[a-z]{3}$"
+    },
+    "current_period_start": {
+      "description": "Unix time in seconds.",
+      "type": "integer"
+    },
+    "current_period_end": {
+      "description": "Unix time in seconds.",
+      "type": "integer"
+    },
+    "cancel_at_period_end": {
+      "type": "boolean"
+    },
+    "next_plan": {
+      "description": "The plan that begins at current_period_end.",
+      "type": ["string", "null"],
+      "format": "uuid"
+    },
+    "pause_at_period_end": {
+      "type": "boolean"
+    },
+    "resumes_at": {
+      "description": "When a pause is over.",
+      "type": ["integer", "null"]
+    },
+    "canceled_at": {
+      "description": "When it ended.",
+      "type": ["integer", "null"]
+    },
+    "cancel_reason": {
+      "type": ["string", "null"]
+    },
+    "created": {
+      "description": "Unix time in seconds.",
+      "type": "integer"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "merchant.restriction_added",
+  "description": "A shop may not do something for now.",
+  "type": "object",
+  "required": ["merchant_id", "restriction_id", "product", "reason"],
+  "properties": {
+    "merchant_id": {
+      "description": "The shop.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "restriction_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "product": {
+      "type": "string",
+      "x-values": ["accept_payments", "receive_payouts"]
+    },
+    "reason": {
+      "type": "string"
+    }
+  }
+}

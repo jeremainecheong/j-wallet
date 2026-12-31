@@ -3417,7 +3417,7 @@ components:
         capabilities: { type: array, items: { type: string }, description: On merchant.onboarding_submitted. }
         verification_status: { type: string, description: "On merchant.verification_updated, such as VERIFIED." }
         previous_status: { type: string, description: On merchant.verification_updated. }
-        next_actions: { type: array, items: { type: object }, description: On merchant.verification_updated. }
+        next_actions: { type: array, items: { type: string }, description: On merchant.verification_updated. }
         eligibility: { type: object, description: "On merchant.verification_updated: whether you can accept payments and receive payouts, with reasons." }
         restriction_id: { type: string, format: uuid, description: On the restriction events. }
         product: { type: string, enum: [accept_payments, receive_payouts], description: On the restriction events. }
