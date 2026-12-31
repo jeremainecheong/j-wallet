@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from .. import log, snapshot, wire
 from ..books import Books
+from ..engine import Engine
 from ..log import Damaged, Reader
 from .world import World
 
@@ -142,6 +143,17 @@ def _one_record_too_few(books, records, before_segment=None) -> bool:
     return False
 
 
+def _all_proven(start):
+    """After a start the copy may have the last record at once. We made this one ourselves (docs/correctness.md)."""
+
+    def instead(cls, *args):
+        engine = start(*args)
+        engine.proven = engine.position
+        return engine
+
+    return classmethod(instead)
+
+
 def _unchecked_snapshot(data: bytes):
     from hashlib import sha256
 
@@ -176,5 +188,6 @@ MISTAKES = [
     Mistake("a snapshot forgets which journals there were", snapshot, "save", _snapshot_without_answers(snapshot.save)),
     Mistake("a snapshot lacks the last record it claims to have", snapshot, "replay", _one_record_too_few),
     Mistake("a damaged snapshot is used", snapshot, "parse", _unchecked_snapshot),
+    Mistake("a start believes the last record at once", Engine, "start", _all_proven(Engine.start)),
     Mistake("a damaged message is used", wire.Frames, "feed", _unchecked_frames),
 ]

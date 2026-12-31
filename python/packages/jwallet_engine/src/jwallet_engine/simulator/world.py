@@ -212,7 +212,8 @@ class World:
         self.making_segment = False
         self.say(f"the engine is up, with {self.engine.applied} records", "starts")
         if self.happens(self.unlucky):
-            self.after_in_life(self.pause(0.003), self.cut_power)
+            self.ask_once()
+            self.after_in_life(self.pause(0.003), self.cut_power_again)
         self.pump()
 
     def arrive(self, client: int, data: bytes) -> None:
@@ -316,11 +317,14 @@ class World:
             if self.random.random() < 0.5:
                 self.other_disk.cut_power()
             self.copier = None
+        self.ask_once()
+        self.after(self.pause(0.05), self.ask_for_copy)
+
+    def ask_once(self) -> None:
         if not self.copier:
             self.copier = copy.Copier(self.other_disk, self.sizes)
         self.questions.append(self.copier.request())
         self.carry(wire.frame(wire.COPY, len(self.questions) - 1, self.questions[-1]), self.arrive, -1)
-        self.after(self.pause(0.05), self.ask_for_copy)
 
     def write_copy(self, _: int, data: bytes) -> None:
         for _, number, body in self.frames(data):
@@ -362,10 +366,16 @@ class World:
             self.say("the power goes", "power cuts")
             self.down(power=True)
 
-    def rot(self) -> None:
+    def cut_power_again(self) -> None:
+        """Right after a start, and now and then the newest block does not survive it."""
+        if self.random.random() < 0.5:
+            self.rot(newest=True)
+        self.cut_power()
+
+    def rot(self, newest: bool = False) -> None:
         self.disk.repair()
         last = self.last_record()
-        where = self.disk.rot()
+        where = self.disk.rot(newest)
         if where and self.disk.rotten[1] is last[0] and self.disk.rotten[2] in last[1]:
             # The last confirmed record, with nothing behind it yet: nobody could tell it from one that was
             # half written. That lasts for a few milliseconds, and docs/architecture says so.

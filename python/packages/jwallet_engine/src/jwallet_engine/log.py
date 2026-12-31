@@ -134,6 +134,7 @@ class Reader:
         self.storage = storage
         self.sizes = sizes
         self.position = position
+        self.before_last = position  # where the last record begins that was read
         self.names = set(storage.list())
         self.opened: tuple[int, memoryview] | None = None
 
@@ -146,7 +147,7 @@ class Reader:
     def __iter__(self) -> Iterator[Record]:
         while record := self._next():
             yield record
-            self.position = record.after
+            self.before_last, self.position = self.position, record.after
 
     def _next(self) -> Record | None:
         at = self.position

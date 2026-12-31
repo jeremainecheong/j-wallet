@@ -131,15 +131,27 @@ def _repair(options) -> None:
     print(f"{len(mended)} records brought back: {mended[:20]}")
 
 
-def _mirror(options) -> None:
+def _mirror(options) -> int:
     import os
+    import time
     from pathlib import Path
 
+    import psycopg
+
     from .client import Client
-    from .mirror import Mirror
+    from .mirror import Different, Mirror
 
     client = Client(options.host, options.port, patience=60)
-    Mirror(os.environ["RECON_DATABASE_URL"], client, Path(options.state)).run(options.seconds)
+    while True:
+        try:
+            Mirror(os.environ["RECON_DATABASE_URL"], client, Path(options.state)).run(options.seconds)
+            return 0
+        except Different as error:
+            logging.critical("the books differ: %s", error)
+            return 1
+        except psycopg.Error as error:  # the database went away; go on where we were when it is back
+            logging.warning("lost the database, trying again: %s", error)
+            time.sleep(5)
 
 
 def _drill(options) -> None:
