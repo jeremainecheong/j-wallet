@@ -27,6 +27,7 @@ export LEDGER_LOG_KEY="${LEDGER_LOG_KEY:-6c6f63616c2d6c65646765722d6c6f672d6b657
 export CORE_TOKEN_EDGE_API="${CORE_TOKEN_EDGE_API:-local-only-edge-api-caller-token}"
 export CORE_TOKEN_ORCHESTRATOR="${CORE_TOKEN_ORCHESTRATOR:-local-only-orchestrator-caller-token}"
 export CORE_TOKEN_LOADGEN="${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}"
+export CORE_TOKEN_SHADOW="${CORE_TOKEN_SHADOW:-local-only-shadow-caller-token}"
 export TEMPORAL_ADDRESS="${TEMPORAL_ADDRESS:-localhost:7233}"
 export KAFKA_BROKERS="${KAFKA_BROKERS:-localhost:9092}"
 export REDIS_URL="${REDIS_URL:-redis://localhost:6379/0}"
