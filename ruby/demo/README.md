@@ -60,9 +60,33 @@ so limits count visitors rather than the web server.
 
 Try it at home with `JWALLET_SHARED_DEMO=1 ADDRESS_LIMIT_MULTIPLIER=1 make demo`.
 
+## The guided way
+
+[/demo/start](../../web/app/demo/start) is what the Start button on the front door opens: pay once, pay 500 times at once, try to
+cheat, move the shop. The steps are listed in `web/lib/demo/path.ts`, and each is a component in `web/components/start` that fills the
+same `Frame`. The first two use the services below; cheating runs in the visitor's browser and the move is a recording.
+
+## One payment across the map
+
+[/engineering](../../web/app/engineering/page.tsx) and the first guided step send one real payment and show when each part had it.
+
+1. `POST /trips` leaves an order for a packet of seeds and starts a trace (`Trips`). In shared mode a visitor gets six, then one every 20
+   seconds, and everybody together thirty, then one every four.
+2. The web server pays the order as Ines inside that trace (`web/lib/demo/setOff.ts`). Every service passes it on, as always.
+3. In the demo each service sends its spans to this process (`POST /v1/traces`), which takes the place of an OpenTelemetry collector.
+   They are set to `parentbased_always_off`, so only these payments are traced, and Caddy drops trace headers that come from outside.
+4. The database, the sealed record and Stripe's call do not report spans. `Trip::Marks` reads the rows they left. Those rows also say
+   when the trip is over, because Stripe's call can overtake its own answer and then books the payment outside the trace.
+
+Only names, times and a short list of numbers leave this process (`Trips::FACTS`). What the page tells of them is in
+`web/lib/demo/trip.ts`, and a new part of the system gets a place in `web/lib/demo/map.ts`. `web/lib/demo/tripRecording.json` is a
+recorded trip for when none can be sent.
+
+`next dev` loses the trace after it reloads a changed file, and the map then shows only what the rows say. Restart it.
+
 ## Following one sale
 
-`POST /sales` leaves an order for a vase, unpaid, at Fern & Field (`Follow`), and the front door sends the visitor to its checkout as
+`POST /sales` leaves an order for a vase, unpaid, at Fern & Field (`Follow`), and "Follow one sale" on the front door sends the visitor to its checkout as
 Ines. Only they can pay it. `GET /sales/ID` says whether it is paid and under which number, so that the guide on the page
 (`web/lib/demo/tour.ts`) can show the same sale to the shop and to the back office. In shared mode there are six orders to
 start with and another every 30 seconds.
@@ -83,8 +107,9 @@ spending more than they have.
   every two and a half minutes, which bounds the ledger lines a day can add.
 - Each burst ends with one `canonical-burst-line` in the log.
 
-To put a result from elsewhere on the page, add a row to `web/lib/demo/measured.ts` with the machine and the command. A new idea
-goes in `web/components/engine/Ideas.tsx` with its credit.
+Results from other machines are on [/engineering](../../web/app/engineering/page.tsx). To add one, put a row in
+`web/lib/demo/measured.ts` with the machine and the command: it shows at the end of the page by itself. A story of its own goes in
+`web/components/engineering/stories.ts`, with its picture and whom the idea came from.
 
 ## Settings
 

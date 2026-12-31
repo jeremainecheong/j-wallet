@@ -1,13 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usd } from "@/components/demo/LiveFeed";
-import { Loader2, Play } from "@/components/icons";
+import { ArrowRight, Loader2, Play } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { over, right, TROUBLES, type Burst, type Hall, type Trouble } from "@/lib/demo/burst";
 import { cn } from "@/lib/utils";
 import { Books } from "./Books";
-import { Ideas } from "./Ideas";
 import { Ring } from "./Ring";
 import { Tracks } from "./Tracks";
 import { useBursts, type No } from "./useBursts";
@@ -23,9 +23,9 @@ const TROUBLE: Record<Trouble, { title: string; text: string }> = {
 };
 
 // Before the first answer from the server.
-const NAMES = ["Amara Voss", "Bruno Tamm", "Celeste Oduya", "Dario Finch", "Esme Larkin", "Farid Noor", "Greta Solberg", "Hiro Castell", "Isla Renner", "Jonas Wilde", "Kiri Matai", "Lior Penn"];
+export const NAMES = ["Amara Voss", "Bruno Tamm", "Celeste Oduya", "Dario Finch", "Esme Larkin", "Farid Noor", "Greta Solberg", "Hiro Castell", "Isla Renner", "Jonas Wilde", "Kiri Matai", "Lior Penn"];
 
-export function Engine({ children }: { children: React.ReactNode }) {
+export function Engine() {
   const { hall, burst, no, firing, mine, fire } = useBursts();
   const [size, setSize] = useState(500);
   const [trouble, setTrouble] = useState<Trouble>("none");
@@ -114,17 +114,27 @@ export function Engine({ children }: { children: React.ReactNode }) {
         </div>
       </section>
 
-      <section aria-labelledby="ideas" className="mx-auto max-w-7xl px-5 pb-16 md:pb-24">
-        <h2 id="ideas" className="font-display max-w-2xl text-[2rem] leading-[1.08] text-balance md:text-[2.75rem]">How it stays right</h2>
-        <p className="text-vault-muted mt-4 max-w-xl text-lg text-pretty">
-          Most of these ideas we learned from Stripe’s engineers, who write about them generously. Beside each stands what the burst on this page shows of it.
-        </p>
-        <div className="mt-4">
-          <Ideas burst={burst} />
+      <section aria-labelledby="story" className="mx-auto grid max-w-7xl gap-x-16 gap-y-8 px-5 pb-24 md:pb-32 lg:grid-cols-[1fr_1.5fr]">
+        <div>
+          <h2 id="story" className="font-display text-[2rem] leading-[1.08] text-balance md:text-[2.75rem]">One line tells it all</h2>
+          <p className="text-vault-muted mt-4 max-w-md text-lg text-pretty">
+            A burst leaves a single line in the log with everything worth knowing about it, so nobody has to dig through thousands. The idea is from{" "}
+            <a href="https://stripe.com/blog/canonical-log-lines" target="_blank" rel="noreferrer" className="text-vault-foreground underline underline-offset-4">
+              Fast and flexible observability with canonical log lines
+            </a>{" "}
+            by Brandur Leach, Stripe.
+          </p>
+          <Button asChild variant="vault" size="lg" className="mt-7">
+            <Link href="/engineering">
+              How it stays right
+              <ArrowRight />
+            </Link>
+          </Button>
         </div>
+        <p tabIndex={0} role="group" aria-label="The burst’s log line" className="text-vault-muted max-h-64 min-h-28 self-start overflow-y-auto border-y border-white/12 py-5 font-mono text-sm leading-relaxed break-words outline-none focus-visible:ring-2 focus-visible:ring-white/50">
+          {burst?.line ?? "It is written when the last payment lands."}
+        </p>
       </section>
-
-      {children}
     </>
   );
 }

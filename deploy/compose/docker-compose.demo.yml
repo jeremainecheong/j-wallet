@@ -6,6 +6,17 @@
 #   JWALLET_SHARED_DEMO=1 make demo    as strangers on the internet would meet it (ruby/demo/README.md)
 name: jwallet
 
+# /engineering shows one payment as every service saw it. The services report their part to the demo service, which stands
+# where a collector would, and only of payments sent from that page: nothing else is traced.
+# (`make observe` traces everything and sends it to Grafana instead, so do not mix the two.)
+x-map-env: &map-env
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://demo:4020
+  OTEL_TRACES_SAMPLER: parentbased_always_off
+  # Milliseconds a service keeps a finished span before it sends it: somebody is waiting.
+  OTEL_BSP_SCHEDULE_DELAY: "250"
+x-on-map: &on-map
+  environment: *map-env
+
 services:
   demo:
     image: jwallet/demo:dev
@@ -47,8 +58,15 @@ services:
       cockroach: { condition: service_healthy }
       stripe-fake: { condition: service_healthy }
 
+  stripe-bridge: *on-map
+  stripe-bridge-worker: *on-map
+  webhook-dispatcher: *on-map
+  webhook-delivery: *on-map
+  mail-consumer: *on-map
+
   core:
     environment:
+      <<: *map-env
       # Browser tests turn notifications on with an address at a push service that does not exist.
       PUSH_EXTRA_HOSTS: &push-tests ${PUSH_EXTRA_HOSTS:-push.invalid}
       # Fraud checks are on, except where strangers share one buyer's account and all look like thieves.
@@ -56,15 +74,18 @@ services:
 
   mail-sender:
     environment:
+      <<: *map-env
       PUSH_EXTRA_HOSTS: *push-tests
 
   orchestrator:
     environment:
+      <<: *map-env
       # Card money takes two days to settle, so shops have a pending balance.
       FUNDS_SETTLE_DELAY_SECONDS: "172800"
 
   edge-api:
     environment:
+      <<: *map-env
       # One person tries every door from one address.
       ADDRESS_LIMIT_MULTIPLIER: ${ADDRESS_LIMIT_MULTIPLIER:-20}
       JWALLET_SHARED_DEMO: ${JWALLET_SHARED_DEMO:-}
@@ -79,4 +100,5 @@ services:
     build:
       args: { JWALLET_DEMO: "1" }
     environment:
+      <<: *map-env
       DEMO_API_URL: http://demo:4020

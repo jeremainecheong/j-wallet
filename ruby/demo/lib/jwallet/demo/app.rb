@@ -33,6 +33,7 @@ module Jwallet
         in ["website"] then json(200, @engine.for_sale("fern-and-field"))
         in ["bursts"] then bursts { |all| look(all, request) }
         in ["sales", id] then sale(id)
+        in ["trips"] then trips { |all| trip(all, request.params["id"]) }
         else json(404, { error: "not found" })
         end
       end
@@ -44,6 +45,8 @@ module Jwallet
         in ["watch"] then watch(request)
         in ["bursts"] then bursts { |all| fire(all, body(request)) }
         in ["sales"] then sell(body(request))
+        in ["trips"] then trips { |all| set_off(all, body(request)) }
+        in ["v1", "traces"] then report(request)
         in ["enter", role] if ROLES.include?(role) then enter(role)
         else json(404, { error: "not found" })
         end
@@ -92,6 +95,34 @@ module Jwallet
       def sale(id)
         found = @engine.follow&.look(id)
         found ? json(200, found) : json(404, { error: "not found" })
+      end
+
+      def trips
+        all = @engine.trips
+        all ? yield(all) : json(409, { error: "building" })
+      end
+
+      # A payment to send through every service: the web server pays it as Ines and passes the trace on.
+      def set_off(all, asked)
+        return json(400, { error: "no such way to pay" }) unless Trip::WAYS.include?(asked["way"])
+
+        case all.start(way: asked["way"], visitor: Visitor.group(asked["visitor"].to_s))
+        in [why, wait] then json(429, { error: why, wait: })
+        in Trip => trip then json(201, trip.ticket)
+        end
+      end
+
+      def trip(all, id)
+        found = all.look(id:)
+        found ? json(200, found.to_h) : json(404, { error: "not found" })
+      end
+
+      # What the services saw of it. While the world is being built there is nothing to keep, and that is no error.
+      def report(request)
+        @engine.trips&.report(request.body&.read.to_s, encoding: request.get_header("HTTP_CONTENT_ENCODING"))
+        [200, { "content-type" => "application/x-protobuf" }, [""]]
+      rescue ArgumentError, Google::Protobuf::ParseError, Zlib::Error
+        json(400, { error: "not a trace" })
       end
 
       def look(all, request)

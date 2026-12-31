@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Lockup } from "@/components/shell/Logo";
+import { demoEnabled } from "@/lib/demo/config";
 import { Actions } from "./Actions";
 
 const COLUMNS = [
@@ -28,6 +29,7 @@ const COLUMNS = [
       ["Contact us", "/help/contact"],
       ["Status", "/status"],
       ["The sealed record", "/books"],
+      ...(demoEnabled ? ([["Engineering", "/engineering"]] as const) : []),
     ],
   },
   {
