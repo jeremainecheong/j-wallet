@@ -161,14 +161,18 @@ class Disk:
                     file.safe[number] = self.random.randbytes(self.block)
             file.fresh.clear()
 
-    def rot(self) -> str | None:
+    def rot(self, newest: bool = False) -> str | None:
         """Damages one block that was safely on disk. One at a time: a second one could hide the first."""
         self.repair()
-        name = self.random.choice([it for it in self.names if it.startswith(("log-", "snapshot-"))] or [""])
+        names = [it for it in self.names if it.startswith(("log-", "snapshot-"))]
+        if newest:  # of the log, the last file that something was written to
+            logs = sorted(it for it in names if it.startswith("log-"))
+            names = [it for it in logs if any(map(any, self.names[it].safe.values()))][-1:]
+        name = self.random.choice(names or [""])
         if not name or not (file := self.names[name]).safe:
             return None
         used = [it for it, block in file.safe.items() if block.count(0) < self.block]
-        number = self.random.choice(used or list(file.safe))
+        number = max(used, default=0) if newest else self.random.choice(used or list(file.safe))
         before = file.safe[number]
         match self.random.randrange(3):
             case 0:

@@ -41,13 +41,15 @@ class Write:
 
 
 class Engine:
-    def __init__(self, books: Books, position: Position, sizes: Sizes, spare: bool, buffer: memoryview):
+    def __init__(
+        self, books: Books, position: Position, proven: Position, sizes: Sizes, spare: bool, buffer: memoryview
+    ):
         self.books = books
         self.sizes = sizes
         self.applied = position.number - 1  # the last record the books contain
         self.position = position
         self.safe = position  # the end of what is on disk
-        self.proven = position  # the same without the last record: what a copy may have (see copy.py)
+        self.proven = proven  # the same without the last record: what a copy may have (see copy.py)
         self.spare = spare  # is the next file of the log ready?
         # The newest file of the log that has a record in it. Those before it will not be written to again.
         self.reached = position.segment if position.offset else 0
@@ -68,7 +70,8 @@ class Engine:
         reader = log.Reader(storage, sizes, position)
         snapshot.replay(books, iter(reader))
         position = log.settle(storage, reader)
-        return cls(books, position, sizes, log.SEGMENT.format(position.segment + 1) in reader.names, buffer)
+        spare = log.SEGMENT.format(position.segment + 1) in reader.names
+        return cls(books, position, reader.before_last, sizes, spare, buffer)
 
     # --- requests
 
