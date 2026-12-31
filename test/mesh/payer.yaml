@@ -23,7 +23,14 @@ spec:
       env:
         - { name: CORE_GRPC_TARGET, value: "core:50051" }
         - { name: LOADGEN_EDGE_URL, value: "http://edge-api:3001" }
-        - { name: LOADGEN_DATABASE_URL, value: "postgresql://root@cockroach:26257/jwallet?sslmode=disable" }
-        - { name: ADMIN_DATABASE_URL, value: "postgresql://root@cockroach:26257/jwallet?sslmode=disable" }
+        - { name: LOADGEN_DATABASE_URL, value: "postgresql://loadgen@cockroach:26257/jwallet?sslmode=disable" }
+        - { name: VAULT_ADDR, value: "http://vault:8200" }
         - { name: CORE_TOKEN_LOADGEN, valueFrom: { secretKeyRef: { name: jwallet-loadgen, key: CORE_TOKEN_LOADGEN } } }
         - { name: CORE_TOKEN_ORCHESTRATOR, valueFrom: { secretKeyRef: { name: jwallet-orchestrator, key: CORE_TOKEN_ORCHESTRATOR } } }
+      volumeMounts:
+        - { name: vault-token, mountPath: /var/run/secrets/vault, readOnly: true }
+  volumes:
+    - name: vault-token
+      projected:
+        sources:
+          - serviceAccountToken: { audience: vault, expirationSeconds: 3600, path: token }

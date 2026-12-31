@@ -10,6 +10,7 @@ Gem::Specification.new do |spec|
   spec.metadata["rubygems_mfa_required"] = "true"
   spec.add_dependency "graphql", "~> 2.5"
   spec.add_dependency "jwallet-policy"
+  spec.add_dependency "jwallet-shared"
   spec.add_dependency "pg", "~> 1.7"
   spec.add_dependency "rack", "~> 3.1"
   spec.add_dependency "sequel", "~> 5.111"

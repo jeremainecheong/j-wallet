@@ -12,6 +12,7 @@ deploy/k8s/
   components/test-switches/  test money and demo sign-in, for local and demo stacks only
   components/stripe-fake/  the offline Stripe fake, with every service pointed at it
   components/mesh/         encrypts what services say to each other and decides who may call whom (Istio)
+  components/vault/        gives every pod a database user of its own that lasts an hour, and makes the database ask for it
   components/waypoint/     a proxy that reads requests, for overlays that send a share of them to a new version
   components/canary/       releases that start with 5% of the traffic, see below
   components/observability/  Grafana, Prometheus, Alertmanager, Loki, Tempo, Pyroscope, Alloy and the money monitor (k3s)
@@ -26,7 +27,7 @@ deploy/k8s/
   overlays/k3s-aws/        the EC2 demo box, on top of overlays/k3s (owned by deploy/aws)
   overlays/public/         that box on the internet: HTTPS, one host name, internal pages left out
   overlays/*-fake/         k3s-aws and public with the offline Stripe fake
-  scripts/                 build-images, secrets, migrate, up, up-kind, release, backup, new-role, mesh, check-mesh, install-keda, install-argo-rollouts, topics
+  scripts/                 build-images, secrets, migrate, up, up-kind, release, backup, new-role, mesh, check-mesh, install-keda, install-argo-rollouts, topics, vault, db-certs
 ```
 
 ## Local cluster on kind
@@ -109,6 +110,23 @@ checksums, kept in `~/.cache/jwallet`). Why, and what it costs: [ADR 0030](../..
 
 `components/waypoint` is for splitting traffic. Point an `HTTPRoute` (edge-api, web) or `GRPCRoute` (core) at the Service, with weights. It
 adds one hop, and while its proxy is gone those three cannot be called, so it runs twice.
+
+## Database logins
+
+Every overlay includes `components/vault`. CockroachDB asks everybody for a password, and Vault makes one for each pod, with a database user of its
+own, that lasts an hour. Services fetch the next one halfway through, by themselves. `up.sh` and `release.sh` set Vault up. Why, and what
+happens when it is away: [ADR 0039](../../docs/architecture/0039-database-logins-that-expire.md).
+
+- **A new service that uses the database** needs a line in `components/vault/logins.txt` (which database role it has), its name in the list in
+  `components/vault/kustomization.yaml`, and to be let through to `vault` in `components/mesh/access.yaml`. `scripts/check-mesh.py` says what is missing.
+- **Looking into the database yourself.** `scripts/vault.sh login` prints an address that is good for an hour and reads what staff may read, and
+  works for the console too, which is now `https`. As root, for repairs: `kubectl -n jwallet exec -it cockroach-0 -- ./cockroach sql`.
+- **Somebody has a login they should not have?** `scripts/vault.sh cut core` ends every login of core at once, with the connections made with it. Its pods
+  get new ones within a second or two.
+- **The first release with Vault** on a running cluster needs `scripts/secrets.sh` first, for the certificates of the database. The database lets the old
+  services in without a password until all are replaced, and then stops. Rolling back to a release from before Vault opens that door again.
+- **Lost Vault, or restored the database from a backup?** `scripts/vault.sh setup`. Nothing in Vault is worth a backup.
+- `make login-drill` tries all of it on one machine with Docker; `make login-cluster-drill` on a cluster, while people pay.
 
 ## Several copies
 

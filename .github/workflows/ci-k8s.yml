@@ -17,9 +17,9 @@ jobs:
         run: |
           for overlay in deploy/k8s/overlays/*/; do
             echo "== ${overlay}"
-            kubectl kustomize "${overlay}" | kubeconform -strict -summary -skip IngressRoute,Middleware,HelmChartConfig,AuthorizationPolicy,PeerAuthentication,Gateway,HTTPRoute,GRPCRoute,Rollout,AnalysisTemplate,ScaledObject -kubernetes-version 1.34.0 -
+            kubectl kustomize "${overlay}" | kubeconform -strict -summary -skip IngressRoute,ServersTransport,Middleware,HelmChartConfig,AuthorizationPolicy,PeerAuthentication,Gateway,HTTPRoute,GRPCRoute,Rollout,AnalysisTemplate,ScaledObject -kubernetes-version 1.34.0 -
           done
-      - run: shellcheck -e SC1091 deploy/k8s/scripts/{release,backup,migrate,build-images,mesh,up,secrets,install-keda,install-argo-rollouts,topics}.sh test/mesh/kill_drill.sh test/recovery/{queue_drill,canary_drill}.sh db/migrate.sh db/changefeeds.sh
+      - run: shellcheck -e SC1091 deploy/k8s/scripts/{release,backup,migrate,build-images,mesh,up,secrets,install-keda,install-argo-rollouts,topics,vault,db-certs}.sh test/mesh/kill_drill.sh test/vault/run.sh test/vault/cluster_drill.sh test/recovery/{queue_drill,canary_drill}.sh db/migrate.sh db/changefeeds.sh
       - run: python3 deploy/k8s/scripts/check-mesh.py # every service has an identity, and every port a list of callers
 
   kind:
@@ -54,7 +54,7 @@ jobs:
           curl -fsS http://localhost:3001/up
           curl -fsS -o /dev/null http://localhost:3000/
           curl -fsS "http://localhost:8080/health?ready=1"
-          kubectl -n jwallet exec cockroach-0 -- ./cockroach sql --insecure --format=tsv \
+          kubectl -n jwallet exec cockroach-0 -- ./cockroach sql --format=tsv \
             -e "SELECT count(*) FROM [SHOW CHANGEFEED JOBS] WHERE status = 'running';" | tail -n 1 | grep -qx 3
       - name: Diagnostics
         if: failure()

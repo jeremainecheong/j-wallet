@@ -77,12 +77,26 @@ scrape_configs:
 
   - job_name: cockroach
     metrics_path: /_status/vars
+    # Its certificate is signed by our own authority; that this is the database, the mesh has proven already.
+    scheme: https
+    tls_config: { insecure_skip_verify: true }
     static_configs: [{ targets: ["cockroach:8080"] }]
     relabel_configs: *service_from_host
     # CockroachDB exports thousands of series; keep the ones we look at.
     metric_relabel_configs: &cockroach_keep
       - source_labels: [__name__]
-        regex: sql_(service_latency_bucket|query_count|conns|txn_restart_.*|statements_active)|sys_cpu_combined_percent_normalized|sys_rss|sys_uptime|capacity(_available|_used)?|liveness_livenodes|ranges_(unavailable|underreplicated)|changefeed_(running|max_behind_nanos|failures|error_retries|emitted_messages)|jobs_changefeed_currently_(running|paused)
+        regex: sql_(service_latency_bucket|query_count|conns|txn_restart_.*|statements_active)|sys_cpu_combined_percent_normalized|sys_rss|sys_uptime|capacity(_available|_used)?|liveness_livenodes|ranges_(unavailable|underreplicated)|changefeed_(running|max_behind_nanos|failures|error_retries|emitted_messages)|jobs_changefeed_currently_(running|paused)|security_certificate_expiration_node
+        action: keep
+
+  # Not there while Vault is sealed, so "down" covers both.
+  - job_name: vault
+    metrics_path: /v1/sys/metrics
+    params: { format: [prometheus] }
+    static_configs: [{ targets: ["vault:8200"] }]
+    relabel_configs: *service_from_host
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: vault_(core_unsealed|expire_num_(irrevocable_)?leases|database_(NewUser|DeleteUser)(_error|_count)?|audit_log_request_failure)
         action: keep
 
   - job_name: observability

@@ -24,6 +24,11 @@ kc wait deployment -l jwallet.dev/tier=infra --for=condition=Available --timeout
 
 "$(dirname "$0")/migrate.sh"
 
+if uses_vault "${rendered}"; then
+  "$(dirname "$0")/vault.sh" setup
+  "$(dirname "$0")/vault.sh" doors shut
+fi
+
 # Services that started before the schema existed may be in crash back-off.
 echo "restarting service roles"
 kc rollout restart deployment -l jwallet.dev/tier=app

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks, without a cluster, that components/mesh covers every service of every overlay.
+"""Checks, without a cluster, that components/mesh covers every service of every overlay, and components/vault every login.
 
     deploy/k8s/scripts/check-mesh.py            needs kubectl and PyYAML
 
@@ -8,6 +8,7 @@ It reads overlays/ and, on top of overlays/public-fake, components/waypoint. It 
   - something that runs names no namespace: it would start in "default", outside the mesh
   - a port that a Service offers has no rule: nobody could call it
   - a rule names a caller that does not exist
+  - a service that may call the database has no way to get a login for it (components/vault)
   - the waypoint lets other callers through to a service than the service's own rules do
   - a route sends calls to a service that the waypoint would forget while its share is 0
 """
@@ -84,6 +85,23 @@ def waypoint_problems(docs: list[dict]) -> list[str]:
     return found
 
 
+def login_problems(docs: list[dict], logins: set[str]) -> list[str]:
+    """Whoever may call the database needs a role in Vault, a token to show it, and to be let through to it."""
+    allowed = {}
+    for policy in of(docs, "AuthorizationPolicy"):
+        for rule in policy["spec"].get("rules", []):
+            for port in (p for to in rule.get("to", []) for p in to["operation"].get("ports", [])):
+                allowed.setdefault((policy["metadata"]["name"], port), set()).update(callers([{"spec": {"rules": [rule]}}]))
+    services = allowed.get(("cockroach", "26257"), set()) - {"cockroach", "cockroach-init", "vault"}
+    found = [f"{name}: may call the database but not Vault" for name in services - allowed.get(("vault", "8200"), set())]
+    found += [f"{name}: has no line in components/vault/logins.txt" for name in services - logins]
+    for name, template in pods(docs).items():
+        mounts = {m["mountPath"] for c in template["spec"]["containers"] for m in c.get("volumeMounts", [])}
+        if name in services and "/var/run/secrets/vault" not in mounts:
+            found.append(f"{name}: has no token for Vault (the list in components/vault/kustomization.yaml)")
+    return sorted(found)
+
+
 def with_waypoint() -> list[dict]:
     with tempfile.TemporaryDirectory(dir=K8S / "overlays", prefix=".check-") as directory:
         Path(directory, "kustomization.yaml").write_text(
@@ -147,12 +165,15 @@ def main() -> int:
         | {d["metadata"]["name"] for docs in overlays.values() for d in of(docs, "Gateway")}
         | OUTSIDE
     )
+    lines = (K8S / "components/vault/logins.txt").read_text().splitlines()
+    logins = {line.split()[0] for line in lines if line and not line.startswith("#")}
     failed = False
     for name, docs in overlays.items():
         meshed = any(
             d["metadata"].get("labels", {}).get("istio.io/dataplane-mode") == "ambient" for d in of(docs, "Namespace")
         )
         found = problems_in(docs) if meshed else ["not in the mesh: add components/mesh"]
+        found += login_problems(docs, logins)
         found += [
             f"a rule names {who}, which does not exist"
             for who in sorted(callers(of(docs, "AuthorizationPolicy")) - known)

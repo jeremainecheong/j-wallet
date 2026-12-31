@@ -65,7 +65,7 @@ Four rules hold everywhere:
 4. **Three guarantees, three mechanisms.** Doing a request once, never spending the same money twice, and books that
    balance each have their own mechanism and their own tests.
 
-More in [Architecture](docs/architecture/README.md), with the reason for each of the 38 decisions.
+More in [Architecture](docs/architecture/README.md), with the reason for each of the 39 decisions.
 
 ### One payment, step by step
 
@@ -142,6 +142,7 @@ keep watch on certificates. A customer or a shop can check a payment on their ow
 | Features have switches, for one shop or for all | A feature that misbehaves is off everywhere within half a second, by hand or by itself, and what customers hold still works | [0027](docs/architecture/0027-features-have-switches.md) |
 | Flink reads every card payment and transfer from Kafka, after an idea of [Stripe's](https://stripe.com/gb/blog/the-ml-flywheel-how-we-continually-improve-our-models-to-reduce-card-testing) | Fraud spread over many shops or accounts is seen a second later. No payment waits for it | [0028](docs/architecture/0028-fraud-across-payments.md) |
 | A service mesh, on Kubernetes | What services say to each other is encrypted, and a service that was broken into cannot reach the database. 1,263 forbidden connections tried, none got through | [0030](docs/architecture/0030-services-prove-who-they-are.md) |
+| Database logins that expire, on Kubernetes | Every copy of a service has a password of its own for an hour, and changes it while people pay. Vault killed and every login of core ended: 948 requests, all worked the first time | [0039](docs/architecture/0039-database-logins-that-expire.md) |
 | Five copies of every row over three regions | Losing a whole region loses no payment. It costs each payment one trip to the next region, about 9 ms | [0035](docs/architecture/0035-losing-a-region-loses-nothing.md) |
 | Python without its global lock | Comparing 400,000 items with Stripe takes 0.7 s, 2.4 times faster than on one thread | [Speed](docs/architecture/performance.md#python-without-its-global-lock) |
 | Money rules checked in every order of events, with TLA+ | It found a payout that could have been given back although it was sent, before that ever happened | [Correctness](docs/correctness.md) |

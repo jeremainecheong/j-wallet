@@ -99,6 +99,7 @@ public.
 | **Cells** | Several complete copies, each with its own shops and database. One can break without the others noticing, and shops leave a busy one by themselves | [`placement`](../ruby/core/packs/placement), [`test/cells`](../test/cells) |
 | **Service mesh** | On Kubernetes, encrypts what services say to each other and refuses whoever is not on the list | [`mesh`](../deploy/k8s/components/mesh) |
 | **Losing a region** | The database and core in three regions, and the next one takes over by itself. Practised with simulated regions, not switched on for the demo | [`test/regions`](../test/regions) |
+| **Logins that expire** | On Kubernetes, every copy of a service has its own database password for an hour, and one command ends them all | [`vault`](../deploy/k8s/components/vault) |
 | **Demo world** | Invented shops and people that keep going by themselves, a guided way through it, and a tour that follows one sale through all three sides | [`ruby/demo`](../ruby/demo) |
 | **Engineering marvels** | `/engineering`: a living map that one real payment lights up part by part, then short stories, each with the measured result, how to repeat it and something to try | [`web`](../web) |
 | **Follow the stolen money** | `/demo/thief`: pass $240 through new accounts, see core let three transfers through, Flink connect them and the fourth stopped | [`ruby/demo`](../ruby/demo) |

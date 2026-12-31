@@ -12,6 +12,7 @@ Who may do what, where that is decided, and what is left open on purpose.
 | Ops staff | Email, password and authenticator code; sessions and refusals go to an append-only audit log | `ruby/core/packs/operators`, `ruby/core/packs/audit`; by role in [the rules](../permissions.md) |
 | Our own services calling core | One token per service, each with a list of allowed calls | `ruby/core/lib/jwallet/core/caller_permissions.rb` |
 | Our own services calling each other, on Kubernetes | A certificate for their name, from the mesh ([ADR 0030](0030-services-prove-who-they-are.md)) | `deploy/k8s/components/mesh/access.yaml` |
+| Our own services using the database, on Kubernetes | A user and password for this one pod, from Vault, for an hour ([ADR 0039](0039-database-logins-that-expire.md)) | `deploy/k8s/components/vault/logins.txt` |
 | Stripe | Signed webhooks | `ruby/stripe_bridge/lib/jwallet/stripe_bridge/webhook_app.rb` |
 
 - **Roles.** What each role may do is written in one place, in Cedar, and asked by every service ([ADR 0033](0033-who-may-do-what-is-in-one-place.md)). What no rule
@@ -24,6 +25,9 @@ Who may do what, where that is decided, and what is left open on purpose.
   mailed when their account is opened in a browser it was never used in.
 - **Between services.** On Kubernetes every connection is encrypted and each service is called only by those on its list; the rest is
   refused and pages somebody. `make mesh-drill` tries all of them and listens in.
+- **Database logins.** On Kubernetes no password to the database is kept anywhere: Vault makes one for each pod, which replaces it every half hour, and
+  CockroachDB drops the user after an hour. `deploy/k8s/scripts/vault.sh cut core` ends all of a service's logins at once. `make login-drill` forges, guesses
+  and steals them.
 - **Pages.** The content policy and other headers are in `web/next.config.ts`.
 - **Stored data.** Names, authenticator secrets and webhook secrets are encrypted with keys kept outside the
   database (`ruby/gems/jwallet-shared/lib/jwallet/shared/field_cipher.rb`). To rotate, put a new key in front,
@@ -70,7 +74,10 @@ Who may do what, where that is decided, and what is left open on purpose.
 - Clearing the browser makes it look new to fraud checks, so somebody careful can shed what one browser did. The rules on cards, accounts and
   shops still hold.
 - Pages are built ahead of time, so the content policy has to allow inline scripts. Sessions are out of scripts' reach.
-- Under Docker Compose, which the live demo uses, calls between services are not encrypted. They stay inside one machine.
+- Under Docker Compose, which the live demo uses, calls between services are not encrypted and the database asks for no password. All of it stays
+  inside one machine.
+- Whoever can read the Secrets of the Kubernetes namespace can open Vault, and has Temporal's Postgres password and the tokens for core, which do not
+  expire by themselves.
 - Whoever takes over a Kubernetes machine has the names of every service on it.
 - Team members and shop owners cannot delete themselves; an owner removes a team member, and a shop's records stay.
 - Deleting a buyer also deletes them at Stripe as a customer, but Stripe keeps identity documents by its own rules.

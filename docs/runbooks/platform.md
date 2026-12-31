@@ -73,6 +73,35 @@ copies. One merchant or address behind it all: its rate limit is `RATE_LIMIT_PER
 **Do.** Core logs `refused <method> from <caller>`. A service of ours: compare `CORE_TOKEN_*` in its Secret and in core's; `deploy/k8s/scripts/secrets.sh`
 puts them right. An unknown caller: find which pod it is and treat it as a break-in until explained.
 
+## VaultDown
+
+**Means.** Kubernetes only. Vault gives every pod its database login. Running services keep theirs for at least half an hour more and go on
+asking; a pod that starts now gets none and waits. Nothing fails yet.
+
+**Confirm.** `kubectl -n jwallet logs vault-0`. Running but not ready means sealed: it opens itself with the key in Secret `vault-unseal`.
+
+**Do.** `deploy/k8s/scripts/vault.sh setup` repairs what can be repaired, and is safe to repeat. Volume or key lost: nothing in Vault is
+worth saving, so delete the StatefulSet `vault`, its volume claim `data-vault-0` and Secret `vault-unseal`, apply the overlay and run it again.
+No time left: `deploy/k8s/scripts/vault.sh doors open` lets our services in without a password, and the mesh still keeps everybody else out.
+`doors shut` afterwards.
+
+## DatabaseLoginEnding
+
+**Means.** One pod has not got its next database login. When this one ends the pod cannot reach the database.
+
+**Confirm.** Its logs say what Vault answers. All services at once: [VaultDown](#vaultdown). `403`: Vault does not know the service, or its
+token is refused.
+
+**Do.** `deploy/k8s/scripts/vault.sh setup`. A new service also needs a line in `deploy/k8s/components/vault/logins.txt`. `500`: Vault cannot
+make users; its log has the answer of the database.
+
+## DatabaseCertificateEnding
+
+**Means.** CockroachDB on Kubernetes will not start, nor its scripts get in, with a certificate that has ended.
+
+**Do.** `deploy/k8s/scripts/secrets.sh <env file>` makes a new one in the last 90 days, as every release on AWS does. A minute later
+`kubectl -n jwallet exec cockroach-0 -- sh -c 'kill -HUP 1'` (each server, if there are several) makes the database read it.
+
 ## WorkflowFailures
 
 **Means.** Workflows of one type end in failure, after all their retries.
