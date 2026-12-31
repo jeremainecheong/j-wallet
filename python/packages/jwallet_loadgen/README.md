@@ -9,4 +9,5 @@ small protobuf encoder) so the GIL stays off. Usage and how to read the report: 
 - `core.py`: typed calls, outcome classes (committed, declined, unknown, failed), retry with the same key
 - `scenarios.py`: load shapes and the balances each implies; `runner.py`: threads, resolution, verification
 - `edge.py`: what buyers and merchants wait for, over HTTP; `webhook_lag.py`: commit to webhook; `targets.py`: speed limits
+- `nemesis.py`: what `torture` breaks; `verdict.py`: the judge of its answers; `regions.py`: losing whole regions (test/regions)
 - `verify.py`: read-only ledger checks; `probe.py`: does this interpreter run threads in parallel?

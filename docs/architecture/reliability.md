@@ -45,6 +45,25 @@ most one away at a time. Try it on one computer with `make copies`, and break it
 
 Kafka, Redis and Temporal still run as one copy each.
 
+## A whole region can go
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/regions-dark.svg"><img src="../images/regions-light.svg" width="100%" alt="One CockroachDB database over three regions: Singapore, Kuala Lumpur and Jakarta, 8, 17 and 26 milliseconds apart there and back. Each has a copy of core and two database servers. Every row has five copies: two in Singapore, two in Kuala Lumpur, one in Jakarta, and a commit needs three, so it has always left the region where it was made. A load balancer sends customers to the region that leads the ledger, Singapore. If it is lost, Kuala Lumpur leads and customers go there. The regions are simulated on one machine."></picture>
+
+Three servers in one place do not survive that place. [`db/regions.sql`](../../db/regions.sql) spreads the database over three regions,
+so that a payment is in two of them before anybody hears "paid", and core runs in each. When the region that leads is lost, the next one
+takes over by itself. Requests that got no answer are sent there with the same key.
+
+The regions, the distances between them and their loss are simulated on one computer: `make regions regions-drill`.
+
+| What was lost | Noticed for | Payments lost |
+| --- | --- | --- |
+| Either of the regions that do not lead | not noticed | 0 |
+| The region that leads | a wait of 6 to 10 s | 0 |
+| The region that leads, cut off from the others | a wait of 4 to 5 s | 0 |
+
+Two lost at once stop payments until one is back, and nothing confirmed is lost then either. Only core and the database are in every region
+so far ([0035](0035-losing-a-region-loses-nothing.md), [scorecard](../scorecard.md#losing-a-whole-region)).
+
 ## Releases nobody notices
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/release-dark.svg"><img src="../images/release-light.svg" width="100%" alt="A release. Migrations are checked first: they may not break the version that is running, and can be run again. A backup is taken, the new tables and columns are added, then one service at a time is replaced: the new copy has to be ready before the old one stops, and the old one finishes what it is doing. If a service does not come up, the release before is put back by itself. With one service at a time 1 of 13,931 first tries failed, against 69 of 12,525 all at once."></picture>

@@ -43,4 +43,5 @@ A closed box is the same without the fixed address, the open ports and the bucke
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/copies-dark.svg"><img src="../images/copies-light.svg" width="100%" alt="Running several copies on Kubernetes. A load balancer spreads visitors over two to four copies of web, edge_api and core, which Kubernetes adds when their processors pass 600 millicores. edge_api finds every copy of core through a headless service and takes turns. Core knows three CockroachDB servers, each on its own machine; every row is on all three and a commit needs two, so losing one loses nothing."></picture>
 
 [`components/copies`](../../deploy/k8s/components/copies) turns the single-copy setup into this one. What happens when a copy dies is
-under [Staying right when things break](reliability.md#several-copies).
+under [Staying right when things break](reliability.md#several-copies). Three regions instead of three
+servers in one are ready and practised on one computer, but not part of any of these setups ([0035](0035-losing-a-region-loses-nothing.md)).

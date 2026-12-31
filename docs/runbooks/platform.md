@@ -29,6 +29,7 @@ reconnect by themselves and must not be restarted. Afterwards trigger `ledger-in
 **Means.** Some data has no working copy. On one node this means damaged storage.
 
 **Do.** Do not delete the volume. The CockroachDB console lists the ranges under Problem Ranges. Restore from backup if the node cannot recover.
+With servers in several regions it means that two are away: [losing-a-region](losing-a-region.md).
 
 ## DatabaseDiskFilling
 

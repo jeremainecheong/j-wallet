@@ -34,6 +34,9 @@ starts the same file from the top. Every statement needs `IF NOT EXISTS`, `IF EX
 that shows whether a new database can still be built: numbers come from ranges, so a file can be merged
 after another one and still run before it.
 
+Avoid `CONFIGURE ZONE` on one table or index. A database over several regions refuses it, so whatever has it must also be put
+aside and brought back in `regions.sql`, as the index of 0161 is. A test in `python/tests/test_regions.py` notices when it is not.
+
 Two runs at the same time are safe: the second waits for the first (`public.schema_lock`).
 
 Large backfills belong in their own migration, in batches, not in the one that adds the column.
@@ -51,3 +54,11 @@ because the index on a payment's order covered only the payments that had succee
 them. `make check-queries` runs core's specs on an empty database that believes every table has twenty million rows,
 and lists the queries that would then read all of one. Add an index, or say in `queries_allowed.txt` why it is fine.
 Run it after adding a query or an index. Queries that no spec runs are not seen.
+
+## Several regions
+
+`regions.sql` spreads the database over three regions, so that any one can be lost
+([0035](../docs/architecture/0035-losing-a-region-loses-nothing.md)). It is not a migration and runs by hand, once, on servers that were
+started with their region. Put a new database in regions after its migrations, not before: each change of a table then waits
+for trips between regions, and all of them together took over ten minutes instead of four. `regions_check.sql` says whether a region
+could be lost right now.
