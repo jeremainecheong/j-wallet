@@ -23,7 +23,7 @@ const TROUBLE: Record<Trouble, { title: string; text: string }> = {
 };
 
 // Before the first answer from the server.
-const NAMES = ["Amara Voss", "Bruno Tamm", "Celeste Oduya", "Dario Finch", "Esme Larkin", "Farid Noor", "Greta Solberg", "Hiro Castell", "Isla Renner", "Jonas Wilde", "Kiri Matai", "Lior Penn"];
+export const NAMES = ["Amara Voss", "Bruno Tamm", "Celeste Oduya", "Dario Finch", "Esme Larkin", "Farid Noor", "Greta Solberg", "Hiro Castell", "Isla Renner", "Jonas Wilde", "Kiri Matai", "Lior Penn"];
 
 export function Engine({ children }: { children: React.ReactNode }) {
   const { hall, burst, no, firing, mine, fire } = useBursts();
@@ -117,9 +117,9 @@ export function Engine({ children }: { children: React.ReactNode }) {
       <section aria-labelledby="ideas" className="mx-auto max-w-7xl px-5 pb-16 md:pb-24">
         <h2 id="ideas" className="font-display max-w-2xl text-[2rem] leading-[1.08] text-balance md:text-[2.75rem]">How it stays right</h2>
         <p className="text-vault-muted mt-4 max-w-xl text-lg text-pretty">
-          Most of these ideas we learned from Stripe’s engineers, who write about them generously. Beside each stands what the burst on this page shows of it.
+          Most of these ideas we learned from Stripe’s engineers, who write about them generously. Open one to see what the burst on this page shows of it.
         </p>
-        <div className="mt-4">
+        <div className="mt-8">
           <Ideas burst={burst} />
         </div>
       </section>

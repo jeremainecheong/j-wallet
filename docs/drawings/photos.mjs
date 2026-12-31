@@ -17,11 +17,11 @@ const SITE = process.env.BASE_URL ?? "http://localhost:3000";
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 const DESK = { viewport: { width: 1360, height: 850 } };
 const TABLET = { viewport: { width: 1180, height: 768 } };
-// Who walks in (the door's place on /demo), on what, and the pages to photograph.
+// Who walks in (as named on /demo), on what, and the pages to photograph.
 const VISITS = [
-  [0, PHONE, { wallet: "/wallet", store: "/s/fern-and-field", pots: "/wallet?view=pots", spending: "/wallet?view=spending" }],
-  [1, DESK, { customers: "/dashboard/customers", reports: "/dashboard/reports" }],
-  [1, TABLET, { till: "/till" }],
+  ["Ines Calder", PHONE, { wallet: "/wallet", store: "/s/fern-and-field", pots: "/wallet?view=pots", spending: "/wallet?view=spending" }],
+  ["Fern & Field", DESK, { customers: "/dashboard/customers", reports: "/dashboard/reports" }],
+  ["Fern & Field", TABLET, { till: "/till" }],
   [null, DESK, { engine: "/demo/engine", move: "/demo/move" }],
 ];
 const ITEMS = [/^Poppy seeds/, /^Herb pot/, /^Garden twine/];
@@ -34,7 +34,7 @@ async function shoot(browser) {
     const page = await context.newPage();
     if (door !== null) {
       await page.goto("/demo");
-      await page.locator("article").getByRole("button").nth(door).click();
+      await page.getByRole("button", { name: door }).click();
       await page.waitForURL((url) => !url.pathname.startsWith("/demo"));
     }
     for (const [name, path] of Object.entries(pages)) {

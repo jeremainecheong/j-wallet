@@ -5,28 +5,12 @@ import { AlertCircle, CheckCircle2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { treeRows } from "@/lib/books/tree";
 import { cn } from "@/lib/utils";
+import { HONEST, Seals, short, text, type Payment } from "./Seals";
 
-type Payment = { name: string; cents: number };
-
-const HONEST: Payment[] = [
-  { name: "Ana", cents: 1250 },
-  { name: "Ben", cents: 480 },
-  { name: "Chloe", cents: 3600 },
-  { name: "Dev", cents: 925 },
-  { name: "Ella", cents: 1999 },
-  { name: "Finn", cents: 640 },
-  { name: "Grace", cents: 5500 },
-  { name: "Hugo", cents: 315 },
-];
 const LATER: Payment[] = [
   { name: "Iris", cents: 780 },
   { name: "Jun", cents: 2240 },
 ];
-
-const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
-const text = ({ name, cents }: Payment) => `${name} paid ${dollars(cents)}`;
-// Enough to see that two differ.
-const short = (hash: string) => hash.replace(/[^a-z0-9]/gi, "").slice(0, 3).toUpperCase();
 
 type Seen = { rows: string[][]; prefix: string };
 
@@ -72,28 +56,7 @@ export function TryToCheat() {
     <div className="bg-card rounded-[2rem] border p-5 md:p-10">
       <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_17rem] md:gap-12">
         <div className="min-w-0">
-          <div aria-hidden className="space-y-3">
-            {[...(now?.rows ?? honest ?? [])].reverse().map((row, i, all) => (
-              <div key={all.length - i} className="grid gap-1" style={{ gridTemplateColumns: `repeat(${width}, minmax(0, 1fr))` }}>
-                {row.map((hash, place) => {
-                  const under = 2 ** (all.length - 1 - i);
-                  const span = Math.min(under, width - place * under);
-                  return (
-                    <div key={place} className="flex justify-center" style={{ gridColumn: `span ${span}` }}>
-                      <span
-                        className={cn(
-                          "flex h-7 w-full max-w-12 items-center justify-center rounded-md border font-mono text-[0.65rem] transition-colors duration-500 motion-reduce:transition-none",
-                          honest && !known.has(hash) && "border-foreground bg-foreground text-background",
-                        )}
-                      >
-                        {short(hash)}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
+          <Seals rows={now?.rows ?? honest ?? []} known={honest && known} />
           <div role="group" aria-label="Payments" className="mt-3 grid gap-1" style={{ gridTemplateColumns: `repeat(${width}, minmax(0, 1fr))` }}>
             {payments.map((payment, i) => (
               <button

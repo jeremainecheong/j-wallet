@@ -1,0 +1,85 @@
+// Small line drawings of what there is to try.
+export const SIDE = 72;
+const line = { fill: "none", stroke: "currentColor", strokeWidth: 1, vectorEffect: "non-scaling-stroke" } as const;
+
+export const Drawing = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  <svg aria-hidden viewBox={`0 0 ${SIDE} ${SIDE}`} className={className}>
+    {children}
+  </svg>
+);
+
+// Everybody pays everybody: twelve seats and the lines between them.
+export function Rosette() {
+  const seat = (i: number, radius: number) => {
+    const angle = (i / 12) * Math.PI * 2;
+    return [(36 + Math.cos(angle) * radius).toFixed(2), (36 + Math.sin(angle) * radius).toFixed(2)].join(" ");
+  };
+  return (
+    <g {...line}>
+      {[3, 4, 5].map((far) => Array.from({ length: 12 }, (_, i) => <path key={`${far}-${i}`} opacity={0.65} d={`M${seat(i, 30)}Q${seat(i + far / 2, 12)} ${seat(i + far, 30)}`} />))}
+      {Array.from({ length: 12 }, (_, i) => {
+        const [x, y] = seat(i, 32).split(" ");
+        return <circle key={i} cx={x} cy={y} r="2" fill="currentColor" stroke="none" />;
+      })}
+    </g>
+  );
+}
+
+// Two databases, and a shop between them.
+export function Across() {
+  const stack = (x: number) => (
+    <g key={x} {...line}>
+      <ellipse cx={x} cy="24" rx="12" ry="4.5" />
+      {[24, 36, 48].map((y) => (
+        <path key={y} d={`M${x - 12} ${y}v12a12 4.5 0 0 0 24 0v-12`} />
+      ))}
+    </g>
+  );
+  return (
+    <>
+      {stack(15)}
+      {stack(57)}
+      <path {...line} strokeDasharray="1.5 3" d="M15 15C22 3 50 3 57 15" />
+      <circle cx="36" cy="6" r="4.5" fill="currentColor" />
+    </>
+  );
+}
+
+// Eight payments under one seal, one of them wrong.
+export function Seals() {
+  return (
+    <g {...line}>
+      {[8, 4, 2, 1].map((count, row) => {
+        const width = 64 / count;
+        return Array.from({ length: count }, (_, i) => {
+          const wrong = i === Math.floor(5 / 2 ** row);
+          return <rect key={`${row}-${i}`} x={4 + i * width + 1} y={54 - row * 14} width={width - 2} height="10" rx="1.5" fill={wrong ? "currentColor" : "none"} />;
+        });
+      })}
+    </g>
+  );
+}
+
+// One payment passing through the parts.
+export function Trip() {
+  const parts: [number, number][] = [[10, 36], [36, 14], [36, 36], [36, 58], [62, 24], [62, 48]];
+  return (
+    <g {...line}>
+      <path d="M10 36h26M36 14v44M36 24h26M36 48h26" opacity={0.65} />
+      {parts.map(([x, y], i) => (
+        <rect key={i} x={x - 6} y={y - 6} width="12" height="12" rx="3.5" fill={i === 0 || i === 2 ? "currentColor" : "var(--vault)"} />
+      ))}
+    </g>
+  );
+}
+
+export function Page() {
+  return (
+    <g {...line}>
+      <rect x="4" y="10" width="64" height="52" rx="4" />
+      <path d="M4 20h64M12 30h26M12 36h20" />
+      <rect x="44" y="28" width="16" height="16" rx="1.5" />
+      <rect x="12" y="46" width="24" height="9" rx="4.5" fill="currentColor" />
+    </g>
+  );
+}

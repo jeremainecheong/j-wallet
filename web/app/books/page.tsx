@@ -6,6 +6,7 @@ import { OnThisDevice } from "@/components/books/OnThisDevice";
 import { TryToCheat } from "@/components/books/TryToCheat";
 import { PublicFooter } from "@/components/site/PublicFooter";
 import { PublicHeader } from "@/components/site/PublicHeader";
+import { ChevronDownIcon } from "@/components/icons";
 import { Time } from "@/components/Time";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -53,7 +54,7 @@ export default function BooksPage() {
               <Link href="/wallet?view=activity">Check one of your payments</Link>
             </Button>
           </Section>
-          <Section title="Check without our pages" lead="This page is ours, so do not take its word either. One small file checks a saved proof on your own computer, and tells you if the record ever loses something it showed you before.">
+          <Section folded title="Check without our pages" lead="This page is ours, so do not take its word either. One small file checks a saved proof on your own computer, and tells you if the record ever loses something it showed you before.">
             <Suspense fallback={<Skeleton className="h-28 rounded-2xl" />}>
               <Commands />
             </Suspense>
@@ -124,7 +125,7 @@ function Numbers({ books }: { books: BooksRecord }) {
     ["Our public key", books.public_key],
   ];
   return (
-    <Section title="The record right now">
+    <Section folded title="The record right now">
       <dl className="divide-y rounded-2xl border text-sm">
         {rows.map(([name, value]) => (
           <div key={name} className="grid gap-1 px-5 py-4 sm:grid-cols-[10rem_minmax(0,1fr)]">
@@ -172,12 +173,27 @@ function Numbers({ books }: { books: BooksRecord }) {
   );
 }
 
-function Section({ title, lead, children }: { title: string; lead?: string; children: React.ReactNode }) {
+function Section({ title, lead, folded = false, children }: { title: string; lead?: string; /** For the few who want it: only its title until it is opened. */ folded?: boolean; children: React.ReactNode }) {
+  const heading = <h2 className="font-display text-[1.75rem] leading-tight md:text-[2.15rem]">{title}</h2>;
+  const says = lead && <p className="text-muted-foreground max-w-prose text-pretty">{lead}</p>;
+  if (folded)
+    return (
+      <details className="group border-t pt-6">
+        <summary className="focus-visible:ring-ring/50 flex cursor-pointer list-none items-center justify-between gap-5 rounded-lg outline-none focus-visible:ring-[3px] [&::-webkit-details-marker]:hidden">
+          {heading}
+          <ChevronDownIcon className="size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <div className="space-y-6 pt-4">
+          {says}
+          {children}
+        </div>
+      </details>
+    );
   return (
     <section className="space-y-6">
-      <div>
-        <h2 className="font-display text-[1.75rem] leading-tight md:text-[2.15rem]">{title}</h2>
-        {lead && <p className="text-muted-foreground mt-3 max-w-prose text-pretty">{lead}</p>}
+      <div className="space-y-3">
+        {heading}
+        {says}
       </div>
       {children}
     </section>

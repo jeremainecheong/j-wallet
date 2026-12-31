@@ -46,7 +46,8 @@ how to fix it.
 Measured 2026-12-29 with `jwallet-loadgen` against core, five alternating runs each, everything on one 4-CPU
 machine: 139 wallet transfers a second without this code, 143 with metrics and logs on (no difference beyond
 noise), 128 with every trace kept as well. If those 7% matter, keep fewer traces with
-`OTEL_TRACES_SAMPLER`; metrics and money checks are not affected.
+`OTEL_TRACES_SAMPLER`; metrics and money checks are not affected. In the demo the traces of single payments go to the map at
+`/demo/map` instead ([ruby/demo](../ruby/demo/README.md#one-payment-across-the-map)).
 
 ## Settings
 

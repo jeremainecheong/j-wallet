@@ -63,7 +63,8 @@ export function useBursts() {
     };
   }, []);
 
-  const fire = useCallback(async (size: number, trouble: Trouble) => {
+  const fire = useCallback(async (size: number, trouble: Trouble): Promise<boolean> => {
+    let fired = false;
     setFiring(true);
     setNo(null);
     try {
@@ -73,13 +74,15 @@ export function useBursts() {
         body: JSON.stringify({ size, trouble }),
       });
       const answer = (await response.json()) as { id?: string; error?: No["why"]; wait?: number };
-      if (response.ok) setMine(answer.id ?? null);
+      fired = response.ok;
+      if (fired) setMine(answer.id ?? null);
       else setNo({ why: answer.error ?? "unavailable", until: Date.now() + (answer.wait ?? 0) * 1000 });
     } catch {
       setNo({ why: "unavailable", until: 0 });
     }
     setFiring(false);
     look.current();
+    return fired;
   }, []);
 
   return { hall, burst, no, firing, mine, fire };

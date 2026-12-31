@@ -159,7 +159,7 @@ export function Ring({ names, burst, total }: { names: string[]; burst: Burst | 
             {usd(held)}
           </p>
           <p className="text-vault-muted mt-2 text-xs md:text-sm">
-            {!burst || burst.samples.length === 0 ? "waiting" : steady ? `the same in all ${burst.samples.length} looks` : "it moved, and it never should"}
+            {!burst || burst.samples.length === 0 ? "for now" : steady ? `the same in all ${burst.samples.length} looks` : "it moved, and it never should"}
           </p>
         </div>
       </div>
