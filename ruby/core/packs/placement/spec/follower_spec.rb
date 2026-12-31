@@ -6,16 +6,25 @@ RSpec.describe Placement::Follower do
   let(:written) { [] }
   let(:copy) do
     log = written
-    Object.new.tap do |it|
-      it.define_singleton_method(:through) { |_part| "10.0" }
-      it.define_singleton_method(:apply) { |_part, through:, changes:, **| log << [through, changes.transform_values { |c| c[:written] }] }
+    Object.new.tap do |copy|
+      copy.define_singleton_method(:through) { |_part| "10.0" }
+      copy.define_singleton_method(:apply) do |_part, through:, changes:, **|
+        log << [through, changes.transform_values { |change| change[:written] }]
+      end
     end
   end
-  let(:follower) { described_class.new(nil, copy, part: "sales") }
+  # Nothing listens and nothing writes but what the examples call.
+  let(:still) do
+    Class.new(described_class) do
+      private
+
+      def listen = nil
+      def write = nil
+    end
+  end
+  let(:follower) { still.new(nil, copy, part: "sales") }
 
   before do
-    # Nothing listens and nothing writes but what the examples call.
-    allow(follower).to receive_messages(listen: nil, write: nil)
     allow(Placement::Whose).to receive(:new).and_return(instance_double(Placement::Whose, shops?: true))
     follower.start
   end

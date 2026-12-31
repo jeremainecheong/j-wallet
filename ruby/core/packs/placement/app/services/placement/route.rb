@@ -48,8 +48,8 @@ module Placement
 
       until_settled do
         silent = nil
-        cluster = candidates.find do
-          lives_on?(it)
+        cluster = candidates.find do |one|
+          lives_on?(one)
         rescue SILENT => e
           silent = e
           nil

@@ -121,20 +121,21 @@ module Placement
     # One thread that cuts the connections whose time is up. Cutting is closing
     # the socket in both directions: whoever waits on it wakes with an error.
     module Watch
-      @running = {}
+      # An entry is itself and no other, even if two say the same.
+      @running = {}.compare_by_identity
       @lock = Mutex.new
 
       class << self
         def over(connection, seconds)
           entry = [connection.socket, now + seconds]
           @lock.synchronize do
-            @running[entry.object_id] = entry
+            @running[entry] = true
             @thread = Thread.new { look } unless @thread&.alive?
           end
           yield
         ensure
           # Under the lock, so nobody cuts a connection that is back in the pool.
-          @lock.synchronize { @running.delete(entry.object_id) } if entry
+          @lock.synchronize { @running.delete(entry) } if entry
         end
 
         private
@@ -143,8 +144,8 @@ module Placement
           loop do
             sleep(0.1)
             @lock.synchronize do
-              late = @running.select { |_, (_, deadline)| deadline < now }
-              late.each { |id, (socket, _)| cut(socket) && @running.delete(id) }
+              late = @running.keys.select { |_, deadline| deadline < now }
+              late.each { |entry| cut(entry.first) && @running.delete(entry) }
             end
           end
         end

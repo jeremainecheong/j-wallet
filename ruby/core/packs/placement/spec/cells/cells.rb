@@ -30,7 +30,8 @@ module CellHelpers
   def order(cell, shop, amount, key: SecureRandom.uuid)
     in_cell(cell) do |home|
       Placement.write(home, merchant_id: shop) do |there|
-        Orders.create(there.db, actor: "merchant:#{shop}", key:, merchant_id: shop, intent: "CAPTURE", amount: usd(amount)).fetch("id")
+        made = Orders.create(there.db, actor: "merchant:#{shop}", key:, merchant_id: shop, intent: "CAPTURE", amount: usd(amount))
+        made.fetch("id")
       end
     end
   rescue Placement::WrongCell => e

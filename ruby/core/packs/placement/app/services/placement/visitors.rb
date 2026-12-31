@@ -23,7 +23,8 @@ module Placement
         account = Ledger.account_for(there, owner_type: "wallet", owner_id: wallet[:id], purpose: "available",
                                             currency: wallet[:currency])
         there[WALLETS].insert_conflict(target: :id).insert(**wallet, ledger_account_id: account)
-        there[TABLE].insert_conflict(target: :wallet_id).insert(wallet_id: wallet[:id], cluster: real.fetch(wallet[:id], from.name))
+        cluster = real.fetch(wallet[:id], from.name)
+        there[TABLE].insert_conflict(target: :wallet_id).insert(wallet_id: wallet[:id], cluster:)
         known[wallet[:id]] = account
       end
       known

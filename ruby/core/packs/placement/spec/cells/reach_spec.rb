@@ -53,7 +53,7 @@ end
 RSpec.describe Placement::Reach, :cells, :db do
   let(:uri) { URI(CellHelpers.urls.fetch("c")) }
   let(:wire) { Wire.new(uri.host, uri.port) }
-  let(:url) { uri.dup.tap { |it| it.host, it.port = "127.0.0.1", wire.port }.to_s }
+  let(:url) { URI::Generic.build(scheme: uri.scheme, userinfo: uri.userinfo, host: "127.0.0.1", port: wire.port, path: uri.path, query: uri.query).to_s }
   let(:away) do
     described_class.guard(Jwallet::Shared::Db.connect(url, max_connections: 4, pool_timeout: 0.3, test: false), "c")
   end

@@ -80,7 +80,7 @@ module Placement
       return @say.call("balance.stuck", busy: busy.round(2)) if moves.empty?
 
       moves.each do |move|
-        Plan.new(@home, move.shop.id).move(move.to, why: format("%s was %d%% busy", own.name, busy * 100))
+        Plan.new(@home, move.shop.id).move(move.to, why: "#{own.name} was #{(busy * 100).round}% busy")
         @say.call("balance.sent", merchant_id: move.shop.id, to: move.to, busy: busy.round(2), share: move.shop.busy.round(3))
       end
       # What was measured before says nothing about the cell without them.
@@ -92,10 +92,11 @@ module Placement
       shops.select { it[:automatic] && it[:wanted] != own.name && it[:decided_at] < Time.now - STAY }.each do |row|
         away = Clusters.named(@home, row[:cluster])
         there = figure(away)&.busy or next
-        shop = shares(away.db, there).find { it.id == row[:merchant_id] } || Balance::Shop.new(id: row[:merchant_id], busy: 0.0, rows: 0)
+        id = row[:merchant_id]
+        shop = shares(away.db, there).find { it.id == id } || Balance::Shop.new(id:, busy: 0.0, rows: 0)
         next unless Balance.home?(own, shop)
 
-        Plan.new(@home, shop.id).move(own.name, why: format("%s has room again", own.name))
+        Plan.new(@home, shop.id).move(own.name, why: "#{own.name} has room again")
         @say.call("balance.brought_home", merchant_id: shop.id, from: away.name, busy: busy.round(2))
         break
       rescue Reach::Unreachable
@@ -140,7 +141,8 @@ module Placement
         first, last = [from, to].map { "#{digit.to_s(16)}#{it[0, 7]}-#{it[7, 4]}-0000-0000-000000000000" }
         "SELECT merchant_id FROM orders.orders WHERE id >= '#{first}' AND id < '#{last}'"
       end
-      counts = db["SELECT merchant_id, count(*) AS n FROM (#{ranges.join(' UNION ALL ')}) GROUP BY merchant_id ORDER BY n DESC"].all
+      orders = ranges.join(" UNION ALL ")
+      counts = db["SELECT merchant_id, count(*) AS n FROM (#{orders}) GROUP BY merchant_id ORDER BY n DESC"].all
       total = counts.sum { it[:n] }
       counts.map { Balance::Shop.new(id: it[:merchant_id], busy: [busy - IDLE, 0].max * it[:n] / total, rows: 0) }
     end

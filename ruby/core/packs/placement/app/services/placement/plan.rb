@@ -8,7 +8,9 @@ module Placement
 
     class << self
       # Every shop with a row in SHOPS: [{merchant_id:, wanted:, cluster:, automatic:, reason:, decided_at:}]
-      def wanted(home) = home[SHOPS].order(:created_at).select(:merchant_id, :wanted, :cluster, :automatic, :reason, :decided_at).all
+      def wanted(home)
+        home[SHOPS].order(:created_at).select(:merchant_id, :wanted, :cluster, :automatic, :reason, :decided_at).all
+      end
 
       # The same, and how it stands. lives_on: nil while it moves, or while nobody can say.
       def all(home)

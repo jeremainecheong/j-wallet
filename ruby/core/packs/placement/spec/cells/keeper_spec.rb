@@ -4,20 +4,30 @@ require_relative "cells"
 
 RSpec.describe Placement::Keeper, :cells, :db do
   let(:said) { [] }
+  # What the examples change as they go.
+  let(:world) { { now: 0.0, busy: 0.9 } }
+  let(:keeper) do
+    say = ->(event, **facts) { said << [event, facts] }
+    described_class.new(db, busy: -> { world[:busy] }, clock: -> { world[:now] }, say:)
+  end
   let(:shops) { Array.new(3) { shop_in("a") } }
 
   before do
-    @now = 0.0
-    @busy = 0.9
-    CellHelpers.dbs.each_value { |db| [described_class::SHOPS, described_class::ARRIVALS, described_class::LOAD].each { db[it].delete } }
+    CellHelpers.dbs.each_value { |db| db[described_class::LOAD].delete }
+    clean
     says("b", 0.2)
     says("c", 0.4)
   end
 
-  after { CellHelpers.dbs.each_value { |db| [described_class::SHOPS, described_class::ARRIVALS].each { db[it].delete } } }
+  after { clean }
 
-  def keeper = @keeper ||= described_class.new(db, busy: -> { @busy }, clock: -> { @now }, say: ->(event, **facts) { said << [event, facts] })
-  def says(cell, busy, at: Time.now) = CellHelpers.dbs[cell][described_class::LOAD].insert_conflict(target: :cluster, update: { busy:, at: }).insert(cluster: cell, busy:, at:)
+  def clean = CellHelpers.dbs.each_value { |db| [described_class::SHOPS, described_class::ARRIVALS].each { db[it].delete } }
+
+  def says(cell, busy, at: Time.now)
+    load = CellHelpers.dbs[cell][described_class::LOAD]
+    load.insert_conflict(target: :cluster, update: { busy:, at: }).insert(cluster: cell, busy:, at:)
+  end
+
   def plans = db[described_class::SHOPS].select_hash(:merchant_id, :wanted)
 
   # The first shop sells the most, the last one the least.
@@ -25,7 +35,7 @@ RSpec.describe Placement::Keeper, :cells, :db do
 
   def look(times: 1)
     times.times do
-      @now += described_class::EVERY + 0.1
+      world[:now] += described_class::EVERY + 0.1
       keeper.tick
     end
   end
@@ -38,7 +48,7 @@ RSpec.describe Placement::Keeper, :cells, :db do
     look
     expect(plans).not_to be_empty
     expect(said.map(&:first).uniq).to eq(%w[balance.sent])
-    db[described_class::SHOPS].each { expect(it).to include(automatic: true, reason: "a was 90% busy") }
+    expect(db[described_class::SHOPS].select_map(%i[automatic reason]).uniq).to eq([[true, "a was 90% busy"]])
   end
 
   it "makes no further decision while a shop is on its way" do
@@ -84,14 +94,15 @@ RSpec.describe Placement::Keeper, :cells, :db do
     look
     expect(plans.values.uniq).to eq(%w[b])
 
-    @busy = 0.1
+    world[:busy] = 0.1
     look(times: 5)
     expect(plans).to eq(shops[0] => "a", shops[1] => "b")
   end
 
   it "forgets a shop that has been home for long" do
-    db[described_class::SHOPS].insert(merchant_id: shops[0], cluster: "b", wanted: "a", automatic: true, decided_at: Time.now - described_class::STAY - 1)
-    @busy = 0.1
+    old = Time.now - described_class::STAY - 1
+    db[described_class::SHOPS].insert(merchant_id: shops[0], cluster: "b", wanted: "a", automatic: true, decided_at: old)
+    world[:busy] = 0.1
     look
     expect(plans).to be_empty
   end

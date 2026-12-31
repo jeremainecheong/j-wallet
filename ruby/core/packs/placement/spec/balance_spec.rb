@@ -29,7 +29,8 @@ RSpec.describe Placement::Balance do
 
   it "sends as many as it takes to have room again, but no more than three" do
     small = Array.new(10) { shop(it, 0.06) }
-    expect(plan(cell("a", 0.9), [cell("b", 0.2), cell("c", 0.2)], [shop("x", 0.3), shop("y", 0.29), shop("z", 0.17)]).size).to eq(2)
+    large = [shop("x", 0.3), shop("y", 0.29), shop("z", 0.17)]
+    expect(plan(cell("a", 0.9), [cell("b", 0.2), cell("c", 0.2)], large).size).to eq(2)
     expect(plan(cell("a", 0.9), [cell("b", 0.2), cell("c", 0.2)], small).size).to eq(3)
   end
 

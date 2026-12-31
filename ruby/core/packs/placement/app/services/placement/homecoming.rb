@@ -38,7 +38,9 @@ module Placement
     def call
       waiting.each { leave(**it) }
       promised = @there[TABLE].where(arrived_at: nil).order(:created_at)
-      arrived, = Clusters.ask(Clusters.all(@home)) { |to| promised.where(cluster: to.name).limit(500).all.each { arrive(it) }.size }
+      arrived, = Clusters.ask(Clusters.all(@home)) do |to|
+        promised.where(cluster: to.name).limit(500).all.each { arrive(it) }.size
+      end
       arrived.sum
     end
 

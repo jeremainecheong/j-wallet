@@ -9,10 +9,9 @@ RSpec.describe Jwallet::CoreStub::Cells do
   let(:v1) { Jwallet::Core::V1 }
   let(:asked) { [] }
   let(:answers) { %w[a b c].to_h { |cell| [cell, ->(_request) { cell }] } }
-  let(:gates) { answers.keys.to_h { [it, described_class::Gate.new(it, at_once: 2, clock: -> { @now })] } }
+  let(:clock) { { now: 0.0 } }
+  let(:gates) { answers.keys.to_h { [it, described_class::Gate.new(it, at_once: 2, clock: -> { clock[:now] })] } }
   let(:orders) { described_class.new(v1::OrdersService::Service, answers.keys.to_h { [it, fake(it)] }, gates:) }
-
-  before { @now = 0.0 }
 
   # Answers every method, and notes who was asked.
   def fake(cell)
@@ -79,7 +78,7 @@ RSpec.describe Jwallet::CoreStub::Cells do
     expect(asked.count("b")).to eq(5)
 
     answers["b"] = ->(_) { "b" }
-    @now += 1.1
+    clock[:now] += 1.1
     expect(Array.new(2) { list(id("b")) }).to eq(%w[b b])
   end
 

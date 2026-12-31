@@ -79,6 +79,11 @@ RSpec.describe Placement, :cells, :db do
       expect(gate.live&.name).to eq(name)
     end
 
+    def differences
+      home, away = CellHelpers.dbs.values_at("a", "c")
+      Placement::Catalog::PARTS.reduce({}) { |all, part| all.merge(Placement::Audit.differences(home, away, shop, part:)) }
+    end
+
     it "takes payments from every cell, there and back, and the books agree" do
       before = owed
       wallets = %w[a b c].to_h { [it, wallet_in(it, 10_000)] }
@@ -87,7 +92,7 @@ RSpec.describe Placement, :cells, :db do
       %w[c a].each do |place|
         bring_to(place)
         wallets.each do |cell, wallet|
-          id = order(%w[a b c].sample, shop, 1_000)
+          id = order(wallets.keys.sample, shop, 1_000)
           pay(cell, id, wallet)
           refund("b", id, shop, 400)
         end
@@ -98,9 +103,8 @@ RSpec.describe Placement, :cells, :db do
       deadline = Time.now + 10
       sleep 0.2 while owed != before && Time.now < deadline
       expect(owed).to eq(before)
-      wrong = nil
-      sleep 0.2 while (wrong = %w[settings sales].flat_map { |part| Placement::Audit.differences(CellHelpers.dbs["a"], CellHelpers.dbs["c"], shop, part:).to_a }).any? && Time.now < deadline
-      expect(wrong).to eq([])
+      sleep 0.2 while differences.any? && Time.now < deadline
+      expect(differences).to eq({})
     end
   end
 end

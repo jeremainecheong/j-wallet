@@ -66,14 +66,17 @@ module Jwallet
         fail_with GRPC::FailedPrecondition, e.message, "refund_state_conflict"
       rescue Ledger::InsufficientFunds
         fail_with GRPC::FailedPrecondition, "insufficient funds", "insufficient_funds"
-      rescue Placement::Moving, Merchants::Elsewhere
-        fail_with GRPC::Unavailable, "this shop is moving, retry with the same idempotency key", "shop_moving"
-      rescue Placement::WrongCell => e
-        raise GRPC::FailedPrecondition.new(e.message, { "error-code" => "wrong_cell", "cell" => e.cell })
-      rescue Placement::Unreachable
-        fail_with GRPC::Unavailable, "a part of jwallet does not answer, retry with the same idempotency key", "cell_down"
+      rescue Placement::Moving, Merchants::Elsewhere, Placement::Unreachable => e
+        not_just_now(e)
       rescue Jwallet::Shared::Db::RetriesExhausted => e
         too_much_contention(e)
+      end
+
+      # The shop is between two databases, or in one that does not answer.
+      def not_just_now(error)
+        silent = error.is_a?(Placement::Unreachable)
+        fail_with GRPC::Unavailable, "#{silent ? 'a part of jwallet does not answer' : 'this shop is moving'}, " \
+                                     "retry with the same idempotency key", silent ? "cell_down" : "shop_moving"
       end
 
       # Nothing committed; the client may retry with the same idempotency key.

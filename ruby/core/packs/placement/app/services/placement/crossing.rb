@@ -30,7 +30,8 @@ module Placement
         due = expected || Orders.due(order)
         row = { id: SecureRandom.uuid, actor:, idem_key: key, cluster: cluster.name, order_id:, wallet_id:,
                 merchant_id: order[:merchant_id], amount: due - reward, reward:, due:, currency: order[:currency],
-                merchant_name: Merchants.find!(cluster.db, order[:merchant_id])[:name], order_reference: order[:merchant_reference],
+                merchant_name: Merchants.find!(cluster.db, order[:merchant_id])[:name],
+                order_reference: order[:merchant_reference],
                 fingerprint: Sequel.blob(Idempotency.fingerprint(request[:params])) }
         new(home, row).send_money(risk).pay.tap { risk.record(it["payment_id"]) }
       end
@@ -47,7 +48,9 @@ module Placement
       def settle_old(home, older_than:)
         old = home[TABLE].where(status: "SENT").where { created_at < Time.now - older_than }.order(:created_at)
         # One cluster at a time, so that one which does not answer keeps only its own waiting.
-        settled, = Clusters.ask(Clusters.others) { old.where(cluster: it.name).limit(200).all.each { |row| new(home, row).call_off }.size }
+        settled, = Clusters.ask(Clusters.others) do |cluster|
+          old.where(cluster: cluster.name).limit(200).all.each { new(home, it).call_off }.size
+        end
         settled.sum
       end
     end
