@@ -8,6 +8,8 @@ labels:
 
 resources:
   - cockroach.yaml
+  - clickhouse.yaml
+  - ../../../clickhouse
   - kafka.yaml
   - kafka-ui.yaml
   - redis.yaml

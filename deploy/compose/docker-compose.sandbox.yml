@@ -8,6 +8,7 @@ services:
   core: *sandbox
   core-settlements: *sandbox
   core-ledger-log: *sandbox
+  core-reports-feed: *sandbox
   orchestrator: *sandbox
   stripe-bridge: *sandbox
   stripe-bridge-worker: *sandbox

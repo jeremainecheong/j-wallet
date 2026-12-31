@@ -26,13 +26,16 @@ CORE_TOKEN_EDGE_API=$(key)
 CORE_TOKEN_ORCHESTRATOR=$(key)
 CORE_TOKEN_LOADGEN=$(key)
 LEDGER_LOG_KEY=$(key)
+CLICKHOUSE_PASSWORD=$(key)
 STRIPE_WEBHOOK_SECRET=whsec_$(key)
 EOF
     mv "$KEYS.new" "$KEYS"
   )
 fi
-# Servers older than the ledger log.
-grep -q '^LEDGER_LOG_KEY=' "$KEYS" || echo "LEDGER_LOG_KEY=$(openssl rand -hex 32)" >>"$KEYS"
+# Servers older than the ledger log, or than ClickHouse.
+for name in LEDGER_LOG_KEY CLICKHOUSE_PASSWORD; do
+  grep -q "^$name=" "$KEYS" || echo "$name=$(openssl rand -hex 32)" >>"$KEYS"
+done
 
 # Strangers share this world: see "Putting it online" in ruby/demo/README.md.
 export JWALLET_SHARED_DEMO=1 ADDRESS_LIMIT_MULTIPLIER=1
@@ -76,7 +79,7 @@ if [[ "${BUILD:-1}" != 0 ]]; then
 fi
 
 log "starting the databases and queues"
-"${compose[@]}" up -d --wait cockroach kafka redis temporal-postgres temporal
+"${compose[@]}" up -d --wait cockroach clickhouse kafka redis temporal-postgres temporal
 db/migrate.sh migrations
 db/migrate.sh seeds
 sql=("${compose[@]}" exec -T cockroach ./cockroach sql --insecure)

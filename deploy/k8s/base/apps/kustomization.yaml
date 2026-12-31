@@ -13,6 +13,7 @@ resources:
   - core
   - core-settlements
   - core-ledger-log
+  - core-reports-feed
   - orchestrator
   - stripe-bridge
   - stripe-bridge-worker
