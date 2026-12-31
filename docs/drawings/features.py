@@ -14,7 +14,7 @@ GROUPS = [
     ("Billing", [("Invoice", "Invoices, quotes"), ("Repeat", "Subscriptions"), ("Award", "Passes"), ("Bell", "Reminders"), ("Layers", "Plans for shops"), ("Receipt", "Refunds"), ("Scale", "Tax by item")]),
     ("Money", [("Landmark", "Daily payouts"), ("Clock", "Instant payouts"), ("TrendingUp", "Sales reports"), ("BookOpen", "Xero, QuickBooks"), ("Scale", "Disputes"), ("ShieldCheck", "Fraud checks"), ("Users", "Teams and roles")]),
     ("For customers", [("Phone", "Phone app"), ("Wallet", "Savings pots"), ("TrendingUp", "Budgets, spending"), ("Key", "Passkeys"), ("Bell", "Notifications"), ("UserRound", "Data and deletion"), ("Receipt", "Statements")]),
-    ("Building, running", [("Webhook", "REST API, webhooks"), ("Layers", "3 client libraries"), ("Eye", "Operations console"), ("Search", "Support search"), ("Activity", "Status page"), ("ShieldCheck", "Audit log"), ("Store", "A demo to break")]),
+    ("Building, running", [("Webhook", "REST API, webhooks"), ("Layers", "3 client libraries"), ("Search", "Console, search"), ("Switches", "Feature switches"), ("Activity", "Status page"), ("ShieldCheck", "Audit log"), ("Store", "A demo to break")]),
 ]  # fmt: skip
 
 

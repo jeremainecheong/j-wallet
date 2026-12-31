@@ -73,6 +73,10 @@ module Jwallet
         "EmailsService" => {
           %w[list_email_preferences set_email_preference list_demo_inbox get_demo_email] => %w[edge_api]
         },
+        # The staff calls also need an operator's session, and their role decides.
+        "FeaturesService" => {
+          %w[list_features get_feature change_feature get_missing_features] => %w[edge_api]
+        },
         "FundingService" => {
           %w[plan_funding get_funding_plan] => NOBODY,
           %w[approve_funding_plan execute_funding_plan start_topup] => %w[edge_api loadgen],

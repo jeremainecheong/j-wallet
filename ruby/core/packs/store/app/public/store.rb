@@ -9,6 +9,8 @@ module Store
   # The longest a shop can pause for in one go; it opens again by itself.
   MAX_PAUSE = 24 * 60
   MAX_PREP = 240
+  # What a customer is told while jwallet has stores switched off. Nobody knows for how long.
+  SWITCHED_OFF_FOR = 3_600
 
   class NotFound < StandardError; end
   class InvalidRequest < StandardError; end
@@ -32,10 +34,12 @@ module Store
     stores(db).where(Sequel[:s][:merchant_id] => merchant_id).first&.then { parse(it) }
   end
 
-  # What a customer opens. A store that is not published is reported as missing.
+  # What a customer opens. A store that is not published is reported as missing,
+  # and one of a shop without the feature as paused.
   def open!(db, slug:)
     row = stores(db).where(slug: slug.to_s.downcase, published: true).first or raise NotFound, "store #{slug} not found"
-    parse(row)
+    store = parse(row)
+    Features.use?("online_store", store[:merchant_id]) ? store : store.merge(paused_until: Time.now + SWITCHED_OFF_FOR)
   end
 
   # Creates the store or changes it. fields are the columns of orders.stores;

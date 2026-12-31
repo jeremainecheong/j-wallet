@@ -204,3 +204,6 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     The picture is drawn from the test's own numbers, in ink and grey, with the figures written on it; if there is nothing true to draw, the
     story is not ready. What missed its target is said there too. How it was measured opens under the figure, and every borrowed idea names who
     wrote it.
+47. **Feature switches** (`/features`). The black panel says who has the feature in words, "On at 10% of shops", never a percentage alone, and
+    has one button: off for everyone. Every button says what stops and what goes on before it does anything. What a shop is told is one plain
+    notice on that feature's own page: that we paused it, and what still works.

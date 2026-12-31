@@ -15,6 +15,7 @@ module Payouts
   #   bank_new         no regular payout has reached this account yet
   #   open_disputes    too many buyers are asking for their money back
   #   daily_limit      today's instant payouts are used up
+  #   switched_off     we have them off for this shop
   class Options
     # Disputed money is held already, but several at once means more may follow.
     MAX_OPEN_DISPUTES = 2
@@ -57,12 +58,14 @@ module Payouts
     def instant_blocked
       return @instant_blocked if defined?(@instant_blocked)
 
-      @instant_blocked = blocked || bank_problem || risk_problem
+      @instant_blocked = blocked || switched_off || bank_problem || risk_problem
     end
 
     def left_today = @left_today ||= InstantTerms.left_today(@db, @merchant_id, @currency)
 
     private
+
+    def switched_off = Features.use?("instant_payouts", @merchant_id) ? nil : "switched_off"
 
     def bank_problem
       if bank.nil? then "bank_unknown"

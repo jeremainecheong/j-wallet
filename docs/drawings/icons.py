@@ -25,6 +25,7 @@ SMALL = [
     "Settings",
     "ShieldCheck",
     "Store",
+    "Switches",
     "TrendingUp",
     "Users",
     "Wallet",

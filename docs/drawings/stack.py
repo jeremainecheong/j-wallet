@@ -5,7 +5,7 @@ from tech import Diagram
 ALT = "What jwallet is built with, grouped into the website, services, data and events, watching it, running it, and connections to others."
 GROUPS = [
     ("Website", "sync", [("nextjs", "Next.js 16", "every screen"), ("typescript", "TypeScript", "strict"), ("tailwind", "Tailwind CSS 4", "our own design")]),
-    ("Services", "app", [("ruby", "Ruby 4", "moves the money"), ("rails", "Rails 8.1", "REST, GraphQL"), ("python", "Python 3.14t", "no global lock"), ("grpc", "gRPC", "381 calls"), ("graphql", "GraphQL", "for the website")]),
+    ("Services", "app", [("ruby", "Ruby 4", "moves the money"), ("rails", "Rails 8.1", "REST, GraphQL"), ("python", "Python 3.14t", "no global lock"), ("grpc", "gRPC", "386 calls"), ("graphql", "GraphQL", "for the website")]),
     ("Data and events", "data", [("cockroach", "CockroachDB", "ledger, outbox"), ("kafka", "Kafka 4", "KRaft, one broker"), ("redis", "Redis 8", "limits, sessions"), ("temporal", "Temporal", "long work"), ("postgres", "Postgres 16", "Temporal's own")]),
     ("Watching it", "watch", [("opentelemetry", "OpenTelemetry", "traces"), ("prometheus", "Prometheus", "metrics, alerts"), ("loki", "Loki", "logs"), ("tempo", "Tempo", "traces kept"), ("grafana", "Grafana", "dashboards")]),
     ("Running it", "cluster", [("docker", "Docker", "Compose"), ("kubernetes", "Kubernetes", "kind, k3s"), ("oci", "Oracle Cloud", "the live demo"), ("aws-cloud", "AWS", "ready to go"), ("opentofu", "OpenTofu", "creates AWS")]),

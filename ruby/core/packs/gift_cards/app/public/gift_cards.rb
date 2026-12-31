@@ -60,6 +60,7 @@ module GiftCards
   # Cards already sold go on working when a shop stops selling them. Its page keeps its address.
   def set_shop(db, merchant_id:, enabled:)
     Merchants.find!(db, merchant_id)
+    Features.require!("gift_cards", merchant_id) if enabled
     now = Sequel::CURRENT_TIMESTAMP
     Jwallet::Shared::Db.transaction(db) do
       db[SHOPS].returning.insert_conflict(target: :merchant_id, update: { enabled:, updated_at: now })
@@ -75,7 +76,9 @@ module GiftCards
       found = db[SHOPS].join(Merchants::TABLE.as(:m), id: :merchant_id).where(by).where(enabled: true)
                        .select(:merchant_id, :name, :code, Sequel[:shops][:currency]).first
     end
-    found or raise NotFound, "this shop sells no gift cards"
+    return found if found && Features.use?("gift_cards", found[:merchant_id])
+
+    raise NotFound, "this shop sells no gift cards"
   end
 
   # Makes the order that sells a card, once per idempotency key. words are

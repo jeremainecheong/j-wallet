@@ -29,7 +29,7 @@ module Deals
     def offer!(id)
       offer = @db[OFFERS].where(id:).for_share.first if Jwallet::Shared::Ids.uuid?(id)
       raise NotFound, "deal #{id} not found" unless offer
-      raise Refused, "deal_gone" unless offer[:status] == "ACTIVE"
+      raise Refused, "deal_gone" unless offer[:status] == "ACTIVE" && Features.use?("deals", offer[:merchant_id])
 
       offer
     end
