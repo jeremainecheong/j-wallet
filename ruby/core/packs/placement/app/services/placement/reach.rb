@@ -13,8 +13,10 @@ module Placement
   #   breaker): they are told at once. One thread keeps trying, and when the
   #   database answers again, so does everybody else.
   #
-  # The size of the connection pool is the third wall: that many requests at
-  # most can be waiting for one cell.
+  # The third wall: SEATS requests at most have to do with one other cell at a
+  # time, and the next is turned away at once. A cell that is only slow never
+  # looks broken, and whoever calls us lets no more than 16 requests wait here.
+  # Without seats, those who need the slow cell would take all 16. They get half.
   class Reach
     # A cell's database does not answer. It says nothing about what became of
     # the request: whoever hears it repeats it, with its key.
@@ -27,6 +29,7 @@ module Placement
     LET_GO = "SET idle_in_transaction_session_timeout = #{(LIMIT / 3 * 1_000).round}".freeze
     FAILURES = 3
     ASK_EVERY = 0.5
+    SEATS = Integer(ENV.fetch("CELL_SEATS", "8"))
     LOST = [Sequel::DatabaseDisconnectError, Sequel::DatabaseConnectionError].freeze
 
     # In front of a Sequel database's connections.
@@ -51,6 +54,16 @@ module Placement
     end
 
     class << self
+      # Runs the block as one request. The seats it takes are free again when it ends.
+      # Work that nobody waits for, such as the mover's, takes none.
+      def request
+        taken = Thread.current[:cell_seats] = []
+        yield
+      ensure
+        Thread.current[:cell_seats] = nil
+        taken.each(&:stand_up)
+      end
+
       # Puts a guard in front of a database, for the cell of that name.
       def guard(db, name)
         db.extend(Guard)
@@ -80,7 +93,7 @@ module Placement
       @clock = clock
       @probe = probe
       @lock = Mutex.new
-      @failures = 0
+      @failures = @seated = 0
     end
 
     def open? = !@down
@@ -89,6 +102,7 @@ module Placement
     def through
       raise Unreachable, "cell #{@name} does not answer" if @down
 
+      sit_down
       result = yield
       @failures = 0
       result
@@ -100,9 +114,23 @@ module Placement
       raise Unreachable, "cell #{@name} has too many waiting for it"
     end
 
+    def stand_up = @lock.synchronize { @seated -= 1 }
+
     def no_longer_than(connection, seconds = LIMIT, &) = @watch.over(connection, seconds, &)
 
     private
+
+    def sit_down
+      seats = Thread.current[:cell_seats]
+      return if seats.nil? || seats.include?(self)
+
+      @lock.synchronize do
+        raise Unreachable, "cell #{@name} has too many waiting for it" if @seated >= SEATS
+
+        @seated += 1
+      end
+      seats << self
+    end
 
     def failed
       @lock.synchronize do

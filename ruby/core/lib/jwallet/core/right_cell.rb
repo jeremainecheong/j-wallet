@@ -7,7 +7,8 @@ module Jwallet
   module Core
     # Sends a request that came to the wrong cell to the right one: the answer
     # is FAILED_PRECONDITION with the cell's name, and the caller's stub
-    # (CoreStub::Cells) asks there. Without cells it does nothing.
+    # (CoreStub::Cells) asks there. It also keeps count of who waits for another
+    # cell (Placement.request). Without cells it does nothing.
     #
     # A wallet that has paid here has a stand-in here, with a balance of zero.
     # This keeps every call from taking that for the real one, whoever wrote the call.
@@ -19,9 +20,13 @@ module Jwallet
                     get_merchant_balances].freeze
 
       def request_response(request: nil, method: nil, **)
-        # No request: the caller gave up before it arrived.
-        check(request, method&.name) if request && Placement::Clusters.cells?
-        yield
+        return yield unless Placement::Clusters.cells?
+
+        Placement.request do
+          # No request: the caller gave up before it arrived.
+          check(request, method&.name) if request
+          yield
+        end
       rescue Placement::WrongCell => e
         raise GRPC::FailedPrecondition.new(e.message, { "error-code" => "wrong_cell", "cell" => e.cell })
       end

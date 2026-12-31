@@ -86,6 +86,10 @@ module Placement
   # database. A cluster only touches the shops that live on it. Cells each do their own.
   def each_other(&) = Clusters.cells? ? [] : Clusters.others.map(&:db).each(&)
 
+  # Runs the block as one of the requests that callers wait for. Only a few of them at a time may have to do
+  # with the same other cell, so that a slow one does not keep everybody waiting here (Reach).
+  def request(&) = Reach.request(&)
+
   # Raises WrongCell when a wallet lives in another cell and only visits this one.
   # Its balance here says nothing.
   def check_wallet!(home, wallet_id)

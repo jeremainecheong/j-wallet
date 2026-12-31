@@ -38,9 +38,12 @@ caller remembers, so a shop that moved needs nothing from the cell it left. Redi
 
 | wall | in the caller | between cells |
 | --- | --- | --- |
-| At most so many wait | 16 calls for each cell | 8 database connections to each other cell |
+| At most so many wait | 16 calls for each cell | 8 requests that need the same other cell, so that they never take all 16 places |
 | Nobody waits for long | edge_api's deadline of 8 s | 3 s, then the connection is cut from this side |
 | Nobody asks what does not answer | after 5 silent calls, but for one a second | after 3, but for one every half second |
+
+A process that is frozen cannot cut anything. So each database also gives up on a transaction from another cell once that has been silent for a second, and
+unlocks what it had locked. (A mover, which copies whole shops, gets ten.)
 
 Shops of a cell that is *down* are looked for in the others, by two calls at a time. A cell that is only *full* is no reason to ask anybody else.
 In the first version it was, and an overloaded cell sent its customers to make the other two busy as well.
@@ -76,5 +79,8 @@ They come home when home would be at most 40% busy with them, after ten minutes 
 - Friends whose wallets are in different cells cannot send each other money yet. They are told so, and nothing moves.
 - A shop leaves about a third of its work behind: money leaving the wallets of its customers.
 - Nothing is shared, and that includes the [switches for features](0027-features-have-switches.md): staff turn a feature off in each cell.
+- How well a cell is shut off depends on how much goes between them. With four in five customers paying where their wallet is, nobody in the healthy
+  cells noticed anything. With one in three, up to a third of them had to ask again in the half minute after a frozen cell woke up, because everybody who
+  had waited came back at once. No money was wrong.
 - When all cells are busy, nobody moves (`balance.stuck` in the mover's log). Then it takes another cell.
 - A new way to change a shop's money still has to go through `Placement`. How to run cells and test them: [test/cells](../../test/cells/README.md).

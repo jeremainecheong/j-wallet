@@ -116,6 +116,28 @@ RSpec.describe Placement::Reach, :cells, :db do
     expect { frozen.value }.to raise_error(described_class::Unreachable)
   end
 
+  it "turns a request away at once when enough others are busy with that cell" do
+    free = Queue.new
+    waiting = Array.new(described_class::SEATS) do
+      seated = Queue.new
+      thread = Thread.new do
+        described_class.request do
+          2.times { away.reach.through { nil } } # one seat, however often it asks
+          seated << true
+          free.pop
+        end
+      end
+      seated.pop
+      thread
+    end
+    expect { described_class.request { away.reach.through { nil } } }.to raise_error(described_class::Unreachable, /too many/)
+    expect(away.reach.through { :mover }).to eq(:mover)
+    expect(away.reach).to be_open
+    free.close
+    waiting.each(&:join)
+    expect(described_class.request { away.reach.through { :seated } }).to eq(:seated)
+  end
+
   it "does not take a refusal for silence" do
     10.times { expect { away.get(Sequel.lit("1/0")) }.to raise_error(Sequel::DatabaseError) }
     expect(away.reach).to be_open

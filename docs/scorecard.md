@@ -258,8 +258,14 @@ wait for each other, through one caller with 48 threads, as edge_api has. The id
 | All 2,224 payments and 148 refunds held against the books | **0 lost, doubled or wrong by a cent** |
 
 **What it found, all fixed:** a full cell sent its customers to ask in the others, which made those busy too; customers who wait for a frozen cell took
-every thread of the caller; on an overloaded database a changefeed stands still, so the one shop that had to leave could not; and a changefeed that
-repeats itself could take a copy back in time for a moment. The balance check before a switch saw that and called it off.
+every thread of the caller; on an overloaded database a changefeed stands still, so the one shop that had to leave could not; a changefeed that
+repeats itself could take a copy back in time for a moment, which the balance check before a switch saw and called off; and a cell that froze in the middle
+of a payment to another kept rows locked there, so that 1 of 871 payments in the healthy cells waited for 8 seconds in one of four runs. The table is from
+before that last fix; repeated after it, everybody in the healthy cells again got an answer at the first try.
+
+**A harder version, which it does not pass:** the same with only one in three customers paying where their wallet is, so that two thirds of all payments go
+between cells. While the cell was gone or frozen, the others noticed nothing. In the half minute after it woke up, everybody who had waited came back at once,
+and about a third of the customers of the healthy cells had to ask a second time. The books were right. `LOCAL=34 make cells-break`
 
 **What it does not show.** While shops move out, the busy cell and its customers have a hard time: 4 in 100 of its payments were told to ask again, and 1 in
 100 took over 3.5 s. In the other cells 5 of 301 had to ask again as well, because many of the rush's wallets are there. A second run the
