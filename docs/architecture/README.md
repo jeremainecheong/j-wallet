@@ -55,6 +55,7 @@ Each is one page: the problem, what was decided, and what it costs.
 | [0026](0026-events-have-fixed-shapes.md) | Events have fixed shapes, and a change that would break a reader is refused |
 | [0009](0009-self-hosted-observability.md) | Monitoring is self-hosted, and money is watched from the database |
 | [0027](0027-features-have-switches.md) | Features have switches: for one shop first, and off within half a second |
+| [0033](0033-who-may-do-what-is-in-one-place.md) | Who may do what is written in one place |
 | [0010](0010-resumable-workflows-and-one-recovery-sweep.md) | Every money workflow resumes, and one sweep restarts the lost ones |
 | [0030](0030-services-prove-who-they-are.md) | Services prove who they are, and what they say to each other is encrypted |
 

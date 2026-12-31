@@ -48,7 +48,7 @@ module Accounts
 
     def authorized(db, user_id:, organisation_id:, merchant_id:)
       Jwallet::Shared::Db.transaction(db) do
-        Access.require!(db, "developers.manage", user_id:, organisation_id:)
+        Access.require!(db, "api_keys.manage", user_id:, organisation_id:)
         mode = db[Merchants::TABLE].where(id: merchant_id, organisation_id:).get(:mode) if Jwallet::Shared::Ids.uuid?(merchant_id)
         raise NotFound, "merchant not found" unless mode
 

@@ -36,7 +36,7 @@ module Accounts
       raise InvalidRequest, "limit must be between 1 and #{MAX_PAGE}" unless limit.between?(1, MAX_PAGE)
 
       rows = Jwallet::Shared::Db.transaction(db) do
-        Access.require!(db, "team.manage", user_id:, organisation_id:)
+        Access.require!(db, "team.see_history", user_id:, organisation_id:)
         page(db, organisation_id, before).limit(limit + 1).all
       end
       [rows.first(limit).map { view(it) }, rows.length > limit]

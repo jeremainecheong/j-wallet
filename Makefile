@@ -19,7 +19,7 @@ ENGINE  := docker compose -f deploy/compose/docker-compose.yml -f deploy/compose
 LOADGEN := ADMIN_DATABASE_URL=$${ADMIN_DATABASE_URL:-postgresql://root@localhost:26257/jwallet?sslmode=disable} \
            CORE_TOKEN_LOADGEN=$${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}
 
-.PHONY: up down reset demo stack stack-down observe kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill fraud-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down feature-drill mesh-drill mesh-kill-drill lint security tamper-drill engine engine-down engine-simulate engine-mistakes engine-drill engine-bench reports-drill shadow shadow-mistakes
+.PHONY: up down reset demo stack stack-down observe kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill fraud-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down feature-drill permissions mesh-drill mesh-kill-drill lint security tamper-drill engine engine-down engine-simulate engine-mistakes engine-drill engine-bench reports-drill shadow shadow-mistakes
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -90,10 +90,13 @@ proto:         ## lint protos and regenerate the committed Ruby code
 	cd proto && buf lint && buf format --diff --exit-code
 	proto/generate.sh
 
+permissions:   ## write docs/permissions.md from the rules for who may do what
+	cd ruby/gems/jwallet-policy && bundle install --quiet && bundle exec bin/policy page > page.tmp && mv page.tmp ../../../docs/permissions.md
+
 test: test-ruby test-python test-web test-observability test-sdks
 
 test-ruby:
-	@for d in ruby/gems/jwallet-shared ruby/gems/jwallet-telemetry ruby/gems/jwallet-ops ruby/core ruby/orchestrator ruby/stripe_bridge ruby/edge_api ruby/webhook_dispatcher ruby/mailer ruby/demo; do \
+	@for d in ruby/gems/jwallet-shared ruby/gems/jwallet-telemetry ruby/gems/jwallet-policy ruby/gems/jwallet-ops ruby/core ruby/orchestrator ruby/stripe_bridge ruby/edge_api ruby/webhook_dispatcher ruby/mailer ruby/demo; do \
 		echo "== $$d"; (cd $$d && bundle install --quiet && bundle exec rspec) || exit 1; done
 
 test-python:

@@ -63,7 +63,7 @@ module HelpDesk
 
     def acting!(id)
       row = row!(id)
-      return row if ACTING_ROLES.include?(@operator["role"])
+      return row if Jwallet::Policy.staff(@operator["role"]).may?("help.answer")
 
       audit("help.change_refused", row, role: @operator["role"])
       raise NotAllowed, "your role can read but not answer"

@@ -10,7 +10,6 @@
 module StatusPage
   COMPONENTS = %w[payments wallets topups payouts dashboard developers emails].freeze
   LEVELS = %w[OPERATIONAL DEGRADED OUTAGE].freeze
-  ACTING_ROLES = %w[OPERATOR ADMIN].freeze
   MAX_DAYS = 90
   MAX_TITLE = 120
   MAX_BODY = 2_000
@@ -54,7 +53,7 @@ module StatusPage
 
   def staff!(db, token)
     operator = Operators.authenticate(db, token:)
-    raise NotAllowed, "your role can look but not write here" unless ACTING_ROLES.include?(operator["role"])
+    raise NotAllowed, "your role can look but not write here" unless Jwallet::Policy.staff(operator["role"]).may?("status.write")
 
     operator
   end

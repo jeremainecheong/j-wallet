@@ -7,9 +7,11 @@ module AtTheStore
   def store = CoreClient.store
   def shop = @shop ||= store.get_store(Jwallet::Core::V1::GetStoreRequest.new(merchant_id:), deadline:)
 
-  def store_here!
-    return if @team_session.location_ids.nil? || @team_session.may_be_at?(shop.location_id)
-
-    raise api_error(403, "permission_error", "permission_denied", "The online store is not at your location.")
+  # Only somebody who is kept to some locations needs the shop looked up.
+  def store_here?
+    kept_to = @team_session.location_ids
+    kept_to.nil? || @team_session.may?("store.hand_over", place: shop.location_id, kept_to:)
   end
+
+  def store_here! = store_here? || raise(not_permitted("The online store is not at your location."))
 end

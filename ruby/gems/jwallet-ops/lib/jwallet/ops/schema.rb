@@ -78,7 +78,7 @@ module Jwallet
       def operator = context[:operator]
 
       def audit_events(**)
-        unless context[:operator].role == "ADMIN"
+        unless Jwallet::Policy.staff(context[:operator].role).may?("audit.read")
           raise GraphQL::ExecutionError.new("Only administrators can read the audit log", extensions: { "code" => "FORBIDDEN" })
         end
 

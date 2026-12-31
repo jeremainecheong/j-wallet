@@ -79,7 +79,7 @@ module Accounts
       db[TABLE].where(id: row[:session_id]).update(last_seen_at: Sequel.function(:now))
     end
 
-    # A suspended merchant can be looked at but not changed.
+    # The rules decide what is left to do at a merchant that is not active, so its status goes along.
     def access!(db, user_id, merchant_id)
       raise NotFound, "merchant not found" unless Jwallet::Shared::Ids.uuid?(merchant_id)
 
@@ -90,8 +90,8 @@ module Accounts
       raise NotFound, "live mode is not open" if row[:mode] == "LIVE" && !Merchants.live_mode?
 
       { "organisation_id" => row[:organisation_id], "merchant_id" => merchant_id, "mode" => row[:mode], "role" => row[:role],
-        "location_ids" => Reach.load(row[:location_ids]),
-        "permissions" => Roles.permissions(row[:role]).select { row[:status] == "ACTIVE" || it == "business.view" } }
+        "location_ids" => Reach.load(row[:location_ids]), "status" => row[:status],
+        "permissions" => Jwallet::Policy.member(row[:role], shop_active: row[:status] == "ACTIVE").permissions }
     end
 
     def hash(token) = Digest::SHA256.digest(token)

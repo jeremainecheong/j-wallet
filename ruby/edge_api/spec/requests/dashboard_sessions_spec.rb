@@ -24,7 +24,7 @@ RSpec.describe "Dashboard sessions on the merchant API", type: :request do
       get "/v1/#{page}", headers: session_headers
       expect(response).to have_http_status(:forbidden), page
     end
-    member_of_organisation(:cashier, permissions: %w[till.sell])
+    member_of_organisation(:cashier)
     get "/app/organisations/#{organisation_id}/billing", headers: session_headers
     expect(response).to have_http_status(:forbidden)
   end

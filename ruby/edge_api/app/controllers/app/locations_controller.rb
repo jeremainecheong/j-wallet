@@ -10,7 +10,7 @@ module App
   #   PATCH   /:id change it
   #   DELETE  /:id close it; its past sales still say where they were made
   class LocationsController < BaseController
-    before_action { @organisation = request.get? ? require_membership! : require_permission!("account.manage") }
+    before_action { @organisation = permitted! }
 
     def index
       request = V1::ListLocationsRequest.new(merchant_id:, closed: params[:closed] == "1")

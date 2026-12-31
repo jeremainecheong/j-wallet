@@ -83,7 +83,7 @@ RSpec.describe "Feature switches", type: :request do
     before do
       allow(features).to receive(:get_missing_features).and_return(PB::GetMissingFeaturesResponse.new(keys: %w[deals]))
       sign_in_as(:viewer)
-      member_of_organisation(:viewer, permissions: %w[business.view])
+      member_of_organisation(:viewer)
     end
 
     it "tells anyone on the team what is off" do

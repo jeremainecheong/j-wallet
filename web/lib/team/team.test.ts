@@ -60,10 +60,10 @@ describe("safeNext", () => {
 
 describe("roles", () => {
   it("keeps owners to owners", () => {
-    expect(assignableRoles("admin").map((r) => r.value)).not.toContain("owner");
-    expect(assignableRoles("owner").map((r) => r.value)).toContain("owner");
-    expect(mayManage("admin", "owner")).toBe(false);
-    expect(mayManage("admin", "admin")).toBe(true);
+    expect(assignableRoles(false).map((r) => r.value)).not.toContain("owner");
+    expect(assignableRoles(true).map((r) => r.value)).toContain("owner");
+    expect(mayManage(false, "owner")).toBe(false);
+    expect(mayManage(false, "admin")).toBe(true);
   });
 });
 

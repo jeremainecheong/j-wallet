@@ -32,7 +32,7 @@ module Support
     # Names and addresses, shortened for staff whose role only looks.
     def name(operator, text) = full?(operator) ? text.to_s : Privacy.name(text)
     def email(operator, text) = full?(operator) ? text.to_s : Privacy.email(text)
-    def full?(operator) = FULL_DETAIL_ROLES.include?(operator["role"])
+    def full?(operator) = Jwallet::Policy.staff(operator["role"]).may?("customers.see_details")
 
     private_class_method :named, :full?
   end

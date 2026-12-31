@@ -16,7 +16,7 @@ RSpec.describe "Dashboard gift cards", type: :request do
     CoreClient.stub!(gift_cards: gift_cards_stub)
     allow(gift_cards_stub).to receive_messages(get_gift_shop: shop, set_gift_shop: shop, get_gift_results: results)
     sign_in_as(:owner)
-    member_of_organisation(:owner, permissions: %w[account.manage business.view])
+    member_of_organisation(:owner)
   end
 
   it "shows what was sold and is still owed" do
@@ -32,7 +32,7 @@ RSpec.describe "Dashboard gift cards", type: :request do
     expect(response).to have_http_status(:ok)
     expect(gift_cards_stub).to have_received(:set_gift_shop).with(PB::SetGiftShopRequest.new(merchant_id:, enabled: true),
                                                                   any_args)
-    member_of_organisation(:owner, permissions: %w[business.view])
+    member_of_organisation(:support)
     put base, params: { enabled: false }, headers: session_headers
     expect(response).to have_http_status(:forbidden)
   end

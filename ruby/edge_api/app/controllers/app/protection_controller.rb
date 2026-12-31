@@ -9,7 +9,7 @@ module App
   #   PUT  strictness (relaxed, standard or strict), guest_limit (minor units,
   #        empty for none)
   class ProtectionController < BaseController
-    before_action { @organisation = request.get? ? require_membership! : require_permission!("account.manage") }
+    before_action { @organisation = permitted! }
 
     def show = answer(CoreClient.risk.get_shop_protection(V1::GetShopProtectionRequest.new(merchant_id:), deadline:))
 

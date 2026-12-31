@@ -16,11 +16,7 @@ module App
   #   PUT emails     {every: [day, week, month]}: all that they want
   #   PUT time_zone  {time_zone}: the clock the days go by
   class ReportsController < BaseController
-    # Emails are each person's own choice, so reading the reports is enough.
-    before_action do
-      reading = request.get? || action_name == "save_emails"
-      @organisation = require_permission!(reading ? "business.view" : "account.manage")
-    end
+    before_action { @organisation = permitted! }
 
     def sales
       request = V1::GetSalesReportRequest.new(merchant_id:, from: string_param(:from), to: string_param(:to),

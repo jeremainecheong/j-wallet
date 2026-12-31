@@ -5,9 +5,6 @@ module Till
   # POST /till/settings  {tips}
   # GET  /till/day       {from, to}, unix seconds, and optionally register or location: one day's totals
   class RegistersController < BaseController
-    self.write_permission = "payments.manage"
-    before_action(only: :day) { allowed!(%w[business.view location.run]) } # a cashier sees sales, not what the shop earns
-
     def show = render(json: TillPresenter.till(till.get_till(V1::GetTillRequest.new(merchant_id:, place:), deadline:)))
 
     def update

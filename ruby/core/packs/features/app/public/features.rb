@@ -28,9 +28,6 @@ module Features
   STAMP = Sequel[:features][:stamp]
   CHANGES = Sequel[:features][:changes]
 
-  # May change a switch. The others only look.
-  ACTING_ROLES = %w[OPERATOR ADMIN].freeze
-
   class InvalidRequest < StandardError; end
   class NotFound < StandardError; end
   # The operator's role may not do this.

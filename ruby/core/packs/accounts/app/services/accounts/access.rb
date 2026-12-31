@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 module Accounts
-  # Role checks. Run inside the transaction they protect.
+  # Role checks. Run inside the transaction they protect. The actions are those
+  # in ruby/gems/jwallet-policy/rules/actions.cedarschema.
   module Access
     module_function
 
@@ -15,9 +16,9 @@ module Accounts
       db[MEMBERSHIPS].where(user_id:, organisation_id:).for_share.get(:role) or raise missing
     end
 
-    def require!(db, permission, user_id:, organisation_id:)
+    def require!(db, action, user_id:, organisation_id:)
       role = role!(db, user_id:, organisation_id:)
-      return role if Roles.permissions(role).include?(permission)
+      return role if Roles.may?(role, action)
 
       raise NotAllowed, "your role does not allow this; ask an owner or admin"
     end

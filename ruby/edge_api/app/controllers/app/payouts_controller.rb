@@ -11,11 +11,9 @@ module App
   #
   # These are for people only. An API key cannot send money to a bank.
   class PayoutsController < BaseController
-    PERMISSION = "payouts.manage"
-    VIEW = "business.view" # a cashier sees no balance
     METHODS = { "standard" => :PAYOUT_METHOD_STANDARD, "instant" => :PAYOUT_METHOD_INSTANT }.freeze
 
-    before_action { allowed!(request.get? ? VIEW : PERMISSION) }
+    before_action { raise not_permitted unless access.may?(asked_action) }
 
     def options
       found = payouts.get_payout_options(V1::GetPayoutOptionsRequest.new(merchant_id:, currency:), deadline:)
@@ -54,13 +52,6 @@ module App
 
     def merchant_id = access.merchant_id
     def payouts = CoreClient.payouts
-
-    def allowed!(permission)
-      return if access.allows?(permission)
-
-      raise api_error(403, "permission_error", "permission_denied",
-                      "Your role does not allow this. Ask an owner or admin of your team.")
-    end
 
     # Pressing the button twice, or a retry after a lost answer, sends the
     # same key and gets the same payout.

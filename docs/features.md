@@ -63,7 +63,7 @@ public.
 | **Bookkeeping** | Files for Xero and QuickBooks, statements, and a report by email | [`reports`](../ruby/core/packs/reports) |
 | **Disputes** | Evidence, deadlines and the money set aside | [`cases`](../ruby/core/packs/cases) |
 | **Fraud checks** | A score from 60 waits for a person, from 90 is refused | [`risk`](../ruby/core/packs/risk) |
-| **Teams** | Several people and shops in one organisation, by role | [`accounts`](../ruby/core/packs/accounts) |
+| **Teams** | Several people and shops in one organisation, [each role with its own rights](permissions.md) | [`accounts`](../ruby/core/packs/accounts) |
 
 ## For customers
 
