@@ -121,7 +121,7 @@ export const CHAPTERS: { title: string; stories: Story[] }[] = [
         trouble: "Much of the work in a payment is the database’s: it locks rows, plans queries and keeps indexes. It can do anything, and a ledger needs hardly any of it. So how quick is a program that only knows how to keep books?",
         did: [
           "We built one, in Python. The balances live in memory and one thread owns them, so there is nothing to wait for. Everything is written to a log on disk first, and whoever arrives meanwhile shares the next write. Then we tried to break it in made-up worlds, where the power goes in the middle of a write and a judge compares every answer.",
-          "No customer’s money depends on it. It can follow the real books and compare every balance with them, but one machine confirms, and until several have to agree it is no place for the only copy. A whole payment also has an order and a fraud check, so jwallet would not become 13 times faster with it.",
+          "No customer’s money depends on it. It can follow the real books and compare every balance with them. It says yes only once a second machine has the payment on its disk too, so nothing it confirmed is lost when one of the two breaks. A whole payment also has an order and a fraud check, so jwallet would not become 10 times faster with it.",
         ],
         picture: Ledgers,
         results: ["ledger"],

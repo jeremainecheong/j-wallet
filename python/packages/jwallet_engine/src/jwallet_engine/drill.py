@@ -2,8 +2,8 @@
 
 The simulator does not cover server.py and disk.py: threads and system calls. So the same judge looks at them here.
 Clients ask over real connections, the engine is killed without warning and started again, and a copier runs beside
-it. At the end one block of the log is damaged by hand: the engine has to refuse to start, and to start again after a
-repair from the copy.
+it, which is killed too. At the end blocks are damaged by hand, one in the middle and then the very last payment: the
+engine has to refuse to work, and to work again after a repair from the copy. Last, the copy takes over.
 
 A killed process leaves what it had written to the system. A power cut does not, and only the simulator tests that.
 """
@@ -77,8 +77,9 @@ def drill(folder: Path, seconds: float, clients: int, seed: int) -> None:
         assert "CRITICAL" not in said, said
         engine.start()
         kills += 1
-        if chance.random() < 0.3:
-            copier.kill()
+        if chance.random() < 0.5:
+            said = copier.kill()
+            assert "CRITICAL" not in said and "Traceback" not in said, said
             copier.start()
     for thread in threads:
         thread.join()
@@ -86,32 +87,65 @@ def drill(folder: Path, seconds: float, clients: int, seed: int) -> None:
     said = engine.kill() + copier.kill()
     assert "CRITICAL" not in said and "Traceback" not in said, said
 
-    reader = Reader(Folder(original), SIZES, Position())
-    plain = judge(asks, people.meant, reader)
-    reader.finish()
+    segment = "--segment", str(SIZES.segment >> 20)
+
+    def run(*arguments: str, check: bool = True) -> subprocess.CompletedProcess:
+        command = [sys.executable, "-m", "jwallet_engine", *arguments, *segment]
+        return subprocess.run(command, capture_output=True, text=True, timeout=60, check=check)
+
+    # Whatever anybody was told is in both logs.
+    for name in original, other:
+        reader = Reader(Folder(name), SIZES, Position())
+        plain = judge(asks, people.meant, reader)
+        reader.finish()
     answered = sum(it.answered_at is not None for it in asks)
     assert answered == len(asks), "somebody never got an answer"
     print(
         f"{kills} kills, {answered:,} requests, {len(plain.told):,} journals, "
-        f"{reader.position.number - 1:,} records: all right"
+        f"{reader.position.number - 1:,} records, on both machines: all right"
     )
 
-    # One block goes bad.
-    victim = chance.choice([it for it in Reader(Folder(original), SIZES, Position()) if it.requests][:-1])
-    name = Path(original) / log.SEGMENT.format(victim.segment)
-    with open(name, "r+b") as file:
-        file.seek(victim.offset + chance.randrange(4096))
+    # One block goes bad, somewhere in the middle.
+    records = [it for it in Reader(Folder(original), SIZES, Position()) if it.requests]
+    victim = chance.choice(records[:-1])
+    _damage(original, victim.segment, victim.offset + chance.randrange(4096))
+    refused = run("serve", original, "--port", "0", check=False)
+    assert refused.returncode and f"record {victim.number} cannot be read" in refused.stderr, refused.stderr
+    run("repair", original, other)
+    run("verify", original)
+    print(f"record {victim.number} damaged: refused to start, brought back from the copy, everything checked")
+
+    # The very last payment goes bad, and there is nothing behind it. Only the copy can tell.
+    victim = records[-1]
+    end = Reader(Folder(original), SIZES, victim.after)
+    for after in end:
+        _damage(original, after.segment, after.offset)
+    _damage(original, victim.segment, victim.offset + chance.randrange(4096))
+    run("verify", original)  # by itself this log looks whole
+    engine.start()
+    copier.start()
+    _, said = engine.process.communicate(timeout=60)
+    assert engine.process.returncode and "and we do not have it any more" in said, said
+    copier.kill()
+    run("repair", original, other)
+    run("verify", original)
+    print(f"the last payment, record {victim.number}, damaged: the copy noticed, and brought it back")
+
+    # The engine's machine is gone. The copy goes on, and a third machine gets a copy of it.
+    engine = Program("serve", other, "--port", str(port), "--new-copy")
+    copier = Program("copy", str(folder / "third"), "--port", str(port))
+    accounts = list(plain.balances)
+    assert Client(port=port, patience=60).balances(accounts) == list(plain.balances.values())
+    engine.kill()
+    copier.kill()
+    print(f"the copy took over: all {len(accounts)} balances are right")
+
+
+def _damage(folder: str, segment: int, offset: int) -> None:
+    with open(Path(folder) / log.SEGMENT.format(segment), "r+b") as file:
+        file.seek(offset)
         byte = file.read(1)
         file.seek(-1, 1)
         file.write(bytes([byte[0] ^ 1]))
-    for snapshot in Path(original).glob("snapshot-*"):
+    for snapshot in Path(folder).glob("snapshot-*"):
         snapshot.unlink()  # or the start would not look that far back
-    segment = "--segment", str(SIZES.segment >> 20)
-    run = [sys.executable, "-m", "jwallet_engine"]
-    refused = subprocess.run(
-        [*run, "serve", original, "--port", "0", *segment], capture_output=True, text=True, timeout=60
-    )
-    assert refused.returncode and f"record {victim.number} cannot be read" in refused.stderr, refused.stderr
-    subprocess.run([*run, "repair", original, other, *segment], check=True, timeout=60)
-    subprocess.run([*run, "verify", original, *segment], check=True, timeout=60)
-    print(f"record {victim.number} damaged: refused to start, brought back from the copy, everything checked")

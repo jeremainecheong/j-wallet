@@ -117,29 +117,35 @@ program wakes up, it is told so and runs the request again.
 
 [Our own ledger engine](architecture/0029-a-ledger-engine-of-our-own.md) runs beside the ledger and carries no money. It is there to find out how far one can go when everything is built to be tested. Its code never
 asks for the time, a file or a network by itself; it is handed them. So a simulator can hand it made-up ones, in which one number, the seed, decides
-everything: when the power goes and which blocks of a half finished write survive, what goes bad on the disk, which messages are lost, doubled, damaged or late, and when the clock jumps. The same seed tells the same story every
+everything: when the power goes and which blocks of a half finished write survive, what goes bad on the disk, which messages are lost, doubled, damaged or late, and when the clock jumps. In most worlds there are two machines, and one of them may be lost for good. The same seed tells the same story every
 time. [FoundationDB](https://apple.github.io/foundationdb/testing.html) has tested its database that way for more than ten years, and [TigerBeetle](https://docs.tigerbeetle.com/) its ledger.
 
 Afterwards a judge keeps the books a second time, in the simplest way and from what the customers meant, and compares: every answer anybody got, in an order that fits when it was
 asked and answered; every balance, no wallet below zero, all of it adding up to nothing; every confirmed journal still there, once; and whether everybody got an answer once the trouble was over.
 
-**218,000 worlds in half an hour on 4 processors, with 104 million journals, 384,512 power cuts and 243,960 kills: none wrong.** (31 December 2026.) `make engine-simulate MINUTES=30`
+**200,400 worlds in half an hour on 4 processors, with 96 million journals, 358,246 power cuts and 261,523 kills: none wrong.** (1 January 2027.) `make engine-simulate MINUTES=30`
 
-**Would it notice?** `make engine-mistakes` puts 15 mistakes into the engine, one at a time: answering before the disk has it, starting without syncing again what was read, cutting a log short at a bad record, forgetting refusals. It noticed all 15, thirteen of them within 44 worlds, the
-other two in the 242nd and the 252nd.
+**Would it notice?** `make engine-mistakes` puts 21 mistakes into the engine, one at a time: answering before the disk has it, starting without syncing again what was read, cutting a log short at a bad record, forgetting refusals. It noticed all 21, sixteen of them within 33 worlds,
+the others in the 101st, 146th, 336th, 1,852nd and 2,589th.
 
 **What it found while the engine was being written:**
 
 - The copy on the other machine was given the newest record before it was certain. After a power cut the engine rightly dropped that record and went on differently, and the copy no longer agreed. It now gets a record only once another follows it.
 - The same again, after a start: there the engine still took the last record it had read for certain. It needs a start, a power cut within milliseconds and a bad block in just that record, and it turned up
-  after some 20,000 worlds of a run that was meant to be the last. It is now one of the 15 mistakes, and the made-up worlds have more such moments.
+  after some 20,000 worlds of a run that was meant to be the last. It is now one of the 21 mistakes, and the made-up worlds have more such moments.
 - After a start, somebody who asked for a balance heard the right balance, but "as of record 29", and record 29 was an empty one. When it went bad and was dropped, the next reader heard "as of record 28".
   No money was wrong, but time seemed to run backwards. That took 207,574 worlds. The judge now looks at this number at the end of every world, and would notice in the first.
 - The copy read past a record it could not read and went on with the next file.
+- The second machine made one loss possible that it was there to prevent. A copy with a damaged record asked for it again, and that question said that its log ended there. If the engine had lost its newest record at just that moment, it believed
+  that it had everything, and wrote another record in its place. 7 of 191,000 worlds went wrong that way. A damaged copy now says that this is not its end, and it is one of the 21 mistakes too.
 - The checksum left out the empty space at the end of a record, so damage there was copied as if it were right.
 
 **It also corrected us.** The one loss a single log cannot notice is its very last record going bad with nothing after it. We had written that this takes damage within 5 milliseconds. Two worlds in 74,300 showed
-that the record is at risk for as long as the engine stays stopped. The simulator leaves that record alone on purpose, and [the decision](architecture/0029-a-ledger-engine-of-our-own.md#what-it-costs-and-what-it-does-not-do) says so.
+that the record is at risk for as long as the engine stays stopped. So the engine [now has a partner](architecture/0029-a-ledger-engine-of-our-own.md#decision): nothing is confirmed before a second machine has it on disk too.
+
+**That loss is gone.** The simulator used to leave the last record alone on purpose. With two machines nothing is spared any more: it damages any block on either, above all the newest, and burns down whole machines, one fault at a time. In the run above
+37,999 times the start found that the engine had lost a record that only its copy still knew of, and 48,038 machines were lost with their disks. No confirmed payment was. When we make the engine confirm without waiting, it is noticed in the 28th world.
+The three worlds in ten where the engine is alone still leave that record out, because there the loss is real.
 
 **What this does not prove.** It covers the engine's rules, its log, its copy and its client. The threads, sockets and the real disk are only tested by `make engine-drill`, which kills the real program again and again, and no real power cut was tried. The simulator's
 disk does what we believe bad disks do.
