@@ -299,10 +299,26 @@ def test_a_damaged_copy_fetches_what_it_lost(folder, paired):
     victim = next(iter(Reader(copier.storage, SIZES, Position())))
     copier.storage.write(log.SEGMENT.format(0), victim.offset, bytes(100))
     again = copy.Copier(copier.storage, SIZES, b"n" * 16)
-    assert again.id == copier.id and "record 1 cannot be read" in again.damage
-    catch_up(engine, folder, again)
-    assert again.position == engine.safe
+    assert again.id == copier.id and "record 1 cannot be read" in again.damage and again.position.number == 1
+    request = again.request()
+    copy.hear(engine, folder, request)
+    again.take(request, copy.answer(engine, folder, request))  # hears which start of the engine this is
+    request = again.request()
+    again.take(request, copy.answer(engine, folder, request)[: copy.ANSWER.size + SIZES.block])  # one record
+    assert not again.damage and again.position == engine.safe
     assert copier.storage.read(log.SEGMENT.format(0)) == folder.read(log.SEGMENT.format(0))
+
+
+def test_a_damaged_copy_does_not_say_that_its_log_ends_there(folder, paired):
+    start, _, copier = paired
+    first, last = Reader(folder, SIZES, Position())
+    copier.storage.write(log.SEGMENT.format(0), first.offset, bytes(100))
+    for record in first, last:
+        folder.write(log.SEGMENT.format(0), record.offset, bytes(100))
+    engine = start(b"2" * 8)  # has nothing left, and the copy cannot read its first record either
+    with pytest.raises(Damaged):
+        catch_up(engine, folder, copy.Copier(copier.storage, SIZES, b""))
+    assert not engine.ready
 
 
 def test_a_question_that_makes_no_sense_is_refused(folder, paired):
@@ -359,10 +375,14 @@ def test_a_seed_is_the_same_story_in_another_process():
     assert len(told) == 1
 
 
-@pytest.mark.parametrize("mistake", MISTAKES, ids=lambda it: it.name)
-def test_every_planted_mistake_is_noticed(mistake):
+# These two take thousands of worlds (`make engine-mistakes`). Each has a test of its own above.
+RARE = "a start believes the last record at once", "a damaged copy says less than it has"
+
+
+@pytest.mark.parametrize("mistake", [it for it in MISTAKES if it.name not in RARE], ids=lambda it: it.name)
+def test_planted_mistakes_are_noticed(mistake):
     with mistake.made():
-        assert any(run.one(seed)[0] for seed in range(1, 2000))
+        assert any(run.one(seed)[0] for seed in range(1, 600))
 
 
 # --- the whole program
