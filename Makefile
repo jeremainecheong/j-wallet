@@ -19,7 +19,7 @@ ENGINE  := docker compose -f deploy/compose/docker-compose.yml -f deploy/compose
 LOADGEN := ADMIN_DATABASE_URL=$${ADMIN_DATABASE_URL:-postgresql://root@localhost:26257/jwallet?sslmode=disable} \
            CORE_TOKEN_LOADGEN=$${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}
 
-.PHONY: up down reset demo stack stack-down observe profile kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill fraud-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down feature-drill permissions mesh-drill mesh-kill-drill lint security tamper-drill engine engine-down engine-simulate engine-mistakes engine-drill engine-bench reports-drill shadow shadow-mistakes
+.PHONY: up down reset demo stack stack-down observe profile kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill fraud-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down regions regions-drill regions-speed regions-torture regions-down feature-drill permissions mesh-drill mesh-kill-drill lint security tamper-drill engine engine-down engine-simulate engine-mistakes engine-drill engine-bench reports-drill shadow shadow-mistakes
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -217,6 +217,21 @@ feature-drill: ## measure how fast a feature switch works, and break the fast wa
 
 move-down:     ## delete the two clusters
 	test/move/run.sh down
+
+regions:       ## one database over three simulated regions, and a copy of core in each (test/regions/README.md)
+	test/regions/run.sh up
+
+regions-drill: ## lose each region, and two at once, while customers pay (needs make regions)
+	test/regions/run.sh lose
+
+regions-speed: ## what being ready to lose a region costs a payment (needs make regions)
+	test/regions/run.sh speed
+
+regions-torture: ## break regions, the cables between them and clocks at random, and judge every answer (needs make regions; SEED=1,2 DURATION=120)
+	test/regions/run.sh torture
+
+regions-down:  ## stop the regions and delete their database
+	test/regions/run.sh down
 
 lint:
 	cd ruby && bundle exec rubocop . ../sdks
