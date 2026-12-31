@@ -40,7 +40,7 @@ module Funds
     private
 
     def release(net, postings)
-      release_id = SecureRandom.uuid
+      release_id = Jwallet::Shared::Ids.fresh
       policy = @db[RESERVE_POLICIES].where(merchant_id: @merchant_id).first
       reserved = policy ? Funds.reserve_for(net, policy[:reserve_bps]) : 0
       journal_id = post(release_id, net, reserved)
@@ -85,7 +85,7 @@ module Funds
     # The rolling reserve is a RESERVE hold placed by the release journal
     # itself; releasing it later moves it to available.
     def reserve(release_id, reserved, journal_id, days)
-      hold_id = SecureRandom.uuid
+      hold_id = Jwallet::Shared::Ids.fresh
       @db[HOLDS].insert(id: hold_id, merchant_id: @merchant_id, kind: "RESERVE", amount: reserved, currency: @currency,
                         reason: "rolling reserve", reference_type: "funds.release", reference_id: release_id,
                         from_available: reserved, from_pending: 0, place_journal_id: journal_id,

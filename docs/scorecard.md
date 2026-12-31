@@ -84,8 +84,18 @@ within this table only:
 | Waiting in the middle round, median / 99% | 2,052 / 8,267 ms | 427 / 689 ms | 391 / 590 ms |
 
 **Missed: the target was ten times as many.** It is 7 times. All processors are busy then, most of them with the database's work, which
-is now about 2.8 ms of processor time for a payment. These numbers are for core alone. Over HTTP the highest load is set by the mix of pages and
+is now about 2.8 ms of processor time for a payment. These numbers are for core alone, small books and new customers. Over HTTP the highest load is set by the mix of pages and
 payments, below.
+
+**With years of business in the books it is less.** On 31 December 2026 the same machine had 22 million payments and 102 million ledger lines
+(the full set below did not fit beside everything else), and 300 of those customers at a time paid at the shops they went to before. Before and after
+[three changes for large books](architecture/0024-payments-that-arrive-together-share-a-transaction.md#the-third-step-years-of-business-in-the-books), in turns. `test/load/regulars.py`
+
+| payments a second, three rounds | before | after |
+|---|---|---|
+| 102 million ledger lines | 264, 282, 290 | 445, 447, 471 |
+| median / 99% in the middle round | 1,018 / 1,485 ms | 644 / 1,001 ms |
+| The same with 1 million payments in the books, the last two rounds (in the first the database had just started) | 503, 583 | 574, 612 |
 
 ## With years of business in the books
 

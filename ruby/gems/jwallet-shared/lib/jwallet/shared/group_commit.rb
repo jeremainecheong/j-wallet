@@ -90,7 +90,7 @@ module Jwallet
 
         def settings
           { lanes: Integer(ENV.fetch("GROUP_LANES", "2")), most: Integer(ENV.fetch("GROUP_MOST", "256")),
-            target: Float(ENV.fetch("GROUP_SECONDS", "0.3")) }
+            target: Float(ENV.fetch("GROUP_SECONDS", "0.6")) }
         end
       end
 
@@ -99,7 +99,7 @@ module Jwallet
 
       attr_reader :limit
 
-      def initialize(name: :work, lanes: 2, most: 256, least: 8, target: 0.3, key: nil, &work)
+      def initialize(name: :work, lanes: 2, most: 256, least: 8, target: 0.6, key: nil, &work)
         @name = name
         @lanes = lanes
         @least = least

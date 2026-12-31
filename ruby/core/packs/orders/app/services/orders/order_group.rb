@@ -73,7 +73,7 @@ module Orders
     end
 
     def row(request, now)
-      { id: SecureRandom.uuid, **request.to_h.slice(:merchant_id, :intent, :merchant_reference, :return_url),
+      { id: Jwallet::Shared::Ids.fresh, **request.to_h.slice(:merchant_id, :intent, :merchant_reference, :return_url),
         amount: request.amount.amount_minor, currency: request.amount.currency, created_at: now, **FILLED }
     end
 

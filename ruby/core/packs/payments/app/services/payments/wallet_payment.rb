@@ -82,7 +82,7 @@ module Payments
       visit = Rewards.visit!(@db, order:, merchant:, buyer_id: wallet[:owner_id], use: reward)
       paid = amount - reward
       fee = Payments.fee_for(paid, merchant, method: "WALLET")
-      payment_id = SecureRandom.uuid
+      payment_id = Jwallet::Shared::Ids.fresh
 
       # The order is locked and CREATED, so completing it first cannot fail
       # later; the payment row and its event go in the journal's statement.

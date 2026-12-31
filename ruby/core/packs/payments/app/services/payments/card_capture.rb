@@ -24,7 +24,7 @@ module Payments
       fee = Payments.fee_for(amount, merchant, method: "CARD")
       reward = attempt[:reward_amount]
       visit = Rewards.visit!(db, order:, merchant:, buyer_id: attempt[:buyer_id], held: reward)
-      payment_id = SecureRandom.uuid
+      payment_id = Jwallet::Shared::Ids.fresh
 
       journal_id = Ledger.post(db, kind: "card_capture", reference_type: "payments.payment", reference_id: payment_id,
                                    currency:, entries: entries(db, merchant[:id], amount, fee, currency))
@@ -48,7 +48,7 @@ module Payments
     # The reward's part is a payment of its own, so the card's is always what
     # Stripe charged. No fee is charged on it.
     def pay_with_reward(db, order, amount)
-      id = SecureRandom.uuid
+      id = Jwallet::Shared::Ids.fresh
       merchant_id, currency = order.values_at(:merchant_id, :currency)
       Ledger.post(db, kind: "payment_from_reward", reference_type: "payments.payment", reference_id: id, currency:,
                       entries: [[Rewards.account(db, merchant_id, currency), -amount],

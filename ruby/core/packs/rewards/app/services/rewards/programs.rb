@@ -17,11 +17,17 @@ module Rewards
     def find(db, id)
       @lock.synchronize { @kept[id] } || begin
         row = db[PROGRAMS].where(id:).first or return
-        @lock.synchronize do
-          @kept.clear if @kept.size >= MAX_KEPT
-          @kept[id] = row.freeze
-        end
+        keep(id => row).fetch(id)
       end
+    end
+
+    # {merchant id => its program or nil}, for many merchant rows in at most one read.
+    def active_all(db, merchants)
+      ids = merchants.to_h { it.values_at(:id, :rewards_program_id) }
+      known = @lock.synchronize { @kept.slice(*ids.values) }
+      unknown = ids.values.compact.uniq - known.keys
+      known = known.merge(keep(Jwallet::Shared::Bulk.find(db, PROGRAMS, unknown))) if unknown.any?
+      ids.transform_values { known[it] }
     end
 
     def set(db, merchant_id:, actor:, terms:)
@@ -47,6 +53,15 @@ module Rewards
         db[Merchants::TABLE].where(id: merchant_id).update(rewards_program_id: nil)
       end
       nil
+    end
+
+    def keep(rows)
+      rows.each_value(&:freeze)
+      @lock.synchronize do
+        @kept.clear if @kept.size + rows.size > MAX_KEPT
+        @kept.update(rows)
+      end
+      rows
     end
 
     # What a card of stamps costs: the visits before the free one.
@@ -92,6 +107,6 @@ module Rewards
 
       raise InvalidRequest, "#{name} must be between #{range.min} and #{range.max}"
     end
-    private_class_method :lock_active, :close, :check!, :check_stamps!, :check_cashback!, :within!
+    private_class_method :keep, :lock_active, :close, :check!, :check_stamps!, :check_cashback!, :within!
   end
 end

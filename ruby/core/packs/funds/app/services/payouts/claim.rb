@@ -54,7 +54,7 @@ module Payouts
     # fields: the payout's own columns. gross covers amount and fee.
     def take(gross:, fee:, **fields)
       components, remainder = unclaimed.covering(gross)
-      id = SecureRandom.uuid
+      id = Jwallet::Shared::Ids.fresh
       in_transit = Accounts.in_transit(@db, @merchant_id, @currency)
       journal_id = post(id, "payout_initiated", [[available, -gross - remainder], [in_transit, gross + remainder]])
       back = post(id, "payout_remainder", [[in_transit, -remainder], [available, remainder]]) if remainder.positive?

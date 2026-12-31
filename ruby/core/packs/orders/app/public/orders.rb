@@ -81,7 +81,7 @@ module Orders
                     stock: {}, lines: nil, prepaid_kind: nil)
     Jwallet::Shared::Db.require_transaction!(db)
     merchant = Merchants.lock_payable!(db, merchant_id)
-    order = db[TABLE].returning.insert(id: SecureRandom.uuid, merchant_id: merchant[:id], intent:,
+    order = db[TABLE].returning.insert(id: Jwallet::Shared::Ids.fresh, merchant_id: merchant[:id], intent:,
                                        amount: amount.amount_minor, currency: amount.currency, merchant_reference:,
                                        return_url:, payment_link_id:, pay_before:, location_id:,
                                        tip_amount: tip, subscription_charge_id:, invoice_id:, prepaid_kind:,
