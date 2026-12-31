@@ -71,8 +71,7 @@ RSpec.describe Wallet, :db do
     end
 
     it "stops after so many movements and says where it got to" do
-      stub_const("Wallet::Search::STEP", 1)
-      stub_const("Wallet::Search::REACH", 2)
+      stub_const("Wallet::Search::STEPS", [1, 1])
       page = find(kinds: %i[test_funds])
       expect([page.entries, page.next_cursor.nil?]).to eq([[], false])
       expect(find(kinds: %i[test_funds], cursor: page.next_cursor).entries.size).to eq(1)

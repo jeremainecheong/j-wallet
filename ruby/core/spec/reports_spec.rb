@@ -186,6 +186,79 @@ RSpec.describe Reports, :db do
     expect(whole[:totals]).to include(orders: 12)
   end
 
+  describe "today" do
+    # Where it is about noon now, so that today has hours that are over.
+    let(:zone) { format("Etc/GMT%+d", Time.now.utc.hour - 12) }
+    let(:kept) { db[described_class::HOURS].where(merchant_id: shop, day: today) }
+
+    def rollup = db[described_class::SHOPS].where(merchant_id: shop)
+
+    # The shops of other tests come first when they were never worked out.
+    def sweep_all = 20.times { break if described_class.sweep(db, seconds: 10).zero? }
+
+    it "adds up the hours that are over once, and only the rest each time" do
+      sold = at(0, "03:00") { sell_basket({ kind: "SALE", name: "Tea", quantity: 2, amount: 10_00 }) }
+      at(0, "04:00") { sell(3_00) }
+      expect(whole[:totals]).to include(orders: 2)
+      expect(kept.select_order_map(:hour)).to eq([3, 4])
+
+      sell(7_00)
+      refund(sold)
+      now = whole
+      expect(now[:totals]).to include(orders: 3, refunds: 10_89)
+      expect(kept.count).to eq(2)
+      rollup.delete
+      expect(whole).to eq(now)
+    end
+
+    it "throws the hours away when the day is made whole" do
+      at(0, "03:00") { sell(3_00) }
+      whole
+      rollup.update(built_through: today - 2)
+      expect(whole[:totals]).to include(sales: 3_00)
+      expect(kept.sum(:gross)).to eq(3_00)
+    end
+
+    it "makes the hours before anybody asks where the reports are read" do
+      at(0, "03:00") { sell(3_00) }
+      whole
+      hour = rollup.get(:today_to)
+      rollup.update(today_to: hour - 7_200, updated_at: Time.at(0))
+      sweep_all
+      expect(rollup.get(:today_to)).to eq(hour)
+      rollup.update(today_to: hour - 7_200, updated_at: Time.at(0), read_at: Time.now - 100_000)
+      sweep_all
+      expect(rollup.get(:today_to)).to eq(hour - 7_200)
+    end
+  end
+
+  it "leaves a shop to whoever is working it out, unless they never come back" do
+    at(3) { sell(10_00) }
+    row = db[described_class::SHOPS].where(merchant_id: shop)
+    db[described_class::SHOPS].insert(merchant_id: shop, time_zone: "UTC", version: 0, taken_by: key,
+                                      taken_until: Sequel.lit("now() + INTERVAL '1 minute'"))
+    expect(described_class::Rollup.new(db, shop).call(seconds: 5)).to be(false)
+    expect(row.get(:built_through)).to be_nil
+
+    row.update(taken_until: Sequel.lit("now() - INTERVAL '1 second'"))
+    expect(described_class::Rollup.new(db, shop).call(seconds: 5)).to be(true)
+    expect(row.get(%i[taken_by taken_until])).to eq([nil, nil])
+  end
+
+  it "goes on by itself until every day is worked out, however many steps that takes" do
+    stub_const("Reports::Rollup::CHANGES", 2)
+    [9, 7, 4, 2].each { |days| at(days) { 2.times { sell(1_00) } } }
+    expect(described_class::Rollup.new(db, shop).call(seconds: 60)).to be(true)
+    expect(whole[:totals]).to include(sales: 8_00)
+  end
+
+  it "says there is more to do when a shop takes longer than a turn" do
+    stub_const("Reports::Rollup::CHANGES", 2)
+    [9, 5].each { |days| at(days) { 2.times { sell(1_00) } } }
+    expect(described_class::Rollup.new(db, shop).call(seconds: 0)).to be_nil
+    expect(described_class::Rollup.new(db, shop).call(seconds: 60)).to be(true)
+  end
+
   it "works out finished days before anybody asks" do
     at(3) { sell(5_00) }
     expect(described_class.sweep(db, seconds: 0.5)).to be_positive

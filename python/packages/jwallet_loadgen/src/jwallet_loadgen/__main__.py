@@ -32,9 +32,9 @@ from jwallet_common import runtime
 from . import (
     edge,
     fuzz,
-    history,
     looking_back,
     nemesis,
+    nightly,
     probe,
     ramp,
     report,
@@ -155,16 +155,17 @@ def main(argv: list[str] | None = None) -> int:
     p_ramp.add_argument("--json", type=Path)
 
     p_hist = sub.add_parser("history", help="fill an empty database with years of books (test/load/README.md)")
-    p_hist.add_argument("--buyers", type=int, default=history.Size.buyers)
-    p_hist.add_argument("--sales", type=int, default=history.Size.sales)
-    p_hist.add_argument("--shops", type=int, default=history.Size.shops)
-    p_hist.add_argument("--transfers", type=int, default=history.Size.transfers)
-    p_hist.add_argument("--days", type=int, default=history.Size.days)
-    p_hist.add_argument("--threads", type=int, default=4)
+    p_hist.add_argument("--buyers", type=int, default=2_000_000)
+    p_hist.add_argument("--sales", type=int, default=40_000_000)
+    p_hist.add_argument("--shops", type=int, default=20_000)
+    p_hist.add_argument("--transfers", type=int, default=3_000_000)
+    p_hist.add_argument("--days", type=int, default=730)
     p_hist.add_argument("--host", default="127.0.0.1", help="this machine, as the database server sees it")
     p_hist.add_argument("--books", type=Path, required=True, help="write who to sign in as here")
     p_books = sub.add_parser("books", help="add up the whole ledger: does every journal and every balance agree?")
-    for p in (p_hist, p_books):
+    p_night = sub.add_parser("nightly", help="do and time the work nobody waits for, until nothing is left of it")
+    p_night.add_argument("--minutes", type=float, default=120, help="at most, for each job")
+    for p in (p_hist, p_books, p_night):
         p.add_argument("--edge", default=os.environ.get("LOADGEN_EDGE_URL", "http://127.0.0.1:3001"))
         p.add_argument("--target", default=os.environ.get("CORE_GRPC_TARGET", "localhost:50051"))
         p.add_argument("--db", default=os.environ.get("LOADGEN_DATABASE_URL") or os.environ.get("ADMIN_DATABASE_URL"))
@@ -181,9 +182,13 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "history":
+        from . import history  # numpy, which nothing else here needs
+
         size = history.Size(args.buyers, args.sales, args.shops, args.transfers, args.days)
-        history.run(Core(args.target), edge.Edge(args.edge), args.db, size, args.host, args.threads, args.books)
+        history.run(Core(args.target), edge.Edge(args.edge), args.db, size, args.host, args.books)
         return 0
+    if args.command == "nightly":
+        return 0 if nightly.run(Core(args.target), args.minutes) else 1
     if args.command == "books":
         with verify.connect(args.db) as conn:
             problems = verify.ledger_problems(conn)

@@ -162,7 +162,7 @@ Two questions: can the design go wrong in any order of events, and does the real
 | Moving a busy shop to another database, 8 times | 0 of 3,938 requests failed. Closed for at most 0.44 seconds |
 | Twice the traffic one machine can carry | Payments go first. Others hear "try again" within 0.9 seconds |
 | Random payments, refunds and lost answers against a second set of books | The two agree to the cent |
-| 20 million payments and 87 million ledger lines | Paying stays inside its target. Some pages of the very largest shop do not |
+| 44 million payments and 202 million ledger lines | Paying takes 112 ms, inside its target. Some pages of the very largest shop miss theirs |
 
 These are measurements from one 4-core machine, repeatable with `make`. The [scorecard](docs/scorecard.md) has all of them,
 including what missed its target and what is not proven yet.

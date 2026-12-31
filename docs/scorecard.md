@@ -87,52 +87,65 @@ within this table only:
 is now about 2.8 ms of processor time for a payment. These numbers are for core alone. Over HTTP the highest load is set by the mix of pages and
 payments, below.
 
-## With millions of customers and payments
+## With years of business in the books
 
-The speeds above are of a small database. These are with two years of business in the books: 2 million customers,
-20,000 shops, 20 million payments, 3 million transfers and 87 million ledger lines. One shop has a tenth of all sales,
-2 million payments from 59,000 customers. The shop pages are that shop's. `jwallet-loadgen history`, `test/load/README.md`
+The speeds above are of a small database. These are with two years of business in it, 30 December 2026: 2.2 million customers,
+20,000 shops, 44 million payments, 3.3 million transfers and **202,246,298 ledger lines**. The hundreds of millions are the
+ledger's lines, not payments: a payment writes three of them, and top-ups, releases and payouts write the rest. The books are invented, but
+shaped like real ones: shops of different trades with their own prices, hours and seasons, regulars, refunds, disputes and stamp cards.
+The biggest shop has 2.2 million sales, and the shop pages below are that shop's. `jwallet-loadgen history`, `test/load/README.md`
+
+One machine with 4 processors and 16 GB ran the database, the services and the load. This is the third of three rounds, so what is asked for often was in memory.
 
 | what people wait for, 8 asking at once | target: median / 99% | measured: median / 99% |
 |---|---|---|
-| The wallet home screen | 90 / 250 ms | 48 / 88 ms |
-| Paying from the wallet | 160 / 350 ms | 133 / 269 ms |
-| Sending money | 120 / 300 ms | 72 / 186 ms |
-| Opening a checkout link; a shop creating an order | 50 / 120; 65 / 160 ms | 36 / 60; 26 / 46 ms |
-| Paying out instantly; the till: the customer pays | 250 / 600; 240 / 500 ms | 143 / 184; 162 / 283 ms |
-| A shop's list of 100 sales; its balance | 85 / 180; 32 / 90 ms | 53 / 100; 16 / 38 ms |
+| The wallet home screen | 90 / 250 ms | 73 / 112 ms |
+| Paying from the wallet | 160 / 350 ms | 112 / 211 ms |
+| Sending money | 120 / 300 ms | 107 / 247 ms |
+| Opening a checkout link; a shop creating an order | 50 / 120; 65 / 160 ms | 48 / 77; 23 / 37 ms |
+| Paying out instantly; the till: the customer pays | 250 / 600; 240 / 500 ms | 164 / 391; 141 / 213 ms |
+| A shop's list of 100 sales; its balance | 85 / 180; 32 / 90 ms | 48 / 80; 18 / 31 ms |
+| Finding one of the biggest shop's 361,594 customers | 135 / 300 ms | 54 / 97 ms |
 | Everything else around the till, the online store and subscriptions | as above | all within their targets |
-| Searching the longest history a buyer can look through | 450 / 650 ms | **1,248 / 1,457 ms**, 366 ms alone. It looks through 2,000 payments and never more |
-| A buyer's spending by month | 115 / 280 ms | **170 / 342 ms**, 63 ms alone |
-| A shop's payouts, 100 of them | 25 / 60 ms | **76 / 148 ms**, 16 ms alone |
-| One payout, 17,487 sales in it | 350 / 800 ms for 1,000 sales | **2,445 / 2,876 ms**. It grows with that payout's sales and nothing else |
-| A month's sales report, after a day of about 7,000 sales | 800 / 1,700 ms for 600 | **3,696 / 4,192 ms**. Finished days are ready; today is added up while they wait |
-| Its rewards page, on the same day | 120 / 250 ms | **244 / 2,513 ms**, for the same reason |
-| Its customers | 135 / 340 ms | **1,659 / 3,198 ms**, about half a second alone |
+| The biggest shop's customers | 135 / 340 ms | 61 / **1,627 ms**. Once a minute one reader waits while the figures are made again. The very first time, with 8 at once, it took 6.3 s |
+| Its rewards desk | 120 / 250 ms | 104 / **412 ms** |
+| Its payouts, 100 of them | 25 / 60 ms | **46 / 86 ms** |
+| One payout of 10,728 lines | 350 / 800 ms for 1,000 sales | **355** / 781 ms. The first look at it took 5.4 s; its summary is then kept |
+| A month's sales report beside the month before | 800 / 1,700 ms | **3,172 / 4,244 ms**, about 440 ms alone. The last hour and half a day of the other month are added up while they wait |
+| Searching the longest history a buyer can look through | 450 / 650 ms | **1,207 / 1,552 ms**, about 450 ms alone. It looks through 2,000 payments and never more |
+| Spending by month, for somebody with 5,509 purchases in half a year | 115 / 280 ms | **598 / 1,215 ms**, about 170 ms alone and 45 ms for other customers |
 
-Not timed here: telling a shop's server about a payment. Paying takes about 30% longer than with a small database, and
-stays inside its target. What is over its target is about one very busy
-shop or person, or eight people asking for the same heavy page at once.
+26 of the 33 pages and actions are inside their targets, all of those that take or send money among them. The 7 that are not
+belong to one very big shop or one very busy person. In the round right after a restart, the slowest 1% of wallet home screens took 520 ms, because nothing was in memory yet.
 
-| work nobody waits for | before | now |
-|---|---|---|
-| The daily release of money to all 20,000 shops | gave up | 6 minutes, and half a second when run again |
-| Sales reports: finished days for every shop | 11 new shops a quarter of an hour, so it never caught up | It goes on until it is done |
-| Counting each shop's sales for its bill | a shop with two years to count held everybody up | Three months at a time, 30 seconds in all for that shop |
-| Checking that every balance and journal adds up | gave up | 2 minutes 23 seconds |
-| All of a day's database changes at once | not tried | 7 minutes |
+Not timed here: telling a shop's server about a payment.
 
-Filling the books found faults that no small test shows, all fixed: pages and jobs that read a whole table, a new
-shop's first payments failing, people who join the same plan at the same moment being turned away, and adding
-somebody to the staff failing when the database asked for the work to be done again. `make check-queries` now refuses
-a query that reads a whole table before it is merged.
+| work nobody waits for | measured |
+|---|---|
+| Filling the books, with the database's own statistics | 89 minutes, 48 GB on disk |
+| Adding up every balance and every journal | 6 minutes 47 seconds. All of them match to the cent, and did again after three rounds of the payments above |
+| The daily release of money, to the 14,624 shops that had some coming | 13 minutes 27 seconds |
+| Two years of reports for the biggest shop, once | 9 minutes |
+| Its customer list, from 2.2 million sales, once | 42 minutes, with other tests running beside it |
 
-Then 99,245 payments at 200 shops and 423,674 transfers went through on top of those books, in 80 minutes and both at
+Reports and customer lists were made for the shops that were timed, not for all 20,000, which would not have fitted on this disk.
+
+What had to be fixed at this size:
+
+- **A report job that gave up.** A transaction that had read tens of thousands of lines was started over whenever anybody wrote near one of them, five
+  times, and then failed. It now reads first, a moment in the past, and saves in a short transaction.
+- **The ledger's size.** A line's id now follows from its journal's id, so that it takes almost no room of its own: 28% less disk for the ledger, in the product too.
+- **Pages that counted everything each time:** the customers of a big shop, a payout's summary, the hours of today that are over, and a shop's
+  whole month just to show its rates.
+- **Customers opened for the first time by several people at once** all counted the same 2 million visits and all failed. Now one counts and the others wait for it.
+
+An earlier set of 20 million payments found pages and jobs that read a whole table, a new shop's first payments failing, and people who join the same plan
+at the same moment being turned away. `make check-queries` has since refused a query that reads a whole table before it is merged.
+
+Then 99,245 payments at 200 shops and 423,674 transfers went through on top of that earlier set, in 80 minutes and both at
 once (`jwallet-loadgen run --scenarios many-shops`). None failed, 43,971 more transfers were declined because the
 wallet was short, as they should be, and every wallet and every shop held to the cent what the
-requests added up to, and so did the 20 million payments that were there before. That is half a million, not a few
-million: at about 115 a second in all, with other tests running beside it for part of the time, three
-million would take this machine about seven hours.
+requests added up to, and so did the 20 million payments that were there before. This was not repeated on the larger set.
 
 **What one machine proves, and what it does not.** It proves that the money is right, and that each page reads only
 what it needs, because that does not depend on the machine. It cannot show more than about 200 transfers a second,

@@ -25,10 +25,10 @@ module Jwallet
           %w[record_bank_account run_bank_topup_sweep] => %w[orchestrator]
         },
         "BillingService" => {
-          %w[list_plans get_billing list_billing_invoices set_merchant_rates] => %w[edge_api],
+          %w[list_plans get_billing get_merchant_rates list_billing_invoices set_merchant_rates] => %w[edge_api],
           %w[get_plan_change get_billing_refs record_billing_customer record_checkout_session apply_subscription_snapshot
-             apply_invoice_snapshot list_usage_charges record_usage_charge list_accounts_to_sync
-             roll_up_usage] => %w[orchestrator]
+             apply_invoice_snapshot list_usage_charges record_usage_charge list_accounts_to_sync] => %w[orchestrator],
+          %w[roll_up_usage] => %w[orchestrator loadgen]
         },
         "BuyersService" => {
           %w[start_sign_in verify_sign_in get_buyer_account find_buyer_by_email sign_out_everywhere
@@ -203,7 +203,8 @@ module Jwallet
         "ReportsService" => {
           %w[get_sales_report get_statement get_journal get_books save_books get_report_emails set_report_emails
              list_report_entries get_report_calendar set_report_time_zone] => %w[edge_api],
-          %w[build_reports send_report_emails] => %w[orchestrator]
+          %w[build_reports] => %w[orchestrator loadgen],
+          %w[send_report_emails] => %w[orchestrator]
         },
         "TaxService" => {
           %w[get_tax_settings update_tax_settings save_tax_rate archive_tax_rate] => %w[edge_api]

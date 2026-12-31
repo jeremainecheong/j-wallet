@@ -12,6 +12,8 @@ service BillingService {
   rpc ListPlans(ListPlansRequest) returns (ListPlansResponse);
   // Opens the merchant's billing account on the free plan if it has none.
   rpc GetBilling(GetBillingRequest) returns (Billing);
+  // What one shop pays per payment, without counting its usage as GetBilling does.
+  rpc GetMerchantRates(GetMerchantRatesRequest) returns (Rates);
   rpc ListBillingInvoices(ListBillingInvoicesRequest) returns (ListBillingInvoicesResponse);
   // Rates agreed with one merchant. Unset rates go back to the plan's.
   rpc SetMerchantRates(SetMerchantRatesRequest) returns (Rates);
@@ -129,6 +131,10 @@ message ListPlansResponse {
 }
 
 message GetBillingRequest {
+  string merchant_id = 1;
+}
+
+message GetMerchantRatesRequest {
   string merchant_id = 1;
 }
 

@@ -2,9 +2,9 @@
 
 # Reports: what a shop's sales came to, by the shop's own clock.
 #
-# Every figure is worked out from the ledger: finished days once, into the
-# reports schema, and today each time somebody asks, by the same sums. Money
-# never waits for a report, and a report never disagrees with the balance.
+# Every figure is worked out from the ledger: finished days and hours once, into
+# the reports schema, and the last hour each time somebody asks, by the same
+# sums. Money never waits for a report, and a report never disagrees with the balance.
 module Reports
   SHOPS = Sequel[:reports][:shops]
   HOURS = Sequel[:reports][:hours]
@@ -100,12 +100,12 @@ module Reports
   end
 
   # Works out the finished days of shops that are behind, the ones longest
-  # behind first, for up to the given seconds. Returns how many it brought up to date.
+  # behind first, for up to the given seconds. Returns how many it worked at: 0 when nothing is left to do.
   def sweep(db, seconds: 20.0)
     stop_at = Process.clock_gettime(Process::CLOCK_MONOTONIC) + seconds
-    db.fetch(BEHIND_SQL).select_map(:id).count do |merchant_id|
+    db.fetch(BEHIND_SQL).all.count do |shop|
       left = stop_at - Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      left.positive? && Rollup.new(db, merchant_id).call(seconds: left)
+      left.positive? && Rollup.new(db, shop[:id], hours: shop[:watched]).call(seconds: left) != false
     end
   end
 
@@ -119,10 +119,13 @@ module Reports
     db.fetch(DIFFERENCES_SQL, merchant_id:, ends:, through: state[:built_through]).all
   end
 
+  # Shops whose reports were read since yesterday also have today's hours made for them.
   BEHIND_SQL = <<~SQL.freeze
-    SELECT m.id FROM onboarding.merchants AS m LEFT JOIN reports.shops AS s ON s.merchant_id = m.id
+    SELECT m.id, COALESCE(s.read_at > now() - INTERVAL '1 day', false) AS watched
+      FROM onboarding.merchants AS m LEFT JOIN reports.shops AS s ON s.merchant_id = m.id
      WHERE (s.merchant_id IS NULL OR s.built_through IS NULL OR s.time_zone <> m.time_zone OR s.version <> #{Rollup::VERSION}
-            OR s.built_through < ((now() - INTERVAL '#{Rollup::SETTLE}') AT TIME ZONE m.time_zone)::DATE - 1)
+            OR s.built_through < ((now() - INTERVAL '#{Rollup::SETTLE}') AT TIME ZONE m.time_zone)::DATE - 1
+            OR (s.read_at > now() - INTERVAL '1 day' AND s.today_to < now() - INTERVAL '75 minutes'))
        AND EXISTS (SELECT 1 FROM ledger.ledger_accounts AS a WHERE a.owner_type = 'merchant' AND a.owner_id = m.id)
      ORDER BY s.updated_at NULLS FIRST LIMIT 500
   SQL
@@ -149,7 +152,7 @@ module Reports
 
   # Brings the shop up to date if that is quick, and says how far it got.
   def ready(db, merchant_id)
-    Rollup.new(db, merchant_id).call(seconds: READER_SECONDS)
+    Rollup.new(db, merchant_id, read: true).call(seconds: READER_SECONDS)
     Rollup.state(db, merchant_id)
   end
 

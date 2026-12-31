@@ -97,11 +97,11 @@ module Reports
     SQL
     HOURS = "WITH #{EVENTS} #{HOURLY}".freeze
 
-    ACCOUNTS = <<~SQL.freeze
-      WITH #{MOVES}
+    CHANGED = <<~SQL
       SELECT (created_at AT TIME ZONE :zone)::DATE AS day, currency, purpose, sum(amount)::INT8 AS change
         FROM moves GROUP BY 1, 2, 3 HAVING sum(amount) <> 0
     SQL
+    ACCOUNTS = "WITH #{MOVES} #{CHANGED}".freeze
 
     # The lines of the orders in `sums` (order_id, taken), as paid. An order
     # captured for less than it was made for has its lines cut in proportion:
@@ -182,6 +182,9 @@ module Reports
 
     ITEMIZED = "(#{SOLD}) UNION ALL (#{REFUNDED})".freeze
     ITEMS = "WITH #{EVENTS} #{ITEMIZED}".freeze
+
+    # The rows of each table, from the events of a statement that has gathered them.
+    SHARED = { hours: HOURLY, items: ITEMIZED, accounts: CHANGED }.freeze
 
     # One row per event, for a file of every transaction.
     ENTRIES = <<~SQL.freeze

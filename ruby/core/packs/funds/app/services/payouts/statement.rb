@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "json"
+
 module Payouts
   # What a payout is made of, as its owner thinks of it: the sales, fees,
   # refunds, disputes and reserves behind it, adding up to the cent.
@@ -19,6 +21,9 @@ module Payouts
   class Statement
     DEFAULT_LIMIT = 100
     MAX_LIMIT = 1000
+    SUMMARIES = Sequel[:funds][:payout_summaries]
+    # Lines from which on a summary is worth keeping.
+    MANY = 500
 
     # The payout's own postings on the balance: what it took, and what it gave
     # back. One lookup per journal; joining on IN (three columns) would read
@@ -152,7 +157,7 @@ module Payouts
 
     # Signed minor units that add up to the payout, and how many lines there are.
     def summary(payout)
-      rows = @db.fetch(SUMMARY_SQL, payout_id: payout[:id]).all.to_h { [it[:type], it] }
+      rows = types(payout).to_h { [it[:type], it] }
       parts = PARTS.transform_values { |types| rows.values_at(*types).compact.sum { it[:net] } }
       fees = rows.values.sum { it[:fee] }
       {
@@ -175,6 +180,22 @@ module Payouts
     end
 
     private
+
+    # The summary by type. What a payout claimed never changes, so that of a
+    # large one is kept after it was first added up. Only its own fee and what
+    # it gave back can still come, and made_with says which of them were in.
+    def types(payout)
+      made_with = payout.values_at(:fee, :remainder_journal_id, :waive_journal_id).join(" ")
+      kept = @db[SUMMARIES].where(payout_id: payout[:id], made_with:).get(:types)
+      return JSON.parse(kept, symbolize_names: true) if kept
+
+      rows = @db.fetch(SUMMARY_SQL, payout_id: payout[:id]).all
+      if rows.sum { it[:count] } >= MANY
+        row = { made_with:, types: rows.to_json }
+        @db[SUMMARIES].insert_conflict(target: :payout_id, update: row).insert(payout_id: payout[:id], **row)
+      end
+      rows
+    end
 
     def cursor(payout, id)
       at = @db.fetch(CURSOR_SQL, id:, payout_id: payout[:id]).get(:created_at) if Jwallet::Shared::Ids.uuid?(id)

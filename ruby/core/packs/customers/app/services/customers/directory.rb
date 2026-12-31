@@ -8,32 +8,17 @@ module Customers
     MAX_PAGE = 100
     # Names are encrypted, so a search reads the contacts it looks through.
     MAX_SEARCHED = 5_000
-    WEEKS = 12
-
-    # By number, counted from the first. Each customer's visits of a week are put together before
-    # anything else is done with them, because a busy shop has several times as many visits as customers.
-    WEEKS_SQL = <<~SQL
-      SELECT week, count(*) AS customers, count(*) FILTER (WHERE c.first_visit_at < v.last) AS returning
-        FROM (SELECT buyer_id, floor((extract(epoch FROM at) - extract(epoch FROM :since::TIMESTAMPTZ)) / 604800)::INT8 AS week,
-                     max(at) AS last
-                FROM customers.visits WHERE merchant_id = :merchant_id AND at >= :since AND kept GROUP BY 1, 2) AS v
-        JOIN customers.customers c ON c.merchant_id = :merchant_id AND c.buyer_id = v.buyer_id
-       GROUP BY 1
-    SQL
-
-    MONTH_SQL = <<~SQL
-      SELECT count(DISTINCT buyer_id) FROM customers.visits WHERE merchant_id = :merchant_id AND at > now() - INTERVAL '30 days' AND kept
-    SQL
 
     # contacts: whether the reader may see who the customers are.
     def initialize(db, merchant_id, contacts: true)
       @db = db
       @contacts = contacts
-      @merchant_id = Merchants.find!(db, merchant_id)[:id]
+      @merchant = Merchants.find!(db, merchant_id)
+      @merchant_id = @merchant[:id]
       @lapsed_days = Customers.lapsed_days(db, @merchant_id)
     end
 
-    # {people:, has_more:, total:, lapsed_days:, groups: {name => {count:, agreed:, reachable:}}, month:, weeks:}.
+    # {people:, has_more:, lapsed_days:} and Figures.
     # group narrows to one of Groups::ALL; query finds a code, and a name or
     # email of those who share theirs.
     def page(group: nil, query: nil, sort: nil, limit: 25, offset: 0)
@@ -44,18 +29,11 @@ module Customers
       column = SORTS.fetch(sort || "RECENT") { raise InvalidRequest, "sort must be one of #{SORTS.keys.join(', ')}" }
       found = narrowed(group, query)
       rows = found.reverse(column, :id).limit(limit + 1, offset).all
-      groups = counts
-      { people: with_contacts(rows.first(limit)), has_more: rows.size > limit, total: groups.each_value.sum { it[:count] },
-        groups:, lapsed_days: @lapsed_days, month: @db.fetch(MONTH_SQL, merchant_id: @merchant_id).get, weeks: }
+      { people: with_contacts(rows.first(limit)), has_more: rows.size > limit, lapsed_days: @lapsed_days,
+        **Figures.new(@db, @merchant, @lapsed_days).call }
     end
 
-    # Of each group, how many there are, may be written to, and can be now.
-    def counts
-      yes = ->(column) { Sequel.function(:count).*.filter(column) }
-      rows = people.group(:group).select(:group, Sequel.function(:count).*.as(:count), yes[:messages].as(:agreed),
-                                         yes[:reachable].as(:reachable)).as_hash(:group)
-      Groups::ALL.to_h { |name| [name, rows.fetch(name, { count: 0, agreed: 0, reachable: 0 }).except(:group)] }
-    end
+    def counts = Figures.counts(@db, @merchant_id, @lapsed_days)
 
     def person(customer_id)
       row = people.where(id: row!(customer_id)[:id]).first or raise NotFound, "customer #{customer_id} not found"
@@ -82,7 +60,14 @@ module Customers
       query = query.to_s.strip.downcase
       return scope if query.empty?
 
-      scope.where(Sequel.expr(code: query.upcase) | Sequel.expr(buyer_id: matching_contacts(query)))
+      scope.where(id: matching(query))
+    end
+
+    # Found first, by code and by person, so that nobody else's row is read.
+    def matching(query)
+      own = @db[PEOPLE].where(merchant_id: @merchant_id)
+      buyers = matching_contacts(query)
+      own.where(code: query.upcase).select_map(:id) | (buyers.empty? ? [] : own.where(buyer_id: buyers).select_map(:id))
     end
 
     def matching_contacts(query)
@@ -111,16 +96,6 @@ module Customers
                           .reverse(Sequel[:m][:sent_at]).limit(50)
                           .select(*%i[id sent_at].map { Sequel[:m][it] }, *%i[title body kind].map { Sequel[:g][it] },
                                   followed).all
-    end
-
-    def weeks
-      today = Time.now.utc.to_date
-      first = today - (today.cwday - 1) - (7 * (WEEKS - 1))
-      found = @db.fetch(WEEKS_SQL, merchant_id: @merchant_id,
-                                   since: Time.utc(first.year, first.month, first.day)).as_hash(:week)
-      Array.new(WEEKS) do |i|
-        found.fetch(i, { customers: 0, returning: 0 }).except(:week).merge(starts_on: first + (7 * i))
-      end
     end
   end
 end

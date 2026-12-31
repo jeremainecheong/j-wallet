@@ -30,10 +30,11 @@ module Ledger
   # made inside the transaction's block, never outside it.
   class Book
     SHARDS = 16
+    MOST_LINES = 0x10000 # see line_id
     POOL = ShardPool.new(SHARDS)
     BULK = Jwallet::Shared::Bulk
     JOURNAL = { id: "UUID", kind: "STRING", reference_type: "STRING", reference_id: "UUID" }.freeze
-    POSTING = { journal_id: "UUID", ledger_account_id: "UUID", amount: "INT8", currency: "STRING" }.freeze
+    POSTING = { id: "UUID", journal_id: "UUID", ledger_account_id: "UUID", amount: "INT8", currency: "STRING" }.freeze
 
     def initialize(db, shard: rand(SHARDS))
       Jwallet::Shared::Db.require_transaction!(db)
@@ -85,7 +86,7 @@ module Ledger
 
       id = SecureRandom.uuid
       @journals << [id, kind, reference_type, reference_id]
-      entries.each { |account, amount| @postings << [id, account, amount, currency] }
+      entries.each_with_index { |(account, amount), line| @postings << [Book.line_id(id, line), id, account, amount, currency] }
       deltas.each { |account, delta| @changes[account] += delta }
       id
     end
@@ -99,9 +100,15 @@ module Ledger
                               *also, balances_sql(floored), shards_sql(sharded)])
     end
 
+    # A posting's id is its journal's with the number of the line at the end. It
+    # always stands beside the journal's, so on disk it takes next to nothing,
+    # where a random one is a quarter of the ledger's size.
+    def self.line_id(journal_id, line) = "#{journal_id[0, 32]}#{format('%04x', line)}"
+
     def self.normalise(entries)
       entries = entries.map { |account, amount| [account.to_s, Integer(amount)] }
       raise UnbalancedJournal, "a journal needs at least two postings" if entries.size < 2
+      raise ArgumentError, "a journal has at most #{MOST_LINES} postings" if entries.size > MOST_LINES
       raise UnbalancedJournal, "a posting cannot be zero" if entries.any? { |_, amount| amount.zero? }
       raise UnbalancedJournal, "postings sum to #{entries.sum(&:last)}, not zero" unless entries.sum(&:last).zero?
 

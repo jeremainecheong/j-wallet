@@ -59,6 +59,8 @@ module Jwallet
         end
       end
 
+      def get_merchant_rates(request, _call) = handle { rates(::Billing.rates(@db, request.merchant_id)) }
+
       def get_billing_refs(request, _call) = handle { refs(::Billing.stripe_refs(@db, request.account_id)) }
 
       def record_billing_customer(request, _call)

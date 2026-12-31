@@ -45,6 +45,22 @@ RSpec.describe Payouts::Statement, :db do
       "created" => Time.now.to_i, "balance_transactions" => [{ "id" => "txn_w", "amount" => -amount, "fee" => 1_500 }] }
   end
 
+  it "keeps the summary of a large payout, until the payout itself gives something back" do
+    stub_const("Payouts::Statement::MANY", 2)
+    3.times { pay(1_000) }
+    release
+    paid_out = payout
+    first = summary(paid_out)
+    expect(first).to include("payments_minor" => 3_000, "fees_minor" => -87, "payment_count" => 3)
+
+    kept = db[described_class::SUMMARIES].where(payout_id: paid_out["payout_id"])
+    expect(kept.count).to eq(1)
+    expect(summary(paid_out)).to eq(first)
+    kept.update(made_with: "10  ")
+    expect(summary(paid_out)).to eq(first)
+    expect_to_add_up(paid_out)
+  end
+
   it "opens a day's release into its sales, fees and refunds" do
     first = pay(10_000, "HM-1")
     second = pay(333, "HM-2")

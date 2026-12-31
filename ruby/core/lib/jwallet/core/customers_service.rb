@@ -21,7 +21,7 @@ module Jwallet
                                         limit: request.limit.zero? ? 25 : request.limit)
           V1::ListCustomersResponse.new(
             customers: found[:people].map { customer(it) }, groups: groups(found[:groups]), complete:,
-            first_visits: first_visits(::Customers.newcomers(@db, request.merchant_id)),
+            first_visits: first_visits(found[:newcomers]),
             weeks: found[:weeks].map { |week| V1::CustomerWeek.new(**week, starts_on: week[:starts_on].iso8601) },
             **found.slice(:has_more, :total, :lapsed_days, :month)
           )

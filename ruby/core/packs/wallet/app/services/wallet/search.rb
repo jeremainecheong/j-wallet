@@ -7,12 +7,12 @@ module Wallet
   # first and paged like History.
   #
   # What a row says (a shop, a person, what was bought) lives in many tables,
-  # so rows are read and explained a step at a time and matched here. One
-  # request looks at no more than REACH movements: a page can come back short,
-  # even empty, with a cursor to look further back.
+  # so rows are read and explained a step at a time and matched here. Most
+  # searches find enough in the first step, so it is a small one. One request
+  # looks at no more than all STEPS: a page can come back short, even empty,
+  # with a cursor to look further back.
   class Search
-    STEP = 250
-    REACH = 2_000
+    STEPS = [250, 750, 1_000].freeze
     MAX_WORDS = 6
     MAX_LENGTH = 100
     LINES = Sequel[:orders][:order_lines]
@@ -44,12 +44,12 @@ module Wallet
     def page(limit:, cursor: nil)
       before_at, before_id = start(cursor)
       found = []
-      (REACH / STEP).times do
-        rows = History.movements(@db, @wallet, before_at:, before_id:, limit: STEP)
+      STEPS.each do |step|
+        rows = History.movements(@db, @wallet, before_at:, before_id:, limit: step)
         recent = @from ? rows.take_while { it[:created_at] >= @from } : rows
         found.concat(matching(recent))
         return History::Page.new(entries: found.first(limit), next_cursor: cursor_at(found[limit - 1])) if found.size > limit
-        return History::Page.new(entries: found, next_cursor: nil) if recent.size < STEP
+        return History::Page.new(entries: found, next_cursor: nil) if recent.size < step
 
         before_at, before_id = History.position(rows.last)
       end

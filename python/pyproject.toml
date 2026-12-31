@@ -19,7 +19,7 @@ jwallet-loadgen = { workspace = true }
 jwallet-monitor = { workspace = true }
 
 [dependency-groups]
-dev = ["pytest>=9.2", "ruff>=0.17"]
+dev = ["pytest>=9.2", "ruff>=0.17", "jwallet-loadgen[history]"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -7,6 +7,10 @@ requires-python = ">=3.14"
 # turn the GIL back on. h2 is pure Python, so the whole client stays GIL-free.
 dependencies = ["jwallet-common", "jwallet-recon", "h2>=4.3"]
 
+[project.optional-dependencies]
+# Only for `jwallet-loadgen history`. It has a free-threaded build.
+history = ["numpy>=2.5"]
+
 [project.scripts]
 jwallet-loadgen = "jwallet_loadgen.__main__:main"
 

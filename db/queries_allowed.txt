@@ -50,10 +50,13 @@ name_tokens @> string_to_array\(_, _\)
 AS t AS OF SYSTEM TIME _ WHERE
 
 # Which shops have finished days that are not in their reports yet: one row for each shop, every quarter of an hour.
-^SELECT m\.id FROM onboarding\.merchants AS m LEFT JOIN reports\.shops AS s ON
+^SELECT m\.id, COALESCE\(s\.read_at > .* AS watched FROM onboarding\.merchants AS m LEFT JOIN reports\.shops AS s ON
 
 # Which shops have no usage count yet, when the daily count runs: one row for each shop.
 ^INSERT INTO billing\.usage_rollups\(merchant_id, rolled_through\) SELECT merchants\.id
 
 # One row for each time the sealed log was started over: a handful in the life of a database.
 ^SELECT origin, reason, opened_at FROM ledger_log\.logs ORDER BY id DESC$
+
+# Only the tests of the fraud checks ask this. Its index is for orders that are known, which the general plan cannot tell.
+^SELECT \* FROM risk\.assessments WHERE \(order_id = _\)$
