@@ -43,7 +43,20 @@ patches:
       - op: replace
         path: /data/JWALLET_DEMO_INBOX
         value: "0"
-  # Kafka UI has no login and costs a JVM. Use rpk or kafka-*.sh in the pod.
+  # The schema registry and Kafka UI have no login and cost a JVM each. The shapes are in the
+  # repository, checked before a merge; for Kafka use rpk or kafka-*.sh in the pod.
+  - patch: |-
+      $patch: delete
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: schema-registry
+  - patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: schema-registry
   - patch: |-
       $patch: delete
       apiVersion: apps/v1
