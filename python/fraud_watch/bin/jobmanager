@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Runs the job, from its last checkpoint if it has one. Flink restarts a failed
+# job by itself; this is for when the job manager itself was stopped, killed or
+# replaced by a new version.
+#   FRAUD_WATCH_START=fresh   forget everything and read the topic from its beginning. Safe:
+#                             core keeps one row for each finding, however often it is found.
+set -euo pipefail
+
+checkpoints=/checkpoints
+resume=()
+if [[ "${FRAUD_WATCH_START:-}" != fresh ]]; then
+  # The highest number that was finished: _metadata is written last.
+  last="$(find "${checkpoints}" -path '*/chk-*/_metadata' -printf '%T@ %h\n' 2>/dev/null | sort -n | tail -n 1 | cut -d' ' -f2-)"
+  if [[ -n "${last}" ]]; then
+    echo "going on from ${last}"
+    # A step whose memory changed shape has a new name; what the old one knew is left out.
+    resume=(--fromSavepoint "file://${last}" --allowNonRestoredState -claimMode CLAIM)
+  fi
+fi
+exec /opt/flink/bin/standalone-job.sh start-foreground \
+  -D "jobmanager.rpc.address=${JOB_MANAGER_HOST:-localhost}" \
+  -D "parallelism.default=${FRAUD_WATCH_PARALLELISM:-1}" \
+  --job-classname org.apache.flink.client.python.PythonDriver "${resume[@]}" \
+  -pyclientexec /app/.venv/bin/python -pyexec /app/.venv/bin/python -pym fraud_watch.job

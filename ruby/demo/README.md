@@ -26,7 +26,8 @@ It bills offices and parties as well (`Bills`): paid, late, part paid and draft 
    lookup, not a guess.
 4. `ComingBack` lets core work out Fern & Field's customers, then writes what they agreed to, what the shop sent and what followed.
    `Habits` decides who drifts away from the shop and who returns.
-5. `Watch` puts the finished history through the fraud checks, as each moment looked at the time.
+5. `Watch` puts the finished history through the fraud checks, as each moment looked at the time. `Trouble` then plays the last days' thieves. One passes money
+   along from account to account, which only Flink sees (`python/fraud_watch`).
 6. `PostRoom` puts the last days' emails in the inbox, `StatusHistory` and `HelpQuestions` write what the status page and
    support's inbox remember, and `Books` has the reconciliation service check everything.
 

@@ -45,5 +45,33 @@ shop's page counts a few too few.
 **Confirm.** `SELECT r->>'text' AS reason, count(*) FROM risk.assessments, jsonb_array_elements(reasons) AS r WHERE action != 'ALLOW' AND created_at > now() - INTERVAL '1 hour' GROUP BY 1 ORDER BY 2 DESC LIMIT 10;`
 
 **Do.** One shop and many declined cards: somebody is trying out stolen cards there, and the checks are doing their work. Tell the shop.
-A rule of our own at the top: remove it in **Rules and lists**; it stops counting within seconds. A built-in rule at the top with honest
+A rule of our own at the top: remove it in **Rules**; it stops counting within seconds. A built-in rule at the top with honest
 customers behind it: `RISK_MODE=observe`, then change the rule and run `ruby/core/bin/risk-replay` before it goes out.
+
+## FraudWatchStopped
+
+**Means.** Flink ([python/fraud_watch](../../python/fraud_watch/README.md)) has not saved its place for five minutes: it is down, cannot reach Kafka or cannot write
+its checkpoints. Core still checks every payment by itself, and what was found keeps counting until it ends. Only what shows across many
+payments goes unseen.
+
+**Confirm.** Flink's page on port 8082 (`127.0.0.1` only) says what fails. Or the logs: `docker compose logs fraud-watch fraud-watch-worker`, in Kubernetes
+`kubectl -n jwallet logs deploy/fraud-watch --all-containers`.
+
+**Do.** It restarts by itself, for ever, and goes on where it was. Kafka down: bring that back first. If it cannot read its checkpoint, start it once with
+`FRAUD_WATCH_START=fresh`: it reads the topic from the beginning and finds the same things again, so nothing is lost and nothing counts twice. Take
+the setting out afterwards.
+
+## FraudFindingsNotRead
+
+**Means.** Flink runs, but `core-fraud-findings`, which brings what it finds to core's database, does not.
+
+**Do.** Read its logs and restart it. The findings wait in Kafka, and it goes on where it stopped. One that has ended meanwhile no longer counts.
+
+## FraudWatchUnreadable
+
+**Means.** A message from the `risk.assessments` changefeed was not what Flink expects, and it was skipped. Most likely a column changed.
+
+**Confirm.** The worker's log: `skipped a message that is not a check`, with the reason but never the message.
+
+**Do.** Compare `db/changefeeds/risk-checks.sql` with `python/fraud_watch/src/fraud_watch/checks.py`. After the fix, start Flink once with
+`FRAUD_WATCH_START=fresh` to read the skipped ones again.

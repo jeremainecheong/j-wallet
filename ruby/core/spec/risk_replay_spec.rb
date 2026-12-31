@@ -44,6 +44,24 @@ RSpec.describe Risk::Replay, :db do
     expect(kept.where(operation: "transfer").first).to include(enforced: false, amount: 900_00, counterparty_id: owner_of(friend))
   end
 
+  it "sees across payments what no single check could, when somebody watches" do
+    watched = described_class::Watcher.new
+    alone, together = [nil, watched].map do |watcher|
+      people = Array.new(5) { SecureRandom.uuid }
+      memory = described_class::Memory.new(buyers: people.to_h { [it, Time.now - 10_000_000] }, shops: {}, watcher:)
+      people.each_cons(2).with_index.map do |(from, to), n|
+        attempt = Risk::Attempt.build(id: SecureRandom.uuid, operation: "transfer", amount: 100_00 - n, buyer_id: from,
+                                      counterparty_id: to, at: Time.now - 3_000 + (n * 60))
+        memory.check(attempt, enforced: true).first.action
+      end
+    end
+    expect(alone).to eq(%w[ALLOW] * 4)
+    expect(together).to eq(%w[ALLOW ALLOW ALLOW HOLD])
+    expect(watched.found.map(&:pattern).uniq).to eq(["passed_along"])
+  ensure
+    watched&.close
+  end
+
   it "remembers the past the way the database does" do
     history
     described_class.keep(db, ours(described_class.new(db).call(attacks: false)))
@@ -99,9 +117,14 @@ RSpec.describe Risk::Replay, :db do
 
   describe "the attacks" do
     let(:now) { Time.utc(2027, 5, 1) }
-    let(:results) do
-      memory = described_class::Memory.new(buyers: {}, shops: {})
+
+    def results(watcher: nil)
+      memory = described_class::Memory.new(buyers: {}, shops: {}, watcher:)
       Risk::Replay::Attacks.new(memory, everyday(memory)).call.to_h { [it.name, it] }
+    end
+
+    def expect_most_stopped(results)
+      results.each_value { |result| expect(result.lost.fdiv(result.moved)).to be <= 0.6, "#{result.name}: #{result.to_h}" }
     end
 
     # Twelve regulars who bought something every day for a month.
@@ -118,10 +141,18 @@ RSpec.describe Risk::Replay, :db do
       Risk::Replay::History::Event.new(row:, reference_id: SecureRandom.uuid, outcome: nil, disputed_at: nil)
     end
 
-    it "stop nearly all of what thieves try" do
-      caught = results.except("One small purchase with a stolen card")
-      expect(caught.size).to eq(Risk::Replay::Attacks::NAMES.size - 1)
-      caught.each_value { |result| expect(result.lost.fdiv(result.moved)).to be <= 0.6, "#{result.name}: #{result.to_h}" }
+    it "stop nearly all of what thieves try, unless they spread out" do
+      spread_out = Risk::Replay::Attacks::NAMES.fetch_values(*Risk::Replay::Attacks::SPREAD_OUT)
+      caught = results.except("One small purchase with a stolen card", *spread_out)
+      expect(caught.size).to eq(Risk::Replay::Attacks::NAMES.size - 6)
+      expect_most_stopped(caught)
+    end
+
+    it "stop those who spread out too, when somebody watches" do
+      watcher = described_class::Watcher.new
+      expect_most_stopped(results(watcher:).except("One small purchase with a stolen card"))
+    ensure
+      watcher&.close
     end
   end
 end

@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { ui as styles } from "./ui";
 
-const TABS = { waiting: ["Waiting", "/risk"], settled: ["Settled", "/risk?view=settled"], rules: ["Rules and lists", "/risk/rules"] } as const;
+const TABS = {
+  waiting: ["Waiting", "/risk"],
+  settled: ["Settled", "/risk?view=settled"],
+  patterns: ["Patterns", "/risk/patterns"],
+  rules: ["Rules", "/risk/rules"],
+} as const;
 
 export function RiskTabs({ active }: { active: keyof typeof TABS }) {
   return (

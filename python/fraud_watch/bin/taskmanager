@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Does the work. More of these, and FRAUD_WATCH_PARALLELISM on the job manager, for more traffic.
+set -euo pipefail
+exec /opt/flink/bin/taskmanager.sh start-foreground \
+  -D "jobmanager.rpc.address=${JOB_MANAGER_HOST:-localhost}" \
+  -D "taskmanager.numberOfTaskSlots=${FRAUD_WATCH_SLOTS:-1}"

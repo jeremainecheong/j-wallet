@@ -42,3 +42,15 @@ test("a review says why it waits and what each answer does", async ({ page }) =>
   await page.getByText("It is fine").click();
   await expect(page.getByRole("button", { name: "Settle as fine" })).toBeEnabled();
 });
+
+test("money passed along is seen across payments, and its next transfer waits", async ({ page }) => {
+  await enterDemo(page, "operator");
+  await page.goto("/risk/patterns");
+  const seen = page.getByRole("link", { name: "Money passed along" });
+  await expect(seen).toHaveCount(3);
+  await expect(page.getByText("3 transfers in a row").first()).toBeAttached();
+  await seen.first().click();
+  await expect(page).toHaveURL(/\/customers\/buyer\//);
+  await page.goto("/risk");
+  await page.getByText("passed on money within an hour of getting it").filter({ visible: true }).first().waitFor();
+});

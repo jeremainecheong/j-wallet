@@ -5,16 +5,19 @@ SQL     := $(COMPOSE) exec -T cockroach ./cockroach sql --insecure
 STACK   := docker compose $(if $(wildcard .env),--env-file .env) -f deploy/compose/docker-compose.yml \
            -f deploy/compose/docker-compose.apps.yml \
            $(if $(filter sandbox,$(STRIPE)),-f deploy/compose/docker-compose.sandbox.yml) \
+           $(if $(filter 1,$(FRAUD_WATCH)),-f deploy/compose/docker-compose.fraud-watch.yml) \
            $(if $(OBSERVE),-f deploy/compose/docker-compose.observability.yml)
 
-DEMO    := DEMO_UTC_OFFSET=$${DEMO_UTC_OFFSET:-$$(date +%z)} docker compose -f deploy/compose/docker-compose.yml \
-           -f deploy/compose/docker-compose.apps.yml -f deploy/compose/docker-compose.demo.yml
+# The demo's people live through days in minutes, so there a check may come days late.
+DEMO    := FRAUD_WATCH_LATE_SECONDS=$${FRAUD_WATCH_LATE_SECONDS:-259200} DEMO_UTC_OFFSET=$${DEMO_UTC_OFFSET:-$$(date +%z)} docker compose -f deploy/compose/docker-compose.yml \
+           -f deploy/compose/docker-compose.apps.yml -f deploy/compose/docker-compose.demo.yml \
+           $(if $(filter 0,$(FRAUD_WATCH)),,-f deploy/compose/docker-compose.fraud-watch.yml)
 
 # For everything that runs jwallet-loadgen.
 LOADGEN := ADMIN_DATABASE_URL=$${ADMIN_DATABASE_URL:-postgresql://root@localhost:26257/jwallet?sslmode=disable} \
            CORE_TOKEN_LOADGEN=$${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}
 
-.PHONY: up down reset demo stack stack-down observe kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down feature-drill lint security tamper-drill
+.PHONY: up down reset demo stack stack-down observe kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill fraud-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down feature-drill lint security tamper-drill
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -66,9 +69,8 @@ check-queries: ## does any query read a whole table that keeps growing? (5 min)
 seed:          ## apply pending seed files
 	db/migrate.sh seeds
 
-changefeeds:   ## create the outbox -> Kafka changefeeds once
-	@if [ "$$($(SQL) --format=tsv -e "SELECT count(*) FROM [SHOW CHANGEFEED JOBS] WHERE status = 'running';" | tail -n 1)" = "0" ]; then \
-		$(SQL) < db/changefeeds.sql; else echo "changefeeds already running"; fi
+changefeeds:   ## start the CockroachDB -> Kafka changefeeds that are not there yet
+	db/changefeeds.sh
 
 event-shapes:  ## tell the schema registry the shape of every event; refuses one that would break a reader
 	$(COMPOSE) run --rm -T event-shapes
@@ -91,6 +93,7 @@ test-ruby:
 
 test-python:
 	cd python && uv sync && uv run pytest
+	cd python/fraud_watch && uv run pytest
 
 test-browser:  ## the main journeys in a real browser (needs `make demo` running)
 	cd web && npm ci && npx playwright install chromium && npm run test:e2e
@@ -129,6 +132,10 @@ soak:          ## everyday traffic for MINUTES (30): speed, memory and lost paym
 
 kill-drill:    ## kill core, edge, Redis and the database while payments run
 	$(LOADGEN) test/recovery/kill_drill.sh
+
+fraud-drill:   ## kill Flink and Kafka while hidden thieves are at work, and count who is found (2 min)
+	docker build -t jwallet/fraud-watch:dev -f deploy/docker/Dockerfile.fraud-watch .
+	cd python/fraud_watch && uv run python ../../test/fraud_watch/drill.py
 
 copies:        ## three database servers and two copies of each service, beside the usual database (replaces the running services)
 	test/recovery/copies_drill.sh up
@@ -169,6 +176,7 @@ move-down:     ## delete the two clusters
 lint:
 	cd ruby && bundle exec rubocop . ../sdks
 	cd python && uv run ruff check . && uv run ruff format --check .
+	cd python/fraud_watch && uv run ruff check . && uv run ruff format --check .
 	cd web && npm run lint
 
 security:      ## known holes in dependencies, and secrets in git history

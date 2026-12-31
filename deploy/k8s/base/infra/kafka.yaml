@@ -1,5 +1,5 @@
 # One Kafka broker in KRaft mode (broker and controller in one process).
-# Reachable in-cluster as kafka:19092, the address db/changefeeds.sql uses.
+# Reachable in-cluster as kafka:19092, the address db/changefeeds/*.sql use.
 apiVersion: v1
 kind: Service
 metadata:
