@@ -59,6 +59,38 @@ RSpec.describe Jwallet::Demo::App do
     expect([client.post("/sales", input: "{}").status, client.get("/sales/o1").status]).to eq([409, 404])
   end
 
+  describe "trips across the map" do
+    let(:trips) { instance_double(Jwallet::Demo::Trips, look: nil, report: nil) }
+    let(:trip) { Jwallet::Demo::Trip.new(way: "card", order_id: "o1") }
+
+    before { allow(engine).to receive(:trips).and_return(trips) }
+
+    def set_off(way = "card") = client.post("/trips", input: JSON.generate({ way:, visitor: "203.0.113.9" }))
+
+    it "sends one off, or says when" do
+      allow(trips).to receive(:start).with(way: "card", visitor: "203.0.113.9").and_return(trip, ["visitor", 9])
+      expect(set_off.then { [it.status, JSON.parse(it.body)] })
+        .to eq([201, JSON.parse(JSON.generate(trip.ticket))])
+      expect(set_off.then { [it.status, JSON.parse(it.body)] }).to eq([429, { "error" => "visitor", "wait" => 9 }])
+      expect(set_off("cheque").status).to eq(400)
+    end
+
+    it "says how far one has come" do
+      allow(trips).to receive(:look).with(id: trip.id).and_return(trip)
+      expect(JSON.parse(client.get("/trips?id=#{trip.id}").body)).to include("way" => "card", "over" => false, "spans" => [])
+      expect(client.get("/trips").status).to eq(404)
+    end
+
+    it "takes what the services report, and drops it while there is no world" do
+      expect(client.post("/v1/traces", input: "x", "HTTP_CONTENT_ENCODING" => "gzip").status).to eq(200)
+      expect(trips).to have_received(:report).with("x", encoding: "gzip")
+      allow(trips).to receive(:report).and_raise(Zlib::GzipFile::Error)
+      expect(client.post("/v1/traces", input: "x").status).to eq(400)
+      allow(engine).to receive(:trips).and_return(nil)
+      expect(client.post("/v1/traces", input: "x").status).to eq(200)
+    end
+  end
+
   describe "bursts" do
     let(:bursts) { instance_double(Jwallet::Demo::Bursts) }
     let(:refused) { Jwallet::Demo::Bursts::Refused }
