@@ -1,0 +1,6 @@
+# Flink on the shared demo: its page has no login, so it gets no port at all. Goes last, only when .fraud-watch is in.
+name: jwallet
+
+services:
+  fraud-watch:
+    ports: !reset []
