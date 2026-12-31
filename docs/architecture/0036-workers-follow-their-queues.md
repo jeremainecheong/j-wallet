@@ -18,7 +18,7 @@ shop's server to answer uses almost no processor while thousands of webhooks wai
 | worker | what it counts | one worker for every | from | to |
 |---|---|---|---|---|
 | `webhook-dispatcher` | events in Kafka it has not read | 2,000 | 1 | 4 |
-| `webhook-delivery` | webhooks that are due, in the database | 250 | 1 | 6 |
+| `webhook-delivery` | webhooks that are due, in the database, counted by the monitor | 250 | 1 | 6 |
 | `mail-consumer` | events in Kafka it has not read, both topics together | 1,000 | 1 | 4 |
 
 **Up fast, down slowly.** Kubernetes looks every 15 seconds and may double the number each time. It takes one away every 30 seconds, and only
@@ -31,8 +31,8 @@ after the queue has been short for three minutes, so a lull in a rush changes no
 **One shop counts for at most 500 waiting webhooks.** A shop whose server hangs piles up thousands. More workers would not make it answer, only
 hold more connections to it. So one such shop can bring in one more worker and not all of them ([`0670`](../../db/migrations/0670_webhooks_waiting.sql)).
 
-**KEDA may do little.** It looks after our namespace only, may read none of our Secrets, and reads the database as `monitor`, which can write nothing.
-With the mesh it has an identity like everybody else, and is on the list for Kafka and the database only.
+**KEDA may do little.** It looks after our namespace only, may read none of our Secrets, and has no way into the database: the money monitor
+counts the webhooks for it every five seconds. With the mesh it has an identity like everybody else, and is on the list for Kafka and the monitor only.
 
 ## What had to change first
 
@@ -54,7 +54,7 @@ Adding workers did nothing at first. Six senders were no faster than two, becaus
 
 ## Not chosen
 
-- **Kubernetes' own autoscaler with numbers from Prometheus.** Needs an adapter as well, and then stops when monitoring does. KEDA asks Kafka and the database themselves.
+- **Kubernetes' own autoscaler with numbers from Prometheus.** Needs an adapter as well, and then stops when Prometheus does. KEDA asks Kafka itself, and the monitor, which asks the database.
 - **Lambda or another service of a cloud.** Costs money, and ties us to one.
 - **Scaling the others too.** `mail-sender` and `stripe-bridge-worker` wait for limits that Resend and Stripe set for our account, so more of them get no more done.
   The sweepers and `recon` have a fixed job at a fixed time. Core, edge_api and web are busy with the processor, which `components/copies` follows.

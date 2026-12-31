@@ -34,6 +34,7 @@ only replaces what is missing, so the bucket and the address stay the same.
   schedules start payments and refunds again within five minutes.
 - **Kafka.** The changefeeds are recreated and send every outbox event again. Consumers skip event ids they
   have already handled.
+- **Database logins.** The users come back with old passwords. The restore has Vault make new ones before the services start.
 - **Stripe.** Payments made after the restore point still exist there. The hourly match lists them as
   exceptions: [stripe-reconciliation-exception.md](stripe-reconciliation-exception.md).
   The offline fake keeps its own data on the box's disk, so on a new box it knows none of the old payments
