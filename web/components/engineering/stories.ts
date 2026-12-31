@@ -1,7 +1,7 @@
 // The stories on /engineering: what the trouble is, what we did about it, and what came out. A story goes here once it has a
 // measured result (lib/demo/measured.ts), and its picture (pictures.tsx) shows numbers or steps that are true, never a mood.
 import type { ComponentType } from "react";
-import { Answers, Busy, Dots, Lost, Moving, Speeds, Tampering, Years } from "./pictures";
+import { Answers, Busy, Dots, Load, Lost, Moving, Speeds, Tampering, Years } from "./pictures";
 
 type Credit = { title: string; by: string; href: string };
 export type Story = {
@@ -137,6 +137,23 @@ export const CHAPTERS: { title: string; stories: Story[] }[] = [
             by: "Jimmy Morzaria and Suraj Narkhede, Stripe",
             href: "https://stripe.dev/blog/how-stripes-document-databases-supported-99.999-uptime-with-zero-downtime-data-migrations",
           },
+        ],
+      },
+      {
+        id: "cells",
+        title: "Break a third, and the rest sells on",
+        trouble: "One database for everybody means one bad day for everybody. And when one shop is very busy, all the others wait with it.",
+        did: [
+          "So jwallet can run as several complete copies, called cells, each with its own shops, wallets and database. They share nothing, and there is no switchboard in the middle that could take them all down. When a cell stops answering, the others stop waiting for it after five tries.",
+          "A cell that is too busy looks for shops that would help most by leaving, asks the others for room and moves them while they sell. When it is quiet again they go home. The live demo is a single cell.",
+        ],
+        picture: Load,
+        results: ["cells", "balance"],
+        try: { text: "Watch a cell break", href: "/demo/cells" },
+        credits: [
+          { title: "Reducing the scope of impact with cell-based architecture", by: "Amazon Web Services", href: "https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html" },
+          { title: "Slack’s migration to a cellular architecture", by: "Cooper Bethea, Slack", href: "https://slack.engineering/slacks-migration-to-a-cellular-architecture/" },
+          { title: "Slicer: auto-sharding for datacenter applications", by: "Atul Adya and others, Google", href: "https://www.usenix.org/conference/osdi16/technical-sessions/presentation/adya" },
         ],
       },
     ],

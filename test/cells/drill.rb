@@ -189,7 +189,7 @@ class Drill
     result.merge!(load: @load, moves: moves.map { { at: (it[:created_at] - @begun).round(1), to: it[:to_cluster], closed_ms: it[:closed_ms] } }) if @mode == "busy"
     puts JSON.pretty_generate(result)
     File.write(ARGV[1], JSON.pretty_generate(result)) if ARGV[1]
-    record(visits) if ENV["RECORDING"]
+    record(visits, wrong) if ENV["RECORDING"]
     exit(1) if wrong.any? || noticed?(visits)
   end
 
@@ -246,10 +246,10 @@ class Drill
   def owed = Placement::Audit.owed(*@dbs.values)
 
   # For the page at /demo/cells: [ms since the start, shop, wallet's cell, ms until known, needed a second try]
-  def record(visits)
+  def record(visits, wrong)
     ms = ->(time) { ((time - @begun) * 1_000).round }
     cells = URLS.keys
-    log = { mode: @mode, cells:, shops: @shops.map { { cell: it.cell } },
+    log = { recorded: @begun.strftime("%F"), wrong: wrong.size, mode: @mode, cells:, shops: @shops.map { { cell: it.cell } },
             phases: @events.map { { name: it[:name], from: ms[it[:from]], to: ms[it[:to]] } },
             visits: visits.sort_by(&:at).map { [ms[it.at], @shops.index(it.shop), cells.index(it.wallet_cell), (it.seconds * 1_000).round, it.first ? 1 : 0] } }
     if @mode == "busy"
