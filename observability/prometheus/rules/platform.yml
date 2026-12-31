@@ -102,11 +102,11 @@ groups:
       - alert: ChangefeedBehind
         expr: |
           max(changefeed_max_behind_nanos) / 1e9 > 300
-          or sum(changefeed_running) < 2
+          or sum(changefeed_running) < 3
         for: 5m
         labels: { severity: warn }
         annotations:
-          summary: "Events are not leaving the database, so webhooks and emails are late"
+          summary: "Events are not leaving the database, so webhooks, emails and fraud patterns are late"
           runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/webhooks-and-emails.md#changefeedbehind
       - alert: ConsumerBehind
         expr: sum by (service, topic) (jwallet_kafka_consumer_lag) > 1000
