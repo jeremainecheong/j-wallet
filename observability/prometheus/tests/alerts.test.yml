@@ -228,6 +228,34 @@ tests:
         eval_time: 40m
         exp_samples: [{ labels: "{}", value: 1 }]
 
+  - name: a lake that stands still, refuses a load or differs is noticed, and one that is well is not
+    interval: 1m
+    input_series:
+      # Loads every five minutes for half an hour, then stops where it is.
+      - { series: 'lake_cut_timestamp_seconds{service="lake"}', values: "0+60x30 1800x90" }
+      - { series: 'lake_loads_total{service="lake", result="refused"}', values: "0x60 1x60" }
+      - { series: 'lake_check_differences{service="lake"}', values: "0x90 3x30" }
+      - { series: 'lake_fields_left_out_total{service="lake"}', values: "0x120" }
+    promql_expr_test:
+      - expr: count by (alertname) (ALERTS{alertname=~"Lake.*", alertstate="firing"})
+        eval_time: 55m
+        exp_samples: []
+      - expr: count by (alertname) (ALERTS{alertname=~"Lake.*", alertstate="firing"})
+        eval_time: 75m
+        exp_samples: [{ labels: '{alertname="LakeBehind"}', value: 1 }, { labels: '{alertname="LakeRefuses"}', value: 1 }]
+      - expr: count by (alertname) (ALERTS{alertname=~"Lake.*", alertstate="firing"})
+        eval_time: 100m
+        exp_samples: [{ labels: '{alertname="LakeBehind"}', value: 1 }, { labels: '{alertname="LakeDiffers"}', value: 1 }]
+
+  - name: a lake that never gets its first load done is noticed
+    interval: 1m
+    input_series:
+      - { series: 'lake_loads_total{service="lake", instance="lake:9394", result="failed"}', values: "0+1x60" }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="LakeBehind", alertstate="firing"})
+        eval_time: 30m
+        exp_samples: [{ labels: "{}", value: 1 }]
+
   - name: a stack without Flink hears nothing of it
     interval: 1m
     input_series:
