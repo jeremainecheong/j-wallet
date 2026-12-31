@@ -1,7 +1,13 @@
 apiVersion: v1
+kind: ServiceAccount
+metadata: { name: loki, namespace: jwallet }
+automountServiceAccountToken: false
+---
+apiVersion: v1
 kind: Service
 metadata:
   name: loki
+  namespace: jwallet
   labels: &labels { app.kubernetes.io/name: loki }
 spec:
   selector: *labels
@@ -12,6 +18,7 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: loki
+  namespace: jwallet
   labels: &labels { app.kubernetes.io/name: loki, jwallet.dev/tier: observability }
 spec:
   replicas: 1
@@ -23,7 +30,7 @@ spec:
       labels: { app.kubernetes.io/name: loki }
     spec:
       enableServiceLinks: false
-      automountServiceAccountToken: false
+      serviceAccountName: loki
       securityContext: { runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001 }
       containers:
         - name: loki

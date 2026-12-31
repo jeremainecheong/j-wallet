@@ -235,7 +235,7 @@ minutes and not days.
 Three cells, each with a database that has one processor to itself, and its own core and mover, on the usual machine. Customers arrive at random and never
 wait for each other, through one caller with 48 threads, as edge_api has. The ideas come from [AWS](https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html),
 [Slack](https://slack.engineering/slacks-migration-to-a-cellular-architecture/) and [Google](https://www.usenix.org/conference/osdi16/technical-sessions/presentation/adya); what we made of them is in
-[0031](architecture/0031-cells.md). `make cells-up cells-break cells-busy`
+[0032](architecture/0032-cells.md). `make cells-up cells-break cells-busy`
 
 **One cell breaks three times**, 12 seconds each: everything in it is killed, then frozen, then only its database is frozen.
 
@@ -312,6 +312,54 @@ Target: the ledger is never wrong, not by a cent.
 | Databases, core, the network and clocks broken at random, 65 times in 10 minutes, while a judge compares what every client was told with the books. `make torture` | 5,525 confirmed, 31,812 refused: none lost, doubled, out of order or untrue. [What that proves](correctness.md) |
 | The design of transfers, payments, refunds, payouts and card payments, in every order of events a small world allows. `make prove` | Holds, in up to 2,419,427 states. **Found a fault, now fixed**: a payout could be given back although Stripe had sent it, if our Stripe key stopped working at the wrong moment |
 | Do these two notice mistakes? | 18 of 18 in the models, 7 of 7 in the real core |
+
+### Trying a new version first
+
+Before a release, the new core and the running one are asked the same things on private copies of the database, and every answer and every
+table is compared ([decision 0031](architecture/0031-a-new-version-must-give-the-same-answers.md)). Measured 2026-12-31 with made-up customers
+on the machine described above.
+
+| | |
+|---|---|
+| The running version against the same code (`deploy/shadow/try.sh`) | 3,868 answers of 79 kinds, 1,872 of them to calls that change something. **None differed**, nor did any table or balance |
+| How often the running version gave its customer's own answer again on the copy | 98.5% |
+| 22 new versions with one mistake each (`make shadow-mistakes`, 60 seconds of replay) | **All 22 noticed** |
+| What recording costs core | 7.5 µs a request while a trial reads, under 1 µs otherwise. Payments a second at the most the machine can do, 4 runs each, taking turns: 368 with it, 377 without, which is less than the runs differ among themselves (341 to 400) |
+
+The mistakes, what gave each away, and after how many answers. "All" means that it only showed at the end.
+
+| the new version | what differed | answers |
+|---|---|---|
+| Rounds the fee down | a payment's fee, 67 became 66 cents | 51 |
+| Books the fee as another kind of income | the books: the balance of a jwallet account | all |
+| Announces no payments that share a transaction | the books: events are missing | all |
+| Leaves the fee out of the event | the books: what the events say | all |
+| Renames an error code | `insufficient_funds` became `insufficient_balance` | 9 |
+| Lists the orders of all shops to one shop | another shop's order in the list | 513 |
+| Says there is another page after the last | the link to the next page | 1,540 |
+| Lets a wallet go below zero | a payment that was refused went through | 98 |
+| Forgets refunds that are done when it adds up what is left | what can still be refunded | 389 |
+| Takes a used key for another payment | a request that was refused got an answer | 59 |
+| Does not write down a no | the books: a request is missing | all |
+| Lists the oldest sales first | the order of the list | 1,134 |
+| Lets somebody send money to themselves | another refusal | 1,078 |
+| Reads the whole table to find one order | 22.7 became 366 ms | all |
+| Rounds a discount up | an order's price, 1,065 became 1,064 cents | 100 |
+| Shows a balance that is a second old | a subscription that could not be paid | 65 |
+| Closes a sale at the till after 10 minutes, not 15 | when the sale runs out | 125 |
+| Asks for one more stamp on a card | the reward earned, 200 became 0 cents | 379 |
+| Mixes up the answers of payments made together | somebody else's fee | 231 |
+| Never gives back a reward on a refund | a refund that failed | 600 |
+| Migration: a new column without a default | the migration fails on real rows | none needed |
+| Migration: changes the rate of every shop | a payment's fee, 93 became 94 cents | 230 |
+
+It was not so at first. The first round noticed 18, and two of those for a wrong reason. Three had been missed because nobody in the
+made-up traffic did what they break: read a full list, collect stamps, or pay at the same moment as others. One needed a reward to be spent and
+the order returned. That is the limit of the method: **a trial only finds what somebody does while it runs.** We also found three
+false alarms, all about the order in which the copies did things, and fixed them.
+
+**It has found a real fault already**, in the version that was running: a customer's list of shops was sorted by whole seconds, so two shops
+visited in the same second could swap places from one look to the next. Fixed, and the version after it gave 3,129 equal answers of 3,129.
 
 ### Changing the past
 

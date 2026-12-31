@@ -107,3 +107,36 @@ puts them right. An unknown caller: find which pod it is and treat it as a break
 **Means.** Always firing, on purpose. If it is missing from Alertmanager, alerts do not arrive and silence means nothing.
 
 **Do.** Check Prometheus is up and its Status, Rules page shows no errors.
+
+## MeshRefused
+
+**Means.** On Kubernetes, a pod tried to reach a service that [its identity](../architecture/0030-services-prove-who-they-are.md) may not call.
+The connection was refused and nothing got through. Either somebody is inside a pod and looking around, or a release added a call without adding it to the list.
+
+**Confirm.** The alert names who tried; **Infrastructure**, "Refused", shows what. `kubectl -n istio-system logs daemonset/ztunnel | grep 'policy rejection'` has every
+attempt with its address. During the first release with the mesh, connections from before it are cut once and count here too, and a newly started
+Prometheus reports old refusals once more. What `components/waypoint` refuses
+is answered with 403 and not counted here.
+
+**Do.** A new call of ours: add the caller in `deploy/k8s/components/mesh/access.yaml` and release. Anything else: treat the pod as broken into.
+Keep a copy of its logs, delete the pod, and [replace the secrets](../../deploy/k8s/README.md) that service holds.
+
+## MeshUnencrypted
+
+**Means.** A service accepted data that did not come through the mesh, so it could be read on the way. The rule `encrypted-only` makes this impossible, so it is gone or was loosened.
+
+**Do.** `kubectl -n jwallet get peerauthentication` must show `encrypted-only` as `STRICT` and nothing else; applying the release again puts it back.
+On a developer's machine `overlays/kind-sandbox/doors.yaml` opens some ports on purpose.
+
+## MeshProxyDown
+
+**Means.** `ztunnel`, which encrypts for every pod of a machine, does not run on one. No pod on that machine can reach another until it is back. It fails closed: nothing is sent unencrypted instead.
+
+**Do.** `kubectl -n istio-system get pods -o wide`, then the logs of the ztunnel on that node. Kubernetes restarts it by itself within seconds. If it
+cannot start, move the work away with `kubectl drain <node>`. Payments cut off halfway are [finished by the sweeps](../architecture/reliability.md); nothing needs repairing by hand.
+
+## MeshControlDown
+
+**Means.** `istiod` has been gone for ten minutes. Payments go on: ztunnel keeps the rules and certificates it has. New pods get no certificate and cannot talk, and the certificates in use run out within a day.
+
+**Do.** `kubectl -n istio-system logs deployment/istiod`. `deploy/k8s/scripts/mesh.sh install` puts it back as it was. Do not release or restart services before it runs.

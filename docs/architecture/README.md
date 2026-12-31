@@ -56,6 +56,7 @@ Each is one page: the problem, what was decided, and what it costs.
 | [0009](0009-self-hosted-observability.md) | Monitoring is self-hosted, and money is watched from the database |
 | [0027](0027-features-have-switches.md) | Features have switches: for one shop first, and off within half a second |
 | [0010](0010-resumable-workflows-and-one-recovery-sweep.md) | Every money workflow resumes, and one sweep restarts the lost ones |
+| [0030](0030-services-prove-who-they-are.md) | Services prove who they are, and what they say to each other is encrypted |
 
 **Money in and out**
 
@@ -71,7 +72,8 @@ Each is one page: the problem, what was decided, and what it costs.
 | [0025](0025-a-shop-can-change-databases-while-it-sells.md) | A shop can change databases while it sells |
 | [0028](0028-fraud-across-payments.md) | Fraud that no single payment shows is found in a stream of all of them |
 | [0029](0029-a-ledger-engine-of-our-own.md) | A ledger engine of our own, beside the ledger |
-| [0031](0031-cells.md) | jwallet can be split into cells, and shops leave a busy one by themselves |
+| [0031](0031-a-new-version-must-give-the-same-answers.md) | A new version must give the same answers before it takes over |
+| [0032](0032-cells.md) | jwallet can be split into cells, and shops leave a busy one by themselves |
 
 **For shops and their customers**
 

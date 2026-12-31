@@ -202,6 +202,7 @@ cmd_deploy() {
   done
   [[ -n "$ready" ]] || die "not ready after 15 minutes; look with: jw-oracle ssh tail -n 50 /var/log/cloud-init-output.log"
 
+  [[ "${SHADOW:-1}" =~ ^[01]$ ]] || die "SHADOW is 0 or 1"
   log "sending $(git -C "$ROOT" rev-parse --short HEAD)"
   git -C "$ROOT" archive HEAD | box "sudo sh -c 'rm -rf /srv/jwallet/new && mkdir /srv/jwallet/new && tar x -C /srv/jwallet/new'"
   # Runs on the server by itself, so closing the laptop does not stop it.
@@ -211,7 +212,7 @@ cmd_deploy() {
     rm -rf /srv/jwallet/src && mv /srv/jwallet/new /srv/jwallet/src && : > /srv/jwallet/release.log &&
     systemd-run --quiet --unit=jwallet-release --property=RemainAfterExit=yes \
       --property=StandardOutput=append:/srv/jwallet/release.log --property=StandardError=append:/srv/jwallet/release.log \
-      /srv/jwallet/src/deploy/oracle/box/release.sh $host'"
+      --setenv=SHADOW=${SHADOW:-1} /srv/jwallet/src/deploy/oracle/box/release.sh $host'"
   save host "$host"
   follow
   for _ in $(seq 1 30); do
@@ -236,6 +237,23 @@ follow() {
 
 on_stack() { box "sudo docker compose -p jwallet $*"; }
 
+# Flink's fraud patterns take about 1.3 GB. Core checks every payment without them too. The server remembers the choice.
+cmd_fraud_watch() {
+  local parts="fraud-watch fraud-watch-worker core-fraud-findings"
+  case "${1:-}" in
+    off)
+      box "sudo touch /srv/jwallet/fraud-watch.off"
+      # Nothing to stop before the first deploy that brings them.
+      box "for part in $parts; do sudo docker ps -q --filter label=com.docker.compose.project=jwallet --filter label=com.docker.compose.service=\$part; done | xargs -r sudo docker stop"
+      ;;
+    on)
+      box "sudo rm -f /srv/jwallet/fraud-watch.off"
+      on_stack start "$parts" || die "they are not on the server yet; the next deploy brings them"
+      ;;
+    *) die "usage: jw-oracle fraud-watch on|off" ;;
+  esac
+}
+
 cmd_status() {
   local host
   host="$(saved host)" || die "nothing deployed yet"
@@ -251,6 +269,7 @@ case "${1:-help}" in
   status) cmd_status ;;
   logs) shift; on_stack logs --tail 200 "$@" ;;
   start-over) on_stack exec -T demo bin/start-over ;;
+  fraud-watch) shift; cmd_fraud_watch "$@" ;;
   ssh) shift; box "$@" ;;
   destroy) cmd_destroy ;;
   *)
@@ -261,6 +280,7 @@ usage: jw-oracle [--trial] COMMAND
   status         does it answer, and how busy is the server
   logs [SERVICE] what the services say
   start-over     build the demo world afresh now rather than tonight
+  fraud-watch on|off   Flink looking for fraud across payments: saves about 1.3 GB of memory when off
   follow         watch a deploy that is still running
   ssh [COMMAND]  a shell on the server
   destroy        delete the server

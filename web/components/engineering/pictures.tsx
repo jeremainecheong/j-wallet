@@ -72,6 +72,39 @@ export function Dots() {
   );
 }
 
+// From docs/scorecard.md, "Trying a new version first".
+const PLANTED: [what: string, showed: string][] = [
+  ["A fee rounded down", "A payment’s fee, one cent less"],
+  ["Payments made together swap answers", "Somebody else’s fee"],
+  ["A wallet that may go below zero", "“Paid” where it was “too little money”"],
+  ["A payment that tells nobody", "The books: an event is missing"],
+  ["A lookup that reads everything", "The same answers, 16 times slower"],
+  ["An update that changes every shop’s rate", "A payment’s fee, one cent more"],
+];
+
+export function Planted() {
+  return (
+    <Picture says="Six of the 22 mistakes we put in on purpose, one at a time, and the first thing that differed. The trial noticed every one.">
+      <table className="w-full text-[0.95rem]">
+        <thead>
+          <tr className="border-foreground border-b align-bottom text-sm">
+            <th scope="col" className="w-1/2 pr-4 pb-2 text-left font-medium">What we broke in the new version</th>
+            <th scope="col" className="pb-2 text-left font-medium">What gave it away</th>
+          </tr>
+        </thead>
+        <tbody>
+          {PLANTED.map(([what, showed]) => (
+            <tr key={what} className="border-b align-top">
+              <th scope="row" className="py-3 pr-4 text-left font-normal text-pretty">{what}</th>
+              <td className="py-3 font-medium text-pretty">{showed}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Picture>
+  );
+}
+
 const ATTACKS: [string, boolean, boolean, boolean][] = [
   ["Add a cent to one side", true, true, true],
   ["Double a payment", false, true, true],

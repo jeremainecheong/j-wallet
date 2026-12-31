@@ -1,0 +1,7 @@
+# Differences a release is meant to make, so that deploy/shadow/try.sh lets them through. Anything else stops it.
+# Empty this again after the release. The report says how often each line was used.
+#
+# - call: OrdersService/GetOrder        # or books, for what is in the tables afterwards. * stands for anything
+#   field: answer.order.fee_minor
+#   reason: The fee now includes the tip.
+[]

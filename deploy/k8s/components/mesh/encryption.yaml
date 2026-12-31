@@ -1,0 +1,9 @@
+# A connection that is not encrypted, or comes from a pod without a certificate, is refused.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: encrypted-only
+  namespace: jwallet
+spec:
+  mtls:
+    mode: STRICT

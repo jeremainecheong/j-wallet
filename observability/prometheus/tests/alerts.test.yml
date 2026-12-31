@@ -289,3 +289,46 @@ tests:
         exp_samples: [{ value: 1 }]
       - expr: count(ALERTS{alertname="EventsHeld", alertstate="firing"})
         eval_time: 20m
+
+  - name: one refused call pages at once, even as the first of its kind, and allowed calls do not
+    interval: 1m
+    input_series:
+      - { series: 'istio_tcp_connections_failed_total{reporter="destination", response_flags="DENY", source_workload="web", source_workload_namespace="jwallet", destination_workload="cockroach", destination_workload_namespace="jwallet"}', values: _x20 1x40 }
+      - { series: 'istio_tcp_connections_failed_total{reporter="destination", response_flags="CONNECT", source_workload="core", source_workload_namespace="jwallet", destination_workload="kafka", destination_workload_namespace="jwallet"}', values: 0+1x60 }
+      - { series: 'istio_tcp_received_bytes_total{reporter="destination", connection_security_policy="mutual_tls", source_workload="core", destination_workload="cockroach", destination_workload_namespace="jwallet"}', values: 0+100x60 }
+      # An outsider that is refused is counted, with nothing received.
+      - { series: 'istio_tcp_received_bytes_total{reporter="destination", connection_security_policy="unknown", source_workload="unknown", destination_workload="core", destination_workload_namespace="jwallet"}', values: _x20 0x40 }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname=~"Mesh.*", alertstate="firing"})
+        eval_time: 18m
+      - expr: count by (alertname, source_workload) (ALERTS{alertname=~"Mesh.*", alertstate="firing"})
+        eval_time: 25m
+        exp_samples: [{ labels: '{alertname="MeshRefused", source_workload="web"}', value: 1 }]
+      - expr: count(ALERTS{alertname=~"Mesh.*", alertstate="firing"})
+        eval_time: 40m
+
+  - name: data accepted without encryption pages
+    interval: 1m
+    input_series:
+      - { series: 'istio_tcp_received_bytes_total{reporter="destination", connection_security_policy="unknown", source_workload="unknown", destination_workload="core", destination_workload_namespace="jwallet"}', values: 0x20 0+50x20 }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="MeshUnencrypted", alertstate="firing"})
+        eval_time: 20m
+      - expr: count by (destination_workload) (ALERTS{alertname="MeshUnencrypted", alertstate="firing"})
+        eval_time: 25m
+        exp_samples: [{ labels: '{destination_workload="core"}', value: 1 }]
+
+  - name: a dead proxy pages in a minute, a dead control plane after ten
+    interval: 1m
+    input_series:
+      - { series: 'up{job="mesh", service="ztunnel", node="a"}', values: 1x10 0x5 1x45 }
+      - { series: 'up{job="mesh", service="istiod"}', values: 1x20 _x40 }
+    promql_expr_test:
+      - expr: count by (alertname) (ALERTS{alertname=~"Mesh.*", alertstate="firing"})
+        eval_time: 13m
+        exp_samples: [{ labels: '{alertname="MeshProxyDown"}', value: 1 }]
+      - expr: count by (alertname) (ALERTS{alertname=~"Mesh.*", alertstate="firing"})
+        eval_time: 25m
+      - expr: count by (alertname) (ALERTS{alertname=~"Mesh.*", alertstate="firing"})
+        eval_time: 40m
+        exp_samples: [{ labels: '{alertname="MeshControlDown"}', value: 1 }]

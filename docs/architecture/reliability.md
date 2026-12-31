@@ -74,7 +74,7 @@ only for shops whose sales are orders paid from a wallet.
 
 jwallet can run as several cells, each a complete copy with its own database, shops and wallets. In the test one of three was killed, then frozen, then
 had only its database frozen. All 834 payments that needed nothing from it were answered at the first try. A cell that is too busy sends shops to the
-others by itself ([0031](0031-cells.md), [scorecard](../scorecard.md#three-cells-one-of-them-in-trouble)). The live demo is a single cell.
+others by itself ([0032](0032-cells.md), [scorecard](../scorecard.md#three-cells-one-of-them-in-trouble)). The live demo is a single cell.
 
 ## Events are never dropped
 
@@ -85,7 +85,7 @@ moment in which the change is saved and the event is forgotten.
 
 ## Somebody finds out
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 57 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services and infrastructure."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 61 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services and infrastructure."></picture>
 
 A payment is one trace from the button to the shop's server. Personal data is hidden before logs are stored. Money has a
 [watcher of its own](0009-self-hosted-observability.md) that reads the books, because every service can look healthy while a payment is stuck.

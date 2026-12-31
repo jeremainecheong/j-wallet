@@ -17,9 +17,10 @@ FROM public\.remembered_spec\b
 ^SELECT \* FROM risk\.reviews WHERE \(\(buyer_id = _\) AND \(operation = _\)\)
 ^SELECT count\(\*\) AS count FROM orders\.order_stock WHERE
 
-# Tables that stay small: our own staff, the rules they write, and the parts of jwallet on the status page.
+# Tables that stay small: our own staff, the rules they write, their switches, and the parts of jwallet on the status page.
 FROM ops\.operators ORDER BY email$
 status\.component(s|_days)\b
+FROM features\.(stamp|switches|shops)\b
 ^SELECT \S+ FROM personal_data\.cleanups\b
 ^SELECT status, count\(\*\) AS count FROM personal_data\.deletions GROUP BY status$
 ^SELECT (\*|count\(\*\) AS count) FROM risk\.rules WHERE \(removed_at IS NULL\) (ORDER BY created_at$|LIMIT)

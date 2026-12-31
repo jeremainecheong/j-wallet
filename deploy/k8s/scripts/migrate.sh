@@ -14,6 +14,7 @@ export COCKROACH_EXEC="${KUBECTL[*]} -n ${NAMESPACE} exec -i cockroach-0 -c cock
 if [[ -n "$(kc get deployment schema-registry --ignore-not-found -o name)" ]]; then
   tar -C "${REPO_ROOT}/ruby/gems/jwallet-shared" -cz bin lib events \
     | kc run "event-shapes-${RANDOM}" --rm -i --quiet --restart=Never --image="ruby:$(cat "${REPO_ROOT}/.ruby-version")-slim" \
+      --overrides='{"spec":{"serviceAccountName":"event-shapes"}}' \
       --env=SCHEMA_REGISTRY_URL=http://schema-registry:8080/apis/ccompat/v7 --env=SCHEMA_REGISTRY_WAIT=180 \
       -- sh -c 'mkdir /tmp/shared && cd /tmp/shared && tar -xz && ruby bin/event-registry publish'
 fi

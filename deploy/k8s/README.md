@@ -11,6 +11,8 @@ deploy/k8s/
     apps/<role>/           one Deployment (and Service if it listens) per service role
   components/test-switches/  test money and demo sign-in, for local and demo stacks only
   components/stripe-fake/  the offline Stripe fake, with every service pointed at it
+  components/mesh/         encrypts what services say to each other and decides who may call whom (Istio)
+  components/waypoint/     a proxy that reads requests, for overlays that send a share of them to a new version
   components/observability/  Grafana, Prometheus, Alertmanager, Loki, Tempo, Alloy and the money monitor (k3s)
   components/fraud-watch/  Flink, looking for fraud across payments (docs/architecture/0028-fraud-across-payments.md)
   overlays/kind-sandbox/   NodePorts for kind, Stripe sandbox
@@ -19,7 +21,7 @@ deploy/k8s/
   overlays/k3s-aws/        the EC2 demo box, on top of overlays/k3s (owned by deploy/aws)
   overlays/public/         that box on the internet: HTTPS, one host name, internal pages left out
   overlays/*-fake/         k3s-aws and public with the offline Stripe fake
-  scripts/                 build-images, secrets, migrate, up, up-kind, release, backup, new-role
+  scripts/                 build-images, secrets, migrate, up, up-kind, release, backup, new-role, mesh, check-mesh
 ```
 
 ## Local cluster on kind
@@ -67,7 +69,7 @@ The scripts use plain kubectl, so they honour `KUBECONFIG`; set `KUBE_CONTEXT` t
 - **Calls to core.** Core moves the money, so it refuses any gRPC call without a caller token
   (`CORE_TOKEN_*`), and each caller may use only the methods listed for it in
   `ruby/core/lib/jwallet/core/caller_permissions.rb`. A NetworkPolicy also limits who can reach the port.
-  To replace a token, set `new,old` on core and the caller, restart both, then drop the old one.
+  The mesh is a third lock (below). To replace a token, set `new,old` on core and the caller, restart both, then drop the old one.
 - **Observability.** The k3s overlays include `components/observability` (see `observability/README.md`):
   about 0.4 CPU and 1 GiB of requests and 16 GiB of volumes. Every Ruby and Python role serves `/metrics`,
   `/healthz` and `/readyz` on its `metrics` port (9394), which Prometheus finds by name. Grafana's admin
@@ -83,6 +85,25 @@ The scripts use plain kubectl, so they honour `KUBECONFIG`; set `KUBE_CONTEXT` t
 - **Kafka** is one KRaft broker reachable as `kafka:19092`, the address `db/changefeeds/*.sql` use.
 - **Sizing.** Requests total about 1.5 CPU and 4 GiB, so the whole stack fits one `t4g.xlarge` with room for
   load tests.
+
+## The mesh
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/mesh-dark.svg"><img src="../../docs/images/mesh-light.svg" width="100%" alt="The service mesh on Kubernetes. Every service has a name that a certificate proves. Istio&#x27;s ztunnel, one small proxy per machine, encrypts every connection between them: Traefik to web, web to edge_api, edge_api to core, core to CockroachDB, and the same for Kafka, Redis and Temporal. Istiod gives out the certificates and the list of who may call whom. A pod that is not on the list for a service is refused, and so is a connection without a certificate. Of 1,353 connections tried, the 90 allowed ones worked and 1,263 were refused."></picture>
+
+Every overlay includes `components/mesh`. `up.sh` and `release.sh` install Istio first (`scripts/mesh.sh`: fixed versions, checked against their
+checksums, kept in `~/.cache/jwallet`). Why, and what it costs: [ADR 0030](../../docs/architecture/0030-services-prove-who-they-are.md).
+
+- **A new service that listens** needs a policy in `components/mesh/access.yaml`, and **a new call** needs its caller added there. Then run
+  `scripts/check-mesh.py`, which looks at every overlay without a cluster.
+- **Taking a caller away** belongs in the release after the one that stops calling: during a release the old copies still do.
+- **Something cannot connect?** `kubectl -n istio-system logs daemonset/ztunnel | grep -E 'rejection|error'` names both sides.
+- **The first release with the mesh** on a running cluster asks nothing of anybody until every service has been replaced, and then switches
+  the rules on. Rolling back to a release from before the mesh takes the namespace out of it again.
+- **Upgrading Istio:** change the version and checksums at the top of `scripts/mesh.sh`, release, then run both drills. One minor version at a time.
+- `make mesh-drill` tries every connection there is and listens on the machine's network; `make mesh-kill-drill` breaks the mesh while people pay.
+
+`components/waypoint` is for splitting traffic. Point an `HTTPRoute` (edge-api, web) or `GRPCRoute` (core) at the Service, with weights. It
+adds one hop, and while its proxy is gone those three cannot be called, so it runs twice.
 
 ## Several copies
 
@@ -105,7 +126,8 @@ Before you use it for real:
 Kafka, Redis and Temporal stay at one copy.
 
 **Checks.** Readiness only asks whether the port is open, and liveness whether the process is stuck. Neither asks
-something that waits for the database, because a pause there would take away every copy at once.
+something that waits for the database, because a pause there would take away every copy at once. Only when a copy of web, edge-api or
+stripe-bridge starts is it asked, until it says yes once, whether it reaches what it needs. Until then the old copy stays.
 
 ## Service roles
 

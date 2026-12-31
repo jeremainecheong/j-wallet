@@ -1,4 +1,4 @@
--- Cells (docs/architecture/0031): several copies of jwallet, each with a database of its own and
+-- Cells (docs/architecture/0032): several copies of jwallet, each with a database of its own and
 -- its share of shops and wallets. Every cell has these tables.
 USE jwallet;
 

@@ -9,6 +9,10 @@ metadata:
   namespace: kube-system
 spec:
   valuesContent: |-
+    # In the mesh, so that what it passes on is encrypted (components/mesh).
+    deployment:
+      podLabels:
+        istio.io/dataplane-mode: ambient
     persistence:
       enabled: true
       size: 128Mi

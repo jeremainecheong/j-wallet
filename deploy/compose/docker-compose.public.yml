@@ -1,6 +1,6 @@
 # The shared demo on the open internet, on one small server: HTTPS in front, no other port open, and everything
 # back by itself after a restart. deploy/oracle/box/release.sh runs it and writes the settings it needs.
-# Goes after docker-compose.yml and its .apps, .demo and .fraud-watch parts.
+# Goes after docker-compose.yml and its .apps and .demo parts. With .fraud-watch, .public-fraud-watch follows it.
 name: jwallet
 
 services:
@@ -50,8 +50,6 @@ services:
     environment:
       STRIPE_FAKE_PUBLIC_URL: https://${SITE_HOST}
   core:
-    ports: !reset []
-  fraud-watch:
     ports: !reset []
   stripe-bridge:
     ports: !reset []

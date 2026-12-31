@@ -1,7 +1,13 @@
 apiVersion: v1
+kind: ServiceAccount
+metadata: { name: grafana, namespace: jwallet }
+automountServiceAccountToken: false
+---
+apiVersion: v1
 kind: Service
 metadata:
   name: grafana
+  namespace: jwallet
   labels: &labels { app.kubernetes.io/name: grafana }
 spec:
   selector: *labels
@@ -12,6 +18,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: grafana
+  namespace: jwallet
   labels: &labels { app.kubernetes.io/name: grafana, jwallet.dev/tier: observability }
 spec:
   replicas: 1
@@ -22,7 +29,7 @@ spec:
       labels: { app.kubernetes.io/name: grafana }
     spec:
       enableServiceLinks: false
-      automountServiceAccountToken: false
+      serviceAccountName: grafana
       securityContext: { runAsNonRoot: true, runAsUser: 472, runAsGroup: 472, fsGroup: 472 }
       containers:
         - name: grafana
