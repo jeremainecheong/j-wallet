@@ -1,0 +1,35 @@
+# The new version's own address. Argo Rollouts adds the version to each selector, and does the
+# same to the usual Service, so that one keeps meaning "the version we trust".
+#
+# use-waypoint: nobody calls these two addresses (access.yaml sees to that), but without the label the
+# proxy forgets them the moment their share is 0. Connections that are already open keep their old route
+# until their next answer, so each of them got a 500, 91 in one release.
+apiVersion: v1
+kind: Service
+metadata:
+  name: core-canary
+  namespace: jwallet
+  labels: { app.kubernetes.io/name: core, jwallet.dev/tier: app, istio.io/use-waypoint: waypoint }
+spec:
+  selector: { app.kubernetes.io/name: core }
+  ports: [{ name: grpc, port: 50051, targetPort: grpc, appProtocol: grpc }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: edge-api-canary
+  namespace: jwallet
+  labels: { app.kubernetes.io/name: edge-api, jwallet.dev/tier: app, istio.io/use-waypoint: waypoint }
+spec:
+  selector: { app.kubernetes.io/name: edge-api }
+  ports: [{ name: http, port: 3001, targetPort: http }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-preview
+  namespace: jwallet
+  labels: { app.kubernetes.io/name: web, jwallet.dev/tier: app }
+spec:
+  selector: { app.kubernetes.io/name: web }
+  ports: [{ name: http, port: 3000, targetPort: http }]

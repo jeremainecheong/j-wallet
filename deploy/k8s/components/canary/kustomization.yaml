@@ -1,0 +1,56 @@
+# Releases a new version to a few customers first. core and edge-api get 5% of the traffic,
+# then 25%, 50% and all of it, each time only after Prometheus has seen enough requests and
+# found the new version no worse than the old one. web is checked before anyone sees it and
+# then switched all at once, because a page and its script files must come from one version.
+# Anything worse puts the old version back by itself, which never stopped running.
+#
+# How it decides: observability/prometheus/rules/releases.yml and docs/architecture/0038.
+#
+# Needs, in the same overlay: components/observability (the judge) and components/waypoint (the
+# splitter), which needs components/mesh. Once per cluster: scripts/install-argo-rollouts.sh.
+# List this component last, since it turns Deployments that others patch into Rollouts.
+# Release with scripts/release.sh, not up.sh.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - controller.yaml
+  - services.yaml
+  - routes.yaml
+  - checks.yaml
+  - access.yaml
+
+configurations: [names.yaml]
+
+configMapGenerator:
+  - name: web-check
+    namespace: jwallet
+    files: [web-check.mjs]
+
+patches:
+  # Traefik otherwise picks a copy itself and goes around the proxy.
+  - target: { kind: Service, name: ^edge-api$ }
+    patch: |-
+      - op: add
+        path: /metadata/annotations
+        value: { traefik.ingress.kubernetes.io/service.nativelb: "true" }
+
+  - target: { kind: Deployment, name: ^core$ }
+    path: rollout-core.yaml
+    options: { allowKindChange: true }
+  - target: { kind: Deployment, name: ^edge-api$ }
+    path: rollout-edge-api.yaml
+    options: { allowKindChange: true }
+  - target: { kind: Deployment, name: ^web$ }
+    path: rollout-web.yaml
+    options: { allowKindChange: true }
+
+  # components/copies scales these by name and kind.
+  - target: { kind: HorizontalPodAutoscaler, name: ^(core|edge-api|web)$ }
+    patch: |-
+      - op: replace
+        path: /spec/scaleTargetRef/apiVersion
+        value: argoproj.io/v1alpha1
+      - op: replace
+        path: /spec/scaleTargetRef/kind
+        value: Rollout
