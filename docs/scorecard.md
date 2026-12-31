@@ -97,6 +97,16 @@ payments, below.
 | median / 99% in the middle round | 1,018 / 1,485 ms | 644 / 1,001 ms |
 | The same with 1 million payments in the books, the last two rounds (in the first the database had just started) | 503, 583 | 574, 612 |
 
+**A fourth step, 1 January 2027.** [The profiler](architecture/0034-we-can-see-which-code-is-busy.md) showed that more than half of core's work for a payment was
+the fraud check, which now reads only what it needs. Small books, 300 people paying, five rounds in turns. The machine was slower than on the
+30th, so compare within this table only:
+
+| | before | after |
+|---|---|---|
+| Payments a second in five rounds | 637, 640, 641, 643, 654 | 686, 687, 734, 794, 810 |
+| Median / 99% in the middle round | 462 / 1,455 ms | 386 / 993 ms |
+| Processor time for one payment, core / database | 1.45 / 3.10 ms | 1.14 / 2.43 ms |
+
 ## With years of business in the books
 
 The speeds above are of a small database. These are with two years of business in it, 30 December 2026: 2.2 million customers,

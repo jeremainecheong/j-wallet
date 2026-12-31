@@ -7,7 +7,7 @@ ALT = (
     "API. Both end at edge_api on Rails, which keeps rate limits and sessions in Redis and calls core over gRPC. Core, in Ruby, is the only service that "
     "moves money and writes to CockroachDB. Temporal runs the long work: the orchestrator reports to core, and stripe_bridge is the only service that calls "
     "Stripe. Changefeeds publish committed changes to Kafka, from where webhook_dispatcher tells shops' servers and mailer tells people. Two more feed "
-    "ledger-log, which seals every entry into a signed log, and reports-feed, which copies the ledger into ClickHouse for the shops' reports. Python services read the database to check the books. Prometheus, Loki, Tempo and Grafana watch all of it."
+    "ledger-log, which seals every entry into a signed log, and reports-feed, which copies the ledger into ClickHouse for the shops' reports. Python services read the database to check the books. Prometheus, Loki, Tempo, Pyroscope and Grafana watch all of it."
 )
 
 
@@ -71,16 +71,17 @@ def draw(theme):
     d.wire(recon.B, (868, db.T[1]), ink="watch", dash="6 4")
     d.wire(monitor.B, (1000, 246), (916, 246), (916, db.T[1]), ink="watch", dash="6 4", label="read only", at=(1000, 246))
 
-    d.group(164, 802, 958, 146, "Watching it: every service sends metrics, logs and traces", "watch", glyph="Eye", dash="7 5")
+    d.group(164, 802, 958, 146, "Watching it: metrics, logs, traces, and profiles of Ruby and the database", "watch", glyph="Eye", dash="7 5")
     for i, (name, title, sub) in enumerate(
         [
             ("opentelemetry", "OpenTelemetry", ["a payment is", "one trace"]),
             ("prometheus", "Prometheus", ["metrics, 64", "alert rules"]),
-            ("loki", "Loki", ["logs, personal", "data masked"]),
-            ("tempo", "Tempo", ["traces, kept", "3 days"]),
-            ("grafana", "Grafana", ["5 dashboards"]),
+            ("loki", "Loki", ["logs,", "masked"]),
+            ("tempo", "Tempo", ["traces,", "3 days"]),
+            ("pyroscope", "Pyroscope", ["which code", "is busy"]),
+            ("grafana", "Grafana", ["6 dashboards"]),
         ]
     ):
-        d.node((208, 418, 604, 790, 966)[i], 884, name, title, sub, side=True, size=56)
+        d.node((196, 388, 562, 694, 818, 984)[i], 884, name, title, sub, side=True, size=46)
     d.legend(164, 988, ("sync", None, "request"), ("event", None, "event"), ("watch", "6 4", "reads only"), ("outside", None, "leaves jwallet"))
     return d
