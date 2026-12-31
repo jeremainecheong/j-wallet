@@ -1,0 +1,41 @@
+# One more stop on the way to core, edge-api and web: a proxy (Istio's "waypoint") that reads the requests
+# instead of only encrypting the connection. It can send a share of them to a new version, by HTTPRoute and
+# GRPCRoute, and it spreads single gRPC calls over the copies of core. Everything else goes as before.
+#
+# Only for overlays that need that: it adds a hop to those calls, and when it is gone they stop until it is back.
+# Needs components/mesh, listed before it, and after components/copies if that is there.
+#   waypoint.yaml  the proxy
+#   access.yaml    who may call the three through it; the same callers as in components/mesh/access.yaml
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - waypoint.yaml
+  - access.yaml
+
+configMapGenerator:
+  - name: jwallet-config
+    behavior: merge
+    literals:
+      # With components/copies core is called by the address of each copy, which would go past the proxy.
+      - CORE_GRPC_ADDRESS=core:50051
+      - CORE_GRPC_ADDR=core:50051
+
+patches:
+  - target:
+      version: v1
+      kind: Service
+      name: ^(core|edge-api|web)$
+    patch: |-
+      - op: add
+        path: /metadata/labels/istio.io~1use-waypoint
+        value: waypoint
+  # The three now get their calls from the proxy. Their own callers stay on the list: until a release has
+  # reached every pod, and whenever a pod is called by its own address, they come directly.
+  - target:
+      kind: AuthorizationPolicy
+      name: ^(core|edge-api|web)$
+    patch: |-
+      - op: add
+        path: /spec/rules/0/from/0/source/serviceAccounts/-
+        value: waypoint

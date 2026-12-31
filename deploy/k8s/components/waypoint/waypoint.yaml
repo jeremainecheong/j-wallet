@@ -1,0 +1,68 @@
+# Istio makes a Deployment, Service and ServiceAccount named "waypoint" from this.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: waypoint
+  namespace: jwallet
+  labels:
+    istio.io/waypoint-for: service
+spec:
+  gatewayClassName: istio-waypoint
+  infrastructure:
+    parametersRef:
+      group: ""
+      kind: ConfigMap
+      name: waypoint-options
+  listeners:
+    - name: mesh
+      port: 15008
+      protocol: HBONE
+---
+# Two copies, on different machines where there are any, because nothing reaches core without one.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: waypoint-options
+  namespace: jwallet
+data:
+  deployment: |
+    spec:
+      replicas: 2
+      strategy:
+        rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+      template:
+        spec:
+          topologySpreadConstraints:
+            - maxSkew: 1
+              topologyKey: kubernetes.io/hostname
+              whenUnsatisfiable: ScheduleAnyway
+              labelSelector:
+                matchLabels: { gateway.networking.k8s.io/gateway-name: waypoint }
+          containers:
+            - name: istio-proxy
+              resources:
+                requests: { cpu: 50m, memory: 64Mi }
+                limits: { cpu: "2", memory: 256Mi }
+  podDisruptionBudget: |
+    spec:
+      minAvailable: 1
+---
+# Beside core's own policy (base/apps/core), which only knows its callers.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: core-from-waypoint
+  namespace: jwallet
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: core
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              gateway.networking.k8s.io/gateway-name: waypoint
+      ports:
+        - port: 15008
+          protocol: TCP

@@ -13,6 +13,12 @@ uid=10001; [[ "${image}" == jwallet/web:* ]] && uid=1000
 cmd=""; if [[ $# -gt 0 ]]; then cmd="          command: [$(printf '"%s", ' "$@" | sed 's/, $//')]"; fi
 
 cat > "${dir}/deployment.yaml" <<YAML
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ${role}
+automountServiceAccountToken: false
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -30,6 +36,7 @@ spec:
         app.kubernetes.io/name: ${role}
     spec:
       enableServiceLinks: false
+      serviceAccountName: ${role}
       securityContext:
         runAsNonRoot: true
         runAsUser: ${uid}
@@ -86,4 +93,5 @@ kind: Kustomization
 resources:
 ${resources}
 YAML
-echo "created ${dir}; add '  - ${role}' to base/apps/kustomization.yaml and add probes if it serves traffic"
+echo "created ${dir}; add '  - ${role}' to base/apps/kustomization.yaml and add probes if it serves traffic,
+and say who it may call and who may call it in components/mesh/access.yaml"

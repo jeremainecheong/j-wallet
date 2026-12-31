@@ -1,0 +1,488 @@
+# Who may call whom. A caller is named by its service account, which its certificate proves, so it cannot
+# be claimed by using an address or a label. Whatever is not listed here is refused.
+#
+# A new service: add it to the lists it calls, and a policy of its own if it listens. scripts/check-mesh.py
+# fails when a service has no account of its own or a listed one does not exist.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: nobody-by-default
+  namespace: jwallet
+spec: {}
+---
+# Prometheus reads every service's metrics port.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: metrics
+  namespace: jwallet
+spec:
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts: [prometheus]
+      to:
+        - operation:
+            ports: ["9394", "9395"]
+---
+# Moves the money. The callers must also send their token (caller_permissions.rb).
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: core
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: core
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - edge-api
+              - orchestrator
+              - loadgen
+      to:
+        - operation:
+            ports: ["50051"]
+---
+# The orchestrator asks the three front doors how they are, for the status page.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: edge-api
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: edge-api
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - web
+              - orchestrator
+              - loadgen
+              - kube-system/traefik
+      to:
+        - operation:
+            ports: ["3001"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: web
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - orchestrator
+              - kube-system/traefik
+      to:
+        - operation:
+            ports: ["3000"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: stripe-bridge
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: stripe-bridge
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - stripe-fake
+              - orchestrator
+              - kube-system/traefik
+      to:
+        - operation:
+            ports: ["4010"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: stripe-fake
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: stripe-fake
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - stripe-bridge
+              - stripe-bridge-worker
+              - stripe-bridge-sweeper
+              - recon
+              - web
+              - edge-api
+              - kube-system/traefik
+      to:
+        - operation:
+            ports: ["12111"]
+---
+# Several servers also talk to each other. 8080 is the console and the metrics.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: cockroach
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cockroach
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - cockroach
+              - cockroach-init
+              - core
+              - core-settlements
+              - core-ledger-log
+              - edge-api
+              - orchestrator
+              - stripe-bridge
+              - stripe-bridge-worker
+              - stripe-bridge-sweeper
+              - webhook-dispatcher
+              - webhook-delivery
+              - mail-consumer
+              - mail-sender
+        - source:
+            serviceAccounts:
+              - core-fraud-findings
+              - recon
+              - monitor
+              - loadgen
+      to:
+        - operation:
+            ports: ["26257"]
+    - from:
+        - source:
+            serviceAccounts:
+              - prometheus
+              - kube-system/traefik
+      to:
+        - operation:
+            ports: ["8080"]
+---
+# The database writes the events itself (changefeeds).
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: kafka
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kafka
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - cockroach
+              - webhook-dispatcher
+              - mail-consumer
+              - kafka-ui
+              - schema-registry
+              - fraud-watch
+              - core-fraud-findings
+      to:
+        - operation:
+            ports: ["19092"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: schema-registry
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: schema-registry
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - kafka-ui
+              - event-shapes
+      to:
+        - operation:
+            ports: ["8080"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: kafka-ui
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kafka-ui
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - kube-system/traefik
+      to:
+        - operation:
+            ports: ["8080"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: redis
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: redis
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - edge-api
+      to:
+        - operation:
+            ports: ["6379"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: temporal
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: temporal
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - orchestrator
+              - edge-api
+              - stripe-bridge
+              - stripe-bridge-worker
+              - stripe-bridge-sweeper
+              - temporal-ui
+      to:
+        - operation:
+            ports: ["7233"]
+    - from:
+        - source:
+            serviceAccounts:
+              - prometheus
+      to:
+        - operation:
+            ports: ["9090"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: temporal-postgres
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: temporal-postgres
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - temporal
+      to:
+        - operation:
+            ports: ["5432"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: temporal-ui
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: temporal-ui
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - kube-system/traefik
+      to:
+        - operation:
+            ports: ["8080"]
+---
+# Traces, and below, the rest of components/observability.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: alloy
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: alloy
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - core
+              - core-settlements
+              - core-ledger-log
+              - core-fraud-findings
+              - orchestrator
+              - edge-api
+              - stripe-bridge
+              - stripe-bridge-worker
+              - stripe-bridge-sweeper
+              - webhook-dispatcher
+              - webhook-delivery
+              - mail-consumer
+              - mail-sender
+              - web
+              - recon
+              - monitor
+      to:
+        - operation:
+            ports: ["4318"]
+    - from:
+        - source:
+            serviceAccounts:
+              - prometheus
+      to:
+        - operation:
+            ports: ["12345"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: tempo
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tempo
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - alloy
+      to:
+        - operation:
+            ports: ["4318"]
+    - from:
+        - source:
+            serviceAccounts:
+              - grafana
+              - prometheus
+      to:
+        - operation:
+            ports: ["3200"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: loki
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: loki
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - alloy
+              - grafana
+              - prometheus
+      to:
+        - operation:
+            ports: ["3100"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: prometheus
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - grafana
+      to:
+        - operation:
+            ports: ["9090"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: alertmanager
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: alertmanager
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - prometheus
+              - grafana
+              - orchestrator
+      to:
+        - operation:
+            ports: ["9093"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: grafana
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: grafana
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - prometheus
+              - kube-system/traefik
+      to:
+        - operation:
+            ports: ["3000"]

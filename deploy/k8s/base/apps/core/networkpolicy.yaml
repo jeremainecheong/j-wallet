@@ -1,5 +1,5 @@
-# Only the services that call core can reach its port. Each must also send its
-# own token (CORE_TOKEN_*), so this is the second of two locks.
+# Only the services that call core can reach its port. Each must also send its own token (CORE_TOKEN_*)
+# and, in the mesh, prove who it is (components/mesh).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -18,4 +18,16 @@ spec:
                 values: [edge-api, orchestrator, loadgen]
       ports:
         - port: 50051
+          protocol: TCP
+        # The same calls when the mesh encrypts them.
+        - port: 15008
+          protocol: TCP
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - port: 9394
+          protocol: TCP
+        - port: 15008
           protocol: TCP

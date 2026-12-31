@@ -6,7 +6,12 @@
 source "$(dirname "$0")/lib.sh"
 overlay="${1:?usage: up.sh <overlay>}"
 
-"${KUBECTL[@]}" apply -k "${K8S_DIR}/overlays/${overlay}"
+rendered="$(mktemp)"
+trap 'rm -f "${rendered}"' EXIT
+"${KUBECTL[@]}" kustomize "${K8S_DIR}/overlays/${overlay}" >"${rendered}"
+# Before the first pod, which would otherwise start outside the mesh.
+if uses_mesh "${rendered}"; then "$(dirname "$0")/mesh.sh" install; fi
+"${KUBECTL[@]}" apply -f "${rendered}"
 
 echo "waiting for data stores"
 for sts in cockroach kafka temporal-postgres; do kc rollout status "statefulset/${sts}" --timeout=600s; done

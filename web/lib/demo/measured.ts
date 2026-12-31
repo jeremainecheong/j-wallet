@@ -67,6 +67,15 @@ export const MEASURED: Measured[] = [
     when: "30 December 2026",
   },
   {
+    id: "shadow",
+    figure: "22 of 22",
+    what: "mistakes we hid in a new version were found before a customer could have met them",
+    how: "One at a time: fees off by a cent, answers mixed up, events never written, a database update gone wrong. Each new version was asked the same recorded traffic as the old one, on a private copy. With no mistake in it, 3,868 answers were compared and none differed. The traffic was made up, 79 kinds of request. A trial only finds what somebody does while it runs.",
+    command: "make shadow-mistakes",
+    on: "cloud",
+    when: "31 December 2026",
+  },
+  {
     id: "move",
     figure: "0 of 3,938",
     what: "requests failed while a busy shop moved to another database and back, four times",

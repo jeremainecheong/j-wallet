@@ -1,5 +1,11 @@
 # Temporal's own small Postgres, separate from the ledger (ADR 0005).
 apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: temporal-postgres
+automountServiceAccountToken: false
+---
+apiVersion: v1
 kind: Service
 metadata:
   name: temporal-postgres
@@ -30,6 +36,7 @@ spec:
         app.kubernetes.io/name: temporal-postgres
     spec:
       enableServiceLinks: false
+      serviceAccountName: temporal-postgres
       containers:
         - name: postgres
           image: postgres:16.16

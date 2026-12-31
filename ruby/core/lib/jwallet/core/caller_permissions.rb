@@ -8,7 +8,8 @@ module Jwallet
     module CallerPermissions
       # loadgen is the load and chaos test client. Give it a token only on
       # stacks that hold test money.
-      CALLERS = %w[edge_api orchestrator loadgen].freeze
+      # shadow tries a new version on what core is asked (bin/shadow) and has a token only while it does.
+      CALLERS = %w[edge_api orchestrator loadgen shadow].freeze
       # Built and tested, but no service calls it yet.
       NOBODY = [].freeze
 
@@ -209,6 +210,9 @@ module Jwallet
              list_report_entries get_report_calendar set_report_time_zone] => %w[edge_api],
           %w[build_reports] => %w[orchestrator loadgen],
           %w[send_report_emails] => %w[orchestrator]
+        },
+        "TapeService" => {
+          %w[read_tape] => %w[shadow]
         },
         "TaxService" => {
           %w[get_tax_settings update_tax_settings save_tax_rate archive_tax_rate] => %w[edge_api]

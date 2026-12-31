@@ -1,3 +1,9 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: core-ledger-log
+automountServiceAccountToken: false
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -15,6 +21,7 @@ spec:
         app.kubernetes.io/name: core-ledger-log
     spec:
       enableServiceLinks: false
+      serviceAccountName: core-ledger-log
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001

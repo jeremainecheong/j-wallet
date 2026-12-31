@@ -1,0 +1,28 @@
+# How Istio itself is installed (scripts/mesh.sh), not part of the overlay. Ambient mode: one small
+# proxy per machine (ztunnel) encrypts for every pod on it, so there is nothing to add to a pod.
+apiVersion: install.istio.io/v1alpha1
+kind: IstioOperator
+spec:
+  profile: ambient
+  meshConfig:
+    # Only what is refused or fails is logged; every connection is counted (Prometheus).
+    accessLogFile: ""
+  values:
+    global:
+      variant: distroless # no shell or package manager in the images
+    # The defaults ask for 0.8 CPU and 2.6 GiB, sized for thousands of pods. We have about thirty.
+    pilot:
+      autoscaleEnabled: false
+      resources:
+        requests: { cpu: 50m, memory: 128Mi }
+        limits: { memory: 1Gi }
+    ztunnel:
+      resources:
+        requests: { cpu: 50m, memory: 64Mi }
+        limits: { memory: 512Mi }
+    cni:
+      # By default nothing in kube-system may join; k3s runs Traefik there. Pods still join only by label.
+      excludeNamespaces: []
+      resources:
+        requests: { cpu: 10m, memory: 64Mi }
+        limits: { memory: 256Mi }

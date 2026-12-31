@@ -5,4 +5,7 @@ K8S_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO_ROOT="$(cd "${K8S_DIR}/../.." && pwd)"
 NAMESPACE="${JWALLET_NAMESPACE:-jwallet}"
 KUBECTL=(kubectl ${KUBE_CONTEXT:+--context "${KUBE_CONTEXT}"})
+# Not "create | apply": that would take the mesh label off a namespace that has it, and every pod out of the mesh.
+ensure_namespace() { "${KUBECTL[@]}" get namespace "${NAMESPACE}" >/dev/null 2>&1 || "${KUBECTL[@]}" create namespace "${NAMESPACE}" >/dev/null; }
+uses_mesh() { grep -q '^    istio.io/dataplane-mode: ambient$' "$1"; } # rendered manifest
 kc() { "${KUBECTL[@]}" -n "${NAMESPACE}" "$@"; }

@@ -1,0 +1,29 @@
+# Where kill_drill.sh pays from: inside the cluster, with the load generator's identity.
+# Needs its token: LOADGEN=1 deploy/k8s/scripts/secrets.sh, then restart core once.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: loadgen, namespace: jwallet }
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: mesh-kill-drill
+  namespace: jwallet
+  labels: { app.kubernetes.io/name: loadgen }
+spec:
+  serviceAccountName: loadgen
+  enableServiceLinks: false
+  terminationGracePeriodSeconds: 1
+  containers:
+    - name: payer
+      image: jwallet/python:dev
+      imagePullPolicy: IfNotPresent
+      command: [sleep, infinity]
+      env:
+        - { name: CORE_GRPC_TARGET, value: "core:50051" }
+        - { name: LOADGEN_EDGE_URL, value: "http://edge-api:3001" }
+        - { name: LOADGEN_DATABASE_URL, value: "postgresql://root@cockroach:26257/jwallet?sslmode=disable" }
+        - { name: ADMIN_DATABASE_URL, value: "postgresql://root@cockroach:26257/jwallet?sslmode=disable" }
+        - { name: CORE_TOKEN_LOADGEN, valueFrom: { secretKeyRef: { name: jwallet-loadgen, key: CORE_TOKEN_LOADGEN } } }
+        - { name: CORE_TOKEN_ORCHESTRATOR, valueFrom: { secretKeyRef: { name: jwallet-orchestrator, key: CORE_TOKEN_ORCHESTRATOR } } }

@@ -1,3 +1,9 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: webhook-delivery
+automountServiceAccountToken: false
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -15,6 +21,7 @@ spec:
         app.kubernetes.io/name: webhook-delivery
     spec:
       enableServiceLinks: false
+      serviceAccountName: webhook-delivery
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
