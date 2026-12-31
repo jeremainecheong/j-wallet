@@ -23,7 +23,9 @@ module Risk
       attr_reader :buyers, :shops
 
       # buyers, shops: { id => when it joined }.
-      def initialize(buyers:, shops:)
+      # watcher: looks across the checks too, as Flink does.
+      def initialize(buyers:, shops:, watcher: nil)
+        @watcher = watcher
         @buyers = buyers.dup
         @shops = shops.dup
         @kept = Hash.new { |all, column| all[column] = Hash.new { |keys, key| keys[key] = [] } }
@@ -37,6 +39,7 @@ module Risk
         signals = Signals.from(attempt, seen)
         verdict = Judge.call(attempt, seen, signals)
         outcome = nil if enforced && verdict.action == "BLOCK" # the bank was never asked
+        @watcher&.saw(attempt, verdict, signals, enforced:, outcome:)
         keep(Kept.of(attempt, verdict, enforced:, outcome:, disputed_at:))
         [verdict, signals]
       end
@@ -48,7 +51,8 @@ module Risk
         Picture.empty.with(rows: rows(attempt), account_opened_at: @buyers[attempt.buyer_id],
                            recipient_opened_at: @buyers[attempt.counterparty_id], shop_opened_at: @shops[attempt.merchant_id],
                            device_seen_at: browsers[attempt.device_key], first_device_at: browsers.values.min,
-                           sent_before: @pairs.key?([attempt.buyer_id, attempt.counterparty_id]))
+                           sent_before: @pairs.key?([attempt.buyer_id, attempt.counterparty_id]),
+                           live: @watcher&.about(attempt) || {})
       end
 
       def rows(attempt)

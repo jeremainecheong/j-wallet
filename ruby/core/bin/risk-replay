@@ -4,13 +4,14 @@
 # Puts every past payment, top-up, transfer and payout through today's fraud
 # rules and says how many honest customers they would have stopped, then tries
 # some attacks. Reads only. Run it before changing a rule or its points.
-#   DATABASE_URL=... bin/risk-replay [--places]
+#   DATABASE_URL=... bin/risk-replay [--places] [--watch]
 # --places invents browsers and addresses, for a history (the demo's) that has none.
+# --watch also looks across everybody's payments, as Flink does (python/fraud_watch). Needs Python 3.12.
 require "bundler/setup"
 $LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
 require "jwallet/core"
 require "jwallet/core/replay_report"
 
-report = Risk::Replay.new(Jwallet::Core.db, places: ARGV.include?("--places")).call
+report = Risk::Replay.new(Jwallet::Core.db, places: ARGV.include?("--places"), watch: ARGV.include?("--watch")).call
 abort "There is no history here to replay." if report.scored.empty?
 puts Jwallet::Core::ReplayReport.new(report)
