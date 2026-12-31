@@ -17,11 +17,13 @@ module Risk
         LEFT LOOKUP JOIN risk.shop_settings AS s ON s.merchant_id = o.merchant_id
         LEFT LOOKUP JOIN orders.till_sales AS t ON t.order_id = o.id
     SQL
-    HISTORY_SQL = <<~SQL.freeze
-      SELECT #{(Past.members - %i[seconds device_key sale_id]).join(', ')}, NULL::STRING AS device_key, NULL::UUID AS sale_id,
-             extract(epoch FROM created_at)::FLOAT8 AS seconds, looked_up
-        FROM (SELECT v.c0 AS part, v.c1 AS looked_up, a.*,
-                     row_number() OVER (PARTITION BY v.c1 ORDER BY a.created_at DESC) AS place
+    # There may be fifty rows for each payment, so they hold only what the rules about paying from a wallet ask for,
+    # and a number in place of the id they were found by.
+    HISTORY_COLUMNS = { counterparty_id: "NULL::UUID", card_key: "NULL::STRING", device_key: "NULL::STRING", sale_id: "NULL::UUID",
+                        seconds: "extract(epoch FROM created_at)::FLOAT8" }.freeze
+    HISTORY_SQL = <<~SQL
+      SELECT n, %<columns>s
+        FROM (SELECT v.c0 AS n, a.*, row_number() OVER (PARTITION BY v.c0 ORDER BY a.created_at DESC) AS place
                 FROM %<keys>s
                 INNER LOOKUP JOIN risk.assessments AS a
                       ON a.%<column>s = v.c1::%<type>s AND a.created_at > now() - INTERVAL '%<seconds>d seconds')
@@ -32,7 +34,7 @@ module Risk
        WHERE r.status = 'DECLINED' AND r.decided_at > now() - INTERVAL '30 days'
     SQL
     TYPES = { buyer_id: "UUID", device_key: "STRING" }.freeze
-    private_constant :SUBJECTS_SQL, :HISTORY_SQL, :DECLINED_SQL, :TYPES
+    private_constant :SUBJECTS_SQL, :HISTORY_COLUMNS, :HISTORY_SQL, :DECLINED_SQL, :TYPES
 
     # What Store gives for one, for each request in order: [facts, history],
     # or nil where what it names does not exist.
@@ -123,14 +125,17 @@ module Risk
 
     # Gives {key looked up => [Past]}, at most the window's limit for each.
     def looking_up(window, keys)
-      keys = BULK.rows_sql(@db, %w[STRING STRING], keys.map { [window.part, it] })
       sql = format(HISTORY_SQL, column: window.column, type: TYPES.fetch(window.column), limit: window.limit,
-                                seconds: window.seconds, keys:)
-      BULK::Reading.of(sql) do |rows|
-        rows.group_by { it.delete(:looked_up) }.transform_values do |list|
-          list.map { Past.new(**it) }.sort_by { |past| -past.seconds }
-        end
+                                seconds: window.seconds, columns: columns(window),
+                                keys: BULK.rows_sql(@db, %w[INT8 STRING], keys.each_with_index.map { |key, n| [n, key] }))
+      BULK::Reading.of(sql, plain: true) do |rows|
+        rows.group_by(&:shift).to_h { |n, list| [keys[n], list.map { Past.new(*it) }.sort_by { |past| -past.seconds }] }
       end
+    end
+
+    def columns(window)
+      known = { window.column => "NULL::#{TYPES.fetch(window.column)}" }
+      Past.members.map { known[it] || HISTORY_COLUMNS.fetch(it, it) }.join(", ")
     end
   end
 end
