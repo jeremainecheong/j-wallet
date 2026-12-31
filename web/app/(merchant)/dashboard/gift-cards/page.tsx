@@ -6,6 +6,7 @@ import { SellSwitch } from "@/components/gifts/SellSwitch";
 import { ChevronRight } from "@/components/icons";
 import { ShareLink } from "@/components/links/ShareLink";
 import { WithMerchant } from "@/components/merchant/guard";
+import { SwitchedOff } from "@/components/merchant/SwitchedOff";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Time } from "@/components/Time";
@@ -22,6 +23,7 @@ export default function GiftCardsPage() {
   return (
     <>
       <PageHeader title="Gift cards" description="Every one brings somebody new to your shop, already paid for." />
+      <SwitchedOff feature="gift_cards" />
       <Suspense fallback={<Skeleton className="h-96 rounded-[2rem]" />}>
         <WithMerchant>{() => Content()}</WithMerchant>
       </Suspense>

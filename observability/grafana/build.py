@@ -752,6 +752,49 @@ def infrastructure():
         8,
         8,
     )
+    board.heading("Between services (Kubernetes only)")
+    inside = 'reporter="destination", destination_workload_namespace="jwallet"'
+    board.add(
+        lines(
+            "Data between services",
+            {
+                "Encrypted": "sum(rate(istio_tcp_received_bytes_total{%s, "
+                'connection_security_policy="mutual_tls"}[5m]))' % inside,
+                "Readable": "sum(rate(istio_tcp_received_bytes_total{%s, "
+                'connection_security_policy!="mutual_tls"}[5m])) or vector(0)' % inside,
+            },
+            "Every connection should be encrypted, with a certificate at both ends.",
+            unit="Bps",
+            colors=(("Encrypted", SERIES[0]), ("Readable", CRITICAL)),
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "Refused",
+            {
+                "{{source_workload}} to {{destination_workload}}": "sum by (source_workload, destination_workload) "
+                '(increase(istio_tcp_connections_failed_total{%s, response_flags="DENY"}[5m])) > 0' % inside
+            },
+            "Calls that a service may not make, per five minutes.",
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "Busiest callers",
+            {
+                "{{source_workload}} to {{destination_workload}}": "topk(8, sum by (source_workload, "
+                "destination_workload) (rate(istio_tcp_received_bytes_total{%s}[5m])))" % inside
+            },
+            "Data sent, by who sends it to whom.",
+            unit="Bps",
+        ),
+        8,
+        8,
+    )
     board.heading("Events and background work")
     board.add(
         lines(
@@ -823,6 +866,113 @@ def infrastructure():
     return board
 
 
+def fraud():
+    board = Board("jwallet-fraud", "Fraud", "Is somebody stealing, and are we stopping the right people?")
+    flink = "flink_taskmanager_job_task_operator"
+    board.heading("Every payment, by itself")
+    board.add(
+        stat(
+            "Longest wait for a decision",
+            "max(jwallet_fraud_reviews_oldest_seconds)",
+            "Somebody's money waits until a person has looked.",
+            unit="s",
+            warn=3600,
+            bad=14400,
+            words={0: "None"},
+        ),
+        6,
+        8,
+    )
+    board.add(
+        lines(
+            "Stopped or kept waiting",
+            {"{{operation}}, {{action}}": 'sum by (operation, action) (rate(jwallet_risk_check_duration_seconds_count{action!="ALLOW"}[5m])) * 60'},
+            "A minute, by what people tried to do.",
+        ),
+        9,
+        8,
+    )
+    board.add(
+        lines(
+            "Time a check takes",
+            {
+                "Half": "histogram_quantile(0.5, sum by (le) (rate(jwallet_risk_check_duration_seconds_bucket[5m])))",
+                "95 of 100": "histogram_quantile(0.95, sum by (le) (rate(jwallet_risk_check_duration_seconds_bucket[5m])))",
+            },
+            "Part of every payment, so it has to be short.",
+            unit="s",
+        ),
+        9,
+        8,
+    )
+    board.heading("Across everybody's payments (Flink)")
+    board.add(
+        stat(
+            "Last saved its place",
+            "time() - max(flink_jobmanager_job_lastCheckpointCompletedTimestamp) / 1000",
+            "After a crash it goes on from there. Every ten seconds while all is well.",
+            unit="s",
+            warn=60,
+            bad=300,
+        ),
+        6,
+        8,
+    )
+    board.add(
+        lines(
+            "Found",
+            {"{{pattern}}": "sum by (pattern) (increase(jwallet_risk_findings_total[5m])) > 0"},
+            "In five minutes. The same one counts again whenever more belongs to it.",
+        ),
+        9,
+        8,
+    )
+    board.add(
+        lines(
+            "Checks read",
+            {"Read": f'sum(rate({flink}_numRecordsOut{{operator_name=~"Source.*"}}[1m]))'},
+            "Card payments and transfers a second, on their way through the patterns.",
+        ),
+        9,
+        8,
+    )
+    board.add(
+        lines(
+            "Waiting to be read",
+            {
+                "By Flink": f"max({flink}_KafkaSourceReader_KafkaConsumer_records_lag_max)",
+                "By core": 'sum(jwallet_kafka_consumer_lag{service="core-fraud-findings"})',
+            },
+            "Messages in Kafka. Close to zero, or a thief has time.",
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "Left out",
+            {
+                "Could not be read": f"sum(increase({flink}_unreadable[5m]))",
+                "Too old to matter": f"sum(increase({flink}_too_late[5m]))",
+            },
+            "Checks no pattern has seen.",
+            colors=(("Could not be read", CRITICAL), ("Too old to matter", SERIES[0])),
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "Restarts",
+            {"Restarts": "max(flink_jobmanager_job_numRestarts)"},
+            "Since the job manager started. After each one it goes on where it was.",
+        ),
+        8,
+        8,
+    )
+    return board
+
+
 def main():
     stale = []
     for name, board in (
@@ -830,6 +980,7 @@ def main():
         ("services", services()),
         ("payment", payment()),
         ("infrastructure", infrastructure()),
+        ("fraud", fraud()),
     ):
         path, text = OUT / f"{name}.json", board.json()
         if "--check" not in sys.argv:

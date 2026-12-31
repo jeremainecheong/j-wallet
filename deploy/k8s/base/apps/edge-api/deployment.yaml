@@ -1,3 +1,9 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: edge-api
+automountServiceAccountToken: false
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -15,6 +21,7 @@ spec:
         app.kubernetes.io/name: edge-api
     spec:
       enableServiceLinks: false
+      serviceAccountName: edge-api
       terminationGracePeriodSeconds: 30
       securityContext:
         runAsNonRoot: true
@@ -28,7 +35,7 @@ spec:
           env:
             - name: RAILS_ENV
               value: production
-            # TLS ends at the ingress, if anywhere; inside the cluster it is plain HTTP.
+            # TLS ends at the ingress, if anywhere; inside the cluster it is plain HTTP, which the mesh encrypts.
             - name: RAILS_FORCE_SSL
               value: "false"
             - name: RAILS_ASSUME_SSL
@@ -49,6 +56,15 @@ spec:
               containerPort: 9394
           # Neither may wait in line behind requests that wait for the database: a
           # pause there would take every copy away at once, or restart them all.
+          # Until it has reached core once, the copy it replaces stays: a new pod that the network or the mesh
+          # does not let talk yet would otherwise take over and answer nobody.
+          startupProbe:
+            httpGet:
+              path: /readyz
+              port: metrics
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
           readinessProbe:
             tcpSocket:
               port: http

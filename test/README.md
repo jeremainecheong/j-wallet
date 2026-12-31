@@ -15,5 +15,11 @@
 - `load/`: how to run `jwallet-loadgen` and read its report (distinct committed payments/s, p99, expected
   declines, technical errors and retries reported separately; every balance reconciled afterwards, or the
   run is void). See load/README.md.
+- `features/`: how fast a feature switch works, and a broken way of paying that turns itself off (`make feature-drill`).
+- `mesh/`: on Kubernetes, `make mesh-drill` takes every service's identity and tries every port of every service, then listens on the
+  machine's network for anything readable. `make mesh-kill-drill` kills the encrypting proxy, and releases without the certificate server, while
+  people pay.
 - `correctness/`: known mistakes put into a real core, to show that `jwallet-loadgen torture` notices them
   (`make torture-mistakes`). What is proven, tested and neither: docs/correctness.md.
+- Our own ledger engine has its simulator with it, in python/packages/jwallet_engine: `make engine-simulate`,
+  `make engine-mistakes` and `make engine-drill`.

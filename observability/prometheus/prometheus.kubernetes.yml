@@ -17,12 +17,46 @@ scrape_configs:
       - { source_labels: [__meta_kubernetes_pod_phase], regex: Succeeded|Failed, action: drop }
       - { source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name], target_label: service }
 
+  - job_name: fraud-watch
+    kubernetes_sd_configs: *pods
+    relabel_configs:
+      - { source_labels: [__meta_kubernetes_pod_container_port_name], regex: flink-metrics.*, action: keep }
+      - { source_labels: [__meta_kubernetes_pod_phase], regex: Succeeded|Failed, action: drop }
+      - { source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name], target_label: service }
+    # Flink has some two thousand series, each with a long name; keep the ones we look at.
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: up|flink_jobmanager_job_(uptime|numRestarts|lastCheckpoint(CompletedTimestamp|Duration|Size))|flink_taskmanager_job_task_operator_(unreadable|too_late|numRecords(In|Out)|KafkaSourceReader_KafkaConsumer_records_lag_max)|flink_taskmanager_Status_JVM_Memory_Heap_Used
+        action: keep
+
   - job_name: temporal-worker
     kubernetes_sd_configs: *pods
     relabel_configs:
       - { source_labels: [__meta_kubernetes_pod_container_port_name], regex: temporal-sdk, action: keep }
       - { source_labels: [__meta_kubernetes_pod_phase], regex: Succeeded|Failed, action: drop }
       - { source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name], target_label: service }
+
+  # Istio: ztunnel, which encrypts for every pod of its machine, and istiod, which gives out the certificates.
+  # Reading them needs no certificate, so this works when the mesh does not.
+  - job_name: mesh
+    metrics_path: /stats/prometheus
+    kubernetes_sd_configs: [{ role: pod, namespaces: { names: [istio-system] } }]
+    relabel_configs:
+      - { source_labels: [__meta_kubernetes_pod_label_app], regex: ztunnel|istiod, action: keep }
+      - { source_labels: [__meta_kubernetes_pod_label_app], target_label: service }
+      - { source_labels: [__meta_kubernetes_pod_node_name], target_label: node }
+      - { source_labels: [service, __meta_kubernetes_pod_ip], separator: ";", regex: "ztunnel;(.+)", replacement: "$1:15020", target_label: __address__ }
+      - { source_labels: [service, __meta_kubernetes_pod_ip], separator: ";", regex: "istiod;(.+)", replacement: "$1:15014", target_label: __address__ }
+      - { source_labels: [service], regex: istiod, replacement: /metrics, target_label: __metrics_path__ }
+      # A pod with several ports is found once for each.
+      - { source_labels: [__address__], target_label: instance }
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: istio_tcp_(connections_(opened|failed)|received_bytes|sent_bytes)_total|citadel_server_(csr|success_cert_issuance)_count|workload_manager_(active|pending)_proxy_count
+        action: keep
+      # Every connection carries some twenty names; these say who and where.
+      - regex: (source|destination)_(canonical_.*|version|app|cluster|region|zone|service|service_namespace)|request_protocol
+        action: labeldrop
 
   - job_name: temporal
     static_configs: [{ targets: ["temporal:9090"] }]

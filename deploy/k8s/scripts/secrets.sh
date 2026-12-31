@@ -25,7 +25,7 @@ if grep -q '^STRIPE_SECRET_KEY=sk_live' "${env_file}"; then
   echo "refusing live Stripe keys: sandbox (sk_test_) only" >&2
   exit 1
 fi
-"${KUBECTL[@]}" create namespace "${NAMESPACE}" --dry-run=client -o yaml | "${KUBECTL[@]}" apply -f - >/dev/null
+ensure_namespace
 # Secrets pass through files only this user can read, removed however we exit.
 umask 077
 tmp="$(mktemp -d)"

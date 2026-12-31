@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Checks, without a cluster, that components/mesh covers every service of every overlay.
+
+    deploy/k8s/scripts/check-mesh.py            needs kubectl and PyYAML
+
+It reads overlays/ and, on top of overlays/public-fake, components/waypoint. It fails when
+  - a pod has no service account of its own: it could not prove who it is
+  - something that runs names no namespace: it would start in "default", outside the mesh
+  - a port that a Service offers has no rule: nobody could call it
+  - a rule names a caller that does not exist
+  - the waypoint lets other callers through to a service than the service's own rules do
+"""
+
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import yaml
+
+K8S = Path(__file__).resolve().parent.parent
+NAME = "app.kubernetes.io/name"
+RUNS_PODS = {"Deployment", "StatefulSet", "DaemonSet", "Job", "Rollout"}
+# Callers outside our namespace.
+OUTSIDE = {"kube-system/traefik"}
+
+
+def render(directory: Path) -> list[dict]:
+    text = subprocess.run(["kubectl", "kustomize", str(directory)], check=True, capture_output=True, text=True).stdout
+    return [doc for doc in yaml.safe_load_all(text) if doc]
+
+
+def of(docs: list[dict], *kinds: str) -> list[dict]:
+    return [d for d in docs if d["kind"] in kinds]
+
+
+def pods(docs: list[dict]) -> dict[str, dict]:
+    return {d["metadata"]["name"]: d["spec"]["template"] for d in of(docs, *RUNS_PODS) if "template" in d["spec"]}
+
+
+def callers(policies: list[dict]) -> set[str]:
+    return {
+        account
+        for policy in policies
+        for rule in policy["spec"].get("rules", [])
+        for source in rule.get("from", [])
+        for account in source["source"].get("serviceAccounts", [])
+    }
+
+
+def waypoint_problems(docs: list[dict]) -> list[str]:
+    """Services behind a waypoint are guarded twice, there and at the pod, and both lists must agree."""
+    found = []
+    waypoints = {d["metadata"]["name"] for d in of(docs, "Gateway")}
+    policies = of(docs, "AuthorizationPolicy")
+    for service in of(docs, "Service"):
+        name = service["metadata"]["name"]
+        waypoint = service["metadata"].get("labels", {}).get("istio.io/use-waypoint")
+        if not waypoint:
+            continue
+        if waypoint not in waypoints:
+            found.append(f"{name}: goes through waypoint {waypoint}, which does not exist")
+        there = callers([p for p in policies if any(t["name"] == name for t in p["spec"].get("targetRefs", []))])
+        here = callers([p for p in policies if p["spec"].get("selector", {}).get("matchLabels", {}).get(NAME) == name])
+        if there != here - {waypoint}:
+            found.append(
+                f"{name}: the waypoint and the pod disagree about {', '.join(sorted(there ^ (here - {waypoint})))}"
+            )
+        if waypoint not in here:
+            found.append(f"{name}: does not let its waypoint in")
+    return found
+
+
+def with_waypoint() -> list[dict]:
+    with tempfile.TemporaryDirectory(dir=K8S / "overlays", prefix=".check-") as directory:
+        Path(directory, "kustomization.yaml").write_text(
+            yaml.safe_dump({"resources": ["../public-fake"], "components": ["../../components/waypoint"]})
+        )
+        return render(Path(directory))
+
+
+def port_number(port: dict, template: dict) -> int:
+    target = port.get("targetPort", port["port"])
+    named = {p.get("name"): p["containerPort"] for c in template["spec"]["containers"] for p in c.get("ports", [])}
+    return named.get(target, target)
+
+
+def problems_in(docs: list[dict]) -> list[str]:
+    found = []
+    accounts = {d["metadata"]["name"] for d in of(docs, "ServiceAccount")}
+    policies = of(docs, "AuthorizationPolicy")
+    if not any(p["spec"] == {} for p in policies):
+        found.append("nothing refuses what is not listed (an AuthorizationPolicy with an empty spec)")
+    if not any(p["spec"] == {"mtls": {"mode": "STRICT"}} for p in of(docs, "PeerAuthentication")):
+        found.append("nothing refuses connections that are not encrypted")
+
+    allowed: dict[str, set[int]] = {}
+    for policy in policies:
+        name = policy["spec"].get("selector", {}).get("matchLabels", {}).get(NAME)
+        for rule in policy["spec"].get("rules", []) if "targetRefs" not in policy["spec"] else []:
+            for to in rule.get("to", []):
+                allowed.setdefault(name, set()).update(map(int, to["operation"]["ports"]))
+
+    for doc in of(docs, *RUNS_PODS, "ServiceAccount"):
+        if "namespace" not in doc["metadata"]:
+            found.append(f"{doc['kind']} {doc['metadata']['name']} names no namespace")
+
+    for name, template in pods(docs).items():
+        account = template["spec"].get("serviceAccountName")
+        label = template["metadata"]["labels"].get(NAME)
+        if account != label:
+            found.append(f"{name}: its service account is {account}, not {label}")
+        elif account not in accounts:
+            found.append(f"{name}: service account {account} is not made anywhere")
+        for service in of(docs, "Service"):
+            selector = service["spec"].get("selector", {})
+            if not selector.items() <= template["metadata"]["labels"].items():
+                continue
+            # kafka-headless only gives the broker a name; it reaches its own controller on localhost.
+            for port in service["spec"]["ports"]:
+                number = port_number(port, template)
+                if port.get("name") != "controller" and number not in allowed.get(label, set()):
+                    found.append(f"{name}: no rule says who may call port {number}")
+    return found + waypoint_problems(docs)
+
+
+def main() -> int:
+    overlays = {d.name: render(d) for d in sorted((K8S / "overlays").iterdir()) if (d / "kustomization.yaml").exists()}
+    if not any(of(docs, "Gateway") for docs in overlays.values()):
+        overlays["public-fake with components/waypoint"] = with_waypoint()
+    known = (
+        {d["metadata"]["name"] for docs in overlays.values() for d in of(docs, "ServiceAccount")}
+        | {d["metadata"]["name"] for d in of(render(K8S / "components/loadgen"), "ServiceAccount")}
+        | {d["metadata"]["name"] for docs in overlays.values() for d in of(docs, "Gateway")}
+        | OUTSIDE
+    )
+    failed = False
+    for name, docs in overlays.items():
+        meshed = any(
+            d["metadata"].get("labels", {}).get("istio.io/dataplane-mode") == "ambient" for d in of(docs, "Namespace")
+        )
+        found = problems_in(docs) if meshed else ["not in the mesh: add components/mesh"]
+        found += [
+            f"a rule names {who}, which does not exist"
+            for who in sorted(callers(of(docs, "AuthorizationPolicy")) - known)
+        ]
+        print(f"{name}: {len(pods(docs))} services, " + ("all covered" if not found else "PROBLEMS"))
+        for problem in found:
+            print(f"  {problem}")
+        failed |= bool(found)
+    return failed
+
+
+if __name__ == "__main__":
+    sys.exit(main())

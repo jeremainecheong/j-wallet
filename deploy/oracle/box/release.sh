@@ -8,6 +8,8 @@ set -euo pipefail
 export SITE_HOST="${1:?usage: release.sh HOST}"
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
 KEYS="${KEYS:-/srv/jwallet/keys.env}"
+# Set with `jw-oracle fraud-watch on|off`, and kept from one release to the next.
+FRAUD_WATCH_OFF="${FRAUD_WATCH_OFF:-/srv/jwallet/fraud-watch.off}"
 
 log() { echo "==> $(date +%H:%M:%S) $*"; }
 
@@ -39,12 +41,15 @@ done
 
 # Strangers share this world: see "Putting it online" in ruby/demo/README.md.
 export JWALLET_SHARED_DEMO=1 ADDRESS_LIMIT_MULTIPLIER=1
+export FRAUD_WATCH_LATE_SECONDS=259200 # see the Makefile
 export DEMO_UTC_OFFSET="${DEMO_UTC_OFFSET:-+0800}"
 export WEB_BASE_URL="https://$SITE_HOST"
 export CHECKOUT_BASE_URL="$WEB_BASE_URL/checkout" PAYMENT_LINK_BASE_URL="$WEB_BASE_URL/pay"
 
 compose=(docker compose --env-file "$KEYS")
-for part in "" .apps .demo .public; do compose+=(-f "deploy/compose/docker-compose$part.yml"); done
+parts=("" .apps .demo .public)
+[[ -e "$FRAUD_WATCH_OFF" ]] || parts+=(.fraud-watch .public-fraud-watch)
+for part in "${parts[@]}"; do compose+=(-f "deploy/compose/docker-compose$part.yml"); done
 compose+=(--profile demo)
 
 image_id() { docker image inspect --format '{{.Id}}' jwallet/demo:dev 2>/dev/null || true; }
@@ -72,7 +77,9 @@ before="$(image_id)"
 
 if [[ "${BUILD:-1}" != 0 ]]; then
   # One at a time: together they need more memory than a small server has.
-  for service in stripe-fake core orchestrator stripe-bridge edge-api webhook-dispatcher mail-consumer demo web; do
+  services=(stripe-fake core orchestrator stripe-bridge edge-api webhook-dispatcher mail-consumer demo web)
+  [[ -e "$FRAUD_WATCH_OFF" ]] || services+=(fraud-watch)
+  for service in "${services[@]}"; do
     log "building $service"
     "${compose[@]}" build --quiet "$service"
   done
@@ -82,14 +89,14 @@ log "starting the databases and queues"
 "${compose[@]}" up -d --wait cockroach clickhouse kafka redis temporal-postgres temporal
 db/migrate.sh migrations
 db/migrate.sh seeds
-sql=("${compose[@]}" exec -T cockroach ./cockroach sql --insecure)
-feeds="$("${sql[@]}" --format=tsv -e "SELECT count(*) FROM [SHOW CHANGEFEED JOBS] WHERE status = 'running'" </dev/null | tail -n 1)"
-[[ "$feeds" != 0 ]] || "${sql[@]}" <db/changefeeds.sql
+db/changefeeds.sh
 
 log "starting jwallet"
 others="$("${compose[@]}" config --services | grep -vx demo)"
 # shellcheck disable=SC2086 # one name per service
 "${compose[@]}" up -d --wait --remove-orphans $others
+# Compose does not see that the contents of a file it mounts changed.
+"${compose[@]}" restart caddy
 "${compose[@]}" exec -T orchestrator bin/schedules
 "${compose[@]}" up -d --wait demo
 

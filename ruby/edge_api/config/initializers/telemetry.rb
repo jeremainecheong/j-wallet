@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "grpc/health/v1/health_services_pb"
 require "jwallet/telemetry/grpc"
 
 Jwallet::Telemetry.setup("edge-api") unless Rails.env.test?

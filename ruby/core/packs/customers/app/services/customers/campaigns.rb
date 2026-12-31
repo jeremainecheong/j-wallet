@@ -22,6 +22,7 @@ module Customers
       id = Jwallet::Shared::Db.transaction(db) do
         Idempotency.run(db, actor: "merchant:#{merchant_id}", operation: "customers.send", key:, params: values) do
           Merchants.lock_active!(db, merchant[:id])
+          Features.require!("customer_messages", merchant[:id])
           check_link!(db, merchant_id, payment_link_id)
           check_reach!(db, merchant_id, audience, customer_id)
           { "id" => db[CAMPAIGNS].returning(:id).insert(merchant_id:, kind: "ONCE", status: "SENDING", created_by: actor,
@@ -45,6 +46,7 @@ module Customers
                  payment_link_id:, shows_reward:, **Text.message!(title, body) }
       Jwallet::Shared::Db.transaction(db) do
         Merchants.lock_active!(db, merchant_id)
+        Features.require!("customer_messages", merchant_id)
         check_link!(db, merchant_id, payment_link_id)
         current = db[CAMPAIGNS].where(merchant_id:, audience:, status: "ON").for_update.first
         next current[:id] if current&.slice(*values.keys) == values

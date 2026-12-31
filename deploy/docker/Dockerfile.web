@@ -20,6 +20,8 @@ ENV NODE_ENV=production
 ENV EDGE_API_URL=http://edge-api:3001
 WORKDIR /app
 COPY --from=build /app ./
+# Next.js keeps resized pictures here.
+RUN mkdir -p .next/cache/images && chown node .next/cache .next/cache/images
 USER node
 EXPOSE 3000
 CMD ["npm", "start"]

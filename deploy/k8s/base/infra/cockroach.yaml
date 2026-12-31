@@ -1,6 +1,12 @@
 # Single-node CockroachDB, insecure, like Compose. A single node needs no
 # licence key (docs/architecture/0002).
 apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cockroach
+automountServiceAccountToken: false
+---
+apiVersion: v1
 kind: Service
 metadata:
   name: cockroach
@@ -33,6 +39,7 @@ spec:
         app.kubernetes.io/name: cockroach
     spec:
       enableServiceLinks: false
+      serviceAccountName: cockroach
       terminationGracePeriodSeconds: 60
       containers:
         - name: cockroach
@@ -43,6 +50,9 @@ spec:
             - --http-addr=0.0.0.0:8080
             - --cache=256MiB
             - --max-sql-memory=256MiB
+            # Left out, it is 576 MiB, and after an hour of payments what the server keeps in memory is that much:
+            # it then spent three processors on nothing but collecting garbage.
+            - --max-go-memory=1GiB
           ports:
             - name: sql
               containerPort: 26257

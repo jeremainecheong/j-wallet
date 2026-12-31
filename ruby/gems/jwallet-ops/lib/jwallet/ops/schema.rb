@@ -71,6 +71,7 @@ module Jwallet
       field :risk_review, Types::RiskReview do
         argument :id, ID
       end
+      field :risk_findings, [Types::RiskFinding], null: false
       field :risk_entries, [Types::RiskEntry], null: false
       field :risk_rules, [Types::RiskRule], null: false
 
@@ -108,6 +109,7 @@ module Jwallet
       def risk_summary = queries.risk.summary
       def risk_reviews(**) = queries.risk.reviews(**)
       def risk_review(id:) = queries.risk.review(id)
+      def risk_findings = queries.risk.findings
       def risk_entries = queries.risk.entries
       def risk_rules = queries.risk.rules
 

@@ -19,7 +19,8 @@ module Payouts
       "bank_unsupported" => "your bank does not take instant payouts",
       "bank_new" => "instant payouts open once a regular payout has reached this bank account",
       "open_disputes" => "instant payouts are paused while several payments are disputed",
-      "daily_limit" => "today's instant payouts are used up"
+      "daily_limit" => "today's instant payouts are used up",
+      "switched_off" => "instant payouts are switched off at the moment; a standard one is free"
     }.freeze
 
     def initialize(db)

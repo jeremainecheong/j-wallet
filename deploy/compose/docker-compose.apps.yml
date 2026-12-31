@@ -108,7 +108,7 @@ services:
     image: jwallet/core:dev
     command: ["bin/stripe-settlements"]
 
-  # Copies the ledger into ClickHouse for the shops' reports (docs/architecture/0027).
+  # Copies the ledger into ClickHouse for the shops' reports (docs/architecture/0031).
   core-reports-feed:
     <<: [*ruby-app, *worker-health]
     image: jwallet/core:dev

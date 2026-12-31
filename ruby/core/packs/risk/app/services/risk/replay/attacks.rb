@@ -23,8 +23,15 @@ module Risk
         collecting: "Many people tricked into paying one new account",
         bust_out: "New shop, invented sales, quick payout",
         large_guest: "One large purchase with a stolen card",
-        small_guest: "One small purchase with a stolen card"
+        small_guest: "One small purchase with a stolen card",
+        wave: "Stolen cards tried once or twice at each of many shops",
+        chain: "Stolen money passed along from account to account",
+        emptying: "Many accounts emptied from one network, in small amounts",
+        gathering: "Many new accounts bring card money to one collector",
+        spreading: "One new account hands card money out in small pieces"
       }.freeze
+      # Each step looks harmless by itself. Stopping these takes somebody who looks across payments (Watcher).
+      SPREAD_OUT = %i[wave chain emptying gathering spreading].freeze
       RUNS = 20
 
       def initialize(memory, events)
@@ -33,6 +40,7 @@ module Risk
         @start = events.last.at
         @people = events.select { it.row[:operation] == "wallet_payment" }.group_by { it.row[:buyer_id] }
                         .select { |_, list| list.size >= 5 }.keys
+        @all_shops = events.filter_map { it.row[:merchant_id] }.uniq
         @shops = events.filter_map { it.row[:merchant_id] }.tally.sort_by { |_, sales| -sales }.first(5).map(&:first)
       end
 
@@ -138,6 +146,58 @@ module Risk
 
       def small_guest
         try("card_payment", 80_00, card_key: fresh, merchant_id: shop, order_id: fresh, **place)
+      end
+
+      # The ones below spread out so that nothing in one place looks wrong.
+
+      def wave
+        100.times do |n|
+          at = { merchant_id: @all_shops[n % @all_shops.size], order_id: fresh, **place }
+          try("card_payment", 200, outcome: bank_says, card_key: fresh, wait: 4, **at)
+        end
+      end
+
+      def chain
+        people = Array.new(9) { joined(200).tap { used_to_sending(it) } }
+        people.each_cons(2).with_index.inject(true) do |arrived, ((from, to), n)|
+          amount = 190_00 - (n * 5_00)
+          next @tries.push([amount, false]) && false unless arrived # nothing there to pass on
+
+          try("transfer", amount, buyer_id: from, counterparty_id: to, device_key: "home of #{from}", wait: 480)
+        end
+      end
+
+      def emptying
+        network = fresh
+        @people.sample(12, random: @random).each do |who|
+          try("transfer", 95_00, buyer_id: who, counterparty_id: joined(60), address_key: network, device_key: fresh, wait: 240)
+        end
+      end
+
+      def gathering
+        to = joined(200)
+        12.times { bring(joined(3), to, 90_00) }
+      end
+
+      def spreading
+        from = joined(3)
+        try("top_up", 900_00, card_key: fresh, counts: false, buyer_id: from, device_key: "home of #{from}")
+        12.times { pass_on(from, joined(200), 80_00) }
+      end
+
+      def bring(who, to, amount)
+        try("top_up", amount, card_key: fresh, counts: false, buyer_id: who, device_key: "home of #{who}", wait: 400)
+        pass_on(who, to, amount)
+      end
+
+      # From the browser they always use.
+      def pass_on(from, to, amount)
+        try("transfer", amount, buyer_id: from, counterparty_id: to, device_key: "home of #{from}", wait: 700)
+      end
+
+      def used_to_sending(who)
+        @memory.check(Attempt.build(id: fresh, operation: "transfer", amount: 200_00, buyer_id: who, counterparty_id: fresh,
+                                    device_key: "home of #{who}", at: @now - (20 * Windows::DAY)))
       end
     end
   end

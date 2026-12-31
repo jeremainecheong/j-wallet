@@ -1,7 +1,7 @@
 # Reports
 
 Shops' reports are read from ClickHouse, a copy of the ledger that `core-reports-feed` keeps
-([decision 0027](../architecture/0027-reports-from-clickhouse.md)). When the copy is away, late or wrong, reports come
+([decision 0031](../architecture/0031-reports-from-clickhouse.md)). When the copy is away, late or wrong, reports come
 from CockroachDB instead. They are right either way, only slower, so none of this is urgent and no money is involved.
 
 Look first at **Infrastructure** in Grafana, "The reports' copy", and `kubectl -n jwallet logs deployment/core-reports-feed`.

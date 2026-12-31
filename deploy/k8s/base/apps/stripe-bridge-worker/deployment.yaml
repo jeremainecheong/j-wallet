@@ -1,3 +1,9 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: stripe-bridge-worker
+automountServiceAccountToken: false
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -15,6 +21,7 @@ spec:
         app.kubernetes.io/name: stripe-bridge-worker
     spec:
       enableServiceLinks: false
+      serviceAccountName: stripe-bridge-worker
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001

@@ -65,6 +65,9 @@ Temporal and the controls of the Stripe fake are reachable from the server alone
 - **After the 30-day trial** Oracle keeps Always Free servers and deletes the rest. This one is within the allowance.
 - **Files.** `.state/` holds the server's SSH key and address, and is not in git. Lose it and you can no longer get in;
   delete the server in Oracle's console and start again.
+- **Short of memory?** `jw-oracle fraud-watch off` stops Flink's look across payments at once, and keeps it off through later
+  deploys. That gives back about 1.3 GB. Every payment is still checked by itself. `fraud-watch on` brings it back.
+  It runs on the free Arm server too, but its first build there is slow: Flink's Python has to be compiled.
 - **Another server.** `box/setup.sh` and `box/release.sh NAME` need only Ubuntu, Docker and about 8 GB of memory, so they
   work anywhere.
 

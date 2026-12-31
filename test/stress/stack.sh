@@ -10,6 +10,7 @@
 #   test/stress/stack.sh --signal STOP core   # any signal, to the whole service (jwallet-loadgen torture freezes core)
 #   test/stress/stack.sh core core-2 edge edge-2   # second copies, never started by default (test/recovery/copies_drill.sh)
 #   test/stress/stack.sh --run COMMAND   # something in ruby/core with the same settings
+#   test/stress/stack.sh fraud-findings   # what Flink finds, when python/fraud_watch runs too; never started by default
 #   test/stress/stack.sh --keys      # create two merchants, write their keys to $STRESS_LOG_DIR/env
 #
 # Services: core settlements ledger-log reports-feed orchestrator bridge-web bridge-worker bridge-sweeper edge dispatcher delivery mail-consumer mail-sender
@@ -60,6 +61,7 @@ declare -A svc=(
   [settlements]="ruby/core|bundle exec bin/stripe-settlements"
   [ledger-log]="ruby/core|bundle exec bin/ledger-log"
   [reports-feed]="ruby/core|bundle exec bin/reports-feed"
+  [fraud-findings]="ruby/core|bundle exec bin/fraud-findings"
   [orchestrator]="ruby/orchestrator|bundle exec bin/worker"
   [bridge-web]="ruby/stripe_bridge|bundle exec puma -p 4010 config.ru"
   [bridge-worker]="ruby/stripe_bridge|bundle exec bin/worker"
@@ -71,6 +73,7 @@ declare -A svc=(
   [mail-sender]="ruby/mailer|env DATABASE_URL=$mailer_db bundle exec bin/sender"
   [core-broken]="ruby/core|env CORE_GRPC_PORT=50053 bundle exec ruby ../../test/correctness/broken_core.rb"
   [core-2]="ruby/core|env CORE_GRPC_PORT=50052 bundle exec bin/core"
+  [core-shared-broken]="ruby/core|env CORE_GRPC_PORT=50054 bundle exec ruby ../../test/features/broken_core.rb"
   [edge-2]="ruby/edge_api|bundle exec rails server -b 127.0.0.1 -p 3002 -P tmp/pids/server-2.pid"
   [dispatcher-2]="ruby/webhook_dispatcher|env DATABASE_URL=$dispatcher_db bundle exec karafka server"
   [delivery-2]="ruby/webhook_dispatcher|env DATABASE_URL=$dispatcher_db bundle exec bin/deliver"
@@ -107,6 +110,7 @@ start_svc() {
     core) wait_port 50051 ;;
     core-2) wait_port 50052 ;;
     core-broken) wait_port 50053 ;;
+    core-shared-broken) wait_port 50054 ;;
     # stripe-bridge connects to Temporal at boot and exits if it is not ready yet.
     bridge-web) for _ in $(seq 1 30); do wait_port 4010 10 && break; launch "$1"; done ;;
     edge) wait_port 3001 120 ;;

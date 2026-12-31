@@ -71,6 +71,9 @@ module Jwallet
                                               docstring: "Fraud checks: what they said, and whether they had to guess (degraded)"
       )
       RISK_UNSAVED = REGISTRY.counter(:jwallet_risk_unsaved_total, docstring: "Fraud checks that could not be kept for later")
+      RISK_FINDINGS = REGISTRY.counter(
+        :jwallet_risk_findings_total, labels: %i[pattern], docstring: "Fraud patterns across payments heard of from Flink"
+      )
       LEDGER_LOG_SEALED = REGISTRY.counter(:jwallet_ledger_log_sealed_total, docstring: "Journals sealed into the ledger log")
       REPORTS_FEED_MOMENT = REGISTRY.gauge(
         :jwallet_reports_feed_moment_seconds, docstring: "Everything committed up to this time is in ClickHouse",
@@ -104,6 +107,18 @@ module Jwallet
       )
       GROUP_SPLITS = REGISTRY.counter(
         :jwallet_group_splits_total, labels: %i[name], docstring: "Groups the database refused whole, so tried in halves"
+      )
+      FEATURE_REQUESTS = REGISTRY.counter(
+        :jwallet_feature_requests_total, labels: %i[feature outcome],
+                                         docstring: "Requests that used a feature with a switch: ok or failed unexpectedly"
+      )
+      FEATURE_STOPS = REGISTRY.counter(
+        :jwallet_feature_stops_total, labels: %i[feature scope],
+                                      docstring: "Features that turned themselves off, for one shop or for everyone"
+      )
+      FEATURES_READ = REGISTRY.gauge(
+        :jwallet_features_read_timestamp_seconds, docstring: "When this process last read the feature switches",
+                                                  store_settings: SHARED ? { aggregation: :max } : {}
       )
       LOG_EVENTS = REGISTRY.counter(:jwallet_log_events_total, labels: %i[level], docstring: "Error and fatal log lines")
 

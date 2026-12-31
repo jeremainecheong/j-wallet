@@ -1,9 +1,15 @@
 # The money monitor. It is an app role: it needs the migrations (its database
 # user) before it can start.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: monitor, namespace: jwallet }
+automountServiceAccountToken: false
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: monitor
+  namespace: jwallet
   labels: { app.kubernetes.io/name: monitor, app.kubernetes.io/part-of: jwallet, jwallet.dev/tier: app }
 spec:
   replicas: 1
@@ -14,7 +20,7 @@ spec:
       labels: { app.kubernetes.io/name: monitor }
     spec:
       enableServiceLinks: false
-      automountServiceAccountToken: false
+      serviceAccountName: monitor
       securityContext: { runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001 }
       containers:
         - name: monitor

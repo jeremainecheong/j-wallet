@@ -1,5 +1,5 @@
 -- How far ClickHouse has got with the ledger, so that a report can take what it has and ask the
--- ledger for the rest (docs/architecture/0027).
+-- ledger for the rest (docs/architecture/0031).
 USE jwallet;
 
 -- A start from nothing: each has a database of its own in ClickHouse, jwallet_reports_<epoch>.

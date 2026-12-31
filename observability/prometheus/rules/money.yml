@@ -194,6 +194,30 @@ groups:
         annotations:
           summary: "{{ $value }} payments and transfers were stopped or kept waiting within an hour"
           runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/fraud.md#fraudstoppingmany
+      # The three below say nothing where Flink was never started.
+      - alert: FraudWatchStopped
+        expr: time() - max(max_over_time(flink_jobmanager_job_lastCheckpointCompletedTimestamp[1d])) / 1000 > 300
+        for: 1m
+        labels: { severity: warn }
+        annotations:
+          summary: "Nobody has looked for fraud across payments for {{ $value | humanizeDuration }}"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/fraud.md#fraudwatchstopped
+      - alert: FraudFindingsNotRead
+        expr: max(flink_jobmanager_job_uptime) > 0 unless on () up{service="core-fraud-findings"} == 1
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "Fraud patterns are found but do not reach the checks"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/fraud.md#fraudfindingsnotread
+      - alert: FraudWatchUnreadable
+        # Flink first mentions the counter when it is no longer zero, which increase() does not see.
+        expr: |
+          sum(increase(flink_taskmanager_job_task_operator_unreadable[15m])) > 0
+          or (sum(flink_taskmanager_job_task_operator_unreadable) unless sum(flink_taskmanager_job_task_operator_unreadable offset 15m))
+        labels: { severity: warn }
+        annotations:
+          summary: "{{ $value | humanize }} fraud checks could not be read, so patterns may miss them"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/fraud.md#fraudwatchunreadable
       - alert: StripeEventsNotApplied
         expr: jwallet_stripe_events_oldest_unapplied_seconds > 300
         for: 1m

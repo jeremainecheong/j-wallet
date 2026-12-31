@@ -5,7 +5,7 @@ require "time"
 
 module Jwallet
   module WebhookDispatcher
-    # One outbox event as published by the changefeed in db/changefeeds.sql.
+    # One outbox event as published by the changefeed in db/changefeeds.
     # A CDC query changefeed sends the selected columns as a bare JSON object;
     # a plain changefeed wraps them in {"after": ...}. Both are accepted.
     Event = Data.define(:event_id, :event_type, :schema_version, :partition_key, :payload, :created_at, :traceparent) do

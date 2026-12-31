@@ -1,0 +1,42 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Brings what Flink finds across payments from Kafka into core's database.
+# Runs forever; core itself does not talk to Kafka.
+# Usage: bin/fraud-findings
+require "bundler/setup"
+require "karafka"
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+require "jwallet/core"
+require "jwallet/telemetry/database"
+require "jwallet/telemetry/kafka"
+require "jwallet/core/findings_consumer"
+
+Jwallet::Telemetry.setup("core-fraud-findings")
+Jwallet::Telemetry::Database.install!
+Jwallet::Telemetry::Database.watch(Jwallet::Core.db)
+
+class KarafkaApp < Karafka::App
+  setup do |config|
+    config.kafka = { "bootstrap.servers": ENV.fetch("KAFKA_BROKERS", "localhost:9092"),
+                     "statistics.interval.ms": Jwallet::Telemetry::Kafka::STATISTICS_EVERY_MS }
+    config.client_id = "jwallet-fraud-findings"
+    config.group_id = "core-fraud-findings"
+    # How long a poll waits to fill a batch: a thief is at work meanwhile.
+    config.max_wait_time = 50
+    config.logger = Jwallet::Telemetry.logger
+  end
+
+  routes.draw do
+    topic "jwallet.risk-findings.v1" do
+      consumer Jwallet::Core::FindingsConsumer
+      initial_offset "earliest"
+    end
+  end
+end
+
+Jwallet::Telemetry::Kafka.watch(KarafkaApp)
+# This file is all there is to set up, so Karafka need not look for one.
+ENV["KARAFKA_BOOT_FILE"] = "false"
+ARGV.replace(["server"])
+Karafka::Cli.start

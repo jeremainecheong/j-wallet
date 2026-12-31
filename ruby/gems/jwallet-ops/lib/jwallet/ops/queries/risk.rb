@@ -8,6 +8,7 @@ module Jwallet
       class Risk
         REVIEWS = Sequel[:risk][:reviews]
         CHECKS = Sequel[:risk][:assessments]
+        FINDINGS = Sequel[:risk][:findings]
         # WAITING is a card not charged yet: nothing to decide so far.
         VIEWS = { "OPEN" => %w[OPEN], "SETTLED" => %w[APPROVED DECLINED CLOSED] }.freeze
         MAX_LIMIT = 200
@@ -55,6 +56,12 @@ module Jwallet
 
           @db[CHECKS].where(who).exclude(id: review[:assessment_id]).where(Sequel[:created_at] <= review[:created_at])
                      .reverse(:created_at).limit(EARLIER).select(*CHECK_COLUMNS).all
+        end
+
+        # What was seen across everybody's payments: all that checks still heed, and the last day.
+        def findings
+          @db[FINDINGS].where { (expires_at > Sequel.function(:now)) | (seen_at > Sequel.lit("now() - INTERVAL '1 day'")) }
+                       .reverse(:seen_at).limit(MAX_LIMIT).all
         end
 
         def entries

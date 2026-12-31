@@ -2,7 +2,7 @@
 
 module Reports
   # The reports' copy of the ledger in ClickHouse, a database made for adding up
-  # many rows (docs/architecture/0027). Off without CLICKHOUSE_URL.
+  # many rows (docs/architecture/0031). Off without CLICKHOUSE_URL.
   #
   #   Feed     follows the ledger through Kafka and writes what happens
   #   Loader   brings in what happened before

@@ -95,7 +95,7 @@ services:
       timeout: 3s
       retries: 30
 
-  # The reports' copy of the ledger (docs/architecture/0027). It can be thrown away: the feed fills it again.
+  # The reports' copy of the ledger (docs/architecture/0031). It can be thrown away: the feed fills it again.
   clickhouse:
     image: clickhouse/clickhouse-server:26.8
     ports:

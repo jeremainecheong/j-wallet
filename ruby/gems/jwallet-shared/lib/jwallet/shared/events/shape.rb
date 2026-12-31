@@ -19,6 +19,7 @@ module Jwallet
         TYPES = {
           "string" => ->(value) { value.is_a?(String) || value.is_a?(Symbol) },
           "integer" => ->(value) { value.is_a?(Integer) },
+          "number" => ->(value) { value.is_a?(Integer) || value.is_a?(Float) },
           "boolean" => ->(value) { value == true || value == false }, # rubocop:disable Style/MultipleComparison
           "object" => ->(value) { value.is_a?(Hash) },
           "array" => ->(value) { value.is_a?(Array) }

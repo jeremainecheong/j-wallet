@@ -55,6 +55,16 @@ export type RiskSummary = {
 };
 
 export type RiskEntry = { id: string; kind: string; value: string; treatment: "BLOCK" | "TRUST"; note: string; createdBy: string; createdAt: string };
+export type RiskFinding = {
+  id: string;
+  pattern: string;
+  kind: "buyer" | "address" | "guests";
+  buyerId: string | null;
+  evidence: { amount?: number; currency?: string; people?: number; transfers?: number; minutes?: number; shops?: number; tries?: number; declined?: number };
+  firstAt: string;
+  seenAt: string;
+  expiresAt: string;
+};
 export type RiskCondition = { signal: string; op: string; value: number | boolean };
 export type RiskRule = { id: string; name: string; operation: string; conditions: RiskCondition[]; action: string; createdBy: string; createdAt: string };
 
@@ -82,6 +92,12 @@ export const RISK_RULES = /* GraphQL */ `
     operator { role }
     riskRules { id name operation conditions action createdBy createdAt }
     riskEntries { id kind value treatment note createdBy createdAt }
+  }
+`;
+
+export const RISK_FINDINGS = /* GraphQL */ `
+  query RiskFindings {
+    riskFindings { id pattern kind buyerId evidence firstAt seenAt expiresAt }
   }
 `;
 
@@ -130,16 +146,25 @@ export const SIGNALS: Record<string, [label: string, unit: Unit]> = {
   shop_sales: ["Sales in 30 days", "number"],
   shop_top_customer_share: ["Share of sales from one customer, in percent", "number"],
   shop_doubtful_share: ["Share of sales that looked wrong, in percent", "number"],
+  testing_wave: ["Stolen cards being tried at many shops", "yes_no"],
+  passed_along: ["Money passed along through them", "yes_no"],
+  card_money_moved: ["New card money moved in small pieces", "yes_no"],
+  takeover_spree: ["Paid from accounts that look taken over", "yes_no"],
+  takeover_network: ["Accounts being emptied from this network", "yes_no"],
 };
 
 const PERSON = ["amount", "account_age_days", "tries_10m", "new_device", "people_on_device", "times_usual", "stopped_today", "disputed_before"];
 const CARD = ["cards_tried", "declines"];
 // Which facts there are for each operation; a rule on any other never fires.
 export const SIGNALS_OF: Record<string, string[]> = {
-  card_payment: [...PERSON, ...CARD, "guest", "shop_tries_10m", "shop_declined_share"],
+  card_payment: [...PERSON, ...CARD, "guest", "shop_tries_10m", "shop_declined_share", "testing_wave"],
   wallet_payment: PERSON,
   top_up: [...PERSON, ...CARD],
-  transfer: [...PERSON, "new_recipient", "recipient_age_days", "recipient_senders", "card_money_today"],
+  transfer: [
+    ...PERSON,
+    ...["new_recipient", "recipient_age_days", "recipient_senders", "card_money_today"],
+    ...["passed_along", "card_money_moved", "takeover_spree", "takeover_network"],
+  ],
   payout: ["amount", "times_usual", ...Object.keys(SIGNALS).filter((name) => name.startsWith("shop_") && !["shop_tries_10m", "shop_declined_share"].includes(name))],
 };
 
@@ -147,6 +172,25 @@ export function showSignal(name: string, value: number | boolean, currency = "US
   const unit = SIGNALS[name]?.[1];
   if (typeof value === "boolean") return value ? "Yes" : "No";
   return unit === "money" ? formatMoney(value, currency) : value.toLocaleString("en-US");
+}
+
+// What was seen across payments: its name, and what it is made of.
+export function describeFinding({ pattern, kind, evidence }: Pick<RiskFinding, "pattern" | "kind" | "evidence">): { name: string; note: string } {
+  const { people = 0, transfers = 0, minutes = 0, shops = 0, tries = 0, declined = 0 } = evidence;
+  switch (pattern) {
+    case "testing_wave":
+      return { name: "Stolen cards tried at many shops", note: `${declined} of ${tries} cards declined at ${shops} shops` };
+    case "passed_along":
+      return { name: "Money passed along", note: `${transfers} transfers in a row within ${minutes > 1 ? `${minutes} minutes` : "a minute"}` };
+    case "card_money_moved":
+      return { name: "New card money in small pieces", note: `Between them and ${people} others` };
+    case "takeover_spree":
+      return kind === "address"
+        ? { name: "Accounts being emptied from one network", note: `${people} customers, each from a new browser` }
+        : { name: "Money from accounts that look taken over", note: `${people} customers, each from a new browser` };
+    default:
+      return { name: pattern, note: "" };
+  }
 }
 
 export function describeCondition({ signal, op, value }: RiskCondition): string {

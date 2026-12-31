@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { ArrowRight } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
+import { SwitchedOff } from "@/components/merchant/SwitchedOff";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { NewPlanDialog } from "@/components/subscriptions/forms";
@@ -29,6 +30,7 @@ export default function SubscriptionsPage() {
           </Can>
         }
       />
+      <SwitchedOff feature="subscriptions" />
       <Suspense
         fallback={
           <div className="space-y-8" aria-busy="true" aria-label="Loading subscriptions">

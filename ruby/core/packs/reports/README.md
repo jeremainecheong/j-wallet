@@ -16,7 +16,7 @@ What a shop's sales came to, by the shop's own clock.
 ## ClickHouse
 
 With `CLICKHOUSE_URL`, reports are answered from a copy of the ledger in ClickHouse, a database made for adding up many rows
-([decision 0027](../../../../docs/architecture/0027-reports-from-clickhouse.md)). Without it, or whenever it cannot be relied on, the stored days
+([decision 0031](../../../../docs/architecture/0031-reports-from-clickhouse.md)). Without it, or whenever it cannot be relied on, the stored days
 above answer. Both give the same figures: every example in `reports_spec.rb` asks both and compares.
 
 | In `Reports::Analytics` | |

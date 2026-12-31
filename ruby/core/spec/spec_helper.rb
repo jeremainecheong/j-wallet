@@ -75,6 +75,18 @@ module DbHelpers
 
   def balance_of(wallet_id) = Wallet.balance(db, wallet_id).amount_minor
 
+  # Every switch as the catalogue has it. For specs that change one, afterwards.
+  def reset_features
+    [Features::SHOPS, Features::SWITCHES, Features::STAMP].each { db[it].delete }
+    Features::Watch.forget
+    Features::Live.refresh
+  end
+
+  def switch_feature(key, action, **)
+    Features::Desk.new(db, Features::Desk::AUTOMATIC).change(key, action, version: nil, note: "",
+                                                                          merchant_id: nil, percentage: nil, **)
+  end
+
   # Sum of each journal's postings; a balanced ledger returns all zeros.
   def journal_sums(journal_ids)
     db[Ledger::POSTINGS].where(journal_id: journal_ids).group(:journal_id).select_map(Sequel.function(:sum, :amount))
