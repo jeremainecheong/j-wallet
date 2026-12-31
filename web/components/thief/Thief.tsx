@@ -36,17 +36,18 @@ export function Thief({ recording }: { recording: Chase }) {
           {over && <RotateCcw />}
           {running ? "On the run" : over ? "Steal it again" : `Steal ${stolen}`}
         </Button>
-        <div className="mt-2 flex min-h-9 items-center justify-between gap-4 text-sm lg:mt-3">
+        <div className="text-vault-muted mt-3 min-h-9 space-y-1 text-sm text-pretty">
           {why ? (
-            <p className="text-vault-muted text-pretty">
+            <p>
               {WHY[why]} This is a recording from {recorded}.
             </p>
-          ) : over ? (
-            <Link href="/engineering#thief" className="text-vault-muted hover:text-vault-foreground inline-flex h-9 items-center underline decoration-white/30 underline-offset-4">
+          ) : (
+            !over && <p>Real transfers between invented people.</p>
+          )}
+          {over && (
+            <Link href="/engineering#thief" className="hover:text-vault-foreground inline-block py-1 underline decoration-white/30 underline-offset-4">
               How it works, and how often it does
             </Link>
-          ) : (
-            <p className="text-vault-muted">Real transfers between invented people.</p>
           )}
         </div>
       </div>
