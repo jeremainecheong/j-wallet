@@ -46,6 +46,7 @@ services:
       METRICS_PORT: "9394"
       DATABASE_URL: postgresql://ruby_core@cockroach:26257/jwallet?sslmode=disable
       KAFKA_BROKERS: kafka:19092
+      PYROSCOPE_SERVER_ADDRESS: ${OBSERVE:+http://pyroscope:4040}
     healthcheck:
       test: ["CMD", "ruby", "-rnet/http", "-e", "exit Net::HTTP.get_response(URI('http://127.0.0.1:9394/readyz')).is_a?(Net::HTTPSuccess)"]
       interval: 10s
