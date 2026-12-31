@@ -211,3 +211,6 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
     stands what the check really gave it, so that "0 of 60 points" three times makes the point by itself. Whoever has the money is the bright
     coin. Flink sits apart, joined to what it has seen, and turns white when it knows. The time is the one that was measured. The thief is
     never made funny, and the page never says fraud is solved.
+49. **Race two ledgers** (`/demo/race`). Two fields of dots, one for the database and one for our own ledger, filling at the speed of a real run. Nothing is sped up or slowed
+    down: waiting for the second one is the point, and there is a way to skip it. It is always a recording, so the page says so and names the day before anybody presses the button.
+    The figure at the end is worked out from the recording, and stands next to what it does not mean: jwallet itself would not become that much faster.

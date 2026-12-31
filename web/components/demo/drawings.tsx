@@ -99,3 +99,17 @@ export function Chain() {
     </>
   );
 }
+
+// Two fields of dots, one of them full long before the other.
+export function Lanes() {
+  return (
+    <>
+      {[12, 42].map((top, lane) =>
+        Array.from({ length: 30 }, (_, i) => {
+          const full = lane === 1 || i < 4;
+          return <circle key={`${lane}-${i}`} cx={9 + (i % 10) * 6} cy={top + Math.floor(i / 10) * 8} r="2" fill="currentColor" opacity={full ? 1 : 0.22} />;
+        }),
+      )}
+    </>
+  );
+}

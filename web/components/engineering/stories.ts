@@ -1,7 +1,7 @@
 // The stories on /engineering: what the trouble is, what we did about it, and what came out. A story goes here once it has a
 // measured result (lib/demo/measured.ts), and its picture (pictures.tsx) shows numbers or steps that are true, never a mood.
 import type { ComponentType } from "react";
-import { Answers, Busy, Dots, Lost, Moving, Planted, Speeds, Tampering, Thieves, Years } from "./pictures";
+import { Answers, Busy, Dots, Ledgers, Lost, Moving, Planted, Speeds, Tampering, Thieves, Years } from "./pictures";
 
 type Credit = { title: string; by: string; href: string };
 export type Story = {
@@ -114,6 +114,22 @@ export const CHAPTERS: { title: string; stories: Story[] }[] = [
         results: ["together"],
         try: { text: "Fire 500 payments at once", href: "/demo/engine" },
         credits: [{ title: "Flat combining and the synchronization-parallelism tradeoff", by: "Danny Hendler, Itai Incze, Nir Shavit and Moran Tzafrir", href: "https://people.csail.mit.edu/shanir/publications/Flat%20Combining%20SPAA%2010.pdf" }],
+      },
+      {
+        id: "ledger",
+        title: "A ledger that can do nothing else",
+        trouble: "Much of the work in a payment is the database’s: it locks rows, plans queries and keeps indexes. It can do anything, and a ledger needs hardly any of it. So how quick is a program that only knows how to keep books?",
+        did: [
+          "We built one, in Python. The balances live in memory and one thread owns them, so there is nothing to wait for. Everything is written to a log on disk first, and whoever arrives meanwhile shares the next write. Then we tried to break it in made-up worlds, where the power goes in the middle of a write and a judge compares every answer.",
+          "No customer’s money depends on it. It can follow the real books and compare every balance with them, but one machine confirms, and until several have to agree it is no place for the only copy. A whole payment also has an order and a fraud check, so jwallet would not become 13 times faster with it.",
+        ],
+        picture: Ledgers,
+        results: ["ledger"],
+        try: { text: "Race it against the database", href: "/demo/race" },
+        credits: [
+          { title: "TigerBeetle", by: "the TigerBeetle team", href: "https://docs.tigerbeetle.com/about/architecture" },
+          { title: "Simulation and Testing", by: "the FoundationDB team", href: "https://apple.github.io/foundationdb/testing.html" },
+        ],
       },
       {
         id: "years",
