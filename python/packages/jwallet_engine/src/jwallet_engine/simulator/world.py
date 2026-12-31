@@ -2,7 +2,8 @@
 what people ask for, so the same seed is the same story, to the last bit, on any machine.
 
 What runs in it is the real engine: wire, books, log, snapshot and engine, unchanged. What is made up is the disk, the
-network, the clock and the people. Time jumps from one event to the next, so an hour passes in no time.
+network, the clock and the people. In most worlds a second machine must have everything before it counts, in the others
+the engine is alone. Time jumps from one event to the next, so an hour passes in no time.
 """
 
 from collections import Counter, deque
@@ -48,10 +49,16 @@ class World:
         self.snapshots = sometimes(2.0)
         self.trouble_ends = random.uniform(2, 10)
         self.length = random.randint(5, 40)
+        self.alone = random.random() < 0.3
+        self.losses = 0.0 if self.alone else sometimes(0.3)
 
         self.disk = Disk(random, self.sizes)
         self.other_disk = Disk(random, self.sizes)  # another machine, with a copy of the log
         self.questions: list[bytes] = []
+        self.kept: tuple[int, bytes] | None = None  # the copier's question that has no answer yet
+        self.new_partner = False
+        self.refused = 0  # times in a row that the engine did not start
+        self.two = False  # does the other machine have everything that ever counted?
         self.copier: copy.Copier | None = None
         self.buffer = memoryview(bytearray(self.sizes.record))
         self.people = People(random, self.sizes.body)
@@ -102,6 +109,8 @@ class World:
             (self.cuts, self.cut_power),
             (self.rots, self.rot),
             (self.jumps, self.jump),
+            (self.losses, self.lose_machine),
+            (0.0 if self.alone else 2.0, self.stranger),
         ):
             if rate:
                 self.after(self.pause(1 / rate), self.again, 1 / rate, what)
@@ -124,7 +133,8 @@ class World:
             and self.calm
             and engine is not None
             and self.copier is not None
-            and self.copier.position == engine.proven
+            and self.copier.position == (engine.proven if self.alone else engine.safe)
+            and not engine.unconfirmed
             and not (engine.unproven or engine.writing or engine.waiting or self.to_books or self.making_segment)
         )
 
@@ -193,13 +203,10 @@ class World:
         self.disk.steps = self.random.randrange(60) if self.happens(0.1) else None
         self.disk.failing = 0.0 if self.calm else self.call_fails
         try:
-            self.engine = Engine.start(self.disk, self.sizes, self.buffer)
+            life = self.random.randbytes(8)
+            self.engine = Engine.start(self.disk, self.sizes, self.buffer, life, self.alone, self.new_partner)
         except log.Damaged as error:
-            if not (self.disk.rotten and self.disk.rotten[0].startswith("log-")):
-                raise Wrong(f"does not start although nothing was damaged: {error}") from None
-            self.say(f"does not start: {error}. Somebody brings the file back", "refused to start on a damaged log")
-            self.mend()
-            self.after(1.0, self.start)
+            self.refuse(error)
             return
         except (Died, OSError) as error:
             self.say(f"dies while starting: {error!r}", "died while starting")
@@ -208,6 +215,8 @@ class World:
         finally:
             self.disk.steps = None
         self.life += 1
+        self.refused = 0
+        self.kept = None
         self.to_books.clear()
         self.making_segment = False
         self.say(f"the engine is up, with {self.engine.safe.number - 1} records", "starts")
@@ -216,20 +225,64 @@ class World:
             self.after_in_life(self.pause(0.003), self.cut_power_again)
         self.pump()
 
+    def refuse(self, error: log.Damaged) -> None:
+        """The engine says that something is gone. Somebody brings it back from the copy, or goes on with the copy."""
+        if not (self.disk.damaged and self.disk.rotten[0].startswith("log-")):
+            raise Wrong(f"refuses to work although nothing was damaged: {error}") from None
+        self.say(f"refuses to work: {error}", "refused to work with a damaged log")
+        self.refused += 1
+        if self.refused > 1 and not self.alone:
+            self.go_on_with_copy()
+        else:
+            self.mend()
+        self.after(1.0, self.start)
+
     def arrive(self, client: int, data: bytes) -> None:
-        if not self.engine or not self.engine.has_room():
-            return
         for kind, number, body in self.frames(data):
+            if not self.engine:
+                return
             if kind == wire.COPY:
-                found = copy.answer(self.engine, self.disk, body)
-                self.carry(wire.frame(kind | wire.ANSWERED, number, found), self.write_copy, client)
+                self.question(number, body)
+                continue
+            if not self.engine.ready or not self.engine.has_room():
                 continue
             request = Waiting(client, kind, number, body, wire.decode(kind, body))
             if kind == wire.READ:
                 self.for_books([request])
             else:
                 self.engine.submit(request)
-        self.pump()
+        if self.engine:
+            self.pump()
+
+    def question(self, number: int, body: bytes) -> None:
+        """From a copy."""
+        engine = self.engine
+        try:
+            found = copy.hear(engine, self.disk, body)
+        except log.Damaged as error:
+            self.counts["lost records that only the copy knew of"] += 1
+            self.engine = None
+            self.life += 1
+            self.refuse(error)
+            return
+        except OSError:
+            self.say("who the copy is could not be written down; it asks again")
+            return
+        if engine.ready and engine.partner:
+            self.new_partner = False
+            self.two = True
+        self.confirm(found)
+        self.kept = number, body
+        self.answer_copier()
+
+    def answer_copier(self) -> None:
+        if self.kept and (found := copy.answer(self.engine, self.disk, self.kept[1])) is not None:
+            self.carry(wire.frame(wire.COPY | wire.ANSWERED, self.kept[0], found), self.write_copy, -1)
+            self.kept = None
+
+    def confirm(self, writes: list[Write]) -> None:
+        for write in writes:
+            self.for_books(write)
 
     def pump(self) -> None:
         """Starts whatever can start now."""
@@ -240,7 +293,7 @@ class World:
         if write := engine.next_write(self.now, max(0, int(self.now * 1e6) + self.clock_error)):
             self.say(f"record {write.number} with {len(write.requests)} requests goes to the disk", "records")
             self.after_in_life(self.pause(0.2 if self.happens(self.slow) else 0.0005), self.on_disk, write)
-        elif engine.unproven and not engine.writing and not engine.waiting:
+        elif engine.unproven and not (engine.writing or engine.waiting or engine.waits_for_partner):
             self.after_in_life(IDLE * 1.01, self.pump)
 
     def make_segment(self) -> None:
@@ -262,10 +315,9 @@ class World:
             self.write_failed(write)
             return
         self.disk.finish(write)
-        self.engine.written(self.now)
         self.say(f"record {write.number} is on disk")
-        if write.requests:
-            self.for_books(write)
+        self.confirm(self.engine.written(self.now))
+        self.answer_copier()
         if self.happens(self.snapshots / 20):
             self.after_in_life(self.pause(0.01), self.snapshot)
         self.pump()
@@ -322,7 +374,7 @@ class World:
 
     def ask_once(self) -> None:
         if not self.copier:
-            self.copier = copy.Copier(self.other_disk, self.sizes)
+            self.copier = copy.Copier(self.other_disk, self.sizes, self.random.randbytes(16))
         self.questions.append(self.copier.request())
         self.carry(wire.frame(wire.COPY, len(self.questions) - 1, self.questions[-1]), self.arrive, -1)
 
@@ -330,12 +382,17 @@ class World:
         for _, number, body in self.frames(data):
             try:
                 if self.copier:
+                    before = self.copier.request()
                     self.copier.take(self.questions[number], body)
+                    if self.copier.request() != before:
+                        self.ask_once()
             except log.Damaged as error:
                 if not self.counts["blocks rotted"]:
                     raise Wrong(f"the copier finds damage where there is none: {error}") from None
                 self.say(f"the copier finds damage: {error}", "damage found by the copier")
                 self.copier = None
+                if self.engine and not self.alone:
+                    self.down(power=False)  # somebody starts it again, and it looks at its log
 
     def mend(self) -> None:
         """A block of the log went bad. The copy has it, unless that was in the last moment."""
@@ -343,9 +400,49 @@ class World:
         mended = copy.repair(self.disk, self.other_disk, self.sizes)
         if mended:
             self.say(f"records {mended} come back from the copy", "damaged logs mended from the copy")
-        self.disk.repair()
+        if self.alone:
+            self.disk.repair()
+
+    def go_on_with_copy(self) -> None:
+        """The copy is the engine's log now, and a new machine gets a copy of it."""
+        self.say("the copy takes over", "the copy took over")
+        if self.random.random() < 0.5:
+            self.other_disk.cut_power()
+        self.disk = self.other_disk
+        self.new_copy()
+
+    def new_copy(self) -> None:
+        self.other_disk = Disk(self.random, self.sizes)
+        self.copier = None
+        self.new_partner = True
+        self.two = False
+
+    def nothing_missing(self) -> bool:
+        """Two machines survive one fault at a time. So the next one waits until both have everything again."""
+        return self.two and not (self.disk.damaged or self.other_disk.damaged)
+
+    def stranger(self) -> None:
+        """Another copy, that nobody waits for, has everything. That must not count."""
+        if self.engine and self.engine.partner:
+            end = self.engine.safe
+            place = end.number, end.previous, end.segment, end.offset
+            copy_of_it = copy.ASK.pack(bytes(16), self.engine.life, *place)
+            self.confirm(copy.hear(self.engine, self.disk, copy_of_it))
 
     # --- trouble
+
+    def lose_machine(self) -> None:
+        """One of the two burns down, with its disk."""
+        if not self.nothing_missing():
+            return
+        if self.engine:
+            self.down(power=False)
+        if self.random.random() < 0.5:
+            self.say("the engine's machine is gone", "machines lost for good")
+            self.go_on_with_copy()
+        else:
+            self.say("the copy's machine is gone", "machines lost for good")
+            self.new_copy()
 
     def down(self, power: bool) -> None:
         engine, self.engine = self.engine, None
@@ -373,6 +470,9 @@ class World:
         self.cut_power()
 
     def rot(self, newest: bool = False) -> None:
+        if not self.alone:
+            self.rot_one_of_two(newest)
+            return
         self.disk.repair()
         last = self.last_record()
         where = self.disk.rot(newest)
@@ -382,6 +482,20 @@ class World:
             self.disk.repair()
         elif where:
             self.say(f"{where} rots", "blocks rotted")
+
+    def rot_one_of_two(self, newest: bool) -> None:
+        """Any block of either, above all the newest, and often its program starts again and has to notice."""
+        if not self.nothing_missing():
+            return
+        ours = newest or self.random.random() < 0.5
+        disk = self.disk if ours else self.other_disk
+        if where := disk.rot(newest or self.random.random() < 0.5):
+            self.say(f"{where} rots {'at the engine' if ours else 'at the copy'}", "blocks rotted")
+            if self.random.random() < 0.7:
+                self.after(self.pause(0.02), self.kill if ours else self.kill_copier)
+
+    def kill_copier(self) -> None:
+        self.copier = None
 
     def last_record(self) -> tuple[object, range]:
         """The last record on disk, unless it is an empty one: its file and its blocks."""
@@ -411,12 +525,17 @@ class World:
 
     def all_well(self) -> None:
         self.say("from now on everything works")
-        self.disk.repair()
+        if self.alone:
+            self.disk.repair()
         self.disk.failing = 0.0
 
     # --- the end
 
     def verdict(self) -> None:
+        # What went bad and was not noticed yet has to come back from the other machine.
+        if not self.alone:
+            copy.repair(self.disk, self.other_disk, self.sizes)
+            copy.repair(self.other_disk, self.disk, self.sizes)
         reader = log.Reader(self.disk, self.sizes, Position())
         plain = judge(self.asks, self.people.meant, reader)
         reader.finish()

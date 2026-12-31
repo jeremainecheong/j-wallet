@@ -1,73 +1,115 @@
-"""A second copy of the log on another machine, a moment behind.
+"""A second copy of the log on another machine.
 
 The copier asks the engine for whatever comes after its own last record and writes it to the same place in a file of
-the same name, so the two logs are the same, byte for byte. That has three uses: if a block of the original goes bad,
-repair() brings it back; if the whole disk is gone, an engine can start from the copy; and a reader of the copy does
-not disturb anybody.
+the same name, so the two logs are the same, byte for byte. Its next question says that this is on its disk, and the
+engine confirms nothing before it has heard that from its partner (engine.py). So if one of the two machines is lost,
+the other has everything that anybody was ever told: repair() brings back what went bad in one of them, and an engine
+can start from the copy.
 
-The engine only gives away what has another record after it. The last one is not yet beyond doubt: should its block go
-bad just now, the next start takes it for half written and puts another in its place, and the two logs would differ
-for ever. The simulator found that.
-
-The engine does not wait for the copy. Whoever starts from the copy may miss the last moment, and has to know that.
+There may be more copies than the one that counts. They get only what has another record after it, because the last one
+is not yet beyond doubt: should its block go bad just now, the next start could put another in its place, and the two
+logs would differ for ever. The simulator found that.
 """
 
+import logging
 import struct
-import time
 
 from . import log, wire
-from .engine import Engine
+from .engine import PARTNER, Engine, Write
 from .log import Damaged, Position, Reader, Sizes, Storage
 
-PLACE = struct.Struct("<IQ")  # file, offset
+logger = logging.getLogger("jwallet_engine")
+
+# Who asks, the start of the engine it has last heard of, the number and hash that its log ends with, file, offset.
+ASK = struct.Struct("<16s8sQ32sIQ")
+ANSWER = struct.Struct("<8sQ")  # this start of the engine, the last record there is to have
+ID = "id"
 
 
-def answer(engine: Engine, storage: Storage, body: bytes) -> bytes:
-    """What the engine's log holds from a place on, as far as it is beyond doubt, and how many records that are."""
-    segment, offset = PLACE.unpack(body)
-    proven = engine.proven
-    end = proven.offset if segment == proven.segment else engine.sizes.segment
-    size = min(max(0, end - offset), engine.sizes.record) if segment <= proven.segment else 0
+def hear(engine: Engine, storage: Storage, ask: bytes) -> list[Write]:
+    """What the question itself says: how far the copy is. Returns the records that are confirmed by it."""
+    who, life, number, previous, _, _ = _parts(ask)
+    if engine.alone or life != engine.life:
+        return []
+    if engine.partner is None:
+        log.remember(storage, PARTNER, who)
+        engine.partner = who
+    return engine.copied_to(number, previous) if counts(engine, ask) else []
+
+
+def counts(engine: Engine, ask: bytes) -> bool:
+    """Is this the copy that has to have everything?"""
+    return not engine.alone and engine.partner in (None, ask[:16])
+
+
+def answer(engine: Engine, storage: Storage, ask: bytes) -> bytes | None:
+    """The records from there on, as bytes. None if there are none yet: keep the question until something is written."""
+    _, life, number, _, segment, offset = _parts(ask)
+    if life != engine.life:
+        return ANSWER.pack(engine.life, 0)
+    end = engine.safe if engine.partner and counts(engine, ask) else engine.proven
+    if number >= end.number:
+        return None
+    until = end.offset if segment == end.segment else engine.sizes.segment
+    size = min(max(0, until - offset), engine.sizes.record) if segment <= end.segment else 0
     data = storage.read(log.SEGMENT.format(segment), offset, size) if size else b""
-    return wire.MOMENT.pack(proven.number - 1) + data
+    return ANSWER.pack(engine.life, end.number - 1) + data
+
+
+def nothing_new(engine: Engine) -> bytes:
+    """For a question that was kept for long: the copier shall not think that we are gone."""
+    return ANSWER.pack(engine.life, 0)
+
+
+def _parts(ask: bytes) -> tuple:
+    if len(ask) != ASK.size:
+        raise wire.Malformed("not a copier's question")
+    return ASK.unpack(ask)
 
 
 class Copier:
-    def __init__(self, storage: Storage, sizes: Sizes):
+    def __init__(self, storage: Storage, sizes: Sizes, id: bytes):
+        """The id is for a new copy. One that is there already keeps its own."""
         self.storage = storage
         self.sizes = sizes
+        if ID not in storage.list():
+            log.remember(storage, ID, id)
+        self.id = bytes(storage.read(ID))
+        self.life = bytes(8)
+        self.damage = ""
         reader = Reader(storage, sizes, Position())
         for _ in reader:
             pass
+        try:
+            reader.finish()
+        except Damaged as error:
+            # Our own disk lost something. The engine has it: from here on we ask for everything once more, and write
+            # the same bytes to the same places.
+            self.damage = str(error)
         self.position = log.settle(storage, reader)
         self.next_file = False  # the next record is not where the last one ended: is it at the start of the next file?
-        self.behind = True
 
     def request(self) -> bytes:
         at = self.position
-        return PLACE.pack(at.segment + 1, 0) if self.next_file else PLACE.pack(at.segment, at.offset)
+        place = (at.segment + 1, 0) if self.next_file else (at.segment, at.offset)
+        return ASK.pack(self.id, self.life, at.number, at.previous, *place)
 
     def take(self, request: bytes, answer: bytes) -> None:
         """Writes down what the engine answered. An answer to an older question, or the same one twice, does nothing."""
         if request != self.request():
             return
-        (there,) = wire.MOMENT.unpack_from(answer)
-        data = memoryview(answer)[wire.MOMENT.size :]
-        self.behind = there >= self.position.number
-        if not self.behind:
+        self.life, there = ANSWER.unpack_from(answer)
+        if there < self.position.number:
             return
-        segment, start = PLACE.unpack(request)
+        data = memoryview(answer)[ANSWER.size :]
+        *_, segment, start = ASK.unpack(request)
         offset = 0
         while found := log.parse(data, segment, offset, self.sizes):
             record, previous = found
             at = self.position
             if (record.number, previous) != (at.number, at.previous):
                 raise Damaged(f"record {at.number} of the original cannot be read, but record {record.number} can")
-            name = log.SEGMENT.format(segment)
-            if segment != at.segment and name not in self.storage.list():
-                log.make_segment(self.storage, segment, self.sizes)
-            self.storage.write(name, start + offset, data[offset : record.after.offset])
-            self.storage.sync(name)  # one at a time, so that this log too shows where it ends
+            self._keep(segment, start + offset, data[offset : record.after.offset])
             offset = record.after.offset
             self.position = record.after._replace(offset=start + offset)
         if offset:
@@ -78,14 +120,26 @@ class Copier:
         else:
             self.next_file = True
 
+    def _keep(self, segment: int, offset: int, record: memoryview) -> None:
+        name = log.SEGMENT.format(segment)
+        if segment != self.position.segment and name not in self.storage.list():
+            log.make_segment(self.storage, segment, self.sizes)
+        self.storage.write(name, offset, record)
+        self.storage.sync(name)  # one at a time, so that this log too shows where it ends
 
-def follow(copier: Copier, client, pause: float = 0.05) -> None:
+
+def follow(copier: Copier, client) -> None:
     """Keeps a copy up to date. Raises Damaged when something is wrong with either log: a person has to look."""
+    if copier.damage:
+        logger.warning("this copy is damaged and fetches the rest again: %s", copier.damage)
     while True:
         request = copier.request()
-        copier.take(request, client.ask(wire.COPY, request))
-        if not copier.behind:
-            time.sleep(pause)
+        try:
+            answer = client.ask(wire.COPY, request)
+        except OSError as error:
+            logger.warning("no answer from the engine, asking on: %s", error)
+            continue
+        copier.take(request, answer)
 
 
 def repair(storage: Storage, copy: Storage, sizes: Sizes) -> list[int]:
