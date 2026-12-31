@@ -19,7 +19,7 @@ jobs:
             echo "== ${overlay}"
             kubectl kustomize "${overlay}" | kubeconform -strict -summary -skip IngressRoute,Middleware,HelmChartConfig -kubernetes-version 1.34.0 -
           done
-      - run: shellcheck -e SC1091 deploy/k8s/scripts/{release,backup,migrate,build-images}.sh db/migrate.sh
+      - run: shellcheck -e SC1091 deploy/k8s/scripts/{release,backup,migrate,build-images}.sh db/migrate.sh db/changefeeds.sh
 
   kind:
     needs: render
@@ -54,7 +54,7 @@ jobs:
           curl -fsS -o /dev/null http://localhost:3000/
           curl -fsS "http://localhost:8080/health?ready=1"
           kubectl -n jwallet exec cockroach-0 -- ./cockroach sql --insecure --format=tsv \
-            -e "SELECT count(*) FROM [SHOW CHANGEFEED JOBS] WHERE status = 'running';" | tail -n 1 | grep -qx 2
+            -e "SELECT count(*) FROM [SHOW CHANGEFEED JOBS] WHERE status = 'running';" | tail -n 1 | grep -qx 3
       - name: Diagnostics
         if: failure()
         run: |
