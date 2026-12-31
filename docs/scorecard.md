@@ -316,10 +316,13 @@ between cells. While the cell was gone or frozen, 4 of 299 customers of the heal
 time, everybody who had waited came back at once, and 37 of 98 had to. The books were right. `LOCAL=34 make cells-break`
 
 **What it does not show.** While shops move out, the busy cell and its customers have a hard time: 4 in 100 of its payments were told to ask again, and 1 in
-100 took over 3.5 s. In the other cells 5 of 301 had to ask again as well, because many of the rush's wallets are there. A second run the
-same day was rougher: the first shop left after 45 s, 18 of 371 in the other cells had to ask again, and the longest anybody waited was 9.3 s. It ended the
-same way, from 93% to 61%, with the books right. Three small databases on one machine
-have no distance between them, and it was minutes, not days.
+100 took over 3.5 s. In the other cells 5 of 301 had to ask again as well, because many of the rush's wallets are there. Three small databases on one machine have no distance between them,
+and it was minutes, not days.
+
+**How much it varies.** The table is one run, the one `/demo/cells` replays, and no longer the best guess of what you would get. Two more of that length on the final
+version ended with the busy database at 70% and 87%: only two shops had left when the run was over, and up to 26 in 100 of the busy cell's customers had been asked to
+try again. So we let one go on for four and a half minutes. Four shops left, the last after two and a half minutes, and the database came from 92% to 67% on
+average. All 6,636 payments were right, and 4,590 of 4,830 at the busy cell's shops got their answer at the first try. `SETTLED=100 make cells-busy`
 
 ## Fraud checks
 

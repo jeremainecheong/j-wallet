@@ -106,7 +106,7 @@ export const MEASURED: Measured[] = [
     id: "balance",
     figure: "91% to 61%",
     what: "is how busy an overloaded copy was before and after three of its shops left by themselves",
-    how: "It got six times its customers. It waited to see whether the rush would last, asked the other copies for room and moved the shops while they sold. Each was closed for about 0.6 seconds, and all 2,224 payments were right.",
+    how: "It got six times its customers. It waited to see whether the rush would last, asked the other copies for room and moved the shops while they sold. Each was closed for about 0.6 seconds, and all 2,224 payments were right. Runs differ: a longer one, on the final version, settled at 67% after four shops had left.",
     command: "make cells-busy",
     on: "cloud",
     when: "31 December 2026",
