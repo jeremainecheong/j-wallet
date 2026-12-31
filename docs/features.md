@@ -59,7 +59,7 @@ public.
 | | What it does | Code |
 | --- | --- | --- |
 | **Payouts** | Every day, or at once for a fee, each opening into the sales behind it | [`funds`](../ruby/core/packs/funds) |
-| **Reports** | By day, hour, item, till, location and way of paying, next to the period before | [`reports`](../ruby/core/packs/reports) |
+| **Reports** | By day, hour, item, till, location and way of paying, next to the period before. Added up in ClickHouse, with the sale of a second ago in them | [`reports`](../ruby/core/packs/reports) |
 | **Bookkeeping** | Files for Xero and QuickBooks, statements, and a report by email | [`reports`](../ruby/core/packs/reports) |
 | **Disputes** | Evidence, deadlines and the money set aside | [`cases`](../ruby/core/packs/cases) |
 | **Fraud checks** | A score from 60 waits for a person, from 90 is refused | [`risk`](../ruby/core/packs/risk) |

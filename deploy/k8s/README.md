@@ -7,7 +7,7 @@ and no managed AWS services: the AWS demo box runs k3s on one EC2 instance (see 
 deploy/k8s/
   kind-cluster.yaml        kind cluster with the same localhost ports as Compose
   base/                    namespace jwallet, shared config, data stores and service roles
-    infra/                 cockroach, kafka (KRaft), kafka-ui, redis, temporal-postgres, temporal, temporal-ui
+    infra/                 cockroach, clickhouse, kafka (KRaft), kafka-ui, redis, temporal-postgres, temporal, temporal-ui
     apps/<role>/           one Deployment (and Service if it listens) per service role
   components/test-switches/  test money and demo sign-in, for local and demo stacks only
   components/stripe-fake/  the offline Stripe fake, with every service pointed at it
@@ -101,7 +101,7 @@ Before you use it for real:
   starts on the old volume and the other two copy its data. This stops the database for about a minute, once, and has
   not been rehearsed. Restoring the backup into a new cluster (`scripts/backup.sh restore`) is the tested way.
 
-Kafka, Redis and Temporal stay at one copy.
+Kafka, Redis, ClickHouse and Temporal stay at one copy. Without ClickHouse, reports come from CockroachDB.
 
 **Checks.** Readiness only asks whether the port is open, and liveness whether the process is stuck. Neither asks
 something that waits for the database, because a pause there would take away every copy at once.
@@ -113,6 +113,7 @@ something that waits for the database, because a pause there would take away eve
 | core | jwallet/core `bin/core` | 50051 gRPC | port 50051, `/healthz` on 9394 |
 | core-settlements | jwallet/core `bin/stripe-settlements` | none | `/healthz`, `/readyz` on 9394 |
 | core-ledger-log | jwallet/core `bin/ledger-log` | none | `/healthz`, `/readyz` on 9394 |
+| core-reports-feed | jwallet/core `bin/reports-feed` | none | `/healthz`, `/readyz` on 9394 |
 | orchestrator | jwallet/orchestrator `bin/worker` | none | `/healthz`, `/readyz` on 9394 |
 | stripe-bridge | jwallet/stripe-bridge `puma config.ru` | 4010 HTTP | `/healthz` |
 | stripe-bridge-worker | jwallet/stripe-bridge `bin/worker` | none | `/healthz`, `/readyz` on 9394 |

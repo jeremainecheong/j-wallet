@@ -13,6 +13,22 @@ What a shop's sales came to, by the shop's own clock.
   Raise the version whenever a sum changes.
 - **`Reports.differences` compares the stored days with the ledger**, account by account.
 
+## ClickHouse
+
+With `CLICKHOUSE_URL`, reports are answered from a copy of the ledger in ClickHouse, a database made for adding up many rows
+([decision 0027](../../../../docs/architecture/0027-reports-from-clickhouse.md)). Without it, or whenever it cannot be relied on, the stored days
+above answer. Both give the same figures: every example in `reports_spec.rb` asks both and compares.
+
+| In `Reports::Analytics` | |
+| --- | --- |
+| `Feed` | Hears from Kafka which journals were committed, reads what they did from the ledger, writes that to ClickHouse, and then notes how far it got |
+| `Loader` | Brings in what a shop did before the feed began |
+| `Audit` | Holds each shop's rows against the ledger's balances at one moment, and has a shop that differs loaded again |
+| `Snapshot` | Answers for a shop as of now: ClickHouse up to a moment, the ledger for the seconds after it |
+
+`bin/reports-feed` runs the first three. When `Sums`, `Rows` or a table in `Store` changes what a row means, raise `Analytics::VERSION`: the new
+version fills new tables, and core of either version only reads its own.
+
 What a figure counts:
 
 | Figure | Counts |
