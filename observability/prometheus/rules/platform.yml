@@ -64,6 +64,47 @@ groups:
         annotations:
           summary: "{{ $labels.service }} is refusing calls from a service without a valid token"
           runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#callerrefused
+      # The mesh (deploy/k8s/components/mesh). Without one these have no numbers and stay quiet.
+      # increase() cannot see the first event of a new counter, which appears already at 1, and here the first
+      # one matters; the "unless ... offset" half catches it.
+      - alert: MeshRefused
+        expr: |
+          sum by (source_workload, source_workload_namespace) (
+            (istio_tcp_connections_failed_total{reporter="destination", response_flags="DENY", destination_workload_namespace="jwallet"} unless istio_tcp_connections_failed_total{reporter="destination", response_flags="DENY", destination_workload_namespace="jwallet"} offset 10m)
+            or increase(istio_tcp_connections_failed_total{reporter="destination", response_flags="DENY", destination_workload_namespace="jwallet"}[10m])
+          ) > 0
+        labels: { severity: page }
+        annotations:
+          summary: "{{ $labels.source_workload }} tried to reach a service that it may not call"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#meshrefused
+      - alert: MeshUnencrypted
+        expr: |
+          sum by (source_workload, destination_workload) (
+            (istio_tcp_received_bytes_total{reporter="destination", connection_security_policy!="mutual_tls", destination_workload_namespace="jwallet"} unless istio_tcp_received_bytes_total{reporter="destination", connection_security_policy!="mutual_tls", destination_workload_namespace="jwallet"} offset 10m)
+            or increase(istio_tcp_received_bytes_total{reporter="destination", connection_security_policy!="mutual_tls", destination_workload_namespace="jwallet"}[10m])
+          ) > 0
+        labels: { severity: page }
+        annotations:
+          summary: "{{ $labels.destination_workload }} accepted data from {{ $labels.source_workload }} that was not encrypted"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#meshunencrypted
+      - alert: MeshProxyDown
+        expr: |
+          up{job="mesh", service="ztunnel"} == 0
+          or (up{job="mesh", service="istiod"} == 1 unless on () up{job="mesh", service="ztunnel"})
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "The encrypting proxy of a machine is down, so nothing on it can talk"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#meshproxydown
+      - alert: MeshControlDown
+        expr: |
+          max(up{job="mesh", service="istiod"}) == 0
+          or (count(up{job="mesh", service="ztunnel"}) unless on () up{job="mesh", service="istiod"})
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          summary: "No certificates are given out: running services go on for up to a day, new ones cannot join"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#meshcontroldown
       - alert: StripeUnavailable
         expr: |
           sum(rate(jwallet_stripe_request_duration_seconds_count{outcome="transient"}[5m]))

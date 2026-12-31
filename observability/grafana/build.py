@@ -721,6 +721,49 @@ def infrastructure():
         8,
         8,
     )
+    board.heading("Between services (Kubernetes only)")
+    inside = 'reporter="destination", destination_workload_namespace="jwallet"'
+    board.add(
+        lines(
+            "Data between services",
+            {
+                "Encrypted": "sum(rate(istio_tcp_received_bytes_total{%s, "
+                'connection_security_policy="mutual_tls"}[5m]))' % inside,
+                "Readable": "sum(rate(istio_tcp_received_bytes_total{%s, "
+                'connection_security_policy!="mutual_tls"}[5m])) or vector(0)' % inside,
+            },
+            "Every connection should be encrypted, with a certificate at both ends.",
+            unit="Bps",
+            colors=(("Encrypted", SERIES[0]), ("Readable", CRITICAL)),
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "Refused",
+            {
+                "{{source_workload}} to {{destination_workload}}": "sum by (source_workload, destination_workload) "
+                '(increase(istio_tcp_connections_failed_total{%s, response_flags="DENY"}[5m])) > 0' % inside
+            },
+            "Calls that a service may not make, per five minutes.",
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "Busiest callers",
+            {
+                "{{source_workload}} to {{destination_workload}}": "topk(8, sum by (source_workload, "
+                "destination_workload) (rate(istio_tcp_received_bytes_total{%s}[5m])))" % inside
+            },
+            "Data sent, by who sends it to whom.",
+            unit="Bps",
+        ),
+        8,
+        8,
+    )
     board.heading("Events and background work")
     board.add(
         lines(
