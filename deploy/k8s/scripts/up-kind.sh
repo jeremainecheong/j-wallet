@@ -15,6 +15,7 @@ KUBECTL=(kubectl --context "${KUBE_CONTEXT}")
 list="$(mktemp)"
 "$(dirname "$0")/build-images.sh" > "${list}"   # stops here if a build fails
 if [[ "${OVERLAY:-}" == *fraud-watch* ]]; then "$(dirname "$0")/build-images.sh" fraud-watch >> "${list}"; fi
+if [[ "${OVERLAY:-}" == *lake* ]]; then "$(dirname "$0")/build-images.sh" lake >> "${list}"; fi
 mapfile -t images < "${list}"; rm -f "${list}"
 kind load docker-image --name "${cluster}" "${images[@]}"
 

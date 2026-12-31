@@ -1,0 +1,94 @@
+# One copy on one disk. Everything in it can be made again from the database (jwallet-lake start-over).
+# With a real bucket this file goes, and LAKE_STORAGE_URL names the bucket's address.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: lake-storage
+  namespace: jwallet
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lake-storage
+  namespace: jwallet
+  labels:
+    app.kubernetes.io/name: lake-storage
+spec:
+  selector:
+    app.kubernetes.io/name: lake-storage
+  ports:
+    - name: s3
+      port: 8333
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: lake-storage
+  namespace: jwallet
+  labels:
+    app.kubernetes.io/name: lake-storage
+spec:
+  serviceName: lake-storage
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: lake-storage
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: lake-storage
+    spec:
+      enableServiceLinks: false
+      serviceAccountName: lake-storage
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: lake-storage
+          image: chrislusf/seaweedfs:4.60
+          command: ["weed"]
+          args: [server, -dir=/data, -ip=127.0.0.1, -ip.bind=0.0.0.0, -filer, -s3, -volume.max=0, -master.volumeSizeLimitMB=1024]
+          env:
+            - name: AWS_ACCESS_KEY_ID
+              value: lake
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: jwallet-lake
+                  key: LAKE_SECRET_KEY
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: s3
+              containerPort: 8333
+          readinessProbe:
+            tcpSocket:
+              port: s3
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: s3
+            initialDelaySeconds: 60
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 10Gi

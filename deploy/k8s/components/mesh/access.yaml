@@ -173,6 +173,7 @@ spec:
               - recon
               - monitor
               - loadgen
+              - lake
       to:
         - operation:
             ports: ["26257"]
@@ -208,9 +209,31 @@ spec:
               - fraud-watch
               - core-fraud-findings
               - core-reports-feed
+              - lake
       to:
         - operation:
             ports: ["19092"]
+---
+# The files of the data lake (components/lake). The database puts them there itself.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: lake-storage
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: lake-storage
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - cockroach
+              - lake
+      to:
+        - operation:
+            ports: ["8333"]
 ---
 # The copy of the books that shops' reports are added up in.
 apiVersion: security.istio.io/v1

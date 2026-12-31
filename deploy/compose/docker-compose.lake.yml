@@ -1,0 +1,49 @@
+# The data lake (python/lake, docs/architecture/0039): every ledger line and event, kept for good in files that Spark
+# can ask anything. Beside a running stack or demo: make lake. About 1.8 GB of memory.
+# Nothing in the app needs it.
+name: jwallet
+
+services:
+  # Speaks S3, so that a real bucket could take its place. The database writes to it as well.
+  lake-storage:
+    image: chrislusf/seaweedfs:4.60
+    restart: unless-stopped
+    command: server -dir=/data -ip=127.0.0.1 -ip.bind=0.0.0.0 -filer -s3 -volume.max=0 -master.volumeSizeLimitMB=1024
+    environment:
+      AWS_ACCESS_KEY_ID: lake
+      AWS_SECRET_ACCESS_KEY: ${LAKE_SECRET_KEY:-local-only-lake-key}
+    ports:
+      - "127.0.0.1:8333:8333"
+    volumes:
+      - lake-data:/data
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8333"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  lake:
+    image: jwallet/lake:dev
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.lake
+    restart: unless-stopped
+    environment:
+      LAKE_DATABASE_URL: postgresql://python_lake@cockroach:26257/jwallet?sslmode=disable
+      LAKE_STORAGE_URL: http://lake-storage:8333
+      LAKE_SECRET_KEY: ${LAKE_SECRET_KEY:-local-only-lake-key}
+      LAKE_LOAD_EVERY: ${LAKE_LOAD_EVERY:-300}
+      KAFKA_BROKERS: kafka:19092
+      METRICS_PORT: "9394"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9394/healthz')"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 6
+    depends_on:
+      cockroach: { condition: service_healthy }
+      lake-storage: { condition: service_healthy }
+
+volumes:
+  lake-data:
