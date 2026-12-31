@@ -11,8 +11,6 @@ module HelpDesk
 
   TOPICS = %w[payment wallet sign_in shop privacy other].freeze
   STATES = %w[OPEN ANSWERED CLOSED].freeze
-  # May write to customers and close. The others only read.
-  ACTING_ROLES = %w[OPERATOR ADMIN].freeze
   MAX_BODY = 4_000
   MAX_NAME = 100
   MAX_MESSAGES = 200
