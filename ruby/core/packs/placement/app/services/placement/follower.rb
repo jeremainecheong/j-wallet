@@ -134,12 +134,18 @@ module Placement
                   value["after"]]
       end
       @lock.synchronize do
-        next @buffer << change if change
+        next hear(change) if change
 
         @reached = value["resolved"] || value.dig("__crdb__", "resolved")
         @heard.signal
         @moved.wait(@lock, 1) while @buffer.size > MAX_WAITING && !@stopping
       end
+    end
+
+    # A feed that had to start again inside the database may send changes a second time, the older ones
+    # first. What is written already must not be written over with what it was before.
+    def hear(change)
+      @buffer << change if change.first.to_r > @through.to_r
     end
 
     def write

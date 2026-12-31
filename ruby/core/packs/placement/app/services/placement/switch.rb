@@ -48,15 +48,17 @@ module Placement
     def attempt(version)
       moment = timed("close") { @gate.close(@from, to: @to, version:) }
       timed("drain") { @follower.wait_for(moment, BUDGET - (now - @started)) } or return "the copy did not catch up in time"
-      timed("check") { same_balances? } or return "the two sides hold different amounts"
+      apart = timed("check") { different_balances } and return "the two sides hold different amounts: #{apart}"
       timed("open") { @gate.open(@to, version:) }
       nil
     rescue Gate::Refused, Sequel::Error, Jwallet::Shared::Db::RetriesExhausted => e
       "#{e.class}: #{e.message.lines.first&.strip}"
     end
 
-    def same_balances?
-      [@from, @to].map { |side| Thread.new { Audit.balances(side.db, @merchant_id) } }.map(&:value).uniq.size == 1
+    # What differs, as {[purpose, currency] => [on one, on the other]}, or nil.
+    def different_balances
+      from, to = [@from, @to].map { |side| Thread.new { Audit.balances(side.db, @merchant_id) } }.map(&:value)
+      (from.keys | to.keys).to_h { [it, [from[it], to[it]]] }.reject { |_, (one, other)| one == other } unless from == to
     end
 
     def timed(name)

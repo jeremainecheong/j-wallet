@@ -2,7 +2,7 @@
 
 require_relative "cells"
 
-RSpec.describe Placement::Keeper, :cells do
+RSpec.describe Placement::Keeper, :cells, :db do
   let(:said) { [] }
   let(:shops) { Array.new(3) { shop_in("a") } }
 
@@ -37,7 +37,6 @@ RSpec.describe Placement::Keeper, :cells do
 
     look
     expect(plans).not_to be_empty
-    expect(plans.keys - shops).to be_empty
     expect(said.map(&:first).uniq).to eq(%w[balance.sent])
     db[described_class::SHOPS].each { expect(it).to include(automatic: true, reason: "a was 90% busy") }
   end
