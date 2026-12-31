@@ -8,6 +8,7 @@ export COCKROACH_EXEC="${KUBECTL[*]} -n ${NAMESPACE} exec -i cockroach-0 -c cock
 "${REPO_ROOT}/db/migrate.sh" migrations
 [[ -z "${PENDING_ONLY:-}" ]] || exit 0
 "${REPO_ROOT}/db/migrate.sh" seeds
+"$(dirname "$0")/topics.sh"
 "${REPO_ROOT}/db/changefeeds.sh"
 
 # The shape of every event, for whoever reads them (ADR 0026). Stops a release that would break one.

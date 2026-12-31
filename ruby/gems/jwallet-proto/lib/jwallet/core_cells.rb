@@ -5,7 +5,7 @@ require "grpc"
 
 module Jwallet
   module CoreStub
-    # A stub that stands for one service in every cell (docs/architecture/0036).
+    # A stub that stands for one service in every cell (docs/architecture/0037).
     # It has the service's methods, and sends each call to the right cell. The
     # router is in the caller, so there is no router that could fail for everybody.
     #

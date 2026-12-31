@@ -13,6 +13,10 @@ module Jwallet
     # Ids, times and JSON are taken out of the SQL and sent beside it. From the
     # second time a connection sees what is left, it is a prepared statement.
     # Words such as a status stay where they are: they say which index to use.
+    # So do numbers, so a statement that says how long a request took, or that
+    # writes any number of rows, is a new one almost every time. Only its first
+    # few are kept: each takes some 17 kB of the database's memory in every
+    # connection, and six webhook senders once filled all of it that way.
     #
     # Bulk has its own way (Remembered), because it sends several at once.
     module PlannedOnce
@@ -20,6 +24,10 @@ module Jwallet
       MOST = 200
       # Texts we remember having seen, over all connections.
       MOST_SEEN = 5_000
+      # Statements worth keeping that are the same but for their values and how many rows they write.
+      MOST_ALIKE = 8
+      VALUE = /'[^']*+(?:''[^']*+)*+'|\$?\b\d+(?:\.\d+)?\b/
+      SEVERAL = /(\?|\([^()]*\))(?:, \1)+/
       READS_OR_WRITES = /\A\s*\(?\s*(?:SELECT|WITH|INSERT|UPDATE|DELETE)\b/i
       # A plain string, with its value in the first group. Comments, names in
       # quotes and strings with a letter in front come before it, so that a
@@ -30,6 +38,7 @@ module Jwallet
       OUTDATED = /cached plan must not change result type/
 
       @seen = {}
+      @alike = Hash.new { |all, shape| all[shape] = Set.new }
       @lock = Mutex.new
 
       class << self
@@ -51,11 +60,20 @@ module Jwallet
         # Is this worth keeping? Not the first time, because many queries are asked only once.
         def again?(text)
           @lock.synchronize do
-            @seen.clear if @seen.size > MOST_SEEN
+            [@seen, @alike].each { it.clear if it.size > MOST_SEEN }
             before = @seen.fetch(text, false)
             @seen[text] = true if before == false
-            before == true
+            next false unless before == true
+            next true if among_the_first?(text)
+
+            @seen[text] = :enough
+            false
           end
+        end
+
+        def among_the_first?(text)
+          alike = @alike[text.gsub(VALUE, "?").gsub(SEVERAL, "\\1").gsub(SEVERAL, "\\1")]
+          alike.include?(text) || (alike.size < MOST_ALIKE && !alike.add(text).nil?)
         end
 
         # The database could not tell what type a value is without seeing it. Such a query is sent as it always was.

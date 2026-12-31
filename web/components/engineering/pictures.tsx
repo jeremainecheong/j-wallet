@@ -220,8 +220,8 @@ export function Speeds() {
 export function Ledgers() {
   const rows = [
     { name: "CockroachDB, through our own code", figure: 3_770 },
-    { name: "Our ledger, on the usual Python", figure: 14_860 },
-    { name: "Our ledger, on Python that uses every processor", figure: 50_526, best: true },
+    { name: "Our ledger, safe on two disks", figure: 38_990, best: true },
+    { name: "Our ledger, on one disk like the database", figure: 55_534 },
   ];
   return (
     <Picture says="Payments written down a second with 300 people paying at once, on one machine with 4 processors. Only the books: who paid, who got it, and our fee.">
@@ -368,31 +368,58 @@ export function Busy() {
   );
 }
 
+type Wait = { what: string; from?: number; to?: number; says: string };
+
+// How long nobody got an answer: from the best to the worst case, where there were several.
+function Waits({ rows }: { rows: Wait[] }) {
+  const most = Math.max(...rows.map(({ to = 0 }) => to));
+  return (
+    <ul>
+      {rows.map(({ what, from = 0, to = 0, says }) => (
+        <li key={what} className="border-b py-4 first:border-t">
+          <p className="flex flex-wrap items-baseline justify-between gap-x-4 text-[0.95rem]">
+            <span>{what}</span>
+            <span className="font-medium">{says}</span>
+          </p>
+          <span aria-hidden className="relative mt-3 block h-2 overflow-hidden rounded-r-[4px]">
+            {to === 0 && <span className="bg-foreground absolute inset-y-0 left-0 w-0.5" />}
+            <span className="bg-foreground absolute inset-y-0 left-0" style={{ width: share(from || to, most) }} />
+            {from > 0 && <span className="bg-foreground/45 absolute inset-y-0" style={{ left: share(from, most), width: share(to - from, most) }} />}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function Lost() {
-  const rows: { what: string; from?: number; to?: number; says: string }[] = [
-    { what: "The service that moves money, one of two copies", says: "Nobody noticed" },
-    { what: "The service apps talk to, one of two copies", says: "Nobody noticed" },
-    { what: "A database server, stopped for an upgrade", says: "Nobody noticed" },
-    { what: "A database server, killed", from: 3, to: 5, says: "3 to 5 seconds" },
-    { what: "A database server, cut off from the network", to: 6, says: "6 seconds" },
-  ];
   return (
     <Picture says="How long anybody had to wait, at 30 requests a second, with three database servers and two copies of each service. No confirmed payment was lost in any of them.">
-      <ul>
-        {rows.map(({ what, from = 0, to = 0, says }) => (
-          <li key={what} className="border-b py-4 first:border-t">
-            <p className="flex flex-wrap items-baseline justify-between gap-x-4 text-[0.95rem]">
-              <span>{what}</span>
-              <span className="font-medium">{says}</span>
-            </p>
-            <span aria-hidden className="relative mt-3 block h-2 overflow-hidden rounded-r-[4px]">
-              {to === 0 && <span className="bg-foreground absolute inset-y-0 left-0 w-0.5" />}
-              <span className="bg-foreground absolute inset-y-0 left-0" style={{ width: share(from || to, 6) }} />
-              {from > 0 && <span className="bg-foreground/45 absolute inset-y-0" style={{ left: share(from, 6), width: share(to - from, 6) }} />}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <Waits
+        rows={[
+          { what: "The service that moves money, one of two copies", says: "Nobody noticed" },
+          { what: "The service apps talk to, one of two copies", says: "Nobody noticed" },
+          { what: "A database server, stopped for an upgrade", says: "Nobody noticed" },
+          { what: "A database server, killed", from: 3, to: 5, says: "3 to 5 seconds" },
+          { what: "A database server, cut off from the network", to: 6, says: "6 seconds" },
+        ]}
+      />
+    </Picture>
+  );
+}
+
+export function Regions() {
+  return (
+    <Picture says="How long nobody was told yes, at 20 requests a second, with three regions simulated on one machine. All 5,890 payments and transfers of the five runs were confirmed, each exactly once.">
+      <Waits
+        rows={[
+          { what: "Jakarta, the deciding vote", says: "Nobody noticed" },
+          { what: "Kuala Lumpur, next in line", says: "Nobody noticed" },
+          { what: "Singapore, which leads", to: 6.3, says: "6.3 seconds" },
+          { what: "Singapore, cut off but still running", to: 3.9, says: "3.9 seconds" },
+          { what: "Singapore and Kuala Lumpur at once", to: 36.2, says: "36.2 seconds, until they were back" },
+        ]}
+      />
     </Picture>
   );
 }

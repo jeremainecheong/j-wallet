@@ -16,12 +16,21 @@ module Jwallet
       def self.record(statistics)
         statistics.fetch("topics", {}).each do |topic, data|
           data.fetch("partitions", {}).each do |partition, stats|
-            lag = stats["consumer_lag_stored"] || stats["consumer_lag"]
-            next if partition == "-1" || lag.nil? || lag.negative?
+            next if partition == "-1"
 
-            Metrics::CONSUMER_LAG.set(lag, labels: { topic:, partition: })
+            Metrics::CONSUMER_LAG.set(lag(stats), labels: { topic:, partition: })
           end
         end
+      end
+
+      # Consumers come and go, and a partition goes from one to another. The one
+      # that lost it must say 0, or its last number stands beside the new
+      # owner's for as long as it runs. One that just got it has stored
+      # nothing yet, so it goes by what the last owner committed.
+      def self.lag(stats)
+        return 0 unless stats.fetch("fetch_state", "active") == "active"
+
+        [stats["consumer_lag_stored"], stats["consumer_lag"]].compact.find { !it.negative? } || 0
       end
     end
   end

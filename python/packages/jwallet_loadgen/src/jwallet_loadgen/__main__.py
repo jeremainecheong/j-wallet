@@ -138,6 +138,7 @@ def main(argv: list[str] | None = None) -> int:
     p_regions.add_argument("--db", required=True, help="one URL per region, comma separated")
     p_regions.add_argument("--check", type=Path, default=Path("../db/regions_check.sql"))
     p_regions.add_argument("--json", type=Path)
+    p_regions.add_argument("--timeline", type=Path, help="when every request was asked and confirmed, for /demo/region")
 
     p_steady = sub.add_parser("steady", help="everyday traffic at a fixed pace, with bursts and faults if asked")
     p_steady.add_argument("--rate", type=float, default=30.0, help="requests per second")
@@ -268,15 +269,18 @@ def fuzz_command(args: argparse.Namespace) -> int:
 
 
 def regions_command(args: argparse.Namespace) -> int:
-    rows, check = [], args.check.read_text()
+    rows, timelines, check = [], {}, args.check.read_text()
     for case in args.cases.split(","):
         rows.append(
             regions.run(case, args.db.split(","), check, args.rate, args.before, args.away, args.after, args.seed)
         )
+        timelines[case] = rows[-1].pop("timeline")
         print(json.dumps(rows[-1]), file=sys.stderr, flush=True)
     print(regions.markdown(rows))
     if args.json:
         args.json.write_text(json.dumps(rows, indent=2))
+    if args.timeline:
+        args.timeline.write_text(json.dumps(timelines))
     return 1 if any(r["problems"] for r in rows) else 0
 
 

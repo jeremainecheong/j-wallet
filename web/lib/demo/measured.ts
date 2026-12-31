@@ -23,12 +23,12 @@ export const MEASURED: Measured[] = [
   },
   {
     id: "ledger",
-    figure: "50,526 a second",
+    figure: "38,990 a second",
     what: "payments written down by a ledger we built ourselves, where the database managed 3,770",
-    how: "It keeps balances in memory and does nothing but keep the books, so this is not how fast a whole payment is. Each one is on disk before anybody hears yes. 300 people at once, middle of three rounds, every balance added up again. It runs beside the real books to be compared with them, and nothing depends on it. The idea is TigerBeetle’s.",
+    how: "It keeps balances in memory and does nothing but keep the books, so this is not how fast a whole payment is. Each one is on two disks before anybody hears yes, in two copies of the books. 300 people at once, middle of three rounds, every balance added up again. It runs beside the real books to be compared with them, and nothing depends on it. The idea is TigerBeetle’s.",
     command: "make engine-bench",
     on: "cloud",
-    when: "31 December 2026",
+    when: "1 January 2027",
   },
   {
     id: "fuzz",
@@ -119,6 +119,15 @@ export const MEASURED: Measured[] = [
     command: "jwallet-loadgen history",
     on: "cloud",
     when: "30 December 2026",
+  },
+  {
+    id: "region",
+    figure: "0 of 1,178",
+    what: "payments and transfers lost when the leading one of three simulated regions disappeared",
+    how: "Nobody was told yes for 6.3 seconds, and for 3.4 to 7.9 when we did it ten times. Then the next region went on by itself. The regions, the distances between them and the disasters were all simulated on one machine.",
+    command: "make regions regions-drill",
+    on: "cloud",
+    when: "31 December 2026",
   },
   {
     id: "killed",

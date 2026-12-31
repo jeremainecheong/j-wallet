@@ -131,3 +131,16 @@ export function Lanes() {
     </>
   );
 }
+
+// Three places that know of each other, and one of them gone.
+export function Islands() {
+  return (
+    <>
+      <path d="M16 18L56 30" stroke="currentColor" fill="none" />
+      <path d="M16 18L42 60M56 30L42 60" stroke="currentColor" strokeDasharray="2 3" opacity="0.6" fill="none" />
+      <circle cx="16" cy="18" r="8" fill="currentColor" />
+      <circle cx="56" cy="30" r="8" fill="var(--vault)" stroke="currentColor" />
+      <circle cx="42" cy="60" r="8" fill="var(--vault)" stroke="currentColor" strokeDasharray="3 3" />
+    </>
+  );
+}

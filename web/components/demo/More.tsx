@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "@/components/icons";
 import { FollowSale } from "./FollowSale";
 import { People } from "./People";
-import { Across, Chain, Drawing, Honeycomb, Lanes, Rosette, Seals, Trip } from "./drawings";
+import { Across, Chain, Drawing, Honeycomb, Islands, Lanes, Rosette, Seals, Trip } from "./drawings";
 import { Row } from "./Row";
 
 // The machinery behind the app, a page for each part of it.
@@ -11,6 +11,7 @@ const PAGES = [
   { href: "/demo/engine", title: "The engine", text: "Up to 500 payments at once, four ways to make them go wrong.", drawing: <Rosette /> },
   { href: "/demo/thief", title: "The thief", text: "Steal $240, pass it on and see who notices.", drawing: <Chain /> },
   { href: "/demo/race", title: "The race", text: "The database against a ledger we built ourselves.", drawing: <Lanes /> },
+  { href: "/demo/region", title: "The lost region", text: "Three regions keep the books. Pick one and switch it off.", drawing: <Islands /> },
   { href: "/books", title: "The sealed record", text: "Check a real payment on your own device.", drawing: <Seals /> },
   { href: "/demo/move", title: "The shop move", text: "The whole recording, there and back.", drawing: <Across /> },
   { href: "/demo/cells", title: "The three cells", text: "Break a third of jwallet. The rest does not notice.", drawing: <Honeycomb /> },

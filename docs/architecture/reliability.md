@@ -93,7 +93,7 @@ only for shops whose sales are orders paid from a wallet.
 
 jwallet can run as several cells, each a complete copy with its own database, shops and wallets. In the test one of three was killed, then frozen, then
 had only its database frozen. All 834 payments that needed nothing from it were answered at the first try. A cell that is too busy sends shops to the
-others by itself ([0036](0036-cells.md), [scorecard](../scorecard.md#three-cells-one-of-them-in-trouble)). The live demo is a single cell.
+others by itself ([0037](0037-cells.md), [scorecard](../scorecard.md#three-cells-one-of-them-in-trouble)). The live demo is a single cell.
 
 ## Events are never dropped
 

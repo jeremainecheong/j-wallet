@@ -214,3 +214,6 @@ Direction for the web app, revised in the "vault and gold" revamp (2026-12-07). 
 49. **Race two ledgers** (`/demo/race`). Two fields of dots, one for the database and one for our own ledger, filling at the speed of a real run. Nothing is sped up or slowed
     down: waiting for the second one is the point, and there is a way to skip it. It is always a recording, so the page says so and names the day before anybody presses the button.
     The figure at the end is worked out from the recording, and stands next to what it does not mean: jwallet itself would not become that much faster.
+50. **Lose a whole region** (`/demo/region`). A map of dots with three places on it, where they really are. White is the one that leads, a dashed ring the one that is lost, and a ring
+    goes out for everybody who is told yes. Under it a line for each of them, so that the hole is seen before its length is read. Every choice plays a run of its own at its real speed. The page
+    says, before and after, that the regions were simulated on one machine.

@@ -59,6 +59,7 @@ Each is one page: the problem, what was decided, and what it costs.
 | [0034](0034-we-can-see-which-code-is-busy.md) | We can see which code is busy, all the time |
 | [0010](0010-resumable-workflows-and-one-recovery-sweep.md) | Every money workflow resumes, and one sweep restarts the lost ones |
 | [0030](0030-services-prove-who-they-are.md) | Services prove who they are, and what they say to each other is encrypted |
+| [0036](0036-workers-follow-their-queues.md) | Workers follow their queues: more when much waits, fewer when it is quiet |
 
 **Money in and out**
 
@@ -77,7 +78,7 @@ Each is one page: the problem, what was decided, and what it costs.
 | [0031](0031-a-new-version-must-give-the-same-answers.md) | A new version must give the same answers before it takes over |
 | [0032](0032-reports-from-clickhouse.md) | Reports come from ClickHouse, exact to the second |
 | [0035](0035-losing-a-region-loses-nothing.md) | A payment is in two regions before anybody hears "paid", so losing one loses nothing |
-| [0036](0036-cells.md) | jwallet can be split into cells, and shops leave a busy one by themselves |
+| [0037](0037-cells.md) | jwallet can be split into cells, and shops leave a busy one by themselves |
 
 **For shops and their customers**
 
