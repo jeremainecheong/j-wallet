@@ -61,7 +61,7 @@ speed() { # the same payments on the same servers, in turns: as far apart as the
 
 lose() {
   (cd python && uv run jwallet-loadgen regions --cases "${CASES:-jakarta,kuala-lumpur,singapore,cut,two}" --rate "${RATE:-20}" \
-    --away "${AWAY:-30}" --db "${one_by_one}" ${1:+--json "$1"})
+    --away "${AWAY:-30}" --db "${one_by_one}" ${1:+--json "$1" --timeline "${1%.json}-timeline.json"})
 }
 
 torture() {
