@@ -76,7 +76,7 @@ module Placement
       end
 
       def reach(name, url, max_connections, pool_timeout)
-        db = Jwallet::Shared::Db.connect(url, max_connections:, pool_timeout:, test: false)
+        db = Jwallet::Shared::Db.connect(url, max_connections:, pool_timeout:, test: false, connect_sqls: [Reach::LET_GO])
         Cluster.new(name:, db: Reach.guard(db, name), url:)
       end
     end

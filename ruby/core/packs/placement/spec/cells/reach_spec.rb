@@ -98,6 +98,24 @@ RSpec.describe Placement::Reach, :cells, :db do
     expect(CellHelpers.dbs["c"][Placement::Visitors::TABLE].where(wallet_id: id).count).to eq(0)
   end
 
+  it "keeps nothing locked there when this side freezes in the middle" do
+    stub_const("Placement::Reach::LIMIT", 60) # a frozen process cuts nothing
+    shop = shop_in("b")
+    locked = Queue.new
+    there = Placement::Clusters.others.find { it.name == "b" }.db
+    frozen = Thread.new do
+      there.transaction do
+        there[Merchants::TABLE].where(id: shop).for_update.first
+        locked << true
+        sleep(2.5)
+      end
+    end
+    frozen.report_on_exception = false
+    locked.pop
+    expect(seconds { CellHelpers.dbs["b"][Merchants::TABLE].where(id: shop).update(lives_here: true) }).to be < 2
+    expect { frozen.value }.to raise_error(described_class::Unreachable)
+  end
+
   it "does not take a refusal for silence" do
     10.times { expect { away.get(Sequel.lit("1/0")) }.to raise_error(Sequel::DatabaseError) }
     expect(away.reach).to be_open

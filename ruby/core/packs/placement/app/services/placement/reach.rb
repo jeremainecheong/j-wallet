@@ -22,6 +22,9 @@ module Placement
 
     # The mover sets more, because it copies shops.
     LIMIT = Float(ENV.fetch("CELL_LIMIT_SECONDS", "3"))
+    # The wait from the other side. When this process freezes in the middle of a transaction, it cannot cut anything, and
+    # what it has locked over there would stay locked. So that database gives up on a transaction nobody goes on with.
+    LET_GO = "SET idle_in_transaction_session_timeout = #{(LIMIT / 3 * 1_000).round}".freeze
     FAILURES = 3
     ASK_EVERY = 0.5
     LOST = [Sequel::DatabaseDisconnectError, Sequel::DatabaseConnectionError].freeze
