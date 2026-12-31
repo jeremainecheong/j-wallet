@@ -6,7 +6,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from unittest.mock import patch
 
-from .. import log, snapshot, wire
+from .. import copy, log, snapshot, wire
 from ..books import Books
 from ..engine import Engine
 from ..log import Damaged, Reader
@@ -57,9 +57,7 @@ def _early_look(pump):
 
 def _ignore_failure(self: World, write) -> None:
     self.disk.spoil(write)
-    self.engine.written(self.now)
-    if write.requests:
-        self.for_books(write)
+    self.confirm(self.engine.written(self.now))
     self.pump()
 
 
@@ -107,7 +105,6 @@ def _end_at_damage(finish):
 
 
 def _settle_unsynced(storage, reader):
-    reader.finish()
     if log.SEGMENT.format(reader.position.segment) not in reader.names:
         log.make_segment(storage, reader.position.segment, reader.sizes)
     return reader.position
@@ -168,6 +165,63 @@ def _count_empty(start):
     return classmethod(instead)
 
 
+def _wait_for_nobody(confirmed):
+    """Confirms what is on one disk. The limit that this engine had at first."""
+
+    def instead(self: Engine):
+        self.copied = self.safe.number - 1
+        return confirmed(self)
+
+    return instead
+
+
+def _start_at_once(start):
+    """Does not ask the copy whether something is missing."""
+
+    def instead(cls, *args):
+        engine = start(*args)
+        engine.ready = True
+        return engine
+
+    return classmethod(instead)
+
+
+def _hear_old_messages(hear):
+    """What the copy said to the engine before it was started again counts too."""
+
+    def instead(engine, storage, ask: bytes):
+        return hear(engine, storage, ask[:16] + engine.life + ask[24:])
+
+    return instead
+
+
+def _hear_anybody(hear):
+    def instead(engine, storage, ask: bytes):
+        return hear(engine, storage, (engine.partner or ask[:16]) + ask[16:])
+
+    return instead
+
+
+def _keep_unsynced(self: copy.Copier, segment: int, offset: int, record: memoryview) -> None:
+    """The copy says that it has what is only in its memory."""
+    with patch.object(self.storage, "sync", lambda name: None):
+        _keep(self, segment, offset, record)
+
+
+_keep = copy.Copier._keep
+
+
+def _end_copy_at_damage(read_on):
+    """A damaged copy says that its log ends there, and the engine believes that it has all there is. Ours, too."""
+
+    def instead(self: copy.Copier, position):
+        reader = read_on(self, position)
+        self.damage = ""
+        return reader
+
+    return instead
+
+
 def _unchecked_snapshot(data: bytes):
     from hashlib import sha256
 
@@ -204,5 +258,11 @@ MISTAKES = [
     Mistake("a damaged snapshot is used", snapshot, "parse", _unchecked_snapshot),
     Mistake("a start believes the last record at once", Engine, "start", _all_proven(Engine.start)),
     Mistake("a start shows the number of an empty record", Engine, "start", _count_empty(Engine.start)),
+    Mistake("the engine does not wait for the copy", Engine, "_confirmed", _wait_for_nobody(Engine._confirmed)),
+    Mistake("a start does not ask the copy whether something is lost", Engine, "start", _start_at_once(Engine.start)),
+    Mistake("what the copy said before a start still counts", copy, "hear", _hear_old_messages(copy.hear)),
+    Mistake("any copy counts, not only the one", copy, "hear", _hear_anybody(copy.hear)),
+    Mistake("the copy speaks before its disk has it", copy.Copier, "_keep", _keep_unsynced),
+    Mistake("a damaged copy says less than it has", copy.Copier, "_read_on", _end_copy_at_damage(copy.Copier._read_on)),
     Mistake("a damaged message is used", wire.Frames, "feed", _unchecked_frames),
 ]

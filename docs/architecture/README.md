@@ -59,6 +59,7 @@ Each is one page: the problem, what was decided, and what it costs.
 | [0034](0034-we-can-see-which-code-is-busy.md) | We can see which code is busy, all the time |
 | [0010](0010-resumable-workflows-and-one-recovery-sweep.md) | Every money workflow resumes, and one sweep restarts the lost ones |
 | [0030](0030-services-prove-who-they-are.md) | Services prove who they are, and what they say to each other is encrypted |
+| [0036](0036-workers-follow-their-queues.md) | Workers follow their queues: more when much waits, fewer when it is quiet |
 
 **Money in and out**
 

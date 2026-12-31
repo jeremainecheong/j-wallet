@@ -871,6 +871,25 @@ def infrastructure():
         8,
         8,
     )
+    board.heading("Workers that follow their queues (Kubernetes, components/autoscale)")
+    board.add(
+        lines(
+            "Workers",
+            {"{{service}}": 'count by (service) (up{service=~"webhook-dispatcher|webhook-delivery|mail-consumer"} == 1)'},
+            "How many of each are running.",
+        ),
+        12,
+        8,
+    )
+    board.add(
+        lines(
+            "Waiting for them",
+            {"{{scaledObject}}": 'sum by (scaledObject) (keda_scaler_metrics_value{metric!="composite-metric"})'},
+            "Messages in Kafka for the two that read events, webhooks due for the one that sends them.",
+        ),
+        12,
+        8,
+    )
     return board
 
 

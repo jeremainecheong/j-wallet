@@ -19,7 +19,7 @@ ENGINE  := docker compose -f deploy/compose/docker-compose.yml -f deploy/compose
 LOADGEN := ADMIN_DATABASE_URL=$${ADMIN_DATABASE_URL:-postgresql://root@localhost:26257/jwallet?sslmode=disable} \
            CORE_TOKEN_LOADGEN=$${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}
 
-.PHONY: up down reset demo stack stack-down observe profile kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill fraud-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down regions regions-drill regions-speed regions-torture regions-down feature-drill permissions mesh-drill mesh-kill-drill lint security tamper-drill engine engine-down engine-simulate engine-mistakes engine-drill engine-bench reports-drill shadow shadow-mistakes
+.PHONY: up down reset demo stack stack-down observe profile kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill fraud-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down regions regions-drill regions-speed regions-torture regions-down feature-drill permissions mesh-drill mesh-kill-drill queue-drill lint security tamper-drill engine engine-down engine-simulate engine-mistakes engine-drill engine-bench reports-drill shadow shadow-mistakes
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -161,12 +161,12 @@ torture-mistakes: ## put known mistakes into core, one at a time, and check that
 	test/recovery/copies_drill.sh mistakes
 
 engine:        ## our own ledger engine beside the running stack, compared with the ledger every second (docs/architecture/0029)
-	$(ENGINE) up -d --build engine engine-mirror
+	$(ENGINE) up -d --build engine engine-copy engine-mirror
 	$(ENGINE) logs -f engine-mirror
 
 engine-down:   ## stop the engine and forget its files; the ledger does not notice
-	$(ENGINE) rm -sfv engine engine-mirror
-	docker volume rm -f jwallet_engine
+	$(ENGINE) rm -sfv engine engine-copy engine-mirror
+	docker volume rm -f jwallet_engine jwallet_engine-copy
 
 engine-simulate: ## try to break the engine in made-up worlds, for MINUTES (1); SEED=n STORY=1 tells one of them
 	cd python && uv run jwallet-engine simulate $(if $(STORY),--seed $(or $(SEED),1) --story,--seed $(or $(SEED),1) --minutes $(or $(MINUTES),1))
@@ -193,6 +193,9 @@ prove:         ## check the models of the money rules in every state they can re
 
 copies-down:   ## stop the copies and delete their database
 	test/recovery/copies_drill.sh down
+
+queue-drill:   ## on Kubernetes with components/autoscale: a rush of sales with one worker of each, then with as many as it needs (10 min)
+	test/recovery/queue_drill.sh compare
 
 mesh-drill:    ## on Kubernetes: try every connection between services, and listen for anything readable (2 min)
 	python3 test/mesh/drill.py

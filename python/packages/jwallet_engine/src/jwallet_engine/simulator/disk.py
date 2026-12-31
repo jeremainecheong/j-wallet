@@ -186,6 +186,14 @@ class Disk:
         self.rotten = name, file, number, before, bytes(after)
         return f"{name}, block {number}"
 
+    @property
+    def damaged(self) -> bool:
+        """Is there something that went bad and was not written again since?"""
+        if not self.rotten:
+            return False
+        name, file, number, _, after = self.rotten
+        return self.names.get(name) is file and file.safe.get(number) == after
+
     def repair(self) -> None:
         if self.rotten:
             _, file, number, before, after = self.rotten

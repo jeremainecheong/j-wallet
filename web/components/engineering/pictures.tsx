@@ -219,8 +219,8 @@ export function Speeds() {
 export function Ledgers() {
   const rows = [
     { name: "CockroachDB, through our own code", figure: 3_770 },
-    { name: "Our ledger, on the usual Python", figure: 14_860 },
-    { name: "Our ledger, on Python that uses every processor", figure: 50_526, best: true },
+    { name: "Our ledger, safe on two disks", figure: 38_990, best: true },
+    { name: "Our ledger, on one disk like the database", figure: 55_534 },
   ];
   return (
     <Picture says="Payments written down a second with 300 people paying at once, on one machine with 4 processors. Only the books: who paid, who got it, and our fee.">
