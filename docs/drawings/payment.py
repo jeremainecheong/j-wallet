@@ -3,11 +3,11 @@
 from tech import Diagram
 
 ALT = (
-    "One card payment, in order. The browser sends Pay to edge_api. edge_api asks core to approve, which saves the order as APPROVED and the attempt as "
-    "PENDING in CockroachDB in one transaction. edge_api starts a Temporal workflow named after the attempt. The orchestrator asks stripe_bridge to charge, "
-    "and it creates a PaymentIntent at Stripe with the attempt id as the key. The orchestrator applies the answer in core, which writes the journal, the "
-    "payment, the order as COMPLETED and an outbox event in one transaction. The customer sees Paid. A changefeed then takes the event to Kafka, and from "
-    "there to the shop's server and the customer. Stripe's webhook says the same again, and nothing changes."
+    "One card payment, in order. The browser sends Pay to edge_api. edge_api asks core to approve, which saves the order as APPROVED and the attempt as PENDING in CockroachDB in one "
+    "transaction. edge_api starts a Temporal workflow named after the attempt. The orchestrator asks stripe_bridge to charge, and it creates a PaymentIntent at Stripe with the attempt ID as "
+    "the idempotency key. The orchestrator applies the outcome in core, which writes the journal, the payment, the order as COMPLETED and an outbox event in one transaction. The customer "
+    "sees Paid. A changefeed then publishes the event to Kafka, and from there it goes to the shop's server and the customer. Stripe's webhook reports the same result and has no further "
+    "effect."
 )
 LANES = [
     ("Browser", "nextjs", 84), ("edge_api", "rails", 254), ("core", "ruby", 424), ("CockroachDB", "cockroach", 594),
@@ -46,13 +46,13 @@ def draw(theme):
     say(5, "orchestrator", "stripe_bridge", 412, "charge")
     say(6, "stripe_bridge", "Stripe", 452, "create, confirm", "outside")
     d.text(x["stripe_bridge"] - 14, 476, "Idempotency-Key: <attempt>:create", 14.5, 400, "soft", "end")
-    say(None, "Stripe", "orchestrator", 508, "succeeded, declined, or more to do", "outside", "5 4")
+    say(None, "Stripe", "orchestrator", 508, "succeeded, declined or action needed", "outside", "5 4")
     say(7, "orchestrator", "core", 552, "apply the outcome (gRPC)")
     box(("core", "CockroachDB"), 574, ["One SERIALIZABLE transaction", "journal, payment, order COMPLETED,", "and the event in the outbox"], "data")
     say(8, "core", "Browser", 692, "Paid", "good")
-    say(None, "Stripe", "core", 744, "Stripe's webhook says the same, perhaps twice, perhaps first: nothing changes", "outside", "5 4")
+    say(None, "Stripe", "core", 744, "Stripe's webhook reports the same result, possibly twice or earlier: no further effect", "outside", "5 4")
 
-    d.group(22, 822, 1246, 160, "Afterwards, from the event: none of it can hold up a payment", "event", glyph="Activity", dash="7 5")
+    d.group(22, 822, 1246, 160, "Asynchronous, from the event: cannot delay a payment", "event", glyph="Activity", dash="7 5")
     y = 908
     a = d.node(120, y, "cockroach", "Outbox row", size=54, title_size=16)
     b = d.node(330, y, "kafka", "Kafka", size=54, title_size=16)

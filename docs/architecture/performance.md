@@ -3,14 +3,14 @@
 How jwallet handles busy shops, traffic peaks and large ledgers. All figures were measured on one 4-core machine that also generated
 the load. The [scorecard](../scorecard.md) has every result, including missed targets.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/speed-dark.svg"><img src="../images/speed-light.svg" width="100%" alt="The slowest 1 in 100 requests against its target, in milliseconds. A shop&#x27;s balance: 27 of 90, A shop creates an order: 48 of 160, Opening a checkout: 50 of 120, Ringing up a sale at the till: 108 of 200, The wallet&#x27;s home screen: 108 of 250, Sending money: 151 of 300, Paying from the wallet: 178 of 350, Paying out instantly: 226 of 600, Paying at the till: 288 of 500"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/speed-dark.svg"><img src="../images/speed-light.svg" width="100%" alt="99th percentile latency against its target, in milliseconds. A shop&#x27;s balance: 27 of 90, A shop creates an order: 48 of 160, Opening a checkout: 50 of 120, Ringing up a sale at the till: 108 of 200, The wallet&#x27;s home screen: 108 of 250, Sending money: 151 of 300, Paying from the wallet: 178 of 350, Paying out instantly: 226 of 600, Paying at the till: 288 of 500"></picture>
 
 ## Sharded balances
 
 Every payment updates the shop's pending balance and our fees. With one row per balance, all payments would wait for the same row lock.
 These balances are therefore split over several rows.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/shards-dark.svg"><img src="../images/shards-light.svg" width="100%" alt="Hot accounts. Before, every payment to one busy shop waited for the same balance row, so they went one at a time: 60 payments a second. Now an account that has no lower limit, such as our fees or a shop&#x27;s pending money, is spread over 16 rows; a payment adds to one of them at random, and the balance is the sum: 94 payments a second. Accounts that may not go below zero, such as a wallet, keep one row, locked while it is checked."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/shards-dark.svg"><img src="../images/shards-light.svg" width="100%" alt="Hot accounts. Before, every payment to one busy shop waited for the same balance row, so payments ran one at a time: 60 a second. Now an account without a minimum balance, such as our fees or a shop's pending money, is sharded over 16 rows. Each payment updates one of them at random, and the balance is the sum: 94 payments a second. Accounts that may not go negative, such as a wallet, keep one row, locked while it is checked."></picture>
 
 | Account | Rows | Why |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ balance with its postings each hour. Code: [`Ledger::Book`](../../ruby/core/pack
 Payments that are waiting at the same time are committed in one transaction. Each keeps its own journal, event and response. A payment that arrives
 alone is committed immediately. Groups only form while earlier payments are being committed.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/together-dark.svg"><img src="../images/together-light.svg" width="100%" alt="Group commit. Before, each payment made 18 trips to the database and a commit of its own: 108 a second at most. Now whoever finds a lane free takes everybody who is waiting, and pays them all in one SERIALIZABLE transaction with 7 trips: 754 a second. A payment on its own waits for nobody. Somebody whose wallet the other lane is busy with waits for the next group. Each payment keeps a journal, an event and a key of its own."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/together-dark.svg"><img src="../images/together-light.svg" width="100%" alt="Group commit. Before, each payment made 18 round trips to the database and its own commit: 108 a second at most. Now a free lane takes all waiting payments and commits them in one SERIALIZABLE transaction with 7 round trips: 754 a second. A single payment does not wait for a batch. If a wallet is in use by the other lane, its payment waits for the next batch. Each payment keeps its own journal, event and idempotency key."></picture>
 
 | Payments for existing orders | Before | After |
 | --- | --- | --- |
@@ -61,7 +61,7 @@ and trade-offs.
 
 ## Load shedding
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/overload-dark.svg"><img src="../images/overload-light.svg" width="100%" alt="Overload. As requests queue at edge_api it turns away the least important first: browsing from 35 percent full, opening a checkout from 70 percent, and payments only when it is full. Those turned away get a 503 that says when to come back. Behind it, core&#x27;s 256 threads, a fifth of them kept for paying, queue for 16 database connections for at most 4 seconds, and fraud checks have 8 connections of their own. At 200 requests a second, twice as many payments are answered as before."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/overload-dark.svg"><img src="../images/overload-light.svg" width="100%" alt="Load shedding. As requests queue at edge_api it rejects the lowest priority first: browsing from 35 percent full, opening a checkout from 70 percent, and payments only when the queue is full. Rejected requests get a 503 with a Retry-After header. Behind it, core's 256 threads, a fifth of them reserved for payments, wait at most 4 seconds for 16 database connections, and fraud checks have 8 connections of their own. At 200 requests a second, twice as many payments are answered as before."></picture>
 
 - **Priorities.** [`edge_api`](../../ruby/edge_api/app/lib/overload.rb) rejects browsing when its queue is 35% full, new checkouts at 70%, and
   payments only when it is full. At 200 requests a second, this raised the share of answered payments from 52% to all of them.
@@ -86,7 +86,7 @@ and trade-offs.
 
 ## Reports
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/exact-dark.svg"><img src="../images/exact-light.svg" width="100%" alt="How a report from ClickHouse is exact although ClickHouse is seconds behind. Core commits sales to CockroachDB. A changefeed sends the id of every journal to Kafka, and from time to time says that everything up to a moment has been sent. The reports feed reads what those journals did from the ledger, writes it to ClickHouse, and then notes the moment. A report takes everything committed up to that moment from ClickHouse, and the seconds after it from the ledger, so no sale is missing and none counts twice. An audit compares each shop&#x27;s rows with the ledger&#x27;s balances, and the stored days in CockroachDB answer when ClickHouse cannot."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/exact-dark.svg"><img src="../images/exact-light.svg" width="100%" alt="How a ClickHouse report stays exact although ClickHouse is seconds behind. Core commits sales to CockroachDB. A changefeed sends the ID of every journal to Kafka, with resolved timestamps that mark everything up to that time as sent. The reports feed reads those journals from the ledger, writes them to ClickHouse and records the timestamp. A report reads everything up to that timestamp from ClickHouse and the remaining seconds from the ledger, so every sale is counted exactly once. An audit compares each shop's rows with its ledger balances. If ClickHouse is unavailable, reports use the stored days in CockroachDB."></picture>
 
 Shop reports are calculated in ClickHouse, a column-oriented analytics database. Its copy of the ledger is a few seconds behind, so
 newer entries are read from the ledger itself. Reports therefore include sales from a second ago.
@@ -105,14 +105,14 @@ so reports over a year or more are no faster. All figures: [scorecard](../scorec
 
 If ClickHouse is unavailable, reports fall back to daily totals in CockroachDB:
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/rollup-dark.svg"><img src="../images/rollup-light.svg" width="100%" alt="How reports stay fast and right. Every figure is a sum of ledger postings. Fifteen minutes after a day ends on the shop&#x27;s own clock, a schedule adds it up once and stores it by hour, item and account. Opening a report joins the stored days with today, added up at that moment by the same SQL. An hourly check compares stored days with the ledger."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/rollup-dark.svg"><img src="../images/rollup-light.svg" width="100%" alt="How reports are precomputed. Every figure is a sum of ledger postings. Fifteen minutes after a day ends in the shop's time zone, a schedule computes it once and stores it by hour, item and account. A report combines the stored days with today, computed on request by the same SQL. An hourly check compares stored days with the ledger."></picture>
 
 Completed days are totalled once and stored. Completed hours of the current day are stored on first use, and only the last hour is calculated on request. We [rejected](0022-reports-are-sums-of-the-ledger.md)
 per-payment counters, because all payments to a shop would wait for one row again.
 
 ## Free-threaded Python
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/threads-dark.svg"><img src="../images/threads-light.svg" width="100%" alt="Reconciliation in free-threaded Python. Core leaves a job as a row, recon claims it, reads our books as a read-only user and Stripe&#x27;s lists at five requests a second, and compares them in several threads. Comparing 400,000 items takes 1.73 seconds with one thread and 0.71 with eight, 2.4 times faster. With the usual global lock more threads do not help: 2.12 seconds with one, 2.07 with eight."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/threads-dark.svg"><img src="../images/threads-light.svg" width="100%" alt="Reconciliation in free-threaded Python. Core schedules a run as a row. recon claims it, reads the ledger as a read-only user and Stripe's records at five requests a second, and compares them in several threads. Comparing 400,000 items takes 1.73 seconds with one thread and 0.71 with eight, 2.4 times faster. With the GIL, more threads do not help: 2.12 seconds with one, 2.07 with eight."></picture>
 
 `recon` reconciles the ledger with Stripe. It uses the free-threaded build of Python, which has no global interpreter lock (GIL) and can use all processor
 cores. Comparing 400,000 items takes 0.7 s, 2.4 times faster than on one thread. A test fails if any library re-enables the GIL ([0003](0003-python-is-read-only-for-money.md)).

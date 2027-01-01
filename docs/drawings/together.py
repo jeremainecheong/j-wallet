@@ -5,9 +5,9 @@ from tech import Diagram
 BEFORE, NOW = 108, 754  # payments a second, the most one machine takes
 TRIPS_BEFORE, TRIPS_NOW = 18, 7  # to the database: for one payment, for a whole group
 ALT = (
-    f"Group commit. Before, each payment made {TRIPS_BEFORE} trips to the database and a commit of its own: {BEFORE} a second at most. Now whoever finds a lane free "
-    f"takes everybody who is waiting, and pays them all in one SERIALIZABLE transaction with {TRIPS_NOW} trips: {NOW} a second. A payment on its own waits for "
-    "nobody. Somebody whose wallet the other lane is busy with waits for the next group. Each payment keeps a journal, an event and a key of its own."
+    "Group commit. Before, each payment made 18 round trips to the database and its own commit: 108 a second at most. Now a free lane takes all waiting payments and commits them in one "
+    "SERIALIZABLE transaction with 7 round trips: 754 a second. A single payment does not wait for a batch. If a wallet is in use by the other lane, its payment waits for the next batch. "
+    "Each payment keeps its own journal, event and idempotency key."
 )
 
 

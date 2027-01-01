@@ -3,16 +3,16 @@
 from tech import Diagram
 
 ALT = (
-    "Trust boundaries. From the internet, customers prove themselves with an emailed code or a passkey, shops' teams with a code and a role, staff with a "
-    "password and an authenticator code, a shop's server with an API key, and Stripe with a signature. Only web, edge_api and the webhook receiver can be reached. Behind them, "
-    "every service has its own token for core with a list of calls it may make, and its own database user. Python may only read the ledger. Personal "
-    "names and secrets are encrypted with keys kept outside the database; card numbers stay at Stripe."
+    "Trust boundaries. From the internet, customers sign in with an emailed code or a passkey, shops' teams with a code and a role, staff with a password and an authenticator code, a shop's "
+    "server with an API key, and Stripe with a signature. Only web, edge_api and the webhook receiver are public. Behind them, every service has its own token for core with an allowlist of "
+    "calls, and its own database user. Python services have read-only access to the ledger. Personal names and secrets are encrypted with keys kept outside the database. Card numbers stay at "
+    "Stripe."
 )
 
 
 def draw(theme):
     d = Diagram(1290, 812, theme, ALT)
-    d.group(26, 34, 318, 560, "Internet: trusted with nothing", "bad", glyph="Users", dash="7 5")
+    d.group(26, 34, 318, 560, "Internet: untrusted", "bad", glyph="Users", dash="7 5")
     who = [
         ("UserRound", "Customer", ["emailed code or passkey"]),
         ("Store", "Shop's team", ["emailed code, then a role"]),
@@ -23,14 +23,14 @@ def draw(theme):
     at = {}
     for i, (glyph, name, rows) in enumerate(who):
         at[name] = d.node(72, 122 + i * 100, None if glyph else "stripe", name, rows, glyph=glyph, side=True, size=54, title_size=17)
-    d.group(400, 34, 250, 560, "Can be reached", "watch", glyph="Lock", dash="7 5")
-    web = d.node(525, 160, "nextjs", "web", ["session in an httpOnly", "cookie, no script sees it"])
-    edge = d.node(525, 350, "rails", "edge_api", ["who, may they, how often:", "limits by key and address"])
+    d.group(400, 34, 250, 560, "Public services", "watch", glyph="Lock", dash="7 5")
+    web = d.node(525, 160, "nextjs", "web", ["session in an httpOnly", "cookie, hidden from scripts"])
+    edge = d.node(525, 350, "rails", "edge_api", ["authentication, authorization,", "rate limits by key and IP"])
     hook = d.node(525, 522, "ruby", "stripe_bridge", badge="stripe")
     d.group(706, 34, 558, 560, "Private network: one token per service, one database user per service", "good", glyph="ShieldCheck", dash="7 5")
-    core = d.node(840, 190, "ruby", "core", ["checks the caller's token", "against a list of calls,", "and scores for fraud"], size=76, rim="app")
+    core = d.node(840, 190, "ruby", "core", ["checks the caller's token", "against an allowlist,", "and runs fraud checks"], size=76, rim="app")
     db = d.node(1130, 190, "cockroach", "CockroachDB", ["ledger lines cannot be", "changed or deleted"], size=76, rim="data")
-    orchestrator = d.node(840, 466, "ruby", "orchestrator", ["may not start", "a payment"], badge="temporal")
+    orchestrator = d.node(840, 466, "ruby", "orchestrator", ["cannot start", "a payment"], badge="temporal")
     py = d.node(1130, 466, "python", "recon, monitor", ["read only,", "no core token"])
     for i, name in enumerate(("Customer", "Shop's team", "Staff")):
         y = at[name].y
@@ -45,11 +45,11 @@ def draw(theme):
     d.wire(orchestrator.T, core.B, ink="sync", label="token", at=(840, 384))
     d.wire(py.T, db.B, ink="watch", dash="6 4", label="SELECT only", at=(1130, 352))
     cards = [
-        ("Key", "Encrypted fields", ["Names, authenticator and webhook secrets;", "keys live outside the database"]),
-        ("CreditCard", "Never here", ["Card numbers and identity documents", "stay at Stripe"]),
-        ("BookOpen", "Audit log", ["Every sign-in, search and refusal by staff,", "added to and never changed"]),
-        ("Layers", "Sealed books", ["Every entry goes into a signed log;", "a change to the past shows"]),
-        ("Search", "Outgoing calls", ["Webhooks go to public https addresses,", "checked after the name is resolved"]),
+        ("Key", "Encrypted fields", ["Names, authenticator and webhook secrets;", "keys are stored outside the database"]),
+        ("CreditCard", "Never stored", ["Card numbers and identity documents", "stay at Stripe"]),
+        ("BookOpen", "Audit log", ["Every sign-in, search and refusal by staff,", "append-only"]),
+        ("Layers", "Tamper-evident ledger", ["Every entry goes into a signed log, so", "changes to past entries are detected"]),
+        ("Search", "Outgoing calls", ["Webhooks go to public https addresses,", "checked after DNS resolution"]),
     ]
     for i, (glyph, name, rows) in enumerate(cards):
         x = 26 + i * 249.6

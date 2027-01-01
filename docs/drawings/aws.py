@@ -20,7 +20,7 @@ def draw(theme):
 
     user = d.node(86, 340, None, "Visitors", ["your own", "domain"], glyph="Users")
     stripe = d.node(86, 180, "stripe", "Stripe", "signed events")
-    ops = d.node(86, 640, "opentofu", "Whoever runs it", ["jw-aws up,", "deploy, rollback"])
+    ops = d.node(86, 640, "opentofu", "Operator", ["jw-aws up,", "deploy, rollback"])
     igw = d.node(334, 340, "aws-igw", "", size=52)
     d.text(278, 384, "Internet", 15.5, 600, "ink", "middle")
     d.text(278, 403, "gateway", 15.5, 600, "ink", "middle")
@@ -39,11 +39,11 @@ def draw(theme):
     kafka = d.node(956, 570, "kafka", "Kafka")
     d.node(596, 570, "docker", "Images", ["last 3", "releases kept"])
     d.box(560, 676, 432, 46, r=8, fill="panel", rim="edge", width=1.2)
-    d.text(776, 705, "No NAT, EKS, RDS, MSK or load balancer to pay for", 15.5, 500, "soft", "middle")
+    d.text(776, 705, "Not used, to save cost: NAT, EKS, RDS, MSK, load balancer", 15.5, 500, "soft", "middle")
 
     s3 = d.node(1142, 430, "aws-s3", "S3", ["backups, every", "15 minutes,", "kept 14 days"], size=56)
-    d.node(1142, 190, "aws-iam", "IAM role", ["SSM, and to write", "backups"], size=56)
-    d.node(1142, 660, "aws-budgets", "Budgets", ["an email before", "it costs more"], size=56)
+    d.node(1142, 190, "aws-iam", "IAM role", ["SSM access, S3", "backups"], size=56)
+    d.node(1142, 660, "aws-budgets", "Budgets", ["email alert before", "overspending"], size=56)
     ssm = d.node(275, 640, "aws-ssm", "Systems", ["Manager"], size=52)
 
     d.wire(user.R, igw.L, ink="sync", label="HTTPS", number=1, at=(196, 340))

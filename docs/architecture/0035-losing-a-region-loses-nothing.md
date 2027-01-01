@@ -12,7 +12,7 @@ to know what that costs on an ordinary day.
 
 ## Decision
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/regions-dark.svg"><img src="../images/regions-light.svg" width="100%" alt="One CockroachDB database over three regions: Singapore, Kuala Lumpur and Jakarta, 8, 17 and 26 milliseconds apart there and back. Each has a copy of core and two database servers. Every row has five copies: two in Singapore, two in Kuala Lumpur, one in Jakarta, and a commit needs three, so it has always left the region where it was made. A load balancer sends customers to the region that leads the ledger, Singapore. If it is lost, Kuala Lumpur leads and customers go there. The regions are simulated on one machine."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/regions-dark.svg"><img src="../images/regions-light.svg" width="100%" alt="One CockroachDB database over three regions: Singapore, Kuala Lumpur and Jakarta, with round trips of 8, 17 and 26 milliseconds between them. Each has a replica of core and two database servers. Every row has five copies: two in Singapore, two in Kuala Lumpur and one in Jakarta. A commit needs three, so it is always stored in two regions. A load balancer sends customers to Singapore, the region that leads the ledger. If it is lost, Kuala Lumpur takes over. The regions are simulated on one machine."></picture>
 
 **One database over three regions.** [`db/regions.sql`](../../db/regions.sql) turns a CockroachDB cluster whose servers say where they are
 into one that survives the loss of a region. Every row gets five copies: two in the primary region, two in the secondary, one in the third.

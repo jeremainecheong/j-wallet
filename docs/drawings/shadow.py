@@ -3,9 +3,9 @@
 from tech import Diagram
 
 ALT = (
-    "Trying a new version first. Customers ask the running core, which also notes requests and answers on a tape in memory. The database is copied twice, as of one moment. "
-    "The running version and the new one are then asked the same things, each on its own copy, in a network without a way out. Every answer is compared, then every table. "
-    "The verdict is ready, not ready, or none, and only ready lets a release go on. All 22 mistakes that were hidden in new versions were found."
+    "Shadow testing. Customers call the running core, which also records requests and responses in memory. The database is copied twice at the same timestamp. The running version and the new "
+    "one then replay the same requests, each on its own copy, in an isolated network. Every response is compared, then every table. The result is ready, not ready, or no result, and only "
+    "ready allows a release to continue. All 22 bugs injected into new versions were found."
 )
 
 

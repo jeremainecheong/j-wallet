@@ -13,7 +13,7 @@ backups, shells and logs, and is hardly ever changed, because changing it means 
 
 ## Decision
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/logins-dark.svg"><img src="../images/logins-light.svg" width="100%" alt="How a service gets into the database on Kubernetes. 1: Kubernetes gives each pod a token that says which service it is. 2: the pod shows it to Vault. 3: Vault asks Kubernetes whether the token is real. 4: Vault makes a user in CockroachDB for this pod alone, with the rights of the service&#x27;s role, and gives the pod its password. 5: the pod connects with it. After half an hour the pod does the same again while people pay, and after an hour CockroachDB drops the first user. An old or guessed password is refused."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/logins-dark.svg"><img src="../images/logins-light.svg" width="100%" alt="Short-lived database credentials on Kubernetes. 1: Kubernetes gives each pod a token that proves its service. 2: the pod logs in to Vault with it. 3: Vault verifies the token with Kubernetes. 4: Vault creates a CockroachDB user for this pod alone, with the rights of the service's role, and returns the password. 5: the pod connects with it. After half an hour the pod gets a new user without interrupting payments, and after an hour CockroachDB drops the first one. Expired or guessed passwords are refused."></picture>
 
 **The database asks everybody.** CockroachDB runs with certificates. Only scripts inside its own pod are root.
 

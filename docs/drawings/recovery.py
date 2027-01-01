@@ -3,23 +3,23 @@
 from tech import Diagram
 
 ALT = (
-    "Recovery at five levels. A lost answer is asked for again with the same key. A lost copy of a service is replaced while the others carry on. A lost workflow is "
-    "started again by a sweep every five minutes. A missed Stripe event is found by comparing with Stripe's list every 15 minutes. A lost disk is restored "
-    "from backups made every 15 minutes. Afterwards the books are added up again."
+    "Recovery from six failures. A lost response is retried with the same idempotency key. A crashed replica is replaced while the others keep serving. A lost database node leaves two that "
+    "keep a majority. A lost workflow is restarted by a sweep every five minutes. A missed Stripe event is found by comparing with Stripe's list every 15 minutes. A lost disk is restored "
+    "from backups made every 15 minutes. After each drill the ledger is checked."
 )
 ROWS = [
-    ("A lost answer", "grpc", None, "Ask again", ["same key, so one effect;", "0.25 to 2 s apart, 5 times"], "milliseconds", "nobody notices"),
-    ("A dead copy", "kubernetes", None, "Another copy answers", ["gRPC takes turns, retries go", "to a different copy"], "not noticed", "no request failed"),
-    ("A database server", "cockroach", None, "The other two carry on", ["core runs the call again", "after 0, 0.1 and 0.4 s"], "3 to 5 seconds", "0 payments lost"),
-    ("A stuck workflow", "temporal", None, "Sweep every 5 minutes", ["starts lost workflows again;", "each can begin from the top"], "up to 5 minutes", "0 payments lost"),
-    ("A missed webhook", "stripe", None, "Compare every 15 minutes", ["Stripe's list of events", "against the ones we stored"], "up to 15 minutes", "each applied once"),
-    ("A lost disk", "aws-s3", None, "Restore the backup", ["full every day, changes", "every 15 minutes, 14 days"], "restored in 11 s*", "at most 15 minutes of data"),
+    ("Lost response", "grpc", None, "Retry", ["same idempotency key;", "0.25 to 2 s apart, 5 times"], "milliseconds", "no effect"),
+    ("Crashed replica", "kubernetes", None, "Fail over to a replica", ["gRPC round robin, retries go", "to a different replica"], "no delay", "no request failed"),
+    ("Database node lost", "cockroach", None, "Two nodes keep a majority", ["core retries the call", "after 0, 0.1 and 0.4 s"], "3 to 5 seconds", "0 payments lost"),
+    ("Stuck workflow", "temporal", None, "Sweep every 5 minutes", ["restarts lost workflows;", "each is safe to rerun"], "up to 5 minutes", "0 payments lost"),
+    ("Missed webhook", "stripe", None, "Reconcile every 15 minutes", ["Stripe's list of events", "against the ones we stored"], "up to 15 minutes", "each applied once"),
+    ("Lost disk", "aws-s3", None, "Restore the backup", ["full every day, changes", "every 15 minutes, 14 days"], "restored in 11 s*", "up to 15 min of data"),
 ]
 
 
 def draw(theme):
     d = Diagram(1290, 700, theme, ALT)
-    for x, words in ((44, "What is lost"), (300, "What puts it right"), (836, "Noticed for"), (1064, "What it costs")):
+    for x, words in ((44, "Failure"), (300, "Recovery"), (836, "Recovery time"), (1064, "Impact")):
         d.text(x, 52, words, 15.5, 600, "soft")
     for i, (lost, logo, glyph, name, rows, how_long, cost) in enumerate(ROWS):
         y = 110 + i * 88
@@ -35,6 +35,6 @@ def draw(theme):
     d.rule(30, 594, 1260, 594, "edge")
     d.box(30, 612, 1230, 58, r=8, fill="panel", rim="edge", width=1.2)
     d.icon("Scale", 48, 628, 26)
-    d.text(88, 636, "Then the books are added up again: every journal is zero, every balance is the sum of its lines, and every confirmed payment is still there", 15.5, 500)
+    d.text(88, 636, "Ledger check after each drill: every journal sums to zero, every balance equals its postings, every confirmed payment is present", 15.5, 500)
     d.text(88, 657, "28,759 payments confirmed during these drills, 0 missing.   * for 36,000 journals; it grows with the data", 14.5, 400, "soft")
     return d

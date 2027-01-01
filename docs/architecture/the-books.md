@@ -7,7 +7,7 @@ which accounts changed and by how much, and always sum to zero.
 
 A customer pays $50.00 by card at a shop on the Starter plan. The shop pays 3.3% + 30¢, and Stripe takes 2.9% + 30¢ of that.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/books-dark.svg"><img src="../images/books-light.svg" width="100%" alt="A fifty dollar sale as six journals: card_capture, stripe_settlement, funds_release, payout_initiated, payout_transferred and payout_paid. Each adds up to zero. The shop's bank receives 48.05 dollars and the platform keeps 20 cents."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/books-dark.svg"><img src="../images/books-light.svg" width="100%" alt="A fifty dollar sale as six journals: card_capture, stripe_settlement, funds_release, payout_initiated, payout_transferred and payout_paid. Each row sums to zero. At the end every intermediate account is back at zero, the shop's bank has $48.05, and the platform has earned $1.95 and paid Stripe $1.75, leaving 20 cents."></picture>
 
 Each column is one account. Accounts that money only passes through return to zero. The remaining 20¢ at
 Stripe is the $1.95 we earned minus the $1.75 in Stripe fees.
@@ -38,13 +38,13 @@ Rewards, disputes and bank top-ups have their own accounts, not listed here.
 Every journal is also added to a signed, append-only log. Customers and shops can verify on their own device that their entry is in the log
 and that the log was never rewritten.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/sealed-dark.svg"><img src="../images/sealed-light.svg" width="100%" alt="The sealed log. Core commits a payment and is done. The database's changefeed tells a separate process, core-ledger-log, which adds the journal as the next leaf of a Merkle tree and signs the new root. A proof for one payment is the hashes beside its way to the root. A customer's device, a nightly check in Python and, if wanted, a public log hold it to that."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/sealed-dark.svg"><img src="../images/sealed-light.svg" width="100%" alt="The tamper-evident ledger log. Core commits a payment to the ledger; the payment path is unchanged. A changefeed tells a separate process, core-ledger-log, which hashes the journal and its postings and appends the result as the next leaf of a Merkle tree. Each batch ends in a signed checkpoint: the size and the root hash. The proof that a payment is in the tree is the list of sibling hashes up to the root: three for eight entries, twenty for a million. Three parties verify the log: the nightly check in Python recomputes every hash from the ledger, a customer's device stores the last checkpoint and checks that the log is append-only, and a public log can keep a copy."></picture>
 
 The log does not prevent changes, but makes them detectable. Design, limits and sources: [0023](0023-the-books-are-sealed.md).
 
 ## Tables
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/tables-dark.svg"><img src="../images/tables-light.svg" width="100%" alt="Entity relationship diagram of the money tables in CockroachDB. An order has funding plans and payment attempts; a payment and a refund each point at a journal; a journal has postings that add up to zero; each posting belongs to a ledger account, which has one balance row and, for accounts without a lower limit, 16 shards. Each wallet has a ledger account, each payout a journal, the outbox and idempotency rows are saved in the same transactions, and every journal is sealed as an entry of a log that only grows."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/tables-dark.svg"><img src="../images/tables-light.svg" width="100%" alt="Entity relationship diagram of the payment tables in CockroachDB. An order has funding plans and payment attempts. A payment and a refund each reference a journal. A journal has postings that sum to zero. Each posting belongs to a ledger account, which has one balance row and, for accounts without a minimum balance, 16 shards. Each wallet has a ledger account and each payout a journal. The outbox and idempotency rows are saved in the same transactions, and every journal is an entry in an append-only log."></picture>
 
 - **Immutable entries.** The database rejects changes to journals and postings. Mistakes are corrected with a new
   journal that references the original.

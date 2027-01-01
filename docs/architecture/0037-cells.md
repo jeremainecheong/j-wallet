@@ -23,7 +23,7 @@ broken migration, a table everybody is waiting for. And one very busy shop can m
 
 ## Decision
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/cells-dark.svg"><img src="../images/cells-light.svg" width="100%" alt="jwallet as three cells. The caller, edge_api, holds the router itself: it reads from an id in which cell it was made, lets at most 16 calls wait for one cell, and stops asking a cell that does not answer. Each cell has its own core, its own mover and its own CockroachDB, and shares nothing. Cell A is too busy, so its mover asks cell B for room, copies a shop there and switches it over while it sells. Money from a wallet in one cell to a shop in another crosses in three steps. Nothing stands in the middle that could take all three down."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/cells-dark.svg"><img src="../images/cells-light.svg" width="100%" alt="jwallet as three cells. The router runs inside edge_api: it reads the cell from the ID, allows at most 16 waiting calls per cell, and stops calling a cell that does not respond. Each cell has its own core, mover and CockroachDB, and shares nothing. Cell A is overloaded, so its mover offers a shop to cell B, copies it there and switches it over while it keeps selling. Money from a wallet in one cell to a shop in another moves in three steps. No shared component can take all three cells down."></picture>
 
 **A cell is a core, a mover and a CockroachDB cluster of its own.** Every shop and every wallet belongs to one. Nothing is shared: no table of who lives
 where, no central router and no central balancer.

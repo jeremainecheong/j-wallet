@@ -4,7 +4,7 @@ Conventional tests only cover expected cases. This page describes how we look fo
 The methods are model checking with [TLA+](https://lamport.azurewebsites.net/tla/tla.html) and fault injection in the style of
 [Jepsen](https://jepsen.io). The properties we check come from two Stripe posts, [credited below](#ideas-from-stripe).
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="images/proving-dark.svg"><img src="images/proving-light.svg" width="100%" alt="How the money rules are checked. Proven: five kinds of TLA+ model go through every order of events in a small world, the largest 2,419,427 states, and 21 mistakes made on purpose are all found. Tested: 24 clients move money between a few wallets while database servers, copies of core, the network and clocks are broken at random; a judge replays everything in the database&#x27;s own order. 65 breakages, 5,525 confirmed, none wrong. Watched: every cent on its way belongs to an open payout, refund, hold or dispute, or an alert is raised."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="images/proving-dark.svg"><img src="images/proving-light.svg" width="100%" alt="How correctness is checked. Proven: five kinds of TLA+ model explore every order of events in a small system, the largest 2,419,427 states, and all 21 injected bugs are found. Tested: 24 clients move money between a few wallets while database servers, replicas of core, the network and clocks fail at random, and a checker replays everything in the database's own order. 65 faults, 5,525 confirmed operations, none wrong. Monitored: every cent in transit belongs to an open payout, refund, hold or dispute, or an alert is raised."></picture>
 
 | | Scope | Result | Command |
 | --- | --- | --- | --- |

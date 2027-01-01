@@ -3,9 +3,9 @@
 from tech import Diagram
 
 ALT = (
-    "Two questions before anything happens. May this person do this? Thirteen rules in Cedar decide 195 actions, inside the service that asks, in under a microsecond; what no rule allows is "
-    "refused. Is this feature on for this shop? Every copy of core keeps the switches in memory and reads changes twice a second, so a stop arrives within half a second; a feature that keeps "
-    "failing switches itself off. A switch stops what begins, never what was promised."
+    "Authorization and feature flags. Thirteen Cedar policies decide 195 actions, inside the calling service, in under a microsecond; anything not allowed by a policy is denied. Every "
+    "replica of core keeps the feature flags in memory and reads changes twice a second, so a change applies within half a second; a feature that keeps failing is turned off automatically. A "
+    "flag stops new operations and lets existing ones finish."
 )
 
 

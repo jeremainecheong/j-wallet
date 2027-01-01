@@ -22,7 +22,7 @@ both sets of books balanced at every moment, not only at the end. No transaction
 
 ## Decision
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/moving-dark.svg"><img src="../images/moving-light.svg" width="100%" alt="Moving a shop between two separate CockroachDB clusters while customers pay it. The mover copies the shop as it was at one moment, follows every change through a changefeed, and compares all rows. Then it switches in four steps: close the old side, let the copy hear the last changes, compare the balances, open the new side. That takes 0.33 to 0.44 seconds, and payments that arrive meanwhile wait in core. If the mover dies, a waiting payment undoes the switch after 1.5 seconds. Afterwards the changes flow the other way, so the shop can go back."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/moving-dark.svg"><img src="../images/moving-light.svg" width="100%" alt="Moving a shop between two separate CockroachDB clusters while customers pay it. The mover copies a snapshot of the shop, follows every change through a changefeed, and compares all rows. The cutover has four steps: close the source, drain the last changes, check the balances, open the target. It takes 0.33 to 0.44 seconds, and payments that arrive meanwhile wait in core. If the mover crashes, a waiting payment rolls the cutover back after 1.5 seconds. Afterwards changes are replicated the other way, so the shop can move back."></picture>
 
 **One row decides.** `onboarding.merchants.lives_here` says whether this cluster may take money for the shop. At most one cluster says yes.
 Every order and payment already locks that row in its own transaction, so there the check costs nothing extra; a refund now locks it too.

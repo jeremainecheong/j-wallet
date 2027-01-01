@@ -30,7 +30,7 @@ time it is already paid. Two databases give the same new order two different ids
 
 `deploy/shadow/try.sh NEW_IMAGE` tries a new version on what the running one is being asked at that moment.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/shadow-dark.svg"><img src="../images/shadow-light.svg" width="100%" alt="Trying a new version first. Customers ask the running core, which also notes requests and answers on a tape in memory. The database is copied twice, as of one moment. The running version and the new one are then asked the same things, each on its own copy, in a network without a way out. Every answer is compared, then every table. The verdict is ready, not ready, or none, and only ready lets a release go on. All 22 mistakes that were hidden in new versions were found."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/shadow-dark.svg"><img src="../images/shadow-light.svg" width="100%" alt="Shadow testing. Customers call the running core, which also records requests and responses in memory. The database is copied twice at the same timestamp. The running version and the new one then replay the same requests, each on its own copy, in an isolated network. Every response is compared, then every table. The result is ready, not ready, or no result, and only ready allows a release to continue. All 22 bugs injected into new versions were found."></picture>
 
 **A tape.** Core notes what it is asked and what it answers, in memory, and only while somebody reads it. It never waits for the reader:
 when 64 MB are full it leaves calls out and says how many, and a trial with a gap gives no verdict. Nobody reading for ten seconds ends the

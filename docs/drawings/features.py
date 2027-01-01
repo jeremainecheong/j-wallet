@@ -2,19 +2,16 @@
 
 from tech import Diagram
 
-ALT = (
-    "The features of jwallet in eight groups: paying, regulars, at the counter, selling online, billing, money, for customers, and for developers and "
-    "for running it. docs/features.md lists them all with links."
-)
+ALT = "The features of jwallet in eight groups: paying, loyalty, point of sale, online, billing, money, customer app, and developers and operations. docs/features.md lists them all with links."
 GROUPS = [
-    ("Paying", [("QrCode", "Scan to pay"), ("Wallet", "Wallet balance"), ("CreditCard", "Cards, or no account"), ("Users", "Split bills, requests"), ("Landmark", "Bank top-ups"), ("Repeat", "Planned payments"), ("ShieldCheck", "Proof of a payment")]),
-    ("Regulars", [("Award", "Stamp cards"), ("Repeat", "Cash back"), ("Wallet", "Prepaid deals"), ("Gift", "Gift cards"), ("Tag", "Discount codes"), ("Mail", "Campaigns"), ("Users", "Customer list")]),
-    ("At the counter", [("Store", "Till"), ("Lock", "Staff PINs, roles"), ("Clock", "Hours and tips"), ("MapPin", "Several locations"), ("Receipt", "Tax and receipts"), ("BookOpen", "Closing the day"), ("Monitor", "Several tills")]),
+    ("Paying", [("QrCode", "Scan to pay"), ("Wallet", "Wallet balance"), ("CreditCard", "Cards, guest checkout"), ("Users", "Split bills, requests"), ("Landmark", "Bank top-ups"), ("Repeat", "Planned payments"), ("ShieldCheck", "Payment receipts")]),
+    ("Loyalty", [("Award", "Stamp cards"), ("Repeat", "Cash back"), ("Wallet", "Prepaid deals"), ("Gift", "Gift cards"), ("Tag", "Discount codes"), ("Mail", "Campaigns"), ("Users", "Customer list")]),
+    ("Point of sale", [("Store", "Till"), ("Lock", "Staff PINs, roles"), ("Clock", "Hours and tips"), ("MapPin", "Several locations"), ("Receipt", "Tax and receipts"), ("BookOpen", "End of day"), ("Monitor", "Several tills")]),
     ("Online", [("Browser", "Online store"), ("Clock", "Order ahead"), ("Layers", "Items and stock"), ("QrCode", "Payment links"), ("Monitor", "Buy buttons"), ("Webhook", "WooCommerce"), ("Receipt", "Pickup times")]),
     ("Billing", [("Invoice", "Invoices, quotes"), ("Repeat", "Subscriptions"), ("Award", "Passes"), ("Bell", "Reminders"), ("Layers", "Plans for shops"), ("Receipt", "Refunds"), ("Scale", "Tax by item")]),
     ("Money", [("Landmark", "Daily payouts"), ("Clock", "Instant payouts"), ("TrendingUp", "Sales reports"), ("BookOpen", "Xero, QuickBooks"), ("Scale", "Disputes"), ("ShieldCheck", "Fraud checks"), ("Users", "Teams and roles")]),
-    ("For customers", [("Phone", "Phone app"), ("Wallet", "Savings pots"), ("TrendingUp", "Budgets, spending"), ("Key", "Passkeys"), ("Bell", "Notifications"), ("UserRound", "Data and deletion"), ("Receipt", "Statements")]),
-    ("Building, running", [("Webhook", "REST API, webhooks"), ("Layers", "3 client libraries"), ("Search", "Console, search"), ("Switches", "Feature switches"), ("Activity", "Status page"), ("ShieldCheck", "Audit log"), ("Store", "A demo to break")]),
+    ("Customer app", [("Phone", "Phone app"), ("Wallet", "Savings pots"), ("TrendingUp", "Budgets"), ("Key", "Passkeys"), ("Bell", "Notifications"), ("UserRound", "Data export, deletion"), ("Receipt", "Statements")]),
+    ("Developers, operations", [("Webhook", "REST API, webhooks"), ("Layers", "3 client libraries"), ("Search", "Console, search"), ("Switches", "Feature switches"), ("Activity", "Status page"), ("ShieldCheck", "Audit log"), ("Store", "Live demo")]),
 ]  # fmt: skip
 
 

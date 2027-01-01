@@ -16,7 +16,7 @@ check on their own device that a payment is in the log and that the log was neve
 
 ## Decision
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/sealed-dark.svg"><img src="../images/sealed-light.svg" width="100%" alt="The sealed log. Core commits a payment and is done. The database's changefeed tells a separate process, core-ledger-log, which adds the journal as the next leaf of a Merkle tree and signs the new root. A proof for one payment is the hashes beside its way to the root. A customer's device, a nightly check in Python and, if wanted, a public log hold it to that."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/sealed-dark.svg"><img src="../images/sealed-light.svg" width="100%" alt="The tamper-evident ledger log. Core commits a payment to the ledger; the payment path is unchanged. A changefeed tells a separate process, core-ledger-log, which hashes the journal and its postings and appends the result as the next leaf of a Merkle tree. Each batch ends in a signed checkpoint: the size and the root hash. The proof that a payment is in the tree is the list of sibling hashes up to the root: three for eight entries, twenty for a million. Three parties verify the log: the nightly check in Python recomputes every hash from the ledger, a customer's device stores the last checkpoint and checks that the log is append-only, and a public log can keep a copy."></picture>
 
 Every journal becomes a leaf of a Merkle tree that only grows, built as Certificate Transparency logs are
 ([RFC 9162](https://www.rfc-editor.org/rfc/rfc9162.html)). After each batch the size and the root are signed as a

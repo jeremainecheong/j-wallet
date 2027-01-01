@@ -3,16 +3,16 @@
 from tech import Diagram
 
 ALT = (
-    "Hot accounts. Before, every payment to one busy shop waited for the same balance row, so they went one at a time: 60 payments a second. Now an account "
-    "that has no lower limit, such as our fees or a shop's pending money, is spread over 16 rows; a payment adds to one of them at random, and the "
-    "balance is the sum: 94 payments a second. Accounts that may not go below zero, such as a wallet, keep one row, locked while it is checked."
+    "Hot accounts. Before, every payment to one busy shop waited for the same balance row, so payments ran one at a time: 60 a second. Now an account without a minimum balance, such as our "
+    "fees or a shop's pending money, is sharded over 16 rows. Each payment updates one of them at random, and the balance is the sum: 94 payments a second. Accounts that may not go negative, "
+    "such as a wallet, keep one row, locked while it is checked."
 )
 
 
 def draw(theme):
     d = Diagram(1290, 684, theme, ALT)
     # Before
-    d.group(30, 34, 400, 420, "One row, one queue", "bad", glyph="Clock")
+    d.group(30, 34, 400, 420, "Single row: contention", "bad", glyph="Clock")
     for i, y in enumerate((130, 230, 330)):
         node = d.node(90, y, None, "", glyph="CreditCard", size=52)
         d.wire(node.R, (190, y), (190, 230), (280, 230), ink="bad") if y != 230 else d.wire(node.R, (280, 230), ink="bad")
@@ -25,7 +25,7 @@ def draw(theme):
     w = d.text(56, 432, "60", 30, 700, "bad", tabular=True)
     d.text(66 + w, 432, "payments a second at one shop", 15.5, 400, "soft")
     # Now
-    d.group(454, 34, 806, 420, "Spread: 16 rows for each account that has no lower limit", "good", glyph="Layers")
+    d.group(454, 34, 806, 420, "Sharded: 16 rows for each account without a minimum balance", "good", glyph="Layers")
     db = "cockroach"
     d.group(706, 82, 300, 316, "ledger.balance_shards", "data", db)
     for i in range(16):
@@ -35,7 +35,7 @@ def draw(theme):
         d.box(x, y, 58, 40, r=5, fill="data" if hit else "panel", rim="data", width=1.3)
         d.text(x + 29, y + 26, str(i), 16, 600, "paper" if hit else "soft", "middle", tabular=True)
     d.text(856, 356, "(ledger_account_id, shard, amount)", 14.5, 400, "soft", "middle")
-    d.text(856, 378, "a payment adds to one at random", 14.5, 400, "soft", "middle")
+    d.text(856, 378, "each payment updates one at random", 14.5, 400, "soft", "middle")
     for y, end in ((130, (786, 122)), (230, (720, 200)), (330, (853, 336))):
         node = d.node(520, y, None, "", glyph="CreditCard", size=52)
         d.wire(node.R, (698, y), ink="good", label="+ $4.80", at=(622, y))
@@ -46,15 +46,15 @@ def draw(theme):
     d.text(1154, 238, "balances.amount", 14.5, 400, "soft", "middle")
     d.text(1154, 258, "+ all 16 shards", 14.5, 400, "soft", "middle")
     w = d.text(480, 432, "94", 30, 700, "good", tabular=True)
-    d.text(490 + w, 432, "payments a second, and the slowest 1% wait 503 ms instead of 1,593 ms", 15.5, 400, "soft")
+    d.text(490 + w, 432, "payments a second; 99th percentile 503 ms instead of 1,593 ms", 15.5, 400, "soft")
     # Which is which
     d.panel(
         30,
         478,
         400,
         172,
-        "Spread over 16 rows",
-        ["Only ever checked as a whole:", "our own fee account,", "every shop's pending money.", "Adding needs no lock on the others,", "so payments pass side by side."],
+        "Sharded over 16 rows",
+        ["Accounts checked only in total:", "our own fee account,", "shops' pending balances.", "Adding needs no lock on the others,", "so payments run in parallel."],
         15.5,
     )
     d.panel(
@@ -62,13 +62,13 @@ def draw(theme):
         478,
         392,
         172,
-        "Kept in one row",
+        "Single row",
         [
-            "May never go below zero: wallets, and a shop's",
-            "available, held and reserve money.",
-            "SELECT … FOR UPDATE, always in id order,",
-            "so two payments cannot spend the same",
-            "dollar and cannot deadlock.",
+            "Accounts that may not go negative: wallets, and",
+            "a shop's available, held and reserve balances.",
+            "SELECT … FOR UPDATE, always in ID order,",
+            "which prevents double spending",
+            "and deadlocks.",
         ],
         15.5,
     )
@@ -77,12 +77,12 @@ def draw(theme):
         478,
         392,
         172,
-        "One statement writes it all",
+        "Single-statement write",
         [
-            "A journal, its postings and every balance",
-            "change go to the database in a single CTE:",
-            "one trip, so locks are held briefly.",
-            "Every hour a job adds up all postings",
+            "A journal, its postings and its balance",
+            "changes are written in a single CTE: one",
+            "round trip, so locks are held briefly.",
+            "An hourly job sums all postings",
             "and compares them with the balances.",
         ],
         15.5,

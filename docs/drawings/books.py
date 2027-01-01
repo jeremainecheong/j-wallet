@@ -13,9 +13,8 @@ ROWS = [
     ("payout_paid", "Payout received", {2: 4805, 7: -4805}),
 ]
 ALT = (
-    "A fifty dollar sale as six journals: card_capture, stripe_settlement, funds_release, payout_initiated, payout_transferred and "
-    "payout_paid. Each row adds up to zero. At the end every account the money passed through is back at zero, the shop's bank has $48.05, and "
-    "the platform has earned $1.95 and paid Stripe $1.75, so 20 cents are left."
+    "A fifty dollar sale as six journals: card_capture, stripe_settlement, funds_release, payout_initiated, payout_transferred and payout_paid. Each row sums to zero. At the end every "
+    "intermediate account is back at zero, the shop's bank has $48.05, and the platform has earned $1.95 and paid Stripe $1.75, leaving 20 cents."
 )
 
 

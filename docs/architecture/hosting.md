@@ -40,7 +40,7 @@ in the code and in `make demo`, but not on the live demo yet.
 
 ## Oracle Cloud
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/oracle-dark.svg"><img src="../images/oracle-light.svg" width="100%" alt="The live demo on Oracle Cloud in Singapore. A browser finds the server through DuckDNS and reaches it over HTTPS and HTTP/3. Inside a virtual cloud network with one public subnet, a security list lets in ports 22, 80 and 443 only. One Ubuntu server with Docker Compose runs Caddy, which has a Let&#x27;s Encrypt certificate and sends /v1 to edge_api and everything else to web, and behind it every other service, the databases and a pretend Stripe. A laptop deploys by sending the code over SSH, and the server builds the images itself."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/oracle-dark.svg"><img src="../images/oracle-light.svg" width="100%" alt="The live demo on Oracle Cloud in Singapore. A browser resolves the server through DuckDNS and connects over HTTPS or HTTP/3. Inside a virtual cloud network with one public subnet, a security list allows only ports 22, 80 and 443. One Ubuntu server with Docker Compose runs Caddy, which has a Let's Encrypt certificate and routes /v1 to edge_api and everything else to web. Behind it run all other services, the databases and a simulated Stripe. A laptop deploys by sending the code over SSH, and the server builds the images."></picture>
 
 1. DuckDNS provides a free domain name.
 2. Browsers connect over HTTPS or HTTP/3. The security list only allows ports 22, 80 and 443.
@@ -65,7 +65,7 @@ A private server omits the fixed IP address, open ports and backup bucket, and s
 
 ## Multi-replica Kubernetes
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/copies-dark.svg"><img src="../images/copies-light.svg" width="100%" alt="Running several copies on Kubernetes. A load balancer spreads visitors over two to four copies of web, edge_api and core, which Kubernetes adds when their processors pass 600 millicores. edge_api finds every copy of core through a headless service and takes turns. Core knows three CockroachDB servers, each on its own machine; every row is on all three and a commit needs two, so losing one loses nothing."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/copies-dark.svg"><img src="../images/copies-light.svg" width="100%" alt="Several replicas on Kubernetes. A load balancer spreads visitors over two to four replicas of web, edge_api and core, scaled when their CPU use passes 600 millicores. edge_api finds every replica of core through a headless service and calls them round robin. Core connects to three CockroachDB servers, each on its own machine. Every row is on all three and a commit needs two, so losing one server loses no data."></picture>
 
 [`components/copies`](../../deploy/k8s/components/copies) adds replicas to the standard setup. For failure behaviour, see
 [Reliability](reliability.md#replication). A multi-region database

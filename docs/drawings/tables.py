@@ -3,9 +3,9 @@
 from tech import Diagram
 
 ALT = (
-    "Entity relationship diagram of the money tables in CockroachDB. An order has funding plans and payment attempts; a payment and a refund each point at a "
-    "journal; a journal has postings that add up to zero; each posting belongs to a ledger account, which has one balance row and, for accounts without "
-    "a lower limit, 16 shards. Each wallet has a ledger account, each payout a journal, the outbox and idempotency rows are saved in the same transactions, and every journal is sealed as an entry of a log that only grows."
+    "Entity relationship diagram of the payment tables in CockroachDB. An order has funding plans and payment attempts. A payment and a refund each reference a journal. A journal has "
+    "postings that sum to zero. Each posting belongs to a ledger account, which has one balance row and, for accounts without a minimum balance, 16 shards. Each wallet has a ledger account "
+    "and each payout a journal. The outbox and idempotency rows are saved in the same transactions, and every journal is an entry in an append-only log."
 )
 W = 286
 KEYS = {"PK": "watch", "FK": "sync", "UQ": "good"}
@@ -29,7 +29,7 @@ def draw(theme):
         return x, y, h
 
     def one_many(*points, one=False):
-        """A line from one row to many, which end in a crow's foot, or to just one."""
+        """Crow's foot: one to many. Plain line: one to one."""
         d.wires.append((points, None))
         path = f"M{points[0][0]} {points[0][1]}" + "".join(f"L{x} {y}" for x, y in points[1:])
         (ax, ay), (x, y) = points[-2:]
@@ -110,10 +110,10 @@ def draw(theme):
     one_many((c, 610), (876, 610), (876, 760), (b + W, 760))
     one_many((c + 143, 662), (c + 143, 760), one=True)
     one_many((b + 20, 446), (b + 20, 470), (406, 470), (406, 840), (a + W, 840), one=True)
-    d.text((b + W + c) / 2, 342, "adds up to 0", 15, 600, "data", "middle")
+    d.text((b + W + c) / 2, 342, "sums to 0", 15, 600, "data", "middle")
     x = a
-    for key, words in (("PK", "primary key"), ("FK", "points at another table"), ("UQ", "unique")):
+    for key, words in (("PK", "primary key"), ("FK", "foreign key"), ("UQ", "unique")):
         d.text(x, 1076, key, 14, 700, KEYS[key])
         x += 30 + d.text(x + 30, 1076, words, 15, 400, "soft") + 26
-    d.text(c + W, 1076, "Money is a whole number of cents, always", 15, 500, "ink", "end")
+    d.text(c + W, 1076, "Amounts are integers, in cents", 15, 500, "ink", "end")
     return d

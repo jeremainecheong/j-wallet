@@ -25,7 +25,7 @@ def numbers():
     return {name: [int(v.replace(",", "")) for v in values] for name, *values in reversed(found)}
 
 
-ALT = "The slowest 1 in 100 requests against its target, in milliseconds. " + ", ".join(f"{label}: {numbers()[name][3]} of {numbers()[name][1]}" for name, label in SHOWN)
+ALT = "99th percentile latency against its target, in milliseconds. " + ", ".join(f"{label}: {numbers()[name][3]} of {numbers()[name][1]}" for name, label in SHOWN)
 
 
 def draw(theme):

@@ -14,7 +14,7 @@ Postgres and Temporal, each in its own way. A service mesh does it once, underne
 
 ## Decision
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/mesh-dark.svg"><img src="../images/mesh-light.svg" width="100%" alt="The service mesh on Kubernetes. Every service has a name that a certificate proves. Istio&#x27;s ztunnel, one small proxy per machine, encrypts every connection between them: Traefik to web, web to edge_api, edge_api to core, core to CockroachDB, and the same for Kafka, Redis and Temporal. Istiod gives out the certificates and the list of who may call whom. A pod that is not on the list for a service is refused, and so is a connection without a certificate. Of 1,353 connections tried, the 90 allowed ones worked and 1,263 were refused."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/mesh-dark.svg"><img src="../images/mesh-light.svg" width="100%" alt="The service mesh on Kubernetes. Every service has an identity proved by a certificate. Istio's ztunnel, one small proxy per machine, encrypts every connection between services: Traefik to web, web to edge_api, edge_api to core, core to CockroachDB, and the same for Kafka, Redis and Temporal. Istiod issues the certificates and the access policy. Connections that the policy does not allow, or without a certificate, are refused. Of 1,353 connections tried, the 90 allowed ones worked and 1,263 were refused."></picture>
 
 **Istio in its ambient mode.** One small proxy per machine (`ztunnel`) encrypts for all pods on it. No service was changed, and no pod got a
 second container.
