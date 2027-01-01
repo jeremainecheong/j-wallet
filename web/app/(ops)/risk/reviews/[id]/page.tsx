@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ChevronLeft } from "@/components/icons";
-import { DataError, Empty, Loading } from "@/components/ops/parts";
+import { Back, DataError, Empty, FactsAndDecision, Loading, OpsHead } from "@/components/ops/parts";
 import { DecideReview } from "@/components/ops/DecideReview";
 import { ui as styles } from "@/components/ops/ui";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -20,11 +19,7 @@ type Params = Promise<{ id: string }>;
 export default function ReviewPage({ params }: { params: Params }) {
   return (
     <>
-      <p>
-        <Link href="/risk" className="inline-flex items-center gap-1 text-sm font-medium">
-          <ChevronLeft className="size-4" aria-hidden /> Fraud
-        </Link>
-      </p>
+      <Back href="/risk">Fraud</Back>
       <Suspense fallback={<Loading />}>
         <ReviewContent params={params} />
       </Suspense>
@@ -46,36 +41,45 @@ async function ReviewContent({ params }: { params: Params }) {
 
   return (
     <>
-      <h1 className={styles.pageTitle}>
-        {OPERATIONS[review.operation]} of {formatMoney(review.amountMinor, review.currency)}
-        {review.merchantName && (review.operation === "payout" ? ` to ${review.merchantName}` : ` at ${review.merchantName}`)}
-      </h1>
-      <p className={`${styles.lead} flex flex-wrap items-center gap-2`}>
-        <StatusBadge status={review.status === "OPEN" ? "pending" : review.status} label={STATUSES[review.status]} />
-        Since {formatTime(review.createdAt)}
-        {review.tries > 1 && `, tried ${review.tries} times`}
-      </p>
+      <OpsHead
+        title={
+          <>
+            {OPERATIONS[review.operation]} of {formatMoney(review.amountMinor, review.currency)}
+            {review.merchantName && (review.operation === "payout" ? ` to ${review.merchantName}` : ` at ${review.merchantName}`)}
+          </>
+        }
+      >
+        <span className="flex flex-wrap items-center gap-2">
+          <StatusBadge status={review.status === "OPEN" ? "pending" : review.status} label={STATUSES[review.status]} />
+          Since {formatTime(review.createdAt)}
+          {review.tries > 1 && `, tried ${review.tries} times`}
+        </span>
+      </OpsHead>
 
-      <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>Why somebody should look</h2>
-        <ul className="divide-y text-sm">
-          {review.reasons.map((reason) => (
-            <li key={reason.rule} className="flex items-baseline justify-between gap-4 py-3">
-              <span className="min-w-0 text-base text-pretty">{reason.text}</span>
-              <span className="tabular text-muted-foreground shrink-0">{reason.points} points</span>
-            </li>
-          ))}
-        </ul>
-        <p className={styles.muted}>Score {review.score} of 100. From 60 a person looks.</p>
-      </section>
-
-      <Decision review={review} mayDecide={data.operator.role !== "VIEWER"} />
-      <Facts review={review} />
-
-      <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>{review.operation === "payout" ? "What the shop sold before" : "What this customer did before"}</h2>
-        {review.earlier.length === 0 ? <Empty>Nothing on record.</Empty> : <Earlier checks={review.earlier} />}
-      </section>
+      <FactsAndDecision
+        label="Your decision"
+        decision={<Decision review={review} mayDecide={data.operator.role !== "VIEWER"} />}
+        first={
+          <section className={styles.section}>
+            <h2 className={styles.sectionTitle}>Why somebody should look</h2>
+            <ul className="divide-y text-sm">
+              {review.reasons.map((reason) => (
+                <li key={reason.rule} className="flex items-baseline justify-between gap-4 py-3">
+                  <span className="min-w-0 text-base text-pretty">{reason.text}</span>
+                  <span className="tabular text-muted-foreground shrink-0">{reason.points} points</span>
+                </li>
+              ))}
+            </ul>
+            <p className={styles.muted}>Score {review.score} of 100. From 60 a person looks.</p>
+          </section>
+        }
+      >
+        <Facts review={review} />
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>{review.operation === "payout" ? "What the shop sold before" : "What this customer did before"}</h2>
+          {review.earlier.length === 0 ? <Empty>Nothing on record.</Empty> : <Earlier checks={review.earlier} />}
+        </section>
+      </FactsAndDecision>
     </>
   );
 }
@@ -83,16 +87,16 @@ async function ReviewContent({ params }: { params: Params }) {
 function Decision({ review, mayDecide }: { review: RiskReview; mayDecide: boolean }) {
   if (review.status === "OPEN") {
     return (
-      <section className={styles.section}>
+      <>
         <h2 className={styles.sectionTitle}>Your decision</h2>
         {mayDecide ? <DecideReview review={review} /> : <p className="text-sm">Your role can look at this but not decide it.</p>}
-      </section>
+      </>
     );
   }
   return (
-    <section className={styles.section}>
+    <>
       <h2 className={styles.sectionTitle}>Decision</h2>
-      <dl className={styles.dl}>
+      <dl className={`${styles.dl} sm:grid-cols-[5rem_1fr]!`}>
         <dt>Answer</dt>
         <dd>{STATUSES[review.status]}</dd>
         <dt>By</dt>
@@ -106,7 +110,7 @@ function Decision({ review, mayDecide }: { review: RiskReview; mayDecide: boolea
           </>
         )}
       </dl>
-    </section>
+    </>
   );
 }
 

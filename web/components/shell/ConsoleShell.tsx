@@ -14,9 +14,10 @@ export function ConsoleShell({
   identity,
   search,
   navy = false,
+  band,
   children,
 }: {
-  area: string;
+  area?: string;
   items: NavItem[];
   footer?: React.ReactNode;
   /** Who is signed in, on its own line above the footer. */
@@ -25,12 +26,16 @@ export function ConsoleShell({
   search?: CommandSearch;
   /** The panel with the figure a page is about is navy (navy-panels in globals.css). */
   navy?: boolean;
+  /** A sage line across the very top, so that nobody takes our own pages for a shop's. */
+  band?: string;
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-dvh flex-col md:flex-row">
+    <div className={cn("flex min-h-dvh flex-col", band && "[--band:1.5rem]")}>
+      {band && <p className="bg-[#8f9d86] px-5 text-xs leading-6 font-semibold text-[#161a17] print:hidden">{band}</p>}
+      <div className="flex flex-1 flex-col md:flex-row">
       <aside className="print:hidden bg-sidebar text-sidebar-foreground border-sidebar-border relative isolate shrink-0 md:w-64 md:border-r">
-       <div className="flex flex-col md:sticky md:top-0 md:h-[calc(100dvh-var(--dock))]">
+       <div className="flex flex-col md:sticky md:top-0 md:h-[calc(100dvh-var(--dock)-var(--band,0rem))]">
         <div className="flex h-16 items-center gap-2 px-5">
           <Logo suffix={area} className="[&>span:first-child]:text-(--logo)" />
           <div className="ml-auto flex items-center gap-1 md:hidden [&_button]:text-sidebar-foreground [&_button:hover]:bg-sidebar-accent">
@@ -58,6 +63,7 @@ export function ConsoleShell({
       <main className={cn("min-w-0 flex-1", navy && "navy-panels")}>
         <div className="mx-auto max-w-6xl space-y-10 px-4 py-8 md:px-10 md:py-12">{children}</div>
       </main>
+      </div>
     </div>
   );
 }

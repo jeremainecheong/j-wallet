@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { ArtIcon } from "@/components/art-icons";
+import { cache, Suspense } from "react";
 import { Records } from "@/components/merchant/Records";
-import { DataError, Empty, Loading } from "@/components/ops/parts";
+import { DataError, Empty, Figures, Loading, OpsHead, Waiting } from "@/components/ops/parts";
 import { RiskTabs } from "@/components/ops/RiskTabs";
-import { ui as styles } from "@/components/ops/ui";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Card } from "@/components/ui/card";
 import { opsQuery } from "@/lib/ops/client";
 import { formatAge, formatMoney, formatTime, secondsBetween } from "@/lib/ops/format";
 import { OPERATIONS, RISK_PAGE, STATUSES, type RiskReviewRow, type RiskSummary } from "@/lib/ops/risk";
@@ -15,14 +12,17 @@ export const metadata: Metadata = { title: "Fraud" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
+const viewOf = async (searchParams: SearchParams) => ((await searchParams).view === "settled" ? "SETTLED" : "OPEN");
+// Asked once, for the number beside the title and for the list under it.
+const load = cache((view: "OPEN" | "SETTLED") => opsQuery<{ riskSummary: RiskSummary; riskReviews: RiskReviewRow[] }>(RISK_PAGE, { view }));
+
 export default function RiskPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
-      <h1 className={styles.pageTitle}>Fraud</h1>
-      <p className={styles.lead}>
+      <OpsHead title="Fraud" waiting={<HowMany searchParams={searchParams} />}>
         Payments, transfers, top-ups and payouts that did not look right. A person decides about each one, and somebody is waiting for every
         answer.
-      </p>
+      </OpsHead>
       <Suspense fallback={<Loading />}>
         <RiskContent searchParams={searchParams} />
       </Suspense>
@@ -30,67 +30,54 @@ export default function RiskPage({ searchParams }: { searchParams: SearchParams 
   );
 }
 
+async function HowMany({ searchParams }: { searchParams: SearchParams }) {
+  const data = await load(await viewOf(searchParams)).catch(() => null);
+  // The list below says what went wrong.
+  if (!data) return null;
+  const { waiting, oldestWaitingAt } = data.riskSummary;
+  if (waiting === 0) return <Waiting note="Every review has an answer.">None waiting</Waiting>;
+  return <Waiting note={oldestWaitingAt && `The longest wait is ${formatAge(secondsBetween(oldestWaitingAt, new Date()))}.`}>{waiting} waiting</Waiting>;
+}
+
 async function RiskContent({ searchParams }: { searchParams: SearchParams }) {
-  const view = (await searchParams).view === "settled" ? "SETTLED" : "OPEN";
-  let data: { riskSummary: RiskSummary; riskReviews: RiskReviewRow[] };
+  const view = await viewOf(searchParams);
+  let data: Awaited<ReturnType<typeof load>>;
   try {
-    data = await opsQuery(RISK_PAGE, { view });
+    data = await load(view);
   } catch (error) {
     return <DataError error={error} />;
   }
   return (
     <>
-      <Summary summary={data.riskSummary} />
-      <RiskTabs active={view === "OPEN" ? "waiting" : "settled"} />
-      <Reviews rows={data.riskReviews} open={view === "OPEN"} />
+      <div className="space-y-4">
+        <RiskTabs active={view === "OPEN" ? "waiting" : "settled"} />
+        <Reviews rows={data.riskReviews} open={view === "OPEN"} />
+      </div>
+      <Yesterday summary={data.riskSummary} />
     </>
   );
 }
 
-function Summary({ summary }: { summary: RiskSummary }) {
-  const { waiting, oldestWaitingAt, checked, held, stopped, degraded } = summary;
-  const day = [
-    ["Checked", checked],
-    ["Let through", checked - held - stopped],
-    ["Kept waiting", held],
-    ["Stopped", stopped],
-  ] as const;
+function Yesterday({ summary: { checked, held, stopped, degraded } }: { summary: RiskSummary }) {
+  const count = (number: number) => number.toLocaleString("en-US");
   return (
-    <section aria-label="Waiting for a decision" className="bg-vault ring-foil rounded-[2rem] p-6 md:p-8">
-      {waiting === 0 ? (
-        <div className="flex flex-wrap items-center gap-5">
-          <ArtIcon name="shield" />
-          <div>
-            <h2 className="font-display text-2xl">Nobody is waiting</h2>
-            <p className="text-vault-muted mt-1">Every review has an answer.</p>
-          </div>
-        </div>
-      ) : (
-        <>
-          <h2 className="text-vault-muted text-sm">Waiting for a decision</h2>
-          <p className="mt-1 text-[2.2rem] leading-tight font-semibold tracking-tight md:text-[3rem]">
-            {waiting} {waiting === 1 ? "review" : "reviews"}
-          </p>
-          {oldestWaitingAt && (
-            <p className="text-vault-muted mt-1 text-sm">The longest wait is {formatAge(secondsBetween(oldestWaitingAt, new Date()))}.</p>
-          )}
-        </>
-      )}
-      <h3 className="text-vault-muted mt-7 text-sm font-medium">Since this time yesterday</h3>
-      <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
-        {day.map(([label, count]) => (
-          <div key={label}>
-            <dt className="text-vault-muted text-sm">{label}</dt>
-            <dd className="tabular font-semibold">{count.toLocaleString("en-US")}</dd>
-          </div>
-        ))}
-      </dl>
+    <div className="space-y-3">
+      <h2 className="text-[1.15rem] font-semibold tracking-tight">Since this time yesterday</h2>
+      <Figures
+        label="Since this time yesterday"
+        rows={[
+          ["Checked", count(checked)],
+          ["Let through", count(checked - held - stopped)],
+          ["Kept waiting", count(held)],
+          ["Stopped", count(stopped)],
+        ]}
+      />
       {degraded > 0 && (
-        <p className="text-vault-muted mt-5 text-sm">
-          {degraded.toLocaleString("en-US")} of these were decided by amount alone, because the checks could not read what they needed in time.
+        <p className="text-muted-foreground text-sm">
+          {count(degraded)} of these were decided by amount alone, because the checks could not read what they needed in time.
         </p>
       )}
-    </section>
+    </div>
   );
 }
 
@@ -98,8 +85,8 @@ function Reviews({ rows, open }: { rows: RiskReviewRow[]; open: boolean }) {
   if (rows.length === 0) return <Empty>{open ? "Nothing to decide." : "Nothing has been decided yet."}</Empty>;
   const now = new Date();
   return (
-    <Card className="py-0">
       <Records
+        dense
         what={open ? "What waits" : "What it was"}
         whenLabel={open ? "Waiting for" : "Settled"}
         rows={rows.map((row) => ({
@@ -113,6 +100,5 @@ function Reviews({ rows, open }: { rows: RiskReviewRow[]; open: boolean }) {
           amount: formatMoney(row.amountMinor, row.currency),
         }))}
       />
-    </Card>
   );
 }

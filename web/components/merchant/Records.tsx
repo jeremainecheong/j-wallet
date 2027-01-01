@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "@/components/icons";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 
 export type RecordRow = {
   id: string;
@@ -17,7 +18,8 @@ export type RecordRow = {
 
 // A list of orders, payouts or disputes. Wide screens get a column for each
 // fact; a phone gets two lines a row, so the amount is never off the edge.
-export function Records({ what, rows, whenLabel = "Created" }: { what: string; rows: RecordRow[]; whenLabel?: string }) {
+// dense: staff read a lot of them, so a row is one line, 44 pixels high.
+export function Records({ what, rows, whenLabel = "Created", dense = false }: { what: string; rows: RecordRow[]; whenLabel?: string; dense?: boolean }) {
   return (
     <Table className="big-text:block">
       <TableHeader className="max-md:sr-only">
@@ -34,8 +36,9 @@ export function Records({ what, rows, whenLabel = "Created" }: { what: string; r
       <TableBody className="big-text:block">
         {rows.map((row) => (
           // The link covers the whole row, so the row is one big target with one name.
-          <TableRow key={row.id} className="group relative h-14 big-text:block big-text:h-auto">
-            <TableCell className="py-3.5 max-md:w-full max-md:max-w-0 big-text:block big-text:max-w-none big-text:pb-0">
+          <TableRow key={row.id} className={cn("group relative h-14 big-text:block big-text:h-auto", dense && "xl:h-11")}>
+            <TableCell className={cn("py-3.5 max-md:w-full max-md:max-w-0 big-text:block big-text:max-w-none big-text:pb-0", dense && "xl:py-2")}>
+              <div className={dense ? "xl:flex xl:items-baseline xl:gap-3" : undefined}>
               {row.href ? (
                 <Link
                   href={row.href}
@@ -47,11 +50,12 @@ export function Records({ what, rows, whenLabel = "Created" }: { what: string; r
                 <span className="block truncate font-medium md:max-w-72 big-text:whitespace-normal">{row.name}</span>
               )}
               <span className="text-muted-foreground mt-1 block truncate text-xs md:hidden">{row.phoneNote ?? row.when}</span>
-              {row.note && <span className="text-muted-foreground hidden text-xs md:block">{row.note}</span>}
+              {row.note && <span className={cn("text-muted-foreground hidden text-xs md:block", dense && "xl:text-sm")}>{row.note}</span>}
+              </div>
             </TableCell>
-            <TableCell className="max-md:hidden">{row.status}</TableCell>
+            <TableCell className={cn("max-md:hidden", dense && "xl:py-2")}>{row.status}</TableCell>
             <TableCell className="text-muted-foreground max-md:hidden">{row.when}</TableCell>
-            <TableCell className="py-3.5 text-right max-md:pr-0.5 big-text:block big-text:pt-1 big-text:pl-0.5 big-text:text-left">
+            <TableCell className="py-3 text-right max-md:py-3.5 max-md:pr-0.5 big-text:block big-text:pt-1 big-text:pl-0.5 big-text:text-left">
               <span className="tabular font-semibold">{row.amount}</span>
               <span className="mt-1 flex justify-end md:hidden big-text:justify-start">{row.status}</span>
             </TableCell>

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Said } from "@/components/help/Said";
 import { AnswerForm, CloseButton } from "@/components/ops/AnswerForm";
-import { DataError, Loading } from "@/components/ops/parts";
+import { Back, DataError, FactsAndDecision, Loading, OpsHead } from "@/components/ops/parts";
 import { ui as styles } from "@/components/ops/ui";
 import { Badge } from "@/components/ui/badge";
 import { topicLabel } from "@/lib/help/topics";
@@ -19,9 +19,12 @@ type Props = { params: Promise<{ id: string }> };
 
 export default function QuestionPage({ params }: Props) {
   return (
-    <Suspense fallback={<Loading />}>
-      <Question params={params} />
-    </Suspense>
+    <>
+      <Back href="/help-desk">Questions</Back>
+      <Suspense fallback={<Loading />}>
+        <Question params={params} />
+      </Suspense>
+    </>
   );
 }
 
@@ -37,33 +40,42 @@ async function Question({ params }: Props) {
   }
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-muted-foreground tabular text-sm">{one.reference}</p>
-          <h1 className={`${styles.pageTitle} break-words`}>{one.name || topicLabel(one.topic)}</h1>
-        </div>
-        <Badge variant="secondary">{viewOf(one.state).label}</Badge>
-      </div>
-      <div className="grid items-start gap-6 xl:grid-cols-[1fr_20rem]">
-        <section className={styles.section} aria-label="Conversation">
-          <ol className="space-y-4">
-            {one.messages.map((message) => (
-              <Said
-                key={message.id}
-                who={message.author === "STAFF" ? `${message.staff_name}${message.internal ? ", note for staff" : ""}` : one.name || "Customer"}
-                at={message.at}
-                mine={message.author === "STAFF"}
-                note={message.internal}
-              >
-                {message.body}
-              </Said>
-            ))}
-          </ol>
-          <AnswerForm id={one.id} />
-        </section>
-        <aside className={styles.section} aria-label="Who is asking">
+      <OpsHead title={one.name || topicLabel(one.topic)}>
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Badge variant={one.state === "OPEN" ? "warning" : "secondary"}>{viewOf(one.state).label}</Badge>
+          <span className="tabular">{one.reference}</span>
+        </span>
+      </OpsHead>
+      <FactsAndDecision
+        label="Your answer"
+        decision={
+          <>
+            <h2 className={styles.sectionTitle}>Your answer</h2>
+            <AnswerForm id={one.id} />
+            {one.state !== "CLOSED" && <CloseButton id={one.id} />}
+          </>
+        }
+        first={
+          <section className="border-t pt-7" aria-label="Conversation">
+            <ol className="space-y-4">
+              {one.messages.map((message) => (
+                <Said
+                  key={message.id}
+                  who={message.author === "STAFF" ? `${message.staff_name}${message.internal ? ", note for staff" : ""}` : one.name || "Customer"}
+                  at={message.at}
+                  mine={message.author === "STAFF"}
+                  note={message.internal}
+                >
+                  {message.body}
+                </Said>
+              ))}
+            </ol>
+          </section>
+        }
+      >
+        <section className={styles.section} aria-label="Who is asking">
           <h2 className={styles.sectionTitle}>Who is asking</h2>
-          <dl className="space-y-4 text-sm [&_dt]:text-muted-foreground">
+          <dl className="grid gap-x-10 gap-y-5 text-sm sm:grid-cols-2 [&_dt]:text-muted-foreground">
             <div>
               <dt>Address they gave</dt>
               <dd className="break-all">{one.email}</dd>
@@ -90,9 +102,8 @@ async function Question({ params }: Props) {
               ))}
             </div>
           </dl>
-          {one.state !== "CLOSED" && <CloseButton id={one.id} />}
-        </aside>
-      </div>
+        </section>
+      </FactsAndDecision>
     </>
   );
 }

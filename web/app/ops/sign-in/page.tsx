@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Logo } from "@/components/shell/Logo";
 import { OperatorSignIn } from "@/components/ops/OperatorSignIn";
 
-export const metadata: Metadata = { title: "Sign in · jwallet ops", robots: { index: false } };
+export const metadata: Metadata = { title: "Sign in · jwallet staff", robots: { index: false } };
 
 // Plain and without a picture, so that nobody takes it for the page where shops sign in.
 export default function OperatorSignInPage() {

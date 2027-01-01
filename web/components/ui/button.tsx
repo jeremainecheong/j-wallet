@@ -14,7 +14,7 @@ const buttonVariants = cva(
         gold: "bg-gold text-gold-foreground shadow-[inset_0_1px_0_oklch(1_0_0/0.45),0_8px_24px_-12px_oklch(0_0_0/0.35)] hover:brightness-105",
         vault: "border border-white/20 bg-white/5 text-vault-foreground hover:bg-white/12",
         destructive:
-          "bg-destructive text-white shadow-xs hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
+          "bg-destructive text-[#fff] shadow-xs hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
         outline:
           "border border-input bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50",
         secondary: "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80",

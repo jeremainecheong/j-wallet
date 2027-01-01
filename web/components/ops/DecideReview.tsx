@@ -30,16 +30,16 @@ export function DecideReview({ review }: { review: Pick<RiskReview, "id" | "oper
   const words = choice === "approve" ? TRUST : BLOCK;
   const kinds = review.rememberable.filter((kind) => words[kind]);
   return (
-    <Form action={action} className="grid max-w-2xl gap-5">
+    <Form action={action} className="grid gap-5">
       <input type="hidden" name="id" value={review.id} />
-      <fieldset className="grid gap-3 sm:grid-cols-2">
+      <fieldset className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
         <legend className="sr-only">Was it fraud?</legend>
         {(Object.keys(LABELS) as Choice[]).map((value) => (
           <label
             key={value}
             className={cn(
-              "has-focus-visible:ring-ring/50 cursor-pointer rounded-2xl border p-4 has-focus-visible:ring-[3px]",
-              choice === value ? "border-primary bg-primary/5" : "hover:bg-muted/60",
+              "has-focus-visible:ring-ring/50 cursor-pointer rounded-[1.25rem] border p-4 transition-colors has-focus-visible:ring-[3px]",
+              choice === value ? "border-primary bg-accent" : "hover:bg-accent/40",
             )}
           >
             <input type="radio" name="decision" value={value} checked={choice === value} onChange={() => setChoice(value)} className="sr-only" />
