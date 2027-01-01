@@ -4,12 +4,12 @@ require "securerandom"
 require "time"
 
 # Buyer KYC: who the buyer says they are, what evidence checks found, and
-# what J-Wallet decides they may do with their wallet.
+# what jwallet decides they may do with their wallet.
 #
 # The facts are kept apart (MaplePay guide, chapter 01). A profile is what the
 # buyer told us. A verification check is the outcome of one evidence check by
 # Stripe Identity: the document and selfie stay at Stripe, and only the
-# outcome is stored here. The tier is J-Wallet's own decision, recomputed
+# outcome is stored here. The tier is jwallet's own decision, recomputed
 # from those facts whenever they change, and the wallet limits follow from
 # the tier (Limits). Restrictions are a separate, ops-owned stop on one
 # product. Money paths read only the decision (Identity.policy).

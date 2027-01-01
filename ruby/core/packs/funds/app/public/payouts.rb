@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Merchant payouts: J-Wallet decides when a merchant is paid and records each
+# Merchant payouts: jwallet decides when a merchant is paid and records each
 # step only on evidence from Stripe.
 #
 # Life of a payout (funds.payouts.status):

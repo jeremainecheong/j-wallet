@@ -3,7 +3,7 @@
 module Payouts
   # The ledger accounts a payout posts to. Must run inside Db.transaction.
   #
-  # Merchant accounts hold what J-Wallet owes the merchant (positive);
+  # Merchant accounts hold what jwallet owes the merchant (positive);
   # platform accounts stripe_available and connect_balances mirror money held
   # at Stripe (negative, as assets in this ledger's sign convention).
   module Accounts

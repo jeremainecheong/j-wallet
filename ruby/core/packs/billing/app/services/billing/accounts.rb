@@ -39,7 +39,7 @@ module Billing
 
     def merchant_ids(db, account_id) = merchants(db, account_id).map { it[:id] }
 
-    # Tells the rest of J-Wallet about the account. There is no merchant_id,
+    # Tells the rest of jwallet about the account. There is no merchant_id,
     # which would send it to the merchant's own webhooks: this is between the
     # customer and us.
     def emit(db, account_id, event_type, **payload)

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Identity
-  # J-Wallet's decision about a buyer, from the evidence alone: VERIFIED when
+  # jwallet's decision about a buyer, from the evidence alone: VERIFIED when
   # a check passed for the current profile, BASIC with a profile, otherwise
   # UNVERIFIED. Stored in buyer_tiers so money paths read one row.
   module Decision

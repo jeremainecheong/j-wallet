@@ -98,7 +98,7 @@ module Wallet
     def restricted!(policy, product, doing)
       return unless policy.restricted?(product)
 
-      raise Identity::LimitExceeded.new("buyer_restricted", "J-Wallet has paused #{doing} on this account")
+      raise Identity::LimitExceeded.new("buyer_restricted", "jwallet has paused #{doing} on this account")
     end
 
     def window!(policy, name, used, amount)

@@ -22,7 +22,7 @@ module FundingPlans
   TABLE = Sequel[:orders][:funding_plans]
   EVENTS_TOPIC = "jwallet.payments.v1"
   # Split execution captures immediately. Authorize-then-capture of a wallet
-  # leg would need a wallet authorization model, which J-Wallet does not have.
+  # leg would need a wallet authorization model, which jwallet does not have.
   SUPPORTED_INTENTS = %w[CAPTURE].freeze
 
   class NotFound < StandardError; end

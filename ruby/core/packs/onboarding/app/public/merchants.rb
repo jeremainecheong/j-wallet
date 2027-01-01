@@ -4,7 +4,7 @@ require "digest"
 require "json"
 require "securerandom"
 
-# Merchants: who can sell through J-Wallet and on what terms. Stripe Connect
+# Merchants: who can sell through jwallet and on what terms. Stripe Connect
 # onboarding, verification and product eligibility are in Onboarding.
 module Merchants
   TABLE = Sequel[:onboarding][:merchants]

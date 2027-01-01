@@ -3,7 +3,7 @@
 require "securerandom"
 
 # Bank accounts a buyer linked for top-ups. Stripe holds the account number;
-# J-Wallet keeps the PaymentMethod id, what to show, and Stripe's fingerprint,
+# jwallet keeps the PaymentMethod id, what to show, and Stripe's fingerprint,
 # which is the same for everyone who links the account.
 #
 # Linking runs in the LinkBank workflow (orchestrator), like saving a card.
