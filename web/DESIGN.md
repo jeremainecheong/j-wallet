@@ -289,3 +289,7 @@ Read it before changing a screen.
     link from one thing back to its list (`BackTo`), with the same search and in the same place. Any other link opens an empty form and a closed
     window: a page with a form lies in `Afresh`. What worked is said as the answer comes (`useToastAction`), so it is said once, and a page whose
     work is done is replaced by the next one, so that nobody goes back to it.
+59. **From a press to the next page.** The menu and the views above a list light up with the press (`useHere`, `Tabs`), and the page before stays until
+    the next one is there, whole. That is a tenth of a second or two, so everything a page has to ask for lies in `Soon` and not in a bare
+    `Suspense`: grey boxes only stand in after half a second, and they come in softly, so nothing ever flashes. From a quarter of a second on a thin
+    line runs along the top (`Going`).
