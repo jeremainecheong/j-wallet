@@ -30,7 +30,8 @@ the same helpers in `kit.py` and the same lighting.
 
     papers.mjs                                       # first: the reader's screen, the receipts and the name for the leather, into tex/
     demos.py pay reader out.png 760 40               # part by part: pay reader|paid|card, rush spike|slip, cheat book|lock, move shop
-    cut.py                                           # trims a part, fades out its shadow, and prints its position in per cent
+    cut.py                                           # trims a part, lets its shadow run out, and prints its position in per cent
+                                                     # --lifted for card, slip and lock, --like the plain reader for reader-paid
     surface.py                                       # surface normals of the leather, for the light that follows the pointer
     pack.py                                          # packs that and the depth into the small pictures the browser reads
 
@@ -38,8 +39,8 @@ the same helpers in `kit.py` and the same lighting.
 
 ## When the logo or the headline typeface changes
 
-These contain one or both: the card and the phone in `scene.py`, `foot`, `sign-open`, `sign-closed`, `pay-card`, `pay-reader`,
-`pay-paid`, `rush-spike`, `rush-slip`, and `public/art/help/phone.webp`, which is a photograph of the real app. The symbol alone is on
+These contain one or both: the card and the phone in `scene.py`, `foot`, `sign-open`, `sign-closed`, and in `art/demo`
+`card`, `reader`, `reader-paid`, `spike` and `slip`, and `public/art/help/phone.webp`, which is a photograph of the real app. The symbol alone is on
 the wallet and on `paper-bag`.
 
 `tex.mjs` and `papers.mjs` take both from the site. `objects.py` writes with `display.ttf` beside `tex/`: the site's face held at weight 740

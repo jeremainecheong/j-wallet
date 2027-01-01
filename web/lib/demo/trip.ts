@@ -30,15 +30,16 @@ export function timed(ms: number): string {
 
 const dollars = (minor: number) => `$${(Math.abs(minor) / 100).toFixed(2)}`;
 
-/** The steps of a payment in the order they really happened. A part that did not report is left out, never made up. */
-export function tell({ way, amount, spans, marks }: TripWire): Step[] {
+/** The steps of a payment in the order they really happened. A part that did not report is left out, never made up. One that is not over yet has the steps heard of so far. */
+export function tell({ way, amount, over, spans, marks }: TripWire): Step[] {
   const span = (service: string, name: string) => spans.find((one) => one.service === service && one.name.startsWith(name));
   const mark = (kind: Mark["kind"]) => marks.find((one) => one.kind === kind);
   const steps: Step[] = [];
   const add = (step: Step) => steps.push({ ...step, at: Math.max(0, step.at), took: Math.max(0, step.took) });
 
   const request = span("edge-api", "POST /graphql");
-  if (request) add({ key: "press", way: ["you", "web", "api"], at: 0, took: request.from, title: "You press Pay", text: "The website passes it on with a key of its own. Press twice, and you still pay once." });
+  // While it is on its way, this much is certain.
+  if (request || !over) add({ key: "press", way: ["you", "web", "api"], at: 0, took: request?.from ?? 0, title: "You press Pay", text: "The website passes it on with a key of its own. Press twice, and you still pay once." });
 
   const asked = span("edge-api", "redis ");
   if (asked) add({ key: "limits", way: ["api", "redis"], at: asked.from, took: asked.to - asked.from, title: "Asking too often?", text: "Redis keeps count for every address. You are fine." });

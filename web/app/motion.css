@@ -331,9 +331,11 @@
   }
 }
 
-/* The leather at the foot of a public page comes up out of the edge of the window. */
+/* The leather at the foot of a public page comes up out of the edge of the window. Its see-through upper edge lies over the
+   last links of the page, so it lets a press through. */
 .foot {
   margin-top: clamp(-5rem, -4vw, -1rem);
+  pointer-events: none;
 }
 .foot-leather {
   filter: drop-shadow(0 -6px 14px #161a1733);
@@ -474,7 +476,8 @@
    pointer further. */
 .watches.thing {
   transform: none;
-  & > img {
+  & > [data-part],
+  & img {
     position: absolute;
     user-select: none;
   }
@@ -484,7 +487,6 @@
   & > [data-part="part"] {
     translate: calc(var(--px, 0) * 5%) calc(var(--py, 0) * 5%);
     transition: translate 0.5s var(--ease-out-expo);
-    filter: drop-shadow(0 14px 10px #161a1738);
     transform-origin: 50% 80%;
   }
   & > [data-part="base"] {

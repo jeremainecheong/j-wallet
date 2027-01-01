@@ -47,7 +47,7 @@ export function Atlas({ layout, steps, at, chosen, choose, className }: { layout
           <path key={i} d={d} stroke={walked.has(i) ? "var(--gold)" : "white"} strokeWidth={layout === "wide" ? 1.5 : 1.25} strokeOpacity={walked.has(i) ? 0.75 : 0.26} className="transition-[stroke-opacity] duration-500" />
         ))}
         {step && (
-          <g key={`${step.key}-${at}`}>
+          <g key={step.key}>
             {legs.map(({ index, back, turn }) => (
               <g key={turn} style={{ "--turn": `${turn * LEG}ms`, "--leg": `${LEG}ms` } as React.CSSProperties}>
                 <path d={PATHS[layout][index]} pathLength="1" stroke="var(--gold)" strokeWidth="2" className={back ? "map-fill-back" : "map-fill"} />
@@ -70,7 +70,7 @@ export function Atlas({ layout, steps, at, chosen, choose, className }: { layout
                 style={{ marginTop: layout === "wide" ? "-2.9cqw" : "-7.5cqw" }}
               >
                 <span
-                  key={now ? `${at}` : "rest"}
+                  key={now ? step!.key : "rest"}
                   data-state={now ? "now" : been ? "been" : "rest"}
                   className={cn(
                     "map-tile group-focus-visible:ring-gold/60 @container relative grid size-[5.8cqw] place-items-center rounded-[28%] border group-focus-visible:ring-[3px] max-lg:size-[15cqw]",
