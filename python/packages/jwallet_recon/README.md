@@ -30,7 +30,7 @@ Live keys are refused.
 
 ## Free-threading
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/threads-dark.svg"><img src="../../../docs/images/threads-light.svg" width="100%" alt="Reconciliation in free-threaded Python. Core leaves a job as a row, recon claims it, reads our books as a read-only user and Stripe&#x27;s lists at five requests a second, and compares them in several threads. Comparing 400,000 items takes 1.73 seconds with one thread and 0.71 with eight, 2.4 times faster. With the usual global lock more threads do not help: 2.12 seconds with one, 2.07 with eight."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/threads-dark.svg"><img src="../../../docs/images/threads-light.svg" width="100%" alt="Reconciliation in free-threaded Python. Core schedules a run as a row. recon claims it, reads the ledger as a read-only user and Stripe's records at five requests a second, and compares them in several threads. Comparing 400,000 items takes 1.73 seconds with one thread and 0.71 with eight, 2.4 times faster. With the GIL, more threads do not help: 2.12 seconds with one, 2.07 with eight."></picture>
 
 `uv run --python 3.14t jwallet-recon-bench --items 200000` matches synthetic data with 1, 2, 4 and 8
 threads. On a 4-core cloud machine (2026-12-06, 400k items):

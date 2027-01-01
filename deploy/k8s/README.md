@@ -96,7 +96,7 @@ The scripts use plain kubectl, so they honour `KUBECONFIG`; set `KUBE_CONTEXT` t
 
 ## The mesh
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/mesh-dark.svg"><img src="../../docs/images/mesh-light.svg" width="100%" alt="The service mesh on Kubernetes. Every service has a name that a certificate proves. Istio&#x27;s ztunnel, one small proxy per machine, encrypts every connection between them: Traefik to web, web to edge_api, edge_api to core, core to CockroachDB, and the same for Kafka, Redis and Temporal. Istiod gives out the certificates and the list of who may call whom. A pod that is not on the list for a service is refused, and so is a connection without a certificate. Of 1,353 connections tried, the 90 allowed ones worked and 1,263 were refused."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/mesh-dark.svg"><img src="../../docs/images/mesh-light.svg" width="100%" alt="The service mesh on Kubernetes. Every service has an identity proved by a certificate. Istio's ztunnel, one small proxy per machine, encrypts every connection between services: Traefik to web, web to edge_api, edge_api to core, core to CockroachDB, and the same for Kafka, Redis and Temporal. Istiod issues the certificates and the access policy. Connections that the policy does not allow, or without a certificate, are refused. Of 1,353 connections tried, the 90 allowed ones worked and 1,263 were refused."></picture>
 
 Every overlay includes `components/mesh`. `up.sh` and `release.sh` install Istio first (`scripts/mesh.sh`: fixed versions, checked against their
 checksums, kept in `~/.cache/jwallet`). Why, and what it costs: [ADR 0030](../../docs/architecture/0030-services-prove-who-they-are.md).
@@ -132,7 +132,7 @@ happens when it is away: [ADR 0039](../../docs/architecture/0039-database-logins
 
 ## Several copies
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/copies-dark.svg"><img src="../../docs/images/copies-light.svg" width="100%" alt="Running several copies on Kubernetes. A load balancer spreads visitors over two to four copies of web, edge_api and core, which Kubernetes adds when their processors pass 600 millicores. edge_api finds every copy of core through a headless service and takes turns. Core knows three CockroachDB servers, each on its own machine; every row is on all three and a commit needs two, so losing one loses nothing."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/copies-dark.svg"><img src="../../docs/images/copies-light.svg" width="100%" alt="Several replicas on Kubernetes. A load balancer spreads visitors over two to four replicas of web, edge_api and core, scaled when their CPU use passes 600 millicores. edge_api finds every replica of core through a headless service and calls them round robin. Core connects to three CockroachDB servers, each on its own machine. Every row is on all three and a commit needs two, so losing one server loses no data."></picture>
 
 `components/copies` runs three database servers and at least two copies of every service that customers would
 miss, more when they are busy, spread over the machines. Add it to an overlay's `components`, as
