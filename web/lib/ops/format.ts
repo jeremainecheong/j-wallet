@@ -1,25 +1,21 @@
+import { amountWriter } from "@/lib/writers";
+
 // Formatting for the ops console. Amounts arrive as strings of integer minor
 // units (GraphQL BigInt) and are never converted to floating point.
 
-const fractionDigitsCache = new Map<string, number>();
-
-export function fractionDigits(currency: string): number {
-  let digits = fractionDigitsCache.get(currency);
-  if (digits === undefined) {
-    try {
-      digits = new Intl.NumberFormat("en-US", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
-    } catch {
-      digits = 2;
-    }
-    fractionDigitsCache.set(currency, digits);
+// Null for a currency nobody knows: then the code and the plain number have to do.
+function writerOf(currency: string) {
+  try {
+    return amountWriter(currency, "en-US", "code");
+  } catch {
+    return null;
   }
-  return digits;
 }
 
 // "123456" minor units of USD -> "1234.56", exactly.
 export function minorToDecimal(minor: string | number | bigint, currency: string): string {
   const value = BigInt(minor);
-  const digits = fractionDigits(currency);
+  const digits = writerOf(currency)?.digits ?? 2;
   const negative = value < BigInt(0);
   const abs = negative ? -value : value;
   const scale = BigInt(10) ** BigInt(digits);
@@ -31,13 +27,8 @@ export function minorToDecimal(minor: string | number | bigint, currency: string
 export function formatMoney(minor: string | number | bigint | null | undefined, currency: string | null | undefined): string {
   if (minor === null || minor === undefined || !currency) return "—";
   const decimal = minorToDecimal(minor, currency);
-  try {
-    const format = new Intl.NumberFormat("en-US", { style: "currency", currency, currencyDisplay: "code" }).format;
-    // Intl formats a decimal string exactly; the cast covers older lib typings.
-    return format(decimal as unknown as number);
-  } catch {
-    return `${currency} ${decimal}`;
-  }
+  // Intl formats a decimal string exactly; the cast covers older lib typings.
+  return writerOf(currency)?.write.format(decimal as unknown as number) ?? `${currency} ${decimal}`;
 }
 
 export function formatAge(seconds: number): string {
