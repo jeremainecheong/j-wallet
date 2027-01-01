@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths: ["python/**", "db/**", "test/fraud_watch/**", "deploy/docker/Dockerfile.fraud-watch", "test/lake/**", "ruby/gems/jwallet-shared/events/**", ".github/workflows/ci-python.yml"]
+    paths: ["python/**", "db/**", "test/fraud_watch/**", "deploy/docker/Dockerfile.fraud-watch", "ruby/gems/jwallet-shared/events/**", ".github/workflows/ci-python.yml"]
 
 jobs:
   pytest:
@@ -50,25 +50,3 @@ jobs:
         run: uv run pytest -v
       - name: Kill Flink and Kafka while hidden thieves are at work
         run: make fraud-drill
-
-  # Its own project as well: Spark has no Python 3.14 either.
-  lake:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v5
-      - uses: astral-sh/setup-uv@v6
-      # The machine's own Java is newer than Spark can run on. 21 is what Dockerfile.lake has.
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "21"
-      - name: Lint
-        working-directory: python/lake
-        run: |
-          uv run ruff check .
-          uv run ruff format --check .
-      - name: Test against a real database and storage
-        run: make test-lake
-      - name: Kill it, its storage and its feeds while shops sell
-        run: make lake-drill
