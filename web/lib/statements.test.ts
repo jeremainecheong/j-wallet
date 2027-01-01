@@ -1,3 +1,4 @@
+import { writeFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import type { StatementMonth } from "@/graphql/statements";
 import type { ActivityEntry } from "@/graphql/wallet";
@@ -39,7 +40,8 @@ describe("statements", () => {
     expect(lines[3]).toContain(",'=SUM(1),");
   });
 
-  it("writes a PDF with as many pages as the lines need", () => {
+  it("writes a PDF with as many pages as the lines need", async () => {
+    if (process.env.PDF_OUT) await writeFile(`${process.env.PDF_OUT}/statement.pdf`, statementPdf(month, rows, { email: "ines@example.com", walletId: "w-1" }, new Date(2026, 11, 29)));
     const many = statementRows(month, Array.from({ length: 90 }, () => entries[0]));
     const pages = (list: typeof rows) => /\/Count (\d+)/.exec(statementPdf(month, list, { email: "ines@example.com", walletId: "w-1" }, new Date(2026, 11, 29)))![1];
     expect([pages(rows), pages(many)]).toEqual(["1", "3"]);
