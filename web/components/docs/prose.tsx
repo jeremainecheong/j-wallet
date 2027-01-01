@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { slugify } from "@/lib/docs/slug";
 import { cn } from "@/lib/utils";
@@ -28,8 +29,21 @@ export function P({ children, className }: { children: React.ReactNode; classNam
   return <p className={cn("my-4 max-w-[45rem] leading-7 text-pretty", className)}>{children}</p>;
 }
 
+// A long name in code may go on in the next line, but only where a word in it ends: subscription.|created, charge|Declined.
+const words = (name: string) =>
+  name.split(/(?<=[._/])|(?<=[a-z])(?=[A-Z])/).map((word, i) => (
+    <Fragment key={i}>
+      {i > 0 && <wbr />}
+      {word}
+    </Fragment>
+  ));
+
 export function Ic({ children }: { children: React.ReactNode }) {
-  return <code className="bg-muted rounded-md px-1.5 py-0.5 font-mono text-[0.85em] wrap-anywhere">{children}</code>;
+  return (
+    <code className="bg-muted rounded-md px-1.5 py-0.5 font-mono text-[0.85em] wrap-break-word">
+      {typeof children === "string" && children.length > 12 ? words(children) : children}
+    </code>
+  );
 }
 
 export function A({ href, children }: { href: string; children: React.ReactNode }) {
@@ -67,7 +81,7 @@ export function Step({ title, children }: { title: string; children: React.React
 export function Table({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) {
   return (
     <div className="focus-visible:ring-ring/50 my-6 overflow-x-auto rounded-lg outline-none focus-visible:ring-[3px]" tabIndex={0} role="region" aria-label={head.join(", ")}>
-      <table className="w-full min-w-[34rem] text-left text-sm">
+      <table className="w-full text-left text-sm max-md:min-w-[34rem]">
         <thead>
           <tr className="text-muted-foreground border-b">
             {head.map((cell) => (

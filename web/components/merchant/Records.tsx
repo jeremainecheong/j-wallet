@@ -52,7 +52,7 @@ export function Records({ what, rows, whenLabel = "Created", dense = false }: { 
                 <span className="block truncate font-medium md:max-w-72 big-text:whitespace-normal">{row.name}</span>
               )}
               <span className="text-muted-foreground mt-1 block truncate text-xs md:hidden">{row.phoneNote ?? row.when}</span>
-              {row.note && <span className={cn("text-muted-foreground hidden text-xs md:block", dense && "xl:text-sm")}>{row.note}</span>}
+              {row.note && <span className={cn("text-muted-foreground hidden text-xs md:block md:max-xl:whitespace-normal", dense && "xl:text-sm")}>{row.note}</span>}
               </div>
             </TableCell>
             <TableCell className={cn("max-md:hidden", dense && "xl:py-2")}>{row.status}</TableCell>

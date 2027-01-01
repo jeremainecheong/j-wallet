@@ -8,13 +8,14 @@ import { payoutLine } from "@/lib/merchant/words";
 
 // The sales, refunds and disputes in a payout. Wide screens show how the fee came off;
 // a phone gets what the line is and what it added, like the other lists (Records).
+// A tablet has room for the sums and puts the kind of line under its name.
 export function PayoutLines({ lines }: { lines: PayoutTransaction[] }) {
   return (
-    <Table className="big-text:block">
+    <Table className="big-text:block lg:max-xl:[&_td]:px-1 lg:max-xl:[&_th]:px-1">
       <TableHeader className="max-md:sr-only">
         <TableRow>
           <TableHead>What</TableHead>
-          <TableHead className="max-md:hidden">Type</TableHead>
+          <TableHead className="max-xl:hidden">Type</TableHead>
           <TableHead className="max-md:hidden">Date</TableHead>
           <TableHead className="text-right max-md:hidden">Amount</TableHead>
           <TableHead className="text-right max-md:hidden">Fee</TableHead>
@@ -44,8 +45,9 @@ export function PayoutLines({ lines }: { lines: PayoutTransaction[] }) {
                   {name === type ? null : `${type}, `}
                   <Time at={line.created} />
                 </span>
+                {name !== type && <span className="text-muted-foreground hidden text-xs md:max-xl:block">{type}</span>}
               </TableCell>
-              <TableCell className="text-muted-foreground max-md:hidden">{name === type ? null : type}</TableCell>
+              <TableCell className="text-muted-foreground max-xl:hidden">{name === type ? null : type}</TableCell>
               <TableCell className="text-muted-foreground max-md:hidden">
                 <Time at={line.created} />
               </TableCell>
