@@ -58,7 +58,8 @@ Read it before changing a screen.
    page. One curve for what arrives (`--ease-out-expo`), a faster one for what leaves. A press answers within 100 ms, a small control takes up to
    240, a panel up to 420, a picture up to 900, and a celebration happens once, with few pieces, in under two seconds (`lib/motion/burst`).
    The news comes first and the show after it: a page says "Paid" the moment it is, with the way on beside it, and nobody waits for movement to
-   end. A button that is busy says so after two and a half seconds and gives up after eight, with a way to try again (`components/map/useTrip`).
+   end. Every press that asks the server shows at once that it is at work (`SubmitButton` for a form with nothing else to say). In the demo a wait
+   also has an end (`lib/within`): after eight seconds without a word from the server the page says so and offers to try again, or plays a recording.
    Everything is a step away from still: nothing runs off screen, and under reduced motion (`lib/motion/calm`, `motion-reduce:`) what moved fades or
    is simply there. The pieces, in `app/motion.css`, `components/motion` and `lib/motion`: `Pointer` (what leans or turns to the pointer), `Lit` (light
    that follows it over leather), `Page` (one page gives way to the next), `RollingMoney`, `PaidTick`, `fly` (a thing goes where it was put),
