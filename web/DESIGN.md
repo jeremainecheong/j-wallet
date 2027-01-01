@@ -21,18 +21,22 @@ Read it before changing a screen.
    Ground: pages where the picture is in daylight (`/`, and every page with a `PictureTop`) hold `AlwaysLight`; everything else has a dark theme too.
    The wallet lies on `wallet-ground`, white with a breath of sage. Corners are 28 px for panels, 20 px for photographs, 14 px for fields, and buttons are
    pills. A shadow means that something floats: a menu, a sheet, a card in the wallet.
-   Leather (`components/wallet`, `bg-brand`) is the wallet's and only the wallet's: Home, Cards, and the last known balance. It is a middle sage, so the
-   words on it are ink and its button is `#2c4033`. The token `--gold` is what stands out on a panel; its name is history.
-5. **Type, colour, key visual.** Hanken Grotesk for everything, semibold and tight (`font-display`) for
-   titles; Geist Mono only for ids. Amounts use its tabular figures. Sentence case everywhere, no small capitals, and nothing under
-   14 px (`text-xs` is 14 px here). `--success` / `--warning` / `--destructive` are for money states only. Shops' own cards keep their own colours
+   Leather (`components/wallet`, `bg-brand`) is the wallet's and only the wallet's: Home, Cards, the last known balance, and two places that show
+   the wallet itself: the foot of every public page (`components/site/Foot`, its pocket with the name pressed in) and the empty one of a page that is
+   not there (`EmptyPocket`). It is a middle sage, so the words on it are ink and its button is `#2c4033`. The token `--gold` is what stands out on a
+   panel; its name is history.
+5. **Type, colour, key visual.** Titles and large amounts are in Jwallet Display, a face of our own, drawn from nothing in `design/type`. Its j and i carry the symbol as their dot. `font-display` and `font-figure` set it: weight 700, no tightening, because
+   the spacing is in the letters, and figures of equal width in amounts. It has one axis, weight from 600 to 800, and the accents of Western, Central and
+   Northern Europe. What is read, and everything under 18 px, is Hanken Grotesk; Geist Mono only for ids. Sentence
+   case everywhere, no small capitals, and nothing under 14 px (`text-xs` is 14 px here). `--success` / `--warning` / `--destructive` are for money states only. Shops' own cards keep their own colours
    (`lib/shopLook.ts`). Pictures are of three kinds: one 3D scene of the wallet at the moment of paying (`design/paying`), shops and counters in
    daylight (`public/art/photos`), and single leather objects without a ground (`public/art/objects`). They are generated, so the people in them are
    nobody: never beside a name or a quote, never called a customer, staff or a real shop. `alt=""` unless the picture shows something the words do not.
    The same picture never opens two pages. The only gradients are the folds on our own card.
-   Logo: "Flap", a wallet reduced to one shape and one curve. Sage on light, white on sage, navy, dark pages and dark pictures, never black or yellow
-   (`--logo`), flat, never with a gradient. `Lockup` sets the bare symbol beside the drawn wordmark and is the default; `LogoMark` is the
-   white symbol on its sage tile, for when it stands alone. Icons: our own set.
+   Logo: our name in our own letters, with "Flap", a wallet reduced to one shape and one curve, as the dot on its j.
+   The name stands by itself (`Lockup`), never with a second symbol beside it; where there is no room for a name the symbol stands alone, white on
+   its sage tile (`LogoMark`). Sage on light, white on sage, navy, dark pages and dark pictures, never black or yellow (`--logo`), flat, never with a
+   gradient. Under the pointer the dot hops and its lid opens once. Icons: our own set.
    Small set, `components/icons.tsx`: 24 grid, filled outlines and never plain strokes. Bodies are lit from the top left, so a line is
    about 1.3 on the light side and 2.2 in shadow; open strokes follow a slanted nib with flat ends; one solid detail
    anchors most drawings. Use them at 16, 20 or 24 px, always with a text label on navigation. The drawings live in `design/icons` (`glyphs.py`); `build.py` there
@@ -49,8 +53,14 @@ Read it before changing a screen.
    and nothing more: no invented customers, ratings or certificates, and say it when a card service would be cheaper. Never how it is built (no
    ledger, idempotency, reconciliation or webhook talk there). Prices come from `lib/pricing.ts`, which a test holds to what core charges, and
    reward sums from `lib/rewards.ts`. Ops is internal and is not linked from the home page.
-7. **Motion and states.** Pressable surfaces and buttons scale to 0.98 on press, sections rise in one after another (`rise-in`, `--i`),
-   the balance counts up to a new value, the shop's card drops into the wallet when something is paid (`PutAway`), and all of it stops under reduced motion. Tab changes are instant. Every buyer view has loading, empty, error and signed-out states.
+7. **Motion and states.** Something moves because it was touched, because it arrived, or because it is the answer to what was just done; never to fill a
+   page. One curve for what arrives (`--ease-out-expo`), a faster one for what leaves. A press answers within 100 ms, a small control takes up to
+   240, a panel up to 420, a picture up to 900, and a celebration happens once, with few pieces, in under two seconds (`lib/motion/burst`).
+   Everything is a step away from still: nothing runs off screen, and under reduced motion (`lib/motion/calm`, `motion-reduce:`) what moved fades or
+   is simply there. The pieces, in `app/motion.css`, `components/motion` and `lib/motion`: `Pointer` (what leans or turns to the pointer), `Lit` (light
+   that follows it over leather), `Page` (one page gives way to the next), `RollingMoney`, `PaidTick`, `fly` (a thing goes where it was put),
+   `post` (money or a letter leaves in an envelope), `PutAway` (the shop's card drops into the wallet). Use one of these before writing another.
+   Tab changes are instant. Every buyer view has loading, empty, error and signed-out states.
 8. **Marks.** A shop is its `ShopMark`: its own drawing or first letter on a tile in its own colours, the same on every screen, and its card
    in the wallet wears the same colours. A person is a `Coin` (the name is history): their first letter on a sage, navy or pale yellow tile, always the
    same one for the same name. No other avatars.
@@ -62,9 +72,15 @@ Read it before changing a screen.
     faces every page opens with are preloaded. Fonts are split by alphabet, and code few visits need (the theme menu, dialogs, the quick menu) waits for a click.
 11. **Email.** A strip of the wallet's leather with the logo on top, in `ruby/mailer`, then a white sheet: a tight title, the big amount, plain rows
     and one sage pill button. System fonts carry the body because mail apps drop web fonts. `/inbox` shows every email the demo sent.
-12. **Objects.** The wallet is leather (`components/wallet`): shop cards stand in it on the home view (`LeatherWallet`), saved bank cards on
+12. **Objects.** A page that has room shows the thing it is about, and the thing does what it does in life. They are drawn in the page where they carry
+    the reader's own words or figures, and modelled (`design/paying`, `public/art/demo`, `public/art/objects`) where they do not. At most one a page, never
+    in front of what the page is for, and on a phone only where it does not push that down. The wallet is leather (`components/wallet`): shop cards stand in it on the home view (`LeatherWallet`), saved bank cards on
     the cards view (`SavedCards`), and a card is pulled out to act on it. Paying drops the shop's card into it (`PutAway`) and prints the
-    receipt. Money that moved has a paper receipt (`ReceiptPaper`), white in both themes. Bank card brands are named in type on our own card
+    receipt. Money that moved has a paper receipt (`ReceiptPaper`, `receipt-paper`), white in both themes, that comes out of a printer with a torn end.
+    Ink on paper (`rubber`) is a rubber stamp: Paid, Accepted, Picked up. It is said once, in words, and always beside the same word in plain text.
+    The others: an envelope (`components/motion/Envelope`) for a gift that is opened and for money or a letter that leaves, a desk calendar for the next
+    planned payment, a stack of sheets for statements, a torn bill for a split one, your own card on the account page, a paper bag for an order
+    (`OrderBag`), a door sign for open and closed (`DoorSign`), a notebook for help. Bank card brands are named in type on our own card
     stocks (`CardBrand`), never with a network's logo or colours.
 13. **Quick send** lists only people the buyer has paid, never people who only sent money in, and shows the whole address when two
     share a name, so a lookalike address cannot put itself one tap away.
@@ -96,7 +112,7 @@ Read it before changing a screen.
     The lock screen covers everything and never says whose wallet it is; an emailed code is always one tap away.
     We ask about notifications only while someone is waiting for money, or when a shop has made a sale, never on arrival; "Not now" holds
     for 60 days. A notification says what happened, not how much or who, until its reader chooses otherwise.
-20. **Till.** One slim white bar, then all the room for ringing up: tiles with the item's photograph, its name and its price, the sale beside them on a
+20. **Till.** One slim bar, then all the room for ringing up: tiles with the item's photograph, its name and its price, the sale beside them on a
     tablet and under a thumb on a phone, one Charge button. A sale turns the screen navy with its code on white, because the customer is a step away.
     Paid turns the whole screen sage (`bg-paid`) with the tick, readable from across a counter, and nothing else in the till looks like that.
     Only jwallet's answer, or the number from a paid customer's phone, shows it. Without a connection the till says it cannot see
@@ -115,8 +131,8 @@ Read it before changing a screen.
 23. **Several people, several tills.** The till locks to a wall of names, then four digits: two taps and a PIN between one
     person and the next, and the sale in progress is still there. It locks itself after five minutes untouched, never while a customer is
     paying. A shop without staff or locations sees none of it.
-24. **Savings.** A pot has a colour of its own, by the order they were made, and fills with it as it nears its goal (`components/savings/PotCoin`),
-    full only when the goal is reached. The figure is always what the pot holds, and the line under it says what is left and by when.
+24. **Savings.** A pot has a colour of its own, by the order they were made, and fills with it as it nears its goal (`components/savings/PotLiquid`), full
+    only when the goal is reached. What is in it moves a little when it is poured in or stirred with the pointer, and then lies still. The figure is always what the pot holds, and the line under it says what is left and by when.
     Being behind is a number ("$42 a week from now"), never red. Taking money out is as easy as putting it in, and nothing asks why.
     Nothing here mentions interest or growth.
 25. **Products.** One list for the till and the store (`components/products`). An item needs a name and a price; photo, heading, options and a
@@ -230,3 +246,11 @@ Read it before changing a screen.
     amounts are then sized by the screen (`vw`), because they are large already and their longest word has to fit. Buttons may take two lines, columns
     go under each other, a panel that floats over a demo comes after it instead, and a long name in a header gives way to a short one. No page scrolls
     sideways, and nothing that matters is cut off.
+52. **Cursors** (`app/cursors.css`, drawn in `design/cursors`) are ours for a mouse: an arrow, a hand, a card over a card, a stamp where a stamp can be
+    given, a play button over a film. The browser moves them itself, so they never lag. A field to type in keeps the system's, and so does everybody who
+    asked for more contrast or chose their own colours. Nothing ever follows the pointer instead of it.
+53. **Words on photographs.** A public page may open with its title on the picture (`PictureTop` with `on`): only on the calm part of it, in ink on
+    daylight, and the picture is chosen for that part. If the words need a dark veil to be read, the picture is the wrong one.
+54. **The thing on the counter** (`/demo`, `components/demo/Thing`). Each of the four ways in has one modelled object that does its part when it is
+    touched: the reader takes a card, the spike takes slips, the book stays locked, the shop moves house. They were made in parts so that they can
+    move, and every one is still a picture of itself with nothing moving.

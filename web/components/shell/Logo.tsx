@@ -21,31 +21,35 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-// The wordmark, drawn rather than typed. It takes the text colour, and its size follows the font size.
+// The name in our own letters, with the symbol as the dot on its j. It takes the text colour, and its size follows the font size.
+// Under the pointer, inside a link, the dot opens and shuts once (app/motion.css, .logo-dot).
+const { width, height, d } = WORDMARK;
+const [stem, body, lid, ...rest] = d.split(/(?=M)/);
+
 export function Wordmark({ className }: { className?: string }) {
-  const { width, height, d } = WORDMARK;
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
       aria-hidden
       fill="currentColor"
-      className={cn("shrink-0 text-[1.1rem]", className)}
+      className={cn("shrink-0 overflow-visible text-[1.1rem]", className)}
       style={{ width: `${width / 1000}em`, height: `${height / 1000}em` }}
     >
-      <path d={d} />
+      <path d={stem + rest.join("")} />
+      <g className="logo-dot">
+        <path d={body} />
+        <path d={lid} />
+      </g>
     </svg>
   );
 }
 
-// Symbol and wordmark side by side. Set the font size to scale both.
-export function Lockup({ className }: { className?: string }) {
-  return (
-    <span className={cn("flex items-center gap-[0.32em] text-[1.15rem]", className)}>
-      <LogoSymbol />
-      <Wordmark className="text-[1em]" />
-    </span>
-  );
-}
+// The logo as it stands in a line: set the font size to scale it.
+export const Lockup = ({ className }: { className?: string }) => (
+  <span className={cn("flex items-center text-[1.15rem]", className)}>
+    <Wordmark className="text-[1.14em]" />
+  </span>
+);
 
 export function Logo({ className, href = "/", suffix }: { className?: string; href?: string; suffix?: string }) {
   return (

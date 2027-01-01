@@ -296,21 +296,19 @@ body:has([data-dock]) {
   @apply transition-transform duration-100 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-none;
 }
 
-/* Display type: broad letters set tight, for headlines and page titles. The larger, the tighter. */
+/* Display type: our own letters (design/type), for headlines and page titles. They are drawn close together, so only small ones
+   need spacing. */
 @utility font-display {
   font-family: var(--font-jwallet-display), var(--font-hanken-grotesk), sans-serif;
-  font-weight: 740;
-  font-stretch: 125%;
-  letter-spacing: calc(0.55px - 0.05em);
-  word-spacing: 0.07em;
+  font-weight: 700;
+  letter-spacing: max(0px, 0.24px - 0.01em);
 }
-/* An amount that leads a page or a card: the same face a little narrower, its digits all as wide as each other. */
+/* An amount that leads a page or a card: the same face, its digits all as wide as each other. */
 @utility font-figure {
   font-family: var(--font-jwallet-display), var(--font-hanken-grotesk), sans-serif;
   font-weight: 700;
-  font-stretch: 116%;
   font-variant-numeric: tabular-nums;
-  letter-spacing: calc(0.3px - 0.05em);
+  letter-spacing: -0.01em;
 }
 
 /* Text at double size: a heading is large already, and its longest word has to fit on a line of the phone. Outside the layers,
@@ -536,22 +534,20 @@ main:focus {
    the other, and take their weight as they settle. */
 .letters {
   font-family: var(--font-jwallet-display), var(--font-hanken-grotesk), sans-serif;
-  line-height: 0.85;
-  letter-spacing: -0.05em;
+  line-height: 0.88;
   & .letters-line {
     display: block;
   }
   & [data-letter] {
     display: inline-block;
-    font-weight: calc(690 + 110 * var(--near, 0));
-    font-stretch: 125%;
+    font-weight: calc(700 + 100 * var(--near, 0));
     transition: font-weight 0.35s var(--ease-out-expo), translate 0.35s var(--ease-out-expo);
     translate: 0 calc(var(--near, 0) * -0.06em);
     animation: letter-in 0.85s calc(var(--i) * 17ms) var(--ease-out-expo) backwards;
   }
   @media (prefers-reduced-motion: reduce) {
     & [data-letter] {
-      font-weight: 740;
+      font-weight: 700;
       transition: none;
       animation: none;
     }

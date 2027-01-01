@@ -886,3 +886,33 @@
 .sheets:hover .sheet {
   transform: translateX(var(--out)) rotate(calc(var(--turn) * 1.9));
 }
+
+/* The dot on the j of the logo is the symbol, a little wallet: under the pointer it hops and opens once. */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  a:hover .logo-dot {
+    animation: dot-hops 0.62s var(--ease-out-expo);
+    & > path {
+      transform-box: fill-box;
+      transform-origin: 100% 100%;
+    }
+    & > path:last-child {
+      animation: dot-opens 0.62s ease-out;
+    }
+  }
+}
+@keyframes dot-hops {
+  22% {
+    transform: translateY(18px);
+  }
+  55% {
+    transform: translateY(-110px);
+  }
+}
+@keyframes dot-opens {
+  22% {
+    transform: none;
+  }
+  58% {
+    transform: rotate(34deg) translateY(-8%);
+  }
+}

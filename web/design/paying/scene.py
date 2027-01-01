@@ -223,6 +223,7 @@ def build(cam):
     window()
     pulse=light('tap',(0,0,0),.5,0,'#ff8fb0');pulse.parent=root;pulse.visible_glossy=False
     imgs={n:bpy.data.materials[n].node_tree.nodes['IMG'].image for n in('pscreen','tscreen','fern')}
+    PARTS.update(card=(cards[-1],[(-.412,.262),(.412,.262),(.412,.150),(-.412,.150)]),phone=(ph,[(-.36,.77),(.36,.77),(.36,-.77),(-.36,-.77)]))
     base=[c.location.copy() for c in cards];P=ph.location.copy();PR=ph.rotation_euler.copy()
     def apply(T):
         SP=float(os.environ.get('SP','.165' if cam=='wide' else '.155'));J=.44 if cam=='wide' else .42;outs=[.02+smooth(0,1.4,T)*(J+3*SP),.015+smooth(.1,1.55,T)*(J+2*SP),.01+smooth(.2,1.7,T)*(J+SP),smooth(.3,1.85,T)*J]
@@ -234,6 +235,11 @@ def build(cam):
         for n,f in(('pscreen','phone'),('tscreen','reader'),('fern','fern')):imgs[n].filepath=D+('tex/till_real.png' if n=='tscreen' and cam=='counter' else f'tex/seq/{f}_{frame(T):03d}.png');imgs[n].reload()
     return apply
 FPS=25
+PARTS={}  # what can be drawn again by itself (BORDER): an object, and the corners of the place on it
+def part(name):
+    from bpy_extras.object_utils import world_to_camera_view as see
+    bpy.context.view_layer.update();o,pts=PARTS[name];v=[see(S,S.camera,o.matrix_world@Vector((x,y,.05))) for x,y in pts];xs,ys=[a.x for a in v],[1-a.y for a in v];m=.012
+    return [min(1,max(0,a)) for a in(min(xs)-m,min(ys)-m,max(xs)+m,max(ys)+m)]
 def frame(T):return max(0,min(65,round(T*FPS))-36)
 LAY={
  'tall':{'w':(-.10,-.80,.25,6,0,3,1.44),'t':(0,9,0,0,0,0,1),'p':(.50,-.52,1.05,10,0,-7,.80),'cam':((0,-2.2,7.2),(0,.62,.1),58,(0,.108)),'focus':(0,-.1,.4),'f':1.5},
@@ -267,9 +273,16 @@ if __name__=='__main__':
     S.render.engine='CYCLES';S.cycles.samples=spp;S.cycles.use_denoising=True;S.cycles.denoiser='OPENIMAGEDENOISE';S.cycles.max_bounces=6;S.cycles.caustics_reflective=False;S.render.use_persistent_data=True
     S.render.resolution_x=Wd;S.render.resolution_y=Hd;S.view_settings.view_transform='Khronos PBR Neutral';S.view_settings.exposure=.18
     import time,os
-    if os.environ.get('BORDER'):  # redraw one part only: x0,y0,x1,y1 from the top left, the rest stays black
-        x0,y0,x1,y1=map(float,os.environ['BORDER'].split(','));r=S.render;r.use_border=True;r.use_crop_to_border=False;r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=x0,x1,1-y1,1-y0
+    BORDER=os.environ.get('BORDER')  # draw one part only, and its place from the top left into places.txt (again.py lays it over the old picture)
+    def crop():
+        x0,y0,x1,y1=part(BORDER);r=S.render;r.use_border=True;r.use_crop_to_border=True;r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=x0,x1,1-y1,1-y0
+        return x1-x0>.01 and y1-y0>.01,(x0,y0,x1,y1)
     for f in (range(*map(int,T.split(':'))) if ':' in T else [None]):
         p=out if f is None else out%f
         if f is not None and os.path.exists(p):continue
-        t=time.time();ap(float(T) if f is None else f/FPS);S.render.filepath=p;bpy.ops.render.render(write_still=True);print('FRAME',f,round(time.time()-t,1),flush=True)
+        t=time.time();ap(float(T) if f is None else f/FPS);S.render.filepath=p
+        if BORDER:
+            seen,at=crop()
+            if not seen:continue
+            with open(os.path.join(os.path.dirname(p) or '.','places.txt'),'a') as places:print(os.path.basename(p),*(round(a,6) for a in at),file=places)
+        bpy.ops.render.render(write_still=True);print('FRAME',f,round(time.time()-t,1),flush=True)
