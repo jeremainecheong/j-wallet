@@ -53,7 +53,7 @@ customer would get last year's emails again.
 | `asks.py`, `replay.py` | The questions above |
 | `follow.py` | The service: a load every few minutes, once a day the rest, and figures for Prometheus |
 
-It is a project of its own beside `python/packages`, because Spark's Python runs on 3.12 here and the rest on 3.14. `bin/jars` fetches the Java parts, each checked
+It is a project of its own beside `python/packages`, because Spark's Python runs on 3.12 here and the rest on 3.14. The tests also need Java 17 or 21 on the machine; Spark 4.1 does not start on the newest ones. `bin/jars` fetches the Java parts, each checked
 against the sum in `jars.txt`.
 
 ## Settings

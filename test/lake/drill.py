@@ -105,9 +105,9 @@ def main() -> None:
         loader = Loader(log)
 
         def after_a_load() -> None:
-            """Somewhere in the next one. A load takes about ten seconds here."""
+            """Somewhere in the next one. A load takes about ten seconds, or some minutes on GitHub's two processors."""
             newest = conn.execute("SELECT max(cut) FROM lake.cuts").fetchone()
-            deadline = time.monotonic() + 90
+            deadline = time.monotonic() + 420
             while conn.execute("SELECT max(cut) FROM lake.cuts").fetchone() == newest and time.monotonic() < deadline:
                 time.sleep(0.1)
             time.sleep(1 + dice.random() * 9)
