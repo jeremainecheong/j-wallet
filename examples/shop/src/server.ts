@@ -7,8 +7,8 @@ import { Store } from "./store.ts";
 const port = Number(process.env.PORT ?? 4242);
 const host = process.env.HOST ?? "127.0.0.1";
 const baseUrl = process.env.SHOP_URL ?? `http://localhost:${port}`;
-// Where J-Wallet's servers reach this shop. Not always the same as the
-// browser's address, for example when J-Wallet runs in Docker.
+// Where jwallet's servers reach this shop. Not always the same as the
+// browser's address, for example when jwallet runs in Docker.
 const webhookUrl = process.env.WEBHOOK_URL ?? `${baseUrl}/webhooks`;
 
 const jwallet = new JWallet(); // reads JWALLET_API_KEY and JWALLET_BASE_URL
