@@ -12,7 +12,7 @@ module Jwallet
       module PaymentIntent
         def self.call(event)
           attempt_id = Helpers.metadata(event)["jwallet_attempt_id"]
-          return unless attempt_id # not a J-Wallet attempt (e.g. made in the Dashboard)
+          return unless attempt_id # not a jwallet attempt (e.g. made in the Dashboard)
 
           Temporalio::Workflow.execute_activity(
             "CoreApplyStripeEvent", { "stripe_event_id" => event.fetch("stripe_event_id") },
