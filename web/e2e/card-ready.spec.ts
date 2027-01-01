@@ -27,14 +27,14 @@ test("Pay waits for the saved card to be on the screen, and two quick taps charg
   await buyer.getByText("Fill in a test card").click();
   await buyer.getByRole("menuitem").first().click();
   await tapTwice(buyer, "Pay $20.00");
-  await expect(buyer.getByText("Paid. That was it.")).toBeVisible();
+  await expect(buyer.getByRole("heading", { name: /^Paid \$/ })).toBeVisible();
   expect(sent).toHaveLength(1);
 
   await buyer.goto(roll);
-  await buyer.getByRole("button", { name: "Sign in instead" }).click();
+  await buyer.getByRole("button", { name: /^jwallet balance/ }).click();
   await signInAsBuyer(buyer, newEmail("tapper"));
   await payByCard(buyer, "$20.00");
-  await expect(buyer.getByText("Paid. That was it.")).toBeVisible();
+  await expect(buyer.getByRole("heading", { name: /^Paid \$/ })).toBeVisible();
   sent.length = 0;
 
   let arrive = () => {};
@@ -45,7 +45,7 @@ test("Pay waits for the saved card to be on the screen, and two quick taps charg
   });
   await buyer.goto(roll);
   const pay = buyer.getByRole("button", { name: "Pay $20.00" });
-  await expect(buyer.getByRole("group", { name: "Pay with" })).toBeVisible();
+  await expect(buyer.getByRole("group", { name: "How would you like to pay?" })).toBeVisible();
   await expect(pay).toBeDisabled();
   await tapTwice(buyer, "Pay $20.00");
   arrive();
@@ -53,7 +53,7 @@ test("Pay waits for the saved card to be on the screen, and two quick taps charg
   await expect(pay).toBeEnabled();
   expect(sent).toHaveLength(0);
   await tapTwice(buyer, "Pay $20.00");
-  await expect(buyer.getByText("Paid. That was it.")).toBeVisible();
+  await expect(buyer.getByRole("heading", { name: /^Paid \$/ })).toBeVisible();
   expect(sent).toHaveLength(1);
 
   // Topping up with the same card.

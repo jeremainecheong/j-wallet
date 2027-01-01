@@ -90,7 +90,7 @@ test("a gift card is sold, spent in parts by a stranger, saved to a wallet and f
     await friend.goto(address);
     await expect(friend.getByTestId("amount-due")).toHaveText("$10.00");
     await payByCard(friend, "$10.00");
-    await expect(friend.getByText("Paid. That was it.")).toBeVisible();
+    await expect(friend.getByRole("heading", { name: /^Paid \$/ })).toBeVisible();
     await friend.goto(card);
     await expect(friend.getByText("All of it has been spent.")).toBeVisible();
     await expectUsable(friend);

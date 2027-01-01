@@ -21,10 +21,10 @@ test("a shop sells a deal, a regular buys it from their wallet, and both see wha
   const address = await newLink(page, "Flat white", "5");
   const buyer = await anotherPhone(browser, info);
   await buyer.goto(address);
-  await buyer.getByRole("button", { name: "Sign in instead" }).click();
+  await buyer.getByRole("button", { name: /^jwallet balance/ }).click();
   await signInAsBuyer(buyer, newEmail("regular"));
   await payByCard(buyer, "$5.00");
-  await expect(buyer.getByText("Paid. That was it.")).toBeVisible();
+  await expect(buyer.getByRole("heading", { name: /^Paid \$/ })).toBeVisible();
   await expect(buyer.getByTestId("prepaid-here")).toContainText("Come here often?");
   await expectUsable(buyer);
 
@@ -72,9 +72,9 @@ test("a regular takes a deal while paying, then goes back and pays with it", asy
   const big = await newLink(page, "Cake", "60");
   const buyer = await anotherPhone(browser, info);
   await buyer.goto(big);
-  await buyer.getByRole("button", { name: "Sign in instead" }).click();
+  await buyer.getByRole("button", { name: /^jwallet balance/ }).click();
   await signInAsBuyer(buyer, newEmail("regular"));
-  await expect(buyer.getByRole("group", { name: "Pay with" })).toBeVisible();
+  await expect(buyer.getByRole("group", { name: "How would you like to pay?" })).toBeVisible();
   // The only deal does not cover this.
   await expect(buyer.getByTestId("amount-due")).toHaveText("$60.00");
   await expect(buyer.getByTestId("deal-offer")).toHaveCount(0);

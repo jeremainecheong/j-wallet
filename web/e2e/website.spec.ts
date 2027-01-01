@@ -55,7 +55,7 @@ test("a shop sells from its own website", async ({ page, browser, baseURL }, inf
       await frame.getByText("Fill in a test card").click();
       await frame.getByRole("menuitem").first().click();
       await frame.getByRole("button", { name: "Pay $6.50" }).click();
-      await expect(frame.getByText("Paid. That was it.")).toBeVisible();
+      await expect(frame.getByRole("heading", { name: /^Paid \$/ })).toBeVisible();
       await frame.getByRole("button", { name: "Done" }).click();
       await buyer.waitForURL(/\/thanks\?order_id=[\w-]+$/);
     });
@@ -83,7 +83,7 @@ test("a shop sells from its own website", async ({ page, browser, baseURL }, inf
       // Or their free visit, when this is the one.
       await ours.getByRole("button", { name: /^(Pay \$[\d.]+|Get it free)$/ }).click();
       await expect(ours.getByText(/Paid\. That was it\.|This one was on them\./)).toBeVisible();
-      await expect(checkout(buyer).getByText("Paid. That was it.")).toBeVisible();
+      await expect(checkout(buyer).getByRole("heading", { name: /^Paid \$/ })).toBeVisible();
     });
   } finally {
     await other.close();

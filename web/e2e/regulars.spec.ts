@@ -37,7 +37,7 @@ async function customerWithMoney(browser: Browser, use: BrowserContextOptions, e
 async function pay(buyer: Page, link: string) {
   await buyer.goto(link);
   await buyer.getByRole("button", { name: "Pay $5.00" }).click();
-  await expect(buyer.getByText("Paid. That was it.")).toBeVisible();
+  await expect(buyer.getByRole("heading", { name: /^Paid \$/ })).toBeVisible();
 }
 
 test("a shop writes only to customers who agreed, until they stop it", async ({ page, browser }, info) => {

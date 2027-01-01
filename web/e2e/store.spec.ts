@@ -45,7 +45,7 @@ test("a new shop opens its store, and someone without an account orders ahead an
     await buyer.getByRole("button", { name: "One Rye loaf more" }).click();
     await expectUsable(buyer);
     await buyer.getByRole("button", { name: /^Add/ }).click();
-    if (info.project.use.isMobile) await buyer.getByRole("button", { name: /2 items/ }).click();
+    await buyer.getByRole("button", { name: /2 items/ }).click();
     await buyer.getByRole("link", { name: "Choose a pickup time" }).filter({ visible: true }).click();
     await expect(buyer.getByRole("heading", { name: "When do you want it?" })).toBeVisible();
     await expectUsable(buyer);
