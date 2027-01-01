@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MoveError } from "@/app/(buyer)/wallet/parts";
 import { useIdempotencyKey } from "@/app/(buyer)/wallet/useIdempotencyKey";
-import { Coin } from "@/components/brand/Coin";
+import { ShopMark } from "@/components/brand/ShopMark";
 import { Check, Loader2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -117,7 +117,7 @@ function Live({ shop, plan, what, use, onDone }: { shop: string; plan: string; w
     <div className="flex min-h-0 flex-col items-center justify-center gap-7 text-center max-sm:h-full" data-testid="live-pass">
       <div className="relative">
         <span className="border-gold/60 absolute -inset-3 animate-ping rounded-full border-2 [animation-duration:2s] motion-reduce:animate-none" aria-hidden />
-        <Coin name={shop} className="size-24 text-4xl ring-2 ring-white/40" />
+        <ShopMark name={shop} className="size-24 text-4xl" />
         <span className="pop-in bg-gold text-gold-foreground absolute -right-2 -bottom-2 grid size-10 place-items-center rounded-full">
           <Check className="size-5" aria-hidden />
         </span>

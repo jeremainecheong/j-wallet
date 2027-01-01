@@ -242,7 +242,7 @@ function History({ invoice }: { invoice: Invoice }) {
       <h2 className="font-semibold">History</h2>
       <ol className="mt-4 space-y-4 text-sm">
         {past.map(([what, at]) => (
-          <li key={what} className="border-foreground border-l-2 pl-3">
+          <li key={what} className="border-primary border-l-2 pl-3">
             <p className="font-medium">{what}</p>
             <Time at={at} className="text-muted-foreground" />
           </li>

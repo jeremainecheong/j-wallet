@@ -36,7 +36,7 @@ export function UsageCard({ usage, days, overagePrice }: { usage: Usage; days: D
       </CardHeader>
       <CardContent className="grid flex-1 content-between gap-6">
         {usage.payments > 0 && days.length > 1 ? (
-          <TrendChart points={points} label="Payments each day" className="h-28">
+          <TrendChart points={points} label="Payments each day" className="text-primary h-28">
             {(point) => (
               <Figure
                 value={point ? point.value : usage.payments}

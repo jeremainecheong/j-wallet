@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { BuyerShell } from "@/components/shell/BuyerShell";
-import { AlwaysBurgundy } from "@/components/shell/ThemeProvider";
 import { EarlyFetch } from "@/components/shell/EarlyFetch";
 import { BANK_QUERY } from "@/graphql/bank";
 import { SAVED_CARDS_QUERY } from "@/graphql/cards";
@@ -17,8 +16,6 @@ export const viewport: Viewport = { themeColor: "#2b0a16" };
 export default function WalletPage() {
   return (
     <BuyerShell walletLink={false}>
-      <AlwaysBurgundy />
-      <div aria-hidden className="wallet-ground fixed inset-0 -z-10" />
       <EarlyFetch
         requests={[
           { query: WALLET_QUERY, variables: { currency: "USD" } },

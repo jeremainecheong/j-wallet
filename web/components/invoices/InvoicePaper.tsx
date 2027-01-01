@@ -1,4 +1,4 @@
-import { Coin } from "@/components/brand/Coin";
+import { ShopMark } from "@/components/brand/ShopMark";
 import { dayText, documentTitle, dueLabel, sums, type InvoiceDocument } from "@/lib/invoices/document";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -12,7 +12,7 @@ export function InvoicePaper({ invoice, heading = true, className }: { invoice: 
     <article aria-label={documentTitle(invoice)} className={cn("invoice-paper rounded-3xl bg-white p-6 text-sm text-neutral-950 shadow-xl ring-1 ring-black/6 sm:p-9", className)}>
       <header className="flex items-start justify-between gap-6">
         <div className="min-w-0">
-          <Coin name={invoice.shop.name} className="mb-3 size-11 text-lg" />
+          <ShopMark name={invoice.shop.name} className="mb-3 size-11 text-lg" />
           <p className="font-semibold break-words">{invoice.shop.name}</p>
           <p className="mt-0.5 break-words whitespace-pre-line text-neutral-600">{invoice.shop.address}</p>
           {invoice.shop.taxNumber && <p className="text-neutral-600">Tax number {invoice.shop.taxNumber}</p>}

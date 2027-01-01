@@ -70,7 +70,7 @@ function PinPad({ shop, person, hint, onBack }: { shop: string; person: Person; 
       <p className="text-muted-foreground mt-1">{hint ? `In this demo, everyone’s PIN is ${hint}` : "Type your PIN"}</p>
       <div key={problem} role="img" aria-label={`${pin.length} of ${LENGTH} digits typed`} className={cn("mt-6 flex gap-4", problem && "shake")}>
         {Array.from({ length: LENGTH }, (_, i) => (
-          <span key={i} className={cn("border-foreground size-4 rounded-full border-2 transition-colors", i < pin.length && "bg-primary", busy && "opacity-50")} />
+          <span key={i} className={cn("border-primary size-4 rounded-full border-2 transition-colors", i < pin.length && "bg-primary", busy && "opacity-50")} />
         ))}
       </div>
       <p role="alert" className="text-destructive mt-4 min-h-10 text-center text-sm text-pretty">

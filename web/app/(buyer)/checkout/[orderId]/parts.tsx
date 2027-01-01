@@ -4,9 +4,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArtIcon, type ArtIconName } from "@/components/art-icons";
-import { Coin } from "@/components/brand/Coin";
 import { MerchantAvatar } from "@/components/buyer/MerchantAvatar";
-import { PocketFront } from "@/components/buyer/Pocket";
 import { RollingMoney } from "@/components/motion/RollingMoney";
 import { GiftReady } from "@/components/gifts/GiftReady";
 import { PrepaidHere } from "@/components/deals/PrepaidHere";
@@ -26,6 +24,7 @@ import { scannedPath } from "@/lib/scan";
 import { afterReward, isZero, offerText } from "@/lib/rewards";
 import { taxRows, taxText } from "@/lib/taxText";
 import { cn } from "@/lib/utils";
+import { PutAway } from "@/components/wallet/PutAway";
 import { HearFromShop } from "@/components/buyer/HearFromShop";
 import { CheckYours } from "@/components/books/CheckYours";
 import { rememberedAttempt } from "@/lib/buyerSession";
@@ -57,7 +56,7 @@ export const STATUS_LABEL = { CREATED: "Awaiting payment", APPROVED: "Processing
 export function Payee({ name, order }: { name: string | null; order: Order }) {
   return (
     <div className="flex items-center gap-3">
-      <MerchantAvatar name={name} className="ring-2 ring-white/40" />
+      <MerchantAvatar name={name} />
       <div className="min-w-0">
         <h1 id="checkout-title" tabIndex={-1} className="truncate font-medium outline-none">
           {name ? `Pay ${name}` : "Pay this order"}
@@ -118,10 +117,10 @@ export function StatusCard({
   );
 }
 
-// Paid: the shop's coin drops into the pocket, then the receipt feeds out of it.
 // Opened by a checkout on a shop's website, to pay from a balance. That page is waiting.
 export const isPaymentWindow = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("window");
 
+// Paid: the shop's card drops into the wallet, then the receipt feeds out under it.
 export function Paid({
   name,
   order,
@@ -167,7 +166,10 @@ export function Paid({
   const finish = onDone ?? (isPaymentWindow() ? () => window.close() : null);
   const heading = useRef<HTMLHeadingElement>(null);
   // The form that had focus is gone, so say the outcome and start from here.
-  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+    heading.current?.focus({ preventScroll: true });
+  }, []);
   const off = order.discount;
   const priced: [string, string][] = off || used || (ahead && !allAhead) ? [["Price", formatMoney(fullPrice(order))]] : [];
   if (off) priced.push([off.code, `−${formatMoney(off.amount)}`]);
@@ -185,20 +187,16 @@ export function Paid({
         ];
   return (
     <div className={cn("text-center", onDone && "px-5 pt-5 pb-3")}>
-      <div className="relative mx-auto h-44 w-40" aria-hidden>
-        <span className="coin-drop absolute inset-x-0 top-3 mx-auto block w-fit">
-          <Coin name={name} className="size-26 text-[2.6rem]" />
-        </span>
-        <PocketFront className="h-24 [--sag:0.95rem]" />
-      </div>
-      <h1 ref={heading} tabIndex={-1} className="font-display rise-in mt-6 text-[2.5rem] big-text:text-4xl leading-[1.1] text-balance outline-none" style={{ "--i": 6 } as React.CSSProperties}>
-        {authorized ? "Payment authorized" : free && !ahead ? "This one was on them." : "Paid. That was it."}
-      </h1>
-      <p className="text-muted-foreground rise-in mx-auto mt-3 max-w-xs text-pretty" style={{ "--i": 7 } as React.CSSProperties}>
-        {authorized ? `${name} takes the ${amount} when your order ships.` : ahead && free ? `${guest ? "Your gift card" : "What you paid ahead"} ${used ? "and your reward covered" : "covered"} it at ${name}.` : free ? `Your reward covered it at ${name}.` : `${amount} is with ${name}.`}
-        {kept && !isZero(kept) && ` Your gift card still has ${formatMoney(kept)}.`}
-        {guest?.email && ` Your receipt is on its way to ${guest.email}.`}
-      </p>
+      <PutAway shop={name}>
+        <h1 ref={heading} tabIndex={-1} className="font-display rise-in text-[2.5rem] big-text:text-4xl leading-[1.1] text-balance outline-none" style={{ "--i": 6 } as React.CSSProperties}>
+          {authorized ? "Payment authorized" : free && !ahead ? "This one was on them." : "Paid. That was it."}
+        </h1>
+        <p className="rise-in mx-auto mt-3 max-w-xs text-[#f3cfd9] text-pretty" style={{ "--i": 7 } as React.CSSProperties}>
+          {authorized ? `${name} takes the ${amount} when your order ships.` : ahead && free ? `${guest ? "Your gift card" : "What you paid ahead"} ${used ? "and your reward covered" : "covered"} it at ${name}.` : free ? `Your reward covered it at ${name}.` : `${amount} is with ${name}.`}
+          {kept && !isZero(kept) && ` Your gift card still has ${formatMoney(kept)}.`}
+          {guest?.email && ` Your receipt is on its way to ${guest.email}.`}
+        </p>
+      </PutAway>
       {order.prepaidKind === "GIFT_CARD" && (
         <div className="mt-7">
           <GiftReady orderId={order.id} />
@@ -352,12 +350,12 @@ export function PayHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <CardHeader className="bg-brand sheen gap-6 px-6 pt-6 pb-7 text-white">
+    <CardHeader className="bg-brand stitched relative gap-6 px-7 pt-7 pb-8 text-white">
       <Payee name={name} order={order} />
       {description && <p className="text-[0.95rem] text-pretty text-white/80">{description}</p>}
       {children ?? (
         <div className="space-y-2">
-          <CardDescription className="text-xs font-semibold tracking-[0.12em] text-white/70 uppercase">Amount due</CardDescription>
+          <CardDescription className="text-sm font-medium text-white/70">Amount due</CardDescription>
           <CardTitle className="text-[3.4rem] big-text:text-[13vw] leading-none font-semibold tracking-[-0.035em]">
             <RollingMoney amount={due} testId="amount-due" />
           </CardTitle>

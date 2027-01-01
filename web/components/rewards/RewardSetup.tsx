@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { saveRewards, stopRewards } from "@/app/(merchant)/dashboard/rewards/actions";
 import { Form } from "@/components/Form";
-import { Coin } from "@/components/brand/Coin";
+import { ShopMark } from "@/components/brand/ShopMark";
 import { Loader2 } from "@/components/icons";
 import { FormError, useDialogState } from "@/components/merchant/formState";
 import { useToastAction } from "@/components/team/useToastAction";
@@ -247,7 +247,7 @@ function Preview({ terms, shop }: { terms: Terms; shop: string }) {
     <figure className="m-0" data-testid="reward-preview">
       <div className="bg-brand ring-foil relative isolate overflow-hidden rounded-[2rem] p-6 text-white">
         <div className="flex items-center gap-3">
-          <Coin name={shop} className="ring-2 ring-white/40" />
+          <ShopMark name={shop} className="ring-2 ring-white/40" />
           <div className="min-w-0">
             <p className="truncate font-medium">{shop}</p>
             <p className="text-sm text-pretty text-white/75">{offerText(program)}</p>

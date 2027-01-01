@@ -89,7 +89,7 @@ export function PayInvoice({ invoice }: { invoice: CustomerInvoice }) {
         <form onSubmit={pay} className="space-y-4">
           {choices.length > 1 && (
             <fieldset disabled={busy}>
-              <legend className="text-muted-foreground mb-3 text-xs font-semibold tracking-[0.12em] uppercase">Pay now</legend>
+              <legend className="text-muted-foreground mb-3 text-sm font-medium">Pay now</legend>
               <RadioGroup
                 value={choice.id}
                 onValueChange={(id) => {

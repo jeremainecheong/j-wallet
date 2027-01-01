@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useOnce } from "@/components/buyer/useOnce";
-import { Coin } from "@/components/brand/Coin";
 import { SignInCard } from "@/components/buyer/SignInCard";
-import { PocketFront } from "@/components/buyer/Pocket";
+import { PutAway } from "@/components/wallet/PutAway";
 import { Loader2, RefreshCw } from "@/components/icons";
 import { Notice } from "@/components/subscriptions/Notice";
 import { Pass } from "@/components/subscriptions/Pass";
@@ -183,7 +182,7 @@ function Waiting() {
   );
 }
 
-// The shop's coin drops into the pocket, as after any payment.
+// The shop's card drops into the wallet, as after any payment.
 function Joined({ subscription }: { subscription: Subscription }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -193,18 +192,14 @@ function Joined({ subscription }: { subscription: Subscription }) {
   const { merchantName: shop, plan } = subscription;
   return (
     <div className="text-center">
-      <div className="relative mx-auto h-44 w-40" aria-hidden>
-        <span className="coin-drop absolute inset-x-0 top-3 mx-auto block w-fit">
-          <Coin name={shop} className="size-26 text-[2.6rem]" />
-        </span>
-        <PocketFront className="h-24 [--sag:0.95rem]" />
-      </div>
-      <h1 ref={heading} tabIndex={-1} className="font-display rise-in mt-6 text-[2.5rem] leading-[1.1] text-balance outline-none" style={{ "--i": 6 } as React.CSSProperties}>
-        You are in.
-      </h1>
-      <p className="text-muted-foreground rise-in mx-auto mt-3 max-w-xs text-pretty" style={{ "--i": 7 } as React.CSSProperties}>
-        {plan.name} at {shop}. {standing(subscription, new Date())}
-      </p>
+      <PutAway shop={shop}>
+        <h1 ref={heading} tabIndex={-1} className="font-display rise-in text-[2.5rem] leading-[1.1] text-balance outline-none" style={{ "--i": 6 } as React.CSSProperties}>
+          You are in.
+        </h1>
+        <p className="rise-in mx-auto mt-3 max-w-xs text-[#f3cfd9] text-pretty" style={{ "--i": 7 } as React.CSSProperties}>
+          {plan.name} at {shop}. {standing(subscription, new Date())}
+        </p>
+      </PutAway>
       <div className="mt-8 grid gap-2">
         <Button asChild size="xl">
           <Link href={`/subscriptions/${subscription.id}`}>See your subscription</Link>

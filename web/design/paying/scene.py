@@ -2,7 +2,7 @@
 import bpy, sys, math, numpy as np
 from mathutils import Vector, Matrix, Euler
 R=math.radians
-D=__import__('os').environ.get('PAYING_DIR','/home/user/studio')+'/'  # the textures and the font
+D='/home/user/studio/'
 def srgb(h):
     c=[int(h[i:i+2],16)/255 for i in (1,3,5)]
     return tuple((x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4) for x in c)+(1,)
@@ -239,6 +239,15 @@ def layers(out,part,w,h):
     S.render.engine='CYCLES';S.cycles.samples=64;S.cycles.use_denoising=True;S.render.resolution_x=w;S.render.resolution_y=h;S.view_settings.view_transform='Khronos PBR Neutral';S.render.image_settings.color_mode='RGBA';S.render.filepath=out;bpy.ops.render.render(write_still=True)
 if __name__=='__main__' and sys.argv[2] in('back','front'):
     layers(sys.argv[1],sys.argv[2],1320,1320);sys.exit()
+def hide(out,w,h):
+    """A plain piece of the leather, to lie behind words: lit from the top right, darker to the bottom left."""
+    bpy.ops.mesh.primitive_plane_add(size=6);bpy.context.object.data.materials.append(L1)
+    light('key',(1.5,1.3,1.5),.9,26,'#ffe9ee',(.5,.3,0));light('fill',(-1.6,-1.6,3),2.4,16,'#ffd0dc',(0,0,0))
+    W=bpy.data.worlds.new('w');S.world=W;W.use_nodes=True;W.node_tree.nodes['Background'].inputs[0].default_value=srgb('#5a1230');W.node_tree.nodes['Background'].inputs[1].default_value=.35
+    c=bpy.data.cameras.new('c');co=link(bpy.data.objects.new('c',c));S.camera=co;co.location=(0,0,5);c.type='ORTHO';c.ortho_scale=2.0
+    S.render.engine='CYCLES';S.cycles.samples=32;S.cycles.use_denoising=True;S.render.resolution_x=w;S.render.resolution_y=h;S.view_settings.view_transform='Khronos PBR Neutral';S.render.filepath=out;bpy.ops.render.render(write_still=True)
+if __name__=='__main__' and sys.argv[2]=='hide':
+    hide(sys.argv[1],1800,1200);sys.exit()
 if __name__=='__main__':
     # OUT may hold a %03d; T is one time, or FROM:TO in frames
     out,Wd,Hd,spp,cam,T=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),sys.argv[5],sys.argv[6]

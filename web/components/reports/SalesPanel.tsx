@@ -24,7 +24,7 @@ export function SalesPanel({ report, times, earlier, period }: { report: SalesRe
   return (
     <section aria-label="Sales" className="bg-vault ring-foil rise-in relative isolate overflow-hidden rounded-[2rem]">
       <div className="p-6 md:p-8">
-        <TrendChart points={points} before={earlier.map((time) => time.sales)} label={`Sales ${period.label}`} className="mt-6 h-36 cursor-crosshair md:h-48">
+        <TrendChart points={points} before={earlier.map((time) => time.sales)} label={`Sales ${period.label}`} className="text-gold mt-6 h-36 cursor-crosshair md:h-48">
           {(point) => (
             <div>
               <h2 className="text-vault-muted text-sm">{point ? `Sales ${bucket === "hour" ? "from " : bucket === "month" ? "in " : bucket === "day" ? "on " : ""}${point.label}` : `Sales ${period.label}`}</h2>

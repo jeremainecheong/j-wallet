@@ -8,7 +8,6 @@ import { useOnce } from "@/components/buyer/useOnce";
 import { toast } from "sonner";
 import { brandName } from "@/components/buyer/CardBrand";
 import { CardEntry, type CardEntryHandle } from "@/components/buyer/CardEntry";
-import { PocketStack } from "@/components/buyer/Pocket";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +20,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SavedCards as SavedCardStack } from "@/components/wallet/SavedCards";
 import { SAVE_CARD_MUTATION, type SaveCardData, type SaveCardVariables, type SavedCard } from "@/graphql/cards";
 import { graphql } from "@/lib/graphql";
 import { BankSection } from "./BankSection";
@@ -55,8 +55,8 @@ export function CardsView({
       ) : (
         <>
           {card ? (
-            <PocketStack cards={cards} selected={card.id} onSelect={setPicked}>
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">
+            <SavedCardStack cards={cards} selected={card.id} onSelect={setPicked}>
+              <span className="min-w-0 flex-1 truncate text-lg font-semibold">
                 {brandName(card.brand)} •••• {card.last4}
               </span>
               {!card.isDefault && (
@@ -65,7 +65,7 @@ export function CardsView({
                 </Button>
               )}
               <RemoveCard card={card} busy={pending !== null} onRemove={() => change(card, "remove")} />
-            </PocketStack>
+            </SavedCardStack>
           ) : (
             <Empty>No saved cards yet. Save one to pay in one tap.</Empty>
           )}
@@ -106,7 +106,7 @@ function RemoveCard({ card, busy, onRemove }: { card: SavedCard; busy: boolean; 
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Remove this card?</DialogTitle>
-          <DialogDescription>{name} leaves your pocket. You can add it again any time.</DialogDescription>
+          <DialogDescription>{name} leaves your wallet. You can add it again any time.</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" size="lg" onClick={() => setOpen(false)} disabled={busy}>

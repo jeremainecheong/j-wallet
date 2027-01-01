@@ -25,7 +25,7 @@ export function CollectedPanel({ orders, more, now, sold }: { orders: Order[]; m
   return (
     <section aria-label="Money collected" className="bg-vault ring-foil rise-in relative isolate overflow-hidden rounded-[2rem]">
       <div className="p-6 md:p-8">
-        <TrendChart key={`${range}${currency}`} points={points} label={`Collected each day, last ${range} days`} className="mt-6 h-36 cursor-crosshair md:h-44">
+        <TrendChart key={`${range}${currency}`} points={points} label={`Collected each day, last ${range} days`} className="text-gold mt-6 h-36 cursor-crosshair md:h-44">
           {(day) => (
             <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
               <div>

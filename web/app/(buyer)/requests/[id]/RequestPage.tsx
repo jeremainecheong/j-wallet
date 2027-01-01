@@ -77,7 +77,7 @@ export function RequestPage({ id }: { id: string }) {
 function RequestCard({ request }: { request: MoneyRequest }) {
   const share = request.total.amountMinor !== request.amount.amountMinor;
   return (
-    <section className="bg-brand ring-foil sheen rise-in relative isolate overflow-hidden rounded-[2rem] px-6 pt-7 pb-6 text-center text-white" aria-label="Request">
+    <section className="bg-brand stitched ring-foil rise-in relative isolate overflow-hidden rounded-[2rem] px-6 pt-7 pb-6 text-center text-white" aria-label="Request">
       <BigCoin name={request.requesterEmail.split("@")[0]} className="@container mx-auto size-28" />
       <h1 className="mt-5 text-sm text-white/80">
         <span className="font-medium break-all text-white">{request.requesterEmail}</span> {request.status === "OPEN" ? "asks" : "asked"} you for

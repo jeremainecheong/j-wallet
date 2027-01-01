@@ -1,4 +1,4 @@
-import { Coin } from "@/components/brand/Coin";
+import { ShopMark } from "@/components/brand/ShopMark";
 import { Clock, MapPin } from "@/components/icons";
 import { Photo } from "@/components/products/Photo";
 import type { StoreFront } from "@/graphql/store";
@@ -12,15 +12,15 @@ export function StoreHeader({ store, now }: { store: StoreFront; now: string }) 
   const { merchantName, photoId, address, about } = store;
   return (
     <header className="space-y-5">
-      <div className={cn("bg-brand relative isolate flex min-h-52 flex-col justify-end overflow-hidden rounded-[2rem] p-6 text-white md:min-h-64 md:p-8", !photoId && "sheen")}>
+      <div className={cn("bg-brand relative isolate flex min-h-52 flex-col justify-end overflow-hidden rounded-[2rem] p-6 text-white md:min-h-64 md:p-8", !photoId && "stitched")}>
         {photoId && (
           <>
             <Photo id={photoId} eager className="absolute inset-0 -z-10 size-full" />
-            <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-black/95 via-black/70 to-black/10" />
+            <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-[#1a0309]/95 via-[#1a0309]/65 to-[#1a0309]/10" />
           </>
         )}
         <div className="flex items-end gap-4">
-          <Coin name={merchantName} className="size-16 shrink-0 text-2xl md:size-20 md:text-3xl" />
+          <ShopMark name={merchantName} className="size-16 shrink-0 text-2xl md:size-20 md:text-3xl" />
           <div className="min-w-0">
             <h1 className="font-display text-3xl leading-[1.05] text-balance break-words md:text-5xl">{merchantName}</h1>
             <p className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-white/85" data-testid="store-open">

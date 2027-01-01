@@ -29,7 +29,7 @@ export function PlanTable() {
           <h2 id="your-month" className="font-display text-2xl leading-[1.1] md:text-3xl">
             Set it to your month
           </h2>
-          <p className="text-muted-foreground mt-3 text-pretty">The totals above follow these three numbers. The plan that costs you least is outlined.</p>
+          <p className="text-muted-foreground mt-3 text-pretty">The totals above follow these three numbers. The plan that costs you least is outlined in pink.</p>
           <p className="mt-6 text-pretty" aria-live="polite">
             By card alone, at the usual 2.9% + 30¢, the same month would cost <strong className="tabular">{whole(monthByCard(month))}</strong>.
           </p>
@@ -46,12 +46,13 @@ function PlanCard({ plan, best, cost }: { plan: Plan; best: boolean; cost: numbe
     <li
       className={cn(
         "bg-card flex flex-col rounded-3xl border p-6 max-[22rem]:p-5 transition-[border-color,box-shadow] duration-300 md:p-7",
-        best && "border-foreground shadow-[0_24px_60px_-36px_oklch(0_0_0/0.5)]",
+        "shadow-[0_24px_60px_-40px_#3a051980]",
+        best && "border-gold ring-gold ring-2",
       )}
     >
       <div className="flex min-h-6 items-center justify-between gap-2">
         <h2 className="text-lg font-semibold tracking-tight">{plan.name}</h2>
-        {best && <Badge>Lowest for you</Badge>}
+        {best && <Badge className="bg-gold text-gold-foreground text-sm">Lowest for you</Badge>}
       </div>
       <p className="mt-4">
         <span className="tabular text-5xl font-semibold tracking-tight">{shortMoney(plan.price)}</span>
@@ -99,7 +100,7 @@ function PlanCard({ plan, best, cost }: { plan: Plan; best: boolean; cost: numbe
 function Feature({ children }: { children: React.ReactNode }) {
   return (
     <li className="flex gap-2.5">
-      <Check className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <Check className="text-primary mt-0.5 size-4 shrink-0" aria-hidden />
       <span className="text-pretty">{children}</span>
     </li>
   );

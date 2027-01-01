@@ -51,7 +51,7 @@ export default function Home() {
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip">
       <AlwaysBurgundy />
-      <PublicHeader over />
+      <PublicHeader over="picture" />
       <main className="flex-1">
         <PayingHero>
           <h1>

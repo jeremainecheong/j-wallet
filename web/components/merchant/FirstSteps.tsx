@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BigCoin } from "@/components/brand/Coin";
+import { ShopMark } from "@/components/brand/ShopMark";
 import { Check, ChevronRight } from "@/components/icons";
 import { merchantApi, type List, type PaymentLink } from "@/lib/merchant/api";
 import type { RewardsReport } from "@/lib/merchant/rewards";
@@ -30,12 +30,12 @@ export async function FirstSteps() {
   return (
     <section aria-labelledby="first-steps" className="rise-in grid gap-10 md:grid-cols-[1fr_1.35fr] md:items-center md:gap-14" style={{ "--i": 1 } as React.CSSProperties}>
       <div className="max-md:flex max-md:items-center max-md:gap-5">
-        <BigCoin name={team.organisation.name} className="@container w-24 shrink-0 md:w-48" />
+        <ShopMark name={team.organisation.name} className="size-24 text-6xl md:size-48 md:text-9xl" />
         <div className="md:mt-8">
           <h2 id="first-steps" className="font-display text-2xl leading-[1.1] text-balance md:text-3xl">
             Get your first regular
           </h2>
-          <p className="text-muted-foreground mt-2 max-w-sm text-pretty">This is your stamp. Customers collect it each time they pay. Everything here is a test, so no real money moves.</p>
+          <p className="text-muted-foreground mt-2 max-w-sm text-pretty">This is your mark. Customers collect it each time they pay. Everything here is a test, so no real money moves.</p>
         </div>
       </div>
       <ol className="surface divide-y px-4">
@@ -45,7 +45,7 @@ export async function FirstSteps() {
                 <span
                   className={cn(
                     "tabular grid size-9 shrink-0 place-items-center rounded-full border-[1.5px] text-sm font-semibold",
-                    done || i === next ? "bg-primary text-primary-foreground border-foreground" : "border-foreground/30",
+                    done || i === next ? "bg-primary text-primary-foreground border-primary" : "border-foreground/30",
                   )}
                 >
                   {done ? <Check className="size-5" aria-label="Done" role="img" /> : i + 1}

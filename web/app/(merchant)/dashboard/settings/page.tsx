@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Coin } from "@/components/brand/Coin";
+import { ShopMark } from "@/components/brand/ShopMark";
 import { Monitor } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
 import { PageHeader } from "@/components/shell/ConsoleShell";
@@ -62,7 +62,7 @@ async function Settings() {
             </>
           ) : (
             <div className="flex items-center gap-3">
-              <Coin name={organisation.name} />
+              <ShopMark name={organisation.name} />
               <div className="min-w-0">
                 <p className="truncate font-medium">{organisation.name}</p>
                 <p className="text-muted-foreground text-sm">Owners and admins can rename it.</p>

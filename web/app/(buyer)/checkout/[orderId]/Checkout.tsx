@@ -29,7 +29,7 @@ import { CodeBox } from "@/components/buyer/CodeBox";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import type { PaymentMethodPickerHandle } from "@/components/buyer/PaymentMethodPicker";
 import { lazily, PartMissing } from "@/components/app/lazily";
-import { Coin } from "@/components/brand/Coin";
+import { ShopMark } from "@/components/brand/ShopMark";
 import { AmountField, amountProblem } from "./AmountField";
 import { approve, changeCode, currencyOf, draftOrder, loadAttempt, loadLink, loadOrder, loadSale, openOrder, openSaleOrder, payAsGuest, payWithPrepaid, saleOrder, type CardChoice, type CodeChange } from "./checkoutData";
 import { afterPrepaid, attemptEnded, attemptSucceeded, checkoutReducer, offered, payable, prepaidPart, waysToPay } from "./checkoutState";
@@ -458,7 +458,7 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
         <Card aria-live="polite" className={SURFACE}>
           <CardHeader className="items-center text-center">
             <span className="coin-turn mx-auto mb-2 block">
-              <Coin name={state.order.merchantName ?? payee} className="size-20 text-3xl" />
+              <ShopMark name={state.order.merchantName ?? payee} className="size-20 text-3xl" />
             </span>
             <CardTitle className="font-display text-2xl">
               <h1>{state.attempt.status === "REQUIRES_ACTION" ? "Confirm with your bank" : "Processing your card"}</h1>
@@ -589,7 +589,7 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
                 )}
                 {covered ? null : guest ? (
                   <div className="flex items-baseline justify-between gap-3">
-                    <h2 className="text-muted-foreground text-xs font-semibold tracking-[0.12em] uppercase">Pay by card</h2>
+                    <h2 className="text-muted-foreground text-sm font-medium">Pay by card</h2>
                     {!around && (
                       <Button type="button" variant="link" className="h-auto p-0" disabled={busy} onClick={() => dispatch({ type: "signIn" })}>
                         Sign in instead
@@ -598,7 +598,7 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
                   </div>
                 ) : (
                   <fieldset disabled={busy} className="space-y-3">
-                    <legend className="text-muted-foreground mb-3 text-xs font-semibold tracking-[0.12em] uppercase">Pay with</legend>
+                    <legend className="text-muted-foreground mb-3 text-sm font-medium">Pay with</legend>
                     <RadioGroup
                       value={state.selected ?? ""}
                       onValueChange={(value) => dispatch({ type: "select", kind: value as FundingOption["kind"] })}

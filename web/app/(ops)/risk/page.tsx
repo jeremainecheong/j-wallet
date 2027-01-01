@@ -76,7 +76,7 @@ function Summary({ summary }: { summary: RiskSummary }) {
           )}
         </>
       )}
-      <h3 className="text-vault-muted mt-7 text-xs font-semibold tracking-[0.08em] uppercase">Since this time yesterday</h3>
+      <h3 className="text-vault-muted mt-7 text-sm font-medium">Since this time yesterday</h3>
       <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
         {day.map(([label, count]) => (
           <div key={label}>

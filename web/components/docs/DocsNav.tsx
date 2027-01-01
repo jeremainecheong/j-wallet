@@ -11,7 +11,7 @@ export function DocsLinks({ sections, pathname }: { sections: DocSection[]; path
     <nav aria-label="Docs" className="space-y-7">
       {sections.map((section) => (
         <div key={section.title}>
-          <p className="text-muted-foreground px-3 text-xs font-semibold tracking-[0.12em] uppercase">{section.title}</p>
+          <p className="px-3 text-sm font-semibold">{section.title}</p>
           <ul className="mt-2 space-y-0.5">
             {section.links.map((link) => (
               <li key={link.href}>

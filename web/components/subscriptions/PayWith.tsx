@@ -75,7 +75,7 @@ export function PayWith({
   return (
     <div className="space-y-3">
       <fieldset disabled={disabled}>
-        <legend className="text-muted-foreground mb-3 text-xs font-semibold tracking-[0.12em] uppercase">Pay with</legend>
+        <legend className="text-muted-foreground mb-3 text-sm font-medium">Pay with</legend>
         <RadioGroup value={method} onValueChange={(value) => setMethod(value as Method)} className="gap-3">
           {options.map((option) => (
             <FundingOptionRow

@@ -210,7 +210,7 @@ function Audience({ groups, value, onChange }: { groups: Groups; value: Group | 
           return (
             <label
               key={group}
-              className="has-checked:border-foreground has-checked:ring-foreground has-focus-visible:ring-ring/50 bg-card flex cursor-pointer items-baseline justify-between gap-3 rounded-2xl border px-4 py-3 has-checked:ring-1 has-focus-visible:ring-[3px] first:sm:col-span-2"
+              className="has-checked:border-primary has-checked:ring-primary has-focus-visible:ring-ring/50 bg-card flex cursor-pointer items-baseline justify-between gap-3 rounded-2xl border px-4 py-3 has-checked:ring-1 has-focus-visible:ring-[3px] first:sm:col-span-2"
             >
               <input type="radio" name="group" className="sr-only" checked={value === group} onChange={() => onChange(group)} />
               <span className="font-medium">{group === "all" ? "Everyone who agreed" : GROUP_TAB[group]}</span>

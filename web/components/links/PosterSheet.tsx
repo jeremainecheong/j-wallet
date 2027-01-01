@@ -1,4 +1,4 @@
-import { Coin } from "@/components/brand/Coin";
+import { ShopMark } from "@/components/brand/ShopMark";
 import { Lockup } from "@/components/shell/Logo";
 import { qrFor } from "@/lib/qr";
 import { PrintBar } from "./PrintBar";
@@ -18,7 +18,7 @@ export function PosterStage({ children }: { children: React.ReactNode }) {
 export function PosterSheet({ shop, title, price, url, call, note }: { shop: string; title: string; price: string; url: string; call: string; note: string }) {
   return (
     <main className="poster mx-auto flex max-w-[210mm] flex-col items-center bg-white px-[8%] py-[7%] text-center text-neutral-950 shadow-2xl sm:aspect-[210/297] print:shadow-none">
-      <Coin name={shop} className="size-20 text-3xl" />
+      <ShopMark name={shop} className="size-20 text-3xl" />
       <p className="mt-4 text-xl font-medium">{shop}</p>
       <h1 className="font-display mt-6 text-5xl leading-[1.05] text-balance break-words max-sm:text-4xl">{title}</h1>
       <p className="tabular mt-4 text-3xl font-semibold">{price}</p>

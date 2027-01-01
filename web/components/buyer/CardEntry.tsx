@@ -197,6 +197,6 @@ function TestCardForm({ ref, disabled, onReady }: Fields) {
 
 // Stripe's iframe cannot read our CSS variables, so pass the text colour in.
 function textColor(): string {
-  if (typeof document === "undefined") return "#0a0a0a";
-  return document.documentElement.classList.contains("dark") ? "#fafafa" : "#0a0a0a";
+  if (typeof document === "undefined") return "#260c13";
+  return document.documentElement.classList.contains("dark") ? "#ffffff" : "#260c13";
 }

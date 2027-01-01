@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { acceptInvite, setUp } from "@/app/(account)/actions";
 import { Form } from "@/components/Form";
-import { Coin } from "@/components/brand/Coin";
+import { ShopMark } from "@/components/brand/ShopMark";
 import { Loader2 } from "@/components/icons";
 import { FormError, useRequestKey } from "@/components/merchant/formState";
 import { Button } from "@/components/ui/button";
@@ -46,7 +46,7 @@ export function JoinRow({ invite }: { invite: Invite }) {
     <Form action={action} className="space-y-3">
       <input type="hidden" name="inviteId" value={invite.id} />
       <div className="flex items-center gap-3">
-        <Coin name={business} />
+        <ShopMark name={business} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{business}</p>
           <p className="text-muted-foreground truncate text-sm">

@@ -16,7 +16,7 @@ export function Body({ blocks }: { blocks: Block[] }) {
 function Part({ block }: { block: Block }) {
   if (typeof block === "string") return <p className="text-pretty">{words(block)}</p>;
   if ("heading" in block) return <h2 className="pt-5 text-xl font-semibold tracking-tight">{block.heading}</h2>;
-  if ("note" in block) return <p className="border-foreground border-l-2 py-1 pl-5 font-medium text-pretty">{words(block.note)}</p>;
+  if ("note" in block) return <p className="border-primary border-l-2 py-1 pl-5 font-medium text-pretty">{words(block.note)}</p>;
   if ("steps" in block) {
     return (
       <ol className="space-y-4 [counter-reset:step]">

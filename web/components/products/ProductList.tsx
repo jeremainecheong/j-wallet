@@ -36,7 +36,7 @@ export function ProductList({ products, currency, tax, mayEdit, mayCount }: { pr
       ) : (
         sections(products).map((section) => (
           <div key={section.name}>
-            {section.name && <h3 className="text-muted-foreground bg-muted/50 border-t px-6 py-2 text-xs font-semibold tracking-[0.12em] uppercase">{section.name}</h3>}
+            {section.name && <h3 className="text-muted-foreground bg-muted/50 border-t px-6 py-2 text-sm font-medium">{section.name}</h3>}
             <ul className="divide-y border-t">
               {section.products.map((product) => (
                 <li key={product.id} className="big-text:flex-wrap flex items-center gap-4 py-2.5 pr-3 pl-4 sm:pl-6">

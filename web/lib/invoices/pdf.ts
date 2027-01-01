@@ -10,9 +10,9 @@ const LEFT = 54;
 const RIGHT = 558;
 const WIDTH = RIGHT - LEFT;
 const BOTTOM = 712;
-const INK = "#0a0a0a";
-const GREY = "#6b6b6b";
-const RULE = "#dcdcdc";
+const INK = "#260c13";
+const GREY = "#74535a";
+const RULE = "#eddfe1";
 const FIGURES: PDFKit.Mixins.OpenTypeFeatures[] = ["tnum"];
 
 const COLUMNS = { quantity: { x: 332, width: 46 }, price: { x: 384, width: 80 }, amount: { x: 470, width: 88 } };

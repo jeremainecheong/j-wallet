@@ -22,7 +22,7 @@ export function RewardResults({ report }: { report: RewardsReport }) {
   return (
     <section aria-label="How rewards are doing" className="bg-vault ring-foil rise-in relative isolate overflow-hidden rounded-[2rem]" data-testid="reward-results">
       <div className="p-6 md:p-8">
-        <TrendChart points={points} label="Sales to returning customers each week, last 12 weeks" className="mt-6 h-32 cursor-crosshair md:h-40">
+        <TrendChart points={points} label="Sales to returning customers each week, last 12 weeks" className="text-gold mt-6 h-32 cursor-crosshair md:h-40">
           {(week) => (
             <div>
               <h2 className="text-vault-muted text-sm">

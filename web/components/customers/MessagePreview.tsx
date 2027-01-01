@@ -1,4 +1,4 @@
-import { Coin } from "@/components/brand/Coin";
+import { ShopMark } from "@/components/brand/ShopMark";
 import { cn } from "@/lib/utils";
 
 export type Words = { title: string; body: string; button: boolean; reward?: boolean };
@@ -8,7 +8,7 @@ export function NotificationPreview({ shop, title }: { shop: string; title: stri
   return (
     <figure className="surface flex items-center gap-3 p-4" data-testid="notification-preview">
       <figcaption className="sr-only">What shows on their phone</figcaption>
-      <Coin name={shop} className="size-9 text-sm" />
+      <ShopMark name={shop} className="size-9 text-sm" />
       <div className="min-w-0 text-sm">
         <p className="truncate font-medium">{shop}</p>
         <p className="text-muted-foreground truncate">{title.trim() || "Your title"}</p>
@@ -23,9 +23,9 @@ export function MessagePreview({ shop, name, title, body, button, reward, classN
   return (
     <figure className={cn("overflow-hidden rounded-[1.75rem] border bg-white text-neutral-900 shadow-sm", className)} data-testid="message-preview">
       <figcaption className="sr-only">What your customer gets</figcaption>
-      <div className="bg-vault text-vault-foreground px-6 py-7">
+      <div className="bg-brand text-vault-foreground px-6 py-7">
         <div className="flex items-center gap-3">
-          <Coin name={shop} className="size-9" />
+          <ShopMark name={shop} className="size-9" />
           <p className="text-vault-muted text-sm">From {shop}</p>
         </div>
         <p className={cn("font-display mt-5 text-2xl leading-tight break-words", !title.trim() && "opacity-40")}>{title.trim() || "Your title"}</p>
@@ -42,7 +42,7 @@ export function MessagePreview({ shop, name, title, body, button, reward, classN
           <p className="text-neutral-500">Your message</p>
         )}
         {reward && <p className="rounded-2xl border border-dashed border-neutral-300 px-4 py-3 text-sm text-neutral-600">Their own reward goes here, such as $4.50 waiting to spend or 3 of 9 stamps.</p>}
-        {button && <span className="mt-1 w-full rounded-full bg-neutral-950 py-3 text-center text-sm font-semibold text-white">See it</span>}
+        {button && <span className="mt-1 w-full rounded-full bg-[#5f0c27] py-3 text-center text-sm font-semibold text-white">See it</span>}
         <p className="mt-2 text-center text-sm text-neutral-500 underline">Stop messages from {shop}</p>
       </div>
     </figure>

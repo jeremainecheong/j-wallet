@@ -9,6 +9,7 @@ import { formatMoney } from "@/lib/money";
 import { endsText, isZero, offerText, readyFirst, stampsNeeded, toSpend } from "@/lib/rewards";
 import { shopLook } from "@/lib/shopLook";
 import { cn } from "@/lib/utils";
+import { Chip } from "./Chip";
 
 // How many shop cards stand in the wallet before "See all".
 const STANDING = 4;
@@ -82,7 +83,7 @@ export function LeatherWallet({
             <Lockup className="text-[5cqw]" />
             <span className="min-w-0 truncate text-[0.95rem] font-medium">{holder}</span>
           </div>
-          <Chip />
+          <Chip className="absolute top-[36%] left-[4.2cqw] w-[10.4cqw]" />
         </div>
         <div className="leather-front">{children}</div>
       </div>
@@ -133,22 +134,5 @@ function ShopCard({ reward, i, open, pushed, onToggle }: { reward: ShopReward; i
         </p>
       </div>
     </li>
-  );
-}
-
-function Chip() {
-  return (
-    <svg aria-hidden viewBox="0 0 46 36" className="absolute top-[36%] left-[4.2cqw] w-[10.4cqw]">
-      <defs>
-        <linearGradient id="chip" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#f3efec" />
-          <stop offset=".48" stopColor="#b9b0ae" />
-          <stop offset=".56" stopColor="#ece7e4" />
-          <stop offset="1" stopColor="#c9c1be" />
-        </linearGradient>
-      </defs>
-      <rect width="46" height="36" rx="7" fill="url(#chip)" />
-      <path d="M0 12H15V24H0M46 12H31V24H46M15 12V0M31 12V0M15 24V36M31 24V36M15 12H31V24H15Z" fill="none" stroke="#6b3444" strokeOpacity=".6" />
-    </svg>
   );
 }

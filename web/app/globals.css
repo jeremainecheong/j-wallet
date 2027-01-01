@@ -9,35 +9,36 @@
    their own colours so every screen shows them alike. */
 :root {
   --radius: 0.75rem;
+  --logo: #5f0c27;
   /* White paper, burgundy ink. */
   --background: oklch(1 0 0);
-  --foreground: oklch(0.2 0.045 6);
+  --foreground: #260c13;
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.045 6);
+  --card-foreground: #260c13;
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0.045 6);
-  --primary: oklch(0.32 0.115 8);
-  --primary-foreground: oklch(0.985 0.008 6);
-  --secondary: oklch(0.955 0.018 6);
+  --popover-foreground: #260c13;
+  --primary: #5f0c27;
+  --primary-foreground: #ffffff;
+  --secondary: #fbf0f2;
   --secondary-foreground: oklch(0.3 0.09 6);
-  --muted: oklch(0.965 0.012 6);
-  --muted-foreground: oklch(0.48 0.045 6);
+  --muted: #fbf0f2;
+  --muted-foreground: #74535a;
   --accent: oklch(0.945 0.028 6);
   --accent-foreground: oklch(0.32 0.115 8);
-  --destructive: oklch(0.55 0.22 29);
-  --border: oklch(0.915 0.016 6);
+  --destructive: #b80f0c;
+  --border: #eddfe1;
   --input: oklch(0.87 0.025 6);
-  --ring: oklch(0.62 0.17 6);
-  --success: oklch(0.47 0.125 155);
+  --ring: #981c48;
+  --success: #006e3a;
   --success-foreground: oklch(0.985 0 0);
   /* Gold (pink, the name is historical): the brand accent (dots, active marks, hero calls to action). */
-  --gold: oklch(0.8 0.115 6);
-  --gold-foreground: oklch(0.25 0.09 8);
+  --gold: #f59db4;
+  --gold-foreground: #2a0816;
   --gold-ink: oklch(0.45 0.16 6);
   --warning: oklch(0.72 0.15 75);
   --warning-foreground: oklch(0.32 0.07 70);
   /* Vault: the always-dark burgundy of hero bands and the console sidebar. */
-  --vault: oklch(0.265 0.1 8);
+  --vault: #3a0519;
   --vault-foreground: oklch(0.98 0.01 6);
   --vault-muted: oklch(0.8 0.055 6);
   --chart-1: oklch(0.35 0.125 8);
@@ -45,10 +46,10 @@
   --chart-3: oklch(0.67 0.17 6);
   --chart-4: oklch(0.8 0.11 6);
   --chart-5: oklch(0.89 0.055 6);
-  --sidebar: oklch(0.265 0.1 8);
+  --sidebar: #3a0519;
   --sidebar-foreground: oklch(0.95 0.02 6);
-  --sidebar-primary: oklch(0.8 0.115 6);
-  --sidebar-primary-foreground: oklch(0.25 0.09 8);
+  --sidebar-primary: #f59db4;
+  --sidebar-primary-foreground: #2a0816;
   --sidebar-accent: oklch(1 0 0 / 8%);
   --sidebar-accent-foreground: oklch(0.98 0 0);
   --sidebar-border: oklch(1 0 0 / 9%);
@@ -56,6 +57,7 @@
 }
 
 .dark {
+  --logo: #ffffff;
   --background: #1a0309;
   --foreground: #ffffff;
   --card: #2b0a16;
@@ -101,6 +103,9 @@
 
 /* Motion: one exponential ease-out for arrivals, a quick ease-in for exits (about a third shorter). */
 @theme {
+  /* Nothing is set smaller than 14 px. */
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.25rem;
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-quick: cubic-bezier(0.4, 0, 1, 1);
 }
@@ -214,34 +219,41 @@
 
 /* The vault: burgundy with a soft light at the top right, for hero bands and the console sidebar. */
 @utility bg-vault {
-  background-color: var(--vault);
-  background-image:
-    radial-gradient(60rem 30rem at 100% -10%, oklch(1 0 0 / 0.1), transparent 60%),
-    radial-gradient(50rem 26rem at 0% 110%, oklch(0.45 0.16 8 / 0.35), transparent 65%);
+  background: radial-gradient(70rem 34rem at 88% -20%, #7a1a3f, transparent 65%) var(--vault);
   color: var(--vault-foreground);
 }
-
-/* The balance card: burgundy, a soft light at the top right. */
+/* A piece of the wallet's leather, for what is paid and who is paid. The picture comes from design/paying. */
 @utility bg-brand {
-  background:
-    radial-gradient(70% 90% at 100% 0%, oklch(0.6 0.19 8 / 0.5), transparent 65%),
-    linear-gradient(160deg, oklch(0.36 0.125 8), oklch(0.24 0.09 8));
+  background: url("/art/wallet/hide.webp") 100% 0 / cover #5a0e2a;
 }
-
-/* A silver hairline frame on hero cards. */
+/* The leather's thread, a little inside its edge. Needs a positioned parent. */
+@utility stitched {
+  &::before {
+    position: absolute;
+    inset: 0.55rem;
+    z-index: 0;
+    border: 14px solid transparent;
+    border-image: url("/art/wallet/stitch.svg") 28 / 14px round;
+    pointer-events: none;
+    content: "";
+  }
+}
+/* The same thread in one line, along the bottom of a wide piece. */
+@utility seam {
+  position: relative;
+  &::after {
+    position: absolute;
+    inset: auto 0 0.8rem;
+    height: 5px;
+    background: url("/art/wallet/seam.svg") 50% 0 / 13px 5px repeat-x;
+    content: "";
+  }
+}
 @utility ring-foil {
   box-shadow:
-    inset 0 0 0 1px oklch(0.85 0.02 6 / 0.35),
-    0 24px 48px -24px oklch(0.2 0.09 6 / 0.7);
+    inset 0 0 0 1px #ffffff14,
+    0 24px 48px -24px #3a051980;
 }
-
-/* A soft wash of brand colour behind the top of buyer pages. */
-@utility bg-aurora {
-  background:
-    radial-gradient(44rem 20rem at 10% -6rem, oklch(0.88 0.02 6 / 0.45), transparent 70%),
-    radial-gradient(40rem 22rem at 100% -4rem, oklch(0.92 0.02 6 / 0.45), transparent 70%);
-}
-
 @keyframes rise {
   from {
     opacity: 0;
@@ -335,57 +347,6 @@ main:focus {
       animation: none;
     }
   }
-}
-
-/* A slow sweep of light across gold and glass. */
-@keyframes sheen {
-  0%,
-  60% {
-    transform: translateX(-120%) skewX(-18deg);
-  }
-  100% {
-    transform: translateX(220%) skewX(-18deg);
-  }
-}
-
-@utility sheen {
-  position: relative;
-  overflow: hidden;
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    width: 40%;
-    background: linear-gradient(90deg, transparent, oklch(1 0 0 / 0.14), transparent);
-    animation: sheen 6s ease-in-out infinite;
-    pointer-events: none;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    &::after {
-      animation: none;
-      display: none;
-    }
-  }
-}
-
-/* The ledger ticker on the home page scrolls sideways forever. */
-@keyframes ticker {
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-@utility ticker {
-  animation: ticker 60s linear infinite;
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
-
-.dark .bg-aurora {
-  background:
-    radial-gradient(44rem 20rem at 10% -6rem, oklch(0.4 0.09 6 / 0.4), transparent 70%),
-    radial-gradient(40rem 22rem at 100% -4rem, oklch(0.5 0.09 6 / 0.18), transparent 70%);
 }
 
 /* A chevron for native selects drawn like the shadcn Select trigger. */
@@ -666,16 +627,6 @@ main:focus {
   }
 }
 
-@utility dot-in {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: pop 0.5s 1.2s var(--ease-out-expo) both;
-  @media (prefers-reduced-motion: reduce) {
-    animation: fade 0.16s 0.2s ease-out both;
-  }
-}
-
-
 /* The chart's shaded area waits for its line. */
 @utility fade-in-late {
   animation: fade 0.6s 0.7s ease-out both;
@@ -759,53 +710,6 @@ main:focus {
   }
 }
 
-/* The coin on message pages rolls in and settles. */
-@keyframes roll-to-rest {
-  from {
-    opacity: 0;
-    transform: translateX(-60vw) rotate(-540deg);
-  }
-}
-@utility roll-to-rest {
-  animation: roll-to-rest 1.4s var(--ease-out-expo) both;
-  @media (prefers-reduced-motion: reduce) {
-    animation: fade 0.16s ease-out both;
-  }
-}
-
-/* The front of the card pocket: one flat dark shape with the logo's curve along its top. The shadow sits on the outside,
-   so it follows the curve; the face is cut to it. */
-@utility pocket-front {
-  --sag: 1.6rem;
-  filter: drop-shadow(0 -5px 9px oklch(0.15 0.06 8 / 0.4));
-  .pocket & {
-    --sag: 2.4rem;
-    filter: drop-shadow(0 -6px 10px oklch(0.15 0.06 8 / 0.42)) drop-shadow(0 26px 30px oklch(0.25 0.09 8 / 0.28));
-  }
-}
-/* Burgundy felt, lit from the top left. The wool is design/felt/felt.py. */
-@utility pocket-face {
-  background:
-    radial-gradient(120% 90% at 18% 0%, oklch(0.62 0.19 10 / 0.55), transparent 60%),
-    linear-gradient(190deg, oklch(0.4 0.14 9), oklch(0.255 0.1 8) 85%),
-    url("/art/felt.webp") 0 0 / 360px;
-  background-blend-mode: normal, hard-light;
-  .dark & {
-    background:
-      radial-gradient(120% 90% at 18% 0%, oklch(0.6 0.19 10 / 0.5), transparent 60%),
-      linear-gradient(190deg, oklch(0.4 0.14 9), oklch(0.27 0.105 8) 85%),
-      url("/art/felt.webp") 0 0 / 360px;
-    background-blend-mode: normal, hard-light;
-  }
-  mask:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0C18 62 39 100 61 100C76 100 88 87 100 62V101H0Z'/%3E%3C/svg%3E")
-      top / 100% var(--sag) no-repeat,
-    linear-gradient(#000 0 0) bottom / 100% calc(100% - var(--sag) + 1px) no-repeat;
-}
-/* The far wall of the pocket, in its own shade. */
-@utility pocket-back {
-  background: linear-gradient(oklch(0.24 0.09 8), oklch(0.17 0.07 8));
-}
 /* The burgundy the wallet lies on, lit from above. */
 @utility wallet-ground {
   background: radial-gradient(130% 40rem at 50% 4rem, #7a1a3f, #3d0a20 60%, #1a0309) #1a0309;
@@ -867,6 +771,42 @@ main:focus {
 .leather-own {
   background: url("/art/wallet/card-pay.webp") 0 0 / 100% 100%;
   color: #ffe3ea;
+}
+/* Its front at any height: only the leather between the curve and the bottom seam stretches. */
+.leather-low .leather-front {
+  min-height: 42cqw;
+  padding: 17cqw 8.5cqw 8cqw;
+  &::before {
+    background: none;
+    border: 0 solid transparent;
+    border-width: 20cqw 0 12cqw;
+    border-image: url("/art/wallet/leather-low.webp") 216 0 130 fill / 20cqw 0 12cqw stretch;
+  }
+}
+/* Saved cards: the picked one stands clear of the wallet, the others in it. */
+.leather.leather-saved {
+  --show: 0.9rem;
+  --out: 60cqw;
+  .leather-cards {
+    height: calc(var(--out) + var(--strip) * var(--rows) + var(--show));
+  }
+  .leather-card {
+    top: 0;
+    border-radius: 3.9cqw;
+    translate: 0 calc(var(--out) + var(--strip) * var(--i));
+    transition: translate 0.6s var(--ease-out-expo);
+    &[data-out] {
+      translate: none;
+    }
+  }
+}
+/* A card is taller than a low wallet, so it ends behind the leather. */
+.leather-low .leather-cards {
+  clip-path: inset(-10rem -2rem -18cqw);
+}
+.leather-low .leather-back {
+  top: calc(var(--out, 0px) + var(--strip) * 0.45);
+  height: auto;
 }
 .leather-front {
   position: relative;
@@ -970,27 +910,27 @@ body:has(.poster) {
   }
 }
 
-/* Paid: the shop's coin drops into the pocket. */
-@keyframes coin-drop {
+/* Paid: the shop's card drops into the wallet. */
+@keyframes put-away {
   0% {
     opacity: 0;
-    transform: translateY(-6.5rem) rotate(-120deg);
+    transform: translateY(-9rem) rotate(-3deg);
   }
-  25% {
+  30% {
     opacity: 1;
   }
-  70% {
-    transform: translateY(0.4rem) rotate(6deg);
+  72% {
+    transform: translateY(0.5rem);
   }
 }
-@utility coin-drop {
-  animation: coin-drop 0.75s cubic-bezier(0.5, 0, 0.3, 1) both;
+@utility put-away {
+  animation: put-away 0.8s 0.1s cubic-bezier(0.5, 0, 0.3, 1) both;
   @media (prefers-reduced-motion: reduce) {
     animation: fade 0.16s ease-out both;
   }
 }
 
-/* A card payment on its way: the shop's coin turns on its edge while the bank answers. */
+/* A card payment on its way: the shop's mark turns on its edge while the bank answers. */
 @keyframes coin-turn {
   to {
     transform: perspective(24rem) rotateY(360deg);
@@ -1017,19 +957,6 @@ body:has(.poster) {
     animation: fade 0.16s ease-out both;
   }
 }
-@keyframes strike {
-  from {
-    transform: scale(1.05) rotate(-3deg);
-    filter: brightness(1.5);
-  }
-}
-@utility strike {
-  animation: strike 0.4s var(--ease-out-expo) both;
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
-
 /* Ops: the parts of the age bar open from the left. */
 @utility bar-grow {
   transform-origin: left;
@@ -1061,7 +988,6 @@ body:has(.poster) {
     animation: none;
   }
 }
-
 
 /* A page of rows between hairlines instead of cards: what is a surface elsewhere is only its top line here. */
 .on-paper {

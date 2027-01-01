@@ -24,7 +24,7 @@ export function ReportNav() {
             aria-current={here ? "page" : undefined}
             className={cn(
               "focus-visible:ring-ring/50 text-muted-foreground hover:text-foreground -mb-px shrink-0 rounded-t-md border-b-2 border-transparent py-3 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px]",
-              here && "border-foreground text-foreground",
+              here && "border-primary text-foreground",
             )}
           >
             {label}

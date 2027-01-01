@@ -109,7 +109,7 @@ function PlanCard({
       data-testid={`plan-${plan.id}`}
       className={cn(
         "bg-card flex flex-col gap-5 rounded-3xl border p-6 transition-[border-color,box-shadow] duration-300",
-        best && "border-foreground shadow-[0_24px_60px_-36px_oklch(0_0_0/0.5)]",
+        best && "border-primary shadow-[0_24px_60px_-36px_oklch(0_0_0/0.5)]",
       )}
     >
       <div className="flex min-h-6 items-center justify-between gap-2">

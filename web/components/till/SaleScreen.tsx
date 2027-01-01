@@ -109,7 +109,7 @@ function Showing({
   };
 
   return (
-    <section aria-label={`Payment for ${name}`} className="grid flex-1 items-center gap-8 p-4 md:p-8 lg:grid-cols-[minmax(0,30rem)_minmax(0,24rem)] lg:justify-center lg:gap-14">
+    <section aria-label={`Payment for ${name}`} className="dark bg-brand text-foreground grid flex-1 items-center gap-8 p-4 md:p-8 lg:grid-cols-[minmax(0,30rem)_minmax(0,24rem)] lg:justify-center lg:gap-14">
       <div className="surface view-in mx-auto w-full max-w-[min(30rem,62dvh)] overflow-hidden bg-white p-3">
         <QrImage qr={qrFor(address)} label={`Code to pay ${restMoney(sale.subtotal, sale.currency)} to ${name}`} />
       </div>
@@ -239,14 +239,14 @@ function PaidScreen({ sale, checked, onNext }: { sale: Sale; checked: boolean; o
   const reward = rewardText(sale);
   const amount = sale.status === "paid" ? sale.total : sale.subtotal;
   return (
-    <section className="bg-vault flex flex-1 flex-col items-center justify-center gap-8 [background-size:auto,auto,cover] p-6 text-center" aria-live="assertive">
-      <span className="pop-in bg-gold text-gold-foreground grid size-28 place-items-center rounded-full">
+    <section className="pink-paper flex flex-1 flex-col items-center justify-center gap-8 p-6 text-center" aria-live="assertive">
+      <span className="pop-in grid bg-[#5f0c27] text-white size-28 place-items-center rounded-full">
         <Check className="size-14" aria-hidden />
       </span>
       <div>
         <h1 className="font-display text-4xl">Paid</h1>
         <p className="tabular big-text:text-[14vw] mt-3 text-6xl leading-none font-semibold tracking-tight">{restMoney(amount, sale.currency)}</p>
-        <p className="text-vault-muted mt-4 text-pretty">
+        <p className="text-muted-foreground mt-4 text-pretty">
           {checked
             ? "Confirmed by the number on the customer's phone. The sale shows in your list once the till is connected again."
             : (sale.tip ?? 0) > 0
@@ -259,10 +259,10 @@ function PaidScreen({ sale, checked, onNext }: { sale: Sale; checked: boolean; o
           </p>
         )}
       </div>
-      <p className="text-vault-muted text-sm">
-        Number on their phone <span className="tabular text-vault-foreground ml-1.5 text-lg font-semibold tracking-[0.2em]">{sale.confirmation}</span>
+      <p className="text-muted-foreground text-sm">
+        Number on their phone <span className="tabular text-foreground ml-1.5 text-lg font-semibold tracking-[0.2em]">{sale.confirmation}</span>
       </p>
-      <Button ref={next} variant="gold" size="xl" className="h-14 w-full max-w-sm text-lg" onClick={onNext}>
+      <Button ref={next} size="xl" className="h-14 w-full max-w-sm text-lg" onClick={onNext}>
         Next customer
       </Button>
     </section>

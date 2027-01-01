@@ -54,7 +54,7 @@ export function SaleHeader({
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <p className="text-xs font-semibold tracking-[0.12em] text-white/70 uppercase">Amount due</p>
+        <p className="text-sm font-medium text-white/70">Amount due</p>
         <p className="big-text:text-[13vw] text-[3.4rem] leading-none font-semibold tracking-[-0.035em]">
           <RollingMoney amount={amount} testId="sale-total" />
         </p>
@@ -210,7 +210,10 @@ export function SalePaid({
   const paid = [ahead, used].reduce((left: Money, part) => (part ? afterReward(left, part) : left), sale.total);
   const free = isZero(paid);
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+    heading.current?.focus({ preventScroll: true });
+  }, []);
   // The number exists only once jwallet has the payment on record, so ask until it is there.
   useEffect(() => {
     if (done) return;
@@ -231,7 +234,7 @@ export function SalePaid({
 
   return (
     <div className="text-center">
-      <section className="bg-vault ring-foil relative overflow-hidden rounded-[2rem] px-6 py-8" aria-live="polite">
+      <section className="bg-brand stitched ring-foil relative isolate overflow-hidden text-white rounded-[2rem] px-6 py-8" aria-live="polite">
         <span className="pop-in bg-gold text-gold-foreground mx-auto grid size-18 place-items-center rounded-full">
           <Check className="size-9" aria-hidden />
         </span>

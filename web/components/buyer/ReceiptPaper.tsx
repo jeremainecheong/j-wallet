@@ -1,4 +1,4 @@
-import { Coin } from "@/components/brand/Coin";
+import { ShopMark } from "@/components/brand/ShopMark";
 import { hash, rosetteFor, rosettePath } from "@/lib/engrave";
 import { cn } from "@/lib/utils";
 
@@ -44,7 +44,7 @@ export function ReceiptPaper({
   );
 }
 
-export const ReceiptCoin = ({ name }: { name: string }) => <Coin name={name} className="size-16 text-2xl" />;
+export const ReceiptCoin = ({ name }: { name: string }) => <ShopMark name={name} className="size-16 text-2xl" />;
 
 // Bars drawn from the reference, so each receipt has its own. Decoration, not a scannable code.
 function Bars({ seed }: { seed: string }) {
@@ -58,7 +58,7 @@ function Bars({ seed }: { seed: string }) {
   return (
     <svg viewBox="0 0 240 34" className="mt-5 h-9 w-full" preserveAspectRatio="none" aria-hidden>
       {bars.map(({ x, w }) => (
-        <rect key={x} x={x} width={w} height="34" fill="#171717" />
+        <rect key={x} x={x} width={w} height="34" fill="#3a0519" />
       ))}
     </svg>
   );

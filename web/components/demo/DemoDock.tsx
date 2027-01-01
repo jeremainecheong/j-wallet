@@ -102,7 +102,7 @@ export function DemoDock() {
           aria-label="Demo"
           className="bg-vault ring-foil view-in pointer-events-auto max-h-[70dvh] w-full max-w-sm overflow-y-auto rounded-3xl p-5 shadow-2xl"
         >
-          <p className="text-vault-muted text-xs font-medium tracking-widest uppercase">Look around as</p>
+          <p className="text-vault-muted text-sm font-medium">Look around as</p>
           <ul className="mt-2 space-y-1">
             {DEMO_ROLES.map((key) => (
               <li key={key}>
@@ -123,7 +123,7 @@ export function DemoDock() {
             ))}
           </ul>
 
-          <p className="text-vault-muted mt-5 text-xs font-medium tracking-widest uppercase">Worth a try here</p>
+          <p className="text-vault-muted mt-5 text-sm font-medium">Worth a try here</p>
           <ul className="mt-1 text-sm">
             {PERSONAS[role].tries.map(({ text, href }) => (
               <li key={href}>
@@ -134,7 +134,7 @@ export function DemoDock() {
             ))}
           </ul>
 
-          <p className="text-vault-muted mt-5 text-xs font-medium tracking-widest uppercase">Happening now</p>
+          <p className="text-vault-muted mt-5 text-sm font-medium">Happening now</p>
           <div className="mt-1">
             <LiveFeed events={events} role={role} limit={3} />
           </div>

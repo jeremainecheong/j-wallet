@@ -1,5 +1,6 @@
 import { Body } from "@/components/help/Body";
 import { AlertCircle } from "@/components/icons";
+import { Band, PAGE } from "@/components/site/Band";
 import { PublicFooter } from "@/components/site/PublicFooter";
 import { PublicHeader } from "@/components/site/PublicHeader";
 import type { LegalDocument } from "@/lib/legal/documents";
@@ -8,21 +9,25 @@ import { RETENTION } from "@/lib/legal/retention";
 export function LegalPage({ document }: { document: LegalDocument }) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <PublicHeader />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-5 pt-8 pb-20 md:pt-16 md:pb-28">
-        <h1 className="font-display text-[2.4rem] leading-[1.06] text-balance md:text-[3.5rem]">{document.title}</h1>
-        <p className="text-muted-foreground mt-4 max-w-2xl text-lg text-pretty">{document.summary}</p>
-        <Draft />
-        <article className="mt-10">
-          <Body blocks={document.body} />
-          {document.afterRetention && (
-            <>
-              <Retention />
-              <Body blocks={document.afterRetention} />
-            </>
-          )}
-        </article>
-        <p className="text-muted-foreground mt-14 text-sm">Last changed on {document.updated}.</p>
+      <PublicHeader over="band" />
+      <main className="flex-1 pb-20 md:pb-28">
+        <Band>
+          <h1 className="font-display text-[2.4rem] leading-[1.06] text-balance md:text-[3.5rem]">{document.title}</h1>
+          <p className="text-muted-foreground mt-4 max-w-2xl text-lg text-pretty">{document.summary}</p>
+        </Band>
+        <div className={PAGE}>
+          <Draft />
+          <article className="mt-10">
+            <Body blocks={document.body} />
+            {document.afterRetention && (
+              <>
+                <Retention />
+                <Body blocks={document.afterRetention} />
+              </>
+            )}
+          </article>
+          <p className="text-muted-foreground mt-14 text-sm">Last changed on {document.updated}.</p>
+        </div>
       </main>
       <PublicFooter />
     </div>
@@ -36,8 +41,7 @@ function Draft() {
       <div>
         <p className="font-semibold">Draft, needs a lawyer</p>
         <p className="text-muted-foreground mt-1 text-sm text-pretty">
-          This was written for a demo and no lawyer has read it. It binds nobody. Before a real business uses it, a lawyer has to
-          check and complete it.
+          This was written for a demo and no lawyer has read it. It binds nobody. Before a real business uses it, a lawyer has to check and complete it.
         </p>
       </div>
     </aside>

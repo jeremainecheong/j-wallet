@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { BigCoin } from "@/components/brand/Coin";
+import { ShopMark } from "@/components/brand/ShopMark";
 import { JoinButton } from "@/components/team/SetUpForms";
 import { SignInFlow } from "@/components/team/SignInFlow";
 import { Button } from "@/components/ui/button";
@@ -59,9 +59,7 @@ async function InviteCard({ params }: { params: Params }) {
 
   return (
     <>
-      <div className="@container mx-auto w-40">
-        <BigCoin name={business} className="w-full" />
-      </div>
+      <ShopMark name={business} className="mx-auto size-40 text-8xl" />
       {signedIn ? (
         <Card>
           <CardHeader>

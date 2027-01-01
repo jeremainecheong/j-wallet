@@ -253,7 +253,7 @@ function ItemTile({ item, quantity, price, onAdd }: { item: Product; quantity: n
       type="button"
       onClick={onAdd}
       disabled={gone}
-      className="disabled:text-muted-foreground disabled:bg-muted disabled:shadow-none surface pressable focus-visible:ring-ring/60 relative flex min-h-28 w-full touch-manipulation flex-col justify-between gap-3 p-4 text-left outline-none select-none focus-visible:ring-[3px]"
+      className="disabled:text-muted-foreground disabled:bg-muted bg-secondary hover:bg-accent rounded-3xl pressable focus-visible:ring-ring/60 relative flex min-h-28 w-full touch-manipulation flex-col justify-between gap-3 p-4 text-left outline-none select-none focus-visible:ring-[3px]"
     >
       <span className="pr-9 leading-snug font-medium text-balance break-words">{item.name}</span>
       <span className="tabular text-muted-foreground flex w-full justify-between gap-2 text-sm">

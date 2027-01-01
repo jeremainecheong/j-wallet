@@ -95,7 +95,7 @@ export function Table({ head, rows }: { head: string[]; rows: React.ReactNode[][
 
 /** Something that costs money or time when missed. Use it rarely. */
 export function Note({ children }: { children: React.ReactNode }) {
-  return <p className="border-foreground my-6 max-w-2xl border-l-2 py-1 pl-5 leading-7 font-medium text-pretty">{children}</p>;
+  return <p className="border-primary my-6 max-w-2xl border-l-2 py-1 pl-5 leading-7 font-medium text-pretty">{children}</p>;
 }
 
 /** Where to go from here. */

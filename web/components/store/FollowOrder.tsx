@@ -65,7 +65,7 @@ export function FollowOrder({ initial, now: start }: { initial: StoreOrder; now:
   return (
     <div className="space-y-4">
       {ready && <title>{`Ready: ${number}`}</title>}
-      <section className={cn("bg-brand relative isolate overflow-hidden rounded-[2rem] p-6 text-center text-white", ready && "sheen")} aria-label="Your order">
+      <section className="bg-brand stitched relative isolate overflow-hidden rounded-[2rem] p-6 text-center text-white" aria-label="Your order">
         <p className="text-sm text-white/75">
           {merchantName} · {customer}
         </p>
@@ -80,7 +80,7 @@ export function FollowOrder({ initial, now: start }: { initial: StoreOrder; now:
         </div>
         {done > 0 && state !== "COLLECTED" && <Steps done={done} />}
         {(state === "UNPAID" || state === "PAYING") && (
-          <Button asChild size="xl" className="mt-6 w-full bg-white text-black hover:bg-white/90">
+          <Button asChild size="xl" className="mt-6 w-full">
             <Link href={`/checkout/${order.orderId}`}>
               {state === "UNPAID" ? `Pay ${formatMoney(order.total)}` : "See the payment"} <ArrowRight />
             </Link>

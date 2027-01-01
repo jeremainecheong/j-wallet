@@ -31,7 +31,7 @@ export function AmountField({
   const problem = amountProblem(link, value);
   return (
     <div className="space-y-2">
-      <label htmlFor="link-amount" className="text-xs font-semibold tracking-[0.12em] text-white/70 uppercase">
+      <label htmlFor="link-amount" className="text-sm font-medium text-white/70">
         You choose the amount
       </label>
       <div className="flex items-baseline gap-1 border-b border-white/30 pb-1 text-[3.4rem] big-text:text-[13vw] leading-none font-semibold tracking-[-0.035em] focus-within:border-white">

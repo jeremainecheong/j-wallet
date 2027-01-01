@@ -249,10 +249,10 @@ def _():
 
 def picture(name):
     ink = out(D[name](), 2)
-    # Silver paper with the light from the top left, like the rest of the set.
+    # Pink paper with the light from the top left, like the rest of the set.
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="{SIZE}" height="{SIZE}"><defs><radialGradient id="g" cx=".36" cy=".26" r="1">'
-           '<stop offset="0" stop-color="#fbfbfa"/><stop offset=".55" stop-color="#ecebe8"/><stop offset="1" stop-color="#cfceca"/></radialGradient></defs>'
-           f'<rect width="120" height="120" fill="url(#g)"/><path transform="translate(12 12)" fill="#17171a" d="{ink}"/></svg>')
+           '<stop offset="0" stop-color="#ffe9ee"/><stop offset=".55" stop-color="#f8d9e1"/><stop offset="1" stop-color="#dfa3b4"/></radialGradient></defs>'
+           f'<rect width="120" height="120" fill="url(#g)"/><path transform="translate(12 12)" fill="#4c0a22" d="{ink}"/></svg>')
     return name, cairosvg.svg2png(svg.encode())
 
 

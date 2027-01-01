@@ -166,7 +166,7 @@ function Steps({ program }: { program: Program }) {
       </h2>
       <ol className="grid gap-6 md:grid-cols-3">
         {STEPS[program].map((step, i) => (
-          <li key={step} className="border-foreground border-t-2 pt-3 text-sm text-pretty">
+          <li key={step} className="border-primary border-t-2 pt-3 text-sm text-pretty">
             <span className="tabular text-muted-foreground mb-1 block">{i + 1}</span>
             {step}
           </li>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AskUs } from "@/components/help/AskUs";
+import { PAGE } from "@/components/site/Band";
 import { ArticleLink, HelpSearch } from "@/components/help/HelpSearch";
 import { ARTICLES, type Audience, AUDIENCES, sections } from "@/lib/help/articles";
 import { entry } from "@/lib/help/search";
@@ -12,8 +13,7 @@ export const metadata: Metadata = {
 export default function HelpPage() {
   return (
     <>
-      <h1 className="font-display rise-in text-[2.6rem] leading-[1.04] text-balance md:text-[4.25rem]">How can we help?</h1>
-      <HelpSearch entries={ARTICLES.map(entry)}>
+      <HelpSearch title="How can we help?" entries={ARTICLES.map(entry)}>
         {(Object.keys(AUDIENCES) as Audience[]).map((audience) => (
           <section key={audience} id={audience} className="mt-16 scroll-mt-6 md:mt-20">
             <h2 className="font-display text-[1.75rem] leading-tight md:text-[2.15rem]">{AUDIENCES[audience]}</h2>
@@ -34,7 +34,9 @@ export default function HelpPage() {
           </section>
         ))}
       </HelpSearch>
-      <AskUs />
+      <div className={PAGE}>
+        <AskUs />
+      </div>
     </>
   );
 }

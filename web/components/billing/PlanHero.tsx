@@ -13,13 +13,13 @@ export function PlanHero({ billing, canManage }: { billing: Billing; canManage: 
   return (
     <section
       aria-labelledby="billing-plan"
-      className="bg-brand ring-foil sheen relative isolate overflow-clip rounded-3xl p-6 text-white md:p-8"
+      className="bg-brand stitched ring-foil relative isolate overflow-clip rounded-3xl p-6 text-white md:p-8"
       data-testid="billing-plan-card"
       data-plan={plan.id}
     >
       <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
         <div>
-          <p className="text-white/70 text-xs font-medium tracking-[0.14em] uppercase">Your plan</p>
+          <p className="text-white/70 text-sm font-medium">Your plan</p>
           <h2 id="billing-plan" className="font-display mt-2 text-5xl big-text:text-[14vw] leading-[1.1] md:text-6xl">
             {plan.name}
           </h2>

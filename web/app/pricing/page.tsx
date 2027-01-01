@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Check } from "@/components/icons";
 import { PlanTable } from "@/components/home/PlanTable";
+import { Band } from "@/components/site/Band";
 import { PublicFooter } from "@/components/site/PublicFooter";
 import { PublicHeader } from "@/components/site/PublicHeader";
 import { cents, INSTANT_PAYOUT } from "@/lib/pricing";
@@ -72,15 +73,15 @@ const QUESTIONS = [
 export default function PricingPage() {
   return (
     <div className="flex min-h-dvh flex-col">
-      <PublicHeader />
+      <PublicHeader over="band" />
       <main className="flex-1">
-        <div className="mx-auto max-w-6xl px-5 pt-12 pb-12 md:pt-20 md:pb-16">
+        <Band className="pb-44 md:pb-56">
           <h1 className="font-display rise-in max-w-3xl text-[2.6rem] leading-[1.04] text-balance md:text-[4.25rem]">Free to start. Loyalty included.</h1>
           <p className="text-muted-foreground rise-in mt-5 max-w-xl text-lg text-pretty" style={{ "--i": 1 } as React.CSSProperties}>
             Stamps and cash back come with every plan. You pay for the sales you make, and about half as much when a regular pays from their balance.
           </p>
-        </div>
-        <div className="rise-in mx-auto max-w-6xl px-5" style={{ "--i": 2 } as React.CSSProperties}>
+        </Band>
+        <div className="rise-in mx-auto -mt-32 max-w-6xl px-5 md:-mt-36" style={{ "--i": 2 } as React.CSSProperties}>
           <PlanTable />
         </div>
 
@@ -91,7 +92,7 @@ export default function PricingPage() {
           <ul className="grid gap-x-10 sm:grid-cols-2">
             {EVERY_PLAN.map((item) => (
               <li key={item} className="flex gap-3 border-t py-3.5">
-                <Check className="mt-0.5 size-5 shrink-0" aria-hidden />
+                <Check className="text-primary mt-0.5 size-5 shrink-0" aria-hidden />
                 <span className="text-pretty">{item}</span>
               </li>
             ))}

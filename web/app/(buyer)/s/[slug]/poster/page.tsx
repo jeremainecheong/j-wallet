@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Coin } from "@/components/brand/Coin";
+import { ShopMark } from "@/components/brand/ShopMark";
 import { PrintBar } from "@/components/links/PrintBar";
 import { QrImage } from "@/components/links/QrImage";
 import { Lockup } from "@/components/shell/Logo";
@@ -29,7 +29,7 @@ async function Poster({ params }: { params: Promise<{ slug: string }> }) {
   const url = `${origin}/s/${store.slug}`;
   return (
     <main className="poster mx-auto flex max-w-[210mm] flex-col items-center bg-white px-[8%] py-[7%] text-center text-neutral-950 shadow-2xl sm:aspect-[210/297] print:shadow-none">
-      <Coin name={store.merchantName} className="size-20 text-3xl" />
+      <ShopMark name={store.merchantName} className="size-20 text-3xl" />
       <p className="mt-4 text-xl font-medium">{store.merchantName}</p>
       <h1 className="font-display mt-6 text-6xl leading-[1.02] text-balance max-sm:text-4xl">Skip the queue.</h1>
       <div className="my-auto w-full max-w-[104mm] py-8">
