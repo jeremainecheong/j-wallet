@@ -6,7 +6,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SUBSCRIPTION_OFFER_QUERY } from "@/graphql/subscriptions";
 import { subscriptionOffer } from "@/lib/buyer/subscriptionOffer";
 import { planPrice } from "@/lib/subscriptions";
-import { StatusCard } from "../../checkout/[orderId]/parts";
+import { cn } from "@/lib/utils";
+import { CHECKOUT, StatusCard } from "../../checkout/[orderId]/parts";
 import { Join } from "./Join";
 
 type Params = Promise<{ code: string }>;
@@ -23,8 +24,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default function JoinPage({ params }: { params: Params }) {
   return (
     <BuyerShell>
-      <div className="mx-auto w-full max-w-md">
-        <Suspense fallback={<Skeleton className="h-[34rem] rounded-[2rem]" aria-label="Loading" />}>
+      <div className={cn(CHECKOUT, "md:pt-8")}>
+        <Suspense fallback={<Skeleton className="h-[34rem] rounded-[1.75rem]" aria-label="Loading" />}>
           <OfferOnSale params={params} />
         </Suspense>
       </div>

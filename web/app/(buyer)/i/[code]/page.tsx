@@ -6,12 +6,13 @@ import { PrintOnArrival } from "@/components/invoices/PrintOnArrival";
 import { Download } from "@/components/icons";
 import { BuyerShell } from "@/components/shell/BuyerShell";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { CustomerInvoice } from "@/graphql/invoices";
 import { customerDocument, customerInvoice } from "@/lib/buyer/invoice";
 import { dayText, documentTitle } from "@/lib/invoices/document";
 import { formatMoney } from "@/lib/money";
 import { siteOrigin } from "@/lib/origin";
-import { CheckoutSkeleton, StatusCard } from "../../checkout/[orderId]/parts";
+import { StatusCard } from "../../checkout/[orderId]/parts";
 import { AnswerQuote } from "./AnswerQuote";
 import { PayInvoice } from "./PayInvoice";
 import { Panel } from "./Panel";
@@ -24,8 +25,8 @@ export const metadata: Metadata = { title: "Invoice", robots: { index: false } }
 
 export default function InvoicePage({ params }: { params: Params }) {
   return (
-    <BuyerShell>
-      <Suspense fallback={<div className="mx-auto max-w-md"><CheckoutSkeleton /></div>}>
+    <BuyerShell desk>
+      <Suspense fallback={<Skeleton className="h-[40rem] rounded-[0.5rem] lg:w-2/3" aria-label="Loading" />}>
         <Sent params={params} />
       </Suspense>
     </BuyerShell>
@@ -45,14 +46,14 @@ async function Sent({ params }: { params: Params }) {
   }
   const paper = customerDocument(invoice, origin);
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] print:block">
-      <aside className="lg:sticky lg:top-6 lg:order-2 print:hidden">
+    <div className="grid items-start gap-x-14 gap-y-10 pt-2 md:pt-6 lg:grid-cols-[minmax(0,1fr)_22rem] print:block">
+      <aside className="lg:sticky lg:top-20 lg:order-2 print:hidden">
         <NextStep invoice={invoice} />
       </aside>
       <div className="min-w-0 space-y-4">
-        <InvoicePaper invoice={paper} heading={false} className="print:rounded-none print:p-0 print:shadow-none print:ring-0" />
-        <div className="flex flex-wrap justify-center gap-2 print:hidden">
-          <Button asChild variant="outline">
+        <InvoicePaper invoice={paper} heading={false} className="rounded-[0.5rem] shadow-none print:rounded-none print:p-0 print:ring-0" />
+        <div className="flex flex-wrap gap-2 print:hidden">
+          <Button asChild variant="outline" size="lg">
             <a href={`/i/${invoice.code}/pdf`} target="_blank" rel="noopener">
               <Download /> Download PDF
             </a>
@@ -71,14 +72,14 @@ function NextStep({ invoice }: { invoice: CustomerInvoice }) {
   const title = documentTitle(invoice);
   switch (invoice.status) {
     case "CANCELLED":
-      return <Panel shop={shop} title={title} headline="Cancelled" lead={`${shop} cancelled this ${invoice.quote ? "quote" : "invoice"}. There is nothing to pay.`} />;
+      return <Panel title={title} headline="Cancelled" lead={`${shop} cancelled this ${invoice.quote ? "quote" : "invoice"}. There is nothing to pay.`} />;
     case "DECLINED":
-      return <Panel shop={shop} title={title} headline="You declined" lead={`${shop} has been told. Changed your mind? Ask them for a new quote.`} />;
+      return <Panel title={title} headline="You declined" lead={`${shop} has been told. Changed your mind? Ask them for a new quote.`} />;
     case "EXPIRED":
-      return <Panel shop={shop} title={title} headline="No longer open" lead={`This quote was open until ${dayText(invoice.dueOn)}. Ask ${shop} for a new one.`} />;
+      return <Panel title={title} headline="No longer open" lead={`This quote was open until ${dayText(invoice.dueOn)}. Ask ${shop} for a new one.`} />;
     case "ACCEPTED":
       return (
-        <Panel shop={shop} title={title} headline="Accepted" lead={`${invoice.answeredBy ? `${invoice.answeredBy} accepted this quote.` : "This quote was accepted."} The invoice is ready.`}>
+        <Panel title={title} headline="Accepted" lead={`${invoice.answeredBy ? `${invoice.answeredBy} accepted this quote.` : "This quote was accepted."} The invoice is ready.`}>
           {invoice.invoiceCode && (
             <Button asChild size="xl" className="w-full">
               <Link href={`/i/${invoice.invoiceCode}`}>Go to the invoice</Link>
@@ -89,7 +90,6 @@ function NextStep({ invoice }: { invoice: CustomerInvoice }) {
     case "PAID":
       return (
         <Panel
-          shop={shop}
           title={title}
           headline="Paid"
           lead={BigInt(invoice.refunded.amountMinor) > BigInt(0) ? `${shop} refunded ${formatMoney(invoice.refunded)} of it.` : `Nothing is left to pay. Thank you from ${shop}.`}

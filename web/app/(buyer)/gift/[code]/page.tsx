@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { BuyerShell } from "@/components/shell/BuyerShell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { giftShop } from "@/lib/buyer/giftCard";
-import { StatusCard } from "../../checkout/[orderId]/parts";
+import { cn } from "@/lib/utils";
+import { CHECKOUT, StatusCard } from "../../checkout/[orderId]/parts";
 import { GiveCard } from "./GiveCard";
 
 type Params = Promise<{ code: string }>;
@@ -20,8 +21,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default function GiftPage({ params }: { params: Params }) {
   return (
     <BuyerShell>
-      <div className="mx-auto w-full max-w-md">
-        <Suspense fallback={<Skeleton className="h-[38rem] rounded-[2rem]" aria-label="Loading" />}>
+      <div className={cn(CHECKOUT, "md:pt-8")}>
+        <Suspense fallback={<Skeleton className="h-[38rem] rounded-[1.75rem]" aria-label="Loading" />}>
           <Selling params={params} />
         </Suspense>
       </div>

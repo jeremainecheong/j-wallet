@@ -72,7 +72,7 @@ test("a gift card is sold, spent in parts by a stranger, saved to a wallet and f
   await test.step("saved to a wallet it is used without its code, and by nobody else", async () => {
     await friend.goto(card);
     await expect(friend.getByTestId("gift-amount").filter({ visible: true })).toHaveText("$10.00");
-    await friend.getByRole("button", { name: "Save to your wallet" }).click();
+    await friend.getByRole("button", { name: "Save it to your wallet" }).click();
     await signInAsBuyer(friend, newEmail("gift"));
     await expect(friend.getByRole("heading", { name: "It is in your wallet" })).toBeVisible();
     await expectUsable(friend);

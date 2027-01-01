@@ -31,7 +31,7 @@ import { covers, formatMoney } from "@/lib/money";
 import { isZero } from "@/lib/rewards";
 import { dayText, mark, standing, tryingNow } from "@/lib/subscriptions";
 import { attemptSucceeded, declineMessage } from "../../checkout/[orderId]/checkoutState";
-import { MoveError, Section } from "../../wallet/parts";
+import { MoveError } from "../../wallet/parts";
 import { useIdempotencyKey } from "../../wallet/useIdempotencyKey";
 import { CancelDialog, ChangePayment, KeepButton, PauseDialog } from "./changes";
 import { SwitchDialog } from "./switch";
@@ -42,6 +42,9 @@ type State =
   | { kind: "missing" }
   | { kind: "failed"; message: string }
   | { kind: "ready"; details: SubscriptionDetails; viewer: SubscriptionBuyer };
+
+// The pass beside everything that can be changed about it.
+const BESIDE = "grid items-start gap-x-16 gap-y-9 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]";
 
 // One subscription, run by the person who pays for it: what happens next, and every way to change that.
 export function SubscriptionPage({ id }: { id: string }) {
@@ -76,12 +79,17 @@ export function SubscriptionPage({ id }: { id: string }) {
 
   switch (state.kind) {
     case "loading":
-      return <Skeleton className="h-[34rem] rounded-[2rem]" aria-busy="true" aria-label="Loading subscription" />;
+      return (
+        <div className={BESIDE} aria-busy="true" aria-label="Loading subscription">
+          <Skeleton className="h-[30rem] rounded-[1.75rem]" />
+          <Skeleton className="h-72 rounded-[1.75rem]" />
+        </div>
+      );
     case "signedOut":
       return (
-        <div className="space-y-4">
+        <div className="mx-auto max-w-md pt-4 md:pt-10">
           <h1 className="sr-only">Your subscription</h1>
-          <SignInCard title="Sign in to see it" guest={false} onSignedIn={reload} />
+          <SignInCard plain title="Sign in to see it" guest={false} onSignedIn={reload} />
         </div>
       );
     case "missing":
@@ -137,16 +145,20 @@ function Details({
   // Only what is on the page now can be paid by hand; a renewal under way is left to finish.
   const owed = sub.status === "PAST_DUE" || (sub.status === "PAUSED" && sub.stoppedBy !== "SHOP");
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
         <Link href="/wallet">
           <ChevronLeft /> Wallet
         </Link>
       </Button>
-      <Pass shop={sub.merchantName} plan={sub.plan} badge={mark(sub)}>
-        <span data-testid="subscription-standing">{standing(sub, new Date())}</span>
+      <div className={BESIDE}>
+      <Pass shop={sub.merchantName} plan={sub.plan} badge={mark(sub)} left={sub.usesLeft}>
+        <p className="text-lg font-medium text-pretty" data-testid="subscription-standing">
+          {standing(sub, new Date())}
+        </p>
+        <UsePass sub={sub} uses={uses} onUsed={onChange} />
       </Pass>
-      <UsePass sub={sub} uses={uses} onUsed={onChange} />
+      <div className="space-y-8">
       {error && <MoveError message={error} />}
       {attempt ? (
         <UnderWay
@@ -179,7 +191,7 @@ function Details({
           <Link href={`/join/${sub.plan.code}`}>Join again</Link>
         </Button>
       ) : (
-        <div className="grid gap-2">
+        <div className="grid gap-2.5">
           {waiting && (sub.ends || sub.pauses) && sub.stoppedBy === "BUYER" && <KeepButton sub={sub} onChange={onChange} />}
           {waiting && sub.nextPlan && !sub.ends && !sub.pauses && <KeepButton sub={sub} onChange={onChange} />}
           {!sub.nextPlan && (
@@ -202,6 +214,8 @@ function Details({
       )}
       {uses.length > 0 && <Uses uses={uses} />}
       {payments.length > 0 && <Payments payments={payments} />}
+      </div>
+      </div>
     </div>
   );
 }
@@ -249,7 +263,7 @@ function PayNow({
         {sub.status === "PAUSED" ? "Start again for" : "Pay"} {formatMoney(price)}
       </Button>
       {short && (
-        <p className="text-muted-foreground text-center text-sm">
+        <p className="text-muted-foreground">
           Your balance is {formatMoney(viewer.wallet.available)}.{" "}
           <Link href="/wallet" className="text-foreground font-medium underline underline-offset-4">
             Top up
@@ -281,10 +295,10 @@ function UnderWay({ sub, attempt, onEnded }: { sub: Subscription; attempt: Payme
   }
 
   return (
-    <div className="surface flex flex-col items-center px-6 py-8 text-center" role="status">
+    <div className="bg-vault rounded-[1.75rem] p-6 md:p-8" role="status">
       <Loader2 className="mb-4 size-8 animate-spin" aria-hidden />
       <h2 className="font-display text-2xl">{asking ? "Confirm with your bank" : "Paying with your card"}</h2>
-      <p className="text-muted-foreground mt-2 max-w-xs text-sm text-pretty">
+      <p className="text-muted-foreground mt-2 text-pretty">
         {unanswered ? "Your bank needs to confirm this. Reload this page to see its question again." : asking ? "Your bank wants to know it is you." : "This takes a few seconds."}
       </p>
       {asking && (
@@ -297,14 +311,23 @@ function UnderWay({ sub, attempt, onEnded }: { sub: Subscription; attempt: Payme
   );
 }
 
+function Part({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <h2 className="font-display mb-3 text-[1.5rem] leading-tight">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
 function Uses({ uses }: { uses: SubscriptionUse[] }) {
   const now = new Date();
   const time = (at: string) => new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
   return (
-    <Section title="Used">
-      <ul className="surface divide-y px-4" data-testid="subscription-uses">
+    <Part title="Used">
+      <ul className="divide-y border-y" data-testid="subscription-uses">
         {uses.slice(0, 7).map((use) => (
-          <li key={use.id} className="flex min-h-12 items-center justify-between gap-4 py-3 text-sm">
+          <li key={use.id} className="flex min-h-14 items-center justify-between gap-4 py-3">
             <span className={use.undone ? "text-muted-foreground" : "font-medium"}>
               {dayText(use.usedAt, now)}, {time(use.usedAt)}
             </span>
@@ -312,7 +335,7 @@ function Uses({ uses }: { uses: SubscriptionUse[] }) {
           </li>
         ))}
       </ul>
-    </Section>
+    </Part>
   );
 }
 
@@ -321,10 +344,10 @@ function Payments({ payments }: { payments: SubscriptionPayment[] }) {
   // The plan is named once there has been more than one.
   const several = new Set(payments.map(({ planName }) => planName)).size > 1;
   return (
-    <Section title="Payments">
-      <ul className="surface divide-y px-4" data-testid="subscription-payments">
+    <Part title="Payments">
+      <ul className="divide-y border-y" data-testid="subscription-payments">
         {payments.map((payment) => (
-          <li key={payment.id} className="flex min-h-14 items-center justify-between gap-4 py-3 text-sm">
+          <li key={payment.id} className="flex min-h-18 items-center justify-between gap-4 py-3">
             <span>
               <span className="block font-medium">{payment.paid ? dayText(payment.at, now) : "Not paid yet"}</span>
               <span className="text-muted-foreground">
@@ -339,6 +362,6 @@ function Payments({ payments }: { payments: SubscriptionPayment[] }) {
           </li>
         ))}
       </ul>
-    </Section>
+    </Part>
   );
 }

@@ -18,7 +18,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
   return (
     <BuyerShell>
       <EarlyFetch requests={[{ query: REQUEST_QUERY, variables: { id: ORDER_ID } }]} />
-      <div className="mx-auto w-full max-w-md">
+      <div className="mx-auto w-full max-w-[35rem] md:pt-6">
         <Suspense fallback={null}>
           <Request params={params} />
         </Suspense>

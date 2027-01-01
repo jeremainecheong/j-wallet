@@ -299,10 +299,6 @@ body:has([data-dock]) {
   color: transparent;
 }
 
-/* The pale table of the pictures, with the light of a window on it. */
-@utility bg-table {
-  background: url("/art/home/table.webp") 0 50% / cover var(--table);
-}
 /* One solid block of colour on a light page, for the thing it is about. Put class "dark" beside it. */
 @utility bg-navy {
   background: #1f2e4a;
@@ -1064,26 +1060,6 @@ body:has(.poster) {
 @utility stamp {
   transform: rotate(-14deg);
   animation: stamp 0.35s var(--stamp-delay, 0.25s) cubic-bezier(0.5, 0, 0.2, 1) both;
-  @media (prefers-reduced-motion: reduce) {
-    animation: fade 0.16s ease-out both;
-  }
-}
-
-/* Paid: the shop's card drops into the wallet. */
-@keyframes put-away {
-  0% {
-    opacity: 0;
-    transform: translateY(-9rem) rotate(-3deg);
-  }
-  30% {
-    opacity: 1;
-  }
-  72% {
-    transform: translateY(0.5rem);
-  }
-}
-@utility put-away {
-  animation: put-away 0.8s 0.1s cubic-bezier(0.5, 0, 0.3, 1) both;
   @media (prefers-reduced-motion: reduce) {
     animation: fade 0.16s ease-out both;
   }

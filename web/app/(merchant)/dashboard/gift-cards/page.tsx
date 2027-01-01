@@ -71,7 +71,7 @@ async function Content() {
 function Start({ shop, manage }: { shop: string; manage: boolean }) {
   return (
     <div className="surface rise-in grid items-center gap-8 p-6 md:grid-cols-2 md:p-10">
-      <GiftFace heading="p" shop={shop} amount="$50.00" note={`To spend at ${shop}, all at once or bit by bit`} toName="Ana" message="Happy birthday! Treat yourself." fromName="Theo" />
+      <GiftFace shop={shop} amount="$50.00" toName="Ana" message="Happy birthday! Treat yourself." fromName="Theo" />
       <div>
         <h2 className="font-display text-2xl text-balance">Let your regulars bring somebody</h2>
         <ul className="text-muted-foreground mt-3 list-disc space-y-2 pl-5 text-pretty">

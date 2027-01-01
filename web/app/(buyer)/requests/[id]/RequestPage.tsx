@@ -2,13 +2,14 @@
 
 import { lazily, SheetMissing } from "@/components/app/lazily";
 import { ArtIcon } from "@/components/art-icons";
-import { Loader2, RefreshCw, ShieldAlert } from "@/components/icons";
+import { Check, Loader2, RefreshCw, ShieldAlert } from "@/components/icons";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { usePayRequest } from "@/app/(buyer)/wallet/IncomingRequests";
 import { MoveError } from "@/app/(buyer)/wallet/parts";
 import { useBank } from "@/app/(buyer)/wallet/useBank";
-import { BigCoin } from "@/components/brand/Coin";
+import { PAID_TICK } from "@/app/(buyer)/checkout/[orderId]/parts";
+import { Coin } from "@/components/brand/Coin";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import { ProfileForm } from "@/components/identity/ProfileForm";
 import { useBuyerIdentity } from "@/components/identity/useBuyerIdentity";
@@ -23,6 +24,7 @@ import { graphql } from "@/lib/graphql";
 import { sendable } from "@/lib/bank";
 import { covers, formatMoney } from "@/lib/money";
 import { shortfall } from "@/lib/split";
+import { cn } from "@/lib/utils";
 
 const TopUpDialog = lazily(() => import("@/app/(buyer)/wallet/TopUpDialog").then((m) => m.TopUpDialog), { missing: SheetMissing });
 
@@ -46,7 +48,7 @@ export function RequestPage({ id }: { id: string }) {
     return () => controller.abort();
   }, [id, version]);
 
-  if (state.kind === "loading") return <Skeleton className="h-[30rem] rounded-[2rem]" aria-label="Loading request" />;
+  if (state.kind === "loading") return <Skeleton className="h-[30rem] rounded-[1.75rem]" aria-label="Loading request" />;
   if (state.kind === "missing") {
     return (
       <Message title="No such request" body="Check that you opened the whole link from the email.">
@@ -67,7 +69,7 @@ export function RequestPage({ id }: { id: string }) {
   }
   const { request, viewer } = state;
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <RequestCard request={request} />
       <Answer request={request} viewer={viewer} onReload={reload} onChange={(next, wallet) => setState({ ...state, request: next, viewer: viewer && wallet ? { ...viewer, wallet } : viewer })} />
     </div>
@@ -77,23 +79,21 @@ export function RequestPage({ id }: { id: string }) {
 function RequestCard({ request }: { request: MoneyRequest }) {
   const share = request.total.amountMinor !== request.amount.amountMinor;
   return (
-    <section className="bg-brand stitched ring-foil rise-in relative isolate overflow-hidden rounded-[2rem] px-6 pt-7 pb-6 text-center text-white" aria-label="Request">
-      <BigCoin name={request.requesterEmail.split("@")[0]} className="@container mx-auto size-28" />
-      <h1 className="mt-5 text-sm text-white/80">
-        <span className="font-medium break-all text-white">{request.requesterEmail}</span> {request.status === "OPEN" ? "asks" : "asked"} you for
+    <section className="bg-vault rise-in rounded-[1.75rem] px-6 pt-9 pb-8 text-center md:px-12 md:pt-12" aria-label="Request">
+      <Coin name={request.requesterEmail} className="mx-auto size-18 text-4xl" />
+      <h1 className="mt-5 text-lg text-balance">
+        <span className="font-semibold wrap-anywhere">{request.requesterEmail}</span> {request.status === "OPEN" ? "asks" : "asked"} you for
       </h1>
-      <p className="tabular mt-1 text-5xl big-text:text-[12vw] font-semibold tracking-[-0.03em]" data-testid="request-amount">
+      <p className={cn("tabular mt-2 leading-none font-[650] tracking-[-0.045em] big-text:text-[13vw]", formatMoney(request.amount).length > 7 ? "text-[3.5rem] md:text-[4.5rem]" : "text-[4.25rem] md:text-[5.25rem]")} data-testid="request-amount">
         {formatMoney(request.amount)}
       </p>
-      {(request.note || request.merchantName) && <p className="mt-3 text-lg font-medium text-balance">{request.note || request.merchantName}</p>}
-      <p className="mt-1 text-sm text-white/70">
+      {(request.note || request.merchantName) && <p className="font-display mt-5 text-[1.5rem] leading-tight text-balance break-words">{request.note || request.merchantName}</p>}
+      <p className="text-vault-muted mt-2">
         {[request.note && request.merchantName && `Paid at ${request.merchantName}`, share && `Your share of ${formatMoney(request.total)}`].filter(Boolean).join(" · ")}
       </p>
-      <p className="mt-6 border-t border-white/15 pt-4 text-sm text-white/70">
-        <span className="inline-block">Sent to {request.payerHint}</span>
-        {request.status === "OPEN" && (
-          <span className="block">Open until {new Date(request.expiresAt).toLocaleDateString(undefined, { month: "long", day: "numeric" })}</span>
-        )}
+      <p className="text-vault-muted mt-4">
+        <span className="inline-block">Sent to {request.payerHint}.</span>{" "}
+        {request.status === "OPEN" && <span className="inline-block">Open until {new Date(request.expiresAt).toLocaleDateString(undefined, { month: "long", day: "numeric" })}.</span>}
       </p>
     </section>
   );
@@ -130,7 +130,7 @@ function Answer({
   if (request.status !== "OPEN") {
     const { title, body } = CLOSED[request.status];
     return (
-      <Message title={title} body={body} testId="request-closed">
+      <Message title={title} body={body} testId="request-closed" paid={request.status === "PAID"}>
         <Button asChild size="lg" variant="outline">
           <Link href="/wallet">Open your wallet</Link>
         </Button>
@@ -140,8 +140,8 @@ function Answer({
   if (!viewer) {
     return (
       <>
-        <SignInCard title="Sign in to pay" guest={false} onSignedIn={onReload} />
-        <p className="text-muted-foreground px-4 text-center text-sm">
+        <SignInCard plain title="Sign in to pay" guest={false} onSignedIn={onReload} />
+        <p className="text-muted-foreground text-pretty">
           Use the address the email came to. New here? Signing in opens a free wallet.
         </p>
         <Decline request={request} onChange={onChange} />
@@ -187,10 +187,10 @@ function Pay({
 
   if (identity.kind === "ready" && identity.identity.nextAction === "SUBMIT_PROFILE") {
     return (
-      <div className="surface grid gap-4 p-6">
+      <div className="grid gap-5">
         <div>
-          <h2 className="font-display text-2xl">Who is it from?</h2>
-          <p className="text-muted-foreground mt-1 text-sm">Add your name once, then you can pay anyone.</p>
+          <h2 className="font-display text-[2rem] leading-tight">Who is it from?</h2>
+          <p className="text-muted-foreground mt-2">Add your name once, then you can pay anyone.</p>
         </div>
         <ProfileForm profile={null} submitLabel="Continue" onSaved={replace} />
         <Decline request={request} onChange={onChange} />
@@ -208,16 +208,16 @@ function Pay({
       )}
       <MoveError message={error} />
       {short ? (
-        <Button size="lg" onClick={() => setToppingUp(true)}>
+        <Button size="xl" onClick={() => setToppingUp(true)}>
           Top up to pay
         </Button>
       ) : (
-        <Button size="lg" className="tabular" disabled={busy || identity.kind === "loading"} onClick={() => void pay(request)}>
+        <Button size="xl" className="tabular" disabled={busy || identity.kind === "loading"} onClick={() => void pay(request)}>
           {busy && <Loader2 className="animate-spin" />}
           Pay {formatMoney(request.amount)}
         </Button>
       )}
-      <p className="text-muted-foreground text-center text-sm">
+      <p className="text-muted-foreground text-center">
         {short ? "You can send" : "From your balance of"} {formatMoney(short ? mine : viewer.wallet.available)}
       </p>
       {error && /limit|verif/i.test(error) && (
@@ -269,7 +269,7 @@ function Decline({ request, onChange, disabled = false }: { request: MoneyReques
 
   return (
     <>
-      <Button variant="ghost" size="lg" className="text-muted-foreground w-full" disabled={disabled} onClick={() => setOpen(true)}>
+      <Button variant="outline" size="xl" className="w-full" disabled={disabled} onClick={() => setOpen(true)}>
         Decline or block
       </Button>
       <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
@@ -278,7 +278,7 @@ function Decline({ request, onChange, disabled = false }: { request: MoneyReques
             <DialogTitle>Decline this request?</DialogTitle>
             <DialogDescription>They are told that you will not be paying {formatMoney(request.amount)}.</DialogDescription>
           </DialogHeader>
-          <label className="bg-primary/4 flex cursor-pointer items-start gap-3 rounded-2xl p-4 text-sm">
+          <label className="bg-vault flex cursor-pointer items-start gap-3 rounded-[0.875rem] p-4">
             <Checkbox checked={block} onCheckedChange={(next) => setBlock(next === true)} className="mt-0.5" />
             <span>
               <span className="font-medium">Also block {request.requesterEmail}</span>
@@ -301,12 +301,18 @@ function Decline({ request, onChange, disabled = false }: { request: MoneyReques
   );
 }
 
-function Message({ title, body, children, testId }: { title: string; body: string; children: React.ReactNode; testId?: string }) {
+function Message({ title, body, children, testId, paid = false }: { title: string; body: string; children: React.ReactNode; testId?: string; paid?: boolean }) {
   return (
-    <div className="flex flex-col items-center px-6 py-9 text-center" data-testid={testId} role="status">
-      <ArtIcon name="envelope" className="mb-3" />
-      <h2 className="font-display text-2xl">{title}</h2>
-      <p className="text-muted-foreground mt-2 mb-6 max-w-xs text-sm text-pretty">{body}</p>
+    <div className="flex flex-col items-center px-4 py-6 text-center" data-testid={testId} role="status">
+      {paid ? (
+        <span aria-hidden className={cn(PAID_TICK, "mb-5")}>
+          <Check />
+        </span>
+      ) : (
+        <ArtIcon name="envelope" className="mb-4" />
+      )}
+      <h2 className="font-display text-[2rem] leading-tight text-balance">{title}</h2>
+      <p className="text-muted-foreground mt-2.5 mb-7 max-w-sm text-lg text-pretty">{body}</p>
       {children}
     </div>
   );

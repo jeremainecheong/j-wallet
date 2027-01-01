@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { MoveError } from "@/app/(buyer)/wallet/parts";
 import { useIdempotencyKey } from "@/app/(buyer)/wallet/useIdempotencyKey";
 import { ShopMark } from "@/components/brand/ShopMark";
+import { shopColours } from "@/components/rewards/ShopPanel";
 import { Check, Loader2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -58,12 +59,12 @@ export function UsePass({ sub, uses, onUsed }: { sub: Subscription; uses: Subscr
   }
 
   return (
-    <section aria-label="Use it" className="surface space-y-4 p-6 text-center">
+    <section aria-label="Use it" className="space-y-4">
       <div>
-        <h2 className="font-display text-2xl text-balance" data-testid="uses-left">
+        <h2 className="font-display text-[1.75rem] leading-tight text-balance" data-testid="uses-left">
           {sub.usesLeft === 0 && name.startsWith("today") ? `You had ${name}` : leftText(sub.usesLeft, includes, periodOf(sub.plan))}
         </h2>
-        <p className="text-muted-foreground mt-1 text-sm text-pretty">{sub.usesLeft > 0 ? "Use it when you are at the counter." : moreText(sub, now)}</p>
+        <p className="mt-1 text-pretty">{sub.usesLeft > 0 ? "Use it when you are at the counter." : moreText(sub, now)}</p>
       </div>
       {sub.usesLeft > 0 && (
         <Button size="xl" className="w-full" onClick={() => show(null)}>
@@ -71,12 +72,12 @@ export function UsePass({ sub, uses, onUsed }: { sub: Subscription; uses: Subscr
         </Button>
       )}
       {recent && (
-        <Button variant="outline" size="lg" className="w-full" onClick={() => show(recent)}>
+        <Button variant="outline" size="xl" className="w-full border-current/40 bg-transparent shadow-none" onClick={() => show(recent)}>
           Show the one you just used
         </Button>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className={cn(use && "bg-vault ring-foil text-vault-foreground max-sm:h-dvh max-sm:max-h-none max-sm:rounded-none sm:max-w-sm")}>
+        <DialogContent className={cn(use && "max-sm:h-dvh max-sm:max-h-none max-sm:rounded-none sm:max-w-sm")} style={use ? shopColours(sub.merchantName) : undefined}>
           {use ? (
             <Live shop={sub.merchantName} plan={sub.plan.name} what={counted(1, includes.name)} use={use} onDone={() => setOpen(false)} />
           ) : (
@@ -116,9 +117,9 @@ function Live({ shop, plan, what, use, onDone }: { shop: string; plan: string; w
   return (
     <div className="flex min-h-0 flex-col items-center justify-center gap-7 text-center max-sm:h-full" data-testid="live-pass">
       <div className="relative">
-        <span className="border-gold/60 absolute -inset-3 animate-ping rounded-full border-2 [animation-duration:2s] motion-reduce:animate-none" aria-hidden />
+        <span className="absolute -inset-3 animate-ping rounded-[34%] border-2 border-current/50 [animation-duration:2s] motion-reduce:animate-none" aria-hidden />
         <ShopMark name={shop} className="size-24 text-4xl" />
-        <span className="pop-in bg-gold text-gold-foreground absolute -right-2 -bottom-2 grid size-10 place-items-center rounded-full">
+        <span className="pop-in bg-primary text-primary-foreground absolute -right-2 -bottom-2 grid size-10 place-items-center rounded-full">
           <Check className="size-5" aria-hidden />
         </span>
       </div>
@@ -126,21 +127,21 @@ function Live({ shop, plan, what, use, onDone }: { shop: string; plan: string; w
         <DialogTitle ref={title} tabIndex={-1} className="font-display text-5xl leading-[1.05] text-balance outline-none">
           {what}
         </DialogTitle>
-        <DialogDescription className="text-vault-muted text-base">
+        <DialogDescription className="text-base">
           {plan} at {shop}
         </DialogDescription>
       </div>
       <p className="tabular text-2xl font-medium" data-testid="live-clock">
         {time(now)}
       </p>
-      <div className="w-full border-t border-white/12 pt-6">
-        <p className="text-vault-muted text-sm">The till shows this number too</p>
+      <div className="w-full border-t border-current/20 pt-6">
+        <p>The till shows this number too</p>
         <p className="tabular big-text:text-[14vw] mt-1 text-6xl font-semibold tracking-[0.12em] [text-indent:0.12em]" data-testid="use-number">
           {use.number}
         </p>
-        <p className="text-vault-muted mt-3 text-sm">{minutes < 1 ? "Used just now" : `Used ${minutes} ${minutes === 1 ? "minute" : "minutes"} ago`}</p>
+        <p className="mt-3">{minutes < 1 ? "Used just now" : `Used ${minutes} ${minutes === 1 ? "minute" : "minutes"} ago`}</p>
       </div>
-      <Button size="lg" className="bg-white/14 text-vault-foreground w-full hover:bg-white/20" onClick={onDone}>
+      <Button size="xl" className="w-full" onClick={onDone}>
         Done
       </Button>
     </div>

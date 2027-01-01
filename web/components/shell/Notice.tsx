@@ -1,15 +1,13 @@
-import { LogoMark } from "./Logo";
+import { ArtIcon, type ArtIconName } from "@/components/art-icons";
 
-// A full-page message (nothing here, something broke) with our mark rolled to a stop above it.
-export function Notice({ title, children, actions }: { title: string; children: React.ReactNode; actions: React.ReactNode }) {
+/** A full-page message. art: the leather object above it; something that broke has none, only the words and a way on. */
+export function Notice({ title, art, children, actions }: { title: string; art?: ArtIconName; children: React.ReactNode; actions: React.ReactNode }) {
   return (
-    <main className="bg-table relative isolate grid min-h-dvh place-items-center overflow-hidden px-6 py-16">
-      <div className="max-w-md text-center">
-        <span className="rise-in mx-auto mb-10 block w-fit">
-          <LogoMark className="size-28 drop-shadow-2xl" />
-        </span>
-        <h1 className="font-display text-[2.5rem] leading-[1.1] text-balance md:text-5xl">{title}</h1>
-        <p className="text-muted-foreground mx-auto mt-5 max-w-sm text-pretty">{children}</p>
+    <main className="grid min-h-dvh place-items-center px-6 py-16">
+      <div className="max-w-lg text-center">
+        {art && <ArtIcon name={art} className="rise-in mx-auto mb-6 size-44 md:size-56" />}
+        <h1 className="font-display text-[2.75rem] leading-[1.04] text-balance md:text-6xl">{title}</h1>
+        <p className="text-muted-foreground mx-auto mt-5 max-w-sm text-lg text-pretty">{children}</p>
         <div className="mt-9 flex flex-wrap justify-center gap-3">{actions}</div>
       </div>
     </main>

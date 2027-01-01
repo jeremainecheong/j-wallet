@@ -9,12 +9,13 @@ export default function NotFound() {
   return (
     <Notice
       title="Nothing in this pocket."
+      art="key"
       actions={
         <>
-          <Button asChild size="lg" variant="gold">
+          <Button asChild size="xl">
             <Link href="/wallet">Open your wallet</Link>
           </Button>
-          <Button asChild size="lg" variant="vault">
+          <Button asChild size="xl" variant="outline">
             <Link href="/">Go to the home page</Link>
           </Button>
         </>

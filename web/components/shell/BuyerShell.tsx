@@ -15,17 +15,20 @@ export function BuyerShell({
   walletLink = true,
   inboxLink = true,
   wide = false,
+  desk = false,
 }: {
   children: React.ReactNode;
   walletLink?: boolean;
   inboxLink?: boolean;
   // A page with a lot beside each other, such as a shop's shelves.
   wide?: boolean;
+  // A sheet of paper lies on it, so the ground is not white.
+  desk?: boolean;
 }) {
   return (
     <div className="flex min-h-dvh flex-col">
-      {!walletLink && <div aria-hidden className="wallet-ground fixed inset-0 -z-10 print:hidden" />}
-      <SiteHeader wide={wide}>
+      {(!walletLink || desk) && <div aria-hidden className={cn("fixed inset-0 -z-10 print:hidden", desk ? "bg-vault" : "wallet-ground")} />}
+      <SiteHeader wide={wide} className={desk ? "bg-vault backdrop-saturate-100" : undefined}>
         {inboxLink && (
           <Button asChild variant="ghost" size="sm" className={walletLink ? "max-sm:hidden" : undefined}>
             <Link href="/inbox">
